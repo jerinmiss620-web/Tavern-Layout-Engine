@@ -27,14 +27,14 @@
     {
       "id": "core.services-smoke",
       "name": "Core Services Smoke Test",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "20b2a0c43aba06f151a58530af3356426e1f5526",
+      "source_commit": "66b22349cd2200ba76052265cfc88c1cb2d240f5",
       "source_path": "modules/src/core-services-smoke.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/20b2a0c43aba06f151a58530af3356426e1f5526/modules/src/core-services-smoke.js",
-      "sha256": "184f645c0b1866144006bd0c44a9c0f8191a9ca3f49b9700303c6253d825c038",
-      "size_bytes": 2822,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/66b22349cd2200ba76052265cfc88c1cb2d240f5/modules/src/core-services-smoke.js",
+      "sha256": "81b073c07a7fd05551a35c1dffbc63866d813a0b0bdf41175b5a80c96355e54f",
+      "size_bytes": 3507,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -44,5 +44,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Test-only Core API v2 candidate. The HD Avatar Engine 1.0.0 pilot remains Test-only. The auto-starting core.services-smoke module checks permission-gated chat-context/resource-catalog access, immutable snapshots and AbortSignal enforcement without creating UI or mutating chat state. ST/TT validation of this v0.3.305 candidate is pending."
+  "notes": "Test-only Core API v2 candidate. The HD Avatar Engine 1.0.0 pilot remains Test-only. The auto-starting core.services-smoke module v1.0.1 checks permission-gated chat-context/resource-catalog access, immutable snapshots, revocable service facades and exact module AbortSignal ownership without creating UI or mutating chat state. ST/TT validation of Test Core v0.3.306 is pending."
 }
