@@ -21,7 +21,7 @@ test('register validates stable IDs, semantic versions, API compatibility and du
   assert.throws(() => kernel.register({ id: 'Bad ID', version: '1.0.0', init() {} }), /无效模块 ID/);
   assert.throws(() => kernel.register({ id: 'broken-version', version: '1', init() {} }), /有效 SemVer/);
   assert.equal(kernel.apiVersion, 2);
-  assert.equal(kernel.version, '1.1.0');
+  assert.equal(kernel.version, '1.1.1');
   assert.throws(() => kernel.register({ id: 'future-api', version: '1.0.0', apiVersion: 3, init() {} }), /不受支持/);
   assert.throws(() => kernel.register({ id: 'missing-parent', version: '1.0.0', parentId: 'unknown', init() {} }), /父模块尚未注册/);
   kernel.destroy();
@@ -280,16 +280,18 @@ test('destroy aborts an in-flight init and disposes its late result exactly once
 });
 
 
-test('Core services are permission-gated, immutable and isolated from undeclared modules', async () => {
+test('Core services are permission-gated, immutable and stale references expire across stop and restart', async () => {
   const sampleService = { ping: () => 'pong' };
   const kernel = makeKernel({ services: { 'sample-service': sampleService } });
-  let allowedContext;
+  const contexts = [];
+  const views = [];
   kernel.register({
     id: 'service-consumer', version: '1.0.0',
     permissions: ['services:sample-service'],
     init(context) {
-      allowedContext = context;
+      contexts.push(context);
       const service = context.services.get('sample-service');
+      views.push(service);
       assert.equal(service.ping(), 'pong');
       return { api: { ping: () => service.ping() } };
     },
@@ -304,8 +306,56 @@ test('Core services are permission-gated, immutable and isolated from undeclared
   await kernel.start('service-denied');
   assert.equal(kernel.getAPI('service-consumer').ping(), 'pong');
   assert.throws(() => kernel.getAPI('service-denied').get(), /未声明所需权限：services:sample-service/);
-  assert.equal(Object.isFrozen(allowedContext.services), true);
+  assert.equal(Object.isFrozen(contexts[0].services), true);
+  assert.equal(Object.isFrozen(views[0]), true);
   assert.equal(Object.isFrozen(sampleService), true);
+
+  const oldContext = contexts[0];
+  const oldView = views[0];
+  await kernel.stop('service-consumer');
+  assert.throws(() => oldView.ping(), /Core service 引用已失效/);
+  assert.throws(() => oldContext.services.get('sample-service'), /Core service 引用已失效/);
+
+  await kernel.start('service-consumer');
+  assert.notEqual(views[1], oldView);
+  assert.equal(views[1].ping(), 'pong');
+  assert.throws(() => oldView.ping(), /Core service 引用已失效/,
+    'a retained facade must not become valid again after module restart');
+
+  kernel.destroy();
+  assert.throws(() => views[1].ping(), /Core service 引用已失效/);
+});
+
+test('Core service module views receive the owning module AbortSignal', async () => {
+  let boundSignal = null;
+  const kernel = makeKernel({
+    services: {
+      'signal-service': {
+        createModuleView({ signal }) {
+          boundSignal = signal;
+          return Object.freeze({ readSignal: () => signal });
+        },
+      },
+    },
+  });
+  let context;
+  let service;
+  kernel.register({
+    id: 'signal-consumer', version: '1.0.0',
+    permissions: ['services:signal-service'],
+    init(value) {
+      context = value;
+      service = value.services.get('signal-service');
+      assert.equal(service.readSignal(), value.signal);
+      return {};
+    },
+  });
+  await kernel.start('signal-consumer');
+  assert.equal(boundSignal, context.signal);
+  assert.equal(service.readSignal(), context.signal);
+  await kernel.stop('signal-consumer');
+  assert.equal(context.signal.aborted, true);
+  assert.throws(() => service.readSignal(), /Core service 引用已失效/);
   kernel.destroy();
 });
 
