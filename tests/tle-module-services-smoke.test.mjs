@@ -13,11 +13,11 @@ const chatContext = Object.freeze({
   isGenerating: () => false,
   executeSlashCommand: async () => undefined,
 });
+const moduleSignal = new AbortController().signal;
 const resourceCatalog = Object.freeze({
   list(_id, options = {}) {
-    if (!options.signal || typeof options.signal.aborted !== 'boolean') {
-      throw new Error('Resource Catalog 必须接收模块 AbortSignal。');
-    }
+    if (!options.signal) throw new Error('Resource Catalog 必须接收模块 AbortSignal。');
+    if (options.signal !== moduleSignal) throw new Error('Resource Catalog 必须接收调用模块自己的 AbortSignal。');
     return Promise.resolve([]);
   },
   listForManagement: async () => [],
@@ -32,7 +32,7 @@ const services = Object.freeze({
 });
 const instance = namespace.default({
   apiVersion: 2,
-  signal: new AbortController().signal,
+  signal: moduleSignal,
   services,
 });
 const status = instance.api.getStatus();
@@ -42,7 +42,9 @@ assert.equal(status.messageCount, 1);
 assert.equal(status.isGenerating, false);
 assert.equal(status.roleAvailable, false);
 assert.deepEqual(status.services, ['chat-context', 'resource-catalog']);
+assert.equal(status.moduleSignalAvailable, true);
 assert.equal(status.abortSignalRequired, true);
+assert.equal(status.foreignSignalRejected, true);
 instance.destroy();
 
 console.log('Core Services API v2 smoke module factory and read-only service contract passed.');
