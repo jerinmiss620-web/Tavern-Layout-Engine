@@ -44,6 +44,11 @@ export default function createCoreServicesSmokeModule(context) {
     throw new Error('chat-context.getCurrentRole() must return a frozen role snapshot or null.');
   }
 
+  const moduleSignalAvailable = Boolean(context.signal && typeof context.signal.aborted === 'boolean' && !context.signal.aborted);
+  if (!moduleSignalAvailable) {
+    throw new Error('Core Services Smoke requires its active module AbortSignal.');
+  }
+
   let abortSignalRequired = false;
   try {
     resourceCatalog.list('character', { mount: false });
@@ -51,7 +56,17 @@ export default function createCoreServicesSmokeModule(context) {
     abortSignalRequired = /AbortSignal/.test(String(error?.message || error));
   }
   if (!abortSignalRequired) {
-    throw new Error('resource-catalog must reject asynchronous calls without a module AbortSignal.');
+    throw new Error('resource-catalog must reject calls without the owning module AbortSignal.');
+  }
+
+  let foreignSignalRejected = false;
+  try {
+    resourceCatalog.list('character', { mount: false, signal: new AbortController().signal });
+  } catch (error) {
+    foreignSignalRejected = /自己的 AbortSignal/.test(String(error?.message || error));
+  }
+  if (!foreignSignalRejected) {
+    throw new Error('resource-catalog must reject AbortSignals owned by another module.');
   }
 
   const status = Object.freeze({
@@ -61,7 +76,9 @@ export default function createCoreServicesSmokeModule(context) {
     isGenerating,
     roleAvailable: Boolean(role),
     services: Object.freeze(['chat-context', 'resource-catalog']),
+    moduleSignalAvailable,
     abortSignalRequired,
+    foreignSignalRejected,
   });
 
   console.info('[TLE Core Services Smoke] PASS', status);
