@@ -112,8 +112,13 @@ assert.deepEqual(servicesSmoke.permissions, ['services:chat-context', 'services:
 const servicesSmokeSource = readText(servicesSmoke.source_path);
 assert.equal(createHash('sha256').update(servicesSmokeSource, 'utf8').digest('hex'), servicesSmoke.sha256);
 assert.equal(Buffer.byteLength(servicesSmokeSource, 'utf8'), servicesSmoke.size_bytes);
-assert.ok(tleBytes.toString('utf8').includes("const KERNEL_VERSION = '1.1.0';"));
+assert.ok(tleBytes.toString('utf8').includes("const KERNEL_VERSION = '1.1.1';"));
 assert.ok(tleBytes.toString('utf8').includes('const API_VERSION = 2;'));
+assert.ok(tleBytes.toString('utf8').includes('function assertServiceLease('));
+assert.ok(tleBytes.toString('utf8').includes('function createServiceView('));
+assert.ok(tleBytes.toString('utf8').includes('createModuleView({ signal })'));
+assert.ok(tleBytes.toString('utf8').includes('options?.signal !== signal'));
+assert.ok(tleBytes.toString('utf8').includes('suppliedSignal !== signal'));
 assert.ok(tleBytes.toString('utf8').includes('const coreModuleServices = Object.freeze('));
 assert.ok(tleBytes.toString('utf8').includes("services: coreModuleServices,"));
 assert.ok(tleBytes.toString('utf8').includes('integration/phase-3-core-services-20261129/modules/test.json'));
