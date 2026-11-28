@@ -206,13 +206,13 @@ organizer                       整理侠父模块 / 原生抽屉
 6. **Style Ownership：待实现**。模块专属样式由模块创建和清理；Core 样式保留在 Core。
 7. **Lifecycle Helpers：部分具备**。Kernel 已提供模块 AbortSignal 与同步 destroy/cleanup 机制；Observer、计时器、RAF、Object URL、DB 连接的便捷注册器仍待补齐。
 
-Kernel Context API v2 已在 Draft PR #35 实现：除 `signal`、权限化 host 引用、事件订阅和模块设置命名空间外，增加权限门控的 `context.services.get(id)`。Core 提供 `chat-context` 与 `resource-catalog`；Test Manifest 中的 `core.services-smoke` 自动检查权限、冻结快照和 AbortSignal 契约。该候选已通过 CI 与远程 Commit / SHA-256 / 字节数校验，ST / TT 实机验收仍待完成。Session Page Registry、Settings Registry、Navigation Registry 和模块样式注册仍待后续实现。
+Kernel Context API v2 已在 Draft PR #35 实现：除 `signal`、权限化 host 引用、事件订阅和模块设置命名空间外，增加权限门控的 `context.services.get(id)`。服务以模块专属 facade 暴露，调用时检查 generation lease；模块停止、更新、卸载后旧 facade 立即失效，重新启动也不会复活旧引用。`resource-catalog` 通过内部 `createModuleView({ signal })` 绑定当前模块的 AbortSignal，并拒绝其他模块的 signal。Core 提供 `chat-context` 与 `resource-catalog`；Test Manifest 中的 `core.services-smoke` 检查权限、冻结快照和 AbortSignal 所有权。Session Page Registry、Settings Registry、Navigation Registry 和模块样式注册仍待后续实现。
 
 ## 6. 建议迁移顺序
 
 ### Phase 3.1 · Core Services API v2 与测试候选
 
-- 已实现 `chat-context` 与 `resource-catalog` 两项权限门控共享服务，Kernel API v2 / 1.1.0。
+- 已实现 `chat-context` 与 `resource-catalog` 两项权限门控共享服务，Kernel API v2 / 1.1.1；服务引用按模块 generation lease 撤销，Resource Catalog 自动绑定并校验所属模块 AbortSignal。
 - 已建立 Test Core v0.3.305、Test Loader 0.3.2 和自动启动的 `core.services-smoke`；CI、main 基线与远程固定源码校验通过。
 - 当前等待 ST / TT 实机验证；通过前不合并 PR #35、不提升 Stable Manifest。
 - Session Page Registry、Settings Registry、Navigation Registry 与 Style Ownership 仍是下一轮待实现接口。
