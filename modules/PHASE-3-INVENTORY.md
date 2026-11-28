@@ -213,7 +213,7 @@ Kernel Context API v2 已在 Draft PR #35 实现：除 `signal`、权限化 host
 ### Phase 3.1 · Core Services API v2 与测试候选
 
 - 已实现 `chat-context` 与 `resource-catalog` 两项权限门控共享服务，Kernel API v2 / 1.1.1；服务引用按模块 generation lease 撤销，Resource Catalog 自动绑定并校验所属模块 AbortSignal。
-- 当前 Test 候选为 Core v0.3.307、Test Loader 0.3.2、`core.services-smoke@1.0.1`；v0.3.306 曾因更新说明文案偏离 Stable 基线而被 v0.3.307 替代，旧候选未覆盖。
+- 当前 Test 候选为 Core v0.3.307、Test Loader 0.3.2、`core.services-smoke@1.0.1`；PR 全量 CI、Stable 基线检查和远程固定源码校验均已通过。v0.3.306 曾因更新说明文案偏离 Stable 基线而被 v0.3.307 替代，旧候选未覆盖。
 - 当前等待 ST / TT 实机验证；通过前不合并 PR #35、不提升 Stable Manifest。
 - Session Page Registry、Settings Registry、Navigation Registry 与 Style Ownership 仍是下一轮待实现接口。
 - 所有业务功能仍由 Core 启动；本阶段没有迁移任何用户功能，不改变 UI、开关默认值和数据格式。
@@ -280,7 +280,7 @@ Kernel Context API v2 已在 Draft PR #35 实现：除 `signal`、权限化 host
 
 ## 9. 当前阶段结论
 
-**Core Services API v2 的服务权限、引用撤销和模块 AbortSignal 绑定已完成代码实现；当前首要门槛是完整 CI 对 v0.3.307 的最终回归，以及随后 ST / TT 实机验证。**
+**Core Services API v2 的服务权限、引用撤销和模块 AbortSignal 绑定已完成代码实现；v0.3.307 的完整 CI、Stable 基线与远程校验已通过，当前首要门槛是 ST / TT 实机验证。**
 
 实机通过后，下一项代码任务是建立 Session Page Registry 与唯一父容器接口，再迁移 `session` 父模块和 `session.floor`。之后才处理打码侠与配套侠。必须保留：关闭会话侠入口只影响面板可见性，不得停止配套侠后台自动套用；父子级联卸载也不能直接替代现有用户设置语义。
 
