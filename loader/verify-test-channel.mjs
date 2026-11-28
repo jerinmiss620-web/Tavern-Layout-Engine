@@ -124,7 +124,7 @@ assert.ok(tleBytes.toString('utf8').includes('data-tle-action="refresh-module-he
 assert.ok(tleBytes.toString('utf8').includes('function collectModuleRuntimeSnapshot()'), 'Module runtime snapshot must be exposed to diagnostics');
 assert.ok(tleBytes.toString('utf8').includes("moduleChannel === 'test' ?"), 'Module health UI must remain Test-only');
 assert.ok(tleBytes.toString('utf8').includes("snapshot.avatar?.owner === 'TT-native'"), 'TT-native avatar bypass must be visible');
-assert.ok(/moduleLoader\\.start\\(\\)\\s*\\.then\\(\\(\\) => refreshModuleHealth\\(\\)\\)/.test(tleBytes.toString('utf8')), 'Module health must refresh after Loader startup');
+assert.ok(tleBytes.toString('utf8').includes('moduleLoader.start()' + String.fromCharCode(10) + '    .then(() => refreshModuleHealth())'), 'Module health must refresh after Loader startup');
 const galleryStart = tleBytes.toString('utf8').indexOf('/* TLE_GALLERY_HOME_START */');
 const galleryEnd = tleBytes.toString('utf8').indexOf('/* TLE_GALLERY_HOME_END */', galleryStart);
 assert.ok(galleryStart >= 0 && galleryEnd > galleryStart, 'Embedded Gallery Home boundaries must exist');
