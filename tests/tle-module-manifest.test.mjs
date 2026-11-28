@@ -41,11 +41,11 @@ assert.deepEqual(pilot.permissions, ['host:script-window', 'host:window', 'host:
 assert.equal(pilot.enabled_by_default, true);
 
 assert.equal(smoke.id, 'core.services-smoke');
-assert.equal(smoke.version, '1.0.0');
+assert.equal(smoke.version, '1.0.1');
 assert.equal(smoke.api_version, 2);
 assert.equal(smoke.settings_schema_version, 1);
 assert.match(smoke.source_commit, /^[a-f0-9]{40}$/);
-assert.equal(smoke.source_commit, '20b2a0c43aba06f151a58530af3356426e1f5526');
+assert.equal(smoke.source_commit, '66b22349cd2200ba76052265cfc88c1cb2d240f5');
 assert.equal(smoke.source_path, 'modules/src/core-services-smoke.js');
 assert.equal(smoke.source_url,
   'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
