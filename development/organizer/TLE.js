@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.305
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.306
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -2767,7 +2767,7 @@ var TLEBatchLibrary = (() => {
   /* TLE_MODULE_KERNEL_START */
   const TLEModuleKernelBundle = (() => {
   function createModuleKernel(options = {}) {
-    const KERNEL_VERSION = '1.1.0';
+    const KERNEL_VERSION = '1.1.1';
     const API_VERSION = 2;
     const coreVersion = String(options.coreVersion || '0.0.0');
     const AbortControllerCtor = options.AbortController || (typeof AbortController === 'function' ? AbortController : null);
@@ -2888,6 +2888,8 @@ var TLEBatchLibrary = (() => {
         stopRequested: false,
         initCleanupDone: false,
         context: null,
+        generation: 0,
+        serviceViews: new Map(),
       };
     }
   
@@ -2965,6 +2967,54 @@ var TLEBatchLibrary = (() => {
       if (!record.definition.permissions.includes(permission)) {
         throw makeError('模块 ' + record.definition.id + ' 未声明所需权限：' + permission);
       }
+    }
+  
+    function assertServiceLease(record, generation) {
+      const signal = record.controller?.signal;
+      if (destroyed || record.generation !== generation || !signal || signal.aborted ||
+          (record.status !== 'starting' && record.status !== 'active')) {
+        throw makeError('模块 ' + record.definition.id + ' 的 Core service 引用已失效。');
+      }
+    }
+  
+    function createServiceView(record, id, service) {
+      const generation = record.generation;
+      const binderDescriptor = Object.getOwnPropertyDescriptor(service, 'createModuleView');
+      const binder = binderDescriptor && Object.prototype.hasOwnProperty.call(binderDescriptor, 'value')
+        ? binderDescriptor.value
+        : null;
+      const source = typeof binder === 'function'
+        ? binder.call(service, Object.freeze({
+          id: record.definition.id,
+          signal: record.controller.signal,
+          apiVersion: API_VERSION,
+        }))
+        : service;
+      if (!source || typeof source !== 'object' || Array.isArray(source)) {
+        throw makeError('Core service ' + id + ' 未返回有效的模块服务视图。');
+      }
+  
+      const view = Object.create(null);
+      for (const key of Object.keys(source)) {
+        const descriptor = Object.getOwnPropertyDescriptor(source, key);
+        if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, 'value')) {
+          throw makeError('Core service ' + id + ' 不允许使用访问器属性：' + key);
+        }
+        const value = descriptor.value;
+        const wrapped = typeof value === 'function'
+          ? (...args) => {
+            assertServiceLease(record, generation);
+            return value.apply(source, args);
+          }
+          : value;
+        Object.defineProperty(view, key, {
+          configurable: false,
+          enumerable: true,
+          writable: false,
+          value: wrapped,
+        });
+      }
+      return Object.freeze(view);
     }
   
     function createSettings(record) {
@@ -3080,9 +3130,13 @@ var TLEBatchLibrary = (() => {
             const id = String(name || '');
             if (!servicePattern.test(id)) throw makeError('无效 Core service ID：' + id);
             requirePermission(record, 'services:' + id);
+            assertServiceLease(record, record.generation);
             const service = services[id];
             if (!service) throw makeError('Core service 不存在：' + id);
-            return service;
+            if (!record.serviceViews.has(id)) {
+              record.serviceViews.set(id, createServiceView(record, id, service));
+            }
+            return record.serviceViews.get(id);
           },
         }),
         permissions: Object.freeze([...record.definition.permissions]),
@@ -3218,6 +3272,7 @@ var TLEBatchLibrary = (() => {
         record.stopRequested = true;
         try { record.controller?.abort(); } catch {}
         clearSubscriptions(record);
+        record.serviceViews.clear();
         if (record.definition.destroy && !record.initCleanupDone) {
           invokeSync(record.definition.destroy, null, [record.context, makeError('模块初始化期间收到停止请求。')], {
             type: 'module-init-stop', id: record.definition.id,
@@ -3228,6 +3283,7 @@ var TLEBatchLibrary = (() => {
         return;
       }
       if (previousStatus !== 'active' && previousStatus !== 'failed') {
+        record.serviceViews.clear();
         record.status = destroyed ? 'destroyed' : 'registered';
         return;
       }
@@ -3240,6 +3296,7 @@ var TLEBatchLibrary = (() => {
       if (record.definition.destroy && record.definition.destroy !== record.cleanup && !record.initCleanupDone) {
         invokeSync(record.definition.destroy, record.instance, [record.context], details);
       }
+      record.serviceViews.clear();
       record.instance = null;
       record.publicApi = null;
       record.cleanup = null;
@@ -3265,6 +3322,8 @@ var TLEBatchLibrary = (() => {
             throw makeError('模块正处于生命周期转换中：' + currentId);
           }
           if (!AbortControllerCtor) throw makeError('当前宿主不支持 AbortController，无法安全启动模块。');
+          record.generation += 1;
+          record.serviceViews.clear();
           record.status = 'starting';
           record.error = null;
           record.stopRequested = false;
@@ -3279,6 +3338,7 @@ var TLEBatchLibrary = (() => {
             const cancelled = destroyed || record.controller.signal.aborted || record.stopRequested;
             clearSubscriptions(record);
             try { record.controller?.abort(); } catch {}
+            record.serviceViews.clear();
             if (record.definition.destroy && !record.initCleanupDone) {
               invokeSync(record.definition.destroy, null, [record.context, error], {
                 type: 'module-init-rollback', id: currentId,
@@ -3298,6 +3358,7 @@ var TLEBatchLibrary = (() => {
           if (destroyed || record.controller.signal.aborted || record.stopRequested) {
             cleanupReturnedValue(record, result, { type: 'module-init-cancel', id: currentId });
             clearSubscriptions(record);
+            record.serviceViews.clear();
             record.initCleanupDone = true;
             record.instance = null;
             record.publicApi = null;
@@ -13249,14 +13310,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.305 · 打码侠与隐藏楼层保护</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.306 · Core Services lifecycle safety</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.305</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.306</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -22827,7 +22888,7 @@ function createTLEGalleryHome(window, document) {
     'use strict';
 
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.305';
+    const VERSION = '0.3.306';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -24792,30 +24853,33 @@ function createTLEGalleryHome(window, document) {
       },
     }),
     'resource-catalog': Object.freeze({
-      list(id, options = {}) {
-        const signal = options?.signal;
-        if (!signal || typeof signal.aborted !== 'boolean') {
-          throw new Error('Resource Catalog 必须接收模块 AbortSignal。');
-        }
-        return quickCatalog(String(id || ''), options?.mount !== false, signal);
-      },
-      listForManagement(id, signal) {
-        if (!signal || typeof signal.aborted !== 'boolean') {
-          throw new Error('Resource Catalog 必须接收模块 AbortSignal。');
-        }
-        return quickManagerCatalog(String(id || ''), signal);
-      },
-      applyChoice(id, item, signal) {
-        if (!signal || typeof signal.aborted !== 'boolean') {
-          throw new Error('Resource Catalog 必须接收模块 AbortSignal。');
-        }
-        return applyQuickChoice(String(id || ''), item, signal);
+      createModuleView({ signal }) {
+        return Object.freeze({
+          list(id, options = {}) {
+            if (options?.signal !== signal) {
+              throw new Error('Resource Catalog 必须接收调用模块自己的 AbortSignal。');
+            }
+            return quickCatalog(String(id || ''), options?.mount !== false, signal);
+          },
+          listForManagement(id, suppliedSignal) {
+            if (suppliedSignal !== signal) {
+              throw new Error('Resource Catalog 必须接收调用模块自己的 AbortSignal。');
+            }
+            return quickManagerCatalog(String(id || ''), signal);
+          },
+          applyChoice(id, item, suppliedSignal) {
+            if (suppliedSignal !== signal) {
+              throw new Error('Resource Catalog 必须接收调用模块自己的 AbortSignal。');
+            }
+            return applyQuickChoice(String(id || ''), item, signal);
+          },
+        });
       },
     }),
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.305',
+    coreVersion: '0.3.306',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -24973,7 +25037,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.305',
+    version: '0.3.306',
     ready: false,
     destroy,
     state,
@@ -25438,5 +25502,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.305 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.306 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();
