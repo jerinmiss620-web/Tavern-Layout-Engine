@@ -73,6 +73,12 @@ export function normalizeCoreSource(source) {
       "        ` : ''}",
     ].join('\n');
     normalized = replaceOnce(normalized, testOnlyHealthUi, '', 'Test-only module health UI');
+    normalized = replaceOnce(
+      normalized,
+      '        <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>\\n\\n      </section>',
+      '        <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>\\n      </section>',
+      'Test-only module health UI spacing',
+    );
 
     const healthStart = '  function collectModuleRuntimeSnapshot() {';
     const healthEnd = '  function collectDiagnosticReport() {';
