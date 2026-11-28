@@ -109,7 +109,13 @@ export function normalizeCoreSource(source) {
       '',
       'Test-only module health startup refresh',
     );
-    normalized = replaceOnce(normalized, "  moduleLoader.start().catch(error => console.error('[TLE Module Loader] 启动失败。', error));\n", '', 'Module Loader startup');
+    const legacyModuleStartup = "  moduleLoader.start().catch(error => console.error('[TLE Module Loader] 启动失败。', error));\\n";
+    if (count(normalized, legacyModuleStartup) === 1) {
+      normalized = replaceOnce(normalized, legacyModuleStartup, '', 'Legacy Module Loader startup');
+    } else {
+      assert.equal(count(normalized, legacyModuleStartup), 0,
+        'Unexpected duplicate or unrecognized Module Loader startup integration');
+    }
     normalized = replaceOnce(normalized,
       '  galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);',
       '  hdAvatarEngine = createTLEHDAvatarEngine(SCRIPT_WIN, HOST_WIN, HOST_DOC);\n  galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);',
