@@ -264,5 +264,6 @@
 - Test Core v0.3.307: Commit `81e1960764c99da23536ecea3bb7de7b228b12fa`; SHA-256 `561cf7042e9644f57d0c768c7d43c1f0669d2d296d3a9d31a9dcecff54733495`; UTF-8 size `1,212,153` bytes.
 - Test Loader 0.3.2 remains unchanged: Commit `b3fb21966e7f1c3b134621b4508798135c659a07`; SHA-256 `daa0c0fd2165d58e7a24b1e08f27a5a4e293a0fe632d931554699a054b60a9e3`; UTF-8 size `39,875` bytes.
 - Core Services Smoke 1.0.1: Commit `66b22349cd2200ba76052265cfc88c1cb2d240f5`; SHA-256 `43cfde5773c410a6b1bbe4a801f0f6c5299efade84628c61ff1b6f86e1a0b65e`; UTF-8 size `3,507` bytes.
+- GitHub Actions PR Run `46187579373` and Push Run `46187576343` passed. This includes the full regression suite, Stable baseline comparison and remote Test Core / Loader / installer Commit, SHA-256 and byte-count verification.
 - Test-only candidate. ST / TT real-device validation is pending; no Stable manifest, Core, Loader or Bootstrap artifact is changed.
 - The earlier v0.3.306 candidate was superseded before device testing because the PR baseline guard correctly rejected an unrelated update-summary copy change; v0.3.307 restores the original copy.
