@@ -1,5 +1,5 @@
 export function createModuleKernel(options = {}) {
-  const KERNEL_VERSION = '1.1.0';
+  const KERNEL_VERSION = '1.1.1';
   const API_VERSION = 2;
   const coreVersion = String(options.coreVersion || '0.0.0');
   const AbortControllerCtor = options.AbortController || (typeof AbortController === 'function' ? AbortController : null);
@@ -120,6 +120,8 @@ export function createModuleKernel(options = {}) {
       stopRequested: false,
       initCleanupDone: false,
       context: null,
+      generation: 0,
+      serviceViews: new Map(),
     };
   }
 
@@ -197,6 +199,54 @@ export function createModuleKernel(options = {}) {
     if (!record.definition.permissions.includes(permission)) {
       throw makeError('模块 ' + record.definition.id + ' 未声明所需权限：' + permission);
     }
+  }
+
+  function assertServiceLease(record, generation) {
+    const signal = record.controller?.signal;
+    if (destroyed || record.generation !== generation || !signal || signal.aborted ||
+        (record.status !== 'starting' && record.status !== 'active')) {
+      throw makeError('模块 ' + record.definition.id + ' 的 Core service 引用已失效。');
+    }
+  }
+
+  function createServiceView(record, id, service) {
+    const generation = record.generation;
+    const binderDescriptor = Object.getOwnPropertyDescriptor(service, 'createModuleView');
+    const binder = binderDescriptor && Object.prototype.hasOwnProperty.call(binderDescriptor, 'value')
+      ? binderDescriptor.value
+      : null;
+    const source = typeof binder === 'function'
+      ? binder.call(service, Object.freeze({
+        id: record.definition.id,
+        signal: record.controller.signal,
+        apiVersion: API_VERSION,
+      }))
+      : service;
+    if (!source || typeof source !== 'object' || Array.isArray(source)) {
+      throw makeError('Core service ' + id + ' 未返回有效的模块服务视图。');
+    }
+
+    const view = Object.create(null);
+    for (const key of Object.keys(source)) {
+      const descriptor = Object.getOwnPropertyDescriptor(source, key);
+      if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, 'value')) {
+        throw makeError('Core service ' + id + ' 不允许使用访问器属性：' + key);
+      }
+      const value = descriptor.value;
+      const wrapped = typeof value === 'function'
+        ? (...args) => {
+          assertServiceLease(record, generation);
+          return value.apply(source, args);
+        }
+        : value;
+      Object.defineProperty(view, key, {
+        configurable: false,
+        enumerable: true,
+        writable: false,
+        value: wrapped,
+      });
+    }
+    return Object.freeze(view);
   }
 
   function createSettings(record) {
@@ -312,9 +362,13 @@ export function createModuleKernel(options = {}) {
           const id = String(name || '');
           if (!servicePattern.test(id)) throw makeError('无效 Core service ID：' + id);
           requirePermission(record, 'services:' + id);
+          assertServiceLease(record, record.generation);
           const service = services[id];
           if (!service) throw makeError('Core service 不存在：' + id);
-          return service;
+          if (!record.serviceViews.has(id)) {
+            record.serviceViews.set(id, createServiceView(record, id, service));
+          }
+          return record.serviceViews.get(id);
         },
       }),
       permissions: Object.freeze([...record.definition.permissions]),
@@ -450,6 +504,7 @@ export function createModuleKernel(options = {}) {
       record.stopRequested = true;
       try { record.controller?.abort(); } catch {}
       clearSubscriptions(record);
+      record.serviceViews.clear();
       if (record.definition.destroy && !record.initCleanupDone) {
         invokeSync(record.definition.destroy, null, [record.context, makeError('模块初始化期间收到停止请求。')], {
           type: 'module-init-stop', id: record.definition.id,
@@ -460,6 +515,7 @@ export function createModuleKernel(options = {}) {
       return;
     }
     if (previousStatus !== 'active' && previousStatus !== 'failed') {
+      record.serviceViews.clear();
       record.status = destroyed ? 'destroyed' : 'registered';
       return;
     }
@@ -472,6 +528,7 @@ export function createModuleKernel(options = {}) {
     if (record.definition.destroy && record.definition.destroy !== record.cleanup && !record.initCleanupDone) {
       invokeSync(record.definition.destroy, record.instance, [record.context], details);
     }
+    record.serviceViews.clear();
     record.instance = null;
     record.publicApi = null;
     record.cleanup = null;
@@ -497,6 +554,8 @@ export function createModuleKernel(options = {}) {
           throw makeError('模块正处于生命周期转换中：' + currentId);
         }
         if (!AbortControllerCtor) throw makeError('当前宿主不支持 AbortController，无法安全启动模块。');
+        record.generation += 1;
+        record.serviceViews.clear();
         record.status = 'starting';
         record.error = null;
         record.stopRequested = false;
@@ -511,6 +570,7 @@ export function createModuleKernel(options = {}) {
           const cancelled = destroyed || record.controller.signal.aborted || record.stopRequested;
           clearSubscriptions(record);
           try { record.controller?.abort(); } catch {}
+          record.serviceViews.clear();
           if (record.definition.destroy && !record.initCleanupDone) {
             invokeSync(record.definition.destroy, null, [record.context, error], {
               type: 'module-init-rollback', id: currentId,
@@ -530,6 +590,7 @@ export function createModuleKernel(options = {}) {
         if (destroyed || record.controller.signal.aborted || record.stopRequested) {
           cleanupReturnedValue(record, result, { type: 'module-init-cancel', id: currentId });
           clearSubscriptions(record);
+          record.serviceViews.clear();
           record.initCleanupDone = true;
           record.instance = null;
           record.publicApi = null;
