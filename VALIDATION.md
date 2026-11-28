@@ -254,3 +254,11 @@
 - Loader SHA-256: `daa0c0fd2165d58e7a24b1e08f27a5a4e293a0fe632d931554699a054b60a9e3`; UTF-8 size: `39,875` bytes.
 - Test manifest requires Core API v2 and points to this Phase 3 branch. It includes the auto-starting no-UI `core.services-smoke` module (Commit `20b2a0c43aba06f151a58530af3356426e1f5526`, SHA-256 `184f645c0b1866144006bd0c44a9c0f8191a9ca3f49b9700303c6253d825c038`, 2,822 UTF-8 bytes), which verifies permission-gated `chat-context` and `resource-catalog` access, immutable snapshots and AbortSignal enforcement. No Session / Organizer feature has been migrated yet.
 - ST / TT real-device validation for this new candidate is pending. Stable Core v0.3.304, Stable Loader Runtime v0.3.6, Bootstrap v1.0.6, `latest.json` and the empty Stable Module Manifest remain unchanged.
+
+## Phase 3.1 · Core Services lifecycle hardening · Test v0.3.306
+
+- Kernel 1.1.1 keeps Core API v2 and adds module-generation service leases. A retained service facade becomes unusable as soon as its owner begins stopping; restarting the same module creates a new facade and does not reactivate stale references.
+- Core service factories may use the internal `createModuleView({ signal })` hook to bind asynchronous work to the owning module's AbortSignal.
+- Resource Catalog now binds all three operations to the caller's own signal and rejects missing or foreign signals.
+- Automated tests cover stale references after stop, restart and Kernel destroy, plus per-module AbortSignal binding.
+- Test Core v0.3.306 and Test Loader 0.3.2 remain Test-only. ST / TT real-device validation is pending; no Stable manifest, Core, Loader or Bootstrap artifact is changed.
