@@ -1,0 +1,28 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const core = read('development/organizer/TLE.js');
+const testManifest = JSON.parse(read('channels/test.json'));
+
+assert.equal(testManifest.latest_version, '0.3.308');
+assert.match(core, /data-tle-module-health/);
+assert.match(core, /data-tle-action="refresh-module-health"/);
+assert.match(core, /moduleChannel === 'test' \?/);
+assert.match(core, /moduleRuntime: moduleChannel === 'test' \?/);
+assert.match(core, /function collectModuleRuntimeSnapshot\(\)/);
+assert.match(core, /moduleLoader\.start\(\)\s*\.then\(\(\) => refreshModuleHealth\(\)\)/);
+assert.match(core, /snapshot\.avatar\?\.owner === 'TT-native'/);
+assert.match(core, /snapshot\.servicesSmoke\.status === 'PASS'/);
+
+const start = core.indexOf('  async function refreshModuleHealth()');
+const end = core.indexOf('\n  function ', start + 1);
+assert.ok(start >= 0 && end > start, 'read-only module health refresh function must exist');
+const refresh = core.slice(start, end);
+assert.match(refresh, /await moduleLoader\.list\(\)/);
+assert.match(refresh, /collectModuleRuntimeSnapshot\(\)/);
+assert.doesNotMatch(refresh, /moduleLoader\.(start|stop|enable|disable|uninstall|update|updateAll)\s*\(/);
+assert.doesNotMatch(refresh, /moduleKernel\.(start|stop|register|unregister|replace|destroy)\s*\(/);
+assert.doesNotMatch(refresh, /localStorage|setItem\(|removeItem\(/);
+
+console.log('TLE Test-only module health diagnostics: read-only UI and runtime status contract passed.');

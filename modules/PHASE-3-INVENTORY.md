@@ -1,6 +1,6 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 状态：第一轮源码盘点已完成；Phase 3.1 Core Services API v2 / 生命周期安全加固已在 Draft PR #35 实现；Test Core v0.3.307 已发布到 Test 通道，ST / TT 实机验收待完成；业务模块尚未迁移。
+> 状态：第一轮源码盘点已完成；Phase 3.1 Core Services API v2 / 生命周期安全加固已在 Draft PR #35 实现；Test Core v0.3.308 已发布到 Test 通道；ST Core Services Smoke 已实机 PASS；TT 通过现有引擎体检仪中的 Test-only 只读模块状态面板待验收；业务模块尚未迁移。
 >
 > 唯一基线：`main@cb4f241a54a5890f11e0b0f8ac1bbc5f12fb9330`（2026-11-29）。
 >
@@ -290,5 +290,8 @@ Kernel Context API v2 已在 Draft PR #35 实现：除 `signal`、权限化 host
 ## Phase 3.1 device smoke check
 
 - Test-only `core.services-smoke@1.0.1` is enabled by default in the Phase 3 Test manifest. It has no UI and does not mutate chat state.
-- A successful load logs `[TLE Core Services Smoke] PASS`, confirming permission-gated `chat-context` / `resource-catalog` access, frozen snapshots, rejection of missing or foreign AbortSignals, and module-owned signal availability.
+- 2026-11-29 · ST real-device result: `[TLE Core Services Smoke] PASS`. Test Core v0.3.307 loaded successfully after the remote `script-src` path was rejected by strict MIME checking because GitHub Raw returned `text/plain`; the Test Loader fell back to the SHA-256-verified cached source using `verified-blob-script-fallback`. Core initialized, the HD Avatar pilot started, and the Smoke module passed.
+- The MIME rejection is a failed native external-script path, not a failed Core startup or Smoke test. Keep it recorded as a transport compatibility observation; do not weaken source hashing or verification.
+- TT does not expose a developer console to the user. Test Core v0.3.308 therefore adds a Test-channel-only, read-only module health block inside the existing TLE `引擎体检仪`. It reports Kernel/API version, Loader/Manifest state, module status, Core Services Smoke PASS, and HD Avatar host ownership (including the expected TT-native bypass). Refresh only reads status; it does not start, stop, enable, disable, update, uninstall modules, or write user settings.
+- TT real-device validation remains pending until the user confirms the panel's Kernel, Loader, Smoke, and Avatar rows. The status panel is temporary Test-only scaffolding and must not enter Stable.
 - The smoke module is test scaffolding only; it must not be added to `modules/stable.json`.

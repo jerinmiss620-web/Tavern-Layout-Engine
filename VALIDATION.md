@@ -267,3 +267,12 @@
 - GitHub Actions PR Run `46187579373` and Push Run `46187576343` passed. This includes the full regression suite, Stable baseline comparison and remote Test Core / Loader / installer Commit, SHA-256 and byte-count verification.
 - Test-only candidate. ST / TT real-device validation is pending; no Stable manifest, Core, Loader or Bootstrap artifact is changed.
 - The earlier v0.3.306 candidate was superseded before device testing because the PR baseline guard correctly rejected an unrelated update-summary copy change; v0.3.307 restores the original copy.
+
+
+## 2026-11-29 · Phase 3.1 Core Services device validation
+
+- Windows / ST · Test Core v0.3.307: remote manifest discovery, source hash verification, rollback backup verification, verified Blob fallback, Core startup and `[TLE Core Services Smoke] PASS` confirmed by the user's real console output.
+- The browser rejected direct external `script-src` execution because the GitHub Raw response MIME type was `text/plain`. The Loader used its already SHA-256-verified cached source and `verified-blob-script-fallback`; no source-verification bypass occurred.
+- ST result is accepted for Core Services Smoke. It does not constitute TT validation.
+- TT has no user-visible developer console. Test Core v0.3.308 adds a read-only module health view under the existing TLE `引擎体检仪`, gated to the Test channel. It displays Module Kernel/API, Test Loader/Manifest, module runtime statuses, Smoke check booleans (without chat counts or chat content), and HD Avatar host ownership. The refresh action is read-only and must not mutate module lifecycle or user settings.
+- TT validation remains pending until the visible status panel confirms Kernel API v2, Test Loader started with Manifest loaded, Core Services Smoke PASS, and HD Avatar reports the expected TT-native host bypass.

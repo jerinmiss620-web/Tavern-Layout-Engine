@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.307
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.308
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -13310,14 +13310,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.307 · 打码侠与隐藏楼层保护</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.308 · 打码侠与隐藏楼层保护</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.307</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.308</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -13503,6 +13503,16 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <button class="tle-action" type="button" data-tle-action="clear-diagnostic-errors">清空错误记录</button>
         </div>
         <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>
+        ${moduleChannel === 'test' ? `
+        <div class="tle-module-health" data-tle-module-health>
+          <div class="tle-row"><strong>Test 模块状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>
+          <div data-tle-module-health-items></div>
+          <div class="tle-action-group">
+            <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块状态</button>
+          </div>
+          <p class="tle-muted" data-tle-module-health-updated>仅查询运行状态，不改变模块、资源或用户设置。</p>
+        </div>
+        ` : ''}
       </section>
       <section class="tle-section">
         <strong>宿主环境</strong>
@@ -21799,6 +21809,122 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   }
 
 
+
+  function collectModuleRuntimeSnapshot() {
+    const loader = moduleLoader.getStatus();
+    const kernelModules = moduleKernel.list().map(item => ({
+      id: item.id, name: item.name, version: item.version, status: item.status,
+      parentId: item.parentId, error: item.error ? String(item.error).slice(0, 160) : null,
+    }));
+    const smoke = diagnosticSafe(() => moduleKernel.getAPI('core.services-smoke')?.getStatus?.() || null, null);
+    const avatar = diagnosticSafe(() => moduleKernel.getAPI('avatar.hd')?.getStatus?.() || null, null);
+    const smokePass = Boolean(
+      smoke && smoke.apiVersion === 2 &&
+      smoke.moduleSignalAvailable === true &&
+      smoke.abortSignalRequired === true &&
+      smoke.foreignSignalRejected === true &&
+      kernelModules.some(item => item.id === 'core.services-smoke' && item.status === 'active')
+    );
+    return {
+      channel: moduleChannel,
+      loader: {
+        started: Boolean(loader.started), destroyed: Boolean(loader.destroyed),
+        manifestLoaded: Boolean(loader.manifestLoaded),
+        moduleCount: Number(loader.moduleCount) || 0,
+        lastError: loader.lastError ? String(loader.lastError).slice(0, 180) : null,
+      },
+      kernel: { version: moduleKernel.version, apiVersion: moduleKernel.apiVersion, modules: kernelModules },
+      servicesSmoke: {
+        status: smokePass ? 'PASS' : (smoke ? 'INCOMPLETE' : 'NOT_ACTIVE'),
+        apiVersion: smoke?.apiVersion ?? null,
+        checks: {
+          moduleSignalAvailable: smoke?.moduleSignalAvailable === true,
+          abortSignalRequired: smoke?.abortSignalRequired === true,
+          foreignSignalRejected: smoke?.foreignSignalRejected === true,
+        },
+      },
+      avatar: avatar ? {
+        owner: avatar.owner || null, host: avatar.host || null, active: Boolean(avatar.active),
+        reason: avatar.reason ? String(avatar.reason).slice(0, 120) : null,
+      } : null,
+    };
+  }
+
+  function moduleHealthStatusLabel(status) {
+    const labels = {
+      active: '运行中', disabled: '已停用', uninstalled: '未安装', 'not-loaded': '未加载',
+      registered: '已注册', starting: '启动中', stopping: '停止中', destroyed: '已销毁',
+    };
+    return labels[status] || String(status || '未知');
+  }
+
+  async function refreshModuleHealth() {
+    const root = state.panel?.querySelector('[data-tle-module-health]');
+    if (!root || moduleChannel !== 'test' || root.dataset.loading === 'true') return;
+    root.dataset.loading = 'true';
+    const button = root.querySelector('[data-tle-action="refresh-module-health"]');
+    const summary = root.querySelector('[data-tle-module-health-summary]');
+    const items = root.querySelector('[data-tle-module-health-items]');
+    const updated = root.querySelector('[data-tle-module-health-updated]');
+    if (button) { button.disabled = true; button.textContent = '读取中…'; }
+    if (summary) summary.textContent = '正在读取模块状态';
+    try {
+      const loaderModules = await moduleLoader.list();
+      const snapshot = collectModuleRuntimeSnapshot();
+      const kernelById = new Map(snapshot.kernel.modules.map(item => [item.id, item]));
+      const rows = [];
+      const appendRow = (label, value) => {
+        const row = HOST_DOC.createElement('div');
+        row.className = 'tle-row';
+        const nameNode = HOST_DOC.createElement('span');
+        nameNode.textContent = label;
+        const valueNode = HOST_DOC.createElement('span');
+        valueNode.textContent = value;
+        row.append(nameNode, valueNode);
+        rows.push(row);
+      };
+      appendRow('Module Kernel',
+        `v${snapshot.kernel.version} · API v${snapshot.kernel.apiVersion} · ${snapshot.kernel.modules.length} 个模块`);
+      appendRow('Test Loader',
+        `${snapshot.loader.started ? '已启动' : '未启动'} · Manifest ${snapshot.loader.manifestLoaded ? '已载入' : '未载入'} · ${snapshot.loader.moduleCount} 项`);
+      for (const item of loaderModules) {
+        const runtime = kernelById.get(item.id);
+        let detail = `${moduleHealthStatusLabel(item.status)} · v${item.version || runtime?.version || '未知'}`;
+        if (item.id === 'core.services-smoke') {
+          detail += snapshot.servicesSmoke.status === 'PASS' ? ' · Smoke PASS' : ' · Smoke 未通过或尚未运行';
+        }
+        if (item.id === 'avatar.hd') {
+          if (snapshot.avatar?.owner === 'TT-native') detail += ' · TT 原生头像处理（预期）';
+          else if (snapshot.avatar?.active) detail += ' · TLE 头像引擎运行中';
+          else if (snapshot.avatar?.reason) detail += ` · ${snapshot.avatar.reason}`;
+          else detail += ' · 引擎状态不可用';
+        }
+        const error = item.error || runtime?.error;
+        if (error) detail += ` · 错误：${String(error).slice(0, 120)}`;
+        appendRow(item.name || item.id, detail);
+      }
+      if (!loaderModules.length) appendRow('模块清单', '暂无模块记录');
+      if (snapshot.loader.lastError) appendRow('Loader 最近错误', snapshot.loader.lastError);
+      if (items) items.replaceChildren(...rows);
+      if (summary) summary.textContent = snapshot.servicesSmoke.status === 'PASS'
+        ? 'Core Services Smoke PASS' : '模块状态已读取';
+      if (updated) updated.textContent =
+        `最近读取：${new Date().toLocaleString()}。只读检查，不执行启停或设置操作。`;
+    } catch (error) {
+      if (items) {
+        const row = HOST_DOC.createElement('div');
+        row.className = 'tle-row';
+        row.textContent = `读取失败：${String(error?.message || error).slice(0, 180)}`;
+        items.replaceChildren(row);
+      }
+      if (summary) summary.textContent = '读取失败';
+      if (updated) updated.textContent = '模块状态读取失败；可以再次刷新。';
+    } finally {
+      root.dataset.loading = 'false';
+      if (button) { button.disabled = false; button.textContent = '刷新模块状态'; }
+    }
+  }
+
   function collectDiagnosticReport() {
     const now = new Date();
     const body = HOST_DOC.body;
@@ -22396,6 +22522,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         storage: { localStorageReadable: storageReadable, rawStorageCollected: false },
       },
       slashCommands: slashCommandDiagnostics,
+      moduleRuntime: moduleChannel === 'test' ? diagnosticSafe(() => collectModuleRuntimeSnapshot(), null) : null,
       engine,
       drawers,
       keyElements,
@@ -22553,6 +22680,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       void runLoaderUpdateAction(action);
       return;
     }
+    if (action === 'refresh-module-health') { void refreshModuleHealth(); return; }
     if (action === 'emergency-restore') emergencyRestore();
     if (action === 'copy-diagnostic') copyDiagnosticReport();
     if (action === 'open-debugger') openMobileDebugger();
@@ -24879,7 +25007,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.307',
+    coreVersion: '0.3.308',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -25037,7 +25165,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.307',
+    version: '0.3.308',
     ready: false,
     destroy,
     state,
@@ -25288,7 +25416,12 @@ function createTLEGalleryHome(window, document) {
     scan();
   }, { signal: state.abort.signal });
 
-  moduleLoader.start().catch(error => console.error('[TLE Module Loader] 启动失败。', error));
+  moduleLoader.start()
+    .then(() => refreshModuleHealth())
+    .catch(error => {
+      console.error('[TLE Module Loader] 启动失败。', error);
+      void refreshModuleHealth();
+    });
   galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);
   galleryHome.setEnabled(recordPreviewEnabled);
   galleryHome.start();
@@ -25502,5 +25635,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.307 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.308 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();
