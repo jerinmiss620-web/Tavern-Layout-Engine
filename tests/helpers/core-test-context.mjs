@@ -74,6 +74,15 @@ export function normalizeCoreSource(source) {
     ].join('\n');
     normalized = replaceOnce(normalized, testOnlyHealthUi, '', 'Test-only module health UI');
 
+    const healthUiHelpersStart = '  function moduleHealthStatusLabel(status) {';
+    const healthUiHelpersEnd = '  function createPanel() {';
+    assert.equal(count(normalized, healthUiHelpersStart), 1, 'Expected one Test-only module health UI helper block');
+    assert.equal(count(normalized, healthUiHelpersEnd), 1, 'Expected one Core panel factory');
+    const healthUiStartIndex = normalized.indexOf(healthUiHelpersStart);
+    const healthUiEndIndex = normalized.indexOf(healthUiHelpersEnd, healthUiStartIndex);
+    assert.ok(healthUiEndIndex > healthUiStartIndex, 'Invalid Test-only module health UI helper boundaries');
+    normalized = normalized.slice(0, healthUiStartIndex) + normalized.slice(healthUiEndIndex);
+
     const healthStart = '  function collectModuleRuntimeSnapshot() {';
     const healthEnd = '  function collectDiagnosticReport() {';
     assert.equal(count(normalized, healthStart), 1, 'Expected one Test-only module health helper block');
