@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.307",
+  "latest_version": "0.3.308",
   "minimum_loader_version": "0.3.2",
   "release": {
-    "version": "0.3.307",
-    "source_path": "test-releases/v0.3.307/TLE.js",
-    "source_commit": "81e1960764c99da23536ecea3bb7de7b228b12fa",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/81e1960764c99da23536ecea3bb7de7b228b12fa/test-releases/v0.3.307/TLE.js",
-    "changelog_path": "test-releases/v0.3.307/CHANGELOG.md",
-    "sha256": "561cf7042e9644f57d0c768c7d43c1f0669d2d296d3a9d31a9dcecff54733495",
-    "size_bytes": 1212153
+    "version": "0.3.308",
+    "source_path": "test-releases/v0.3.308/TLE.js",
+    "source_commit": "99eb2363695562aacc994512e289175f47531cd5",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/99eb2363695562aacc994512e289175f47531cd5/test-releases/v0.3.308/TLE.js",
+    "changelog_path": "test-releases/v0.3.308/CHANGELOG.md",
+    "sha256": "0a11cb242f32512e39c4d47884c49c638fbcc392e18ee5001b182f2ab4b695dc",
+    "size_bytes": 1219086
   },
-  "status": "TEST v0.3.307: Phase 3.1 Core Services lifecycle hardening. Module Kernel 1.1.1 keeps API v2 and revokes stale service facades across stop, restart, update and uninstall. Resource Catalog binds operations to the owning module's AbortSignal and rejects missing or foreign signals. Test manifest includes Core Services Smoke 1.0.1. Existing Core update-summary copy is preserved. ST/TT real-device validation is pending; no Stable promotion is authorized.",
+  "status": "TEST v0.3.308: adds a Test-channel-only, read-only module health panel to the existing TLE Engine Diagnostics for TT validation. ST v0.3.307 Core Services Smoke returned PASS; TT real-device validation remains pending. Refresh only reads module status. No Stable promotion is authorized.",
   "recommended_loader_version": "0.3.2",
   "loader_release": {
     "version": "0.3.2",
