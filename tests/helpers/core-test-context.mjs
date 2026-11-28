@@ -59,6 +59,47 @@ export function normalizeCoreSource(source) {
       "    hdAvatarEngine = null;";
     normalized = replaceOnce(normalized, moduleDestroy, stableDestroy, 'Core destroy');
     normalized = replaceOnce(normalized, '    modules: moduleKernel,\n    moduleLoader,\n    moduleApiVersion: moduleKernel.apiVersion,\n', '', 'Core public API');
+
+    const testOnlyHealthUi = [
+      "        ${moduleChannel === 'test' ? `",
+      '        <div class="tle-module-health" data-tle-module-health>',
+      '          <div class="tle-row"><strong>Test 模块状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>',
+      '          <div data-tle-module-health-items></div>',
+      '          <div class="tle-action-group">',
+      '            <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块状态</button>',
+      '          </div>',
+      '          <p class="tle-muted" data-tle-module-health-updated>仅查询运行状态，不改变模块、资源或用户设置。</p>',
+      '        </div>',
+      "        ` : ''}",
+    ].join('\n');
+    normalized = replaceOnce(normalized, testOnlyHealthUi, '', 'Test-only module health UI');
+
+    const healthStart = '  function collectModuleRuntimeSnapshot() {';
+    const healthEnd = '  function collectDiagnosticReport() {';
+    assert.equal(count(normalized, healthStart), 1, 'Expected one Test-only module health helper block');
+    assert.equal(count(normalized, healthEnd), 1, 'Expected one diagnostic report function');
+    const healthStartIndex = normalized.indexOf(healthStart);
+    const healthEndIndex = normalized.indexOf(healthEnd, healthStartIndex);
+    assert.ok(healthEndIndex > healthStartIndex, 'Invalid Test-only module health helper boundaries');
+    normalized = normalized.slice(0, healthStartIndex) + normalized.slice(healthEndIndex);
+    normalized = replaceOnce(
+      normalized,
+      '      moduleRuntime: moduleChannel === \'test\' ? diagnosticSafe(() => collectModuleRuntimeSnapshot(), null) : null,\n',
+      '',
+      'Test-only diagnostic report property',
+    );
+    normalized = replaceOnce(
+      normalized,
+      "    if (action === 'refresh-module-health') { void refreshModuleHealth(); return; }\n",
+      '',
+      'Test-only module health refresh action',
+    );
+    normalized = replaceOnce(
+      normalized,
+      "  moduleLoader.start()\n    .then(() => refreshModuleHealth())\n    .catch(error => {\n      console.error('[TLE Module Loader] 启动失败。', error);\n      void refreshModuleHealth();\n    });\n",
+      '',
+      'Test-only module health startup refresh',
+    );
     normalized = replaceOnce(normalized, "  moduleLoader.start().catch(error => console.error('[TLE Module Loader] 启动失败。', error));\n", '', 'Module Loader startup');
     normalized = replaceOnce(normalized,
       '  galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);',
