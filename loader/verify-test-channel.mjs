@@ -125,6 +125,10 @@ assert.ok(tleBytes.toString('utf8').includes('function collectModuleRuntimeSnaps
 assert.ok(tleBytes.toString('utf8').includes("moduleChannel === 'test' ?"), 'Module health UI must remain Test-only');
 assert.ok(tleBytes.toString('utf8').includes("snapshot.avatar?.owner === 'TT-native'"), 'TT-native avatar bypass must be visible');
 assert.ok(tleBytes.toString('utf8').includes('moduleLoader.start()\\n    .then(() => refreshModuleHealth())'), 'Module health must refresh after Loader startup');
+const galleryStart = tleBytes.toString('utf8').indexOf('/* TLE_GALLERY_HOME_START */');
+const galleryEnd = tleBytes.toString('utf8').indexOf('/* TLE_GALLERY_HOME_END */', galleryStart);
+assert.ok(galleryStart >= 0 && galleryEnd > galleryStart, 'Embedded Gallery Home boundaries must exist');
+assert.ok(tleBytes.toString('utf8').slice(galleryStart, galleryEnd).includes("const VERSION = '0.3.309';"), 'Embedded Gallery Home version must match the Test Core version');
 assert.ok(tleBytes.toString('utf8').includes('const coreModuleServices = Object.freeze('));
 assert.ok(tleBytes.toString('utf8').includes("services: coreModuleServices,"));
 assert.ok(tleBytes.toString('utf8').includes('integration/phase-3-core-services-20261129/modules/test.json'));
