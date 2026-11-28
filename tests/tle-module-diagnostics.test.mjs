@@ -19,7 +19,7 @@ assert.match(core, /snapshot\.servicesSmoke\.status === 'PASS'/);
 const galleryStart = core.indexOf('/* TLE_GALLERY_HOME_START */');
 const galleryEnd = core.indexOf('/* TLE_GALLERY_HOME_END */', galleryStart);
 assert.ok(galleryStart >= 0 && galleryEnd > galleryStart);
-assert.match(core.slice(galleryStart, galleryEnd), /const VERSION = '0\\.3\\.309';/);
+assert.ok(core.slice(galleryStart, galleryEnd).includes("const VERSION = '0.3.309';"));
 
 const start = core.indexOf('  async function refreshModuleHealth()');
 const end = core.indexOf('\n  function ', start + 1);
