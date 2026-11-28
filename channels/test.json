@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.305",
+  "latest_version": "0.3.306",
   "minimum_loader_version": "0.3.2",
   "release": {
-    "version": "0.3.305",
-    "source_path": "test-releases/v0.3.305/TLE.js",
-    "source_commit": "f191d73f154b55e8d31651dbb6e91f545da76150",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f191d73f154b55e8d31651dbb6e91f545da76150/test-releases/v0.3.305/TLE.js",
-    "changelog_path": "test-releases/v0.3.305/CHANGELOG.md",
-    "sha256": "33bd97d21ec785242a47486fcc93ef792c60a2160bad5d44d8ef3ffc8f18807b",
-    "size_bytes": 1209522
+    "version": "0.3.306",
+    "source_path": "test-releases/v0.3.306/TLE.js",
+    "source_commit": "aead3147d4eaa7921b5deafd619f2e1049a2cb6a",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/aead3147d4eaa7921b5deafd619f2e1049a2cb6a/test-releases/v0.3.306/TLE.js",
+    "changelog_path": "test-releases/v0.3.306/CHANGELOG.md",
+    "sha256": "49e10971b5ef3029ff329f3b277651f1aba9b91cb37b944fde9fecbabc477a0f",
+    "size_bytes": 1212153
   },
-  "status": "TEST v0.3.305: Phase 3.1 Core Services API v2. Module Kernel 1.1.0 exposes permission-gated chat-context and resource-catalog services. Test manifest includes an auto-starting, no-UI core.services-smoke module that verifies the service contract. HD Avatar Engine 1.0.0 remains Test-only. ST/TT real-device validation of this new candidate is pending; no Stable promotion is authorized.",
+  "status": "TEST v0.3.306: Phase 3.1 Core Services lifecycle hardening. Module Kernel 1.1.1 keeps API v2 and revokes stale service facades across stop, restart, update and uninstall. Resource Catalog binds operations to the owning module's AbortSignal and rejects foreign signals. Test manifest includes Core Services Smoke 1.0.1. ST/TT real-device validation is pending; no Stable promotion is authorized.",
   "recommended_loader_version": "0.3.2",
   "loader_release": {
     "version": "0.3.2",
