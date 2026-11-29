@@ -179,6 +179,26 @@ function restoreSessionFloorForStableComparison(source, reference) {
   return normalized;
 }
 
+function restoreGalleryHomeForStableComparison(source, reference) {
+  const startMarker = '/* TLE_GALLERY_HOME_START */';
+  const endMarker = '/* TLE_GALLERY_HOME_END */';
+  if (!source.includes(startMarker) || !reference.includes(startMarker)) return source;
+
+  function region(value, label) {
+    assert.equal(count(value, startMarker), 1, label + ': expected one Gallery Home start marker');
+    assert.equal(count(value, endMarker), 1, label + ': expected one Gallery Home end marker');
+    const markerStart = value.indexOf(startMarker);
+    const contentStart = value.indexOf('\n', markerStart) + 1;
+    const end = value.indexOf(endMarker, contentStart);
+    assert.ok(contentStart > markerStart && end > contentStart, label + ': invalid Gallery Home boundaries');
+    return { start: contentStart, end, content: value.slice(contentStart, end) };
+  }
+
+  const current = region(source, 'Development Core');
+  const stable = region(reference, 'Stable Core');
+  return source.slice(0, current.start) + stable.content + source.slice(current.end);
+}
+
 function restoreOrganizerContentForStableComparison(source, reference) {
   const startMarker = '  /* TLE_CONTENT_BUNDLE_START */';
   const endMarker = '  /* TLE_CONTENT_BUNDLE_END */';
@@ -467,34 +487,28 @@ function stripSessionCompanionLegacy(source) {
   return normalized;
 }
 
-export function replaceMarkedRegionFromReference(source, referenceSource, startMarker, endMarker) {
-  const referenceStart = referenceSource.indexOf(startMarker);
-  const referenceEnd = referenceSource.indexOf(endMarker, referenceStart);
-  const sourceStart = source.indexOf(startMarker);
-  const sourceEnd = source.indexOf(endMarker, sourceStart);
-  assert.ok(referenceStart >= 0 && referenceEnd > referenceStart, `Reference region missing: ${startMarker}`);
-  assert.ok(sourceStart >= 0 && sourceEnd > sourceStart, `Source region missing: ${startMarker}`);
-  return source.slice(0, sourceStart) +
-    referenceSource.slice(referenceStart, referenceEnd + endMarker.length) +
-    source.slice(sourceEnd + endMarker.length);
-}
-
-function normalizeCoreSource(source, referenceSource = null) {
+export function normalizeCoreSource(source, referenceSource = null) {
   let normalized = source;
   const hasModules = normalized.includes('TLE_MODULE_KERNEL_START') || normalized.includes('TLE_MODULE_LOADER_START') || normalized.includes('TLE_SESSION_PAGE_REGISTRY_START');
   if (hasModules) {
-    if (referenceSource) {
-      // Restore the stable Organizer Batch bundle and its original host-owned
+    if (referenceSource && source !== referenceSource) {
+      // Restore the legacy Stable implementation only when the reference predates the modular Core.
       // manager function only inside the Stable-equivalence comparison.
+      normalized = restoreGalleryHomeForStableComparison(normalized, referenceSource);
       normalized = restoreOrganizerContentForStableComparison(normalized, referenceSource);
-      normalized = restoreChatFadeForStableComparison(normalized, referenceSource);
-      normalized = restoreChatScrollBottomForStableComparison(normalized, referenceSource);
-      normalized = replaceOnce(normalized,
-        '  let moduleLoaderReady = Promise.resolve(false);\n\n',
-        '',
-        'Organizer Content module readiness state');
+      if (!referenceSource.includes('TLE_CHAT_FADE_MODULE_BRIDGE_START')) {
+        normalized = restoreChatFadeForStableComparison(normalized, referenceSource);
+      }
+      if (!referenceSource.includes('TLE_CHAT_SCROLL_BOTTOM_MODULE_BRIDGE_START')) {
+        normalized = restoreChatScrollBottomForStableComparison(normalized, referenceSource);
+      }
+      if (!referenceSource.includes('  let moduleLoaderReady = Promise.resolve(false);\n\n')) {
+        normalized = replaceOnce(normalized,
+          '  let moduleLoaderReady = Promise.resolve(false);\n\n',
+          '',
+          'Organizer Content module readiness state');
+      }
       normalized = replaceFunctionFromReference(normalized, referenceSource, 'openQuickGroupManager');
-      normalized = replaceMarkedRegionFromReference(normalized, referenceSource, '/* TLE_GALLERY_HOME_START */', '/* TLE_GALLERY_HOME_END */');
     }
     normalized = removeRegion(normalized, '  /* TLE_MODULE_KERNEL_START */', '  /* TLE_MODULE_KERNEL_END */');
     normalized = removeRegion(normalized, '  /* TLE_MODULE_LOADER_START */', '  /* TLE_MODULE_LOADER_END */');
