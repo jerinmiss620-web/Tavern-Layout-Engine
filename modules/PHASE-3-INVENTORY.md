@@ -246,7 +246,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 ### Phase 3.3 · 打码侠
 
-<badge>代码提取已完成 · 自动化回归待闭环</badge>
+**状态：代码提取已完成 · 自动化回归待闭环**
 
 - 已将方案、规则、消息显示层替换、头像资产、IndexedDB、统一作用范围和页面样式提取为唯一权威源码 `modules/src/session-mask.js`。
 - 已注册为 `session.mask@1.0.0`，父模块为 `session`；Test Manifest 已固定源码 Commit、SHA-256 与 UTF-8 字节数。
