@@ -3,7 +3,10 @@
 ## Gallery Home 1.1.0 · Record Detail Upgrade
 
 - Fix the record-detail character-name action so it opens the selected character's native edit panel after selecting the character.
-- Add a greeting counter and a read-only list of the default first message plus all alternate greetings.
+- Replace the unreliable native greeting page-counter popup with a TLE-owned preview list built from the host's `#popup_template` and `.popup` styles.
+- Keep each greeting preview in a bounded, independently scrollable area; use SmartTheme/native popup colors instead of fixed colors.
+- Add a per-entry `定位编辑` action: the default greeting focuses `#firstmessage_textarea`; alternate greetings open the native alternate-greeting editor and focus the matching indexed textarea.
+- Greeting previews remain read-only and do not switch chats or start generation.
 - Show host favorite status and the number of calendar days since the character was added to the current Tavern library.
 - Arrange detail content into three rows: name/worldbook, metadata/actions, description.
 - Define desktop description spacing defaults while retaining mobile-specific overrides.
