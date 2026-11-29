@@ -220,9 +220,9 @@ assert.ok(greetingsPopup.textContent.includes('备选开场白一'));
 assert.ok(greetingsPopup.textContent.includes('备选开场白二'));
 assert.equal(greetingsPopup.querySelectorAll('.freesia-gallery-greeting-preview').length, 3);
 assert.equal(greetingsPopup.querySelectorAll('.freesia-gallery-greeting-jump').length, 3);
-assert.match(styleText, /dialog\\.popup\\.freesia-gallery-greetings-popup \\.freesia-gallery-greeting-preview/,
+assert.match(styleText, /dialog\.popup\.freesia-gallery-greetings-popup \.freesia-gallery-greeting-preview/,
   'Greeting previews have their own bounded scroll area and inherit native popup theme styling');
-assert.match(styleText, /var\\(--SmartThemeBorderColor/,
+assert.match(styleText, /var\(--SmartThemeBorderColor/,
   'Greeting cards use the current SmartTheme border color');
 
 greetingsPopup.querySelectorAll('.freesia-gallery-greeting-jump')[0].click();
