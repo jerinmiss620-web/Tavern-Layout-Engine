@@ -181,7 +181,7 @@ export default function createSessionCompanionModule(context) {
     abort: { signal },
     chatTools: {
       get panel() { return pageRoot; },
-      get open() { return Boolean(pageRoot?.isConnected); },
+      get open() { return Boolean(pageRoot?.isConnected && !pageRoot.hidden && !pageRoot.closest('#tle-chat-tools-panel')?.hidden); },
       get page() { return PAGE_ID; },
     },
   };
@@ -1939,12 +1939,12 @@ export default function createSessionCompanionModule(context) {
     const context = HOST_WIN.SillyTavern?.getContext?.();
     const source = context?.eventSource;
     const types = context?.eventTypes || context?.event_types;
+    unsubscribeChatLifecycle = chatContext.subscribeLifecycle(event => {
+      if (['chat-changed', 'chat-loaded', 'chat-root-changed'].includes(event?.type)) {
+        companionOnChatChanged();
+      }
+    });
     if (source && typeof source.on === 'function' && types) {
-      unsubscribeChatLifecycle = chatContext.subscribeLifecycle(event => {
-        if (['chat-changed', 'chat-loaded', 'chat-root-changed'].includes(event?.type)) {
-          companionOnChatChanged();
-        }
-      });
       for (const key of ['GENERATION_ENDED', 'GENERATION_STOPPED']) {
         if (typeof types[key] !== 'string' || !types[key]) continue;
         if (companionRuntime.listeners.some(l => l.type === types[key])) continue;
