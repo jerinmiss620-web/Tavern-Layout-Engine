@@ -16,6 +16,7 @@ const sessionFloorSource = read('modules/src/session-floor.js');
 const sessionMaskSource = read('modules/src/session-mask.js');
 const sessionCompanionSource = read('modules/src/session-companion.js');
 const organizerContentSource = read('modules/src/organizer-content.js');
+const galleryHomeSource = read('modules/src/gallery-home.js');
 
 assert.equal(stable.schema_version, 1);
 assert.equal(stable.project, 'Tavern Layout Engine');
@@ -27,7 +28,7 @@ assert.equal(test.schema_version, 1);
 assert.equal(test.project, 'Tavern Layout Engine');
 assert.equal(test.channel, 'test');
 assert.equal(test.core_api_version, 2);
-assert.equal(test.modules.length, 7, 'Test manifest must contain the six existing pilots/session modules plus Organizer Content.');
+assert.equal(test.modules.length, 8, 'Test manifest must contain the existing seven modules plus Gallery Home.');
 const pilot = test.modules.find(module => module.id === 'avatar.hd');
 const smoke = test.modules.find(module => module.id === 'core.services-smoke');
 assert.equal(pilot.id, 'avatar.hd');
@@ -93,6 +94,22 @@ assert.equal(organizerContent.sha256, createHash('sha256').update(organizerConte
 assert.equal(organizerContent.size_bytes, Buffer.byteLength(organizerContentSource, 'utf8'));
 assert.doesNotMatch(organizerContentSource, /^\s*import\s/m,
   'The verified remote Organizer module must be self-contained.');
+
+const galleryHome = test.modules.find(module => module.id === 'gallery.home');
+assert.ok(galleryHome);
+assert.equal(galleryHome.version, '1.0.0');
+assert.equal(galleryHome.api_version, 2);
+assert.equal(galleryHome.parent_id, null);
+assert.deepEqual(galleryHome.dependencies, []);
+assert.deepEqual(galleryHome.permissions, ['host:window', 'host:document']);
+assert.equal(galleryHome.enabled_by_default, true);
+assert.equal(galleryHome.source_commit, '30922a76f56b09345c431d94dabfe9f4a92c533f');
+assert.equal(galleryHome.source_path, 'modules/src/gallery-home.js');
+assert.equal(galleryHome.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + galleryHome.source_commit + '/' + galleryHome.source_path);
+assert.equal(galleryHome.sha256, createHash('sha256').update(galleryHomeSource, 'utf8').digest('hex'));
+assert.equal(galleryHome.size_bytes, Buffer.byteLength(galleryHomeSource, 'utf8'));
+assert.doesNotMatch(galleryHomeSource, /^\s*import\s/m,
+  'The verified remote Gallery Home module must be self-contained.');
 
 const sessionFloor = test.modules.find(module => module.id === 'session.floor');
 assert.ok(session);

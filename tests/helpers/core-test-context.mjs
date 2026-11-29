@@ -334,6 +334,20 @@ export function normalizeCoreSource(source, referenceSource = null) {
     normalized = removeRegion(normalized, '  /* TLE_MODULE_KERNEL_START */', '  /* TLE_MODULE_KERNEL_END */');
     normalized = removeRegion(normalized, '  /* TLE_MODULE_LOADER_START */', '  /* TLE_MODULE_LOADER_END */');
     normalized = removeRegion(normalized, '  /* TLE_SESSION_PAGE_REGISTRY_START */', '  /* TLE_SESSION_PAGE_REGISTRY_END */');
+    if (normalized.includes('  /* TLE_GALLERY_MODULE_BRIDGE_START */')) {
+      normalized = removeRegion(normalized, '  /* TLE_GALLERY_MODULE_BRIDGE_START */', '  /* TLE_GALLERY_MODULE_BRIDGE_END */');
+    }
+    normalized = normalized.replace(
+      '  galleryHome.start();\n\n  createStyle();',
+      '  galleryHome.start();\n  createStyle();',
+    );
+    if (normalized.includes('  /* TLE_GALLERY_MODULE_DESTROY_START */')) {
+      normalized = removeRegion(normalized, '  /* TLE_GALLERY_MODULE_DESTROY_START */', '  /* TLE_GALLERY_MODULE_DESTROY_END */');
+    }
+    normalized = normalized.replace(
+      '  function destroy() {\n    if (state.destroyed) return;\n  \n    try { moduleLoader.destroy(); }',
+      '  function destroy() {\n    if (state.destroyed) return;\n    try { moduleLoader.destroy(); }',
+    );
     if (referenceSource) {
       for (const name of ['setChatToolsPage', 'setMaskHeroEnabled', 'createChatTools', 'openChatTools', 'closeChatTools']) {
         normalized = replaceFunctionFromReference(normalized, referenceSource, name);
@@ -493,5 +507,6 @@ export function normalizeCoreSource(source, referenceSource = null) {
   normalized = normalized.replace(/version: '[0-9]+[.][0-9]+[.][0-9]+'/g, "version: '<version>'");
   normalized = normalized.replace(/([=!]==?)[ \t]*void 0/g, '$1 undefined');
   normalized = normalized.replace(/\n{2,}/g, '\n\n');
+  normalized = normalized.replace(/(  galleryHome\.start\(\);\n)[ \t]*\n([ \t]*createStyle\(\);)/, '$1$2');
   return normalized;
 }

@@ -266,19 +266,41 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 ### Phase 3.5 · Organizer Content / Batch
 
-**状态：独立模块源码与 Test Manifest 已建立；Core 接入及自动化回归进行中。**
+<badge color="success">已完成并合并</badge>
 
-- `organizer.content@1.0.0` 复用现有 `development/organizer/batch/` 权威源码，通过统一 esbuild 构建成自包含 ESM 模块；不使用静态 import。
-- 原 Organizer Drawer、三栏资源管理、查找替换页签、原搜索框、资源选择、范围选择、预览、备份恢复与 PC / TT 适配均由 Core 原生宿主继续提供。
-- Core 通过 `moduleKernel.getAPI('organizer.content').create(host)` 注入现有 UI 与面板 AbortSignal；模块负责控制器生命周期，面板关闭或模块卸载均会中止实例。
-- 已将重复的 Organizer Batch bundle 从 Core 构建产物移除，避免同一业务逻辑在 Core 与远程模块各保留一份。
-- Test Core 候选提升至 v0.3.317，Test Loader manifest pin 更新至 0.3.5；Stable Core v0.3.313、Stable Loader 0.3.6、Bootstrap 1.0.6 与 Stable Manifest 不变。
+- PR #41 已合并到 `main`，合并提交 `893f03516ce50781de4601c0acdaef1aadb4e569`。
+- `organizer.content@1.0.0` 复用 `development/organizer/batch/` 唯一权威源码，通过确定性构建生成自包含模块。
+- 原 Organizer Drawer、三栏资源管理、查找替换页签、原搜索框、资源选择、范围选择、预览、备份恢复与 ST / TT 宿主适配保持不变。
+- Core 通过 `moduleKernel.getAPI('organizer.content').create(host)` 注入现有 UI 与面板 AbortSignal；面板关闭或模块卸载都会清理控制器实例。
+- 重复的 141 KB Organizer Batch 实现已从 Core 移除，Core 不再携带第二份业务副本。
+- Test Core v0.3.317 / Test Loader 0.3.5 的完整自动化与远程固定源码校验通过；Stable Core v0.3.313、Stable Loader 0.3.6、Bootstrap 1.0.6 与 Stable Manifest 未修改。
 
 ### Phase 3.6 · Gallery / Fade / Scroll Bottom
 
-- 分别迁移 Gallery Home、渐隐侠、回底侠。
-- 每个模块单独 Test Manifest、固定 Commit、SHA-256、字节数和回滚验证。
-- Gallery 和 Avatar 保留经审计的 Core fallback，直到独立远程加载和离线恢复经过实际验证。
+**按单模块顺序推进，不把三个功能打包迁移。**
+
+#### Phase 3.6.1 · Gallery Home
+
+**状态：远程模块已建立，Core fallback 与模块生命周期接入已完成；自动化回归进行中。**
+
+- `gallery.home@1.0.0` 从 `development/gallery-home/gallery-home.js` 生成自包含远程模块，Test Manifest 固定 Commit、SHA-256 与 UTF-8 字节数。
+- Core 继续保留同一权威 Gallery 源码构建的 fallback；启动时先显示 fallback，远程模块成功启动后再切换为远程实例。
+- 监听 `module:started`、`module:stopped`、`module:failed` 与 `module:unregistered`：远程模块可接管；停止、失败或卸载时自动回退 Core 实现。
+- 模块实例绑定模块 AbortSignal 与 Core 宿主 AbortSignal；停止时清理观察器、事件订阅、计时器、样式与 Gallery DOM。
+- 保留现有首页记录预览、角色详情、聊天文件、布局设置、显示范围与主题兼容行为；不重做 UI。
+- Test Core 候选 v0.3.318 / Test Loader 0.3.6；Stable Core v0.3.313、Stable Loader 0.3.6、Bootstrap 1.0.6 与 Stable Manifest 不变。
+
+#### Phase 3.6.2 · 渐隐侠
+
+- 作为独立模块迁移背景源识别、壁纸镜像、主题 CSS 背景、遮罩、顶部 / 底部开关与资源清理。
+- 保留双背景源模式及已有主题兼容规则；Core fallback 在远程模块离线恢复闭环前不移除。
+
+#### Phase 3.6.3 · 回底侠
+
+- 独立迁移回到底部按钮、生成状态提示、滚动监听与按钮挂载。
+- 保留现有阈值、动画偏好、生成状态、移动端行为及 DOM 清理；不改变聊天输入区布局。
+
+每个子阶段分别构建、固定源码、跑专项测试与完整回归；不安排用户反复进行 Test Loader 或 TT 实机验收。
 
 ### 最终收尾验收 · 全模块回归与 Stable promotion
 
