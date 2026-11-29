@@ -310,7 +310,8 @@ function restoreChatScrollBottomForStableComparison(source, reference) {
     ['queueScrollBottomUpdate', 'updateScrollBottomButton', 'onScrollBottomClick'],
     '  function isNativeGenerationVisible(', 'Stable Scroll Bottom update helpers');
   normalized = insertBefore(normalized, '  function queueScrollBottomUpdate(',
-    topLevelConstBlock(reference, 'SCROLL_BOTTOM_THRESHOLD'), 'Stable Scroll Bottom threshold');
+    topLevelConstBlock(reference, 'SCROLL_BOTTOM_THRESHOLD').trimEnd() + '\n\n',
+    'Stable Scroll Bottom threshold');
   normalized = insertFunctionsBefore(normalized, reference,
     ['syncScrollBottomElements', 'bindScrollBottomEvents', 'destroyScrollBottom'],
     '  function closePromptEditorSafely(', 'Stable Scroll Bottom DOM and event helpers');
