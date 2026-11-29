@@ -475,8 +475,12 @@ export function normalizeCoreSource(source, referenceSource = null) {
       // Restore the legacy Stable implementation only when the reference predates the modular Core.
       // manager function only inside the Stable-equivalence comparison.
       normalized = restoreOrganizerContentForStableComparison(normalized, referenceSource);
-      normalized = restoreChatFadeForStableComparison(normalized, referenceSource);
-      normalized = restoreChatScrollBottomForStableComparison(normalized, referenceSource);
+      if (!referenceSource.includes('TLE_CHAT_FADE_MODULE_BRIDGE_START')) {
+        normalized = restoreChatFadeForStableComparison(normalized, referenceSource);
+      }
+      if (!referenceSource.includes('TLE_CHAT_SCROLL_BOTTOM_MODULE_BRIDGE_START')) {
+        normalized = restoreChatScrollBottomForStableComparison(normalized, referenceSource);
+      }
       normalized = replaceOnce(normalized,
         '  let moduleLoaderReady = Promise.resolve(false);\n\n',
         '',
