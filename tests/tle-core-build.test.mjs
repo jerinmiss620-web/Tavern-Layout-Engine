@@ -151,6 +151,11 @@ assert.ok(galleryEndIndex >= 0 && moduleKernelIndex > galleryEndIndex,
 assert.ok(stableCore.includes(avatar), 'Stable Core: HD Avatar Engine differs from its authoritative source');
 assert.ok(stableCore.includes(galleryForVersion(stable.release.version)),
   'Stable Core: Gallery Home differs from its authoritative source');
+assert.ok(stableCore.includes(chatFadeSource),
+  'Stable Core: Chat Fade differs from its authoritative source');
+assert.ok(stableCore.includes(chatScrollBottomSource),
+  'Stable Core: Chat Scroll Bottom differs from its authoritative source');
+
 
 assert.equal(
   coreVersion(stableCore, 'Stable Core'),
