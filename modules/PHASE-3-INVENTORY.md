@@ -246,9 +246,14 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 ### Phase 3.3 · 打码侠
 
-- 将方案、规则、消息显示层替换、头像资产、IndexedDB 和清理逻辑迁移为 `session.mask`。
-- 保持默认关闭、原始聊天数据不写入、进入原生编辑前自动卸除、关闭后保留方案。
-- 验证快速切换聊天、重复应用、图片 Object URL 清理和 TT 虚拟化。
+<badge>代码提取已完成 · 自动化回归待闭环</badge>
+
+- 已将方案、规则、消息显示层替换、头像资产、IndexedDB、统一作用范围和页面样式提取为唯一权威源码 `modules/src/session-mask.js`。
+- 已注册为 `session.mask@1.0.0`，父模块为 `session`；Test Manifest 已固定源码 Commit、SHA-256 与 UTF-8 字节数。
+- Core 已删除原有 1,200+ 行打码侠业务实现，改由模块 API 接管设置开关；模块独立持有页面、样式、监听、Observer、RAF、Object URL 与清理生命周期。
+- 保留原有 `tle.maskHero.plans.v1` 本地方案存储与 `TLEMaskHeroAssets` IndexedDB 数据结构，不迁移或重置用户数据。
+- 已新增 Manifest pin 检查与模块 UI / 生命周期 smoke test；PR #40 已建立。
+- 当前仍须闭环自动化 CI、构建一致性、重复应用 / 快速切换 / 资源回收回归；未完成前不进入 Stable promotion，也不宣称 TT 实机通过。
 
 ### Phase 3.4 · 配套侠
 
@@ -317,7 +322,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - Main CI Run `46263965195` 全量通过：Core 构建同步、模块生命周期、Floor 与 Hidden Floor Guard、Stable/Test Manifest、不可变源码远程校验，以及使用实际下载 Bootstrap / Loader / Core 文件的更新链重放均通过。
 - ST 实机验收通过。**TT 最终实机验收改为通过现有 Bootstrap 1.0.6 → Stable Loader 0.3.6 → Stable Core v0.3.313 正式链路进行**；不再要求用户修复或重测 Test Loader 0.3.4。
 
-**Phase 3.3 已启动：开发分支 `integration/phase-3.3-session-mask-20261129`，基于当前 main。TT 正式链路验收仍未通过，但已从 Phase 3.3 开发门槛中移除；不得将未验证的 TT 结果标记为通过。**
+**Phase 3.3 已完成首轮代码提取：PR #40 将打码侠业务逻辑从 Core 移至独立 `session.mask` 子模块；目前处于自动化回归与构建闭环阶段。TT 正式链路验收仍单独跟踪，不阻塞后续模块开发；未经实机验证不得标记为 TT 通过。**
 
 ## 10. 模块迁移完成后的新增功能待办
 
