@@ -1,19 +1,20 @@
-// Test-only child module proving parent registration, dynamic UI mounting and lifecycle cleanup.
+// Test-only child module proving parent access, own-signal registration and dynamic UI mounting.
 export default function createSessionRegistrySmokeModule(context) {
   if (context.apiVersion !== 2) {
     throw new Error('Session Registry Smoke requires Core API v2.');
   }
   const session = context.modules.getAPI('session');
-  if (!session || !Object.isFrozen(session)) {
-    throw new Error('Session parent API is unavailable or mutable.');
+  const registry = context.services.get('session-pages');
+  if (!session || !Object.isFrozen(session) || !Object.isFrozen(registry)) {
+    throw new Error('Session parent API or Session Page Registry service is unavailable.');
   }
 
   const changes = [];
-  const unsubscribe = session.subscribe(event => changes.push(event.type));
+  const unsubscribe = registry.subscribe(event => changes.push(event.type));
   let mounted = false;
   let cleaned = false;
 
-  const unregister = session.registerPage({
+  const unregister = registry.register({
     id: 'session.registry-smoke',
     label: '模块测试',
     order: 90,
@@ -34,16 +35,13 @@ export default function createSessionRegistrySmokeModule(context) {
     },
   });
 
-  const page = session.getPage('session.registry-smoke');
-  if (!page || !Object.isFrozen(page) || page.ownerId !== 'session.registry-smoke') {
+  const page = registry.get('session.registry-smoke');
+  const parentCanSeePage = session.getPage('session.registry-smoke')?.ownerId === 'session.registry-smoke';
+  if (!page || !Object.isFrozen(page) || page.ownerId !== 'session.registry-smoke' ||
+      !parentCanSeePage || !changes.includes('registered')) {
     unsubscribe();
     unregister();
-    throw new Error('Session Page Registry did not return a frozen owner-scoped page snapshot.');
-  }
-  if (!changes.includes('registered')) {
-    unsubscribe();
-    unregister();
-    throw new Error('Session Page Registry did not notify subscribers after registration.');
+    throw new Error('Session Page Registry failed owner, parent visibility or subscription checks.');
   }
 
   const status = Object.freeze({
@@ -56,7 +54,11 @@ export default function createSessionRegistrySmokeModule(context) {
   console.info('[TLE Session Page Registry Smoke] PASS', status);
 
   return {
-    api: Object.freeze({ getStatus: () => status }),
+    api: Object.freeze({
+      getStatus: () => status,
+      isMounted: () => mounted,
+      isCleaned: () => cleaned,
+    }),
     destroy() {
       unsubscribe();
       unregister();
