@@ -172,25 +172,22 @@ assert.ok(moduleSource.includes("justify-content: space-between; text-align: lef
 assert.ok(moduleSource.includes("text-align: right !important; }"), "Right-align the bound lorebook");
 assert.match(moduleSource, /async function openCharacterManagement\(avatar\)/);
 assert.match(moduleSource, /selectCharacterById\(found\.index, \{ switchMenu: true \}\)/);
-assert.match(moduleSource, /getElementById\('rm_button_selected_ch'\)/,
-  'The character name action must explicitly open the native edit panel after selecting the character');
+assert.match(moduleSource, /getElementById\('rm_button_selected_ch'\)/);
 assert.match(moduleSource, /editButton\.click\(\)/);
-assert.match(moduleSource, /function getCharacterImportAgeLabel\(character\)/);
-assert.match(moduleSource, /character\.date_added/);
+assert.match(moduleSource, /waitForNativeElement\('#right-nav-panel\[data-menu-type="character_edit"\]'/);
+assert.match(moduleSource, /character_name_pole/);
+assert.doesNotMatch(moduleSource, /menuType !== 'character_edit'/);
+assert.match(moduleSource, /function getCharacterAttributionLabel\(character\)/);
+assert.match(moduleSource, /data\?\.creator/);
+assert.match(moduleSource, /data\?\.tags/);
+assert.doesNotMatch(moduleSource, /date_added|getCharacterImportAgeLabel/);
 assert.match(moduleSource, /character\.fav/);
 assert.match(moduleSource, /function getCharacterGreetingEntries\(character\)/);
 assert.match(moduleSource, /data\?\.alternate_greetings/);
 assert.match(moduleSource, /function openGreetingsDialog\(character, entries\)/);
-assert.match(moduleSource, /getElementById\('popup_template'\)/,
-  'Greeting inspection clones the host-native popup template');
-assert.match(moduleSource, /dialog\.popup\.freesia-gallery-greetings-popup/,
-  'The greeting list uses the host popup class instead of a standalone dialog design');
-assert.match(moduleSource, /async function jumpToGreeting\(avatar, entry\)/);
-assert.match(moduleSource, /open_alternate_greetings/);
-assert.match(moduleSource, /#firstmessage_textarea/);
-assert.match(moduleSource, /alternate_greeting\[data-index=/);
-assert.match(moduleSource, /定位编辑/);
-assert.doesNotMatch(moduleSource, /dialog\.freesia-gallery-greetings-dialog/);
+assert.match(moduleSource, /getElementById\('popup_template'\)/);
+assert.match(moduleSource, /dialog\.popup\.freesia-gallery-greetings-popup/);
+assert.doesNotMatch(moduleSource, /jumpToGreeting|定位编辑|freesia-gallery-greeting-jump|open_alternate_greetings|firstmessage_textarea|alternate_greeting\[data-index=/);assert.doesNotMatch(moduleSource, /dialog\.freesia-gallery-greetings-dialog/);
 assert.match(moduleSource, /async function openBoundLorebook\(worldName\)/);
 assert.match(moduleSource, /await import\('\/scripts\/world-info\.js'\)/);
 assert.match(moduleSource, /openWorldInfoEditor\(name\)/);
@@ -207,7 +204,11 @@ assert.match(moduleSource, /--freesia-gallery-description-padding: 8px 10px/,
 assert.match(moduleSource, /freesia-gallery-detail-meta/);
 assert.match(moduleSource, /freesia-gallery-greetings-button/);
 assert.match(moduleSource, /freesia-gallery-greeting-preview/);
-assert.match(moduleSource, /freesia-gallery-greeting-jump/);
+assert.match(moduleSource, /freesia-gallery-greetings-heading/);
+assert.match(moduleSource, /freesia-gallery-greetings-count/);
+assert.match(moduleSource, /min-height: 9em/);
+assert.doesNotMatch(moduleSource, /text_pole freesia-gallery-greeting-preview/);
+assert.doesNotMatch(moduleSource, /freesia-gallery-greeting-jump/);
 assert.match(moduleSource, /setPage\('files'\);\s*renderFiles\(\)/);
 assert.doesNotMatch(moduleSource, /detailManageButton|freesia-gallery-manage|freesia-gallery-description-header|freesia-gallery-description-label|const filesButton/, "Remove redundant action buttons and description title row");
 

@@ -20,13 +20,9 @@ const dom = new JSDOM(`<!doctype html><html><head></head><body>
       </div></div>
     </section>
   </div>
+  <div id="right-nav-panel" data-menu-type="characters"></div>
   <button id="rm_button_selected_ch" type="button">角色编辑</button>
-  <div id="rm_ch_create_block">
-    <div id="first_message_div">
-      <textarea id="firstmessage_textarea"></textarea>
-      <button class="open_alternate_greetings" type="button">Alt. Greetings</button>
-    </div>
-  </div>
+  <input id="character_name_pole" type="text" />
   <template id="popup_template">
     <dialog class="popup">
       <div class="popup-body">
@@ -54,6 +50,8 @@ const stored = new Map([
 ]);
 const requests = [];
 const context = {
+  menuType: 'character_edit',
+  editorOpened: false,
   characters: [
     {
       avatar: 'alpha.png',
@@ -61,10 +59,9 @@ const context = {
       description: 'Alpha description',
       first_mes: '默认开场白正文',
       fav: 'true',
-      date_added: Date.now() - 7 * 86400000,
-      data: { alternate_greetings: ['备选开场白一', '备选开场白二'] },
+      data: { creator: 'Card Author', tags: ['fantasy', 'slow burn'], alternate_greetings: ['备选开场白一', '备选开场白二'] },
     },
-    { avatar: 'beta.png', name: 'Beta' },
+    { avatar: 'beta.png', name: 'Beta', data: { tags: ['mystery', 'slow burn'] } },
     { avatar: 'gamma.png', name: 'Gamma' },
   ],
   async selectCharacterById(index, options) {
@@ -86,29 +83,9 @@ const records = [
 dom.window.SillyTavern = { getContext: () => context };
 dom.window.document.getElementById('rm_button_selected_ch').addEventListener('click', () => {
   context.menuType = 'character_edit';
+  dom.window.document.getElementById('right-nav-panel').dataset.menuType = 'character_edit';
+  dom.window.document.getElementById('character_name_pole').value = context.characters[context.this_chid]?.name || '';
   context.editorOpened = true;
-});
-dom.window.document.querySelector('.open_alternate_greetings').addEventListener('click', () => {
-  const popup = dom.window.document.createElement('dialog');
-  popup.className = 'popup';
-  popup.setAttribute('open', '');
-  const list = dom.window.document.createElement('div');
-  list.className = 'alternate_greetings_list';
-  context.characters[0].data.alternate_greetings.forEach((greeting, index) => {
-    const item = dom.window.document.createElement('div');
-    item.className = 'alternate_greeting';
-    item.dataset.index = String(index);
-    const details = dom.window.document.createElement('details');
-    details.open = true;
-    const textarea = dom.window.document.createElement('textarea');
-    textarea.className = 'alternate_greeting_text';
-    textarea.value = greeting;
-    details.append(textarea);
-    item.append(details);
-    list.append(item);
-  });
-  popup.append(list);
-  dom.window.document.body.append(popup);
 });
 dom.window.IntersectionObserver = class {
   observe() {}
@@ -200,7 +177,8 @@ assert.ok(detailRows[1].classList.contains('freesia-gallery-detail-meta'),
   'Row 2 contains import age, favorite status and greetings action');
 assert.ok(detailRows[2].classList.contains('freesia-gallery-description'),
   'Row 3 contains the character description');
-assert.match(detailRows[1].querySelector('.freesia-gallery-detail-age').textContent, /已入库 \d+ 天|今日入库/);
+assert.equal(detailRows[1].querySelector('.freesia-gallery-detail-attribution').textContent, '作者：Card Author');
+assert.doesNotMatch(detailRows[1].textContent, /入库|天/);
 assert.equal(detailRows[1].querySelector('.freesia-gallery-detail-favorite').textContent, '★ 已收藏');
 const greetingsButton = detailRows[1].querySelector('.freesia-gallery-greetings-button');
 assert.equal(greetingsButton.textContent, '开场白 3');
@@ -219,32 +197,18 @@ assert.ok(greetingsPopup.textContent.includes('默认开场白正文'));
 assert.ok(greetingsPopup.textContent.includes('备选开场白一'));
 assert.ok(greetingsPopup.textContent.includes('备选开场白二'));
 assert.equal(greetingsPopup.querySelectorAll('.freesia-gallery-greeting-preview').length, 3);
-assert.equal(greetingsPopup.querySelectorAll('.freesia-gallery-greeting-jump').length, 3);
-assert.match(styleText, /dialog\.popup\.freesia-gallery-greetings-popup \.freesia-gallery-greeting-preview/,
-  'Greeting previews have their own bounded scroll area and inherit native popup theme styling');
-assert.match(styleText, /var\(--SmartThemeBorderColor/,
-  'Greeting cards use the current SmartTheme border color');
-
-greetingsPopup.querySelectorAll('.freesia-gallery-greeting-jump')[0].click();
+assert.equal(greetingsPopup.querySelectorAll('.freesia-gallery-greeting-jump').length, 0);
+assert.equal(greetingsPopup.querySelectorAll('button').length, 0);
+assert.equal(greetingsPopup.querySelector('.freesia-gallery-greeting-preview').classList.contains('text_pole'), false);
+assert.equal(greetingsPopup.querySelector('.freesia-gallery-greeting-preview').textContent, '默认开场白正文');
+assert.match(styleText, /freesia-gallery-greetings-heading/);
+assert.match(styleText, /freesia-gallery-greeting-preview[^"]*min-height: 9em/);
+assert.match(styleText, /freesia-gallery-greetings-list[^"]*overflow-y: auto/);
+assert.doesNotMatch(styleText, /freesia-gallery-greeting-jump/);
+assert.equal(context.editorOpened, false, 'Opening the greeting preview never opens the native editor');
+greetingsPopup.querySelector('.popup-button-close').click();
 await wait();
-assert.equal(dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup'), null,
-  'Choosing a greeting closes the preview popup before navigation');
-assert.equal(dom.window.document.activeElement.id, 'firstmessage_textarea',
-  'The default greeting action focuses the native first-message editor');
-
-greetingsButton.click();
-greetingsPopup = dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup[open]');
-greetingsPopup.querySelectorAll('.freesia-gallery-greeting-jump')[2].click();
-await wait();
-const nativeAlternatePopup = dom.window.document.querySelector('dialog.popup[open] .alternate_greeting[data-index="1"] .alternate_greeting_text');
-assert.ok(nativeAlternatePopup, 'An alternate greeting jump opens the host-native alternate-greeting editor');
-assert.equal(dom.window.document.activeElement, nativeAlternatePopup,
-  'The alternate greeting action focuses the exact matching editor field');
-assert.equal(context.lastSelectedCharacter, 0, 'Greeting navigation keeps the matching character selected');
-assert.equal(context.lastSelectionOptions.switchMenu, true);
-assert.equal(context.editorOpened, true, 'Greeting navigation opens the native character edit panel');
-assert.equal(context.menuType, 'character_edit');
-nativeAlternatePopup.closest('dialog.popup').remove();
+assert.equal(dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup'), null);
 
 dom.window.document.querySelector('.freesia-gallery-character-link').dispatchEvent(
   new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }),
@@ -254,6 +218,12 @@ assert.equal(context.lastSelectedCharacter, 0, 'The name action selects the matc
 assert.equal(context.lastSelectionOptions.switchMenu, true);
 assert.equal(context.editorOpened, true, 'The name action opens the native character edit panel');
 assert.equal(context.menuType, 'character_edit');
+assert.equal(dom.window.document.getElementById('right-nav-panel').dataset.menuType, 'character_edit');
+assert.equal(dom.window.document.getElementById('character_name_pole').value, 'Alpha');
+
+assert.equal(await gallery.openDetail('beta.png'), true);
+const betaAttribution = dom.window.document.querySelector('.freesia-gallery-detail-attribution');
+assert.equal(betaAttribution.textContent, '标签：mystery · slow burn');
 
 greetingsButton.click();
 assert.ok(dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup[open]'));
