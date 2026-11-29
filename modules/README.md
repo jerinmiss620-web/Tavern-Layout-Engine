@@ -145,7 +145,7 @@ Stable Core v0.3.313 promotes `session` and `session.floor` through `modules/sta
 
 - `organizer.content@1.0.0` is independently downloadable from the Test manifest. The existing Organizer host UI and three-column layout remain Core-owned; the content controller is sourced only from `development/organizer/batch/`.
 - PR #41 merged Phase 3.5 into main as `893f03516ce50781de4601c0acdaef1aadb4e569`. Stable release artifacts were not changed.
-- `gallery.home@1.0.0` is the next Test-only module. Its authoritative source is `development/gallery-home/gallery-home.js`; the Core keeps a fallback and switches to the remote module only after successful module startup.
+- Candidate `gallery.home@1.1.0` adds the record-detail editor route, greeting inspection, favorite/import-age metadata and theme-safe description spacing. Its authoritative source remains `development/gallery-home/gallery-home.js`; the Core fallback is rebuilt from that same source.
 - If the Gallery module stops, fails, or is unregistered, Core restores its fallback. Module and host AbortSignals own cleanup.
-- Test Core v0.3.318 / Test Loader 0.3.6 are isolated from Stable Core v0.3.313 / Stable Loader 0.3.6 / Bootstrap 1.0.6.
-- Fade and Scroll Bottom will be migrated as separate modules after Gallery Home regression closes.
+- Stable baseline after Phase 3 closeout: Core v0.3.314 / Stable Loader 0.3.6 / Bootstrap 1.0.6. This candidate remains on its feature branch until its Core fallback and Stable module pins are promoted together.
+- Chat Fade and Chat Scroll Bottom have since completed their separate Stable migrations.
