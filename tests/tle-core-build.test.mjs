@@ -103,6 +103,8 @@ assert.match(developmentCore, /function startChatFadeFallback\(\)/,
   'Core must retain an offline Fade Engine fallback');
 assert.match(developmentCore, /function activateChatFadeModule\(\)/,
   'Core must promote the remote Fade module after successful startup');
+assert.match(developmentCore, /if \(moduleKernel\.getAPI\('chat\.fade'\)\) activateChatFadeModule\(\)/,
+  'Core must recover if the remote module starts before lifecycle listeners are attached');
 assert.match(developmentCore, /chatFadeModuleEventCleanups\.push\(moduleKernel\.events\.on\(event, onChatFadeModuleLifecycle\)\)/,
   'Core must subscribe to Fade module lifecycle events');
 assert.match(developmentCore, /chatFadeEngine\?\.destroy\?\.\(\)/,
