@@ -248,7 +248,7 @@ function restoreChatFadeForStableComparison(source, reference) {
 
   normalized = replaceOnce(
     normalized,
-    '    const chatFadeStatus = getChatFadeStatus();\\n',
+    '    const chatFadeStatus = getChatFadeStatus();\n',
     '',
     'Stable Chat Fade diagnostics facade',
   );
