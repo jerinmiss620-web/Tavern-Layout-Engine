@@ -44,6 +44,8 @@ assert.equal(stable.channel, 'stable');
 assert.equal(stable.minimum_loader_version, plan.loader,
   'Stable Core must require the Stable Loader version recorded in release-plan.json.');
 assert.equal(test.channel, 'test');
+assert.equal(test.release.version, test.latest_version,
+  'Test channel release metadata must point to its latest Test Core candidate.');
 checkRelease('stable', stable.latest_version, 'releases/v' + stable.latest_version + '/', 'releases/v' + stable.latest_version + '/TLE-' + stable.latest_version + '-import.json');
 checkRelease('test', test.latest_version, 'test-releases/v' + test.latest_version + '/', 'test-releases/v' + test.latest_version + '/TLE-' + test.latest_version + '-TEST-import.json');
 
