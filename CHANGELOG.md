@@ -6,7 +6,7 @@
 
 ## 2026-11-29 · Core v0.3.313 · 楼层侠独立模块与正式更新链整合
 
-详见 [本版完整日志](releases/v0.3.313/CHANGELOG.md)。Session Page Registry 与 `session.floor@1.0.0` 进入 Stable Manifest；Core 模块下载新增 jsDelivr、Fastly 与 GitHub Raw 回退，保留固定 Commit、SHA-256 和字节数校验。继续使用 Stable Loader Runtime 0.3.6 与 Bootstrap 1.0.6。ST 实机验收通过；TT 正式更新链验收待完成。
+详见 [本版完整日志](releases/v0.3.313/CHANGELOG.md)。PR #39 已将 Session Page Registry 与 `session.floor@1.0.0` 正式纳入 Stable Manifest；Core 模块下载新增 jsDelivr、Fastly 与 GitHub Raw 回退，保留固定 Commit、SHA-256 和字节数校验。继续使用 Stable Loader Runtime 0.3.6 与 Bootstrap 1.0.6。Main CI Run `46263965195` 的远程源码核验与完整更新链重放通过；ST 实机验收通过，TT 正式链路实机确认待完成。
 
 ## 2026-11-28 · Core v0.3.304 · Freesia 覆盖侠正式功能包同步
 
