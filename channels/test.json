@@ -2,28 +2,28 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.319",
-  "minimum_loader_version": "0.3.7",
+  "latest_version": "0.3.320",
+  "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.319",
-    "source_path": "test-releases/v0.3.319/TLE.js",
-    "source_commit": "7123a26f58ec2f0bc666c5423035ab34360b3cb6",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7123a26f58ec2f0bc666c5423035ab34360b3cb6/test-releases/v0.3.319/TLE.js",
-    "changelog_path": "test-releases/v0.3.319/CHANGELOG.md",
-    "sha256": "9844b36eacf6efb70056efdf99373731709a4eba2fdfe3bee68235b1c421d9f9",
-    "size_bytes": 883708
+    "version": "0.3.320",
+    "source_path": "test-releases/v0.3.320/TLE.js",
+    "source_commit": "7606de5253f986a76e058ce3d8c6dee51ddca836",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7606de5253f986a76e058ce3d8c6dee51ddca836/test-releases/v0.3.320/TLE.js",
+    "changelog_path": "test-releases/v0.3.320/CHANGELOG.md",
+    "sha256": "01f76936da5795e043b3c682073565b92b2c4ec3f55cae1944071eef30733599",
+    "size_bytes": 888806
   },
-  "status": "TEST v0.3.319 · Chat Fade is independently downloadable as chat.fade@1.0.0 with module-owned CSS and Core fallback. Gallery Home, Organizer Content and Session child modules remain independent. Stable Core v0.3.313, Stable Loader 0.3.6, Bootstrap 1.0.6 and modules/stable.json remain unchanged. No manual Test Loader or TT real-device acceptance is a development gate.",
-  "recommended_loader_version": "0.3.7",
+  "status": "TEST v0.3.320 · Chat Scroll Bottom is independently downloadable as chat.scroll-bottom@1.0.0 with module-owned CSS, generation indicator, lifecycle cleanup and a same-source Core fallback. Chat Fade, Gallery Home, Organizer Content and Session child modules remain independent. Stable Core v0.3.313, Stable Loader 0.3.6, Bootstrap 1.0.6 and modules/stable.json remain unchanged. No manual Test Loader or TT real-device acceptance is a development gate.",
+  "recommended_loader_version": "0.3.8",
   "loader_release": {
-    "version": "0.3.7",
-    "source_path": "loader/TLE-Remote-Loader-Test-0.3.7.js",
-    "source_commit": "f5947f6bef5194fa219243cf2082aea5e9c229e6",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f5947f6bef5194fa219243cf2082aea5e9c229e6/loader/TLE-Remote-Loader-Test-0.3.7.js",
-    "sha256": "93a700b9b66764243e9134b689844c12ea7918621680690f3353c24a0b19811c",
-    "size_bytes": 39875,
-    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.7.json",
-    "installer_commit": "c1217adbffacc6211826faee39ecff7c2ece9ec2",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/c1217adbffacc6211826faee39ecff7c2ece9ec2/loader/TLE-Remote-Loader-Test-0.3.7.json"
+    "version": "0.3.8",
+    "source_path": "loader/TLE-Remote-Loader-Test-0.3.8.js",
+    "source_commit": "708546746f911738f59cfb2984ab4039cf7c9466",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/708546746f911738f59cfb2984ab4039cf7c9466/loader/TLE-Remote-Loader-Test-0.3.8.js",
+    "sha256": "7a48ed75a0d12f861aa330924aa05aa2d02ce03edc035b8f691694ed67bd3d1d",
+    "size_bytes": 39879,
+    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.8.json",
+    "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   }
 }
