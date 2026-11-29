@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.312",
+  "latest_version": "0.3.314",
   "minimum_loader_version": "0.3.4",
   "release": {
-    "version": "0.3.312",
-    "source_path": "test-releases/v0.3.312/TLE.js",
-    "source_commit": "a6fd268db126e4ba7b61bdb94c26403695f2b95b",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a6fd268db126e4ba7b61bdb94c26403695f2b95b/test-releases/v0.3.312/TLE.js",
-    "changelog_path": "test-releases/v0.3.312/CHANGELOG.md",
-    "sha256": "2f04a4a31e87b6be9c6d44e7eeffd02c610afc95f477783a97ad781b7ce65497",
-    "size_bytes": 1180938
+    "version": "0.3.314",
+    "source_path": "test-releases/v0.3.314/TLE.js",
+    "source_commit": "344b160028b23d89327d7108b0cf4ab9839cce82",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/344b160028b23d89327d7108b0cf4ab9839cce82/test-releases/v0.3.314/TLE.js",
+    "changelog_path": "test-releases/v0.3.314/CHANGELOG.md",
+    "sha256": "bdfeaacc75cf27353c1922b48550be4831119f845204ee2f0cf8146cfdb2f3f3",
+    "size_bytes": 1116624
   },
-  "status": "TEST v0.3.312 · Phase 3.2.1 Session Floor extraction. Floor UI, native jump/hide/unhide actions and hidden-floor protection are owned by the independently downloadable session.floor@1.0.0 child module. Core retains Session Page Registry and chat-context lifecycle services. Scroll-bottom behavior is preserved. Test Loader 0.3.4 is required. ST / TT real-device validation is pending. Stable Core v0.3.304, Stable Loader v0.3.6, Bootstrap v1.0.6 and modules/stable.json remain unchanged.",
+  "status": "TEST v0.3.314 · Phase 3.3 Session Mask extraction. Session Mask is independently downloadable as session.mask@1.0.0 under the Session parent. Existing Mask Hero plans, avatar assets, unified scope and reversible display transforms are preserved. TT Test Loader 0.3.4 is not a development gate; real-device validation remains pending. Stable Core v0.3.313, Stable Loader v0.3.6, Bootstrap v1.0.6 and modules/stable.json remain unchanged.",
   "recommended_loader_version": "0.3.4",
   "loader_release": {
     "version": "0.3.4",
