@@ -7,11 +7,11 @@
   "release": {
     "version": "0.3.7",
     "source_path": "loader/runtime/v0.3.7/TLE-Remote-Loader.js",
-    "source_commit": "7a885dbd058dd69baf8fee175aa63d4b743e34bd",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7a885dbd058dd69baf8fee175aa63d4b743e34bd/loader/runtime/v0.3.7/TLE-Remote-Loader.js",
+    "source_commit": "d953d791661c682639c7dacb1c7828834db51a27",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d953d791661c682639c7dacb1c7828834db51a27/loader/runtime/v0.3.7/TLE-Remote-Loader.js",
     "changelog_path": "loader/runtime/v0.3.7/CHANGELOG.md",
-    "sha256": "2a94cb7605dd0885dd9ff775fbd29893ffdcbe607b852901dc607d7db95136ad",
-    "size_bytes": 55895
+    "sha256": "fcefafdd1a03f414e9b698e41b11345bc367034fb7f28999bd3a23fde334e65f",
+    "size_bytes": 55893
   },
   "notes": "Stable Loader v0.3.7 adds verified first-time LKG adoption for official legacy Core v0.3.304 and v0.3.313. Full-source regression covers the unbacked v0.3.304 migration path. Core v0.3.314 and Bootstrap v1.0.6 remain unchanged; real ST/TT device validation remains outstanding. See VALIDATION.md."
 }
