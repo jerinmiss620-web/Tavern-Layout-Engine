@@ -278,6 +278,7 @@ function stripSessionCompanionLegacy(source) {
   const optionalClick = "    const companionAction = event.target.closest?.('#' + ID.panel + ' [data-tle-companion-open]')?.dataset.tleCompanionOpen;\n    if (companionAction === 'new') { void companionOpenEditor(); return; }\n    if (companionAction === 'manage') { companionOpenManager(); return; }\n";
   normalized = normalized.replace(optionalClick, '');
   normalized = normalized.replace('  companionBindEvents();\n', '');
+  normalized = normalized.replaceAll('class="tle-companion-actions"', 'class="tle-optional-actions"');
   normalized = normalized.replace('    companionCleanup();\n', '');
   normalized = normalized.replace('      companionOnChatChanged(); // native quick switch fallback\n', '');
 
