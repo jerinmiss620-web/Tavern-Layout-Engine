@@ -5,7 +5,7 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const core = read('development/organizer/TLE.js');
 const testManifest = JSON.parse(read('channels/test.json'));
 const plan = JSON.parse(read('release-plan.json'));
-const coreVersion = core.match(/Host Diagnostics 2\\.0 · v(\\d+\\.\\d+\\.\\d+)/)?.[1];
+const coreVersion = core.match(/Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
 
 assert.equal(testManifest.latest_version, testManifest.release.version);
 assert.match(core, /data-tle-module-health/);
