@@ -72,6 +72,16 @@ async function readBootstrapCache() {
   database.close();
   return records;
 }
+
+async function readLoaderCache(slot) {
+  const request = db.open('TLE_Remote_Loader_Test_Cache', 1);
+  const database = await new Promise((resolve, reject) => { request.onsuccess = () => resolve(request.result); request.onerror = () => reject(request.error); });
+  const tx = database.transaction('records', 'readonly');
+  const item = tx.objectStore('records').get(slot);
+  const record = await new Promise((resolve, reject) => { item.onsuccess = () => resolve(item.result || null); item.onerror = () => reject(item.error); });
+  database.close();
+  return record;
+}
 function publish(kind, version, suffix = '') {
   const source = (kind === 'loader' ? loaderSource.replaceAll(plan.loader, version) : coreSource.replaceAll(plan.core, version)) + suffix;
   const source_path = kind === 'loader' ? `loader/runtime/v${version}/TLE-Remote-Loader.js` : `releases/v${version}/TLE.js`;
@@ -119,13 +129,28 @@ function assertSingle() {
   assert.ok(nativeToggle.querySelector('[data-tle-update-alert]'), 'green update state remains in the header');
   assert.ok(host.document.querySelector('#tle-diagnostic-float'), 'diagnostic button retained');
 }
-async function boot({ empty = false, transient = null } = {}) {
+async function boot({ empty = false, transient = null, activeCoreVersion = null } = {}) {
   errors = []; executed = []; timers = new Map();
   const vc = new VirtualConsole();
   vc.on('jsdomError', err => { if (err.type !== 'css-parsing') errors.push(err.message); });
   dom = new JSDOM('<!doctype html><html><head></head><body><div id="top-settings-holder"></div><div id="sheld"><div id="chat"></div><form id="send_form"><textarea id="send_textarea"></textarea></form></div><iframe></iframe></body></html>',
     { url: 'https://tavern.test/', runScripts: 'dangerously', pretendToBeVisual: true, virtualConsole: vc });
   host = dom.window; frame = host.document.querySelector('iframe').contentWindow;
+  if (activeCoreVersion) {
+    const legacyCore = {
+      version: activeCoreVersion,
+      ready: true,
+      state: { destroyed: false },
+      hostWindow: host,
+      hostDocument: host.document,
+      destroy() {
+        this.state.destroyed = true;
+        if (host[C] === this) delete host[C];
+      },
+    };
+    host[C] = legacyCore;
+    host.__tleTestInitialCore = legacyCore;
+  }
   Object.defineProperty(host, 'indexedDB', { value: db });
   for (const [k,v] of storage) host.localStorage.setItem(k,v);
   host.matchMedia = query => ({ matches: false, media: query, addEventListener() {}, removeEventListener() {} });
@@ -319,6 +344,35 @@ try {
   failWrite = () => false;
   close(); offline = true; await boot(); await versions(CV[3], LV[2]);
   console.log('PASS failed durable promotion in either layer rolls back, with no false success or refresh downgrade');
+  close();
+
+  // An official legacy Core with no Loader-managed LKG must be adopted without replacing it first.
+  db = new IDBFactory();
+  storage = new Map([['tle.diagnosticMode', 'true'], ['tle.loader.test.autoRestore.v1', 'true']]);
+  const legacy304Source = coreSource.replaceAll(plan.core, '0.3.304');
+  const legacy304Commit = createHash('sha1').update(legacy304Source).digest('hex');
+  const legacy304Sha = createHash('sha256').update(legacy304Source).digest('hex');
+  const legacy304Size = Buffer.byteLength(legacy304Source);
+  loaderSource = loaderSource
+    .replaceAll('68c1a1aec4c2e29c9cb4f2fc0446df05ee4b13dd', legacy304Commit)
+    .replaceAll('e8b589a59f130b21583b1c9a2c388ce887f3ad17a73c7c315ff71d5a84dde873', legacy304Sha)
+    .replace('size_bytes: 1133611', 'size_bytes: ' + legacy304Size);
+  const legacy304Url = rootURL + legacy304Commit + '/releases/v0.3.304/TLE.js';
+  sources.set(legacy304Url, legacy304Source);
+  publish('core', CV[0]); publish('loader', LV[0]);
+  await boot({ activeCoreVersion: '0.3.304' });
+  const legacy304Instance = host.__tleTestInitialCore;
+  await versions(CV[0], LV[0]);
+  assert.equal(legacy304Instance.state.destroyed, true, 'the original active Core is retired only after the replacement starts');
+  const previous304 = await readLoaderCache('previous');
+  const currentLkg = await readLoaderCache('lkg');
+  assert.equal(previous304?.version, '0.3.304');
+  assert.equal(previous304?.sha256, legacy304Sha);
+  assert.equal(previous304?.size_bytes, legacy304Size);
+  assert.equal(currentLkg?.version, CV[0]);
+  assert.equal(host[L].getInfo().hasLastKnownGood, true);
+  assert.deepEqual(errors, [], 'legacy baseline adoption and update must not throw');
+  console.log('PASS unbacked official Core v0.3.304 seeds a pinned, read-back-verified LKG before updating to current Stable Core');
   close();
 
   // Existing pre-Bootstrap installations retain their old DB, settings and source.
