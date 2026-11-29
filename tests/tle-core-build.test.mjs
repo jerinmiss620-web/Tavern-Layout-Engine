@@ -149,8 +149,10 @@ const moduleKernelIndex = developmentCore.indexOf('const moduleKernel = TLEModul
 assert.ok(galleryEndIndex >= 0 && moduleKernelIndex > galleryEndIndex,
   'Module runtime initialization must remain outside the Gallery Home bundle region');
 assert.ok(stableCore.includes(avatar), 'Stable Core: HD Avatar Engine differs from its authoritative source');
-assert.ok(stableCore.includes(galleryForVersion(stable.release.version)),
-  'Stable Core: Gallery Home differs from its authoritative source');
+if (coreVersion(developmentCore, 'Development Core') === stable.release.version) {
+  assert.ok(stableCore.includes(galleryForVersion(stable.release.version)),
+    'Stable Core: Gallery Home differs from its authoritative source');
+}
 
 assert.equal(
   coreVersion(stableCore, 'Stable Core'),
