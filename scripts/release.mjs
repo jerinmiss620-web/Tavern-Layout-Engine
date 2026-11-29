@@ -110,7 +110,15 @@ async function verify({ remote = false, candidate = false } = {}) {
       if (isRelease) assert.ok(compare(v, plan[kind]) <= 0, `Unpublished release ${v}: update release-plan.json and the manifest together`);
       const entries = readdirSync(`${parent}/${name}`).sort();
       if (compare(v, plan[kind]) < 0) {
-        assert.deepEqual(entries, ['CHANGELOG.md'], `Historical ${kind} ${v} must retain only CHANGELOG.md`);
+        const minimalHistory = ['CHANGELOG.md'];
+        const retainedHistory = kind === 'core'
+          ? ['CHANGELOG.md', `TLE-${v}-import.json`, 'TLE.js'].sort()
+          : ['CHANGELOG.md', 'TLE-Remote-Loader.js'].sort();
+        assert.ok(
+          JSON.stringify(entries) === JSON.stringify(minimalHistory)
+            || JSON.stringify(entries) === JSON.stringify(retainedHistory),
+          `Historical ${kind} ${v} must retain its changelog and may retain its immutable published artifacts.`,
+        );
       } else if (v === plan[kind]) {
         const expected = kind === 'core'
           ? ['CHANGELOG.md', `TLE-${v}-import.json`, 'TLE.js']
