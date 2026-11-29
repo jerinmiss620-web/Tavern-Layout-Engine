@@ -205,7 +205,7 @@ export default function createSessionCompanionModule(context) {
     startupRestorePending: false, startupRetryTimer: 0,
     promptOverlay: null, promptManager: null, promptBridge: null, promptResetPending: false, promptSuppressSettingsEvent: false,
   };
-  function companionIsFreshHostStartup(false, pageAlreadyInitialized) {
+  function companionIsFreshHostStartup(previousInstance, pageAlreadyInitialized) {
     return !previousInstance && !pageAlreadyInitialized;
   }
   function companionCurrentRole() {
