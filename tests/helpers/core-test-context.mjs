@@ -415,12 +415,13 @@ export function normalizeCoreSource(source, referenceSource = null) {
       '',
       'Test-only module health refresh action',
     );
-    normalized = replaceOnce(
-      normalized,
-      "  moduleLoader.start()\n    .then(() => refreshModuleHealth())\n    .catch(error => {\n      console.error('[TLE Module Loader] 启动失败。', error);\n      void refreshModuleHealth();\n    });\n",
-      '',
-      'Test-only module health startup refresh',
-    );
+    const legacyModuleHealthStartup = "  moduleLoader.start()\n    .then(() => refreshModuleHealth())\n    .catch(error => {\n      console.error('[TLE Module Loader] 启动失败。', error);\n      void refreshModuleHealth();\n    });\n";
+    const awaitedModuleHealthStartup = "  moduleLoaderReady = moduleLoader.start()\n    .then(() => {\n      refreshModuleHealth();\n      return true;\n    })\n    .catch(error => {\n      console.error('[TLE Module Loader] 启动失败。', error);\n      void refreshModuleHealth();\n      return false;\n    });\n";
+    if (count(normalized, awaitedModuleHealthStartup) === 1) {
+      normalized = replaceOnce(normalized, awaitedModuleHealthStartup, '', 'Awaited Test-only module health startup refresh');
+    } else {
+      normalized = replaceOnce(normalized, legacyModuleHealthStartup, '', 'Legacy Test-only module health startup refresh');
+    }
     const legacyModuleStartup = "  moduleLoader.start().catch(error => console.error('[TLE Module Loader] 启动失败。', error));\\n";
     if (count(normalized, legacyModuleStartup) === 1) {
       normalized = replaceOnce(normalized, legacyModuleStartup, '', 'Legacy Module Loader startup');
