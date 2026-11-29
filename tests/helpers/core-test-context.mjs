@@ -172,7 +172,6 @@ function restoreSessionFloorForStableComparison(source, reference) {
     '        void copyHiddenMessageRanges();',
     '        return;',
     '      }',
-    '',
   ].join('\n') + '\n', 'Session Floor submit and copy click handlers');
   const copyBlock = topLevelFunctionBlock(reference, 'copyHiddenMessageRanges')
     .replace(/\n+  const SCROLL_BOTTOM_THRESHOLD = 100;\n/, '\n');
