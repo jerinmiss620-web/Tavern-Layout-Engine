@@ -1,8 +1,8 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 状态：Phase 3.2 Session Page Registry 已由 PR #37 合并至 main@c4b53dd；Phase 3.2.1 已从该基线独立提取 `session.floor`，并将隐藏楼层保护机制迁入子模块。Test Core v0.3.312 / Test Loader 0.3.4 仅用于本分支验证；Stable Core v0.3.304、Stable Loader v0.3.6、Bootstrap v1.0.6 与 Stable Manifest 均未修改。
+> 状态：Phase 3.2.1 的 `session.floor` 已由 PR #38 合并至 main，合并提交 `eba7fb388b3cc6744417d20426d1e8f83d0398f4`。Stable 发布候选 Core v0.3.313 与 Stable Manifest 已在独立发布分支准备；使用现有 Stable Loader 0.3.6 / Bootstrap 1.0.6，不再依赖 Test Loader 0.3.4。
 >
-> 当前 Phase 3.2.1 基线：`main@c4b53dd95f9c9c2b532335b4a199ab42cb07bff7`；开发分支：`integration/phase-3.2.1-session-floor-20261129`。
+> 当前基线：`main@eba7fb388b3cc6744417d20426d1e8f83d0398f4`；Stable 发布候选分支：`release/phase-3.2.1-stable-core-0.3.313-20261129`。
 >
 > 第一轮功能域行号审计参考：`main@cb4f241a54a5890f11e0b0f8ac1bbc5f12fb9330`。
 >
@@ -12,11 +12,11 @@
 
 当前 TLE 已经具备可用的 Module Kernel、Module Loader、独立 Manifest、模块级更新/回滚和父子生命周期能力，但**绝大多数业务功能仍集中在完整 Core 单体源码中**。
 
-- 历史快照：Test Core v0.3.310 曾为 26,024 行、1,232,785 bytes；当前 Phase 3.2.1 候选为 Test Core v0.3.312，构建产物 1,178,957 bytes。原始功能域审计基线仍为 main@cb4f241a；Stable Core v0.3.304 未修改。
+- 历史快照：Test Core v0.3.310 曾为 26,024 行、1,232,785 bytes；Phase 3.2.1 Test Core v0.3.312 当前构建产物为 1,180,938 bytes。Stable 发布候选 Core v0.3.313 为 1,180,938 bytes；原始功能域审计基线仍为 main@cb4f241a。
 - 当前 Core 里已经有明确的生成边界：Organizer Batch、Module Kernel、Module Loader、HD Avatar、Gallery Home。
 - 其中 Batch、Avatar、Gallery 已有独立权威源码；Kernel / Loader 也由独立源码构建。
-- 但除 `avatar.hd@1.0.0` 的 Test-only 试点外，其余组件仍随 Core 一起交付，并不是可由 Manifest 独立更新的远程模块。
-- 当前 `modules/stable.json` 为空；本阶段不改变 Stable Manifest，也不推广任何模块。
+- `session` 与 `session.floor@1.0.0` 已通过 Stable Manifest 独立交付；`avatar.hd` 与 Core Services Smoke 仍留在 Test 通道 / Core fallback，不随本次推广进入 Stable。
+- 当前 `modules/stable.json` 仅包含 Session 父模块与楼层侠子模块；其他功能继续按既定 Phase 3 顺序迁移。
 
 **Phase 3 的核心工作不是把一个大文件机械切成很多小文件，而是把功能边界、共享服务、生命周期和 UI 挂载接口先定义清楚。** 否则只会把原来的跨文件耦合搬到跨模块耦合，反而增加更新和排错成本。
 
@@ -240,8 +240,9 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - 使用 Core 的 Session Page Registry 注册楼层页面；通过模块级 `chat-context.subscribeLifecycle()` 接收聊天切换、聊天加载和 `#chat` 根节点重建通知。
 - 保留原有 IndexedDB 数据库 / 对象仓库 / schema、消息指纹匹配、歧义拒绝、恢复批次与安全校验，不重写用户数据格式。
 - 子模块独立停止 / 重启只清理自己的页面、样式、观察器、RAF、数据库事务和生命周期订阅；停止父模块时才级联停止子模块；停止楼层侠不得影响会话侠容器或兄弟模块。
-- 当前 Test 候选为 Core v0.3.312 / Test Loader 0.3.4。自动化 CI、Stable 基线重放、Test Manifest 远程固定源码校验通过后，仍须完成 ST / TT 实机验收。
-- **在 Phase 3.2.1 的 ST / TT 实机验收通过前，不开始 Phase 3.3。**
+- Stable 发布候选为 Core v0.3.313 / Stable Loader 0.3.6 / Bootstrap 1.0.6；Stable Manifest 已固定 `session` 与 `session.floor` 的 Commit、SHA-256 和字节数。
+- Test Loader 0.3.4 仅支持 GitHub Raw 单线路；TT 未能通过该 Test Loader 加载 v0.3.312，因此不再投入时间修补 Test Loader。正式 Loader 0.3.6 已有 jsDelivr → Fastly → GitHub Raw 多线路，Core 模块下载器也已补齐相同回退。
+- ST 实机验收通过；TT 最终验收改为使用正式更新链。**TT 通过前不进入 Phase 3.3。**
 
 ### Phase 3.3 · 打码侠
 
@@ -277,7 +278,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - 未完成最终审查前，保持 Stable Manifest 和正式发布链不变。
 ## 7. 每个模块的独立验收门槛
 
-每次只迁移一个功能模块，独立 PR / 测试分支，不把多个功能一起改。当前模块必须先通过自动化 CI、Test 远程校验及 ST / TT 实机验收，才进入下一个迁移模块；Stable promotion 另设最终审查门槛。
+每次只迁移一个功能模块，独立 PR / 开发分支，不把多个功能一起改。当前模块必须通过自动化 CI、固定 Commit / SHA-256 / 字节数验证及 ST / TT 实机验收；Stable promotion 使用正式 Loader 链和独立发布审查。
 
 - 模块源码有唯一权威来源；Core 不再保留未同步的第二份业务实现。
 - Manifest 固定完整 Commit、source path、SHA-256 和 UTF-8 字节数。
@@ -289,7 +290,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - DOM、CSS、Observer、监听、计时器、RAF、Object URL、IndexedDB 和事件订阅完整清理。
 - 模块设置和用户数据跨升级保留；不得因拆文件而重置现有配置。
 - Core 全量卸载后恢复原生布局，且无模块残留。
-- 只有 Test 通道与 ST / TT 实机验收通过，才单独审议 Stable promotion。
+- Stable promotion 必须经过独立审查；Test Loader 不是正式发布的前置依赖，TT 验收使用 Stable Loader 0.3.6。
 
 ## 8. 本轮不做的事情
 
@@ -299,24 +300,23 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - 不重写整理侠 UI，不改变现有三栏 / 移动端布局。
 - 不把 `permissions` 当作 JavaScript 沙箱。
 - 不把旧测试分支作为开发基线。
-- 不修改 Stable Core v0.3.304、Loader Runtime v0.3.6、Bootstrap v1.0.6、`latest.json` 或 Stable Module Manifest。
+- 不覆盖历史 Stable Core v0.3.304、Loader Runtime v0.3.6 或 Bootstrap v1.0.6；本次 Core 通过新的不可变 v0.3.313 发布，不更换 Loader / Bootstrap。
 - 不在本轮将 `avatar.hd` 推广到 Stable。
 
 ## 9. 当前阶段结论
 
-**Phase 3.1 Core Services API v2 与 Phase 3.2 Session Page Registry 均已完成 ST / TT 双宿主验收；Phase 3.2 已合并到 main@c4b53dd。**
+**Phase 3.1 Core Services API v2 与 Phase 3.2 Session Page Registry 已完成 ST / TT 双宿主验收；Phase 3.2.1 代码已由 PR #38 合并到 main，合并提交 `eba7fb388b3cc6744417d20426d1e8f83d0398f4`。**
 
-**Phase 3.2.1 当前状态：代码集成、独立生命周期专项测试、Hidden Floor Guard 算法测试、Test Manifest 固定源码校验、Test Loader 0.3.4 远程校验及 Stable 基线重放均已通过。**
+**Phase 3.2.1 当前状态：自动化 CI、Stable 基线重放、楼层侠独立生命周期、Hidden Floor Guard 算法、模块源码固定校验及 CDN 回退测试均通过。**
 
-- 当前 PR：[#38](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/38)，仍为 Draft，尚未合并。
-- 基线：`main@c4b53dd95f9c9c2b532335b4a199ab42cb07bff7`；开发分支：`integration/phase-3.2.1-session-floor-20261129`。
-- 最新候选：Test Core v0.3.312 / Test Loader 0.3.4。
-- Push CI Run `46256241307` 与 PR CI Run `46256245011` 均通过；PR 专项 Stable 基线检查通过，Phase 3.2.1 Test channel 远程校验通过。
-- Test Core v0.3.312：1,178,957 bytes，SHA-256 `327c40288338236bc0a9a33dd00045c5eec51d83`；Test Loader 0.3.4：39,879 bytes，SHA-256 `b794badfae1c3a5ba4ce5ed57844c1eb0ccf5510`。
-- Session Floor 生命周期测试通过：子模块独立停止 / 重启、兄弟模块保留、父模块级联停止、页面 / 样式清理和生命周期订阅卸载。
-- Stable Core v0.3.304、Stable Loader v0.3.6、Bootstrap v1.0.6、`latest.json`、`loader/latest.json` 与 `modules/stable.json` 均未修改。
+- Test Core v0.3.312：1,180,938 bytes，SHA-256 `2f04a4a31e87b6be9c6d44e7eeffd02c610afc95f477783a97ad781b7ce65497`。Test Loader 0.3.4 未修改，不再作为正式更新链。
+- Stable 发布候选：Core v0.3.313，1,180,938 bytes，SHA-256 `7fc071d295daf57033dcfb402706325bdccdc315baad6dfb4108390eea3deac3`。
+- Stable Manifest 仅推广 `session` 与 `session.floor@1.0.0`；Avatar 仍使用 Core fallback，Core Services Smoke 保留 Test-only。
+- Stable Loader Runtime 0.3.6 已有 jsDelivr / Fastly / GitHub Raw 多线路；Core 模块下载也已加入多线路回退，仍强制验证 Commit、SHA-256 与字节数。
+- Stable Loader 0.3.6、Bootstrap 1.0.6 未修改，无需重新导入 Loader / Bootstrap。
+- ST 实机验收已通过；TT 正式 Stable Loader 链最终验收待完成。
 
-**当前唯一剩余验收门槛是 ST / TT 实机验收。** 在用户确认两端通过前，不合并 main、不推广 Stable，也不进入 Phase 3.3。
+**在 TT 通过正式更新链验收前，不进入 Phase 3.3 打码侠迁移。**
 
 ## 10. 模块迁移完成后的新增功能待办
 
