@@ -32,7 +32,7 @@ assert.equal(manifest.latest_version, '0.3.302');
 assert.equal(manifest.release.version, manifest.latest_version);
 assert.equal(manifest.minimum_loader_version, '0.3.0');
 const developmentVersion = development.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
-assert.equal(developmentVersion, testVersion, 'development Core must match the current Test channel candidate');
+assert.ok([plan.core, testVersion].includes(developmentVersion), 'development Core must match either the staged Stable release plan or the active Test candidate');
 if (plan.core === stable.latest_version) {
   if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1') {
     assert.equal(normalizeCoreSource(development, stableCore), normalizeCoreSource(stableCore),
