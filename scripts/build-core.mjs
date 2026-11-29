@@ -196,10 +196,26 @@ source = replaceRegion(
   gallery,
 );
 
+const chatFade = read('development/chat-fade/chat-fade.js');
+assert.match(chatFade, /^\/\/ TLE Chat Fade Engine/);
+assert.match(chatFade, /^function createTLEChatFadeEngine\(/m);
+source = replaceRegion(
+  source,
+  '  /* TLE_CHAT_FADE_ENGINE_START */',
+  '  /* TLE_CHAT_FADE_ENGINE_END */',
+  chatFade,
+);
+source = replaceRegion(
+  source,
+  '  /* TLE_CHAT_FADE_STYLES_START */',
+  '  /* TLE_CHAT_FADE_STYLES_END */',
+  '/* Fade Engine CSS is owned by the active chat.fade instance. */',
+);
+
 if (checkOnly) {
   assert.equal(source, read(outputPath),
     'Core source is not assembled from its authoritative modules. Run npm run build:core.');
-  console.log('TLE Core build check passed: Module Kernel, Module Loader, Session Page Registry, HD Avatar Engine and Gallery Home are synchronized; Organizer Content is independently bundled.');
+  console.log('TLE Core build check passed: Module Kernel, Module Loader, Session Page Registry, HD Avatar Engine, Gallery Home and Chat Fade are synchronized; Organizer Content is independently bundled.');
 } else if (outputIndex >= 0) {
   writeFileSync(outputPath, source);
   console.log('Generated assembled TLE Core at ' + outputPath + '.');
