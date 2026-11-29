@@ -127,7 +127,8 @@ async function verify({ remote = false, candidate = false } = {}) {
       }
     }
     if (remote) {
-      const remoteManifest = JSON.parse(await fetchText(raw + 'main/' + manifestPath(kind) + '?_tle=' + Date.now()));
+      const remoteRef = process.env.GITHUB_HEAD_REF || 'main';
+      const remoteManifest = JSON.parse(await fetchText(raw + remoteRef + '/' + manifestPath(kind) + '?_tle=' + Date.now()));
       assert.deepEqual(remoteManifest, json(manifestPath(kind)), 'Remote manifest differs');
       assert.equal(await fetchText(item.source_url), read(item.source_path), 'Pinned remote source differs byte-for-byte');
       console.log(`Remote ${kind} v${item.version}: ${item.size_bytes} bytes, SHA-256 ${item.sha256}, commit ${item.source_commit}`);
@@ -139,7 +140,7 @@ async function verify({ remote = false, candidate = false } = {}) {
     for (const text of ['简介','使用方式','注意事项','作者','小松鼠 & ChatGPT（小松7）']) assert.ok(pack.info.includes(text));
     assert.doesNotMatch(pack.info, /\\n/, 'info 必须使用实际换行，不得包含字面量反斜杠 n');
     new vm.Script(pack.content);
-    if (remote) assert.deepEqual(JSON.parse(await fetchText(raw + 'main/' + path + '?_tle=' + Date.now())), pack);
+    if (remote) assert.deepEqual(JSON.parse(await fetchText(raw + (process.env.GITHUB_HEAD_REF || 'main') + '/' + path + '?_tle=' + Date.now())), pack);
   }
   console.log('Release plan, both manifests, immutable sources, installers and changelogs verified.');
 }
