@@ -24,7 +24,8 @@ assert.equal(stable.core_api_version, 2);
 assert.deepEqual(stable.modules.map(module => module.id), ['session', 'session.floor'],
   'Stable should promote Session Floor without promoting the separate Avatar pilot.');
 assert.equal(test.channel, 'test');
-assert.equal(test.modules.length, 6);
+assert.equal(test.modules.length, 7);
+assert.ok(test.modules.some(module => module.id === 'organizer.content' && module.version === '1.0.0'));
 assert.equal(test.modules[0].id, 'avatar.hd');
 const pilot = test.modules.find(module => module.id === 'avatar.hd');
 assert.ok(test.modules.some(module => module.id === 'core.services-smoke' && module.api_version === 2));
