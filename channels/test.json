@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.314",
+  "latest_version": "0.3.315",
   "minimum_loader_version": "0.3.4",
   "release": {
-    "version": "0.3.314",
-    "source_path": "test-releases/v0.3.314/TLE.js",
-    "source_commit": "344b160028b23d89327d7108b0cf4ab9839cce82",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/344b160028b23d89327d7108b0cf4ab9839cce82/test-releases/v0.3.314/TLE.js",
-    "changelog_path": "test-releases/v0.3.314/CHANGELOG.md",
-    "sha256": "de043229e034bd095b85a06142cbadfb86629179fddc81fa72fa2b406acdc9e6",
-    "size_bytes": 1116624
+    "version": "0.3.315",
+    "source_path": "test-releases/v0.3.315/TLE.js",
+    "source_commit": "812b2c9b7d5a7977e3e65bc1b71043d9728bff26",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/812b2c9b7d5a7977e3e65bc1b71043d9728bff26/test-releases/v0.3.315/TLE.js",
+    "changelog_path": "test-releases/v0.3.315/CHANGELOG.md",
+    "sha256": "7e00064b09bd20798c50510761891509242f9164153a00dc343ee8857b6da12c",
+    "size_bytes": 1014687
   },
-  "status": "TEST v0.3.314 · Phase 3.3 Session Mask extraction. Session Mask is independently downloadable as session.mask@1.0.0 under the Session parent. Existing Mask Hero plans, avatar assets, unified scope and reversible display transforms are preserved. TT Test Loader 0.3.4 is not a development gate; real-device validation remains pending. Stable Core v0.3.313, Stable Loader v0.3.6, Bootstrap v1.0.6 and modules/stable.json remain unchanged.",
+  "status": "TEST v0.3.315 · Session Mask and Session Companion are independently downloadable children of Session. Companion preserves tle.companion.v1; Mask preserves existing plans and avatar assets. Stable Core v0.3.313, Stable Loader v0.3.6, Bootstrap v1.0.6 and modules/stable.json remain unchanged. TT/Test Loader manual acceptance is not a development gate.",
   "recommended_loader_version": "0.3.4",
   "loader_release": {
     "version": "0.3.4",
