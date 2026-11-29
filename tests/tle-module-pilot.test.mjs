@@ -53,7 +53,7 @@ assert.match(core, /sessionPageRegistry\.service/);
 assert.match(core, /subscribeLifecycle\(handler\)/);
 assert.match(core, /emitChatContextLifecycle\('chat-root-changed'\)/);
 assert.doesNotMatch(core, /hiddenFloorGuard|CHAT_ACTIONS|COMPANION_KEY|companionApply\(/);
-assert.match(core, /integration\/phase-3\.6-gallery-home-20261130\/modules\/test\.json/);
+assert.match(core, /integration\/phase-3\.6\.2-chat-fade-20261130\/modules\/test\.json/);
 assert.match(pilot.source_commit, /^[a-f0-9]{40}$/);
 assert.equal(pilot.source_path, 'modules/src/hd-avatar-engine.js');
 assert.equal(pilot.source_url,
