@@ -97,7 +97,7 @@ test('Session Page UI mounts module pages, keeps order, falls back and cleans up
 
   active = 'session.floor';
   assert.equal(ui.setActive(active), true);
-  registry.core.setVisible('session.floor', false);
+  view.setVisible('session.floor', false);
   assert.equal(active, 'tools');
   assert.equal(nav.querySelector('[data-chat-tools-tab="session.floor"]').hidden, true);
   controller.abort();

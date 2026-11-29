@@ -101,7 +101,6 @@ export function createSessionPageRegistry(options = {}) {
     const page = normalize(input, ownerId, legacy);
     if (pages.has(page.id)) throw fail('页面 ID 已注册：' + page.id);
     pages.set(page.id, page);
-    emit('registered', page);
 
     let active = true;
     const unregister = () => {
@@ -113,7 +112,9 @@ export function createSessionPageRegistry(options = {}) {
       emit('unregistered', page);
       return true;
     };
+    page.unregister = unregister;
     signal?.addEventListener('abort', unregister, { once: true });
+    emit('registered', page);
     return unregister;
   }
 
@@ -328,6 +329,7 @@ export function createSessionPageRegistry(options = {}) {
     mountUI,
     destroy() {
       if (destroyed) return false;
+      for (const page of [...pages.values()]) page.unregister?.();
       destroyed = true;
       for (const listener of listeners) listener.active = false;
       listeners.clear();
