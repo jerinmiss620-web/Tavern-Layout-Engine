@@ -10,7 +10,7 @@
     "source_commit": "344b160028b23d89327d7108b0cf4ab9839cce82",
     "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/344b160028b23d89327d7108b0cf4ab9839cce82/test-releases/v0.3.314/TLE.js",
     "changelog_path": "test-releases/v0.3.314/CHANGELOG.md",
-    "sha256": "bdfeaacc75cf27353c1922b48550be4831119f845204ee2f0cf8146cfdb2f3f3",
+    "sha256": "de043229e034bd095b85a06142cbadfb86629179fddc81fa72fa2b406acdc9e6",
     "size_bytes": 1116624
   },
   "status": "TEST v0.3.314 · Phase 3.3 Session Mask extraction. Session Mask is independently downloadable as session.mask@1.0.0 under the Session parent. Existing Mask Hero plans, avatar assets, unified scope and reversible display transforms are preserved. TT Test Loader 0.3.4 is not a development gate; real-device validation remains pending. Stable Core v0.3.313, Stable Loader v0.3.6, Bootstrap v1.0.6 and modules/stable.json remain unchanged.",
