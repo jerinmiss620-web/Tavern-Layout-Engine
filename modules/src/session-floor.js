@@ -359,7 +359,7 @@ export default function createSessionFloorModule(context) {
     pending: null,
     records: [],
     lastVerifiedAt: 0,
-    chatKey: '',
+    currentChatKey: '',
     lastNoticeKey: '',
     started: false,
     stopped: false,
@@ -379,6 +379,10 @@ export default function createSessionFloorModule(context) {
     }
     const method = kind === 'error' ? 'error' : kind === 'warning' ? 'warn' : 'info';
     try { hostWindow.console?.[method]?.('[TLE 楼层侠] ' + text); } catch {}
+  }
+
+  function assertActive() {
+    if (signal.aborted || guardState.stopped) throw new Error('楼层侠已停用，当前操作已取消。');
   }
 
   function hiddenFloorGuardBindEvents() {
@@ -534,169 +538,113 @@ export default function createSessionFloorModule(context) {
     return row;
   }
 
-  async function runChatAction(actionId, input, button) {
-    const inputId = actionId === 'jump' ? 'jump' : 'range';
-    const action = CHAT_ACTIONS.find(item => item.id === inputId);
-    const expectedInput = inputId === 'range' ? 'range-start' : 'jump';
-    if (!action || !['jump', 'hide', 'unhide'].includes(actionId)
-      || input?.dataset.chatActionInput !== expectedInput || !button || button.disabled) return;
-
-    const snapshot = chatContext.getActive();
-    if (!snapshot) {
-      notify('error', '请先进入一个角色或群聊。');
-      return;
+  async function runChatAction(actionId,input,button) {
+    assertActive();
+    const inputId=actionId==='jump'?'jump':'range';
+    const action=CHAT_ACTIONS.find(item=>item.id===inputId);
+    const expectedInput=inputId==='range'?'range-start':'jump';
+    if(!action||!['jump','hide','unhide'].includes(actionId)||input?.dataset.chatActionInput!==expectedInput||!button||button.disabled)return;
+    const snapshot=chatContext.getActive();
+    if(!snapshot){notify('error','请先进入一个角色或群聊。');return;}
+    if(snapshot.lastMessageId<0){notify('error','当前聊天还没有消息。');return;}
+    let command='',successMessage='',actionRange=null;
+    const row=input.closest('[data-chat-action-row]');
+    if(actionId==='jump'){
+      const raw=input.value.trim();
+      if(!/^\d+$/.test(raw)){notify('error','请输入有效的 mesid（非负整数）。');input.focus();return;}
+      const messageId=Number(raw);
+      if(!Number.isSafeInteger(messageId)||messageId>snapshot.lastMessageId){notify('error',`楼层范围为 0–${snapshot.lastMessageId}。`);input.focus();return;}
+      command=`/chat-jump ${messageId}`;
+      successMessage=`已跳转到第 ${messageId} 楼。`;
+    }else{
+      const endInput=row?.querySelector('[data-chat-action-input="range-end"]');
+      const startRaw=input.value.trim(),endRaw=endInput?.value.trim()||'';
+      if(!/^\d+$/.test(startRaw)){notify('error','请输入有效的起始楼层（非负整数）。');input.focus();return;}
+      if(!/^\d+$/.test(endRaw)){notify('error','请输入有效的结束楼层（非负整数）。');endInput?.focus();return;}
+      const start=Number(startRaw),end=Number(endRaw);
+      if(!Number.isSafeInteger(start)||!Number.isSafeInteger(end)){notify('error','楼层编号超出有效范围。');input.focus();return;}
+      if(start>end){notify('error','起始楼层不能大于结束楼层。');input.focus();return;}
+      if(end>snapshot.lastMessageId){notify('error',`当前聊天最后一楼为 ${snapshot.lastMessageId}。`);endInput?.focus();return;}
+      actionRange={start,end};
+      command=`/${actionId} ${start}-${end}`;
+      successMessage=actionId==='hide'?`已隐藏 ${start}–${end} 楼。`:`已恢复 ${start}–${end} 楼。`;
     }
-    if (snapshot.lastMessageId < 0) {
-      notify('error', '当前聊天还没有消息。');
-      return;
-    }
-
-    let command = '';
-    let successMessage = '';
-    let actionRange = null;
-    const row = input.closest('[data-chat-action-row]');
-    if (actionId === 'jump') {
-      const raw = input.value.trim();
-      if (!/^\d+$/.test(raw)) {
-        notify('error', '请输入有效的 mesid（非负整数）。');
-        input.focus();
-        return;
-      }
-      const messageId = Number(raw);
-      if (!Number.isSafeInteger(messageId) || messageId > snapshot.lastMessageId) {
-        notify('error', `楼层范围为 0–${snapshot.lastMessageId}。`);
-        input.focus();
-        return;
-      }
-      command = `/chat-jump ${messageId}`;
-      successMessage = `已跳转到第 ${messageId} 楼。`;
-    } else {
-      const endInput = row?.querySelector('[data-chat-action-input="range-end"]');
-      const startRaw = input.value.trim();
-      const endRaw = endInput?.value.trim() || '';
-      if (!/^\d+$/.test(startRaw)) {
-        notify('error', '请输入有效的起始楼层（非负整数）。');
-        input.focus();
-        return;
-      }
-      if (!/^\d+$/.test(endRaw)) {
-        notify('error', '请输入有效的结束楼层（非负整数）。');
-        endInput?.focus();
-        return;
-      }
-      const start = Number(startRaw);
-      const end = Number(endRaw);
-      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) {
-        notify('error', '楼层编号超出有效范围。');
-        input.focus();
-        return;
-      }
-      if (start > end) {
-        notify('error', '起始楼层不能大于结束楼层。');
-        input.focus();
-        return;
-      }
-      if (end > snapshot.lastMessageId) {
-        notify('error', `当前聊天最后一楼为 ${snapshot.lastMessageId}。`);
-        endInput?.focus();
-        return;
-      }
-      // Slash commands always receive x-y, including a single floor as 90-90.
-      actionRange = { start, end };
-      command = `/${actionId} ${start}-${end}`;
-      successMessage = actionId === 'hide'
-        ? `已隐藏 ${start}–${end} 楼。`
-        : `已恢复 ${start}–${end} 楼。`;
-    }
-
-    const inputs = [...(row?.querySelectorAll('[data-chat-action-input]') || [])];
-    const clearButtons = [...(row?.querySelectorAll('[data-chat-action-clear]') || [])];
-    const submitButtons = [...(row?.querySelectorAll('[data-chat-action-submit]') || [])];
-    inputs.forEach(item => { item.disabled = true; });
-    clearButtons.forEach(item => { item.disabled = true; });
-    submitButtons.forEach(item => { item.disabled = true; });
-    button.dataset.busy = 'true';
-    guardState.suppress = true;
-    const hiddenGuard = guardState;
-    const protectHiddenChange = actionId === 'hide' || actionId === 'unhide';
-    const hiddenGuardTargets = protectHiddenChange && actionRange
-      ? hiddenFloorGuardCreateFingerprints(snapshot.chat)
-        .filter(item => item.index >= actionRange.start && item.index <= actionRange.end)
-        .filter(item => actionId !== 'unhide' || hiddenFloorGuardIsHidden(snapshot.chat[item.index]))
-      : [];
-    if (protectHiddenChange) hiddenGuard.suppress = true;
-    try {
-      const result = await chatContext.executeSlashCommand(command, snapshot.chatKey);
-      if (result?.isError) throw new Error(result.errorMessage || '酒馆执行命令失败。');
-      if (result?.isAborted || result?.isQuietlyAborted) throw new Error(result.abortReason || '命令已中止。');
-      if (protectHiddenChange) {
-        try {
-          await hiddenFloorGuardCommitNativeAction(actionId, hiddenGuardTargets, snapshot.chatKey);
-        } catch (backupError) {
-          hiddenGuard.status = 'error';
-          hiddenGuard.error = '原生楼层操作已完成，但保护备份未能同步：' + (backupError?.message || backupError);
+    const inputs=[...(row?.querySelectorAll('[data-chat-action-input]')||[])];
+    const clearButtons=[...(row?.querySelectorAll('[data-chat-action-clear]')||[])];
+    const submitButtons=[...(row?.querySelectorAll('[data-chat-action-submit]')||[])];
+    inputs.forEach(item=>{item.disabled=true;});
+    clearButtons.forEach(item=>{item.disabled=true;});
+    submitButtons.forEach(item=>{item.disabled=true;});
+    button.dataset.busy='true';
+    const protectHiddenChange=actionId==='hide'||actionId==='unhide';
+    const hiddenGuardTargets=protectHiddenChange&&actionRange
+      ?hiddenFloorGuardCreateFingerprints(snapshot.chat)
+        .filter(item=>item.index>=actionRange.start&&item.index<=actionRange.end)
+        .filter(item=>actionId!=='unhide'||hiddenFloorGuardIsHidden(snapshot.chat[item.index]))
+      :[];
+    if(protectHiddenChange)guardState.suppress=true;
+    try{
+      assertActive();
+      const result=await chatContext.executeSlashCommand(command,snapshot.chatKey);
+      assertActive();
+      if(result?.isError)throw new Error(result.errorMessage||'酒馆执行命令失败。');
+      if(result?.isAborted||result?.isQuietlyAborted)throw new Error(result.abortReason||'命令已中止。');
+      if(protectHiddenChange){
+        try{await hiddenFloorGuardCommitNativeAction(actionId,hiddenGuardTargets,snapshot.chatKey);}
+        catch(backupError){
+          assertActive();
+          guardState.status='error';
+          guardState.error='原生楼层操作已完成，但保护备份未能同步：'+(backupError?.message||backupError);
           hiddenFloorGuardUpdateUI();
-          hiddenFloorGuardNotify('error', hiddenGuard.error);
+          hiddenFloorGuardNotify('error',guardState.error);
         }
       }
-      notify('success', successMessage);
-    } catch (error) {
-      notify('error', error?.message || '命令执行失败。');
-    } finally {
-      if (protectHiddenChange) {
-        hiddenGuard.suppress = false;
+      assertActive();
+      notify('success',successMessage);
+    }catch(error){
+      if(!signal.aborted&&!guardState.stopped)notify('error',error?.message||'命令执行失败。');
+    }finally{
+      guardState.suppress=false;
+      if(!signal.aborted&&!guardState.stopped){
+        inputs.forEach(item=>{item.disabled=false;});
+        clearButtons.forEach(item=>{item.disabled=false;});
+        submitButtons.forEach(item=>{item.disabled=false;});
+        delete button.dataset.busy;
         hiddenFloorGuardScheduleVerify();
+        updatePageUI();
       }
-      guardState.suppress = false;
-      inputs.forEach(item => { item.disabled = false; });
-      clearButtons.forEach(item => { item.disabled = false; });
-      submitButtons.forEach(item => { item.disabled = false; });
-      delete button.dataset.busy;
-      updatePageUI();
     }
   }
 
   async function copyHiddenMessageRanges() {
-    const snapshot = chatContext.getActive();
-    if (!snapshot) {
-      notify('error', '当前没有可用的聊天。');
-      return;
-    }
-    const summary = getHiddenMessageRangeSummary(snapshot);
-    if (!summary.count) {
-      notify('info', '当前聊天没有隐藏楼层。');
-      return;
-    }
-
-    try {
-      let copied = false;
-      if (hostWindow.navigator.clipboard?.writeText) {
-        try {
-          await hostWindow.navigator.clipboard.writeText(summary.text);
-          copied = true;
-        } catch {}
+    assertActive();
+    const snapshot=chatContext.getActive();
+    if(!snapshot){notify('error','当前没有可用的聊天。');return;}
+    const summary=getHiddenMessageRangeSummary(snapshot);
+    if(!summary.count){notify('info','当前聊天没有隐藏楼层。');return;}
+    try{
+      let copied=false;
+      if(hostWindow.navigator.clipboard?.writeText){
+        try{await hostWindow.navigator.clipboard.writeText(summary.text);assertActive();copied=true;}
+        catch(error){if(signal.aborted||guardState.stopped)throw error;}
       }
-      if (!copied) {
-        const textarea = hostDocument.createElement('textarea');
-        textarea.value = summary.text;
-        textarea.setAttribute('readonly', '');
-        textarea.style.cssText = 'position:fixed;inset:0 auto auto -9999px;opacity:0;';
+      if(!copied){
+        assertActive();
+        const textarea=hostDocument.createElement('textarea');
+        textarea.value=summary.text;
+        textarea.setAttribute('readonly','');
+        textarea.style.cssText='position:fixed;inset:0 auto auto -9999px;opacity:0;';
         hostDocument.body.appendChild(textarea);
-        try {
-          textarea.select();
-          copied = hostDocument.execCommand('copy');
-        } finally {
-          textarea.remove();
-        }
+        try{textarea.select();copied=hostDocument.execCommand('copy');}
+        finally{textarea.remove();}
       }
-      if (!copied) throw new Error('当前环境不允许访问剪贴板。');
-      notify('success', '已复制隐藏楼层范围。');
-    } catch (error) {
-      notify('error', error?.message || '复制失败。');
+      assertActive();
+      if(!copied)throw new Error('当前环境不允许访问剪贴板。');
+      notify('success','已复制隐藏楼层范围。');
+    }catch(error){
+      if(!signal.aborted&&!guardState.stopped)notify('error',error?.message||'复制失败。');
     }
   }
-
-  const SCROLL_BOTTOM_THRESHOLD = 100;
 
   function updatePageUI(snapshot = chatContext.getActive()) {
     const panel = pageRoot;
@@ -735,62 +683,108 @@ export default function createSessionFloorModule(context) {
 
   function hiddenFloorGuardOpenDb() {
     const guard = guardState;
+    assertActive();
     if (guard.db) return Promise.resolve(guard.db);
     if (guard.dbPromise) return guard.dbPromise;
     if (!hostWindow.indexedDB) throw new Error('当前浏览器不支持 IndexedDB，隐藏楼层保护无法启用。');
-    guard.dbPromise = new Promise((resolve, reject) => {
-      let request;
-      try { request = hostWindow.indexedDB.open(HIDDEN_FLOOR_GUARD_DB, 1); }
-      catch (error) { guard.dbPromise = null; reject(error); return; }
-      request.onupgradeneeded = () => {
-        const db = request.result;
-        if (!db.objectStoreNames.contains(HIDDEN_FLOOR_GUARD_STORE)) {
-          db.createObjectStore(HIDDEN_FLOOR_GUARD_STORE, { keyPath: 'chatKey' });
-        }
+    let resolveOpen, rejectOpen;
+    const pending = new Promise((resolve,reject)=>{resolveOpen=resolve;rejectOpen=reject;});
+    let settled=false;
+    const settle=(error,db=null)=>{
+      if(settled){if(db){try{db.close();}catch{}}return;}
+      settled=true;
+      signal.removeEventListener('abort',onAbort);
+      if(error){
+        if(guard.dbPromise===pending)guard.dbPromise=null;
+        rejectOpen(error);
+      }else{
+        guard.db=db;
+        resolveOpen(db);
+      }
+    };
+    const onAbort=()=>settle(new Error('楼层侠已停用，数据库连接已取消。'));
+    guard.dbPromise=pending;
+    let request;
+    try{request=hostWindow.indexedDB.open(HIDDEN_FLOOR_GUARD_DB,1);}
+    catch(error){settle(error);return pending;}
+    signal.addEventListener('abort',onAbort,{once:true});
+    request.onupgradeneeded=()=>{
+      const db=request.result;
+      if(!db.objectStoreNames.contains(HIDDEN_FLOOR_GUARD_STORE))
+        db.createObjectStore(HIDDEN_FLOOR_GUARD_STORE,{keyPath:'chatKey'});
+    };
+    request.onsuccess=()=>{
+      const db=request.result;
+      if(signal.aborted||guard.stopped||settled){
+        settle(new Error('楼层侠已停用，数据库连接已取消。'),db);
+        return;
+      }
+      db.onversionchange=()=>{
+        try{db.close();}catch{}
+        if(guard.db===db){guard.db=null;guard.dbPromise=null;}
       };
-      request.onsuccess = () => {
-        const db = request.result;
-        db.onversionchange = () => {
-          try { db.close(); } catch {}
-          if (guard.db === db) { guard.db = null; guard.dbPromise = null; }
-        };
-        guard.db = db;
-        resolve(db);
-      };
-      request.onerror = () => {
-        guard.dbPromise = null;
-        reject(request.error || new Error('隐藏楼层保护数据库打开失败。'));
-      };
-      request.onblocked = () => {
-        guard.dbPromise = null;
-        reject(new Error('隐藏楼层保护数据库被其他页面占用，请关闭重复的酒馆页面后重试。'));
-      };
-    });
-    return guard.dbPromise;
+      settle(null,db);
+    };
+    request.onerror=()=>settle(request.error||new Error('隐藏楼层保护数据库打开失败。'));
+    request.onblocked=()=>settle(new Error('隐藏楼层保护数据库被其他页面占用，请关闭重复的酒馆页面后重试。'));
+    return pending;
   }
 
   async function hiddenFloorGuardReadRecord(chatKey) {
-    const db = await hiddenFloorGuardOpenDb();
-    return new Promise((resolve, reject) => {
-      let transaction;
-      try { transaction = db.transaction(HIDDEN_FLOOR_GUARD_STORE, 'readonly'); }
-      catch (error) { reject(error); return; }
-      const request = transaction.objectStore(HIDDEN_FLOOR_GUARD_STORE).get(chatKey);
-      request.onsuccess = () => resolve(request.result || null);
-      request.onerror = () => reject(request.error || new Error('读取隐藏楼层备份失败。'));
+    assertActive();
+    const db=await hiddenFloorGuardOpenDb();
+    assertActive();
+    return new Promise((resolve,reject)=>{
+      let transaction,result=null,settled=false;
+      const finish=(error,value=null)=>{
+        if(settled)return;
+        settled=true;
+        signal.removeEventListener('abort',onAbort);
+        if(error)reject(error);else resolve(value);
+      };
+      const onAbort=()=>{
+        try{transaction?.abort();}catch{}
+        finish(new Error('楼层侠已停用，当前数据库读取已取消。'));
+      };
+      try{
+        transaction=db.transaction(HIDDEN_FLOOR_GUARD_STORE,'readonly');
+        signal.addEventListener('abort',onAbort,{once:true});
+        const request=transaction.objectStore(HIDDEN_FLOOR_GUARD_STORE).get(chatKey);
+        request.onsuccess=()=>{result=request.result||null;};
+        request.onerror=()=>finish(request.error||new Error('读取隐藏楼层备份失败。'));
+        transaction.oncomplete=()=>finish(null,result);
+        transaction.onerror=()=>finish(transaction.error||new Error('读取隐藏楼层备份失败。'));
+        transaction.onabort=()=>finish(new Error(signal.aborted?'楼层侠已停用，当前数据库读取已取消。':(transaction.error?.message||'读取隐藏楼层备份事务已中止。')));
+        if(signal.aborted)onAbort();
+      }catch(error){finish(error);}
     });
   }
 
   async function hiddenFloorGuardWriteRecord(record) {
-    const db = await hiddenFloorGuardOpenDb();
-    return new Promise((resolve, reject) => {
-      let transaction;
-      try { transaction = db.transaction(HIDDEN_FLOOR_GUARD_STORE, 'readwrite'); }
-      catch (error) { reject(error); return; }
-      transaction.oncomplete = () => resolve(true);
-      transaction.onerror = () => reject(transaction.error || new Error('写入隐藏楼层备份失败。'));
-      transaction.onabort = () => reject(transaction.error || new Error('隐藏楼层备份事务已中止。'));
-      transaction.objectStore(HIDDEN_FLOOR_GUARD_STORE).put(record);
+    assertActive();
+    const db=await hiddenFloorGuardOpenDb();
+    assertActive();
+    return new Promise((resolve,reject)=>{
+      let transaction,settled=false;
+      const finish=(error,value=false)=>{
+        if(settled)return;
+        settled=true;
+        signal.removeEventListener('abort',onAbort);
+        if(error)reject(error);else resolve(value);
+      };
+      const onAbort=()=>{
+        try{transaction?.abort();}catch{}
+        finish(new Error('楼层侠已停用，当前数据库写入已取消。'));
+      };
+      try{
+        transaction=db.transaction(HIDDEN_FLOOR_GUARD_STORE,'readwrite');
+        signal.addEventListener('abort',onAbort,{once:true});
+        transaction.oncomplete=()=>finish(null,true);
+        transaction.onerror=()=>finish(transaction.error||new Error('写入隐藏楼层备份失败。'));
+        transaction.onabort=()=>finish(new Error(signal.aborted?'楼层侠已停用，当前数据库写入已取消。':(transaction.error?.message||'隐藏楼层备份事务已中止。')));
+        transaction.objectStore(HIDDEN_FLOOR_GUARD_STORE).put(record);
+        if(signal.aborted)onAbort();
+      }catch(error){finish(error);}
     });
   }
 
@@ -847,331 +841,284 @@ export default function createSessionFloorModule(context) {
   }
 
   function hiddenFloorGuardAfterPaint() {
-    return new Promise(resolve => hostWindow.requestAnimationFrame(() => hostWindow.requestAnimationFrame(resolve)));
+    return new Promise(resolve => {
+      let firstFrame = 0, secondFrame = 0, settled = false;
+      const finish = value => {
+        if (settled) return;
+        settled = true;
+        signal.removeEventListener('abort', onAbort);
+        resolve(value);
+      };
+      const onAbort = () => {
+        if (firstFrame) hostWindow.cancelAnimationFrame?.(firstFrame);
+        if (secondFrame) hostWindow.cancelAnimationFrame?.(secondFrame);
+        finish(false);
+      };
+      if (signal.aborted || guardState.stopped) return finish(false);
+      if (typeof hostWindow.requestAnimationFrame !== 'function') return finish(true);
+      signal.addEventListener('abort', onAbort, { once: true });
+      firstFrame = hostWindow.requestAnimationFrame(() => {
+        firstFrame = 0;
+        if (signal.aborted || guardState.stopped) return finish(false);
+        secondFrame = hostWindow.requestAnimationFrame(() => {
+          secondFrame = 0;
+          finish(!signal.aborted && !guardState.stopped);
+        });
+      });
+    });
   }
 
-  async function hiddenFloorGuardVerify(snapshot = chatContext.getActive()) {
-    const guard = guardState;
-    if (signal.aborted || guard.suppress || !snapshot) return;
-    if (guard.currentChatKey !== snapshot.chatKey) {
-      guard.currentChatKey = snapshot.chatKey;
-      guard.records = [];
-      guard.pending = null;
-      guard.status = 'loading';
-      guard.error = '';
-      guard.lastNoticeKey = '';
+  async function hiddenFloorGuardVerify(snapshot=chatContext.getActive()) {
+    const guard=guardState;
+    if(signal.aborted||guard.stopped||guard.suppress||!snapshot)return;
+    if(guard.currentChatKey!==snapshot.chatKey){
+      guard.currentChatKey=snapshot.chatKey;
+      guard.records=[];guard.pending=null;guard.status='loading';guard.error='';guard.lastNoticeKey='';
       hiddenFloorGuardUpdateUI();
     }
-    const generation = ++guard.generation;
-    try {
-      const saved = await hiddenFloorGuardReadRecord(snapshot.chatKey);
-      if (signal.aborted || guard.generation !== generation) return;
-      const chat = Array.isArray(snapshot.chat) ? snapshot.chat : [];
-      const existing = Array.isArray(saved?.records) ? saved.records : [];
-      if (saved && existing.length && chat.length === 0) {
-        guard.records = existing;
-        guard.status = 'loading';
-        hiddenFloorGuardUpdateUI();
-        return;
+    const generation=++guard.generation;
+    try{
+      assertActive();
+      const saved=await hiddenFloorGuardReadRecord(snapshot.chatKey);
+      if(signal.aborted||guard.stopped||guard.generation!==generation)return;
+      const latest=chatContext.getActive();
+      if(!latest||latest.chatKey!==snapshot.chatKey)return;
+      const chat=Array.isArray(snapshot.chat)?snapshot.chat:[];
+      const existing=Array.isArray(saved?.records)?saved.records:[];
+      if(saved&&existing.length&&chat.length===0){
+        guard.records=existing;guard.status='loading';hiddenFloorGuardUpdateUI();return;
       }
-      if (!saved) {
-        const records = hiddenFloorGuardCreateFingerprints(chat)
-          .filter(item => hiddenFloorGuardIsHidden(chat[item.index]))
+      if(!saved){
+        const records=hiddenFloorGuardCreateFingerprints(chat)
+          .filter(item=>hiddenFloorGuardIsHidden(chat[item.index]))
           .map(hiddenFloorGuardCreateRecord);
-        await hiddenFloorGuardWriteRecord({
-          schemaVersion: 1, chatKey: snapshot.chatKey, records, updatedAt: Date.now(),
-        });
-        if (signal.aborted || guard.generation !== generation) return;
-        guard.records = records;
-        guard.pending = null;
-        guard.status = 'ready';
-        guard.error = '';
-        hiddenFloorGuardUpdateUI();
-        return;
+        assertActive();
+        await hiddenFloorGuardWriteRecord({schemaVersion:1,chatKey:snapshot.chatKey,records,updatedAt:Date.now()});
+        if(signal.aborted||guard.stopped||guard.generation!==generation)return;
+        guard.records=records;guard.pending=null;guard.status='ready';guard.error='';
+        hiddenFloorGuardUpdateUI();return;
       }
-      const analysis = hiddenFloorGuardAnalyze(existing, chat);
-      const additions = analysis.newHidden.map(hiddenFloorGuardCreateRecord);
-      const merged = existing.concat(additions);
-      if (additions.length) {
-        await hiddenFloorGuardWriteRecord({
-          schemaVersion: 1, chatKey: snapshot.chatKey, records: merged, updatedAt: Date.now(),
-        });
+      const analysis=hiddenFloorGuardAnalyze(existing,chat);
+      const additions=analysis.newHidden.map(hiddenFloorGuardCreateRecord);
+      const merged=existing.concat(additions);
+      if(additions.length){
+        assertActive();
+        await hiddenFloorGuardWriteRecord({schemaVersion:1,chatKey:snapshot.chatKey,records:merged,updatedAt:Date.now()});
       }
-      if (signal.aborted || guard.generation !== generation) return;
-      guard.records = merged;
-      guard.pending = analysis.lost.length || analysis.missing.length
-        ? { lost: analysis.lost, missing: analysis.missing, checkedAt: Date.now() }
-        : null;
-      guard.status = 'ready';
-      guard.error = '';
+      if(signal.aborted||guard.stopped||guard.generation!==generation)return;
+      guard.records=merged;
+      guard.pending=analysis.lost.length||analysis.missing.length?{lost:analysis.lost,missing:analysis.missing,checkedAt:Date.now()}:null;
+      guard.status='ready';guard.error='';hiddenFloorGuardUpdateUI();
+      if(analysis.lost.length){
+        const signature=snapshot.chatKey+'|'+analysis.lost.map(item=>item.recordId||String(item.index)).sort().join(',');
+        if(signature!==guard.lastNoticeKey)hiddenFloorGuardNotify('warning',
+          '检测到 '+analysis.lost.length+' 条此前隐藏的消息现在处于显示状态。TLE 未自动重隐藏，请在会话侠中核对。');
+        guard.lastNoticeKey=signature;
+      }else if(!analysis.missing.length)guard.lastNoticeKey='';
+    }catch(error){
+      if(signal.aborted||guard.stopped||guard.generation!==generation)return;
+      guard.status='error';guard.error=error?.message||String(error);
       hiddenFloorGuardUpdateUI();
-      if (analysis.lost.length) {
-        const signature = snapshot.chatKey + '|' + analysis.lost
-          .map(item => item.recordId || String(item.index)).sort().join(',');
-        if (signature !== guard.lastNoticeKey) {
-          hiddenFloorGuardNotify('warning',
-            '检测到 ' + analysis.lost.length + ' 条此前隐藏的消息现在处于显示状态。TLE 未自动重隐藏，请在会话侠中核对。');
-        }
-        guard.lastNoticeKey = signature;
-      } else if (!analysis.missing.length) {
-        guard.lastNoticeKey = '';
-      }
-    } catch (error) {
-      if (signal.aborted || guard.generation !== generation) return;
-      guard.status = 'error';
-      guard.error = error?.message || String(error);
-      hiddenFloorGuardUpdateUI();
-      hiddenFloorGuardNotify('error', '隐藏楼层保护初始化或核验失败：' + guard.error);
+      hiddenFloorGuardNotify('error','隐藏楼层保护初始化或核验失败：'+guard.error);
     }
   }
 
   function hiddenFloorGuardScheduleVerify() {
-    const guard = guardState;
-    if (signal.aborted || guard.suppress || guard.frame) return;
-    guard.frame = hostWindow.requestAnimationFrame(() => {
-      guard.frame = hostWindow.requestAnimationFrame(() => {
-        guard.frame = 0;
+    const guard=guardState;
+    if(signal.aborted||guard.stopped||guard.suppress||guard.frame)return;
+    if(typeof hostWindow.requestAnimationFrame!=='function'){void hiddenFloorGuardVerify();return;}
+    guard.frame=hostWindow.requestAnimationFrame(()=>{
+      guard.frame=0;
+      if(signal.aborted||guard.stopped||guard.suppress)return;
+      guard.frame=hostWindow.requestAnimationFrame(()=>{
+        guard.frame=0;
+        if(signal.aborted||guard.stopped||guard.suppress)return;
         void hiddenFloorGuardVerify();
       });
     });
   }
 
   function hiddenFloorGuardAttachObserver() {
-    const guard = guardState;
-    const chat = hostDocument.getElementById('chat');
-    if (guard.observedChat === chat && guard.observer) return;
-    guard.observer?.disconnect();
-    guard.observer = null;
-    guard.observedChat = chat;
-    if (!chat) return;
-    guard.observer = new hostWindow.MutationObserver(records => {
-      if (signal.aborted || guard.suppress) return;
-      const relevant = records.some(record => {
-        if (record.type === 'attributes' && record.attributeName === 'is_system') return true;
-        if (record.type !== 'childList') return false;
-        if (record.target === chat) return true;
-        return [...record.addedNodes, ...record.removedNodes].some(node =>
-          node.nodeType === 1 && (node.matches?.('.mes') || node.querySelector?.('.mes')));
+    const guard=guardState;
+    if(signal.aborted||guard.stopped)return;
+    const chat=hostDocument.getElementById('chat');
+    if(guard.observedChat===chat&&guard.observer)return;
+    guard.observer?.disconnect();guard.observer=null;guard.observedChat=chat;
+    if(!chat)return;
+    guard.observer=new hostWindow.MutationObserver(records=>{
+      if(signal.aborted||guard.suppress||guard.stopped)return;
+      const relevant=records.some(record=>{
+        if(record.type==='attributes'&&record.attributeName==='is_system')return true;
+        if(record.type!=='childList')return false;
+        if(record.target===chat)return true;
+        return [...record.addedNodes,...record.removedNodes].some(node=>
+          node.nodeType===1&&(node.matches?.('.mes')||node.querySelector?.('.mes')));
       });
-      if (relevant) hiddenFloorGuardScheduleVerify();
+      if(relevant){updatePageUI();hiddenFloorGuardScheduleVerify();}
     });
-    guard.observer.observe(chat, {
-      subtree: true, childList: true, attributes: true, attributeFilter: ['is_system'],
-    });
+    guard.observer.observe(chat,{subtree:true,childList:true,attributes:true,attributeFilter:['is_system']});
   }
 
-  async function hiddenFloorGuardCommitNativeAction(actionId, targetFingerprints, expectedChatKey) {
-    await hiddenFloorGuardAfterPaint();
-    const snapshot = chatContext.getActive();
-    if (!snapshot || snapshot.chatKey !== expectedChatKey) return;
-    const saved = await hiddenFloorGuardReadRecord(snapshot.chatKey);
-    let records = Array.isArray(saved?.records) ? saved.records : [];
-    if (actionId === 'unhide') {
-      const candidates = hiddenFloorGuardCreateFingerprints(snapshot.chat);
-      const targets = Array.isArray(targetFingerprints) ? targetFingerprints : [];
-      const targetGenIds = new Set(targets
-        .map(item => String(item?.genId ?? ''))
-        .filter(Boolean));
-      const targetIndices = new Set();
-      const usedTargetIndices = new Set();
-      const orderedTargets = targets.slice().sort((a, b) =>
-        Number(Boolean(b?.genId)) - Number(Boolean(a?.genId)));
-      for (const target of orderedTargets) {
-        const match = hiddenFloorGuardMatchFingerprint(
-          target, candidates, usedTargetIndices, targetGenIds,
-        );
-        if (!match || match.confidence !== 'high') continue;
+  async function hiddenFloorGuardCommitNativeAction(actionId,targetFingerprints,expectedChatKey) {
+    assertActive();
+    const painted=await hiddenFloorGuardAfterPaint();
+    if(!painted){assertActive();return;}
+    assertActive();
+    const snapshot=chatContext.getActive();
+    if(!snapshot||snapshot.chatKey!==expectedChatKey)return;
+    const saved=await hiddenFloorGuardReadRecord(snapshot.chatKey);
+    assertActive();
+    const latest=chatContext.getActive();
+    if(!latest||latest.chatKey!==expectedChatKey)return;
+    let records=Array.isArray(saved?.records)?saved.records:[];
+    if(actionId==='unhide'){
+      const candidates=hiddenFloorGuardCreateFingerprints(snapshot.chat);
+      const targets=Array.isArray(targetFingerprints)?targetFingerprints:[];
+      const targetGenIds=new Set(targets.map(item=>String(item?.genId??'')).filter(Boolean));
+      const targetIndices=new Set(),usedTargetIndices=new Set();
+      const orderedTargets=targets.slice().sort((a,b)=>Number(Boolean(b?.genId))-Number(Boolean(a?.genId)));
+      for(const target of orderedTargets){
+        const match=hiddenFloorGuardMatchFingerprint(target,candidates,usedTargetIndices,targetGenIds);
+        if(!match||match.confidence!=='high')continue;
         usedTargetIndices.add(match.index);
-        if (!hiddenFloorGuardIsHidden(snapshot.chat[match.index])) targetIndices.add(match.index);
+        if(!hiddenFloorGuardIsHidden(snapshot.chat[match.index]))targetIndices.add(match.index);
       }
-
-      const recordGenIds = new Set(records
-        .map(record => String(record?.genId ?? ''))
-        .filter(Boolean));
-      const orderedRecords = records.slice().sort((a, b) =>
-        Number(Boolean(b?.genId)) - Number(Boolean(a?.genId)));
-      const usedRecordIndices = new Set();
-      const removeIds = new Set();
-      for (const record of orderedRecords) {
-        const match = hiddenFloorGuardMatchFingerprint(
-          record, candidates, usedRecordIndices, recordGenIds,
-        );
-        if (!match || match.confidence !== 'high') continue;
+      const recordGenIds=new Set(records.map(record=>String(record?.genId??'')).filter(Boolean));
+      const orderedRecords=records.slice().sort((a,b)=>Number(Boolean(b?.genId))-Number(Boolean(a?.genId)));
+      const usedRecordIndices=new Set(),removeIds=new Set();
+      for(const record of orderedRecords){
+        const match=hiddenFloorGuardMatchFingerprint(record,candidates,usedRecordIndices,recordGenIds);
+        if(!match||match.confidence!=='high')continue;
         usedRecordIndices.add(match.index);
-        if (targetIndices.has(match.index)
-          && !hiddenFloorGuardIsHidden(snapshot.chat[match.index])
-          && record.recordId) {
+        if(targetIndices.has(match.index)&&!hiddenFloorGuardIsHidden(snapshot.chat[match.index])&&record.recordId)
           removeIds.add(record.recordId);
-        }
       }
-      records = records.filter(record => !removeIds.has(record.recordId));
-    } else if (actionId === 'hide') {
-      const analysis = hiddenFloorGuardAnalyze(records, snapshot.chat);
-      records = records.concat(analysis.newHidden.map(hiddenFloorGuardCreateRecord));
-    } else {
-      return;
-    }
-    await hiddenFloorGuardWriteRecord({
-      schemaVersion: 1, chatKey: snapshot.chatKey, records, updatedAt: Date.now(),
-    });
-    const guard = guardState;
-    if (guard.currentChatKey === snapshot.chatKey) {
-      guard.records = records;
-      guard.pending = null;
-      guard.status = 'ready';
-      guard.error = '';
+      records=records.filter(record=>!removeIds.has(record.recordId));
+    }else if(actionId==='hide'){
+      const analysis=hiddenFloorGuardAnalyze(records,snapshot.chat);
+      records=records.concat(analysis.newHidden.map(hiddenFloorGuardCreateRecord));
+    }else return;
+    assertActive();
+    await hiddenFloorGuardWriteRecord({schemaVersion:1,chatKey:snapshot.chatKey,records,updatedAt:Date.now()});
+    assertActive();
+    if(guardState.currentChatKey===snapshot.chatKey){
+      guardState.records=records;guardState.pending=null;guardState.status='ready';guardState.error='';
       hiddenFloorGuardUpdateUI();
     }
   }
 
   async function hiddenFloorGuardRestorePending() {
-    const guard = guardState;
-    if (guard.busy) return;
-    const snapshot = chatContext.getActive();
-    if (!snapshot) {
-      hiddenFloorGuardNotify('error', '请先进入需要恢复隐藏楼层的聊天。');
-      return;
-    }
-    guard.busy = true;
-    hiddenFloorGuardUpdateUI();
-    let restored = 0;
-    let alreadyHidden = 0;
-    try {
-      const saved = await hiddenFloorGuardReadRecord(snapshot.chatKey);
-      const records = Array.isArray(saved?.records) ? saved.records : [];
-      const analysis = hiddenFloorGuardAnalyze(records, snapshot.chat);
-      const recoverable = analysis.lost.filter(item => item.confidence === 'high' && item.recordId);
-      const targetRecordIds = [...new Set(recoverable.map(item => item.recordId))];
-      if (!targetRecordIds.length) {
-        throw new Error('没有能够可靠定位的待恢复楼层；请核对后接受当前状态。');
-      }
-
-      guard.suppress = true;
-      const remainingIds = new Set(targetRecordIds);
-      while (remainingIds.size) {
-        const beforeRead = chatContext.getActive();
-        if (!beforeRead || beforeRead.chatKey !== snapshot.chatKey) {
-          throw new Error('聊天已切换，已取消恢复操作。');
-        }
-
-        const currentSaved = await hiddenFloorGuardReadRecord(beforeRead.chatKey);
-        const currentRecords = Array.isArray(currentSaved?.records) ? currentSaved.records : [];
-
-        // Re-read the host chat after the asynchronous database read. This is
-        // the floor map used by the next native command, not the initial map.
-        const latest = chatContext.getActive();
-        if (!latest || latest.chatKey !== snapshot.chatKey) {
-          throw new Error('聊天已切换，已取消恢复操作。');
-        }
-        const batch = hiddenFloorGuardSelectRecoveryBatch(currentRecords, latest.chat, [...remainingIds]);
-        if (!batch.ok) {
-          throw new Error('部分消息身份已变化或无法唯一匹配；为避免恢复错误楼层，本次操作已停止。');
-        }
-        for (const recordId of batch.completedIds) {
-          if (remainingIds.delete(recordId)) alreadyHidden++;
-        }
-        if (batch.complete) break;
-
-        const range = batch.range;
-        const batchRecordIds = batch.entries.map(item => item.recordId);
-        if (!range || !batchRecordIds.length
-          || batch.entries.length !== range.end - range.start + 1) {
+    const guard=guardState;
+    assertActive();
+    if(guard.busy)return;
+    const snapshot=chatContext.getActive();
+    if(!snapshot){hiddenFloorGuardNotify('error','请先进入需要恢复隐藏楼层的聊天。');return;}
+    guard.busy=true;hiddenFloorGuardUpdateUI();
+    let restored=0,alreadyHidden=0;
+    try{
+      assertActive();
+      const saved=await hiddenFloorGuardReadRecord(snapshot.chatKey);
+      assertActive();
+      const records=Array.isArray(saved?.records)?saved.records:[];
+      const analysis=hiddenFloorGuardAnalyze(records,snapshot.chat);
+      const recoverable=analysis.lost.filter(item=>item.confidence==='high'&&item.recordId);
+      const targetRecordIds=[...new Set(recoverable.map(item=>item.recordId))];
+      if(!targetRecordIds.length)throw new Error('没有能够可靠定位的待恢复楼层；请核对后接受当前状态。');
+      guard.suppress=true;
+      const remainingIds=new Set(targetRecordIds);
+      while(remainingIds.size){
+        assertActive();
+        const beforeRead=chatContext.getActive();
+        if(!beforeRead||beforeRead.chatKey!==snapshot.chatKey)throw new Error('聊天已切换，已取消恢复操作。');
+        const currentSaved=await hiddenFloorGuardReadRecord(beforeRead.chatKey);
+        assertActive();
+        const currentRecords=Array.isArray(currentSaved?.records)?currentSaved.records:[];
+        const latest=chatContext.getActive();
+        if(!latest||latest.chatKey!==snapshot.chatKey)throw new Error('聊天已切换，已取消恢复操作。');
+        const batch=hiddenFloorGuardSelectRecoveryBatch(currentRecords,latest.chat,[...remainingIds]);
+        if(!batch.ok)throw new Error('部分消息身份已变化或无法唯一匹配；为避免恢复错误楼层，本次操作已停止。');
+        for(const recordId of batch.completedIds)if(remainingIds.delete(recordId))alreadyHidden++;
+        if(batch.complete)break;
+        const range=batch.range,batchRecordIds=batch.entries.map(item=>item.recordId);
+        if(!range||!batchRecordIds.length||batch.entries.length!==range.end-range.start+1)
           throw new Error('恢复范围无法与目标消息身份一一对应，已停止操作。');
-        }
-
-        // No await occurs between this final snapshot and command dispatch.
-        const preflight = chatContext.getActive();
-        if (!preflight || preflight.chatKey !== snapshot.chatKey) {
-          throw new Error('聊天已切换，已取消恢复操作。');
-        }
-        const preflightBatch = hiddenFloorGuardSelectRecoveryBatch(
-          currentRecords, preflight.chat, batchRecordIds,
-        );
-        if (!preflightBatch.ok || preflightBatch.complete
-          || preflightBatch.range?.start !== range.start
-          || preflightBatch.range?.end !== range.end
-          || preflightBatch.entries.length !== batchRecordIds.length
-          || preflightBatch.entries.some((item, index) => item.recordId !== batchRecordIds[index])) {
+        const preflight=chatContext.getActive();
+        if(!preflight||preflight.chatKey!==snapshot.chatKey)throw new Error('聊天已切换，已取消恢复操作。');
+        const preflightBatch=hiddenFloorGuardSelectRecoveryBatch(currentRecords,preflight.chat,batchRecordIds);
+        if(!preflightBatch.ok||preflightBatch.complete||preflightBatch.range?.start!==range.start
+          ||preflightBatch.range?.end!==range.end||preflightBatch.entries.length!==batchRecordIds.length
+          ||preflightBatch.entries.some((item,index)=>item.recordId!==batchRecordIds[index]))
           throw new Error('执行前消息位置发生变化；为避免恢复错误楼层，已取消本次操作。');
-        }
-
-        const result = await chatContext.executeSlashCommand(
-          '/hide ' + range.start + '-' + range.end,
-          preflight.chatKey,
-        );
-        if (result?.isError) throw new Error(result.errorMessage || '酒馆执行隐藏命令失败。');
-        if (result?.isAborted || result?.isQuietlyAborted) {
-          throw new Error(result.abortReason || '恢复操作已中止。');
-        }
-
-        await hiddenFloorGuardAfterPaint();
-        const after = chatContext.getActive();
-        if (!after || after.chatKey !== snapshot.chatKey) {
-          throw new Error('恢复命令执行后聊天发生切换；请重新核验保护状态。');
-        }
-        const afterSaved = await hiddenFloorGuardReadRecord(after.chatKey);
-        const afterRecords = Array.isArray(afterSaved?.records) ? afterSaved.records : [];
-        const afterBatch = hiddenFloorGuardSelectRecoveryBatch(afterRecords, after.chat, batchRecordIds);
-        if (!afterBatch.ok || !afterBatch.complete) {
-          throw new Error('恢复命令已发送，但执行后身份核验未通过；请检查聊天后再继续。');
-        }
-
-        for (const recordId of batchRecordIds) remainingIds.delete(recordId);
-        restored += batchRecordIds.length;
+        assertActive();
+        const result=await chatContext.executeSlashCommand('/hide '+range.start+'-'+range.end,preflight.chatKey);
+        assertActive();
+        if(result?.isError)throw new Error(result.errorMessage||'酒馆执行隐藏命令失败。');
+        if(result?.isAborted||result?.isQuietlyAborted)throw new Error(result.abortReason||'恢复操作已中止。');
+        const painted=await hiddenFloorGuardAfterPaint();
+        if(!painted){assertActive();break;}
+        assertActive();
+        const after=chatContext.getActive();
+        if(!after||after.chatKey!==snapshot.chatKey)throw new Error('恢复命令执行后聊天发生切换；请重新核验保护状态。');
+        const afterSaved=await hiddenFloorGuardReadRecord(after.chatKey);
+        assertActive();
+        const afterRecords=Array.isArray(afterSaved?.records)?afterSaved.records:[];
+        const afterBatch=hiddenFloorGuardSelectRecoveryBatch(afterRecords,after.chat,batchRecordIds);
+        if(!afterBatch.ok||!afterBatch.complete)throw new Error('恢复命令已发送，但执行后身份核验未通过；请检查聊天后再继续。');
+        for(const recordId of batchRecordIds)remainingIds.delete(recordId);
+        restored+=batchRecordIds.length;
       }
-
-      guard.suppress = false;
-      await hiddenFloorGuardAfterPaint();
+      guard.suppress=false;
+      const painted=await hiddenFloorGuardAfterPaint();
+      if(!painted){assertActive();return;}
+      assertActive();
       await hiddenFloorGuardVerify(chatContext.getActive());
-      hiddenFloorGuardNotify(
-        'success',
-        '恢复核验完成：本次恢复 ' + restored + ' 条，操作前已处于隐藏状态 ' + alreadyHidden + ' 条。',
-      );
-    } catch (error) {
-      guard.suppress = false;
-      hiddenFloorGuardNotify('error', error?.message || '恢复隐藏楼层失败。');
-      await hiddenFloorGuardVerify(chatContext.getActive());
-    } finally {
-      guard.suppress = false;
-      guard.busy = false;
-      hiddenFloorGuardUpdateUI();
+      assertActive();
+      hiddenFloorGuardNotify('success','恢复核验完成：本次恢复 '+restored+' 条，操作前已处于隐藏状态 '+alreadyHidden+' 条。');
+    }catch(error){
+      guard.suppress=false;
+      if(!signal.aborted&&!guard.stopped){
+        hiddenFloorGuardNotify('error',error?.message||'恢复隐藏楼层失败。');
+        await hiddenFloorGuardVerify(chatContext.getActive());
+      }
+    }finally{
+      guard.suppress=false;guard.busy=false;
+      if(!signal.aborted&&!guard.stopped)hiddenFloorGuardUpdateUI();
     }
   }
 
   async function hiddenFloorGuardAcceptPending() {
-    const guard = guardState;
-    if (guard.busy) return;
-    const snapshot = chatContext.getActive();
-    if (!snapshot) return;
-    guard.busy = true;
-    hiddenFloorGuardUpdateUI();
-    try {
-      const saved = await hiddenFloorGuardReadRecord(snapshot.chatKey);
-      const records = Array.isArray(saved?.records) ? saved.records : [];
-      const analysis = hiddenFloorGuardAnalyze(records, snapshot.chat);
-      const discardIds = new Set([...analysis.lost, ...analysis.missing]
-        .map(item => item.recordId).filter(Boolean));
-      const kept = records.filter(record => !discardIds.has(record.recordId));
-      const next = kept.concat(analysis.newHidden.map(hiddenFloorGuardCreateRecord));
-      await hiddenFloorGuardWriteRecord({
-        schemaVersion: 1, chatKey: snapshot.chatKey, records: next, updatedAt: Date.now(),
-      });
-      guard.records = next;
-      guard.pending = null;
-      guard.status = 'ready';
-      guard.error = '';
-      guard.lastNoticeKey = '';
+    const guard=guardState;
+    assertActive();
+    if(guard.busy)return;
+    const snapshot=chatContext.getActive();
+    if(!snapshot)return;
+    guard.busy=true;hiddenFloorGuardUpdateUI();
+    try{
+      assertActive();
+      const saved=await hiddenFloorGuardReadRecord(snapshot.chatKey);
+      assertActive();
+      const records=Array.isArray(saved?.records)?saved.records:[];
+      const analysis=hiddenFloorGuardAnalyze(records,snapshot.chat);
+      const discardIds=new Set([...analysis.lost,...analysis.missing].map(item=>item.recordId).filter(Boolean));
+      const kept=records.filter(record=>!discardIds.has(record.recordId));
+      const next=kept.concat(analysis.newHidden.map(hiddenFloorGuardCreateRecord));
+      assertActive();
+      await hiddenFloorGuardWriteRecord({schemaVersion:1,chatKey:snapshot.chatKey,records:next,updatedAt:Date.now()});
+      assertActive();
+      guard.records=next;guard.pending=null;guard.status='ready';guard.error='';guard.lastNoticeKey='';
       hiddenFloorGuardUpdateUI();
       await hiddenFloorGuardVerify(snapshot);
-      hiddenFloorGuardNotify('success', '已接受当前聊天的隐藏状态；未更改任何楼层。');
-    } catch (error) {
-      guard.status = 'error';
-      guard.error = error?.message || String(error);
-      hiddenFloorGuardUpdateUI();
-      hiddenFloorGuardNotify('error', '更新隐藏楼层保护记录失败：' + guard.error);
-    } finally {
-      guard.busy = false;
-      hiddenFloorGuardUpdateUI();
+      assertActive();
+      hiddenFloorGuardNotify('success','已接受当前聊天的隐藏状态；未更改任何楼层。');
+    }catch(error){
+      if(!signal.aborted&&!guard.stopped){
+        guard.status='error';guard.error=error?.message||String(error);
+        hiddenFloorGuardUpdateUI();
+        hiddenFloorGuardNotify('error','更新隐藏楼层保护记录失败：'+guard.error);
+      }
+    }finally{
+      guard.busy=false;
+      if(!signal.aborted&&!guard.stopped)hiddenFloorGuardUpdateUI();
     }
   }
 
@@ -1273,11 +1220,13 @@ export default function createSessionFloorModule(context) {
   return {
     api: Object.freeze({
       version: '1.0.0',
+      commandsUsedByTLE: Object.freeze(['/chat-jump', '/hide', '/unhide']),
+      actions: Object.freeze(['jump', 'range']),
       getStatus: () => Object.freeze({
         status: guardState.status,
         pendingCount: guardState.pending?.lost?.length || 0,
         observing: Boolean(guardState.observer && guardState.observedChat),
-        chatKey: guardState.chatKey || null,
+        chatKey: guardState.currentChatKey || null,
       }),
       refresh: () => updatePageUI(),
       isObserving: () => Boolean(guardState.observer && guardState.observedChat),
