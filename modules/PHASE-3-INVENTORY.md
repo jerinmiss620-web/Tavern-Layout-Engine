@@ -1,6 +1,6 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 状态：第一轮源码盘点已完成；Phase 3.1 Core Services API v2 / 生命周期安全加固已在 Draft PR #35 实现；Test Core v0.3.309 已发布到 Test 通道；ST / TT Core Services Smoke 均已实机 PASS；业务模块尚未迁移。
+> 状态：Phase 3.1 Core Services API v2 / 生命周期安全加固已通过 ST / TT 实机验收，并已通过 PR #35 合并到 main（Merge Commit `be544dde55d28a12ce6fa11528bd34239b6cd36f`）；Test Core v0.3.309 仍仅用于 Test 通道；合并后的 Main CI 暴露了开发候选版本选择测试的假设缺陷，正在独立修复；业务模块尚未迁移。
 >
 > 唯一基线：`main@cb4f241a54a5890f11e0b0f8ac1bbc5f12fb9330`（2026-11-29）。
 >
@@ -295,3 +295,8 @@ Kernel Context API v2 已在 Draft PR #35 实现：除 `signal`、权限化 host
 - TT does not expose a developer console to the user. Test Core v0.3.309 therefore adds a Test-channel-only, read-only module health block inside the existing TLE `引擎体检仪`. It reports Kernel/API version, Loader/Manifest state, module status, Core Services Smoke PASS, and HD Avatar host ownership (including the expected TT-native bypass). Refresh only reads status; it does not start, stop, enable, disable, update, uninstall modules, or write user settings.
 - 2026-11-29 · TT real-device result: the existing `引擎体检仪` showed Module Kernel v1.1.1 / API v2 / 2 modules; Test Loader started with Manifest loaded / 2 items; HD Avatar v1.0.0 running with TT-native host ownership; and Core Services Smoke Test v1.0.1 running with `Smoke PASS`. The user also confirmed diagnostic mode had closed, the floating diagnostic button was removed and page error listeners had stopped. This is expected diagnostic cleanup and does not affect module runtime. TT Core Services Smoke is accepted as PASS.
 - The smoke module is test scaffolding only; it must not be added to `modules/stable.json`.
+
+
+## 2026-11-29 · Main merge follow-up
+
+PR #35 has been merged to `main` using a regular Merge Commit (`be544dde55d28a12ce6fa11528bd34239b6cd36f`). Stable release artifacts remain byte-for-byte unchanged. The first Main CI run found that `tests/tle-organizer.test.mjs` did not account for an active Test candidate on main: development Core v0.3.309 is intentionally ahead of Stable plan v0.3.304, while the Stable manifest and release plan still agree at v0.3.304. This is a regression-test selection defect, not a Core runtime defect. Fix the guard before beginning Phase 3.2; keep the new Phase 3.2 branch clean and based on the final passing Main commit.
