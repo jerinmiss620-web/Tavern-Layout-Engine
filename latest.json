@@ -2,16 +2,16 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "stable",
-  "latest_version": "0.3.313",
+  "latest_version": "0.3.321",
   "minimum_loader_version": "0.3.6",
   "release": {
-    "version": "0.3.313",
-    "source_path": "releases/v0.3.313/TLE.js",
-    "source_commit": "ca7ae52d374e51f1dd8415a54d07e8940d8dbbc7",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ca7ae52d374e51f1dd8415a54d07e8940d8dbbc7/releases/v0.3.313/TLE.js",
-    "changelog_path": "releases/v0.3.313/CHANGELOG.md",
-    "sha256": "4dbedca24e87114e78394f8a1d0dede0862667ae92359502f0441bccb34e7296",
-    "size_bytes": 1180938
+    "version": "0.3.321",
+    "source_path": "releases/v0.3.321/TLE.js",
+    "source_commit": "4e848648ef9d8ec7a968f85779a870c3b3423b80",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/4e848648ef9d8ec7a968f85779a870c3b3423b80/releases/v0.3.321/TLE.js",
+    "changelog_path": "releases/v0.3.321/CHANGELOG.md",
+    "sha256": "52122c8533f5387ab46b0b61c836a15018c5ef8106831fae142eec5375e5f10b",
+    "size_bytes": 888806
   },
-  "notes": "Stable Core v0.3.313 promotes Session Page Registry and the independently downloadable Session Floor module. Uses Stable Loader 0.3.6 multi-CDN transport and Core module-source CDN fallback; every pinned source remains SHA-256 and byte-size verified. ST acceptance passed; TT official Stable Loader verification is pending. See VALIDATION.md."
+  "notes": "Stable Core v0.3.321 promotes eight production modules: Session parent with Floor, Mask and Companion children; Organizer Content; Gallery Home; Chat Fade; and Chat Scroll Bottom. HD Avatar pilot and Core Services Smoke remain Test-only. Uses Stable Loader 0.3.6 and Bootstrap 1.0.6 unchanged. All modules and Core source are pinned by immutable Commit, SHA-256 and UTF-8 byte size. Automated Stable update-chain verification is required; no manual Test Loader or TT real-device acceptance is a development gate. See VALIDATION.md."
 }
