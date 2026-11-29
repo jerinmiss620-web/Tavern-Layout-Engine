@@ -166,9 +166,6 @@ if (developmentVersion !== testVersion) {
     expectedTestCore = expectedTestCore.replace(before, after);
   }
 }
-if (expectedTestCore.includes('main/modules/stable-v2.json')) {
-  expectedTestCore = expectedTestCore.replace('main/modules/stable-v2.json', 'main/modules/stable.json');
-}
 const moduleLoaderStart = '  /* TLE_MODULE_LOADER_START */';
 const moduleLoaderEnd = '  /* TLE_MODULE_LOADER_END */';
 const expectedLoaderStart = expectedTestCore.indexOf(moduleLoaderStart);
@@ -181,6 +178,7 @@ assert.ok(expectedLoaderStart >= 0 && expectedLoaderEnd > expectedLoaderStart
 expectedTestCore = expectedTestCore.slice(0, expectedLoaderStart)
   + testCore.slice(testLoaderStart, testLoaderEnd + moduleLoaderEnd.length)
   + expectedTestCore.slice(expectedLoaderEnd + moduleLoaderEnd.length);
+expectedTestCore = expectedTestCore.replaceAll('main/modules/stable-v2.json', 'main/modules/stable.json');
 assert.equal(testCore, expectedTestCore,
   'The immutable Test candidate must match the assembled Core after normalizing release versions, its channel-specific Stable Manifest path and the separately verified Module Loader bundle.');
 const galleryEndIndex = developmentCore.indexOf('/* TLE_GALLERY_HOME_END */');
