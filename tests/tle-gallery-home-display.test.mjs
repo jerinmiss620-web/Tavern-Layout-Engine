@@ -80,7 +80,7 @@ dom.window.fetch = async (url, options = {}) => {
     requests.push({ url, body: JSON.parse(options.body || '{}') });
     return { ok: true, json: async () => records };
   }
-  if (url === '/api/characters/chats') return { ok: true, json: async () => [] };
+  if (url === '/api/chats/search') return { ok: true, json: async () => [] };
   throw new Error('Unexpected request: ' + url);
 };
 
