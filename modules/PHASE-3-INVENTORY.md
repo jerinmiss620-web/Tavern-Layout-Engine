@@ -272,7 +272,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - 原 Organizer Drawer、三栏资源管理、查找替换页签、原搜索框、资源选择、范围选择、预览、备份恢复与 PC / TT 适配均由 Core 原生宿主继续提供。
 - Core 通过 `moduleKernel.getAPI('organizer.content').create(host)` 注入现有 UI 与面板 AbortSignal；模块负责控制器生命周期，面板关闭或模块卸载均会中止实例。
 - 已将重复的 Organizer Batch bundle 从 Core 构建产物移除，避免同一业务逻辑在 Core 与远程模块各保留一份。
-- Test Core 候选提升至 v0.3.316；Stable Core v0.3.313、Stable Loader 0.3.6、Bootstrap 1.0.6 与 Stable Manifest 不变。
+- Test Core 候选提升至 v0.3.317，Test Loader manifest pin 更新至 0.3.5；Stable Core v0.3.313、Stable Loader 0.3.6、Bootstrap 1.0.6 与 Stable Manifest 不变。
 
 ### Phase 3.6 · Gallery / Fade / Scroll Bottom
 
