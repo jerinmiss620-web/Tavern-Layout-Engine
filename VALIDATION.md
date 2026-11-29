@@ -340,7 +340,7 @@
 ## 2026-11-30 · Phase 3 modularization closeout · Stable Core v0.3.314 released
 
 - Existing feature migration is complete: Session parent with Floor / Mask / Companion children; Organizer Content; Gallery Home; Chat Fade; Chat Scroll Bottom. PR #44 completed the final existing-feature migration. No feature extraction remains in this release.
-- Stable Core candidate: v0.3.314. Stable API v2 uses `modules/stable-v2.json` and promotes exactly eight production modules: `session`, `session.companion`, `session.floor`, `session.mask`, `organizer.content`, `gallery.home`, `chat.fade`, and `chat.scroll-bottom`.
+- Stable Core v0.3.314 is the public Stable release. Stable API v2 uses `modules/stable-v2.json` and promotes exactly eight production modules: `session`, `session.companion`, `session.floor`, `session.mask`, `organizer.content`, `gallery.home`, `chat.fade`, and `chat.scroll-bottom`.
 - The legacy `modules/stable.json` remains unchanged for Core v0.3.313 and earlier. Core v0.3.314 reads the versioned Stable API v2 manifest; the embedded Module Loader accepts both versioned and legacy Stable paths. Test-channel URL validation remains restricted to the Test manifest.
 - HD Avatar remains a separate pilot and Core Services Smoke remains test scaffolding; neither is promoted to Stable.
 - Stable Loader Runtime 0.3.6 and Bootstrap 1.0.6 are unchanged. Full update-chain simulation and downloaded-release replay both pass without upgrading either component.
