@@ -5441,8 +5441,6 @@ body[data-tle-nav] #${ID.chatShortcut}:not([hidden]) { display: grid; }
 }
 
 
-.tle-companion-schedule-row > select { grid-column: 1 / -1; }
-}
 
 
 #${ID.chatToolsPanel} .tle-chat-tools-recent-toolbar {
@@ -20720,7 +20718,7 @@ function createTLEGalleryHome(window, document) {
             });
             return Object.freeze({chatKey:snapshot.chatKey,lastMessageId:snapshot.lastMessageId,chat:Object.freeze(chat)});
           },
-          getCurrentRole(){assertActive();const role=companionCurrentRole();return role?Object.freeze({...role}):null;},
+          getCurrentRole(){assertActive();const context=HOST_WIN.SillyTavern?.getContext?.();if(!context||context.groupId!=null)return null;const character=context.characters?.[context.characterId];return character?.avatar?Object.freeze({key:String(character.avatar),name:String(character.name||'未命名角色')}):null;},
           isGenerating(){assertActive();return isNativeGenerationVisible();},
           executeSlashCommand(command,expectedChatKey){
             assertActive();const snapshot=getActiveChatActionContext();
