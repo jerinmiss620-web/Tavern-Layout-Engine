@@ -2,46 +2,54 @@
 
 Updated: 2026-11-30
 
-## Authoritative repository state
+## Current repository state
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
-- Latest merged phase: Phase 3.6.3 Chat Scroll Bottom.
-- PR #44 merge commit: `82a71cdffd097174c7eefc6593ff12c0e00f44fc`.
-- Current main: `main@82a71cdffd097174c7eefc6593ff12c0e00f44fc`.
-- Phase 3.6.3 source branch: `integration/phase-3.6.3-scroll-bottom-20261130` (retained because Test-channel immutable URLs pin commits from it).
-- Push CI, PR CI and post-merge Main CI: PASS. Main CI run `46303870446`.
-- Stable Core: `0.3.313` (unchanged).
-- Stable Loader Runtime: `0.3.6` (unchanged).
-- Bootstrap: `1.0.6` (unchanged).
-- `latest.json` and `modules/stable.json` remain unchanged; Stable Manifest still contains only `session` and `session.floor`.
+- Main baseline for final promotion: `main@a50dd17845697b0e2026a6609f68212dab6f0440`.
+- Active branch: `release/stable-promotion-v0.3.321-20261130`.
+- Phase 3.6.3 Chat Scroll Bottom was merged by PR #44 at `82a71cdffd097174c7eefc6593ff12c0e00f44fc`.
+- All planned feature-module extraction phases are complete.
+- Promotion candidate: Stable Core `0.3.321`; Test Core `0.3.321`; Test Loader `0.3.8`.
+- Stable Loader Runtime `0.3.6` and Bootstrap `1.0.6` remain unchanged.
+- Candidate Core SHA-256: `19b543d0f6e7c2c661391c7f032aec1bf895239c6b4d7e887fe23fd7485f7366`; size `888806` UTF-8 bytes.
 
-## Phase 3.6.3 · Chat Scroll Bottom / 回底侠 — COMPLETE
+## Final Stable promotion candidate
 
-- Authoritative engine source: `development/chat-scroll-bottom/chat-scroll-bottom.js`.
-- Independent module: `chat.scroll-bottom@1.0.0`; bundle: `modules/src/chat-scroll-bottom.js`.
-- Core embeds the same source as an offline fallback; remote module promotion / stop / failure / unload lifecycle is integrated.
-- Existing settings UI and `tle.scrollBottom.enabled` key are preserved.
-- Preserved composer-anchored button, 100px threshold, smooth scrolling, reduced-motion handling, normal-generation indicator and quiet / impersonate / dry-run filtering.
-- Module-owned CSS and synchronous cleanup of button, stylesheet, scroll listener, native event subscriptions and pending RAF.
-- Test Manifest has 10 modules and pins the Scroll Bottom source by immutable Commit, SHA-256 and UTF-8 byte count.
-- Test Core `0.3.320`, Test Loader `0.3.8`; remote Test-channel verification passed.
-- PR #44 merged; merge commit `82a71cdffd097174c7eefc6593ff12c0e00f44fc`.
+### Stable Manifest — eight production modules
 
-## Remaining work — final integration and Stable promotion review
+1. `session`
+2. `session.floor`
+3. `session.mask`
+4. `session.companion`
+5. `organizer.content`
+6. `gallery.home`
+7. `chat.fade`
+8. `chat.scroll-bottom`
 
-The existing feature-extraction sequence is complete. There are no remaining modules in Phase 3.6 to extract.
+- `avatar.hd` and `core.services-smoke` remain Test-only.
+- All module source pins are immutable Commit + SHA-256 + UTF-8 byte size.
+- Core selects Stable or Test Manifest based on the active loader channel.
+- Core keeps same-source offline fallbacks for Fade and Scroll Bottom.
 
-Only one closeout stage remains:
-1. Audit the complete Test Manifest against the intended production module set; keep test scaffolding such as `core.services-smoke` and `avatar.hd` out of Stable unless separately approved.
-2. Confirm parent/child dependency order and every immutable module pin.
-3. Prepare the next Stable Core release and promote the approved modules into `modules/stable.json`.
-4. Verify Stable Loader compatibility, immutable source hashes / byte sizes, rollback and full update-chain CI.
-5. Keep Bootstrap unchanged unless the compatibility audit proves a concrete requirement.
+### Verification already passed
 
-Do not start lightweight shortcuts or optional preset-entry grouping until this closeout is complete; they remain later feature work.
+- GitHub Actions run `46305960525`: full-source regression and Core assembly PASS.
+- Stable-equivalence normalization PASS for the fully modular Core.
+- Stable module manifest tests PASS, including Test-only exclusion.
+- Test channel remote immutable source verification PASS.
+- Stable release candidate and Test release candidate both point to Core v0.3.321 source bytes.
 
-## Release boundaries before final promotion
+### Remaining work
 
-- Do not modify Stable Core `0.3.313`, Stable Loader `0.3.6`, Bootstrap `1.0.6`, `latest.json` or `modules/stable.json` until the final promotion plan is validated.
-- Do not require manual Test Loader acceptance or TT real-device checks as a development gate.
-- Continue from `main@82a71cd`; do not recreate completed feature branches or re-run Phase 3.6.3.
+1. Open PR from this branch to `main`.
+2. Wait for PR CI.
+3. Merge without squashing, preserving the immutable source commits pinned by the manifests.
+4. Main CI must pass remote Stable manifest verification and the real Bootstrap → Stable Loader 0.3.6 → Core 0.3.321 update-chain replay.
+5. If Main CI passes, Stable promotion is complete. Do not require manual Test Loader acceptance or TT real-device checks.
+
+## Release boundaries
+
+- Stable Loader Runtime `0.3.6` and Bootstrap `1.0.6` are intentionally unchanged.
+- Do not delete the Phase 3.6.3 source branch: Test-channel immutable URLs pin commits from it.
+- Do not squash-merge this promotion PR: stable/test manifests pin immutable source commits from the branch.
+- Do not restart Phase 3.6 feature extraction or recreate old branches.
