@@ -24,7 +24,7 @@ Phase 2 建立 Kernel 与 Loader，并以 HD Avatar 作为受控试点；其他�
 - 清单 Schema：modules/manifest.schema.json
 - 回归：tests/tle-module-kernel.test.mjs、tests/tle-module-manifest.test.mjs
 
-Stable 清单当前包含 `session` 父模块与 `session.floor@1.0.0` 楼层侠子模块，二者固定 Commit、SHA-256、UTF-8 字节数与父子关系。新增模块仍必须先完成独立源码提取、依赖检查、生命周期回归和失败回滚测试，才允许加入清单。HD Avatar 继续保留 Core fallback，不在本次 Stable Manifest 中；Core Services Smoke 仅用于 Test 回归。
+Stable 清单当前包含 `session` 父模块与 `session.floor@1.0.0` 楼层侠子模块。Phase 3.3 已在独立开发分支提取 `session.mask@1.0.0`，作为 `session` 子模块加入 Test Manifest；其源码 Commit、SHA-256、UTF-8 字节数与父子关系均已固定，尚未进入 Stable。新增模块仍必须完成独立源码提取、依赖检查、生命周期回归和失败回滚测试，才允许加入 Stable。HD Avatar 继续保留 Core fallback，不在 Stable Manifest 中；Core Services Smoke 仅用于 Test 回归。
 
 ## 模块定义
 
