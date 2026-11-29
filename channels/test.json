@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.311",
+  "latest_version": "0.3.312",
   "minimum_loader_version": "0.3.4",
   "release": {
-    "version": "0.3.311",
-    "source_path": "test-releases/v0.3.311/TLE.js",
-    "source_commit": "b794badfae1c3a5ba4ce5ed57844c1eb0ccf5510",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b794badfae1c3a5ba4ce5ed57844c1eb0ccf5510/test-releases/v0.3.311/TLE.js",
-    "changelog_path": "test-releases/v0.3.311/CHANGELOG.md",
-    "sha256": "3ff57fbf9fd55f0a54e21dadf0b172639f786c934889f5da83601f5927fb961e",
-    "size_bytes": 1178917
+    "version": "0.3.312",
+    "source_path": "test-releases/v0.3.312/TLE.js",
+    "source_commit": "327c40288338236bc0a9a33dd00045c5eec51d83",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/327c40288338236bc0a9a33dd00045c5eec51d83/test-releases/v0.3.312/TLE.js",
+    "changelog_path": "test-releases/v0.3.312/CHANGELOG.md",
+    "sha256": "e03b7435877d68c62eb02d3e621d4be2f4ad99c4002ac4befee0c6427f5bac03",
+    "size_bytes": 1178957
   },
-  "status": "TEST v0.3.311 · Phase 3.2.1 Session Floor extraction. Floor UI, native jump/hide/unhide actions and hidden-floor protection are owned by the independently downloadable session.floor@1.0.0 child module. Core retains Session Page Registry and chat-context lifecycle services. Test Loader 0.3.4 is required. ST / TT real-device validation is pending. Stable Core v0.3.304, Stable Loader v0.3.6, Bootstrap v1.0.6 and modules/stable.json remain unchanged.",
+  "status": "TEST v0.3.312 · Phase 3.2.1 Session Floor extraction. Floor UI, native jump/hide/unhide actions and hidden-floor protection are owned by the independently downloadable session.floor@1.0.0 child module. Core retains Session Page Registry and chat-context lifecycle services. Scroll-bottom behavior is preserved. Test Loader 0.3.4 is required. ST / TT real-device validation is pending. Stable Core v0.3.304, Stable Loader v0.3.6, Bootstrap v1.0.6 and modules/stable.json remain unchanged.",
   "recommended_loader_version": "0.3.4",
   "loader_release": {
     "version": "0.3.4",
