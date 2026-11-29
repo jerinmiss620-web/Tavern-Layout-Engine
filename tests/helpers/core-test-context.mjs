@@ -226,12 +226,6 @@ function restoreSessionMaskForStableComparison(source, reference) {
   assert.ok(currentDiagnostic, 'Cannot locate modular Session Mask diagnostic field');
   normalized = replaceOnce(normalized, currentDiagnostic, stableDiagnostic, 'Stable Mask Hero diagnostic field');
 
-  normalized = replaceOnce(
-    normalized,
-    '    state.destroyed = true;\n    navEdgeSwipeAbort?.abort();',
-    '    state.destroyed = true;\n    maskHeroClearEffects();\n    maskHeroClearAssetHistoryPreviews();\n    navEdgeSwipeAbort?.abort();',
-    'Stable Mask Hero destroy cleanup',
-  );
   return normalized;
 }
 
