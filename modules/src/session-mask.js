@@ -1294,6 +1294,15 @@ export default function createSessionMaskModule(context) {
     mount: mountPage,
     onActivate() { maskHeroRenderPage(); },
   });
+  const unmaskBeforeNativeEdit = event => {
+    if (!runtime.appliedConfig) return;
+    if (event.target?.closest?.('#chat .mes_edit, #chat .mes_edit_button, #chat [data-mes-edit]')) {
+      maskHeroClearEffects();
+      maskHeroSetStatus('已进入酒馆原生编辑，打码效果已临时卸除。');
+    }
+  };
+  HOST_DOC.addEventListener('pointerdown', unmaskBeforeNativeEdit, { capture: true, signal });
+  HOST_DOC.addEventListener('click', unmaskBeforeNativeEdit, { capture: true, signal });
   signal.addEventListener('abort', destroy, { once: true });
 
   return {
