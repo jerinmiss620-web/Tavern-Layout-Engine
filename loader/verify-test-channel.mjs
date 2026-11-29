@@ -159,7 +159,7 @@ assert.ok(galleryStart >= 0 && galleryEnd > galleryStart, 'Embedded Gallery Home
 assert.ok(tleBytes.toString('utf8').slice(galleryStart, galleryEnd).includes("const VERSION = '" + release.version + "';"), 'Embedded Gallery Home version must match the Test Core version');
 assert.ok(tleBytes.toString('utf8').includes('const coreModuleServices = Object.freeze('));
 assert.ok(tleBytes.toString('utf8').includes("services: coreModuleServices,"));
-assert.ok(tleBytes.toString('utf8').includes('integration/phase-3.5-organizer-content-20261129/modules/test.json'));
+assert.ok(tleBytes.toString('utf8').includes('integration/phase-3.6-gallery-home-20261130/modules/test.json'));
 assert.ok(tleBytes.toString('utf8').includes('TLE_SESSION_PAGE_REGISTRY_START'));
 assert.ok(tleBytes.toString('utf8').includes('sessionPageRegistry.core.mountUI(panel'));
 assert.ok(tleBytes.toString('utf8').includes("'session-pages': sessionPageRegistry.service"));
