@@ -7,7 +7,7 @@
 - 源码审查发现 Test Loader 0.3.4 仅使用 GitHub Raw 单线路；现有 Stable Loader Runtime 0.3.6 已实现 jsDelivr、Fastly jsDelivr、GitHub Raw 多线路回退。
 - Core Module Loader 原先对 Manifest 与模块源码也只使用 GitHub Raw。本次已加入相同的多线路回退，并保留固定 Commit、来源路径、SHA-256、UTF-8 字节数校验；CI 覆盖两条 CDN 失败后回退至固定 GitHub Raw 的情形。
 - Test Core v0.3.312：1,180,938 bytes；SHA-256 `2f04a4a31e87b6be9c6d44e7eeffd02c610afc95f477783a97ad781b7ce65497`。Test Loader 0.3.4 未修改，不再作为正式更新链。
-- Stable 发布候选 Core v0.3.313：1,180,938 bytes；SHA-256 `7fc071d295daf57033dcfb402706325bdccdc315baad6dfb4108390eea3deac3`。Stable Manifest 只包含 `session` 与 `session.floor@1.0.0`；Avatar 仍由 Core fallback 保留，Core Services Smoke 不进入 Stable。
+- Stable 发布候选 Core v0.3.313：1,180,938 bytes；SHA-256 `4dbedca24e87114e78394f8a1d0dede0862667ae92359502f0441bccb34e7296`；不可变源码 Commit `ca7ae52d374e51f1dd8415a54d07e8940d8dbbc7`。候选源码与权威开发 Core 按统一构建器的版本锚点升级结果逐字节一致。Stable Manifest 只包含 `session` 与 `session.floor@1.0.0`；Avatar 仍由 Core fallback 保留，Core Services Smoke 不进入 Stable。
 - 本次继续使用 Stable Loader Runtime 0.3.6 与 Bootstrap 1.0.6，不修改两者，也不要求重新导入。
 - **TT 正式 Stable Loader 链实机验收仍待完成；完成前不开始 Phase 3.3。**
 
