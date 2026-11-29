@@ -1,8 +1,10 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 状态：Phase 3.1 Core Services API v2 / 生命周期安全加固已通过 ST / TT 实机验收，并已通过 PR #35 合并到 main（`be544dde55d28a12ce6fa11528bd34239b6cd36f`）；Main 上的 Test 候选版本选择回归测试已通过 PR #36 修复（`a1d623b47faeb73cc934ba2db3beecc3742a4997`），合并后 Main 全量 CI PASS；Test Core v0.3.309 仍仅用于 Test 通道；Stable v0.3.304 未变；业务模块尚未迁移。
+> 状态：Phase 3.1 Core Services API v2 已通过 ST / TT 实机验收并由 PR #35 合并；Main 版本候选守卫由 PR #36 修复，Main 全量 CI PASS。Phase 3.2 已在独立分支 `integration/phase-3.2-session-page-registry-20261129` 实现 Core-owned Session Page Registry、动态 Tab / 页面挂载、Session 父模块与 Test-only 子模块；Test Core v0.3.310 / Test Loader 0.3.3 已固定发布候选，自动化与 ST / TT 实机验收待完成。Stable v0.3.304、Loader v0.3.6、Bootstrap v1.0.6 与 Stable Manifest 均未修改；业务功能尚未迁移。
 >
-> 唯一基线：`main@cb4f241a54a5890f11e0b0f8ac1bbc5f12fb9330`（2026-11-29）。
+> 当前开发基线：`main@a1d623b47faeb73cc934ba2db3beecc3742a4997`（PR #35 / #36 合并后，2026-11-29）。
+>
+> 第一轮功能域行号审计参考：`main@cb4f241a54a5890f11e0b0f8ac1bbc5f12fb9330`。
 >
 > 原则：保留现有 SillyTavern / TauriTavern 原生面板与交互，不另建一套角色、世界书、预设或设置管理系统；不改变现有 UI 布局和功能语义；所有提取均从权威源码进行，禁止在生成后的 Core 内叠加补丁。
 
@@ -10,7 +12,7 @@
 
 当前 TLE 已经具备可用的 Module Kernel、Module Loader、独立 Manifest、模块级更新/回滚和父子生命周期能力，但**绝大多数业务功能仍集中在完整 Core 单体源码中**。
 
-- `development/organizer/TLE.js`：25,640 行，UTF-8 文件大小 1,219,086 bytes（Test Core v0.3.309；原始审计基线 main@cb4f241a 为 25,351 行；Stable Core v0.3.304 未修改）。
+- `development/organizer/TLE.js`：26,024 行，UTF-8 文件大小 1,232,785 bytes（Test Core v0.3.310；原始功能域审计基线 main@cb4f241a 为 25,351 行；Stable Core v0.3.304 未修改）。
 - 当前 Core 里已经有明确的生成边界：Organizer Batch、Module Kernel、Module Loader、HD Avatar、Gallery Home。
 - 其中 Batch、Avatar、Gallery 已有独立权威源码；Kernel / Loader 也由独立源码构建。
 - 但除 `avatar.hd@1.0.0` 的 Test-only 试点外，其余组件仍随 Core 一起交付，并不是可由 Manifest 独立更新的远程模块。
@@ -36,6 +38,7 @@
 |---|---:|---|
 | `development/core/module-kernel.js` | 30,537 bytes | 模块注册、依赖、生命周期、Context、事件与设置 |
 | `development/core/module-loader.js` | 38,491 bytes | Manifest、固定 Commit、SHA-256、字节数、IndexedDB、LKG、回滚 |
+| `development/core/session-page-registry.js` | 12,184 bytes | Session 页面注册、权限化模块视图、Tab / DOM 挂载、卸载清理 |
 | `development/organizer/batch/controller.js` | 34,746 bytes | Organizer 内容查找与替换控制器，使用宿主注入接口 |
 | `development/organizer/batch/batch-engine.js` | 6,019 bytes | 纯文本规则、匹配、预览与替换算法 |
 | `development/organizer/batch/batch-runtime.js` | 2,175 bytes | PC / TT 批处理客户端运行时 |
@@ -46,9 +49,11 @@
 | `development/avatar-engine/avatar-engine.js` | 13,261 bytes | Core 内置 HD Avatar fallback |
 | `modules/src/hd-avatar-engine.js` | 13,717 bytes | Test-only 远程模块 `avatar.hd@1.0.0` |
 | `modules/src/core-services-smoke.js` | 3,507 bytes | Test-only `core.services-smoke@1.0.1`，无 UI 服务契约冒烟模块 |
+| `modules/src/session-parent.js` | 721 bytes | Test-only `session@1.0.0` 父模块，只读共享页面注册表 |
+| `modules/src/session-registry-smoke.js` | 2,295 bytes | Test-only `session.registry-smoke@1.0.0` 子模块，动态注册验收页 |
 | `development/gallery-home/gallery-home.js` | 107,819 bytes | Gallery Home 独立工厂，具有 start / stop 生命周期 |
 
-`scripts/build-core.mjs` 是唯一正式 Core 构建入口。它负责装配 Kernel、Loader、Batch、Avatar 和 Gallery。生成区必须继续由 `npm run build:core` 管理，不得手工编辑嵌入后的副本。
+`scripts/build-core.mjs` 是唯一正式 Core 构建入口。它负责装配 Kernel、Loader、Session Page Registry、Batch、Avatar 和 Gallery。生成区必须继续由 `npm run build:core` 管理，不得手工编辑嵌入后的副本。
 
 ## 3. 功能域盘点
 
@@ -201,14 +206,14 @@ organizer                       整理侠父模块 / 原生抽屉
 第一轮业务功能提取前，Core service 契约状态如下：
 
 1. **Host Context / `chat-context`：已实现 API v2**。提供冻结聊天 / 消息快照、当前角色快照、生成状态，以及通过预期 `chatKey` 校验后执行原生 slash command。User Persona、完整 eventSource 订阅与 toast 仍需按模块迁移需求补齐。
-2. **Session Page Registry：待实现**。子模块注册 / 注销页面、标签、顺序、挂载点；父模块负责唯一浮窗和 Tab 切换。
+2. **Session Page Registry：已实现首版**。Core 提供 `session-pages` 生命周期服务；模块按自身 AbortSignal 注册 / 注销页面、标签、顺序、可见性与挂载点；现有唯一浮窗通过注册表生成 Tab 和动态页面容器。现有业务页暂保留为 Core-owned legacy pages。
 3. **Settings Registry：待实现**。模块向现有 TLE 控制面板注册设置区 / 控件；设置数据使用模块独立命名空间。
 4. **Resource Catalog / `resource-catalog`：已实现 API v2**。提供统一目录、管理目录与快切接口；异步调用必须传入模块自己的 AbortSignal。后续迁移仍须验证旧 UI 与原生资源适配语义不变。
 5. **Navigation Registry：待实现**。需要导航入口的模块通过 Core 注册；导航 DOM 和 ST / TT Drawer 仍由 Core 唯一管理。
 6. **Style Ownership：待实现**。模块专属样式由模块创建和清理；Core 样式保留在 Core。
 7. **Lifecycle Helpers：部分具备**。Kernel 已提供模块 AbortSignal 与同步 destroy/cleanup 机制；Observer、计时器、RAF、Object URL、DB 连接的便捷注册器仍待补齐。
 
-Kernel Context API v2 已在 Draft PR #35 实现：除 `signal`、权限化 host 引用、事件订阅和模块设置命名空间外，增加权限门控的 `context.services.get(id)`。服务以模块专属 facade 暴露，调用时检查 generation lease；模块停止、更新、卸载后旧 facade 立即失效，重新启动也不会复活旧引用。`resource-catalog` 通过内部 `createModuleView({ signal })` 绑定当前模块的 AbortSignal，并拒绝其他模块的 signal。Core 提供 `chat-context` 与 `resource-catalog`；Test Manifest 中的 `core.services-smoke` 检查权限、冻结快照和 AbortSignal 所有权。Session Page Registry、Settings Registry、Navigation Registry 和模块样式注册仍待后续实现。
+Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 host 引用、事件订阅和模块设置命名空间外，增加权限门控的 `context.services.get(id)`。服务以模块专属 facade 暴露，调用时检查 generation lease；模块停止、更新、卸载后旧 facade 立即失效，重新启动也不会复活旧引用。`resource-catalog` 通过内部 `createModuleView({ signal })` 绑定当前模块的 AbortSignal，并拒绝其他模块的 signal。Core 提供 `chat-context` 与 `resource-catalog`；Test Manifest 中的 `core.services-smoke` 检查权限、冻结快照和 AbortSignal 所有权。Session Page Registry 已在 Phase 3.2 建立首版；Settings Registry、Navigation Registry 和模块样式注册仍待后续实现。
 
 ## 6. 建议迁移顺序
 
@@ -216,13 +221,15 @@ Kernel Context API v2 已在 Draft PR #35 实现：除 `signal`、权限化 host
 
 - 已实现 `chat-context` 与 `resource-catalog` 两项权限门控共享服务，Kernel API v2 / 1.1.1；服务引用按模块 generation lease 撤销，Resource Catalog 自动绑定并校验所属模块 AbortSignal。
 - 当前 Test 候选为 Core v0.3.309、Test Loader 0.3.2、`core.services-smoke@1.0.1`；Core SHA-256 为 `396cfd6bf9e2dd800945b1b7cfad3f281a87bc268681198b923364b7b3fae6bb`，UTF-8 大小为 1,219,086 bytes。PR / Push 全量 CI、Stable 基线检查、Core 构建一致性与远程固定源码校验均已通过。v0.3.308 因 Gallery Home 内嵌版本未同步而在自动回归中被拦截，未进入实机验收。
-- ST 与 TT 的 Core Services Smoke 均已实机 PASS。PR #35 仍为 Draft / open，尚未合并；Stable Core、Loader、Bootstrap 和 Stable Manifest 均未修改。
-- Session Page Registry、Settings Registry、Navigation Registry 与 Style Ownership 仍是下一轮待实现接口。
+- ST 与 TT 的 Core Services Smoke 均已实机 PASS。PR #35 已合并；Main 候选版本守卫由 PR #36 修复，Main 全量 CI PASS。Stable Core、Loader、Bootstrap 和 Stable Manifest 均未修改。
+- Session Page Registry 已在 Phase 3.2 分支实现并完成 Test 候选打包；Settings Registry、Navigation Registry 与 Style Ownership 仍待后续实现。
 - 所有业务功能仍由 Core 启动；本阶段没有迁移任何用户功能，不改变 UI、开关默认值和数据格式。
 
 ### Phase 3.2 · 会话侠父模块 + 楼层侠
 
-- 先抽出唯一会话侠浮窗、Tab 容器和页面注册 API。
+- 已完成首步：建立 Core-owned Session Page Registry，现有会话侠唯一浮窗使用动态 Tab / 页面注册；Test-only `session` 父模块与 `session.registry-smoke` 子模块已加入测试清单。
+- 当前四个既有页面仍由 Core 提供，尚未迁移其业务逻辑；Test 通道的临时「模块测试」页用于验证动态挂载和注销。
+- 下一步实机验收通过后，再迁移 `session.floor` 与隐藏楼层保护；不得把「启用会话侠」开关改成 Module Kernel parent stop。
 - 将楼层操作与隐藏楼层保护迁移为 `session.floor`。
 - 最近聊天先留在父模块，配套侠和打码侠仍使用原实现，避免一次改动三个复杂子系统。
 - 验证隐藏楼层恢复 / 接受当前状态、聊天切换、刷新、卸载和父子级联。
@@ -282,9 +289,9 @@ Kernel Context API v2 已在 Draft PR #35 实现：除 `signal`、权限化 host
 
 ## 9. 当前阶段结论
 
-**Core Services API v2 的服务权限、引用撤销和模块 AbortSignal 绑定已完成代码实现；Test Core v0.3.309 的完整 CI、Stable 基线、构建一致性、远程校验以及 ST / TT 双宿主实机验证均已通过。Phase 3.1 验收完成。**
+**Phase 3.1 Core Services API v2 已完成 ST / TT 双宿主验收并合并；Main CI 已恢复。Phase 3.2 已完成 Session Page Registry 首版、动态 Tab / DOM 生命周期接线、父子模块测试和 Test Core v0.3.310 / Test Loader 0.3.3 候选打包。当前等待 Phase 3.2 分支全量 CI 与 ST / TT 实机验收；Stable v0.3.304 及正式 Loader / Bootstrap 均未修改。**
 
-下一项代码任务是建立 Session Page Registry 与唯一父容器接口，再迁移 `session` 父模块和 `session.floor`。之后才处理打码侠与配套侠。必须保留：关闭会话侠入口只影响面板可见性，不得停止配套侠后台自动套用；父子级联卸载也不能直接替代现有用户设置语义。
+下一项代码任务是完成 Phase 3.2 全量 CI 和 ST / TT 实机验收；通过后再迁移 `session.floor` 与隐藏楼层保护。之后才处理打码侠与配套侠。必须保留：关闭会话侠入口只影响面板可见性，不得停止配套侠后台自动套用；父子级联卸载也不能直接替代现有用户设置语义。
 
 
 ## Phase 3.1 device smoke check
@@ -299,4 +306,4 @@ Kernel Context API v2 已在 Draft PR #35 实现：除 `signal`、权限化 host
 
 ## 2026-11-29 · Main merge follow-up
 
-PR #35 has been merged to `main` using a regular Merge Commit (`be544dde55d28a12ce6fa11528bd34239b6cd36f`). Stable release artifacts remain byte-for-byte unchanged. The first Main CI run found that `tests/tle-organizer.test.mjs` did not account for an active Test candidate on main: development Core v0.3.309 is intentionally ahead of Stable plan v0.3.304, while the Stable manifest and release plan still agree at v0.3.304. This is a regression-test selection defect, not a Core runtime defect. Fix the guard before beginning Phase 3.2; keep the new Phase 3.2 branch clean and based on the final passing Main commit.
+PR #35 merged to `main` as `be544dde55d28a12ce6fa11528bd34239b6cd36f`; PR #36 corrected the active Test candidate version guard and merged as `a1d623b47faeb73cc934ba2db3beecc3742a4997`. Main full CI passed. Phase 3.2 branch `integration/phase-3.2-session-page-registry-20261129` is based on that exact Main commit; it contains only Phase 3.2 implementation work and Test-channel artifacts. Stable release artifacts remain unchanged.

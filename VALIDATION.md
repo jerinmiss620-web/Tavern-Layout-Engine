@@ -303,3 +303,15 @@
 - Main workflow Run `46230774519` completed successfully against the merge commit. The full-source regression suite, publication guards, immutable manifest/artifact verification and downloaded-release runtime replay passed.
 - Stable files were compared by Git blob SHA against the pre-Phase-3 baseline: `modules/stable.json`, `latest.json`, `loader/latest.json`, Stable Core v0.3.304, Stable Loader Runtime v0.3.6 and Bootstrap v1.0.6 are unchanged.
 - Phase 3.2 branch `integration/phase-3.2-session-page-registry-20261129` is based on this exact passing Main commit. No Session business code has been migrated yet.
+
+
+## 2026-11-29 · Phase 3.2 Session Page Registry · Test Core v0.3.310
+
+- Development baseline: `main@a1d623b47faeb73cc934ba2db3beecc3742a4997`. Work is isolated on `integration/phase-3.2-session-page-registry-20261129`; no Phase 3.2 code is merged to Stable or main.
+- Core candidate: `test-releases/v0.3.310/TLE.js`; immutable artifact Commit `e6c7862968d533c6b2e5b506e34ea74dc766f969`; SHA-256 `72a6f27424f9a1adab7c6b7a2d7bbbaf11d98f83153de5db4787c852decc12b2`; UTF-8 size 1,232,785 bytes.
+- Test Loader 0.3.3: immutable artifact Commit `e6c7862968d533c6b2e5b506e34ea74dc766f969`; SHA-256 `dd0752880df452dcb5dc71cc2acfd10237652c650e44bc1fac4c45afe2f3fe28`; UTF-8 size 39,885 bytes. It points directly to the Phase 3.2 branch. A one-time installer import is required because Test Loader 0.3.2 is pinned to the previous branch's manifest URL.
+- Test Manifest contains the existing `avatar.hd` and `core.services-smoke`, plus `session@1.0.0` and its child `session.registry-smoke@1.0.0`. New module source is pinned to Commit `b96648e2e515de84b9e6fee3bd0cd7ae397bfc1f`, with SHA-256 and UTF-8 byte counts in `modules/test.json`.
+- Session Page Registry is an authoritative source at `development/core/session-page-registry.js`, generated into a dedicated Core marker by `scripts/build-core.mjs`. The existing Session tabs are now registry-backed; existing page business logic remains in Core. Module pages mount into dynamic containers and are removed with their owner's AbortSignal lifecycle.
+- The temporary Test-only 「模块测试」 page is registered by a child module. It verifies parent visibility, frozen page snapshots, registration notifications, dynamic mounting and cleanup. It is not eligible for Stable.
+- Automated registry tests cover duplicate IDs, owner-scoped mutation, AbortSignal auto-unregister, subscriptions, tab order, visibility fallback and mount cleanup. Full branch CI and ST / TT real-device acceptance are pending.
+- Stable Core v0.3.304, Stable Loader Runtime v0.3.6, Bootstrap v1.0.6, `latest.json`, `loader/latest.json` and `modules/stable.json` remain unchanged.
