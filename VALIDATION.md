@@ -1,5 +1,16 @@
 # 自动更新验证记录 — 2026-11-29
 
+## 2026-11-29 · Phase 3.2.1 正式更新链整合准备
+
+- Phase 3.2.1 代码已由 PR #38 合并至 main，合并提交 `eba7fb388b3cc6744417d20426d1e8f83d0398f4`；最新 Main CI Run `46260921342` 通过。
+- ST 实机验收通过。TT 未能通过 Test Loader 0.3.4 加载 Test Core v0.3.312；这只确认了 Test Loader 更新路径失败，尚不能据此判定 Session Floor 模块本身在 TT 运行失败。
+- 源码审查发现 Test Loader 0.3.4 仅使用 GitHub Raw 单线路；现有 Stable Loader Runtime 0.3.6 已实现 jsDelivr、Fastly jsDelivr、GitHub Raw 多线路回退。
+- Core Module Loader 原先对 Manifest 与模块源码也只使用 GitHub Raw。本次已加入相同的多线路回退，并保留固定 Commit、来源路径、SHA-256、UTF-8 字节数校验；CI 覆盖两条 CDN 失败后回退至固定 GitHub Raw 的情形。
+- Test Core v0.3.312：1,180,938 bytes；SHA-256 `2f04a4a31e87b6be9c6d44e7eeffd02c610afc95f477783a97ad781b7ce65497`。Test Loader 0.3.4 未修改，不再作为正式更新链。
+- Stable 发布候选 Core v0.3.313：1,180,938 bytes；SHA-256 `7fc071d295daf57033dcfb402706325bdccdc315baad6dfb4108390eea3deac3`。Stable Manifest 只包含 `session` 与 `session.floor@1.0.0`；Avatar 仍由 Core fallback 保留，Core Services Smoke 不进入 Stable。
+- 本次继续使用 Stable Loader Runtime 0.3.6 与 Bootstrap 1.0.6，不修改两者，也不要求重新导入。
+- **TT 正式 Stable Loader 链实机验收仍待完成；完成前不开始 Phase 3.3。**
+
 ## 2026-11-29 · Phase 2 统一构建与 Core 模块化试点整合
 
 - 整合基线：正式 `main@46bbf0f` 与统一 Core 构建 PR #32 的 `6f41edb`；独立工作分支：`integration/phase-2-module-system-20261129`。
