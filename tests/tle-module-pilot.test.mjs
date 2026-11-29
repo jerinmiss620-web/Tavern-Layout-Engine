@@ -20,7 +20,9 @@ assert.match(core, /id: 'avatar\.hd'/);
 assert.match(core, /name: 'HD Avatar Engine'/);
 assert.match(core, /permissions: \['host:script-window', 'host:window', 'host:document'\]/);
 assert.match(core, /moduleLoader\.start\(\)/);
-assert.deepEqual(stable.modules, [], 'Stable manifest must remain empty until the pilot passes real-host validation');
+assert.equal(stable.core_api_version, 2);
+assert.deepEqual(stable.modules.map(module => module.id), ['session', 'session.floor'],
+  'Stable should promote Session Floor without promoting the separate Avatar pilot.');
 assert.equal(test.channel, 'test');
 assert.equal(test.modules.length, 4);
 assert.equal(test.modules[0].id, 'avatar.hd');
@@ -34,6 +36,7 @@ assert.deepEqual(sessionParent.permissions, ['services:session-pages']);
 assert.equal(sessionFloor.api_version, 2);
 assert.equal(sessionFloor.parent_id, 'session');
 assert.deepEqual(sessionFloor.permissions, ['services:session-pages', 'services:chat-context', 'host:window', 'host:document']);
+assert.deepEqual(stable.modules, [sessionParent, sessionFloor]);
 assert.match(core, /sessionPageRegistry\.core\.mountUI\(panel/);
 assert.match(core, /sessionPageRegistry\.service/);
 assert.match(core, /subscribeLifecycle\(handler\)/);
