@@ -19,7 +19,8 @@ const increment = (version, offset) => { const parts = version.split('.').map(Nu
 const CV = Array.from({length: 6}, (_,i) => increment(plan.core, i));
 const LV = Array.from({length: 5}, (_,i) => increment(plan.loader, i));
 if (process.argv.includes('--remote')) {
-  const base = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/';
+  const remoteRef = process.env.GITHUB_HEAD_REF || 'main';
+  const base = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + remoteRef + '/';
   const download = async url => { const r = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(30000) }); assert.ok(r.ok); return r.text(); };
   const bootPackage = JSON.parse(await download(base + `loader/bootstrap/TLE-Permanent-Bootstrap-${plan.bootstrap}.json?_tle=${Date.now()}`));
   assert.equal(bootPackage.content, bootstrap); bootstrap = bootPackage.content;
