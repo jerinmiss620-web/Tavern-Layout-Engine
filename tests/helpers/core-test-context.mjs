@@ -139,7 +139,6 @@ function restoreSessionFloorForStableComparison(source, reference) {
     "        if (guardAction.dataset.hiddenGuardAction === 'accept') void hiddenFloorGuardAcceptPending();",
     '        return;',
     '      }',
-    '',
   ].join('\n') + '\n', 'Session Floor protection click handlers');
   normalized = insertBefore(normalized, "      const tab = target.closest('[data-chat-tools-tab]');\n", [
     "      const clearButton = target.closest('[data-chat-action-clear]');",
