@@ -285,7 +285,7 @@ assert.ok(source.includes('疑似孤儿'));
 assert.ok(source.includes("title: item.id === 'worldInfo' ? '世界书'"), "Worldbook catalog labels must distinguish the global World Info entry");
 assert.ok(source.includes("id: 'worldInfo', title: '全局世界书'"));
 assert.ok(source.includes('function quickManagerCatalog'));
-const managerStart = source.indexOf('  function openQuickGroupManager(trigger)');
+const managerStart = source.indexOf('  async function openQuickGroupManager(trigger)');
 const managerEnd = source.indexOf('  function readFoldConfig()', managerStart);
 assert.ok(managerStart >= 0 && managerEnd > managerStart, 'Organizer manager renderer must be present');
 const managerSource = source.slice(managerStart, managerEnd);
