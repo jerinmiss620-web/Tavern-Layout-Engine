@@ -80,7 +80,9 @@ const localSource = read(release.source_path);
 const localHash = verifySource(localSource, 'Local source');
 
 if (remote) {
-  const manifestUrl = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/latest.json';
+  const remoteRef = process.env.GITHUB_HEAD_REF || 'main';
+  const remoteBase = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + remoteRef + '/';
+  const manifestUrl = remoteBase + 'latest.json';
   const manifestResponse = await fetch(manifestUrl, { cache: 'no-store' });
   assert.ok(manifestResponse.ok, 'Could not fetch remote latest.json: HTTP ' + manifestResponse.status);
   const remoteManifest = await manifestResponse.json();
@@ -93,7 +95,7 @@ if (remote) {
   assert.equal(remoteHash, localHash, 'Local and remote source hashes differ');
 
   const moduleManifestResponse = await fetch(
-    'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/modules/stable-v2.json',
+    remoteBase + 'modules/stable-v2.json',
     { cache: 'no-store' },
   );
   assert.ok(moduleManifestResponse.ok, 'Could not fetch remote Stable API v2 module manifest');
