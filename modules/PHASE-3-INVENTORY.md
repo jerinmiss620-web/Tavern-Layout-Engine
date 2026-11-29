@@ -1,8 +1,8 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 状态：Phase 3.2.1 的 `session.floor` 已由 PR #38 合并至 main，合并提交 `eba7fb388b3cc6744417d20426d1e8f83d0398f4`。Stable 发布候选 Core v0.3.313 与 Stable Manifest 已在独立发布分支准备；使用现有 Stable Loader 0.3.6 / Bootstrap 1.0.6，不再依赖 Test Loader 0.3.4。
+> 状态：Phase 3.2.1 已完成 Stable promotion。PR #38 合并模块实现；PR #39 将 Stable Core v0.3.313 与仅含 `session` / `session.floor` 的 Stable Manifest 正式合并至 main，合并提交 `9ccbbac601cfeb68e3bf3033836cdb5a2c32db9d`。Stable Loader 0.3.6 与 Bootstrap 1.0.6 保持不变；Test Loader 0.3.4 不再参与正式更新链。
 >
-> 当前基线：`main@eba7fb388b3cc6744417d20426d1e8f83d0398f4`；Stable 发布候选分支：`release/phase-3.2.1-stable-core-0.3.313-20261129`。
+> 当前基线：`main@9ccbbac601cfeb68e3bf3033836cdb5a2c32db9d`；正式版本：Core v0.3.313 / Loader Runtime v0.3.6 / Bootstrap v1.0.6。
 >
 > 第一轮功能域行号审计参考：`main@cb4f241a54a5890f11e0b0f8ac1bbc5f12fb9330`。
 >
@@ -305,18 +305,19 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 ## 9. 当前阶段结论
 
-**Phase 3.1 Core Services API v2 与 Phase 3.2 Session Page Registry 已完成 ST / TT 双宿主验收；Phase 3.2.1 代码已由 PR #38 合并到 main，合并提交 `eba7fb388b3cc6744417d20426d1e8f83d0398f4`。**
+**Phase 3.1 Core Services API v2、Phase 3.2 Session Page Registry 与 Phase 3.2.1 Session Floor extraction 均已完成代码集成及自动化验收。**
 
-**Phase 3.2.1 当前状态：自动化 CI、Stable 基线重放、楼层侠独立生命周期、Hidden Floor Guard 算法、模块源码固定校验及 CDN 回退测试均通过。**
+**Phase 3.2.1 已完成 Stable promotion：**
 
-- Test Core v0.3.312：1,180,938 bytes，SHA-256 `2f04a4a31e87b6be9c6d44e7eeffd02c610afc95f477783a97ad781b7ce65497`。Test Loader 0.3.4 未修改，不再作为正式更新链。
-- Stable 发布候选：Core v0.3.313，1,180,938 bytes，SHA-256 `4dbedca24e87114e78394f8a1d0dede0862667ae92359502f0441bccb34e7296`，不可变源码 Commit `ca7ae52d374e51f1dd8415a54d07e8940d8dbbc7`。
-- Stable Manifest 仅推广 `session` 与 `session.floor@1.0.0`；Avatar 仍使用 Core fallback，Core Services Smoke 保留 Test-only。
-- Stable Loader Runtime 0.3.6 已有 jsDelivr / Fastly / GitHub Raw 多线路；Core 模块下载也已加入多线路回退，仍强制验证 Commit、SHA-256 与字节数。
-- Stable Loader 0.3.6、Bootstrap 1.0.6 未修改，无需重新导入 Loader / Bootstrap。
-- ST 实机验收已通过；TT 正式 Stable Loader 链最终验收待完成。
+- PR #38 将 `session.floor` 独立模块与 Core CDN 回退能力合并到 main。
+- PR #39 将 Stable Core v0.3.313、Stable Manifest 与发布文档合并到 main，合并提交 `9ccbbac601cfeb68e3bf3033836cdb5a2c32db9d`。
+- Stable Core v0.3.313：1,180,938 bytes，SHA-256 `4dbedca24e87114e78394f8a1d0dede0862667ae92359502f0441bccb34e7296`，不可变源码 Commit `ca7ae52d374e51f1dd8415a54d07e8940d8dbbc7`。
+- Stable Manifest 仅包含 `session@1.0.0` 与 `session.floor@1.0.0`；HD Avatar 仍由 Core fallback 保留，Core Services Smoke 仍为 Test-only。
+- Stable Loader Runtime v0.3.6 与 Bootstrap v1.0.6 均未修改，不需要重新导入；Test Loader 0.3.4 不再作为正式链路。
+- Main CI Run `46263965195` 全量通过：Core 构建同步、模块生命周期、Floor 与 Hidden Floor Guard、Stable/Test Manifest、不可变源码远程校验，以及使用实际下载 Bootstrap / Loader / Core 文件的更新链重放均通过。
+- ST 实机验收通过。**TT 最终实机验收改为通过现有 Bootstrap 1.0.6 → Stable Loader 0.3.6 → Stable Core v0.3.313 正式链路进行**；不再要求用户修复或重测 Test Loader 0.3.4。
 
-**在 TT 通过正式更新链验收前，不进入 Phase 3.3 打码侠迁移。**
+**当前只剩 TT 正式链路的实机确认；确认前不进入 Phase 3.3 打码侠迁移。**
 
 ## 10. 模块迁移完成后的新增功能待办
 
