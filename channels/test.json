@@ -14,16 +14,16 @@
     "size_bytes": 873750
   },
   "status": "TEST v0.3.317 · Organizer Content is independently downloadable as organizer.content@1.0.0. Session Mask and Session Companion remain independent children of Session. Stable Core v0.3.313, Stable Loader 0.3.6, Bootstrap 1.0.6 and modules/stable.json remain unchanged. TT/Test Loader manual acceptance is not a development gate.",
-  "recommended_loader_version": "0.3.4",
+  "recommended_loader_version": "0.3.5",
   "loader_release": {
-    "version": "0.3.4",
-    "source_path": "loader/TLE-Remote-Loader-Test-0.3.4.js",
-    "source_commit": "b794badfae1c3a5ba4ce5ed57844c1eb0ccf5510",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b794badfae1c3a5ba4ce5ed57844c1eb0ccf5510/loader/TLE-Remote-Loader-Test-0.3.4.js",
-    "sha256": "44bef85c52bbde60c38448c1b743ce4b8eba4521f8a00d84f6d888cf41ffd55d",
-    "size_bytes": 39879,
-    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.4.json",
-    "installer_commit": "eb2adf24f7950df1eb7f2dce76dde9736195d3c1",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/eb2adf24f7950df1eb7f2dce76dde9736195d3c1/loader/TLE-Remote-Loader-Test-0.3.4.json"
+    "version": "0.3.5",
+    "source_path": "loader/TLE-Remote-Loader-Test-0.3.5.js",
+    "source_commit": "f7571d491e0c4e95c517ef5d1b0c930dd13e7e71",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f7571d491e0c4e95c517ef5d1b0c930dd13e7e71/loader/TLE-Remote-Loader-Test-0.3.5.js",
+    "sha256": "66810fcee149aabd24abdad2dde7f5160f0585581d764eb1ae10aaeee4cb80f1",
+    "size_bytes": 39881,
+    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.5.json",
+    "installer_commit": "c9ce5e952f01d501e87a8a291ddd895a8f56bed7",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/c9ce5e952f01d501e87a8a291ddd895a8f56bed7/loader/TLE-Remote-Loader-Test-0.3.5.json"
   }
 }
