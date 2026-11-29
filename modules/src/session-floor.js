@@ -274,9 +274,6 @@ export function hiddenFloorGuardCreateRecord(fingerprint) {
   return { ...fingerprint, recordId: 'hidden-' + hiddenFloorGuardHash(identity), savedAt };
 }
 
-const HIDDEN_FLOOR_GUARD_DB = 'TLEHiddenFloorGuard';
-const HIDDEN_FLOOR_GUARD_STORE = 'chats';
-
 export function parseChatActionRangePaste(value) {
   const text = String(value ?? '').trim();
   if (!text) return null;
