@@ -170,6 +170,7 @@ export default function createSessionCompanionModule(context) {
     { id: 'worldInfo', name: '全局世界书', type: 'worldInfo' },
     { id: 'theme', name: 'UI 主题', type: 'theme' },
   ];
+  const companionPickerCleanups = new Set();
   const companionRuntime = {
     lastRole: '', lastApplied: new Map(), applying: false, timer: 0,
     pending: null, source: null, listeners: [], scheduleTimer: 0,
@@ -1209,7 +1210,7 @@ export default function createSessionCompanionModule(context) {
         removeOpenListeners();
       }
     }
-    menu.addEventListener('toggle', event => {
+    const handlePopoverToggle = event => {
       if (!supportsPopover) return;
       const next = event.newState === 'open';
       if (next === open) return;
@@ -1217,6 +1218,7 @@ export default function createSessionCompanionModule(context) {
       menu.classList.toggle('is-open', open);
       trigger.setAttribute('aria-expanded', String(open));
       if (open) {
+        nativePopoverOpen = true;
         positionMenu();
         HOST_WIN.addEventListener('resize', positionMenu, { passive: true });
         HOST_DOC.addEventListener('scroll', positionMenu, true);
@@ -1224,8 +1226,11 @@ export default function createSessionCompanionModule(context) {
         nativePopoverOpen = false;
         removeOpenListeners();
       }
-    });
-    trigger.addEventListener('click', () => setOpen(!open));
+    };
+    const handleTriggerClick = () => setOpen(!open);
+    const handleToggleChange = () => setEnabled(toggle.checked);
+    menu.addEventListener('toggle', handlePopoverToggle);
+    trigger.addEventListener('click', handleTriggerClick);
     wrapper.append(trigger, menu, select);
     updateSummary();
 
@@ -1238,9 +1243,29 @@ export default function createSessionCompanionModule(context) {
       }
       if (!enabled) setOpen(false);
     };
-    toggle.addEventListener('change', () => setEnabled(toggle.checked));
+    toggle.addEventListener('change', handleToggleChange);
     setEnabled(toggle.checked);
-    return { node: wrapper, trigger, menu, setEnabled, updateSummary };
+    let disposed = false;
+    let removalObserver = null;
+    const cleanup = () => {
+      if (disposed) return;
+      disposed = true;
+      setOpen(false);
+      menu.removeEventListener('toggle', handlePopoverToggle);
+      trigger.removeEventListener('click', handleTriggerClick);
+      toggle.removeEventListener('change', handleToggleChange);
+      removalObserver?.disconnect();
+      removalObserver = null;
+      companionPickerCleanups.delete(cleanup);
+    };
+    companionPickerCleanups.add(cleanup);
+    if (typeof HOST_WIN.MutationObserver === 'function') {
+      removalObserver = new HOST_WIN.MutationObserver(() => {
+        if (!wrapper.isConnected) cleanup();
+      });
+      removalObserver.observe(HOST_DOC.documentElement, { childList: true, subtree: true });
+    }
+    return { node: wrapper, trigger, menu, setEnabled, updateSummary, destroy: cleanup };
   }
 
   function companionEditorRow(field, catalogs, saved, role, capturePromptDefault = false) {
@@ -2032,6 +2057,7 @@ export default function createSessionCompanionModule(context) {
 
   function destroy() {
     companionCleanup();
+    for (const cleanup of [...companionPickerCleanups]) cleanup();
     unsubscribeChatLifecycle?.();
     unsubscribeChatLifecycle = null;
     quickUI.closeOwnedPanel?.('companion-');
