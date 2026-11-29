@@ -721,7 +721,9 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     },
     getStatus,
   });
-}\n\n// Remote module lifecycle wrapper for the authoritative Chat Fade Engine factory.
+}
+
+// Remote module lifecycle wrapper for the authoritative Chat Fade Engine factory.
 export default function createChatFadeModule(context) {
   const signal = context?.signal;
   const HOST_WIN = context?.host?.window;
@@ -786,4 +788,4 @@ export default function createChatFadeModule(context) {
     }),
     destroy,
   };
-}\n
+}
