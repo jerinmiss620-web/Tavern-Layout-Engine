@@ -81,9 +81,6 @@ function restoreSessionFloorForStableComparison(source, reference) {
   normalized = replaceObjectPropertyFromReference(normalized, reference, 'chatTools');
   normalized = replaceFunctionFromReference(normalized, reference, 'createStyle');
 
-  normalized = removeFunctionBlock(normalized, 'getDefaultSessionPage');
-  normalized = removeFunctionBlock(normalized, 'emitChatContextLifecycle');
-  normalized = replaceOnce(normalized, '  const chatContextLifecycleListeners = new Set();\n', '', 'Session chat lifecycle listener set');
   normalized = replaceOnce(normalized, "        emitChatContextLifecycle('chat-root-changed');\n", '', 'Session chat-root lifecycle dispatch');
 
   normalized = insertFunctionsBefore(normalized, reference, [
