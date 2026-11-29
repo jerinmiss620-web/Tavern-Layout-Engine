@@ -100,34 +100,6 @@ const STYLE_TEXT = String.raw`[data-chat-tools-page="session.companion"] { flex:
   color: var(--SmartThemeQuoteColor, inherit);
 }
 
-#${ID.panel} .tle-optional-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding-block: 8px; }
-#${ID.panel} .tle-optional-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
-#${ID.panel} .tle-optional-heading-copy { display: flex; flex: 1 1 auto; flex-direction: column; gap: 3px; min-width: 0; }
-#${ID.panel} .tle-optional-heading-copy > small { font-size: .83em; line-height: 1.45; overflow-wrap: anywhere; }
-#${ID.panel} .tle-optional-summary { line-height: 1.5; }
-#${ID.panel} .tle-optional-entry { overflow-wrap: anywhere; }
-#${ID.panel} .tle-optional-more { flex: 0 0 auto; min-width: 34px; min-height: 28px; padding: 4px 8px; white-space: nowrap; }
-#${ID.panel} .tle-optional-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-#${ID.panel} .tle-optional-actions > .menu_button { white-space: nowrap; }
-#${ID.panel} .tle-optional-actions > [hidden] { display: none !important; }
-#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content {
-  display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px;
-  min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 2px;
-}
-#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section {
-  display: flex; flex-direction: column; gap: 6px; min-width: 0;
-}
-#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section :is(ul, ol) {
-  margin: 0; padding-inline-start: 1.5em;
-}
-#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-section li {
-  margin-block: 0 6px; overflow-wrap: anywhere;
-}
-#tle-quick-picker[data-tle-quick-panel="optional-details"] .tle-optional-detail-content > p {
-  margin: 0; overflow-wrap: anywhere;
-}
-
-
 .tle-companion-schedule {
   display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-block: 12px;
   border-top: 1px solid var(--SmartThemeBorderColor, #8886);
@@ -2091,7 +2063,7 @@ export default function createSessionCompanionModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.1',
+      version: '1.0.2',
       getStatus: () => Object.freeze({
         roleKey: companionRuntime.lastRole || null,
         planCount: companionRead().plans.length,
