@@ -61,8 +61,8 @@ assert.equal(installer.enabled, false, 'the test Loader installer must be disabl
 assert.equal(installer.id, '0f3a9e7c-4b2d-4a71-9c83-5d6f1a2b3c40');
 assert.equal(manifest.loader_release.source_commit, manifest.loader_release.installer_commit);
 assert.ok(manifest.loader_release.installer_url.includes(manifest.loader_release.installer_commit));
-assert.equal(stable.latest_version, '0.3.313', 'the stable channel must point to the current promoted Session Floor release');
-assert.equal(stable.release.source_path, 'releases/v0.3.313/TLE.js');
+assert.equal(stable.latest_version, plan.core, 'the stable channel must match the current Stable Core release plan');
+assert.equal(stable.release.source_path, 'releases/v' + plan.core + '/TLE.js');
 const compareVersions = (left, right) => {
   const a = left.split('.').map(Number), b = right.split('.').map(Number);
   for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] - b[i];
