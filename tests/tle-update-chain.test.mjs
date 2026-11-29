@@ -39,6 +39,13 @@ const AUTO = 'tle.loader.stable.autoUpdate.v1';
 const rootURL = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
 const sources = new Map();
 let loaderManifest, coreManifest, offline = false, corrupt = false;
+const stableModuleManifest = {
+  schema_version: 1,
+  project: 'Tavern Layout Engine',
+  channel: 'stable',
+  core_api_version: 2,
+  modules: [],
+};
 let db = new IDBFactory(), storage = new Map([['tle.diagnosticMode', 'true']]), dom, host, frame, timers, errors, executed;
 let failWrite = () => false;
 const originalPut = IDBObjectStore.prototype.put;
@@ -155,7 +162,11 @@ async function boot({ empty = false, transient = null } = {}) {
       }
     }
     if (offline) throw Error('simulated offline');
-    const manifest = String(url).includes('/main/loader/latest.json') ? loaderManifest : String(url).includes('/main/latest.json') ? coreManifest : null;
+    const urlText = String(url);
+    if (urlText.includes('/main/modules/stable-v2.json')) {
+      return { ok: true, text: async () => JSON.stringify(stableModuleManifest) };
+    }
+    const manifest = urlText.includes('/main/loader/latest.json') ? loaderManifest : urlText.includes('/main/latest.json') ? coreManifest : null;
     if (manifest) return { ok: true, text: async () => JSON.stringify(manifest) };
     if (!sources.has(String(url))) return { ok: false, status: 404 };
     return { ok: true, text: async () => sources.get(String(url)) + (corrupt ? '\n// corrupted' : '') };
