@@ -242,12 +242,16 @@ export function normalizeCoreSource(source, referenceSource = null) {
       "    try { galleryHome?.stop(); } catch (error) { console.warn('[TLE Gallery] 卸载画廊失败', error); }\n" +
       "    galleryHome = null;\n    hdAvatarEngine = null;";
     const stableDestroy =
-      "    hiddenFloorGuardStop();\n" +
       "    try { galleryHome?.stop(); } catch (error) { console.warn('[TLE Gallery] 卸载画廊失败', error); }\n" +
       "    galleryHome = null;\n" +
       "    try { hdAvatarEngine?.stop?.(); } catch (error) { console.warn('[TLE HD Avatar] 卸载高清头像引擎失败', error); }\n" +
       "    hdAvatarEngine = null;";
     normalized = replaceOnce(normalized, moduleDestroy, stableDestroy, 'Core destroy');
+    normalized = replaceOnce(normalized,
+      '    state.destroyed = true;\n    navEdgeSwipeAbort?.abort();',
+      '    state.destroyed = true;\n    hiddenFloorGuardStop();\n    navEdgeSwipeAbort?.abort();',
+      'Session Floor destroy cleanup order',
+    );
     normalized = replaceOnce(normalized, '      commandsUsedByTLE: moduleKernel.getAPI(\'session.floor\')?.commandsUsedByTLE || [],',
       '      commandsUsedByTLE: CHAT_ACTIONS.map(item => `/${item.id === \'jump\' ? \'chat-jump\' : item.id}`),',
       'Session Floor diagnostics command list');
