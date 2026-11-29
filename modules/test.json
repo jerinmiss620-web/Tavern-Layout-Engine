@@ -182,7 +182,26 @@
         "host:document"
       ],
       "enabled_by_default": true
+    },
+    {
+      "id": "chat.scroll-bottom",
+      "name": "Chat Scroll Bottom",
+      "version": "1.0.0",
+      "api_version": 2,
+      "settings_schema_version": 1,
+      "source_commit": "670d9081eeb76ca2b07e4a1f73dce3162f06cd1f",
+      "source_path": "modules/src/chat-scroll-bottom.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/670d9081eeb76ca2b07e4a1f73dce3162f06cd1f/modules/src/chat-scroll-bottom.js",
+      "sha256": "258ac4f40ebda8a70a07ecc70e4bc70831e29c9530bd8d46bf70e4051412276d",
+      "size_bytes": 12942,
+      "parent_id": null,
+      "dependencies": [],
+      "permissions": [
+        "host:window",
+        "host:document"
+      ],
+      "enabled_by_default": true
     }
   ],
-  "notes": "Test-only Core API v2 candidate. Session owns its page hierarchy; session.floor, session.mask and session.companion are independently downloadable child modules. organizer.content independently owns Organizer's content find/replace controller. gallery.home independently owns Gallery Home. chat.fade independently owns the Fade Engine while Core retains an offline fallback generated from the same authoritative source. Stable channel is unchanged."
+  "notes": "Test-only Core API v2 candidate. Session owns its page hierarchy; session.floor, session.mask and session.companion are independently downloadable child modules. organizer.content independently owns Organizer's content find/replace controller. gallery.home independently owns Gallery Home. chat.fade independently owns the Fade Engine. chat.scroll-bottom independently owns the return-to-latest control and generation indicator; Core retains a same-source offline fallback. Stable channel is unchanged."
 }
