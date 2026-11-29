@@ -13,6 +13,7 @@ const testVersion = testManifest.release.version;
 const avatar = read('development/avatar-engine/avatar-engine.js').trimEnd();
 const gallerySource = read('development/gallery-home/gallery-home.js');
 const chatFadeSource = read('development/chat-fade/chat-fade.js').trimEnd();
+const chatScrollBottomSource = read('development/chat-scroll-bottom/chat-scroll-bottom.js').trimEnd();
 const developmentCore = read('development/organizer/TLE.js');
 const stableCore = read(stable.release.source_path);
 
@@ -58,6 +59,11 @@ function checkDevelopmentCore(source, version) {
     extract(source, '/* TLE_CHAT_FADE_STYLES_START */', '/* TLE_CHAT_FADE_STYLES_END */', 'Development Chat Fade Styles'),
     '/* Fade Engine CSS is owned by the active chat.fade instance. */',
     'Development Core must not duplicate module-owned Fade CSS',
+  );
+  assert.equal(
+    extract(source, '/* TLE_CHAT_SCROLL_BOTTOM_ENGINE_START */', '/* TLE_CHAT_SCROLL_BOTTOM_ENGINE_END */', 'Development Chat Scroll Bottom'),
+    chatScrollBottomSource,
+    'Development Core: Scroll Bottom differs from its authoritative source',
   );
 }
 
@@ -109,6 +115,22 @@ assert.match(developmentCore, /chatFadeModuleEventCleanups\.push\(moduleKernel\.
   'Core must subscribe to Fade module lifecycle events');
 assert.match(developmentCore, /chatFadeEngine\?\.destroy\?\.\(\)/,
   'Core must synchronously clean up its active Fade owner during teardown');
+assert.match(developmentCore, /function startChatScrollBottomFallback\(\)/,
+  'Core must retain an offline Scroll Bottom fallback');
+assert.match(developmentCore, /function activateChatScrollBottomModule\(\)/,
+  'Core must promote the remote Scroll Bottom module after successful startup');
+assert.match(developmentCore, /moduleKernel\.getAPI\('chat\.scroll-bottom'\)/,
+  'Core must obtain the independently managed Scroll Bottom module');
+assert.match(developmentCore, /chatScrollBottomModuleEventCleanups\.push\(moduleKernel\.events\.on\(event, onChatScrollBottomModuleLifecycle\)\)/,
+  'Core must subscribe to Scroll Bottom module lifecycle events');
+assert.match(developmentCore, /chatScrollBottomEngine\?\.destroy\?\.\(\)/,
+  'Core must synchronously clean up its active Scroll Bottom owner');
+const coreWithoutScrollBottomFactory = developmentCore.replace(
+  extract(developmentCore, '/* TLE_CHAT_SCROLL_BOTTOM_ENGINE_START */', '/* TLE_CHAT_SCROLL_BOTTOM_ENGINE_END */', 'Development Chat Scroll Bottom'),
+  '',
+);
+assert.doesNotMatch(coreWithoutScrollBottomFactory, /state\\.scrollBottom\\./,
+  'Core integration must not access Scroll Bottom private runtime state outside the authoritative factory');
 const coreWithoutFadeFactory = developmentCore.replace(
   extract(developmentCore, '/* TLE_CHAT_FADE_ENGINE_START */', '/* TLE_CHAT_FADE_ENGINE_END */', 'Development Chat Fade'),
   '',

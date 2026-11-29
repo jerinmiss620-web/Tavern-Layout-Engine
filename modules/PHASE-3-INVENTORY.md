@@ -1,12 +1,12 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 当前状态（2026-11-30）：Phase 3.5 Organizer Content 与 Phase 3.6.1 Gallery Home 均已合并至 `main`。PR #42 合并提交为 `c12a1776393e27f80a9fe3a1cf27749b79ea8c5b`；随后仅更新了进度文档，当前开发基线为 `main@9b4e093f5e19ce254fe13e25724b77c6a63c0ae0`。Phase 3.6.1 的完整自动化 CI 与远程固定源码校验通过。
+> 当前状态（2026-11-30）：Phase 3.5 Organizer Content、Phase 3.6.1 Gallery Home 与 Phase 3.6.2 Chat Fade 均已合并至 `main`。PR #43 合并提交为 `23b4a5485570d8487a9ebca1e1f451abbe0f52ca`；Phase 3.6.2 的 Push CI 与 PR CI 均通过。当前 Phase 3.6.3 开发分支从该提交建立，不从旧测试分支迁移。
 >
-> 当前正式基线：`main@c12a1776393e27f80a9fe3a1cf27749b79ea8c5b`。Stable Core v0.3.313、Stable Loader Runtime 0.3.6、Bootstrap 1.0.6 与 `modules/stable.json` 均未被 Phase 3.5 / 3.6.1 修改；Stable Manifest 仍仅包含 `session` 与 `session.floor`。
+> 当前正式基线：`main@23b4a5485570d8487a9ebca1e1f451abbe0f52ca`。Stable Core v0.3.313、Stable Loader Runtime 0.3.6、Bootstrap 1.0.6 与 `modules/stable.json` 均未被 Phase 3.5 / 3.6.1 / 3.6.2 修改；Stable Manifest 仍仅包含 `session` 与 `session.floor`。
 >
-> 当前 Test 通道：Core v0.3.319 / Test Loader 0.3.7 / Test Manifest 9 个模块（Avatar、Services Smoke、Session 父模块及三个子模块、Organizer Content、Gallery Home、Chat Fade）。Test Loader 只用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
+> 当前 Test 通道：Core v0.3.320 / Test Loader 0.3.8 / Test Manifest 10 个模块（Avatar、Services Smoke、Session 父模块及三个子模块、Organizer Content、Gallery Home、Chat Fade、Chat Scroll Bottom）。Test Loader 只用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
 >
-> 下一阶段：从当前 `main` 新建 Phase 3.6.2 分支，单独迁移渐隐侠；完成后再进入 Phase 3.6.3 回底侠。
+> 当前阶段：Phase 3.6.3 回底侠，使用现有分支 `integration/phase-3.6.3-scroll-bottom-20261130`，基线为 `main@23b4a548`。这是本轮既有功能迁移的最后一个模块。
 >
 > 第一轮功能域行号审计参考：`main@cb4f241a54a5890f11e0b0f8ac1bbc5f12fb9330`。
 >
@@ -304,7 +304,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 #### Phase 3.6.2 · 渐隐侠
 
-**状态：自动化回归 PASS，待 PR 审查与合并。** 分支：`integration/phase-3.6.2-chat-fade-20261130`，基线：`main@9b4e093f5e19ce254fe13e25724b77c6a63c0ae0`。
+**状态：已完成并合并。** PR #43 合并提交 `23b4a5485570d8487a9ebca1e1f451abbe0f52ca`；原分支：`integration/phase-3.6.2-chat-fade-20261130`。
 
 - 已建立唯一权威源码 `development/chat-fade/chat-fade.js`，独立模块 `chat.fade@1.0.0`，Test Manifest 已固定源码 Commit、SHA-256 与 UTF-8 字节数。
 - Core 已改为通过 Fade Engine API 管理开关、状态、刷新和底部留白；远程模块启动后接管，停止 / 失败 / 卸载时恢复 Core fallback。
@@ -318,8 +318,15 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 #### Phase 3.6.3 · 回底侠
 
-- 独立迁移回到底部按钮、生成状态提示、滚动监听与按钮挂载。
-- 保留现有阈值、动画偏好、生成状态、移动端行为及 DOM 清理；不改变聊天输入区布局。
+**状态：实现完成；Push CI 与 Test 通道固定源码校验 PASS，准备 PR。** 分支：`integration/phase-3.6.3-scroll-bottom-20261130`；基线：`main@23b4a5485570d8487a9ebca1e1f451abbe0f52ca`；通过提交：`6daee1434a0ba3488ab7627cda8de5d0e328ef86`。
+
+- 唯一权威源码：`development/chat-scroll-bottom/chat-scroll-bottom.js`；独立模块：`chat.scroll-bottom@1.0.0`，Test Manifest 固定源码 Commit、SHA-256 与 UTF-8 字节数。
+- Core 使用同一权威源码保留离线 fallback；远程模块启动后接管，停止、失败或卸载时恢复 fallback。
+- 保留现有 TLE 设置面板和 `tle.scrollBottom.enabled`；按钮仍锚定在 `#form_sheld` 上方，不改变聊天输入区布局。
+- 保留 100px 回底阈值、平滑滚动、prefers-reduced-motion、正常生成状态提示，以及 quiet / impersonate / dry-run 过滤。
+- CSS 归模块所有；模块停止时清理按钮、样式、滚动监听、生成事件订阅与待处理 RAF。
+- Test Core v0.3.320 / Test Loader 0.3.8 / 十模块 Manifest 已建立；完整自动化回归与远程固定源码校验均已通过（GitHub Actions run `46303552817`）。
+- Stable Core v0.3.313、Stable Loader 0.3.6、Bootstrap 1.0.6 与 Stable Manifest 均未修改。
 
 每个子阶段分别构建、固定源码、跑专项测试与完整回归；不安排用户反复进行 Test Loader 或 TT 实机验收。
 

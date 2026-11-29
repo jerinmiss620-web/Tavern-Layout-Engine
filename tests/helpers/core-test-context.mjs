@@ -199,6 +199,18 @@ function restoreOrganizerContentForStableComparison(source, reference) {
 
 function restoreChatFadeForStableComparison(source, reference) {
   let normalized = source;
+  // Keep the adjacent Scroll Bottom factory out of the legacy Fade range while
+  // restoring the pre-module Fade implementation for Stable-equivalence tests.
+  const scrollEngineStartMarker = '  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_START */';
+  const scrollEngineEndMarker = '  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_END */';
+  let scrollEngineRegion = null;
+  if (normalized.includes(scrollEngineStartMarker)) {
+    const start = normalized.indexOf(scrollEngineStartMarker);
+    const end = normalized.indexOf(scrollEngineEndMarker, start);
+    assert.ok(start >= 0 && end > start, 'Cannot isolate Scroll Bottom factory during Fade normalization.');
+    scrollEngineRegion = normalized.slice(start, end + scrollEngineEndMarker.length);
+    normalized = normalized.slice(0, start) + normalized.slice(end + scrollEngineEndMarker.length);
+  }
   const fadeStart = reference.indexOf('  // Optional Fade Engine.');
   const fadeEnd = reference.indexOf('  function readRecentChatSettings(', fadeStart);
   assert.ok(fadeStart >= 0 && fadeEnd > fadeStart,
@@ -272,6 +284,66 @@ function restoreChatFadeForStableComparison(source, reference) {
       '  /* TLE_CHAT_FADE_MODULE_BRIDGE_START */',
       '  /* TLE_CHAT_FADE_MODULE_BRIDGE_END */');
   }
+  if (scrollEngineRegion) {
+    normalized = insertBefore(normalized, '  function closePromptEditorSafely(',
+      scrollEngineRegion + '\n\n', 'Scroll Bottom factory relocation');
+  }
+  return normalized;
+}
+
+
+function restoreChatScrollBottomForStableComparison(source, reference) {
+  let normalized = source;
+  // Remove the module-owned region first so its private helpers do not collide
+  // with the legacy Core function names restored for the equivalence comparison.
+  normalized = removeRegion(normalized,
+    '  /* TLE_CHAT_SCROLL_BOTTOM_MODULE_BRIDGE_START */',
+    '  /* TLE_CHAT_SCROLL_BOTTOM_MODULE_BRIDGE_END */');
+  normalized = removeRegion(normalized,
+    '  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_START */',
+    '  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_END */');
+  normalized = replaceOnce(
+    normalized,
+    "    for (const unsubscribe of chatScrollBottomModuleEventCleanups.splice(0)) {\n      try { unsubscribe(); } catch {}\n    }\n    try { chatScrollBottomEngine?.destroy?.(); } catch (error) {\n      console.error('[TLE Scroll Bottom] Engine cleanup failed.', error);\n    }\n    chatScrollBottomEngine = null;\n    chatScrollBottomEngineOwner = 'none';\n",
+    '    destroyScrollBottom();\n',
+    'Stable Scroll Bottom teardown',
+  );
+  const stateComment = '    // Scroll Bottom runtime state is private to the active chat.scroll-bottom engine.\n';
+  normalized = replaceOnce(normalized, stateComment,
+    topLevelObjectPropertyBlock(reference, 'scrollBottom'), 'Stable Scroll Bottom runtime state');
+
+  normalized = insertFunctionsBefore(normalized, reference,
+    ['queueScrollBottomUpdate', 'updateScrollBottomButton', 'onScrollBottomClick'],
+    '  function isNativeGenerationVisible(', 'Stable Scroll Bottom update helpers');
+  normalized = insertBefore(normalized, '  function queueScrollBottomUpdate(',
+    topLevelConstBlock(reference, 'SCROLL_BOTTOM_THRESHOLD').trimEnd() + '\n\n',
+    'Stable Scroll Bottom threshold');
+  normalized = insertFunctionsBefore(normalized, reference,
+    ['syncScrollBottomElements', 'bindScrollBottomEvents', 'destroyScrollBottom'],
+    '  function closePromptEditorSafely(', 'Stable Scroll Bottom DOM and event helpers');
+  normalized = replaceFunctionFromReference(normalized, reference, 'setScrollBottomEnabled');
+
+  const diagnosticLine = value => {
+    const line = value.split('\n').find(item => item.includes('scrollBottom: ') && item.includes('buttonPresent:'));
+    assert.ok(line, 'Cannot locate Scroll Bottom diagnostics line');
+    return line;
+  };
+  normalized = replaceOnce(normalized, diagnosticLine(normalized), diagnosticLine(reference),
+    'Stable Scroll Bottom diagnostics');
+
+  normalized = replaceOnce(
+    normalized,
+    "  if (chatFadeEnabled) scheduleChatFadeRefresh();\n  else setChatFadeStatus('渐隐侠默认关闭。');\n  startChatScrollBottomFallback();\n  setDiagnosticMode(diagnosticMode);",
+    "  if (chatFadeEnabled) scheduleChatFadeRefresh();\n  else setChatFadeStatus('渐隐侠默认关闭。');\n  if (scrollBottomEnabled) {\n    syncScrollBottomElements();\n    bindScrollBottomEvents();\n  }\n  setDiagnosticMode(diagnosticMode);",
+    'Stable Scroll Bottom startup',
+  );
+  normalized = replaceOnce(
+    normalized,
+    '      chatScrollBottomEngine?.refresh?.();\n      queueInfoRefresh();',
+    '      syncScrollBottomElements();\n      queueInfoRefresh();',
+    'Stable Scroll Bottom structural refresh',
+  );
+
   return normalized;
 }
 
@@ -404,6 +476,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
       // manager function only inside the Stable-equivalence comparison.
       normalized = restoreOrganizerContentForStableComparison(normalized, referenceSource);
       normalized = restoreChatFadeForStableComparison(normalized, referenceSource);
+      normalized = restoreChatScrollBottomForStableComparison(normalized, referenceSource);
       normalized = replaceOnce(normalized,
         '  let moduleLoaderReady = Promise.resolve(false);\n\n',
         '',

@@ -5,65 +5,45 @@ Updated: 2026-11-30
 ## Authoritative repository state
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
-- Latest merged phase: Phase 3.6.1 Gallery Home
-- PR #42 merge commit: `c12a1776393e27f80a9fe3a1cf27749b79ea8c5b`
-- Current main baseline: `9b4e093f5e19ce254fe13e25724b77c6a63c0ae0` (documentation-only recovery checkpoint after PR #42)
-- Active development branch: `integration/phase-3.6.2-chat-fade-20261130`
-- Phase 3.6.2 baseline: current main above
-- Test Core: `0.3.319`
-- Test Loader: `0.3.7`
-- Test Manifest: 9 pinned modules, including `chat.fade@1.0.0`
-- Stable Core: `0.3.313`
-- Stable Loader Runtime: `0.3.6`
-- Bootstrap: `1.0.6`
-- Stable Manifest: only `session` and `session.floor`; unchanged by Phase 3.5, 3.6.1 and current Phase 3.6.2 work
+- Latest merged phase: Phase 3.6.2 Chat Fade, PR #43, merge commit `23b4a5485570d8487a9ebca1e1f451abbe0f52ca`.
+- Active branch: `integration/phase-3.6.3-scroll-bottom-20261130`
+- Phase 3.6.3 baseline: `main@23b4a5485570d8487a9ebca1e1f451abbe0f52ca`; the branch was verified identical to main before work started.
+- Latest implementation checkpoint: `6daee1434a0ba3488ab7627cda8de5d0e328ef86`.
+- Push CI: PASS, GitHub Actions run `46303552817`.
+- Test-channel remote manifest / immutable source verification: PASS in the same run.
+- Stable Core: `0.3.313` (unchanged).
+- Stable Loader Runtime: `0.3.6` (unchanged).
+- Bootstrap: `1.0.6` (unchanged).
+- Stable Manifest remains unchanged and contains only `session` and `session.floor`.
 
-## Latest completed phase
+## Phase 3.6.3 · Chat Scroll Bottom / 回底侠
 
-- Phase 3.6.1 Gallery Home merged in PR #42 at `c12a1776393e27f80a9fe3a1cf27749b79ea8c5b`.
-- PR CI and Push CI passed.
-- `gallery.home@1.0.0` is independently downloadable and retains a Core fallback generated from the same authoritative source.
-- No manual Test Loader acceptance or TT real-device update was required.
+### Completed implementation
 
-## Active work: Phase 3.6.2 Chat Fade
+- Added authoritative engine source: `development/chat-scroll-bottom/chat-scroll-bottom.js`.
+- Added independent module: `chat.scroll-bottom@1.0.0`, remote bundle `modules/src/chat-scroll-bottom.js`, lifecycle wrapper and deterministic build script.
+- Added Core same-source offline fallback and remote module promotion / stop / failure / unload lifecycle bridge.
+- Removed Scroll Bottom runtime state and dedicated CSS ownership from Core; preserved existing settings UI and `tle.scrollBottom.enabled` key.
+- Preserved composer-anchored button, 100px threshold, smooth return-to-latest, reduced-motion behavior, normal-generation indicator, and quiet / impersonate / dry-run filtering.
+- Added module tests for creation, settings, scroll behavior, native event subscriptions and AbortSignal cleanup.
+- Test Manifest now contains 10 modules and pins the Scroll Bottom bundle by immutable source Commit, SHA-256 and UTF-8 byte count.
+- Test Core candidate: `0.3.320`; Test Loader: `0.3.8`, pinned to this branch's Test manifest.
+- Updated `modules/PHASE-3-INVENTORY.md` and this restart record.
 
-- Authoritative source: `development/chat-fade/chat-fade.js`.
-- Remote module: `modules/src/chat-fade.js`, module id `chat.fade@1.0.0`.
-- Core fallback and remote module are generated from the same source.
-- Test Core `0.3.319`, Test Loader `0.3.7`, Test Manifest 9 modules.
-- Existing TLE settings panel and localStorage keys remain unchanged:
-  - `tle.chatFade.enabled`
-  - `tle.chatFade.bottomPadding`
-- Preserve CSS-only page backgrounds, gradient priority, wallpaper mirror, no-`#bg1` observation, theme stylesheet observation, ResizeObserver, bottom padding and complete cleanup.
-- Fade CSS is owned by the active engine instance and removed on disable / unload.
-- Automated regression files: `tests/tle-chat-fade-background.test.mjs`, `tests/tle-chat-fade-module.test.mjs`, `tests/tle-core-build.test.mjs`, `tests/tle-core-stable-equivalence.test.mjs`, manifest and remote channel verification.
-- Latest branch head: `8d1ed03c1f4304a0f9a26f1bcd55a4335cff4a83`.
-- Latest Push CI: run `46295264287` completed with `success`; full-source regression and Phase 3 modular Test-channel immutable artifact verification both passed.
-- Fixed during this recovery: literal newline corruption in the Fade source, CSS marker indentation mismatch, Core diagnostics private-state access, Stable-equivalence normalization, stale module pin/hash, missing Test Core importer, and release-stage fixture source list.
-- Next: open the dedicated Phase 3.6.2 PR from this branch, verify PR CI, then merge. After merge, create Phase 3.6.3 for Scroll Bottom / 回底侠 from the new main baseline.
+### Verification
 
-## Next phase after Fade
+- Full-source update simulation, compatibility checks, module build checks, Core build assembly, Stable-equivalence normalization and regression suite: PASS.
+- Test-channel manifest, Test Core, Test Loader and all pinned immutable remote artifacts: PASS.
+- No manual Test Loader acceptance or TT real-device acceptance was required.
+- No Stable Core, Stable Loader, Bootstrap or Stable Manifest files were changed.
 
-- Phase 3.6.3: Scroll Bottom / 回底侠.
-- Do not bundle Scroll Bottom into the Fade migration.
+### Next action
 
-## Non-negotiable constraints
+- Open PR from this branch into `main`; verify PR CI, then merge Phase 3.6.3.
+- After merge, the existing module extraction list is complete. Only one final full-module integration / Stable promotion review remains.
+- Do not start shortcuts or preset-entry grouping until the moduleization closeout is finished unless explicitly reprioritized.
 
-- Do not modify Stable Core `0.3.313`, Stable Loader Runtime `0.3.6`, Bootstrap `1.0.6`, or `modules/stable.json` during Test-channel development.
-- Do not require manual Test Loader acceptance or TT real-device updating before development.
-- Use `main` as the only formal baseline.
-- Keep one authoritative source per module; generated Core fallback and remote module must be deterministic outputs of that source.
-- Commit each completed work unit to GitHub before moving to the next.
-- Run automated regression after each code change; repair code/test failures rather than skipping tests.
-- Do not repeat phases already merged and passing.
+## Non-negotiable release boundaries
 
-## Recovery protocol
-
-When resuming after a disconnected conversation:
-1. Read this file and `modules/PHASE-3-INVENTORY.md`.
-2. Read current `main` SHA, active branch SHA, open PR state, and latest GitHub Actions runs.
-3. Compare remote repository state against the checkpoint; GitHub is authoritative.
-4. Continue from the first incomplete work unit only. Never re-run completed migrations as new work.
-5. Update this checkpoint after each phase merge and after any material change to the next-step plan.
-
-This file is a repository checkpoint, not proof that work is running in the background. GitHub Actions performs CI; continuation of coding requires an active ChatGPT Work session or a resumed conversation.
+- Keep Stable Core `0.3.313`, Stable Loader `0.3.6`, Bootstrap `1.0.6`, and `modules/stable.json` unchanged until final promotion is explicitly performed.
+- Use this branch and the latest durable commit after any interruption; do not restart the phase or create a duplicate branch.

@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.319
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.320
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -2039,16 +2039,7 @@
     globalSearchIndex: [],
     chatShortcutObserver: null,
     chatShortcutFrame: 0,
-    scrollBottom: {
-      chat: null,
-      form: null,
-      button: null,
-      frame: 0,
-      generating: false,
-      onScroll: null,
-      eventSource: null,
-      eventListeners: [],
-    },
+    // Scroll Bottom runtime state is private to the active chat.scroll-bottom engine.
     layoutFrame: 0,
   };
 
@@ -2978,79 +2969,7 @@ body[data-tle-nav]:not([data-tle-floor-zero-measuring]) #chat {
   z-index: 31 !important;
 }
 
-/* Return-to-latest control: anchored to the composer, never part of its layout. */
-#${ID.scrollBottom} {
-  position: absolute !important;
-  inset: auto auto calc(100% + 10px) 50% !important;
-  z-index: 40 !important;
-  display: grid !important;
-  place-items: center !important;
-  width: 30px !important;
-  min-width: 30px !important;
-  height: 30px !important;
-  min-height: 30px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  box-sizing: border-box !important;
-  appearance: none !important;
-  -webkit-appearance: none !important;
-  border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, var(--SmartThemeBodyColor, #fff)) 62%, transparent) !important;
-  border-radius: 50% !important;
-  color: var(--SmartThemeBodyColor, #f4eee9) !important;
-  background: color-mix(in srgb, var(--SmartThemeBlurTintColor, #292326) 92%, transparent) !important;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 12%) !important;
-  font: inherit !important;
-  font-size: 17px !important;
-  line-height: 1 !important;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translate(-50%, 5px);
-  transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-#${ID.scrollBottom}[data-visible="true"] {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translate(-50%, 0);
-}
-#${ID.scrollBottom}:disabled {
-  cursor: default;
-  opacity: 1;
-}
-#${ID.scrollBottom} > .tle-scroll-arrow {
-  display: block;
-  font-size: 16px;
-  line-height: 1;
-}
-#${ID.scrollBottom} > .tle-scroll-dots {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  height: 12px;
-}
-#${ID.scrollBottom} > .tle-scroll-dots > i {
-  display: block;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: .45;
-  animation: tle-scroll-dot-pulse 1.05s ease-in-out infinite;
-}
-#${ID.scrollBottom} > .tle-scroll-dots > i:nth-child(2) { animation-delay: .15s; }
-#${ID.scrollBottom} > .tle-scroll-dots > i:nth-child(3) { animation-delay: .3s; }
-@keyframes tle-scroll-dot-pulse {
-  0%, 65%, 100% { opacity: .35; transform: translateY(0); }
-  32% { opacity: 1; transform: translateY(-2px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  #${ID.scrollBottom} { transition: none; }
-  #${ID.scrollBottom} > .tle-scroll-dots > i { animation: none; opacity: .85; }
-}
+/* Scroll Bottom CSS is owned by the active chat.scroll-bottom instance. */
 @media (width > 1000px) {
   #sheld#sheld#sheld {
     width: min(var(--sheldWidth, 100%), 100%) !important;
@@ -5684,12 +5603,8 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     try { HOST_WIN.localStorage.setItem(SCROLL_BOTTOM_ENABLED_KEY, String(scrollBottomEnabled)); } catch {}
     const input = state.panel?.querySelector('[data-tle-setting="scroll-bottom-enabled"]');
     if (input) input.checked = scrollBottomEnabled;
-    if (scrollBottomEnabled) {
-      syncScrollBottomElements();
-      bindScrollBottomEvents();
-    } else {
-      destroyScrollBottom();
-    }
+    if (!chatScrollBottomEngine) startChatScrollBottomFallback();
+    chatScrollBottomEngine?.setEnabled?.(scrollBottomEnabled);
   }
 
   function setPcHamburgerEnabled(enabled) {
@@ -9864,14 +9779,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.319 · 打码侠与隐藏楼层保护</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.320 · 打码侠与隐藏楼层保护</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.319</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.320</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -11612,6 +11527,201 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
 }
   /* TLE_CHAT_FADE_ENGINE_END */
 
+  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_START */
+// TLE Chat Scroll Bottom Engine — authoritative source for Core fallback and remote module.
+// Preserves the existing return-to-latest control, generation indicator and native event semantics.
+function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
+  if (!HOST_WIN || !HOST_DOC) throw new Error('Chat Scroll Bottom requires a host window and document.');
+  const STYLE_ID = 'tle-chat-scroll-bottom-style';
+  const STYLE_TEXT = `/* Return-to-latest control: anchored to the composer, never part of its layout. */
+#tle-scroll-bottom {
+  position: absolute !important; inset: auto auto calc(100% + 10px) 50% !important; z-index: 40 !important;
+  display: grid !important; place-items: center !important; width: 30px !important; min-width: 30px !important;
+  height: 30px !important; min-height: 30px !important; margin: 0 !important; padding: 0 !important;
+  box-sizing: border-box !important; appearance: none !important; -webkit-appearance: none !important;
+  border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, var(--SmartThemeBodyColor, #fff)) 62%, transparent) !important;
+  border-radius: 50% !important; color: var(--SmartThemeBodyColor, #f4eee9) !important;
+  background: color-mix(in srgb, var(--SmartThemeBlurTintColor, #292326) 92%, transparent) !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 12%) !important; font: inherit !important; font-size: 17px !important;
+  line-height: 1 !important; opacity: 0; visibility: hidden; pointer-events: none;
+  transform: translate(-50%, 5px); transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
+  cursor: pointer; touch-action: manipulation;
+}
+#tle-scroll-bottom[data-visible="true"] { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); }
+#tle-scroll-bottom:disabled { cursor: default; opacity: 1; }
+#tle-scroll-bottom > .tle-scroll-arrow { display: block; font-size: 16px; line-height: 1; }
+#tle-scroll-bottom > .tle-scroll-dots { display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 12px; }
+#tle-scroll-bottom > .tle-scroll-dots > i {
+  display: block; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .45;
+  animation: tle-scroll-dot-pulse 1.05s ease-in-out infinite;
+}
+#tle-scroll-bottom > .tle-scroll-dots > i:nth-child(2) { animation-delay: .15s; }
+#tle-scroll-bottom > .tle-scroll-dots > i:nth-child(3) { animation-delay: .3s; }
+@keyframes tle-scroll-dot-pulse {
+  0%, 65%, 100% { opacity: .35; transform: translateY(0); }
+  32% { opacity: 1; transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tle-scroll-bottom { transition: none; }
+  #tle-scroll-bottom > .tle-scroll-dots > i { animation: none; opacity: .85; }
+}`;
+  const THRESHOLD = 100;
+  const requestFrame = typeof HOST_WIN.requestAnimationFrame === 'function'
+    ? HOST_WIN.requestAnimationFrame.bind(HOST_WIN) : callback => HOST_WIN.setTimeout(callback, 16);
+  const cancelFrame = typeof HOST_WIN.cancelAnimationFrame === 'function'
+    ? HOST_WIN.cancelAnimationFrame.bind(HOST_WIN) : id => HOST_WIN.clearTimeout(id);
+  const state = {
+    destroyed: false, started: false, enabled: Boolean(options.enabled),
+    chat: null, form: null, button: null, frame: 0, generating: false,
+    onScroll: null, eventSource: null, eventListeners: [],
+  };
+
+  function isNativeGenerationVisible() {
+    if (typeof options.isGenerating === 'function') {
+      try { return Boolean(options.isGenerating()); } catch { return false; }
+    }
+    const stop = HOST_DOC.querySelector('#mes_stop');
+    if (!stop || stop.hidden) return false;
+    let style;
+    try { style = HOST_WIN.getComputedStyle(stop); } catch { return false; }
+    return style.display !== 'none' && style.visibility !== 'hidden' && stop.getClientRects().length > 0;
+  }
+  function ensureStyle() {
+    let style = HOST_DOC.getElementById(STYLE_ID);
+    if (!style) {
+      style = HOST_DOC.createElement('style'); style.id = STYLE_ID; style.textContent = STYLE_TEXT;
+      (HOST_DOC.head || HOST_DOC.documentElement).appendChild(style);
+    }
+    return style;
+  }
+  function removeStyle() { HOST_DOC.getElementById(STYLE_ID)?.remove(); }
+  function queueUpdate() {
+    if (state.destroyed || state.frame) return;
+    state.frame = requestFrame(() => { state.frame = 0; if (!state.destroyed) updateButton(); });
+  }
+  function updateButton() {
+    const chat = state.chat, button = state.button;
+    if (!chat?.isConnected || !button?.isConnected) return;
+    const hasMessages = Boolean(chat.querySelector('.mes'));
+    const distance = hasMessages ? Math.max(0, chat.scrollHeight - chat.clientHeight - chat.scrollTop) : 0;
+    const away = hasMessages && distance > THRESHOLD;
+    const generating = Boolean(state.generating && hasMessages);
+    const visible = hasMessages && (away || generating);
+    const mode = generating ? 'generating' : 'return';
+    if (button.dataset.mode !== mode) {
+      button.dataset.mode = mode;
+      button.innerHTML = generating
+        ? '<span class="tle-scroll-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
+        : '<i class="fa-solid fa-arrow-down tle-scroll-arrow" aria-hidden="true"></i>';
+    }
+    button.dataset.visible = String(visible);
+    button.disabled = !away;
+    button.setAttribute('aria-hidden', String(!visible));
+    button.setAttribute('aria-label', generating ? (away ? 'AI 正在回复，点击回到底部' : 'AI 正在回复') : '回到底部');
+    button.title = generating ? (away ? 'AI 正在回复 · 点击回到底部' : 'AI 正在回复') : '回到底部';
+  }
+  function onButtonClick(event) {
+    event.preventDefault(); event.stopPropagation();
+    const chat = state.chat;
+    if (!chat?.isConnected || !state.button || state.button.disabled) return;
+    const reduced = HOST_WIN.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    try { chat.scrollTo({ top: chat.scrollHeight, behavior: reduced ? 'auto' : 'smooth' }); }
+    catch { chat.scrollTop = chat.scrollHeight; }
+    queueUpdate();
+  }
+  function syncElements() {
+    if (state.destroyed || !state.enabled) return;
+    const chat = HOST_DOC.getElementById('chat'), form = HOST_DOC.getElementById('form_sheld');
+    if (state.chat !== chat) {
+      if (state.chat && state.onScroll) state.chat.removeEventListener('scroll', state.onScroll);
+      state.chat = chat || null;
+      if (state.chat) { state.onScroll ||= queueUpdate; state.chat.addEventListener('scroll', state.onScroll, { passive: true }); }
+    }
+    if (state.form !== form) { state.button?.remove(); state.button = null; state.form = form || null; }
+    if (!form) { state.button?.remove(); state.button = null; queueUpdate(); return; }
+    if (!state.button || !state.button.isConnected || state.button.parentElement !== form) {
+      state.button?.remove();
+      const button = HOST_DOC.createElement('button');
+      button.id = 'tle-scroll-bottom'; button.type = 'button'; button.className = 'tle-scroll-bottom';
+      button.dataset.visible = 'false'; button.setAttribute('aria-label', '回到底部');
+      button.setAttribute('aria-hidden', 'true'); button.title = '回到底部';
+      button.addEventListener('click', onButtonClick); form.appendChild(button); state.button = button;
+    }
+    queueUpdate();
+  }
+  function clearEventSubscriptions() {
+    if (!state.eventSource) return;
+    const remove = state.eventSource.removeListener || state.eventSource.off;
+    if (typeof remove === 'function') for (const { type, handler } of state.eventListeners) {
+      try { remove.call(state.eventSource, type, handler); } catch {}
+    }
+    state.eventSource = null; state.eventListeners = [];
+  }
+  function bindEvents() {
+    if (!state.enabled || state.eventSource) return;
+    const context = HOST_WIN.SillyTavern?.getContext?.();
+    const source = context?.eventSource, types = context?.eventTypes || context?.event_types;
+    if (!source || typeof source.on !== 'function' || !types) return;
+    const listeners = [];
+    const add = (key, handler) => {
+      const type = types[key];
+      if (typeof type !== 'string' || !type) return;
+      source.on(type, handler); listeners.push({ type, handler });
+    };
+    add('GENERATION_STARTED', (type, _details, dryRun) => {
+      const generationType = String(type || '').toLowerCase();
+      if (dryRun || generationType === 'quiet' || generationType === 'impersonate') return;
+      state.generating = true; queueUpdate();
+    });
+    const finish = () => { state.generating = false; queueUpdate(); };
+    add('GENERATION_ENDED', finish); add('GENERATION_STOPPED', finish);
+    const refreshGeneration = () => { state.generating = isNativeGenerationVisible(); queueUpdate(); };
+    add('CHAT_CHANGED', refreshGeneration); add('CHAT_LOADED', refreshGeneration);
+    const refreshMessages = () => queueUpdate();
+    for (const key of ['MESSAGE_SENT','MESSAGE_RECEIVED','MESSAGE_UPDATED','MESSAGE_SWIPED','MESSAGE_DELETED',
+      'MORE_MESSAGES_LOADED','USER_MESSAGE_RENDERED','CHARACTER_MESSAGE_RENDERED']) add(key, refreshMessages);
+    state.eventSource = source; state.eventListeners = listeners; state.generating = isNativeGenerationVisible();
+  }
+  function clearRuntime() {
+    if (state.chat && state.onScroll) state.chat.removeEventListener('scroll', state.onScroll);
+    if (state.frame) cancelFrame(state.frame);
+    clearEventSubscriptions(); state.button?.remove();
+    state.chat = null; state.form = null; state.button = null; state.frame = 0; state.generating = false;
+  }
+  function refresh() {
+    if (state.destroyed || !state.started || !state.enabled) return false;
+    syncElements(); queueUpdate(); return true;
+  }
+  function setEnabled(enabled) {
+    if (state.destroyed) return false;
+    state.enabled = Boolean(enabled);
+    if (!state.started) return true;
+    if (state.enabled) { ensureStyle(); syncElements(); bindEvents(); }
+    else { clearRuntime(); removeStyle(); }
+    return true;
+  }
+  function start() {
+    if (state.destroyed) return false;
+    if (state.started) return refresh();
+    state.started = true;
+    if (state.enabled) { ensureStyle(); syncElements(); bindEvents(); }
+    return true;
+  }
+  function destroy() {
+    if (state.destroyed) return false;
+    state.destroyed = true; clearRuntime(); removeStyle(); return true;
+  }
+  function getStatus() {
+    return Object.freeze({
+      enabled: state.enabled, buttonPresent: Boolean(state.button?.isConnected),
+      generating: state.generating, eventSourcePresent: Boolean(state.eventSource),
+      listenerCount: state.eventListeners.length, chatPresent: Boolean(state.chat?.isConnected),
+    });
+  }
+  return Object.freeze({ version: '1.0.0', start, destroy, setEnabled, refresh, getStatus });
+}
+  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_END */
+
   let chatFadeEngine = null;
   let chatFadeEngineOwner = 'none';
   const chatFadeModuleEventCleanups = [];
@@ -12093,205 +12203,11 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     else openChatTools();
   }
 
-  const SCROLL_BOTTOM_THRESHOLD = 100;
-
-  function queueScrollBottomUpdate() {
-    const scroll = state.scrollBottom;
-    if (state.destroyed || scroll.frame) return;
-    scroll.frame = HOST_WIN.requestAnimationFrame(() => {
-      scroll.frame = 0;
-      if (!state.destroyed) updateScrollBottomButton();
-    });
-  }
-
-  function updateScrollBottomButton() {
-    const scroll = state.scrollBottom;
-    const chat = scroll.chat;
-    const button = scroll.button;
-    if (!chat?.isConnected || !button?.isConnected) return;
-
-    const hasMessages = Boolean(chat.querySelector('.mes'));
-    const distanceFromBottom = hasMessages
-      ? Math.max(0, chat.scrollHeight - chat.clientHeight - chat.scrollTop)
-      : 0;
-    const isAwayFromBottom = hasMessages && distanceFromBottom > SCROLL_BOTTOM_THRESHOLD;
-    const isGenerating = Boolean(scroll.generating && hasMessages);
-    const shouldShow = hasMessages && (isAwayFromBottom || isGenerating);
-    const mode = isGenerating ? 'generating' : 'return';
-
-    if (button.dataset.mode !== mode) {
-      button.dataset.mode = mode;
-      button.innerHTML = isGenerating
-        ? '<span class="tle-scroll-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
-        : '<i class="fa-solid fa-arrow-down tle-scroll-arrow" aria-hidden="true"></i>';
-    }
-
-    button.dataset.visible = String(shouldShow);
-    button.disabled = !isAwayFromBottom;
-    button.setAttribute('aria-hidden', String(!shouldShow));
-    button.setAttribute('aria-label', isGenerating
-      ? (isAwayFromBottom ? 'AI 正在回复，点击回到底部' : 'AI 正在回复')
-      : '回到底部');
-    button.title = isGenerating
-      ? (isAwayFromBottom ? 'AI 正在回复 · 点击回到底部' : 'AI 正在回复')
-      : '回到底部';
-  }
-
-  function onScrollBottomClick(event) {
-    event.preventDefault();
-    event.stopPropagation();
-
-    const chat = state.scrollBottom.chat;
-    if (!chat?.isConnected || !state.scrollBottom.button || state.scrollBottom.button.disabled) return;
-
-    const reducedMotion = HOST_WIN.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    try {
-      chat.scrollTo({
-        top: chat.scrollHeight,
-        behavior: reducedMotion ? 'auto' : 'smooth',
-      });
-    } catch {
-      chat.scrollTop = chat.scrollHeight;
-    }
-    queueScrollBottomUpdate();
-  }
-
   function isNativeGenerationVisible() {
     const stop = HOST_DOC.querySelector('#mes_stop');
     if (!stop || stop.hidden) return false;
     const style = HOST_WIN.getComputedStyle(stop);
     return style.display !== 'none' && style.visibility !== 'hidden' && stop.getClientRects().length > 0;
-  }
-
-  function syncScrollBottomElements() {
-    if (state.destroyed || !scrollBottomEnabled) return;
-    const scroll = state.scrollBottom;
-    const chat = HOST_DOC.getElementById('chat');
-    const form = HOST_DOC.getElementById('form_sheld');
-
-    if (scroll.chat !== chat) {
-      if (scroll.chat && scroll.onScroll) {
-        scroll.chat.removeEventListener('scroll', scroll.onScroll);
-      }
-      scroll.chat = chat || null;
-      if (scroll.chat) {
-        scroll.onScroll ||= queueScrollBottomUpdate;
-        scroll.chat.addEventListener('scroll', scroll.onScroll, { passive: true });
-      }
-    }
-
-    if (scroll.form !== form) {
-      scroll.button?.remove();
-      scroll.button = null;
-      scroll.form = form || null;
-    }
-
-    if (!form) {
-      scroll.button?.remove();
-      scroll.button = null;
-      queueScrollBottomUpdate();
-      return;
-    }
-
-    if (!scroll.button || !scroll.button.isConnected || scroll.button.parentElement !== form) {
-      scroll.button?.remove();
-      const button = HOST_DOC.createElement('button');
-      button.id = ID.scrollBottom;
-      button.type = 'button';
-      button.className = 'tle-scroll-bottom';
-      button.dataset.visible = 'false';
-      button.setAttribute('aria-label', '回到底部');
-      button.setAttribute('aria-hidden', 'true');
-      button.title = '回到底部';
-      button.addEventListener('click', onScrollBottomClick);
-      form.appendChild(button);
-      scroll.button = button;
-    }
-
-    queueScrollBottomUpdate();
-  }
-
-  function bindScrollBottomEvents() {
-    const scroll = state.scrollBottom;
-    if (!scrollBottomEnabled || scroll.eventSource) return;
-
-    const context = HOST_WIN.SillyTavern?.getContext?.();
-    const source = context?.eventSource;
-    const types = context?.eventTypes || context?.event_types;
-    if (!source || typeof source.on !== 'function' || !types) return;
-
-    const listeners = [];
-    const add = (key, handler) => {
-      const type = types[key];
-      if (typeof type !== 'string' || !type) return;
-      source.on(type, handler);
-      listeners.push({ type, handler });
-    };
-
-    add('GENERATION_STARTED', (type, _details, dryRun) => {
-      const generationType = String(type || '').toLowerCase();
-      if (dryRun || generationType === 'quiet' || generationType === 'impersonate') return;
-      scroll.generating = true;
-      queueScrollBottomUpdate();
-    });
-
-    const finishGeneration = () => {
-      scroll.generating = false;
-      queueScrollBottomUpdate();
-    };
-    add('GENERATION_ENDED', finishGeneration);
-    add('GENERATION_STOPPED', finishGeneration);
-
-    add('CHAT_CHANGED', () => {
-      scroll.generating = isNativeGenerationVisible();
-      queueScrollBottomUpdate();
-    });
-    add('CHAT_LOADED', () => {
-      scroll.generating = isNativeGenerationVisible();
-      queueScrollBottomUpdate();
-    });
-
-    const refreshAfterMessageChange = () => queueScrollBottomUpdate();
-    for (const key of [
-      'MESSAGE_SENT',
-      'MESSAGE_RECEIVED',
-      'MESSAGE_UPDATED',
-      'MESSAGE_SWIPED',
-      'MESSAGE_DELETED',
-      'MORE_MESSAGES_LOADED',
-      'USER_MESSAGE_RENDERED',
-      'CHARACTER_MESSAGE_RENDERED',
-    ]) {
-      add(key, refreshAfterMessageChange);
-    }
-
-    scroll.eventSource = source;
-    scroll.eventListeners = listeners;
-    scroll.generating = isNativeGenerationVisible();
-  }
-
-  function destroyScrollBottom() {
-    const scroll = state.scrollBottom;
-    if (scroll.chat && scroll.onScroll) {
-      scroll.chat.removeEventListener('scroll', scroll.onScroll);
-    }
-    if (scroll.frame) HOST_WIN.cancelAnimationFrame(scroll.frame);
-    if (scroll.eventSource) {
-      const remove = scroll.eventSource.removeListener || scroll.eventSource.off;
-      if (typeof remove === 'function') {
-        for (const { type, handler } of scroll.eventListeners) {
-          remove.call(scroll.eventSource, type, handler);
-        }
-      }
-    }
-    scroll.button?.remove();
-    scroll.chat = null;
-    scroll.form = null;
-    scroll.button = null;
-    scroll.frame = 0;
-    scroll.eventSource = null;
-    scroll.eventListeners = [];
-    scroll.generating = false;
   }
 
   function closePromptEditorSafely(element) {
@@ -15102,7 +15018,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
           directChildren: children,
         };
       })(),
-      scrollBottom: { enabled: scrollBottomEnabled, buttonPresent: Boolean(state.scrollBottom.button?.isConnected), generating: state.scrollBottom.generating, eventSourcePresent: Boolean(state.scrollBottom.eventSource), listenerCount: state.scrollBottom.eventListeners?.length || 0 },
+      scrollBottom: chatScrollBottomEngine?.getStatus?.() || { enabled: scrollBottomEnabled, buttonPresent: false, generating: false, eventSourcePresent: false, listenerCount: 0 },
       compatibility: { layerRepairEnabled: compatibilityLayerRepair, navigationRepairEnabled: compatibilityNavigationRepair, navIconOpacity, structureRepairEnabled: compatibilityStructureRepair, panelBackgroundRepairEnabled: compatibilityPanelBackground, panelBackgroundMode: compatibilityPanelBackgroundMode, panelBackgroundColor: compatibilityPanelBackgroundColor },
       diagnostics: (() => {
         const button = state.diagnosticButton;
@@ -15696,7 +15612,7 @@ function createTLEGalleryHome(window, document) {
     'use strict';
 
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.319';
+    const VERSION = '0.3.320';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -18099,7 +18015,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.319',
+    coreVersion: '0.3.320',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -18111,7 +18027,7 @@ function createTLEGalleryHome(window, document) {
 
   const moduleChannel = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.channel === 'test' ? 'test' : 'stable';
   const moduleManifestUrl = moduleChannel === 'test'
-    ? 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/integration/phase-3.6.2-chat-fade-20261130/modules/test.json'
+    ? 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/integration/phase-3.6.3-scroll-bottom-20261130/modules/test.json'
     : 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/modules/stable.json';
   const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({
     kernel: moduleKernel,
@@ -18209,7 +18125,14 @@ function createTLEGalleryHome(window, document) {
     state.character?.detailObserver?.disconnect();
     state.chatShortcutObserver?.disconnect();
     if (state.chatShortcutFrame) HOST_WIN.cancelAnimationFrame(state.chatShortcutFrame);
-    destroyScrollBottom();
+    for (const unsubscribe of chatScrollBottomModuleEventCleanups.splice(0)) {
+      try { unsubscribe(); } catch {}
+    }
+    try { chatScrollBottomEngine?.destroy?.(); } catch (error) {
+      console.error('[TLE Scroll Bottom] Engine cleanup failed.', error);
+    }
+    chatScrollBottomEngine = null;
+    chatScrollBottomEngineOwner = 'none';
     state.abort.abort();
     state.diagnosticAbort?.abort();
     state.diagnosticAbort = null;
@@ -18268,7 +18191,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.319',
+    version: '0.3.320',
     ready: false,
     destroy,
     state,
@@ -18669,6 +18592,84 @@ function createTLEGalleryHome(window, document) {
   if (moduleKernel.getAPI('chat.fade')) activateChatFadeModule();
   /* TLE_CHAT_FADE_MODULE_BRIDGE_END */
 
+  /* TLE_CHAT_SCROLL_BOTTOM_MODULE_BRIDGE_START */
+  let chatScrollBottomEngine = null;
+  let chatScrollBottomEngineOwner = 'none';
+  const chatScrollBottomModuleEventCleanups = [];
+
+  function startChatScrollBottomFallback() {
+    if (state.destroyed || state.abort.signal.aborted) return false;
+    if (chatScrollBottomEngineOwner === 'fallback' && chatScrollBottomEngine) {
+      chatScrollBottomEngine.setEnabled(scrollBottomEnabled);
+      chatScrollBottomEngine.refresh();
+      return true;
+    }
+    try {
+      const fallback = createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, {
+        enabled: scrollBottomEnabled,
+        isGenerating: isNativeGenerationVisible,
+      });
+      fallback.start();
+      chatScrollBottomEngine = fallback;
+      chatScrollBottomEngineOwner = 'fallback';
+      return true;
+    } catch (error) {
+      console.error('[TLE Scroll Bottom] Core fallback startup failed.', error);
+      return false;
+    }
+  }
+
+  function activateChatScrollBottomModule() {
+    if (state.destroyed || state.abort.signal.aborted || chatScrollBottomEngineOwner === 'module') return false;
+    const api = moduleKernel.getAPI('chat.scroll-bottom');
+    if (!api || typeof api.create !== 'function') return false;
+
+    const previous = chatScrollBottomEngine;
+    chatScrollBottomEngine = null;
+    chatScrollBottomEngineOwner = 'none';
+    try { previous?.destroy?.(); } catch (error) {
+      console.warn('[TLE Scroll Bottom] Previous engine cleanup failed before remote promotion.', error);
+    }
+
+    let remote = null;
+    try {
+      remote = api.create({
+        window: HOST_WIN,
+        document: HOST_DOC,
+        signal: state.abort.signal,
+        enabled: scrollBottomEnabled,
+        isGenerating: isNativeGenerationVisible,
+      });
+      remote.start();
+      chatScrollBottomEngine = remote;
+      chatScrollBottomEngineOwner = 'module';
+      return true;
+    } catch (error) {
+      try { remote?.destroy?.(); } catch (cleanupError) {
+        console.warn('[TLE Scroll Bottom] Failed remote instance cleanup failed.', cleanupError);
+      }
+      console.error('[TLE Scroll Bottom] Remote module activation failed; restoring Core fallback.', error);
+      startChatScrollBottomFallback();
+      return false;
+    }
+  }
+
+  function onChatScrollBottomModuleLifecycle(payload, meta) {
+    if ((payload?.id || payload?.moduleId) !== 'chat.scroll-bottom') return;
+    if (meta?.event === 'module:started') activateChatScrollBottomModule();
+    else if (['module:stopped', 'module:failed', 'module:unregistered'].includes(meta?.event)) {
+      startChatScrollBottomFallback();
+    }
+  }
+
+  for (const event of ['module:started', 'module:stopped', 'module:failed', 'module:unregistered']) {
+    chatScrollBottomModuleEventCleanups.push(moduleKernel.events.on(event, onChatScrollBottomModuleLifecycle));
+  }
+  startChatScrollBottomFallback();
+  if (moduleKernel.getAPI('chat.scroll-bottom')) activateChatScrollBottomModule();
+  /* TLE_CHAT_SCROLL_BOTTOM_MODULE_BRIDGE_END */
+
+
 
   createStyle();
   createPanel();
@@ -18685,10 +18686,7 @@ function createTLEGalleryHome(window, document) {
   queueChatShortcutRefresh();
   if (chatFadeEnabled) scheduleChatFadeRefresh();
   else setChatFadeStatus('渐隐侠默认关闭。');
-  if (scrollBottomEnabled) {
-    syncScrollBottomElements();
-    bindScrollBottomEvents();
-  }
+  startChatScrollBottomFallback();
   setDiagnosticMode(diagnosticMode);
   syncRail();
   state.panelObserver = new HOST_WIN.MutationObserver(() => {
@@ -18720,7 +18718,7 @@ function createTLEGalleryHome(window, document) {
       state.layoutFrame = 0;
       syncRail();
       scan();
-      syncScrollBottomElements();
+      chatScrollBottomEngine?.refresh?.();
       queueInfoRefresh();
       if (chatRootChanged) {
         emitChatContextLifecycle('chat-root-changed');
@@ -18878,5 +18876,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.319 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.320 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();

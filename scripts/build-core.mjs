@@ -212,10 +212,20 @@ source = replaceRegion(
   '/* Fade Engine CSS is owned by the active chat.fade instance. */',
 );
 
+const chatScrollBottom = read('development/chat-scroll-bottom/chat-scroll-bottom.js');
+assert.match(chatScrollBottom, /^\/\/ TLE Chat Scroll Bottom Engine/);
+assert.match(chatScrollBottom, /^function createTLEChatScrollBottomEngine\(/m);
+source = replaceRegion(
+  source,
+  '  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_START */',
+  '  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_END */',
+  chatScrollBottom,
+);
+
 if (checkOnly) {
   assert.equal(source, read(outputPath),
     'Core source is not assembled from its authoritative modules. Run npm run build:core.');
-  console.log('TLE Core build check passed: Module Kernel, Module Loader, Session Page Registry, HD Avatar Engine, Gallery Home and Chat Fade are synchronized; Organizer Content is independently bundled.');
+  console.log('TLE Core build check passed: Module Kernel, Module Loader, Session Page Registry, HD Avatar Engine, Gallery Home, Chat Fade and Chat Scroll Bottom are synchronized; Organizer Content is independently bundled.');
 } else if (outputIndex >= 0) {
   writeFileSync(outputPath, source);
   console.log('Generated assembled TLE Core at ' + outputPath + '.');
