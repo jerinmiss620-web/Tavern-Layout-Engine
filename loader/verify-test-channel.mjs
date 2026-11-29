@@ -73,7 +73,7 @@ assert.equal(manifest.schema_version, 1);
 assert.equal(manifest.project, 'Tavern Layout Engine');
 assert.equal(manifest.channel, 'test');
 assert.equal(manifest.latest_version, manifest.release?.version);
-assert.equal(manifest.minimum_loader_version, '0.3.5');
+assert.equal(manifest.minimum_loader_version, '0.3.6');
 
 const release = manifest.release;
 assert.equal(release.source_path, `test-releases/v${release.version}/TLE.js`);
@@ -83,7 +83,7 @@ new Function(tleBytes.toString('utf8'));
 
 const loaderRelease = manifest.loader_release;
 assert.ok(loaderRelease, 'loader_release is required');
-assert.equal(loaderRelease.version, '0.3.5');
+assert.equal(loaderRelease.version, '0.3.6');
 assert.equal(loaderRelease.source_path, `loader/TLE-Remote-Loader-Test-${loaderRelease.version}.js`);
 checkPinnedUrl(loaderRelease.source_url, loaderRelease.source_commit, loaderRelease.source_path, 'Loader release');
 const loaderBytes = checkLocalSource(loaderRelease.source_path, loaderRelease.sha256, loaderRelease.size_bytes, 'Loader release');
@@ -112,7 +112,7 @@ assert.deepEqual(servicesSmoke.permissions, ['services:chat-context', 'services:
 const servicesSmokeSource = readText(servicesSmoke.source_path);
 assert.equal(createHash('sha256').update(servicesSmokeSource, 'utf8').digest('hex'), servicesSmoke.sha256);
 assert.equal(Buffer.byteLength(servicesSmokeSource, 'utf8'), servicesSmoke.size_bytes);
-assert.equal(moduleManifest.modules.length, 7, 'Test manifest must contain Avatar, Services Smoke, Session parent, Floor, Mask, Companion and Organizer Content modules.');
+assert.equal(moduleManifest.modules.length, 8, 'Test manifest must contain Avatar, Services Smoke, Session parent, Floor, Mask, Companion, Organizer Content and Gallery Home modules.');
 const sessionParent = moduleManifest.modules.find(module => module.id === 'session');
 const sessionFloor = moduleManifest.modules.find(module => module.id === 'session.floor');
 assert.ok(sessionParent && sessionFloor, 'Session parent and Floor child are required.');
@@ -123,12 +123,16 @@ assert.deepEqual(sessionFloor.permissions, ['services:session-pages', 'services:
 const sessionMask = moduleManifest.modules.find(module => module.id === 'session.mask');
 const sessionCompanion = moduleManifest.modules.find(module => module.id === 'session.companion');
 const organizerContent = moduleManifest.modules.find(module => module.id === 'organizer.content');
-assert.ok(sessionMask && sessionCompanion && organizerContent, 'Session Mask, Companion and Organizer Content are required.');
+const galleryHome = moduleManifest.modules.find(module => module.id === 'gallery.home');
+assert.ok(sessionMask && sessionCompanion && organizerContent && galleryHome, 'Session Mask, Companion, Organizer Content and Gallery Home are required.');
 assert.equal(sessionMask.parent_id, 'session');
 assert.equal(sessionCompanion.parent_id, 'session');
 assert.equal(organizerContent.parent_id, null);
 assert.equal(organizerContent.version, '1.0.0');
 assert.deepEqual(organizerContent.permissions, ['host:window', 'host:document']);
+assert.equal(galleryHome.parent_id, null);
+assert.equal(galleryHome.version, '1.0.0');
+assert.deepEqual(galleryHome.permissions, ['host:window', 'host:document']);
 for (const entry of moduleManifest.modules) {
   checkPinnedUrl(entry.source_url, entry.source_commit, entry.source_path, entry.id);
   const source = readText(entry.source_path);
@@ -159,8 +163,8 @@ assert.ok(tleBytes.toString('utf8').includes('integration/phase-3.5-organizer-co
 assert.ok(tleBytes.toString('utf8').includes('TLE_SESSION_PAGE_REGISTRY_START'));
 assert.ok(tleBytes.toString('utf8').includes('sessionPageRegistry.core.mountUI(panel'));
 assert.ok(tleBytes.toString('utf8').includes("'session-pages': sessionPageRegistry.service"));
-assert.ok(loaderSource.includes("const LOADER_VERSION = '0.3.5'"));
-assert.ok(loaderSource.includes('integration/phase-3.5-organizer-content-20261129/channels/test.json'));
+assert.ok(loaderSource.includes("const LOADER_VERSION = '0.3.6'"));
+assert.ok(loaderSource.includes('integration/phase-3.6-gallery-home-20261130/channels/test.json'));
 
 // Loader trust-policy contract: commit pinning must remain strict.
 assert.ok(loaderSource.includes('[a-f0-9]{40}'), 'Loader must require a 40-character commit SHA');
