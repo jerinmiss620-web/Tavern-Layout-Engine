@@ -24,7 +24,7 @@ Phase 2 建立 Kernel 与 Loader，并以 HD Avatar 作为受控试点；其他�
 - 清单 Schema：modules/manifest.schema.json
 - 回归：tests/tle-module-kernel.test.mjs、tests/tle-module-manifest.test.mjs
 
-Stable 清单当前包含 `session` 父模块与 `session.floor@1.0.0` 楼层侠子模块。Phase 3.3 已在独立开发分支提取 `session.mask@1.0.0`，作为 `session` 子模块加入 Test Manifest；其源码 Commit、SHA-256、UTF-8 字节数与父子关系均已固定，尚未进入 Stable。新增模块仍必须完成独立源码提取、依赖检查、生命周期回归和失败回滚测试，才允许加入 Stable。HD Avatar 继续保留 Core fallback，不在 Stable Manifest 中；Core Services Smoke 仅用于 Test 回归。
+Stable 清单当前包含 `session` 父模块与 `session.floor@1.0.0` 楼层侠子模块。Test 分支现已提取 `session.mask@1.0.0` 打码侠与 `session.companion@1.0.0` 配套侠，均作为 `session` 子模块独立注册；两者源码均以不可变 Commit、SHA-256、UTF-8 字节数和父子关系固定在 Test Manifest。打码侠已完成首轮自动化回归；配套侠正在完成生命周期、存储兼容和 Core 解耦回归。两者均未进入 Stable。新增模块须完成独立源码提取、依赖检查、生命周期回归和失败回滚测试，才允许加入 Stable。HD Avatar 继续保留 Core fallback，不在 Stable Manifest 中；Core Services Smoke 仅用于 Test 回归。
 
 ## 模块定义
 
@@ -62,7 +62,7 @@ parentId 表示层级归属，不等同于技术依赖。比如会话侠可以�
 - settings.get/set/remove/clear：按模块 ID 与设置 Schema 版本隔离的 JSON 存储；分别要求 settings:read、settings:write 权限。
 - modules.getAPI(id)：仅可读取已声明为直接父模块或直接依赖、且当前处于 active 状态的模块 API。
 - hasPermission/requirePermission：能力声明检查。
-- services.get(id)：读取按模块生命周期绑定的冻结服务 facade；必须声明对应的 `services:<id>` 权限。模块停止、更新、卸载后，已取得的 facade 立即失效；重新启动后旧引用仍不可复用。Core 服务可通过内部 `createModuleView({ signal })` 为每个模块创建专属视图。当前服务：`chat-context`（只读聊天快照、当前角色、生成状态、按聊天标识校验后执行原生命令）与 `resource-catalog`（统一目录、管理目录和快切；异步方法必须传入当前模块自己的 `context.signal`，拒绝其他 AbortSignal）。
+- services.get(id)：读取按模块生命周期绑定的冻结服务 facade；必须声明对应的 `services:<id>` 权限。模块停止、更新、卸载后，已取得的 facade 立即失效；重新启动后旧引用仍不可复用。Core 服务可通过内部 `createModuleView({ signal })` 为每个模块创建专属视图。当前服务：`chat-context`（只读聊天快照、当前角色、生成状态、按聊天标识校验后执行原生命令与生命周期订阅）、`resource-catalog`（统一目录、管理目录和快切；异步方法必须传入当前模块自己的 `context.signal`，拒绝其他 AbortSignal）与 `quick-ui`（受模块 AbortSignal 约束的原生 Quick Picker 控件、主题/世界书临时控件租约、模态面板和脚本导入桥）。
 
 模块 destroy 与 init 返回的 cleanup 必须同步完成，不能依赖异步清理。异步初始化应监听 context.signal；若 Core 在初始化完成前卸载，Kernel 会立即调用定义级 destroy 清理部分初始化，再在异步结果返回后执行返回值 cleanup。定义级 destroy 必须可重复调用且能安全处理部分初始化状态；Kernel 会避免对同一个定义级 destroy 重复调用。
 
