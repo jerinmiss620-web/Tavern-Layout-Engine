@@ -317,7 +317,12 @@ export function normalizeCoreSource(source, referenceSource = null) {
       '  galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);',
       '  hdAvatarEngine = createTLEHDAvatarEngine(SCRIPT_WIN, HOST_WIN, HOST_DOC);\n  galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);',
       'HD Avatar fallback');
-      if (referenceSource) normalized = restoreSessionFloorForStableComparison(normalized, referenceSource);
+      // Stable Core v0.3.304 still owned Floor business logic. Stable v0.3.313
+      // has extracted it into session.floor, so only restore the legacy block
+      // when the comparison baseline still declares the old top-level function.
+      if (referenceSource && /^  function parseChatActionRangePaste\(/m.test(referenceSource)) {
+        normalized = restoreSessionFloorForStableComparison(normalized, referenceSource);
+      }
   }
   normalized = normalized.replace(/\/\* TLE_AVATAR_ENGINE_START \*\/\n?/g, '');
   normalized = normalized.replace(/\/\* TLE_AVATAR_ENGINE_END \*\/\n?/g, '');

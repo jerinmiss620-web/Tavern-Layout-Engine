@@ -39,7 +39,10 @@ function checkRelease(channel, version, sourceDir, installerPath) {
 
 const stable = json('latest.json');
 const test = json('channels/test.json');
+const plan = json('release-plan.json');
 assert.equal(stable.channel, 'stable');
+assert.equal(stable.minimum_loader_version, plan.loader,
+  'Stable Core must require the Stable Loader version recorded in release-plan.json.');
 assert.equal(test.channel, 'test');
 checkRelease('stable', stable.latest_version, 'releases/v' + stable.latest_version + '/', 'releases/v' + stable.latest_version + '/TLE-' + stable.latest_version + '-import.json');
 checkRelease('test', test.latest_version, 'test-releases/v' + test.latest_version + '/', 'test-releases/v' + test.latest_version + '/TLE-' + test.latest_version + '-TEST-import.json');

@@ -2,7 +2,47 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "stable",
-  "core_api_version": 1,
-  "modules": [],
-  "notes": "Intentionally empty. The HD Avatar Engine Test pilot passed ST/TT device validation on 2026-11-29, but remains Test-only until a separate Stable promotion is explicitly approved."
+  "core_api_version": 2,
+  "modules": [
+    {
+      "id": "session",
+      "name": "Session Parent / Page Registry",
+      "version": "1.0.0",
+      "api_version": 2,
+      "settings_schema_version": 1,
+      "source_commit": "b96648e2e515de84b9e6fee3bd0cd7ae397bfc1f",
+      "source_path": "modules/src/session-parent.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b96648e2e515de84b9e6fee3bd0cd7ae397bfc1f/modules/src/session-parent.js",
+      "sha256": "7e8d301ad13e37f5fb6bf4b5215a5580c084574e18401c9ad98ac0dd1b09e3e1",
+      "size_bytes": 721,
+      "parent_id": null,
+      "dependencies": [],
+      "permissions": [
+        "services:session-pages"
+      ],
+      "enabled_by_default": true
+    },
+    {
+      "id": "session.floor",
+      "name": "Session Floor",
+      "version": "1.0.0",
+      "api_version": 2,
+      "settings_schema_version": 1,
+      "source_commit": "a3af891d67b007ae61fd5739764ab098317c21bb",
+      "source_path": "modules/src/session-floor.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a3af891d67b007ae61fd5739764ab098317c21bb/modules/src/session-floor.js",
+      "sha256": "7db028a0e6cfbe84bbf0096697944639f1b3650d77b539db37888f783a068c79",
+      "size_bytes": 60855,
+      "parent_id": "session",
+      "dependencies": [],
+      "permissions": [
+        "services:session-pages",
+        "services:chat-context",
+        "host:window",
+        "host:document"
+      ],
+      "enabled_by_default": true
+    }
+  ],
+  "notes": "Stable Core v0.3.313. The Session parent and independently downloadable session.floor child are promoted; Core Services Smoke remains Test-only and HD Avatar retains its Core fallback / separate Test pilot."
 }

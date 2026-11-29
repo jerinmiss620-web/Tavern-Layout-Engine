@@ -17,8 +17,9 @@ const sessionFloorSource = read('modules/src/session-floor.js');
 assert.equal(stable.schema_version, 1);
 assert.equal(stable.project, 'Tavern Layout Engine');
 assert.equal(stable.channel, 'stable');
-assert.equal(stable.core_api_version, 1);
-assert.deepEqual(stable.modules, [], 'Stable manifest must stay empty until the pilot passes real-host validation.');
+assert.equal(stable.core_api_version, 2);
+assert.deepEqual(stable.modules.map(module => module.id), ['session', 'session.floor'],
+  'Stable must promote only the Session parent and Floor child; Avatar and smoke stay out.');
 assert.equal(test.schema_version, 1);
 assert.equal(test.project, 'Tavern Layout Engine');
 assert.equal(test.channel, 'test');
@@ -90,6 +91,8 @@ assert.equal(sessionFloor.source_url,
   sessionFloor.source_commit + '/' + sessionFloor.source_path);
 assert.equal(sessionFloor.sha256, createHash('sha256').update(sessionFloorSource, 'utf8').digest('hex'));
 assert.equal(sessionFloor.size_bytes, Buffer.byteLength(sessionFloorSource, 'utf8'));
+assert.deepEqual(stable.modules, [session, sessionFloor],
+  'Stable module entries must be the exact pinned Session parent and Floor entries from the verified Test manifest.');
 
 assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
 assert.equal(schema.$defs.module.required.includes('source_commit'), true);
@@ -100,4 +103,4 @@ assert.equal(schema.$defs.module.required.includes('parent_id'), true);
 assert.equal(schema.$defs.module.required.includes('permissions'), true);
 assert.equal(schema.$defs.module.properties.source_url.pattern.includes('raw\\.githubusercontent\\.com'), true);
 
-console.log('TLE module manifests passed: Stable remains empty; Test modules are pinned and hash/byte-count verified.');
+console.log('TLE module manifests passed: Stable Session/Floor promotion and Test-only Avatar/Smoke pins are verified.');

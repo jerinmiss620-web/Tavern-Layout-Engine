@@ -8,7 +8,7 @@
 
 TLE 继续以**单份 SillyTavern Assistant JSON**作为用户安装入口。Core 内置 Module Kernel，负责模块注册、依赖解析、生命周期、事件、模块设置命名空间与更新替换回滚。模块源码与版本清单可以独立发布；Loader 在后续阶段按清单下载、校验并交给 Core 注册。
 
-本阶段建立 Kernel 与 Loader，并以 HD Avatar 作为受控试点；其他现有功能暂不迁移。当前正式 Core v0.3.304、Loader Runtime v0.3.6、Bootstrap v1.0.6 与 Stable Manifest 均保持不变。开发分支中的 Core 单体源码只增加 Kernel 入口；除 HD Avatar 试点外，现有导航、会话侠、楼层侠、整理侠、兼容修复、渐隐侠与 Gallery 暂不拆动。
+Phase 2 建立 Kernel 与 Loader，并以 HD Avatar 作为受控试点；其他现有功能当时暂未迁移。当前正式 Core v0.3.313、Loader Runtime v0.3.6、Bootstrap v1.0.6；Phase 3.2.1 已将 Session Page Registry 与楼层侠独立模块提升到 Stable。
 
 ## 当前实现
 
@@ -24,7 +24,7 @@ TLE 继续以**单份 SillyTavern Assistant JSON**作为用户安装入口。Cor
 - 清单 Schema：modules/manifest.schema.json
 - 回归：tests/tle-module-kernel.test.mjs、tests/tle-module-manifest.test.mjs
 
-Stable 清单当前故意为空。只有模块完成独立源码提取、固定 Commit、SHA-256/字节数核验、依赖检查、生命周期回归和失败回滚测试后，才允许加入清单。空清单不代表现有 TLE 功能被删除；它代表目前还没有任何功能被正式迁移为可独立下载的模块。
+Stable 清单当前包含 `session` 父模块与 `session.floor@1.0.0` 楼层侠子模块，二者固定 Commit、SHA-256、UTF-8 字节数与父子关系。新增模块仍必须先完成独立源码提取、依赖检查、生命周期回归和失败回滚测试，才允许加入清单。HD Avatar 继续保留 Core fallback，不在本次 Stable Manifest 中；Core Services Smoke 仅用于 Test 回归。
 
 ## 模块定义
 
@@ -93,9 +93,9 @@ permissions 是 Core API 的能力声明与调用门槛，**不是 JavaScript �
 
 - 2026-11-29，ST 与 TT 实机验收全部通过。验收覆盖 Manifest 获取、Blob ESM 模块加载、HD Avatar 显示与切换、Last Known Good、刷新/重进恢复、断网恢复、错误哈希/字节数/初始化失败回滚、模块独立停用/启用/卸载、TT 原生头像绕过，以及完整卸载 TLE 后的模块资源清理。
 - 本轮验收对象为 Test Core v0.3.304 与 Test Loader 0.3.1；固定源码 Commit、SHA-256 与字节数记录在 `VALIDATION.md`。
-- 实机通过只代表试点运行链验收完成，不自动构成正式推广决定。`modules/stable.json` 继续保持空，`avatar.hd@1.0.0` 暂留 `modules/test.json`；只有单独完成 Stable promotion 审查与正式发布后，才考虑加入 Stable Manifest。
+- 以上是 Phase 2.2 当时的验收结论：`avatar.hd@1.0.0` 暂留 Test Manifest。后续 Phase 3.2.1 已单独完成 Session / Floor 的 Stable promotion；HD Avatar 仍不在 Stable Manifest。
 - Core 内置 HD Avatar Engine 4.5.14 fallback 继续保留，确保离线与模块加载失败时仍有可用头像处理。
-- Gallery Home、会话侠、楼层侠及其他模块暂不迁移；后续按模块边界单独规划、开发和验收。
+- Gallery Home、打码侠、配套侠及其他模块仍按 Phase 3 迁移计划分模块推进。
 
 
 ## Phase 3.1 Core Services Smoke
@@ -129,7 +129,7 @@ This is infrastructure only. Floor Hero, Hidden Floor Guard, Companion Hero and 
 
 ## Phase 3.2.1 · Session Floor extraction
 
-The Test-only `session.floor@1.0.0` child module owns the Floor page and its complete business behavior. The Core retains only the Session Page Registry shell, the Session parent lifecycle and shared `chat-context` / `session-pages` services.
+The Stable `session.floor@1.0.0` child module owns the Floor page and its complete business behavior. The Core retains only the Session Page Registry shell, the Session parent lifecycle and shared `chat-context` / `session-pages` services.
 
 - `session.floor` is a child of `session`; stopping or uninstalling Floor does not stop the Session parent or sibling modules.
 - The Floor page is registered dynamically through Session Page Registry and removed with the module AbortSignal.
@@ -139,4 +139,4 @@ The Test-only `session.floor@1.0.0` child module owns the Floor page and its com
 - Module stop aborts pending animation-frame waits and IndexedDB transactions, disconnects observers, unsubscribes lifecycle listeners, closes the database and unregisters only the Floor page.
 - The temporary `session.registry-smoke` page is no longer included in the Test manifest; registry lifecycle coverage now lives in automated tests for the actual child module.
 
-Test Core v0.3.312 / Test Loader 0.3.4 are staged only in the Test channel. Stable Core v0.3.304, Stable Loader v0.3.6, Bootstrap v1.0.6 and `modules/stable.json` remain unchanged.
+Stable Core v0.3.313 promotes `session` and `session.floor` through `modules/stable.json`. The existing Stable Loader Runtime v0.3.6 and Bootstrap v1.0.6 remain unchanged; Test Core v0.3.312 / Test Loader 0.3.4 are retained for automated regression only and are not the production update path.

@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.304
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.313
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -2158,8 +2158,8 @@ var TLEBatchLibrary = (() => {
       replaceLabel.append(n("span", "", "\u66FF\u6362\u4E3A"), this.replace);
       this.replaceRow.append(replaceLabel, this.previewButton);
       this.searchRow.append(this.findRow, this.replaceRow);
-      this.h.search.placeholder = "查找内容（普通文本）…";
-      this.h.search.setAttribute("aria-label", "查找内容");
+      this.h.search.placeholder = "\u67E5\u627E\u5185\u5BB9\uFF08\u666E\u901A\u6587\u672C\uFF09\u2026";
+      this.h.search.setAttribute("aria-label", "\u67E5\u627E\u5185\u5BB9");
       this.h.search.addEventListener("input", () => this.onInput());
       this.cancelButton = this.h.button("\u53D6\u6D88\u626B\u63CF", () => {
         this.cancelled = true;
@@ -2213,13 +2213,13 @@ var TLEBatchLibrary = (() => {
       this.paths = n("textarea", "text_pole tle-content-rule-paths");
       this.paths.rows = 2;
       this.paths.placeholder = '{"user/files/\u6587\u4EF6.json":[["content"]]}';
-      this.paths.setAttribute("aria-label", "\u6307\u5B9A JSON/YAML 文件允许修改的字段路径");
+      this.paths.setAttribute("aria-label", "\u6307\u5B9A JSON/YAML \u6587\u4EF6\u5141\u8BB8\u4FEE\u6539\u7684\u5B57\u6BB5\u8DEF\u5F84");
       this.paths.addEventListener("input", () => {
         this.invalidate();
         void this.persist().catch(() => {
         });
       });
-      this.ruleHelp = n("small", "tle-content-rule-help", "JSON/YAML 仅扫描明确指定路径；未知字段不会递归修改。普通文本规则区分大小写，重叠优先长匹配，同长度按规则顺序。");
+      this.ruleHelp = n("small", "tle-content-rule-help", "JSON/YAML \u4EC5\u626B\u63CF\u660E\u786E\u6307\u5B9A\u8DEF\u5F84\uFF1B\u672A\u77E5\u5B57\u6BB5\u4E0D\u4F1A\u9012\u5F52\u4FEE\u6539\u3002\u666E\u901A\u6587\u672C\u89C4\u5219\u533A\u5206\u5927\u5C0F\u5199\uFF0C\u91CD\u53E0\u4F18\u5148\u957F\u5339\u914D\uFF0C\u540C\u957F\u5EA6\u6309\u89C4\u5219\u987A\u5E8F\u3002");
       this.ruleDetails.append(this.comboCreateRow, this.ruleRows, this.comboManageRow, this.ruleHelp, this.paths);
       this.selectionTools = n("div", "tle-content-selection-tools flex-container flexWrap");
       this.selectionTools.append(this.button("\u5168\u9009\u5F53\u524D\u7ED3\u679C", () => this.selectAll(true)), this.button("\u53D6\u6D88\u5168\u9009", () => this.selectAll(false)));
@@ -2368,9 +2368,9 @@ var TLEBatchLibrary = (() => {
       this.h.lock(value);
       for (const el of [...this.searchRow.querySelectorAll("input,select,button"), ...this.controls.querySelectorAll("input,select,textarea,button")]) {
         if (value) {
-          if (el.dataset.contentDisabled === undefined) el.dataset.contentDisabled = String(el.disabled);
+          if (el.dataset.contentDisabled === void 0) el.dataset.contentDisabled = String(el.disabled);
           el.disabled = true;
-        } else if (el.dataset.contentDisabled !== undefined) {
+        } else if (el.dataset.contentDisabled !== void 0) {
           el.disabled = el.dataset.contentDisabled === "true";
           delete el.dataset.contentDisabled;
         }
@@ -2764,6 +2764,1773 @@ var TLEBatchLibrary = (() => {
   return __toCommonJS(controller_exports);
 })();
   /* TLE_CONTENT_BUNDLE_END */
+  /* TLE_MODULE_KERNEL_START */
+  const TLEModuleKernelBundle = (() => {
+  function createModuleKernel(options = {}) {
+    const KERNEL_VERSION = '1.1.1';
+    const API_VERSION = 2;
+    const coreVersion = String(options.coreVersion || '0.0.0');
+    const AbortControllerCtor = options.AbortController || (typeof AbortController === 'function' ? AbortController : null);
+    const storage = options.storage || null;
+    const host = options.host && typeof options.host === 'object' ? options.host : Object.create(null);
+    const onError = typeof options.onError === 'function' ? options.onError : () => {};
+    const modules = new Map();
+    const listeners = new Map();
+    const memoryStorage = new Map();
+    let destroyed = false;
+    let listenerSequence = 0;
+    let operationQueue = Promise.resolve();
+  
+    const idPattern = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
+    const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+    const permissionPattern = /^[a-z][a-z0-9-]*(?::[a-z][a-z0-9-]*){0,2}$/;
+    const settingKeyPattern = /^[A-Za-z0-9._-]{1,128}$/;
+    const eventPattern = /^[a-z][a-z0-9:._-]{0,127}$/;
+    const servicePattern = /^[a-z][a-z0-9-]{0,63}$/;
+    const configuredServices = options.services;
+    if (configuredServices !== undefined && (!configuredServices || typeof configuredServices !== 'object' || Array.isArray(configuredServices))) {
+      throw makeError('Core services 必须是对象。');
+    }
+    const services = Object.create(null);
+    for (const [id, service] of Object.entries(configuredServices || {})) {
+      if (!servicePattern.test(id)) throw makeError('无效 Core service ID：' + id);
+      if (!service || typeof service !== 'object' || Array.isArray(service)) {
+        throw makeError('Core service 必须是对象：' + id);
+      }
+      services[id] = Object.isFrozen(service) ? service : Object.freeze(service);
+    }
+    Object.freeze(services);
+  
+    function makeError(message, cause) {
+      const error = new Error('[TLE Module Kernel] ' + message);
+      if (cause !== undefined) error.cause = cause;
+      return error;
+    }
+  
+    function report(error, details = {}) {
+      try { onError(error instanceof Error ? error : new Error(String(error)), details); } catch {}
+    }
+  
+    function errorText(error) {
+      return String(error && (error.message || error) || 'Unknown error').slice(0, 1200);
+    }
+  
+    function assertAlive() {
+      if (destroyed) throw makeError('Kernel 已销毁，不能再执行此操作。');
+    }
+  
+    function normalizeDefinition(input) {
+      if (!input || typeof input !== 'object' || Array.isArray(input)) throw makeError('模块定义必须是对象。');
+      const id = String(input.id || '').trim();
+      const name = String(input.name || id).trim();
+      const version = String(input.version || '').trim();
+      const apiVersion = input.apiVersion === undefined ? API_VERSION : Number(input.apiVersion);
+      const parentId = input.parentId == null || input.parentId === '' ? null : String(input.parentId).trim();
+      if (input.dependencies !== undefined && !Array.isArray(input.dependencies)) throw makeError('模块 ' + id + ' 的 dependencies 必须是数组。');
+      if (input.permissions !== undefined && !Array.isArray(input.permissions)) throw makeError('模块 ' + id + ' 的 permissions 必须是数组。');
+      const dependencies = Array.isArray(input.dependencies) ? input.dependencies.map(value => String(value).trim()) : [];
+      const permissions = Array.isArray(input.permissions) ? input.permissions.map(value => String(value).trim()) : [];
+      const settingsSchemaVersion = input.settingsSchemaVersion === undefined ? 1 : Number(input.settingsSchemaVersion);
+  
+      if (!idPattern.test(id)) throw makeError('无效模块 ID：' + id);
+      if (!name || name.length > 100) throw makeError('模块名称必须为 1–100 个字符：' + id);
+      if (!versionPattern.test(version)) throw makeError('模块 ' + id + ' 的版本号不是有效 SemVer：' + version);
+      if (!Number.isInteger(apiVersion) || apiVersion < 1 || apiVersion > API_VERSION) {
+        throw makeError('模块 ' + id + ' 使用不受支持的 Core API 版本：' + apiVersion);
+      }
+      if (parentId && (!idPattern.test(parentId) || parentId === id)) throw makeError('模块 ' + id + ' 的 parentId 无效。');
+      if (dependencies.some(value => !idPattern.test(value) || value === id)) throw makeError('模块 ' + id + ' 的 dependencies 包含无效 ID。');
+      if (new Set(dependencies).size !== dependencies.length) throw makeError('模块 ' + id + ' 的 dependencies 不得重复。');
+      if (permissions.some(value => !permissionPattern.test(value))) throw makeError('模块 ' + id + ' 声明了无效权限。');
+      if (new Set(permissions).size !== permissions.length) throw makeError('模块 ' + id + ' 的 permissions 不得重复。');
+      if (!Number.isInteger(settingsSchemaVersion) || settingsSchemaVersion < 1) {
+        throw makeError('模块 ' + id + ' 的 settingsSchemaVersion 必须是正整数。');
+      }
+      if (typeof input.init !== 'function') throw makeError('模块 ' + id + ' 缺少 init(context) 函数。');
+      if (input.destroy !== undefined && typeof input.destroy !== 'function') throw makeError('模块 ' + id + ' 的 destroy 必须是函数。');
+  
+      return {
+        id,
+        name,
+        version,
+        apiVersion,
+        parentId,
+        dependencies,
+        permissions,
+        settingsSchemaVersion,
+        enabledByDefault: input.enabledByDefault === true,
+        init: input.init,
+        destroy: typeof input.destroy === 'function' ? input.destroy : null,
+      };
+    }
+  
+    function assertReferences(definition, replacingId = null) {
+      if (definition.parentId && definition.parentId !== replacingId && !modules.has(definition.parentId)) {
+        throw makeError('模块 ' + definition.id + ' 的父模块尚未注册：' + definition.parentId);
+      }
+      for (const dependency of definition.dependencies) {
+        if (dependency === replacingId) throw makeError('模块 ' + definition.id + ' 不得依赖自身。');
+        if (!modules.has(dependency)) throw makeError('模块 ' + definition.id + ' 的依赖尚未注册：' + dependency);
+      }
+    }
+  
+    function createRecord(definition) {
+      return {
+        definition,
+        status: 'registered',
+        error: null,
+        startedAt: null,
+        controller: null,
+        instance: null,
+        publicApi: null,
+        cleanup: null,
+        subscriptions: new Set(),
+        stopRequested: false,
+        initCleanupDone: false,
+        context: null,
+        generation: 0,
+        serviceViews: new Map(),
+      };
+    }
+  
+    function requireRecord(id) {
+      const record = modules.get(String(id));
+      if (!record) throw makeError('未注册模块：' + id);
+      return record;
+    }
+  
+    function snapshot(record) {
+      const definition = record.definition;
+      return Object.freeze({
+        id: definition.id,
+        name: definition.name,
+        version: definition.version,
+        apiVersion: definition.apiVersion,
+        parentId: definition.parentId,
+        dependencies: Object.freeze([...definition.dependencies]),
+        permissions: Object.freeze([...definition.permissions]),
+        settingsSchemaVersion: definition.settingsSchemaVersion,
+        enabledByDefault: definition.enabledByDefault,
+        status: record.status,
+        error: record.error,
+        startedAt: record.startedAt,
+      });
+    }
+  
+    function emitEvent(name, payload, sourceModuleId = null) {
+      const set = listeners.get(name);
+      if (!set || !set.size) return 0;
+      let delivered = 0;
+      for (const listener of [...set]) {
+        if (!listener.active) continue;
+        try {
+          listener.handler(payload, Object.freeze({ event: name, sourceModuleId }));
+          delivered++;
+        } catch (error) {
+          report(error, { type: 'event-listener', event: name, id: listener.ownerId || 'core' });
+        }
+      }
+      return delivered;
+    }
+  
+    function subscribe(ownerRecord, name, handler) {
+      assertAlive();
+      if (!eventPattern.test(name)) throw makeError('无效事件名称：' + name);
+      if (typeof handler !== 'function') throw makeError('事件处理器必须是函数。');
+      if (ownerRecord) {
+        requirePermission(ownerRecord, 'events:subscribe');
+        if (ownerRecord.status !== 'starting' && ownerRecord.status !== 'active') {
+          throw makeError('模块 ' + ownerRecord.definition.id + ' 当前不能订阅事件。');
+        }
+      }
+      const listener = {
+        id: ++listenerSequence,
+        ownerId: ownerRecord ? ownerRecord.definition.id : null,
+        handler,
+        active: true,
+      };
+      if (!listeners.has(name)) listeners.set(name, new Set());
+      listeners.get(name).add(listener);
+      const unsubscribe = () => {
+        if (!listener.active) return false;
+        listener.active = false;
+        listeners.get(name)?.delete(listener);
+        if (!listeners.get(name)?.size) listeners.delete(name);
+        ownerRecord?.subscriptions.delete(unsubscribe);
+        return true;
+      };
+      ownerRecord?.subscriptions.add(unsubscribe);
+      return unsubscribe;
+    }
+  
+    function requirePermission(record, permission) {
+      if (!record.definition.permissions.includes(permission)) {
+        throw makeError('模块 ' + record.definition.id + ' 未声明所需权限：' + permission);
+      }
+    }
+  
+    function assertServiceLease(record, generation) {
+      const signal = record.controller?.signal;
+      if (destroyed || record.generation !== generation || !signal || signal.aborted ||
+          (record.status !== 'starting' && record.status !== 'active')) {
+        throw makeError('模块 ' + record.definition.id + ' 的 Core service 引用已失效。');
+      }
+    }
+  
+    function createServiceView(record, id, service) {
+      const generation = record.generation;
+      const binderDescriptor = Object.getOwnPropertyDescriptor(service, 'createModuleView');
+      const binder = binderDescriptor && Object.prototype.hasOwnProperty.call(binderDescriptor, 'value')
+        ? binderDescriptor.value
+        : null;
+      const source = typeof binder === 'function'
+        ? binder.call(service, Object.freeze({
+          id: record.definition.id,
+          signal: record.controller.signal,
+          apiVersion: API_VERSION,
+        }))
+        : service;
+      if (!source || typeof source !== 'object' || Array.isArray(source)) {
+        throw makeError('Core service ' + id + ' 未返回有效的模块服务视图。');
+      }
+  
+      const view = Object.create(null);
+      for (const key of Object.keys(source)) {
+        const descriptor = Object.getOwnPropertyDescriptor(source, key);
+        if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, 'value')) {
+          throw makeError('Core service ' + id + ' 不允许使用访问器属性：' + key);
+        }
+        const value = descriptor.value;
+        const wrapped = typeof value === 'function'
+          ? (...args) => {
+            assertServiceLease(record, generation);
+            return value.apply(source, args);
+          }
+          : value;
+        Object.defineProperty(view, key, {
+          configurable: false,
+          enumerable: true,
+          writable: false,
+          value: wrapped,
+        });
+      }
+      return Object.freeze(view);
+    }
+  
+    function createSettings(record) {
+      const prefix = 'tle.module.' + record.definition.id + '.settings.v' + record.definition.settingsSchemaVersion + '.';
+      function fullKey(key) {
+        const normalized = String(key || '');
+        if (!settingKeyPattern.test(normalized)) throw makeError('无效模块设置键：' + normalized);
+        return prefix + normalized;
+      }
+      function read(key) {
+        const storageKey = fullKey(key);
+        try {
+          if (storage && typeof storage.getItem === 'function') {
+            const stored = storage.getItem(storageKey);
+            if (stored !== null && stored !== undefined) return stored;
+          }
+        } catch (error) {
+          report(error, { type: 'settings-read', id: record.definition.id });
+        }
+        return memoryStorage.has(storageKey) ? memoryStorage.get(storageKey) : null;
+      }
+      function write(key, value) {
+        const storageKey = fullKey(key);
+        try {
+          if (storage && typeof storage.setItem === 'function') {
+            storage.setItem(storageKey, value);
+            return true;
+          }
+        } catch (error) {
+          report(error, { type: 'settings-write', id: record.definition.id });
+        }
+        memoryStorage.set(storageKey, value);
+        return true;
+      }
+      return Object.freeze({
+        get(key, fallback = null) {
+          requirePermission(record, 'settings:read');
+          const raw = read(key);
+          if (raw === null) return fallback;
+          try { return JSON.parse(raw); }
+          catch (error) {
+            report(error, { type: 'settings-parse', id: record.definition.id, key: String(key) });
+            return fallback;
+          }
+        },
+        set(key, value) {
+          requirePermission(record, 'settings:write');
+          let serialized;
+          try { serialized = JSON.stringify(value); }
+          catch (error) { throw makeError('模块设置无法序列化：' + key, error); }
+          if (serialized === undefined) throw makeError('模块设置不能保存 undefined：' + key);
+          return write(key, serialized);
+        },
+        remove(key) {
+          requirePermission(record, 'settings:write');
+          const storageKey = fullKey(key);
+          try {
+            if (storage && typeof storage.removeItem === 'function') storage.removeItem(storageKey);
+          } catch (error) {
+            report(error, { type: 'settings-remove', id: record.definition.id });
+          }
+          memoryStorage.delete(storageKey);
+          return true;
+        },
+        clear() {
+          requirePermission(record, 'settings:write');
+          const keys = [];
+          try {
+            if (storage && typeof storage.length === 'number' && typeof storage.key === 'function') {
+              for (let index = 0; index < storage.length; index++) {
+                const key = storage.key(index);
+                if (key && key.startsWith(prefix)) keys.push(key);
+              }
+            }
+          } catch (error) {
+            report(error, { type: 'settings-clear', id: record.definition.id });
+          }
+          for (const key of keys) {
+            try { storage.removeItem(key); } catch {}
+          }
+          for (const key of [...memoryStorage.keys()]) if (key.startsWith(prefix)) memoryStorage.delete(key);
+          return true;
+        },
+      });
+    }
+  
+    function createContext(record) {
+      const allowedTargets = new Set(record.definition.dependencies);
+      if (record.definition.parentId) allowedTargets.add(record.definition.parentId);
+      return Object.freeze({
+        id: record.definition.id,
+        name: record.definition.name,
+        version: record.definition.version,
+        coreVersion,
+        apiVersion: API_VERSION,
+        signal: record.controller.signal,
+        host: Object.freeze({
+          get scriptWindow() {
+            requirePermission(record, 'host:script-window');
+            return host.scriptWindow || null;
+          },
+          get window() {
+            requirePermission(record, 'host:window');
+            return host.window || null;
+          },
+          get document() {
+            requirePermission(record, 'host:document');
+            return host.document || null;
+          },
+        }),
+        services: Object.freeze({
+          get(name) {
+            const id = String(name || '');
+            if (!servicePattern.test(id)) throw makeError('无效 Core service ID：' + id);
+            requirePermission(record, 'services:' + id);
+            assertServiceLease(record, record.generation);
+            const service = services[id];
+            if (!service) throw makeError('Core service 不存在：' + id);
+            if (!record.serviceViews.has(id)) {
+              record.serviceViews.set(id, createServiceView(record, id, service));
+            }
+            return record.serviceViews.get(id);
+          },
+        }),
+        permissions: Object.freeze([...record.definition.permissions]),
+        hasPermission(permission) {
+          return record.definition.permissions.includes(permission);
+        },
+        requirePermission(permission) {
+          return requirePermission(record, permission);
+        },
+        settings: createSettings(record),
+        events: Object.freeze({
+          on(name, handler) {
+            return subscribe(record, String(name), handler);
+          },
+          emit(name, payload) {
+            requirePermission(record, 'events:emit');
+            if (record.status !== 'starting' && record.status !== 'active') {
+              throw makeError('模块 ' + record.definition.id + ' 当前不能发布事件。');
+            }
+            return emitEvent(String(name), payload, record.definition.id);
+          },
+        }),
+        modules: Object.freeze({
+          getAPI(targetId) {
+            const id = String(targetId || '');
+            if (!allowedTargets.has(id)) {
+              throw makeError('模块 ' + record.definition.id + ' 未声明对模块 ' + id + ' 的依赖。');
+            }
+            const target = requireRecord(id);
+            if (target.status !== 'active') throw makeError('依赖模块尚未运行：' + id);
+            return target.publicApi;
+          },
+          getStatus(targetId) {
+            if (!allowedTargets.has(String(targetId || ''))) throw makeError('未声明模块依赖。');
+            return snapshot(requireRecord(targetId));
+          },
+        }),
+      });
+    }
+  
+    function resolveOrder(id) {
+      const order = [];
+      const visited = new Set();
+      const visiting = new Set();
+      function visit(currentId) {
+        if (visited.has(currentId)) return;
+        if (visiting.has(currentId)) throw makeError('检测到模块依赖环：' + currentId);
+        const record = requireRecord(currentId);
+        visiting.add(currentId);
+        if (record.definition.parentId) visit(record.definition.parentId);
+        for (const dependency of record.definition.dependencies) visit(dependency);
+        visiting.delete(currentId);
+        visited.add(currentId);
+        order.push(currentId);
+      }
+      visit(String(id));
+      return order;
+    }
+  
+    function orderedSubset(ids) {
+      const subset = ids instanceof Set ? ids : new Set(ids);
+      const result = [];
+      const visited = new Set();
+      const visiting = new Set();
+      function visit(id) {
+        if (!subset.has(id) || visited.has(id)) return;
+        if (visiting.has(id)) throw makeError('检测到模块依赖环：' + id);
+        const record = modules.get(id);
+        if (!record) return;
+        visiting.add(id);
+        if (record.definition.parentId) visit(record.definition.parentId);
+        for (const dependency of record.definition.dependencies) visit(dependency);
+        visiting.delete(id);
+        visited.add(id);
+        result.push(id);
+      }
+      for (const id of subset) visit(id);
+      return result;
+    }
+  
+    function collectCascade(id) {
+      requireRecord(id);
+      const affected = new Set([String(id)]);
+      let changed = true;
+      while (changed) {
+        changed = false;
+        for (const record of modules.values()) {
+          const definition = record.definition;
+          if (affected.has(definition.id)) continue;
+          if ((definition.parentId && affected.has(definition.parentId)) ||
+              definition.dependencies.some(dependency => affected.has(dependency))) {
+            affected.add(definition.id);
+            changed = true;
+          }
+        }
+      }
+      return affected;
+    }
+  
+    function invokeSync(callback, receiver, args, details) {
+      if (typeof callback !== 'function') return;
+      try {
+        const result = callback.apply(receiver, args);
+        if (result && typeof result.then === 'function') {
+          result.catch(error => report(error, details));
+          report(makeError('模块 destroy/cleanup 必须同步完成，不能返回 Promise。'), details);
+        }
+      } catch (error) {
+        report(error, details);
+      }
+    }
+  
+    function clearSubscriptions(record) {
+      for (const unsubscribe of [...record.subscriptions]) {
+        try { unsubscribe(); } catch {}
+      }
+      record.subscriptions.clear();
+    }
+  
+    function cleanupReturnedValue(record, result, details) {
+      const cleanup = typeof result === 'function'
+        ? result
+        : (result && typeof result.destroy === 'function' ? result.destroy : null);
+      if (cleanup && !(record.initCleanupDone && cleanup === record.definition.destroy)) invokeSync(cleanup, result, [], details);
+      if (record.definition.destroy && record.definition.destroy !== cleanup && !record.initCleanupDone) {
+        invokeSync(record.definition.destroy, result, [record.context], details);
+      }
+    }
+  
+    function stopRecordSync(record, reason = 'stop') {
+      const previousStatus = record.status;
+      if (previousStatus === 'starting') {
+        record.stopRequested = true;
+        try { record.controller?.abort(); } catch {}
+        clearSubscriptions(record);
+        record.serviceViews.clear();
+        if (record.definition.destroy && !record.initCleanupDone) {
+          invokeSync(record.definition.destroy, null, [record.context, makeError('模块初始化期间收到停止请求。')], {
+            type: 'module-init-stop', id: record.definition.id,
+          });
+          record.initCleanupDone = true;
+        }
+        record.status = 'stopping';
+        return;
+      }
+      if (previousStatus !== 'active' && previousStatus !== 'failed') {
+        record.serviceViews.clear();
+        record.status = destroyed ? 'destroyed' : 'registered';
+        return;
+      }
+      record.status = 'stopping';
+      emitEvent('module:stopping', snapshot(record), record.definition.id);
+      try { record.controller?.abort(); } catch {}
+      clearSubscriptions(record);
+      const details = { type: 'module-cleanup', id: record.definition.id, reason };
+      invokeSync(record.cleanup, record.instance, [record.context], details);
+      if (record.definition.destroy && record.definition.destroy !== record.cleanup && !record.initCleanupDone) {
+        invokeSync(record.definition.destroy, record.instance, [record.context], details);
+      }
+      record.serviceViews.clear();
+      record.instance = null;
+      record.publicApi = null;
+      record.cleanup = null;
+      record.context = null;
+      record.controller = null;
+      record.startedAt = null;
+      record.stopRequested = false;
+      record.initCleanupDone = false;
+      record.status = destroyed ? 'destroyed' : 'registered';
+      emitEvent('module:stopped', snapshot(record), record.definition.id);
+    }
+  
+    async function startInternal(id) {
+      assertAlive();
+      const order = resolveOrder(id);
+      const startedHere = [];
+      try {
+        for (const currentId of order) {
+          assertAlive();
+          const record = requireRecord(currentId);
+          if (record.status === 'active') continue;
+          if (record.status === 'starting' || record.status === 'stopping') {
+            throw makeError('模块正处于生命周期转换中：' + currentId);
+          }
+          if (!AbortControllerCtor) throw makeError('当前宿主不支持 AbortController，无法安全启动模块。');
+          record.generation += 1;
+          record.serviceViews.clear();
+          record.status = 'starting';
+          record.error = null;
+          record.stopRequested = false;
+          record.initCleanupDone = false;
+          record.controller = new AbortControllerCtor();
+          record.context = createContext(record);
+          emitEvent('module:starting', snapshot(record), currentId);
+          let result;
+          try {
+            result = await record.definition.init(record.context);
+          } catch (error) {
+            const cancelled = destroyed || record.controller.signal.aborted || record.stopRequested;
+            clearSubscriptions(record);
+            try { record.controller?.abort(); } catch {}
+            record.serviceViews.clear();
+            if (record.definition.destroy && !record.initCleanupDone) {
+              invokeSync(record.definition.destroy, null, [record.context, error], {
+                type: 'module-init-rollback', id: currentId,
+              });
+            }
+            record.initCleanupDone = true;
+            record.status = destroyed ? 'destroyed' : 'failed';
+            record.error = errorText(error);
+            record.controller = null;
+            record.context = null;
+            if (!cancelled) {
+              report(error, { type: 'module-init', id: currentId });
+              emitEvent('module:failed', snapshot(record), currentId);
+            }
+            throw error;
+          }
+          if (destroyed || record.controller.signal.aborted || record.stopRequested) {
+            cleanupReturnedValue(record, result, { type: 'module-init-cancel', id: currentId });
+            clearSubscriptions(record);
+            record.serviceViews.clear();
+            record.initCleanupDone = true;
+            record.instance = null;
+            record.publicApi = null;
+            record.cleanup = null;
+            record.context = null;
+            record.controller = null;
+            record.status = destroyed ? 'destroyed' : 'registered';
+            throw makeError('模块初始化已取消：' + currentId);
+          }
+          record.instance = result && typeof result === 'object' ? result : null;
+          record.cleanup = typeof result === 'function'
+            ? result
+            : (result && typeof result.destroy === 'function' ? result.destroy : null);
+          record.publicApi = result && typeof result === 'object' && Object.prototype.hasOwnProperty.call(result, 'api')
+            ? result.api
+            : (result && typeof result === 'object' ? result : result);
+          record.status = 'active';
+          record.startedAt = new Date().toISOString();
+          startedHere.push(record);
+          emitEvent('module:started', snapshot(record), currentId);
+        }
+        return requireRecord(id).publicApi;
+      } catch (error) {
+        for (const record of startedHere.reverse()) stopRecordSync(record, 'start-rollback');
+        throw error;
+      }
+    }
+  
+    function stopInternal(id) {
+      const affected = collectCascade(id);
+      const order = orderedSubset(affected).reverse();
+      for (const currentId of order) stopRecordSync(requireRecord(currentId), 'cascade-stop');
+      return order.map(currentId => snapshot(requireRecord(currentId)));
+    }
+  
+    function enqueue(task) {
+      const pending = operationQueue.then(task, task);
+      operationQueue = pending.catch(() => undefined);
+      return pending;
+    }
+  
+    function register(input) {
+      assertAlive();
+      const definition = normalizeDefinition(input);
+      if (modules.has(definition.id)) throw makeError('模块 ID 已注册：' + definition.id);
+      assertReferences(definition);
+      const record = createRecord(definition);
+      modules.set(definition.id, record);
+      emitEvent('module:registered', snapshot(record), definition.id);
+      return snapshot(record);
+    }
+  
+    function get(id) {
+      const record = modules.get(String(id));
+      return record ? snapshot(record) : null;
+    }
+  
+    function getAPI(id) {
+      const record = modules.get(String(id));
+      if (!record || record.status !== 'active') return null;
+      return record.publicApi;
+    }
+  
+    function list() {
+      return [...modules.values()].map(snapshot);
+    }
+  
+    function has(id) {
+      return modules.has(String(id));
+    }
+  
+    function start(id) {
+      return enqueue(() => startInternal(String(id)));
+    }
+  
+    function stop(id) {
+      return enqueue(() => {
+        if (destroyed) return [];
+        return stopInternal(String(id));
+      });
+    }
+  
+    function unregister(id, options = {}) {
+      return enqueue(() => {
+        assertAlive();
+        const affected = collectCascade(String(id));
+        if (affected.size > 1 && options.cascade !== true) {
+          throw makeError('模块仍被子模块或依赖模块引用；如需级联卸载，请显式设置 cascade: true。');
+        }
+        const order = orderedSubset(affected).reverse();
+        for (const currentId of order) {
+          const record = requireRecord(currentId);
+          stopRecordSync(record, 'unregister');
+          modules.delete(currentId);
+          emitEvent('module:unregistered', { id: currentId }, currentId);
+        }
+        return true;
+      });
+    }
+  
+    function replace(input) {
+      return enqueue(async () => {
+        assertAlive();
+        const definition = normalizeDefinition(input);
+        const oldRecord = requireRecord(definition.id);
+        assertReferences(definition, definition.id);
+        const affected = collectCascade(definition.id);
+        const activeIds = orderedSubset(affected).filter(id => requireRecord(id).status === 'active');
+        stopInternal(definition.id);
+        modules.set(definition.id, createRecord(definition));
+        try {
+          for (const id of activeIds) await startInternal(id);
+          emitEvent('module:replaced', snapshot(requireRecord(definition.id)), definition.id);
+          return snapshot(requireRecord(definition.id));
+        } catch (updateError) {
+          try { stopInternal(definition.id); } catch (cleanupError) {
+            report(cleanupError, { type: 'module-replace-cleanup', id: definition.id });
+          }
+          modules.set(definition.id, oldRecord);
+          let rollbackError = null;
+          try {
+            for (const id of activeIds) await startInternal(id);
+          } catch (error) {
+            rollbackError = error;
+            report(error, { type: 'module-replace-rollback', id: definition.id });
+          }
+          if (rollbackError) {
+            throw makeError('模块更新失败，旧模块已恢复注册，但重新启动失败。更新错误：' +
+              errorText(updateError) + '；回滚错误：' + errorText(rollbackError), updateError);
+          }
+          throw makeError('模块更新失败，已恢复旧版本 ' + oldRecord.definition.version + '。' +
+            errorText(updateError), updateError);
+        }
+      });
+    }
+  
+    function destroy() {
+      if (destroyed) return false;
+      destroyed = true;
+      const ids = new Set(modules.keys());
+      const order = orderedSubset(ids).reverse();
+      for (const id of order) stopRecordSync(requireRecord(id), 'kernel-destroy');
+      for (const record of modules.values()) {
+        if (record.status === 'starting' || record.status === 'stopping') {
+          try { record.controller?.abort(); } catch {}
+          record.status = 'destroyed';
+        }
+      }
+      listeners.clear();
+      return true;
+    }
+  
+    const api = Object.freeze({
+      version: KERNEL_VERSION,
+      apiVersion: API_VERSION,
+      coreVersion,
+      register,
+      start,
+      stop,
+      unregister,
+      replace,
+      get,
+      getAPI,
+      list,
+      has,
+      destroy,
+      get destroyed() { return destroyed; },
+      events: Object.freeze({
+        on(name, handler) { return subscribe(null, String(name), handler); },
+        emit(name, payload) {
+          const eventName = String(name);
+          if (!eventPattern.test(eventName)) throw makeError('无效事件名称：' + eventName);
+          assertAlive();
+          return emitEvent(eventName, payload, 'core');
+        },
+      }),
+    });
+  
+    return api;
+  }
+  
+    return { createModuleKernel };
+  })();
+  /* TLE_MODULE_KERNEL_END */
+
+  /* TLE_MODULE_LOADER_START */
+  const TLEModuleLoaderBundle = (() => {
+  function createModuleLoader(options = {}) {
+    const PROJECT = 'Tavern Layout Engine';
+    const ROOT = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
+    const ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
+    const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+    const PERMISSION_PATTERN = /^[a-z][a-z0-9-]*(?::[a-z][a-z0-9-]*){0,2}$/;
+    const MAX_MANIFEST_BYTES = 256 * 1024;
+    const MAX_MODULE_BYTES = 1024 * 1024;
+    const channel = options.channel === 'test' ? 'test' : 'stable';
+    const kernel = options.kernel;
+    if (!kernel || typeof kernel.register !== 'function' || typeof kernel.start !== 'function') {
+      throw new Error('[TLE Module Loader] 缺少有效的 Module Kernel。');
+    }
+    const URLCtor = options.URL || (typeof URL === 'function' ? URL : null);
+    const BlobCtor = options.Blob || (typeof Blob === 'function' ? Blob : null);
+    const AbortControllerCtor = options.AbortController || (typeof AbortController === 'function' ? AbortController : null);
+    const TextEncoderCtor = options.TextEncoder || (typeof TextEncoder === 'function' ? TextEncoder : null);
+    const cryptoProvider = options.crypto || (typeof crypto !== 'undefined' ? crypto : null);
+    const indexedDBProvider = options.indexedDB || (typeof indexedDB !== 'undefined' ? indexedDB : null);
+    const fetcher = options.fetch || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
+    const setTimer = options.setTimeout || (typeof setTimeout === 'function' ? setTimeout : null);
+    const clearTimer = options.clearTimeout || (typeof clearTimeout === 'function' ? clearTimeout : null);
+    const timeoutMs = Number.isFinite(options.timeoutMs) ? Math.max(1000, options.timeoutMs) : 15000;
+    const dbName = String(options.dbName || 'TLE_Core_Module_Cache');
+    const dbVersion = 1;
+    const fallbackDefinitions = new Map();
+    const loadedDefinitions = new Map();
+    const memory = {
+      modules: new Map(),
+      manifests: new Map(),
+      states: new Map(),
+    };
+    const controller = AbortControllerCtor ? new AbortControllerCtor() : null;
+    let dbPromise = null;
+    let dbInstance = null;
+    let persistentCache = false;
+    let destroyed = false;
+    let started = false;
+    let startPromise = null;
+    let operationQueue = Promise.resolve();
+    let currentManifest = null;
+    let lastError = null;
+  
+    const manifestUrl = String(options.manifestUrl || (
+      channel === 'test'
+        ? ROOT + 'feature/core-module-kernel-v0.3.304-20261128/modules/test.json'
+        : ROOT + 'main/modules/stable.json'
+    ));
+  
+    function report(error, details = {}) {
+      const normalized = error instanceof Error ? error : new Error(String(error));
+      lastError = {
+        message: String(normalized.message || normalized).slice(0, 1200),
+        details,
+        at: new Date().toISOString(),
+      };
+      try { options.onError?.(normalized, details); } catch {}
+    }
+  
+    function assertAlive() {
+      if (destroyed) throw new Error('[TLE Module Loader] Loader 已销毁。');
+    }
+  
+    function enqueue(task) {
+      const pending = operationQueue.then(task, task);
+      operationQueue = pending.catch(() => undefined);
+      return pending;
+    }
+  
+    function encodeUtf8(value) {
+      if (TextEncoderCtor) return new TextEncoderCtor().encode(value);
+      const binary = unescape(encodeURIComponent(value));
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return bytes;
+    }
+  
+    function sha256Fallback(bytes) {
+      const K = [
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+        0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+        0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+        0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+        0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+        0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2,
+      ];
+      const H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+      const bitLength = bytes.length * 8;
+      const paddedLength = Math.ceil((bytes.length + 9) / 64) * 64;
+      const data = new Uint8Array(paddedLength);
+      data.set(bytes);
+      data[bytes.length] = 0x80;
+      for (let i = 0; i < 8; i++) data[paddedLength - 1 - i] = Math.floor(bitLength / (2 ** (8 * i))) & 0xff;
+      const w = new Uint32Array(64);
+      const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+      for (let offset = 0; offset < paddedLength; offset += 64) {
+        for (let i = 0; i < 16; i++) {
+          const j = offset + i * 4;
+          w[i] = ((data[j] << 24) | (data[j + 1] << 16) | (data[j + 2] << 8) | data[j + 3]) >>> 0;
+        }
+        for (let i = 16; i < 64; i++) {
+          const x = w[i - 15], y = w[i - 2];
+          const s0 = rotr(x, 7) ^ rotr(x, 18) ^ (x >>> 3);
+          const s1 = rotr(y, 17) ^ rotr(y, 19) ^ (y >>> 10);
+          w[i] = (w[i - 16] + s0 + w[i - 7] + s1) >>> 0;
+        }
+        let a=H[0],b=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+        for (let i = 0; i < 64; i++) {
+          const S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+          const ch = (e & f) ^ (~e & g);
+          const t1 = (h + S1 + ch + K[i] + w[i]) >>> 0;
+          const S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+          const maj = (a & b) ^ (a & c) ^ (b & c);
+          const t2 = (S0 + maj) >>> 0;
+          h=g; g=f; f=e; e=(d+t1)>>>0; d=c; c=b; b=a; a=(t1+t2)>>>0;
+        }
+        H[0]=(H[0]+a)>>>0; H[1]=(H[1]+b)>>>0; H[2]=(H[2]+c)>>>0; H[3]=(H[3]+d)>>>0;
+        H[4]=(H[4]+e)>>>0; H[5]=(H[5]+f)>>>0; H[6]=(H[6]+g)>>>0; H[7]=(H[7]+h)>>>0;
+      }
+      return H.map(value => value.toString(16).padStart(8, '0')).join('');
+    }
+  
+    async function sha256(source) {
+      const bytes = encodeUtf8(source);
+      if (cryptoProvider?.subtle?.digest) {
+        try {
+          const buffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+          const digest = await cryptoProvider.subtle.digest('SHA-256', buffer);
+          return [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
+        } catch (error) {
+          report(error, { type: 'sha256-webcrypto-fallback' });
+        }
+      }
+      return sha256Fallback(bytes);
+    }
+  
+    function validateManifestUrl() {
+      if (!URLCtor) throw new Error('当前宿主缺少 URL API。');
+      const url = new URLCtor(manifestUrl);
+      if (url.protocol !== 'https:' || url.origin !== 'https://raw.githubusercontent.com' ||
+          url.username || url.password || url.search || url.hash) {
+        throw new Error('Manifest URL 必须来自受信任的 GitHub Raw HTTPS 地址。');
+      }
+      const match = /^\/jerinmiss620-web\/Tavern-Layout-Engine\/(main|[a-f0-9]{40}|feature\/[A-Za-z0-9._-]+|integration\/[A-Za-z0-9._-]+)\/modules\/(stable|test)\.json$/.exec(url.pathname);
+      if (!match || match[2] !== channel || (match[1].startsWith('integration/') && channel !== 'test')) throw new Error('Manifest URL 路径与仓库或更新通道不匹配。');
+      return url.href;
+    }
+  
+    function validateEntry(input, ids) {
+      if (!input || typeof input !== 'object' || Array.isArray(input)) throw new Error('模块清单条目必须是对象。');
+      const id = String(input.id || '');
+      const name = String(input.name || '');
+      const version = String(input.version || '');
+      const apiVersion = Number(input.api_version);
+      const settingsSchemaVersion = Number(input.settings_schema_version);
+      const sourceCommit = String(input.source_commit || '');
+      const sourcePath = String(input.source_path || '');
+      const sourceUrl = String(input.source_url || '');
+      const hash = String(input.sha256 || '');
+      const sizeBytes = Number(input.size_bytes);
+      const parentId = input.parent_id === null ? null : String(input.parent_id || '');
+      const dependencies = input.dependencies;
+      const permissions = input.permissions;
+      if (!ID_PATTERN.test(id) || ids.has(id)) throw new Error('模块 ID 无效或重复：' + id);
+      if (!name || name.length > 100) throw new Error('模块名称无效：' + id);
+      if (!VERSION_PATTERN.test(version)) throw new Error('模块 SemVer 无效：' + id);
+      if (!Number.isInteger(apiVersion) || apiVersion < 1 || apiVersion > kernel.apiVersion) {
+        throw new Error('模块 Core API 版本不兼容：' + id);
+      }
+      if (!Number.isInteger(settingsSchemaVersion) || settingsSchemaVersion < 1) {
+        throw new Error('模块设置 Schema 版本无效：' + id);
+      }
+      if (!/^[a-f0-9]{40}$/.test(sourceCommit)) throw new Error('模块 Commit 必须是完整的 40 位 SHA：' + id);
+      if (!sourcePath || sourcePath.startsWith('/') || sourcePath.includes('\\') ||
+          !/^[A-Za-z0-9._/-]+$/.test(sourcePath) ||
+          sourcePath.split('/').some(part => !part || part === '.' || part === '..')) {
+        throw new Error('模块源码路径无效：' + id);
+      }
+      if (hash !== hash.toLowerCase() || !/^[a-f0-9]{64}$/.test(hash)) throw new Error('模块 SHA-256 格式无效：' + id);
+      if (!Number.isSafeInteger(sizeBytes) || sizeBytes < 1 || sizeBytes > MAX_MODULE_BYTES) {
+        throw new Error('模块源码字节数超出限制：' + id);
+      }
+      if (parentId !== null && !ID_PATTERN.test(parentId)) throw new Error('模块父级 ID 无效：' + id);
+      if (!Array.isArray(dependencies) || !Array.isArray(permissions)) throw new Error('模块依赖与权限必须是数组：' + id);
+      if (dependencies.some(value => typeof value !== 'string' || !ID_PATTERN.test(value) || value === id) ||
+          new Set(dependencies).size !== dependencies.length) throw new Error('模块依赖列表无效：' + id);
+      if (permissions.some(value => typeof value !== 'string' || !PERMISSION_PATTERN.test(value)) ||
+          new Set(permissions).size !== permissions.length) throw new Error('模块权限列表无效：' + id);
+      if (typeof input.enabled_by_default !== 'boolean') throw new Error('模块 enabled_by_default 必须是布尔值：' + id);
+      const expectedUrl = ROOT + sourceCommit + '/' + sourcePath;
+      if (sourceUrl !== expectedUrl) throw new Error('模块源码 URL 必须精确绑定 Commit 与路径：' + id);
+      const parsedUrl = new URLCtor(sourceUrl);
+      if (parsedUrl.protocol !== 'https:' || parsedUrl.origin !== 'https://raw.githubusercontent.com' ||
+          parsedUrl.username || parsedUrl.password || parsedUrl.search || parsedUrl.hash) {
+        throw new Error('模块源码 URL 来源无效：' + id);
+      }
+      return {
+        id, name, version, apiVersion, settingsSchemaVersion,
+        sourceCommit, sourcePath, sourceUrl, sha256: hash, sizeBytes,
+        parentId, dependencies: [...dependencies], permissions: [...permissions],
+        enabledByDefault: input.enabled_by_default,
+      };
+    }
+  
+    function validateManifest(raw) {
+      if (typeof raw !== 'string' || encodeUtf8(raw).byteLength > MAX_MANIFEST_BYTES) {
+        throw new Error('Manifest 缺失或超过大小限制。');
+      }
+      const data = JSON.parse(raw);
+      if (!data || typeof data !== 'object' || Array.isArray(data) ||
+          data.schema_version !== 1 || data.project !== PROJECT ||
+          data.channel !== channel || !Number.isInteger(data.core_api_version) ||
+          data.core_api_version < 1 || data.core_api_version > kernel.apiVersion ||
+          !Array.isArray(data.modules) || data.modules.length > 100) {
+        throw new Error('Manifest 结构、通道或 Core API 版本不兼容。');
+      }
+      const ids = new Set();
+      const entries = data.modules.map(item => {
+        const entry = validateEntry(item, ids);
+        if (entry.apiVersion > data.core_api_version) {
+          throw new Error('模块 API 版本不能高于 Manifest 声明的 Core API 版本：' + entry.id);
+        }
+        ids.add(entry.id);
+        return entry;
+      });
+      const byId = new Map(entries.map(entry => [entry.id, entry]));
+      const order = [];
+      const visited = new Set();
+      const visiting = new Set();
+      function visit(id) {
+        if (visited.has(id)) return;
+        if (visiting.has(id)) throw new Error('Manifest 存在模块依赖环：' + id);
+        const entry = byId.get(id);
+        if (!entry) throw new Error('Manifest 引用了不存在的模块：' + id);
+        visiting.add(id);
+        const references = [entry.parentId, ...entry.dependencies].filter(Boolean);
+        for (const reference of references) {
+          if (!byId.has(reference)) throw new Error('模块 ' + id + ' 引用了未列入 Manifest 的依赖：' + reference);
+          visit(reference);
+        }
+        visiting.delete(id);
+        visited.add(id);
+        order.push(entry);
+      }
+      for (const entry of entries) visit(entry.id);
+      return {
+        schemaVersion: 1,
+        channel,
+        coreApiVersion: data.core_api_version,
+        entries,
+        byId,
+        order,
+        raw,
+      };
+    }
+  
+    async function openDatabase() {
+      if (!indexedDBProvider?.open || destroyed) return null;
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve, reject) => {
+        const request = indexedDBProvider.open(dbName, dbVersion);
+        request.onupgradeneeded = () => {
+          const db = request.result;
+          if (!db.objectStoreNames.contains('modules')) db.createObjectStore('modules', { keyPath: 'key' });
+          if (!db.objectStoreNames.contains('manifests')) db.createObjectStore('manifests', { keyPath: 'key' });
+          if (!db.objectStoreNames.contains('states')) db.createObjectStore('states', { keyPath: 'key' });
+        };
+        request.onsuccess = () => {
+          dbInstance = request.result;
+          dbInstance.onversionchange = () => dbInstance?.close();
+          persistentCache = true;
+          resolve(dbInstance);
+        };
+        request.onerror = () => reject(request.error || new Error('IndexedDB 打开失败。'));
+        request.onblocked = () => reject(new Error('IndexedDB 被其他页面阻塞。'));
+      }).catch(error => {
+        report(error, { type: 'indexeddb-open' });
+        dbPromise = null;
+        return null;
+      });
+      return dbPromise;
+    }
+  
+    async function idbRequest(storeName, mode, operation, key, value) {
+      const db = await openDatabase();
+      if (!db) return undefined;
+      return new Promise((resolve, reject) => {
+        let result;
+        let request;
+        const transaction = db.transaction(storeName, mode);
+        const store = transaction.objectStore(storeName);
+        try {
+          if (operation === 'get') request = store.get(key);
+          else if (operation === 'put') request = store.put(value);
+          else if (operation === 'delete') request = store.delete(key);
+          else if (operation === 'getAll') request = store.getAll();
+          else throw new Error('未知 IndexedDB 操作：' + operation);
+        } catch (error) {
+          reject(error);
+          return;
+        }
+        request.onsuccess = () => { result = request.result; };
+        request.onerror = () => reject(request.error || new Error('IndexedDB 请求失败。'));
+        transaction.oncomplete = () => resolve(result);
+        transaction.onerror = () => reject(transaction.error || new Error('IndexedDB 事务失败。'));
+        transaction.onabort = () => reject(transaction.error || new Error('IndexedDB 事务中止。'));
+      });
+    }
+  
+    async function storeGet(storeName, key) {
+      try {
+        const value = await idbRequest(storeName, 'readonly', 'get', key);
+        if (value !== undefined) return value || null;
+      } catch (error) {
+        report(error, { type: 'indexeddb-read', store: storeName });
+      }
+      return memory[storeName].get(key) || null;
+    }
+  
+    async function storePut(storeName, record) {
+      memory[storeName].set(record.key, record);
+      try { await idbRequest(storeName, 'readwrite', 'put', null, record); }
+      catch (error) { report(error, { type: 'indexeddb-write', store: storeName }); }
+      return true;
+    }
+  
+    async function storeDelete(storeName, key) {
+      memory[storeName].delete(key);
+      try { await idbRequest(storeName, 'readwrite', 'delete', key); }
+      catch (error) { report(error, { type: 'indexeddb-delete', store: storeName }); }
+    }
+  
+    async function storeGetAll(storeName) {
+      try {
+        const values = await idbRequest(storeName, 'readonly', 'getAll');
+        if (Array.isArray(values)) {
+          for (const value of values) memory[storeName].set(value.key, value);
+          return values;
+        }
+      } catch (error) {
+        report(error, { type: 'indexeddb-list', store: storeName });
+      }
+      return [...memory[storeName].values()];
+    }
+  
+    function stateKey(id) {
+      return channel + ':' + id;
+    }
+  
+    function moduleKey(id, version) {
+      return channel + ':' + id + ':' + version;
+    }
+  
+    async function readState(id) {
+      return (await storeGet('states', stateKey(id))) || {
+        key: stateKey(id), channel, id, installed: null, disabled: false,
+        activeVersion: null, lastKnownGoodVersion: null, lastKnownGoodSha256: null,
+        lastKnownGoodCommit: null, previousVersion: null, pendingVersion: null, updatedAt: null,
+      };
+    }
+  
+    async function writeState(id, patch) {
+      const previous = await readState(id);
+      const next = { ...previous, ...patch, key: stateKey(id), channel, id, updatedAt: new Date().toISOString() };
+      await storePut('states', next);
+      return next;
+    }
+  
+    function downloadRoutes(url) {
+      const originalUrl = String(url || '');
+      if (!originalUrl.startsWith(ROOT)) throw new Error('下载来源仓库不受信任。');
+      const remainder = originalUrl.slice(ROOT.length);
+      const queryIndex = remainder.indexOf('?');
+      const pathname = queryIndex < 0 ? remainder : remainder.slice(0, queryIndex);
+      const query = queryIndex < 0 ? '' : remainder.slice(queryIndex);
+      const match = /^(main|[a-f0-9]{40})\/(.+)$/.exec(pathname);
+      const official = { url: originalUrl, label: 'GitHub Raw', timeout: timeoutMs };
+      // Branch names containing slashes (the historical Test channel) remain on
+      // their canonical Raw URL. Stable manifests and immutable module commits
+      // use CDN mirrors first, with the original pinned Raw URL as the final route.
+      if (!match) return [official];
+      const [, ref, path] = match;
+      if (!/^(?:modules\/(?:stable|test)\.json|modules\/src\/[A-Za-z0-9._-]+\.js)$/.test(path)) {
+        return [official];
+      }
+      const cdnPath = 'jerinmiss620-web/Tavern-Layout-Engine@' + ref + '/' + path + query;
+      return [
+        { url: 'https://cdn.jsdelivr.net/gh/' + cdnPath, label: 'jsDelivr', timeout: Math.min(timeoutMs, 8000) },
+        { url: 'https://fastly.jsdelivr.net/gh/' + cdnPath, label: 'Fastly', timeout: Math.min(timeoutMs, 8000) },
+        official,
+      ];
+    }
+  
+    async function fetchText(url, maxBytes) {
+      assertAlive();
+      if (!fetcher) throw new Error('当前宿主没有 fetch API。');
+      if (!AbortControllerCtor || !controller) throw new Error('当前宿主缺少 AbortController。');
+      let lastError = null;
+      for (const route of downloadRoutes(url)) {
+        assertAlive();
+        const requestController = new AbortControllerCtor();
+        const abort = () => requestController.abort();
+        controller.signal.addEventListener('abort', abort, { once: true });
+        let timedOut = false;
+        const timer = setTimer
+          ? setTimer(() => { timedOut = true; requestController.abort(); }, route.timeout)
+          : null;
+        try {
+          const response = await fetcher(route.url, {
+            method: 'GET', cache: 'no-store', credentials: 'omit',
+            redirect: 'follow', signal: requestController.signal,
+          });
+          if (!response?.ok) throw new Error('HTTP ' + (response?.status || 'network error'));
+          const body = await response.text();
+          assertAlive();
+          if (timedOut) throw new Error('模块下载超时。');
+          const size = encodeUtf8(body).byteLength;
+          if (size > maxBytes) throw new Error('下载内容超过大小限制：' + size);
+          return body;
+        } catch (error) {
+          if (destroyed || controller.signal.aborted) throw error;
+          lastError = new Error(route.label + ' 下载失败：' + (error?.message || error));
+          report(lastError, { type: 'module-download-route', url: route.url });
+        } finally {
+          if (timer !== null && clearTimer) clearTimer(timer);
+          controller.signal.removeEventListener('abort', abort);
+        }
+      }
+      throw lastError || new Error('所有模块下载线路均不可用。');
+    }
+  
+    async function verifySource(entry, source) {
+      if (typeof source !== 'string') throw new Error('模块源码不是文本：' + entry.id);
+      const bytes = encodeUtf8(source);
+      if (bytes.byteLength !== entry.sizeBytes) {
+        throw new Error('模块字节数不匹配：' + entry.id + '，期望 ' + entry.sizeBytes + '，实际 ' + bytes.byteLength);
+      }
+      const actual = await sha256(source);
+      if (actual !== entry.sha256) throw new Error('模块 SHA-256 校验失败：' + entry.id);
+      if (/^\s*import\s/m.test(source)) throw new Error('独立模块必须是自包含源码，不能包含静态 import：' + entry.id);
+      return true;
+    }
+  
+    async function getCachedModule(entry) {
+      const key = moduleKey(entry.id, entry.version);
+      const cached = await storeGet('modules', key);
+      if (!cached) return null;
+      if (cached.sha256 !== entry.sha256 || cached.sourceCommit !== entry.sourceCommit ||
+          cached.sizeBytes !== entry.sizeBytes) {
+        throw new Error('模块版本已绑定不同源码摘要，拒绝覆盖不可变版本：' + entry.id + '@' + entry.version);
+      }
+      try {
+        await verifySource(entry, cached.source);
+        return cached;
+      } catch (error) {
+        report(error, { type: 'module-cache-corrupt', id: entry.id, version: entry.version });
+        await storeDelete('modules', key);
+        return null;
+      }
+    }
+  
+    async function downloadModule(entry) {
+      const state = await readState(entry.id);
+      if (state.lastKnownGoodVersion === entry.version &&
+          ((state.lastKnownGoodSha256 && state.lastKnownGoodSha256 !== entry.sha256) ||
+           (state.lastKnownGoodCommit && state.lastKnownGoodCommit !== entry.sourceCommit))) {
+        throw new Error('已发布模块版本不可变；相同 SemVer 不允许更换 Commit 或摘要：' + entry.id + '@' + entry.version);
+      }
+      const cached = await getCachedModule(entry);
+      if (cached) return cached;
+      const source = await fetchText(entry.sourceUrl, MAX_MODULE_BYTES);
+      await verifySource(entry, source);
+      const record = {
+        key: moduleKey(entry.id, entry.version),
+        channel,
+        id: entry.id,
+        version: entry.version,
+        sourceCommit: entry.sourceCommit,
+        sha256: entry.sha256,
+        sizeBytes: entry.sizeBytes,
+        entry,
+        source,
+        verifiedAt: new Date().toISOString(),
+      };
+      await storePut('modules', record);
+      return record;
+    }
+  
+    async function getLastKnownGood(id) {
+      const state = await readState(id);
+      if (!state.lastKnownGoodVersion) return null;
+      const cached = await storeGet('modules', moduleKey(id, state.lastKnownGoodVersion));
+      if (!cached?.entry || typeof cached.source !== 'string') return null;
+      if ((state.lastKnownGoodSha256 && cached.sha256 !== state.lastKnownGoodSha256) ||
+          (state.lastKnownGoodCommit && cached.sourceCommit !== state.lastKnownGoodCommit)) return null;
+      try {
+        await verifySource(cached.entry, cached.source);
+        return cached;
+      } catch (error) {
+        report(error, { type: 'module-lkg-corrupt', id, version: state.lastKnownGoodVersion });
+        await storeDelete('modules', cached.key);
+        return null;
+      }
+    }
+  
+    async function importSource(source) {
+      assertAlive();
+      if (typeof options.importModule === 'function') return options.importModule(source);
+      if (!BlobCtor || !URLCtor?.createObjectURL || !URLCtor?.revokeObjectURL) {
+        throw new Error('当前宿主不支持经过校验的 Blob 模块加载。');
+      }
+      const blob = new BlobCtor([source], { type: 'text/javascript' });
+      const objectUrl = URLCtor.createObjectURL(blob);
+      try {
+        return await import(objectUrl);
+      } finally {
+        URLCtor.revokeObjectURL(objectUrl);
+      }
+    }
+  
+    function makeDefinition(entry, factory) {
+      if (typeof factory !== 'function') throw new Error('模块必须导出 default factory：' + entry.id);
+      return {
+        id: entry.id,
+        name: entry.name,
+        version: entry.version,
+        apiVersion: entry.apiVersion,
+        parentId: entry.parentId,
+        dependencies: [...entry.dependencies],
+        permissions: [...entry.permissions],
+        settingsSchemaVersion: entry.settingsSchemaVersion,
+        enabledByDefault: entry.enabledByDefault,
+        init(context) {
+          return factory(context);
+        },
+      };
+    }
+  
+    async function activate(entry, source) {
+      assertAlive();
+      const namespace = await importSource(source);
+      const factory = namespace?.default || namespace?.createTLEModule;
+      const definition = makeDefinition(entry, factory);
+      const current = kernel.get(entry.id);
+      const previousDefinition = loadedDefinitions.get(entry.id) || fallbackDefinitions.get(entry.id);
+      const previousVersion = current?.version || null;
+      if (current?.status === 'active') {
+        await kernel.replace(definition);
+      } else if (current) {
+        await kernel.replace(definition);
+        try {
+          await kernel.start(entry.id);
+        } catch (error) {
+          if (previousDefinition) {
+            try {
+              await kernel.replace(previousDefinition);
+              await kernel.start(entry.id);
+            } catch (rollbackError) {
+              report(rollbackError, { type: 'module-inactive-replace-rollback', id: entry.id });
+            }
+          }
+          throw error;
+        }
+      } else {
+        kernel.register(definition);
+        try {
+          await kernel.start(entry.id);
+        } catch (error) {
+          try { await kernel.unregister(entry.id); } catch {}
+          throw error;
+        }
+      }
+      loadedDefinitions.set(entry.id, definition);
+      const state = await readState(entry.id);
+      await writeState(entry.id, {
+        installed: true,
+        disabled: false,
+        activeVersion: entry.version,
+        previousVersion: state.lastKnownGoodVersion || previousVersion,
+        lastKnownGoodVersion: entry.version,
+        lastKnownGoodSha256: entry.sha256,
+        lastKnownGoodCommit: entry.sourceCommit,
+        pendingVersion: null,
+      });
+      return kernel.get(entry.id);
+    }
+  
+    async function activateFallback(definition) {
+      if (typeof definition.init !== 'function') throw new Error('内置回退模块缺少 init：' + definition.id);
+      const state = await readState(definition.id);
+      if (state.disabled || state.installed === false) return;
+      if (!kernel.has(definition.id)) kernel.register(definition);
+      loadedDefinitions.set(definition.id, definition);
+      const current = kernel.get(definition.id);
+      if (current?.status !== 'active') await kernel.start(definition.id);
+      await writeState(definition.id, {
+        installed: true,
+        activeVersion: definition.version,
+      });
+    }
+  
+    async function loadManifest() {
+      let networkError = null;
+      try {
+        const raw = await fetchText(manifestUrl, MAX_MANIFEST_BYTES);
+        const parsed = validateManifest(raw);
+        currentManifest = parsed;
+        await storePut('manifests', {
+          key: channel, channel, raw, verifiedAt: new Date().toISOString(),
+        });
+        return parsed;
+      } catch (error) {
+        networkError = error;
+        report(error, { type: 'manifest-download-or-validation' });
+      }
+      const cached = await storeGet('manifests', channel);
+      if (cached?.raw) {
+        try {
+          const parsed = validateManifest(cached.raw);
+          currentManifest = parsed;
+          return parsed;
+        } catch (error) {
+          report(error, { type: 'manifest-cache-invalid' });
+        }
+      }
+      throw networkError || new Error('没有可用的 Manifest。');
+    }
+  
+    async function computeDesired(parsed) {
+      const desired = new Set();
+      const visiting = new Set();
+      const blocked = new Set();
+      async function include(id) {
+        if (desired.has(id)) return true;
+        if (visiting.has(id)) throw new Error('模块依赖环：' + id);
+        const entry = parsed.byId.get(id);
+        if (!entry) return false;
+        const state = await readState(id);
+        if (state.disabled || state.installed === false) {
+          blocked.add(id);
+          return false;
+        }
+        visiting.add(id);
+        const references = [entry.parentId, ...entry.dependencies].filter(Boolean);
+        for (const reference of references) {
+          if (!await include(reference)) {
+            visiting.delete(id);
+            blocked.add(id);
+            return false;
+          }
+        }
+        visiting.delete(id);
+        desired.add(id);
+        return true;
+      }
+      for (const entry of parsed.entries) {
+        const state = await readState(entry.id);
+        if (entry.enabledByDefault || state.installed === true) await include(entry.id);
+      }
+      return { desired, blocked };
+    }
+  
+    async function activateLastKnownGood(id) {
+      const cached = await getLastKnownGood(id);
+      if (!cached) return false;
+      const current = kernel.get(id);
+      if (current?.status === 'active' && current.version === cached.version) return true;
+      await activate(cached.entry, cached.source);
+      return true;
+    }
+  
+    async function startInternal() {
+      assertAlive();
+      for (const definition of fallbackDefinitions.values()) {
+        try { await activateFallback(definition); }
+        catch (error) { report(error, { type: 'fallback-start', id: definition.id }); }
+      }
+      let parsed;
+      try {
+        parsed = await loadManifest();
+      } catch (error) {
+        report(error, { type: 'manifest-unavailable' });
+        return list();
+      }
+      const { desired } = await computeDesired(parsed);
+      for (const entry of parsed.order) {
+        if (!desired.has(entry.id)) continue;
+        const before = kernel.get(entry.id);
+        const state = await readState(entry.id);
+        if (before?.status === 'active' && before.version === entry.version &&
+            state.lastKnownGoodVersion === entry.version) continue;
+        try {
+          const record = await downloadModule(entry);
+          await activate(entry, record.source);
+        } catch (error) {
+          report(error, { type: 'module-update', id: entry.id, version: entry.version });
+          const after = kernel.get(entry.id);
+          if (after?.status !== 'active') {
+            try {
+              if (!await activateLastKnownGood(entry.id)) {
+                const fallback = fallbackDefinitions.get(entry.id);
+                if (fallback) await activateFallback(fallback);
+              }
+            } catch (rollbackError) {
+              report(rollbackError, { type: 'module-lkg-restore', id: entry.id });
+            }
+          } else {
+            try { await activateLastKnownGood(entry.id); }
+            catch (rollbackError) { report(rollbackError, { type: 'module-lkg-restore', id: entry.id }); }
+          }
+        }
+      }
+      for (const definition of fallbackDefinitions.values()) {
+        if (parsed.byId.has(definition.id) && !desired.has(definition.id)) {
+          const current = kernel.get(definition.id);
+          if (current?.status === 'active') {
+            try { await kernel.stop(definition.id); } catch (error) {
+              report(error, { type: 'fallback-disabled-by-manifest', id: definition.id });
+            }
+          }
+        }
+      }
+      return list();
+    }
+  
+    async function updateInternal(id, refreshManifest = true) {
+      assertAlive();
+      if (refreshManifest || !currentManifest) await loadManifest();
+      const entry = currentManifest?.byId.get(String(id));
+      if (!entry) throw new Error('当前 Manifest 中不存在模块：' + id);
+      const state = await readState(entry.id);
+      const current = kernel.get(entry.id);
+      if (state.installed === false || (!entry.enabledByDefault && state.installed !== true && current?.status !== 'active')) {
+        throw new Error('模块尚未安装，请先启用：' + id);
+      }
+      if (current?.status === 'active' && current.version === entry.version &&
+          state.lastKnownGoodVersion === entry.version) return current;
+      const record = await downloadModule(entry);
+      if (state.disabled || current?.status !== 'active') {
+        await writeState(entry.id, { installed: true, pendingVersion: entry.version });
+        return { pending: true, id: entry.id, version: entry.version };
+      }
+      return activate(entry, record.source);
+    }
+  
+    async function enableInternal(id, stack = new Set(), isDependency = false, refreshManifest = true) {
+      assertAlive();
+      if (refreshManifest || !currentManifest) {
+        try { await loadManifest(); } catch {}
+      }
+      const normalizedId = String(id);
+      if (stack.has(normalizedId)) throw new Error('启用模块时检测到依赖环：' + normalizedId);
+      stack.add(normalizedId);
+      try {
+        const state = await readState(normalizedId);
+        if (isDependency && (state.disabled || state.installed === false)) {
+          throw new Error('模块依赖当前被停用或已卸载：' + normalizedId);
+        }
+        const entry = currentManifest?.byId.get(normalizedId);
+        if (entry) {
+          const references = [entry.parentId, ...entry.dependencies].filter(Boolean);
+          for (const dependencyId of references) {
+            await enableInternal(dependencyId, stack, true, false);
+          }
+        }
+        await writeState(normalizedId, { installed: true, disabled: false });
+        const current = kernel.get(normalizedId);
+        if (current?.status === 'active') return current;
+        if (entry) {
+          try {
+            const record = await downloadModule(entry);
+            return await activate(entry, record.source);
+          } catch (error) {
+            report(error, { type: 'module-enable', id: normalizedId });
+            if (await activateLastKnownGood(normalizedId)) return kernel.get(normalizedId);
+            const fallback = fallbackDefinitions.get(normalizedId);
+            if (fallback) {
+              await activateFallback(fallback);
+              return kernel.get(normalizedId);
+            }
+            throw error;
+          }
+        }
+        const fallback = fallbackDefinitions.get(normalizedId);
+        if (!fallback) throw new Error('找不到可启用的模块：' + normalizedId);
+        await activateFallback(fallback);
+        return kernel.get(normalizedId);
+      } finally {
+        stack.delete(normalizedId);
+      }
+    }
+  
+    function isDependentOn(id, targetId, visited = new Set()) {
+      if (id === targetId || visited.has(id)) return false;
+      visited.add(id);
+      const entry = currentManifest?.byId.get(id);
+      if (!entry) return false;
+      const references = [entry.parentId, ...entry.dependencies].filter(Boolean);
+      if (references.includes(targetId)) return true;
+      return references.some(reference => isDependentOn(reference, targetId, visited));
+    }
+  
+    async function restartPreviouslyActiveDependents(targetId) {
+      if (!currentManifest) return;
+      for (const entry of currentManifest.order) {
+        if (entry.id === targetId || !isDependentOn(entry.id, targetId)) continue;
+        const state = await readState(entry.id);
+        const runtime = kernel.get(entry.id);
+        if (state.installed !== true || state.disabled || !state.activeVersion ||
+            runtime?.status === 'active') continue;
+        try {
+          await enableInternal(entry.id, new Set(), false, false);
+        } catch (error) {
+          report(error, { type: 'module-dependent-restart', id: entry.id, dependency: targetId });
+        }
+      }
+    }
+  
+    async function disableInternal(id) {
+      assertAlive();
+      const normalizedId = String(id);
+      if (kernel.has(normalizedId)) await kernel.stop(normalizedId);
+      await writeState(normalizedId, { installed: true, disabled: true, activeVersion: null });
+      return true;
+    }
+  
+    async function uninstallInternal(id) {
+      assertAlive();
+      const normalizedId = String(id);
+      if (kernel.has(normalizedId)) await kernel.unregister(normalizedId);
+      const records = await storeGetAll('modules');
+      for (const record of records) {
+        if (record.channel === channel && record.id === normalizedId) {
+          await storeDelete('modules', record.key);
+        }
+      }
+      await writeState(normalizedId, {
+        installed: false,
+        disabled: true,
+        activeVersion: null,
+        lastKnownGoodVersion: null,
+        lastKnownGoodSha256: null,
+        lastKnownGoodCommit: null,
+        previousVersion: null,
+        pendingVersion: null,
+      });
+      loadedDefinitions.delete(normalizedId);
+      return true;
+    }
+  
+    async function updateAllInternal() {
+      assertAlive();
+      await loadManifest();
+      const { desired } = await computeDesired(currentManifest);
+      const results = [];
+      for (const entry of currentManifest.order) {
+        if (!desired.has(entry.id)) continue;
+        try { results.push({ id: entry.id, result: await updateInternal(entry.id, false) }); }
+        catch (error) {
+          report(error, { type: 'module-update-all', id: entry.id });
+          results.push({ id: entry.id, error: String(error.message || error) });
+        }
+      }
+      return results;
+    }
+  
+    function list() {
+      const ids = new Set([
+        ...fallbackDefinitions.keys(),
+        ...(currentManifest?.entries || []).map(entry => entry.id),
+        ...kernel.list().map(item => item.id),
+      ]);
+      return Promise.all([...ids].map(async id => {
+        const state = await readState(id);
+        const runtime = kernel.get(id);
+        const entry = currentManifest?.byId.get(id);
+        return {
+          id,
+          name: entry?.name || runtime?.name || fallbackDefinitions.get(id)?.name || id,
+          version: runtime?.version || entry?.version || fallbackDefinitions.get(id)?.version || null,
+          availableVersion: entry?.version || null,
+          status: state.installed === false ? 'uninstalled' : (state.disabled ? 'disabled' : (runtime?.status || 'not-loaded')),
+          installed: state.installed === true || Boolean(runtime) ||
+            (fallbackDefinitions.has(id) && state.installed !== false),
+          enabled: !state.disabled && runtime?.status === 'active',
+          lastKnownGoodVersion: state.lastKnownGoodVersion,
+          previousVersion: state.previousVersion,
+          pendingVersion: state.pendingVersion,
+          error: runtime?.error || null,
+        };
+      }));
+    }
+  
+    function getStatus() {
+      return {
+        channel,
+        started,
+        destroyed,
+        persistentCache,
+        manifestLoaded: Boolean(currentManifest),
+        moduleCount: currentManifest?.entries.length || 0,
+        lastError,
+      };
+    }
+  
+    function start() {
+      assertAlive();
+      if (startPromise) return startPromise;
+      started = true;
+      startPromise = enqueue(startInternal).catch(error => {
+        startPromise = null;
+        throw error;
+      });
+      return startPromise;
+    }
+  
+    function refresh() {
+      return enqueue(async () => {
+        await loadManifest();
+        return list();
+      });
+    }
+  
+    function update(id) {
+      return enqueue(() => updateInternal(id, true));
+    }
+  
+    function updateAll() {
+      return enqueue(updateAllInternal);
+    }
+  
+    function enable(id) {
+      return enqueue(async () => {
+        const result = await enableInternal(id);
+        await restartPreviouslyActiveDependents(String(id));
+        return result;
+      });
+    }
+  
+    function disable(id) {
+      return enqueue(() => disableInternal(id));
+    }
+  
+    function uninstall(id) {
+      return enqueue(() => uninstallInternal(id));
+    }
+  
+    function destroy() {
+      if (destroyed) return false;
+      destroyed = true;
+      try { controller?.abort(); } catch {}
+      try { dbInstance?.close(); } catch {}
+      dbInstance = null;
+      return true;
+    }
+  
+    const fallbacks = Array.isArray(options.fallbackModules) ? options.fallbackModules : [];
+    for (const definition of fallbacks) {
+      if (!definition?.id || fallbackDefinitions.has(String(definition.id))) {
+        throw new Error('[TLE Module Loader] 内置回退模块 ID 缺失或重复。');
+      }
+      fallbackDefinitions.set(String(definition.id), definition);
+    }
+    validateManifestUrl();
+  
+    return Object.freeze({
+      channel,
+      start,
+      refresh,
+      update,
+      updateAll,
+      enable,
+      disable,
+      uninstall,
+      list,
+      getStatus,
+      destroy,
+    });
+  }
+  
+    return { createModuleLoader };
+  })();
+  /* TLE_MODULE_LOADER_END */
 
   const INSTANCE_KEY = '__TAVERN_LAYOUT_ENGINE_V02__';
   const STABLE_LOADER_KEY = '__TLE_REMOTE_LOADER_STABLE_V1__';
@@ -2986,17 +4753,10 @@ var TLEBatchLibrary = (() => {
     chatTools: {
       button: null,
       panel: null,
+      pageRegistryUI: null,
       open: false,
-      page: 'tools',
+      page: 'recent',
       chatKey: '',
-      observer: null,
-      refreshFrame: 0,
-      suppressObserver: false,
-      hiddenGuard: {
-        observer: null, observedChat: null, listeners: [], frame: 0, generation: 0,
-        suppress: false, dbPromise: null, db: null, currentChatKey: '',
-        status: 'idle', error: '', records: [], pending: null, lastNoticeKey: '', busy: false,
-      },
       recent: {
         list: null,
         search: null,
@@ -3694,12 +5454,6 @@ body[data-tle-nav] #${ID.chatShortcut}:not([hidden]) { display: grid; }
 #${ID.chatToolsPanel} .tle-mask-hero-toolbar > input { flex:1 1 120px; min-width:0; }
 #${ID.chatToolsPanel} .tle-mask-hero-section { display:flex; flex-direction:column; gap:7px; min-width:0; padding-top:8px; border-top:1px solid var(--SmartThemeBorderColor,currentColor); }
 #${ID.chatToolsPanel} .tle-mask-hero-section[hidden] { display:none !important; }
-#${ID.chatToolsPanel} .tle-chat-tools-protection { display:flex; flex-direction:column; gap:5px; min-width:0; padding-top:8px; border-top:1px solid var(--SmartThemeBorderColor,currentColor); }
-#${ID.chatToolsPanel} .tle-chat-tools-protection-heading { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:3px 8px; min-width:0; }
-#${ID.chatToolsPanel} .tle-chat-tools-protection-heading small { font-size:.8em; opacity:.78; }
-#${ID.chatToolsPanel} .tle-chat-tools-protection-alert { margin:0; font-size:.82em; line-height:1.45; color:var(--SmartThemeQuoteColor,inherit); }
-#${ID.chatToolsPanel} .tle-chat-tools-protection-actions { display:flex; flex-wrap:wrap; gap:6px; min-width:0; }
-#${ID.chatToolsPanel} .tle-chat-tools-protection [hidden] { display:none !important; }
 #${ID.chatToolsPanel} .tle-mask-hero-field { display:flex; flex-direction:column; gap:4px; min-width:0; }
 #${ID.chatToolsPanel} .tle-mask-hero-toolbar > .tle-mask-hero-field,
 #${ID.chatToolsPanel} .tle-mask-hero-avatar-row > .tle-mask-hero-field { flex:1 1 140px; }
@@ -3890,117 +5644,6 @@ body[data-tle-nav] #${ID.chatShortcut}:not([hidden]) { display: grid; }
 }
 
 
-#${ID.chatToolsPanel} .tle-chat-tools-actions {
-  display: grid;
-  gap: 10px;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-action {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-action > label {
-  width: max-content;
-  max-width: 100%;
-  min-width: 0;
-  margin: 0;
-  white-space: nowrap;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-control {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-width: 0;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-input-wrap {
-  position: relative;
-  width: 100%;
-  min-width: 0;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-range-inputs {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr);
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  width: 100%;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-range-separator {
-  text-align: center;
-  white-space: nowrap;
-  user-select: none;
-  pointer-events: none;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-range-help {
-  grid-column: 1 / -1;
-  min-width: 0;
-  font-size: .78em;
-  line-height: 1.35;
-  opacity: .75;
-}
-#${ID.chatToolsPanel} [data-chat-action-input] {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  max-width: none;
-  padding-inline-end: 2.5em;
-  box-sizing: border-box;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-clear {
-  position: absolute;
-  inset-inline-end: 3px;
-  top: 50%;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  min-width: 26px;
-  height: 26px;
-  min-height: 26px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  transform: translateY(-50%);
-}
-#${ID.chatToolsPanel} .tle-chat-tools-clear[hidden] { display: none !important; }
-#${ID.chatToolsPanel} .tle-chat-tools-submit-group {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-#${ID.chatToolsPanel} [data-chat-action-submit] {
-  min-width: 3.2em;
-  box-sizing: border-box;
-  text-align: center;
-  white-space: nowrap;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-range {
-  display: grid;
-  gap: 7px;
-  min-width: 0;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-range-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-range-value {
-  max-height: 150px;
-  min-width: 0;
-  overflow: auto;
-  overflow-wrap: anywhere;
-  white-space: normal;
-  user-select: text;
-}
 #${ID.chatToolsPanel} .tle-chat-tools-recent-toolbar {
   display: flex;
   flex: 0 0 auto;
@@ -4051,13 +5694,9 @@ body[data-tle-nav] #${ID.chatShortcut}:not([hidden]) { display: grid; }
   #${ID.chatToolsPanel}[data-page="mask"] {
     height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px);
   }
-  #${ID.chatToolsPanel} .tle-chat-tools-range-value { max-height: 22dvh; }
   #${ID.chatToolsPanel} .tle-chat-tools-header { gap: 5px; }
   #${ID.chatToolsPanel} .tle-chat-tools-header-actions { gap: 3px; }
   #${ID.chatToolsPanel} .tle-chat-quick-action { gap: 3px; padding: 5px; font-size: 11px; }
-  #${ID.chatToolsPanel} .tle-chat-tools-control { gap: 4px; }
-  #${ID.chatToolsPanel} .tle-chat-tools-submit-group { gap: 3px; }
-  #${ID.chatToolsPanel} [data-chat-action-submit] { min-width: 2.9em; padding-inline: 5px; }
 }
 /* Diagnostic escape hatch:
    - fixed top-right only; never anchor critical controls in bottom corners.
@@ -7103,11 +8742,10 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     try { HOST_WIN.localStorage.setItem(MASK_HERO_ENABLED_KEY, String(maskHeroEnabled)); } catch {}
     const input = state.panel?.querySelector('[data-tle-setting="mask-hero-enabled"]');
     if (input) input.checked = maskHeroEnabled;
-    const tab = state.chatTools.panel?.querySelector('[data-chat-tools-tab="mask"]');
-    if (tab) tab.hidden = !maskHeroEnabled;
+    maskHeroSyncTabVisibility();
     if (!maskHeroEnabled) {
       maskHeroClearEffects();
-      if (state.chatTools.page === 'mask') setChatToolsPage('tools', false);
+      if (state.chatTools.page === 'mask') setChatToolsPage(getDefaultSessionPage(), false);
       maskHeroRuntime.status = '打码侠已关闭；已保存方案保留。';
     } else {
       maskHeroRuntime.status = '打码侠已启用。选择或编辑方案后，点击「应用」才会处理当前聊天。';
@@ -7223,25 +8861,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
 
   // Chat tools are independent of the information station. All mutations still
   // go through SillyTavern's native STscript executor.
-  const CHAT_ACTIONS = [
-    {
-      id: 'jump',
-      title: '楼层跳转',
-      placeholder: '输入楼层数字（mesid）',
-      inputMode: 'numeric',
-      maxLength: 10,
-      buttons: [{ id: 'jump', label: '跳转' }],
-    },
-    {
-      id: 'range',
-      title: '楼层范围',
-      placeholder: '起点',
-      inputMode: 'numeric',
-      maxLength: 10,
-      buttons: [{ id: 'hide', label: '隐藏' }, { id: 'unhide', label: '恢复' }],
-    },
-  ];
-
   function readInfoSettings() {
     const defaults = Object.fromEntries(INFO_MODULES.map(item => [
       item.id, { visible: true, jump: item.jump, quick: item.id !== 'characterWorldBook' }
@@ -7552,160 +9171,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     }
   }
 
-  function parseChatActionRangePaste(value) {
-    const text = String(value ?? '').trim();
-    if (!text) return null;
-
-    let match = text.match(/^(\d+)$/);
-    if (match) {
-      const floor = Number(match[1]);
-      if (!Number.isSafeInteger(floor)) return { error: '楼层编号超出有效范围。' };
-      return { start: String(floor), end: String(floor) };
-    }
-
-    match = text.match(/^(\d+)\s*[-‐‑‒–—―－−]\s*(\d+)$/u);
-    if (match) {
-      const start = Number(match[1]);
-      const end = Number(match[2]);
-      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) {
-        return { error: '楼层编号超出有效范围。' };
-      }
-      if (start > end) return { error: '起始楼层不能大于结束楼层。' };
-      return { start: String(start), end: String(end) };
-    }
-
-    const compact = text.replace(/\s+/g, '');
-    if (/^\d+(?:[-‐‑‒–—―－−]\d+)?(?:[,，;；]\d+(?:[-‐‑‒–—―－−]\d+)?)+$/u.test(compact)) {
-      return { error: '复制内容包含多个不连续范围；当前输入框一次只能处理一段，请逐段输入。' };
-    }
-    return null;
-  }
-
-  function bindChatActionRangePaste(targetInput, startInput, endInput) {
-    targetInput.addEventListener('paste', event => {
-      const text = event.clipboardData?.getData('text/plain') ?? '';
-      const parsed = parseChatActionRangePaste(text);
-      if (!parsed) return;
-
-      event.preventDefault();
-      if (parsed.error) {
-        chatActionNotify('info', parsed.error);
-        return;
-      }
-
-      startInput.value = parsed.start;
-      endInput.value = parsed.end;
-      startInput.dispatchEvent(new HOST_WIN.Event('input', { bubbles: true }));
-      endInput.dispatchEvent(new HOST_WIN.Event('input', { bubbles: true }));
-    });
-  }
-
-  function syncChatActionClearButton(input, button) {
-    if (button) button.hidden = !String(input?.value || '').length;
-  }
-
-  function makeChatActionInput(action, part = '') {
-    const inputId = part ? `${action.id}-${part}` : action.id;
-    const wrap = HOST_DOC.createElement('div');
-    wrap.className = 'tle-chat-tools-input-wrap';
-
-    const input = HOST_DOC.createElement('input');
-    input.id = `tle-chat-tools-${inputId}`;
-    input.className = 'text_pole';
-    input.type = 'text';
-    input.inputMode = action.inputMode;
-    input.maxLength = action.maxLength;
-    input.autocomplete = 'off';
-    input.spellcheck = false;
-    input.placeholder = part === 'end' ? '终点数字' : part === 'start' ? '起点数字' : action.placeholder;
-    input.setAttribute('aria-label', part === 'start' ? '范围起点 mesid' :
-      part === 'end' ? '范围终点 mesid' : action.title);
-    input.dataset.chatActionInput = inputId;
-
-    const clearButton = HOST_DOC.createElement('button');
-    clearButton.type = 'button';
-    clearButton.className = 'menu_button menu_button_icon tle-chat-tools-clear';
-    clearButton.dataset.chatActionClear = inputId;
-    clearButton.hidden = true;
-    clearButton.title = '清除输入';
-    clearButton.setAttribute('aria-label', '清除' + (part === 'start' ? '范围起点' :
-      part === 'end' ? '范围终点' : action.title));
-    clearButton.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
-
-    input.addEventListener('input', () => syncChatActionClearButton(input, clearButton));
-    wrap.append(input, clearButton);
-    return { wrap, input, clearButton };
-  }
-
-  function createChatActionRow(action) {
-    const row = HOST_DOC.createElement('section');
-    row.className = 'tle-chat-tools-action';
-    row.dataset.chatActionRow = action.id;
-
-    const label = HOST_DOC.createElement('label');
-    label.htmlFor = action.id === 'range' ? 'tle-chat-tools-range-start' : `tle-chat-tools-${action.id}`;
-    label.textContent = action.title;
-
-    const control = HOST_DOC.createElement('div');
-    control.className = 'tle-chat-tools-control';
-
-    let primaryInput;
-    let inputContent;
-    if (action.id === 'range') {
-      const start = makeChatActionInput(action, 'start');
-      const end = makeChatActionInput(action, 'end');
-      bindChatActionRangePaste(start.input, start.input, end.input);
-      bindChatActionRangePaste(end.input, start.input, end.input);
-      const inputs = HOST_DOC.createElement('div');
-      inputs.className = 'tle-chat-tools-range-inputs';
-      const separator = HOST_DOC.createElement('span');
-      separator.className = 'tle-chat-tools-range-separator';
-      separator.textContent = '-';
-      separator.setAttribute('aria-hidden', 'true');
-      inputs.append(start.wrap, separator, end.wrap);
-      primaryInput = start.input;
-      inputContent = inputs;
-    } else {
-      const single = makeChatActionInput(action);
-      primaryInput = single.input;
-      inputContent = single.wrap;
-    }
-
-    const submitGroup = HOST_DOC.createElement('div');
-    submitGroup.className = 'tle-chat-tools-submit-group';
-    const submitButtons = [];
-    for (const item of action.buttons) {
-      const submit = HOST_DOC.createElement('button');
-      submit.type = 'button';
-      submit.className = 'menu_button';
-      submit.dataset.chatActionSubmit = item.id;
-      submit.textContent = item.label;
-      submit.setAttribute('aria-label', item.label + action.title);
-      submitGroup.appendChild(submit);
-      submitButtons.push(submit);
-    }
-    if (action.id === 'jump') {
-      primaryInput.addEventListener('keydown', event => {
-        if (event.key !== 'Enter' || event.isComposing) return;
-        event.preventDefault();
-        void runChatAction('jump', primaryInput, submitButtons[0]);
-      });
-    }
-    control.append(inputContent, submitGroup);
-    row.append(label, control);
-    if (action.id === 'range') {
-      const hint = HOST_DOC.createElement('small');
-      hint.id = 'tle-chat-tools-range-hint';
-      hint.className = 'tle-chat-tools-range-help';
-      hint.textContent = '复制的单段范围可粘贴到任一框自动拆分；单层范围自动填入两框。';
-      row.appendChild(hint);
-      row.querySelectorAll('[data-chat-action-input]').forEach(item => {
-        item.setAttribute('aria-describedby', hint.id);
-      });
-    }
-    return row;
-  }
-
   async function executeTLESlashCommand(command, context) {
     let executor = context?.executeSlashCommandsWithOptions;
     if (typeof executor !== 'function') {
@@ -7716,128 +9181,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       throw new Error('当前酒馆没有提供可用的斜杠命令执行接口。');
     }
     return await executor.call(context, command);
-  }
-
-  async function runChatAction(actionId, input, button) {
-    const inputId = actionId === 'jump' ? 'jump' : 'range';
-    const action = CHAT_ACTIONS.find(item => item.id === inputId);
-    const expectedInput = inputId === 'range' ? 'range-start' : 'jump';
-    if (!action || !['jump', 'hide', 'unhide'].includes(actionId)
-      || input?.dataset.chatActionInput !== expectedInput || !button || button.disabled) return;
-
-    const snapshot = getActiveChatActionContext();
-    if (!snapshot) {
-      chatActionNotify('error', '请先进入一个角色或群聊。');
-      return;
-    }
-    if (snapshot.lastMessageId < 0) {
-      chatActionNotify('error', '当前聊天还没有消息。');
-      return;
-    }
-
-    let command = '';
-    let successMessage = '';
-    let actionRange = null;
-    const row = input.closest('[data-chat-action-row]');
-    if (actionId === 'jump') {
-      const raw = input.value.trim();
-      if (!/^\d+$/.test(raw)) {
-        chatActionNotify('error', '请输入有效的 mesid（非负整数）。');
-        input.focus();
-        return;
-      }
-      const messageId = Number(raw);
-      if (!Number.isSafeInteger(messageId) || messageId > snapshot.lastMessageId) {
-        chatActionNotify('error', `楼层范围为 0–${snapshot.lastMessageId}。`);
-        input.focus();
-        return;
-      }
-      command = `/chat-jump ${messageId}`;
-      successMessage = `已跳转到第 ${messageId} 楼。`;
-    } else {
-      const endInput = row?.querySelector('[data-chat-action-input="range-end"]');
-      const startRaw = input.value.trim();
-      const endRaw = endInput?.value.trim() || '';
-      if (!/^\d+$/.test(startRaw)) {
-        chatActionNotify('error', '请输入有效的起始楼层（非负整数）。');
-        input.focus();
-        return;
-      }
-      if (!/^\d+$/.test(endRaw)) {
-        chatActionNotify('error', '请输入有效的结束楼层（非负整数）。');
-        endInput?.focus();
-        return;
-      }
-      const start = Number(startRaw);
-      const end = Number(endRaw);
-      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) {
-        chatActionNotify('error', '楼层编号超出有效范围。');
-        input.focus();
-        return;
-      }
-      if (start > end) {
-        chatActionNotify('error', '起始楼层不能大于结束楼层。');
-        input.focus();
-        return;
-      }
-      if (end > snapshot.lastMessageId) {
-        chatActionNotify('error', `当前聊天最后一楼为 ${snapshot.lastMessageId}。`);
-        endInput?.focus();
-        return;
-      }
-      // Slash commands always receive x-y, including a single floor as 90-90.
-      actionRange = { start, end };
-      command = `/${actionId} ${start}-${end}`;
-      successMessage = actionId === 'hide'
-        ? `已隐藏 ${start}–${end} 楼。`
-        : `已恢复 ${start}–${end} 楼。`;
-    }
-
-    const inputs = [...(row?.querySelectorAll('[data-chat-action-input]') || [])];
-    const clearButtons = [...(row?.querySelectorAll('[data-chat-action-clear]') || [])];
-    const submitButtons = [...(row?.querySelectorAll('[data-chat-action-submit]') || [])];
-    inputs.forEach(item => { item.disabled = true; });
-    clearButtons.forEach(item => { item.disabled = true; });
-    submitButtons.forEach(item => { item.disabled = true; });
-    button.dataset.busy = 'true';
-    state.chatTools.suppressObserver = true;
-    const hiddenGuard = state.chatTools.hiddenGuard;
-    const protectHiddenChange = actionId === 'hide' || actionId === 'unhide';
-    const hiddenGuardTargets = protectHiddenChange && actionRange
-      ? hiddenFloorGuardCreateFingerprints(snapshot.chat)
-        .filter(item => item.index >= actionRange.start && item.index <= actionRange.end)
-        .filter(item => actionId !== 'unhide' || hiddenFloorGuardIsHidden(snapshot.chat[item.index]))
-      : [];
-    if (protectHiddenChange) hiddenGuard.suppress = true;
-    try {
-      const result = await executeTLESlashCommand(command, snapshot.context);
-      if (result?.isError) throw new Error(result.errorMessage || '酒馆执行命令失败。');
-      if (result?.isAborted || result?.isQuietlyAborted) throw new Error(result.abortReason || '命令已中止。');
-      if (protectHiddenChange) {
-        try {
-          await hiddenFloorGuardCommitNativeAction(actionId, hiddenGuardTargets, snapshot.chatKey);
-        } catch (backupError) {
-          hiddenGuard.status = 'error';
-          hiddenGuard.error = '原生楼层操作已完成，但保护备份未能同步：' + (backupError?.message || backupError);
-          hiddenFloorGuardUpdateUI();
-          hiddenFloorGuardNotify('error', hiddenGuard.error);
-        }
-      }
-      chatActionNotify('success', successMessage);
-    } catch (error) {
-      chatActionNotify('error', error?.message || '命令执行失败。');
-    } finally {
-      if (protectHiddenChange) {
-        hiddenGuard.suppress = false;
-        hiddenFloorGuardScheduleVerify();
-      }
-      state.chatTools.suppressObserver = false;
-      inputs.forEach(item => { item.disabled = false; });
-      clearButtons.forEach(item => { item.disabled = false; });
-      submitButtons.forEach(item => { item.disabled = false; });
-      delete button.dataset.busy;
-      queueChatToolsRangeRefresh();
-    }
   }
 
   function updateInfoStation() {
@@ -11579,14 +12922,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.304 · 打码侠与隐藏楼层保护</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.313 · 打码侠与隐藏楼层保护</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.304</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.313</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -11772,6 +13115,16 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <button class="tle-action" type="button" data-tle-action="clear-diagnostic-errors">清空错误记录</button>
         </div>
         <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>
+        ${moduleChannel === 'test' ? `
+        <div class="tle-module-health" data-tle-module-health>
+          <div class="tle-row"><strong>Test 模块状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>
+          <div data-tle-module-health-items></div>
+          <div class="tle-action-group">
+            <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块状态</button>
+          </div>
+          <p class="tle-muted" data-tle-module-health-updated>仅查询运行状态，不改变模块、资源或用户设置。</p>
+        </div>
+        ` : ''}
       </section>
       <section class="tle-section">
         <strong>宿主环境</strong>
@@ -12582,7 +13935,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         if (state.chatTools.chatKey && state.chatTools.chatKey !== snapshot.chatKey) {
           closeChatTools(false);
         } else {
-          updateChatToolsPanel(snapshot);
+          state.chatTools.chatKey = snapshot.chatKey;
         }
       }
     });
@@ -13213,746 +14566,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       if (state.chatFade.refreshRaf) HOST_WIN.cancelAnimationFrame(state.chatFade.refreshRaf);
       state.chatFade.refreshRaf = 0;
       setChatFadeStatus('渐隐侠已关闭。聊天区域、壁纸和毛玻璃均恢复主题原样。');
-    }
-  }
-
-  function getHiddenMessageRangeSummary(snapshot) {
-    const indices = [];
-    for (let index = 0; index < snapshot.chat.length; index++) {
-      const message = snapshot.chat[index];
-      if (message?.is_system === true || message?.is_system === 'true' || message?.is_system === 1) indices.push(index);
-    }
-
-    if (!indices.length) return { count: 0, text: '' };
-
-    const ranges = [];
-    let start = indices[0];
-    let previous = start;
-    for (let i = 1; i < indices.length; i++) {
-      const current = indices[i];
-      if (current === previous + 1) {
-        previous = current;
-        continue;
-      }
-      ranges.push(start === previous ? String(start) : `${start}–${previous}`);
-      start = previous = current;
-    }
-    ranges.push(start === previous ? String(start) : `${start}–${previous}`);
-    return { count: indices.length, text: ranges.join('，') };
-  }
-
-  function hiddenFloorGuardIsHidden(message) {
-    return message?.is_system === true || message?.is_system === 'true' || message?.is_system === 1;
-  }
-
-  function hiddenFloorGuardHash(value) {
-    const text = String(value ?? '');
-    let first = 2166136261;
-    let second = 0x9e3779b9;
-    for (let index = 0; index < text.length; index++) {
-      const code = text.charCodeAt(index);
-      first = Math.imul(first ^ code, 16777619);
-      second = Math.imul(second ^ code, 2246822519);
-    }
-    return (first >>> 0).toString(16).padStart(8, '0')
-      + (second >>> 0).toString(16).padStart(8, '0') + ':' + text.length;
-  }
-
-  function hiddenFloorGuardCreateFingerprints(chat) {
-    const messages = Array.isArray(chat) ? chat : [];
-    const base = messages.map((message, index) => {
-      const extra = message?.extra && typeof message.extra === 'object' ? message.extra : {};
-      const content = String(message?.mes ?? message?.message ?? '');
-      return {
-        index,
-        genId: String(extra.gen_id ?? message?.gen_id ?? ''),
-        sendDate: String(message?.send_date ?? message?.sendDate ?? extra.send_date ?? ''),
-        name: String(message?.name ?? message?.name2 ?? ''),
-        isUser: message?.is_user === true || message?.is_user === 'true' || message?.is_user === 1,
-        contentHash: hiddenFloorGuardHash(content),
-      };
-    });
-    return base.map((item, index) => ({
-      ...item,
-      prevHash: base[index - 1]?.contentHash || '',
-      nextHash: base[index + 1]?.contentHash || '',
-    }));
-  }
-
-  function hiddenFloorGuardMatchFingerprint(record, candidates, usedIndices = new Set(), reservedGenIds = new Set()) {
-    const recordGenId = String(record?.genId ?? '');
-    const recordSendDate = String(record?.sendDate ?? '');
-    const recordName = String(record?.name ?? '');
-    const recordIsUser = typeof record?.isUser === 'boolean' ? record.isUser : null;
-    const exact = [];
-    const fallback = [];
-
-    for (const candidate of candidates || []) {
-      if (usedIndices.has(candidate.index)) continue;
-      const candidateGenId = String(candidate?.genId ?? '');
-      if (!recordGenId && candidateGenId && reservedGenIds.has(candidateGenId)) continue;
-      if (recordGenId && candidateGenId) {
-        if (recordGenId !== candidateGenId) continue;
-        exact.push(candidate);
-        continue;
-      }
-
-      const candidateSendDate = String(candidate?.sendDate ?? '');
-      const candidateName = String(candidate?.name ?? '');
-      const candidateIsUser = typeof candidate?.isUser === 'boolean' ? candidate.isUser : null;
-      if (recordSendDate && candidateSendDate && recordSendDate !== candidateSendDate) continue;
-      if (recordName && candidateName && recordName !== candidateName) continue;
-      if (recordIsUser !== null && candidateIsUser !== null && recordIsUser !== candidateIsUser) continue;
-
-      const dateMatch = Boolean(recordSendDate && candidateSendDate && recordSendDate === candidateSendDate);
-      const nameMatch = Boolean(recordName && candidateName && recordName === candidateName);
-      const senderMatch = recordIsUser !== null && candidateIsUser !== null && recordIsUser === candidateIsUser;
-      const contentMatch = Boolean(record?.contentHash && candidate?.contentHash && record.contentHash === candidate.contentHash);
-      const prevMatch = Boolean(record?.prevHash && candidate?.prevHash && record.prevHash === candidate.prevHash);
-      const nextMatch = Boolean(record?.nextHash && candidate?.nextHash && record.nextHash === candidate.nextHash);
-      const contextMatch = prevMatch || nextMatch;
-      const score = (contentMatch ? 4 : 0) + (dateMatch ? 3 : 0)
-        + (nameMatch ? 2 : 0) + (senderMatch ? 2 : 0)
-        + (prevMatch ? 1 : 0) + (nextMatch ? 1 : 0);
-      fallback.push({
-        candidate, score, dateMatch, nameMatch, senderMatch,
-        contentMatch, prevMatch, nextMatch, contextMatch,
-      });
-    }
-
-    if (exact.length) {
-      if (exact.length !== 1) return null;
-      return { index: exact[0].index, score: 100, confidence: 'high' };
-    }
-
-    // A matching timestamp + sender + name is strong only when the content
-    // or at least one adjacent message also agrees. If several messages share
-    // that metadata, require a unique content-and-context match.
-    const dateMatches = fallback.filter(item => item.dateMatch && item.nameMatch && item.senderMatch);
-    if (dateMatches.length === 1) {
-      const best = dateMatches[0];
-      if (!best.contentMatch && !best.contextMatch) return null;
-      return { index: best.candidate.index, score: best.score, confidence: 'high' };
-    }
-    if (dateMatches.length > 1) {
-      const disambiguated = dateMatches.filter(item => item.contentMatch && item.contextMatch);
-      const competingContext = dateMatches.some(item =>
-        item.prevMatch && item.nextMatch && !disambiguated.includes(item));
-      if (disambiguated.length !== 1 || competingContext) return null;
-      const best = disambiguated[0];
-      return { index: best.candidate.index, score: best.score, confidence: 'high' };
-    }
-
-    // Without a comparable timestamp, never rely on text alone: the sender,
-    // name, exact content hash and at least one adjacent hash must agree.
-    const fallbackMatches = fallback.filter(item =>
-      item.nameMatch && item.senderMatch && item.contentMatch && item.contextMatch);
-    if (fallbackMatches.length !== 1) return null;
-    const best = fallbackMatches[0];
-    return { index: best.candidate.index, score: best.score, confidence: 'high' };
-  }
-
-  function hiddenFloorGuardAnalyze(records, chat) {
-    const messages = Array.isArray(chat) ? chat : [];
-    const candidates = hiddenFloorGuardCreateFingerprints(messages);
-    const sourceRecords = Array.isArray(records) ? records : [];
-    const reservedGenIds = new Set(sourceRecords
-      .map(record => String(record?.genId ?? ''))
-      .filter(Boolean));
-    // Match records with stable generation IDs first so a weaker fallback
-    // record cannot claim the candidate belonging to an exact-ID record.
-    const orderedRecords = sourceRecords.slice().sort((a, b) =>
-      Number(Boolean(b?.genId)) - Number(Boolean(a?.genId)));
-    const usedIndices = new Set();
-    const stillHidden = [];
-    const lost = [];
-    const missing = [];
-    for (const record of orderedRecords) {
-      const match = hiddenFloorGuardMatchFingerprint(record, candidates, usedIndices, reservedGenIds);
-      if (!match || match.confidence !== 'high') {
-        missing.push(record);
-        continue;
-      }
-      usedIndices.add(match.index);
-      const entry = {
-        record,
-        recordId: String(record?.recordId || ''),
-        index: match.index,
-        score: match.score,
-        confidence: match.confidence,
-      };
-      if (hiddenFloorGuardIsHidden(messages[match.index])) stillHidden.push(entry);
-      else lost.push(entry);
-    }
-    const newHidden = candidates.filter(candidate =>
-      hiddenFloorGuardIsHidden(messages[candidate.index]) && !usedIndices.has(candidate.index));
-    return { candidates, stillHidden, lost, missing, newHidden };
-  }
-
-  function hiddenFloorGuardGroupRanges(indices) {
-    const sorted = [...new Set((indices || []).map(Number).filter(Number.isSafeInteger))]
-      .sort((a, b) => a - b);
-    if (!sorted.length) return [];
-    const ranges = [];
-    let start = sorted[0];
-    let end = start;
-    for (let index = 1; index < sorted.length; index++) {
-      const current = sorted[index];
-      if (current === end + 1) {
-        end = current;
-        continue;
-      }
-      ranges.push({ start, end });
-      start = end = current;
-    }
-    ranges.push({ start, end });
-    return ranges;
-  }
-
-  function hiddenFloorGuardSelectRecoveryBatch(records, chat, targetRecordIds) {
-    const ids = [...new Set((targetRecordIds || []).map(value => String(value || '')).filter(Boolean))];
-    const analysis = hiddenFloorGuardAnalyze(records, chat);
-    const stillHiddenById = new Map();
-    const lostById = new Map();
-    const duplicateIds = new Set();
-
-    for (const item of analysis.stillHidden) {
-      if (!item.recordId) continue;
-      if (stillHiddenById.has(item.recordId)) duplicateIds.add(item.recordId);
-      else stillHiddenById.set(item.recordId, item);
-    }
-    for (const item of analysis.lost) {
-      if (!item.recordId) continue;
-      if (lostById.has(item.recordId)) duplicateIds.add(item.recordId);
-      else lostById.set(item.recordId, item);
-    }
-
-    const missingIds = ids.filter(id =>
-      duplicateIds.has(id) || (stillHiddenById.has(id) && lostById.has(id))
-      || (!stillHiddenById.has(id) && !lostById.has(id)));
-    if (missingIds.length) {
-      return { ok: false, complete: false, missingIds, completedIds: [], range: null, entries: [] };
-    }
-
-    const completedIds = ids.filter(id => stillHiddenById.has(id));
-    const pendingEntries = ids
-      .map(id => lostById.get(id))
-      .filter(Boolean)
-      .sort((a, b) => a.index - b.index);
-
-    if (!pendingEntries.length) {
-      return { ok: true, complete: true, missingIds: [], completedIds: ids, range: null, entries: [] };
-    }
-
-    // Only return the first contiguous run. The caller must re-read the live
-    // chat and recompute after every native command; old floor numbers expire.
-    const range = hiddenFloorGuardGroupRanges(pendingEntries.map(item => item.index))[0];
-    const entries = pendingEntries.filter(item => item.index >= range.start && item.index <= range.end);
-    if (entries.length !== range.end - range.start + 1) {
-      return { ok: false, complete: false, missingIds: ids, completedIds: [], range: null, entries: [] };
-    }
-    return { ok: true, complete: false, missingIds: [], completedIds, range, entries };
-  }
-
-  function hiddenFloorGuardCreateRecord(fingerprint) {
-    const savedAt = Date.now();
-    const entropy = String(savedAt) + ':' + String(Math.random());
-    const identity = [
-      fingerprint.genId, fingerprint.sendDate, fingerprint.name,
-      fingerprint.isUser, fingerprint.contentHash, fingerprint.prevHash,
-      fingerprint.nextHash, fingerprint.index, entropy,
-    ].join('|');
-    return { ...fingerprint, recordId: 'hidden-' + hiddenFloorGuardHash(identity), savedAt };
-  }
-
-  const HIDDEN_FLOOR_GUARD_DB = 'TLEHiddenFloorGuard';
-  const HIDDEN_FLOOR_GUARD_STORE = 'chats';
-
-  function hiddenFloorGuardOpenDb() {
-    const guard = state.chatTools.hiddenGuard;
-    if (guard.db) return Promise.resolve(guard.db);
-    if (guard.dbPromise) return guard.dbPromise;
-    if (!HOST_WIN.indexedDB) throw new Error('当前浏览器不支持 IndexedDB，隐藏楼层保护无法启用。');
-    guard.dbPromise = new Promise((resolve, reject) => {
-      let request;
-      try { request = HOST_WIN.indexedDB.open(HIDDEN_FLOOR_GUARD_DB, 1); }
-      catch (error) { guard.dbPromise = null; reject(error); return; }
-      request.onupgradeneeded = () => {
-        const db = request.result;
-        if (!db.objectStoreNames.contains(HIDDEN_FLOOR_GUARD_STORE)) {
-          db.createObjectStore(HIDDEN_FLOOR_GUARD_STORE, { keyPath: 'chatKey' });
-        }
-      };
-      request.onsuccess = () => {
-        const db = request.result;
-        db.onversionchange = () => {
-          try { db.close(); } catch {}
-          if (guard.db === db) { guard.db = null; guard.dbPromise = null; }
-        };
-        guard.db = db;
-        resolve(db);
-      };
-      request.onerror = () => {
-        guard.dbPromise = null;
-        reject(request.error || new Error('隐藏楼层保护数据库打开失败。'));
-      };
-      request.onblocked = () => {
-        guard.dbPromise = null;
-        reject(new Error('隐藏楼层保护数据库被其他页面占用，请关闭重复的酒馆页面后重试。'));
-      };
-    });
-    return guard.dbPromise;
-  }
-
-  async function hiddenFloorGuardReadRecord(chatKey) {
-    const db = await hiddenFloorGuardOpenDb();
-    return new Promise((resolve, reject) => {
-      let transaction;
-      try { transaction = db.transaction(HIDDEN_FLOOR_GUARD_STORE, 'readonly'); }
-      catch (error) { reject(error); return; }
-      const request = transaction.objectStore(HIDDEN_FLOOR_GUARD_STORE).get(chatKey);
-      request.onsuccess = () => resolve(request.result || null);
-      request.onerror = () => reject(request.error || new Error('读取隐藏楼层备份失败。'));
-    });
-  }
-
-  async function hiddenFloorGuardWriteRecord(record) {
-    const db = await hiddenFloorGuardOpenDb();
-    return new Promise((resolve, reject) => {
-      let transaction;
-      try { transaction = db.transaction(HIDDEN_FLOOR_GUARD_STORE, 'readwrite'); }
-      catch (error) { reject(error); return; }
-      transaction.oncomplete = () => resolve(true);
-      transaction.onerror = () => reject(transaction.error || new Error('写入隐藏楼层备份失败。'));
-      transaction.onabort = () => reject(transaction.error || new Error('隐藏楼层备份事务已中止。'));
-      transaction.objectStore(HIDDEN_FLOOR_GUARD_STORE).put(record);
-    });
-  }
-
-  function hiddenFloorGuardNotify(type, message) {
-    try {
-      const toast = HOST_WIN.toastr?.[type] || HOST_WIN.toastr?.info;
-      if (typeof toast === 'function') toast.call(HOST_WIN.toastr, message, 'TLE 隐藏楼层保护');
-      else console.warn('[TLE Hidden Floor Guard] ' + message);
-    } catch (error) {
-      console.warn('[TLE Hidden Floor Guard] ' + message, error);
-    }
-  }
-
-  function hiddenFloorGuardUpdateUI() {
-    const root = state.chatTools.panel?.querySelector('[data-tle-hidden-protection]');
-    if (!root) return;
-    const guard = state.chatTools.hiddenGuard;
-    const status = root.querySelector('[data-tle-hidden-protection-status]');
-    const alert = root.querySelector('[data-tle-hidden-protection-alert]');
-    const actions = root.querySelector('[data-tle-hidden-protection-actions]');
-    const restore = root.querySelector('[data-hidden-guard-action="restore"]');
-    const accept = root.querySelector('[data-hidden-guard-action="accept"]');
-    if (guard.status === 'error') {
-      if (status) status.textContent = '保护存储不可用：' + (guard.error || 'IndexedDB 初始化失败。');
-      if (alert) alert.hidden = true;
-      if (actions) actions.hidden = true;
-      return;
-    }
-    const pending = guard.pending;
-    if (pending) {
-      const lost = pending.lost || [];
-      const missing = pending.missing || [];
-      const recoverable = lost.filter(item => item.confidence === 'high').length;
-      if (status) status.textContent = '自动备份与核验已开启 · 当前记录 ' + guard.records.length + ' 条';
-      const parts = [];
-      if (lost.length) parts.push(lost.length + ' 条原本隐藏的消息现在处于显示状态');
-      if (missing.length) parts.push(missing.length + ' 条旧记录无法可靠定位（可能已删除或内容已变化）');
-      if (alert) {
-        alert.textContent = parts.join('；') + '。TLE 不会自动重新隐藏。可可靠恢复 ' + recoverable + ' 条。';
-        alert.hidden = false;
-      }
-      if (actions) actions.hidden = false;
-      if (restore) restore.disabled = guard.busy || recoverable === 0;
-      if (accept) accept.disabled = guard.busy;
-      return;
-    }
-    if (status) {
-      status.textContent = guard.status === 'ready'
-        ? '自动备份与核验已开启 · 当前保护 ' + guard.records.length + ' 条隐藏消息'
-        : guard.status === 'loading' ? '正在核验当前聊天…' : '进入聊天后自动启用';
-    }
-    if (alert) alert.hidden = true;
-    if (actions) actions.hidden = true;
-  }
-
-  function hiddenFloorGuardAfterPaint() {
-    return new Promise(resolve => HOST_WIN.requestAnimationFrame(() => HOST_WIN.requestAnimationFrame(resolve)));
-  }
-
-  async function hiddenFloorGuardVerify(snapshot = getActiveChatActionContext()) {
-    const guard = state.chatTools.hiddenGuard;
-    if (state.destroyed || guard.suppress || !snapshot) return;
-    if (guard.currentChatKey !== snapshot.chatKey) {
-      guard.currentChatKey = snapshot.chatKey;
-      guard.records = [];
-      guard.pending = null;
-      guard.status = 'loading';
-      guard.error = '';
-      guard.lastNoticeKey = '';
-      hiddenFloorGuardUpdateUI();
-    }
-    const generation = ++guard.generation;
-    try {
-      const saved = await hiddenFloorGuardReadRecord(snapshot.chatKey);
-      if (state.destroyed || guard.generation !== generation) return;
-      const chat = Array.isArray(snapshot.chat) ? snapshot.chat : [];
-      const existing = Array.isArray(saved?.records) ? saved.records : [];
-      if (saved && existing.length && chat.length === 0) {
-        guard.records = existing;
-        guard.status = 'loading';
-        hiddenFloorGuardUpdateUI();
-        return;
-      }
-      if (!saved) {
-        const records = hiddenFloorGuardCreateFingerprints(chat)
-          .filter(item => hiddenFloorGuardIsHidden(chat[item.index]))
-          .map(hiddenFloorGuardCreateRecord);
-        await hiddenFloorGuardWriteRecord({
-          schemaVersion: 1, chatKey: snapshot.chatKey, records, updatedAt: Date.now(),
-        });
-        if (state.destroyed || guard.generation !== generation) return;
-        guard.records = records;
-        guard.pending = null;
-        guard.status = 'ready';
-        guard.error = '';
-        hiddenFloorGuardUpdateUI();
-        return;
-      }
-      const analysis = hiddenFloorGuardAnalyze(existing, chat);
-      const additions = analysis.newHidden.map(hiddenFloorGuardCreateRecord);
-      const merged = existing.concat(additions);
-      if (additions.length) {
-        await hiddenFloorGuardWriteRecord({
-          schemaVersion: 1, chatKey: snapshot.chatKey, records: merged, updatedAt: Date.now(),
-        });
-      }
-      if (state.destroyed || guard.generation !== generation) return;
-      guard.records = merged;
-      guard.pending = analysis.lost.length || analysis.missing.length
-        ? { lost: analysis.lost, missing: analysis.missing, checkedAt: Date.now() }
-        : null;
-      guard.status = 'ready';
-      guard.error = '';
-      hiddenFloorGuardUpdateUI();
-      if (analysis.lost.length) {
-        const signature = snapshot.chatKey + '|' + analysis.lost
-          .map(item => item.recordId || String(item.index)).sort().join(',');
-        if (signature !== guard.lastNoticeKey) {
-          hiddenFloorGuardNotify('warning',
-            '检测到 ' + analysis.lost.length + ' 条此前隐藏的消息现在处于显示状态。TLE 未自动重隐藏，请在会话侠中核对。');
-        }
-        guard.lastNoticeKey = signature;
-      } else if (!analysis.missing.length) {
-        guard.lastNoticeKey = '';
-      }
-    } catch (error) {
-      if (state.destroyed || guard.generation !== generation) return;
-      guard.status = 'error';
-      guard.error = error?.message || String(error);
-      hiddenFloorGuardUpdateUI();
-      hiddenFloorGuardNotify('error', '隐藏楼层保护初始化或核验失败：' + guard.error);
-    }
-  }
-
-  function hiddenFloorGuardScheduleVerify() {
-    const guard = state.chatTools.hiddenGuard;
-    if (state.destroyed || guard.suppress || guard.frame) return;
-    guard.frame = HOST_WIN.requestAnimationFrame(() => {
-      guard.frame = HOST_WIN.requestAnimationFrame(() => {
-        guard.frame = 0;
-        void hiddenFloorGuardVerify();
-      });
-    });
-  }
-
-  function hiddenFloorGuardAttachObserver() {
-    const guard = state.chatTools.hiddenGuard;
-    const chat = HOST_DOC.getElementById('chat');
-    if (guard.observedChat === chat && guard.observer) return;
-    guard.observer?.disconnect();
-    guard.observer = null;
-    guard.observedChat = chat;
-    if (!chat) return;
-    guard.observer = new HOST_WIN.MutationObserver(records => {
-      if (state.destroyed || guard.suppress) return;
-      const relevant = records.some(record => {
-        if (record.type === 'attributes' && record.attributeName === 'is_system') return true;
-        if (record.type !== 'childList') return false;
-        if (record.target === chat) return true;
-        return [...record.addedNodes, ...record.removedNodes].some(node =>
-          node.nodeType === 1 && (node.matches?.('.mes') || node.querySelector?.('.mes')));
-      });
-      if (relevant) hiddenFloorGuardScheduleVerify();
-    });
-    guard.observer.observe(chat, {
-      subtree: true, childList: true, attributes: true, attributeFilter: ['is_system'],
-    });
-  }
-
-  function hiddenFloorGuardBindEvents() {
-    const guard = state.chatTools.hiddenGuard;
-    if (guard.listeners.length) return;
-    const context = HOST_WIN.SillyTavern?.getContext?.();
-    const source = context?.eventSource;
-    const types = context?.eventTypes || context?.event_types;
-    if (!source || typeof source.on !== 'function' || !types) return;
-    const seen = new Set();
-    for (const key of ['CHAT_CHANGED', 'CHAT_LOADED']) {
-      const type = types[key];
-      if (typeof type !== 'string' || !type || seen.has(type)) continue;
-      seen.add(type);
-      const handler = () => {
-        hiddenFloorGuardAttachObserver();
-        hiddenFloorGuardScheduleVerify();
-      };
-      source.on(type, handler);
-      guard.listeners.push({ source, type, handler });
-    }
-  }
-
-  function hiddenFloorGuardStart() {
-    hiddenFloorGuardBindEvents();
-    hiddenFloorGuardAttachObserver();
-    hiddenFloorGuardScheduleVerify();
-  }
-
-  function hiddenFloorGuardStop() {
-    const guard = state.chatTools.hiddenGuard;
-    guard.generation += 1;
-    guard.observer?.disconnect();
-    guard.observer = null;
-    guard.observedChat = null;
-    if (guard.frame) HOST_WIN.cancelAnimationFrame(guard.frame);
-    guard.frame = 0;
-    for (const listener of guard.listeners.splice(0)) {
-      try {
-        if (typeof listener.source.removeListener === 'function') listener.source.removeListener(listener.type, listener.handler);
-        else listener.source.off?.(listener.type, listener.handler);
-      } catch {}
-    }
-    try { guard.db?.close?.(); } catch {}
-    guard.db = null;
-    guard.dbPromise = null;
-  }
-
-  async function hiddenFloorGuardCommitNativeAction(actionId, targetFingerprints, expectedChatKey) {
-    await hiddenFloorGuardAfterPaint();
-    const snapshot = getActiveChatActionContext();
-    if (!snapshot || snapshot.chatKey !== expectedChatKey) return;
-    const saved = await hiddenFloorGuardReadRecord(snapshot.chatKey);
-    let records = Array.isArray(saved?.records) ? saved.records : [];
-    if (actionId === 'unhide') {
-      const candidates = hiddenFloorGuardCreateFingerprints(snapshot.chat);
-      const targets = Array.isArray(targetFingerprints) ? targetFingerprints : [];
-      const targetGenIds = new Set(targets
-        .map(item => String(item?.genId ?? ''))
-        .filter(Boolean));
-      const targetIndices = new Set();
-      const usedTargetIndices = new Set();
-      const orderedTargets = targets.slice().sort((a, b) =>
-        Number(Boolean(b?.genId)) - Number(Boolean(a?.genId)));
-      for (const target of orderedTargets) {
-        const match = hiddenFloorGuardMatchFingerprint(
-          target, candidates, usedTargetIndices, targetGenIds,
-        );
-        if (!match || match.confidence !== 'high') continue;
-        usedTargetIndices.add(match.index);
-        if (!hiddenFloorGuardIsHidden(snapshot.chat[match.index])) targetIndices.add(match.index);
-      }
-
-      const recordGenIds = new Set(records
-        .map(record => String(record?.genId ?? ''))
-        .filter(Boolean));
-      const orderedRecords = records.slice().sort((a, b) =>
-        Number(Boolean(b?.genId)) - Number(Boolean(a?.genId)));
-      const usedRecordIndices = new Set();
-      const removeIds = new Set();
-      for (const record of orderedRecords) {
-        const match = hiddenFloorGuardMatchFingerprint(
-          record, candidates, usedRecordIndices, recordGenIds,
-        );
-        if (!match || match.confidence !== 'high') continue;
-        usedRecordIndices.add(match.index);
-        if (targetIndices.has(match.index)
-          && !hiddenFloorGuardIsHidden(snapshot.chat[match.index])
-          && record.recordId) {
-          removeIds.add(record.recordId);
-        }
-      }
-      records = records.filter(record => !removeIds.has(record.recordId));
-    } else if (actionId === 'hide') {
-      const analysis = hiddenFloorGuardAnalyze(records, snapshot.chat);
-      records = records.concat(analysis.newHidden.map(hiddenFloorGuardCreateRecord));
-    } else {
-      return;
-    }
-    await hiddenFloorGuardWriteRecord({
-      schemaVersion: 1, chatKey: snapshot.chatKey, records, updatedAt: Date.now(),
-    });
-    const guard = state.chatTools.hiddenGuard;
-    if (guard.currentChatKey === snapshot.chatKey) {
-      guard.records = records;
-      guard.pending = null;
-      guard.status = 'ready';
-      guard.error = '';
-      hiddenFloorGuardUpdateUI();
-    }
-  }
-
-  async function hiddenFloorGuardRestorePending() {
-    const guard = state.chatTools.hiddenGuard;
-    if (guard.busy) return;
-    const snapshot = getActiveChatActionContext();
-    if (!snapshot) {
-      hiddenFloorGuardNotify('error', '请先进入需要恢复隐藏楼层的聊天。');
-      return;
-    }
-    guard.busy = true;
-    hiddenFloorGuardUpdateUI();
-    let restored = 0;
-    let alreadyHidden = 0;
-    try {
-      const saved = await hiddenFloorGuardReadRecord(snapshot.chatKey);
-      const records = Array.isArray(saved?.records) ? saved.records : [];
-      const analysis = hiddenFloorGuardAnalyze(records, snapshot.chat);
-      const recoverable = analysis.lost.filter(item => item.confidence === 'high' && item.recordId);
-      const targetRecordIds = [...new Set(recoverable.map(item => item.recordId))];
-      if (!targetRecordIds.length) {
-        throw new Error('没有能够可靠定位的待恢复楼层；请核对后接受当前状态。');
-      }
-
-      guard.suppress = true;
-      const remainingIds = new Set(targetRecordIds);
-      while (remainingIds.size) {
-        const beforeRead = getActiveChatActionContext();
-        if (!beforeRead || beforeRead.chatKey !== snapshot.chatKey) {
-          throw new Error('聊天已切换，已取消恢复操作。');
-        }
-
-        const currentSaved = await hiddenFloorGuardReadRecord(beforeRead.chatKey);
-        const currentRecords = Array.isArray(currentSaved?.records) ? currentSaved.records : [];
-
-        // Re-read the host chat after the asynchronous database read. This is
-        // the floor map used by the next native command, not the initial map.
-        const latest = getActiveChatActionContext();
-        if (!latest || latest.chatKey !== snapshot.chatKey) {
-          throw new Error('聊天已切换，已取消恢复操作。');
-        }
-        const batch = hiddenFloorGuardSelectRecoveryBatch(currentRecords, latest.chat, [...remainingIds]);
-        if (!batch.ok) {
-          throw new Error('部分消息身份已变化或无法唯一匹配；为避免恢复错误楼层，本次操作已停止。');
-        }
-        for (const recordId of batch.completedIds) {
-          if (remainingIds.delete(recordId)) alreadyHidden++;
-        }
-        if (batch.complete) break;
-
-        const range = batch.range;
-        const batchRecordIds = batch.entries.map(item => item.recordId);
-        if (!range || !batchRecordIds.length
-          || batch.entries.length !== range.end - range.start + 1) {
-          throw new Error('恢复范围无法与目标消息身份一一对应，已停止操作。');
-        }
-
-        // No await occurs between this final snapshot and command dispatch.
-        const preflight = getActiveChatActionContext();
-        if (!preflight || preflight.chatKey !== snapshot.chatKey) {
-          throw new Error('聊天已切换，已取消恢复操作。');
-        }
-        const preflightBatch = hiddenFloorGuardSelectRecoveryBatch(
-          currentRecords, preflight.chat, batchRecordIds,
-        );
-        if (!preflightBatch.ok || preflightBatch.complete
-          || preflightBatch.range?.start !== range.start
-          || preflightBatch.range?.end !== range.end
-          || preflightBatch.entries.length !== batchRecordIds.length
-          || preflightBatch.entries.some((item, index) => item.recordId !== batchRecordIds[index])) {
-          throw new Error('执行前消息位置发生变化；为避免恢复错误楼层，已取消本次操作。');
-        }
-
-        const result = await executeTLESlashCommand(
-          '/hide ' + range.start + '-' + range.end,
-          preflight.context,
-        );
-        if (result?.isError) throw new Error(result.errorMessage || '酒馆执行隐藏命令失败。');
-        if (result?.isAborted || result?.isQuietlyAborted) {
-          throw new Error(result.abortReason || '恢复操作已中止。');
-        }
-
-        await hiddenFloorGuardAfterPaint();
-        const after = getActiveChatActionContext();
-        if (!after || after.chatKey !== snapshot.chatKey) {
-          throw new Error('恢复命令执行后聊天发生切换；请重新核验保护状态。');
-        }
-        const afterSaved = await hiddenFloorGuardReadRecord(after.chatKey);
-        const afterRecords = Array.isArray(afterSaved?.records) ? afterSaved.records : [];
-        const afterBatch = hiddenFloorGuardSelectRecoveryBatch(afterRecords, after.chat, batchRecordIds);
-        if (!afterBatch.ok || !afterBatch.complete) {
-          throw new Error('恢复命令已发送，但执行后身份核验未通过；请检查聊天后再继续。');
-        }
-
-        for (const recordId of batchRecordIds) remainingIds.delete(recordId);
-        restored += batchRecordIds.length;
-      }
-
-      guard.suppress = false;
-      await hiddenFloorGuardAfterPaint();
-      await hiddenFloorGuardVerify(getActiveChatActionContext());
-      hiddenFloorGuardNotify(
-        'success',
-        '恢复核验完成：本次恢复 ' + restored + ' 条，操作前已处于隐藏状态 ' + alreadyHidden + ' 条。',
-      );
-    } catch (error) {
-      guard.suppress = false;
-      hiddenFloorGuardNotify('error', error?.message || '恢复隐藏楼层失败。');
-      await hiddenFloorGuardVerify(getActiveChatActionContext());
-    } finally {
-      guard.suppress = false;
-      guard.busy = false;
-      hiddenFloorGuardUpdateUI();
-    }
-  }
-
-  async function hiddenFloorGuardAcceptPending() {
-    const guard = state.chatTools.hiddenGuard;
-    if (guard.busy) return;
-    const snapshot = getActiveChatActionContext();
-    if (!snapshot) return;
-    guard.busy = true;
-    hiddenFloorGuardUpdateUI();
-    try {
-      const saved = await hiddenFloorGuardReadRecord(snapshot.chatKey);
-      const records = Array.isArray(saved?.records) ? saved.records : [];
-      const analysis = hiddenFloorGuardAnalyze(records, snapshot.chat);
-      const discardIds = new Set([...analysis.lost, ...analysis.missing]
-        .map(item => item.recordId).filter(Boolean));
-      const kept = records.filter(record => !discardIds.has(record.recordId));
-      const next = kept.concat(analysis.newHidden.map(hiddenFloorGuardCreateRecord));
-      await hiddenFloorGuardWriteRecord({
-        schemaVersion: 1, chatKey: snapshot.chatKey, records: next, updatedAt: Date.now(),
-      });
-      guard.records = next;
-      guard.pending = null;
-      guard.status = 'ready';
-      guard.error = '';
-      guard.lastNoticeKey = '';
-      hiddenFloorGuardUpdateUI();
-      await hiddenFloorGuardVerify(snapshot);
-      hiddenFloorGuardNotify('success', '已接受当前聊天的隐藏状态；未更改任何楼层。');
-    } catch (error) {
-      guard.status = 'error';
-      guard.error = error?.message || String(error);
-      hiddenFloorGuardUpdateUI();
-      hiddenFloorGuardNotify('error', '更新隐藏楼层保护记录失败：' + guard.error);
-    } finally {
-      guard.busy = false;
-      hiddenFloorGuardUpdateUI();
     }
   }
 
@@ -16107,27 +16720,24 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   function setChatToolsPage(page, refresh = true) {
     const tools = state.chatTools;
     const panel = tools.panel;
-    if (!panel || !['tools', 'recent', 'plans', 'mask'].includes(page)) return;
-    if (page === 'mask' && !maskHeroEnabled) return;
+    const nextPage = sessionPageRegistry.core.get(page);
+    if (!panel || !nextPage || !nextPage.visible) return;
+    if (tools.page !== page) {
+      const previousPage = sessionPageRegistry.core.get(tools.page);
+      try { previousPage?.onDeactivate?.(); }
+      catch (error) {
+        rememberDiagnosticError('session-page-deactivate', error?.message || error, tools.page);
+      }
+    }
     tools.page = page;
     panel.dataset.page = page;
-    panel.querySelectorAll('[data-chat-tools-tab]').forEach(button => {
-      const active = button.dataset.chatToolsTab === page;
-      button.classList.toggle('active', active);
-      button.setAttribute('aria-pressed', String(active));
-    });
-    panel.querySelectorAll('[data-chat-tools-page]').forEach(section => {
-      section.hidden = section.dataset.chatToolsPage !== page;
-    });
-    if (page === 'plans' && refresh) {
-      companionRefreshList();
-      companionOnChatChanged(); // catch up if the host did not dispatch a chat event
+    tools.pageRegistryUI?.setActive(page);
+    if (refresh) {
+      try { nextPage.onActivate?.(); }
+      catch (error) {
+        rememberDiagnosticError('session-page-activate', error?.message || error, page);
+      }
     }
-    if (page === 'recent' && refresh) {
-      tools.recent.loading = false;
-      void refreshRecentChats();
-    }
-    if (page === 'mask' && refresh) maskHeroRenderPage();
   }
 
   function maskHeroIsUnsafeRegex(pattern) {
@@ -16650,8 +17260,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   }
 
   function maskHeroSyncTabVisibility() {
-    const tab = state.chatTools.panel?.querySelector('[data-chat-tools-tab="mask"]');
-    if (tab) tab.hidden = !maskHeroEnabled;
+    sessionPageRegistry.core.setVisible('mask', maskHeroEnabled);
   }
 
   function maskHeroLoadSelectedPlan(planId) {
@@ -17343,97 +17952,24 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     }
   }
 
-  function updateChatToolsPanel(snapshot = getActiveChatActionContext()) {
-    const tools = state.chatTools;
-    const panel = tools.panel;
-    if (!panel || !snapshot) return;
-
-    if (tools.chatKey !== snapshot.chatKey) {
-      tools.chatKey = snapshot.chatKey;
-      panel.querySelectorAll('[data-chat-action-input]').forEach(input => {
-        input.value = '';
-        const clearButton = input.closest('.tle-chat-tools-input-wrap')?.querySelector('[data-chat-action-clear]');
-        syncChatActionClearButton(input, clearButton);
-      });
-    }
-
-    const hasMessages = snapshot.lastMessageId >= 0;
-    panel.querySelectorAll('[data-chat-action-input]').forEach(input => { input.disabled = !hasMessages; });
-    panel.querySelectorAll('[data-chat-action-submit], [data-chat-action-clear]').forEach(button => { button.disabled = !hasMessages; });
-
-    const chatMeta = panel.querySelector('[data-tle-chat-tools-chat-meta]');
-    if (chatMeta) {
-      chatMeta.textContent = hasMessages
-        ? `当前共 ${snapshot.chat.length} 条消息 · mesid 0–${snapshot.lastMessageId}`
-        : '当前聊天还没有消息';
-    }
-
-    const summary = getHiddenMessageRangeSummary(snapshot);
-    const value = panel.querySelector('[data-tle-hidden-range]');
-    const meta = panel.querySelector('[data-tle-hidden-meta]');
-    const copy = panel.querySelector('[data-chat-tools-copy]');
-    if (value) value.textContent = summary.text || '暂无隐藏楼层';
-    if (meta) meta.textContent = summary.count ? `已隐藏 ${summary.count} 条消息` : '当前没有隐藏消息';
-    if (copy) copy.disabled = summary.count === 0;
-    panel.dataset.hiddenCount = String(summary.count);
-    hiddenFloorGuardUpdateUI();
-  }
-
-  function queueChatToolsRangeRefresh() {
-    const tools = state.chatTools;
-    if (state.destroyed || !tools.open || tools.refreshFrame) return;
-    tools.refreshFrame = HOST_WIN.requestAnimationFrame(() => {
-      tools.refreshFrame = 0;
-      if (state.destroyed || !tools.open || tools.suppressObserver) return;
-      const snapshot = getActiveChatActionContext();
-      if (!snapshot || (tools.chatKey && snapshot.chatKey !== tools.chatKey)) {
-        closeChatTools(false);
-        queueChatShortcutRefresh();
-        return;
-      }
-      updateChatToolsPanel(snapshot);
-    });
-  }
-
-  function observeChatToolsHiddenState() {
-    const tools = state.chatTools;
-    tools.observer?.disconnect();
-    tools.observer = null;
-    const chat = HOST_DOC.getElementById('chat');
-    if (!chat) return;
-    tools.observer = new HOST_WIN.MutationObserver(() => {
-      if (!tools.suppressObserver) queueChatToolsRangeRefresh();
-    });
-    tools.observer.observe(chat, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['is_system'],
-    });
-  }
-
   function openChatTools() {
     if (!chatToolsEnabled) return;
     const tools = state.chatTools;
     const snapshot = getActiveChatActionContext();
     if (!tools.button || !tools.panel || !snapshot) return;
     if (hasOpenChatOverlay() || hasExternalFullscreenSurfaceAtChatToolsButton()) return;
-
-    updateChatToolsPanel(snapshot);
-    tools.page = 'tools';
+    tools.chatKey = snapshot.chatKey;
+    const defaultPage = getDefaultSessionPage();
     tools.recent.onlyCurrent = false;
     if (tools.recent.filterButton) {
       tools.recent.filterButton.classList.remove('active');
       tools.recent.filterButton.setAttribute('aria-pressed', 'false');
     }
-    setChatToolsPage('tools', false);
+    setChatToolsPage(defaultPage, false);
     tools.open = true;
     tools.panel.hidden = false;
     tools.button.setAttribute('aria-expanded', 'true');
     tools.button.setAttribute('aria-label', '关闭会话侠');
-    observeChatToolsHiddenState();
-    hiddenFloorGuardBindEvents();
-    hiddenFloorGuardAttachObserver();
-    hiddenFloorGuardScheduleVerify();
     queueChatShortcutRefresh();
   }
 
@@ -17443,62 +17979,16 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     tools.open = false;
     tools.recent.requestId++;
     tools.recent.loading = false;
-    tools.observer?.disconnect();
-    tools.observer = null;
-    if (tools.refreshFrame) HOST_WIN.cancelAnimationFrame(tools.refreshFrame);
-    tools.refreshFrame = 0;
     if (tools.panel) tools.panel.hidden = true;
     tools.button?.setAttribute('aria-expanded', 'false');
     tools.button?.setAttribute('aria-label', '打开会话侠');
-    if (restoreFocus && tools.button?.isConnected && !tools.button.hidden) {
-      tools.button.focus({ preventScroll: true });
-    }
+    if (restoreFocus && tools.button?.isConnected && !tools.button.hidden) tools.button.focus({ preventScroll: true });
   }
 
   function toggleChatTools() {
     if (!chatToolsEnabled) return;
     if (state.chatTools.open) closeChatTools(false);
     else openChatTools();
-  }
-
-  async function copyHiddenMessageRanges() {
-    const snapshot = getActiveChatActionContext();
-    if (!snapshot) {
-      chatActionNotify('error', '当前没有可用的聊天。');
-      return;
-    }
-    const summary = getHiddenMessageRangeSummary(snapshot);
-    if (!summary.count) {
-      chatActionNotify('info', '当前聊天没有隐藏楼层。');
-      return;
-    }
-
-    try {
-      let copied = false;
-      if (HOST_WIN.navigator.clipboard?.writeText) {
-        try {
-          await HOST_WIN.navigator.clipboard.writeText(summary.text);
-          copied = true;
-        } catch {}
-      }
-      if (!copied) {
-        const textarea = HOST_DOC.createElement('textarea');
-        textarea.value = summary.text;
-        textarea.setAttribute('readonly', '');
-        textarea.style.cssText = 'position:fixed;inset:0 auto auto -9999px;opacity:0;';
-        HOST_DOC.body.appendChild(textarea);
-        try {
-          textarea.select();
-          copied = HOST_DOC.execCommand('copy');
-        } finally {
-          textarea.remove();
-        }
-      }
-      if (!copied) throw new Error('当前环境不允许访问剪贴板。');
-      chatActionNotify('success', '已复制隐藏楼层范围。');
-    } catch (error) {
-      chatActionNotify('error', error?.message || '复制失败。');
-    }
   }
 
   const SCROLL_BOTTOM_THRESHOLD = 100;
@@ -17810,40 +18300,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </header>
-      <nav class="tle-chat-tools-tabs" aria-label="会话侠页面">
-        <button type="button" class="menu_button tle-chat-tools-tab active" data-chat-tools-tab="tools" aria-pressed="true">楼层侠</button>
-        <button type="button" class="menu_button tle-chat-tools-tab" data-chat-tools-tab="recent" aria-pressed="false">最近聊天</button>
-        <button type="button" class="menu_button tle-chat-tools-tab" data-chat-tools-tab="plans" aria-pressed="false">配套方案</button>
-        <button type="button" class="menu_button tle-chat-tools-tab" data-chat-tools-tab="mask" aria-pressed="false" hidden>打码侠</button>
-      </nav>
-      <section class="tle-chat-tools-page" data-chat-tools-page="tools">
-        <div class="tle-chat-tools-actions" data-tle-chat-tools-actions></div>
-        <section class="tle-chat-tools-range">
-          <div class="tle-chat-tools-range-heading">
-            <div>
-              <strong>已隐藏楼层范围</strong>
-              <div class="tle-chat-tools-range-meta" data-tle-hidden-meta>读取中…</div>
-            </div>
-            <button type="button" class="menu_button" data-chat-tools-copy disabled>
-              <i class="fa-regular fa-copy" aria-hidden="true"></i>
-              <span>复制范围</span>
-            </button>
-          </div>
-          <div class="tle-chat-tools-range-value" data-tle-hidden-range aria-live="polite">读取中…</div>
-          <div class="tle-chat-tools-chat-meta" data-tle-chat-tools-chat-meta></div>
-        </section>
-        <section class="tle-chat-tools-protection" data-tle-hidden-protection>
-          <div class="tle-chat-tools-protection-heading">
-            <strong>隐藏楼层保护</strong>
-            <small data-tle-hidden-protection-status>正在连接本机保护存储…</small>
-          </div>
-          <p class="tle-chat-tools-protection-alert" data-tle-hidden-protection-alert role="status" hidden></p>
-          <div class="tle-chat-tools-protection-actions" data-tle-hidden-protection-actions hidden>
-            <button type="button" class="menu_button" data-hidden-guard-action="restore">恢复隐藏</button>
-            <button type="button" class="menu_button" data-hidden-guard-action="accept">接受当前状态</button>
-          </div>
-        </section>
-      </section>
+      <nav class="tle-chat-tools-tabs" aria-label="会话侠页面"></nav>
       <section class="tle-chat-tools-page" data-chat-tools-page="recent" hidden>
         <div class="tle-chat-tools-recent-toolbar">
           <input type="search" class="tle-search-field text_pole" data-chat-tools-recent-search placeholder="搜索角色名、聊天名称或消息" autocomplete="off" spellcheck="false" aria-label="搜索最近聊天">
@@ -17875,10 +18332,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         <div class="tle-mask-hero-root" data-mask-hero-root></div>
       </section>`;
 
-    for (const action of CHAT_ACTIONS) {
-      panel.querySelector('[data-tle-chat-tools-actions]').appendChild(createChatActionRow(action));
-    }
-
     const quickActions = panel.querySelector('[data-chat-quick-actions]');
     if (quickActions) quickActions.hidden = !chatQuickActionsEnabled;
 
@@ -17898,6 +18351,11 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     HOST_DOC.body.append(button, panel);
     state.chatTools.button = button;
     state.chatTools.panel = panel;
+    state.chatTools.pageRegistryUI = sessionPageRegistry.core.mountUI(panel, {
+      getActivePage: () => state.chatTools.page,
+      onFallback: page => setChatToolsPage(page, false),
+    });
+    state.chatTools.pageRegistryUI.setActive(state.chatTools.page);
     const unmaskBeforeNativeEdit = event => {
       if (!state.chatTools.maskHero.appliedConfig) return;
       if (event.target?.closest?.('#chat .mes_edit, #chat .mes_edit_button, #chat [data-mes-edit]')) {
@@ -17909,7 +18367,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     HOST_DOC.addEventListener('click', unmaskBeforeNativeEdit, { capture: true, signal: state.abort.signal });
     maskHeroSyncTabVisibility();
     maskHeroRenderPage();
-    hiddenFloorGuardStart();
     panel.addEventListener('change', event => {
       const target = event.target;
       const avatarInput = target?.closest?.('[data-mask-avatar-type]');
@@ -19692,14 +20149,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
 
     const chatToolsPanel = target.closest('#' + ID.chatToolsPanel);
     if (chatToolsPanel) {
-      const guardAction = target.closest('[data-hidden-guard-action]');
-      if (guardAction) {
-        event.preventDefault();
-        event.stopPropagation();
-        if (guardAction.dataset.hiddenGuardAction === 'restore') void hiddenFloorGuardRestorePending();
-        if (guardAction.dataset.hiddenGuardAction === 'accept') void hiddenFloorGuardAcceptPending();
-        return;
-      }
       const maskAction = target.closest('[data-mask-hero-action]');
       if (maskAction) {
         event.preventDefault();
@@ -19758,20 +20207,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         if (companionAction === 'manager') companionOpenManager();
         return;
       }
-      const clearButton = target.closest('[data-chat-action-clear]');
-      if (clearButton) {
-        event.preventDefault();
-        event.stopPropagation();
-        const row = clearButton.closest('[data-chat-action-row]');
-        const input = clearButton.closest('.tle-chat-tools-input-wrap')?.querySelector('[data-chat-action-input]');
-        if (input && !input.disabled) {
-          input.value = '';
-          syncChatActionClearButton(input, clearButton);
-          input.focus({ preventScroll: true });
-        }
-        return;
-      }
-
       const tab = target.closest('[data-chat-tools-tab]');
       if (tab) {
         event.preventDefault();
@@ -19790,21 +20225,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           filterButton.setAttribute('aria-pressed', String(recent.onlyCurrent));
         }
         filterRecentChatRows();
-        return;
-      }
-      const submit = target.closest('[data-chat-action-submit]');
-      if (submit) {
-        event.preventDefault();
-        event.stopPropagation();
-        const row = submit.closest('[data-chat-action-row]');
-        const input = row?.querySelector('[data-chat-action-input="jump"], [data-chat-action-input="range-start"]');
-        void runChatAction(submit.dataset.chatActionSubmit, input, submit);
-        return;
-      }
-      if (target.closest('[data-chat-tools-copy]')) {
-        event.preventDefault();
-        event.stopPropagation();
-        void copyHiddenMessageRanges();
         return;
       }
       if (target.closest('[data-chat-tools-recent-refresh]')) {
@@ -20067,6 +20487,122 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     record.windowBubbleReached = true;
   }
 
+
+
+  function collectModuleRuntimeSnapshot() {
+    const loader = moduleLoader.getStatus();
+    const kernelModules = moduleKernel.list().map(item => ({
+      id: item.id, name: item.name, version: item.version, status: item.status,
+      parentId: item.parentId, error: item.error ? String(item.error).slice(0, 160) : null,
+    }));
+    const smoke = diagnosticSafe(() => moduleKernel.getAPI('core.services-smoke')?.getStatus?.() || null, null);
+    const avatar = diagnosticSafe(() => moduleKernel.getAPI('avatar.hd')?.getStatus?.() || null, null);
+    const smokePass = Boolean(
+      smoke && smoke.apiVersion === 2 &&
+      smoke.moduleSignalAvailable === true &&
+      smoke.abortSignalRequired === true &&
+      smoke.foreignSignalRejected === true &&
+      kernelModules.some(item => item.id === 'core.services-smoke' && item.status === 'active')
+    );
+    return {
+      channel: moduleChannel,
+      loader: {
+        started: Boolean(loader.started), destroyed: Boolean(loader.destroyed),
+        manifestLoaded: Boolean(loader.manifestLoaded),
+        moduleCount: Number(loader.moduleCount) || 0,
+        lastError: loader.lastError ? String(loader.lastError).slice(0, 180) : null,
+      },
+      kernel: { version: moduleKernel.version, apiVersion: moduleKernel.apiVersion, modules: kernelModules },
+      servicesSmoke: {
+        status: smokePass ? 'PASS' : (smoke ? 'INCOMPLETE' : 'NOT_ACTIVE'),
+        apiVersion: smoke?.apiVersion ?? null,
+        checks: {
+          moduleSignalAvailable: smoke?.moduleSignalAvailable === true,
+          abortSignalRequired: smoke?.abortSignalRequired === true,
+          foreignSignalRejected: smoke?.foreignSignalRejected === true,
+        },
+      },
+      avatar: avatar ? {
+        owner: avatar.owner || null, host: avatar.host || null, active: Boolean(avatar.active),
+        reason: avatar.reason ? String(avatar.reason).slice(0, 120) : null,
+      } : null,
+    };
+  }
+
+  function moduleHealthStatusLabel(status) {
+    const labels = {
+      active: '运行中', disabled: '已停用', uninstalled: '未安装', 'not-loaded': '未加载',
+      registered: '已注册', starting: '启动中', stopping: '停止中', destroyed: '已销毁',
+    };
+    return labels[status] || String(status || '未知');
+  }
+
+  async function refreshModuleHealth() {
+    const root = state.panel?.querySelector('[data-tle-module-health]');
+    if (!root || moduleChannel !== 'test' || root.dataset.loading === 'true') return;
+    root.dataset.loading = 'true';
+    const button = root.querySelector('[data-tle-action="refresh-module-health"]');
+    const summary = root.querySelector('[data-tle-module-health-summary]');
+    const items = root.querySelector('[data-tle-module-health-items]');
+    const updated = root.querySelector('[data-tle-module-health-updated]');
+    if (button) { button.disabled = true; button.textContent = '读取中…'; }
+    if (summary) summary.textContent = '正在读取模块状态';
+    try {
+      const loaderModules = await moduleLoader.list();
+      const snapshot = collectModuleRuntimeSnapshot();
+      const kernelById = new Map(snapshot.kernel.modules.map(item => [item.id, item]));
+      const rows = [];
+      const appendRow = (label, value) => {
+        const row = HOST_DOC.createElement('div');
+        row.className = 'tle-row';
+        const nameNode = HOST_DOC.createElement('span');
+        nameNode.textContent = label;
+        const valueNode = HOST_DOC.createElement('span');
+        valueNode.textContent = value;
+        row.append(nameNode, valueNode);
+        rows.push(row);
+      };
+      appendRow('Module Kernel',
+        `v${snapshot.kernel.version} · API v${snapshot.kernel.apiVersion} · ${snapshot.kernel.modules.length} 个模块`);
+      appendRow(moduleChannel === 'test' ? 'Test Loader' : 'Stable Loader',
+        `${snapshot.loader.started ? '已启动' : '未启动'} · Manifest ${snapshot.loader.manifestLoaded ? '已载入' : '未载入'} · ${snapshot.loader.moduleCount} 项`);
+      for (const item of loaderModules) {
+        const runtime = kernelById.get(item.id);
+        let detail = `${moduleHealthStatusLabel(item.status)} · v${item.version || runtime?.version || '未知'}`;
+        if (item.id === 'core.services-smoke') {
+          detail += snapshot.servicesSmoke.status === 'PASS' ? ' · Smoke PASS' : ' · Smoke 未通过或尚未运行';
+        }
+        if (item.id === 'avatar.hd') {
+          if (snapshot.avatar?.owner === 'TT-native') detail += ' · TT 原生头像处理（预期）';
+          else if (snapshot.avatar?.active) detail += ' · TLE 头像引擎运行中';
+          else if (snapshot.avatar?.reason) detail += ` · ${snapshot.avatar.reason}`;
+          else detail += ' · 引擎状态不可用';
+        }
+        const error = item.error || runtime?.error;
+        if (error) detail += ` · 错误：${String(error).slice(0, 120)}`;
+        appendRow(item.name || item.id, detail);
+      }
+      if (!loaderModules.length) appendRow('模块清单', '暂无模块记录');
+      if (snapshot.loader.lastError) appendRow('Loader 最近错误', snapshot.loader.lastError);
+      if (items) items.replaceChildren(...rows);
+      if (summary) summary.textContent = snapshot.servicesSmoke.status === 'PASS'
+        ? 'Core Services Smoke PASS' : '模块状态已读取';
+      if (updated) updated.textContent =
+        `最近读取：${new Date().toLocaleString()}。只读检查，不执行启停或设置操作。`;
+    } catch (error) {
+      if (items) {
+        const row = HOST_DOC.createElement('div');
+        row.className = 'tle-row';
+        row.textContent = `读取失败：${String(error?.message || error).slice(0, 180)}`;
+        items.replaceChildren(row);
+      }
+      if (summary) summary.textContent = '读取失败';
+      if (updated) updated.textContent = '模块状态读取失败；可以再次刷新。';
+    } finally {
+      root.dataset.loading = 'false';
+      if (button) { button.disabled = false; button.textContent = '刷新模块状态'; }
+    }
+  }
 
   function collectDiagnosticReport() {
     const now = new Date();
@@ -20477,7 +21013,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       contextExecutorAvailable: slashExecutorAvailable,
       fallbackDynamicImportConfigured: true,
       fallbackFunctionConstructorAvailable: typeof HOST_WIN.Function === 'function',
-      commandsUsedByTLE: CHAT_ACTIONS.map(item => `/${item.id === 'jump' ? 'chat-jump' : item.id}`),
+      commandsUsedByTLE: moduleKernel.getAPI('session.floor')?.commandsUsedByTLE || [],
       registryInspection: '当前源码未确认可安全读取的公开只读命令注册表；未执行任何命令，避免修改聊天或楼层状态。',
       executionProbe: 'not-run (non-destructive diagnostics only)',
       status: slashExecutorAvailable ? 'executor-api-present' : (typeof HOST_WIN.Function === 'function' ? 'context-executor-absent; dynamic-import fallback configured but not probed' : 'executor-api-unavailable'),
@@ -20528,7 +21064,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       informationStation: infoStationDiagnostic,
       quickSwitch: { moduleIds: QUICK_MODULES.map(item => item.id), groups: quickGroupSummary, groupManagerOpen: Boolean(quickPanel?.embedded && state.globalSearchOpen && state.globalSearchView === 'resources'), pickerOpen: Boolean(HOST_DOC.querySelector('#tle-quick-picker')) },
       optionalFolds: { enabled: foldConfig.enabled, options: { ...foldConfig.options }, activeFoldCount: foldRecords.size, observerPresent: Boolean(state.presetFoldObserver) },
-      chatTools: { enabled: chatToolsEnabled, quickActionsEnabled: chatQuickActionsEnabled, open: state.chatTools.open, buttonPresent: Boolean(state.chatTools.button?.isConnected), panelPresent: Boolean(state.chatTools.panel?.isConnected), recentLoading: state.chatTools.recent.loading, recentItemCount: state.chatTools.recent.items?.length || 0, currentChatFilter: state.chatTools.recent.onlyCurrent, actions: CHAT_ACTIONS.map(item => item.id) },
+      chatTools: { enabled: chatToolsEnabled, quickActionsEnabled: chatQuickActionsEnabled, open: state.chatTools.open, buttonPresent: Boolean(state.chatTools.button?.isConnected), panelPresent: Boolean(state.chatTools.panel?.isConnected), recentLoading: state.chatTools.recent.loading, recentItemCount: state.chatTools.recent.items?.length || 0, currentChatFilter: state.chatTools.recent.onlyCurrent, actions: moduleKernel.getAPI('session.floor')?.actions || [] },
       maskHero: { enabled: maskHeroEnabled, planCount: maskHeroRuntime.plans.length, applied: Boolean(state.chatTools.maskHero.appliedConfig), activeChatKey: state.chatTools.maskHero.appliedChatKey },
       chatShortcut: { present: Boolean(state.chatShortcut?.isConnected), destination: chatShortcutDestination },
       chatFade: {
@@ -20615,7 +21151,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           },
         };
       })(),
-      observers: { mainLayout: Boolean(state.observer), theme: Boolean(state.themeObserver), panel: Boolean(state.panelObserver), diagnosticButton: Boolean(state.diagnosticButtonObserver), presetFolds: Boolean(state.presetFoldObserver), advancedFormattingInit: Boolean(state.advancedFormattingInitObserver), reasoningFormat: Boolean(state.reasoningFormatObserver), globalSearch: Boolean(search.observer), characterWorkspace: Boolean(state.character.detailObserver), chatShortcut: Boolean(state.chatShortcutObserver), chatTools: Boolean(state.chatTools.observer), chatFadeWallpaper: Boolean(state.chatFade.wallpaperObserver), chatFadeParent: Boolean(state.chatFade.wallpaperParentObserver), chatFadeResize: Boolean(state.chatFade.resizeObserver) },
+      observers: { mainLayout: Boolean(state.observer), theme: Boolean(state.themeObserver), panel: Boolean(state.panelObserver), diagnosticButton: Boolean(state.diagnosticButtonObserver), presetFolds: Boolean(state.presetFoldObserver), advancedFormattingInit: Boolean(state.advancedFormattingInitObserver), reasoningFormat: Boolean(state.reasoningFormatObserver), globalSearch: Boolean(search.observer), characterWorkspace: Boolean(state.character.detailObserver), chatShortcut: Boolean(state.chatShortcutObserver), sessionFloor: Boolean(moduleKernel.getAPI('session.floor')?.isObserving?.()), chatFadeWallpaper: Boolean(state.chatFade.wallpaperObserver), chatFadeParent: Boolean(state.chatFade.wallpaperParentObserver), chatFadeResize: Boolean(state.chatFade.resizeObserver) },
       requiredNodes: requiredNodeStatus,
       missingRequiredNodes: Object.entries(requiredNodeStatus).filter(([, exists]) => !exists).map(([selector]) => selector),
     };
@@ -20665,6 +21201,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         storage: { localStorageReadable: storageReadable, rawStorageCollected: false },
       },
       slashCommands: slashCommandDiagnostics,
+      moduleRuntime: moduleChannel === 'test' ? diagnosticSafe(() => collectModuleRuntimeSnapshot(), null) : null,
       engine,
       drawers,
       keyElements,
@@ -20822,6 +21359,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       void runLoaderUpdateAction(action);
       return;
     }
+    if (action === 'refresh-module-health') { void refreshModuleHealth(); return; }
     if (action === 'emergency-restore') emergencyRestore();
     if (action === 'copy-diagnostic') copyDiagnosticReport();
     if (action === 'open-debugger') openMobileDebugger();
@@ -20855,6 +21393,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   let galleryHome = null;
   let hdAvatarEngine = null;
 
+/* TLE_AVATAR_ENGINE_START */
 // TLE integrated engine, based on 桃mini「哇！头像变清晰啦！」v4.5.14.
 // Original avatar-loading technique by 桃mini, integrated with the author's permission.
 // TLE host adaptation and compatibility handling: 小松鼠 & ChatGPT（小松7）.
@@ -21150,13 +21689,13 @@ function createTLEHDAvatarEngine(SCRIPT_WIN, WIN, DOC) {
   console.log('[TLE HD Avatar] 桃mini 4.5.14 引擎已接管 ST 头像区域。');
   return api;
 }
-
-
+/* TLE_AVATAR_ENGINE_END */
+/* TLE_GALLERY_HOME_START */
 function createTLEGalleryHome(window, document) {
     'use strict';
 
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.304';
+    const VERSION = '0.3.313';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -23074,18 +23613,552 @@ function createTLEGalleryHome(window, document) {
     window[GLOBAL_NAME] = api;
     return api;
 }
+/* TLE_GALLERY_HOME_END */
+
+  /* TLE_SESSION_PAGE_REGISTRY_START */
+  const TLESessionPageRegistryBundle = (() => {
+  function createSessionPageRegistry(options = {}) {
+    const pages = new Map();
+    const listeners = new Set();
+    const idPattern = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
+    const ownerPattern = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
+    const onError = typeof options.onError === 'function' ? options.onError : () => {};
+    let destroyed = false;
+  
+    function fail(message) {
+      return new Error('[TLE Session Page Registry] ' + message);
+    }
+  
+    function assertAlive() {
+      if (destroyed) throw fail('Registry 已销毁。');
+    }
+  
+    function assertSignal(signal) {
+      if (!signal || typeof signal.aborted !== 'boolean' ||
+          typeof signal.addEventListener !== 'function' ||
+          typeof signal.removeEventListener !== 'function') {
+        throw fail('模块页面必须绑定有效的生命周期 AbortSignal。');
+      }
+      if (signal.aborted) throw fail('模块生命周期已结束，不能注册页面。');
+    }
+  
+    function comparePages(a, b) {
+      return a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    }
+  
+    function snapshot(page) {
+      return Object.freeze({
+        id: page.id,
+        label: page.label,
+        order: page.order,
+        visible: page.visible,
+        ownerId: page.ownerId,
+      });
+    }
+  
+    function list() {
+      return Object.freeze([...pages.values()].sort(comparePages).map(snapshot));
+    }
+  
+    function report(error, details = {}) {
+      try {
+        onError(error instanceof Error ? error : new Error(String(error)), details);
+      } catch {}
+    }
+  
+    function emit(type, page) {
+      const event = Object.freeze({
+        type,
+        page: snapshot(page),
+        pages: list(),
+      });
+      for (const listener of [...listeners]) {
+        if (!listener.active) continue;
+        try {
+          listener.handler(event);
+        } catch (error) {
+          report(error, { type: 'listener', ownerId: listener.ownerId, pageId: page.id });
+        }
+      }
+    }
+  
+    function normalize(input, ownerId, legacy) {
+      if (!input || typeof input !== 'object' || Array.isArray(input)) {
+        throw fail('页面定义必须是对象。');
+      }
+      const id = String(input.id || '').trim();
+      const label = String(input.label || '').trim();
+      const order = input.order === undefined ? 100 : Number(input.order);
+      const mount = input.mount === undefined ? null : input.mount;
+      const onActivate = input.onActivate === undefined ? null : input.onActivate;
+      const onDeactivate = input.onDeactivate === undefined ? null : input.onDeactivate;
+  
+      if (!idPattern.test(id)) throw fail('无效页面 ID：' + id);
+      if (!label || label.length > 32) throw fail('页面标签必须为 1–32 个字符：' + id);
+      if (!Number.isFinite(order)) throw fail('页面顺序必须是有限数字：' + id);
+      if (!legacy && typeof mount !== 'function') throw fail('模块页面必须提供 mount(container)：' + id);
+      if (mount !== null && typeof mount !== 'function') throw fail('页面 mount 必须是函数：' + id);
+      if (onActivate !== null && typeof onActivate !== 'function') throw fail('页面 onActivate 必须是函数：' + id);
+      if (onDeactivate !== null && typeof onDeactivate !== 'function') throw fail('页面 onDeactivate 必须是函数：' + id);
+  
+      return {
+        id,
+        label,
+        order,
+        visible: input.visible !== false,
+        ownerId,
+        legacy,
+        mount,
+        onActivate,
+        onDeactivate,
+      };
+    }
+  
+    function registerInternal(input, ownerId, signal = null, legacy = false) {
+      assertAlive();
+      if (signal) assertSignal(signal);
+      const page = normalize(input, ownerId, legacy);
+      if (pages.has(page.id)) throw fail('页面 ID 已注册：' + page.id);
+      pages.set(page.id, page);
+  
+      let active = true;
+      const unregister = () => {
+        if (!active) return false;
+        active = false;
+        signal?.removeEventListener('abort', unregister);
+        if (pages.get(page.id) !== page) return false;
+        pages.delete(page.id);
+        emit('unregistered', page);
+        return true;
+      };
+      page.unregister = unregister;
+      signal?.addEventListener('abort', unregister, { once: true });
+      emit('registered', page);
+      return unregister;
+    }
+  
+    function unregisterInternal(ownerId, id) {
+      assertAlive();
+      const normalizedId = String(id || '');
+      const page = pages.get(normalizedId);
+      if (!page) return false;
+      if (page.ownerId !== ownerId) {
+        throw fail('模块 ' + ownerId + ' 不能注销其他模块的页面：' + normalizedId);
+      }
+      const remove = page.unregister;
+      if (typeof remove === 'function') return remove();
+      pages.delete(normalizedId);
+      emit('unregistered', page);
+      return true;
+    }
+  
+    function setVisibleInternal(ownerId, id, visible) {
+      assertAlive();
+      const normalizedId = String(id || '');
+      const page = pages.get(normalizedId);
+      if (!page) return false;
+      if (page.ownerId !== ownerId) {
+        throw fail('模块 ' + ownerId + ' 不能修改其他模块的页面：' + normalizedId);
+      }
+      const next = Boolean(visible);
+      if (page.visible === next) return true;
+      page.visible = next;
+      emit('visibility', page);
+      return true;
+    }
+  
+    function subscribeInternal(handler, signal = null, ownerId = 'core') {
+      assertAlive();
+      if (typeof handler !== 'function') throw fail('页面订阅处理器必须是函数。');
+      if (signal) assertSignal(signal);
+      const listener = { handler, ownerId, active: true };
+      listeners.add(listener);
+      const unsubscribe = () => {
+        if (!listener.active) return false;
+        listener.active = false;
+        listeners.delete(listener);
+        signal?.removeEventListener('abort', unsubscribe);
+        return true;
+      };
+      signal?.addEventListener('abort', unsubscribe, { once: true });
+      return unsubscribe;
+    }
+  
+    function createModuleView({ id, signal } = {}) {
+      assertAlive();
+      const ownerId = String(id || '').trim();
+      if (!ownerPattern.test(ownerId)) throw fail('无效模块 ID：' + ownerId);
+      assertSignal(signal);
+      return Object.freeze({
+        register(definition) {
+          return registerInternal(definition, ownerId, signal, false);
+        },
+        unregister(pageId) {
+          return unregisterInternal(ownerId, pageId);
+        },
+        setVisible(pageId, visible) {
+          return setVisibleInternal(ownerId, pageId, visible);
+        },
+        get(pageId) {
+          const page = pages.get(String(pageId || ''));
+          return page ? snapshot(page) : null;
+        },
+        list,
+        subscribe(handler) {
+          return subscribeInternal(handler, signal, ownerId);
+        },
+      });
+    }
+  
+    function mountUI(panel, uiOptions = {}) {
+      assertAlive();
+      if (!panel || typeof panel.querySelector !== 'function') throw fail('会话侠面板无效。');
+      const nav = panel.querySelector('.tle-chat-tools-tabs');
+      const doc = panel.ownerDocument;
+      if (!nav || !doc?.createElement) throw fail('会话侠页面导航容器不存在。');
+      const dynamicSections = new Map();
+      let uiDestroyed = false;
+  
+      function removeDynamic(id, record) {
+        if (String(uiOptions.getActivePage?.() || '') === id) {
+          try { record.page?.onDeactivate?.(); }
+          catch (error) { report(error, { type: 'page-deactivate', pageId: id }); }
+        }
+        try { record.cleanup?.(); } catch (error) { report(error, { type: 'page-cleanup', pageId: id }); }
+        record.section.remove();
+        dynamicSections.delete(id);
+      }
+  
+      function setActive(pageId) {
+        const id = String(pageId || '');
+        const page = pages.get(id);
+        if (!page || !page.visible) return false;
+        nav.querySelectorAll('[data-chat-tools-tab]').forEach(button => {
+          const active = button.dataset.chatToolsTab === id;
+          button.classList.toggle('active', active);
+          button.setAttribute('aria-pressed', String(active));
+        });
+        panel.querySelectorAll('[data-chat-tools-page]').forEach(section => {
+          section.hidden = section.dataset.chatToolsPage !== id;
+        });
+        panel.dataset.page = id;
+        return true;
+      }
+  
+      function render() {
+        if (uiDestroyed) return;
+        const ordered = [...pages.values()].sort(comparePages);
+        const ids = new Set(ordered.map(page => page.id));
+  
+        for (const [id, record] of [...dynamicSections]) {
+          if (!ids.has(id)) removeDynamic(id, record);
+        }
+  
+        const oldButtons = new Map(
+          [...nav.querySelectorAll('[data-chat-tools-tab]')].map(button => [button.dataset.chatToolsTab, button])
+        );
+        const buttons = [];
+        for (const page of ordered) {
+          let button = oldButtons.get(page.id);
+          if (!button) button = doc.createElement('button');
+          button.type = 'button';
+          button.className = 'menu_button tle-chat-tools-tab';
+          button.dataset.chatToolsTab = page.id;
+          button.textContent = page.label;
+          button.hidden = !page.visible;
+          buttons.push(button);
+  
+          let section = [...panel.querySelectorAll('[data-chat-tools-page]')]
+            .find(item => item.dataset.chatToolsPage === page.id);
+          if (!section) {
+            section = doc.createElement('section');
+            section.className = 'tle-chat-tools-page';
+            section.dataset.chatToolsPage = page.id;
+            section.hidden = true;
+            panel.appendChild(section);
+            if (!page.legacy) {
+              const record = { section, cleanup: null, page };
+              dynamicSections.set(page.id, record);
+              try {
+                const cleanup = page.mount(section);
+                if (cleanup !== undefined && typeof cleanup !== 'function') {
+                  throw fail('页面 mount 必须返回清理函数或 undefined：' + page.id);
+                }
+                record.cleanup = cleanup || null;
+              } catch (error) {
+                section.dataset.tlePageMountError = '';
+                section.textContent = '此页面暂时无法加载。';
+                report(error, { type: 'page-mount', pageId: page.id, ownerId: page.ownerId });
+              }
+            } else {
+              report(fail('Core 内置页面缺少对应容器：' + page.id), { type: 'legacy-page-missing', pageId: page.id });
+            }
+          }
+        }
+        nav.replaceChildren(...buttons);
+  
+        const activeId = String(uiOptions.getActivePage?.() || '');
+        const activePage = pages.get(activeId);
+        if (!activePage || !activePage.visible) {
+          const fallback = ordered.find(page => page.visible)?.id || '';
+          if (fallback) uiOptions.onFallback?.(fallback);
+        }
+        const currentId = String(uiOptions.getActivePage?.() || '');
+        if (currentId) setActive(currentId);
+        else {
+          nav.querySelectorAll('[data-chat-tools-tab]').forEach(button => {
+            button.classList.remove('active');
+            button.setAttribute('aria-pressed', 'false');
+          });
+          panel.querySelectorAll('[data-chat-tools-page]').forEach(section => { section.hidden = true; });
+        }
+      }
+  
+      const unsubscribe = subscribeInternal(render);
+      render();
+      return Object.freeze({
+        render,
+        setActive,
+        destroy() {
+          if (uiDestroyed) return false;
+          uiDestroyed = true;
+          unsubscribe();
+          for (const [id, record] of [...dynamicSections]) removeDynamic(id, record);
+          nav.replaceChildren();
+          return true;
+        },
+      });
+    }
+  
+    const service = Object.freeze({ createModuleView });
+  
+    const core = Object.freeze({
+      register(definition) {
+        return registerInternal(definition, 'core', null, true);
+      },
+      unregister(id) {
+        return unregisterInternal('core', id);
+      },
+      setVisible(id, visible) {
+        return setVisibleInternal('core', id, visible);
+      },
+      get(id) {
+        return pages.get(String(id || '')) || null;
+      },
+      list,
+      subscribe(handler) {
+        return subscribeInternal(handler, null, 'core');
+      },
+      mountUI,
+      destroy() {
+        if (destroyed) return false;
+        for (const page of [...pages.values()]) page.unregister?.();
+        destroyed = true;
+        for (const listener of listeners) listener.active = false;
+        listeners.clear();
+        pages.clear();
+        return true;
+      },
+      get destroyed() { return destroyed; },
+    });
+  
+    return Object.freeze({ service, core });
+  }
+  
+    return { createSessionPageRegistry };
+  })();
+  /* TLE_SESSION_PAGE_REGISTRY_END */
+
+  const sessionPageRegistry = TLESessionPageRegistryBundle.createSessionPageRegistry({
+    onError(error, details = {}) {
+      rememberDiagnosticError('session-pages-' + (details.type || 'runtime'),
+        error?.message || error, details.ownerId || details.pageId || 'session-pages');
+    },
+  });
+  sessionPageRegistry.core.register({
+    id: 'recent', label: '最近聊天', order: 20,
+    onActivate() {
+      state.chatTools.recent.loading = false;
+      void refreshRecentChats();
+    },
+  });
+  sessionPageRegistry.core.register({
+    id: 'plans', label: '配套方案', order: 30,
+    onActivate() {
+      companionRefreshList();
+      companionOnChatChanged();
+    },
+  });
+  sessionPageRegistry.core.register({
+    id: 'mask', label: '打码侠', order: 40, visible: maskHeroEnabled,
+    onActivate() { maskHeroRenderPage(); },
+  });
+
+  function getDefaultSessionPage() {
+    return sessionPageRegistry.core.get('session.floor')?.visible ? 'session.floor' : 'recent';
+  }
+
+  const chatContextLifecycleListeners = new Set();
+
+  function emitChatContextLifecycle(type) {
+    let snapshot = null;
+    try { snapshot = getActiveChatActionContext(); } catch {}
+    const event = Object.freeze({ type, chatKey: snapshot?.chatKey || null });
+    for (const listener of [...chatContextLifecycleListeners]) {
+      try { listener(event); }
+      catch (error) { rememberDiagnosticError('chat-context-lifecycle', error?.message || error, 'chat-context'); }
+    }
+  }
+
+  const coreModuleServices = Object.freeze({
+
+    'session-pages': sessionPageRegistry.service,
+    'chat-context': Object.freeze({
+      createModuleView({ signal } = {}) {
+        if (!signal || typeof signal.addEventListener !== 'function' || signal.aborted) throw new Error('Chat Context 必须绑定有效的模块 AbortSignal。');
+        const assertActive = () => { if (signal.aborted) throw new Error('Chat Context 模块服务引用已失效。'); };
+        return Object.freeze({
+          getActive() {
+            assertActive();
+            const snapshot = getActiveChatActionContext();
+            if (!snapshot) return null;
+            const chat = snapshot.chat.map(message => {
+              const extra = message?.extra && typeof message.extra === 'object' ? message.extra : {};
+              const genId = extra.gen_id ?? message?.gen_id ?? '';
+              const sendDate = message?.send_date ?? message?.sendDate ?? extra.send_date ?? '';
+              return Object.freeze({is_system:message?.is_system,is_user:message?.is_user,mes:message?.mes??message?.message??'',message:message?.message??'',name:message?.name??message?.name2??'',name2:message?.name2??'',send_date:sendDate,sendDate:message?.sendDate??'',gen_id:genId,extra:Object.freeze({gen_id:genId,send_date:sendDate})});
+            });
+            return Object.freeze({chatKey:snapshot.chatKey,lastMessageId:snapshot.lastMessageId,chat:Object.freeze(chat)});
+          },
+          getCurrentRole(){assertActive();const role=companionCurrentRole();return role?Object.freeze({...role}):null;},
+          isGenerating(){assertActive();return isNativeGenerationVisible();},
+          executeSlashCommand(command,expectedChatKey){
+            assertActive();const snapshot=getActiveChatActionContext();
+            if(!snapshot)throw new Error('请先进入一个角色或群聊。');
+            if(expectedChatKey&&snapshot.chatKey!==expectedChatKey)throw new Error('聊天已切换，已取消操作。');
+            return executeTLESlashCommand(String(command||''),snapshot.context);
+          },
+          subscribeLifecycle(handler){
+            assertActive();if(typeof handler!=='function')throw new Error('Chat Context 生命周期处理器必须是函数。');
+            let active=true;const cleanups=[];
+            const deliver=event=>{if(!active||signal.aborted)return;try{handler(event);}catch(error){rememberDiagnosticError('chat-context-lifecycle-handler',error?.message||error,'chat-context');}};
+            chatContextLifecycleListeners.add(deliver);
+            const context=HOST_WIN.SillyTavern?.getContext?.(),source=context?.eventSource,types=context?.eventTypes||context?.event_types;
+            if(source&&typeof source.on==='function'&&types){
+              const seen=new Set();
+              for(const key of ['CHAT_CHANGED','CHAT_LOADED']){
+                const eventType=types[key];if(typeof eventType!=='string'||!eventType||seen.has(eventType))continue;seen.add(eventType);
+                const sourceHandler=()=>{let snapshot=null;try{snapshot=getActiveChatActionContext();}catch{}deliver(Object.freeze({type:key==='CHAT_CHANGED'?'chat-changed':'chat-loaded',chatKey:snapshot?.chatKey||null}));};
+                try{source.on(eventType,sourceHandler);cleanups.push(()=>{const remove=source.removeListener||source.off;if(typeof remove==='function')remove.call(source,eventType,sourceHandler);});}
+                catch(error){rememberDiagnosticError('chat-context-lifecycle-subscribe',error?.message||error,'chat-context');}
+              }
+            }
+            const unsubscribe=()=>{if(!active)return false;active=false;chatContextLifecycleListeners.delete(deliver);for(const cleanup of cleanups.splice(0).reverse()){try{cleanup();}catch{}}signal.removeEventListener('abort',unsubscribe);return true;};
+            signal.addEventListener('abort',unsubscribe,{once:true});return unsubscribe;
+          }
+        });
+      }
+    }),
+    'resource-catalog': Object.freeze({
+      createModuleView({ signal }) {
+        return Object.freeze({
+          list(id, options = {}) {
+            if (options?.signal !== signal) {
+              throw new Error('Resource Catalog 必须接收调用模块自己的 AbortSignal。');
+            }
+            return quickCatalog(String(id || ''), options?.mount !== false, signal);
+          },
+          listForManagement(id, suppliedSignal) {
+            if (suppliedSignal !== signal) {
+              throw new Error('Resource Catalog 必须接收调用模块自己的 AbortSignal。');
+            }
+            return quickManagerCatalog(String(id || ''), signal);
+          },
+          applyChoice(id, item, suppliedSignal) {
+            if (suppliedSignal !== signal) {
+              throw new Error('Resource Catalog 必须接收调用模块自己的 AbortSignal。');
+            }
+            return applyQuickChoice(String(id || ''), item, signal);
+          },
+        });
+      },
+    }),
+  });
+
+  const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
+    coreVersion: '0.3.313',
+    AbortController: HOST_WIN.AbortController,
+    host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
+    services: coreModuleServices,
+    storage: (() => { try { return HOST_WIN.localStorage; } catch { return null; } })(),
+    onError(error, details = {}) {
+      rememberDiagnosticError('module-' + (details.type || 'runtime'), error?.message || error, details.id || 'module-kernel');
+    },
+  });
+
+  const moduleChannel = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.channel === 'test' ? 'test' : 'stable';
+  const moduleManifestUrl = moduleChannel === 'test'
+    ? 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/integration/phase-3.2.1-session-floor-20261129/modules/test.json'
+    : 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/modules/stable.json';
+  const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({
+    kernel: moduleKernel,
+    channel: moduleChannel,
+    manifestUrl: moduleManifestUrl,
+    fetch: typeof HOST_WIN.fetch === 'function' ? HOST_WIN.fetch.bind(HOST_WIN) : null,
+    indexedDB: HOST_WIN.indexedDB,
+    crypto: HOST_WIN.crypto,
+    URL: HOST_WIN.URL,
+    Blob: HOST_WIN.Blob,
+    AbortController: HOST_WIN.AbortController,
+    TextEncoder: HOST_WIN.TextEncoder,
+    setTimeout: HOST_WIN.setTimeout.bind(HOST_WIN),
+    clearTimeout: HOST_WIN.clearTimeout.bind(HOST_WIN),
+    onError(error, details = {}) {
+      rememberDiagnosticError('module-loader-' + (details.type || 'runtime'), error?.message || error, details.id || 'module-loader');
+    },
+    fallbackModules: [{
+      id: 'avatar.hd',
+      name: 'HD Avatar Engine',
+      version: '0.0.0',
+      apiVersion: 1,
+      parentId: null,
+      dependencies: [],
+      permissions: ['host:script-window', 'host:window', 'host:document'],
+      settingsSchemaVersion: 1,
+      enabledByDefault: true,
+      init(context) {
+        const engine = createTLEHDAvatarEngine(context.host.scriptWindow, context.host.window, context.host.document);
+        hdAvatarEngine = engine;
+        return {
+          api: engine,
+          destroy() {
+            try { engine?.stop?.(); }
+            finally { if (hdAvatarEngine === engine) hdAvatarEngine = null; }
+          },
+        };
+      },
+    }],
+  });
+
 
   function destroy() {
     if (state.destroyed) return;
+    try { moduleLoader.destroy(); } catch (error) { console.error('[TLE Module Loader] 卸载模块加载器失败。', error); }
+    try { moduleKernel.destroy(); } catch (error) { console.error('[TLE Module Kernel] 卸载模块失败。', error); }
+    try { state.chatTools.pageRegistryUI?.destroy(); } catch (error) {
+      console.warn('[TLE Session] 卸载页面注册 UI 失败。', error);
+    }
+    state.chatTools.pageRegistryUI = null;
+    try { sessionPageRegistry.core.destroy(); } catch (error) {
+      console.warn('[TLE Session] 卸载页面注册表失败。', error);
+    }
     try { galleryHome?.stop(); } catch (error) { console.warn('[TLE Gallery] 卸载画廊失败', error); }
     galleryHome = null;
-    try { hdAvatarEngine?.stop?.(); } catch (error) { console.warn('[TLE HD Avatar] 卸载高清头像引擎失败', error); }
     hdAvatarEngine = null;
 
     // Stop every observer/listener before moving DOM back. Otherwise the observer can
     // see the restoration itself and immediately re-apply the engine workspace.
     state.destroyed = true;
-    hiddenFloorGuardStop();
     navEdgeSwipeAbort?.abort();
     navEdgeSwipeAbort = null;
     if (state.floorZeroClearanceFrame) HOST_WIN.cancelAnimationFrame(state.floorZeroClearanceFrame);
@@ -23174,7 +24247,10 @@ function createTLEGalleryHome(window, document) {
   }
 
   const api = {
-    version: '0.3.304',
+    modules: moduleKernel,
+    moduleLoader,
+    moduleApiVersion: moduleKernel.apiVersion,
+    version: '0.3.313',
     ready: false,
     destroy,
     state,
@@ -23425,7 +24501,12 @@ function createTLEGalleryHome(window, document) {
     scan();
   }, { signal: state.abort.signal });
 
-  hdAvatarEngine = createTLEHDAvatarEngine(SCRIPT_WIN, HOST_WIN, HOST_DOC);
+  moduleLoader.start()
+    .then(() => refreshModuleHealth())
+    .catch(error => {
+      console.error('[TLE Module Loader] 启动失败。', error);
+      void refreshModuleHealth();
+    });
   galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);
   galleryHome.setEnabled(recordPreviewEnabled);
   galleryHome.start();
@@ -23483,8 +24564,7 @@ function createTLEGalleryHome(window, document) {
       syncScrollBottomElements();
       queueInfoRefresh();
       if (chatRootChanged) {
-        hiddenFloorGuardAttachObserver();
-        hiddenFloorGuardScheduleVerify();
+        emitChatContextLifecycle('chat-root-changed');
       }
       if (chatRootChanged && chatFadeEnabled) scheduleChatFadeRefresh();
     });
@@ -23639,5 +24719,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.304 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.313 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();
