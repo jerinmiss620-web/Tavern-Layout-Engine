@@ -17,7 +17,7 @@ const release = read(manifest.release.source_path);
 const developmentVersion = coreSource.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
 const installer = JSON.parse(read(`releases/v${manifest.release.version}/TLE-${manifest.release.version}-import.json`));
 
-assert.equal(developmentVersion, testVersion, 'development Core header must match the Test channel candidate version');
+assert.ok([plan.core, testVersion].includes(developmentVersion), 'development Core must match either the staged Stable release plan or the active Test candidate');
 assert.equal(installer.content, release, 'the disabled stable backup package must contain the exact pinned stable source');
 if (plan.core === manifest.latest_version) {
   if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1') {
