@@ -13,6 +13,7 @@ const moduleSource = read('modules/src/hd-avatar-engine.js');
 const smokeSource = read('modules/src/core-services-smoke.js');
 const sessionParentSource = read('modules/src/session-parent.js');
 const sessionFloorSource = read('modules/src/session-floor.js');
+const sessionMaskSource = read('modules/src/session-mask.js');
 
 assert.equal(stable.schema_version, 1);
 assert.equal(stable.project, 'Tavern Layout Engine');
@@ -24,7 +25,7 @@ assert.equal(test.schema_version, 1);
 assert.equal(test.project, 'Tavern Layout Engine');
 assert.equal(test.channel, 'test');
 assert.equal(test.core_api_version, 2);
-assert.equal(test.modules.length, 4, 'Test manifest must contain the HD Avatar pilot, Core Services smoke, Session parent and Session Floor child.');
+assert.equal(test.modules.length, 5, 'Test manifest must contain Avatar, Core Services smoke, Session parent, Floor child and Mask child.');
 const pilot = test.modules.find(module => module.id === 'avatar.hd');
 const smoke = test.modules.find(module => module.id === 'core.services-smoke');
 assert.equal(pilot.id, 'avatar.hd');
@@ -91,6 +92,20 @@ assert.equal(sessionFloor.source_url,
   sessionFloor.source_commit + '/' + sessionFloor.source_path);
 assert.equal(sessionFloor.sha256, createHash('sha256').update(sessionFloorSource, 'utf8').digest('hex'));
 assert.equal(sessionFloor.size_bytes, Buffer.byteLength(sessionFloorSource, 'utf8'));
+const sessionMask = test.modules.find(module => module.id === 'session.mask');
+assert.ok(sessionMask);
+assert.equal(sessionMask.version, '1.0.0');
+assert.equal(sessionMask.api_version, 2);
+assert.equal(sessionMask.parent_id, 'session');
+assert.deepEqual(sessionMask.dependencies, []);
+assert.deepEqual(sessionMask.permissions, ['services:session-pages', 'services:chat-context', 'host:window', 'host:document']);
+assert.equal(sessionMask.enabled_by_default, true);
+assert.match(sessionMask.source_commit, /^[a-f0-9]{40}$/);
+assert.equal(sessionMask.source_path, 'modules/src/session-mask.js');
+assert.equal(sessionMask.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + sessionMask.source_commit + '/' + sessionMask.source_path);
+assert.equal(sessionMask.sha256, createHash('sha256').update(sessionMaskSource, 'utf8').digest('hex'));
+assert.equal(sessionMask.size_bytes, Buffer.byteLength(sessionMaskSource, 'utf8'));
+
 assert.deepEqual(stable.modules, [session, sessionFloor],
   'Stable module entries must be the exact pinned Session parent and Floor entries from the verified Test manifest.');
 
