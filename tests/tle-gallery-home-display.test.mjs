@@ -166,7 +166,7 @@ assert.deepEqual(cardNames(), ['Beta', 'Alpha'],
   'Switching back to chatted-only mode refreshes the data source and removes unchatted characters');
 assert.equal(gallery.getLayoutSettings().displayMode, 'chatted');
 
-// Detail page: exact three-row order, import age, favorite state and all greeting variants.
+// Detail page: exact three-row order, author/tag attribution, favorite state and all greeting variants.
 assert.equal(await gallery.openDetail('alpha.png'), true);
 const detailMain = dom.window.document.querySelector('.freesia-gallery-detail-main');
 const detailRows = Array.from(detailMain.children);
@@ -174,7 +174,7 @@ assert.equal(detailRows.length, 3, 'Detail content has exactly three rows beside
 assert.ok(detailRows[0].classList.contains('freesia-gallery-detail-heading'),
   'Row 1 contains the character name and bound worldbook');
 assert.ok(detailRows[1].classList.contains('freesia-gallery-detail-meta'),
-  'Row 2 contains import age, favorite status and greetings action');
+  'Row 2 contains author/tag attribution, favorite status and the greetings action');
 assert.ok(detailRows[2].classList.contains('freesia-gallery-description'),
   'Row 3 contains the character description');
 assert.equal(detailRows[1].querySelector('.freesia-gallery-detail-attribution').textContent, '作者：Card Author');
