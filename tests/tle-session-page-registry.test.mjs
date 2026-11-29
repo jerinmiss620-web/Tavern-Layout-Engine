@@ -70,6 +70,7 @@ test('Session Page UI mounts module pages, keeps order, falls back and cleans up
   ui = registry.core.mountUI(dom.window.document.getElementById('panel'), {
     getActivePage: () => active,
     onFallback: id => {
+      registry.core.get(active)?.onDeactivate?.();
       active = id;
       ui?.setActive(id);
     },
