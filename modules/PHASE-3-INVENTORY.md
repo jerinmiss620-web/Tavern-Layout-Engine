@@ -266,10 +266,13 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 ### Phase 3.5 · Organizer Content / Batch
 
-- 先确认 Organizer 父容器和共享资源目录服务。
-- 再把现有 Batch 控制器注册为 `organizer.content`。
-- 保留同一个搜索框、模式复选框、资源列表、范围选择、预览、备份和原有 PC / TT 适配。
-- 不重复开发资源管理 UI，也不改变原扩展的文件 / 数据协议。
+**状态：独立模块源码与 Test Manifest 已建立；Core 接入及自动化回归进行中。**
+
+- `organizer.content@1.0.0` 复用现有 `development/organizer/batch/` 权威源码，通过统一 esbuild 构建成自包含 ESM 模块；不使用静态 import。
+- 原 Organizer Drawer、三栏资源管理、查找替换页签、原搜索框、资源选择、范围选择、预览、备份恢复与 PC / TT 适配均由 Core 原生宿主继续提供。
+- Core 通过 `moduleKernel.getAPI('organizer.content').create(host)` 注入现有 UI 与面板 AbortSignal；模块负责控制器生命周期，面板关闭或模块卸载均会中止实例。
+- 已将重复的 Organizer Batch bundle 从 Core 构建产物移除，避免同一业务逻辑在 Core 与远程模块各保留一份。
+- Test Core 候选提升至 v0.3.316；Stable Core v0.3.313、Stable Loader 0.3.6、Bootstrap 1.0.6 与 Stable Manifest 不变。
 
 ### Phase 3.6 · Gallery / Fade / Scroll Bottom
 
