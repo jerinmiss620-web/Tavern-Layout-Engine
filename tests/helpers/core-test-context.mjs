@@ -487,7 +487,7 @@ function stripSessionCompanionLegacy(source) {
   return normalized;
 }
 
-export export function normalizeCoreSource(source, referenceSource = null) {
+export function normalizeCoreSource(source, referenceSource = null) {
   let normalized = source;
   const hasModules = normalized.includes('TLE_MODULE_KERNEL_START') || normalized.includes('TLE_MODULE_LOADER_START') || normalized.includes('TLE_SESSION_PAGE_REGISTRY_START');
   if (hasModules) {
