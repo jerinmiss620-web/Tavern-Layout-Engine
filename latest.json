@@ -7,11 +7,11 @@
   "release": {
     "version": "0.3.314",
     "source_path": "releases/v0.3.314/TLE.js",
-    "source_commit": "4f2bc69df5691e5b3d3afd9b81886ad8396306b0",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/4f2bc69df5691e5b3d3afd9b81886ad8396306b0/releases/v0.3.314/TLE.js",
+    "source_commit": "078170c7b330380958420aa3d741061b2ab97547",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/078170c7b330380958420aa3d741061b2ab97547/releases/v0.3.314/TLE.js",
     "changelog_path": "releases/v0.3.314/CHANGELOG.md",
-    "sha256": "4df46877cc5817231ba6e9a49649deb5c9b28c3d85e5e361936f8e344f898b5c",
-    "size_bytes": 888809
+    "sha256": "ca3d0c67391dadb68e5d9f82d0b3324139e2a445fcf28fec591c6b9517a46278",
+    "size_bytes": 888902
   },
   "notes": "Automated full-source regression and immutable module Commit / SHA-256 / byte-size verification passed. Stable API v2 promotes eight production modules through modules/stable-v2.json; legacy modules/stable.json remains for Core v0.3.313 and earlier. Stable Loader 0.3.6 and Bootstrap 1.0.6 are unchanged. No manual Test Loader or TT real-device acceptance is a gate for this modularization closeout."
 }
