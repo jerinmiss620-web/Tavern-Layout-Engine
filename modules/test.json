@@ -62,6 +62,29 @@
       "enabled_by_default": true
     },
     {
+      "id": "session.companion",
+      "name": "Session Companion",
+      "version": "1.0.0",
+      "api_version": 2,
+      "settings_schema_version": 1,
+      "source_commit": "70f737858f95ca7d5d458c5d55cb7859fc49313d",
+      "source_path": "modules/src/session-companion.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/70f737858f95ca7d5d458c5d55cb7859fc49313d/modules/src/session-companion.js",
+      "sha256": "f13d5d56e1743ea2aa2efb4abcda0016303784c1ff3122f86605e17214707e98",
+      "size_bytes": 106369,
+      "parent_id": "session",
+      "dependencies": [],
+      "permissions": [
+        "services:session-pages",
+        "services:chat-context",
+        "services:resource-catalog",
+        "services:quick-ui",
+        "host:window",
+        "host:document"
+      ],
+      "enabled_by_default": true
+    },
+    {
       "id": "session.floor",
       "name": "Session Floor",
       "version": "1.0.0",
@@ -104,5 +127,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Test-only Core API v2 candidate. Session owns the page hierarchy; session.floor and session.mask are independently downloadable child modules. Mask Hero retains its existing local plan storage, IndexedDB avatar assets, unified scope, reversible DOM transformations and lifecycle cleanup. Stable channel is not changed."
+  "notes": "Test-only Core API v2 candidate. Session owns the page hierarchy; session.floor, session.mask and session.companion are independently downloadable child modules. Companion preserves the existing tle.companion.v1 storage schema and role/preset isolation behavior. Stable channel is not changed."
 }
