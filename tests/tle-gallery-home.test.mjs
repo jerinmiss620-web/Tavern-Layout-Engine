@@ -5,12 +5,17 @@ import vm from 'node:vm';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const manifest = JSON.parse(read('latest.json'));
 const version = manifest.release.version;
-const corePath = manifest.release.source_path;
-const core = read(corePath);
+const stableCore = read(manifest.release.source_path);
+const core = read('development/organizer/TLE.js');
 const moduleSource = read('development/gallery-home/gallery-home.js');
+const developmentVersion = core.match(/Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
 
 assert.match(version, /^\d+\.\d+\.\d+$/);
-assert.ok(core.includes(moduleSource.replaceAll('0.3.289', version)), 'Core must embed the maintained gallery module byte-for-byte with its release version pinned');
+assert.ok(stableCore.includes('Tavern Layout Engine · Host Diagnostics 2.0 · v' + version),
+  'The Stable Core snapshot remains pinned to latest.json');
+assert.ok(developmentVersion, 'The development Core exposes its own version');
+assert.ok(core.includes(moduleSource.replaceAll('0.3.289', developmentVersion)),
+  'Development Core must embed the maintained Gallery source byte-for-byte with its Core version pinned');
 assert.match(core, /#\$\{ID\.nav\} > button \{\s*position: relative;\s*display: flex;/,
   'nav button positioning must live in the base rule');
 assert.doesNotMatch(core, /#\$\{ID\.nav\} > button \{ position: relative; \}/,
@@ -167,6 +172,15 @@ assert.ok(moduleSource.includes("justify-content: space-between; text-align: lef
 assert.ok(moduleSource.includes("text-align: right !important; }"), "Right-align the bound lorebook");
 assert.match(moduleSource, /async function openCharacterManagement\(avatar\)/);
 assert.match(moduleSource, /selectCharacterById\(found\.index, \{ switchMenu: true \}\)/);
+assert.match(moduleSource, /getElementById\('rm_button_selected_ch'\)/,
+  'The character name action must explicitly open the native edit panel after selecting the character');
+assert.match(moduleSource, /editButton\.click\(\)/);
+assert.match(moduleSource, /function getCharacterImportAgeLabel\(character\)/);
+assert.match(moduleSource, /character\.date_added/);
+assert.match(moduleSource, /character\.fav/);
+assert.match(moduleSource, /function getCharacterGreetingEntries\(character\)/);
+assert.match(moduleSource, /data\?\.alternate_greetings/);
+assert.match(moduleSource, /function openGreetingsDialog\(character, entries\)/);
 assert.match(moduleSource, /async function openBoundLorebook\(worldName\)/);
 assert.match(moduleSource, /await import\('\/scripts\/world-info\.js'\)/);
 assert.match(moduleSource, /openWorldInfoEditor\(name\)/);
@@ -176,7 +190,12 @@ assert.match(moduleSource, /freesia-gallery-character-link/);
 assert.match(moduleSource, /freesia-gallery-lorebook/);
 assert.match(moduleSource, /freesia-gallery-detail-chat-count/);
 assert.match(moduleSource, /\.freesia-gallery-chat-count \{[^}]*font-size: clamp\(10px,0\.72em,12px\);/, "The chat count uses a bounded readable font size");
-assert.ok(moduleSource.includes("main.append(heading, description);"), "Description begins directly below the name/lorebook row");
+assert.ok(moduleSource.includes("main.append(heading, metadata, description);"),
+  "Detail layout is name/worldbook, metadata/actions, then description");
+assert.match(moduleSource, /--freesia-gallery-description-padding: 8px 10px/,
+  "Desktop description padding has a base value outside the mobile media query");
+assert.match(moduleSource, /freesia-gallery-detail-meta/);
+assert.match(moduleSource, /freesia-gallery-greetings-button/);
 assert.match(moduleSource, /setPage\('files'\);\s*renderFiles\(\)/);
 assert.doesNotMatch(moduleSource, /detailManageButton|freesia-gallery-manage|freesia-gallery-description-header|freesia-gallery-description-label|const filesButton/, "Remove redundant action buttons and description title row");
 
