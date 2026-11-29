@@ -145,10 +145,10 @@ assert.match(floorModule, /data-chat-action-clear/);
 assert.ok(floorModule.includes("makeChatActionInput(action, 'start')"));
 assert.ok(floorModule.includes("makeChatActionInput(action, 'end')"));
 assert.ok(floorModule.includes('function parseChatActionRangePaste(value)'));
-assert.ok(floorModule.includes('function bindChatActionRangePaste(targetInput, startInput, endInput)'));
-assert.ok(floorModule.includes("targetInput.addEventListener('paste', event =>"));
+assert.match(floorModule, /export function bindChatActionRangePaste\(targetInput, startInput, endInput,/);
+assert.match(floorModule, /targetInput\.addEventListener\('paste', handler\)/);
 assert.ok(floorModule.includes('复制内容包含多个不连续范围'));
-assert.ok(floorModule.includes('const endRaw = endInput?.value.trim()'));
+assert.ok(floorModule.includes("endRaw=endInput?.value.trim()||''"));
 assert.doesNotMatch(floorModule, /请输入有效范围，例如 90-90/);
 assert.doesNotMatch(tle, /const CHAT_ACTIONS|hiddenFloorGuard/,
   'Floor business logic must live in the independently downloadable Session Floor module.');
