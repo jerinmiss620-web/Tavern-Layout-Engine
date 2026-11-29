@@ -180,8 +180,8 @@ function restoreSessionFloorForStableComparison(source, reference) {
 }
 
 function restoreGalleryHomeForStableComparison(source, reference) {
-  const startMarker = '  /* TLE_GALLERY_HOME_START */';
-  const endMarker = '  /* TLE_GALLERY_HOME_END */';
+  const startMarker = '/* TLE_GALLERY_HOME_START */';
+  const endMarker = '/* TLE_GALLERY_HOME_END */';
   if (!source.includes(startMarker) || !reference.includes(startMarker)) return source;
 
   function region(value, label) {
