@@ -6,10 +6,10 @@ export function buildSessionPageRegistryBundle(moduleSource) {
     throw new Error('session-page-registry.js must export createSessionPageRegistry exactly once');
   }
   const body = moduleSource.replace(exportLine, 'function createSessionPageRegistry(');
-  const indented = body.split('\\n').map(line => '  ' + line).join('\\n');
-  return markerStart + '\\n'
+  const indented = body.split('\n').map(line => '  ' + line).join('\n');
+  return markerStart + '\n'
     + '  const TLESessionPageRegistryBundle = (() => {\\n'
-    + indented + '\\n'
+    + indented + '\n'
     + '    return { createSessionPageRegistry };\\n'
     + '  })();\\n'
     + markerEnd;
