@@ -240,7 +240,7 @@ function stripSessionCompanionLegacy(source) {
     normalized = normalized.slice(0, cssIndex) + normalized.slice(end + cssEnd.length);
   }
 
-  const businessStart = normalized.indexOf('// 配套侠：角色方案与当前宿主快切控件共享同一套原生切换器.');
+  const businessStart = normalized.indexOf('// 配套侠：角色方案与当前宿主快切控件共享同一套原生切换器');
   if (businessStart >= 0) {
     const businessEnd = normalized.indexOf('  function setChatToolsPage(', businessStart);
     assert.ok(businessEnd > businessStart, 'Cannot locate legacy Companion Core block end');
