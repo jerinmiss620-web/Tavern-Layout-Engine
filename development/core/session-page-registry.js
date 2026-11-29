@@ -201,6 +201,10 @@ export function createSessionPageRegistry(options = {}) {
     let uiDestroyed = false;
 
     function removeDynamic(id, record) {
+      if (String(uiOptions.getActivePage?.() || '') === id) {
+        try { record.page?.onDeactivate?.(); }
+        catch (error) { report(error, { type: 'page-deactivate', pageId: id }); }
+      }
       try { record.cleanup?.(); } catch (error) { report(error, { type: 'page-cleanup', pageId: id }); }
       record.section.remove();
       dynamicSections.delete(id);
@@ -254,7 +258,7 @@ export function createSessionPageRegistry(options = {}) {
           section.hidden = true;
           panel.appendChild(section);
           if (!page.legacy) {
-            const record = { section, cleanup: null };
+            const record = { section, cleanup: null, page };
             dynamicSections.set(page.id, record);
             try {
               const cleanup = page.mount(section);
@@ -277,6 +281,10 @@ export function createSessionPageRegistry(options = {}) {
       const activeId = String(uiOptions.getActivePage?.() || '');
       const activePage = pages.get(activeId);
       if (!activePage || !activePage.visible) {
+        if (activePage && !activePage.visible) {
+          try { activePage.onDeactivate?.(); }
+          catch (error) { report(error, { type: 'page-deactivate', pageId: activePage.id }); }
+        }
         const fallback = ordered.find(page => page.visible)?.id || '';
         if (fallback) uiOptions.onFallback?.(fallback);
       }

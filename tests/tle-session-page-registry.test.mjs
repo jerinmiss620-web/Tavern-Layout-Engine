@@ -65,6 +65,7 @@ test('Session Page UI mounts module pages, keeps order, falls back and cleans up
   let active = 'tools';
   let mountCount = 0;
   let cleanupCount = 0;
+  let deactivateCount = 0;
   let ui;
   ui = registry.core.mountUI(dom.window.document.getElementById('panel'), {
     getActivePage: () => active,
@@ -80,6 +81,7 @@ test('Session Page UI mounts module pages, keeps order, falls back and cleans up
     id: 'session.floor',
     label: '楼层操作',
     order: 15,
+    onDeactivate() { deactivateCount++; },
     mount(container) {
       mountCount++;
       const node = container.ownerDocument.createElement('p');
@@ -99,6 +101,7 @@ test('Session Page UI mounts module pages, keeps order, falls back and cleans up
   assert.equal(ui.setActive(active), true);
   view.setVisible('session.floor', false);
   assert.equal(active, 'tools');
+  assert.equal(deactivateCount, 1);
   assert.equal(nav.querySelector('[data-chat-tools-tab="session.floor"]').hidden, true);
   controller.abort();
   assert.equal(cleanupCount, 1);
