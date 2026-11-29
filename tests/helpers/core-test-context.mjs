@@ -482,6 +482,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
         '',
         'Organizer Content module readiness state');
       normalized = replaceFunctionFromReference(normalized, referenceSource, 'openQuickGroupManager');
+      normalized = replaceFunctionFromReference(normalized, referenceSource, 'createTLEGalleryHome');
     }
     normalized = removeRegion(normalized, '  /* TLE_MODULE_KERNEL_START */', '  /* TLE_MODULE_KERNEL_END */');
     normalized = removeRegion(normalized, '  /* TLE_MODULE_LOADER_START */', '  /* TLE_MODULE_LOADER_END */');
