@@ -18627,8 +18627,9 @@ function createTLEGalleryHome(window, document) {
       console.warn('[TLE Fade] Previous engine cleanup failed before remote promotion.', error);
     }
 
+    let remote = null;
     try {
-      const remote = api.create({
+      remote = api.create({
         window: HOST_WIN,
         document: HOST_DOC,
         signal: state.abort.signal,
@@ -18641,6 +18642,9 @@ function createTLEGalleryHome(window, document) {
       chatFadeEngineOwner = 'module';
       return true;
     } catch (error) {
+      try { remote?.destroy?.(); } catch (cleanupError) {
+        console.warn('[TLE Fade] Failed remote instance cleanup failed.', cleanupError);
+      }
       console.error('[TLE Fade] Remote module activation failed; restoring Core fallback.', error);
       startChatFadeFallback();
       return false;
