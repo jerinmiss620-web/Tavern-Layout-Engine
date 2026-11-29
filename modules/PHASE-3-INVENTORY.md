@@ -310,7 +310,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 **Phase 3.2.1 当前状态：自动化 CI、Stable 基线重放、楼层侠独立生命周期、Hidden Floor Guard 算法、模块源码固定校验及 CDN 回退测试均通过。**
 
 - Test Core v0.3.312：1,180,938 bytes，SHA-256 `2f04a4a31e87b6be9c6d44e7eeffd02c610afc95f477783a97ad781b7ce65497`。Test Loader 0.3.4 未修改，不再作为正式更新链。
-- Stable 发布候选：Core v0.3.313，1,180,938 bytes，SHA-256 `7fc071d295daf57033dcfb402706325bdccdc315baad6dfb4108390eea3deac3`。
+- Stable 发布候选：Core v0.3.313，1,180,938 bytes，SHA-256 `4dbedca24e87114e78394f8a1d0dede0862667ae92359502f0441bccb34e7296`，不可变源码 Commit `ca7ae52d374e51f1dd8415a54d07e8940d8dbbc7`。
 - Stable Manifest 仅推广 `session` 与 `session.floor@1.0.0`；Avatar 仍使用 Core fallback，Core Services Smoke 保留 Test-only。
 - Stable Loader Runtime 0.3.6 已有 jsDelivr / Fastly / GitHub Raw 多线路；Core 模块下载也已加入多线路回退，仍强制验证 Commit、SHA-256 与字节数。
 - Stable Loader 0.3.6、Bootstrap 1.0.6 未修改，无需重新导入 Loader / Bootstrap。
