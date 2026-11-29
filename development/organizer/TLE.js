@@ -22822,6 +22822,7 @@ function createTLEGalleryHome(window, document) {
           closePanel(...args) { assertActive(); return closeQuickPanel(...args); },
           isCurrentPanel(panel) { assertActive(); return quickPanel === panel; },
           getCurrentPanelModule() { assertActive(); return quickPanel?.module || null; },
+          closeOwnedPanel(prefix) { if (quickPanel?.module?.startsWith(String(prefix || ''))) closeQuickPanel(false); },
           closeChatTools() { assertActive(); return closeChatTools(false); },
           importScript(path) { assertActive(); return quickImport(String(path || '')); },
           nextSequence() { assertActive(); return ++quickSequence; },
