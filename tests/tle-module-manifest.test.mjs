@@ -197,13 +197,8 @@ assert.equal(sessionMask.size_bytes, Buffer.byteLength(sessionMaskSource, 'utf8'
 
 assert.deepEqual(stable.modules, [session, sessionFloor],
   'Legacy Stable manifest must remain compatible with Core v0.3.313 and earlier.');
-const stableGalleryHome = stableV2.modules.find(module => module.id === 'gallery.home');
-assert.ok(stableGalleryHome);
-assert.equal(stableGalleryHome.version, '1.0.0');
-assert.equal(stableGalleryHome.source_commit, '30922a76f56b09345c431d94dabfe9f4a92c533f');
-assert.deepEqual(stableV2.modules,
-  [session, sessionCompanion, sessionFloor, sessionMask, organizerContent, stableGalleryHome, chatFade, chatScrollBottom],
-  'Stable API v2 must retain the last approved Gallery Home pin until the Test candidate is accepted.');
+assert.deepEqual(stableV2.modules, [session, sessionCompanion, sessionFloor, sessionMask, organizerContent, galleryHome, chatFade, chatScrollBottom],
+  'Stable API v2 must promote all approved production modules using their exact immutable Test pins.');
 
 assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
 assert.equal(schema.$defs.module.required.includes('source_commit'), true);
