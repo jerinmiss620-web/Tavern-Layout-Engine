@@ -2,7 +2,7 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "core_api_version": 1,
+  "core_api_version": 2,
   "modules": [
     {
       "id": "avatar.hd",
@@ -23,7 +23,26 @@
         "host:document"
       ],
       "enabled_by_default": true
+    },
+    {
+      "id": "core.services-smoke",
+      "name": "Core Services Smoke Test",
+      "version": "1.0.1",
+      "api_version": 2,
+      "settings_schema_version": 1,
+      "source_commit": "66b22349cd2200ba76052265cfc88c1cb2d240f5",
+      "source_path": "modules/src/core-services-smoke.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/66b22349cd2200ba76052265cfc88c1cb2d240f5/modules/src/core-services-smoke.js",
+      "sha256": "43cfde5773c410a6b1bbe4a801f0f6c5299efade84628c61ff1b6f86e1a0b65e",
+      "size_bytes": 3507,
+      "parent_id": null,
+      "dependencies": [],
+      "permissions": [
+        "services:chat-context",
+        "services:resource-catalog"
+      ],
+      "enabled_by_default": true
     }
   ],
-  "notes": "Test-only HD Avatar Engine pilot. Module version 1.0.0 packages the audited 桃mini engine 4.5.14. ST/TT real-device validation passed on 2026-11-29; keep Test-only until a separate Stable promotion is explicitly approved."
+  "notes": "Test-only Core API v2 candidate. The HD Avatar Engine 1.0.0 pilot remains Test-only. The auto-starting core.services-smoke module v1.0.1 has no UI and does not mutate chat state; it verifies permission-gated chat-context/resource-catalog access, frozen snapshots, revocable service facades and exact module AbortSignal ownership. ST validation of Test Core v0.3.307 returned [TLE Core Services Smoke] PASS. TT validation of Test Core v0.3.309 also returned PASS: Kernel v1.1.1 / API v2, Test Loader started with Manifest loaded, HD Avatar v1.0.0 reports the expected TT-native host ownership, and Core Services Smoke v1.0.1 is running with Smoke PASS. The v0.3.309 read-only diagnostics panel is Test-only and must not enter Stable. Candidate v0.3.308 was superseded before device testing after automated Core/Gallery build-parity validation caught an unsynchronized embedded Gallery version. Never add the smoke module or avatar pilot to modules/stable.json."
 }

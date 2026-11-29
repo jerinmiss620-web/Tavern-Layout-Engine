@@ -27,6 +27,15 @@ export function normalizeCoreSource(source) {
   if (hasModules) {
     normalized = removeRegion(normalized, '  /* TLE_MODULE_KERNEL_START */', '  /* TLE_MODULE_KERNEL_END */');
     normalized = removeRegion(normalized, '  /* TLE_MODULE_LOADER_START */', '  /* TLE_MODULE_LOADER_END */');
+    const servicesStart = '  const coreModuleServices = Object.freeze({';
+    const servicesEnd = '  const moduleKernel = TLEModuleKernelBundle.createModuleKernel({';
+    const servicesStartIndex = normalized.indexOf(servicesStart);
+    const servicesEndIndex = normalized.indexOf(servicesEnd, servicesStartIndex);
+    assert.ok(servicesStartIndex >= 0 && servicesEndIndex > servicesStartIndex,
+      'Cannot isolate the Core shared services registry');
+    assert.equal(count(normalized, servicesStart), 1);
+    assert.equal(count(normalized, servicesEnd), 1);
+    normalized = normalized.slice(0, servicesStartIndex) + normalized.slice(servicesEndIndex);
     for (const marker of [
       '/* TLE_AVATAR_ENGINE_START */\n','/* TLE_AVATAR_ENGINE_END */\n',
       '/* TLE_GALLERY_HOME_START */\n','/* TLE_GALLERY_HOME_END */\n',
@@ -50,7 +59,60 @@ export function normalizeCoreSource(source) {
       "    hdAvatarEngine = null;";
     normalized = replaceOnce(normalized, moduleDestroy, stableDestroy, 'Core destroy');
     normalized = replaceOnce(normalized, '    modules: moduleKernel,\n    moduleLoader,\n    moduleApiVersion: moduleKernel.apiVersion,\n', '', 'Core public API');
-    normalized = replaceOnce(normalized, "  moduleLoader.start().catch(error => console.error('[TLE Module Loader] 启动失败。', error));\n", '', 'Module Loader startup');
+
+    const testOnlyHealthUi = [
+      "        ${moduleChannel === 'test' ? `",
+      '        <div class="tle-module-health" data-tle-module-health>',
+      '          <div class="tle-row"><strong>Test 模块状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>',
+      '          <div data-tle-module-health-items></div>',
+      '          <div class="tle-action-group">',
+      '            <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块状态</button>',
+      '          </div>',
+      '          <p class="tle-muted" data-tle-module-health-updated>仅查询运行状态，不改变模块、资源或用户设置。</p>',
+      '        </div>',
+      "        ` : ''}",
+    ].join('\n');
+    normalized = replaceOnce(normalized, testOnlyHealthUi, '', 'Test-only module health UI');
+    normalized = replaceOnce(
+      normalized,
+      '        <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>\n\n      </section>',
+      '        <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>\n      </section>',
+      'Test-only module health UI spacing',
+    );
+
+    const healthStart = '  function collectModuleRuntimeSnapshot() {';
+    const healthEnd = '  function collectDiagnosticReport() {';
+    assert.equal(count(normalized, healthStart), 1, 'Expected one Test-only module health helper block');
+    assert.equal(count(normalized, healthEnd), 1, 'Expected one diagnostic report function');
+    const healthStartIndex = normalized.indexOf(healthStart);
+    const healthEndIndex = normalized.indexOf(healthEnd, healthStartIndex);
+    assert.ok(healthEndIndex > healthStartIndex, 'Invalid Test-only module health helper boundaries');
+    normalized = normalized.slice(0, healthStartIndex) + normalized.slice(healthEndIndex);
+    normalized = replaceOnce(
+      normalized,
+      '      moduleRuntime: moduleChannel === \'test\' ? diagnosticSafe(() => collectModuleRuntimeSnapshot(), null) : null,\n',
+      '',
+      'Test-only diagnostic report property',
+    );
+    normalized = replaceOnce(
+      normalized,
+      "    if (action === 'refresh-module-health') { void refreshModuleHealth(); return; }\n",
+      '',
+      'Test-only module health refresh action',
+    );
+    normalized = replaceOnce(
+      normalized,
+      "  moduleLoader.start()\n    .then(() => refreshModuleHealth())\n    .catch(error => {\n      console.error('[TLE Module Loader] 启动失败。', error);\n      void refreshModuleHealth();\n    });\n",
+      '',
+      'Test-only module health startup refresh',
+    );
+    const legacyModuleStartup = "  moduleLoader.start().catch(error => console.error('[TLE Module Loader] 启动失败。', error));\\n";
+    if (count(normalized, legacyModuleStartup) === 1) {
+      normalized = replaceOnce(normalized, legacyModuleStartup, '', 'Legacy Module Loader startup');
+    } else {
+      assert.equal(count(normalized, legacyModuleStartup), 0,
+        'Unexpected duplicate or unrecognized Module Loader startup integration');
+    }
     normalized = replaceOnce(normalized,
       '  galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);',
       '  hdAvatarEngine = createTLEHDAvatarEngine(SCRIPT_WIN, HOST_WIN, HOST_DOC);\n  galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);',
@@ -67,7 +129,13 @@ export function normalizeCoreSource(source) {
     '  return api;\n}\n\nfunction createTLEGalleryHome(window, document) {',
   );
   normalized = normalized.replace(/(?<!\\)(?:\\\\)*\\u([0-9a-fA-F]{4})/g, (_match, hex) => String.fromCharCode(parseInt(hex, 16)));
-  normalized = normalized.replace(/([=!]==?)\s*void 0/g, '$1 undefined');
+  normalized = normalized.replace(/(Host Diagnostics 2[.]0 · v)[0-9]+[.][0-9]+[.][0-9]+/g, '$1<version>');
+  normalized = normalized.replace(/const VERSION = '[0-9]+[.][0-9]+[.][0-9]+'/g, "const VERSION = '<version>'");
+  normalized = normalized.replace(/(data-tle-update-summary>v)[0-9]+[.][0-9]+[.][0-9]+/g, '$1<version>');
+  normalized = normalized.replace(/(data-tle-runtime-version>v)[0-9]+[.][0-9]+[.][0-9]+/g, '$1<version>');
+  normalized = normalized.replace(/Core v[0-9]+[.][0-9]+[.][0-9]+ · Host Diagnostics 2[.]0/g, 'Core v<version> · Host Diagnostics 2.0');
+  normalized = normalized.replace(/version: '[0-9]+[.][0-9]+[.][0-9]+'/g, "version: '<version>'");
+  normalized = normalized.replace(/([=!]==?)[ \t]*void 0/g, '$1 undefined');
   normalized = normalized.replace(/\n{2,}/g, '\n\n');
   return normalized;
 }

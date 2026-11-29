@@ -2,28 +2,28 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.304",
-  "minimum_loader_version": "0.3.1",
+  "latest_version": "0.3.309",
+  "minimum_loader_version": "0.3.2",
   "release": {
-    "version": "0.3.304",
-    "source_path": "test-releases/v0.3.304/TLE.js",
-    "source_commit": "acca26dc349ba96e259ec48209ad337d6d289b7f",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/acca26dc349ba96e259ec48209ad337d6d289b7f/test-releases/v0.3.304/TLE.js",
-    "changelog_path": "test-releases/v0.3.304/CHANGELOG.md",
-    "sha256": "1197e5463df363582e1d55b46a99aa59f3d5b534285c02c93f6b269fb8c2c2b3",
-    "size_bytes": 1205541
+    "version": "0.3.309",
+    "source_path": "test-releases/v0.3.309/TLE.js",
+    "source_commit": "39e3aafc8708169b0b08f1798ac897c07b48a4a4",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/39e3aafc8708169b0b08f1798ac897c07b48a4a4/test-releases/v0.3.309/TLE.js",
+    "changelog_path": "test-releases/v0.3.309/CHANGELOG.md",
+    "sha256": "396cfd6bf9e2dd800945b1b7cfad3f281a87bc268681198b923364b7b3fae6bb",
+    "size_bytes": 1219086
   },
-  "status": "TEST v0.3.304: unified Core Module Kernel/Loader build and HD Avatar Engine 1.0.0 pilot. ST/TT real-device validation passed on 2026-11-29. Keep this candidate Test-only; Stable v0.3.304, latest.json and modules/stable.json remain unchanged pending separate Stable promotion.",
-  "recommended_loader_version": "0.3.1",
+  "status": "TEST v0.3.309: Test-only read-only module health diagnostics are available in the existing TLE Engine Diagnostics panel. ST and TT real-device Core Services Smoke validation both returned PASS. TT confirmed Kernel v1.1.1 / API v2, Loader started with Manifest loaded, HD Avatar v1.0.0 using the expected TT-native host ownership, and Core Services Smoke v1.0.1 running / Smoke PASS. Diagnostic floating button and page error listeners were cleaned up normally after diagnostics. v0.3.308 was superseded before device testing after the Core/Gallery version-parity guard caught an unsynchronized embedded Gallery version. No Stable promotion is authorized.",
+  "recommended_loader_version": "0.3.2",
   "loader_release": {
-    "version": "0.3.1",
-    "source_path": "loader/TLE-Remote-Loader-Test-0.3.1.js",
-    "source_commit": "88b910120fae5701fd54de8743a5ce0d1e518279",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/88b910120fae5701fd54de8743a5ce0d1e518279/loader/TLE-Remote-Loader-Test-0.3.1.js",
-    "sha256": "639213318c4c6904c32068b3287f9a5b8f971825f5b216edaf3aa050df75d735",
+    "version": "0.3.2",
+    "source_path": "loader/TLE-Remote-Loader-Test-0.3.2.js",
+    "source_commit": "b3fb21966e7f1c3b134621b4508798135c659a07",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b3fb21966e7f1c3b134621b4508798135c659a07/loader/TLE-Remote-Loader-Test-0.3.2.js",
+    "sha256": "daa0c0fd2165d58e7a24b1e08f27a5a4e293a0fe632d931554699a054b60a9e3",
     "size_bytes": 39875,
-    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.1.json",
-    "installer_commit": "88b910120fae5701fd54de8743a5ce0d1e518279",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/88b910120fae5701fd54de8743a5ce0d1e518279/loader/TLE-Remote-Loader-Test-0.3.1.json"
+    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.2.json",
+    "installer_commit": "672cc3e60acedf939ca3f4a2afd374c6fe354327",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/672cc3e60acedf939ca3f4a2afd374c6fe354327/loader/TLE-Remote-Loader-Test-0.3.2.json"
   }
 }

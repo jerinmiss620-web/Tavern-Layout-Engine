@@ -245,3 +245,43 @@
 - iPhone TT（iOS 18.7）用户确认：v0.3.215 在原生控件不可读取时阻止滑屏；v0.3.216 恢复滑屏，手动切换原生手势后同步；v0.3.217 无需手动切换即可正常工作。
 - 正式 Core 与 v0.3.217 真机验证源码一致，仅调整版本说明。新增自动回归覆盖原生复选框、宿主设置接口、延迟加载、恢复、明确冲突、重试上限及卸载清理。
 - 本轮未额外验证安卓真机、其他 TT 版本或所有 ST 宿主；保持既有兼容性说明。
+
+## Phase 3.1 · Core Services API v2 Test candidate
+
+- Test Core: `v0.3.305`, Commit `f191d73f154b55e8d31651dbb6e91f545da76150`.
+- Core SHA-256: `33bd97d21ec785242a47486fcc93ef792c60a2160bad5d44d8ef3ffc8f18807b`; UTF-8 size: `1,209,522` bytes.
+- Test Loader: `0.3.2`, Commit `b3fb21966e7f1c3b134621b4508798135c659a07`.
+- Loader SHA-256: `daa0c0fd2165d58e7a24b1e08f27a5a4e293a0fe632d931554699a054b60a9e3`; UTF-8 size: `39,875` bytes.
+- Test manifest requires Core API v2 and points to this Phase 3 branch. It includes the auto-starting no-UI `core.services-smoke` module (Commit `20b2a0c43aba06f151a58530af3356426e1f5526`, SHA-256 `184f645c0b1866144006bd0c44a9c0f8191a9ca3f49b9700303c6253d825c038`, 2,822 UTF-8 bytes), which verifies permission-gated `chat-context` and `resource-catalog` access, immutable snapshots and AbortSignal enforcement. No Session / Organizer feature has been migrated yet.
+- ST / TT real-device validation for this new candidate is pending. Stable Core v0.3.304, Stable Loader Runtime v0.3.6, Bootstrap v1.0.6, `latest.json` and the empty Stable Module Manifest remain unchanged.
+
+## Phase 3.1 · Core Services lifecycle hardening · Test v0.3.307
+
+- Kernel 1.1.1 keeps Core API v2 and adds module-generation service leases. A retained service facade becomes unusable as soon as its owner begins stopping; restarting the same module creates a new facade and does not reactivate stale references.
+- Core service factories may use the internal `createModuleView({ signal })` hook to bind asynchronous work to the owning module's AbortSignal.
+- Resource Catalog binds all three operations to the caller's own signal and rejects missing or foreign signals.
+- Automated tests cover stale references after stop, restart and Kernel destroy, plus per-module AbortSignal binding.
+- Test Core v0.3.307: Commit `81e1960764c99da23536ecea3bb7de7b228b12fa`; SHA-256 `561cf7042e9644f57d0c768c7d43c1f0669d2d296d3a9d31a9dcecff54733495`; UTF-8 size `1,212,153` bytes.
+- Test Loader 0.3.2 remains unchanged: Commit `b3fb21966e7f1c3b134621b4508798135c659a07`; SHA-256 `daa0c0fd2165d58e7a24b1e08f27a5a4e293a0fe632d931554699a054b60a9e3`; UTF-8 size `39,875` bytes.
+- Core Services Smoke 1.0.1: Commit `66b22349cd2200ba76052265cfc88c1cb2d240f5`; SHA-256 `43cfde5773c410a6b1bbe4a801f0f6c5299efade84628c61ff1b6f86e1a0b65e`; UTF-8 size `3,507` bytes.
+- GitHub Actions PR Run `46187579373` and Push Run `46187576343` passed. This includes the full regression suite, Stable baseline comparison and remote Test Core / Loader / installer Commit, SHA-256 and byte-count verification.
+- Test-only candidate. ST / TT real-device validation is pending; no Stable manifest, Core, Loader or Bootstrap artifact is changed.
+- The earlier v0.3.306 candidate was superseded before device testing because the PR baseline guard correctly rejected an unrelated update-summary copy change; v0.3.307 restores the original copy.
+
+
+## 2026-11-29 · Phase 3.1 Core Services device validation
+
+- Windows / ST · Test Core v0.3.307: remote manifest discovery, source hash verification, rollback backup verification, verified Blob fallback, Core startup and `[TLE Core Services Smoke] PASS` confirmed by the user's real console output.
+- The browser rejected direct external `script-src` execution because the GitHub Raw response MIME type was `text/plain`. The Loader used its already SHA-256-verified cached source and `verified-blob-script-fallback`; no source-verification bypass occurred.
+- ST result is accepted for Core Services Smoke. It does not constitute TT validation.
+- TT has no user-visible developer console. Test Core v0.3.309 adds a read-only module health view under the existing TLE `引擎体检仪`, gated to the Test channel. It displays Module Kernel/API, Test Loader/Manifest, module runtime statuses, Smoke check booleans (without chat counts or chat content), and HD Avatar host ownership. The refresh action is read-only and must not mutate module lifecycle or user settings.
+- Candidate v0.3.308 was superseded before device testing after automated Core/Gallery build-parity validation found the embedded Gallery Home version was not synchronized. TT validation remains pending until the visible status panel confirms Kernel API v2, Test Loader started with Manifest loaded, Core Services Smoke PASS, and HD Avatar reports the expected TT-native host bypass.
+
+
+## 2026-11-29 · Phase 3.1 ST / TT dual-host acceptance
+
+- **ST (Windows / SillyTavern): PASS.** Test Core v0.3.307 initialized after the remote GitHub Raw `script-src` path was rejected for `text/plain` MIME. Test Loader used its already SHA-256-verified cached source through `verified-blob-script-fallback`; rollback backup verification, Core initialization and `[TLE Core Services Smoke] PASS` were confirmed. No source-verification bypass was used.
+- **TT (TauriTavern): PASS.** The user confirmed the Test Core v0.3.309 read-only module status panel displayed Module Kernel v1.1.1 / API v2 / 2 modules; Test Loader started / Manifest loaded / 2 items; HD Avatar Engine v1.0.0 running with TT-native avatar processing as the expected host owner; and Core Services Smoke Test v1.0.1 running / `Smoke PASS`.
+- The user also confirmed diagnostic mode closed normally: the floating diagnostic button was removed and page error listeners stopped. This is the expected diagnostic cleanup state, not a module shutdown or failure.
+- **Accepted Phase 3.1 result:** Core Services API v2, permission-gated `chat-context` / `resource-catalog`, revocable module-generation service leases, and module-owned AbortSignal binding passed the ST and TT smoke checks. This accepts the Core Services contract for the next development phase; it does not mean any Session / Organizer business feature has already been migrated.
+- Test Core v0.3.309 remains Test-only. Stable Core v0.3.304, Stable Loader Runtime v0.3.6, Bootstrap v1.0.6, `latest.json`, `loader/latest.json` and `modules/stable.json` remain unchanged. PR #35 remains open and Draft pending the user's merge decision.
