@@ -140,8 +140,8 @@ function restoreSessionFloorForStableComparison(source, reference) {
     '        return;',
     '      }',
     '',
-  ].join('\\n') + '\\n', 'Session Floor protection click handlers');
-  normalized = insertBefore(normalized, "      const tab = target.closest('[data-chat-tools-tab]');\\n", [
+  ].join('\n') + '\n', 'Session Floor protection click handlers');
+  normalized = insertBefore(normalized, "      const tab = target.closest('[data-chat-tools-tab]');\n", [
     "      const clearButton = target.closest('[data-chat-action-clear]');",
     '      if (clearButton) {',
     '        event.preventDefault();',
@@ -156,8 +156,8 @@ function restoreSessionFloorForStableComparison(source, reference) {
     '        return;',
     '      }',
     '',
-  ].join('\\n') + '\\n', 'Session Floor clear-button click handler');
-  normalized = insertBefore(normalized, "      if (target.closest('[data-chat-tools-recent-refresh]')) {\\n", [
+  ].join('\n') + '\n', 'Session Floor clear-button click handler');
+  normalized = insertBefore(normalized, "      if (target.closest('[data-chat-tools-recent-refresh]')) {\n", [
     "      const submit = target.closest('[data-chat-action-submit]');",
     '      if (submit) {',
     '        event.preventDefault();',
@@ -174,7 +174,7 @@ function restoreSessionFloorForStableComparison(source, reference) {
     '        return;',
     '      }',
     '',
-  ].join('\\n') + '\\n', 'Session Floor submit and copy click handlers');
+  ].join('\n') + '\n', 'Session Floor submit and copy click handlers');
   const copyBlock = topLevelFunctionBlock(reference, 'copyHiddenMessageRanges')
     .replace(/\n+  const SCROLL_BOTTOM_THRESHOLD = 100;\n/, '\n');
   normalized = insertBefore(normalized, '  const SCROLL_BOTTOM_THRESHOLD = 100;', copyBlock, 'Session Floor copy action');
