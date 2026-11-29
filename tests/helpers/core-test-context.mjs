@@ -469,6 +469,17 @@ function stripSessionCompanionLegacy(source) {
 
 export function normalizeCoreSource(source, referenceSource = null) {
   let normalized = source;
+  // Once the Stable Core carries the final modular bridge set, the stable and
+  // development artifacts are built from the same authoritative source. Only
+  // version anchors should differ; do not restore pre-module legacy functions.
+  const fullyModular = normalized.includes('TLE_CHAT_SCROLL_BOTTOM_MODULE_BRIDGE_START')
+    && normalized.includes('TLE_CHAT_FADE_MODULE_BRIDGE_START')
+    && normalized.includes('TLE_MODULE_LOADER_START');
+  if (fullyModular) {
+    const match = normalized.match(/Tavern Layout Engine · Host Diagnostics 2\\.0 · v(\\d+\\.\\d+\\.\\d+)/);
+    assert.ok(match, 'Fully modular Core is missing its version header.');
+    return normalized.replaceAll(match[1], '<version>');
+  }
   const hasModules = normalized.includes('TLE_MODULE_KERNEL_START') || normalized.includes('TLE_MODULE_LOADER_START') || normalized.includes('TLE_SESSION_PAGE_REGISTRY_START');
   if (hasModules) {
     if (referenceSource) {
