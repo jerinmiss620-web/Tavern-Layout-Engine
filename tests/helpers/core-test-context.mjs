@@ -134,6 +134,8 @@ function restoreSessionFloorForStableComparison(source, reference) {
     'queueChatToolsRangeRefresh',
     'observeChatToolsHiddenState',
   ], '  function openChatTools(', 'Session Floor panel helpers');
+  normalized = replaceOnce(normalized, '          state.chatTools.chatKey = snapshot.chatKey;\n',
+    '          updateChatToolsPanel(snapshot);\n', 'Session Floor page refresh ownership');
   const copyBlock = topLevelFunctionBlock(reference, 'copyHiddenMessageRanges')
     .replace(/\n+  const SCROLL_BOTTOM_THRESHOLD = 100;\n/, '\n');
   normalized = insertBefore(normalized, '  const SCROLL_BOTTOM_THRESHOLD = 100;', copyBlock, 'Session Floor copy action');
