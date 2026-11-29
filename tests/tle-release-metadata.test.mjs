@@ -52,7 +52,7 @@ const stable = json('latest.json');
 const test = json('channels/test.json');
 const plan = json('release-plan.json');
 assert.equal(stable.channel, 'stable');
-assert.match(stable.minimum_loader_version, /^\\d+\\.\\d+\\.\\d+$/,
+assert.match(stable.minimum_loader_version, /^\d+\.\d+\.\d+$/,
   'Stable Core must declare a valid minimum Stable Loader version.');
 assert.ok(compareVersions(plan.loader, stable.minimum_loader_version) >= 0,
   'The published Stable Loader must satisfy the Stable Core minimum_loader_version.');
