@@ -253,6 +253,11 @@ function restoreChatFadeForStableComparison(source, reference) {
     'Stable Chat Fade wallpaper image listener',
   );
   normalized = replaceFunctionFromReference(normalized, reference, 'createStyle');
+  if (normalized.includes('  /* TLE_CHAT_FADE_MODULE_BRIDGE_START */')) {
+    normalized = removeRegion(normalized,
+      '  /* TLE_CHAT_FADE_MODULE_BRIDGE_START */',
+      '  /* TLE_CHAT_FADE_MODULE_BRIDGE_END */');
+  }
   return normalized;
 }
 
