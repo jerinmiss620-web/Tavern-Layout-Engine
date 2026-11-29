@@ -124,6 +124,29 @@ test('integration branch manifests are accepted only by the Test channel', () =>
   kernel.destroy();
 });
 
+test('versioned Stable API v2 manifest is accepted only by the Stable channel', () => {
+  const stableKernel = createModuleKernel({ coreVersion: '0.3.314' });
+  const stableLoader = createModuleLoader({
+    kernel: stableKernel,
+    channel: 'stable',
+    manifestUrl: ROOT + 'main/modules/stable-v2.json',
+  });
+  assert.equal(typeof stableLoader.start, 'function');
+  stableLoader.destroy();
+  stableKernel.destroy();
+
+  const testKernel = createModuleKernel({ coreVersion: '0.3.320' });
+  assert.throws(
+    () => createModuleLoader({
+      kernel: testKernel,
+      channel: 'test',
+      manifestUrl: ROOT + 'main/modules/stable-v2.json',
+    }),
+    /Manifest URL/,
+  );
+  testKernel.destroy();
+});
+
 test('module source download falls back from CDN mirrors to the pinned GitHub Raw URL', async () => {
   const source = moduleSource('1.0.0');
   const entry = makeEntry('cdn.pilot', '1.0.0', source, 'a'.repeat(40));
