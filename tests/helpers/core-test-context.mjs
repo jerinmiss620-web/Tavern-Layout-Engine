@@ -189,6 +189,7 @@ function removeRegion(source, startMarker, endMarker) {
 function restoreSessionMaskForStableComparison(source, reference) {
   let normalized = source;
   normalized = replaceObjectPropertyFromReference(normalized, reference, 'chatTools');
+  normalized = replaceOnce(normalized, '      pageRegistryUI: null,\n', '', 'Session Page Registry state');
 
   const runtimeStart = reference.indexOf('  let maskHeroRuntime = {');
   const runtimeEnd = reference.indexOf('\n  };', runtimeStart);
