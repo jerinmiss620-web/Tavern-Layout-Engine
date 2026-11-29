@@ -1,6 +1,6 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 状态：Phase 3.2 Session Page Registry 已由 PR #37 合并至 main@c4b53dd；Phase 3.2.1 已从该基线独立提取 `session.floor`，并将隐藏楼层保护机制迁入子模块。Test Core v0.3.311 / Test Loader 0.3.4 仅用于本分支验证；Stable Core v0.3.304、Stable Loader v0.3.6、Bootstrap v1.0.6 与 Stable Manifest 均未修改。
+> 状态：Phase 3.2 Session Page Registry 已由 PR #37 合并至 main@c4b53dd；Phase 3.2.1 已从该基线独立提取 `session.floor`，并将隐藏楼层保护机制迁入子模块。Test Core v0.3.312 / Test Loader 0.3.4 仅用于本分支验证；Stable Core v0.3.304、Stable Loader v0.3.6、Bootstrap v1.0.6 与 Stable Manifest 均未修改。
 >
 > 当前 Phase 3.2.1 基线：`main@c4b53dd95f9c9c2b532335b4a199ab42cb07bff7`；开发分支：`integration/phase-3.2.1-session-floor-20261129`。
 >
