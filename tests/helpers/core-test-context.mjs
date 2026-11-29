@@ -186,6 +186,48 @@ function removeRegion(source, startMarker, endMarker) {
   assert.ok(end > start, 'Invalid module marker order: ' + startMarker);
   return source.slice(0, start) + source.slice(end + endMarker.length);
 }
+function restoreSessionMaskForStableComparison(source, reference) {
+  let normalized = source;
+  normalized = replaceObjectPropertyFromReference(normalized, reference, 'chatTools');
+
+  const runtimeStart = reference.indexOf('  let maskHeroRuntime = {');
+  const runtimeEnd = reference.indexOf('\n  };', runtimeStart);
+  assert.ok(runtimeStart >= 0 && runtimeEnd > runtimeStart, 'Cannot restore legacy Mask Hero runtime state for stable comparison');
+  const runtimeBlock = reference.slice(runtimeStart, runtimeEnd + '\n  };'.length);
+  normalized = insertBefore(
+    normalized,
+    '  let chatToolsEnabled = getStoredBool(CHAT_TOOLS_ENABLED_KEY, true);',
+    runtimeBlock + '\n',
+    'Stable Mask Hero runtime state',
+  );
+
+  const functionsStart = reference.indexOf('  function maskHeroIsUnsafeRegex(');
+  const functionsEnd = reference.indexOf('  async function openRecentChatItem(', functionsStart);
+  assert.ok(functionsStart >= 0 && functionsEnd > functionsStart, 'Cannot restore legacy Mask Hero functions for stable comparison');
+  const functionsBlock = reference.slice(functionsStart, functionsEnd);
+  normalized = insertBefore(normalized, '  async function openRecentChatItem(', functionsBlock, 'Stable Mask Hero functions');
+
+  const registrationStart = reference.indexOf("  sessionPageRegistry.core.register({\n    id: 'mask'");
+  const registrationEnd = reference.indexOf('\n  });', registrationStart);
+  assert.ok(registrationStart >= 0 && registrationEnd > registrationStart, 'Cannot restore legacy Mask Hero page registration for stable comparison');
+  const registration = reference.slice(registrationStart, registrationEnd + '\n  });'.length);
+  normalized = insertBefore(normalized, '  function getDefaultSessionPage() {', registration + '\n\n', 'Stable Mask Hero page registration');
+
+  const stableDiagnostic = reference.split('\n').find(line => line.includes('maskHero: { enabled: maskHeroEnabled,'));
+  assert.ok(stableDiagnostic, 'Cannot locate Stable Mask Hero diagnostic field');
+  const currentDiagnostic = normalized.split('\n').find(line => line.includes("maskHero: moduleKernel.getAPI('session.mask')"));
+  assert.ok(currentDiagnostic, 'Cannot locate modular Session Mask diagnostic field');
+  normalized = replaceOnce(normalized, currentDiagnostic, stableDiagnostic, 'Stable Mask Hero diagnostic field');
+
+  normalized = replaceOnce(
+    normalized,
+    '    state.destroyed = true;\n    navEdgeSwipeAbort?.abort();',
+    '    state.destroyed = true;\n    maskHeroClearEffects();\n    maskHeroClearAssetHistoryPreviews();\n    navEdgeSwipeAbort?.abort();',
+    'Stable Mask Hero destroy cleanup',
+  );
+  return normalized;
+}
+
 export function normalizeCoreSource(source, referenceSource = null) {
   let normalized = source;
   const hasModules = normalized.includes('TLE_MODULE_KERNEL_START') || normalized.includes('TLE_MODULE_LOADER_START') || normalized.includes('TLE_SESSION_PAGE_REGISTRY_START');
@@ -323,6 +365,9 @@ export function normalizeCoreSource(source, referenceSource = null) {
       if (referenceSource && /^  function parseChatActionRangePaste\(/m.test(referenceSource)) {
         normalized = restoreSessionFloorForStableComparison(normalized, referenceSource);
       }
+  }
+  if (referenceSource && !/function maskHeroApplyDraft\(/.test(normalized) && /function maskHeroApplyDraft\(/.test(referenceSource)) {
+    normalized = restoreSessionMaskForStableComparison(normalized, referenceSource);
   }
   normalized = normalized.replace(/\/\* TLE_AVATAR_ENGINE_START \*\/\n?/g, '');
   normalized = normalized.replace(/\/\* TLE_AVATAR_ENGINE_END \*\/\n?/g, '');
