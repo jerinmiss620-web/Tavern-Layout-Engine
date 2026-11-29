@@ -162,20 +162,11 @@ const sessionPageRegistryBundle = buildSessionPageRegistryBundle(read('developme
 source = replaceRegion(source, moduleMarkers[4], moduleMarkers[5], generatedBody(
   sessionPageRegistryBundle, moduleMarkers[4], moduleMarkers[5],
 ));
-const batch = await build({
-  entryPoints: ['development/organizer/batch/controller.js'],
-  bundle: true,
-  write: false,
-  format: 'iife',
-  globalName: 'TLEBatchLibrary',
-  target: 'es2022',
-  legalComments: 'inline',
-});
 source = replaceRegion(
   source,
   '  /* TLE_CONTENT_BUNDLE_START */',
   '  /* TLE_CONTENT_BUNDLE_END */',
-  batch.outputFiles[0].text,
+  '// Organizer Content is delivered by the independently managed organizer.content module.',
 );
 
 const avatar = read('development/avatar-engine/avatar-engine.js');
@@ -209,7 +200,7 @@ source = replaceRegion(
 if (checkOnly) {
   assert.equal(source, read(outputPath),
     'Core source is not assembled from its authoritative modules. Run npm run build:core.');
-  console.log('TLE Core build check passed: Module Kernel, Module Loader, Session Page Registry, Organizer Batch, HD Avatar Engine and Gallery Home are synchronized.');
+  console.log('TLE Core build check passed: Module Kernel, Module Loader, Session Page Registry, HD Avatar Engine and Gallery Home are synchronized; Organizer Content is independently bundled.');
 } else if (outputIndex >= 0) {
   writeFileSync(outputPath, source);
   console.log('Generated assembled TLE Core at ' + outputPath + '.');
