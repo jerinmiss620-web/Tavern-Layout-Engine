@@ -2,16 +2,16 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "stable-loader",
-  "latest_version": "0.3.6",
+  "latest_version": "0.3.7",
   "minimum_bootstrap_version": "1.0.0",
   "release": {
-    "version": "0.3.6",
-    "source_path": "loader/runtime/v0.3.6/TLE-Remote-Loader.js",
-    "source_commit": "d4d60c0cab257c0b31d5fe9637bd61ef4c4f6fcb",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d4d60c0cab257c0b31d5fe9637bd61ef4c4f6fcb/loader/runtime/v0.3.6/TLE-Remote-Loader.js",
-    "changelog_path": "loader/runtime/v0.3.6/CHANGELOG.md",
-    "sha256": "344df210747a2d9813f948ebed672fc9ad6004649a5be14ea49978f21dcfa48d",
-    "size_bytes": 52840
+    "version": "0.3.7",
+    "source_path": "loader/runtime/v0.3.7/TLE-Remote-Loader.js",
+    "source_commit": "d953d791661c682639c7dacb1c7828834db51a27",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d953d791661c682639c7dacb1c7828834db51a27/loader/runtime/v0.3.7/TLE-Remote-Loader.js",
+    "changelog_path": "loader/runtime/v0.3.7/CHANGELOG.md",
+    "sha256": "fcefafdd1a03f414e9b698e41b11345bc367034fb7f28999bd3a23fde334e65f",
+    "size_bytes": 55893
   },
-  "notes": "Verified full-source runtime simulation; real ST/TT device validation remains outstanding. See VALIDATION.md."
+  "notes": "Stable Loader v0.3.7 adds verified first-time LKG adoption for official legacy Core v0.3.304 and v0.3.313. Full-source regression covers the unbacked v0.3.304 migration path. Core v0.3.314 and Bootstrap v1.0.6 remain unchanged; real ST/TT device validation remains outstanding. See VALIDATION.md."
 }

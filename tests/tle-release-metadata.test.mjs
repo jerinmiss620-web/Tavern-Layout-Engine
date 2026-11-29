@@ -13,6 +13,17 @@ const legacyFiles = {
 const read = path => readFileSync(fileUrl(legacyFiles[path] || path), 'utf8');
 const json = path => JSON.parse(read(path));
 
+function compareVersions(a, b) {
+  const A = String(a).split('.').map(Number);
+  const B = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    const av = A[i] || 0;
+    const bv = B[i] || 0;
+    if (av !== bv) return av > bv ? 1 : -1;
+  }
+  return 0;
+}
+
 function checkInfo(info, label) {
   assert.equal(typeof info, 'string', label + ': missing info');
   assert.ok(info.length > 50 && info.length < 1600, label + ': info length');
@@ -41,8 +52,10 @@ const stable = json('latest.json');
 const test = json('channels/test.json');
 const plan = json('release-plan.json');
 assert.equal(stable.channel, 'stable');
-assert.equal(stable.minimum_loader_version, plan.loader,
-  'Stable Core must require the Stable Loader version recorded in release-plan.json.');
+assert.match(stable.minimum_loader_version, /^\d+\.\d+\.\d+$/,
+  'Stable Core must declare a valid minimum Stable Loader version.');
+assert.ok(compareVersions(plan.loader, stable.minimum_loader_version) >= 0,
+  'The published Stable Loader must satisfy the Stable Core minimum_loader_version.');
 assert.equal(test.channel, 'test');
 checkRelease('stable', stable.latest_version, 'releases/v' + stable.latest_version + '/', 'releases/v' + stable.latest_version + '/TLE-' + stable.latest_version + '-import.json');
 checkRelease('test', test.latest_version, 'test-releases/v' + test.latest_version + '/', 'test-releases/v' + test.latest_version + '/TLE-' + test.latest_version + '-TEST-import.json');
