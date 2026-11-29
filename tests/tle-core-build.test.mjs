@@ -115,15 +115,15 @@ assert.match(developmentCore, /chatFadeModuleEventCleanups\.push\(moduleKernel\.
   'Core must subscribe to Fade module lifecycle events');
 assert.match(developmentCore, /chatFadeEngine\?\.destroy\?\.\(\)/,
   'Core must synchronously clean up its active Fade owner during teardown');
-assert.match(developmentCore, /function startChatScrollBottomFallback\\(\\)/,
+assert.match(developmentCore, /function startChatScrollBottomFallback\(\)/,
   'Core must retain an offline Scroll Bottom fallback');
-assert.match(developmentCore, /function activateChatScrollBottomModule\\(\\)/,
+assert.match(developmentCore, /function activateChatScrollBottomModule\(\)/,
   'Core must promote the remote Scroll Bottom module after successful startup');
-assert.match(developmentCore, /moduleKernel\\.getAPI\\('chat\\.scroll-bottom'\\)/,
+assert.match(developmentCore, /moduleKernel\.getAPI\('chat\.scroll-bottom'\)/,
   'Core must obtain the independently managed Scroll Bottom module');
-assert.match(developmentCore, /chatScrollBottomModuleEventCleanups\\.push\\(moduleKernel\\.events\\.on\\(event, onChatScrollBottomModuleLifecycle\\)\\)/,
+assert.match(developmentCore, /chatScrollBottomModuleEventCleanups\.push\(moduleKernel\.events\.on\(event, onChatScrollBottomModuleLifecycle\)\)/,
   'Core must subscribe to Scroll Bottom module lifecycle events');
-assert.match(developmentCore, /chatScrollBottomEngine\\?\\.destroy\\?\\.\\(\\)/,
+assert.match(developmentCore, /chatScrollBottomEngine\?\.destroy\?\.\(\)/,
   'Core must synchronously clean up its active Scroll Bottom owner');
 const coreWithoutScrollBottomFactory = developmentCore.replace(
   extract(developmentCore, '/* TLE_CHAT_SCROLL_BOTTOM_ENGINE_START */', '/* TLE_CHAT_SCROLL_BOTTOM_ENGINE_END */', 'Development Chat Scroll Bottom'),
