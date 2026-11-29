@@ -24,8 +24,9 @@ assert.equal(stable.core_api_version, 2);
 assert.deepEqual(stable.modules.map(module => module.id), ['session', 'session.floor'],
   'Stable should promote Session Floor without promoting the separate Avatar pilot.');
 assert.equal(test.channel, 'test');
-assert.equal(test.modules.length, 7);
+assert.equal(test.modules.length, 8);
 assert.ok(test.modules.some(module => module.id === 'organizer.content' && module.version === '1.0.0'));
+assert.ok(test.modules.some(module => module.id === 'gallery.home' && module.version === '1.0.0'));
 assert.equal(test.modules[0].id, 'avatar.hd');
 const pilot = test.modules.find(module => module.id === 'avatar.hd');
 assert.ok(test.modules.some(module => module.id === 'core.services-smoke' && module.api_version === 2));
@@ -51,7 +52,7 @@ assert.match(core, /sessionPageRegistry\.service/);
 assert.match(core, /subscribeLifecycle\(handler\)/);
 assert.match(core, /emitChatContextLifecycle\('chat-root-changed'\)/);
 assert.doesNotMatch(core, /hiddenFloorGuard|CHAT_ACTIONS|COMPANION_KEY|companionApply\(/);
-assert.match(core, /integration\/phase-3\.5-organizer-content-20261129\/modules\/test\.json/);
+assert.match(core, /integration\/phase-3\.6-gallery-home-20261130\/modules\/test\.json/);
 assert.match(pilot.source_commit, /^[a-f0-9]{40}$/);
 assert.equal(pilot.source_path, 'modules/src/hd-avatar-engine.js');
 assert.equal(pilot.source_url,
