@@ -50,6 +50,7 @@ try {
     'development/avatar-engine/avatar-engine.js',
     'development/gallery-home/gallery-home.js',
     'development/chat-fade/chat-fade.js',
+    'development/chat-scroll-bottom/chat-scroll-bottom.js',
     'release-plan.json',
     'latest.json',
     bootstrapSourcePath,
