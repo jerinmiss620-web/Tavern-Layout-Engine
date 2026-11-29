@@ -225,7 +225,8 @@ assert.equal(await gallery.openDetail('beta.png'), true);
 const betaAttribution = dom.window.document.querySelector('.freesia-gallery-detail-attribution');
 assert.equal(betaAttribution.textContent, '标签：mystery · slow burn');
 
-greetingsButton.click();
+assert.equal(await gallery.openDetail('alpha.png'), true);
+dom.window.document.querySelector('.freesia-gallery-greetings-button').click();
 assert.ok(dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup[open]'));
 gallery.stop();
 assert.equal(dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup'), null,
