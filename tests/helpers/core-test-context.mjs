@@ -130,7 +130,7 @@ function restoreSessionFloorForStableComparison(source, reference) {
   ], '  function openChatTools(', 'Session Floor panel helpers');
   normalized = replaceOnce(normalized, '          state.chatTools.chatKey = snapshot.chatKey;\n',
     '          updateChatToolsPanel(snapshot);\n', 'Session Floor page refresh ownership');
-  normalized = insertBefore(normalized, "    if (chatToolsPanel) {\n", [
+  normalized = insertBefore(normalized, "      const maskAction = target.closest('[data-mask-hero-action]');\n", [
     "      const guardAction = target.closest('[data-hidden-guard-action]');",
     '      if (guardAction) {',
     '        event.preventDefault();',
