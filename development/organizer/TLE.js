@@ -849,7 +849,7 @@
     const manifestUrl = String(options.manifestUrl || (
       channel === 'test'
         ? ROOT + 'feature/core-module-kernel-v0.3.304-20261128/modules/test.json'
-        : ROOT + 'main/modules/stable.json'
+        : ROOT + 'main/modules/stable-v2.json'
     ));
   
     function report(error, details = {}) {
