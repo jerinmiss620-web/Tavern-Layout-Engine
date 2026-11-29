@@ -81,7 +81,28 @@
         "host:document"
       ],
       "enabled_by_default": true
+    },
+    {
+      "id": "session.mask",
+      "name": "Session Mask",
+      "version": "1.0.0",
+      "api_version": 2,
+      "settings_schema_version": 1,
+      "source_commit": "e4292f46ae99c1343f0aa884d27946f454dbcb25",
+      "source_path": "modules/src/session-mask.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e4292f46ae99c1343f0aa884d27946f454dbcb25/modules/src/session-mask.js",
+      "sha256": "08cccd3a53fb335e4c63aef0df023df9775b8445e8693106697f7209ff0077b9",
+      "size_bytes": 62556,
+      "parent_id": "session",
+      "dependencies": [],
+      "permissions": [
+        "services:session-pages",
+        "services:chat-context",
+        "host:window",
+        "host:document"
+      ],
+      "enabled_by_default": true
     }
   ],
-  "notes": "Test-only Core API v2 candidate. Keeps HD Avatar and Core Services Smoke unchanged; the Session parent owns the page hierarchy and the independently downloadable session.floor child owns the Floor UI, native jump/hide/unhide actions, hidden-floor protection database and lifecycle cleanup. Stable Core v0.3.304, Stable Loader v0.3.6, Bootstrap v1.0.6 and modules/stable.json remain unchanged."
+  "notes": "Test-only Core API v2 candidate. Session owns the page hierarchy; session.floor and session.mask are independently downloadable child modules. Mask Hero retains its existing local plan storage, IndexedDB avatar assets, unified scope, reversible DOM transformations and lifecycle cleanup. Stable channel is not changed."
 }
