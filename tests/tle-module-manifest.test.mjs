@@ -12,7 +12,7 @@ const schema = JSON.parse(read('modules/manifest.schema.json'));
 const moduleSource = read('modules/src/hd-avatar-engine.js');
 const smokeSource = read('modules/src/core-services-smoke.js');
 const sessionParentSource = read('modules/src/session-parent.js');
-const sessionRegistrySmokeSource = read('modules/src/session-registry-smoke.js');
+const sessionFloorSource = read('modules/src/session-floor.js');
 
 assert.equal(stable.schema_version, 1);
 assert.equal(stable.project, 'Tavern Layout Engine');
@@ -23,7 +23,7 @@ assert.equal(test.schema_version, 1);
 assert.equal(test.project, 'Tavern Layout Engine');
 assert.equal(test.channel, 'test');
 assert.equal(test.core_api_version, 2);
-assert.equal(test.modules.length, 4, 'Test manifest must contain the HD Avatar pilot, Core Services smoke, Session parent and Session registry smoke child.');
+assert.equal(test.modules.length, 4, 'Test manifest must contain the HD Avatar pilot, Core Services smoke, Session parent and Session Floor child.');
 const pilot = test.modules.find(module => module.id === 'avatar.hd');
 const smoke = test.modules.find(module => module.id === 'core.services-smoke');
 assert.equal(pilot.id, 'avatar.hd');
@@ -60,7 +60,7 @@ assert.deepEqual(smoke.permissions, ['services:chat-context', 'services:resource
 assert.equal(smoke.enabled_by_default, true);
 
 const session = test.modules.find(module => module.id === 'session');
-const sessionSmoke = test.modules.find(module => module.id === 'session.registry-smoke');
+const sessionFloor = test.modules.find(module => module.id === 'session.floor');
 assert.ok(session);
 assert.equal(session.version, '1.0.0');
 assert.equal(session.api_version, 2);
@@ -76,20 +76,20 @@ assert.equal(session.source_url,
 assert.equal(session.sha256, createHash('sha256').update(sessionParentSource, 'utf8').digest('hex'));
 assert.equal(session.size_bytes, Buffer.byteLength(sessionParentSource, 'utf8'));
 
-assert.ok(sessionSmoke);
-assert.equal(sessionSmoke.version, '1.0.0');
-assert.equal(sessionSmoke.api_version, 2);
-assert.equal(sessionSmoke.parent_id, 'session');
-assert.deepEqual(sessionSmoke.dependencies, []);
-assert.deepEqual(sessionSmoke.permissions, ['services:session-pages']);
-assert.equal(sessionSmoke.enabled_by_default, true);
-assert.match(sessionSmoke.source_commit, /^[a-f0-9]{40}$/);
-assert.equal(sessionSmoke.source_path, 'modules/src/session-registry-smoke.js');
-assert.equal(sessionSmoke.source_url,
+assert.ok(sessionFloor);
+assert.equal(sessionFloor.version, '1.0.0');
+assert.equal(sessionFloor.api_version, 2);
+assert.equal(sessionFloor.parent_id, 'session');
+assert.deepEqual(sessionFloor.dependencies, []);
+assert.deepEqual(sessionFloor.permissions, ['services:session-pages', 'services:chat-context', 'host:window', 'host:document']);
+assert.equal(sessionFloor.enabled_by_default, true);
+assert.match(sessionFloor.source_commit, /^[a-f0-9]{40}$/);
+assert.equal(sessionFloor.source_path, 'modules/src/session-floor.js');
+assert.equal(sessionFloor.source_url,
   'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
-  sessionSmoke.source_commit + '/' + sessionSmoke.source_path);
-assert.equal(sessionSmoke.sha256, createHash('sha256').update(sessionRegistrySmokeSource, 'utf8').digest('hex'));
-assert.equal(sessionSmoke.size_bytes, Buffer.byteLength(sessionRegistrySmokeSource, 'utf8'));
+  sessionFloor.source_commit + '/' + sessionFloor.source_path);
+assert.equal(sessionFloor.sha256, createHash('sha256').update(sessionFloorSource, 'utf8').digest('hex'));
+assert.equal(sessionFloor.size_bytes, Buffer.byteLength(sessionFloorSource, 'utf8'));
 
 assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
 assert.equal(schema.$defs.module.required.includes('source_commit'), true);

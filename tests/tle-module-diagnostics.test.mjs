@@ -5,7 +5,7 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const core = read('development/organizer/TLE.js');
 const testManifest = JSON.parse(read('channels/test.json'));
 
-assert.equal(testManifest.latest_version, '0.3.310');
+assert.equal(testManifest.latest_version, '0.3.311');
 assert.match(core, /data-tle-module-health/);
 assert.match(core, /data-tle-action="refresh-module-health"/);
 assert.match(core, /moduleChannel === 'test' \?/);
@@ -16,12 +16,15 @@ assert.match(core, /snapshot\.avatar\?\.owner === 'TT-native'/);
 assert.match(core, /snapshot\.servicesSmoke\.status === 'PASS'/);
 assert.match(core, /sessionPageRegistry\.core\.mountUI\(panel/);
 assert.match(core, /sessionPageRegistry\.service/);
+assert.match(core, /subscribeLifecycle\(handler\)/);
+assert.match(core, /emitChatContextLifecycle\('chat-root-changed'\)/);
+assert.doesNotMatch(core, /hiddenFloorGuard|CHAT_ACTIONS/);
 
 
 const galleryStart = core.indexOf('/* TLE_GALLERY_HOME_START */');
 const galleryEnd = core.indexOf('/* TLE_GALLERY_HOME_END */', galleryStart);
 assert.ok(galleryStart >= 0 && galleryEnd > galleryStart);
-assert.ok(core.slice(galleryStart, galleryEnd).includes("const VERSION = '0.3.310';"));
+assert.ok(core.slice(galleryStart, galleryEnd).includes("const VERSION = '0.3.311';"));
 
 const start = core.indexOf('  async function refreshModuleHealth()');
 const end = core.indexOf('\n  function ', start + 1);

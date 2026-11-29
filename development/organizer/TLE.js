@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.310
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.311
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -4719,16 +4719,8 @@ var TLEBatchLibrary = (() => {
       panel: null,
       pageRegistryUI: null,
       open: false,
-      page: 'tools',
+      page: 'recent',
       chatKey: '',
-      observer: null,
-      refreshFrame: 0,
-      suppressObserver: false,
-      hiddenGuard: {
-        observer: null, observedChat: null, listeners: [], frame: 0, generation: 0,
-        suppress: false, dbPromise: null, db: null, currentChatKey: '',
-        status: 'idle', error: '', records: [], pending: null, lastNoticeKey: '', busy: false,
-      },
       recent: {
         list: null,
         search: null,
@@ -5426,12 +5418,6 @@ body[data-tle-nav] #${ID.chatShortcut}:not([hidden]) { display: grid; }
 #${ID.chatToolsPanel} .tle-mask-hero-toolbar > input { flex:1 1 120px; min-width:0; }
 #${ID.chatToolsPanel} .tle-mask-hero-section { display:flex; flex-direction:column; gap:7px; min-width:0; padding-top:8px; border-top:1px solid var(--SmartThemeBorderColor,currentColor); }
 #${ID.chatToolsPanel} .tle-mask-hero-section[hidden] { display:none !important; }
-#${ID.chatToolsPanel} .tle-chat-tools-protection { display:flex; flex-direction:column; gap:5px; min-width:0; padding-top:8px; border-top:1px solid var(--SmartThemeBorderColor,currentColor); }
-#${ID.chatToolsPanel} .tle-chat-tools-protection-heading { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:3px 8px; min-width:0; }
-#${ID.chatToolsPanel} .tle-chat-tools-protection-heading small { font-size:.8em; opacity:.78; }
-#${ID.chatToolsPanel} .tle-chat-tools-protection-alert { margin:0; font-size:.82em; line-height:1.45; color:var(--SmartThemeQuoteColor,inherit); }
-#${ID.chatToolsPanel} .tle-chat-tools-protection-actions { display:flex; flex-wrap:wrap; gap:6px; min-width:0; }
-#${ID.chatToolsPanel} .tle-chat-tools-protection [hidden] { display:none !important; }
 #${ID.chatToolsPanel} .tle-mask-hero-field { display:flex; flex-direction:column; gap:4px; min-width:0; }
 #${ID.chatToolsPanel} .tle-mask-hero-toolbar > .tle-mask-hero-field,
 #${ID.chatToolsPanel} .tle-mask-hero-avatar-row > .tle-mask-hero-field { flex:1 1 140px; }
@@ -5622,117 +5608,6 @@ body[data-tle-nav] #${ID.chatShortcut}:not([hidden]) { display: grid; }
 }
 
 
-#${ID.chatToolsPanel} .tle-chat-tools-actions {
-  display: grid;
-  gap: 10px;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-action {
-  display: grid;
-  grid-template-columns: max-content minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-action > label {
-  width: max-content;
-  max-width: 100%;
-  min-width: 0;
-  margin: 0;
-  white-space: nowrap;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-control {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px;
-  width: 100%;
-  min-width: 0;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-input-wrap {
-  position: relative;
-  width: 100%;
-  min-width: 0;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-range-inputs {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr);
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-  width: 100%;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-range-separator {
-  text-align: center;
-  white-space: nowrap;
-  user-select: none;
-  pointer-events: none;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-range-help {
-  grid-column: 1 / -1;
-  min-width: 0;
-  font-size: .78em;
-  line-height: 1.35;
-  opacity: .75;
-}
-#${ID.chatToolsPanel} [data-chat-action-input] {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  max-width: none;
-  padding-inline-end: 2.5em;
-  box-sizing: border-box;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-clear {
-  position: absolute;
-  inset-inline-end: 3px;
-  top: 50%;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  min-width: 26px;
-  height: 26px;
-  min-height: 26px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  transform: translateY(-50%);
-}
-#${ID.chatToolsPanel} .tle-chat-tools-clear[hidden] { display: none !important; }
-#${ID.chatToolsPanel} .tle-chat-tools-submit-group {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-#${ID.chatToolsPanel} [data-chat-action-submit] {
-  min-width: 3.2em;
-  box-sizing: border-box;
-  text-align: center;
-  white-space: nowrap;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-range {
-  display: grid;
-  gap: 7px;
-  min-width: 0;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-range-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-#${ID.chatToolsPanel} .tle-chat-tools-range-value {
-  max-height: 150px;
-  min-width: 0;
-  overflow: auto;
-  overflow-wrap: anywhere;
-  white-space: normal;
-  user-select: text;
-}
 #${ID.chatToolsPanel} .tle-chat-tools-recent-toolbar {
   display: flex;
   flex: 0 0 auto;
@@ -5783,13 +5658,9 @@ body[data-tle-nav] #${ID.chatShortcut}:not([hidden]) { display: grid; }
   #${ID.chatToolsPanel}[data-page="mask"] {
     height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px);
   }
-  #${ID.chatToolsPanel} .tle-chat-tools-range-value { max-height: 22dvh; }
   #${ID.chatToolsPanel} .tle-chat-tools-header { gap: 5px; }
   #${ID.chatToolsPanel} .tle-chat-tools-header-actions { gap: 3px; }
   #${ID.chatToolsPanel} .tle-chat-quick-action { gap: 3px; padding: 5px; font-size: 11px; }
-  #${ID.chatToolsPanel} .tle-chat-tools-control { gap: 4px; }
-  #${ID.chatToolsPanel} .tle-chat-tools-submit-group { gap: 3px; }
-  #${ID.chatToolsPanel} [data-chat-action-submit] { min-width: 2.9em; padding-inline: 5px; }
 }
 /* Diagnostic escape hatch:
    - fixed top-right only; never anchor critical controls in bottom corners.
@@ -8838,7 +8709,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     maskHeroSyncTabVisibility();
     if (!maskHeroEnabled) {
       maskHeroClearEffects();
-      if (state.chatTools.page === 'mask') setChatToolsPage('tools', false);
+      if (state.chatTools.page === 'mask') setChatToolsPage(getDefaultSessionPage(), false);
       maskHeroRuntime.status = '打码侠已关闭；已保存方案保留。';
     } else {
       maskHeroRuntime.status = '打码侠已启用。选择或编辑方案后，点击「应用」才会处理当前聊天。';
@@ -8954,25 +8825,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
 
   // Chat tools are independent of the information station. All mutations still
   // go through SillyTavern's native STscript executor.
-  const CHAT_ACTIONS = [
-    {
-      id: 'jump',
-      title: '楼层跳转',
-      placeholder: '输入楼层数字（mesid）',
-      inputMode: 'numeric',
-      maxLength: 10,
-      buttons: [{ id: 'jump', label: '跳转' }],
-    },
-    {
-      id: 'range',
-      title: '楼层范围',
-      placeholder: '起点',
-      inputMode: 'numeric',
-      maxLength: 10,
-      buttons: [{ id: 'hide', label: '隐藏' }, { id: 'unhide', label: '恢复' }],
-    },
-  ];
-
   function readInfoSettings() {
     const defaults = Object.fromEntries(INFO_MODULES.map(item => [
       item.id, { visible: true, jump: item.jump, quick: item.id !== 'characterWorldBook' }
@@ -9283,160 +9135,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     }
   }
 
-  function parseChatActionRangePaste(value) {
-    const text = String(value ?? '').trim();
-    if (!text) return null;
-
-    let match = text.match(/^(\d+)$/);
-    if (match) {
-      const floor = Number(match[1]);
-      if (!Number.isSafeInteger(floor)) return { error: '楼层编号超出有效范围。' };
-      return { start: String(floor), end: String(floor) };
-    }
-
-    match = text.match(/^(\d+)\s*[-‐‑‒–—―－−]\s*(\d+)$/u);
-    if (match) {
-      const start = Number(match[1]);
-      const end = Number(match[2]);
-      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) {
-        return { error: '楼层编号超出有效范围。' };
-      }
-      if (start > end) return { error: '起始楼层不能大于结束楼层。' };
-      return { start: String(start), end: String(end) };
-    }
-
-    const compact = text.replace(/\s+/g, '');
-    if (/^\d+(?:[-‐‑‒–—―－−]\d+)?(?:[,，;；]\d+(?:[-‐‑‒–—―－−]\d+)?)+$/u.test(compact)) {
-      return { error: '复制内容包含多个不连续范围；当前输入框一次只能处理一段，请逐段输入。' };
-    }
-    return null;
-  }
-
-  function bindChatActionRangePaste(targetInput, startInput, endInput) {
-    targetInput.addEventListener('paste', event => {
-      const text = event.clipboardData?.getData('text/plain') ?? '';
-      const parsed = parseChatActionRangePaste(text);
-      if (!parsed) return;
-
-      event.preventDefault();
-      if (parsed.error) {
-        chatActionNotify('info', parsed.error);
-        return;
-      }
-
-      startInput.value = parsed.start;
-      endInput.value = parsed.end;
-      startInput.dispatchEvent(new HOST_WIN.Event('input', { bubbles: true }));
-      endInput.dispatchEvent(new HOST_WIN.Event('input', { bubbles: true }));
-    });
-  }
-
-  function syncChatActionClearButton(input, button) {
-    if (button) button.hidden = !String(input?.value || '').length;
-  }
-
-  function makeChatActionInput(action, part = '') {
-    const inputId = part ? `${action.id}-${part}` : action.id;
-    const wrap = HOST_DOC.createElement('div');
-    wrap.className = 'tle-chat-tools-input-wrap';
-
-    const input = HOST_DOC.createElement('input');
-    input.id = `tle-chat-tools-${inputId}`;
-    input.className = 'text_pole';
-    input.type = 'text';
-    input.inputMode = action.inputMode;
-    input.maxLength = action.maxLength;
-    input.autocomplete = 'off';
-    input.spellcheck = false;
-    input.placeholder = part === 'end' ? '终点数字' : part === 'start' ? '起点数字' : action.placeholder;
-    input.setAttribute('aria-label', part === 'start' ? '范围起点 mesid' :
-      part === 'end' ? '范围终点 mesid' : action.title);
-    input.dataset.chatActionInput = inputId;
-
-    const clearButton = HOST_DOC.createElement('button');
-    clearButton.type = 'button';
-    clearButton.className = 'menu_button menu_button_icon tle-chat-tools-clear';
-    clearButton.dataset.chatActionClear = inputId;
-    clearButton.hidden = true;
-    clearButton.title = '清除输入';
-    clearButton.setAttribute('aria-label', '清除' + (part === 'start' ? '范围起点' :
-      part === 'end' ? '范围终点' : action.title));
-    clearButton.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
-
-    input.addEventListener('input', () => syncChatActionClearButton(input, clearButton));
-    wrap.append(input, clearButton);
-    return { wrap, input, clearButton };
-  }
-
-  function createChatActionRow(action) {
-    const row = HOST_DOC.createElement('section');
-    row.className = 'tle-chat-tools-action';
-    row.dataset.chatActionRow = action.id;
-
-    const label = HOST_DOC.createElement('label');
-    label.htmlFor = action.id === 'range' ? 'tle-chat-tools-range-start' : `tle-chat-tools-${action.id}`;
-    label.textContent = action.title;
-
-    const control = HOST_DOC.createElement('div');
-    control.className = 'tle-chat-tools-control';
-
-    let primaryInput;
-    let inputContent;
-    if (action.id === 'range') {
-      const start = makeChatActionInput(action, 'start');
-      const end = makeChatActionInput(action, 'end');
-      bindChatActionRangePaste(start.input, start.input, end.input);
-      bindChatActionRangePaste(end.input, start.input, end.input);
-      const inputs = HOST_DOC.createElement('div');
-      inputs.className = 'tle-chat-tools-range-inputs';
-      const separator = HOST_DOC.createElement('span');
-      separator.className = 'tle-chat-tools-range-separator';
-      separator.textContent = '-';
-      separator.setAttribute('aria-hidden', 'true');
-      inputs.append(start.wrap, separator, end.wrap);
-      primaryInput = start.input;
-      inputContent = inputs;
-    } else {
-      const single = makeChatActionInput(action);
-      primaryInput = single.input;
-      inputContent = single.wrap;
-    }
-
-    const submitGroup = HOST_DOC.createElement('div');
-    submitGroup.className = 'tle-chat-tools-submit-group';
-    const submitButtons = [];
-    for (const item of action.buttons) {
-      const submit = HOST_DOC.createElement('button');
-      submit.type = 'button';
-      submit.className = 'menu_button';
-      submit.dataset.chatActionSubmit = item.id;
-      submit.textContent = item.label;
-      submit.setAttribute('aria-label', item.label + action.title);
-      submitGroup.appendChild(submit);
-      submitButtons.push(submit);
-    }
-    if (action.id === 'jump') {
-      primaryInput.addEventListener('keydown', event => {
-        if (event.key !== 'Enter' || event.isComposing) return;
-        event.preventDefault();
-        void runChatAction('jump', primaryInput, submitButtons[0]);
-      });
-    }
-    control.append(inputContent, submitGroup);
-    row.append(label, control);
-    if (action.id === 'range') {
-      const hint = HOST_DOC.createElement('small');
-      hint.id = 'tle-chat-tools-range-hint';
-      hint.className = 'tle-chat-tools-range-help';
-      hint.textContent = '复制的单段范围可粘贴到任一框自动拆分；单层范围自动填入两框。';
-      row.appendChild(hint);
-      row.querySelectorAll('[data-chat-action-input]').forEach(item => {
-        item.setAttribute('aria-describedby', hint.id);
-      });
-    }
-    return row;
-  }
-
   async function executeTLESlashCommand(command, context) {
     let executor = context?.executeSlashCommandsWithOptions;
     if (typeof executor !== 'function') {
@@ -9447,128 +9145,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       throw new Error('当前酒馆没有提供可用的斜杠命令执行接口。');
     }
     return await executor.call(context, command);
-  }
-
-  async function runChatAction(actionId, input, button) {
-    const inputId = actionId === 'jump' ? 'jump' : 'range';
-    const action = CHAT_ACTIONS.find(item => item.id === inputId);
-    const expectedInput = inputId === 'range' ? 'range-start' : 'jump';
-    if (!action || !['jump', 'hide', 'unhide'].includes(actionId)
-      || input?.dataset.chatActionInput !== expectedInput || !button || button.disabled) return;
-
-    const snapshot = getActiveChatActionContext();
-    if (!snapshot) {
-      chatActionNotify('error', '请先进入一个角色或群聊。');
-      return;
-    }
-    if (snapshot.lastMessageId < 0) {
-      chatActionNotify('error', '当前聊天还没有消息。');
-      return;
-    }
-
-    let command = '';
-    let successMessage = '';
-    let actionRange = null;
-    const row = input.closest('[data-chat-action-row]');
-    if (actionId === 'jump') {
-      const raw = input.value.trim();
-      if (!/^\d+$/.test(raw)) {
-        chatActionNotify('error', '请输入有效的 mesid（非负整数）。');
-        input.focus();
-        return;
-      }
-      const messageId = Number(raw);
-      if (!Number.isSafeInteger(messageId) || messageId > snapshot.lastMessageId) {
-        chatActionNotify('error', `楼层范围为 0–${snapshot.lastMessageId}。`);
-        input.focus();
-        return;
-      }
-      command = `/chat-jump ${messageId}`;
-      successMessage = `已跳转到第 ${messageId} 楼。`;
-    } else {
-      const endInput = row?.querySelector('[data-chat-action-input="range-end"]');
-      const startRaw = input.value.trim();
-      const endRaw = endInput?.value.trim() || '';
-      if (!/^\d+$/.test(startRaw)) {
-        chatActionNotify('error', '请输入有效的起始楼层（非负整数）。');
-        input.focus();
-        return;
-      }
-      if (!/^\d+$/.test(endRaw)) {
-        chatActionNotify('error', '请输入有效的结束楼层（非负整数）。');
-        endInput?.focus();
-        return;
-      }
-      const start = Number(startRaw);
-      const end = Number(endRaw);
-      if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end)) {
-        chatActionNotify('error', '楼层编号超出有效范围。');
-        input.focus();
-        return;
-      }
-      if (start > end) {
-        chatActionNotify('error', '起始楼层不能大于结束楼层。');
-        input.focus();
-        return;
-      }
-      if (end > snapshot.lastMessageId) {
-        chatActionNotify('error', `当前聊天最后一楼为 ${snapshot.lastMessageId}。`);
-        endInput?.focus();
-        return;
-      }
-      // Slash commands always receive x-y, including a single floor as 90-90.
-      actionRange = { start, end };
-      command = `/${actionId} ${start}-${end}`;
-      successMessage = actionId === 'hide'
-        ? `已隐藏 ${start}–${end} 楼。`
-        : `已恢复 ${start}–${end} 楼。`;
-    }
-
-    const inputs = [...(row?.querySelectorAll('[data-chat-action-input]') || [])];
-    const clearButtons = [...(row?.querySelectorAll('[data-chat-action-clear]') || [])];
-    const submitButtons = [...(row?.querySelectorAll('[data-chat-action-submit]') || [])];
-    inputs.forEach(item => { item.disabled = true; });
-    clearButtons.forEach(item => { item.disabled = true; });
-    submitButtons.forEach(item => { item.disabled = true; });
-    button.dataset.busy = 'true';
-    state.chatTools.suppressObserver = true;
-    const hiddenGuard = state.chatTools.hiddenGuard;
-    const protectHiddenChange = actionId === 'hide' || actionId === 'unhide';
-    const hiddenGuardTargets = protectHiddenChange && actionRange
-      ? hiddenFloorGuardCreateFingerprints(snapshot.chat)
-        .filter(item => item.index >= actionRange.start && item.index <= actionRange.end)
-        .filter(item => actionId !== 'unhide' || hiddenFloorGuardIsHidden(snapshot.chat[item.index]))
-      : [];
-    if (protectHiddenChange) hiddenGuard.suppress = true;
-    try {
-      const result = await executeTLESlashCommand(command, snapshot.context);
-      if (result?.isError) throw new Error(result.errorMessage || '酒馆执行命令失败。');
-      if (result?.isAborted || result?.isQuietlyAborted) throw new Error(result.abortReason || '命令已中止。');
-      if (protectHiddenChange) {
-        try {
-          await hiddenFloorGuardCommitNativeAction(actionId, hiddenGuardTargets, snapshot.chatKey);
-        } catch (backupError) {
-          hiddenGuard.status = 'error';
-          hiddenGuard.error = '原生楼层操作已完成，但保护备份未能同步：' + (backupError?.message || backupError);
-          hiddenFloorGuardUpdateUI();
-          hiddenFloorGuardNotify('error', hiddenGuard.error);
-        }
-      }
-      chatActionNotify('success', successMessage);
-    } catch (error) {
-      chatActionNotify('error', error?.message || '命令执行失败。');
-    } finally {
-      if (protectHiddenChange) {
-        hiddenGuard.suppress = false;
-        hiddenFloorGuardScheduleVerify();
-      }
-      state.chatTools.suppressObserver = false;
-      inputs.forEach(item => { item.disabled = false; });
-      clearButtons.forEach(item => { item.disabled = false; });
-      submitButtons.forEach(item => { item.disabled = false; });
-      delete button.dataset.busy;
-      queueChatToolsRangeRefresh();
-    }
   }
 
   function updateInfoStation() {
@@ -13310,14 +12886,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.310 · 打码侠与隐藏楼层保护</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.311 · 打码侠与隐藏楼层保护</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.310</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.311</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -14323,7 +13899,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         if (state.chatTools.chatKey && state.chatTools.chatKey !== snapshot.chatKey) {
           closeChatTools(false);
         } else {
-          updateChatToolsPanel(snapshot);
+          state.chatTools.chatKey = snapshot.chatKey;
         }
       }
     });
@@ -14954,746 +14530,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       if (state.chatFade.refreshRaf) HOST_WIN.cancelAnimationFrame(state.chatFade.refreshRaf);
       state.chatFade.refreshRaf = 0;
       setChatFadeStatus('渐隐侠已关闭。聊天区域、壁纸和毛玻璃均恢复主题原样。');
-    }
-  }
-
-  function getHiddenMessageRangeSummary(snapshot) {
-    const indices = [];
-    for (let index = 0; index < snapshot.chat.length; index++) {
-      const message = snapshot.chat[index];
-      if (message?.is_system === true || message?.is_system === 'true' || message?.is_system === 1) indices.push(index);
-    }
-
-    if (!indices.length) return { count: 0, text: '' };
-
-    const ranges = [];
-    let start = indices[0];
-    let previous = start;
-    for (let i = 1; i < indices.length; i++) {
-      const current = indices[i];
-      if (current === previous + 1) {
-        previous = current;
-        continue;
-      }
-      ranges.push(start === previous ? String(start) : `${start}–${previous}`);
-      start = previous = current;
-    }
-    ranges.push(start === previous ? String(start) : `${start}–${previous}`);
-    return { count: indices.length, text: ranges.join('，') };
-  }
-
-  function hiddenFloorGuardIsHidden(message) {
-    return message?.is_system === true || message?.is_system === 'true' || message?.is_system === 1;
-  }
-
-  function hiddenFloorGuardHash(value) {
-    const text = String(value ?? '');
-    let first = 2166136261;
-    let second = 0x9e3779b9;
-    for (let index = 0; index < text.length; index++) {
-      const code = text.charCodeAt(index);
-      first = Math.imul(first ^ code, 16777619);
-      second = Math.imul(second ^ code, 2246822519);
-    }
-    return (first >>> 0).toString(16).padStart(8, '0')
-      + (second >>> 0).toString(16).padStart(8, '0') + ':' + text.length;
-  }
-
-  function hiddenFloorGuardCreateFingerprints(chat) {
-    const messages = Array.isArray(chat) ? chat : [];
-    const base = messages.map((message, index) => {
-      const extra = message?.extra && typeof message.extra === 'object' ? message.extra : {};
-      const content = String(message?.mes ?? message?.message ?? '');
-      return {
-        index,
-        genId: String(extra.gen_id ?? message?.gen_id ?? ''),
-        sendDate: String(message?.send_date ?? message?.sendDate ?? extra.send_date ?? ''),
-        name: String(message?.name ?? message?.name2 ?? ''),
-        isUser: message?.is_user === true || message?.is_user === 'true' || message?.is_user === 1,
-        contentHash: hiddenFloorGuardHash(content),
-      };
-    });
-    return base.map((item, index) => ({
-      ...item,
-      prevHash: base[index - 1]?.contentHash || '',
-      nextHash: base[index + 1]?.contentHash || '',
-    }));
-  }
-
-  function hiddenFloorGuardMatchFingerprint(record, candidates, usedIndices = new Set(), reservedGenIds = new Set()) {
-    const recordGenId = String(record?.genId ?? '');
-    const recordSendDate = String(record?.sendDate ?? '');
-    const recordName = String(record?.name ?? '');
-    const recordIsUser = typeof record?.isUser === 'boolean' ? record.isUser : null;
-    const exact = [];
-    const fallback = [];
-
-    for (const candidate of candidates || []) {
-      if (usedIndices.has(candidate.index)) continue;
-      const candidateGenId = String(candidate?.genId ?? '');
-      if (!recordGenId && candidateGenId && reservedGenIds.has(candidateGenId)) continue;
-      if (recordGenId && candidateGenId) {
-        if (recordGenId !== candidateGenId) continue;
-        exact.push(candidate);
-        continue;
-      }
-
-      const candidateSendDate = String(candidate?.sendDate ?? '');
-      const candidateName = String(candidate?.name ?? '');
-      const candidateIsUser = typeof candidate?.isUser === 'boolean' ? candidate.isUser : null;
-      if (recordSendDate && candidateSendDate && recordSendDate !== candidateSendDate) continue;
-      if (recordName && candidateName && recordName !== candidateName) continue;
-      if (recordIsUser !== null && candidateIsUser !== null && recordIsUser !== candidateIsUser) continue;
-
-      const dateMatch = Boolean(recordSendDate && candidateSendDate && recordSendDate === candidateSendDate);
-      const nameMatch = Boolean(recordName && candidateName && recordName === candidateName);
-      const senderMatch = recordIsUser !== null && candidateIsUser !== null && recordIsUser === candidateIsUser;
-      const contentMatch = Boolean(record?.contentHash && candidate?.contentHash && record.contentHash === candidate.contentHash);
-      const prevMatch = Boolean(record?.prevHash && candidate?.prevHash && record.prevHash === candidate.prevHash);
-      const nextMatch = Boolean(record?.nextHash && candidate?.nextHash && record.nextHash === candidate.nextHash);
-      const contextMatch = prevMatch || nextMatch;
-      const score = (contentMatch ? 4 : 0) + (dateMatch ? 3 : 0)
-        + (nameMatch ? 2 : 0) + (senderMatch ? 2 : 0)
-        + (prevMatch ? 1 : 0) + (nextMatch ? 1 : 0);
-      fallback.push({
-        candidate, score, dateMatch, nameMatch, senderMatch,
-        contentMatch, prevMatch, nextMatch, contextMatch,
-      });
-    }
-
-    if (exact.length) {
-      if (exact.length !== 1) return null;
-      return { index: exact[0].index, score: 100, confidence: 'high' };
-    }
-
-    // A matching timestamp + sender + name is strong only when the content
-    // or at least one adjacent message also agrees. If several messages share
-    // that metadata, require a unique content-and-context match.
-    const dateMatches = fallback.filter(item => item.dateMatch && item.nameMatch && item.senderMatch);
-    if (dateMatches.length === 1) {
-      const best = dateMatches[0];
-      if (!best.contentMatch && !best.contextMatch) return null;
-      return { index: best.candidate.index, score: best.score, confidence: 'high' };
-    }
-    if (dateMatches.length > 1) {
-      const disambiguated = dateMatches.filter(item => item.contentMatch && item.contextMatch);
-      const competingContext = dateMatches.some(item =>
-        item.prevMatch && item.nextMatch && !disambiguated.includes(item));
-      if (disambiguated.length !== 1 || competingContext) return null;
-      const best = disambiguated[0];
-      return { index: best.candidate.index, score: best.score, confidence: 'high' };
-    }
-
-    // Without a comparable timestamp, never rely on text alone: the sender,
-    // name, exact content hash and at least one adjacent hash must agree.
-    const fallbackMatches = fallback.filter(item =>
-      item.nameMatch && item.senderMatch && item.contentMatch && item.contextMatch);
-    if (fallbackMatches.length !== 1) return null;
-    const best = fallbackMatches[0];
-    return { index: best.candidate.index, score: best.score, confidence: 'high' };
-  }
-
-  function hiddenFloorGuardAnalyze(records, chat) {
-    const messages = Array.isArray(chat) ? chat : [];
-    const candidates = hiddenFloorGuardCreateFingerprints(messages);
-    const sourceRecords = Array.isArray(records) ? records : [];
-    const reservedGenIds = new Set(sourceRecords
-      .map(record => String(record?.genId ?? ''))
-      .filter(Boolean));
-    // Match records with stable generation IDs first so a weaker fallback
-    // record cannot claim the candidate belonging to an exact-ID record.
-    const orderedRecords = sourceRecords.slice().sort((a, b) =>
-      Number(Boolean(b?.genId)) - Number(Boolean(a?.genId)));
-    const usedIndices = new Set();
-    const stillHidden = [];
-    const lost = [];
-    const missing = [];
-    for (const record of orderedRecords) {
-      const match = hiddenFloorGuardMatchFingerprint(record, candidates, usedIndices, reservedGenIds);
-      if (!match || match.confidence !== 'high') {
-        missing.push(record);
-        continue;
-      }
-      usedIndices.add(match.index);
-      const entry = {
-        record,
-        recordId: String(record?.recordId || ''),
-        index: match.index,
-        score: match.score,
-        confidence: match.confidence,
-      };
-      if (hiddenFloorGuardIsHidden(messages[match.index])) stillHidden.push(entry);
-      else lost.push(entry);
-    }
-    const newHidden = candidates.filter(candidate =>
-      hiddenFloorGuardIsHidden(messages[candidate.index]) && !usedIndices.has(candidate.index));
-    return { candidates, stillHidden, lost, missing, newHidden };
-  }
-
-  function hiddenFloorGuardGroupRanges(indices) {
-    const sorted = [...new Set((indices || []).map(Number).filter(Number.isSafeInteger))]
-      .sort((a, b) => a - b);
-    if (!sorted.length) return [];
-    const ranges = [];
-    let start = sorted[0];
-    let end = start;
-    for (let index = 1; index < sorted.length; index++) {
-      const current = sorted[index];
-      if (current === end + 1) {
-        end = current;
-        continue;
-      }
-      ranges.push({ start, end });
-      start = end = current;
-    }
-    ranges.push({ start, end });
-    return ranges;
-  }
-
-  function hiddenFloorGuardSelectRecoveryBatch(records, chat, targetRecordIds) {
-    const ids = [...new Set((targetRecordIds || []).map(value => String(value || '')).filter(Boolean))];
-    const analysis = hiddenFloorGuardAnalyze(records, chat);
-    const stillHiddenById = new Map();
-    const lostById = new Map();
-    const duplicateIds = new Set();
-
-    for (const item of analysis.stillHidden) {
-      if (!item.recordId) continue;
-      if (stillHiddenById.has(item.recordId)) duplicateIds.add(item.recordId);
-      else stillHiddenById.set(item.recordId, item);
-    }
-    for (const item of analysis.lost) {
-      if (!item.recordId) continue;
-      if (lostById.has(item.recordId)) duplicateIds.add(item.recordId);
-      else lostById.set(item.recordId, item);
-    }
-
-    const missingIds = ids.filter(id =>
-      duplicateIds.has(id) || (stillHiddenById.has(id) && lostById.has(id))
-      || (!stillHiddenById.has(id) && !lostById.has(id)));
-    if (missingIds.length) {
-      return { ok: false, complete: false, missingIds, completedIds: [], range: null, entries: [] };
-    }
-
-    const completedIds = ids.filter(id => stillHiddenById.has(id));
-    const pendingEntries = ids
-      .map(id => lostById.get(id))
-      .filter(Boolean)
-      .sort((a, b) => a.index - b.index);
-
-    if (!pendingEntries.length) {
-      return { ok: true, complete: true, missingIds: [], completedIds: ids, range: null, entries: [] };
-    }
-
-    // Only return the first contiguous run. The caller must re-read the live
-    // chat and recompute after every native command; old floor numbers expire.
-    const range = hiddenFloorGuardGroupRanges(pendingEntries.map(item => item.index))[0];
-    const entries = pendingEntries.filter(item => item.index >= range.start && item.index <= range.end);
-    if (entries.length !== range.end - range.start + 1) {
-      return { ok: false, complete: false, missingIds: ids, completedIds: [], range: null, entries: [] };
-    }
-    return { ok: true, complete: false, missingIds: [], completedIds, range, entries };
-  }
-
-  function hiddenFloorGuardCreateRecord(fingerprint) {
-    const savedAt = Date.now();
-    const entropy = String(savedAt) + ':' + String(Math.random());
-    const identity = [
-      fingerprint.genId, fingerprint.sendDate, fingerprint.name,
-      fingerprint.isUser, fingerprint.contentHash, fingerprint.prevHash,
-      fingerprint.nextHash, fingerprint.index, entropy,
-    ].join('|');
-    return { ...fingerprint, recordId: 'hidden-' + hiddenFloorGuardHash(identity), savedAt };
-  }
-
-  const HIDDEN_FLOOR_GUARD_DB = 'TLEHiddenFloorGuard';
-  const HIDDEN_FLOOR_GUARD_STORE = 'chats';
-
-  function hiddenFloorGuardOpenDb() {
-    const guard = state.chatTools.hiddenGuard;
-    if (guard.db) return Promise.resolve(guard.db);
-    if (guard.dbPromise) return guard.dbPromise;
-    if (!HOST_WIN.indexedDB) throw new Error('当前浏览器不支持 IndexedDB，隐藏楼层保护无法启用。');
-    guard.dbPromise = new Promise((resolve, reject) => {
-      let request;
-      try { request = HOST_WIN.indexedDB.open(HIDDEN_FLOOR_GUARD_DB, 1); }
-      catch (error) { guard.dbPromise = null; reject(error); return; }
-      request.onupgradeneeded = () => {
-        const db = request.result;
-        if (!db.objectStoreNames.contains(HIDDEN_FLOOR_GUARD_STORE)) {
-          db.createObjectStore(HIDDEN_FLOOR_GUARD_STORE, { keyPath: 'chatKey' });
-        }
-      };
-      request.onsuccess = () => {
-        const db = request.result;
-        db.onversionchange = () => {
-          try { db.close(); } catch {}
-          if (guard.db === db) { guard.db = null; guard.dbPromise = null; }
-        };
-        guard.db = db;
-        resolve(db);
-      };
-      request.onerror = () => {
-        guard.dbPromise = null;
-        reject(request.error || new Error('隐藏楼层保护数据库打开失败。'));
-      };
-      request.onblocked = () => {
-        guard.dbPromise = null;
-        reject(new Error('隐藏楼层保护数据库被其他页面占用，请关闭重复的酒馆页面后重试。'));
-      };
-    });
-    return guard.dbPromise;
-  }
-
-  async function hiddenFloorGuardReadRecord(chatKey) {
-    const db = await hiddenFloorGuardOpenDb();
-    return new Promise((resolve, reject) => {
-      let transaction;
-      try { transaction = db.transaction(HIDDEN_FLOOR_GUARD_STORE, 'readonly'); }
-      catch (error) { reject(error); return; }
-      const request = transaction.objectStore(HIDDEN_FLOOR_GUARD_STORE).get(chatKey);
-      request.onsuccess = () => resolve(request.result || null);
-      request.onerror = () => reject(request.error || new Error('读取隐藏楼层备份失败。'));
-    });
-  }
-
-  async function hiddenFloorGuardWriteRecord(record) {
-    const db = await hiddenFloorGuardOpenDb();
-    return new Promise((resolve, reject) => {
-      let transaction;
-      try { transaction = db.transaction(HIDDEN_FLOOR_GUARD_STORE, 'readwrite'); }
-      catch (error) { reject(error); return; }
-      transaction.oncomplete = () => resolve(true);
-      transaction.onerror = () => reject(transaction.error || new Error('写入隐藏楼层备份失败。'));
-      transaction.onabort = () => reject(transaction.error || new Error('隐藏楼层备份事务已中止。'));
-      transaction.objectStore(HIDDEN_FLOOR_GUARD_STORE).put(record);
-    });
-  }
-
-  function hiddenFloorGuardNotify(type, message) {
-    try {
-      const toast = HOST_WIN.toastr?.[type] || HOST_WIN.toastr?.info;
-      if (typeof toast === 'function') toast.call(HOST_WIN.toastr, message, 'TLE 隐藏楼层保护');
-      else console.warn('[TLE Hidden Floor Guard] ' + message);
-    } catch (error) {
-      console.warn('[TLE Hidden Floor Guard] ' + message, error);
-    }
-  }
-
-  function hiddenFloorGuardUpdateUI() {
-    const root = state.chatTools.panel?.querySelector('[data-tle-hidden-protection]');
-    if (!root) return;
-    const guard = state.chatTools.hiddenGuard;
-    const status = root.querySelector('[data-tle-hidden-protection-status]');
-    const alert = root.querySelector('[data-tle-hidden-protection-alert]');
-    const actions = root.querySelector('[data-tle-hidden-protection-actions]');
-    const restore = root.querySelector('[data-hidden-guard-action="restore"]');
-    const accept = root.querySelector('[data-hidden-guard-action="accept"]');
-    if (guard.status === 'error') {
-      if (status) status.textContent = '保护存储不可用：' + (guard.error || 'IndexedDB 初始化失败。');
-      if (alert) alert.hidden = true;
-      if (actions) actions.hidden = true;
-      return;
-    }
-    const pending = guard.pending;
-    if (pending) {
-      const lost = pending.lost || [];
-      const missing = pending.missing || [];
-      const recoverable = lost.filter(item => item.confidence === 'high').length;
-      if (status) status.textContent = '自动备份与核验已开启 · 当前记录 ' + guard.records.length + ' 条';
-      const parts = [];
-      if (lost.length) parts.push(lost.length + ' 条原本隐藏的消息现在处于显示状态');
-      if (missing.length) parts.push(missing.length + ' 条旧记录无法可靠定位（可能已删除或内容已变化）');
-      if (alert) {
-        alert.textContent = parts.join('；') + '。TLE 不会自动重新隐藏。可可靠恢复 ' + recoverable + ' 条。';
-        alert.hidden = false;
-      }
-      if (actions) actions.hidden = false;
-      if (restore) restore.disabled = guard.busy || recoverable === 0;
-      if (accept) accept.disabled = guard.busy;
-      return;
-    }
-    if (status) {
-      status.textContent = guard.status === 'ready'
-        ? '自动备份与核验已开启 · 当前保护 ' + guard.records.length + ' 条隐藏消息'
-        : guard.status === 'loading' ? '正在核验当前聊天…' : '进入聊天后自动启用';
-    }
-    if (alert) alert.hidden = true;
-    if (actions) actions.hidden = true;
-  }
-
-  function hiddenFloorGuardAfterPaint() {
-    return new Promise(resolve => HOST_WIN.requestAnimationFrame(() => HOST_WIN.requestAnimationFrame(resolve)));
-  }
-
-  async function hiddenFloorGuardVerify(snapshot = getActiveChatActionContext()) {
-    const guard = state.chatTools.hiddenGuard;
-    if (state.destroyed || guard.suppress || !snapshot) return;
-    if (guard.currentChatKey !== snapshot.chatKey) {
-      guard.currentChatKey = snapshot.chatKey;
-      guard.records = [];
-      guard.pending = null;
-      guard.status = 'loading';
-      guard.error = '';
-      guard.lastNoticeKey = '';
-      hiddenFloorGuardUpdateUI();
-    }
-    const generation = ++guard.generation;
-    try {
-      const saved = await hiddenFloorGuardReadRecord(snapshot.chatKey);
-      if (state.destroyed || guard.generation !== generation) return;
-      const chat = Array.isArray(snapshot.chat) ? snapshot.chat : [];
-      const existing = Array.isArray(saved?.records) ? saved.records : [];
-      if (saved && existing.length && chat.length === 0) {
-        guard.records = existing;
-        guard.status = 'loading';
-        hiddenFloorGuardUpdateUI();
-        return;
-      }
-      if (!saved) {
-        const records = hiddenFloorGuardCreateFingerprints(chat)
-          .filter(item => hiddenFloorGuardIsHidden(chat[item.index]))
-          .map(hiddenFloorGuardCreateRecord);
-        await hiddenFloorGuardWriteRecord({
-          schemaVersion: 1, chatKey: snapshot.chatKey, records, updatedAt: Date.now(),
-        });
-        if (state.destroyed || guard.generation !== generation) return;
-        guard.records = records;
-        guard.pending = null;
-        guard.status = 'ready';
-        guard.error = '';
-        hiddenFloorGuardUpdateUI();
-        return;
-      }
-      const analysis = hiddenFloorGuardAnalyze(existing, chat);
-      const additions = analysis.newHidden.map(hiddenFloorGuardCreateRecord);
-      const merged = existing.concat(additions);
-      if (additions.length) {
-        await hiddenFloorGuardWriteRecord({
-          schemaVersion: 1, chatKey: snapshot.chatKey, records: merged, updatedAt: Date.now(),
-        });
-      }
-      if (state.destroyed || guard.generation !== generation) return;
-      guard.records = merged;
-      guard.pending = analysis.lost.length || analysis.missing.length
-        ? { lost: analysis.lost, missing: analysis.missing, checkedAt: Date.now() }
-        : null;
-      guard.status = 'ready';
-      guard.error = '';
-      hiddenFloorGuardUpdateUI();
-      if (analysis.lost.length) {
-        const signature = snapshot.chatKey + '|' + analysis.lost
-          .map(item => item.recordId || String(item.index)).sort().join(',');
-        if (signature !== guard.lastNoticeKey) {
-          hiddenFloorGuardNotify('warning',
-            '检测到 ' + analysis.lost.length + ' 条此前隐藏的消息现在处于显示状态。TLE 未自动重隐藏，请在会话侠中核对。');
-        }
-        guard.lastNoticeKey = signature;
-      } else if (!analysis.missing.length) {
-        guard.lastNoticeKey = '';
-      }
-    } catch (error) {
-      if (state.destroyed || guard.generation !== generation) return;
-      guard.status = 'error';
-      guard.error = error?.message || String(error);
-      hiddenFloorGuardUpdateUI();
-      hiddenFloorGuardNotify('error', '隐藏楼层保护初始化或核验失败：' + guard.error);
-    }
-  }
-
-  function hiddenFloorGuardScheduleVerify() {
-    const guard = state.chatTools.hiddenGuard;
-    if (state.destroyed || guard.suppress || guard.frame) return;
-    guard.frame = HOST_WIN.requestAnimationFrame(() => {
-      guard.frame = HOST_WIN.requestAnimationFrame(() => {
-        guard.frame = 0;
-        void hiddenFloorGuardVerify();
-      });
-    });
-  }
-
-  function hiddenFloorGuardAttachObserver() {
-    const guard = state.chatTools.hiddenGuard;
-    const chat = HOST_DOC.getElementById('chat');
-    if (guard.observedChat === chat && guard.observer) return;
-    guard.observer?.disconnect();
-    guard.observer = null;
-    guard.observedChat = chat;
-    if (!chat) return;
-    guard.observer = new HOST_WIN.MutationObserver(records => {
-      if (state.destroyed || guard.suppress) return;
-      const relevant = records.some(record => {
-        if (record.type === 'attributes' && record.attributeName === 'is_system') return true;
-        if (record.type !== 'childList') return false;
-        if (record.target === chat) return true;
-        return [...record.addedNodes, ...record.removedNodes].some(node =>
-          node.nodeType === 1 && (node.matches?.('.mes') || node.querySelector?.('.mes')));
-      });
-      if (relevant) hiddenFloorGuardScheduleVerify();
-    });
-    guard.observer.observe(chat, {
-      subtree: true, childList: true, attributes: true, attributeFilter: ['is_system'],
-    });
-  }
-
-  function hiddenFloorGuardBindEvents() {
-    const guard = state.chatTools.hiddenGuard;
-    if (guard.listeners.length) return;
-    const context = HOST_WIN.SillyTavern?.getContext?.();
-    const source = context?.eventSource;
-    const types = context?.eventTypes || context?.event_types;
-    if (!source || typeof source.on !== 'function' || !types) return;
-    const seen = new Set();
-    for (const key of ['CHAT_CHANGED', 'CHAT_LOADED']) {
-      const type = types[key];
-      if (typeof type !== 'string' || !type || seen.has(type)) continue;
-      seen.add(type);
-      const handler = () => {
-        hiddenFloorGuardAttachObserver();
-        hiddenFloorGuardScheduleVerify();
-      };
-      source.on(type, handler);
-      guard.listeners.push({ source, type, handler });
-    }
-  }
-
-  function hiddenFloorGuardStart() {
-    hiddenFloorGuardBindEvents();
-    hiddenFloorGuardAttachObserver();
-    hiddenFloorGuardScheduleVerify();
-  }
-
-  function hiddenFloorGuardStop() {
-    const guard = state.chatTools.hiddenGuard;
-    guard.generation += 1;
-    guard.observer?.disconnect();
-    guard.observer = null;
-    guard.observedChat = null;
-    if (guard.frame) HOST_WIN.cancelAnimationFrame(guard.frame);
-    guard.frame = 0;
-    for (const listener of guard.listeners.splice(0)) {
-      try {
-        if (typeof listener.source.removeListener === 'function') listener.source.removeListener(listener.type, listener.handler);
-        else listener.source.off?.(listener.type, listener.handler);
-      } catch {}
-    }
-    try { guard.db?.close?.(); } catch {}
-    guard.db = null;
-    guard.dbPromise = null;
-  }
-
-  async function hiddenFloorGuardCommitNativeAction(actionId, targetFingerprints, expectedChatKey) {
-    await hiddenFloorGuardAfterPaint();
-    const snapshot = getActiveChatActionContext();
-    if (!snapshot || snapshot.chatKey !== expectedChatKey) return;
-    const saved = await hiddenFloorGuardReadRecord(snapshot.chatKey);
-    let records = Array.isArray(saved?.records) ? saved.records : [];
-    if (actionId === 'unhide') {
-      const candidates = hiddenFloorGuardCreateFingerprints(snapshot.chat);
-      const targets = Array.isArray(targetFingerprints) ? targetFingerprints : [];
-      const targetGenIds = new Set(targets
-        .map(item => String(item?.genId ?? ''))
-        .filter(Boolean));
-      const targetIndices = new Set();
-      const usedTargetIndices = new Set();
-      const orderedTargets = targets.slice().sort((a, b) =>
-        Number(Boolean(b?.genId)) - Number(Boolean(a?.genId)));
-      for (const target of orderedTargets) {
-        const match = hiddenFloorGuardMatchFingerprint(
-          target, candidates, usedTargetIndices, targetGenIds,
-        );
-        if (!match || match.confidence !== 'high') continue;
-        usedTargetIndices.add(match.index);
-        if (!hiddenFloorGuardIsHidden(snapshot.chat[match.index])) targetIndices.add(match.index);
-      }
-
-      const recordGenIds = new Set(records
-        .map(record => String(record?.genId ?? ''))
-        .filter(Boolean));
-      const orderedRecords = records.slice().sort((a, b) =>
-        Number(Boolean(b?.genId)) - Number(Boolean(a?.genId)));
-      const usedRecordIndices = new Set();
-      const removeIds = new Set();
-      for (const record of orderedRecords) {
-        const match = hiddenFloorGuardMatchFingerprint(
-          record, candidates, usedRecordIndices, recordGenIds,
-        );
-        if (!match || match.confidence !== 'high') continue;
-        usedRecordIndices.add(match.index);
-        if (targetIndices.has(match.index)
-          && !hiddenFloorGuardIsHidden(snapshot.chat[match.index])
-          && record.recordId) {
-          removeIds.add(record.recordId);
-        }
-      }
-      records = records.filter(record => !removeIds.has(record.recordId));
-    } else if (actionId === 'hide') {
-      const analysis = hiddenFloorGuardAnalyze(records, snapshot.chat);
-      records = records.concat(analysis.newHidden.map(hiddenFloorGuardCreateRecord));
-    } else {
-      return;
-    }
-    await hiddenFloorGuardWriteRecord({
-      schemaVersion: 1, chatKey: snapshot.chatKey, records, updatedAt: Date.now(),
-    });
-    const guard = state.chatTools.hiddenGuard;
-    if (guard.currentChatKey === snapshot.chatKey) {
-      guard.records = records;
-      guard.pending = null;
-      guard.status = 'ready';
-      guard.error = '';
-      hiddenFloorGuardUpdateUI();
-    }
-  }
-
-  async function hiddenFloorGuardRestorePending() {
-    const guard = state.chatTools.hiddenGuard;
-    if (guard.busy) return;
-    const snapshot = getActiveChatActionContext();
-    if (!snapshot) {
-      hiddenFloorGuardNotify('error', '请先进入需要恢复隐藏楼层的聊天。');
-      return;
-    }
-    guard.busy = true;
-    hiddenFloorGuardUpdateUI();
-    let restored = 0;
-    let alreadyHidden = 0;
-    try {
-      const saved = await hiddenFloorGuardReadRecord(snapshot.chatKey);
-      const records = Array.isArray(saved?.records) ? saved.records : [];
-      const analysis = hiddenFloorGuardAnalyze(records, snapshot.chat);
-      const recoverable = analysis.lost.filter(item => item.confidence === 'high' && item.recordId);
-      const targetRecordIds = [...new Set(recoverable.map(item => item.recordId))];
-      if (!targetRecordIds.length) {
-        throw new Error('没有能够可靠定位的待恢复楼层；请核对后接受当前状态。');
-      }
-
-      guard.suppress = true;
-      const remainingIds = new Set(targetRecordIds);
-      while (remainingIds.size) {
-        const beforeRead = getActiveChatActionContext();
-        if (!beforeRead || beforeRead.chatKey !== snapshot.chatKey) {
-          throw new Error('聊天已切换，已取消恢复操作。');
-        }
-
-        const currentSaved = await hiddenFloorGuardReadRecord(beforeRead.chatKey);
-        const currentRecords = Array.isArray(currentSaved?.records) ? currentSaved.records : [];
-
-        // Re-read the host chat after the asynchronous database read. This is
-        // the floor map used by the next native command, not the initial map.
-        const latest = getActiveChatActionContext();
-        if (!latest || latest.chatKey !== snapshot.chatKey) {
-          throw new Error('聊天已切换，已取消恢复操作。');
-        }
-        const batch = hiddenFloorGuardSelectRecoveryBatch(currentRecords, latest.chat, [...remainingIds]);
-        if (!batch.ok) {
-          throw new Error('部分消息身份已变化或无法唯一匹配；为避免恢复错误楼层，本次操作已停止。');
-        }
-        for (const recordId of batch.completedIds) {
-          if (remainingIds.delete(recordId)) alreadyHidden++;
-        }
-        if (batch.complete) break;
-
-        const range = batch.range;
-        const batchRecordIds = batch.entries.map(item => item.recordId);
-        if (!range || !batchRecordIds.length
-          || batch.entries.length !== range.end - range.start + 1) {
-          throw new Error('恢复范围无法与目标消息身份一一对应，已停止操作。');
-        }
-
-        // No await occurs between this final snapshot and command dispatch.
-        const preflight = getActiveChatActionContext();
-        if (!preflight || preflight.chatKey !== snapshot.chatKey) {
-          throw new Error('聊天已切换，已取消恢复操作。');
-        }
-        const preflightBatch = hiddenFloorGuardSelectRecoveryBatch(
-          currentRecords, preflight.chat, batchRecordIds,
-        );
-        if (!preflightBatch.ok || preflightBatch.complete
-          || preflightBatch.range?.start !== range.start
-          || preflightBatch.range?.end !== range.end
-          || preflightBatch.entries.length !== batchRecordIds.length
-          || preflightBatch.entries.some((item, index) => item.recordId !== batchRecordIds[index])) {
-          throw new Error('执行前消息位置发生变化；为避免恢复错误楼层，已取消本次操作。');
-        }
-
-        const result = await executeTLESlashCommand(
-          '/hide ' + range.start + '-' + range.end,
-          preflight.context,
-        );
-        if (result?.isError) throw new Error(result.errorMessage || '酒馆执行隐藏命令失败。');
-        if (result?.isAborted || result?.isQuietlyAborted) {
-          throw new Error(result.abortReason || '恢复操作已中止。');
-        }
-
-        await hiddenFloorGuardAfterPaint();
-        const after = getActiveChatActionContext();
-        if (!after || after.chatKey !== snapshot.chatKey) {
-          throw new Error('恢复命令执行后聊天发生切换；请重新核验保护状态。');
-        }
-        const afterSaved = await hiddenFloorGuardReadRecord(after.chatKey);
-        const afterRecords = Array.isArray(afterSaved?.records) ? afterSaved.records : [];
-        const afterBatch = hiddenFloorGuardSelectRecoveryBatch(afterRecords, after.chat, batchRecordIds);
-        if (!afterBatch.ok || !afterBatch.complete) {
-          throw new Error('恢复命令已发送，但执行后身份核验未通过；请检查聊天后再继续。');
-        }
-
-        for (const recordId of batchRecordIds) remainingIds.delete(recordId);
-        restored += batchRecordIds.length;
-      }
-
-      guard.suppress = false;
-      await hiddenFloorGuardAfterPaint();
-      await hiddenFloorGuardVerify(getActiveChatActionContext());
-      hiddenFloorGuardNotify(
-        'success',
-        '恢复核验完成：本次恢复 ' + restored + ' 条，操作前已处于隐藏状态 ' + alreadyHidden + ' 条。',
-      );
-    } catch (error) {
-      guard.suppress = false;
-      hiddenFloorGuardNotify('error', error?.message || '恢复隐藏楼层失败。');
-      await hiddenFloorGuardVerify(getActiveChatActionContext());
-    } finally {
-      guard.suppress = false;
-      guard.busy = false;
-      hiddenFloorGuardUpdateUI();
-    }
-  }
-
-  async function hiddenFloorGuardAcceptPending() {
-    const guard = state.chatTools.hiddenGuard;
-    if (guard.busy) return;
-    const snapshot = getActiveChatActionContext();
-    if (!snapshot) return;
-    guard.busy = true;
-    hiddenFloorGuardUpdateUI();
-    try {
-      const saved = await hiddenFloorGuardReadRecord(snapshot.chatKey);
-      const records = Array.isArray(saved?.records) ? saved.records : [];
-      const analysis = hiddenFloorGuardAnalyze(records, snapshot.chat);
-      const discardIds = new Set([...analysis.lost, ...analysis.missing]
-        .map(item => item.recordId).filter(Boolean));
-      const kept = records.filter(record => !discardIds.has(record.recordId));
-      const next = kept.concat(analysis.newHidden.map(hiddenFloorGuardCreateRecord));
-      await hiddenFloorGuardWriteRecord({
-        schemaVersion: 1, chatKey: snapshot.chatKey, records: next, updatedAt: Date.now(),
-      });
-      guard.records = next;
-      guard.pending = null;
-      guard.status = 'ready';
-      guard.error = '';
-      guard.lastNoticeKey = '';
-      hiddenFloorGuardUpdateUI();
-      await hiddenFloorGuardVerify(snapshot);
-      hiddenFloorGuardNotify('success', '已接受当前聊天的隐藏状态；未更改任何楼层。');
-    } catch (error) {
-      guard.status = 'error';
-      guard.error = error?.message || String(error);
-      hiddenFloorGuardUpdateUI();
-      hiddenFloorGuardNotify('error', '更新隐藏楼层保护记录失败：' + guard.error);
-    } finally {
-      guard.busy = false;
-      hiddenFloorGuardUpdateUI();
     }
   }
 
@@ -19080,97 +17916,24 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     }
   }
 
-  function updateChatToolsPanel(snapshot = getActiveChatActionContext()) {
-    const tools = state.chatTools;
-    const panel = tools.panel;
-    if (!panel || !snapshot) return;
-
-    if (tools.chatKey !== snapshot.chatKey) {
-      tools.chatKey = snapshot.chatKey;
-      panel.querySelectorAll('[data-chat-action-input]').forEach(input => {
-        input.value = '';
-        const clearButton = input.closest('.tle-chat-tools-input-wrap')?.querySelector('[data-chat-action-clear]');
-        syncChatActionClearButton(input, clearButton);
-      });
-    }
-
-    const hasMessages = snapshot.lastMessageId >= 0;
-    panel.querySelectorAll('[data-chat-action-input]').forEach(input => { input.disabled = !hasMessages; });
-    panel.querySelectorAll('[data-chat-action-submit], [data-chat-action-clear]').forEach(button => { button.disabled = !hasMessages; });
-
-    const chatMeta = panel.querySelector('[data-tle-chat-tools-chat-meta]');
-    if (chatMeta) {
-      chatMeta.textContent = hasMessages
-        ? `当前共 ${snapshot.chat.length} 条消息 · mesid 0–${snapshot.lastMessageId}`
-        : '当前聊天还没有消息';
-    }
-
-    const summary = getHiddenMessageRangeSummary(snapshot);
-    const value = panel.querySelector('[data-tle-hidden-range]');
-    const meta = panel.querySelector('[data-tle-hidden-meta]');
-    const copy = panel.querySelector('[data-chat-tools-copy]');
-    if (value) value.textContent = summary.text || '暂无隐藏楼层';
-    if (meta) meta.textContent = summary.count ? `已隐藏 ${summary.count} 条消息` : '当前没有隐藏消息';
-    if (copy) copy.disabled = summary.count === 0;
-    panel.dataset.hiddenCount = String(summary.count);
-    hiddenFloorGuardUpdateUI();
-  }
-
-  function queueChatToolsRangeRefresh() {
-    const tools = state.chatTools;
-    if (state.destroyed || !tools.open || tools.refreshFrame) return;
-    tools.refreshFrame = HOST_WIN.requestAnimationFrame(() => {
-      tools.refreshFrame = 0;
-      if (state.destroyed || !tools.open || tools.suppressObserver) return;
-      const snapshot = getActiveChatActionContext();
-      if (!snapshot || (tools.chatKey && snapshot.chatKey !== tools.chatKey)) {
-        closeChatTools(false);
-        queueChatShortcutRefresh();
-        return;
-      }
-      updateChatToolsPanel(snapshot);
-    });
-  }
-
-  function observeChatToolsHiddenState() {
-    const tools = state.chatTools;
-    tools.observer?.disconnect();
-    tools.observer = null;
-    const chat = HOST_DOC.getElementById('chat');
-    if (!chat) return;
-    tools.observer = new HOST_WIN.MutationObserver(() => {
-      if (!tools.suppressObserver) queueChatToolsRangeRefresh();
-    });
-    tools.observer.observe(chat, {
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['is_system'],
-    });
-  }
-
   function openChatTools() {
     if (!chatToolsEnabled) return;
     const tools = state.chatTools;
     const snapshot = getActiveChatActionContext();
     if (!tools.button || !tools.panel || !snapshot) return;
     if (hasOpenChatOverlay() || hasExternalFullscreenSurfaceAtChatToolsButton()) return;
-
-    updateChatToolsPanel(snapshot);
-    tools.page = 'tools';
+    tools.chatKey = snapshot.chatKey;
+    const defaultPage = getDefaultSessionPage();
     tools.recent.onlyCurrent = false;
     if (tools.recent.filterButton) {
       tools.recent.filterButton.classList.remove('active');
       tools.recent.filterButton.setAttribute('aria-pressed', 'false');
     }
-    setChatToolsPage('tools', false);
+    setChatToolsPage(defaultPage, false);
     tools.open = true;
     tools.panel.hidden = false;
     tools.button.setAttribute('aria-expanded', 'true');
     tools.button.setAttribute('aria-label', '关闭会话侠');
-    observeChatToolsHiddenState();
-    hiddenFloorGuardBindEvents();
-    hiddenFloorGuardAttachObserver();
-    hiddenFloorGuardScheduleVerify();
     queueChatShortcutRefresh();
   }
 
@@ -19180,16 +17943,10 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     tools.open = false;
     tools.recent.requestId++;
     tools.recent.loading = false;
-    tools.observer?.disconnect();
-    tools.observer = null;
-    if (tools.refreshFrame) HOST_WIN.cancelAnimationFrame(tools.refreshFrame);
-    tools.refreshFrame = 0;
     if (tools.panel) tools.panel.hidden = true;
     tools.button?.setAttribute('aria-expanded', 'false');
     tools.button?.setAttribute('aria-label', '打开会话侠');
-    if (restoreFocus && tools.button?.isConnected && !tools.button.hidden) {
-      tools.button.focus({ preventScroll: true });
-    }
+    if (restoreFocus && tools.button?.isConnected && !tools.button.hidden) tools.button.focus({ preventScroll: true });
   }
 
   function toggleChatTools() {
@@ -19197,48 +17954,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     if (state.chatTools.open) closeChatTools(false);
     else openChatTools();
   }
-
-  async function copyHiddenMessageRanges() {
-    const snapshot = getActiveChatActionContext();
-    if (!snapshot) {
-      chatActionNotify('error', '当前没有可用的聊天。');
-      return;
-    }
-    const summary = getHiddenMessageRangeSummary(snapshot);
-    if (!summary.count) {
-      chatActionNotify('info', '当前聊天没有隐藏楼层。');
-      return;
-    }
-
-    try {
-      let copied = false;
-      if (HOST_WIN.navigator.clipboard?.writeText) {
-        try {
-          await HOST_WIN.navigator.clipboard.writeText(summary.text);
-          copied = true;
-        } catch {}
-      }
-      if (!copied) {
-        const textarea = HOST_DOC.createElement('textarea');
-        textarea.value = summary.text;
-        textarea.setAttribute('readonly', '');
-        textarea.style.cssText = 'position:fixed;inset:0 auto auto -9999px;opacity:0;';
-        HOST_DOC.body.appendChild(textarea);
-        try {
-          textarea.select();
-          copied = HOST_DOC.execCommand('copy');
-        } finally {
-          textarea.remove();
-        }
-      }
-      if (!copied) throw new Error('当前环境不允许访问剪贴板。');
-      chatActionNotify('success', '已复制隐藏楼层范围。');
-    } catch (error) {
-      chatActionNotify('error', error?.message || '复制失败。');
-    }
-  }
-
-  const SCROLL_BOTTOM_THRESHOLD = 100;
 
   function queueScrollBottomUpdate() {
     const scroll = state.scrollBottom;
@@ -19548,34 +18263,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         </button>
       </header>
       <nav class="tle-chat-tools-tabs" aria-label="会话侠页面"></nav>
-      <section class="tle-chat-tools-page" data-chat-tools-page="tools">
-        <div class="tle-chat-tools-actions" data-tle-chat-tools-actions></div>
-        <section class="tle-chat-tools-range">
-          <div class="tle-chat-tools-range-heading">
-            <div>
-              <strong>已隐藏楼层范围</strong>
-              <div class="tle-chat-tools-range-meta" data-tle-hidden-meta>读取中…</div>
-            </div>
-            <button type="button" class="menu_button" data-chat-tools-copy disabled>
-              <i class="fa-regular fa-copy" aria-hidden="true"></i>
-              <span>复制范围</span>
-            </button>
-          </div>
-          <div class="tle-chat-tools-range-value" data-tle-hidden-range aria-live="polite">读取中…</div>
-          <div class="tle-chat-tools-chat-meta" data-tle-chat-tools-chat-meta></div>
-        </section>
-        <section class="tle-chat-tools-protection" data-tle-hidden-protection>
-          <div class="tle-chat-tools-protection-heading">
-            <strong>隐藏楼层保护</strong>
-            <small data-tle-hidden-protection-status>正在连接本机保护存储…</small>
-          </div>
-          <p class="tle-chat-tools-protection-alert" data-tle-hidden-protection-alert role="status" hidden></p>
-          <div class="tle-chat-tools-protection-actions" data-tle-hidden-protection-actions hidden>
-            <button type="button" class="menu_button" data-hidden-guard-action="restore">恢复隐藏</button>
-            <button type="button" class="menu_button" data-hidden-guard-action="accept">接受当前状态</button>
-          </div>
-        </section>
-      </section>
       <section class="tle-chat-tools-page" data-chat-tools-page="recent" hidden>
         <div class="tle-chat-tools-recent-toolbar">
           <input type="search" class="tle-search-field text_pole" data-chat-tools-recent-search placeholder="搜索角色名、聊天名称或消息" autocomplete="off" spellcheck="false" aria-label="搜索最近聊天">
@@ -19606,10 +18293,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       <section class="tle-chat-tools-page" data-chat-tools-page="mask" hidden>
         <div class="tle-mask-hero-root" data-mask-hero-root></div>
       </section>`;
-
-    for (const action of CHAT_ACTIONS) {
-      panel.querySelector('[data-tle-chat-tools-actions]').appendChild(createChatActionRow(action));
-    }
 
     const quickActions = panel.querySelector('[data-chat-quick-actions]');
     if (quickActions) quickActions.hidden = !chatQuickActionsEnabled;
@@ -19646,7 +18329,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     HOST_DOC.addEventListener('click', unmaskBeforeNativeEdit, { capture: true, signal: state.abort.signal });
     maskHeroSyncTabVisibility();
     maskHeroRenderPage();
-    hiddenFloorGuardStart();
     panel.addEventListener('change', event => {
       const target = event.target;
       const avatarInput = target?.closest?.('[data-mask-avatar-type]');
@@ -21429,14 +20111,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
 
     const chatToolsPanel = target.closest('#' + ID.chatToolsPanel);
     if (chatToolsPanel) {
-      const guardAction = target.closest('[data-hidden-guard-action]');
-      if (guardAction) {
-        event.preventDefault();
-        event.stopPropagation();
-        if (guardAction.dataset.hiddenGuardAction === 'restore') void hiddenFloorGuardRestorePending();
-        if (guardAction.dataset.hiddenGuardAction === 'accept') void hiddenFloorGuardAcceptPending();
-        return;
-      }
       const maskAction = target.closest('[data-mask-hero-action]');
       if (maskAction) {
         event.preventDefault();
@@ -21495,20 +20169,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         if (companionAction === 'manager') companionOpenManager();
         return;
       }
-      const clearButton = target.closest('[data-chat-action-clear]');
-      if (clearButton) {
-        event.preventDefault();
-        event.stopPropagation();
-        const row = clearButton.closest('[data-chat-action-row]');
-        const input = clearButton.closest('.tle-chat-tools-input-wrap')?.querySelector('[data-chat-action-input]');
-        if (input && !input.disabled) {
-          input.value = '';
-          syncChatActionClearButton(input, clearButton);
-          input.focus({ preventScroll: true });
-        }
-        return;
-      }
-
       const tab = target.closest('[data-chat-tools-tab]');
       if (tab) {
         event.preventDefault();
@@ -21527,21 +20187,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           filterButton.setAttribute('aria-pressed', String(recent.onlyCurrent));
         }
         filterRecentChatRows();
-        return;
-      }
-      const submit = target.closest('[data-chat-action-submit]');
-      if (submit) {
-        event.preventDefault();
-        event.stopPropagation();
-        const row = submit.closest('[data-chat-action-row]');
-        const input = row?.querySelector('[data-chat-action-input="jump"], [data-chat-action-input="range-start"]');
-        void runChatAction(submit.dataset.chatActionSubmit, input, submit);
-        return;
-      }
-      if (target.closest('[data-chat-tools-copy]')) {
-        event.preventDefault();
-        event.stopPropagation();
-        void copyHiddenMessageRanges();
         return;
       }
       if (target.closest('[data-chat-tools-recent-refresh]')) {
@@ -22330,7 +20975,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       contextExecutorAvailable: slashExecutorAvailable,
       fallbackDynamicImportConfigured: true,
       fallbackFunctionConstructorAvailable: typeof HOST_WIN.Function === 'function',
-      commandsUsedByTLE: CHAT_ACTIONS.map(item => `/${item.id === 'jump' ? 'chat-jump' : item.id}`),
+      commandsUsedByTLE: moduleKernel.getAPI('session.floor')?.commandsUsedByTLE || [],
       registryInspection: '当前源码未确认可安全读取的公开只读命令注册表；未执行任何命令，避免修改聊天或楼层状态。',
       executionProbe: 'not-run (non-destructive diagnostics only)',
       status: slashExecutorAvailable ? 'executor-api-present' : (typeof HOST_WIN.Function === 'function' ? 'context-executor-absent; dynamic-import fallback configured but not probed' : 'executor-api-unavailable'),
@@ -22381,7 +21026,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       informationStation: infoStationDiagnostic,
       quickSwitch: { moduleIds: QUICK_MODULES.map(item => item.id), groups: quickGroupSummary, groupManagerOpen: Boolean(quickPanel?.embedded && state.globalSearchOpen && state.globalSearchView === 'resources'), pickerOpen: Boolean(HOST_DOC.querySelector('#tle-quick-picker')) },
       optionalFolds: { enabled: foldConfig.enabled, options: { ...foldConfig.options }, activeFoldCount: foldRecords.size, observerPresent: Boolean(state.presetFoldObserver) },
-      chatTools: { enabled: chatToolsEnabled, quickActionsEnabled: chatQuickActionsEnabled, open: state.chatTools.open, buttonPresent: Boolean(state.chatTools.button?.isConnected), panelPresent: Boolean(state.chatTools.panel?.isConnected), recentLoading: state.chatTools.recent.loading, recentItemCount: state.chatTools.recent.items?.length || 0, currentChatFilter: state.chatTools.recent.onlyCurrent, actions: CHAT_ACTIONS.map(item => item.id) },
+      chatTools: { enabled: chatToolsEnabled, quickActionsEnabled: chatQuickActionsEnabled, open: state.chatTools.open, buttonPresent: Boolean(state.chatTools.button?.isConnected), panelPresent: Boolean(state.chatTools.panel?.isConnected), recentLoading: state.chatTools.recent.loading, recentItemCount: state.chatTools.recent.items?.length || 0, currentChatFilter: state.chatTools.recent.onlyCurrent, actions: moduleKernel.getAPI('session.floor')?.actions || [] },
       maskHero: { enabled: maskHeroEnabled, planCount: maskHeroRuntime.plans.length, applied: Boolean(state.chatTools.maskHero.appliedConfig), activeChatKey: state.chatTools.maskHero.appliedChatKey },
       chatShortcut: { present: Boolean(state.chatShortcut?.isConnected), destination: chatShortcutDestination },
       chatFade: {
@@ -22468,7 +21113,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           },
         };
       })(),
-      observers: { mainLayout: Boolean(state.observer), theme: Boolean(state.themeObserver), panel: Boolean(state.panelObserver), diagnosticButton: Boolean(state.diagnosticButtonObserver), presetFolds: Boolean(state.presetFoldObserver), advancedFormattingInit: Boolean(state.advancedFormattingInitObserver), reasoningFormat: Boolean(state.reasoningFormatObserver), globalSearch: Boolean(search.observer), characterWorkspace: Boolean(state.character.detailObserver), chatShortcut: Boolean(state.chatShortcutObserver), chatTools: Boolean(state.chatTools.observer), chatFadeWallpaper: Boolean(state.chatFade.wallpaperObserver), chatFadeParent: Boolean(state.chatFade.wallpaperParentObserver), chatFadeResize: Boolean(state.chatFade.resizeObserver) },
+      observers: { mainLayout: Boolean(state.observer), theme: Boolean(state.themeObserver), panel: Boolean(state.panelObserver), diagnosticButton: Boolean(state.diagnosticButtonObserver), presetFolds: Boolean(state.presetFoldObserver), advancedFormattingInit: Boolean(state.advancedFormattingInitObserver), reasoningFormat: Boolean(state.reasoningFormatObserver), globalSearch: Boolean(search.observer), characterWorkspace: Boolean(state.character.detailObserver), chatShortcut: Boolean(state.chatShortcutObserver), sessionFloor: Boolean(moduleKernel.getAPI('session.floor')?.isObserving?.()), chatFadeWallpaper: Boolean(state.chatFade.wallpaperObserver), chatFadeParent: Boolean(state.chatFade.wallpaperParentObserver), chatFadeResize: Boolean(state.chatFade.resizeObserver) },
       requiredNodes: requiredNodeStatus,
       missingRequiredNodes: Object.entries(requiredNodeStatus).filter(([, exists]) => !exists).map(([selector]) => selector),
     };
@@ -23012,7 +21657,7 @@ function createTLEGalleryHome(window, document) {
     'use strict';
 
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.310';
+    const VERSION = '0.3.311';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -25292,7 +23937,6 @@ function createTLEGalleryHome(window, document) {
         error?.message || error, details.ownerId || details.pageId || 'session-pages');
     },
   });
-  sessionPageRegistry.core.register({ id: 'tools', label: '楼层侠', order: 10 });
   sessionPageRegistry.core.register({
     id: 'recent', label: '最近聊天', order: 20,
     onActivate() {
@@ -25312,50 +23956,70 @@ function createTLEGalleryHome(window, document) {
     onActivate() { maskHeroRenderPage(); },
   });
 
+  function getDefaultSessionPage() {
+    return sessionPageRegistry.core.get('session.floor')?.visible ? 'session.floor' : 'recent';
+  }
+
+  const chatContextLifecycleListeners = new Set();
+
+  function emitChatContextLifecycle(type) {
+    let snapshot = null;
+    try { snapshot = getActiveChatActionContext(); } catch {}
+    const event = Object.freeze({ type, chatKey: snapshot?.chatKey || null });
+    for (const listener of [...chatContextLifecycleListeners]) {
+      try { listener(event); }
+      catch (error) { rememberDiagnosticError('chat-context-lifecycle', error?.message || error, 'chat-context'); }
+    }
+  }
+
   const coreModuleServices = Object.freeze({
+
     'session-pages': sessionPageRegistry.service,
     'chat-context': Object.freeze({
-      getActive() {
-        const snapshot = getActiveChatActionContext();
-        if (!snapshot) return null;
-        const chat = snapshot.chat.map(message => {
-          const extra = message?.extra && typeof message.extra === 'object' ? message.extra : {};
-          const genId = extra.gen_id ?? message?.gen_id ?? '';
-          const sendDate = message?.send_date ?? message?.sendDate ?? extra.send_date ?? '';
-          return Object.freeze({
-            is_system: message?.is_system,
-            is_user: message?.is_user,
-            mes: message?.mes ?? message?.message ?? '',
-            message: message?.message ?? '',
-            name: message?.name ?? message?.name2 ?? '',
-            name2: message?.name2 ?? '',
-            send_date: sendDate,
-            sendDate: message?.sendDate ?? '',
-            gen_id: genId,
-            extra: Object.freeze({ gen_id: genId, send_date: sendDate }),
-          });
-        });
+      createModuleView({ signal } = {}) {
+        if (!signal || typeof signal.addEventListener !== 'function' || signal.aborted) throw new Error('Chat Context 必须绑定有效的模块 AbortSignal。');
+        const assertActive = () => { if (signal.aborted) throw new Error('Chat Context 模块服务引用已失效。'); };
         return Object.freeze({
-          chatKey: snapshot.chatKey,
-          lastMessageId: snapshot.lastMessageId,
-          chat: Object.freeze(chat),
+          getActive() {
+            assertActive();
+            const snapshot = getActiveChatActionContext();
+            if (!snapshot) return null;
+            const chat = snapshot.chat.map(message => {
+              const extra = message?.extra && typeof message.extra === 'object' ? message.extra : {};
+              const genId = extra.gen_id ?? message?.gen_id ?? '';
+              const sendDate = message?.send_date ?? message?.sendDate ?? extra.send_date ?? '';
+              return Object.freeze({is_system:message?.is_system,is_user:message?.is_user,mes:message?.mes??message?.message??'',message:message?.message??'',name:message?.name??message?.name2??'',name2:message?.name2??'',send_date:sendDate,sendDate:message?.sendDate??'',gen_id:genId,extra:Object.freeze({gen_id:genId,send_date:sendDate})});
+            });
+            return Object.freeze({chatKey:snapshot.chatKey,lastMessageId:snapshot.lastMessageId,chat:Object.freeze(chat)});
+          },
+          getCurrentRole(){assertActive();const role=companionCurrentRole();return role?Object.freeze({...role}):null;},
+          isGenerating(){assertActive();return isNativeGenerationVisible();},
+          executeSlashCommand(command,expectedChatKey){
+            assertActive();const snapshot=getActiveChatActionContext();
+            if(!snapshot)throw new Error('请先进入一个角色或群聊。');
+            if(expectedChatKey&&snapshot.chatKey!==expectedChatKey)throw new Error('聊天已切换，已取消操作。');
+            return executeTLESlashCommand(String(command||''),snapshot.context);
+          },
+          subscribeLifecycle(handler){
+            assertActive();if(typeof handler!=='function')throw new Error('Chat Context 生命周期处理器必须是函数。');
+            let active=true;const cleanups=[];
+            const deliver=event=>{if(!active||signal.aborted)return;try{handler(event);}catch(error){rememberDiagnosticError('chat-context-lifecycle-handler',error?.message||error,'chat-context');}};
+            chatContextLifecycleListeners.add(deliver);
+            const context=HOST_WIN.SillyTavern?.getContext?.(),source=context?.eventSource,types=context?.eventTypes||context?.event_types;
+            if(source&&typeof source.on==='function'&&types){
+              const seen=new Set();
+              for(const key of ['CHAT_CHANGED','CHAT_LOADED']){
+                const eventType=types[key];if(typeof eventType!=='string'||!eventType||seen.has(eventType))continue;seen.add(eventType);
+                const sourceHandler=()=>{let snapshot=null;try{snapshot=getActiveChatActionContext();}catch{}deliver(Object.freeze({type:key==='CHAT_CHANGED'?'chat-changed':'chat-loaded',chatKey:snapshot?.chatKey||null}));};
+                try{source.on(eventType,sourceHandler);cleanups.push(()=>{const remove=source.removeListener||source.off;if(typeof remove==='function')remove.call(source,eventType,sourceHandler);});}
+                catch(error){rememberDiagnosticError('chat-context-lifecycle-subscribe',error?.message||error,'chat-context');}
+              }
+            }
+            const unsubscribe=()=>{if(!active)return false;active=false;chatContextLifecycleListeners.delete(deliver);for(const cleanup of cleanups.splice(0).reverse()){try{cleanup();}catch{}}signal.removeEventListener('abort',unsubscribe);return true;};
+            signal.addEventListener('abort',unsubscribe,{once:true});return unsubscribe;
+          }
         });
-      },
-      getCurrentRole() {
-        const role = companionCurrentRole();
-        return role ? Object.freeze({ ...role }) : null;
-      },
-      isGenerating() {
-        return isNativeGenerationVisible();
-      },
-      executeSlashCommand(command, expectedChatKey) {
-        const snapshot = getActiveChatActionContext();
-        if (!snapshot) throw new Error('请先进入一个角色或群聊。');
-        if (expectedChatKey && snapshot.chatKey !== expectedChatKey) {
-          throw new Error('聊天已切换，已取消操作。');
-        }
-        return executeTLESlashCommand(String(command || ''), snapshot.context);
-      },
+      }
     }),
     'resource-catalog': Object.freeze({
       createModuleView({ signal }) {
@@ -25384,7 +24048,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.310',
+    coreVersion: '0.3.311',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -25396,7 +24060,7 @@ function createTLEGalleryHome(window, document) {
 
   const moduleChannel = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.channel === 'test' ? 'test' : 'stable';
   const moduleManifestUrl = moduleChannel === 'test'
-    ? 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/integration/phase-3.2-session-page-registry-20261129/modules/test.json'
+    ? 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/integration/phase-3.2.1-session-floor-20261129/modules/test.json'
     : 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/modules/stable.json';
   const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({
     kernel: moduleKernel,
@@ -25457,7 +24121,6 @@ function createTLEGalleryHome(window, document) {
     // Stop every observer/listener before moving DOM back. Otherwise the observer can
     // see the restoration itself and immediately re-apply the engine workspace.
     state.destroyed = true;
-    hiddenFloorGuardStop();
     navEdgeSwipeAbort?.abort();
     navEdgeSwipeAbort = null;
     if (state.floorZeroClearanceFrame) HOST_WIN.cancelAnimationFrame(state.floorZeroClearanceFrame);
@@ -25549,7 +24212,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.310',
+    version: '0.3.311',
     ready: false,
     destroy,
     state,
@@ -25863,8 +24526,7 @@ function createTLEGalleryHome(window, document) {
       syncScrollBottomElements();
       queueInfoRefresh();
       if (chatRootChanged) {
-        hiddenFloorGuardAttachObserver();
-        hiddenFloorGuardScheduleVerify();
+        emitChatContextLifecycle('chat-root-changed');
       }
       if (chatRootChanged && chatFadeEnabled) scheduleChatFadeRefresh();
     });
@@ -26019,5 +24681,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.310 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.311 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();
