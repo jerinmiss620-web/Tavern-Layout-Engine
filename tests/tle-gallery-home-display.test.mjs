@@ -20,6 +20,7 @@ const dom = new JSDOM(`<!doctype html><html><head></head><body>
       </div></div>
     </section>
   </div>
+  <button id="rm_button_selected_ch" type="button">角色编辑</button>
   <dialog class="popup">
     <div class="popup-body">
       <div class="popup-inputs">
@@ -36,10 +37,23 @@ const stored = new Map([
 const requests = [];
 const context = {
   characters: [
-    { avatar: 'alpha.png', name: 'Alpha' },
+    {
+      avatar: 'alpha.png',
+      name: 'Alpha',
+      description: 'Alpha description',
+      first_mes: '默认开场白正文',
+      fav: 'true',
+      date_added: Date.now() - 7 * 86400000,
+      data: { alternate_greetings: ['备选开场白一', '备选开场白二'] },
+    },
     { avatar: 'beta.png', name: 'Beta' },
     { avatar: 'gamma.png', name: 'Gamma' },
   ],
+  async selectCharacterById(index, options) {
+    this.this_chid = index;
+    this.lastSelectedCharacter = index;
+    this.lastSelectionOptions = options;
+  },
   accountStorage: {
     getItem(key) { return stored.has(key) ? stored.get(key) : null; },
     setItem(key, value) { stored.set(key, String(value)); },
@@ -52,6 +66,10 @@ const records = [
   { avatar: 'beta.png', file_name: 'beta-chat.jsonl', char_name: 'Beta', last_mes: '2026-11-26T10:00:00Z', mes: 'Beta recent message' },
 ];
 dom.window.SillyTavern = { getContext: () => context };
+dom.window.document.getElementById('rm_button_selected_ch').addEventListener('click', () => {
+  context.menuType = 'character_edit';
+  context.editorOpened = true;
+});
 dom.window.IntersectionObserver = class {
   observe() {}
   unobserve() {}
@@ -131,6 +149,52 @@ assert.deepEqual(cardNames(), ['Beta', 'Alpha'],
   'Switching back to chatted-only mode refreshes the data source and removes unchatted characters');
 assert.equal(gallery.getLayoutSettings().displayMode, 'chatted');
 
+// Detail page: exact three-row order, import age, favorite state and all greeting variants.
+assert.equal(await gallery.openDetail('alpha.png'), true);
+const detailMain = dom.window.document.querySelector('.freesia-gallery-detail-main');
+const detailRows = Array.from(detailMain.children);
+assert.equal(detailRows.length, 3, 'Detail content has exactly three rows beside the avatar');
+assert.ok(detailRows[0].classList.contains('freesia-gallery-detail-heading'),
+  'Row 1 contains the character name and bound worldbook');
+assert.ok(detailRows[1].classList.contains('freesia-gallery-detail-meta'),
+  'Row 2 contains import age, favorite status and greetings action');
+assert.ok(detailRows[2].classList.contains('freesia-gallery-description'),
+  'Row 3 contains the character description');
+assert.match(detailRows[1].querySelector('.freesia-gallery-detail-age').textContent, /已入库 \d+ 天|今日入库/);
+assert.equal(detailRows[1].querySelector('.freesia-gallery-detail-favorite').textContent, '★ 已收藏');
+const greetingsButton = detailRows[1].querySelector('.freesia-gallery-greetings-button');
+assert.equal(greetingsButton.textContent, '开场白 3');
+
+const styleText = dom.window.document.getElementById('freesia-gallery-home-style').textContent;
+assert.match(styleText, /--freesia-gallery-description-padding: 8px 10px/,
+  'Desktop description padding has an explicit default');
+assert.match(styleText, /--freesia-gallery-description-padding: 6px 8px/,
+  'Mobile description padding overrides the desktop default');
+
+greetingsButton.click();
+let greetingsDialog = dom.window.document.querySelector('dialog.freesia-gallery-greetings-dialog');
+assert.ok(greetingsDialog, 'Clicking the greeting counter opens the greeting list');
+assert.equal(greetingsDialog.querySelectorAll('.freesia-gallery-greeting-item').length, 3);
+assert.ok(greetingsDialog.textContent.includes('默认开场白正文'));
+assert.ok(greetingsDialog.textContent.includes('备选开场白一'));
+assert.ok(greetingsDialog.textContent.includes('备选开场白二'));
+greetingsDialog.querySelector('.freesia-gallery-greetings-close').click();
+assert.equal(dom.window.document.querySelector('dialog.freesia-gallery-greetings-dialog'), null,
+  'The greeting list closes and removes its dialog');
+
+dom.window.document.querySelector('.freesia-gallery-character-link').dispatchEvent(
+  new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }),
+);
+await wait();
+assert.equal(context.lastSelectedCharacter, 0, 'The name action selects the matching character');
+assert.equal(context.lastSelectionOptions.switchMenu, true);
+assert.equal(context.editorOpened, true, 'The name action opens the native character edit panel');
+assert.equal(context.menuType, 'character_edit');
+
+greetingsButton.click();
+assert.ok(dom.window.document.querySelector('dialog.freesia-gallery-greetings-dialog'));
 gallery.stop();
+assert.equal(dom.window.document.querySelector('dialog.freesia-gallery-greetings-dialog'), null,
+  'Module teardown removes any open greeting dialog');
 dom.window.close();
 console.log('TLE gallery display-scope settings, legacy-setting migration, chat filtering, ordering and refresh behavior passed.');
