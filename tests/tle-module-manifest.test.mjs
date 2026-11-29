@@ -18,6 +18,7 @@ const sessionCompanionSource = read('modules/src/session-companion.js');
 const organizerContentSource = read('modules/src/organizer-content.js');
 const galleryHomeSource = read('modules/src/gallery-home.js');
 const chatFadeSource = read('modules/src/chat-fade.js');
+const chatScrollBottomSource = read('modules/src/chat-scroll-bottom.js');
 
 assert.equal(stable.schema_version, 1);
 assert.equal(stable.project, 'Tavern Layout Engine');
@@ -29,7 +30,7 @@ assert.equal(test.schema_version, 1);
 assert.equal(test.project, 'Tavern Layout Engine');
 assert.equal(test.channel, 'test');
 assert.equal(test.core_api_version, 2);
-assert.equal(test.modules.length, 9, 'Test manifest must contain the existing eight modules plus Chat Fade.');
+assert.equal(test.modules.length, 10, 'Test manifest must contain the existing nine modules plus Chat Scroll Bottom.');
 const pilot = test.modules.find(module => module.id === 'avatar.hd');
 const smoke = test.modules.find(module => module.id === 'core.services-smoke');
 assert.equal(pilot.id, 'avatar.hd');
@@ -127,6 +128,23 @@ assert.equal(chatFade.sha256, createHash('sha256').update(chatFadeSource, 'utf8'
 assert.equal(chatFade.size_bytes, Buffer.byteLength(chatFadeSource, 'utf8'));
 assert.doesNotMatch(chatFadeSource, /^\s*import\s/m,
   'The verified remote Chat Fade module must be self-contained.');
+
+const chatScrollBottom = test.modules.find(module => module.id === 'chat.scroll-bottom');
+assert.ok(chatScrollBottom);
+assert.equal(chatScrollBottom.version, '1.0.0');
+assert.equal(chatScrollBottom.api_version, 2);
+assert.equal(chatScrollBottom.parent_id, null);
+assert.deepEqual(chatScrollBottom.dependencies, []);
+assert.deepEqual(chatScrollBottom.permissions, ['host:window', 'host:document']);
+assert.equal(chatScrollBottom.enabled_by_default, true);
+assert.equal(chatScrollBottom.source_commit, '670d9081eeb76ca2b07e4a1f73dce3162f06cd1f');
+assert.equal(chatScrollBottom.source_path, 'modules/src/chat-scroll-bottom.js');
+assert.equal(chatScrollBottom.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + chatScrollBottom.source_commit + '/' + chatScrollBottom.source_path);
+assert.equal(chatScrollBottom.sha256, createHash('sha256').update(chatScrollBottomSource, 'utf8').digest('hex'));
+assert.equal(chatScrollBottom.size_bytes, Buffer.byteLength(chatScrollBottomSource, 'utf8'));
+assert.doesNotMatch(chatScrollBottomSource, /^\\s*import\\s/m,
+  'The verified remote Chat Scroll Bottom module must be self-contained.');
+
 
 const sessionFloor = test.modules.find(module => module.id === 'session.floor');
 assert.ok(session);
