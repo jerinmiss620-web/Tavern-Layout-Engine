@@ -322,7 +322,23 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - Main CI Run `46263965195` 全量通过：Core 构建同步、模块生命周期、Floor 与 Hidden Floor Guard、Stable/Test Manifest、不可变源码远程校验，以及使用实际下载 Bootstrap / Loader / Core 文件的更新链重放均通过。
 - ST 实机验收通过。**TT 最终实机验收改为通过现有 Bootstrap 1.0.6 → Stable Loader 0.3.6 → Stable Core v0.3.313 正式链路进行**；不再要求用户修复或重测 Test Loader 0.3.4。
 
-**Phase 3.3 已完成首轮代码提取：PR #40 将打码侠业务逻辑从 Core 移至独立 `session.mask` 子模块；目前处于自动化回归与构建闭环阶段。TT 正式链路验收仍单独跟踪，不阻塞后续模块开发；未经实机验证不得标记为 TT 通过。**
+**Phase 3.3 · 打码侠（Session Mask）**
+
+- 已将打码侠约 1,200 行业务逻辑与专属样式从 Core 移出，唯一权威源码为 `modules/src/session-mask.js`。
+- `session.mask@1.0.0` 作为 `session` 子模块注册，保留原方案存储 `tle.maskHero.plans.v1`、头像 IndexedDB、统一作用范围与可逆 DOM 变换。
+- Core 不再持有打码侠页面业务逻辑、点击处理或样式；模块通过 `session-pages` / `chat-context` 服务独立管理页面和聊天切换生命周期。
+- 自动化回归覆盖 DOM 规则、作用范围、原生编辑恢复、模块启停、页面卸载和资源清理；PR #40 的首轮完整 CI 已通过。
+- Stable Core / Loader / Bootstrap 与 Stable Manifest 未修改；TT 实机更新不作为模块化开发门槛。
+
+**Phase 3.4 · 配套侠（Session Companion）**
+
+- 正在将角色方案、角色默认方案、日夜定时、预设条目角色隔离、原生保存桥、世界书多选与资源应用完整迁移为 `session.companion@1.0.0`。
+- 保留现有 `tle.companion.v1` localStorage schema，不复制、不重置用户方案、默认项、日夜时段、手动保持标记、预设基线和活动角色状态。
+- 配套侠通过 Session Page Registry 注册为独立子页面；聊天切换使用 Core `chat-context` 生命周期服务；资源目录和原生快切能力通过 `resource-catalog` / `quick-ui` 生命周期服务访问。
+- 模块卸载必须恢复原生预设保存桥、取消定时器与事件订阅、关闭自己创建的 Quick Picker，并只卸载自己的页面、样式和资源。
+- 当前处于代码提取与自动化回归阶段，尚未进入 Stable。
+
+**当前统一层级：** `session` 父模块 → `session.floor`、`session.mask`、`session.companion` 三个独立子模块。楼层侠与打码侠已有独立模块源码；配套侠正在迁移。
 
 ## 10. 模块迁移完成后的新增功能待办
 
