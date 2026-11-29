@@ -136,7 +136,7 @@ function restoreSessionFloorForStableComparison(source, reference) {
     'observeChatToolsHiddenState',
   ], '  function openChatTools(', 'Session Floor panel helpers');
   const copyBlock = topLevelFunctionBlock(reference, 'copyHiddenMessageRanges')
-    .replace('\n  const SCROLL_BOTTOM_THRESHOLD = 100;\n', '\n');
+    .replace(/\n+  const SCROLL_BOTTOM_THRESHOLD = 100;\n/, '\n');
   normalized = insertBefore(normalized, '  const SCROLL_BOTTOM_THRESHOLD = 100;', copyBlock, 'Session Floor copy action');
   return normalized;
 }
