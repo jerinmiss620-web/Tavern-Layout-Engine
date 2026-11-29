@@ -318,14 +318,14 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 #### Phase 3.6.3 · 回底侠
 
-**状态：实现完成；Push CI 与 Test 通道固定源码校验 PASS，准备 PR。** 分支：`integration/phase-3.6.3-scroll-bottom-20261130`；基线：`main@23b4a5485570d8487a9ebca1e1f451abbe0f52ca`；通过提交：`6daee1434a0ba3488ab7627cda8de5d0e328ef86`。
+**状态：已完成并合并。** PR #44 合并提交 `82a71cdffd097174c7eefc6593ff12c0e00f44fc`；Push CI、PR CI 与 Main CI 均 PASS。
 
 - 唯一权威源码：`development/chat-scroll-bottom/chat-scroll-bottom.js`；独立模块：`chat.scroll-bottom@1.0.0`，Test Manifest 固定源码 Commit、SHA-256 与 UTF-8 字节数。
 - Core 使用同一权威源码保留离线 fallback；远程模块启动后接管，停止、失败或卸载时恢复 fallback。
 - 保留现有 TLE 设置面板和 `tle.scrollBottom.enabled`；按钮仍锚定在 `#form_sheld` 上方，不改变聊天输入区布局。
 - 保留 100px 回底阈值、平滑滚动、prefers-reduced-motion、正常生成状态提示，以及 quiet / impersonate / dry-run 过滤。
 - CSS 归模块所有；模块停止时清理按钮、样式、滚动监听、生成事件订阅与待处理 RAF。
-- Test Core v0.3.320 / Test Loader 0.3.8 / 十模块 Manifest 已建立；完整自动化回归与远程固定源码校验均已通过（GitHub Actions run `46303552817`）。
+- Test Core v0.3.320 / Test Loader 0.3.8 / 十模块 Manifest 已建立；完整自动化回归、远程固定源码校验与合并后 Main CI 均通过（Push run `46303552817`、Main run `46303870446`）。
 - Stable Core v0.3.313、Stable Loader 0.3.6、Bootstrap 1.0.6 与 Stable Manifest 均未修改。
 
 每个子阶段分别构建、固定源码、跑专项测试与完整回归；不安排用户反复进行 Test Loader 或 TT 实机验收。
