@@ -467,7 +467,19 @@ function stripSessionCompanionLegacy(source) {
   return normalized;
 }
 
-export function normalizeCoreSource(source, referenceSource = null) {
+export function replaceMarkedRegionFromReference(source, referenceSource, startMarker, endMarker) {
+  const referenceStart = referenceSource.indexOf(startMarker);
+  const referenceEnd = referenceSource.indexOf(endMarker, referenceStart);
+  const sourceStart = source.indexOf(startMarker);
+  const sourceEnd = source.indexOf(endMarker, sourceStart);
+  assert.ok(referenceStart >= 0 && referenceEnd > referenceStart, `Reference region missing: ${startMarker}`);
+  assert.ok(sourceStart >= 0 && sourceEnd > sourceStart, `Source region missing: ${startMarker}`);
+  return source.slice(0, sourceStart) +
+    referenceSource.slice(referenceStart, referenceEnd + endMarker.length) +
+    source.slice(sourceEnd + endMarker.length);
+}
+
+function normalizeCoreSource(source, referenceSource = null) {
   let normalized = source;
   const hasModules = normalized.includes('TLE_MODULE_KERNEL_START') || normalized.includes('TLE_MODULE_LOADER_START') || normalized.includes('TLE_SESSION_PAGE_REGISTRY_START');
   if (hasModules) {
@@ -482,7 +494,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
         '',
         'Organizer Content module readiness state');
       normalized = replaceFunctionFromReference(normalized, referenceSource, 'openQuickGroupManager');
-      normalized = replaceFunctionFromReference(normalized, referenceSource, 'createTLEGalleryHome');
+      normalized = replaceMarkedRegionFromReference(normalized, referenceSource, '/* TLE_GALLERY_HOME_START */', '/* TLE_GALLERY_HOME_END */');
     }
     normalized = removeRegion(normalized, '  /* TLE_MODULE_KERNEL_START */', '  /* TLE_MODULE_KERNEL_END */');
     normalized = removeRegion(normalized, '  /* TLE_MODULE_LOADER_START */', '  /* TLE_MODULE_LOADER_END */');
