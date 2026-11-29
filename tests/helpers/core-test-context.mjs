@@ -211,7 +211,7 @@ function restoreSessionMaskForStableComparison(source, reference) {
   const registrationEnd = reference.indexOf('\n  });', registrationStart);
   assert.ok(registrationStart >= 0 && registrationEnd > registrationStart, 'Cannot restore legacy Mask Hero page registration for stable comparison');
   const registration = reference.slice(registrationStart, registrationEnd + '\n  });'.length);
-  normalized = insertBefore(normalized, '  function getDefaultSessionPage() {', registration + '\n\n', 'Stable Mask Hero page registration');
+  normalized = insertBefore(normalized, '  function readInfoSettings() {', registration + '\n\n', 'Stable Mask Hero page registration');
 
   const stableDiagnostic = reference.split('\n').find(line => line.includes('maskHero: { enabled: maskHeroEnabled,'));
   assert.ok(stableDiagnostic, 'Cannot locate Stable Mask Hero diagnostic field');
