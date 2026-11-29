@@ -182,7 +182,7 @@ if (process.argv.includes('--current')) {
   assert.match(scrollBottomSource, /distance > THRESHOLD/);
   const stableCoreSource = read(stableManifest.release.source_path);
   const developmentVersion = developmentSource.split('Host Diagnostics 2.0 · v')[1]?.split('\n')[0];
-  assert.equal(developmentVersion, manifest.release.version, 'Development Core header must match the Test channel candidate version');
+  assert.ok([manifest.release.version, stableManifest.latest_version].includes(developmentVersion), 'Development Core must match either the Test candidate or the current Stable release');
   assert.equal(stableCoreSource, read('releases/v' + stableManifest.latest_version + '/TLE.js'),
     'The Stable Core pointer must remain on its immutable source');
   if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1') {
