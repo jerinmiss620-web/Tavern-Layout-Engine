@@ -75,7 +75,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     return hasImage || hasColor;
   }
 
-  function getChatFadePageBackground() {
+  // 主题明确设置 CSS 背景图（包括渐变）时优先透出主题背景，不复制壁纸镜像覆盖主题。\n  function getChatFadePageBackground() {
     const elements = [HOST_DOC.body, HOST_DOC.documentElement];
     for (const element of elements) {
       if (!element) continue;
@@ -721,10 +721,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     },
     getStatus,
   });
-}
-
-
-// Remote module lifecycle wrapper for the authoritative Chat Fade Engine factory.
+}\n\n// Remote module lifecycle wrapper for the authoritative Chat Fade Engine factory.
 export default function createChatFadeModule(context) {
   const signal = context?.signal;
   const HOST_WIN = context?.host?.window;
@@ -789,5 +786,4 @@ export default function createChatFadeModule(context) {
     }),
     destroy,
   };
-}
-
+}\n
