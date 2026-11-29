@@ -181,6 +181,16 @@ assert.match(moduleSource, /character\.fav/);
 assert.match(moduleSource, /function getCharacterGreetingEntries\(character\)/);
 assert.match(moduleSource, /data\?\.alternate_greetings/);
 assert.match(moduleSource, /function openGreetingsDialog\(character, entries\)/);
+assert.match(moduleSource, /getElementById\('popup_template'\)/,
+  'Greeting inspection clones the host-native popup template');
+assert.match(moduleSource, /dialog\.popup\.freesia-gallery-greetings-popup/,
+  'The greeting list uses the host popup class instead of a standalone dialog design');
+assert.match(moduleSource, /async function jumpToGreeting\(avatar, entry\)/);
+assert.match(moduleSource, /open_alternate_greetings/);
+assert.match(moduleSource, /#firstmessage_textarea/);
+assert.match(moduleSource, /alternate_greeting\[data-index=/);
+assert.match(moduleSource, /定位编辑/);
+assert.doesNotMatch(moduleSource, /dialog\.freesia-gallery-greetings-dialog/);
 assert.match(moduleSource, /async function openBoundLorebook\(worldName\)/);
 assert.match(moduleSource, /await import\('\/scripts\/world-info\.js'\)/);
 assert.match(moduleSource, /openWorldInfoEditor\(name\)/);
@@ -196,6 +206,8 @@ assert.match(moduleSource, /--freesia-gallery-description-padding: 8px 10px/,
   "Desktop description padding has a base value outside the mobile media query");
 assert.match(moduleSource, /freesia-gallery-detail-meta/);
 assert.match(moduleSource, /freesia-gallery-greetings-button/);
+assert.match(moduleSource, /freesia-gallery-greeting-preview/);
+assert.match(moduleSource, /freesia-gallery-greeting-jump/);
 assert.match(moduleSource, /setPage\('files'\);\s*renderFiles\(\)/);
 assert.doesNotMatch(moduleSource, /detailManageButton|freesia-gallery-manage|freesia-gallery-description-header|freesia-gallery-description-label|const filesButton/, "Remove redundant action buttons and description title row");
 
