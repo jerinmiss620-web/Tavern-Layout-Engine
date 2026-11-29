@@ -24,8 +24,10 @@ assert.equal(stable.schema_version, 1);
 assert.equal(stable.project, 'Tavern Layout Engine');
 assert.equal(stable.channel, 'stable');
 assert.equal(stable.core_api_version, 2);
-assert.deepEqual(stable.modules.map(module => module.id), ['session', 'session.floor'],
-  'Stable must promote only the Session parent and Floor child; Avatar and smoke stay out.');
+assert.deepEqual(stable.modules.map(module => module.id), [
+  'session', 'session.floor', 'session.mask', 'session.companion',
+  'organizer.content', 'gallery.home', 'chat.fade', 'chat.scroll-bottom',
+], 'Stable must contain all eight production modules and exclude Test-only Avatar and Smoke.');
 assert.equal(test.schema_version, 1);
 assert.equal(test.project, 'Tavern Layout Engine');
 assert.equal(test.channel, 'test');
@@ -190,8 +192,11 @@ assert.equal(sessionMask.source_url, 'https://raw.githubusercontent.com/jerinmis
 assert.equal(sessionMask.sha256, createHash('sha256').update(sessionMaskSource, 'utf8').digest('hex'));
 assert.equal(sessionMask.size_bytes, Buffer.byteLength(sessionMaskSource, 'utf8'));
 
-assert.deepEqual(stable.modules, [session, sessionFloor],
-  'Stable module entries must be the exact pinned Session parent and Floor entries from the verified Test manifest.');
+assert.deepEqual(stable.modules, [session, sessionFloor, sessionMask, sessionCompanion,
+  organizerContent, galleryHome, chatFade, chatScrollBottom],
+  'Stable entries must exactly match the eight approved production pins in the verified Test manifest.');
+assert.equal(stable.modules.some(module => module.id === 'avatar.hd' || module.id === 'core.services-smoke'), false,
+  'Test-only Avatar and Services Smoke must not be promoted to Stable.');
 
 assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
 assert.equal(schema.$defs.module.required.includes('source_commit'), true);
@@ -202,4 +207,4 @@ assert.equal(schema.$defs.module.required.includes('parent_id'), true);
 assert.equal(schema.$defs.module.required.includes('permissions'), true);
 assert.equal(schema.$defs.module.properties.source_url.pattern.includes('raw\\.githubusercontent\\.com'), true);
 
-console.log('TLE module manifests passed: Stable Session/Floor promotion and Test-only Avatar/Smoke/Companion/Mask pins are verified.');
+console.log('TLE module manifests passed: all eight production modules are pinned in Stable; Avatar and Services Smoke remain Test-only.');
