@@ -471,8 +471,8 @@ export function normalizeCoreSource(source, referenceSource = null) {
   let normalized = source;
   const hasModules = normalized.includes('TLE_MODULE_KERNEL_START') || normalized.includes('TLE_MODULE_LOADER_START') || normalized.includes('TLE_SESSION_PAGE_REGISTRY_START');
   if (hasModules) {
-    if (referenceSource) {
-      // Restore the stable Organizer Batch bundle and its original host-owned
+    if (referenceSource && source !== referenceSource) {
+      // Restore the legacy Stable implementation only when the reference predates the modular Core.
       // manager function only inside the Stable-equivalence comparison.
       normalized = restoreOrganizerContentForStableComparison(normalized, referenceSource);
       normalized = restoreChatFadeForStableComparison(normalized, referenceSource);
