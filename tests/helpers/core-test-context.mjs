@@ -278,7 +278,7 @@ function restoreChatFadeForStableComparison(source, reference) {
 
 function restoreChatScrollBottomForStableComparison(source, reference) {
   let normalized = source;
-  const stateComment = '    // Scroll Bottom runtime state is private to the active chat.scroll-bottom engine.\\n';
+  const stateComment = '    // Scroll Bottom runtime state is private to the active chat.scroll-bottom engine.\n';
   normalized = replaceOnce(normalized, stateComment,
     topLevelObjectPropertyBlock(reference, 'scrollBottom'), 'Stable Scroll Bottom runtime state');
 
@@ -291,7 +291,7 @@ function restoreChatScrollBottomForStableComparison(source, reference) {
   normalized = replaceFunctionFromReference(normalized, reference, 'setScrollBottomEnabled');
 
   const diagnosticLine = value => {
-    const line = value.split('\\n').find(item => item.includes('scrollBottom: ') && item.includes('buttonPresent:'));
+    const line = value.split('\n').find(item => item.includes('scrollBottom: ') && item.includes('buttonPresent:'));
     assert.ok(line, 'Cannot locate Scroll Bottom diagnostics line');
     return line;
   };
@@ -300,14 +300,14 @@ function restoreChatScrollBottomForStableComparison(source, reference) {
 
   normalized = replaceOnce(
     normalized,
-    "  if (chatFadeEnabled) scheduleChatFadeRefresh();\\n  else setChatFadeStatus('渐隐侠默认关闭。');\\n  startChatScrollBottomFallback();\\n  setDiagnosticMode(diagnosticMode);",
-    "  if (chatFadeEnabled) scheduleChatFadeRefresh();\\n  else setChatFadeStatus('渐隐侠默认关闭。');\\n  if (scrollBottomEnabled) {\\n    syncScrollBottomElements();\\n    bindScrollBottomEvents();\\n  }\\n  setDiagnosticMode(diagnosticMode);",
+    "  if (chatFadeEnabled) scheduleChatFadeRefresh();\n  else setChatFadeStatus('渐隐侠默认关闭。');\n  startChatScrollBottomFallback();\n  setDiagnosticMode(diagnosticMode);",
+    "  if (chatFadeEnabled) scheduleChatFadeRefresh();\n  else setChatFadeStatus('渐隐侠默认关闭。');\n  if (scrollBottomEnabled) {\n    syncScrollBottomElements();\n    bindScrollBottomEvents();\n  }\n  setDiagnosticMode(diagnosticMode);",
     'Stable Scroll Bottom startup',
   );
   normalized = replaceOnce(
     normalized,
-    '      chatScrollBottomEngine?.refresh?.();\\n      queueInfoRefresh();',
-    '      syncScrollBottomElements();\\n      queueInfoRefresh();',
+    '      chatScrollBottomEngine?.refresh?.();\n      queueInfoRefresh();',
+    '      syncScrollBottomElements();\n      queueInfoRefresh();',
     'Stable Scroll Bottom structural refresh',
   );
 
