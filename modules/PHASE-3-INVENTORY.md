@@ -12,7 +12,7 @@
 
 当前 TLE 已经具备可用的 Module Kernel、Module Loader、独立 Manifest、模块级更新/回滚和父子生命周期能力，但**绝大多数业务功能仍集中在完整 Core 单体源码中**。
 
-- `development/organizer/TLE.js`：26,024 行，UTF-8 文件大小 1,232,785 bytes（Test Core v0.3.310；原始功能域审计基线 main@cb4f241a 为 25,351 行；Stable Core v0.3.304 未修改）。
+- 历史快照：Test Core v0.3.310 曾为 26,024 行、1,232,785 bytes；当前 Phase 3.2.1 候选为 Test Core v0.3.312，构建产物 1,178,957 bytes。原始功能域审计基线仍为 main@cb4f241a；Stable Core v0.3.304 未修改。
 - 当前 Core 里已经有明确的生成边界：Organizer Batch、Module Kernel、Module Loader、HD Avatar、Gallery Home。
 - 其中 Batch、Avatar、Gallery 已有独立权威源码；Kernel / Loader 也由独立源码构建。
 - 但除 `avatar.hd@1.0.0` 的 Test-only 试点外，其余组件仍随 Core 一起交付，并不是可由 Manifest 独立更新的远程模块。
@@ -50,7 +50,8 @@
 | `modules/src/hd-avatar-engine.js` | 13,717 bytes | Test-only 远程模块 `avatar.hd@1.0.0` |
 | `modules/src/core-services-smoke.js` | 3,507 bytes | Test-only `core.services-smoke@1.0.1`，无 UI 服务契约冒烟模块 |
 | `modules/src/session-parent.js` | 721 bytes | Test-only `session@1.0.0` 父模块，只读共享页面注册表 |
-| `modules/src/session-registry-smoke.js` | 2,295 bytes | Test-only `session.registry-smoke@1.0.0` 子模块，动态注册验收页 |
+| `modules/src/session-registry-smoke.js` | 2,295 bytes | Phase 3.2 历史验收子模块，当前不在 Test Manifest |
+| `modules/src/session-floor.js` | 60,855 bytes | Test-only `session.floor@1.0.0`，楼层操作与 Hidden Floor Guard 唯一权威源码 |
 | `development/gallery-home/gallery-home.js` | 107,819 bytes | Gallery Home 独立工厂，具有 start / stop 生命周期 |
 
 `scripts/build-core.mjs` 是唯一正式 Core 构建入口。它负责装配 Kernel、Loader、Session Page Registry、Batch、Avatar 和 Gallery。生成区必须继续由 `npm run build:core` 管理，不得手工编辑嵌入后的副本。
@@ -220,19 +221,25 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 ### Phase 3.1 · Core Services API v2 与测试候选
 
 - 已实现 `chat-context` 与 `resource-catalog` 两项权限门控共享服务，Kernel API v2 / 1.1.1；服务引用按模块 generation lease 撤销，Resource Catalog 自动绑定并校验所属模块 AbortSignal。
-- 当前 Test 候选为 Core v0.3.309、Test Loader 0.3.2、`core.services-smoke@1.0.1`；Core SHA-256 为 `396cfd6bf9e2dd800945b1b7cfad3f281a87bc268681198b923364b7b3fae6bb`，UTF-8 大小为 1,219,086 bytes。PR / Push 全量 CI、Stable 基线检查、Core 构建一致性与远程固定源码校验均已通过。v0.3.308 因 Gallery Home 内嵌版本未同步而在自动回归中被拦截，未进入实机验收。
-- ST 与 TT 的 Core Services Smoke 均已实机 PASS。PR #35 已合并；Main 候选版本守卫由 PR #36 修复，Main 全量 CI PASS。Stable Core、Loader、Bootstrap 和 Stable Manifest 均未修改。
-- Session Page Registry 已在 Phase 3.2 分支实现并完成 Test 候选打包；Settings Registry、Navigation Registry 与 Style Ownership 仍待后续实现。
-- 所有业务功能仍由 Core 启动；本阶段没有迁移任何用户功能，不改变 UI、开关默认值和数据格式。
+- Core Services Smoke 已在 ST / TT 实机通过；PR #35 已合并，Main 版本守卫由 PR #36 修复，Main 全量 CI 通过。Stable Core、Loader、Bootstrap 和 Stable Manifest 均未修改。
+- Session Page Registry 在 Phase 3.2 独立实现；Settings Registry、Navigation Registry、Style Ownership 等服务只在后续模块确实需要时再补，不作为当前楼层侠提取的前置阻塞。
+- 本阶段建立共享服务边界，不迁移用户功能，不改变 UI、开关默认值和数据格式。
 
-### Phase 3.2 · 会话侠父模块 + 楼层侠
+### Phase 3.2 · 会话侠父模块 + Session Page Registry
 
-- 已完成首步：建立 Core-owned Session Page Registry，现有会话侠唯一浮窗使用动态 Tab / 页面注册；Test-only `session` 父模块与 `session.registry-smoke` 子模块已加入测试清单。
-- 当前四个既有页面仍由 Core 提供，尚未迁移其业务逻辑；Test 通道的临时「模块测试」页用于验证动态挂载和注销。
-- ST / TT 双宿主实机验收已通过：Test Core v0.3.310 与 Test Loader 0.3.3 正常加载；临时「模块测试」页显示 Registry PASS；原有楼层侠、最近聊天、配套方案、打码侠均正常；刷新和重新进入聊天后无重复标签、空白页面。Phase 3.2 验收通过。不得把「启用会话侠」开关改成 Module Kernel parent stop。
-- 将楼层操作与隐藏楼层保护迁移为 `session.floor`。
-- 最近聊天先留在父模块，配套侠和打码侠仍使用原实现，避免一次改动三个复杂子系统。
-- 验证隐藏楼层恢复 / 接受当前状态、聊天切换、刷新、卸载和父子级联。
+- 已完成：Core-owned Session Page Registry，现有会话侠唯一浮窗使用动态 Tab / 页面注册；Test-only `session` 父模块与 `session.registry-smoke` 子模块曾用于注册、挂载和清理验收。
+- ST / TT 双宿主实机验收已通过：Test Core v0.3.310 与 Test Loader 0.3.3 正常加载；临时「模块测试」页显示 Registry PASS；原有楼层侠、最近聊天、配套方案、打码侠均正常；刷新和重新进入聊天后无重复标签、空白页面。
+- Phase 3.2 只建立页面注册基础，既有业务逻辑当时仍留在 Core；当前 `session.registry-smoke` 是历史验收模块，不再是 Phase 3.2.1 当前 Test Manifest 的活动模块。
+- 不得把「启用会话侠」开关改成 Module Kernel parent stop；关闭面板入口不能停止配套侠后台自动套用。
+
+### Phase 3.2.1 · 楼层侠 + Hidden Floor Guard
+
+- 将楼层操作、范围粘贴、隐藏楼层保护整体提取为 `session.floor` 子模块，唯一权威源码为 `modules/src/session-floor.js`。
+- 使用 Core 的 Session Page Registry 注册楼层页面；通过模块级 `chat-context.subscribeLifecycle()` 接收聊天切换、聊天加载和 `#chat` 根节点重建通知。
+- 保留原有 IndexedDB 数据库 / 对象仓库 / schema、消息指纹匹配、歧义拒绝、恢复批次与安全校验，不重写用户数据格式。
+- 子模块独立停止 / 重启只清理自己的页面、样式、观察器、RAF、数据库事务和生命周期订阅；停止父模块时才级联停止子模块；停止楼层侠不得影响会话侠容器或兄弟模块。
+- 当前 Test 候选为 Core v0.3.312 / Test Loader 0.3.4。自动化 CI、Stable 基线重放、Test Manifest 远程固定源码校验通过后，仍须完成 ST / TT 实机验收。
+- **在 Phase 3.2.1 的 ST / TT 实机验收通过前，不开始 Phase 3.3。**
 
 ### Phase 3.3 · 打码侠
 
@@ -260,9 +267,15 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - 每个模块单独 Test Manifest、固定 Commit、SHA-256、字节数和回滚验证。
 - Gallery 和 Avatar 保留经审计的 Core fallback，直到独立远程加载和离线恢复经过实际验证。
 
+### 最终收尾验收 · 全模块回归与 Stable promotion
+
+- Phase 3.2.1 至 Phase 3.6 的每个模块均完成独立 CI、Test Manifest / Loader 远程校验和 ST / TT 实机验收后，再进行全系统联调。
+- 全量检查模块依赖图、父子启停、独立更新 / 卸载、LKG、失败回滚、离线恢复、刷新恢复、资源清理和跨模块互不干扰。
+- 对照 Stable Core / Loader / Bootstrap / Manifest 做最终差异审查；Stable promotion 使用单独审查和发布流程，不把 Test 通过自动等同于 Stable 发布。
+- 未完成最终审查前，保持 Stable Manifest 和正式发布链不变。
 ## 7. 每个模块的独立验收门槛
 
-每次只迁移一个功能模块，独立 PR / 测试分支，不把多个功能一起改：
+每次只迁移一个功能模块，独立 PR / 测试分支，不把多个功能一起改。当前模块必须先通过自动化 CI、Test 远程校验及 ST / TT 实机验收，才进入下一个迁移模块；Stable promotion 另设最终审查门槛。
 
 - 模块源码有唯一权威来源；Core 不再保留未同步的第二份业务实现。
 - Manifest 固定完整 Commit、source path、SHA-256 和 UTF-8 字节数。
@@ -289,9 +302,36 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 ## 9. 当前阶段结论
 
-**Phase 3.1 Core Services API v2 已完成 ST / TT 双宿主验收并合并；Main CI 已恢复。Phase 3.2 已完成 Session Page Registry 首版、动态 Tab / DOM 生命周期接线、父子模块测试和 Test Core v0.3.310 / Test Loader 0.3.3 候选打包；完整分支 CI Run `46236529134` 与最新文档提交后的 Run `46236689145` 均通过，ST / TT 双宿主实机验收也已通过。Phase 3.2 已接受，Stable v0.3.304 及正式 Loader / Bootstrap 均未修改。**
+**Phase 3.1 Core Services API v2 与 Phase 3.2 Session Page Registry 均已完成 ST / TT 双宿主验收；Phase 3.2 已合并到 main@c4b53dd。**
 
-下一项任务进入 Phase 3.2.1：提取 `session.floor` 与隐藏楼层保护，建立独立模块源码、Core service 边界、Test Manifest 和独立生命周期验收。之后才处理打码侠与配套侠。必须保留：关闭会话侠入口只影响面板可见性，不得停止配套侠后台自动套用；父子级联卸载也不能直接替代现有用户设置语义。
+**Phase 3.2.1 当前状态：代码集成、独立生命周期专项测试、Hidden Floor Guard 算法测试、Test Manifest 固定源码校验、Test Loader 0.3.4 远程校验及 Stable 基线重放均已通过。**
+
+- 当前 PR：[#38](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/38)，仍为 Draft，尚未合并。
+- 基线：`main@c4b53dd95f9c9c2b532335b4a199ab42cb07bff7`；开发分支：`integration/phase-3.2.1-session-floor-20261129`。
+- 最新候选：Test Core v0.3.312 / Test Loader 0.3.4。
+- Push CI Run `46256241307` 与 PR CI Run `46256245011` 均通过；PR 专项 Stable 基线检查通过，Phase 3.2.1 Test channel 远程校验通过。
+- Test Core v0.3.312：1,178,957 bytes，SHA-256 `327c40288338236bc0a9a33dd00045c5eec51d83`；Test Loader 0.3.4：39,879 bytes，SHA-256 `b794badfae1c3a5ba4ce5ed57844c1eb0ccf5510`。
+- Session Floor 生命周期测试通过：子模块独立停止 / 重启、兄弟模块保留、父模块级联停止、页面 / 样式清理和生命周期订阅卸载。
+- Stable Core v0.3.304、Stable Loader v0.3.6、Bootstrap v1.0.6、`latest.json`、`loader/latest.json` 与 `modules/stable.json` 均未修改。
+
+**当前唯一剩余验收门槛是 ST / TT 实机验收。** 在用户确认两端通过前，不合并 main、不推广 Stable，也不进入 Phase 3.3。
+
+## 10. 模块迁移完成后的新增功能待办
+
+以下两项是新功能模块，不属于 Phase 3.2.1 至 Phase 3.6 的既有功能迁移；必须等现有模块迁移与最终收尾验收完成后，再独立规划、开发和验收。
+
+### 轻量级快捷入口
+
+- 提供「酒馆助手脚本管理」与「当前角色绑定世界书」两个原生跳转入口。
+- 两个入口分别配置位置：会话侠弹窗、聊天界面右上角「···」旁，或关闭。
+- 只复用酒馆已有管理界面，不新造弹窗、管理面板或悬浮球。
+
+### 预设条目分组
+
+- 作为独立可选模块，默认关闭。
+- 检测其他扩展 / 脚本是否已启用预设条目分组；若检测到冲突，提示用户并阻止两套分组同时启用。
+- 与提供相同功能的第三方扩展保持互斥；不复制或覆盖其他扩展的配置。
+
 
 
 ## Phase 3.1 device smoke check
@@ -324,4 +364,4 @@ PR #35 merged to `main` as `be544dde55d28a12ce6fa11528bd34239b6cd36f`; PR #36 co
 
 - 直接从 `modules/src/session-floor.js` 执行隐藏楼层指纹、歧义拒绝、插入后重定位、分批恢复与范围粘贴测试。
 - Kernel + Session Page Registry 集成测试覆盖：独立停用、独立重启、兄弟模块保留、父模块级联停止、页面与样式清理、AbortSignal 订阅清理。
-- Test channel 更新为 Core v0.3.311 / Loader 0.3.4；Stable 通道不变。实机验收需在 Test Loader 更新后另行执行。
+- Test channel 当前为 Core v0.3.312 / Loader 0.3.4；`session.floor@1.0.0` 固定到 Commit `a3af891d67b007ae61fd5739764ab098317c21bb`，SHA-256 `7db028a0e6cfbe84bbf0096697944639f1b3650d77b539db37888f783a068c79`，UTF-8 大小 60,855 bytes。Stable 通道不变；自动化验收已通过，ST / TT 实机验收仍待进行。
