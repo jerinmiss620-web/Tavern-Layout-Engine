@@ -1,8 +1,12 @@
 # TLE 更新日志
 
-目前正式版：**Core v0.3.313 / Loader Runtime v0.3.6 / Bootstrap v1.0.6**。
+目前正式版：**Core v0.3.321 / Loader Runtime v0.3.6 / Bootstrap v1.0.6**。
 
 本索引只列已记录的发布版本。历史版本的源码及安装包已从展示目录清理；原始 Git 提交仍保留，回归测试必要的旧源码位于 `tests/fixtures/legacy/`。请从 [README](README.md) 进入最新安装流程，不要导入历史测试脚本。
+
+## 2026-11-30 · Core v0.3.321 · Phase 3 全量模块化正式整合
+
+详见 [本版完整日志](releases/v0.3.321/CHANGELOG.md)。Stable Manifest 正式纳入八个生产模块：Session 父模块及楼层侠、打码侠、配套侠三个子模块，整理侠资源内容、记录预览、渐隐侠与回底侠。HD Avatar pilot 与 Core Services Smoke 继续仅用于 Test。Stable Loader Runtime 0.3.6 与 Bootstrap 1.0.6 保持不变；Core、模块源码均使用不可变 Commit、SHA-256 与 UTF-8 字节数校验。自动化 Stable 更新链验证结果以合并后的 Main CI 为准。
 
 ## 2026-11-29 · Core v0.3.313 · 楼层侠独立模块与正式更新链整合
 
