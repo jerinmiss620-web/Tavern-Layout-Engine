@@ -276,3 +276,12 @@
 - ST result is accepted for Core Services Smoke. It does not constitute TT validation.
 - TT has no user-visible developer console. Test Core v0.3.309 adds a read-only module health view under the existing TLE `引擎体检仪`, gated to the Test channel. It displays Module Kernel/API, Test Loader/Manifest, module runtime statuses, Smoke check booleans (without chat counts or chat content), and HD Avatar host ownership. The refresh action is read-only and must not mutate module lifecycle or user settings.
 - Candidate v0.3.308 was superseded before device testing after automated Core/Gallery build-parity validation found the embedded Gallery Home version was not synchronized. TT validation remains pending until the visible status panel confirms Kernel API v2, Test Loader started with Manifest loaded, Core Services Smoke PASS, and HD Avatar reports the expected TT-native host bypass.
+
+
+## 2026-11-29 · Phase 3.1 ST / TT dual-host acceptance
+
+- **ST (Windows / SillyTavern): PASS.** Test Core v0.3.307 initialized after the remote GitHub Raw `script-src` path was rejected for `text/plain` MIME. Test Loader used its already SHA-256-verified cached source through `verified-blob-script-fallback`; rollback backup verification, Core initialization and `[TLE Core Services Smoke] PASS` were confirmed. No source-verification bypass was used.
+- **TT (TauriTavern): PASS.** The user confirmed the Test Core v0.3.309 read-only module status panel displayed Module Kernel v1.1.1 / API v2 / 2 modules; Test Loader started / Manifest loaded / 2 items; HD Avatar Engine v1.0.0 running with TT-native avatar processing as the expected host owner; and Core Services Smoke Test v1.0.1 running / `Smoke PASS`.
+- The user also confirmed diagnostic mode closed normally: the floating diagnostic button was removed and page error listeners stopped. This is the expected diagnostic cleanup state, not a module shutdown or failure.
+- **Accepted Phase 3.1 result:** Core Services API v2, permission-gated `chat-context` / `resource-catalog`, revocable module-generation service leases, and module-owned AbortSignal binding passed the ST and TT smoke checks. This accepts the Core Services contract for the next development phase; it does not mean any Session / Organizer business feature has already been migrated.
+- Test Core v0.3.309 remains Test-only. Stable Core v0.3.304, Stable Loader Runtime v0.3.6, Bootstrap v1.0.6, `latest.json`, `loader/latest.json` and `modules/stable.json` remain unchanged. PR #35 remains open and Draft pending the user's merge decision.

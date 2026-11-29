@@ -1,6 +1,6 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 状态：第一轮源码盘点已完成；Phase 3.1 Core Services API v2 / 生命周期安全加固已在 Draft PR #35 实现；Test Core v0.3.309 已发布到 Test 通道；ST Core Services Smoke 已实机 PASS；TT 通过现有引擎体检仪中的 Test-only 只读模块状态面板待验收；业务模块尚未迁移。
+> 状态：第一轮源码盘点已完成；Phase 3.1 Core Services API v2 / 生命周期安全加固已在 Draft PR #35 实现；Test Core v0.3.309 已发布到 Test 通道；ST / TT Core Services Smoke 均已实机 PASS；业务模块尚未迁移。
 >
 > 唯一基线：`main@cb4f241a54a5890f11e0b0f8ac1bbc5f12fb9330`（2026-11-29）。
 >
@@ -10,7 +10,7 @@
 
 当前 TLE 已经具备可用的 Module Kernel、Module Loader、独立 Manifest、模块级更新/回滚和父子生命周期能力，但**绝大多数业务功能仍集中在完整 Core 单体源码中**。
 
-- `development/organizer/TLE.js`：25,507 行，UTF-8 文件大小 1,212,153 bytes（Test Core v0.3.307；原始审计基线 main@cb4f241a 为 25,351 行；Stable Core v0.3.304 未修改）。
+- `development/organizer/TLE.js`：25,640 行，UTF-8 文件大小 1,219,086 bytes（Test Core v0.3.309；原始审计基线 main@cb4f241a 为 25,351 行；Stable Core v0.3.304 未修改）。
 - 当前 Core 里已经有明确的生成边界：Organizer Batch、Module Kernel、Module Loader、HD Avatar、Gallery Home。
 - 其中 Batch、Avatar、Gallery 已有独立权威源码；Kernel / Loader 也由独立源码构建。
 - 但除 `avatar.hd@1.0.0` 的 Test-only 试点外，其余组件仍随 Core 一起交付，并不是可由 Manifest 独立更新的远程模块。
@@ -52,7 +52,7 @@
 
 ## 3. 功能域盘点
 
-> 本节及第 4 节中的业务代码行范围，以唯一审计基线 `main@cb4f241a` 为准；第 2 节的源码分层行范围则对应当前 Test Core v0.3.307。两组行号不可混用。
+> 本节及第 4 节中的业务代码行范围，以唯一审计基线 `main@cb4f241a` 为准；第 2 节的源码分层行范围则对应当前 Test Core v0.3.309。两组行号不可混用。
 
 ### A. Core 基础设施：第一轮不迁移
 
@@ -215,8 +215,8 @@ Kernel Context API v2 已在 Draft PR #35 实现：除 `signal`、权限化 host
 ### Phase 3.1 · Core Services API v2 与测试候选
 
 - 已实现 `chat-context` 与 `resource-catalog` 两项权限门控共享服务，Kernel API v2 / 1.1.1；服务引用按模块 generation lease 撤销，Resource Catalog 自动绑定并校验所属模块 AbortSignal。
-- 当前 Test 候选为 Core v0.3.307、Test Loader 0.3.2、`core.services-smoke@1.0.1`；PR 全量 CI、Stable 基线检查和远程固定源码校验均已通过。v0.3.306 曾因更新说明文案偏离 Stable 基线而被 v0.3.307 替代，旧候选未覆盖。
-- 当前等待 ST / TT 实机验证；通过前不合并 PR #35、不提升 Stable Manifest。
+- 当前 Test 候选为 Core v0.3.309、Test Loader 0.3.2、`core.services-smoke@1.0.1`；Core SHA-256 为 `396cfd6bf9e2dd800945b1b7cfad3f281a87bc268681198b923364b7b3fae6bb`，UTF-8 大小为 1,219,086 bytes。PR / Push 全量 CI、Stable 基线检查、Core 构建一致性与远程固定源码校验均已通过。v0.3.308 因 Gallery Home 内嵌版本未同步而在自动回归中被拦截，未进入实机验收。
+- ST 与 TT 的 Core Services Smoke 均已实机 PASS。PR #35 仍为 Draft / open，尚未合并；Stable Core、Loader、Bootstrap 和 Stable Manifest 均未修改。
 - Session Page Registry、Settings Registry、Navigation Registry 与 Style Ownership 仍是下一轮待实现接口。
 - 所有业务功能仍由 Core 启动；本阶段没有迁移任何用户功能，不改变 UI、开关默认值和数据格式。
 
@@ -282,9 +282,9 @@ Kernel Context API v2 已在 Draft PR #35 实现：除 `signal`、权限化 host
 
 ## 9. 当前阶段结论
 
-**Core Services API v2 的服务权限、引用撤销和模块 AbortSignal 绑定已完成代码实现；v0.3.307 的完整 CI、Stable 基线与远程校验已通过，当前首要门槛是 ST / TT 实机验证。**
+**Core Services API v2 的服务权限、引用撤销和模块 AbortSignal 绑定已完成代码实现；Test Core v0.3.309 的完整 CI、Stable 基线、构建一致性、远程校验以及 ST / TT 双宿主实机验证均已通过。Phase 3.1 验收完成。**
 
-实机通过后，下一项代码任务是建立 Session Page Registry 与唯一父容器接口，再迁移 `session` 父模块和 `session.floor`。之后才处理打码侠与配套侠。必须保留：关闭会话侠入口只影响面板可见性，不得停止配套侠后台自动套用；父子级联卸载也不能直接替代现有用户设置语义。
+下一项代码任务是建立 Session Page Registry 与唯一父容器接口，再迁移 `session` 父模块和 `session.floor`。之后才处理打码侠与配套侠。必须保留：关闭会话侠入口只影响面板可见性，不得停止配套侠后台自动套用；父子级联卸载也不能直接替代现有用户设置语义。
 
 
 ## Phase 3.1 device smoke check
@@ -293,5 +293,5 @@ Kernel Context API v2 已在 Draft PR #35 实现：除 `signal`、权限化 host
 - 2026-11-29 · ST real-device result: `[TLE Core Services Smoke] PASS`. Test Core v0.3.307 loaded successfully after the remote `script-src` path was rejected by strict MIME checking because GitHub Raw returned `text/plain`; the Test Loader fell back to the SHA-256-verified cached source using `verified-blob-script-fallback`. Core initialized, the HD Avatar pilot started, and the Smoke module passed.
 - The MIME rejection is a failed native external-script path, not a failed Core startup or Smoke test. Keep it recorded as a transport compatibility observation; do not weaken source hashing or verification.
 - TT does not expose a developer console to the user. Test Core v0.3.309 therefore adds a Test-channel-only, read-only module health block inside the existing TLE `引擎体检仪`. It reports Kernel/API version, Loader/Manifest state, module status, Core Services Smoke PASS, and HD Avatar host ownership (including the expected TT-native bypass). Refresh only reads status; it does not start, stop, enable, disable, update, uninstall modules, or write user settings.
-- TT real-device validation remains pending until the user confirms the panel's Kernel, Loader, Smoke, and Avatar rows. The v0.3.308 candidate was superseded before device testing because its embedded Gallery Home version did not match the Core release version. The status panel is temporary Test-only scaffolding and must not enter Stable.
+- 2026-11-29 · TT real-device result: the existing `引擎体检仪` showed Module Kernel v1.1.1 / API v2 / 2 modules; Test Loader started with Manifest loaded / 2 items; HD Avatar v1.0.0 running with TT-native host ownership; and Core Services Smoke Test v1.0.1 running with `Smoke PASS`. The user also confirmed diagnostic mode had closed, the floating diagnostic button was removed and page error listeners had stopped. This is expected diagnostic cleanup and does not affect module runtime. TT Core Services Smoke is accepted as PASS.
 - The smoke module is test scaffolding only; it must not be added to `modules/stable.json`.

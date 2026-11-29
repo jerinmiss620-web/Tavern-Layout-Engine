@@ -13,7 +13,7 @@
     "sha256": "396cfd6bf9e2dd800945b1b7cfad3f281a87bc268681198b923364b7b3fae6bb",
     "size_bytes": 1219086
   },
-  "status": "TEST v0.3.309: Test-only read-only module health diagnostics are available in the existing TLE Engine Diagnostics panel. ST v0.3.307 Core Services Smoke returned PASS; TT real-device validation remains pending. v0.3.308 was superseded before device testing after the Core/Gallery version-parity guard caught an unsynchronized embedded Gallery version. No Stable promotion is authorized.",
+  "status": "TEST v0.3.309: Test-only read-only module health diagnostics are available in the existing TLE Engine Diagnostics panel. ST and TT real-device Core Services Smoke validation both returned PASS. TT confirmed Kernel v1.1.1 / API v2, Loader started with Manifest loaded, HD Avatar v1.0.0 using the expected TT-native host ownership, and Core Services Smoke v1.0.1 running / Smoke PASS. Diagnostic floating button and page error listeners were cleaned up normally after diagnostics. v0.3.308 was superseded before device testing after the Core/Gallery version-parity guard caught an unsynchronized embedded Gallery version. No Stable promotion is authorized.",
   "recommended_loader_version": "0.3.2",
   "loader_release": {
     "version": "0.3.2",
