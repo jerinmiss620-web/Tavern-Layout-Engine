@@ -2,7 +2,7 @@
 
 > 当前状态（2026-11-30）：Phase 3.5 Organizer Content、Phase 3.6.1 Gallery Home、Phase 3.6.2 Chat Fade、Phase 3.6.3 Chat Scroll Bottom 均已合并；PR #44 完成最后一个既有功能模块迁移。随后 Stable promotion PR #45 已合并，合并提交为 `f2ee46ba5f2e56af6f161ecfdc24e7fb148b1317`。既有功能模块迁移与 Stable 发布均已完成。
 >
-> 当前正式基线：`main@f2ee46ba5f2e56af6f161ecfdc24e7fb148b1317`。Stable Core v0.3.314 已发布，使用独立的 `modules/stable-v2.json`；其中固定 8 个生产模块。旧 Core v0.3.313 及更早版本继续读取未修改的 `modules/stable.json`。Stable Loader Runtime 0.3.6 与 Bootstrap 1.0.6 保持不变。
+> Stable promotion 合并提交：`f2ee46ba5f2e56af6f161ecfdc24e7fb148b1317`；随后仅追加文档同步提交。Stable Core v0.3.314 已发布，使用独立的 `modules/stable-v2.json`；其中固定 8 个生产模块。旧 Core v0.3.313 及更早版本继续读取未修改的 `modules/stable.json`。Stable Loader Runtime 0.3.6 与 Bootstrap 1.0.6 保持不变。
 >
 > 当前 Test 通道：Core v0.3.320 / Test Loader 0.3.8 / Test Manifest 10 个模块。PR #45 CI run `46308907238` 与合并后 Main CI run `46309043291` 均 PASS，包含远程 Manifest、八个不可变模块源码及下载后完整更新链验证。Test Loader 仅用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
 >
@@ -335,7 +335,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 ### 最终收尾验收 · 全模块回归与 Stable promotion
 
-<badge color="success">已完成</badge>
+**状态：已完成。**
 
 - Stable promotion PR #45 已合并至 main，合并提交 `f2ee46ba5f2e56af6f161ecfdc24e7fb148b1317`；Stable Core v0.3.314 已正式发布。
 - Stable Core v0.3.314 使用独立的 `modules/stable-v2.json`；旧 Core v0.3.313 及更早版本继续读取原 `modules/stable.json`，避免旧 Core 在升级前启动新模块。

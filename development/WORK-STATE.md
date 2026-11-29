@@ -5,7 +5,7 @@ Updated: 2026-11-30
 ## Authoritative repository state
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
-- Current main: `main@f2ee46ba5f2e56af6f161ecfdc24e7fb148b1317`.
+- Stable promotion merge commit: `f2ee46ba5f2e56af6f161ecfdc24e7fb148b1317`.
 - Stable promotion PR #45: merged; merge commit `f2ee46ba5f2e56af6f161ecfdc24e7fb148b1317`.
 - Stable Core: `v0.3.314`; release source is pinned by immutable Commit, SHA-256 and UTF-8 byte size in `latest.json`.
 - Stable API v2 Manifest: `modules/stable-v2.json`, eight approved production modules.
