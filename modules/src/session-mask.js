@@ -1050,25 +1050,18 @@ export default function createSessionMaskModule(context) {
 
   function maskHeroBindChatEvents() {
     const runtime = state.chatTools.maskHero;
-    if (runtime.listeners.length) return;
-    const context = HOST_WIN.SillyTavern?.getContext?.();
-    const source = context?.eventSource;
-    const types = context?.eventTypes || context?.event_types;
-    if (!source || typeof source.on !== 'function' || !types) return;
-    for (const key of ['CHAT_CHANGED', 'CHAT_LOADED']) {
-      const type = types[key];
-      if (typeof type !== 'string' || !type) continue;
-      const handler = () => {
-        if (!runtime.appliedConfig) return;
-        const snapshot = getActiveChatActionContext();
-        if (!snapshot || snapshot.chatKey !== runtime.appliedChatKey) {
-          maskHeroClearEffects();
-          maskHeroSetStatus('聊天已切换，原聊天的打码效果已自动卸除。');
-        }
-      };
-      source.on(type, handler);
-      runtime.listeners.push({ source, type, handler });
-    }
+    if (runtime.listeners.length || signal.aborted) return;
+    const unsubscribe = chatContext.subscribeLifecycle(event => {
+      if (!runtime.appliedConfig) return;
+      const type = event?.type || '';
+      if (!['chat-changed', 'chat-loaded', 'chat-root-changed'].includes(type)) return;
+      const snapshot = chatContext.getActive();
+      if (!snapshot || snapshot.chatKey !== runtime.appliedChatKey) {
+        maskHeroClearEffects();
+        maskHeroSetStatus('聊天已切换，原聊天的打码效果已自动卸除。');
+      }
+    });
+    if (typeof unsubscribe === 'function') runtime.listeners.push({ unsubscribe });
   }
 
   function maskHeroObserveChat() {
@@ -1092,8 +1085,9 @@ export default function createSessionMaskModule(context) {
     runtime.observer = null;
     for (const listener of runtime.listeners.splice(0)) {
       try {
-        if (typeof listener.source.removeListener === 'function') listener.source.removeListener(listener.type, listener.handler);
-        else listener.source.off?.(listener.type, listener.handler);
+        if (typeof listener.unsubscribe === 'function') listener.unsubscribe();
+        else if (typeof listener.source?.removeListener === 'function') listener.source.removeListener(listener.type, listener.handler);
+        else listener.source?.off?.(listener.type, listener.handler);
       } catch {}
     }
     if (runtime.frame) HOST_WIN.cancelAnimationFrame(runtime.frame);
