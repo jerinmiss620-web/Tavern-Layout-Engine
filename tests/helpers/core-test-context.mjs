@@ -202,6 +202,13 @@ function restoreSessionMaskForStableComparison(source, reference) {
     'Stable Mask Hero click delegation',
   );
 
+  normalized = replaceOnce(
+    normalized,
+    '    clearFloorZeroClearance();\n    closeQuickPanel(false);\n    closeChatTools(false);',
+    '    clearFloorZeroClearance();\n    closeQuickPanel(false);\n    maskHeroClearEffects();\n    maskHeroClearAssetHistoryPreviews();\n    closeChatTools(false);',
+    'Stable Mask Hero destroy cleanup order',
+  );
+
   const runtimeStart = reference.indexOf('  let maskHeroRuntime = {');
   const runtimeEnd = reference.indexOf('\n  };', runtimeStart);
   assert.ok(runtimeStart >= 0 && runtimeEnd > runtimeStart, 'Cannot restore legacy Mask Hero runtime state for stable comparison');
