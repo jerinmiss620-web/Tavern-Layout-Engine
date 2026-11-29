@@ -49,6 +49,7 @@ try {
     'development/organizer/batch',
     'development/avatar-engine/avatar-engine.js',
     'development/gallery-home/gallery-home.js',
+    'development/chat-fade/chat-fade.js',
     'release-plan.json',
     'latest.json',
     bootstrapSourcePath,
