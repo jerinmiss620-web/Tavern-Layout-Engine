@@ -120,7 +120,7 @@ assert.equal(chatFade.parent_id, null);
 assert.deepEqual(chatFade.dependencies, []);
 assert.deepEqual(chatFade.permissions, ['host:window', 'host:document']);
 assert.equal(chatFade.enabled_by_default, true);
-assert.equal(chatFade.source_commit, '44d5527b3d963914cb03957395e10ac49b91c8d7');
+assert.equal(chatFade.source_commit, '477b7ea3501591892e7b05139f44fb4ce2519d9c');
 assert.equal(chatFade.source_path, 'modules/src/chat-fade.js');
 assert.equal(chatFade.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + chatFade.source_commit + '/' + chatFade.source_path);
 assert.equal(chatFade.sha256, createHash('sha256').update(chatFadeSource, 'utf8').digest('hex'));
