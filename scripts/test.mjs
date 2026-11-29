@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process';
 const candidate = process.argv.includes('--candidate');
 execFileSync(process.execPath, ['scripts/build-organizer-content-module.mjs', '--check'], { stdio: 'inherit' });
 execFileSync(process.execPath, ['scripts/build-gallery-home-module.mjs', '--check'], { stdio: 'inherit' });
+execFileSync(process.execPath, ['scripts/build-chat-fade-module.mjs', '--check'], { stdio: 'inherit' });
 execFileSync(process.execPath, ['--test', ...readdirSync('tests/upstream-batch').filter(p => p.endsWith('.test.js')).map(p => 'tests/upstream-batch/' + p)], { stdio: 'inherit' });
 for (const file of readdirSync('tests').filter(p => p.endsWith('.test.mjs'))) {
   execFileSync(process.execPath, ['tests/' + file], { stdio: 'inherit' });
