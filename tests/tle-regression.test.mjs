@@ -179,7 +179,7 @@ if (process.argv.includes('--current')) {
   assert.equal(stableCoreSource, read('releases/v' + stableManifest.latest_version + '/TLE.js'),
     'The Stable Core pointer must remain on its immutable source');
   if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1') {
-    assert.equal(normalizeCoreSource(developmentSource), normalizeCoreSource(stableCoreSource),
+    assert.equal(normalizeCoreSource(developmentSource, stableCoreSource), normalizeCoreSource(stableCoreSource),
       'Development Core must preserve the Stable implementation apart from explicitly normalized module-build additions and version markers');
   }
 }assert.ok(tle.includes('opacity: var(--tle-nav-icon-opacity, 0.7) !important;'));

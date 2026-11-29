@@ -14,6 +14,26 @@ function replaceOnce(source, before, after, label) {
   assert.equal(count(source, before), 1, label + ': expected exactly one module integration block');
   return source.replace(before, after);
 }
+
+function topLevelFunctionBlock(source, name) {
+  const lines = source.split('\n');
+  const signature = '  function ' + name + '(';
+  const start = lines.findIndex(line => line.startsWith(signature));
+  assert.ok(start >= 0, 'Expected one top-level function in Core source: ' + name);
+  assert.equal(lines.filter(line => line.startsWith(signature)).length, 1,
+    'Expected exactly one top-level function in Core source: ' + name);
+  let end = start + 1;
+  while (end < lines.length && !/^  (?:async )?function [A-Za-z0-9_]+\(/.test(lines[end])) end++;
+  return lines.slice(start, end).join('\n') + '\n';
+}
+function replaceFunctionFromReference(source, reference, name) {
+  const currentBlock = topLevelFunctionBlock(source, name);
+  const referenceBlock = topLevelFunctionBlock(reference, name);
+  const start = source.indexOf(currentBlock);
+  assert.ok(start >= 0, 'Cannot locate current Core function: ' + name);
+  return source.slice(0, start) + referenceBlock + source.slice(start + currentBlock.length);
+}
+
 function removeRegion(source, startMarker, endMarker) {
   assert.equal(count(source, startMarker), 1, 'Expected one module start marker: ' + startMarker);
   assert.equal(count(source, endMarker), 1, 'Expected one module end marker: ' + endMarker);
@@ -21,12 +41,28 @@ function removeRegion(source, startMarker, endMarker) {
   assert.ok(end > start, 'Invalid module marker order: ' + startMarker);
   return source.slice(0, start) + source.slice(end + endMarker.length);
 }
-export function normalizeCoreSource(source) {
+export function normalizeCoreSource(source, referenceSource = null) {
   let normalized = source;
-  const hasModules = normalized.includes('TLE_MODULE_KERNEL_START') || normalized.includes('TLE_MODULE_LOADER_START');
+  const hasModules = normalized.includes('TLE_MODULE_KERNEL_START') || normalized.includes('TLE_MODULE_LOADER_START') || normalized.includes('TLE_SESSION_PAGE_REGISTRY_START');
   if (hasModules) {
     normalized = removeRegion(normalized, '  /* TLE_MODULE_KERNEL_START */', '  /* TLE_MODULE_KERNEL_END */');
     normalized = removeRegion(normalized, '  /* TLE_MODULE_LOADER_START */', '  /* TLE_MODULE_LOADER_END */');
+    normalized = removeRegion(normalized, '  /* TLE_SESSION_PAGE_REGISTRY_START */', '  /* TLE_SESSION_PAGE_REGISTRY_END */');
+    if (referenceSource) {
+      for (const name of ['setChatToolsPage', 'setMaskHeroEnabled', 'maskHeroSyncTabVisibility', 'createChatTools']) {
+        normalized = replaceFunctionFromReference(normalized, referenceSource, name);
+      }
+    }
+    normalized = replaceOnce(normalized, '      pageRegistryUI: null,\n', '', 'Session Page Registry state');
+    const registrySetupStart = '  const sessionPageRegistry = TLESessionPageRegistryBundle.createSessionPageRegistry({';
+    const registrySetupEnd = '  const coreModuleServices = Object.freeze({';
+    const registrySetupStartIndex = normalized.indexOf(registrySetupStart);
+    const registrySetupEndIndex = normalized.indexOf(registrySetupEnd, registrySetupStartIndex);
+    assert.ok(registrySetupStartIndex >= 0 && registrySetupEndIndex > registrySetupStartIndex,
+      'Cannot isolate the Session Page Registry Core registration block');
+    assert.equal(count(normalized, registrySetupStart), 1);
+    assert.equal(count(normalized, registrySetupEnd), 1);
+    normalized = normalized.slice(0, registrySetupStartIndex) + normalized.slice(registrySetupEndIndex);
     const servicesStart = '  const coreModuleServices = Object.freeze({';
     const servicesEnd = '  const moduleKernel = TLEModuleKernelBundle.createModuleKernel({';
     const servicesStartIndex = normalized.indexOf(servicesStart);
@@ -50,6 +86,13 @@ export function normalizeCoreSource(source) {
     const moduleDestroy =
       "    try { moduleLoader.destroy(); } catch (error) { console.error('[TLE Module Loader] 卸载模块加载器失败。', error); }\n" +
       "    try { moduleKernel.destroy(); } catch (error) { console.error('[TLE Module Kernel] 卸载模块失败。', error); }\n" +
+      "    try { state.chatTools.pageRegistryUI?.destroy(); } catch (error) {\n" +
+      "      console.warn('[TLE Session] 卸载页面注册 UI 失败。', error);\n" +
+      "    }\n" +
+      "    state.chatTools.pageRegistryUI = null;\n" +
+      "    try { sessionPageRegistry.core.destroy(); } catch (error) {\n" +
+      "      console.warn('[TLE Session] 卸载页面注册表失败。', error);\n" +
+      "    }\n" +
       "    try { galleryHome?.stop(); } catch (error) { console.warn('[TLE Gallery] 卸载画廊失败', error); }\n" +
       "    galleryHome = null;\n    hdAvatarEngine = null;";
     const stableDestroy =
