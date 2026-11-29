@@ -207,8 +207,8 @@ source = replaceRegion(
 );
 source = replaceRegion(
   source,
-  '  /* TLE_CHAT_FADE_STYLES_START */',
-  '  /* TLE_CHAT_FADE_STYLES_END */',
+  '/* TLE_CHAT_FADE_STYLES_START */',
+  '/* TLE_CHAT_FADE_STYLES_END */',
   '/* Fade Engine CSS is owned by the active chat.fade instance. */',
 );
 
