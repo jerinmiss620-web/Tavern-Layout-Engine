@@ -1,6 +1,6 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 状态：Phase 3.1 Core Services API v2 已通过 ST / TT 实机验收并由 PR #35 合并；Main 版本候选守卫由 PR #36 修复，Main 全量 CI PASS。Phase 3.2 已在独立分支 `integration/phase-3.2-session-page-registry-20261129` 实现 Core-owned Session Page Registry、动态 Tab / 页面挂载、Session 父模块与 Test-only 子模块；Test Core v0.3.310 / Test Loader 0.3.3 已固定发布候选，完整分支 CI 与 ST / TT 双宿主实机验收均已通过；Phase 3.2 已接受，Stable v0.3.304、Loader v0.3.6、Bootstrap v1.0.6 与 Stable Manifest 均未修改。Stable v0.3.304、Loader v0.3.6、Bootstrap v1.0.6 与 Stable Manifest 均未修改；业务功能尚未迁移。
+> 状态：Phase 3.1 Core Services API v2 已通过 ST / TT 实机验收并由 PR #35 合并；Main 版本候选守卫由 PR #36 修复，Main 全量 CI PASS。Phase 3.2 已在独立分支 `integration/phase-3.2-session-page-registry-20261129` 实现 Core-owned Session Page Registry、动态 Tab / 页面挂载、Session 父模块与 Test-only 子模块；Test Core v0.3.310 / Test Loader 0.3.3 已固定发布候选，完整分支 CI 与 ST / TT 双宿主实机验收均已通过；Phase 3.2 已接受；Stable v0.3.304、Loader v0.3.6、Bootstrap v1.0.6 与 Stable Manifest 均未修改；业务功能尚未迁移。
 >
 > 当前开发基线：`main@a1d623b47faeb73cc934ba2db3beecc3742a4997`（PR #35 / #36 合并后，2026-11-29）。
 >
