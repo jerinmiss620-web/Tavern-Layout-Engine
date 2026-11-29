@@ -192,6 +192,16 @@ function restoreSessionMaskForStableComparison(source, reference) {
   normalized = replaceFunctionFromReference(normalized, reference, 'createStyle');
   normalized = replaceOnce(normalized, '      pageRegistryUI: null,\n', '', 'Session Page Registry state');
 
+  const legacyClickStart = reference.indexOf("      const maskAction = target.closest('[data-mask-hero-action]');");
+  const legacyClickEnd = reference.indexOf("      const quickAction = target.closest('[data-chat-quick-action]');", legacyClickStart);
+  assert.ok(legacyClickStart >= 0 && legacyClickEnd > legacyClickStart, 'Cannot restore legacy Mask Hero click delegation for stable comparison');
+  normalized = insertBefore(
+    normalized,
+    "      const quickAction = target.closest('[data-chat-quick-action]');",
+    reference.slice(legacyClickStart, legacyClickEnd),
+    'Stable Mask Hero click delegation',
+  );
+
   const runtimeStart = reference.indexOf('  let maskHeroRuntime = {');
   const runtimeEnd = reference.indexOf('\n  };', runtimeStart);
   assert.ok(runtimeStart >= 0 && runtimeEnd > runtimeStart, 'Cannot restore legacy Mask Hero runtime state for stable comparison');
