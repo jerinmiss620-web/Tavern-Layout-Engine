@@ -22716,8 +22716,6 @@ function createTLEGalleryHome(window, document) {
       companionOnChatChanged();
     },
   });
-  sessionPageRegistry.core.register({
-
   function getDefaultSessionPage() {
     return sessionPageRegistry.core.get('session.floor')?.visible ? 'session.floor' : 'recent';
   }
