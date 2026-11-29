@@ -2027,24 +2027,7 @@
     },
     floorZeroClearanceChat: null,
     floorZeroClearanceFrame: 0,
-    chatFade: {
-      active: false,
-      chat: null,
-      paddingChat: null,
-      bg1: null,
-      pseudo: null,
-      renderMode: null,
-      backgroundSource: null,
-      wallpaperObserver: null,
-      wallpaperParentObserver: null,
-      wallpaperThemeObserver: null,
-      wallpaperParent: null,
-      themeSurface: null,
-      resizeObserver: null,
-      resizeChat: null,
-      wallpaperRaf: 0,
-      refreshRaf: 0,
-    },
+    // Fade runtime state is private to the active chat.fade engine.
     diagnosticButton: null,
     diagnosticButtonObserver: null,
     diagnosticButtonRepairFrame: 0,
@@ -2985,109 +2968,9 @@ body[data-tle-nav]:not([data-tle-floor-zero-measuring]) #chat {
   ) !important;
 }
 
-/* Optional Fade Engine: active only when the user enables 渐隐侠. */
-#chat.tle-chat-fade-active {
-  --tle-chat-fade-edge: clamp(28px, 8vh, 76px);
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 var(--tle-chat-fade-edge),
-    #000 calc(100% - var(--tle-chat-fade-edge)),
-    transparent 100%
-  ) !important;
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 var(--tle-chat-fade-edge),
-    #000 calc(100% - var(--tle-chat-fade-edge)),
-    transparent 100%
-  ) !important;
-  -webkit-mask-repeat: no-repeat !important;
-  mask-repeat: no-repeat !important;
-  -webkit-mask-size: 100% 100% !important;
-  mask-size: 100% 100% !important;
-  mask-mode: alpha;
-}
-
-/* Optional latest-message clearance. Applied only while 渐隐侠 is enabled and its sub-option is checked. */
-#chat.tle-chat-fade-bottom-padding {
-  padding-block-end: 70px !important;
-}
-
-/*
- * Wallpaper mirror is painted by a free #chat pseudo-element.
- * It never creates a DOM child, so TT's bounded ChatSurface projection stays owned by TT.
- */
-#chat.tle-chat-fade-active.tle-chat-fade-pseudo-before::before,
-#chat.tle-chat-fade-active.tle-chat-fade-pseudo-after::after {
-  content: "" !important;
-  position: sticky !important;
-  inset-block-start: 0 !important;
-  order: -2147483648 !important;
-  display: block !important;
-  flex: 0 0 auto !important;
-  align-self: flex-start !important;
-  box-sizing: border-box !important;
-  width: var(--tle-chat-fade-wallpaper-width, 0px) !important;
-  height: var(--tle-chat-fade-wallpaper-height, 0px) !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  margin-block: 0 calc(-1 * var(--tle-chat-fade-wallpaper-height, 0px)) !important;
-  margin-inline: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  overflow: hidden !important;
-  transform: translate(
-    var(--tle-chat-fade-wallpaper-left, 0px),
-    var(--tle-chat-fade-wallpaper-top, 0px)
-  ) !important;
-  z-index: -1 !important;
-  pointer-events: none !important;
-  contain: none !important;
-  background-color: var(--tle-chat-fade-wallpaper-color, transparent) !important;
-  background-image: var(--tle-chat-fade-wallpaper-image, none) !important;
-  background-size: var(--tle-chat-fade-wallpaper-size, auto) !important;
-  background-position: var(--tle-chat-fade-wallpaper-position, 0 0) !important;
-  background-repeat: var(--tle-chat-fade-wallpaper-repeat, repeat) !important;
-  background-attachment: var(--tle-chat-fade-wallpaper-attachment, scroll) !important;
-  background-origin: var(--tle-chat-fade-wallpaper-origin, padding-box) !important;
-  background-clip: var(--tle-chat-fade-wallpaper-clip, border-box) !important;
-  background-blend-mode: var(--tle-chat-fade-wallpaper-blend, normal) !important;
-  filter: var(--tle-chat-fade-wallpaper-filter, none) !important;
-  opacity: var(--tle-chat-fade-wallpaper-opacity, 1) !important;
-  mix-blend-mode: var(--tle-chat-fade-wallpaper-mix, normal) !important;
-}
-
-/* Grid/row layouts use a fixed pseudo-layer and are clipped to the chat viewport. */
-#chat.tle-chat-fade-active.tle-chat-fade-fixed.tle-chat-fade-pseudo-before::before,
-#chat.tle-chat-fade-active.tle-chat-fade-fixed.tle-chat-fade-pseudo-after::after {
-  position: fixed !important;
-  inset: auto !important;
-  left: var(--tle-chat-fade-wallpaper-left, 0px) !important;
-  top: var(--tle-chat-fade-wallpaper-top, 0px) !important;
-  width: var(--tle-chat-fade-wallpaper-width, 0px) !important;
-  height: var(--tle-chat-fade-wallpaper-height, 0px) !important;
-  margin: 0 !important;
-  transform: none !important;
-  clip-path: inset(
-    var(--tle-chat-fade-clip-top, 0px)
-    var(--tle-chat-fade-clip-right, 0px)
-    var(--tle-chat-fade-clip-bottom, 0px)
-    var(--tle-chat-fade-clip-left, 0px)
-  ) !important;
-}
-
-/* Only used when both theme pseudo-elements are occupied and #chat has no image of its own. */
-#chat.tle-chat-fade-active.tle-chat-fade-background-fallback {
-  background-image: var(--tle-chat-fade-wallpaper-image, none) !important;
-  background-size: var(--tle-chat-fade-wallpaper-size, auto) !important;
-  background-position: var(--tle-chat-fade-wallpaper-position, 0 0) !important;
-  background-repeat: var(--tle-chat-fade-wallpaper-repeat, no-repeat) !important;
-  background-attachment: fixed !important;
-  background-origin: var(--tle-chat-fade-wallpaper-origin, padding-box) !important;
-  background-clip: var(--tle-chat-fade-wallpaper-clip, border-box) !important;
-  background-blend-mode: var(--tle-chat-fade-wallpaper-blend, normal) !important;
-}
+/* TLE_CHAT_FADE_STYLES_START */
+/* Fade Engine CSS is owned by the active chat.fade instance. */
+/* TLE_CHAT_FADE_STYLES_END */
 
 #sheld#sheld#sheld #form_sheld {
   flex: 0 0 auto !important;
@@ -11000,6 +10883,48 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     });
   }
 
+  /* TLE_CHAT_FADE_CORE_START */
+  /* TLE_CHAT_FADE_ENGINE_START */
+// TLE Chat Fade Engine — authoritative source for Core fallback and remote module.
+// Preserves wallpaper mirroring, CSS-only theme backgrounds, observer rebinding and local settings.
+function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
+  if (!HOST_WIN || !HOST_DOC) throw new Error('Chat Fade requires a host window and document.');
+  const CHAT_FADE_ENABLED_KEY = 'tle.chatFade.enabled';
+  const CHAT_FADE_BOTTOM_PADDING_KEY = 'tle.chatFade.bottomPadding';
+  const STYLE_ID = 'tle-chat-fade-engine-style';
+  const STYLE_TEXT = "/* Optional Fade Engine: active only when the user enables 渐隐侠. */\n#chat.tle-chat-fade-active {\n  --tle-chat-fade-edge: clamp(28px, 8vh, 76px);\n  -webkit-mask-image: linear-gradient(\n    to bottom,\n    transparent 0,\n    #000 var(--tle-chat-fade-edge),\n    #000 calc(100% - var(--tle-chat-fade-edge)),\n    transparent 100%\n  ) !important;\n  mask-image: linear-gradient(\n    to bottom,\n    transparent 0,\n    #000 var(--tle-chat-fade-edge),\n    #000 calc(100% - var(--tle-chat-fade-edge)),\n    transparent 100%\n  ) !important;\n  -webkit-mask-repeat: no-repeat !important;\n  mask-repeat: no-repeat !important;\n  -webkit-mask-size: 100% 100% !important;\n  mask-size: 100% 100% !important;\n  mask-mode: alpha;\n}\n\n/* Optional latest-message clearance. Applied only while 渐隐侠 is enabled and its sub-option is checked. */\n#chat.tle-chat-fade-bottom-padding {\n  padding-block-end: 70px !important;\n}\n\n/*\n * Wallpaper mirror is painted by a free #chat pseudo-element.\n * It never creates a DOM child, so TT's bounded ChatSurface projection stays owned by TT.\n */\n#chat.tle-chat-fade-active.tle-chat-fade-pseudo-before::before,\n#chat.tle-chat-fade-active.tle-chat-fade-pseudo-after::after {\n  content: \"\" !important;\n  position: sticky !important;\n  inset-block-start: 0 !important;\n  order: -2147483648 !important;\n  display: block !important;\n  flex: 0 0 auto !important;\n  align-self: flex-start !important;\n  box-sizing: border-box !important;\n  width: var(--tle-chat-fade-wallpaper-width, 0px) !important;\n  height: var(--tle-chat-fade-wallpaper-height, 0px) !important;\n  min-height: 0 !important;\n  max-height: none !important;\n  margin-block: 0 calc(-1 * var(--tle-chat-fade-wallpaper-height, 0px)) !important;\n  margin-inline: 0 !important;\n  padding: 0 !important;\n  border: 0 !important;\n  overflow: hidden !important;\n  transform: translate(\n    var(--tle-chat-fade-wallpaper-left, 0px),\n    var(--tle-chat-fade-wallpaper-top, 0px)\n  ) !important;\n  z-index: -1 !important;\n  pointer-events: none !important;\n  contain: none !important;\n  background-color: var(--tle-chat-fade-wallpaper-color, transparent) !important;\n  background-image: var(--tle-chat-fade-wallpaper-image, none) !important;\n  background-size: var(--tle-chat-fade-wallpaper-size, auto) !important;\n  background-position: var(--tle-chat-fade-wallpaper-position, 0 0) !important;\n  background-repeat: var(--tle-chat-fade-wallpaper-repeat, repeat) !important;\n  background-attachment: var(--tle-chat-fade-wallpaper-attachment, scroll) !important;\n  background-origin: var(--tle-chat-fade-wallpaper-origin, padding-box) !important;\n  background-clip: var(--tle-chat-fade-wallpaper-clip, border-box) !important;\n  background-blend-mode: var(--tle-chat-fade-wallpaper-blend, normal) !important;\n  filter: var(--tle-chat-fade-wallpaper-filter, none) !important;\n  opacity: var(--tle-chat-fade-wallpaper-opacity, 1) !important;\n  mix-blend-mode: var(--tle-chat-fade-wallpaper-mix, normal) !important;\n}\n\n/* Grid/row layouts use a fixed pseudo-layer and are clipped to the chat viewport. */\n#chat.tle-chat-fade-active.tle-chat-fade-fixed.tle-chat-fade-pseudo-before::before,\n#chat.tle-chat-fade-active.tle-chat-fade-fixed.tle-chat-fade-pseudo-after::after {\n  position: fixed !important;\n  inset: auto !important;\n  left: var(--tle-chat-fade-wallpaper-left, 0px) !important;\n  top: var(--tle-chat-fade-wallpaper-top, 0px) !important;\n  width: var(--tle-chat-fade-wallpaper-width, 0px) !important;\n  height: var(--tle-chat-fade-wallpaper-height, 0px) !important;\n  margin: 0 !important;\n  transform: none !important;\n  clip-path: inset(\n    var(--tle-chat-fade-clip-top, 0px)\n    var(--tle-chat-fade-clip-right, 0px)\n    var(--tle-chat-fade-clip-bottom, 0px)\n    var(--tle-chat-fade-clip-left, 0px)\n  ) !important;\n}\n\n/* Only used when both theme pseudo-elements are occupied and #chat has no image of its own. */\n#chat.tle-chat-fade-active.tle-chat-fade-background-fallback {\n  background-image: var(--tle-chat-fade-wallpaper-image, none) !important;\n  background-size: var(--tle-chat-fade-wallpaper-size, auto) !important;\n  background-position: var(--tle-chat-fade-wallpaper-position, 0 0) !important;\n  background-repeat: var(--tle-chat-fade-wallpaper-repeat, no-repeat) !important;\n  background-attachment: fixed !important;\n  background-origin: var(--tle-chat-fade-wallpaper-origin, padding-box) !important;\n  background-clip: var(--tle-chat-fade-wallpaper-clip, border-box) !important;\n  background-blend-mode: var(--tle-chat-fade-wallpaper-blend, normal) !important;\n}";
+  let chatFadeEnabled = Boolean(options.enabled);
+  let chatFadeBottomPaddingEnabled = options.bottomPaddingEnabled !== false;
+  const state = {
+    destroyed: false,
+    get panel() {
+      try { return typeof options.getPanel === 'function' ? options.getPanel() : null; }
+      catch { return null; }
+    },
+    chatFade: {
+      active: false, chat: null, paddingChat: null, bg1: null, pseudo: null,
+      renderMode: null, backgroundSource: null,
+      wallpaperObserver: null, wallpaperParentObserver: null, wallpaperThemeObserver: null,
+      wallpaperParent: null, themeSurface: null, resizeObserver: null, resizeChat: null,
+      wallpaperRaf: 0, refreshRaf: 0,
+    },
+  };
+
+  function ensureStyle() {
+    let style = HOST_DOC.getElementById(STYLE_ID);
+    if (!style) {
+      style = HOST_DOC.createElement('style');
+      style.id = STYLE_ID;
+      style.textContent = STYLE_TEXT;
+      (HOST_DOC.head || HOST_DOC.documentElement).appendChild(style);
+    }
+    return style;
+  }
+
+  function removeStyle() {
+    HOST_DOC.getElementById(STYLE_ID)?.remove();
+  }
+
   // Optional Fade Engine. No mask, mirror DOM, or wallpaper observer is created
   // unless the user explicitly enables this feature in the TLE settings panel.
   const CHAT_FADE_CLASS = 'tle-chat-fade-active';
@@ -11617,6 +11542,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     syncChatFadeBottomPadding();
 
     if (chatFadeEnabled) {
+      ensureStyle();
       setChatFadeStatus('正在初始化渐隐侠…');
       createChatFadeMirror();
     } else {
@@ -11624,9 +11550,115 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       stopChatFadeWallpaperObservers();
       if (state.chatFade.refreshRaf) HOST_WIN.cancelAnimationFrame(state.chatFade.refreshRaf);
       state.chatFade.refreshRaf = 0;
+      removeStyle();
       setChatFadeStatus('渐隐侠已关闭。聊天区域、壁纸和毛玻璃均恢复主题原样。');
     }
   }
+
+  function start() {
+    if (state.destroyed) return false;
+    if (chatFadeEnabled) {
+      ensureStyle();
+      syncChatFadeBottomPadding();
+      createChatFadeMirror();
+    } else {
+      syncChatFadeBottomPadding();
+      setChatFadeStatus('渐隐侠默认关闭。');
+    }
+    return true;
+  }
+
+  function destroy() {
+    if (state.destroyed) return false;
+    state.destroyed = true;
+    clearChatFadeBottomPadding();
+    clearChatFadeVisual();
+    stopChatFadeWallpaperObservers();
+    if (state.chatFade.refreshRaf) HOST_WIN.cancelAnimationFrame(state.chatFade.refreshRaf);
+    state.chatFade.refreshRaf = 0;
+    removeStyle();
+    return true;
+  }
+
+  function getStatus() {
+    return Object.freeze({
+      enabled: chatFadeEnabled,
+      active: state.chatFade.active,
+      bottomPaddingEnabled: chatFadeBottomPaddingEnabled,
+      pseudo: state.chatFade.pseudo,
+      renderMode: state.chatFade.renderMode,
+      backgroundSource: state.chatFade.backgroundSource,
+      wallpaperObserverPresent: Boolean(state.chatFade.wallpaperObserver),
+      parentObserverPresent: Boolean(state.chatFade.wallpaperParentObserver),
+      themeObserverPresent: Boolean(state.chatFade.wallpaperThemeObserver),
+      resizeObserverPresent: Boolean(state.chatFade.resizeObserver),
+    });
+  }
+
+  return Object.freeze({
+    version: '1.0.0',
+    start,
+    destroy,
+    setEnabled: setChatFadeEnabled,
+    setBottomPaddingEnabled: setChatFadeBottomPaddingEnabled,
+    refresh: scheduleChatFadeRefresh,
+    syncWallpaper: scheduleChatFadeWallpaperSync,
+    containsWallpaperNode(node) {
+      return Boolean(node && state.chatFade.bg1 && (node === state.chatFade.bg1 || state.chatFade.bg1.contains(node)));
+    },
+    getStatus,
+  });
+}
+  /* TLE_CHAT_FADE_ENGINE_END */
+
+  let chatFadeEngine = null;
+  let chatFadeEngineOwner = 'none';
+  const chatFadeModuleEventCleanups = [];
+
+  function setChatFadeStatus(message) {
+    const status = state.panel?.querySelector('[data-tle-fade-status]');
+    if (status) status.textContent = String(message || '');
+  }
+
+  function getChatFadeStatus() {
+    return chatFadeEngine?.getStatus?.() || {
+      enabled: chatFadeEnabled,
+      active: false,
+      bottomPaddingEnabled: chatFadeBottomPaddingEnabled,
+      pseudo: null,
+      renderMode: null,
+      backgroundSource: null,
+      wallpaperObserverPresent: false,
+      parentObserverPresent: false,
+      themeObserverPresent: false,
+      resizeObserverPresent: false,
+    };
+  }
+
+  function setChatFadeEnabled(enabled) {
+    chatFadeEnabled = Boolean(enabled);
+    try { HOST_WIN.localStorage.setItem(CHAT_FADE_ENABLED_KEY, String(chatFadeEnabled)); } catch {}
+    const input = state.panel?.querySelector('[data-tle-setting="chat-fade-enabled"]');
+    if (input) input.checked = chatFadeEnabled;
+    chatFadeEngine?.setEnabled?.(chatFadeEnabled);
+  }
+
+  function setChatFadeBottomPaddingEnabled(enabled) {
+    chatFadeBottomPaddingEnabled = Boolean(enabled);
+    try { HOST_WIN.localStorage.setItem(CHAT_FADE_BOTTOM_PADDING_KEY, String(chatFadeBottomPaddingEnabled)); } catch {}
+    const input = state.panel?.querySelector('[data-tle-setting="chat-fade-bottom-padding"]');
+    if (input) input.checked = chatFadeBottomPaddingEnabled;
+    chatFadeEngine?.setBottomPaddingEnabled?.(chatFadeBottomPaddingEnabled);
+  }
+
+  function scheduleChatFadeWallpaperSync() {
+    chatFadeEngine?.syncWallpaper?.();
+  }
+
+  function scheduleChatFadeRefresh() {
+    chatFadeEngine?.refresh?.();
+  }
+  /* TLE_CHAT_FADE_CORE_END */
 
   function readRecentChatSettings(accountStorage) {
     try {
@@ -15047,16 +15079,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       maskHero: moduleKernel.getAPI('session.mask')?.getStatus?.() || { enabled: maskHeroEnabled, moduleLoaded: false },
       chatShortcut: { present: Boolean(state.chatShortcut?.isConnected), destination: chatShortcutDestination },
       chatFade: {
-        enabled: chatFadeEnabled,
-        active: state.chatFade.active,
-        bottomPaddingEnabled: chatFadeBottomPaddingEnabled,
-        pseudo: state.chatFade.pseudo,
-        renderMode: state.chatFade.renderMode,
-        backgroundSource: state.chatFade.backgroundSource,
-        wallpaperObserverPresent: Boolean(state.chatFade.wallpaperObserver),
-        parentObserverPresent: Boolean(state.chatFade.wallpaperParentObserver),
-        themeObserverPresent: Boolean(state.chatFade.wallpaperThemeObserver),
-        resizeObserverPresent: Boolean(state.chatFade.resizeObserver),
+        ...getChatFadeStatus(),
         legacyMirrorNodePresent: Boolean(HOST_DOC.getElementById('tle-chat-fade-wallpaper-anchor')?.isConnected),
       },
       chatSurface: (() => {
@@ -18160,11 +18183,14 @@ function createTLEGalleryHome(window, document) {
     closeQuickPanel(false);
     closeChatTools(false);
     optionalCleanup();
-    clearChatFadeBottomPadding();
-    clearChatFadeVisual();
-    stopChatFadeWallpaperObservers();
-    if (state.chatFade.refreshRaf) HOST_WIN.cancelAnimationFrame(state.chatFade.refreshRaf);
-    state.chatFade.refreshRaf = 0;
+    for (const unsubscribe of chatFadeModuleEventCleanups.splice(0)) {
+      try { unsubscribe(); } catch {}
+    }
+    try { chatFadeEngine?.destroy?.(); } catch (error) {
+      console.error('[TLE Fade] Engine cleanup failed.', error);
+    }
+    chatFadeEngine = null;
+    chatFadeEngineOwner = 'none';
     search.observer?.disconnect();
     state.organizerObserver?.disconnect();
     state.organizerObserver = null;
@@ -18564,6 +18590,78 @@ function createTLEGalleryHome(window, document) {
   }
   /* TLE_GALLERY_MODULE_BRIDGE_END */
 
+  /* TLE_CHAT_FADE_MODULE_BRIDGE_START */
+  function startChatFadeFallback() {
+    if (state.destroyed || state.abort.signal.aborted) return false;
+    if (chatFadeEngineOwner === 'fallback' && chatFadeEngine) {
+      chatFadeEngine.setEnabled(chatFadeEnabled);
+      chatFadeEngine.setBottomPaddingEnabled(chatFadeBottomPaddingEnabled);
+      chatFadeEngine.start();
+      return true;
+    }
+    try {
+      const fallback = createTLEChatFadeEngine(HOST_WIN, HOST_DOC, {
+        getPanel: () => state.panel,
+        enabled: chatFadeEnabled,
+        bottomPaddingEnabled: chatFadeBottomPaddingEnabled,
+      });
+      fallback.start();
+      chatFadeEngine = fallback;
+      chatFadeEngineOwner = 'fallback';
+      return true;
+    } catch (error) {
+      console.error('[TLE Fade] Core fallback startup failed.', error);
+      return false;
+    }
+  }
+
+  function activateChatFadeModule() {
+    if (state.destroyed || state.abort.signal.aborted || chatFadeEngineOwner === 'module') return false;
+    const api = moduleKernel.getAPI('chat.fade');
+    if (!api || typeof api.create !== 'function') return false;
+
+    const previous = chatFadeEngine;
+    chatFadeEngine = null;
+    chatFadeEngineOwner = 'none';
+    try { previous?.destroy?.(); } catch (error) {
+      console.warn('[TLE Fade] Previous engine cleanup failed before remote promotion.', error);
+    }
+
+    try {
+      const remote = api.create({
+        window: HOST_WIN,
+        document: HOST_DOC,
+        signal: state.abort.signal,
+        getPanel: () => state.panel,
+        enabled: chatFadeEnabled,
+        bottomPaddingEnabled: chatFadeBottomPaddingEnabled,
+      });
+      remote.start();
+      chatFadeEngine = remote;
+      chatFadeEngineOwner = 'module';
+      return true;
+    } catch (error) {
+      console.error('[TLE Fade] Remote module activation failed; restoring Core fallback.', error);
+      startChatFadeFallback();
+      return false;
+    }
+  }
+
+  function onChatFadeModuleLifecycle(payload, meta) {
+    if ((payload?.id || payload?.moduleId) !== 'chat.fade') return;
+    if (meta?.event === 'module:started') activateChatFadeModule();
+    else if (['module:stopped', 'module:failed', 'module:unregistered'].includes(meta?.event)) {
+      startChatFadeFallback();
+    }
+  }
+
+  for (const event of ['module:started', 'module:stopped', 'module:failed', 'module:unregistered']) {
+    chatFadeModuleEventCleanups.push(moduleKernel.events.on(event, onChatFadeModuleLifecycle));
+  }
+  startChatFadeFallback();
+  /* TLE_CHAT_FADE_MODULE_BRIDGE_END */
+
+
   createStyle();
   createPanel();
   applyCompatibilitySettings();
@@ -18760,7 +18858,7 @@ function createTLEGalleryHome(window, document) {
   HOST_DOC.addEventListener('load', event => {
     const target = event.target;
     if (target?.matches?.('link[rel~="stylesheet"]')
-      || (target?.tagName === 'IMG' && state.chatFade.bg1?.contains(target))) {
+      || (target?.tagName === 'IMG' && chatFadeEngine?.containsWallpaperNode?.(target))) {
       scheduleChatFadeWallpaperSync();
     }
   }, { capture: true, signal: state.abort.signal });
