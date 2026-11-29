@@ -25137,6 +25137,10 @@ function createTLEGalleryHome(window, document) {
       let uiDestroyed = false;
   
       function removeDynamic(id, record) {
+        if (String(uiOptions.getActivePage?.() || '') === id) {
+          try { record.page?.onDeactivate?.(); }
+          catch (error) { report(error, { type: 'page-deactivate', pageId: id }); }
+        }
         try { record.cleanup?.(); } catch (error) { report(error, { type: 'page-cleanup', pageId: id }); }
         record.section.remove();
         dynamicSections.delete(id);
@@ -25190,7 +25194,7 @@ function createTLEGalleryHome(window, document) {
             section.hidden = true;
             panel.appendChild(section);
             if (!page.legacy) {
-              const record = { section, cleanup: null };
+              const record = { section, cleanup: null, page };
               dynamicSections.set(page.id, record);
               try {
                 const cleanup = page.mount(section);
