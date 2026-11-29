@@ -75,7 +75,8 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     return hasImage || hasColor;
   }
 
-  // 主题明确设置 CSS 背景图（包括渐变）时优先透出主题背景，不复制壁纸镜像覆盖主题。\n  function getChatFadePageBackground() {
+  // 主题明确设置 CSS 背景图（包括渐变）时优先透出主题背景，不复制壁纸镜像覆盖主题。
+  function getChatFadePageBackground() {
     const elements = [HOST_DOC.body, HOST_DOC.documentElement];
     for (const element of elements) {
       if (!element) continue;
