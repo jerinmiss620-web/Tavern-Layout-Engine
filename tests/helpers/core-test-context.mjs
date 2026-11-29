@@ -197,6 +197,84 @@ function restoreOrganizerContentForStableComparison(source, reference) {
   return source.slice(0, current.start) + stable.content + source.slice(current.end);
 }
 
+function restoreChatFadeForStableComparison(source, reference) {
+  let normalized = source;
+  const fadeStart = reference.indexOf('  // Optional Fade Engine.');
+  const fadeEnd = reference.indexOf('  function readRecentChatSettings(', fadeStart);
+  assert.ok(fadeStart >= 0 && fadeEnd > fadeStart,
+    'Cannot restore the legacy Chat Fade implementation for Stable comparison.');
+  const legacyFade = reference.slice(fadeStart, fadeEnd);
+  const coreStart = normalized.indexOf('  /* TLE_CHAT_FADE_CORE_START */');
+  const coreEnd = normalized.indexOf('  /* TLE_CHAT_FADE_CORE_END */', coreStart);
+  assert.ok(coreStart >= 0 && coreEnd > coreStart, 'Cannot locate the modular Chat Fade Core API block.');
+  const coreEndAfter = normalized.indexOf('\n', coreEnd) + 1;
+  normalized = normalized.slice(0, coreStart) + legacyFade + normalized.slice(coreEndAfter);
+
+  const fadeState = topLevelObjectPropertyBlock(reference, 'chatFade');
+  normalized = replaceOnce(
+    normalized,
+    '    // Fade runtime state is private to the active chat.fade engine.\n',
+    fadeState,
+    'Stable Chat Fade runtime state',
+  );
+
+  const diagnosticStart = 'function collectModuleRuntimeSnapshot()';
+  function diagnosticFadeBlock(value, label) {
+    const section = value.indexOf(diagnosticStart);
+    const start = value.indexOf('      chatFade: {', section);
+    const end = value.indexOf('      },', start);
+    assert.ok(section >= 0 && start > section && end > start,
+      label + ': cannot locate Chat Fade diagnostics property');
+    return { start, end: end + '      },'.length, content: value.slice(start, end + '      },'.length) };
+  }
+  const currentDiagnostic = diagnosticFadeBlock(normalized, 'Development Core');
+  const stableDiagnostic = diagnosticFadeBlock(reference, 'Stable Core');
+  normalized = normalized.slice(0, currentDiagnostic.start) + stableDiagnostic.content
+    + normalized.slice(currentDiagnostic.end);
+
+  const currentDestroyStart = normalized.lastIndexOf('  function destroy() {');
+  const stableDestroyStart = reference.lastIndexOf('  function destroy() {');
+  const currentCleanupStart = normalized.indexOf('    for (const unsubscribe of chatFadeModuleEventCleanups.splice(0))', currentDestroyStart);
+  const currentCleanupEnd = normalized.indexOf('    search.observer?.disconnect();', currentCleanupStart);
+  const stableCleanupStart = reference.indexOf('    clearChatFadeBottomPadding();', stableDestroyStart);
+  const stableCleanupEnd = reference.indexOf('    search.observer?.disconnect();', stableCleanupStart);
+  assert.ok(currentDestroyStart >= 0 && currentCleanupStart > currentDestroyStart && currentCleanupEnd > currentCleanupStart,
+    'Cannot locate modular Chat Fade teardown block.');
+  assert.ok(stableCleanupStart > stableDestroyStart && stableCleanupEnd > stableCleanupStart,
+    'Cannot locate Stable Chat Fade teardown block.');
+  normalized = normalized.slice(0, currentCleanupStart)
+    + reference.slice(stableCleanupStart, stableCleanupEnd)
+    + normalized.slice(currentCleanupEnd);
+
+  normalized = replaceOnce(
+    normalized,
+    'chatFadeWallpaper: chatFadeStatus.wallpaperObserverPresent, chatFadeParent: chatFadeStatus.parentObserverPresent, chatFadeResize: chatFadeStatus.resizeObserverPresent',
+    'chatFadeWallpaper: Boolean(state.chatFade.wallpaperObserver), chatFadeParent: Boolean(state.chatFade.wallpaperParentObserver), chatFadeResize: Boolean(state.chatFade.resizeObserver)',
+    'Stable Chat Fade observer diagnostics',
+  );
+
+  normalized = replaceOnce(
+    normalized,
+    '    const chatFadeStatus = getChatFadeStatus();\n',
+    '',
+    'Stable Chat Fade diagnostics facade',
+  );
+
+  normalized = replaceOnce(
+    normalized,
+    "|| (target?.tagName === 'IMG' && chatFadeEngine?.containsWallpaperNode?.(target))) {",
+    "|| (target?.tagName === 'IMG' && state.chatFade.bg1?.contains(target))) {",
+    'Stable Chat Fade wallpaper image listener',
+  );
+  normalized = replaceFunctionFromReference(normalized, reference, 'createStyle');
+  if (normalized.includes('  /* TLE_CHAT_FADE_MODULE_BRIDGE_START */')) {
+    normalized = removeRegion(normalized,
+      '  /* TLE_CHAT_FADE_MODULE_BRIDGE_START */',
+      '  /* TLE_CHAT_FADE_MODULE_BRIDGE_END */');
+  }
+  return normalized;
+}
+
 function removeRegion(source, startMarker, endMarker) {
   assert.equal(count(source, startMarker), 1, 'Expected one module start marker: ' + startMarker);
   assert.equal(count(source, endMarker), 1, 'Expected one module end marker: ' + endMarker);
@@ -325,6 +403,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
       // Restore the stable Organizer Batch bundle and its original host-owned
       // manager function only inside the Stable-equivalence comparison.
       normalized = restoreOrganizerContentForStableComparison(normalized, referenceSource);
+      normalized = restoreChatFadeForStableComparison(normalized, referenceSource);
       normalized = replaceOnce(normalized,
         '  let moduleLoaderReady = Promise.resolve(false);\n\n',
         '',

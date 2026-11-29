@@ -1,10 +1,10 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 当前状态（2026-11-30）：Phase 3.5 Organizer Content 与 Phase 3.6.1 Gallery Home 均已合并至 `main`。最新合并提交为 PR #42 `c12a1776393e27f80a9fe3a1cf27749b79ea8c5b`；Phase 3.6.1 的完整自动化 CI 与远程固定源码校验通过。
+> 当前状态（2026-11-30）：Phase 3.5 Organizer Content 与 Phase 3.6.1 Gallery Home 均已合并至 `main`。PR #42 合并提交为 `c12a1776393e27f80a9fe3a1cf27749b79ea8c5b`；随后仅更新了进度文档，当前开发基线为 `main@9b4e093f5e19ce254fe13e25724b77c6a63c0ae0`。Phase 3.6.1 的完整自动化 CI 与远程固定源码校验通过。
 >
 > 当前正式基线：`main@c12a1776393e27f80a9fe3a1cf27749b79ea8c5b`。Stable Core v0.3.313、Stable Loader Runtime 0.3.6、Bootstrap 1.0.6 与 `modules/stable.json` 均未被 Phase 3.5 / 3.6.1 修改；Stable Manifest 仍仅包含 `session` 与 `session.floor`。
 >
-> 当前 Test 通道：Core v0.3.318 / Test Loader 0.3.6 / Test Manifest 8 个模块（Avatar、Services Smoke、Session 父模块及三个子模块、Organizer Content、Gallery Home）。Test Loader 只用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
+> 当前 Test 通道：Core v0.3.319 / Test Loader 0.3.7 / Test Manifest 9 个模块（Avatar、Services Smoke、Session 父模块及三个子模块、Organizer Content、Gallery Home、Chat Fade）。Test Loader 只用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
 >
 > 下一阶段：从当前 `main` 新建 Phase 3.6.2 分支，单独迁移渐隐侠；完成后再进入 Phase 3.6.3 回底侠。
 >
@@ -304,14 +304,17 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 #### Phase 3.6.2 · 渐隐侠
 
-**状态：下一项；从最新 `main` 新建独立开发分支。**
+**状态：自动化回归 PASS，待 PR 审查与合并。** 分支：`integration/phase-3.6.2-chat-fade-20261130`，基线：`main@9b4e093f5e19ce254fe13e25724b77c6a63c0ae0`。
 
-- 作为独立模块迁移背景源识别、壁纸镜像、主题 CSS 背景、遮罩、顶部 / 底部开关与资源清理。
-- 保留双背景源模式及已有主题兼容规则；Core fallback 在远程模块离线恢复闭环前不移除。
-- 现有 `tests/tle-chat-fade-background.test.mjs` 是必须保留并扩展的回归基线，尤其覆盖无 `#bg1` 时的 html/body CSS 渐变、纯色背景识别、背景源优先级、Observer 重绑定和无轮询约束。
-- 渐隐侠专属 CSS 必须随模块注入并在卸载时移除；Core fallback 与远程模块必须由同一权威源码构建，禁止维护两份手工复制实现。
-- Core 设置面板仍保留现有两个设置项（渐隐侠开关、底部留白开关），不新建设置界面；状态诊断改为读取模块 API，不继续暴露模块内部 `state`。
-- 迁移需保留 `tle.chatFade.enabled` 与 `tle.chatFade.bottomPadding` 两个 localStorage 键及现有默认值。
+- 已建立唯一权威源码 `development/chat-fade/chat-fade.js`，独立模块 `chat.fade@1.0.0`，Test Manifest 已固定源码 Commit、SHA-256 与 UTF-8 字节数。
+- Core 已改为通过 Fade Engine API 管理开关、状态、刷新和底部留白；远程模块启动后接管，停止 / 失败 / 卸载时恢复 Core fallback。
+- Fade 专属 CSS 已移入模块自有样式节点；关闭或卸载时同步清理样式、壁纸变量、遮罩 class、Observer、RAF 和底部留白。
+- 保留双背景源识别：优先识别主题 html/body CSS 背景（包括渐变），同时保留 #bg1 壁纸镜像、背景层替换检测、主题样式变更检测与 ResizeObserver。
+- 保留 TLE 原设置面板的两个设置项及 `tle.chatFade.enabled`、`tle.chatFade.bottomPadding` 两个 localStorage 键；不新建设置界面。
+- 现有 `tests/tle-chat-fade-background.test.mjs` 已改为针对 Test Core 候选运行；新增 `tests/tle-chat-fade-module.test.mjs` 覆盖模块创建、开关、样式所有权与 AbortSignal 清理；新增 Stable-equivalence 测试验证迁移没有改变 Stable 行为。
+- Test Core v0.3.319 / Test Loader 0.3.7 / 九模块 Manifest 已建立；Test Core、Test Loader 与九个模块均固定不可变 Commit、SHA-256 和 UTF-8 字节数。
+- 2026-11-30 · Push CI run `46295264287` 全量 PASS：Core 构建同步、Fade 背景与模块生命周期、Stable-equivalence、发布暂存模拟、Manifest 和远程 Test 更新链校验全部通过。
+- Stable Core v0.3.313、Stable Loader 0.3.6、Bootstrap 1.0.6 与 Stable Manifest 均未修改。
 
 #### Phase 3.6.3 · 回底侠
 

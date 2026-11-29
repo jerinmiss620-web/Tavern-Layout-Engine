@@ -12,6 +12,7 @@ const testManifest = JSON.parse(read('channels/test.json'));
 const testVersion = testManifest.release.version;
 const avatar = read('development/avatar-engine/avatar-engine.js').trimEnd();
 const gallerySource = read('development/gallery-home/gallery-home.js');
+const chatFadeSource = read('development/chat-fade/chat-fade.js').trimEnd();
 const developmentCore = read('development/organizer/TLE.js');
 const stableCore = read(stable.release.source_path);
 
@@ -47,6 +48,16 @@ function checkDevelopmentCore(source, version) {
     extract(source, '/* TLE_GALLERY_HOME_START */', '/* TLE_GALLERY_HOME_END */', 'Development Gallery'),
     galleryForVersion(version),
     'Development Core: Gallery Home differs from its authoritative source',
+  );
+  assert.equal(
+    extract(source, '/* TLE_CHAT_FADE_ENGINE_START */', '/* TLE_CHAT_FADE_ENGINE_END */', 'Development Chat Fade'),
+    chatFadeSource,
+    'Development Core: Chat Fade differs from its authoritative source',
+  );
+  assert.equal(
+    extract(source, '/* TLE_CHAT_FADE_STYLES_START */', '/* TLE_CHAT_FADE_STYLES_END */', 'Development Chat Fade Styles'),
+    '/* Fade Engine CSS is owned by the active chat.fade instance. */',
+    'Development Core must not duplicate module-owned Fade CSS',
   );
 }
 
@@ -88,6 +99,22 @@ assert.match(developmentCore, /function activateGalleryModule\(\)/,
   'Core must activate the remote Gallery Home module independently');
 assert.match(developmentCore, /TLE_GALLERY_MODULE_DESTROY_START/,
   'Core must release Gallery module event subscriptions on teardown');
+assert.match(developmentCore, /function startChatFadeFallback\(\)/,
+  'Core must retain an offline Fade Engine fallback');
+assert.match(developmentCore, /function activateChatFadeModule\(\)/,
+  'Core must promote the remote Fade module after successful startup');
+assert.match(developmentCore, /if \(moduleKernel\.getAPI\('chat\.fade'\)\) activateChatFadeModule\(\)/,
+  'Core must recover if the remote module starts before lifecycle listeners are attached');
+assert.match(developmentCore, /chatFadeModuleEventCleanups\.push\(moduleKernel\.events\.on\(event, onChatFadeModuleLifecycle\)\)/,
+  'Core must subscribe to Fade module lifecycle events');
+assert.match(developmentCore, /chatFadeEngine\?\.destroy\?\.\(\)/,
+  'Core must synchronously clean up its active Fade owner during teardown');
+const coreWithoutFadeFactory = developmentCore.replace(
+  extract(developmentCore, '/* TLE_CHAT_FADE_ENGINE_START */', '/* TLE_CHAT_FADE_ENGINE_END */', 'Development Chat Fade'),
+  '',
+);
+assert.doesNotMatch(coreWithoutFadeFactory, /state\.chatFade\./,
+  'Core integration must not access the Fade module private runtime state outside the authoritative factory');
 assert.equal(coreVersion(developmentCore, 'Development Core'), testVersion,
   'Development Core header must match the Test channel candidate version');
 

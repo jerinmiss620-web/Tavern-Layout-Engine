@@ -5,25 +5,47 @@ Updated: 2026-11-30
 ## Authoritative repository state
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
-- Latest completed phase: Phase 3.6.1 Gallery Home
-- PR #42: merged; merge commit `c12a1776393e27f80a9fe3a1cf27749b79ea8c5b`
-- PR CI: PASS; Push CI: PASS
-- Test Core: `0.3.318`
-- Test Loader: `0.3.6`
-- Test Manifest: 8 pinned modules; source commits, SHA-256 and UTF-8 byte sizes verified
+- Latest merged phase: Phase 3.6.1 Gallery Home
+- PR #42 merge commit: `c12a1776393e27f80a9fe3a1cf27749b79ea8c5b`
+- Current main baseline: `9b4e093f5e19ce254fe13e25724b77c6a63c0ae0` (documentation-only recovery checkpoint after PR #42)
+- Active development branch: `integration/phase-3.6.2-chat-fade-20261130`
+- Phase 3.6.2 baseline: current main above
+- Test Core: `0.3.319`
+- Test Loader: `0.3.7`
+- Test Manifest: 9 pinned modules, including `chat.fade@1.0.0`
 - Stable Core: `0.3.313`
 - Stable Loader Runtime: `0.3.6`
 - Bootstrap: `1.0.6`
-- Stable Manifest: only `session` and `session.floor`; unchanged by Phase 3.5 and 3.6.1
+- Stable Manifest: only `session` and `session.floor`; unchanged by Phase 3.5, 3.6.1 and current Phase 3.6.2 work
 
-## Next work
+## Latest completed phase
 
-- Phase 3.6.2: extract Fade Engine as an independently downloadable module.
-- Start a fresh branch from the latest `main`; do not reuse an old test branch.
-- Keep the existing Core implementation as an offline fallback generated from the same authoritative Fade source.
-- Preserve existing TLE settings UI, localStorage keys, background-source detection, CSS-only theme support, wallpaper mirror, observers and bottom-padding behavior.
-- Extend `tests/tle-chat-fade-background.test.mjs`; retain all current CSS-gradient / no-`#bg1` coverage.
-- Phase 3.6.3 Scroll Bottom remains after Fade; do not bundle both migrations.
+- Phase 3.6.1 Gallery Home merged in PR #42 at `c12a1776393e27f80a9fe3a1cf27749b79ea8c5b`.
+- PR CI and Push CI passed.
+- `gallery.home@1.0.0` is independently downloadable and retains a Core fallback generated from the same authoritative source.
+- No manual Test Loader acceptance or TT real-device update was required.
+
+## Active work: Phase 3.6.2 Chat Fade
+
+- Authoritative source: `development/chat-fade/chat-fade.js`.
+- Remote module: `modules/src/chat-fade.js`, module id `chat.fade@1.0.0`.
+- Core fallback and remote module are generated from the same source.
+- Test Core `0.3.319`, Test Loader `0.3.7`, Test Manifest 9 modules.
+- Existing TLE settings panel and localStorage keys remain unchanged:
+  - `tle.chatFade.enabled`
+  - `tle.chatFade.bottomPadding`
+- Preserve CSS-only page backgrounds, gradient priority, wallpaper mirror, no-`#bg1` observation, theme stylesheet observation, ResizeObserver, bottom padding and complete cleanup.
+- Fade CSS is owned by the active engine instance and removed on disable / unload.
+- Automated regression files: `tests/tle-chat-fade-background.test.mjs`, `tests/tle-chat-fade-module.test.mjs`, `tests/tle-core-build.test.mjs`, `tests/tle-core-stable-equivalence.test.mjs`, manifest and remote channel verification.
+- Latest branch head: `8d1ed03c1f4304a0f9a26f1bcd55a4335cff4a83`.
+- Latest Push CI: run `46295264287` completed with `success`; full-source regression and Phase 3 modular Test-channel immutable artifact verification both passed.
+- Fixed during this recovery: literal newline corruption in the Fade source, CSS marker indentation mismatch, Core diagnostics private-state access, Stable-equivalence normalization, stale module pin/hash, missing Test Core importer, and release-stage fixture source list.
+- Next: open the dedicated Phase 3.6.2 PR from this branch, verify PR CI, then merge. After merge, create Phase 3.6.3 for Scroll Bottom / 回底侠 from the new main baseline.
+
+## Next phase after Fade
+
+- Phase 3.6.3: Scroll Bottom / 回底侠.
+- Do not bundle Scroll Bottom into the Fade migration.
 
 ## Non-negotiable constraints
 
