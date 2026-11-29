@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.321",
+  "latest_version": "0.3.322",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.321",
-    "source_path": "test-releases/v0.3.321/TLE.js",
-    "source_commit": "2a15da4e2a5ad4fbe6f591f6696d1e9509cbfe95",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2a15da4e2a5ad4fbe6f591f6696d1e9509cbfe95/test-releases/v0.3.321/TLE.js",
-    "changelog_path": "test-releases/v0.3.321/CHANGELOG.md",
-    "sha256": "679070aafe771475cf94da4ce553708696c0d9c7ac988d15ebab0a189e959124",
-    "size_bytes": 907209
+    "version": "0.3.322",
+    "source_path": "test-releases/v0.3.322/TLE.js",
+    "source_commit": "30a3c5fcdbf0d70b72beda32ec8e9882bc01147a",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/30a3c5fcdbf0d70b72beda32ec8e9882bc01147a/test-releases/v0.3.322/TLE.js",
+    "changelog_path": "test-releases/v0.3.322/CHANGELOG.md",
+    "sha256": "790034780fb09fe464eeb2af5c20bc8881be9488090b4d36f11c3a38d78d765d",
+    "size_bytes": 905046
   },
-  "status": "TEST v0.3.321 · Gallery Home 1.1.0 now uses the host-native #popup_template / .popup for greeting previews instead of the unreliable native page counter. Each greeting has a bounded scrollable preview and a per-entry 定位编辑 action that focuses the default first-message field or the matching alternate-greeting editor. Favorite/import-age metadata and the three-row detail layout remain included. Test Loader 0.3.8 is unchanged. Stable Core v0.3.314, Stable Loader 0.3.6, Bootstrap 1.0.6 and published Stable release files remain unchanged. Older hosts without alternate_greetings still show first_mes when available.",
+  "status": "TEST v0.3.322 · Gallery Home 1.1.1 fixes native character-editor navigation, replaces unreliable import-age data with card author/tags, and redesigns greetings as a spacious read-only preview. Test Loader 0.3.8 is unchanged; Stable Core 0.3.314, Stable Loader 0.3.6 and Bootstrap 1.0.6 remain untouched.",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
