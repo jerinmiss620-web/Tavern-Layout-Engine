@@ -163,7 +163,26 @@
         "host:document"
       ],
       "enabled_by_default": true
+    },
+    {
+      "id": "chat.fade",
+      "name": "Chat Fade Engine",
+      "version": "1.0.0",
+      "api_version": 2,
+      "settings_schema_version": 1,
+      "source_commit": "44d5527b3d963914cb03957395e10ac49b91c8d7",
+      "source_path": "modules/src/chat-fade.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/44d5527b3d963914cb03957395e10ac49b91c8d7/modules/src/chat-fade.js",
+      "sha256": "5f52cd505a90c1e4143d74c44523c1dc89301d0e174055ab4a42574622126445",
+      "size_bytes": 35562,
+      "parent_id": null,
+      "dependencies": [],
+      "permissions": [
+        "host:window",
+        "host:document"
+      ],
+      "enabled_by_default": true
     }
   ],
-  "notes": "Test-only Core API v2 candidate. Session owns its page hierarchy; session.floor, session.mask and session.companion are independently downloadable child modules. organizer.content independently owns Organizer's content find/replace controller. gallery.home independently owns the Gallery Home controller; Core keeps an embedded fallback until remote loading and offline recovery are proven. Stable channel is unchanged."
+  "notes": "Test-only Core API v2 candidate. Session owns its page hierarchy; session.floor, session.mask and session.companion are independently downloadable child modules. organizer.content independently owns Organizer's content find/replace controller. gallery.home independently owns Gallery Home. chat.fade independently owns the Fade Engine while Core retains an offline fallback generated from the same authoritative source. Stable channel is unchanged."
 }
