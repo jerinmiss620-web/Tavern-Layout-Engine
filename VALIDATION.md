@@ -285,3 +285,12 @@
 - The user also confirmed diagnostic mode closed normally: the floating diagnostic button was removed and page error listeners stopped. This is the expected diagnostic cleanup state, not a module shutdown or failure.
 - **Accepted Phase 3.1 result:** Core Services API v2, permission-gated `chat-context` / `resource-catalog`, revocable module-generation service leases, and module-owned AbortSignal binding passed the ST and TT smoke checks. This accepts the Core Services contract for the next development phase; it does not mean any Session / Organizer business feature has already been migrated.
 - Test Core v0.3.309 remains Test-only. Stable Core v0.3.304, Stable Loader Runtime v0.3.6, Bootstrap v1.0.6, `latest.json`, `loader/latest.json` and `modules/stable.json` remain unchanged. PR #35 remains open and Draft pending the user's merge decision.
+
+
+## 2026-11-29 · Post-merge main validation and version-guard correction
+
+- PR #35 was merged with a regular Merge Commit: `be544dde55d28a12ce6fa11528bd34239b6cd36f`. Main now points to this exact commit.
+- The first post-merge Main workflow (`46230461210`) exposed one regression-test assumption in `tests/tle-organizer.test.mjs`: it selected `release-plan.json` on main even while the Test channel held an unreleased Core v0.3.309 candidate and the authoritative development Core correctly matched that candidate.
+- This was a **test-selection defect**, not a runtime or Stable artifact failure. The Stable plan, `latest.json`, `loader/latest.json`, `modules/stable.json`, and Stable Core v0.3.304 remained unchanged. All other regression steps reached before the version assertion passed.
+- Correct rule: main must always keep `latest.json` aligned with `release-plan.json`; development Core follows the active Test candidate whenever `channels/test.json` is ahead of the Stable Core plan, and otherwise follows the Stable plan. Feature branches continue to validate against the active Test candidate.
+- A small isolated fix is being applied on `fix/main-test-candidate-version-guard-20261129`. Phase 3.2 implementation is paused until the post-merge Main workflow passes.
