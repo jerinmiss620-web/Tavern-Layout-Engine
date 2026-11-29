@@ -319,9 +319,8 @@ export function normalizeCoreSource(source, referenceSource = null) {
       'HD Avatar fallback');
       // Stable Core v0.3.304 still owned Floor business logic. Stable v0.3.313
       // has extracted it into session.floor, so only restore the legacy block
-      // when the comparison baseline actually contains that old implementation.
-      if (referenceSource?.includes('parseChatActionRangePaste')
-        && referenceSource.includes('hiddenFloorGuard')) {
+      // when the comparison baseline still declares the old top-level function.
+      if (referenceSource && /^  function parseChatActionRangePaste\(/m.test(referenceSource)) {
         normalized = restoreSessionFloorForStableComparison(normalized, referenceSource);
       }
   }
