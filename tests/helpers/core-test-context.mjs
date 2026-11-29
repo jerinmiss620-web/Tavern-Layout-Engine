@@ -86,8 +86,6 @@ function restoreSessionFloorForStableComparison(source, reference) {
   normalized = replaceOnce(normalized, '  const chatContextLifecycleListeners = new Set();\n', '', 'Session chat lifecycle listener set');
   normalized = replaceOnce(normalized, "        emitChatContextLifecycle('chat-root-changed');\n", '', 'Session chat-root lifecycle dispatch');
 
-  const actions = topLevelConstBlock(reference, 'CHAT_ACTIONS');
-  normalized = insertBefore(normalized, '  function parseChatActionRangePaste(', actions, 'Session Floor action catalogue');
   normalized = insertFunctionsBefore(normalized, reference, [
     'parseChatActionRangePaste',
     'bindChatActionRangePaste',
@@ -95,6 +93,8 @@ function restoreSessionFloorForStableComparison(source, reference) {
     'makeChatActionInput',
     'createChatActionRow',
   ], '  async function executeTLESlashCommand(', 'Session Floor action helpers');
+  const actions = topLevelConstBlock(reference, 'CHAT_ACTIONS');
+  normalized = insertBefore(normalized, '  function parseChatActionRangePaste(', actions, 'Session Floor action catalogue');
   normalized = insertFunctionsBefore(normalized, reference, ['runChatAction'],
     '  function updateInfoStation(', 'Session Floor action runner');
 
