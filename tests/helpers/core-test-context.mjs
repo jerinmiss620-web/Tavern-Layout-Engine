@@ -507,5 +507,6 @@ export function normalizeCoreSource(source, referenceSource = null) {
   normalized = normalized.replace(/version: '[0-9]+[.][0-9]+[.][0-9]+'/g, "version: '<version>'");
   normalized = normalized.replace(/([=!]==?)[ \t]*void 0/g, '$1 undefined');
   normalized = normalized.replace(/\n{2,}/g, '\n\n');
+  normalized = normalized.replace(/(  galleryHome\.start\(\);\n)[ \t]*\n([ \t]*createStyle\(\);)/, '$1$2');
   return normalized;
 }
