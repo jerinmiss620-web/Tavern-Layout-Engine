@@ -81,7 +81,7 @@ function restoreSessionFloorForStableComparison(source, reference) {
   normalized = replaceObjectPropertyFromReference(normalized, reference, 'chatTools');
   normalized = replaceFunctionFromReference(normalized, reference, 'createStyle');
 
-  normalized = replaceOnce(normalized, "        emitChatContextLifecycle('chat-root-changed');\n", '', 'Session chat-root lifecycle dispatch');
+  normalized = replaceOnce(normalized, "        emitChatContextLifecycle('chat-root-changed');\n", "        hiddenFloorGuardAttachObserver();\n        hiddenFloorGuardScheduleVerify();\n", 'Session chat-root lifecycle dispatch');
 
   normalized = insertFunctionsBefore(normalized, reference, [
     'parseChatActionRangePaste',
@@ -123,12 +123,6 @@ function restoreSessionFloorForStableComparison(source, reference) {
     'hiddenFloorGuardRestorePending',
     'hiddenFloorGuardAcceptPending',
   ], '  function readRecentChatSettings(', 'Hidden Floor Guard functions');
-  const dbConstants = [
-    'HIDDEN_FLOOR_GUARD_DB',
-    'HIDDEN_FLOOR_GUARD_STORE',
-  ].map(name => topLevelConstBlock(reference, name).trimEnd()).join('\n') + '\n\n';
-  normalized = insertBefore(normalized, '  function hiddenFloorGuardOpenDb(', dbConstants, 'Hidden Floor Guard database constants');
-
   normalized = insertFunctionsBefore(normalized, reference, [
     'updateChatToolsPanel',
     'queueChatToolsRangeRefresh',
@@ -157,7 +151,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
     normalized = removeRegion(normalized, '  /* TLE_MODULE_LOADER_START */', '  /* TLE_MODULE_LOADER_END */');
     normalized = removeRegion(normalized, '  /* TLE_SESSION_PAGE_REGISTRY_START */', '  /* TLE_SESSION_PAGE_REGISTRY_END */');
     if (referenceSource) {
-      for (const name of ['setChatToolsPage', 'setMaskHeroEnabled', 'maskHeroSyncTabVisibility', 'createChatTools', 'openChatTools']) {
+      for (const name of ['setChatToolsPage', 'setMaskHeroEnabled', 'maskHeroSyncTabVisibility', 'createChatTools', 'openChatTools', 'closeChatTools']) {
         normalized = replaceFunctionFromReference(normalized, referenceSource, name);
       }
     }
@@ -204,11 +198,19 @@ export function normalizeCoreSource(source, referenceSource = null) {
       "    try { galleryHome?.stop(); } catch (error) { console.warn('[TLE Gallery] 卸载画廊失败', error); }\n" +
       "    galleryHome = null;\n    hdAvatarEngine = null;";
     const stableDestroy =
+      "    hiddenFloorGuardStop();\n" +
       "    try { galleryHome?.stop(); } catch (error) { console.warn('[TLE Gallery] 卸载画廊失败', error); }\n" +
       "    galleryHome = null;\n" +
       "    try { hdAvatarEngine?.stop?.(); } catch (error) { console.warn('[TLE HD Avatar] 卸载高清头像引擎失败', error); }\n" +
       "    hdAvatarEngine = null;";
     normalized = replaceOnce(normalized, moduleDestroy, stableDestroy, 'Core destroy');
+    normalized = replaceOnce(normalized, '      commandsUsedByTLE: moduleKernel.getAPI(\'session.floor\')?.commandsUsedByTLE || [],',
+      '      commandsUsedByTLE: CHAT_ACTIONS.map(item => `/${item.id === \'jump\' ? \'chat-jump\' : item.id}`),',
+      'Session Floor diagnostics command list');
+    normalized = replaceOnce(normalized, 'actions: moduleKernel.getAPI(\'session.floor\')?.actions || []',
+      'actions: CHAT_ACTIONS.map(item => item.id)', 'Session Floor diagnostics action list');
+    normalized = replaceOnce(normalized, 'sessionFloor: Boolean(moduleKernel.getAPI(\'session.floor\')?.isObserving?.())',
+      'chatTools: Boolean(state.chatTools.observer)', 'Session Floor diagnostics observer field');
     normalized = replaceOnce(normalized, '    modules: moduleKernel,\n    moduleLoader,\n    moduleApiVersion: moduleKernel.apiVersion,\n', '', 'Core public API');
 
     const testOnlyHealthUi = [
