@@ -9,7 +9,7 @@ test('Companion plan preview is structured into labeled fields, not a prose summ
     const start = companion.indexOf('  function companionPlanPreview(plan, role) {');
     const end = companion.indexOf('  function companionTextButton(', start);
     assert.ok(start >= 0 && end > start, 'structured preview renderer exists');
-    const helper = source.slice(start, end);
+    const helper = companion.slice(start, end);
     assert.match(helper, /tle-companion-preview/);
     assert.match(helper, /tle-companion-preview-label/);
     assert.match(helper, /tle-companion-preview-value/);
