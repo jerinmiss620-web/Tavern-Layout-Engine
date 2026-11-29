@@ -24,7 +24,7 @@ Phase 2 建立 Kernel 与 Loader，并以 HD Avatar 作为受控试点；其他�
 - 清单 Schema：modules/manifest.schema.json
 - 回归：tests/tle-module-kernel.test.mjs、tests/tle-module-manifest.test.mjs
 
-Stable 清单当前包含 `session` 父模块与 `session.floor@1.0.0` 楼层侠子模块。Test 分支现已提取 `session.mask@1.0.0` 打码侠与 `session.companion@1.0.0` 配套侠，均作为 `session` 子模块独立注册；两者源码均以不可变 Commit、SHA-256、UTF-8 字节数和父子关系固定在 Test Manifest。打码侠已完成首轮自动化回归；配套侠正在完成生命周期、存储兼容和 Core 解耦回归。两者均未进入 Stable。新增模块须完成独立源码提取、依赖检查、生命周期回归和失败回滚测试，才允许加入 Stable。HD Avatar 继续保留 Core fallback，不在 Stable Manifest 中；Core Services Smoke 仅用于 Test 回归。
+Stable 清单当前包含 `session` 父模块与 `session.floor@1.0.0` 楼层侠子模块。Test 分支已提取 `session.mask@1.0.0` 打码侠与 `session.companion@1.0.2` 配套侠，均作为 `session` 子模块独立注册；另有 `organizer.content@1.0.0` 从 Organizer Batch 业务源码构建为自包含远程模块。所有模块源码均以不可变 Commit、SHA-256、UTF-8 字节数固定在 Test Manifest。Organizer Content 继续复用原 Organizer Drawer 与 host-injected UI，不另建资源管理界面。以上模块均未进入 Stable。新增模块须完成独立源码提取、依赖检查、生命周期回归和失败回滚测试，才允许加入 Stable。HD Avatar 继续保留 Core fallback，不在 Stable Manifest 中；Core Services Smoke 仅用于 Test 回归。
 
 ## 模块定义
 
