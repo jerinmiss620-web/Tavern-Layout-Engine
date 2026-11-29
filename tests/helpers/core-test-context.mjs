@@ -334,6 +334,8 @@ export function normalizeCoreSource(source, referenceSource = null) {
     normalized = removeRegion(normalized, '  /* TLE_MODULE_KERNEL_START */', '  /* TLE_MODULE_KERNEL_END */');
     normalized = removeRegion(normalized, '  /* TLE_MODULE_LOADER_START */', '  /* TLE_MODULE_LOADER_END */');
     normalized = removeRegion(normalized, '  /* TLE_SESSION_PAGE_REGISTRY_START */', '  /* TLE_SESSION_PAGE_REGISTRY_END */');
+    normalized = removeRegion(normalized, '  /* TLE_GALLERY_MODULE_BRIDGE_START */', '  /* TLE_GALLERY_MODULE_BRIDGE_END */');
+    normalized = removeRegion(normalized, '  /* TLE_GALLERY_MODULE_DESTROY_START */', '  /* TLE_GALLERY_MODULE_DESTROY_END */');
     if (referenceSource) {
       for (const name of ['setChatToolsPage', 'setMaskHeroEnabled', 'createChatTools', 'openChatTools', 'closeChatTools']) {
         normalized = replaceFunctionFromReference(normalized, referenceSource, name);
