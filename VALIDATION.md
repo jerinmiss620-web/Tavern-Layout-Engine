@@ -336,3 +336,16 @@
 - The temporary `session.registry-smoke` page and Test Core v0.3.310 / Test Loader 0.3.3 remain Test-only. They are not eligible for Stable promotion.
 - Stable Core v0.3.304, Stable Loader Runtime v0.3.6, Bootstrap v1.0.6, `latest.json`, `loader/latest.json` and `modules/stable.json` remain unchanged.
 - Next: Phase 3.2.1 extracts `session.floor` and hidden-floor protection together, preserving the existing IndexedDB schema and matching / recovery algorithm while moving listeners, observers, UI and cleanup under the child module lifecycle.
+
+
+## 2026-11-30 · Final Stable promotion candidate · Core v0.3.321
+
+- Phase 3.6.3 Chat Scroll Bottom is merged in PR #44; all planned Phase 3 feature extractions are complete.
+- Promotion candidate branch: `release/stable-promotion-v0.3.321-20261130`, based on `main@a50dd178`.
+- Candidate Stable Manifest promotes eight production modules: Session parent + Floor / Mask / Companion children, Organizer Content, Gallery Home, Chat Fade and Chat Scroll Bottom.
+- HD Avatar pilot and Core Services Smoke remain Test-only.
+- Candidate Core: `0.3.321`; SHA-256 `19b543d0f6e7c2c661391c7f032aec1bf895239c6b4d7e887fe23fd7485f7366`; UTF-8 size `888806` bytes.
+- Stable Loader Runtime `0.3.6` and Bootstrap `1.0.6` are unchanged.
+- GitHub Actions run `46305960525`: full-source regression, Core build, Stable-equivalence, module manifest validation and Test-channel immutable remote verification PASS.
+- The remote Stable manifest check and actual Bootstrap → Stable Loader → Core update-chain replay are gated to post-merge Main CI, where `main/modules/stable.json` resolves to the promoted manifest.
+- No manual Test Loader acceptance or TT real-device validation is a development gate. Post-merge Main CI remains the final release gate.
