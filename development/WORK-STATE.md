@@ -37,7 +37,10 @@ Updated: 2026-11-30
 - Preserve CSS-only page backgrounds, gradient priority, wallpaper mirror, no-`#bg1` observation, theme stylesheet observation, ResizeObserver, bottom padding and complete cleanup.
 - Fade CSS is owned by the active engine instance and removed on disable / unload.
 - Automated regression files: `tests/tle-chat-fade-background.test.mjs`, `tests/tle-chat-fade-module.test.mjs`, `tests/tle-core-build.test.mjs`, `tests/tle-core-stable-equivalence.test.mjs`, manifest and remote channel verification.
-- Next: run complete CI; fix any code/test failures; update checkpoint; open and merge a dedicated PR only after all checks pass.
+- Latest branch head: `8d1ed03c1f4304a0f9a26f1bcd55a4335cff4a83`.
+- Latest Push CI: run `46295264287` completed with `success`; full-source regression and Phase 3 modular Test-channel immutable artifact verification both passed.
+- Fixed during this recovery: literal newline corruption in the Fade source, CSS marker indentation mismatch, Core diagnostics private-state access, Stable-equivalence normalization, stale module pin/hash, missing Test Core importer, and release-stage fixture source list.
+- Next: open the dedicated Phase 3.6.2 PR from this branch, verify PR CI, then merge. After merge, create Phase 3.6.3 for Scroll Bottom / 回底侠 from the new main baseline.
 
 ## Next phase after Fade
 
