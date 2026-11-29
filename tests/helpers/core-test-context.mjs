@@ -302,6 +302,12 @@ function restoreChatScrollBottomForStableComparison(source, reference) {
   normalized = removeRegion(normalized,
     '  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_START */',
     '  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_END */');
+  normalized = replaceOnce(
+    normalized,
+    "    for (const unsubscribe of chatScrollBottomModuleEventCleanups.splice(0)) {\\n      try { unsubscribe(); } catch {}\\n    }\\n    try { chatScrollBottomEngine?.destroy?.(); } catch (error) {\\n      console.error('[TLE Scroll Bottom] Engine cleanup failed.', error);\\n    }\\n    chatScrollBottomEngine = null;\\n    chatScrollBottomEngineOwner = 'none';\\n",
+    '    destroyScrollBottom();\\n',
+    'Stable Scroll Bottom teardown',
+  );
   const stateComment = '    // Scroll Bottom runtime state is private to the active chat.scroll-bottom engine.\n';
   normalized = replaceOnce(normalized, stateComment,
     topLevelObjectPropertyBlock(reference, 'scrollBottom'), 'Stable Scroll Bottom runtime state');
