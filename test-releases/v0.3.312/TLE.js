@@ -3916,31 +3916,67 @@ var TLEBatchLibrary = (() => {
       return next;
     }
   
+    function downloadRoutes(url) {
+      const originalUrl = String(url || '');
+      if (!originalUrl.startsWith(ROOT)) throw new Error('下载来源仓库不受信任。');
+      const remainder = originalUrl.slice(ROOT.length);
+      const queryIndex = remainder.indexOf('?');
+      const pathname = queryIndex < 0 ? remainder : remainder.slice(0, queryIndex);
+      const query = queryIndex < 0 ? '' : remainder.slice(queryIndex);
+      const match = /^(main|[a-f0-9]{40})\/(.+)$/.exec(pathname);
+      const official = { url: originalUrl, label: 'GitHub Raw', timeout: timeoutMs };
+      // Branch names containing slashes (the historical Test channel) remain on
+      // their canonical Raw URL. Stable manifests and immutable module commits
+      // use CDN mirrors first, with the original pinned Raw URL as the final route.
+      if (!match) return [official];
+      const [, ref, path] = match;
+      if (!/^(?:modules\/(?:stable|test)\.json|modules\/src\/[A-Za-z0-9._-]+\.js)$/.test(path)) {
+        return [official];
+      }
+      const cdnPath = 'jerinmiss620-web/Tavern-Layout-Engine@' + ref + '/' + path + query;
+      return [
+        { url: 'https://cdn.jsdelivr.net/gh/' + cdnPath, label: 'jsDelivr', timeout: Math.min(timeoutMs, 8000) },
+        { url: 'https://fastly.jsdelivr.net/gh/' + cdnPath, label: 'Fastly', timeout: Math.min(timeoutMs, 8000) },
+        official,
+      ];
+    }
+  
     async function fetchText(url, maxBytes) {
       assertAlive();
       if (!fetcher) throw new Error('当前宿主没有 fetch API。');
       if (!AbortControllerCtor || !controller) throw new Error('当前宿主缺少 AbortController。');
-      const requestController = new AbortControllerCtor();
-      const abort = () => requestController.abort();
-      controller.signal.addEventListener('abort', abort, { once: true });
-      let timedOut = false;
-      const timer = setTimer ? setTimer(() => { timedOut = true; requestController.abort(); }, timeoutMs) : null;
-      try {
-        const response = await fetcher(url, {
-          method: 'GET', cache: 'no-store', credentials: 'omit',
-          redirect: 'follow', signal: requestController.signal,
-        });
-        if (!response?.ok) throw new Error('HTTP ' + (response?.status || 'network error'));
-        const body = await response.text();
+      let lastError = null;
+      for (const route of downloadRoutes(url)) {
         assertAlive();
-        if (timedOut) throw new Error('模块下载超时。');
-        const size = encodeUtf8(body).byteLength;
-        if (size > maxBytes) throw new Error('下载内容超过大小限制：' + size);
-        return body;
-      } finally {
-        if (timer !== null && clearTimer) clearTimer(timer);
-        controller.signal.removeEventListener('abort', abort);
+        const requestController = new AbortControllerCtor();
+        const abort = () => requestController.abort();
+        controller.signal.addEventListener('abort', abort, { once: true });
+        let timedOut = false;
+        const timer = setTimer
+          ? setTimer(() => { timedOut = true; requestController.abort(); }, route.timeout)
+          : null;
+        try {
+          const response = await fetcher(route.url, {
+            method: 'GET', cache: 'no-store', credentials: 'omit',
+            redirect: 'follow', signal: requestController.signal,
+          });
+          if (!response?.ok) throw new Error('HTTP ' + (response?.status || 'network error'));
+          const body = await response.text();
+          assertAlive();
+          if (timedOut) throw new Error('模块下载超时。');
+          const size = encodeUtf8(body).byteLength;
+          if (size > maxBytes) throw new Error('下载内容超过大小限制：' + size);
+          return body;
+        } catch (error) {
+          if (destroyed || controller.signal.aborted) throw error;
+          lastError = new Error(route.label + ' 下载失败：' + (error?.message || error));
+          report(lastError, { type: 'module-download-route', url: route.url });
+        } finally {
+          if (timer !== null && clearTimer) clearTimer(timer);
+          controller.signal.removeEventListener('abort', abort);
+        }
       }
+      throw lastError || new Error('所有模块下载线路均不可用。');
     }
   
     async function verifySource(entry, source) {
@@ -20528,7 +20564,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       };
       appendRow('Module Kernel',
         `v${snapshot.kernel.version} · API v${snapshot.kernel.apiVersion} · ${snapshot.kernel.modules.length} 个模块`);
-      appendRow('Test Loader',
+      appendRow(moduleChannel === 'test' ? 'Test Loader' : 'Stable Loader',
         `${snapshot.loader.started ? '已启动' : '未启动'} · Manifest ${snapshot.loader.manifestLoaded ? '已载入' : '未载入'} · ${snapshot.loader.moduleCount} 项`);
       for (const item of loaderModules) {
         const runtime = kernelById.get(item.id);
