@@ -74,7 +74,11 @@ const chatContext = Object.freeze({
   },
 });
 const resourceCatalog = Object.freeze({
-  async list() { return []; },
+  async list(type) {
+    return type === 'worldInfo'
+      ? [{ selectId: 'world_info', value: 'book.json', label: 'Test Worldbook', selected: true }]
+      : [];
+  },
   async listForManagement() { return []; },
   async applyChoice() {},
 });
