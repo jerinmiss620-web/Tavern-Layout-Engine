@@ -502,10 +502,12 @@ export function normalizeCoreSource(source, referenceSource = null) {
       if (!referenceSource.includes('TLE_CHAT_SCROLL_BOTTOM_MODULE_BRIDGE_START')) {
         normalized = restoreChatScrollBottomForStableComparison(normalized, referenceSource);
       }
-      normalized = replaceOnce(normalized,
-        '  let moduleLoaderReady = Promise.resolve(false);\n\n',
-        '',
-        'Organizer Content module readiness state');
+      if (!referenceSource.includes('  let moduleLoaderReady = Promise.resolve(false);\n\n')) {
+        normalized = replaceOnce(normalized,
+          '  let moduleLoaderReady = Promise.resolve(false);\n\n',
+          '',
+          'Organizer Content module readiness state');
+      }
       normalized = replaceFunctionFromReference(normalized, referenceSource, 'openQuickGroupManager');
     }
     normalized = removeRegion(normalized, '  /* TLE_MODULE_KERNEL_START */', '  /* TLE_MODULE_KERNEL_END */');
