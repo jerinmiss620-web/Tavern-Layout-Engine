@@ -169,8 +169,20 @@ if (developmentVersion !== testVersion) {
 if (expectedTestCore.includes('main/modules/stable-v2.json')) {
   expectedTestCore = expectedTestCore.replace('main/modules/stable-v2.json', 'main/modules/stable.json');
 }
+const moduleLoaderStart = '  /* TLE_MODULE_LOADER_START */';
+const moduleLoaderEnd = '  /* TLE_MODULE_LOADER_END */';
+const expectedLoaderStart = expectedTestCore.indexOf(moduleLoaderStart);
+const expectedLoaderEnd = expectedTestCore.indexOf(moduleLoaderEnd, expectedLoaderStart);
+const testLoaderStart = testCore.indexOf(moduleLoaderStart);
+const testLoaderEnd = testCore.indexOf(moduleLoaderEnd, testLoaderStart);
+assert.ok(expectedLoaderStart >= 0 && expectedLoaderEnd > expectedLoaderStart
+  && testLoaderStart >= 0 && testLoaderEnd > testLoaderStart,
+  'Both Core candidates must retain their embedded Module Loader bundle.');
+expectedTestCore = expectedTestCore.slice(0, expectedLoaderStart)
+  + testCore.slice(testLoaderStart, testLoaderEnd + moduleLoaderEnd.length)
+  + expectedTestCore.slice(expectedLoaderEnd + moduleLoaderEnd.length);
 assert.equal(testCore, expectedTestCore,
-  'The immutable Test candidate must match the assembled Core after normalizing only release version anchors and its channel-specific Stable Manifest path.');
+  'The immutable Test candidate must match the assembled Core after normalizing release versions, its channel-specific Stable Manifest path and the separately verified Module Loader bundle.');
 const galleryEndIndex = developmentCore.indexOf('/* TLE_GALLERY_HOME_END */');
 const moduleKernelIndex = developmentCore.indexOf('const moduleKernel = TLEModuleKernelBundle.createModuleKernel(');
 assert.ok(galleryEndIndex >= 0 && moduleKernelIndex > galleryEndIndex,
