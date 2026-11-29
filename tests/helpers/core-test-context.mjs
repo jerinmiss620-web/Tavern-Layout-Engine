@@ -248,6 +248,13 @@ function restoreChatFadeForStableComparison(source, reference) {
 
   normalized = replaceOnce(
     normalized,
+    'chatFadeWallpaper: chatFadeStatus.wallpaperObserverPresent, chatFadeParent: chatFadeStatus.parentObserverPresent, chatFadeResize: chatFadeStatus.resizeObserverPresent',
+    'chatFadeWallpaper: Boolean(state.chatFade.wallpaperObserver), chatFadeParent: Boolean(state.chatFade.wallpaperParentObserver), chatFadeResize: Boolean(state.chatFade.resizeObserver)',
+    'Stable Chat Fade observer diagnostics',
+  );
+
+  normalized = replaceOnce(
+    normalized,
     '    const chatFadeStatus = getChatFadeStatus();\n',
     '',
     'Stable Chat Fade diagnostics facade',
