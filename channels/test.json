@@ -2,28 +2,28 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.317",
-  "minimum_loader_version": "0.3.5",
+  "latest_version": "0.3.318",
+  "minimum_loader_version": "0.3.6",
   "release": {
-    "version": "0.3.317",
-    "source_path": "test-releases/v0.3.317/TLE.js",
-    "source_commit": "3c218501a05ddcca18948c37b2defe247b91ce1a",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/3c218501a05ddcca18948c37b2defe247b91ce1a/test-releases/v0.3.317/TLE.js",
-    "changelog_path": "test-releases/v0.3.317/CHANGELOG.md",
-    "sha256": "737043d22587ea33b3dd9fd9f611da3ae06509473f26191131fd2945537526f3",
-    "size_bytes": 873750
+    "version": "0.3.318",
+    "source_path": "test-releases/v0.3.318/TLE.js",
+    "source_commit": "b337320fd5835715777dc9547cc2957ab9b346a3",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b337320fd5835715777dc9547cc2957ab9b346a3/test-releases/v0.3.318/TLE.js",
+    "changelog_path": "test-releases/v0.3.318/CHANGELOG.md",
+    "sha256": "e6f223a3ed8b2994234cba2d403ed34f0f702b57189faaf6ee09654a6915ea72",
+    "size_bytes": 875904
   },
-  "status": "TEST v0.3.317 · Organizer Content is independently downloadable as organizer.content@1.0.0. Session Mask and Session Companion remain independent children of Session. Stable Core v0.3.313, Stable Loader 0.3.6, Bootstrap 1.0.6 and modules/stable.json remain unchanged. TT/Test Loader manual acceptance is not a development gate.",
-  "recommended_loader_version": "0.3.5",
+  "status": "TEST v0.3.318 · Gallery Home is independently downloadable as gallery.home@1.0.0 with Core fallback and module lifecycle recovery. Organizer Content and the Session child modules remain independent. Stable Core v0.3.313, Stable Loader 0.3.6, Bootstrap 1.0.6 and modules/stable.json remain unchanged. No manual Test Loader or TT real-device acceptance is a development gate.",
+  "recommended_loader_version": "0.3.6",
   "loader_release": {
-    "version": "0.3.5",
-    "source_path": "loader/TLE-Remote-Loader-Test-0.3.5.js",
-    "source_commit": "f7571d491e0c4e95c517ef5d1b0c930dd13e7e71",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f7571d491e0c4e95c517ef5d1b0c930dd13e7e71/loader/TLE-Remote-Loader-Test-0.3.5.js",
-    "sha256": "66810fcee149aabd24abdad2dde7f5160f0585581d764eb1ae10aaeee4cb80f1",
-    "size_bytes": 39881,
-    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.5.json",
-    "installer_commit": "c9ce5e952f01d501e87a8a291ddd895a8f56bed7",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/c9ce5e952f01d501e87a8a291ddd895a8f56bed7/loader/TLE-Remote-Loader-Test-0.3.5.json"
+    "version": "0.3.6",
+    "source_path": "loader/TLE-Remote-Loader-Test-0.3.6.js",
+    "source_commit": "2229e50263ad1538361ec1cd248398a842b74a0f",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2229e50263ad1538361ec1cd248398a842b74a0f/loader/TLE-Remote-Loader-Test-0.3.6.js",
+    "sha256": "b255c09aaab6e069a9309091412b949a6055f54ef076ade99545b1cfc5a35c34",
+    "size_bytes": 39876,
+    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.6.json",
+    "installer_commit": "b24ac0df515f84bdd4e5cff1a46a4f89f08a325d",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/b24ac0df515f84bdd4e5cff1a46a4f89f08a325d/loader/TLE-Remote-Loader-Test-0.3.6.json"
   }
 }
