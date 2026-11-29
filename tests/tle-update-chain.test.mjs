@@ -347,6 +347,7 @@ try {
   close();
 
   // An official legacy Core with no Loader-managed LKG must be adopted without replacing it first.
+  offline = false;
   db = new IDBFactory();
   storage = new Map([['tle.diagnosticMode', 'true'], ['tle.loader.test.autoRestore.v1', 'true']]);
   const legacy304Source = coreSource.replaceAll(plan.core, '0.3.304');
