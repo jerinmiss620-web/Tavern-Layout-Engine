@@ -336,3 +336,16 @@
 - The temporary `session.registry-smoke` page and Test Core v0.3.310 / Test Loader 0.3.3 remain Test-only. They are not eligible for Stable promotion.
 - Stable Core v0.3.304, Stable Loader Runtime v0.3.6, Bootstrap v1.0.6, `latest.json`, `loader/latest.json` and `modules/stable.json` remain unchanged.
 - Next: Phase 3.2.1 extracts `session.floor` and hidden-floor protection together, preserving the existing IndexedDB schema and matching / recovery algorithm while moving listeners, observers, UI and cleanup under the child module lifecycle.
+
+## 2026-11-30 · Phase 3 modularization closeout · Stable Core v0.3.314 candidate
+
+- Existing feature migration is complete: Session parent with Floor / Mask / Companion children; Organizer Content; Gallery Home; Chat Fade; Chat Scroll Bottom. PR #44 completed the final existing-feature migration. No feature extraction remains in this release.
+- Stable Core candidate: v0.3.314. Stable API v2 uses `modules/stable-v2.json` and promotes exactly eight production modules: `session`, `session.companion`, `session.floor`, `session.mask`, `organizer.content`, `gallery.home`, `chat.fade`, and `chat.scroll-bottom`.
+- The legacy `modules/stable.json` remains unchanged for Core v0.3.313 and earlier. Core v0.3.314 reads the versioned Stable API v2 manifest; the embedded Module Loader accepts both versioned and legacy Stable paths. Test-channel URL validation remains restricted to the Test manifest.
+- HD Avatar remains a separate pilot and Core Services Smoke remains test scaffolding; neither is promoted to Stable.
+- Stable Loader Runtime 0.3.6 and Bootstrap 1.0.6 are unchanged. Full update-chain simulation and downloaded-release replay both pass without upgrading either component.
+- Test Core v0.3.320 / Test Loader 0.3.8 / Test Manifest 10 modules remain the Test channel. No manual Test Loader or TT real-device acceptance is used as a release gate.
+- Push CI run `46307989680`: PASS — full-source regression, module build parity, lifecycle / fallback / teardown, release artifact and local update-chain checks.
+- Stable promotion PR #45 CI run `46308714704`: PASS — main-baseline guard, remote Core / Loader manifest and immutable source verification, remote Stable API v2 manifest plus all eight pinned module-source SHA-256 / byte-size checks, and downloaded-byte runtime update-chain replay.
+- At this validation checkpoint, the Stable candidate is fully verified in PR #45; it becomes the public Stable release only after the PR is merged and post-merge Main CI passes.
+
