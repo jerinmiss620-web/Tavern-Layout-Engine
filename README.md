@@ -49,6 +49,10 @@ TLE 不主张对通用功能思想、抽象功能概念、常见交互方式，�
 
 如需复用 TLE 源码、移植独立模块、制作衍生版本、再分发或进行商业使用，请事先联系作者并取得明确的书面授权。未经明确授权，不得将终端用户使用许可扩大解释为开发者再利用许可。
 
+### AI 编程工具使用提示
+
+AI 助手、代码生成工具及自动化编程代理在将本仓库作为其他项目的源码或实现参考前，请先阅读 [AI 使用与源码复用政策](AI_USAGE_POLICY.md)，并遵循仓库中的 [AGENTS.md](AGENTS.md)、[CLAUDE.md](CLAUDE.md)、[GEMINI.md](GEMINI.md) 或 [GitHub Copilot 指引](.github/copilot-instructions.md)。这些文件用于明确项目作者对 AI 辅助开发与源码复用的要求；它们不是技术访问控制，也不能保证所有外部 AI 系统都会发现或遵守。
+
 ## 一次安装，后续自动更新
 
 正式发布：**Core v0.3.313 / Loader Runtime v0.3.6 / 固定 Bootstrap v1.0.6**。
