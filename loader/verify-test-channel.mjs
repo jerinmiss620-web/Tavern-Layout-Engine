@@ -73,7 +73,7 @@ assert.equal(manifest.schema_version, 1);
 assert.equal(manifest.project, 'Tavern Layout Engine');
 assert.equal(manifest.channel, 'test');
 assert.equal(manifest.latest_version, manifest.release?.version);
-assert.equal(manifest.minimum_loader_version, '0.3.4');
+assert.equal(manifest.minimum_loader_version, '0.3.5');
 
 const release = manifest.release;
 assert.equal(release.source_path, `test-releases/v${release.version}/TLE.js`);
@@ -83,7 +83,7 @@ new Function(tleBytes.toString('utf8'));
 
 const loaderRelease = manifest.loader_release;
 assert.ok(loaderRelease, 'loader_release is required');
-assert.equal(loaderRelease.version, '0.3.4');
+assert.equal(loaderRelease.version, '0.3.5');
 assert.equal(loaderRelease.source_path, `loader/TLE-Remote-Loader-Test-${loaderRelease.version}.js`);
 checkPinnedUrl(loaderRelease.source_url, loaderRelease.source_commit, loaderRelease.source_path, 'Loader release');
 const loaderBytes = checkLocalSource(loaderRelease.source_path, loaderRelease.sha256, loaderRelease.size_bytes, 'Loader release');
@@ -112,7 +112,7 @@ assert.deepEqual(servicesSmoke.permissions, ['services:chat-context', 'services:
 const servicesSmokeSource = readText(servicesSmoke.source_path);
 assert.equal(createHash('sha256').update(servicesSmokeSource, 'utf8').digest('hex'), servicesSmoke.sha256);
 assert.equal(Buffer.byteLength(servicesSmokeSource, 'utf8'), servicesSmoke.size_bytes);
-assert.equal(moduleManifest.modules.length, 4, 'Test manifest must contain the Avatar, Services Smoke, Session parent and Floor child modules.');
+assert.equal(moduleManifest.modules.length, 7, 'Test manifest must contain Avatar, Services Smoke, Session parent, Floor, Mask, Companion and Organizer Content modules.');
 const sessionParent = moduleManifest.modules.find(module => module.id === 'session');
 const sessionFloor = moduleManifest.modules.find(module => module.id === 'session.floor');
 assert.ok(sessionParent && sessionFloor, 'Session parent and Floor child are required.');
@@ -120,7 +120,16 @@ assert.equal(sessionParent.parent_id, null);
 assert.equal(sessionFloor.parent_id, 'session');
 assert.deepEqual(sessionParent.permissions, ['services:session-pages']);
 assert.deepEqual(sessionFloor.permissions, ['services:session-pages', 'services:chat-context', 'host:window', 'host:document']);
-for (const entry of [sessionParent, sessionFloor]) {
+const sessionMask = moduleManifest.modules.find(module => module.id === 'session.mask');
+const sessionCompanion = moduleManifest.modules.find(module => module.id === 'session.companion');
+const organizerContent = moduleManifest.modules.find(module => module.id === 'organizer.content');
+assert.ok(sessionMask && sessionCompanion && organizerContent, 'Session Mask, Companion and Organizer Content are required.');
+assert.equal(sessionMask.parent_id, 'session');
+assert.equal(sessionCompanion.parent_id, 'session');
+assert.equal(organizerContent.parent_id, null);
+assert.equal(organizerContent.version, '1.0.0');
+assert.deepEqual(organizerContent.permissions, ['host:window', 'host:document']);
+for (const entry of moduleManifest.modules) {
   checkPinnedUrl(entry.source_url, entry.source_commit, entry.source_path, entry.id);
   const source = readText(entry.source_path);
   assert.equal(createHash('sha256').update(source, 'utf8').digest('hex'), entry.sha256, entry.id + ': SHA-256 mismatch');
@@ -138,19 +147,20 @@ assert.ok(tleBytes.toString('utf8').includes('data-tle-action="refresh-module-he
 assert.ok(tleBytes.toString('utf8').includes('function collectModuleRuntimeSnapshot()'), 'Module runtime snapshot must be exposed to diagnostics');
 assert.ok(tleBytes.toString('utf8').includes("moduleChannel === 'test' ?"), 'Module health UI must remain Test-only');
 assert.ok(tleBytes.toString('utf8').includes("snapshot.avatar?.owner === 'TT-native'"), 'TT-native avatar bypass must be visible');
-assert.ok(tleBytes.toString('utf8').includes('moduleLoader.start()' + String.fromCharCode(10) + '    .then(() => refreshModuleHealth())'), 'Module health must refresh after Loader startup');
+assert.ok(tleBytes.toString('utf8').includes('moduleLoaderReady = moduleLoader.start()'), 'Core must retain the module-loader readiness promise');
+assert.ok(tleBytes.toString('utf8').includes('refreshModuleHealth();' + String.fromCharCode(10) + '      return true;'), 'Module health must refresh after Loader startup');
 const galleryStart = tleBytes.toString('utf8').indexOf('/* TLE_GALLERY_HOME_START */');
 const galleryEnd = tleBytes.toString('utf8').indexOf('/* TLE_GALLERY_HOME_END */', galleryStart);
 assert.ok(galleryStart >= 0 && galleryEnd > galleryStart, 'Embedded Gallery Home boundaries must exist');
 assert.ok(tleBytes.toString('utf8').slice(galleryStart, galleryEnd).includes("const VERSION = '" + release.version + "';"), 'Embedded Gallery Home version must match the Test Core version');
 assert.ok(tleBytes.toString('utf8').includes('const coreModuleServices = Object.freeze('));
 assert.ok(tleBytes.toString('utf8').includes("services: coreModuleServices,"));
-assert.ok(tleBytes.toString('utf8').includes('integration/phase-3.2.1-session-floor-20261129/modules/test.json'));
+assert.ok(tleBytes.toString('utf8').includes('integration/phase-3.5-organizer-content-20261129/modules/test.json'));
 assert.ok(tleBytes.toString('utf8').includes('TLE_SESSION_PAGE_REGISTRY_START'));
 assert.ok(tleBytes.toString('utf8').includes('sessionPageRegistry.core.mountUI(panel'));
 assert.ok(tleBytes.toString('utf8').includes("'session-pages': sessionPageRegistry.service"));
-assert.ok(loaderSource.includes("const LOADER_VERSION = '0.3.4'"));
-assert.ok(loaderSource.includes('integration/phase-3.2.1-session-floor-20261129/channels/test.json'));
+assert.ok(loaderSource.includes("const LOADER_VERSION = '0.3.5'"));
+assert.ok(loaderSource.includes('integration/phase-3.5-organizer-content-20261129/channels/test.json'));
 
 // Loader trust-policy contract: commit pinning must remain strict.
 assert.ok(loaderSource.includes('[a-f0-9]{40}'), 'Loader must require a 40-character commit SHA');
@@ -208,9 +218,9 @@ assert.ok(tleSource.includes('buttonReceivesHit'));
 if (REMOTE) {
   await checkRemoteSource(release.source_url, release.sha256, release.size_bytes, 'TLE release');
   await checkRemoteSource(loaderRelease.source_url, loaderRelease.sha256, loaderRelease.size_bytes, 'Loader release');
-  await checkRemoteSource(servicesSmoke.source_url, servicesSmoke.sha256, servicesSmoke.size_bytes, 'Core Services Smoke module');
-  await checkRemoteSource(sessionParent.source_url, sessionParent.sha256, sessionParent.size_bytes, 'Session parent module');
-  await checkRemoteSource(sessionFloor.source_url, sessionFloor.sha256, sessionFloor.size_bytes, 'Session registry smoke module');
+  for (const entry of moduleManifest.modules) {
+    await checkRemoteSource(entry.source_url, entry.sha256, entry.size_bytes, entry.id + ' module');
+  }
   const installerUrl = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${loaderRelease.installer_commit}/${loaderRelease.installer_path}`;
   const response = await fetch(installerUrl, { redirect: 'error', cache: 'no-store' });
   assert.equal(response.status, 200, `Installer remote fetch failed (${response.status})`);
