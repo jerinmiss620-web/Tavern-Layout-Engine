@@ -21,6 +21,24 @@ const dom = new JSDOM(`<!doctype html><html><head></head><body>
     </section>
   </div>
   <button id="rm_button_selected_ch" type="button">角色编辑</button>
+  <div id="rm_ch_create_block">
+    <div id="first_message_div">
+      <textarea id="firstmessage_textarea"></textarea>
+      <button class="open_alternate_greetings" type="button">Alt. Greetings</button>
+    </div>
+  </div>
+  <template id="popup_template">
+    <dialog class="popup">
+      <div class="popup-body">
+        <div class="popup-content"><h3 class="popup-header"></h3></div>
+        <div class="popup-crop-wrap"></div>
+        <textarea class="popup-input"></textarea>
+        <div class="popup-inputs"></div>
+        <div class="popup-controls"></div>
+      </div>
+      <div class="popup-button-close right_menu_button fa-solid fa-circle-xmark"></div>
+    </dialog>
+  </template>
   <dialog class="popup">
     <div class="popup-body">
       <div class="popup-inputs">
@@ -69,6 +87,28 @@ dom.window.SillyTavern = { getContext: () => context };
 dom.window.document.getElementById('rm_button_selected_ch').addEventListener('click', () => {
   context.menuType = 'character_edit';
   context.editorOpened = true;
+});
+dom.window.document.querySelector('.open_alternate_greetings').addEventListener('click', () => {
+  const popup = dom.window.document.createElement('dialog');
+  popup.className = 'popup';
+  popup.setAttribute('open', '');
+  const list = dom.window.document.createElement('div');
+  list.className = 'alternate_greetings_list';
+  context.characters[0].data.alternate_greetings.forEach((greeting, index) => {
+    const item = dom.window.document.createElement('div');
+    item.className = 'alternate_greeting';
+    item.dataset.index = String(index);
+    const details = dom.window.document.createElement('details');
+    details.open = true;
+    const textarea = dom.window.document.createElement('textarea');
+    textarea.className = 'alternate_greeting_text';
+    textarea.value = greeting;
+    details.append(textarea);
+    item.append(details);
+    list.append(item);
+  });
+  popup.append(list);
+  dom.window.document.body.append(popup);
 });
 dom.window.IntersectionObserver = class {
   observe() {}
@@ -172,15 +212,39 @@ assert.match(styleText, /--freesia-gallery-description-padding: 6px 8px/,
   'Mobile description padding overrides the desktop default');
 
 greetingsButton.click();
-let greetingsDialog = dom.window.document.querySelector('dialog.freesia-gallery-greetings-dialog');
-assert.ok(greetingsDialog, 'Clicking the greeting counter opens the greeting list');
-assert.equal(greetingsDialog.querySelectorAll('.freesia-gallery-greeting-item').length, 3);
-assert.ok(greetingsDialog.textContent.includes('默认开场白正文'));
-assert.ok(greetingsDialog.textContent.includes('备选开场白一'));
-assert.ok(greetingsDialog.textContent.includes('备选开场白二'));
-greetingsDialog.querySelector('.freesia-gallery-greetings-close').click();
-assert.equal(dom.window.document.querySelector('dialog.freesia-gallery-greetings-dialog'), null,
-  'The greeting list closes and removes its dialog');
+let greetingsPopup = dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup[open]');
+assert.ok(greetingsPopup, 'The greeting counter opens a host-native .popup');
+assert.equal(greetingsPopup.querySelectorAll('.freesia-gallery-greeting-item').length, 3);
+assert.ok(greetingsPopup.textContent.includes('默认开场白正文'));
+assert.ok(greetingsPopup.textContent.includes('备选开场白一'));
+assert.ok(greetingsPopup.textContent.includes('备选开场白二'));
+assert.equal(greetingsPopup.querySelectorAll('.freesia-gallery-greeting-preview').length, 3);
+assert.equal(greetingsPopup.querySelectorAll('.freesia-gallery-greeting-jump').length, 3);
+assert.match(styleText, /dialog\\.popup\\.freesia-gallery-greetings-popup \\.freesia-gallery-greeting-preview/,
+  'Greeting previews have their own bounded scroll area and inherit native popup theme styling');
+assert.match(styleText, /var\\(--SmartThemeBorderColor/,
+  'Greeting cards use the current SmartTheme border color');
+
+greetingsPopup.querySelectorAll('.freesia-gallery-greeting-jump')[0].click();
+await wait();
+assert.equal(dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup'), null,
+  'Choosing a greeting closes the preview popup before navigation');
+assert.equal(dom.window.document.activeElement.id, 'firstmessage_textarea',
+  'The default greeting action focuses the native first-message editor');
+
+greetingsButton.click();
+greetingsPopup = dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup[open]');
+greetingsPopup.querySelectorAll('.freesia-gallery-greeting-jump')[2].click();
+await wait();
+const nativeAlternatePopup = dom.window.document.querySelector('dialog.popup[open] .alternate_greeting[data-index="1"] .alternate_greeting_text');
+assert.ok(nativeAlternatePopup, 'An alternate greeting jump opens the host-native alternate-greeting editor');
+assert.equal(dom.window.document.activeElement, nativeAlternatePopup,
+  'The alternate greeting action focuses the exact matching editor field');
+assert.equal(context.lastSelectedCharacter, 0, 'Greeting navigation keeps the matching character selected');
+assert.equal(context.lastSelectionOptions.switchMenu, true);
+assert.equal(context.editorOpened, true, 'Greeting navigation opens the native character edit panel');
+assert.equal(context.menuType, 'character_edit');
+nativeAlternatePopup.closest('dialog.popup').remove();
 
 dom.window.document.querySelector('.freesia-gallery-character-link').dispatchEvent(
   new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }),
@@ -192,9 +256,9 @@ assert.equal(context.editorOpened, true, 'The name action opens the native chara
 assert.equal(context.menuType, 'character_edit');
 
 greetingsButton.click();
-assert.ok(dom.window.document.querySelector('dialog.freesia-gallery-greetings-dialog'));
+assert.ok(dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup[open]'));
 gallery.stop();
-assert.equal(dom.window.document.querySelector('dialog.freesia-gallery-greetings-dialog'), null,
-  'Module teardown removes any open greeting dialog');
+assert.equal(dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup'), null,
+  'Module teardown removes any open greeting popup');
 dom.window.close();
 console.log('TLE gallery display-scope settings, legacy-setting migration, chat filtering, ordering and refresh behavior passed.');
