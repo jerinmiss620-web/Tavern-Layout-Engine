@@ -73,7 +73,7 @@ assert.equal(manifest.schema_version, 1);
 assert.equal(manifest.project, 'Tavern Layout Engine');
 assert.equal(manifest.channel, 'test');
 assert.equal(manifest.latest_version, manifest.release?.version);
-assert.equal(manifest.minimum_loader_version, '0.3.7');
+assert.equal(manifest.minimum_loader_version, '0.3.8');
 
 const release = manifest.release;
 assert.equal(release.source_path, `test-releases/v${release.version}/TLE.js`);
@@ -83,7 +83,7 @@ new Function(tleBytes.toString('utf8'));
 
 const loaderRelease = manifest.loader_release;
 assert.ok(loaderRelease, 'loader_release is required');
-assert.equal(loaderRelease.version, '0.3.7');
+assert.equal(loaderRelease.version, '0.3.8');
 assert.equal(loaderRelease.source_path, `loader/TLE-Remote-Loader-Test-${loaderRelease.version}.js`);
 checkPinnedUrl(loaderRelease.source_url, loaderRelease.source_commit, loaderRelease.source_path, 'Loader release');
 const loaderBytes = checkLocalSource(loaderRelease.source_path, loaderRelease.sha256, loaderRelease.size_bytes, 'Loader release');
