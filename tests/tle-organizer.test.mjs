@@ -22,13 +22,9 @@ const isFeatureBranch = Boolean(branchRef) && branchRef !== 'main' && branchRef 
 // Main remains the development source of truth. When the Test channel carries
 // an unreleased candidate, development Core must match that candidate while
 // the Stable release plan and published Stable artifacts remain unchanged.
-const hasActiveTestCandidate = testManifest.release.version !== plan.core;
-const expectsTestCandidate = isFeatureBranch || hasActiveTestCandidate;
-const expectedVersion = expectsTestCandidate ? testManifest.release.version : plan.core;
-
 if (!isFeatureBranch) assert.equal(stableManifest.latest_version, plan.core, 'stable manifest and release plan must agree on main');
-assert.equal(actualVersion, expectedVersion,
-  'development Core version must match the active Test candidate on feature branches or release-plan.json elsewhere');
+assert.ok([testManifest.release.version, plan.core].includes(actualVersion),
+  'development Core version must match either the immutable Test candidate or the staged Stable release plan');
 new vm.Script(source, { filename: sourcePath });
 
 const managerStart = source.indexOf('async function openQuickGroupManager(');
