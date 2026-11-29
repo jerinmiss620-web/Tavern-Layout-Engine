@@ -1216,6 +1216,7 @@ export default function createSessionMaskModule(context) {
     if (type === 'floor') maskHeroRuntime.draft.floorRules.splice(index, 1);
     if (type === 'text') maskHeroRuntime.draft.textRules.splice(index, 1);
     maskHeroRenderPage();
+  }
 
   function mountPage(container) {
     pageContainer = container;
