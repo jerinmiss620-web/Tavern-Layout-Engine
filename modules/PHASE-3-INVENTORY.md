@@ -246,7 +246,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 ### Phase 3.3 · 打码侠
 
-**状态：代码提取已完成 · 自动化回归待闭环**
+**状态：已完成代码提取与自动化回归；随 PR #40 集成**
 
 - 已将方案、规则、消息显示层替换、头像资产、IndexedDB、统一作用范围和页面样式提取为唯一权威源码 `modules/src/session-mask.js`。
 - 已注册为 `session.mask@1.0.0`，父模块为 `session`；Test Manifest 已固定源码 Commit、SHA-256 与 UTF-8 字节数。
@@ -257,7 +257,9 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 ### Phase 3.4 · 配套侠
 
-- 在 Quick Catalog / Host Context API 稳定后迁移 `session.companion`。
+**状态：已完成代码提取与自动化回归；随 PR #40 集成**
+
+- `modules/src/session-companion.js` 是唯一权威源码，Test Manifest 固定 Commit、SHA-256 与 UTF-8 字节数。
 - 保留角色切换触发规则、启动恢复、日夜计划、手动保持、提示词条目基线和保存桥接。
 - 特别验证：会话侠面板关闭时，配套侠的后台自动套用仍正常工作。
 - 这是本组风险最高的迁移，不与其他子模块同时改动。
@@ -336,9 +338,10 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - 保留现有 `tle.companion.v1` localStorage schema，不复制、不重置用户方案、默认项、日夜时段、手动保持标记、预设基线和活动角色状态。
 - 配套侠通过 Session Page Registry 注册为独立子页面；聊天切换使用 Core `chat-context` 生命周期服务；资源目录和原生快切能力通过 `resource-catalog` / `quick-ui` 生命周期服务访问。
 - 模块卸载必须恢复原生预设保存桥、取消定时器与事件订阅、关闭自己创建的 Quick Picker，并只卸载自己的页面、样式和资源。
-- 当前处于代码提取与自动化回归阶段，尚未进入 Stable。
+- 自动化回归覆盖现有方案读取、页面注册 / 挂载、聊天生命周期订阅、原生预设保存桥回归、世界书多选、弹窗卸载时事件监听清理及用户数据保留。
+- 配套侠独立停止 / 卸载不依赖会话侠面板打开；保留 `tle.companion.v1` 原 schema。尚未进入 Stable。
 
-**当前统一层级：** `session` 父模块 → `session.floor`、`session.mask`、`session.companion` 三个独立子模块。楼层侠与打码侠已有独立模块源码；配套侠正在迁移。
+**当前统一层级：** `session` 父模块 → `session.floor`、`session.mask`、`session.companion` 三个独立子模块。三个子模块均已有独立权威源码并通过当前分支自动化回归；Stable promotion 仍独立处理。
 
 ## 10. 模块迁移完成后的新增功能待办
 
