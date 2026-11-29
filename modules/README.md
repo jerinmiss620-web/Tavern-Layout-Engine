@@ -24,7 +24,7 @@ Phase 2 建立 Kernel 与 Loader，并以 HD Avatar 作为受控试点；其他�
 - 清单 Schema：modules/manifest.schema.json
 - 回归：tests/tle-module-kernel.test.mjs、tests/tle-module-manifest.test.mjs
 
-Stable 清单当前故意为空。只有模块完成独立源码提取、固定 Commit、SHA-256/字节数核验、依赖检查、生命周期回归和失败回滚测试后，才允许加入清单。空清单不代表现有 TLE 功能被删除；它代表目前还没有任何功能被正式迁移为可独立下载的模块。
+Stable 清单当前包含 `session` 父模块与 `session.floor@1.0.0` 楼层侠子模块，二者固定 Commit、SHA-256、UTF-8 字节数与父子关系。新增模块仍必须先完成独立源码提取、依赖检查、生命周期回归和失败回滚测试，才允许加入清单。HD Avatar 继续保留 Core fallback，不在本次 Stable Manifest 中；Core Services Smoke 仅用于 Test 回归。
 
 ## 模块定义
 
