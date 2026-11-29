@@ -163,7 +163,7 @@ function restoreSessionFloorForStableComparison(source, reference) {
     '        event.preventDefault();',
     '        event.stopPropagation();',
     "        const row = submit.closest('[data-chat-action-row]');",
-    "        const input = row?.querySelector('[data-chat-action-input=\\\"jump\\\"], [data-chat-action-input=\\\"range-start\\\"]');",
+    "        const input = row?.querySelector('[data-chat-action-input=\"jump\"], [data-chat-action-input=\"range-start\"]');",
     '        void runChatAction(submit.dataset.chatActionSubmit, input, submit);',
     '        return;',
     '      }',
