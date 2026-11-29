@@ -78,6 +78,14 @@ assert.match(developmentCore, /moduleKernel\.getAPI\('organizer\.content'\)/,
   'Organizer must obtain its content controller from the independent module API');
 assert.doesNotMatch(developmentCore, /var TLEBatchLibrary\s*=/,
   'Organizer Batch must not remain embedded in Core');
+assert.match(developmentCore, /moduleKernel\.events\.on\('module:started', onGalleryModuleLifecycle\)/,
+  'Core must promote Gallery Home to the remote module after it starts');
+assert.match(developmentCore, /function startGalleryFallback\(\)/,
+  'Core must retain a fallback when the remote Gallery Home module is unavailable');
+assert.match(developmentCore, /function activateGalleryModule\(\)/,
+  'Core must activate the remote Gallery Home module independently');
+assert.match(developmentCore, /TLE_GALLERY_MODULE_DESTROY_START/,
+  'Core must release Gallery module event subscriptions on teardown');
 assert.equal(coreVersion(developmentCore, 'Development Core'), testVersion,
   'Development Core header must match the Test channel candidate version');
 
