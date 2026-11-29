@@ -47,11 +47,11 @@ jobs:
         if: github.ref == 'refs/heads/integration/phase-3.2-session-page-registry-20261129' || github.head_ref == 'integration/phase-3.2-session-page-registry-20261129' || github.ref == 'refs/heads/integration/phase-3.2.1-session-floor-20261129' || github.head_ref == 'integration/phase-3.2.1-session-floor-20261129' || github.ref == 'refs/heads/integration/phase-3.5-organizer-content-20261129' || github.head_ref == 'integration/phase-3.5-organizer-content-20261129' || github.ref == 'refs/heads/integration/phase-3.6-gallery-home-20261130' || github.head_ref == 'integration/phase-3.6-gallery-home-20261130' || github.ref == 'refs/heads/integration/phase-3.6.2-chat-fade-20261130' || github.head_ref == 'integration/phase-3.6.2-chat-fade-20261130' || github.ref == 'refs/heads/integration/phase-3.6.3-scroll-bottom-20261130' || github.head_ref == 'integration/phase-3.6.3-scroll-bottom-20261130'
         run: node loader/verify-test-channel.mjs --remote
       - name: Verify published manifests and immutable GitHub artifacts
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.ref == 'refs/heads/main' && github.event_name != 'pull_request')
         run: npm run verify:remote
       - name: Verify Stable API v2 manifest and all pinned remote modules
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.ref == 'refs/heads/main' && github.event_name != 'pull_request')
         run: node loader/verify-stable-release.mjs --remote
       - name: Replay runtime chain with downloaded release bytes
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.ref == 'refs/heads/main' && github.event_name != 'pull_request')
         run: node tests/tle-update-chain.test.mjs --remote
