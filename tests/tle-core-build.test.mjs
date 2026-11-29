@@ -140,7 +140,7 @@ assert.doesNotMatch(coreWithoutFadeFactory, /state\.chatFade\./,
   'Core integration must not access the Fade module private runtime state outside the authoritative factory');
 assert.equal(coreVersion(developmentCore, 'Development Core'), plannedStableVersion,
   'Staged development Core header must match the Stable release plan.');
-assert.match(developmentCore, /main\\/modules\\/stable-v2\\.json/,
+assert.match(developmentCore, /main\/modules\/stable-v2\.json/,
   'Stable Core must use the versioned manifest so older Core versions retain their legacy manifest.');
 
 const testCore = read(testManifest.release.source_path);
