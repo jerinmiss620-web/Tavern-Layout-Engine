@@ -214,7 +214,7 @@ source = replaceRegion(
 
 const chatScrollBottom = read('development/chat-scroll-bottom/chat-scroll-bottom.js');
 assert.match(chatScrollBottom, /^\/\/ TLE Chat Scroll Bottom Engine/);
-assert.match(chatScrollBottom, /^function createTLEChatScrollBottomEngine\\(/m);
+assert.match(chatScrollBottom, /^function createTLEChatScrollBottomEngine\(/m);
 source = replaceRegion(
   source,
   '/* TLE_CHAT_SCROLL_BOTTOM_ENGINE_START */',
