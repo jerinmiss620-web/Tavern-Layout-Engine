@@ -23,7 +23,7 @@
     "sha256": "44bef85c52bbde60c38448c1b743ce4b8eba4521f8a00d84f6d888cf41ffd55d",
     "size_bytes": 39879,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.4.json",
-    "installer_commit": "b794badfae1c3a5ba4ce5ed57844c1eb0ccf5510",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/b794badfae1c3a5ba4ce5ed57844c1eb0ccf5510/loader/TLE-Remote-Loader-Test-0.3.4.json"
+    "installer_commit": "eb2adf24f7950df1eb7f2dce76dde9736195d3c1",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/eb2adf24f7950df1eb7f2dce76dde9736195d3c1/loader/TLE-Remote-Loader-Test-0.3.4.json"
   }
 }
