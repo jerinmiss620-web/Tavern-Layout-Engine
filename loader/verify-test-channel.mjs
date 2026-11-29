@@ -168,7 +168,7 @@ assert.ok(tleBytes.toString('utf8').includes('TLE_SESSION_PAGE_REGISTRY_START'))
 assert.ok(tleBytes.toString('utf8').includes('sessionPageRegistry.core.mountUI(panel'));
 assert.ok(tleBytes.toString('utf8').includes("'session-pages': sessionPageRegistry.service"));
 assert.ok(loaderSource.includes("const LOADER_VERSION = '0.3.7'"));
-assert.ok(loaderSource.includes('integration/phase-3.6-gallery-home-20261130/channels/test.json'));
+assert.ok(loaderSource.includes('integration/phase-3.6.2-chat-fade-20261130/channels/test.json'));
 
 // Loader trust-policy contract: commit pinning must remain strict.
 assert.ok(loaderSource.includes('[a-f0-9]{40}'), 'Loader must require a 40-character commit SHA');
