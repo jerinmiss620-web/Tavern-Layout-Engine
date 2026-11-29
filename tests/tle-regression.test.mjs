@@ -173,6 +173,9 @@ if (process.argv.includes('--current')) {
   assert.doesNotMatch(navIconRule, /closedIcon/);
   assert.doesNotMatch(tle, /drawer-icon:not\(\.closedIcon\)/);
   const developmentSource = read('development/organizer/TLE.js');
+  // Session Floor extraction must not remove the unrelated return-to-bottom threshold.
+  assert.match(developmentSource, /const SCROLL_BOTTOM_THRESHOLD = 100;/);
+  assert.match(developmentSource, /distanceFromBottom > SCROLL_BOTTOM_THRESHOLD/);
   const stableCoreSource = read(stableManifest.release.source_path);
   const developmentVersion = developmentSource.split('Host Diagnostics 2.0 · v')[1]?.split('\n')[0];
   assert.equal(developmentVersion, manifest.release.version, 'Development Core header must match the Test channel candidate version');
