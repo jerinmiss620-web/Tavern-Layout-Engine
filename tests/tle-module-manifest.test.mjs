@@ -14,6 +14,7 @@ const smokeSource = read('modules/src/core-services-smoke.js');
 const sessionParentSource = read('modules/src/session-parent.js');
 const sessionFloorSource = read('modules/src/session-floor.js');
 const sessionMaskSource = read('modules/src/session-mask.js');
+const sessionCompanionSource = read('modules/src/session-companion.js');
 
 assert.equal(stable.schema_version, 1);
 assert.equal(stable.project, 'Tavern Layout Engine');
@@ -25,7 +26,7 @@ assert.equal(test.schema_version, 1);
 assert.equal(test.project, 'Tavern Layout Engine');
 assert.equal(test.channel, 'test');
 assert.equal(test.core_api_version, 2);
-assert.equal(test.modules.length, 5, 'Test manifest must contain Avatar, Core Services smoke, Session parent, Floor child and Mask child.');
+assert.equal(test.modules.length, 6, 'Test manifest must contain Avatar, Core Services smoke, Session parent, Companion, Floor and Mask children.');
 const pilot = test.modules.find(module => module.id === 'avatar.hd');
 const smoke = test.modules.find(module => module.id === 'core.services-smoke');
 assert.equal(pilot.id, 'avatar.hd');
@@ -62,6 +63,20 @@ assert.deepEqual(smoke.permissions, ['services:chat-context', 'services:resource
 assert.equal(smoke.enabled_by_default, true);
 
 const session = test.modules.find(module => module.id === 'session');
+const sessionCompanion = test.modules.find(module => module.id === 'session.companion');
+assert.ok(sessionCompanion);
+assert.equal(sessionCompanion.version, '1.0.0');
+assert.equal(sessionCompanion.api_version, 2);
+assert.equal(sessionCompanion.parent_id, 'session');
+assert.deepEqual(sessionCompanion.dependencies, []);
+assert.deepEqual(sessionCompanion.permissions, ['services:session-pages', 'services:chat-context', 'services:resource-catalog', 'services:quick-ui', 'host:window', 'host:document']);
+assert.equal(sessionCompanion.enabled_by_default, true);
+assert.match(sessionCompanion.source_commit, /^[a-f0-9]{40}$/);
+assert.equal(sessionCompanion.source_path, 'modules/src/session-companion.js');
+assert.equal(sessionCompanion.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + sessionCompanion.source_commit + '/' + sessionCompanion.source_path);
+assert.equal(sessionCompanion.sha256, createHash('sha256').update(sessionCompanionSource, 'utf8').digest('hex'));
+assert.equal(sessionCompanion.size_bytes, Buffer.byteLength(sessionCompanionSource, 'utf8'));
+
 const sessionFloor = test.modules.find(module => module.id === 'session.floor');
 assert.ok(session);
 assert.equal(session.version, '1.0.0');
@@ -118,4 +133,4 @@ assert.equal(schema.$defs.module.required.includes('parent_id'), true);
 assert.equal(schema.$defs.module.required.includes('permissions'), true);
 assert.equal(schema.$defs.module.properties.source_url.pattern.includes('raw\\.githubusercontent\\.com'), true);
 
-console.log('TLE module manifests passed: Stable Session/Floor promotion and Test-only Avatar/Smoke pins are verified.');
+console.log('TLE module manifests passed: Stable Session/Floor promotion and Test-only Avatar/Smoke/Companion/Mask pins are verified.');
