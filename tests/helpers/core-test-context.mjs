@@ -383,7 +383,9 @@ export function normalizeCoreSource(source, referenceSource = null) {
     '  return api;\n}\nfunction createTLEGalleryHome(window, document) {',
     '  return api;\n}\n\nfunction createTLEGalleryHome(window, document) {',
   );
-  // Session Page Registry adds an ephemeral UI cache field to chatTools; omit it in Stable-source equivalence comparisons.\n  normalized = normalized.replace(/^\\s*pageRegistryUI: null,\\n/m, '');\n  normalized = normalized.replace(/(?<!\\)(?:\\\\)*\\u([0-9a-fA-F]{4})/g, (_match, hex) => String.fromCharCode(parseInt(hex, 16)));
+  // Session Page Registry adds an ephemeral UI cache field to chatTools; omit it in Stable-source equivalence comparisons.
+  normalized = normalized.replace(/^\s*pageRegistryUI: null,\n/m, '');
+  normalized = normalized.replace(/(?<!\\)(?:\\\\)*\\u([0-9a-fA-F]{4})/g, (_match, hex) => String.fromCharCode(parseInt(hex, 16)));
   normalized = normalized.replace(/(Host Diagnostics 2[.]0 · v)[0-9]+[.][0-9]+[.][0-9]+/g, '$1<version>');
   normalized = normalized.replace(/const VERSION = '[0-9]+[.][0-9]+[.][0-9]+'/g, "const VERSION = '<version>'");
   normalized = normalized.replace(/(data-tle-update-summary>v)[0-9]+[.][0-9]+[.][0-9]+/g, '$1<version>');
