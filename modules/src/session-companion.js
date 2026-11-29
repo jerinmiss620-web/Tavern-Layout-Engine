@@ -2091,7 +2091,7 @@ export default function createSessionCompanionModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.0',
+      version: '1.0.1',
       getStatus: () => Object.freeze({
         roleKey: companionRuntime.lastRole || null,
         planCount: companionRead().plans.length,
