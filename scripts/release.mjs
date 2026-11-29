@@ -63,7 +63,7 @@ function pin(commit) {
     }
     write(manifestPath(kind), { schema_version: 1, project: 'Tavern Layout Engine',
       channel: kind === 'core' ? 'stable' : 'stable-loader', latest_version: plan[kind],
-      ...(kind === 'core' ? { minimum_loader_version: '0.3.4' } : { minimum_bootstrap_version: '1.0.0' }),
+      ...(kind === 'core' ? { minimum_loader_version: plan.loader } : { minimum_bootstrap_version: '1.0.0' }),
       release: item,
       notes: 'Verified full-source runtime simulation; real ST/TT device validation remains outstanding. See VALIDATION.md.' });
   }
