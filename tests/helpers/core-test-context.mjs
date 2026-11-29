@@ -288,7 +288,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
       "    try { hdAvatarEngine?.stop?.(); } catch (error) { console.warn('[TLE HD Avatar] 卸载高清头像引擎失败', error); }\n" +
       "    hdAvatarEngine = null;";
     normalized = replaceOnce(normalized, moduleDestroy, stableDestroy, 'Core destroy');
-    if (referenceSource && /^  function hiddenFloorGuardStop\\(/m.test(referenceSource)) {
+    if (referenceSource && /^  function hiddenFloorGuardStop\(/m.test(referenceSource)) {
       normalized = replaceOnce(normalized,
         '    state.destroyed = true;\n    navEdgeSwipeAbort?.abort();',
         '    state.destroyed = true;\n    hiddenFloorGuardStop();\n    navEdgeSwipeAbort?.abort();',
