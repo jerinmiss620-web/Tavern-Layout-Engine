@@ -1,12 +1,12 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 当前状态（2026-11-30）：Phase 3.5 Organizer Content、Phase 3.6.1 Gallery Home 与 Phase 3.6.2 Chat Fade 均已合并至 `main`。PR #43 合并提交为 `23b4a5485570d8487a9ebca1e1f451abbe0f52ca`；Phase 3.6.2 的 Push CI 与 PR CI 均通过。当前 Phase 3.6.3 开发分支从该提交建立，不从旧测试分支迁移。
+> 当前状态（2026-11-30）：Phase 3.5 Organizer Content、Phase 3.6.1 Gallery Home、Phase 3.6.2 Chat Fade 与 Phase 3.6.3 Chat Scroll Bottom 均已合并。PR #44 合并提交为 `82a71cdffd097174c7eefc6593ff12c0e00f44fc`；既有功能模块迁移全部完成。
 >
-> 当前正式基线：`main@23b4a5485570d8487a9ebca1e1f451abbe0f52ca`。Stable Core v0.3.313、Stable Loader Runtime 0.3.6、Bootstrap 1.0.6 与 `modules/stable.json` 均未被 Phase 3.5 / 3.6.1 / 3.6.2 修改；Stable Manifest 仍仅包含 `session` 与 `session.floor`。
+> 当前正式基线：`main@82a71cdffd097174c7eefc6593ff12c0e00f44fc`。现行 Stable Core 仍为 v0.3.313、Stable Loader Runtime 0.3.6、Bootstrap 1.0.6。为兼容旧 Core，`modules/stable.json` 保留给 v0.3.313 及更早版本；Stable Core v0.3.314 候选改读独立的 `modules/stable-v2.json`，其中固定 8 个生产模块。Test-only 的 HD Avatar 与 Core Services Smoke 不进入 Stable。
 >
-> 当前 Test 通道：Core v0.3.320 / Test Loader 0.3.8 / Test Manifest 10 个模块（Avatar、Services Smoke、Session 父模块及三个子模块、Organizer Content、Gallery Home、Chat Fade、Chat Scroll Bottom）。Test Loader 只用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
+> 当前 Test 通道：Core v0.3.320 / Test Loader 0.3.8 / Test Manifest 10 个模块。Push CI、PR #44 CI、合并后 Main CI、完整源码回归及远程 Test 模块固定源码校验均通过。Test Loader 仅用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
 >
-> 当前阶段：Phase 3.6.3 回底侠，使用现有分支 `integration/phase-3.6.3-scroll-bottom-20261130`，基线为 `main@23b4a548`。这是本轮既有功能迁移的最后一个模块。
+> 当前阶段：最后一轮全模块整合、Stable Core v0.3.314 发布与 Stable API v2 Manifest 推广。没有剩余既有模块需要迁移。
 >
 > 第一轮功能域行号审计参考：`main@cb4f241a54a5890f11e0b0f8ac1bbc5f12fb9330`。
 >
@@ -19,8 +19,8 @@
 - 历史快照：Test Core v0.3.310 曾为 26,024 行、1,232,785 bytes；Phase 3.2.1 Test Core v0.3.312 当前构建产物为 1,180,938 bytes。Stable 发布候选 Core v0.3.313 为 1,180,938 bytes；原始功能域审计基线仍为 main@cb4f241a。
 - 当前 Core 里已经有明确的生成边界：Organizer Batch、Module Kernel、Module Loader、HD Avatar、Gallery Home。
 - 其中 Batch、Avatar、Gallery 已有独立权威源码；Kernel / Loader 也由独立源码构建。
-- `session` 与 `session.floor@1.0.0` 已通过 Stable Manifest 独立交付；`avatar.hd` 与 Core Services Smoke 仍留在 Test 通道 / Core fallback，不随本次推广进入 Stable。
-- 当前 `modules/stable.json` 仅包含 Session 父模块与楼层侠子模块；其他功能继续按既定 Phase 3 顺序迁移。
+- `session` 与 `session.floor@1.0.0` 已在 Stable Core v0.3.313 中独立交付；`avatar.hd` 与 Core Services Smoke 继续留在 Test 通道 / Core fallback，不进入 Stable。
+- `modules/stable.json` 是旧 Core 的兼容清单，继续只包含 Session 父模块与楼层侠；新 Core v0.3.314 使用 `modules/stable-v2.json`，推广 Session 三个子模块、Organizer Content、Gallery Home、Chat Fade 与 Chat Scroll Bottom。
 
 **Phase 3 的核心工作不是把一个大文件机械切成很多小文件，而是把功能边界、共享服务、生命周期和 UI 挂载接口先定义清楚。** 否则只会把原来的跨文件耦合搬到跨模块耦合，反而增加更新和排错成本。
 
@@ -318,27 +318,27 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 #### Phase 3.6.3 · 回底侠
 
-**状态：已完成并合并。** PR #44 合并提交 `82a71cdffd097174c7eefc6593ff12c0e00f44fc`；Push CI、PR CI 与 Main CI 均 PASS。
+**状态：已完成并合并。** PR #44 合并提交：`82a71cdffd097174c7eefc6593ff12c0e00f44fc`；分支：`integration/phase-3.6.3-scroll-bottom-20261130`。
 
 - 唯一权威源码：`development/chat-scroll-bottom/chat-scroll-bottom.js`；独立模块：`chat.scroll-bottom@1.0.0`，Test Manifest 固定源码 Commit、SHA-256 与 UTF-8 字节数。
 - Core 使用同一权威源码保留离线 fallback；远程模块启动后接管，停止、失败或卸载时恢复 fallback。
 - 保留现有 TLE 设置面板和 `tle.scrollBottom.enabled`；按钮仍锚定在 `#form_sheld` 上方，不改变聊天输入区布局。
 - 保留 100px 回底阈值、平滑滚动、prefers-reduced-motion、正常生成状态提示，以及 quiet / impersonate / dry-run 过滤。
 - CSS 归模块所有；模块停止时清理按钮、样式、滚动监听、生成事件订阅与待处理 RAF。
-- Test Core v0.3.320 / Test Loader 0.3.8 / 十模块 Manifest 已建立；完整自动化回归、远程固定源码校验与合并后 Main CI 均通过（Push run `46303552817`、Main run `46303870446`）。
-- Stable Core v0.3.313、Stable Loader 0.3.6、Bootstrap 1.0.6 与 Stable Manifest 均未修改。
+- Test Core v0.3.320 / Test Loader 0.3.8 / 十模块 Manifest 已建立；Push CI、PR CI、Main CI、完整自动化回归与远程固定源码校验全部通过。
+- Stable Core v0.3.313、Stable Loader 0.3.6、Bootstrap 1.0.6 未在模块迁移阶段修改。
 
 每个子阶段分别构建、固定源码、跑专项测试与完整回归；不安排用户反复进行 Test Loader 或 TT 实机验收。
 
 ### 最终收尾验收 · 全模块回归与 Stable promotion
 
-- 各模块按独立开发分支完成 CI、固定源码校验及 ST / TT 实机验收后，可以逐个通过独立发布 PR 加入 Stable Manifest；不必等 Phase 3.6 全部完成才统一推广。
-- 后续模块的实机验收统一使用正式 Stable Loader 0.3.6 / Bootstrap 1.0.6 更新链；Test Loader 只保留自动化回归用途，不作为用户验收前置条件。
-- Phase 3.6 完成后再进行全系统联调，检查模块依赖图、父子启停、独立更新 / 卸载、LKG、失败回滚、离线恢复、刷新恢复、资源清理和跨模块互不干扰。
-- 每次 Stable promotion 都使用新的不可变 Core / Manifest 版本与独立审查；不覆盖历史 Core、Loader、Bootstrap 或已发布模块源码。
+- 既有模块迁移已全部完成；最终 Stable promotion 统一审查，不再逐个安排 Test Loader 或 TT 实机验收。
+- Stable Core v0.3.314 使用独立的 `modules/stable-v2.json`；旧 Core v0.3.313 及更早版本继续读取原 `modules/stable.json`，避免旧 Core 在升级前启动新模块。
+- 最终全系统回归覆盖模块依赖图、父子启停、独立更新 / 卸载、LKG、失败回滚、离线恢复、刷新恢复、资源清理和跨模块互不干扰。
+- Stable Loader 0.3.6 与 Bootstrap 1.0.6 保持不变；只有自动化兼容性审计发现具体阻塞时才考虑升级。
 ## 7. 每个模块的独立验收门槛
 
-每次只迁移一个功能模块，独立 PR / 开发分支，不把多个功能一起改。当前模块必须通过自动化 CI、固定 Commit / SHA-256 / 字节数验证及 ST / TT 实机验收；Stable promotion 使用正式 Loader 链和独立发布审查。
+每个模块独立迁移与审查。Stable promotion 的门槛为自动化 CI、固定 Commit / SHA-256 / 字节数验证、模块生命周期与回滚测试；不把用户手动 Test Loader 或 TT 实机验收设为开发 / 发布阻塞项。
 
 - 模块源码有唯一权威来源；Core 不再保留未同步的第二份业务实现。
 - Manifest 固定完整 Commit、source path、SHA-256 和 UTF-8 字节数。
@@ -360,7 +360,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - 不重写整理侠 UI，不改变现有三栏 / 移动端布局。
 - 不把 `permissions` 当作 JavaScript 沙箱。
 - 不把旧测试分支作为开发基线。
-- 不覆盖历史 Stable Core v0.3.304、Loader Runtime v0.3.6 或 Bootstrap v1.0.6；本次 Core 通过新的不可变 v0.3.313 发布，不更换 Loader / Bootstrap。
+- 不覆盖历史 Stable Core、Loader Runtime 或 Bootstrap。当前候选 Stable Core 为 v0.3.314；Stable Loader 0.3.6 与 Bootstrap 1.0.6 不变。
 - 不在本轮将 `avatar.hd` 推广到 Stable。
 
 ## 9. 当前阶段结论
@@ -395,6 +395,17 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - 配套侠独立停止 / 卸载不依赖会话侠面板打开；保留 `tle.companion.v1` 原 schema。尚未进入 Stable。
 
 **当前统一层级：** `session` 父模块 → `session.floor`、`session.mask`、`session.companion` 三个独立子模块。三个子模块均已有独立权威源码并通过当前分支自动化回归；Stable promotion 仍独立处理。
+
+### Phase 3.5–3.6.3 · 既有功能模块迁移总计完成
+
+- Phase 3.5 Organizer Content：已合并。
+- Phase 3.6.1 Gallery Home：已合并。
+- Phase 3.6.2 Chat Fade：PR #43 已合并。
+- Phase 3.6.3 Chat Scroll Bottom：PR #44 已合并。
+- Session 父模块、Floor、Mask、Companion 子模块与 Core Services API v2：已完成。
+- 当前 Test Manifest 共 10 个模块；Stable API v2 仅推广 8 个生产模块，排除 HD Avatar 独立试点与 Core Services Smoke 测试脚手架。
+- Stable Core 候选 v0.3.314 使用 `modules/stable-v2.json`；旧 `modules/stable.json` 保留给 v0.3.313 及更早 Core。Stable Loader 0.3.6 与 Bootstrap 1.0.6 不变。
+- 最终只剩 Stable 发布 PR、全量自动化回归、远程模块哈希验证与合并后 Main CI。快捷入口与预设条目分组继续作为后续新功能，不计入本轮模块化收尾。
 
 ## 10. 模块迁移完成后的新增功能待办
 

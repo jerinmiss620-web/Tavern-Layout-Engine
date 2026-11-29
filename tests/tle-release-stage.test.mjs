@@ -53,6 +53,7 @@ try {
     'development/chat-scroll-bottom/chat-scroll-bottom.js',
     'release-plan.json',
     'latest.json',
+    'modules/stable-v2.json',
     bootstrapSourcePath,
     bootstrapPackagePath,
     stableCorePath,
@@ -72,6 +73,7 @@ try {
   const bootstrapSourceBefore = read(temp, bootstrapSourcePath);
   const bootstrapPackageBefore = read(temp, bootstrapPackagePath);
   const stableManifestBefore = read(temp, 'latest.json');
+  const stableModuleManifestBefore = read(temp, 'modules/stable-v2.json');
 
   const collisionDirectory = join(temp, 'releases/v' + candidateVersion);
   mkdirSync(collisionDirectory, { recursive: true });
@@ -130,6 +132,7 @@ try {
   assert.equal(read(temp, bootstrapSourcePath), bootstrapSourceBefore, 'Bootstrap source must remain immutable');
   assert.equal(read(temp, bootstrapPackagePath), bootstrapPackageBefore, 'Bootstrap installer must remain immutable');
   assert.equal(read(temp, 'latest.json'), stableManifestBefore, 'staging must not advance the public stable manifest');
+  assert.equal(read(temp, 'modules/stable-v2.json'), stableModuleManifestBefore, 'staging must not mutate the independently promoted Stable module manifest.');
 
   execFileSync(process.execPath, ['scripts/build-core.mjs', '--check'], {
     cwd: temp, encoding: 'utf8', stdio: 'pipe',

@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.320
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.314
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -849,7 +849,7 @@
     const manifestUrl = String(options.manifestUrl || (
       channel === 'test'
         ? ROOT + 'feature/core-module-kernel-v0.3.304-20261128/modules/test.json'
-        : ROOT + 'main/modules/stable.json'
+        : ROOT + 'main/modules/stable-v2.json'
     ));
   
     function report(error, details = {}) {
@@ -948,8 +948,9 @@
           url.username || url.password || url.search || url.hash) {
         throw new Error('Manifest URL 必须来自受信任的 GitHub Raw HTTPS 地址。');
       }
-      const match = /^\/jerinmiss620-web\/Tavern-Layout-Engine\/(main|[a-f0-9]{40}|feature\/[A-Za-z0-9._-]+|integration\/[A-Za-z0-9._-]+)\/modules\/(stable|test)\.json$/.exec(url.pathname);
-      if (!match || match[2] !== channel || (match[1].startsWith('integration/') && channel !== 'test')) throw new Error('Manifest URL 路径与仓库或更新通道不匹配。');
+      const match = /^\/jerinmiss620-web\/Tavern-Layout-Engine\/(main|[a-f0-9]{40}|feature\/[A-Za-z0-9._-]+|integration\/[A-Za-z0-9._-]+)\/modules\/(stable|stable-v2|test)\.json$/.exec(url.pathname);
+      const manifestChannel = match?.[2] === 'test' ? 'test' : 'stable';
+      if (!match || manifestChannel !== channel || (match[1].startsWith('integration/') && channel !== 'test')) throw new Error('Manifest URL 路径与仓库或更新通道不匹配。');
       return url.href;
     }
   
@@ -9779,14 +9780,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.320 · 打码侠与隐藏楼层保护</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.314 · 打码侠与隐藏楼层保护</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.320</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.314</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -15612,7 +15613,7 @@ function createTLEGalleryHome(window, document) {
     'use strict';
 
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.320';
+    const VERSION = '0.3.314';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -18015,7 +18016,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.320',
+    coreVersion: '0.3.314',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -18028,7 +18029,7 @@ function createTLEGalleryHome(window, document) {
   const moduleChannel = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.channel === 'test' ? 'test' : 'stable';
   const moduleManifestUrl = moduleChannel === 'test'
     ? 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/integration/phase-3.6.3-scroll-bottom-20261130/modules/test.json'
-    : 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/modules/stable.json';
+    : 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/modules/stable-v2.json';
   const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({
     kernel: moduleKernel,
     channel: moduleChannel,
@@ -18191,7 +18192,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.320',
+    version: '0.3.314',
     ready: false,
     destroy,
     state,
@@ -18876,5 +18877,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.320 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.314 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();

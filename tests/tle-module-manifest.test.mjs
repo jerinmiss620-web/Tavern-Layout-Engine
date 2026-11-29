@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relative => readFileSync(path.join(root, relative), 'utf8');
 const stable = JSON.parse(read('modules/stable.json'));
+const stableV2 = JSON.parse(read('modules/stable-v2.json'));
 const test = JSON.parse(read('modules/test.json'));
 const schema = JSON.parse(read('modules/manifest.schema.json'));
 const moduleSource = read('modules/src/hd-avatar-engine.js');
@@ -24,6 +25,10 @@ assert.equal(stable.schema_version, 1);
 assert.equal(stable.project, 'Tavern Layout Engine');
 assert.equal(stable.channel, 'stable');
 assert.equal(stable.core_api_version, 2);
+assert.equal(stableV2.schema_version, 1);
+assert.equal(stableV2.project, 'Tavern Layout Engine');
+assert.equal(stableV2.channel, 'stable');
+assert.equal(stableV2.core_api_version, 2);
 assert.deepEqual(stable.modules.map(module => module.id), ['session', 'session.floor'],
   'Stable must promote only the Session parent and Floor child; Avatar and smoke stay out.');
 assert.equal(test.schema_version, 1);
@@ -142,7 +147,7 @@ assert.equal(chatScrollBottom.source_path, 'modules/src/chat-scroll-bottom.js');
 assert.equal(chatScrollBottom.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + chatScrollBottom.source_commit + '/' + chatScrollBottom.source_path);
 assert.equal(chatScrollBottom.sha256, createHash('sha256').update(chatScrollBottomSource, 'utf8').digest('hex'));
 assert.equal(chatScrollBottom.size_bytes, Buffer.byteLength(chatScrollBottomSource, 'utf8'));
-assert.doesNotMatch(chatScrollBottomSource, /^\\s*import\\s/m,
+assert.doesNotMatch(chatScrollBottomSource, /^\s*import\s/m,
   'The verified remote Chat Scroll Bottom module must be self-contained.');
 
 
@@ -191,7 +196,9 @@ assert.equal(sessionMask.sha256, createHash('sha256').update(sessionMaskSource, 
 assert.equal(sessionMask.size_bytes, Buffer.byteLength(sessionMaskSource, 'utf8'));
 
 assert.deepEqual(stable.modules, [session, sessionFloor],
-  'Stable module entries must be the exact pinned Session parent and Floor entries from the verified Test manifest.');
+  'Legacy Stable manifest must remain compatible with Core v0.3.313 and earlier.');
+assert.deepEqual(stableV2.modules, [session, sessionCompanion, sessionFloor, sessionMask, organizerContent, galleryHome, chatFade, chatScrollBottom],
+  'Stable API v2 must promote all approved production modules using their exact immutable Test pins.');
 
 assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
 assert.equal(schema.$defs.module.required.includes('source_commit'), true);
@@ -202,4 +209,4 @@ assert.equal(schema.$defs.module.required.includes('parent_id'), true);
 assert.equal(schema.$defs.module.required.includes('permissions'), true);
 assert.equal(schema.$defs.module.properties.source_url.pattern.includes('raw\\.githubusercontent\\.com'), true);
 
-console.log('TLE module manifests passed: Stable Session/Floor promotion and Test-only Avatar/Smoke/Companion/Mask pins are verified.');
+console.log('TLE module manifests passed: legacy Stable compatibility, eight approved Stable modules and Test-only Avatar/Smoke pins are verified.');

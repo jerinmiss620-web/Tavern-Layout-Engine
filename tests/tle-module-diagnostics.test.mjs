@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const core = read('development/organizer/TLE.js');
 const testManifest = JSON.parse(read('channels/test.json'));
+const plan = JSON.parse(read('release-plan.json'));
+const coreVersion = core.split('Host Diagnostics 2.0 · v')[1]?.split('\n')[0];
 
 assert.equal(testManifest.latest_version, testManifest.release.version);
 assert.match(core, /data-tle-module-health/);
@@ -25,7 +27,10 @@ assert.doesNotMatch(core, /hiddenFloorGuard|CHAT_ACTIONS/);
 const galleryStart = core.indexOf('/* TLE_GALLERY_HOME_START */');
 const galleryEnd = core.indexOf('/* TLE_GALLERY_HOME_END */', galleryStart);
 assert.ok(galleryStart >= 0 && galleryEnd > galleryStart);
-assert.ok(core.slice(galleryStart, galleryEnd).includes("const VERSION = '" + testManifest.release.version + "';"));
+assert.ok([plan.core, testManifest.release.version].includes(coreVersion),
+  'Development Core must use either the staged Stable version or active Test candidate.');
+assert.ok(core.slice(galleryStart, galleryEnd).includes("const VERSION = '" + coreVersion + "';"),
+  'Embedded Gallery Home version must remain synchronized with the actual Core version.');
 
 const start = core.indexOf('  async function refreshModuleHealth()');
 const end = core.indexOf('\n  function ', start + 1);

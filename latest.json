@@ -2,16 +2,16 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "stable",
-  "latest_version": "0.3.313",
+  "latest_version": "0.3.314",
   "minimum_loader_version": "0.3.6",
   "release": {
-    "version": "0.3.313",
-    "source_path": "releases/v0.3.313/TLE.js",
-    "source_commit": "ca7ae52d374e51f1dd8415a54d07e8940d8dbbc7",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ca7ae52d374e51f1dd8415a54d07e8940d8dbbc7/releases/v0.3.313/TLE.js",
-    "changelog_path": "releases/v0.3.313/CHANGELOG.md",
-    "sha256": "4dbedca24e87114e78394f8a1d0dede0862667ae92359502f0441bccb34e7296",
-    "size_bytes": 1180938
+    "version": "0.3.314",
+    "source_path": "releases/v0.3.314/TLE.js",
+    "source_commit": "078170c7b330380958420aa3d741061b2ab97547",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/078170c7b330380958420aa3d741061b2ab97547/releases/v0.3.314/TLE.js",
+    "changelog_path": "releases/v0.3.314/CHANGELOG.md",
+    "sha256": "883aafd4af50f93f1a3045b689604ecb666dd9c75a0650d3a0963f71fba8820f",
+    "size_bytes": 888902
   },
-  "notes": "Stable Core v0.3.313 promotes Session Page Registry and the independently downloadable Session Floor module. Uses Stable Loader 0.3.6 multi-CDN transport and Core module-source CDN fallback; every pinned source remains SHA-256 and byte-size verified. ST acceptance passed; TT official Stable Loader verification is pending. See VALIDATION.md."
+  "notes": "Automated full-source regression and immutable module Commit / SHA-256 / byte-size verification passed. Stable API v2 promotes eight production modules through modules/stable-v2.json; legacy modules/stable.json remains for Core v0.3.313 and earlier. Stable Loader 0.3.6 and Bootstrap 1.0.6 are unchanged. No manual Test Loader or TT real-device acceptance is a gate for this modularization closeout."
 }

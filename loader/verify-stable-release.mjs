@@ -8,12 +8,42 @@ import { fileURLToPath } from 'node:url';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = relative => readFileSync(path.join(root, relative), 'utf8');
 const manifest = JSON.parse(read('latest.json'));
+const stableModules = JSON.parse(read('modules/stable-v2.json'));
+const legacyModules = JSON.parse(read('modules/stable.json'));
+const testModules = JSON.parse(read('modules/test.json'));
 const remote = process.argv.includes('--remote');
 
 assert.equal(manifest.schema_version, 1, 'Unsupported stable manifest schema');
 assert.equal(manifest.project, 'Tavern Layout Engine');
 assert.equal(manifest.channel, 'stable');
 assert.equal(manifest.latest_version, manifest.release?.version, 'Stable version fields differ');
+
+assert.equal(stableModules.schema_version, 1);
+assert.equal(stableModules.project, 'Tavern Layout Engine');
+assert.equal(stableModules.channel, 'stable');
+assert.equal(stableModules.core_api_version, 2);
+assert.deepEqual(legacyModules.modules.map(module => module.id), ['session', 'session.floor'],
+  'Legacy modules/stable.json must remain compatible with Core v0.3.313 and earlier.');
+const stableModuleIds = [
+  'session', 'session.companion', 'session.floor', 'session.mask',
+  'organizer.content', 'gallery.home', 'chat.fade', 'chat.scroll-bottom',
+];
+assert.deepEqual(stableModules.modules.map(module => module.id), stableModuleIds,
+  'Stable API v2 must contain the complete approved production module set and exclude Test-only modules.');
+for (const entry of stableModules.modules) {
+  const testEntry = testModules.modules.find(module => module.id === entry.id);
+  assert.ok(testEntry, 'Stable module must exist in the verified Test manifest: ' + entry.id);
+  assert.deepEqual(entry, testEntry, 'Stable module must retain its exact immutable Test pin: ' + entry.id);
+  const moduleSource = read(entry.source_path);
+  assert.equal(Buffer.byteLength(moduleSource, 'utf8'), entry.size_bytes,
+    'Stable module byte size mismatch: ' + entry.id);
+  assert.equal(createHash('sha256').update(moduleSource, 'utf8').digest('hex'), entry.sha256,
+    'Stable module SHA-256 mismatch: ' + entry.id);
+  assert.equal(entry.source_url,
+    'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + entry.source_commit + '/' + entry.source_path,
+    'Stable module URL must pin its exact Commit and source path: ' + entry.id);
+}
+
 
 const release = manifest.release;
 assert.match(release.version, /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/);
@@ -50,7 +80,9 @@ const localSource = read(release.source_path);
 const localHash = verifySource(localSource, 'Local source');
 
 if (remote) {
-  const manifestUrl = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/latest.json';
+  const remoteRef = process.env.GITHUB_HEAD_REF || 'main';
+  const remoteBase = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + remoteRef + '/';
+  const manifestUrl = remoteBase + 'latest.json';
   const manifestResponse = await fetch(manifestUrl, { cache: 'no-store' });
   assert.ok(manifestResponse.ok, 'Could not fetch remote latest.json: HTTP ' + manifestResponse.status);
   const remoteManifest = await manifestResponse.json();
@@ -61,6 +93,22 @@ if (remote) {
   const remoteSource = await sourceResponse.text();
   const remoteHash = verifySource(remoteSource, 'Remote source');
   assert.equal(remoteHash, localHash, 'Local and remote source hashes differ');
+
+  const moduleManifestResponse = await fetch(
+    remoteBase + 'modules/stable-v2.json',
+    { cache: 'no-store' },
+  );
+  assert.ok(moduleManifestResponse.ok, 'Could not fetch remote Stable API v2 module manifest');
+  assert.deepEqual(await moduleManifestResponse.json(), stableModules,
+    'Remote Stable API v2 module manifest differs from the local pinned manifest.');
+  for (const entry of stableModules.modules) {
+    const response = await fetch(entry.source_url, { cache: 'no-store' });
+    assert.ok(response.ok, 'Could not fetch Stable module ' + entry.id + ': HTTP ' + response.status);
+    const source = await response.text();
+    assert.equal(Buffer.byteLength(source, 'utf8'), entry.size_bytes, 'Remote module byte size mismatch: ' + entry.id);
+    assert.equal(createHash('sha256').update(source, 'utf8').digest('hex'), entry.sha256,
+      'Remote module SHA-256 mismatch: ' + entry.id);
+  }
 }
 
 console.log(

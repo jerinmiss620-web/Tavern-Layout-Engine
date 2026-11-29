@@ -44,7 +44,7 @@ export function createModuleLoader(options = {}) {
   const manifestUrl = String(options.manifestUrl || (
     channel === 'test'
       ? ROOT + 'feature/core-module-kernel-v0.3.304-20261128/modules/test.json'
-      : ROOT + 'main/modules/stable.json'
+      : ROOT + 'main/modules/stable-v2.json'
   ));
 
   function report(error, details = {}) {
@@ -143,8 +143,9 @@ export function createModuleLoader(options = {}) {
         url.username || url.password || url.search || url.hash) {
       throw new Error('Manifest URL 必须来自受信任的 GitHub Raw HTTPS 地址。');
     }
-    const match = /^\/jerinmiss620-web\/Tavern-Layout-Engine\/(main|[a-f0-9]{40}|feature\/[A-Za-z0-9._-]+|integration\/[A-Za-z0-9._-]+)\/modules\/(stable|test)\.json$/.exec(url.pathname);
-    if (!match || match[2] !== channel || (match[1].startsWith('integration/') && channel !== 'test')) throw new Error('Manifest URL 路径与仓库或更新通道不匹配。');
+    const match = /^\/jerinmiss620-web\/Tavern-Layout-Engine\/(main|[a-f0-9]{40}|feature\/[A-Za-z0-9._-]+|integration\/[A-Za-z0-9._-]+)\/modules\/(stable|stable-v2|test)\.json$/.exec(url.pathname);
+    const manifestChannel = match?.[2] === 'test' ? 'test' : 'stable';
+    if (!match || manifestChannel !== channel || (match[1].startsWith('integration/') && channel !== 'test')) throw new Error('Manifest URL 路径与仓库或更新通道不匹配。');
     return url.href;
   }
 

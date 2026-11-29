@@ -8,6 +8,7 @@ const originalEngine = read('development/avatar-engine/avatar-engine.js');
 const moduleSource = read('modules/src/hd-avatar-engine.js');
 const core = read('development/organizer/TLE.js');
 const stable = JSON.parse(read('modules/stable.json'));
+const stableV2 = JSON.parse(read('modules/stable-v2.json'));
 const test = JSON.parse(read('modules/test.json'));
 
 assert.ok(moduleSource.endsWith(originalEngine), 'The independent pilot must preserve the audited avatar engine source byte-for-byte');
@@ -21,6 +22,10 @@ assert.match(core, /name: 'HD Avatar Engine'/);
 assert.match(core, /permissions: \['host:script-window', 'host:window', 'host:document'\]/);
 assert.match(core, /moduleLoader\.start\(\)/);
 assert.equal(stable.core_api_version, 2);
+assert.deepEqual(stableV2.modules.map(module => module.id), [
+  'session', 'session.companion', 'session.floor', 'session.mask',
+  'organizer.content', 'gallery.home', 'chat.fade', 'chat.scroll-bottom',
+]);
 assert.deepEqual(stable.modules.map(module => module.id), ['session', 'session.floor'],
   'Stable should promote Session Floor without promoting the separate Avatar pilot.');
 assert.equal(test.channel, 'test');

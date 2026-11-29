@@ -10,6 +10,7 @@ const plan = JSON.parse(read('release-plan.json'));
 const stable = JSON.parse(read('latest.json'));
 const testManifest = JSON.parse(read('channels/test.json'));
 const testVersion = testManifest.release.version;
+const plannedStableVersion = plan.core;
 const avatar = read('development/avatar-engine/avatar-engine.js').trimEnd();
 const gallerySource = read('development/gallery-home/gallery-home.js');
 const chatFadeSource = read('development/chat-fade/chat-fade.js').trimEnd();
@@ -137,13 +138,49 @@ const coreWithoutFadeFactory = developmentCore.replace(
 );
 assert.doesNotMatch(coreWithoutFadeFactory, /state\.chatFade\./,
   'Core integration must not access the Fade module private runtime state outside the authoritative factory');
-assert.equal(coreVersion(developmentCore, 'Development Core'), testVersion,
-  'Development Core header must match the Test channel candidate version');
-
+const developmentVersion = coreVersion(developmentCore, 'Development Core');
+assert.ok([plannedStableVersion, testVersion].includes(developmentVersion),
+  'Development Core must match either the staged Stable release plan or the active Test candidate.');
+if (developmentVersion === plannedStableVersion) {
+  assert.match(developmentCore, /main\/modules\/stable-v2\.json/,
+    'Stable Core must use the versioned manifest so older Core versions retain their legacy manifest.');
+}
 
 const testCore = read(testManifest.release.source_path);
-assert.equal(testCore, developmentCore,
-  'The pinned Test candidate must be an exact snapshot of the assembled development Core');
+assert.equal(coreVersion(testCore, 'Pinned Test Core'), testVersion,
+  'The immutable Test candidate must retain its own channel version.');
+let expectedTestCore = developmentCore;
+if (developmentVersion !== testVersion) {
+  const testVersionAnchors = [
+    ["// Tavern Layout Engine · Host Diagnostics 2.0 · v" + developmentVersion, "// Tavern Layout Engine · Host Diagnostics 2.0 · v" + testVersion],
+    ["data-tle-update-summary>v" + developmentVersion + " ·", "data-tle-update-summary>v" + testVersion + " ·"],
+    ["data-tle-runtime-version>v" + developmentVersion + "</strong>", "data-tle-runtime-version>v" + testVersion + "</strong>"],
+    ["coreVersion: '" + developmentVersion + "',", "coreVersion: '" + testVersion + "',"],
+    ["version: '" + developmentVersion + "',", "version: '" + testVersion + "',"],
+    ["Core v" + developmentVersion + " ·", "Core v" + testVersion + " ·"],
+    ["const VERSION = '" + developmentVersion + "';", "const VERSION = '" + testVersion + "';"],
+  ];
+  for (const [before, after] of testVersionAnchors) {
+    assert.equal(expectedTestCore.split(before).length - 1, 1,
+      'Expected one channel-specific Core normalization anchor: ' + before);
+    expectedTestCore = expectedTestCore.replace(before, after);
+  }
+}
+const moduleLoaderStart = '  /* TLE_MODULE_LOADER_START */';
+const moduleLoaderEnd = '  /* TLE_MODULE_LOADER_END */';
+const expectedLoaderStart = expectedTestCore.indexOf(moduleLoaderStart);
+const expectedLoaderEnd = expectedTestCore.indexOf(moduleLoaderEnd, expectedLoaderStart);
+const testLoaderStart = testCore.indexOf(moduleLoaderStart);
+const testLoaderEnd = testCore.indexOf(moduleLoaderEnd, testLoaderStart);
+assert.ok(expectedLoaderStart >= 0 && expectedLoaderEnd > expectedLoaderStart
+  && testLoaderStart >= 0 && testLoaderEnd > testLoaderStart,
+  'Both Core candidates must retain their embedded Module Loader bundle.');
+expectedTestCore = expectedTestCore.slice(0, expectedLoaderStart)
+  + testCore.slice(testLoaderStart, testLoaderEnd + moduleLoaderEnd.length)
+  + expectedTestCore.slice(expectedLoaderEnd + moduleLoaderEnd.length);
+expectedTestCore = expectedTestCore.replaceAll('main/modules/stable-v2.json', 'main/modules/stable.json');
+assert.equal(testCore, expectedTestCore,
+  'The immutable Test candidate must match the assembled Core after normalizing release versions, its channel-specific Stable Manifest path and the separately verified Module Loader bundle.');
 const galleryEndIndex = developmentCore.indexOf('/* TLE_GALLERY_HOME_END */');
 const moduleKernelIndex = developmentCore.indexOf('const moduleKernel = TLEModuleKernelBundle.createModuleKernel(');
 assert.ok(galleryEndIndex >= 0 && moduleKernelIndex > galleryEndIndex,
