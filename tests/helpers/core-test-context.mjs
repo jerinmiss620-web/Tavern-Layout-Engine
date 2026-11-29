@@ -267,7 +267,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
       '  galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);',
       '  hdAvatarEngine = createTLEHDAvatarEngine(SCRIPT_WIN, HOST_WIN, HOST_DOC);\n  galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);',
       'HD Avatar fallback');
-      normalized = restoreSessionFloorForStableComparison(normalized, referenceSource);
+      if (referenceSource) normalized = restoreSessionFloorForStableComparison(normalized, referenceSource);
   }
   normalized = normalized.replace(/\/\* TLE_AVATAR_ENGINE_START \*\/\n?/g, '');
   normalized = normalized.replace(/\/\* TLE_AVATAR_ENGINE_END \*\/\n?/g, '');
