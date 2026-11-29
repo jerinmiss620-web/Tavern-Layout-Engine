@@ -17,7 +17,7 @@ const sessionFloorSource = read('modules/src/session-floor.js');
 const sessionMaskSource = read('modules/src/session-mask.js');
 const sessionCompanionSource = read('modules/src/session-companion.js');
 const organizerContentSource = read('modules/src/organizer-content.js');
-const galleryHomeSource = read('modules/src/gallery-home.js');
+const galleryHomeSource = read('modules/src/gallery-home-1.1.1.js');
 const chatFadeSource = read('modules/src/chat-fade.js');
 const chatScrollBottomSource = read('modules/src/chat-scroll-bottom.js');
 
@@ -104,14 +104,14 @@ assert.doesNotMatch(organizerContentSource, /^\s*import\s/m,
 
 const galleryHome = test.modules.find(module => module.id === 'gallery.home');
 assert.ok(galleryHome);
-assert.equal(galleryHome.version, '1.1.0');
+assert.equal(galleryHome.version, '1.1.1');
 assert.equal(galleryHome.api_version, 2);
 assert.equal(galleryHome.parent_id, null);
 assert.deepEqual(galleryHome.dependencies, []);
 assert.deepEqual(galleryHome.permissions, ['host:window', 'host:document']);
 assert.equal(galleryHome.enabled_by_default, true);
-assert.equal(galleryHome.source_commit, 'c8acf8609ec94d4583a98ae1a94ca4e2ac657c83');
-assert.equal(galleryHome.source_path, 'modules/src/gallery-home.js');
+assert.equal(galleryHome.source_commit, 'caefcd5edd39c80ccbe12801bdf7a20f0d29f48a');
+assert.equal(galleryHome.source_path, 'modules/src/gallery-home-1.1.1.js');
 assert.equal(galleryHome.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + galleryHome.source_commit + '/' + galleryHome.source_path);
 assert.equal(galleryHome.sha256, createHash('sha256').update(galleryHomeSource, 'utf8').digest('hex'));
 assert.equal(galleryHome.size_bytes, Buffer.byteLength(galleryHomeSource, 'utf8'));
