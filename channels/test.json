@@ -7,11 +7,11 @@
   "release": {
     "version": "0.3.319",
     "source_path": "test-releases/v0.3.319/TLE.js",
-    "source_commit": "4d8ea5ec5f53349767e2e3515ae526bdf0c3a2c2",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/4d8ea5ec5f53349767e2e3515ae526bdf0c3a2c2/test-releases/v0.3.319/TLE.js",
+    "source_commit": "693aac25f0885c4d1a104a2c79baecad53e8c34f",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/693aac25f0885c4d1a104a2c79baecad53e8c34f/test-releases/v0.3.319/TLE.js",
     "changelog_path": "test-releases/v0.3.319/CHANGELOG.md",
-    "sha256": "1510faeec4ded3a2b4ef0317819ecba8b12118bf8ee0efdf37bfbf3103aeda13",
-    "size_bytes": 883344
+    "sha256": "d0a5e6eb5c742ab56920b846fe87f5b281aa5acb3434542b506d848549bd6e96",
+    "size_bytes": 883516
   },
   "status": "TEST v0.3.319 · Chat Fade is independently downloadable as chat.fade@1.0.0 with module-owned CSS and Core fallback. Gallery Home, Organizer Content and Session child modules remain independent. Stable Core v0.3.313, Stable Loader 0.3.6, Bootstrap 1.0.6 and modules/stable.json remain unchanged. No manual Test Loader or TT real-device acceptance is a development gate.",
   "recommended_loader_version": "0.3.7",
