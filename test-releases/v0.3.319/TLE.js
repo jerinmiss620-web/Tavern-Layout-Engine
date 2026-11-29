@@ -18663,6 +18663,8 @@ function createTLEGalleryHome(window, document) {
     chatFadeModuleEventCleanups.push(moduleKernel.events.on(event, onChatFadeModuleLifecycle));
   }
   startChatFadeFallback();
+  // Close the startup race if the Test module completed before lifecycle listeners attached.
+  if (moduleKernel.getAPI('chat.fade')) activateChatFadeModule();
   /* TLE_CHAT_FADE_MODULE_BRIDGE_END */
 
 
