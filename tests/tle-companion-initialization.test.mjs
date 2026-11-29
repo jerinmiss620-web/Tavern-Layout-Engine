@@ -86,9 +86,13 @@ assert.match(cleanup, /companionRuntime\.startupRestorePending = false;/);
 
 // A new host Window means the host page has started; a prior Core instance or
 // page marker means this is only an in-document Core reload/re-enable.
-const startupHelper = section(source, '  function companionIsFreshHostStartup(', '  function companionCurrentRole(');
+const startupReturn = source.match(/function companionIsFreshHostStartup\([^)]*\)\s*\{\s*return ([^;]+);/);
+assert.ok(startupReturn, 'fresh-host startup helper must expose its explicit return rule');
 const startupSandbox = {};
-vm.runInNewContext(startupHelper + '\nglobalThis.evaluate = companionIsFreshHostStartup;', startupSandbox);
+vm.runInNewContext(
+  'function companionIsFreshHostStartup(previousInstance, pageAlreadyInitialized) { return ' + startupReturn[1] + '; }\nglobalThis.evaluate = companionIsFreshHostStartup;',
+  startupSandbox,
+);
 const isFreshHostStartup = startupSandbox.evaluate;
 assert.equal(isFreshHostStartup(null, false), true,
   'a fresh host document must restore an already-open chat');
