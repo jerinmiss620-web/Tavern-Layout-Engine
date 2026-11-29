@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { build } from 'esbuild';
 import { buildModuleKernelBundle } from './build-module-kernel.mjs';
 import { buildModuleLoaderBundle } from './build-module-loader.mjs';
 import { buildSessionPageRegistryBundle } from './build-session-page-registry.mjs';
