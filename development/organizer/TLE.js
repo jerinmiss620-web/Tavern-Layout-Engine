@@ -22805,6 +22805,29 @@ function createTLEGalleryHome(window, document) {
         });
       },
     }),
+    'quick-ui': Object.freeze({
+      createModuleView({ signal } = {}) {
+        if (!signal || typeof signal.addEventListener !== 'function' || signal.aborted) {
+          throw new Error('Quick UI 必须绑定有效的模块 AbortSignal。');
+        }
+        const assertActive = () => { if (signal.aborted) throw new Error('Quick UI 模块服务引用已失效。'); };
+        return Object.freeze({
+          node(...args) { assertActive(); return quickNode(...args); },
+          button(...args) { assertActive(); return quickButton(...args); },
+          select(id) { assertActive(); return quickSelect(String(id || '')); },
+          withWorldInfoControl(action) { assertActive(); return withQuickWorldInfoControl(action); },
+          withThemeControl(action) { assertActive(); return withQuickThemeControl(action); },
+          modelSelects() { assertActive(); return quickModelSelects(); },
+          makePanel(...args) { assertActive(); return makeQuickPanel(...args); },
+          closePanel(...args) { assertActive(); return closeQuickPanel(...args); },
+          isCurrentPanel(panel) { assertActive(); return quickPanel === panel; },
+          getCurrentPanelModule() { assertActive(); return quickPanel?.module || null; },
+          closeChatTools() { assertActive(); return closeChatTools(false); },
+          importScript(path) { assertActive(); return quickImport(String(path || '')); },
+          nextSequence() { assertActive(); return ++quickSequence; },
+        });
+      },
+    }),
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
