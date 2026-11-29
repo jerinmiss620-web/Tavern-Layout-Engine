@@ -12,7 +12,7 @@ const testManifest = JSON.parse(read('channels/test.json'));
 const testVersion = testManifest.release.version;
 const avatar = read('development/avatar-engine/avatar-engine.js').trimEnd();
 const gallerySource = read('development/gallery-home/gallery-home.js');
-const chatFadeSource = read('development/chat-fade/chat-fade.js');
+const chatFadeSource = read('development/chat-fade/chat-fade.js').trimEnd();
 const developmentCore = read('development/organizer/TLE.js');
 const stableCore = read(stable.release.source_path);
 
@@ -107,8 +107,12 @@ assert.match(developmentCore, /chatFadeModuleEventCleanups\.push\(moduleKernel\.
   'Core must subscribe to Fade module lifecycle events');
 assert.match(developmentCore, /chatFadeEngine\?\.destroy\?\.\(\)/,
   'Core must synchronously clean up its active Fade owner during teardown');
-assert.doesNotMatch(developmentCore, /state\.chatFade\./,
-  'Core must not access the Fade module private runtime state');
+const coreWithoutFadeFactory = developmentCore.replace(
+  extract(developmentCore, '/* TLE_CHAT_FADE_ENGINE_START */', '/* TLE_CHAT_FADE_ENGINE_END */', 'Development Chat Fade'),
+  '',
+);
+assert.doesNotMatch(coreWithoutFadeFactory, /state\.chatFade\./,
+  'Core integration must not access the Fade module private runtime state outside the authoritative factory');
 assert.equal(coreVersion(developmentCore, 'Development Core'), testVersion,
   'Development Core header must match the Test channel candidate version');
 
