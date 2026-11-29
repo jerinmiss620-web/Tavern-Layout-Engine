@@ -11,7 +11,7 @@ window.SillyTavern = {
   getContext() {
     return {
       groupId: null,
-      characters: [],
+      characters: [{ avatar: 'role.png', name: 'Test Role' }],
       characterId: 0,
       eventTypes: {
         GENERATION_ENDED: 'generation-ended',
@@ -121,6 +121,18 @@ const quickUI = Object.freeze({
   async importScript() { throw new Error('native script unavailable in test'); },
   nextSequence() { return 1; },
 });
+const listenerCounts = { add: 0, remove: 0 };
+const originalDocumentAdd = window.document.addEventListener.bind(window.document);
+const originalDocumentRemove = window.document.removeEventListener.bind(window.document);
+window.document.addEventListener = (type, ...args) => {
+  if (type === 'pointerdown' || type === 'keydown') listenerCounts.add++;
+  return originalDocumentAdd(type, ...args);
+};
+window.document.removeEventListener = (type, ...args) => {
+  if (type === 'pointerdown' || type === 'keydown') listenerCounts.remove++;
+  return originalDocumentRemove(type, ...args);
+};
+
 const controller = new window.AbortController();
 const module = createSessionCompanionModule({
   apiVersion: 2,
@@ -153,6 +165,19 @@ const unmount = pages.get('session.companion').definition.mount(page);
 pages.get('session.companion').definition.onActivate();
 assert.ok(page.querySelector('[data-companion-list]'));
 assert.ok(page.querySelector('[data-companion-role]'));
+
+// Open the editor's custom multi-select, then close its overlay while open.
+// The picker must release document-level fallback listeners when its DOM is removed.
+page.querySelector('[data-companion-action="save"]').click();
+await new Promise(resolve => window.setTimeout(resolve, 300));
+const worldbookTrigger = currentPanel?.body?.querySelector('.tle-companion-worldbook-trigger');
+assert.ok(worldbookTrigger, 'The editor should render its worldbook multi-select');
+worldbookTrigger.click();
+assert.equal(listenerCounts.add, 2, 'Opening the fallback picker should attach pointer and Escape listeners');
+quickUI.closePanel(false);
+await new Promise(resolve => window.setTimeout(resolve, 0));
+assert.equal(listenerCounts.remove, listenerCounts.add,
+  'Removing an open editor must dispose its document-level picker listeners');
 
 currentPanel = {
   node: window.document.createElement('div'),
