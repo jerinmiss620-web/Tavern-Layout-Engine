@@ -8,7 +8,7 @@
 
 TLE 继续以**单份 SillyTavern Assistant JSON**作为用户安装入口。Core 内置 Module Kernel，负责模块注册、依赖解析、生命周期、事件、模块设置命名空间与更新替换回滚。模块源码与版本清单可以独立发布；Loader 在后续阶段按清单下载、校验并交给 Core 注册。
 
-Phase 2 建立 Kernel 与 Loader，并以 HD Avatar 作为受控试点；其他现有功能当时暂未迁移。当前正式 Core v0.3.313、Loader Runtime v0.3.6、Bootstrap v1.0.6；Phase 3.2.1 已将 Session Page Registry 与楼层侠独立模块提升到 Stable。
+Phase 2 建立 Kernel 与 Loader，并以 HD Avatar 作为受控试点。当前正式 Core v0.3.321、Loader Runtime v0.3.6、Bootstrap v1.0.6；Phase 3 已将八个生产模块提升到 Stable，HD Avatar 与 Core Services Smoke 仍为 Test-only。
 
 ## 当前实现
 
@@ -24,7 +24,7 @@ Phase 2 建立 Kernel 与 Loader，并以 HD Avatar 作为受控试点；其他�
 - 清单 Schema：modules/manifest.schema.json
 - 回归：tests/tle-module-kernel.test.mjs、tests/tle-module-manifest.test.mjs
 
-Stable 清单当前包含 `session` 父模块与 `session.floor@1.0.0` 楼层侠子模块。Test 分支已提取 `session.mask@1.0.0` 打码侠与 `session.companion@1.0.2` 配套侠，均作为 `session` 子模块独立注册；另有 `organizer.content@1.0.0` 从 Organizer Batch 业务源码构建为自包含远程模块。所有模块源码均以不可变 Commit、SHA-256、UTF-8 字节数固定在 Test Manifest。Organizer Content 继续复用原 Organizer Drawer 与 host-injected UI，不另建资源管理界面。以上模块均未进入 Stable。新增模块须完成独立源码提取、依赖检查、生命周期回归和失败回滚测试，才允许加入 Stable。HD Avatar 继续保留 Core fallback，不在 Stable Manifest 中；Core Services Smoke 仅用于 Test 回归。
+Stable 清单当前包含八个生产模块：`session` 父模块、`session.floor@1.0.0`、`session.mask@1.0.0`、`session.companion@1.0.2` 三个会话侠子模块，以及 `organizer.content@1.0.0`、`gallery.home@1.0.0`、`chat.fade@1.0.0`、`chat.scroll-bottom@1.0.0` 四个独立顶层模块。所有模块源码均以不可变 Commit、SHA-256、UTF-8 字节数固定在 Stable Manifest。Organizer Content 继续复用原 Organizer Drawer 与 host-injected UI，不另建资源管理界面。HD Avatar 继续保留 Core fallback，不进入 Stable Manifest；Core Services Smoke 仅用于 Test 回归。
 
 ## 模块定义
 
