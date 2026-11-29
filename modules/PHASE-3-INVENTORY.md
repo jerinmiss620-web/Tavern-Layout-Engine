@@ -272,10 +272,10 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 ### 最终收尾验收 · 全模块回归与 Stable promotion
 
-- Phase 3.2.1 至 Phase 3.6 的每个模块均完成独立 CI、Test Manifest / Loader 远程校验和 ST / TT 实机验收后，再进行全系统联调。
-- 全量检查模块依赖图、父子启停、独立更新 / 卸载、LKG、失败回滚、离线恢复、刷新恢复、资源清理和跨模块互不干扰。
-- 对照 Stable Core / Loader / Bootstrap / Manifest 做最终差异审查；Stable promotion 使用单独审查和发布流程，不把 Test 通过自动等同于 Stable 发布。
-- 未完成最终审查前，保持 Stable Manifest 和正式发布链不变。
+- 各模块按独立开发分支完成 CI、固定源码校验及 ST / TT 实机验收后，可以逐个通过独立发布 PR 加入 Stable Manifest；不必等 Phase 3.6 全部完成才统一推广。
+- 后续模块的实机验收统一使用正式 Stable Loader 0.3.6 / Bootstrap 1.0.6 更新链；Test Loader 只保留自动化回归用途，不作为用户验收前置条件。
+- Phase 3.6 完成后再进行全系统联调，检查模块依赖图、父子启停、独立更新 / 卸载、LKG、失败回滚、离线恢复、刷新恢复、资源清理和跨模块互不干扰。
+- 每次 Stable promotion 都使用新的不可变 Core / Manifest 版本与独立审查；不覆盖历史 Core、Loader、Bootstrap 或已发布模块源码。
 ## 7. 每个模块的独立验收门槛
 
 每次只迁移一个功能模块，独立 PR / 开发分支，不把多个功能一起改。当前模块必须通过自动化 CI、固定 Commit / SHA-256 / 字节数验证及 ST / TT 实机验收；Stable promotion 使用正式 Loader 链和独立发布审查。
