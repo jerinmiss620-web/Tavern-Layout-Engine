@@ -30,7 +30,7 @@ assert.equal(actualVersion, expectedVersion,
   'development Core version must match the active Test candidate on feature branches or release-plan.json elsewhere');
 new vm.Script(source, { filename: sourcePath });
 
-const managerStart = source.indexOf('function openQuickGroupManager(');
+const managerStart = source.indexOf('async function openQuickGroupManager(');
 const managerEnd = source.indexOf('const FOLD_STORAGE_KEY', managerStart);
 const manager = source.slice(managerStart, managerEnd);
 const searchStart = source.indexOf('function createGlobalSearch()');
