@@ -294,6 +294,14 @@ function restoreChatFadeForStableComparison(source, reference) {
 
 function restoreChatScrollBottomForStableComparison(source, reference) {
   let normalized = source;
+  // Remove the module-owned region first so its private helpers do not collide
+  // with the legacy Core function names restored for the equivalence comparison.
+  normalized = removeRegion(normalized,
+    '  /* TLE_CHAT_SCROLL_BOTTOM_MODULE_BRIDGE_START */',
+    '  /* TLE_CHAT_SCROLL_BOTTOM_MODULE_BRIDGE_END */');
+  normalized = removeRegion(normalized,
+    '  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_START */',
+    '  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_END */');
   const stateComment = '    // Scroll Bottom runtime state is private to the active chat.scroll-bottom engine.\n';
   normalized = replaceOnce(normalized, stateComment,
     topLevelObjectPropertyBlock(reference, 'scrollBottom'), 'Stable Scroll Bottom runtime state');
@@ -327,12 +335,6 @@ function restoreChatScrollBottomForStableComparison(source, reference) {
     'Stable Scroll Bottom structural refresh',
   );
 
-  normalized = removeRegion(normalized,
-    '  /* TLE_CHAT_SCROLL_BOTTOM_MODULE_BRIDGE_START */',
-    '  /* TLE_CHAT_SCROLL_BOTTOM_MODULE_BRIDGE_END */');
-  normalized = removeRegion(normalized,
-    '  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_START */',
-    '  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_END */');
   return normalized;
 }
 
