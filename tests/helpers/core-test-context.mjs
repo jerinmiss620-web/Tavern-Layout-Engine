@@ -476,7 +476,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
     && normalized.includes('TLE_CHAT_FADE_MODULE_BRIDGE_START')
     && normalized.includes('TLE_MODULE_LOADER_START');
   if (fullyModular) {
-    const match = normalized.match(/Tavern Layout Engine · Host Diagnostics 2\\.0 · v(\\d+\\.\\d+\\.\\d+)/);
+    const match = normalized.match(/Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/);
     assert.ok(match, 'Fully modular Core is missing its version header.');
     return normalized.replaceAll(match[1], '<version>');
   }
