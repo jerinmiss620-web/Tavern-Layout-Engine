@@ -18511,7 +18511,11 @@ function createTLEGalleryHome(window, document) {
 
   function startGalleryFallback() {
     if (state.destroyed || state.abort.signal.aborted) return false;
-    if (galleryHomeOwner === 'fallback' && galleryHome) return true;
+    if (galleryHomeOwner === 'fallback' && galleryHome && HOST_WIN.FreesiaGalleryHome === galleryHome) {
+      galleryHome.setEnabled(recordPreviewEnabled);
+      galleryHome.start();
+      return true;
+    }
     try {
       const fallback = createTLEGalleryHome(HOST_WIN, HOST_DOC);
       fallback.setEnabled(recordPreviewEnabled);
