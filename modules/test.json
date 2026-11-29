@@ -125,7 +125,26 @@
         "host:document"
       ],
       "enabled_by_default": true
+    },
+    {
+      "id": "organizer.content",
+      "name": "Organizer Content",
+      "version": "1.0.0",
+      "api_version": 2,
+      "settings_schema_version": 1,
+      "source_commit": "120f4e8ce4d5316a21e0ad3199069dcfd4954d0d",
+      "source_path": "modules/src/organizer-content.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/120f4e8ce4d5316a21e0ad3199069dcfd4954d0d/modules/src/organizer-content.js",
+      "sha256": "97141892ebefa779fa2966527b1facdfcacc35bdfe50639a1a87e48d790586bd",
+      "size_bytes": 144091,
+      "parent_id": null,
+      "dependencies": [],
+      "permissions": [
+        "host:window",
+        "host:document"
+      ],
+      "enabled_by_default": true
     }
   ],
-  "notes": "Test-only Core API v2 candidate. Session owns the page hierarchy; session.floor, session.mask and session.companion are independently downloadable child modules. Companion preserves the existing tle.companion.v1 storage schema and role/preset isolation behavior. Stable channel is not changed."
+  "notes": "Test-only Core API v2 candidate. Session owns the page hierarchy; session.floor, session.mask and session.companion are independently downloadable child modules. organizer.content independently owns Organizer's content find/replace controller and host-injected existing UI. Stable channel is not changed."
 }

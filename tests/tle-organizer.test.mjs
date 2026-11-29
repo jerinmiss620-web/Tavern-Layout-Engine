@@ -11,6 +11,7 @@ const sourcePath = hasWorkingSource
   : `releases/v${plan.core}/TLE.js`;
 const source = readFileSync(sourcePath, 'utf8');
 const readme = readFileSync('README.md', 'utf8');
+const contentModule = readFileSync('modules/src/organizer-content.js', 'utf8');
 const coreApiStart = source.indexOf('  const api = {\n    modules: moduleKernel,');
 const coreApiEnd = source.indexOf('\n  };', coreApiStart);
 assert.ok(coreApiStart >= 0 && coreApiEnd > coreApiStart, 'Core API object must expose the Module Kernel');
@@ -30,7 +31,7 @@ assert.equal(actualVersion, expectedVersion,
   'development Core version must match the active Test candidate on feature branches or release-plan.json elsewhere');
 new vm.Script(source, { filename: sourcePath });
 
-const managerStart = source.indexOf('function openQuickGroupManager(');
+const managerStart = source.indexOf('async function openQuickGroupManager(');
 const managerEnd = source.indexOf('const FOLD_STORAGE_KEY', managerStart);
 const manager = source.slice(managerStart, managerEnd);
 const searchStart = source.indexOf('function createGlobalSearch()');
@@ -171,7 +172,7 @@ assert.match(source, /body\.append\(resourcePage, findReplacePage\)/,
 assert.match(source, /grid-template-columns: minmax\(138px, \.78fr\) minmax\(168px, \.92fr\) minmax\(360px, 2\.3fr\)/);
 assert.match(source, /\.tle-quick-manager \.tle-quick-filter-item\s*\{[^}]*width:\s*100%/s);
 assert.match(source, /\.tle-quick-manager \.tle-quick-filter-select\s*\{[^}]*flex:\s*0 0 28px/s);
-assert.match(source, /el\.dataset\.contentDisabled === (?:undefined|void 0)/);
+assert.match(contentModule, /el\.dataset\.contentDisabled === (?:undefined|void 0)/);
 assert.match(source, /el\.dataset\.contentLockDisabled === undefined/);
 assert.match(source, /\.tle-quick-manager \.tle-organizer-pane-title\s*\{\s*display:\s*block;\s*flex:\s*0 0 auto;\s*width:\s*100%;\s*min-width:\s*0;\s*box-sizing:\s*border-box;\s*\}/,
   'Both Organizer pane titles must fill the width of their own pane');

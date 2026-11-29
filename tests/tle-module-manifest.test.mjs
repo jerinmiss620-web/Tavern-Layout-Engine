@@ -15,6 +15,7 @@ const sessionParentSource = read('modules/src/session-parent.js');
 const sessionFloorSource = read('modules/src/session-floor.js');
 const sessionMaskSource = read('modules/src/session-mask.js');
 const sessionCompanionSource = read('modules/src/session-companion.js');
+const organizerContentSource = read('modules/src/organizer-content.js');
 
 assert.equal(stable.schema_version, 1);
 assert.equal(stable.project, 'Tavern Layout Engine');
@@ -26,7 +27,7 @@ assert.equal(test.schema_version, 1);
 assert.equal(test.project, 'Tavern Layout Engine');
 assert.equal(test.channel, 'test');
 assert.equal(test.core_api_version, 2);
-assert.equal(test.modules.length, 6, 'Test manifest must contain Avatar, Core Services smoke, Session parent, Companion, Floor and Mask children.');
+assert.equal(test.modules.length, 7, 'Test manifest must contain the six existing pilots/session modules plus Organizer Content.');
 const pilot = test.modules.find(module => module.id === 'avatar.hd');
 const smoke = test.modules.find(module => module.id === 'core.services-smoke');
 assert.equal(pilot.id, 'avatar.hd');
@@ -76,6 +77,22 @@ assert.equal(sessionCompanion.source_path, 'modules/src/session-companion.js');
 assert.equal(sessionCompanion.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + sessionCompanion.source_commit + '/' + sessionCompanion.source_path);
 assert.equal(sessionCompanion.sha256, createHash('sha256').update(sessionCompanionSource, 'utf8').digest('hex'));
 assert.equal(sessionCompanion.size_bytes, Buffer.byteLength(sessionCompanionSource, 'utf8'));
+
+const organizerContent = test.modules.find(module => module.id === 'organizer.content');
+assert.ok(organizerContent);
+assert.equal(organizerContent.version, '1.0.0');
+assert.equal(organizerContent.api_version, 2);
+assert.equal(organizerContent.parent_id, null);
+assert.deepEqual(organizerContent.dependencies, []);
+assert.deepEqual(organizerContent.permissions, ['host:window', 'host:document']);
+assert.equal(organizerContent.enabled_by_default, true);
+assert.equal(organizerContent.source_commit, '120f4e8ce4d5316a21e0ad3199069dcfd4954d0d');
+assert.equal(organizerContent.source_path, 'modules/src/organizer-content.js');
+assert.equal(organizerContent.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + organizerContent.source_commit + '/' + organizerContent.source_path);
+assert.equal(organizerContent.sha256, createHash('sha256').update(organizerContentSource, 'utf8').digest('hex'));
+assert.equal(organizerContent.size_bytes, Buffer.byteLength(organizerContentSource, 'utf8'));
+assert.doesNotMatch(organizerContentSource, /^\s*import\s/m,
+  'The verified remote Organizer module must be self-contained.');
 
 const sessionFloor = test.modules.find(module => module.id === 'session.floor');
 assert.ok(session);

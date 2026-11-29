@@ -179,6 +179,24 @@ function restoreSessionFloorForStableComparison(source, reference) {
   return normalized;
 }
 
+function restoreOrganizerContentForStableComparison(source, reference) {
+  const startMarker = '  /* TLE_CONTENT_BUNDLE_START */';
+  const endMarker = '  /* TLE_CONTENT_BUNDLE_END */';
+  function region(value, label) {
+    assert.equal(count(value, startMarker), 1, label + ': expected one Organizer Content start marker');
+    assert.equal(count(value, endMarker), 1, label + ': expected one Organizer Content end marker');
+    const markerStart = value.indexOf(startMarker);
+    const contentStart = value.indexOf('\n', markerStart) + 1;
+    const end = value.indexOf(endMarker, contentStart);
+    assert.ok(contentStart > markerStart && end > contentStart,
+      label + ': invalid Organizer Content bundle boundaries');
+    return { start: contentStart, end, content: value.slice(contentStart, end) };
+  }
+  const current = region(source, 'Development Core');
+  const stable = region(reference, 'Stable Core');
+  return source.slice(0, current.start) + stable.content + source.slice(current.end);
+}
+
 function removeRegion(source, startMarker, endMarker) {
   assert.equal(count(source, startMarker), 1, 'Expected one module start marker: ' + startMarker);
   assert.equal(count(source, endMarker), 1, 'Expected one module end marker: ' + endMarker);
@@ -303,6 +321,16 @@ export function normalizeCoreSource(source, referenceSource = null) {
   let normalized = source;
   const hasModules = normalized.includes('TLE_MODULE_KERNEL_START') || normalized.includes('TLE_MODULE_LOADER_START') || normalized.includes('TLE_SESSION_PAGE_REGISTRY_START');
   if (hasModules) {
+    if (referenceSource) {
+      // Restore the stable Organizer Batch bundle and its original host-owned
+      // manager function only inside the Stable-equivalence comparison.
+      normalized = restoreOrganizerContentForStableComparison(normalized, referenceSource);
+      normalized = replaceOnce(normalized,
+        '  let moduleLoaderReady = Promise.resolve(false);\n\n',
+        '',
+        'Organizer Content module readiness state');
+      normalized = replaceFunctionFromReference(normalized, referenceSource, 'openQuickGroupManager');
+    }
     normalized = removeRegion(normalized, '  /* TLE_MODULE_KERNEL_START */', '  /* TLE_MODULE_KERNEL_END */');
     normalized = removeRegion(normalized, '  /* TLE_MODULE_LOADER_START */', '  /* TLE_MODULE_LOADER_END */');
     normalized = removeRegion(normalized, '  /* TLE_SESSION_PAGE_REGISTRY_START */', '  /* TLE_SESSION_PAGE_REGISTRY_END */');
@@ -415,12 +443,13 @@ export function normalizeCoreSource(source, referenceSource = null) {
       '',
       'Test-only module health refresh action',
     );
-    normalized = replaceOnce(
-      normalized,
-      "  moduleLoader.start()\n    .then(() => refreshModuleHealth())\n    .catch(error => {\n      console.error('[TLE Module Loader] 启动失败。', error);\n      void refreshModuleHealth();\n    });\n",
-      '',
-      'Test-only module health startup refresh',
-    );
+    const legacyModuleHealthStartup = "  moduleLoader.start()\n    .then(() => refreshModuleHealth())\n    .catch(error => {\n      console.error('[TLE Module Loader] 启动失败。', error);\n      void refreshModuleHealth();\n    });\n";
+    const awaitedModuleHealthStartup = "  moduleLoaderReady = moduleLoader.start()\n    .then(() => {\n      refreshModuleHealth();\n      return true;\n    })\n    .catch(error => {\n      console.error('[TLE Module Loader] 启动失败。', error);\n      void refreshModuleHealth();\n      return false;\n    });\n";
+    if (count(normalized, awaitedModuleHealthStartup) === 1) {
+      normalized = replaceOnce(normalized, awaitedModuleHealthStartup, '', 'Awaited Test-only module health startup refresh');
+    } else {
+      normalized = replaceOnce(normalized, legacyModuleHealthStartup, '', 'Legacy Test-only module health startup refresh');
+    }
     const legacyModuleStartup = "  moduleLoader.start().catch(error => console.error('[TLE Module Loader] 启动失败。', error));\\n";
     if (count(normalized, legacyModuleStartup) === 1) {
       normalized = replaceOnce(normalized, legacyModuleStartup, '', 'Legacy Module Loader startup');

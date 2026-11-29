@@ -69,6 +69,15 @@ assert.equal(extract(developmentCore, sessionPagesStart, sessionPagesEnd, 'Devel
   extract(sessionPagesBundle, sessionPagesStart, sessionPagesEnd, 'Generated Session Page Registry'),
   'Development Core: Session Page Registry differs from its authoritative source');
 checkDevelopmentCore(developmentCore, coreVersion(developmentCore, 'Development Core'));
+assert.equal(
+  extract(developmentCore, '  /* TLE_CONTENT_BUNDLE_START */', '  /* TLE_CONTENT_BUNDLE_END */', 'Development Organizer Content'),
+  '// Organizer Content is delivered by the independently managed organizer.content module.',
+  'Development Core must not embed a duplicate Organizer Content implementation',
+);
+assert.match(developmentCore, /moduleKernel\.getAPI\('organizer\.content'\)/,
+  'Organizer must obtain its content controller from the independent module API');
+assert.doesNotMatch(developmentCore, /var TLEBatchLibrary\s*=/,
+  'Organizer Batch must not remain embedded in Core');
 assert.equal(coreVersion(developmentCore, 'Development Core'), testVersion,
   'Development Core header must match the Test channel candidate version');
 
