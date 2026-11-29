@@ -20,7 +20,7 @@ assert.equal(developmentVersion, testVersion, 'development Core header must matc
 assert.equal(installer.content, release, 'the disabled stable backup package must contain the exact pinned stable source');
 if (plan.core === manifest.latest_version) {
   if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1') {
-    assert.equal(normalizeCoreSource(source), normalizeCoreSource(release),
+    assert.equal(normalizeCoreSource(source, release), normalizeCoreSource(release),
       'Main development Core must preserve the stable implementation apart from explicit module-build formatting');
   }
 } else {
