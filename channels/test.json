@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.315",
+  "latest_version": "0.3.316",
   "minimum_loader_version": "0.3.4",
   "release": {
-    "version": "0.3.315",
-    "source_path": "test-releases/v0.3.315/TLE.js",
-    "source_commit": "812b2c9b7d5a7977e3e65bc1b71043d9728bff26",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/812b2c9b7d5a7977e3e65bc1b71043d9728bff26/test-releases/v0.3.315/TLE.js",
-    "changelog_path": "test-releases/v0.3.315/CHANGELOG.md",
-    "sha256": "7684c06d7f4bfeed66fa85de63109fdf5a349a9d86aaee5e819fd4f11779c7bd",
-    "size_bytes": 1014687
+    "version": "0.3.316",
+    "source_path": "test-releases/v0.3.316/TLE.js",
+    "source_commit": "719acf825e47274aa3305c685d7c781976850e0a",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/719acf825e47274aa3305c685d7c781976850e0a/test-releases/v0.3.316/TLE.js",
+    "changelog_path": "test-releases/v0.3.316/CHANGELOG.md",
+    "sha256": "96d51a81748da842a30bbd85c7f3633a94570ae49d0fee11e67384fb86a549a8",
+    "size_bytes": 873750
   },
-  "status": "TEST v0.3.315 · Session Mask and Session Companion are independently downloadable children of Session. Companion preserves tle.companion.v1; Mask preserves existing plans and avatar assets. Stable Core v0.3.313, Stable Loader v0.3.6, Bootstrap v1.0.6 and modules/stable.json remain unchanged. TT/Test Loader manual acceptance is not a development gate.",
+  "status": "TEST v0.3.316 · Organizer Content is independently downloadable as organizer.content@1.0.0. Session Mask and Session Companion remain independent children of Session. Stable Core v0.3.313, Stable Loader v0.3.6, Bootstrap v1.0.6 and modules/stable.json remain unchanged. TT/Test Loader manual acceptance is not a development gate.",
   "recommended_loader_version": "0.3.4",
   "loader_release": {
     "version": "0.3.4",
