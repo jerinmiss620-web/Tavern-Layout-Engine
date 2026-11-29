@@ -43,7 +43,7 @@ const recentRule = source.slice(recentStart, source.indexOf('#${ID.chatToolsPane
 assert.match(recentRule, /flex: 1 1 auto;/);
 assert.match(recentRule, /overflow: hidden;/);
 assert.match(source, /#\$\{ID\.chatToolsPanel\}\[data-page="recent"\],\s*#\$\{ID\.chatToolsPanel\}\[data-page="plans"\],\s*#\$\{ID\.chatToolsPanel\}\[data-page="mask"\] \{ height: min\(80dvh, 700px\); \}/);
-assert.match(floorSource, /\[data-chat-tools-page="session\\.floor"\] \.tle-chat-tools-range-value \{[\s\S]*?max-height: 150px;/);
+assert.match(floorSource, /\[data-chat-tools-page="session[.]floor"\] \.tle-chat-tools-range-value \{[\s\S]*?max-height: 150px;/);
 assert.match(floorSource, /@media screen and \(max-width: 600px\) \{[\s\S]*?\.tle-chat-tools-range-value \{ max-height: 22dvh; \}/);
 const floorGridStart = floorSource.indexOf('[data-chat-tools-page="session.floor"] .tle-chat-tools-action {');
 const floorGridEnd = floorSource.indexOf('[data-chat-tools-page="session.floor"] .tle-chat-tools-control {', floorGridStart);
