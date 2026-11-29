@@ -29,7 +29,7 @@ const chatContext = Object.freeze({
   getActive: () => null,
   subscribeLifecycle: () => () => {},
 });
-const controller = new AbortController();
+const controller = new window.AbortController();
 const module = createSessionMaskModule({
   apiVersion: 2,
   signal: controller.signal,
