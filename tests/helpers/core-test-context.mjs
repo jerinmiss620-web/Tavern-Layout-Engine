@@ -199,6 +199,19 @@ function restoreOrganizerContentForStableComparison(source, reference) {
 
 function restoreChatFadeForStableComparison(source, reference) {
   let normalized = source;
+  // Keep the adjacent Scroll Bottom factory out of the legacy Fade range while
+  // restoring the pre-module Fade implementation for Stable-equivalence tests.
+  const scrollEngineStartMarker = '  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_START */';
+  const scrollEngineEndMarker = '  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_END */';
+  let scrollEngineRegion = null;
+  if (normalized.includes(scrollEngineStartMarker)) {
+    const start = normalized.indexOf(scrollEngineStartMarker);
+    const end = normalized.indexOf(scrollEngineEndMarker, start);
+    assert.ok(start >= 0 && end > start, 'Cannot isolate Scroll Bottom factory during Fade normalization.');
+    scrollEngineRegion = normalized.slice(start, end + scrollEngineEndMarker.length);
+    normalized = normalized.slice(0, start) + '/* TLE_CHAT_SCROLL_BOTTOM_ENGINE_PLACEHOLDER */'
+      + normalized.slice(end + scrollEngineEndMarker.length);
+  }
   const fadeStart = reference.indexOf('  // Optional Fade Engine.');
   const fadeEnd = reference.indexOf('  function readRecentChatSettings(', fadeStart);
   assert.ok(fadeStart >= 0 && fadeEnd > fadeStart,
@@ -271,6 +284,10 @@ function restoreChatFadeForStableComparison(source, reference) {
     normalized = removeRegion(normalized,
       '  /* TLE_CHAT_FADE_MODULE_BRIDGE_START */',
       '  /* TLE_CHAT_FADE_MODULE_BRIDGE_END */');
+  }
+  if (scrollEngineRegion) {
+    normalized = replaceOnce(normalized, '/* TLE_CHAT_SCROLL_BOTTOM_ENGINE_PLACEHOLDER */',
+      scrollEngineRegion, 'Scroll Bottom factory placeholder restoration');
   }
   return normalized;
 }
