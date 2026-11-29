@@ -10,7 +10,7 @@
     "source_commit": "3c218501a05ddcca18948c37b2defe247b91ce1a",
     "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/3c218501a05ddcca18948c37b2defe247b91ce1a/test-releases/v0.3.317/TLE.js",
     "changelog_path": "test-releases/v0.3.317/CHANGELOG.md",
-    "sha256": "413aa19598c03cb78a70f4e221e6929a67f9914eca764708118b12fdfc29b529",
+    "sha256": "737043d22587ea33b3dd9fd9f611da3ae06509473f26191131fd2945537526f3",
     "size_bytes": 873750
   },
   "status": "TEST v0.3.317 · Organizer Content is independently downloadable as organizer.content@1.0.0. Session Mask and Session Companion remain independent children of Session. Stable Core v0.3.313, Stable Loader 0.3.6, Bootstrap 1.0.6 and modules/stable.json remain unchanged. TT/Test Loader manual acceptance is not a development gate.",
