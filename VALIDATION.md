@@ -349,3 +349,13 @@
 - Stable promotion PR #45 CI run `46308714704`: PASS — main-baseline guard, remote Core / Loader manifest and immutable source verification, remote Stable API v2 manifest plus all eight pinned module-source SHA-256 / byte-size checks, and downloaded-byte runtime update-chain replay.
 - Stable promotion PR #45 was merged to main as `f2ee46ba5f2e56af6f161ecfdc24e7fb148b1317`. Post-merge Main CI run `46309043291` passed, including remote Stable API v2 Manifest / eight-module verification and downloaded-byte runtime update-chain replay. Stable Core v0.3.314 is now the public Stable release.
 
+## 2026-11-30 · Stable Loader v0.3.7 · 首次 LKG 基线恢复修复
+
+- 根因：Stable Loader v0.3.6 对已有 Core 仅检查 Last Known Good 缓存；当旧版 Core 正常运行但从未由 Loader 建立 LKG 时，没有首次接管/迁移路径，因此只能检测到远程更新，却始终拒绝替换。
+- Stable Loader v0.3.7 为官方 Core v0.3.304 与 v0.3.313 增加固定历史 Commit 的基线恢复。源码必须通过 UTF-8 字节数与 SHA-256 校验，写入既有 IndexedDB LKG 槽位并读回复验；当前实例健康且版本匹配后才允许继续更新。
+- v0.3.304 回滚基线：Commit `68c1a1aec4c2e29c9cb4f2fc0446df05ee4b13dd`；SHA-256 `e8b589a59f130b21583b1c9a2c388ce887f3ad17a73c7c315ff71d5a84dde873`；1,133,611 bytes。v0.3.313 基线：Commit `ca7ae52d374e51f1dd8415a54d07e8940d8dbbc7`；SHA-256 `4dbedca24e87114e78394f8a1d0dede0862667ae92359502f0441bccb34e7296`；1,180,938 bytes。
+- 未知 Core 版本、下载失败、校验失败、缓存写入或读回失败仍保持拒绝替换；原有 IndexedDB 数据库及缓存键不改名，避免破坏旧缓存。
+- Stable Core v0.3.314 与 Bootstrap 1.0.6 均未修改。Stable Loader 通过 `loader/latest.json` 升级至 v0.3.7；现有 Bootstrap 1.0.6 可自动接收该 Loader 更新，无需导入 Test Loader。
+- PR #49 的 GitHub Actions Run `46323769670` 全量通过：`npm test`、main 基线检查、远程 Core/Loader 不可变产物校验、Stable API v2 八个模块源码校验，以及使用已下载发布字节的 Bootstrap → Loader → Core 完整更新链重放。新增回归覆盖无 LKG 的 v0.3.304 活跃实例先建立回滚基线、再更新至 v0.3.314。
+- 自动化与远程发布链验证通过；ST/TT 实机自动升级结果尚未由用户确认，不将 CI 结果冒充实机验收。
+
