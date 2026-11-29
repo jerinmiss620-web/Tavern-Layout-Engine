@@ -1,0 +1,244 @@
+// TLE Chat Scroll Bottom Engine — authoritative source for Core fallback and remote module.
+// Preserves the existing return-to-latest control, generation indicator and native event semantics.
+function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
+  if (!HOST_WIN || !HOST_DOC) throw new Error('Chat Scroll Bottom requires a host window and document.');
+  const STYLE_ID = 'tle-chat-scroll-bottom-style';
+  const STYLE_TEXT = `/* Return-to-latest control: anchored to the composer, never part of its layout. */
+#tle-scroll-bottom {
+  position: absolute !important; inset: auto auto calc(100% + 10px) 50% !important; z-index: 40 !important;
+  display: grid !important; place-items: center !important; width: 30px !important; min-width: 30px !important;
+  height: 30px !important; min-height: 30px !important; margin: 0 !important; padding: 0 !important;
+  box-sizing: border-box !important; appearance: none !important; -webkit-appearance: none !important;
+  border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, var(--SmartThemeBodyColor, #fff)) 62%, transparent) !important;
+  border-radius: 50% !important; color: var(--SmartThemeBodyColor, #f4eee9) !important;
+  background: color-mix(in srgb, var(--SmartThemeBlurTintColor, #292326) 92%, transparent) !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 12%) !important; font: inherit !important; font-size: 17px !important;
+  line-height: 1 !important; opacity: 0; visibility: hidden; pointer-events: none;
+  transform: translate(-50%, 5px); transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
+  cursor: pointer; touch-action: manipulation;
+}
+#tle-scroll-bottom[data-visible="true"] { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); }
+#tle-scroll-bottom:disabled { cursor: default; opacity: 1; }
+#tle-scroll-bottom > .tle-scroll-arrow { display: block; font-size: 16px; line-height: 1; }
+#tle-scroll-bottom > .tle-scroll-dots { display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 12px; }
+#tle-scroll-bottom > .tle-scroll-dots > i {
+  display: block; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .45;
+  animation: tle-scroll-dot-pulse 1.05s ease-in-out infinite;
+}
+#tle-scroll-bottom > .tle-scroll-dots > i:nth-child(2) { animation-delay: .15s; }
+#tle-scroll-bottom > .tle-scroll-dots > i:nth-child(3) { animation-delay: .3s; }
+@keyframes tle-scroll-dot-pulse {
+  0%, 65%, 100% { opacity: .35; transform: translateY(0); }
+  32% { opacity: 1; transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tle-scroll-bottom { transition: none; }
+  #tle-scroll-bottom > .tle-scroll-dots > i { animation: none; opacity: .85; }
+}`;
+  const THRESHOLD = 100;
+  const requestFrame = typeof HOST_WIN.requestAnimationFrame === 'function'
+    ? HOST_WIN.requestAnimationFrame.bind(HOST_WIN) : callback => HOST_WIN.setTimeout(callback, 16);
+  const cancelFrame = typeof HOST_WIN.cancelAnimationFrame === 'function'
+    ? HOST_WIN.cancelAnimationFrame.bind(HOST_WIN) : id => HOST_WIN.clearTimeout(id);
+  const state = {
+    destroyed: false, started: false, enabled: Boolean(options.enabled),
+    chat: null, form: null, button: null, frame: 0, generating: false,
+    onScroll: null, eventSource: null, eventListeners: [],
+  };
+
+  function isNativeGenerationVisible() {
+    if (typeof options.isGenerating === 'function') {
+      try { return Boolean(options.isGenerating()); } catch { return false; }
+    }
+    const stop = HOST_DOC.querySelector('#mes_stop');
+    if (!stop || stop.hidden) return false;
+    let style;
+    try { style = HOST_WIN.getComputedStyle(stop); } catch { return false; }
+    return style.display !== 'none' && style.visibility !== 'hidden' && stop.getClientRects().length > 0;
+  }
+  function ensureStyle() {
+    let style = HOST_DOC.getElementById(STYLE_ID);
+    if (!style) {
+      style = HOST_DOC.createElement('style'); style.id = STYLE_ID; style.textContent = STYLE_TEXT;
+      (HOST_DOC.head || HOST_DOC.documentElement).appendChild(style);
+    }
+    return style;
+  }
+  function removeStyle() { HOST_DOC.getElementById(STYLE_ID)?.remove(); }
+  function queueUpdate() {
+    if (state.destroyed || state.frame) return;
+    state.frame = requestFrame(() => { state.frame = 0; if (!state.destroyed) updateButton(); });
+  }
+  function updateButton() {
+    const chat = state.chat, button = state.button;
+    if (!chat?.isConnected || !button?.isConnected) return;
+    const hasMessages = Boolean(chat.querySelector('.mes'));
+    const distance = hasMessages ? Math.max(0, chat.scrollHeight - chat.clientHeight - chat.scrollTop) : 0;
+    const away = hasMessages && distance > THRESHOLD;
+    const generating = Boolean(state.generating && hasMessages);
+    const visible = hasMessages && (away || generating);
+    const mode = generating ? 'generating' : 'return';
+    if (button.dataset.mode !== mode) {
+      button.dataset.mode = mode;
+      button.innerHTML = generating
+        ? '<span class="tle-scroll-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
+        : '<i class="fa-solid fa-arrow-down tle-scroll-arrow" aria-hidden="true"></i>';
+    }
+    button.dataset.visible = String(visible);
+    button.disabled = !away;
+    button.setAttribute('aria-hidden', String(!visible));
+    button.setAttribute('aria-label', generating ? (away ? 'AI 正在回复，点击回到底部' : 'AI 正在回复') : '回到底部');
+    button.title = generating ? (away ? 'AI 正在回复 · 点击回到底部' : 'AI 正在回复') : '回到底部';
+  }
+  function onButtonClick(event) {
+    event.preventDefault(); event.stopPropagation();
+    const chat = state.chat;
+    if (!chat?.isConnected || !state.button || state.button.disabled) return;
+    const reduced = HOST_WIN.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    try { chat.scrollTo({ top: chat.scrollHeight, behavior: reduced ? 'auto' : 'smooth' }); }
+    catch { chat.scrollTop = chat.scrollHeight; }
+    queueUpdate();
+  }
+  function syncElements() {
+    if (state.destroyed || !state.enabled) return;
+    const chat = HOST_DOC.getElementById('chat'), form = HOST_DOC.getElementById('form_sheld');
+    if (state.chat !== chat) {
+      if (state.chat && state.onScroll) state.chat.removeEventListener('scroll', state.onScroll);
+      state.chat = chat || null;
+      if (state.chat) { state.onScroll ||= queueUpdate; state.chat.addEventListener('scroll', state.onScroll, { passive: true }); }
+    }
+    if (state.form !== form) { state.button?.remove(); state.button = null; state.form = form || null; }
+    if (!form) { state.button?.remove(); state.button = null; queueUpdate(); return; }
+    if (!state.button || !state.button.isConnected || state.button.parentElement !== form) {
+      state.button?.remove();
+      const button = HOST_DOC.createElement('button');
+      button.id = 'tle-scroll-bottom'; button.type = 'button'; button.className = 'tle-scroll-bottom';
+      button.dataset.visible = 'false'; button.setAttribute('aria-label', '回到底部');
+      button.setAttribute('aria-hidden', 'true'); button.title = '回到底部';
+      button.addEventListener('click', onButtonClick); form.appendChild(button); state.button = button;
+    }
+    queueUpdate();
+  }
+  function clearEventSubscriptions() {
+    if (!state.eventSource) return;
+    const remove = state.eventSource.removeListener || state.eventSource.off;
+    if (typeof remove === 'function') for (const { type, handler } of state.eventListeners) {
+      try { remove.call(state.eventSource, type, handler); } catch {}
+    }
+    state.eventSource = null; state.eventListeners = [];
+  }
+  function bindEvents() {
+    if (!state.enabled || state.eventSource) return;
+    const context = HOST_WIN.SillyTavern?.getContext?.();
+    const source = context?.eventSource, types = context?.eventTypes || context?.event_types;
+    if (!source || typeof source.on !== 'function' || !types) return;
+    const listeners = [];
+    const add = (key, handler) => {
+      const type = types[key];
+      if (typeof type !== 'string' || !type) return;
+      source.on(type, handler); listeners.push({ type, handler });
+    };
+    add('GENERATION_STARTED', (type, _details, dryRun) => {
+      const generationType = String(type || '').toLowerCase();
+      if (dryRun || generationType === 'quiet' || generationType === 'impersonate') return;
+      state.generating = true; queueUpdate();
+    });
+    const finish = () => { state.generating = false; queueUpdate(); };
+    add('GENERATION_ENDED', finish); add('GENERATION_STOPPED', finish);
+    const refreshGeneration = () => { state.generating = isNativeGenerationVisible(); queueUpdate(); };
+    add('CHAT_CHANGED', refreshGeneration); add('CHAT_LOADED', refreshGeneration);
+    const refreshMessages = () => queueUpdate();
+    for (const key of ['MESSAGE_SENT','MESSAGE_RECEIVED','MESSAGE_UPDATED','MESSAGE_SWIPED','MESSAGE_DELETED',
+      'MORE_MESSAGES_LOADED','USER_MESSAGE_RENDERED','CHARACTER_MESSAGE_RENDERED']) add(key, refreshMessages);
+    state.eventSource = source; state.eventListeners = listeners; state.generating = isNativeGenerationVisible();
+  }
+  function clearRuntime() {
+    if (state.chat && state.onScroll) state.chat.removeEventListener('scroll', state.onScroll);
+    if (state.frame) cancelFrame(state.frame);
+    clearEventSubscriptions(); state.button?.remove();
+    state.chat = null; state.form = null; state.button = null; state.frame = 0; state.generating = false;
+  }
+  function refresh() {
+    if (state.destroyed || !state.started || !state.enabled) return false;
+    syncElements(); queueUpdate(); return true;
+  }
+  function setEnabled(enabled) {
+    if (state.destroyed) return false;
+    state.enabled = Boolean(enabled);
+    if (!state.started) return true;
+    if (state.enabled) { ensureStyle(); syncElements(); bindEvents(); }
+    else { clearRuntime(); removeStyle(); }
+    return true;
+  }
+  function start() {
+    if (state.destroyed) return false;
+    if (state.started) return refresh();
+    state.started = true;
+    if (state.enabled) { ensureStyle(); syncElements(); bindEvents(); }
+    return true;
+  }
+  function destroy() {
+    if (state.destroyed) return false;
+    state.destroyed = true; clearRuntime(); removeStyle(); return true;
+  }
+  function getStatus() {
+    return Object.freeze({
+      enabled: state.enabled, buttonPresent: Boolean(state.button?.isConnected),
+      generating: state.generating, eventSourcePresent: Boolean(state.eventSource),
+      listenerCount: state.eventListeners.length, chatPresent: Boolean(state.chat?.isConnected),
+    });
+  }
+  return Object.freeze({ version: '1.0.0', start, destroy, setEnabled, refresh, getStatus });
+}
+
+// Remote module lifecycle wrapper for the authoritative Chat Scroll Bottom Engine factory.
+export default function createChatScrollBottomModule(context) {
+  const signal = context?.signal;
+  const HOST_WIN = context?.host?.window;
+  const HOST_DOC = context?.host?.document;
+  if (!signal || signal.aborted) throw new Error('Chat Scroll Bottom requires an active module AbortSignal.');
+  if (!HOST_WIN || !HOST_DOC) throw new Error('Chat Scroll Bottom requires host window and document permissions.');
+  const instances = new Map();
+  let destroyed = false;
+  function create(host = {}) {
+    if (destroyed || signal.aborted) throw new Error('Chat Scroll Bottom module is not active.');
+    const win = host.window || HOST_WIN, doc = host.document || HOST_DOC;
+    if (!win || !doc) throw new Error('Chat Scroll Bottom requires a valid host window and document.');
+    if (host.signal?.aborted) throw new Error('Chat Scroll Bottom host is already closing.');
+    const engine = createTLEChatScrollBottomEngine(win, doc, {
+      enabled: host.enabled,
+      isGenerating: host.isGenerating,
+    });
+    let stopped = false;
+    const cleanup = () => {
+      if (stopped) return false;
+      stopped = true;
+      host.signal?.removeEventListener('abort', cleanup);
+      signal.removeEventListener('abort', cleanup);
+      instances.delete(engine);
+      return engine.destroy();
+    };
+    const instance = Object.freeze({
+      version: engine.version, start: engine.start, destroy: cleanup,
+      setEnabled: engine.setEnabled, refresh: engine.refresh, getStatus: engine.getStatus,
+    });
+    instances.set(engine, cleanup);
+    host.signal?.addEventListener('abort', cleanup, { once: true });
+    signal.addEventListener('abort', cleanup, { once: true });
+    return instance;
+  }
+  function destroy() {
+    if (destroyed) return;
+    destroyed = true;
+    for (const cleanup of [...instances.values()]) cleanup();
+    instances.clear();
+  }
+  signal.addEventListener('abort', destroy, { once: true });
+  return {
+    api: Object.freeze({
+      version: '1.0.0', create,
+      getStatus: () => Object.freeze({ version: '1.0.0', activeInstances: instances.size }),
+    }),
+    destroy,
+  };
+}
