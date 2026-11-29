@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const source = read('development/organizer/TLE.js');
+const source = read('modules/src/session-companion.js');
 
 function extractFunction(name, nextMarker) {
   const start = source.indexOf('  function ' + name + '(');
@@ -33,12 +33,15 @@ const { window } = dom;
 const sandbox = {
   HOST_WIN: window,
   HOST_DOC: window.document,
-  quickSequence: 0,
-  quickNode(tag, className = '', text = '') {
+  quickUI: {
+  sequence: 0,
+  node(tag, className = '', text = '') {
     const node = window.document.createElement(tag);
     node.className = className;
     node.textContent = text;
     return node;
+  },
+  nextSequence() { return ++this.sequence; },
   },
 };
 const buildPicker = vm.runInNewContext(
