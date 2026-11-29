@@ -15033,6 +15033,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
 
     const requiredNodes = ['#chat', '#sheld', '#form_sheld', '#send_form', '#send_textarea', '#top-bar', '#top-settings-holder', '#left-nav-panel', '.fillRight', '#themes', '#reasoning_select'];
     const requiredNodeStatus = Object.fromEntries(requiredNodes.map(selector => [selector, Boolean(diagnosticSafe(() => HOST_DOC.querySelector(selector), null))]));
+    const chatFadeStatus = getChatFadeStatus();
     const themeControl = HOST_DOC.querySelector('#themes');
     const currentTheme = themeControl?.selectedOptions?.[0]?.textContent?.trim().slice(0, 120) || null;
     const activeTheme = diagnosticSafe(() => {
@@ -15154,7 +15155,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
           },
         };
       })(),
-      observers: { mainLayout: Boolean(state.observer), theme: Boolean(state.themeObserver), panel: Boolean(state.panelObserver), diagnosticButton: Boolean(state.diagnosticButtonObserver), presetFolds: Boolean(state.presetFoldObserver), advancedFormattingInit: Boolean(state.advancedFormattingInitObserver), reasoningFormat: Boolean(state.reasoningFormatObserver), globalSearch: Boolean(search.observer), characterWorkspace: Boolean(state.character.detailObserver), chatShortcut: Boolean(state.chatShortcutObserver), sessionFloor: Boolean(moduleKernel.getAPI('session.floor')?.isObserving?.()), chatFadeWallpaper: Boolean(state.chatFade.wallpaperObserver), chatFadeParent: Boolean(state.chatFade.wallpaperParentObserver), chatFadeResize: Boolean(state.chatFade.resizeObserver) },
+      observers: { mainLayout: Boolean(state.observer), theme: Boolean(state.themeObserver), panel: Boolean(state.panelObserver), diagnosticButton: Boolean(state.diagnosticButtonObserver), presetFolds: Boolean(state.presetFoldObserver), advancedFormattingInit: Boolean(state.advancedFormattingInitObserver), reasoningFormat: Boolean(state.reasoningFormatObserver), globalSearch: Boolean(search.observer), characterWorkspace: Boolean(state.character.detailObserver), chatShortcut: Boolean(state.chatShortcutObserver), sessionFloor: Boolean(moduleKernel.getAPI('session.floor')?.isObserving?.()), chatFadeWallpaper: chatFadeStatus.wallpaperObserverPresent, chatFadeParent: chatFadeStatus.parentObserverPresent, chatFadeResize: chatFadeStatus.resizeObserverPresent },
       requiredNodes: requiredNodeStatus,
       missingRequiredNodes: Object.entries(requiredNodeStatus).filter(([, exists]) => !exists).map(([selector]) => selector),
     };
