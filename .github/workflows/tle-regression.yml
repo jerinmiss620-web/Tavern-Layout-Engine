@@ -49,6 +49,9 @@ jobs:
       - name: Verify published manifests and immutable GitHub artifacts
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: npm run verify:remote
+      - name: Verify Stable API v2 manifest and all pinned remote modules
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: node loader/verify-stable-release.mjs --remote
       - name: Replay runtime chain with downloaded release bytes
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: node tests/tle-update-chain.test.mjs --remote
