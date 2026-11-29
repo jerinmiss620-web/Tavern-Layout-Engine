@@ -341,8 +341,8 @@ export function normalizeCoreSource(source, referenceSource = null) {
       normalized = removeRegion(normalized, '  /* TLE_GALLERY_MODULE_DESTROY_START */', '  /* TLE_GALLERY_MODULE_DESTROY_END */');
     }
     normalized = normalized.replace(
-      '  function destroy() {\\n    if (state.destroyed) return;\\n  \\n    try { moduleLoader.destroy(); }',
-      '  function destroy() {\\n    if (state.destroyed) return;\\n    try { moduleLoader.destroy(); }',
+      '  function destroy() {\n    if (state.destroyed) return;\n  \n    try { moduleLoader.destroy(); }',
+      '  function destroy() {\n    if (state.destroyed) return;\n    try { moduleLoader.destroy(); }',
     );
     if (referenceSource) {
       for (const name of ['setChatToolsPage', 'setMaskHeroEnabled', 'createChatTools', 'openChatTools', 'closeChatTools']) {
