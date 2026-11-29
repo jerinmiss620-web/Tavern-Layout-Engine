@@ -5,45 +5,59 @@ Updated: 2026-11-30
 ## Authoritative repository state
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
-- Latest merged phase: Phase 3.6.2 Chat Fade, PR #43, merge commit `23b4a5485570d8487a9ebca1e1f451abbe0f52ca`.
-- Active branch: `integration/phase-3.6.3-scroll-bottom-20261130`
-- Phase 3.6.3 baseline: `main@23b4a5485570d8487a9ebca1e1f451abbe0f52ca`; the branch was verified identical to main before work started.
-- Latest implementation checkpoint: `6daee1434a0ba3488ab7627cda8de5d0e328ef86`.
-- Push CI: PASS, GitHub Actions run `46303552817`.
-- Test-channel remote manifest / immutable source verification: PASS in the same run.
-- Stable Core: `0.3.313` (unchanged).
-- Stable Loader Runtime: `0.3.6` (unchanged).
-- Bootstrap: `1.0.6` (unchanged).
-- Stable Manifest remains unchanged and contains only `session` and `session.floor`.
+- Latest merged feature phase: Phase 3.6.3 Chat Scroll Bottom / 回底侠.
+- PR #44 merge commit: `82a71cdffd097174c7eefc6593ff12c0e00f44fc`.
+- Current main before Stable promotion: `main@a50dd17845697b0e2026a6609f68212dab6f0440`.
+- Final Stable promotion branch: `release/stable-modules-v0.3.314-20261130`.
+- Test Core: `0.3.320`; Test Loader: `0.3.8`; Test Manifest: 10 modules.
+- Stable release candidate on this branch: Core `0.3.314`.
+- Stable API v2 Manifest: `modules/stable-v2.json`, eight approved production modules with immutable source Commit, SHA-256 and UTF-8 byte size.
+- Legacy `modules/stable.json` remains unchanged for Stable Core v0.3.313 and earlier.
+- Stable Loader Runtime `0.3.6` and Bootstrap `1.0.6` remain unchanged.
+- Latest full-source regression CI: run `46307989680`, PASS.
+- The candidate is not yet merged into main or publicly promoted.
 
-## Phase 3.6.3 · Chat Scroll Bottom / 回底侠
+## Existing feature-module migration — COMPLETE
 
-### Completed implementation
+- Core Services API v2 and Module Kernel / Module Loader infrastructure: complete.
+- Session parent, Floor, Mask and Companion child modules: complete.
+- Organizer Content / Organizer Batch: merged.
+- Gallery Home / 记录预览: merged.
+- Chat Fade / 渐隐侠: PR #43 merged.
+- Chat Scroll Bottom / 回底侠: PR #44 merged.
+- No existing feature module remains to be extracted.
 
-- Added authoritative engine source: `development/chat-scroll-bottom/chat-scroll-bottom.js`.
-- Added independent module: `chat.scroll-bottom@1.0.0`, remote bundle `modules/src/chat-scroll-bottom.js`, lifecycle wrapper and deterministic build script.
-- Added Core same-source offline fallback and remote module promotion / stop / failure / unload lifecycle bridge.
-- Removed Scroll Bottom runtime state and dedicated CSS ownership from Core; preserved existing settings UI and `tle.scrollBottom.enabled` key.
-- Preserved composer-anchored button, 100px threshold, smooth return-to-latest, reduced-motion behavior, normal-generation indicator, and quiet / impersonate / dry-run filtering.
-- Added module tests for creation, settings, scroll behavior, native event subscriptions and AbortSignal cleanup.
-- Test Manifest now contains 10 modules and pins the Scroll Bottom bundle by immutable source Commit, SHA-256 and UTF-8 byte count.
-- Test Core candidate: `0.3.320`; Test Loader: `0.3.8`, pinned to this branch's Test manifest.
-- Updated `modules/PHASE-3-INVENTORY.md` and this restart record.
+## Stable API v2 compatibility design
 
-### Verification
+- Stable Core v0.3.314 reads `main/modules/stable-v2.json`.
+- Stable Core v0.3.313 and earlier continue reading `main/modules/stable.json`; old Core versions therefore cannot start newly promoted modules before they update.
+- The Core-embedded Module Loader accepts both the legacy Stable Manifest path and the versioned Stable API v2 path. The Test channel remains restricted to its Test Manifest.
+- Stable Loader 0.3.6 and Bootstrap 1.0.6 pass the local full-source update-chain compatibility simulation; no upgrade to either is required.
+- Stable API v2 contains: Session, Session Companion, Session Floor, Session Mask, Organizer Content, Gallery Home, Chat Fade and Chat Scroll Bottom.
+- HD Avatar remains an independent pilot; Core Services Smoke remains test scaffolding. Neither enters Stable.
 
-- Full-source update simulation, compatibility checks, module build checks, Core build assembly, Stable-equivalence normalization and regression suite: PASS.
-- Test-channel manifest, Test Core, Test Loader and all pinned immutable remote artifacts: PASS.
-- No manual Test Loader acceptance or TT real-device acceptance was required.
-- No Stable Core, Stable Loader, Bootstrap or Stable Manifest files were changed.
+## Current verification
 
-### Next action
+- Full-source update simulation and compatibility / publication guards: PASS.
+- Module source build parity and Core bundle parity: PASS.
+- Module lifecycle, parent-child startup, failure fallback and teardown tests: PASS.
+- Core version isolation and staged Stable / immutable Test source comparison: PASS.
+- Stable release-plan, Core artifact, installer and manifest local verification: PASS.
+- Remote Stable API v2 Manifest and pinned-module verification is reserved for PR CI before merge.
+- No manual Test Loader acceptance or TT real-device acceptance is required for this modularization closeout.
 
-- Open PR from this branch into `main`; verify PR CI, then merge Phase 3.6.3.
-- After merge, the existing module extraction list is complete. Only one final full-module integration / Stable promotion review remains.
-- Do not start shortcuts or preset-entry grouping until the moduleization closeout is finished unless explicitly reprioritized.
+## Remaining closeout
 
-## Non-negotiable release boundaries
+1. Open the Stable promotion PR from this branch into main.
+2. Require PR CI to pass, including remote Stable API v2 Manifest and all eight immutable module-source checks, published-artifact verification and downloaded-byte update-chain replay.
+3. Review the complete PR diff and release boundaries.
+4. Merge to main, then verify post-merge Main CI and the final Stable pointer.
 
-- Keep Stable Core `0.3.313`, Stable Loader `0.3.6`, Bootstrap `1.0.6`, and `modules/stable.json` unchanged until final promotion is explicitly performed.
-- Use this branch and the latest durable commit after any interruption; do not restart the phase or create a duplicate branch.
+Do not start Quick Entry or Preset Entry Grouping in this release. They remain later feature work outside the modularization closeout.
+
+## Release boundaries
+
+- Do not rewrite Stable Core v0.3.313, Stable Loader Runtime 0.3.6 or Bootstrap 1.0.6.
+- Keep legacy `modules/stable.json` unchanged.
+- Keep Test-only HD Avatar and Core Services Smoke out of Stable.
+- Do not repeat completed module migrations or recreate completed feature branches.
