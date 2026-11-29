@@ -1,8 +1,8 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 状态：Phase 3.1 Core Services API v2 已通过 ST / TT 实机验收并由 PR #35 合并；Main 版本候选守卫由 PR #36 修复，Main 全量 CI PASS。Phase 3.2 已在独立分支 `integration/phase-3.2-session-page-registry-20261129` 实现 Core-owned Session Page Registry、动态 Tab / 页面挂载、Session 父模块与 Test-only 子模块；Test Core v0.3.310 / Test Loader 0.3.3 已固定发布候选，完整分支 CI 与 ST / TT 双宿主实机验收均已通过；Phase 3.2 已接受；Stable v0.3.304、Loader v0.3.6、Bootstrap v1.0.6 与 Stable Manifest 均未修改；业务功能尚未迁移。
+> 状态：Phase 3.2 Session Page Registry 已由 PR #37 合并至 main@c4b53dd；Phase 3.2.1 已从该基线独立提取 `session.floor`，并将隐藏楼层保护机制迁入子模块。Test Core v0.3.311 / Test Loader 0.3.4 仅用于本分支验证；Stable Core v0.3.304、Stable Loader v0.3.6、Bootstrap v1.0.6 与 Stable Manifest 均未修改。
 >
-> 当前开发基线：`main@a1d623b47faeb73cc934ba2db3beecc3742a4997`（PR #35 / #36 合并后，2026-11-29）。
+> 当前 Phase 3.2.1 基线：`main@c4b53dd95f9c9c2b532335b4a199ab42cb07bff7`；开发分支：`integration/phase-3.2.1-session-floor-20261129`。
 >
 > 第一轮功能域行号审计参考：`main@cb4f241a54a5890f11e0b0f8ac1bbc5f12fb9330`。
 >
@@ -307,3 +307,21 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 ## 2026-11-29 · Main merge follow-up
 
 PR #35 merged to `main` as `be544dde55d28a12ce6fa11528bd34239b6cd36f`; PR #36 corrected the active Test candidate version guard and merged as `a1d623b47faeb73cc934ba2db3beecc3742a4997`. Main full CI passed. Phase 3.2 branch `integration/phase-3.2-session-page-registry-20261129` is based on that exact Main commit; it contains only Phase 3.2 implementation work and Test-channel artifacts. Stable release artifacts remain unchanged.
+
+
+## Phase 3.2.1 · `session.floor` 提取
+
+### 完成边界
+
+- `modules/src/session-floor.js` 是楼层侠的唯一权威源码；Test Manifest 以不可变 Commit、SHA-256 和 UTF-8 字节数固定它。
+- `session.floor` 作为 `session` 的子模块注册动态页面。独立停用/卸载只清理自己的页面、观察器、数据库连接与生命周期订阅，不触碰会话侠容器、配套侠、打码侠或其他兄弟模块。
+- Core `chat-context` 提供只读聊天快照、原生命令执行及模块级 `subscribeLifecycle(handler)`；订阅接收 `CHAT_CHANGED`、`CHAT_LOADED` 和 `#chat` 根节点重建通知，并绑定模块 AbortSignal。
+- 原有隐藏楼层保护 IndexedDB 数据库 `TLEHiddenFloorGuard`、对象仓库 `chats`、记录 `schemaVersion: 1`、消息指纹匹配、恢复批次计算和安全校验算法保持不变。
+- 模块停止会中断待处理的 RAF、取消正在进行的 IndexedDB 事务、断开 MutationObserver、移除宿主事件订阅、关闭数据库并卸载动态页面。
+- 原 Core 不再包含 `CHAT_ACTIONS`、`hiddenFloorGuard*` 或楼层页面 DOM；会话侠只保留页面容器和公共服务。
+
+### 本轮专项验证
+
+- 直接从 `modules/src/session-floor.js` 执行隐藏楼层指纹、歧义拒绝、插入后重定位、分批恢复与范围粘贴测试。
+- Kernel + Session Page Registry 集成测试覆盖：独立停用、独立重启、兄弟模块保留、父模块级联停止、页面与样式清理、AbortSignal 订阅清理。
+- Test channel 更新为 Core v0.3.311 / Loader 0.3.4；Stable 通道不变。实机验收需在 Test Loader 更新后另行执行。
