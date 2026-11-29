@@ -140,3 +140,12 @@ The Stable `session.floor@1.0.0` child module owns the Floor page and its comple
 - The temporary `session.registry-smoke` page is no longer included in the Test manifest; registry lifecycle coverage now lives in automated tests for the actual child module.
 
 Stable Core v0.3.313 promotes `session` and `session.floor` through `modules/stable.json`. The existing Stable Loader Runtime v0.3.6 and Bootstrap v1.0.6 remain unchanged; Test Core v0.3.312 / Test Loader 0.3.4 are retained for automated regression only and are not the production update path.
+
+## Phase 3.5 / 3.6 · Organizer Content and Gallery Home
+
+- `organizer.content@1.0.0` is independently downloadable from the Test manifest. The existing Organizer host UI and three-column layout remain Core-owned; the content controller is sourced only from `development/organizer/batch/`.
+- PR #41 merged Phase 3.5 into main as `893f03516ce50781de4601c0acdaef1aadb4e569`. Stable release artifacts were not changed.
+- `gallery.home@1.0.0` is the next Test-only module. Its authoritative source is `development/gallery-home/gallery-home.js`; the Core keeps a fallback and switches to the remote module only after successful module startup.
+- If the Gallery module stops, fails, or is unregistered, Core restores its fallback. Module and host AbortSignals own cleanup.
+- Test Core v0.3.318 / Test Loader 0.3.6 are isolated from Stable Core v0.3.313 / Stable Loader 0.3.6 / Bootstrap 1.0.6.
+- Fade and Scroll Bottom will be migrated as separate modules after Gallery Home regression closes.
