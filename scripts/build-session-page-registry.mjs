@@ -8,9 +8,9 @@ export function buildSessionPageRegistryBundle(moduleSource) {
   const body = moduleSource.replace(exportLine, 'function createSessionPageRegistry(');
   const indented = body.split('\n').map(line => '  ' + line).join('\n');
   return markerStart + '\n'
-    + '  const TLESessionPageRegistryBundle = (() => {\\n'
+    + '  const TLESessionPageRegistryBundle = (() => {\n'
     + indented + '\n'
-    + '    return { createSessionPageRegistry };\\n'
-    + '  })();\\n'
+    + '    return { createSessionPageRegistry };\n'
+    + '  })();\n'
     + markerEnd;
 }
