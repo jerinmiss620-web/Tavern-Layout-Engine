@@ -1,13 +1,16 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 当前状态（2026-11-30）：Phase 3.5 Organizer Content、Phase 3.6.1 Gallery Home、Phase 3.6.2 Chat Fade 与 Phase 3.6.3 Chat Scroll Bottom 均已合并。PR #44 合并提交为 `82a71cdffd097174c7eefc6593ff12c0e00f44fc`；既有功能模块迁移全部完成。
+> 当前状态（2026-11-30）：Phase 3.5 Organizer Content、Phase 3.6.1 Gallery Home、Phase 3.6.2 Chat Fade、Phase 3.6.3 Chat Scroll Bottom 均已合并；PR #44 完成最后一个既有功能模块迁移。随后 Stable promotion PR #45 已合并，合并提交为 `f2ee46ba5f2e56af6f161ecfdc24e7fb148b1317`。既有功能模块迁移与 Stable 发布均已完成。
 >
-> 当前正式基线：`main@82a71cdffd097174c7eefc6593ff12c0e00f44fc`。现行 Stable Core 仍为 v0.3.313、Stable Loader Runtime 0.3.6、Bootstrap 1.0.6。为兼容旧 Core，`modules/stable.json` 保留给 v0.3.313 及更早版本；Stable Core v0.3.314 候选改读独立的 `modules/stable-v2.json`，其中固定 8 个生产模块。Test-only 的 HD Avatar 与 Core Services Smoke 不进入 Stable。
+> 当前正式基线：`main@f2ee46ba5f2e56af6f161ecfdc24e7fb148b1317`。Stable Core v0.3.314 已发布，使用独立的 `modules/stable-v2.json`；其中固定 8 个生产模块。旧 Core v0.3.313 及更早版本继续读取未修改的 `modules/stable.json`。Stable Loader Runtime 0.3.6 与 Bootstrap 1.0.6 保持不变。
 >
-> 当前 Test 通道：Core v0.3.320 / Test Loader 0.3.8 / Test Manifest 10 个模块。Push CI、PR #44 CI、合并后 Main CI、完整源码回归及远程 Test 模块固定源码校验均通过。Test Loader 仅用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
+> 当前 Test 通道：Core v0.3.320 / Test Loader 0.3.8 / Test Manifest 10 个模块。PR #45 CI run `46308907238` 与合并后 Main CI run `46309043291` 均 PASS，包含远程 Manifest、八个不可变模块源码及下载后完整更新链验证。Test Loader 仅用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
 >
-> 当前阶段：最后一轮全模块整合、Stable Core v0.3.314 发布与 Stable API v2 Manifest 推广。没有剩余既有模块需要迁移。
+> 当前阶段：Phase 3 模块化与 Stable promotion 已全部收尾。没有剩余既有模块需要迁移。
 >
+> 第一轮功能域行号审计参考：`main@cb4f241a54a5890f11e0b0f8ac1bbc5f12fb9330`。
+>
+> 原则：保留现有 SillyTavern / TauriTavern 原生面板与交互，不另建一套角色、世界书、预设或设置管理系统；不改变现有 UI 布局和功能语义；所有提取均从权威源码进行，禁止在生成后的 Core 内叠加补丁。
 > 第一轮功能域行号审计参考：`main@cb4f241a54a5890f11e0b0f8ac1bbc5f12fb9330`。
 >
 > 原则：保留现有 SillyTavern / TauriTavern 原生面板与交互，不另建一套角色、世界书、预设或设置管理系统；不改变现有 UI 布局和功能语义；所有提取均从权威源码进行，禁止在生成后的 Core 内叠加补丁。
@@ -332,10 +335,12 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 ### 最终收尾验收 · 全模块回归与 Stable promotion
 
-- 既有模块迁移已全部完成；最终 Stable promotion 统一审查，不再逐个安排 Test Loader 或 TT 实机验收。
+<badge color="success">已完成</badge>
+
+- Stable promotion PR #45 已合并至 main，合并提交 `f2ee46ba5f2e56af6f161ecfdc24e7fb148b1317`；Stable Core v0.3.314 已正式发布。
 - Stable Core v0.3.314 使用独立的 `modules/stable-v2.json`；旧 Core v0.3.313 及更早版本继续读取原 `modules/stable.json`，避免旧 Core 在升级前启动新模块。
-- 最终全系统回归覆盖模块依赖图、父子启停、独立更新 / 卸载、LKG、失败回滚、离线恢复、刷新恢复、资源清理和跨模块互不干扰。
-- Stable Loader 0.3.6 与 Bootstrap 1.0.6 保持不变；只有自动化兼容性审计发现具体阻塞时才考虑升级。
+- PR CI run `46308907238` 与合并后 Main CI run `46309043291` 均通过，覆盖模块依赖图、父子启停、独立更新 / 卸载、LKG、失败回滚、离线恢复、资源清理、远程 Manifest / 模块哈希与下载后完整更新链。
+- Stable Loader 0.3.6 与 Bootstrap 1.0.6 保持不变；兼容性测试证明无需升级。
 ## 7. 每个模块的独立验收门槛
 
 每个模块独立迁移与审查。Stable promotion 的门槛为自动化 CI、固定 Commit / SHA-256 / 字节数验证、模块生命周期与回滚测试；不把用户手动 Test Loader 或 TT 实机验收设为开发 / 发布阻塞项。
@@ -360,7 +365,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - 不重写整理侠 UI，不改变现有三栏 / 移动端布局。
 - 不把 `permissions` 当作 JavaScript 沙箱。
 - 不把旧测试分支作为开发基线。
-- 不覆盖历史 Stable Core、Loader Runtime 或 Bootstrap。当前候选 Stable Core 为 v0.3.314；Stable Loader 0.3.6 与 Bootstrap 1.0.6 不变。
+- 不覆盖历史 Stable Core、Loader Runtime 或 Bootstrap。Stable Core v0.3.314 已发布；Stable Loader 0.3.6 与 Bootstrap 1.0.6 不变。
 - 不在本轮将 `avatar.hd` 推广到 Stable。
 
 ## 9. 当前阶段结论
@@ -404,12 +409,12 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - Phase 3.6.3 Chat Scroll Bottom：PR #44 已合并。
 - Session 父模块、Floor、Mask、Companion 子模块与 Core Services API v2：已完成。
 - 当前 Test Manifest 共 10 个模块；Stable API v2 仅推广 8 个生产模块，排除 HD Avatar 独立试点与 Core Services Smoke 测试脚手架。
-- Stable Core 候选 v0.3.314 使用 `modules/stable-v2.json`；旧 `modules/stable.json` 保留给 v0.3.313 及更早 Core。Stable Loader 0.3.6 与 Bootstrap 1.0.6 不变。
-- 最终只剩 Stable 发布 PR、全量自动化回归、远程模块哈希验证与合并后 Main CI。快捷入口与预设条目分组继续作为后续新功能，不计入本轮模块化收尾。
+- Stable Core v0.3.314 已通过 PR #45 发布，使用 `modules/stable-v2.json`；旧 `modules/stable.json` 保留给 v0.3.313 及更早 Core。Stable Loader 0.3.6 与 Bootstrap 1.0.6 不变。
+- PR CI、远程八模块哈希验证、下载后更新链重放与合并后 Main CI 全部通过。快捷入口与预设条目分组继续作为后续新功能，不计入本轮模块化收尾。
 
 ## 10. 模块迁移完成后的新增功能待办
 
-以下两项是新功能模块，不属于 Phase 3.2.1 至 Phase 3.6 的既有功能迁移；必须等现有模块迁移与最终收尾验收完成后，再独立规划、开发和验收。
+以下两项是新功能模块，不属于 Phase 3.2.1 至 Phase 3.6 的既有功能迁移。本轮模块化与 Stable 发布已经完成；这两项可作为后续独立计划规划、开发和验收。
 
 ### 轻量级快捷入口
 
