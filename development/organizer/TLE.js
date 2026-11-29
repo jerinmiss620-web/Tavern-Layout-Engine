@@ -11720,7 +11720,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
   }
   return Object.freeze({ version: '1.0.0', start, destroy, setEnabled, refresh, getStatus });
 }
-/* TLE_CHAT_SCROLL_BOTTOM_ENGINE_END */
+  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_END */
 
   let chatFadeEngine = null;
   let chatFadeEngineOwner = 'none';
