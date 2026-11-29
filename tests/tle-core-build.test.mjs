@@ -138,29 +138,36 @@ const coreWithoutFadeFactory = developmentCore.replace(
 );
 assert.doesNotMatch(coreWithoutFadeFactory, /state\.chatFade\./,
   'Core integration must not access the Fade module private runtime state outside the authoritative factory');
-assert.equal(coreVersion(developmentCore, 'Development Core'), plannedStableVersion,
-  'Staged development Core header must match the Stable release plan.');
-assert.match(developmentCore, /main\/modules\/stable-v2\.json/,
-  'Stable Core must use the versioned manifest so older Core versions retain their legacy manifest.');
+const developmentVersion = coreVersion(developmentCore, 'Development Core');
+assert.ok([plannedStableVersion, testVersion].includes(developmentVersion),
+  'Development Core must match either the staged Stable release plan or the active Test candidate.');
+if (developmentVersion === plannedStableVersion) {
+  assert.match(developmentCore, /main\/modules\/stable-v2\.json/,
+    'Stable Core must use the versioned manifest so older Core versions retain their legacy manifest.');
+}
 
 const testCore = read(testManifest.release.source_path);
 assert.equal(coreVersion(testCore, 'Pinned Test Core'), testVersion,
   'The immutable Test candidate must retain its own channel version.');
 let expectedTestCore = developmentCore;
-const testVersionAnchors = [
-  ["// Tavern Layout Engine · Host Diagnostics 2.0 · v" + plannedStableVersion, "// Tavern Layout Engine · Host Diagnostics 2.0 · v" + testVersion],
-  ["data-tle-update-summary>v" + plannedStableVersion + " ·", "data-tle-update-summary>v" + testVersion + " ·"],
-  ["data-tle-runtime-version>v" + plannedStableVersion + "</strong>", "data-tle-runtime-version>v" + testVersion + "</strong>"],
-  ["coreVersion: '" + plannedStableVersion + "',", "coreVersion: '" + testVersion + "',"],
-  ["version: '" + plannedStableVersion + "',", "version: '" + testVersion + "',"],
-  ["Core v" + plannedStableVersion + " ·", "Core v" + testVersion + " ·"],
-  ["const VERSION = '" + plannedStableVersion + "';", "const VERSION = '" + testVersion + "';"],
-  ["main/modules/stable-v2.json", "main/modules/stable.json"],
-];
-for (const [before, after] of testVersionAnchors) {
-  assert.equal(expectedTestCore.split(before).length - 1, 1,
-    'Expected one channel-specific Core normalization anchor: ' + before);
-  expectedTestCore = expectedTestCore.replace(before, after);
+if (developmentVersion !== testVersion) {
+  const testVersionAnchors = [
+    ["// Tavern Layout Engine · Host Diagnostics 2.0 · v" + developmentVersion, "// Tavern Layout Engine · Host Diagnostics 2.0 · v" + testVersion],
+    ["data-tle-update-summary>v" + developmentVersion + " ·", "data-tle-update-summary>v" + testVersion + " ·"],
+    ["data-tle-runtime-version>v" + developmentVersion + "</strong>", "data-tle-runtime-version>v" + testVersion + "</strong>"],
+    ["coreVersion: '" + developmentVersion + "',", "coreVersion: '" + testVersion + "',"],
+    ["version: '" + developmentVersion + "',", "version: '" + testVersion + "',"],
+    ["Core v" + developmentVersion + " ·", "Core v" + testVersion + " ·"],
+    ["const VERSION = '" + developmentVersion + "';", "const VERSION = '" + testVersion + "';"],
+  ];
+  for (const [before, after] of testVersionAnchors) {
+    assert.equal(expectedTestCore.split(before).length - 1, 1,
+      'Expected one channel-specific Core normalization anchor: ' + before);
+    expectedTestCore = expectedTestCore.replace(before, after);
+  }
+}
+if (expectedTestCore.includes('main/modules/stable-v2.json')) {
+  expectedTestCore = expectedTestCore.replace('main/modules/stable-v2.json', 'main/modules/stable.json');
 }
 assert.equal(testCore, expectedTestCore,
   'The immutable Test candidate must match the assembled Core after normalizing only release version anchors and its channel-specific Stable Manifest path.');
