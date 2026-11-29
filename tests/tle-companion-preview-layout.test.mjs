@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../development/organizer/TLE.js', import.meta.url), 'utf8');
+const companion = readFileSync(new URL('../modules/src/session-companion.js', import.meta.url), 'utf8');
 
 test('Companion plan preview is structured into labeled fields, not a prose summary', () => {
-    const start = source.indexOf('  function companionPlanPreview(plan, role) {');
-    const end = source.indexOf('  function companionTextButton(', start);
+    const start = companion.indexOf('  function companionPlanPreview(plan, role) {');
+    const end = companion.indexOf('  function companionTextButton(', start);
     assert.ok(start >= 0 && end > start, 'structured preview renderer exists');
     const helper = source.slice(start, end);
     assert.match(helper, /tle-companion-preview/);
@@ -16,16 +17,16 @@ test('Companion plan preview is structured into labeled fields, not a prose summ
     assert.match(helper, /field\.id === 'promptEntries'/);
     assert.match(helper, /byRole\?\.\[role\?\.key\]/);
     assert.match(helper, /空方案/);
-    assert.doesNotMatch(source, /companionPlanDetails\(/);
-    assert.equal((source.match(/\.append\(companionPlanPreview\(plan, role\)\)/g) || []).length, 2,
+    assert.doesNotMatch(companion, /companionPlanDetails\(/);
+    assert.equal((companion.match(/\.append\(companionPlanPreview\(plan, role\)\)/g) || []).length, 2,
         'chat plan list and plan manager must share the same preview renderer');
 });
 
 test('Companion preview uses a compact responsive grid and gives World Info a full row', () => {
-    assert.match(source, /\.tle-companion-preview\s*\{[^}]*display:\s*grid/s);
-    assert.match(source, /\.tle-companion-preview\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fit/s);
-    assert.match(source, /\.tle-companion-preview-item\.is-world-info\s*\{\s*grid-column:\s*1\s*\/\s*-1;/);
-    assert.match(source, /\.tle-companion-preview-value\s*\{[^}]*overflow-wrap:\s*anywhere/s);
+    assert.match(companion, /\.tle-companion-preview\s*\{[^}]*display:\s*grid/s);
+    assert.match(companion, /\.tle-companion-preview\s*\{[^}]*grid-template-columns:\s*repeat\(auto-fit/s);
+    assert.match(companion, /\.tle-companion-preview-item\.is-world-info\s*\{\s*grid-column:\s*1\s*\/\s*-1;/);
+    assert.match(companion, /\.tle-companion-preview-value\s*\{[^}]*overflow-wrap:\s*anywhere/s);
 });
 
 test('All engine update actions inherit the native Tavern menu_button class', () => {
