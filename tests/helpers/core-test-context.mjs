@@ -338,8 +338,8 @@ export function normalizeCoreSource(source, referenceSource = null) {
       normalized = removeRegion(normalized, '  /* TLE_GALLERY_MODULE_BRIDGE_START */', '  /* TLE_GALLERY_MODULE_BRIDGE_END */');
     }
     normalized = normalized.replace(
-      '  galleryHome.start();\\n\\n  createStyle();',
-      '  galleryHome.start();\\n  createStyle();',
+      '  galleryHome.start();\n\n  createStyle();',
+      '  galleryHome.start();\n  createStyle();',
     );
     if (normalized.includes('  /* TLE_GALLERY_MODULE_DESTROY_START */')) {
       normalized = removeRegion(normalized, '  /* TLE_GALLERY_MODULE_DESTROY_START */', '  /* TLE_GALLERY_MODULE_DESTROY_END */');
