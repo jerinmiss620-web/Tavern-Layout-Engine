@@ -10,7 +10,7 @@
     "source_commit": "27c517a23abe6ecd79ccdbe9487765181c5b75dc",
     "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/27c517a23abe6ecd79ccdbe9487765181c5b75dc/test-releases/v0.3.321/TLE.js",
     "changelog_path": "test-releases/v0.3.321/CHANGELOG.md",
-    "sha256": "52122c8533f5387ab46b0b61c836a15018c5ef8106831fae142eec5375e5f10b",
+    "sha256": "19b543d0f6e7c2c661391c7f032aec1bf895239c6b4d7e887fe23fd7485f7366",
     "size_bytes": 888806
   },
   "status": "TEST v0.3.321 · full modular candidate synchronized with Stable Core v0.3.321. Ten-module Test Manifest retains HD Avatar pilot and Core Services Smoke; Stable Manifest promotes eight production modules. Test Loader 0.3.8 remains unchanged.",
