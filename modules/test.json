@@ -91,7 +91,7 @@
       "source_commit": "f3a9203f5c50eb223c84e85935b5217afc4b95b2",
       "source_path": "modules/src/session-mask.js",
       "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f3a9203f5c50eb223c84e85935b5217afc4b95b2/modules/src/session-mask.js",
-      "sha256": "89ea1e6f5b60cd23951573012016332485ea57bb7766cb99386d1d2ac05a2e58",
+      "sha256": "d949198ccd6424071ac13d6f6784cdf2cb30ee2cf4b3b7b862d81d315090f69f",
       "size_bytes": 67928,
       "parent_id": "session",
       "dependencies": [],
