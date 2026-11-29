@@ -20,6 +20,21 @@ const dom = new JSDOM(`<!doctype html><html><head></head><body>
       </div></div>
     </section>
   </div>
+  <div id="right-nav-panel" data-menu-type="characters"></div>
+  <button id="rm_button_selected_ch" type="button">角色编辑</button>
+  <input id="character_name_pole" type="text" />
+  <template id="popup_template">
+    <dialog class="popup">
+      <div class="popup-body">
+        <div class="popup-content"><h3 class="popup-header"></h3></div>
+        <div class="popup-crop-wrap"></div>
+        <textarea class="popup-input"></textarea>
+        <div class="popup-inputs"></div>
+        <div class="popup-controls"></div>
+      </div>
+      <div class="popup-button-close right_menu_button fa-solid fa-circle-xmark"></div>
+    </dialog>
+  </template>
   <dialog class="popup">
     <div class="popup-body">
       <div class="popup-inputs">
@@ -35,11 +50,25 @@ const stored = new Map([
 ]);
 const requests = [];
 const context = {
+  menuType: 'character_edit',
+  editorOpened: false,
   characters: [
-    { avatar: 'alpha.png', name: 'Alpha' },
-    { avatar: 'beta.png', name: 'Beta' },
+    {
+      avatar: 'alpha.png',
+      name: 'Alpha',
+      description: 'Alpha description',
+      first_mes: '默认开场白正文',
+      fav: 'true',
+      data: { creator: 'Card Author', tags: ['fantasy', 'slow burn'], alternate_greetings: ['备选开场白一', '备选开场白二'] },
+    },
+    { avatar: 'beta.png', name: 'Beta', data: { tags: ['mystery', 'slow burn'] } },
     { avatar: 'gamma.png', name: 'Gamma' },
   ],
+  async selectCharacterById(index, options) {
+    this.this_chid = index;
+    this.lastSelectedCharacter = index;
+    this.lastSelectionOptions = options;
+  },
   accountStorage: {
     getItem(key) { return stored.has(key) ? stored.get(key) : null; },
     setItem(key, value) { stored.set(key, String(value)); },
@@ -52,6 +81,12 @@ const records = [
   { avatar: 'beta.png', file_name: 'beta-chat.jsonl', char_name: 'Beta', last_mes: '2026-11-26T10:00:00Z', mes: 'Beta recent message' },
 ];
 dom.window.SillyTavern = { getContext: () => context };
+dom.window.document.getElementById('rm_button_selected_ch').addEventListener('click', () => {
+  context.menuType = 'character_edit';
+  dom.window.document.getElementById('right-nav-panel').dataset.menuType = 'character_edit';
+  dom.window.document.getElementById('character_name_pole').value = context.characters[context.this_chid]?.name || '';
+  context.editorOpened = true;
+});
 dom.window.IntersectionObserver = class {
   observe() {}
   unobserve() {}
@@ -62,7 +97,7 @@ dom.window.fetch = async (url, options = {}) => {
     requests.push({ url, body: JSON.parse(options.body || '{}') });
     return { ok: true, json: async () => records };
   }
-  if (url === '/api/characters/chats') return { ok: true, json: async () => [] };
+  if (url === '/api/chats/search') return { ok: true, json: async () => [] };
   throw new Error('Unexpected request: ' + url);
 };
 
@@ -131,6 +166,70 @@ assert.deepEqual(cardNames(), ['Beta', 'Alpha'],
   'Switching back to chatted-only mode refreshes the data source and removes unchatted characters');
 assert.equal(gallery.getLayoutSettings().displayMode, 'chatted');
 
+// Detail page: exact three-row order, import age, favorite state and all greeting variants.
+assert.equal(await gallery.openDetail('alpha.png'), true);
+const detailMain = dom.window.document.querySelector('.freesia-gallery-detail-main');
+const detailRows = Array.from(detailMain.children);
+assert.equal(detailRows.length, 3, 'Detail content has exactly three rows beside the avatar');
+assert.ok(detailRows[0].classList.contains('freesia-gallery-detail-heading'),
+  'Row 1 contains the character name and bound worldbook');
+assert.ok(detailRows[1].classList.contains('freesia-gallery-detail-meta'),
+  'Row 2 contains import age, favorite status and greetings action');
+assert.ok(detailRows[2].classList.contains('freesia-gallery-description'),
+  'Row 3 contains the character description');
+assert.equal(detailRows[1].querySelector('.freesia-gallery-detail-attribution').textContent, '作者：Card Author');
+assert.doesNotMatch(detailRows[1].textContent, /入库|天/);
+assert.equal(detailRows[1].querySelector('.freesia-gallery-detail-favorite').textContent, '★ 已收藏');
+const greetingsButton = detailRows[1].querySelector('.freesia-gallery-greetings-button');
+assert.equal(greetingsButton.textContent, '开场白 3');
+
+const styleText = dom.window.document.getElementById('freesia-gallery-home-style').textContent;
+assert.match(styleText, /--freesia-gallery-description-padding: 8px 10px/,
+  'Desktop description padding has an explicit default');
+assert.match(styleText, /--freesia-gallery-description-padding: 6px 8px/,
+  'Mobile description padding overrides the desktop default');
+
+greetingsButton.click();
+let greetingsPopup = dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup[open]');
+assert.ok(greetingsPopup, 'The greeting counter opens a host-native .popup');
+assert.equal(greetingsPopup.querySelectorAll('.freesia-gallery-greeting-item').length, 3);
+assert.ok(greetingsPopup.textContent.includes('默认开场白正文'));
+assert.ok(greetingsPopup.textContent.includes('备选开场白一'));
+assert.ok(greetingsPopup.textContent.includes('备选开场白二'));
+assert.equal(greetingsPopup.querySelectorAll('.freesia-gallery-greeting-preview').length, 3);
+assert.equal(greetingsPopup.querySelectorAll('.freesia-gallery-greeting-jump').length, 0);
+assert.equal(greetingsPopup.querySelectorAll('button').length, 0);
+assert.equal(greetingsPopup.querySelector('.freesia-gallery-greeting-preview').classList.contains('text_pole'), false);
+assert.equal(greetingsPopup.querySelector('.freesia-gallery-greeting-preview').textContent, '默认开场白正文');
+assert.match(styleText, /freesia-gallery-greetings-heading/);
+assert.match(styleText, /freesia-gallery-greeting-preview[^"]*min-height: 9em/);
+assert.match(styleText, /freesia-gallery-greetings-list[^"]*overflow-y: auto/);
+assert.doesNotMatch(styleText, /freesia-gallery-greeting-jump/);
+assert.equal(context.editorOpened, false, 'Opening the greeting preview never opens the native editor');
+greetingsPopup.querySelector('.popup-button-close').click();
+await wait();
+assert.equal(dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup'), null);
+
+dom.window.document.querySelector('.freesia-gallery-character-link').dispatchEvent(
+  new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }),
+);
+await wait();
+assert.equal(context.lastSelectedCharacter, 0, 'The name action selects the matching character');
+assert.equal(context.lastSelectionOptions.switchMenu, true);
+assert.equal(context.editorOpened, true, 'The name action opens the native character edit panel');
+assert.equal(context.menuType, 'character_edit');
+assert.equal(dom.window.document.getElementById('right-nav-panel').dataset.menuType, 'character_edit');
+assert.equal(dom.window.document.getElementById('character_name_pole').value, 'Alpha');
+
+assert.equal(await gallery.openDetail('beta.png'), true);
+const betaAttribution = dom.window.document.querySelector('.freesia-gallery-detail-attribution');
+assert.equal(betaAttribution.textContent, '标签：mystery · slow burn');
+
+assert.equal(await gallery.openDetail('alpha.png'), true);
+dom.window.document.querySelector('.freesia-gallery-greetings-button').click();
+assert.ok(dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup[open]'));
 gallery.stop();
+assert.equal(dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup'), null,
+  'Module teardown removes any open greeting popup');
 dom.window.close();
 console.log('TLE gallery display-scope settings, legacy-setting migration, chat filtering, ordering and refresh behavior passed.');
