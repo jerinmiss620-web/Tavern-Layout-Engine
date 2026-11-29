@@ -43,8 +43,8 @@ jobs:
       - name: Verify Phase 3 Test channel and pinned remote artifacts
         if: github.ref == 'refs/heads/integration/phase-3-core-services-20261129' || github.head_ref == 'integration/phase-3-core-services-20261129'
         run: node loader/verify-test-channel.mjs --remote
-      - name: Verify Phase 3.2 Session Test channel and pinned remote artifacts
-        if: github.ref == 'refs/heads/integration/phase-3.2-session-page-registry-20261129' || github.head_ref == 'integration/phase-3.2-session-page-registry-20261129'
+      - name: Verify Phase 3.2.1 Session Floor Test channel and pinned remote artifacts
+        if: github.ref == 'refs/heads/integration/phase-3.2-session-page-registry-20261129' || github.head_ref == 'integration/phase-3.2-session-page-registry-20261129' || github.ref == 'refs/heads/integration/phase-3.2.1-session-floor-20261129' || github.head_ref == 'integration/phase-3.2.1-session-floor-20261129'
         run: node loader/verify-test-channel.mjs --remote
       - name: Verify published manifests and immutable GitHub artifacts
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

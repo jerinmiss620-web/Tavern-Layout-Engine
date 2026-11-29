@@ -6,7 +6,7 @@ import { createModuleKernel } from '../development/core/module-kernel.js';
 import { createModuleLoader } from '../development/core/module-loader.js';
 
 const ROOT = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
-const MANIFEST_URL = ROOT + 'integration/phase-3.2-session-page-registry-20261129/modules/test.json';
+const MANIFEST_URL = ROOT + 'integration/phase-3.2.1-session-floor-20261129/modules/test.json';
 let databaseSequence = 0;
 
 function moduleSource(version, shouldFail = false) {
@@ -63,6 +63,18 @@ function fallbackDefinition(id, log = []) {
   };
 }
 
+function rawUrlForMirror(url) {
+  for (const host of ['cdn.jsdelivr.net', 'fastly.jsdelivr.net']) {
+    const prefix = 'https://' + host + '/gh/jerinmiss620-web/Tavern-Layout-Engine@';
+    if (!url.startsWith(prefix)) continue;
+    const remainder = url.slice(prefix.length);
+    const slash = remainder.indexOf('/');
+    if (slash < 0) return null;
+    return ROOT + remainder.slice(0, slash) + '/' + remainder.slice(slash + 1);
+  }
+  return url;
+}
+
 function createFetch(manifest, entries, sources, failures = new Set()) {
   const responses = new Map([[MANIFEST_URL, manifest]]);
   for (const entry of entries) {
@@ -70,8 +82,10 @@ function createFetch(manifest, entries, sources, failures = new Set()) {
   }
   return async url => {
     if (failures.has(url)) throw new Error('network-offline');
-    if (!responses.has(url)) return { ok: false, status: 404, text: async () => '' };
-    return { ok: true, status: 200, text: async () => responses.get(url) };
+    const canonicalUrl = rawUrlForMirror(url);
+    if (failures.has(canonicalUrl)) throw new Error('network-offline');
+    if (!responses.has(canonicalUrl)) return { ok: false, status: 404, text: async () => '' };
+    return { ok: true, status: 200, text: async () => responses.get(canonicalUrl) };
   };
 }
 
@@ -107,6 +121,28 @@ test('integration branch manifests are accepted only by the Test channel', () =>
     () => createModuleLoader({ kernel, channel: 'stable', manifestUrl: MANIFEST_URL }),
     /Manifest URL/,
   );
+  kernel.destroy();
+});
+
+test('module source download falls back from CDN mirrors to the pinned GitHub Raw URL', async () => {
+  const source = moduleSource('1.0.0');
+  const entry = makeEntry('cdn.pilot', '1.0.0', source, 'a'.repeat(40));
+  const cdnUrl = 'https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@' +
+    entry.source_commit + '/' + entry.source_path;
+  const fastlyUrl = 'https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@' +
+    entry.source_commit + '/' + entry.source_path;
+  const { kernel, loader } = createHarness({
+    manifest: makeManifest([entry]),
+    entries: [entry],
+    sources: new Map([[entry.source_url, source]]),
+    failures: new Set([cdnUrl, fastlyUrl]),
+  });
+
+  await loader.start();
+  assert.equal(kernel.get('cdn.pilot').status, 'active');
+  assert.equal(kernel.get('cdn.pilot').version, '1.0.0');
+
+  loader.destroy();
   kernel.destroy();
 });
 

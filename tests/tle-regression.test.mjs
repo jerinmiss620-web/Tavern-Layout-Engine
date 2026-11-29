@@ -173,13 +173,26 @@ if (process.argv.includes('--current')) {
   assert.doesNotMatch(navIconRule, /closedIcon/);
   assert.doesNotMatch(tle, /drawer-icon:not\(\.closedIcon\)/);
   const developmentSource = read('development/organizer/TLE.js');
+  // Session Floor extraction must not remove the unrelated return-to-bottom threshold.
+  assert.match(developmentSource, /const SCROLL_BOTTOM_THRESHOLD = 100;/);
+  assert.match(developmentSource, /distanceFromBottom > SCROLL_BOTTOM_THRESHOLD/);
   const stableCoreSource = read(stableManifest.release.source_path);
   const developmentVersion = developmentSource.split('Host Diagnostics 2.0 · v')[1]?.split('\n')[0];
   assert.equal(developmentVersion, manifest.release.version, 'Development Core header must match the Test channel candidate version');
   assert.equal(stableCoreSource, read('releases/v' + stableManifest.latest_version + '/TLE.js'),
     'The Stable Core pointer must remain on its immutable source');
   if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1') {
-    assert.equal(normalizeCoreSource(developmentSource, stableCoreSource), normalizeCoreSource(stableCoreSource),
+    const normalizedDevelopment = normalizeCoreSource(developmentSource, stableCoreSource);
+    const normalizedStable = normalizeCoreSource(stableCoreSource);
+    if (normalizedDevelopment !== normalizedStable) {
+      let mismatch = 0;
+      while (mismatch < normalizedDevelopment.length && mismatch < normalizedStable.length
+        && normalizedDevelopment[mismatch] === normalizedStable[mismatch]) mismatch++;
+      console.error('[TLE Core baseline] first mismatch at', mismatch,
+        'development:', JSON.stringify(normalizedDevelopment.slice(Math.max(0, mismatch - 120), mismatch + 220)),
+        'stable:', JSON.stringify(normalizedStable.slice(Math.max(0, mismatch - 120), mismatch + 220)));
+    }
+    assert.equal(normalizedDevelopment, normalizedStable,
       'Development Core must preserve the Stable implementation apart from explicitly normalized module-build additions and version markers');
   }
 }assert.ok(tle.includes('opacity: var(--tle-nav-icon-opacity, 0.7) !important;'));

@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
 
-const source = readFileSync(new URL('../development/organizer/TLE.js', import.meta.url), 'utf8');
+import {
+  hiddenFloorGuardIsHidden, hiddenFloorGuardHash, hiddenFloorGuardCreateFingerprints,
+  hiddenFloorGuardMatchFingerprint, hiddenFloorGuardAnalyze, hiddenFloorGuardGroupRanges,
+  hiddenFloorGuardSelectRecoveryBatch,
+} from '../modules/src/session-floor.js';
+const source = readFileSync(new URL('../modules/src/session-floor.js', import.meta.url), 'utf8');
 
 function section(text, startMarker, endMarker) {
   const start = text.indexOf(startMarker);
@@ -11,14 +15,7 @@ function section(text, startMarker, endMarker) {
   return text.slice(start, end);
 }
 
-const pureHelpers = section(
-  source,
-  '  function hiddenFloorGuardIsHidden(',
-  '  function hiddenFloorGuardCreateRecord(',
-);
-const sandbox = {};
-vm.runInNewContext(pureHelpers + '\nglobalThis.hiddenGuardApi = { hiddenFloorGuardIsHidden, hiddenFloorGuardHash, hiddenFloorGuardCreateFingerprints, hiddenFloorGuardMatchFingerprint, hiddenFloorGuardAnalyze, hiddenFloorGuardGroupRanges, hiddenFloorGuardSelectRecoveryBatch };', sandbox);
-const api = sandbox.hiddenGuardApi;
+const api = {hiddenFloorGuardIsHidden,hiddenFloorGuardHash,hiddenFloorGuardCreateFingerprints,hiddenFloorGuardMatchFingerprint,hiddenFloorGuardAnalyze,hiddenFloorGuardGroupRanges,hiddenFloorGuardSelectRecoveryBatch};
 
 const message = (id, index, hidden = false) => ({
   extra: { gen_id: id },
@@ -230,45 +227,29 @@ assert.deepEqual(
   'non-contiguous recovery floors must become separate native command ranges',
 );
 
-assert.ok(source.includes("indexedDB.open(HIDDEN_FLOOR_GUARD_DB, 1)"));
-assert.ok(source.includes("new HOST_WIN.MutationObserver(records => {"));
-assert.ok(source.includes("attributeFilter: ['is_system']"));
-assert.ok(source.includes('data-hidden-guard-action="restore"'));
-assert.ok(source.includes('data-hidden-guard-action="accept"'));
-assert.ok(source.includes("hiddenFloorGuardCommitNativeAction(actionId, hiddenGuardTargets, snapshot.chatKey)"));
-assert.ok(source.includes("filter(item => actionId !== 'unhide' || hiddenFloorGuardIsHidden(snapshot.chat[item.index]))"));
-const nativeActionCommit = section(
-  source,
-  '  async function hiddenFloorGuardCommitNativeAction(',
-  '  async function hiddenFloorGuardRestorePending(',
-);
-assert.ok(nativeActionCommit.includes('targetFingerprints'));
-assert.ok(nativeActionCommit.includes('targetIndices.has(match.index)'));
-assert.ok(!nativeActionCommit.includes('range.start') && !nativeActionCommit.includes('range.end'),
-  'native hide/unhide backup synchronization must not reuse the pre-action floor range');
-const runActionSection = section(source, '  async function runChatAction(', '  function updateInfoStation(');
-assert.ok(runActionSection.includes('const hiddenGuardTargets = protectHiddenChange && actionRange'));
+assert.match(source,/indexedDB\.open\(HIDDEN_FLOOR_GUARD_DB,\s*1\)/);
+assert.match(source,/new hostWindow\.MutationObserver\(records\s*=>/);
+assert.match(source,/attributeFilter:\s*\['is_system'\]/);
+assert.match(source,/data-hidden-guard-action=\\?"restore\\?"/);
+assert.match(source,/data-hidden-guard-action=\\?"accept\\?"/);
+assert.match(source,/hiddenFloorGuardCommitNativeAction\(actionId,\s*hiddenGuardTargets,\s*snapshot\.chatKey\)/);
+assert.match(source,/filter\(item\s*=>\s*actionId\s*!==\s*'unhide'\s*\|\|\s*hiddenFloorGuardIsHidden\(snapshot\.chat\[item\.index\]\)\)/);
+const nativeActionCommit=section(source,'  async function hiddenFloorGuardCommitNativeAction(','  async function hiddenFloorGuardRestorePending(');
+assert.ok(nativeActionCommit.includes('targetFingerprints'));assert.ok(nativeActionCommit.includes('targetIndices.has(match.index)'));
+assert.ok(!nativeActionCommit.includes('range.start')&&!nativeActionCommit.includes('range.end'));
+const runActionSection=section(source,'  async function runChatAction(','  function updatePageUI(');
+assert.match(runActionSection,/const hiddenGuardTargets\s*=\s*protectHiddenChange\s*&&\s*actionRange/);
 assert.ok(runActionSection.includes('hiddenFloorGuardCreateFingerprints(snapshot.chat)'));
-assert.ok(source.includes("'/hide ' + range.start + '-' + range.end"));
-
-const restoreSection = section(
-  source,
-  '  async function hiddenFloorGuardRestorePending(',
-  '  async function hiddenFloorGuardAcceptPending(',
-);
+assert.match(source,/executeSlashCommand\('\/hide '\s*\+\s*range\.start\s*\+\s*'-'\s*\+\s*range\.end/);
+const restoreSection=section(source,'  async function hiddenFloorGuardRestorePending(','  async function hiddenFloorGuardAcceptPending(');
 assert.ok(restoreSection.includes('hiddenFloorGuardSelectRecoveryBatch'));
-assert.ok(restoreSection.includes('const preflight = getActiveChatActionContext()'));
-assert.ok(restoreSection.includes('const afterBatch = hiddenFloorGuardSelectRecoveryBatch'));
-assert.ok(!restoreSection.includes('hiddenFloorGuardGroupRanges(recoverable.map(item => item.index))'),
-  'manual recovery must not reuse the initial numeric floor ranges');
+assert.match(restoreSection,/const preflight\s*=\s*chatContext\.getActive\(\)/);
+assert.ok(restoreSection.includes('const afterBatch=hiddenFloorGuardSelectRecoveryBatch'));
+assert.ok(!restoreSection.includes('hiddenFloorGuardGroupRanges(recoverable.map(item => item.index))'));
+const verification=section(source,'  async function hiddenFloorGuardVerify(','  function hiddenFloorGuardScheduleVerify(');
+assert.ok(!verification.includes('executeSlashCommand'));assert.ok(!verification.includes('/hide '));
+assert.match(source,/function assertActive\(\)/);assert.match(source,/chatContext\.subscribeLifecycle/);
+assert.match(source,/signal\.addEventListener\('abort', hiddenFloorGuardStop/);
+assert.match(source,/数据库连接已取消/);assert.match(source,/当前数据库写入已取消/);
 
-const verification = section(
-  source,
-  '  async function hiddenFloorGuardVerify(',
-  '  function hiddenFloorGuardScheduleVerify(',
-);
-assert.ok(!verification.includes('executeTLESlashCommand'));
-assert.ok(!verification.includes('/hide '),
-  'verification may detect and report lost hidden state, but must never re-hide automatically');
-
-console.log('TLE Hidden Floor Guard tests passed: identity-first matching, generation-ID conflicts, shifted-floor actions, ambiguous-match refusal, native recovery ranges and no automatic re-hide.');
+console.log('TLE Hidden Floor Guard module tests passed: identity-first matching, generation-ID conflicts, shifted-floor actions, ambiguous-match refusal, native recovery ranges and no automatic re-hide.');

@@ -125,3 +125,18 @@ The Test-only Core v0.3.310 introduces the Core-owned `session-pages` service an
 `session.registry-smoke@1.0.0` is a child of `session` and registers a temporary 「模块测试」 tab. It verifies parent visibility, frozen snapshots, registry notifications, dynamic page mounting and lifecycle cleanup. This module and its visible test page must not enter `modules/stable.json`.
 
 This is infrastructure only. Floor Hero, Hidden Floor Guard, Companion Hero and Mask Hero have not been extracted. The existing Session enable switch remains a UI-visibility switch and must never stop the `session` parent or Companion background auto-apply.
+
+
+## Phase 3.2.1 · Session Floor extraction
+
+The Test-only `session.floor@1.0.0` child module owns the Floor page and its complete business behavior. The Core retains only the Session Page Registry shell, the Session parent lifecycle and shared `chat-context` / `session-pages` services.
+
+- `session.floor` is a child of `session`; stopping or uninstalling Floor does not stop the Session parent or sibling modules.
+- The Floor page is registered dynamically through Session Page Registry and removed with the module AbortSignal.
+- The module owns native `/chat-jump`, `/hide`, `/unhide` actions, range paste helpers, hidden-floor fingerprints, recovery-batch calculation, IndexedDB backup and the protection observer.
+- `chat-context.subscribeLifecycle(handler)` notifies modules about `CHAT_CHANGED`, `CHAT_LOADED` and Core-detected `#chat` root replacement. Subscriptions are tied to the owning module AbortSignal.
+- The existing `TLEHiddenFloorGuard` IndexedDB database, `chats` object store, `schemaVersion: 1` records and fingerprint/recovery algorithms are preserved.
+- Module stop aborts pending animation-frame waits and IndexedDB transactions, disconnects observers, unsubscribes lifecycle listeners, closes the database and unregisters only the Floor page.
+- The temporary `session.registry-smoke` page is no longer included in the Test manifest; registry lifecycle coverage now lives in automated tests for the actual child module.
+
+Test Core v0.3.312 / Test Loader 0.3.4 are staged only in the Test channel. Stable Core v0.3.304, Stable Loader v0.3.6, Bootstrap v1.0.6 and `modules/stable.json` remain unchanged.

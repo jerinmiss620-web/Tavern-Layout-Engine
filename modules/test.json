@@ -62,23 +62,26 @@
       "enabled_by_default": true
     },
     {
-      "id": "session.registry-smoke",
-      "name": "Session Page Registry Smoke",
+      "id": "session.floor",
+      "name": "Session Floor",
       "version": "1.0.0",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "b96648e2e515de84b9e6fee3bd0cd7ae397bfc1f",
-      "source_path": "modules/src/session-registry-smoke.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b96648e2e515de84b9e6fee3bd0cd7ae397bfc1f/modules/src/session-registry-smoke.js",
-      "sha256": "23f541da80c4c280117b2e3f7250ae63fc93d455b13edfd07e25e8814a9a4b5d",
-      "size_bytes": 2295,
+      "source_commit": "a3af891d67b007ae61fd5739764ab098317c21bb",
+      "source_path": "modules/src/session-floor.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a3af891d67b007ae61fd5739764ab098317c21bb/modules/src/session-floor.js",
+      "sha256": "7db028a0e6cfbe84bbf0096697944639f1b3650d77b539db37888f783a068c79",
+      "size_bytes": 60855,
       "parent_id": "session",
       "dependencies": [],
       "permissions": [
-        "services:session-pages"
+        "services:session-pages",
+        "services:chat-context",
+        "host:window",
+        "host:document"
       ],
       "enabled_by_default": true
     }
   ],
-  "notes": "Test-only Core API v2 candidate. Existing HD Avatar and Core Services Smoke modules remain unchanged. Adds the Session parent module and a child registry-smoke page to validate owner-scoped registration, dynamic tab mounting, subscription updates and lifecycle cleanup. The smoke page is temporary and must not enter Stable. Stable Core v0.3.304, Loader v0.3.6, Bootstrap v1.0.6 and modules/stable.json remain unchanged."
+  "notes": "Test-only Core API v2 candidate. Keeps HD Avatar and Core Services Smoke unchanged; the Session parent owns the page hierarchy and the independently downloadable session.floor child owns the Floor UI, native jump/hide/unhide actions, hidden-floor protection database and lifecycle cleanup. Stable Core v0.3.304, Stable Loader v0.3.6, Bootstrap v1.0.6 and modules/stable.json remain unchanged."
 }

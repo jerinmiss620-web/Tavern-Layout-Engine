@@ -2,28 +2,28 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.310",
-  "minimum_loader_version": "0.3.3",
+  "latest_version": "0.3.312",
+  "minimum_loader_version": "0.3.4",
   "release": {
-    "version": "0.3.310",
-    "source_path": "test-releases/v0.3.310/TLE.js",
-    "source_commit": "e6c7862968d533c6b2e5b506e34ea74dc766f969",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e6c7862968d533c6b2e5b506e34ea74dc766f969/test-releases/v0.3.310/TLE.js",
-    "changelog_path": "test-releases/v0.3.310/CHANGELOG.md",
-    "sha256": "72a6f27424f9a1adab7c6b7a2d7bbbaf11d98f83153de5db4787c852decc12b2",
-    "size_bytes": 1232785
+    "version": "0.3.312",
+    "source_path": "test-releases/v0.3.312/TLE.js",
+    "source_commit": "a6fd268db126e4ba7b61bdb94c26403695f2b95b",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a6fd268db126e4ba7b61bdb94c26403695f2b95b/test-releases/v0.3.312/TLE.js",
+    "changelog_path": "test-releases/v0.3.312/CHANGELOG.md",
+    "sha256": "2f04a4a31e87b6be9c6d44e7eeffd02c610afc95f477783a97ad781b7ce65497",
+    "size_bytes": 1180938
   },
-  "status": "TEST v0.3.310 · Phase 3.2 Session Page Registry. Existing Session pages are registry-backed; the Test-only child module registers the temporary 「模块测试」 page to verify dynamic mounting, ordering, visibility and lifecycle cleanup. Test Loader 0.3.3 is required once because 0.3.2 is pinned to the previous manifest branch. ST / TT dual-host real-device validation PASS; Phase 3.2 accepted. Stable Core v0.3.304, Stable Loader v0.3.6, Bootstrap v1.0.6 and modules/stable.json remain unchanged.",
-  "recommended_loader_version": "0.3.3",
+  "status": "TEST v0.3.312 · Phase 3.2.1 Session Floor extraction. Floor UI, native jump/hide/unhide actions and hidden-floor protection are owned by the independently downloadable session.floor@1.0.0 child module. Core retains Session Page Registry and chat-context lifecycle services. Scroll-bottom behavior is preserved. Test Loader 0.3.4 is required. ST / TT real-device validation is pending. Stable Core v0.3.304, Stable Loader v0.3.6, Bootstrap v1.0.6 and modules/stable.json remain unchanged.",
+  "recommended_loader_version": "0.3.4",
   "loader_release": {
-    "version": "0.3.3",
-    "source_path": "loader/TLE-Remote-Loader-Test-0.3.3.js",
-    "source_commit": "e6c7862968d533c6b2e5b506e34ea74dc766f969",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e6c7862968d533c6b2e5b506e34ea74dc766f969/loader/TLE-Remote-Loader-Test-0.3.3.js",
-    "sha256": "dd0752880df452dcb5dc71cc2acfd10237652c650e44bc1fac4c45afe2f3fe28",
-    "size_bytes": 39885,
-    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.3.json",
-    "installer_commit": "e6c7862968d533c6b2e5b506e34ea74dc766f969",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/e6c7862968d533c6b2e5b506e34ea74dc766f969/loader/TLE-Remote-Loader-Test-0.3.3.json"
+    "version": "0.3.4",
+    "source_path": "loader/TLE-Remote-Loader-Test-0.3.4.js",
+    "source_commit": "b794badfae1c3a5ba4ce5ed57844c1eb0ccf5510",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b794badfae1c3a5ba4ce5ed57844c1eb0ccf5510/loader/TLE-Remote-Loader-Test-0.3.4.js",
+    "sha256": "44bef85c52bbde60c38448c1b743ce4b8eba4521f8a00d84f6d888cf41ffd55d",
+    "size_bytes": 39879,
+    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.4.json",
+    "installer_commit": "eb2adf24f7950df1eb7f2dce76dde9736195d3c1",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/eb2adf24f7950df1eb7f2dce76dde9736195d3c1/loader/TLE-Remote-Loader-Test-0.3.4.json"
   }
 }
