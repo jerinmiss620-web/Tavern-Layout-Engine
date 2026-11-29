@@ -21,8 +21,10 @@ assert.match(core, /name: 'HD Avatar Engine'/);
 assert.match(core, /permissions: \['host:script-window', 'host:window', 'host:document'\]/);
 assert.match(core, /moduleLoader\.start\(\)/);
 assert.equal(stable.core_api_version, 2);
-assert.deepEqual(stable.modules.map(module => module.id), ['session', 'session.floor'],
-  'Stable should promote Session Floor without promoting the separate Avatar pilot.');
+assert.deepEqual(stable.modules.map(module => module.id), [
+  'session', 'session.floor', 'session.mask', 'session.companion',
+  'organizer.content', 'gallery.home', 'chat.fade', 'chat.scroll-bottom',
+], 'Stable should promote the eight production modules while keeping the Avatar pilot separate.');
 assert.equal(test.channel, 'test');
 assert.equal(test.modules.length, 10);
 assert.ok(test.modules.some(module => module.id === 'organizer.content' && module.version === '1.0.0'));
@@ -36,6 +38,10 @@ const sessionParent = test.modules.find(module => module.id === 'session');
 const sessionFloor = test.modules.find(module => module.id === 'session.floor');
 const sessionMask = test.modules.find(module => module.id === 'session.mask');
 const sessionCompanion = test.modules.find(module => module.id === 'session.companion');
+const organizerContent = test.modules.find(module => module.id === 'organizer.content');
+const galleryHome = test.modules.find(module => module.id === 'gallery.home');
+const chatFade = test.modules.find(module => module.id === 'chat.fade');
+const chatScrollBottom = test.modules.find(module => module.id === 'chat.scroll-bottom');
 assert.equal(sessionParent.api_version, 2);
 assert.equal(sessionParent.parent_id, null);
 assert.deepEqual(sessionParent.permissions, ['services:session-pages']);
@@ -48,7 +54,9 @@ assert.deepEqual(sessionCompanion.permissions, ['services:session-pages', 'servi
 assert.equal(sessionMask.api_version, 2);
 assert.equal(sessionMask.parent_id, 'session');
 assert.deepEqual(sessionMask.permissions, ['services:session-pages', 'services:chat-context', 'host:window', 'host:document']);
-assert.deepEqual(stable.modules, [sessionParent, sessionFloor]);
+assert.deepEqual(stable.modules, [sessionParent, sessionFloor, sessionMask, sessionCompanion,
+  organizerContent, galleryHome, chatFade, chatScrollBottom]);
+assert.equal(stable.modules.some(module => module.id === 'avatar.hd' || module.id === 'core.services-smoke'), false);
 assert.match(core, /sessionPageRegistry\.core\.mountUI\(panel/);
 assert.match(core, /sessionPageRegistry\.service/);
 assert.match(core, /subscribeLifecycle\(handler\)/);
