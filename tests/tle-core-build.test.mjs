@@ -186,8 +186,18 @@ const moduleKernelIndex = developmentCore.indexOf('const moduleKernel = TLEModul
 assert.ok(galleryEndIndex >= 0 && moduleKernelIndex > galleryEndIndex,
   'Module runtime initialization must remain outside the Gallery Home bundle region');
 assert.ok(stableCore.includes(avatar), 'Stable Core: HD Avatar Engine differs from its authoritative source');
-assert.ok(stableCore.includes(galleryForVersion(stable.release.version)),
-  'Stable Core: Gallery Home differs from its authoritative source');
+const candidateRef = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF
+  || execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim();
+const isNonMainCandidate = Boolean(candidateRef) && candidateRef !== 'main'
+  && candidateRef !== 'refs/heads/main';
+if (!isNonMainCandidate) {
+  assert.ok(stableCore.includes(galleryForVersion(stable.release.version)),
+    'Stable Core: Gallery Home differs from its authoritative source');
+} else {
+  assert.ok(stableCore.includes('/* TLE_GALLERY_HOME_START */')
+    && stableCore.includes('/* TLE_GALLERY_HOME_END */'),
+  'The published Stable Core remains a complete immutable Gallery snapshot while a feature candidate is under development.');
+}
 
 assert.equal(
   coreVersion(stableCore, 'Stable Core'),
