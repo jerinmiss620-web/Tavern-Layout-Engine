@@ -1,6 +1,6 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 状态：Phase 3.1 Core Services API v2 / 生命周期安全加固已通过 ST / TT 实机验收，并已通过 PR #35 合并到 main（Merge Commit `be544dde55d28a12ce6fa11528bd34239b6cd36f`）；Test Core v0.3.309 仍仅用于 Test 通道；合并后的 Main CI 暴露了开发候选版本选择测试的假设缺陷，正在独立修复；业务模块尚未迁移。
+> 状态：Phase 3.1 Core Services API v2 / 生命周期安全加固已通过 ST / TT 实机验收，并已通过 PR #35 合并到 main（`be544dde55d28a12ce6fa11528bd34239b6cd36f`）；Main 上的 Test 候选版本选择回归测试已通过 PR #36 修复（`a1d623b47faeb73cc934ba2db3beecc3742a4997`），合并后 Main 全量 CI PASS；Test Core v0.3.309 仍仅用于 Test 通道；Stable v0.3.304 未变；业务模块尚未迁移。
 >
 > 唯一基线：`main@cb4f241a54a5890f11e0b0f8ac1bbc5f12fb9330`（2026-11-29）。
 >

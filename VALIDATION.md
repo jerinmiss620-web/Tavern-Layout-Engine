@@ -294,3 +294,12 @@
 - This was a **test-selection defect**, not a runtime or Stable artifact failure. The Stable plan, `latest.json`, `loader/latest.json`, `modules/stable.json`, and Stable Core v0.3.304 remained unchanged. All other regression steps reached before the version assertion passed.
 - Correct rule: main must always keep `latest.json` aligned with `release-plan.json`; development Core follows the active Test candidate whenever `channels/test.json` is ahead of the Stable Core plan, and otherwise follows the Stable plan. Feature branches continue to validate against the active Test candidate.
 - A small isolated fix is being applied on `fix/main-test-candidate-version-guard-20261129`. Phase 3.2 implementation is paused until the post-merge Main workflow passes.
+
+
+## 2026-11-29 · Main CI restored after PR #36
+
+- PR #36 merged with Merge Commit `a1d623b47faeb73cc934ba2db3beecc3742a4997`.
+- The version guard now selects the Test candidate when `channels/test.json` is ahead of the Stable release plan, including on `main`; otherwise it selects the Stable plan. On main, the test always asserts `latest.json` and `release-plan.json` agree.
+- Main workflow Run `46230774519` completed successfully against the merge commit. The full-source regression suite, publication guards, immutable manifest/artifact verification and downloaded-release runtime replay passed.
+- Stable files were compared by Git blob SHA against the pre-Phase-3 baseline: `modules/stable.json`, `latest.json`, `loader/latest.json`, Stable Core v0.3.304, Stable Loader Runtime v0.3.6 and Bootstrap v1.0.6 are unchanged.
+- Phase 3.2 branch `integration/phase-3.2-session-page-registry-20261129` is based on this exact passing Main commit. No Session business code has been migrated yet.
