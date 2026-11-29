@@ -304,7 +304,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 #### Phase 3.6.2 · 渐隐侠
 
-**状态：开发中。** 分支：`integration/phase-3.6.2-chat-fade-20261130`，基线：`main@9b4e093f5e19ce254fe13e25724b77c6a63c0ae0`。
+**状态：自动化回归 PASS，待 PR 审查与合并。** 分支：`integration/phase-3.6.2-chat-fade-20261130`，基线：`main@9b4e093f5e19ce254fe13e25724b77c6a63c0ae0`。
 
 - 已建立唯一权威源码 `development/chat-fade/chat-fade.js`，独立模块 `chat.fade@1.0.0`，Test Manifest 已固定源码 Commit、SHA-256 与 UTF-8 字节数。
 - Core 已改为通过 Fade Engine API 管理开关、状态、刷新和底部留白；远程模块启动后接管，停止 / 失败 / 卸载时恢复 Core fallback。
@@ -312,7 +312,8 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - 保留双背景源识别：优先识别主题 html/body CSS 背景（包括渐变），同时保留 #bg1 壁纸镜像、背景层替换检测、主题样式变更检测与 ResizeObserver。
 - 保留 TLE 原设置面板的两个设置项及 `tle.chatFade.enabled`、`tle.chatFade.bottomPadding` 两个 localStorage 键；不新建设置界面。
 - 现有 `tests/tle-chat-fade-background.test.mjs` 已改为针对 Test Core 候选运行；新增 `tests/tle-chat-fade-module.test.mjs` 覆盖模块创建、开关、样式所有权与 AbortSignal 清理；新增 Stable-equivalence 测试验证迁移没有改变 Stable 行为。
-- Test Core v0.3.319 / Test Loader 0.3.7 / 九模块 Manifest 已建立；自动化 CI 与远程固定源码校验仍待最终闭环。
+- Test Core v0.3.319 / Test Loader 0.3.7 / 九模块 Manifest 已建立；Test Core、Test Loader 与九个模块均固定不可变 Commit、SHA-256 和 UTF-8 字节数。
+- 2026-11-30 · Push CI run `46295264287` 全量 PASS：Core 构建同步、Fade 背景与模块生命周期、Stable-equivalence、发布暂存模拟、Manifest 和远程 Test 更新链校验全部通过。
 - Stable Core v0.3.313、Stable Loader 0.3.6、Bootstrap 1.0.6 与 Stable Manifest 均未修改。
 
 #### Phase 3.6.3 · 回底侠
