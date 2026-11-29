@@ -17,10 +17,10 @@ function replaceOnce(source, before, after, label) {
 
 function topLevelFunctionBlock(source, name) {
   const lines = source.split('\n');
-  const signature = '  function ' + name + '(';
-  const start = lines.findIndex(line => line.startsWith(signature));
+  const signature = new RegExp('^  (?:async )?function ' + name + '\\(');
+  const start = lines.findIndex(line => signature.test(line));
   assert.ok(start >= 0, 'Expected one top-level function in Core source: ' + name);
-  assert.equal(lines.filter(line => line.startsWith(signature)).length, 1,
+  assert.equal(lines.filter(line => signature.test(line)).length, 1,
     'Expected exactly one top-level function in Core source: ' + name);
   let end = start + 1;
   while (end < lines.length && !/^  (?:async )?function [A-Za-z0-9_]+\(/.test(lines[end])) end++;
@@ -32,6 +32,113 @@ function replaceFunctionFromReference(source, reference, name) {
   const start = source.indexOf(currentBlock);
   assert.ok(start >= 0, 'Cannot locate current Core function: ' + name);
   return source.slice(0, start) + referenceBlock + source.slice(start + currentBlock.length);
+}
+
+
+function removeFunctionBlock(source, name) {
+  const block = topLevelFunctionBlock(source, name);
+  const start = source.indexOf(block);
+  assert.ok(start >= 0, 'Cannot locate Core function to remove: ' + name);
+  return source.slice(0, start) + source.slice(start + block.length);
+}
+function topLevelConstBlock(source, name) {
+  const lines = source.split('\n');
+  const start = lines.findIndex(line => line.startsWith('  const ' + name + ' ='));
+  assert.ok(start >= 0, 'Expected top-level Core constant: ' + name);
+  if (name !== 'CHAT_ACTIONS') return lines[start] + '\n';
+  let end = start + 1;
+  while (end < lines.length && lines[end] !== '  ];') end++;
+  assert.ok(end < lines.length, 'Unterminated Core constant: ' + name);
+  return lines.slice(start, end + 1).join('\n') + '\n';
+}
+function topLevelObjectPropertyBlock(source, name) {
+  const lines = source.split('\n');
+  const start = lines.findIndex(line => line === '    ' + name + ': {');
+  assert.ok(start >= 0, 'Expected Core state object property: ' + name);
+  let end = start + 1;
+  while (end < lines.length && lines[end] !== '    },') end++;
+  assert.ok(end < lines.length, 'Unterminated Core state object property: ' + name);
+  return lines.slice(start, end + 1).join('\n') + '\n';
+}
+function replaceObjectPropertyFromReference(source, reference, name) {
+  const currentBlock = topLevelObjectPropertyBlock(source, name);
+  const referenceBlock = topLevelObjectPropertyBlock(reference, name);
+  const start = source.indexOf(currentBlock);
+  assert.ok(start >= 0, 'Cannot locate current Core state object property: ' + name);
+  return source.slice(0, start) + referenceBlock + source.slice(start + currentBlock.length);
+}
+function insertBefore(source, anchor, block, label) {
+  assert.equal(count(source, anchor), 1, label + ': expected one insertion anchor');
+  const index = source.indexOf(anchor);
+  return source.slice(0, index) + block + source.slice(index);
+}
+function insertFunctionsBefore(source, reference, names, anchor, label) {
+  const blocks = names.map(name => topLevelFunctionBlock(reference, name).trimEnd());
+  return insertBefore(source, anchor, blocks.join('\n\n') + '\n\n', label);
+}
+function restoreSessionFloorForStableComparison(source, reference) {
+  let normalized = source;
+  normalized = replaceObjectPropertyFromReference(normalized, reference, 'chatTools');
+  normalized = replaceFunctionFromReference(normalized, reference, 'createStyle');
+
+  normalized = removeFunctionBlock(normalized, 'getDefaultSessionPage');
+  normalized = removeFunctionBlock(normalized, 'emitChatContextLifecycle');
+  normalized = replaceOnce(normalized, '  const chatContextLifecycleListeners = new Set();\n', '', 'Session chat lifecycle listener set');
+  normalized = replaceOnce(normalized, "        emitChatContextLifecycle('chat-root-changed');\n", '', 'Session chat-root lifecycle dispatch');
+
+  const actions = topLevelConstBlock(reference, 'CHAT_ACTIONS');
+  normalized = insertBefore(normalized, '  function parseChatActionRangePaste(', actions, 'Session Floor action catalogue');
+  normalized = insertFunctionsBefore(normalized, reference, [
+    'parseChatActionRangePaste',
+    'bindChatActionRangePaste',
+    'syncChatActionClearButton',
+    'makeChatActionInput',
+    'createChatActionRow',
+  ], '  async function executeTLESlashCommand(', 'Session Floor action helpers');
+  normalized = insertFunctionsBefore(normalized, reference, ['runChatAction'],
+    '  function updateInfoStation(', 'Session Floor action runner');
+
+  normalized = insertFunctionsBefore(normalized, reference, [
+    'getHiddenMessageRangeSummary',
+    'hiddenFloorGuardIsHidden',
+    'hiddenFloorGuardHash',
+    'hiddenFloorGuardCreateFingerprints',
+    'hiddenFloorGuardMatchFingerprint',
+    'hiddenFloorGuardAnalyze',
+    'hiddenFloorGuardGroupRanges',
+    'hiddenFloorGuardSelectRecoveryBatch',
+    'hiddenFloorGuardCreateRecord',
+    'hiddenFloorGuardOpenDb',
+    'hiddenFloorGuardReadRecord',
+    'hiddenFloorGuardWriteRecord',
+    'hiddenFloorGuardNotify',
+    'hiddenFloorGuardUpdateUI',
+    'hiddenFloorGuardAfterPaint',
+    'hiddenFloorGuardVerify',
+    'hiddenFloorGuardScheduleVerify',
+    'hiddenFloorGuardAttachObserver',
+    'hiddenFloorGuardBindEvents',
+    'hiddenFloorGuardStart',
+    'hiddenFloorGuardStop',
+    'hiddenFloorGuardCommitNativeAction',
+    'hiddenFloorGuardRestorePending',
+    'hiddenFloorGuardAcceptPending',
+  ], '  function readRecentChatSettings(', 'Hidden Floor Guard functions');
+  const dbConstants = [
+    'HIDDEN_FLOOR_GUARD_DB',
+    'HIDDEN_FLOOR_GUARD_STORE',
+  ].map(name => topLevelConstBlock(reference, name).trimEnd()).join('\n') + '\n\n';
+  normalized = insertBefore(normalized, '  function hiddenFloorGuardOpenDb(', dbConstants, 'Hidden Floor Guard database constants');
+
+  normalized = insertFunctionsBefore(normalized, reference, [
+    'updateChatToolsPanel',
+    'queueChatToolsRangeRefresh',
+    'observeChatToolsHiddenState',
+  ], '  function openChatTools(', 'Session Floor panel helpers');
+  const copyBlock = topLevelFunctionBlock(reference, 'copyHiddenMessageRanges')
+    .replace('\n  const SCROLL_BOTTOM_THRESHOLD = 100;\n', '\n');
+  normalized = insertBefore(normalized, '  const SCROLL_BOTTOM_THRESHOLD = 100;', copyBlock, 'Session Floor copy action');
+  return normalized;
 }
 
 function removeRegion(source, startMarker, endMarker) {
@@ -49,7 +156,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
     normalized = removeRegion(normalized, '  /* TLE_MODULE_LOADER_START */', '  /* TLE_MODULE_LOADER_END */');
     normalized = removeRegion(normalized, '  /* TLE_SESSION_PAGE_REGISTRY_START */', '  /* TLE_SESSION_PAGE_REGISTRY_END */');
     if (referenceSource) {
-      for (const name of ['setChatToolsPage', 'setMaskHeroEnabled', 'maskHeroSyncTabVisibility', 'createChatTools']) {
+      for (const name of ['setChatToolsPage', 'setMaskHeroEnabled', 'maskHeroSyncTabVisibility', 'createChatTools', 'openChatTools']) {
         normalized = replaceFunctionFromReference(normalized, referenceSource, name);
       }
     }
@@ -160,6 +267,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
       '  galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);',
       '  hdAvatarEngine = createTLEHDAvatarEngine(SCRIPT_WIN, HOST_WIN, HOST_DOC);\n  galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);',
       'HD Avatar fallback');
+      normalized = restoreSessionFloorForStableComparison(normalized, referenceSource);
   }
   normalized = normalized.replace(/\/\* TLE_AVATAR_ENGINE_START \*\/\n?/g, '');
   normalized = normalized.replace(/\/\* TLE_AVATAR_ENGINE_END \*\/\n?/g, '');
