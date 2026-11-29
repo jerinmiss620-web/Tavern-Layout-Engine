@@ -18131,6 +18131,11 @@ function createTLEGalleryHome(window, document) {
 
   function destroy() {
     if (state.destroyed) return;
+    /* TLE_GALLERY_MODULE_DESTROY_START */
+    for (const unsubscribe of galleryModuleEventCleanups.splice(0)) {
+      try { unsubscribe(); } catch {}
+    }
+    /* TLE_GALLERY_MODULE_DESTROY_END */
     try { moduleLoader.destroy(); } catch (error) { console.error('[TLE Module Loader] 卸载模块加载器失败。', error); }
     try { moduleKernel.destroy(); } catch (error) { console.error('[TLE Module Kernel] 卸载模块失败。', error); }
     try { state.chatTools.pageRegistryUI?.destroy(); } catch (error) {
@@ -18499,6 +18504,62 @@ function createTLEGalleryHome(window, document) {
   galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);
   galleryHome.setEnabled(recordPreviewEnabled);
   galleryHome.start();
+
+  /* TLE_GALLERY_MODULE_BRIDGE_START */
+  let galleryHomeOwner = 'fallback';
+  const galleryModuleEventCleanups = [];
+
+  function startGalleryFallback() {
+    if (state.destroyed || state.abort.signal.aborted) return false;
+    if (galleryHomeOwner === 'fallback' && galleryHome) return true;
+    try {
+      const fallback = createTLEGalleryHome(HOST_WIN, HOST_DOC);
+      fallback.setEnabled(recordPreviewEnabled);
+      fallback.start();
+      galleryHome = fallback;
+      galleryHomeOwner = 'fallback';
+      return true;
+    } catch (error) {
+      console.error('[TLE Gallery] Core fallback startup failed.', error);
+      return false;
+    }
+  }
+
+  function activateGalleryModule() {
+    if (state.destroyed || state.abort.signal.aborted || galleryHomeOwner === 'module') return false;
+    const api = moduleKernel.getAPI('gallery.home');
+    if (!api || typeof api.create !== 'function') return false;
+    try {
+      const remote = api.create({
+        window: HOST_WIN,
+        document: HOST_DOC,
+        signal: state.abort.signal,
+      });
+      remote.setEnabled(recordPreviewEnabled);
+      remote.start();
+      galleryHome = remote;
+      galleryHomeOwner = 'module';
+      return true;
+    } catch (error) {
+      console.error('[TLE Gallery] Remote module activation failed; retaining Core fallback.', error);
+      startGalleryFallback();
+      return false;
+    }
+  }
+
+  function onGalleryModuleLifecycle(payload, meta) {
+    if ((payload?.id || payload?.moduleId) !== 'gallery.home') return;
+    if (meta?.event === 'module:started') activateGalleryModule();
+    else if (['module:stopped', 'module:failed', 'module:unregistered'].includes(meta?.event)) {
+      startGalleryFallback();
+    }
+  }
+
+  for (const event of ['module:started', 'module:stopped', 'module:failed', 'module:unregistered']) {
+    galleryModuleEventCleanups.push(moduleKernel.events.on(event, onGalleryModuleLifecycle));
+  }
+  /* TLE_GALLERY_MODULE_BRIDGE_END */
+
   createStyle();
   createPanel();
   applyCompatibilitySettings();
