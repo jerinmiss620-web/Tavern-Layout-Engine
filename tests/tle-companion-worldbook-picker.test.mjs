@@ -33,6 +33,7 @@ const { window } = dom;
 const sandbox = {
   HOST_WIN: window,
   HOST_DOC: window.document,
+  companionPickerCleanups: new Set(),
   quickUI: {
   sequence: 0,
   node(tag, className = '', text = '') {
@@ -117,6 +118,14 @@ assert.equal(picker.trigger.disabled, false);
 assert.equal(checkboxes[1].disabled, false);
 assert.equal(checkboxes[2].disabled, true,
   're-enabling the row must not unlock unavailable saved items');
+
+// Removing an editor while its fallback dropdown is open must release global listeners.
+picker.trigger.click();
+assert.equal(sandbox.companionPickerCleanups.size, 1);
+picker.node.remove();
+await new Promise(resolve => window.setTimeout(resolve, 0));
+assert.equal(sandbox.companionPickerCleanups.size, 0,
+  'detaching the picker must automatically dispose its document/window listeners');
 
 dom.window.close();
 console.log('TLE companion worldbook dropdown and multi-select synchronization checks passed.');
