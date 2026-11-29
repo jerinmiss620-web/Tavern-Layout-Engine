@@ -4,7 +4,7 @@ const PAGE_ID = 'session.mask';
 const PLAN_STORAGE_KEY = 'tle.maskHero.plans.v1';
 const ENABLED_STORAGE_KEY = 'tle.maskHero.enabled';
 const STYLE_ID = 'tle-session-mask-style';
-const STYLE_TEXT = `[data-chat-tools-page="mask"] [data-chat-tools-page="mask"] { flex: 1 1 auto; overflow-y: auto; }
+const STYLE_TEXT = `[data-chat-tools-page="mask"] { flex: 1 1 auto; overflow-y: auto; }
 [data-chat-tools-page="mask"] .tle-mask-hero-root { display:flex; flex-direction:column; gap:12px; min-width:0; }
 [data-chat-tools-page="mask"] .tle-mask-hero-toolbar,
 [data-chat-tools-page="mask"] .tle-mask-hero-actions,
