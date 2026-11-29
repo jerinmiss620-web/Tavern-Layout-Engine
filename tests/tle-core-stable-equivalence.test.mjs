@@ -26,4 +26,6 @@ assert.equal(
   'Development Core must remain Stable-equivalent after normalizing independently managed modules and their Core fallbacks.',
 );
 
-console.log('TLE Core Stable-equivalence normalization passed, including Chat Fade extraction.');
+assert.match(stableCore, /TLE_CHAT_SCROLL_BOTTOM_MODULE_BRIDGE_START/,
+  'Stable Core must include the final Chat Scroll Bottom lifecycle bridge.');
+console.log('TLE Core Stable-equivalence normalization passed for the fully modular Stable source.');
