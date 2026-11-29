@@ -92,6 +92,8 @@ function restoreSessionFloorForStableComparison(source, reference) {
   ], '  async function executeTLESlashCommand(', 'Session Floor action helpers');
   const actions = topLevelConstBlock(reference, 'CHAT_ACTIONS');
   normalized = insertBefore(normalized, '  function readInfoSettings(', actions, 'Session Floor action catalogue');
+  normalized = replaceOnce(normalized, '  ];\n\n  function readInfoSettings(', '  ];\n  function readInfoSettings(',
+    'Session Floor action catalogue boundary spacing');
   normalized = insertFunctionsBefore(normalized, reference, ['runChatAction'],
     '  function updateInfoStation(', 'Session Floor action runner');
 
