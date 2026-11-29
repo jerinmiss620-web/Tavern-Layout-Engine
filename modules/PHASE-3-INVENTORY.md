@@ -242,7 +242,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - 子模块独立停止 / 重启只清理自己的页面、样式、观察器、RAF、数据库事务和生命周期订阅；停止父模块时才级联停止子模块；停止楼层侠不得影响会话侠容器或兄弟模块。
 - Stable 发布候选为 Core v0.3.313 / Stable Loader 0.3.6 / Bootstrap 1.0.6；Stable Manifest 已固定 `session` 与 `session.floor` 的 Commit、SHA-256 和字节数。
 - Test Loader 0.3.4 仅支持 GitHub Raw 单线路；TT 未能通过该 Test Loader 加载 v0.3.312，因此不再投入时间修补 Test Loader。正式 Loader 0.3.6 已有 jsDelivr → Fastly → GitHub Raw 多线路，Core 模块下载器也已补齐相同回退。
-- ST 实机验收通过；TT 最终验收改为使用正式更新链。**TT 通过前不进入 Phase 3.3。**
+- ST 实机验收通过；TT 正式更新链尚未通过实机确认，独立列为技术事项。**该事项不再阻塞 Phase 3.3 开发；发布验收状态必须如实记录。**
 
 ### Phase 3.3 · 打码侠
 
@@ -317,7 +317,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - Main CI Run `46263965195` 全量通过：Core 构建同步、模块生命周期、Floor 与 Hidden Floor Guard、Stable/Test Manifest、不可变源码远程校验，以及使用实际下载 Bootstrap / Loader / Core 文件的更新链重放均通过。
 - ST 实机验收通过。**TT 最终实机验收改为通过现有 Bootstrap 1.0.6 → Stable Loader 0.3.6 → Stable Core v0.3.313 正式链路进行**；不再要求用户修复或重测 Test Loader 0.3.4。
 
-**当前只剩 TT 正式链路的实机确认；确认前不进入 Phase 3.3 打码侠迁移。**
+**Phase 3.3 已启动：开发分支 `integration/phase-3.3-session-mask-20261129`，基于当前 main。TT 正式链路验收仍未通过，但已从 Phase 3.3 开发门槛中移除；不得将未验证的 TT 结果标记为通过。**
 
 ## 10. 模块迁移完成后的新增功能待办
 
