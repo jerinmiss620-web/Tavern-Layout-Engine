@@ -8,12 +8,13 @@ const manifest = JSON.parse(read('latest.json'));
 const plan = JSON.parse(read('release-plan.json'));
 const testManifest = JSON.parse(read('channels/test.json'));
 const testVersion = testManifest.release.version;
-const source = read('development/organizer/TLE.js');
+const coreSource = read('development/organizer/TLE.js');
+const source = read('modules/src/session-companion.js');
 const previous = read('tests/fixtures/legacy/core-v0.3.260.js');
 const release = read(manifest.release.source_path);
 // The archived Mask Hero test manifest intentionally remains on v0.3.302;
 // the stable manifest is the source of truth for the promoted Core; the Test manifest tracks the development candidate.
-const developmentVersion = source.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
+const developmentVersion = coreSource.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
 const installer = JSON.parse(read(`releases/v${manifest.release.version}/TLE-${manifest.release.version}-import.json`));
 
 assert.equal(developmentVersion, testVersion, 'development Core header must match the Test channel candidate version');
@@ -27,7 +28,7 @@ if (plan.core === manifest.latest_version) {
   assert.equal(source, read('releases/v' + plan.core + '/TLE.js'),
     'A staged Core candidate must match the authoritative development source byte-for-byte');
 }
-new vm.Script(source, { filename: `TLE v${developmentVersion}` });
+new vm.Script(coreSource, { filename: `TLE v${developmentVersion}` });
 
 function section(text, startMarker, endMarker) {
   const start = text.indexOf(startMarker);
@@ -79,7 +80,7 @@ assert.match(handler, /const startupRestore = companionRuntime\.startupRestorePe
 assert.match(handler, /companionShouldAutoApply\(\{ choice, force, changed, boundaryChanged, manualHold, startupRestore \}\)/);
 assert.match(source, /function companionQueueStartupRestore\(attempt = 0\)/);
 assert.match(source, /companionRuntime\.startupRetryTimer = HOST_WIN\.setTimeout/);
-const cleanup = section(source, '  function companionCleanup() {', '  function setChatToolsPage(');
+const cleanup = section(source, '  function companionCleanup() {', '  function mountPage(');
 assert.match(cleanup, /clearTimeout\(companionRuntime\.startupRetryTimer\)/);
 assert.match(cleanup, /companionRuntime\.startupRestorePending = false;/);
 
@@ -130,10 +131,10 @@ assert.match(source, /未能应用任何项目/);
 assert.match(source, /companionUnavailableReason\(field, target, error\)/);
 assert.match(source, /companionQueueGenerationRetry\(\)/);
 assert.match(source, /companionScheduleState\(data, role\)/);
-assert.ok(source.includes('Core v' + developmentVersion));
-assert.ok(source.includes('Host Diagnostics 2.0 · v' + developmentVersion));
-assert.ok(source.includes('data-tle-update-summary>v' + developmentVersion));
-assert.ok(source.includes('data-tle-runtime-version>v' + developmentVersion));
-assert.ok(source.includes("version: '" + developmentVersion + "'"));
+assert.ok(coreSource.includes('Core v' + developmentVersion));
+assert.ok(coreSource.includes('Host Diagnostics 2.0 · v' + developmentVersion));
+assert.ok(coreSource.includes('data-tle-update-summary>v' + developmentVersion));
+assert.ok(coreSource.includes('data-tle-runtime-version>v' + developmentVersion));
+assert.ok(coreSource.includes("version: '" + developmentVersion + "'"));
 
 console.log('TLE companion initialization and schedule-recovery checks passed: development v' + developmentVersion + '.');
