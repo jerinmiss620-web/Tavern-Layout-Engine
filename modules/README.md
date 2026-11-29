@@ -139,4 +139,4 @@ The Test-only `session.floor@1.0.0` child module owns the Floor page and its com
 - Module stop aborts pending animation-frame waits and IndexedDB transactions, disconnects observers, unsubscribes lifecycle listeners, closes the database and unregisters only the Floor page.
 - The temporary `session.registry-smoke` page is no longer included in the Test manifest; registry lifecycle coverage now lives in automated tests for the actual child module.
 
-Test Core v0.3.311 / Test Loader 0.3.4 are staged only in the Test channel. Stable Core v0.3.304, Stable Loader v0.3.6, Bootstrap v1.0.6 and `modules/stable.json` remain unchanged.
+Test Core v0.3.312 / Test Loader 0.3.4 are staged only in the Test channel. Stable Core v0.3.304, Stable Loader v0.3.6, Bootstrap v1.0.6 and `modules/stable.json` remain unchanged.
