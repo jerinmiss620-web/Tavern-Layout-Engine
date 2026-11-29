@@ -1,8 +1,12 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 状态：Phase 3.2.1 已完成 Stable promotion。PR #38 合并模块实现；PR #39 将 Stable Core v0.3.313 与仅含 `session` / `session.floor` 的 Stable Manifest 正式合并至 main，合并提交 `9ccbbac601cfeb68e3bf3033836cdb5a2c32db9d`。Stable Loader 0.3.6 与 Bootstrap 1.0.6 保持不变；Test Loader 0.3.4 不再参与正式更新链。
+> 当前状态（2026-11-30）：Phase 3.5 Organizer Content 与 Phase 3.6.1 Gallery Home 均已合并至 `main`。最新合并提交为 PR #42 `c12a1776393e27f80a9fe3a1cf27749b79ea8c5b`；Phase 3.6.1 的完整自动化 CI 与远程固定源码校验通过。
 >
-> 当前基线：`main@9ccbbac601cfeb68e3bf3033836cdb5a2c32db9d`；正式版本：Core v0.3.313 / Loader Runtime v0.3.6 / Bootstrap v1.0.6。
+> 当前正式基线：`main@c12a1776393e27f80a9fe3a1cf27749b79ea8c5b`。Stable Core v0.3.313、Stable Loader Runtime 0.3.6、Bootstrap 1.0.6 与 `modules/stable.json` 均未被 Phase 3.5 / 3.6.1 修改；Stable Manifest 仍仅包含 `session` 与 `session.floor`。
+>
+> 当前 Test 通道：Core v0.3.318 / Test Loader 0.3.6 / Test Manifest 8 个模块（Avatar、Services Smoke、Session 父模块及三个子模块、Organizer Content、Gallery Home）。Test Loader 只用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
+>
+> 下一阶段：从当前 `main` 新建 Phase 3.6.2 分支，单独迁移渐隐侠；完成后再进入 Phase 3.6.3 回底侠。
 >
 > 第一轮功能域行号审计参考：`main@cb4f241a54a5890f11e0b0f8ac1bbc5f12fb9330`。
 >
@@ -281,7 +285,15 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 #### Phase 3.6.1 · Gallery Home
 
-**状态：远程模块已建立，Core fallback 与模块生命周期接入已完成；自动化回归进行中。**
+**状态：已完成并合并。**
+
+- PR #42 已合并到 `main`，合并提交 `c12a1776393e27f80a9fe3a1cf27749b79ea8c5b`；PR Push CI 与 PR CI 均 PASS。
+- `gallery.home@1.0.0` 的唯一权威源码为 `development/gallery-home/gallery-home.js`，由确定性构建生成独立模块；Test Manifest 固定不可变 Commit、SHA-256 与 UTF-8 字节数。
+- Core 保留由同一权威源码构建的 fallback；远程模块启动后接管，停止、失败或卸载时自动回退；重复回退激活幂等，远程启动失败后也能恢复。
+- 模块实例同时绑定模块 AbortSignal 与 Core 宿主 AbortSignal；卸载清理观察器、事件订阅、计时器、样式与 Gallery DOM。
+- 原有首页记录预览、角色详情、聊天文件、布局设置、显示范围与主题兼容行为保留；未重做 UI。
+- Test Core v0.3.318 / Test Loader 0.3.6 / 八模块 Manifest 的自动化回归与远程固定源码校验全部通过；未安排手动 Test Loader 或 TT 实机验收。
+- Stable Core v0.3.313、Stable Loader 0.3.6、Bootstrap 1.0.6 与 Stable Manifest 未修改。
 
 - `gallery.home@1.0.0` 从 `development/gallery-home/gallery-home.js` 生成自包含远程模块，Test Manifest 固定 Commit、SHA-256 与 UTF-8 字节数。
 - Core 继续保留同一权威 Gallery 源码构建的 fallback；启动时先显示 fallback，远程模块成功启动后再切换为远程实例。
@@ -292,8 +304,14 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 #### Phase 3.6.2 · 渐隐侠
 
+**状态：下一项；从最新 `main` 新建独立开发分支。**
+
 - 作为独立模块迁移背景源识别、壁纸镜像、主题 CSS 背景、遮罩、顶部 / 底部开关与资源清理。
 - 保留双背景源模式及已有主题兼容规则；Core fallback 在远程模块离线恢复闭环前不移除。
+- 现有 `tests/tle-chat-fade-background.test.mjs` 是必须保留并扩展的回归基线，尤其覆盖无 `#bg1` 时的 html/body CSS 渐变、纯色背景识别、背景源优先级、Observer 重绑定和无轮询约束。
+- 渐隐侠专属 CSS 必须随模块注入并在卸载时移除；Core fallback 与远程模块必须由同一权威源码构建，禁止维护两份手工复制实现。
+- Core 设置面板仍保留现有两个设置项（渐隐侠开关、底部留白开关），不新建设置界面；状态诊断改为读取模块 API，不继续暴露模块内部 `state`。
+- 迁移需保留 `tle.chatFade.enabled` 与 `tle.chatFade.bottomPadding` 两个 localStorage 键及现有默认值。
 
 #### Phase 3.6.3 · 回底侠
 
