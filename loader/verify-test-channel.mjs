@@ -112,7 +112,7 @@ assert.deepEqual(servicesSmoke.permissions, ['services:chat-context', 'services:
 const servicesSmokeSource = readText(servicesSmoke.source_path);
 assert.equal(createHash('sha256').update(servicesSmokeSource, 'utf8').digest('hex'), servicesSmoke.sha256);
 assert.equal(Buffer.byteLength(servicesSmokeSource, 'utf8'), servicesSmoke.size_bytes);
-assert.equal(moduleManifest.modules.length, 9, 'Test manifest must contain Avatar, Services Smoke, Session parent, Floor, Mask, Companion, Organizer Content, Gallery Home and Chat Fade modules.');
+assert.equal(moduleManifest.modules.length, 10, 'Test manifest must contain Avatar, Services Smoke, Session parent, Floor, Mask, Companion, Organizer Content, Gallery Home, Chat Fade and Chat Scroll Bottom modules.');
 const sessionParent = moduleManifest.modules.find(module => module.id === 'session');
 const sessionFloor = moduleManifest.modules.find(module => module.id === 'session.floor');
 assert.ok(sessionParent && sessionFloor, 'Session parent and Floor child are required.');
@@ -125,6 +125,7 @@ const sessionCompanion = moduleManifest.modules.find(module => module.id === 'se
 const organizerContent = moduleManifest.modules.find(module => module.id === 'organizer.content');
 const galleryHome = moduleManifest.modules.find(module => module.id === 'gallery.home');
 const chatFade = moduleManifest.modules.find(module => module.id === 'chat.fade');
+const chatScrollBottom = moduleManifest.modules.find(module => module.id === 'chat.scroll-bottom');
 assert.ok(sessionMask && sessionCompanion && organizerContent && galleryHome && chatFade, 'Session Mask, Companion, Organizer Content, Gallery Home and Chat Fade are required.');
 assert.equal(sessionMask.parent_id, 'session');
 assert.equal(sessionCompanion.parent_id, 'session');
@@ -137,6 +138,10 @@ assert.deepEqual(galleryHome.permissions, ['host:window', 'host:document']);
 assert.equal(chatFade.parent_id, null);
 assert.equal(chatFade.version, '1.0.0');
 assert.deepEqual(chatFade.permissions, ['host:window', 'host:document']);
+assert.ok(chatScrollBottom, 'Test manifest must include Chat Scroll Bottom');
+assert.equal(chatScrollBottom.version, '1.0.0');
+assert.equal(chatScrollBottom.parent_id, null);
+assert.deepEqual(chatScrollBottom.permissions, ['host:window', 'host:document']);
 for (const entry of moduleManifest.modules) {
   checkPinnedUrl(entry.source_url, entry.source_commit, entry.source_path, entry.id);
   const source = readText(entry.source_path);
