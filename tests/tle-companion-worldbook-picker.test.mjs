@@ -4,7 +4,7 @@ import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const source = read('development/organizer/TLE.js');
+const source = read('modules/src/session-companion.js');
 
 function extractFunction(name, nextMarker) {
   const start = source.indexOf('  function ' + name + '(');
@@ -33,12 +33,16 @@ const { window } = dom;
 const sandbox = {
   HOST_WIN: window,
   HOST_DOC: window.document,
-  quickSequence: 0,
-  quickNode(tag, className = '', text = '') {
+  companionPickerCleanups: new Set(),
+  quickUI: {
+  sequence: 0,
+  node(tag, className = '', text = '') {
     const node = window.document.createElement(tag);
     node.className = className;
     node.textContent = text;
     return node;
+  },
+  nextSequence() { return ++this.sequence; },
   },
 };
 const buildPicker = vm.runInNewContext(
@@ -114,6 +118,14 @@ assert.equal(picker.trigger.disabled, false);
 assert.equal(checkboxes[1].disabled, false);
 assert.equal(checkboxes[2].disabled, true,
   're-enabling the row must not unlock unavailable saved items');
+
+// Removing an editor while its fallback dropdown is open must release global listeners.
+picker.trigger.click();
+assert.equal(sandbox.companionPickerCleanups.size, 1);
+picker.node.remove();
+await new Promise(resolve => window.setTimeout(resolve, 0));
+assert.equal(sandbox.companionPickerCleanups.size, 0,
+  'detaching the picker must automatically dispose its document/window listeners');
 
 dom.window.close();
 console.log('TLE companion worldbook dropdown and multi-select synchronization checks passed.');

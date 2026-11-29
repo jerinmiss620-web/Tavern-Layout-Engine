@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const source = fs.readFileSync('development/organizer/TLE.js', 'utf8');
+const companion = fs.readFileSync('modules/src/session-companion.js', 'utf8');
 
 test('Organizer find/replace does not create a nested scrolling controls viewport', () => {
     const start = source.indexOf('#tle-organizer-panel .tle-organizer-findreplace-page {');
@@ -28,14 +29,14 @@ test('Organizer mobile heading reads title, page tabs, then tools', () => {
 });
 
 test('Companion plan default/apply actions are mounted in the title row', () => {
-    const start = source.indexOf('  function companionRefreshList() {');
-    const end = source.indexOf('  function companionEditorRow(', start);
+    const start = companion.indexOf('  function companionRefreshList() {');
+    const end = companion.indexOf('  function companionBuildWorldInfoPicker(', start);
     assert.ok(start >= 0 && end > start, 'companion plan renderer exists');
-    const renderer = source.slice(start, end);
-    assert.match(renderer, /const headingRow = quickNode\('div', 'tle-companion-heading-row'\)/);
+    const renderer = companion.slice(start, end);
+    assert.match(renderer, /const headingRow = quickUI\.node\('div', 'tle-companion-heading-row'\)/);
     assert.match(renderer, /headingRow\.append\(titleRow, controls\)/);
     assert.match(renderer, /summary\.append\(headingRow\)/);
     assert.match(renderer, /row\.append\(summary\)/);
     assert.doesNotMatch(renderer, /row\.append\(summary,\s*controls\)/);
-    assert.match(source, /\.tle-companion-heading-row > \.tle-companion-actions/);
+    assert.match(companion, /\.tle-companion-heading-row > \.tle-companion-actions/);
 });

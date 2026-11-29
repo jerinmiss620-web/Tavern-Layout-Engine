@@ -186,6 +186,119 @@ function removeRegion(source, startMarker, endMarker) {
   assert.ok(end > start, 'Invalid module marker order: ' + startMarker);
   return source.slice(0, start) + source.slice(end + endMarker.length);
 }
+function restoreSessionMaskForStableComparison(source, reference) {
+  let normalized = source;
+  normalized = replaceObjectPropertyFromReference(normalized, reference, 'chatTools');
+  normalized = replaceFunctionFromReference(normalized, reference, 'createStyle');
+  normalized = replaceOnce(normalized, '      pageRegistryUI: null,\n', '', 'Session Page Registry state');
+
+  const legacyClickStart = reference.indexOf("      const maskAction = target.closest('[data-mask-hero-action]');");
+  const legacyClickEnd = reference.indexOf("      const quickAction = target.closest('[data-chat-quick-action]');", legacyClickStart);
+  assert.ok(legacyClickStart >= 0 && legacyClickEnd > legacyClickStart, 'Cannot restore legacy Mask Hero click delegation for stable comparison');
+  normalized = insertBefore(
+    normalized,
+    "      const quickAction = target.closest('[data-chat-quick-action]');",
+    reference.slice(legacyClickStart, legacyClickEnd),
+    'Stable Mask Hero click delegation',
+  );
+
+  const runtimeStart = reference.indexOf('  let maskHeroRuntime = {');
+  const runtimeEnd = reference.indexOf('\n  };', runtimeStart);
+  assert.ok(runtimeStart >= 0 && runtimeEnd > runtimeStart, 'Cannot restore legacy Mask Hero runtime state for stable comparison');
+  const runtimeBlock = reference.slice(runtimeStart, runtimeEnd + '\n  };'.length);
+  normalized = insertBefore(
+    normalized,
+    '  let chatToolsEnabled = getStoredBool(CHAT_TOOLS_ENABLED_KEY, true);',
+    runtimeBlock + '\n',
+    'Stable Mask Hero runtime state',
+  );
+
+  const functionsStart = reference.indexOf('  function maskHeroIsUnsafeRegex(');
+  const functionsEnd = reference.indexOf('  async function openRecentChatItem(', functionsStart);
+  assert.ok(functionsStart >= 0 && functionsEnd > functionsStart, 'Cannot restore legacy Mask Hero functions for stable comparison');
+  const functionsBlock = reference.slice(functionsStart, functionsEnd);
+  normalized = insertBefore(normalized, '  async function openRecentChatItem(', functionsBlock, 'Stable Mask Hero functions');
+
+  // Restore the legacy Core destroy hooks only in the Stable-equivalence view.
+  // The modular Core delegates these effects to session.mask's stop lifecycle.
+  normalized = replaceOnce(
+    normalized,
+    '    closeQuickPanel(false);\n    closeChatTools(false);\n',
+    '    closeQuickPanel(false);\n    maskHeroClearEffects();\n    maskHeroClearAssetHistoryPreviews();\n    closeChatTools(false);\n',
+    'Stable Mask Hero destroy cleanup',
+  );
+
+  const stableDiagnostic = reference.split('\n').find(line => line.includes('maskHero: { enabled: maskHeroEnabled,'));
+  assert.ok(stableDiagnostic, 'Cannot locate Stable Mask Hero diagnostic field');
+  const currentDiagnostic = normalized.split('\n').find(line => line.includes("maskHero: moduleKernel.getAPI('session.mask')"));
+  assert.ok(currentDiagnostic, 'Cannot locate modular Session Mask diagnostic field');
+  normalized = replaceOnce(normalized, currentDiagnostic, stableDiagnostic, 'Stable Mask Hero diagnostic field');
+
+  return normalized;
+}
+
+function stripSessionCompanionLegacy(source) {
+  let normalized = source;
+  const cssStart = '#tle-chat-tools-panel [data-chat-tools-page="plans"]';
+  const cssEnd = '.tle-companion-schedule-row > select { grid-column: 1 / -1; }\n}';
+  const cssIndex = normalized.indexOf(cssStart);
+  if (cssIndex >= 0) {
+    const end = normalized.indexOf(cssEnd, cssIndex);
+    assert.ok(end > cssIndex, 'Cannot locate legacy Companion CSS end');
+    normalized = normalized.slice(0, cssIndex) + normalized.slice(end + cssEnd.length);
+  }
+
+  const businessStart = normalized.indexOf('// 配套侠：角色方案与当前宿主快切控件共享同一套原生切换器');
+  if (businessStart >= 0) {
+    const businessEnd = normalized.indexOf('  function setChatToolsPage(', businessStart);
+    assert.ok(businessEnd > businessStart, 'Cannot locate legacy Companion Core block end');
+    normalized = normalized.slice(0, businessStart) + normalized.slice(businessEnd);
+  }
+
+  const pageStart = '      <section class="tle-chat-tools-page" data-chat-tools-page="plans" hidden>';
+  const pageIndex = normalized.indexOf(pageStart);
+  if (pageIndex >= 0) {
+    const pageEndToken = '      </section>\n';
+    const pageEnd = normalized.indexOf(pageEndToken, pageIndex);
+    assert.ok(pageEnd > pageIndex, 'Cannot locate legacy Companion page markup end');
+    normalized = normalized.slice(0, pageIndex) + normalized.slice(pageEnd + pageEndToken.length);
+  }
+
+  const registration = "  sessionPageRegistry.core.register({\n    id: 'plans', label: '配套方案', order: 30,\n    onActivate() {\n      companionRefreshList();\n      companionOnChatChanged();\n    },\n  });\n";
+  normalized = normalized.replace(registration, '');
+
+  const clickStart = "      const companionAction = target.closest('[data-companion-action]')?.dataset.companionAction;\n";
+  const clickEnd = "      const tab = target.closest('[data-chat-tools-tab]');";
+  const clickIndex = normalized.indexOf(clickStart);
+  if (clickIndex >= 0) {
+    const end = normalized.indexOf(clickEnd, clickIndex);
+    assert.ok(end > clickIndex, 'Cannot locate legacy Companion page click handler end');
+    normalized = normalized.slice(0, clickIndex) + normalized.slice(end);
+  }
+
+  const optionalClick = "    const companionAction = event.target.closest?.('#' + ID.panel + ' [data-tle-companion-open]')?.dataset.tleCompanionOpen;\n    if (companionAction === 'new') { void companionOpenEditor(); return; }\n    if (companionAction === 'manage') { companionOpenManager(); return; }\n";
+  normalized = normalized.replace(optionalClick, '');
+  normalized = normalized.replace('  companionBindEvents();\n', '');
+  normalized = normalized.replaceAll('class="tle-companion-actions"', 'class="tle-optional-actions"');
+  normalized = normalized.replace('    companionCleanup();\n', '');
+  normalized = normalized.replace('      companionOnChatChanged(); // native quick switch fallback\n', '');
+
+  const quickUIStart = "    'quick-ui': Object.freeze({";
+  const quickUIIndex = normalized.indexOf(quickUIStart);
+  if (quickUIIndex >= 0) {
+    const quickUIEndToken = "    }),\n  });\n\n  const moduleKernel";
+    const end = normalized.indexOf(quickUIEndToken, quickUIIndex);
+    assert.ok(end > quickUIIndex, 'Cannot locate Quick UI service boundary');
+    normalized = normalized.slice(0, quickUIIndex) + normalized.slice(end + "    }),\n".length);
+  }
+
+  normalized = normalized.replace(
+    "          getCurrentRole(){assertActive();const role=companionCurrentRole();return role?Object.freeze({...role}):null;},",
+    "          getCurrentRole(){assertActive();const context=HOST_WIN.SillyTavern?.getContext?.();if(!context||context.groupId!=null)return null;const character=context.characters?.[context.characterId];return character?.avatar?Object.freeze({key:String(character.avatar),name:String(character.name||'未命名角色')}):null;},",
+  );
+  return normalized;
+}
+
 export function normalizeCoreSource(source, referenceSource = null) {
   let normalized = source;
   const hasModules = normalized.includes('TLE_MODULE_KERNEL_START') || normalized.includes('TLE_MODULE_LOADER_START') || normalized.includes('TLE_SESSION_PAGE_REGISTRY_START');
@@ -194,7 +307,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
     normalized = removeRegion(normalized, '  /* TLE_MODULE_LOADER_START */', '  /* TLE_MODULE_LOADER_END */');
     normalized = removeRegion(normalized, '  /* TLE_SESSION_PAGE_REGISTRY_START */', '  /* TLE_SESSION_PAGE_REGISTRY_END */');
     if (referenceSource) {
-      for (const name of ['setChatToolsPage', 'setMaskHeroEnabled', 'maskHeroSyncTabVisibility', 'createChatTools', 'openChatTools', 'closeChatTools']) {
+      for (const name of ['setChatToolsPage', 'setMaskHeroEnabled', 'createChatTools', 'openChatTools', 'closeChatTools']) {
         normalized = replaceFunctionFromReference(normalized, referenceSource, name);
       }
     }
@@ -246,11 +359,13 @@ export function normalizeCoreSource(source, referenceSource = null) {
       "    try { hdAvatarEngine?.stop?.(); } catch (error) { console.warn('[TLE HD Avatar] 卸载高清头像引擎失败', error); }\n" +
       "    hdAvatarEngine = null;";
     normalized = replaceOnce(normalized, moduleDestroy, stableDestroy, 'Core destroy');
-    normalized = replaceOnce(normalized,
-      '    state.destroyed = true;\n    navEdgeSwipeAbort?.abort();',
-      '    state.destroyed = true;\n    hiddenFloorGuardStop();\n    navEdgeSwipeAbort?.abort();',
-      'Session Floor destroy cleanup order',
-    );
+    if (referenceSource && /^  function hiddenFloorGuardStop\(/m.test(referenceSource)) {
+      normalized = replaceOnce(normalized,
+        '    state.destroyed = true;\n    navEdgeSwipeAbort?.abort();',
+        '    state.destroyed = true;\n    hiddenFloorGuardStop();\n    navEdgeSwipeAbort?.abort();',
+        'Session Floor destroy cleanup order',
+      );
+    }
     normalized = replaceOnce(normalized, '      commandsUsedByTLE: moduleKernel.getAPI(\'session.floor\')?.commandsUsedByTLE || [],',
       '      commandsUsedByTLE: CHAT_ACTIONS.map(item => `/${item.id === \'jump\' ? \'chat-jump\' : item.id}`),',
       'Session Floor diagnostics command list');
@@ -324,6 +439,9 @@ export function normalizeCoreSource(source, referenceSource = null) {
         normalized = restoreSessionFloorForStableComparison(normalized, referenceSource);
       }
   }
+  if (referenceSource && !/function maskHeroApplyDraft\(/.test(normalized) && /function maskHeroApplyDraft\(/.test(referenceSource)) {
+    normalized = restoreSessionMaskForStableComparison(normalized, referenceSource);
+  }
   normalized = normalized.replace(/\/\* TLE_AVATAR_ENGINE_START \*\/\n?/g, '');
   normalized = normalized.replace(/\/\* TLE_AVATAR_ENGINE_END \*\/\n?/g, '');
   normalized = normalized.replace(/\/\* TLE_GALLERY_HOME_START \*\/\n?/g, '');
@@ -334,6 +452,9 @@ export function normalizeCoreSource(source, referenceSource = null) {
     '  return api;\n}\nfunction createTLEGalleryHome(window, document) {',
     '  return api;\n}\n\nfunction createTLEGalleryHome(window, document) {',
   );
+  // Session Page Registry adds an ephemeral UI cache field to chatTools; omit it in Stable-source equivalence comparisons.
+  normalized = normalized.replace(/^\s*pageRegistryUI: null,\n/m, '');
+  normalized = stripSessionCompanionLegacy(normalized);
   normalized = normalized.replace(/(?<!\\)(?:\\\\)*\\u([0-9a-fA-F]{4})/g, (_match, hex) => String.fromCharCode(parseInt(hex, 16)));
   normalized = normalized.replace(/(Host Diagnostics 2[.]0 · v)[0-9]+[.][0-9]+[.][0-9]+/g, '$1<version>');
   normalized = normalized.replace(/const VERSION = '[0-9]+[.][0-9]+[.][0-9]+'/g, "const VERSION = '<version>'");

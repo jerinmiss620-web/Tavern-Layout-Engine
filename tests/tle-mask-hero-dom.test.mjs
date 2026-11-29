@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
 
-const source = readFileSync(new URL('../development/organizer/TLE.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../modules/src/session-mask.js', import.meta.url), 'utf8');
 function section(startMarker, endMarker) {
   const start = source.indexOf(startMarker);
   const end = source.indexOf(endMarker, start);
