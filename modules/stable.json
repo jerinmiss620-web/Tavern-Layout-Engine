@@ -42,7 +42,127 @@
         "host:document"
       ],
       "enabled_by_default": true
+    },
+    {
+      "id": "session.mask",
+      "name": "Session Mask",
+      "version": "1.0.0",
+      "api_version": 2,
+      "settings_schema_version": 1,
+      "source_commit": "230b816efbc35f9cfb5257d91160cb8177beea85",
+      "source_path": "modules/src/session-mask.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/230b816efbc35f9cfb5257d91160cb8177beea85/modules/src/session-mask.js",
+      "sha256": "086a5cef83eb5de88a029970df2891ff71eb59cc19dfef3831ce7a43f640f485",
+      "size_bytes": 67932,
+      "parent_id": "session",
+      "dependencies": [],
+      "permissions": [
+        "services:session-pages",
+        "services:chat-context",
+        "host:window",
+        "host:document"
+      ],
+      "enabled_by_default": true
+    },
+    {
+      "id": "session.companion",
+      "name": "Session Companion",
+      "version": "1.0.2",
+      "api_version": 2,
+      "settings_schema_version": 1,
+      "source_commit": "365b35abfd62db3bbeb7bb9fe5366abb6b45f90a",
+      "source_path": "modules/src/session-companion.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/365b35abfd62db3bbeb7bb9fe5366abb6b45f90a/modules/src/session-companion.js",
+      "sha256": "fd43ad84705d8d9c5792a7ba2be58e59e69a3c25fa9ca0f8338f99bb2e286f4d",
+      "size_bytes": 105666,
+      "parent_id": "session",
+      "dependencies": [],
+      "permissions": [
+        "services:session-pages",
+        "services:chat-context",
+        "services:resource-catalog",
+        "services:quick-ui",
+        "host:window",
+        "host:document"
+      ],
+      "enabled_by_default": true
+    },
+    {
+      "id": "organizer.content",
+      "name": "Organizer Content",
+      "version": "1.0.0",
+      "api_version": 2,
+      "settings_schema_version": 1,
+      "source_commit": "120f4e8ce4d5316a21e0ad3199069dcfd4954d0d",
+      "source_path": "modules/src/organizer-content.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/120f4e8ce4d5316a21e0ad3199069dcfd4954d0d/modules/src/organizer-content.js",
+      "sha256": "97141892ebefa779fa2966527b1facdfcacc35bdfe50639a1a87e48d790586bd",
+      "size_bytes": 144091,
+      "parent_id": null,
+      "dependencies": [],
+      "permissions": [
+        "host:window",
+        "host:document"
+      ],
+      "enabled_by_default": true
+    },
+    {
+      "id": "gallery.home",
+      "name": "Gallery Home",
+      "version": "1.0.0",
+      "api_version": 2,
+      "settings_schema_version": 1,
+      "source_commit": "30922a76f56b09345c431d94dabfe9f4a92c533f",
+      "source_path": "modules/src/gallery-home.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/30922a76f56b09345c431d94dabfe9f4a92c533f/modules/src/gallery-home.js",
+      "sha256": "3e7a68948f585d113ca1aa79bb00ca298d4c5ce415ae51ae9715e706c9915f28",
+      "size_bytes": 109881,
+      "parent_id": null,
+      "dependencies": [],
+      "permissions": [
+        "host:window",
+        "host:document"
+      ],
+      "enabled_by_default": true
+    },
+    {
+      "id": "chat.fade",
+      "name": "Chat Fade Engine",
+      "version": "1.0.0",
+      "api_version": 2,
+      "settings_schema_version": 1,
+      "source_commit": "a66cb34bd8246d9b1bdc60671148d0f3742d587a",
+      "source_path": "modules/src/chat-fade.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a66cb34bd8246d9b1bdc60671148d0f3742d587a/modules/src/chat-fade.js",
+      "sha256": "c8b34da8e21d95a9d68629536a4ec36c852f1813c5db0c4347682ee4c11ba407",
+      "size_bytes": 35558,
+      "parent_id": null,
+      "dependencies": [],
+      "permissions": [
+        "host:window",
+        "host:document"
+      ],
+      "enabled_by_default": true
+    },
+    {
+      "id": "chat.scroll-bottom",
+      "name": "Chat Scroll Bottom",
+      "version": "1.0.0",
+      "api_version": 2,
+      "settings_schema_version": 1,
+      "source_commit": "670d9081eeb76ca2b07e4a1f73dce3162f06cd1f",
+      "source_path": "modules/src/chat-scroll-bottom.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/670d9081eeb76ca2b07e4a1f73dce3162f06cd1f/modules/src/chat-scroll-bottom.js",
+      "sha256": "258ac4f40ebda8a70a07ecc70e4bc70831e29c9530bd8d46bf70e4051412276d",
+      "size_bytes": 12942,
+      "parent_id": null,
+      "dependencies": [],
+      "permissions": [
+        "host:window",
+        "host:document"
+      ],
+      "enabled_by_default": true
     }
   ],
-  "notes": "Stable Core v0.3.313. The Session parent and independently downloadable session.floor child are promoted; Core Services Smoke remains Test-only and HD Avatar retains its Core fallback / separate Test pilot."
+  "notes": "Stable Core v0.3.321 promotes the Session parent with Floor, Mask and Companion child modules, Organizer Content, Gallery Home, Chat Fade and Chat Scroll Bottom. All production modules are independently downloadable and pinned by immutable Commit, SHA-256 and UTF-8 byte size. Test-only HD Avatar pilot and Core Services Smoke remain excluded. Stable Loader 0.3.6 and Bootstrap 1.0.6 remain unchanged."
 }
