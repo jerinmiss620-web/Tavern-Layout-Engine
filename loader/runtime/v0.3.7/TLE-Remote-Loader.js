@@ -35,7 +35,8 @@
   const AUTO_UPDATE_KEY = 'tle.loader.stable.autoUpdate.v1';
   const AUTO_RESTORE_DELAY = 900;
   const MAX_SOURCE_BYTES = 8 * 1024 * 1024;
-  // Keep historical Test-named storage IDs unchanged so existing LKG/Previous caches remain readable.\n  const CACHE_DB_NAME = 'TLE_Remote_Loader_Test_Cache';
+  // Keep historical Test-named storage IDs unchanged so existing LKG/Previous caches remain readable.
+  const CACHE_DB_NAME = 'TLE_Remote_Loader_Test_Cache';
   const CACHE_DB_VERSION = 1;
   const CACHE_STORE_NAME = 'records';
 
@@ -848,7 +849,7 @@
             candidate = null;
             setStatus(
               '发现远程版本 v' + record.version + '，但无法为当前 TLE v' + activeVersion +
-              ' 建立可信回滚缓存；为保护正在运行的版本，本次没有替换。\\n' +
+              ' 建立可信回滚缓存；为保护正在运行的版本，本次没有替换。\n' +
               (baselineError?.message || baselineError),
               'warning'
             );
