@@ -1,8 +1,12 @@
 # TLE 更新日志
 
-目前正式版：**Core v0.3.304 / Loader Runtime v0.3.6 / Bootstrap v1.0.6**。
+目前正式版：**Core v0.3.313 / Loader Runtime v0.3.6 / Bootstrap v1.0.6**。
 
 本索引只列已记录的发布版本。历史版本的源码及安装包已从展示目录清理；原始 Git 提交仍保留，回归测试必要的旧源码位于 `tests/fixtures/legacy/`。请从 [README](README.md) 进入最新安装流程，不要导入历史测试脚本。
+
+## 2026-11-29 · Core v0.3.313 · 楼层侠独立模块与正式更新链整合
+
+详见 [本版完整日志](releases/v0.3.313/CHANGELOG.md)。Session Page Registry 与 `session.floor@1.0.0` 进入 Stable Manifest；Core 模块下载新增 jsDelivr、Fastly 与 GitHub Raw 回退，保留固定 Commit、SHA-256 和字节数校验。继续使用 Stable Loader Runtime 0.3.6 与 Bootstrap 1.0.6。ST 实机验收通过；TT 正式更新链验收待完成。
 
 ## 2026-11-28 · Core v0.3.304 · Freesia 覆盖侠正式功能包同步
 
