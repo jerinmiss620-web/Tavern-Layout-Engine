@@ -1,6 +1,6 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 状态：Phase 3.1 Core Services API v2 已通过 ST / TT 实机验收并由 PR #35 合并；Main 版本候选守卫由 PR #36 修复，Main 全量 CI PASS。Phase 3.2 已在独立分支 `integration/phase-3.2-session-page-registry-20261129` 实现 Core-owned Session Page Registry、动态 Tab / 页面挂载、Session 父模块与 Test-only 子模块；Test Core v0.3.310 / Test Loader 0.3.3 已固定发布候选，完整分支 CI 已通过，ST / TT 实机验收待完成。Stable v0.3.304、Loader v0.3.6、Bootstrap v1.0.6 与 Stable Manifest 均未修改；业务功能尚未迁移。
+> 状态：Phase 3.1 Core Services API v2 已通过 ST / TT 实机验收并由 PR #35 合并；Main 版本候选守卫由 PR #36 修复，Main 全量 CI PASS。Phase 3.2 已在独立分支 `integration/phase-3.2-session-page-registry-20261129` 实现 Core-owned Session Page Registry、动态 Tab / 页面挂载、Session 父模块与 Test-only 子模块；Test Core v0.3.310 / Test Loader 0.3.3 已固定发布候选，完整分支 CI 与 ST / TT 双宿主实机验收均已通过；Phase 3.2 已接受，Stable v0.3.304、Loader v0.3.6、Bootstrap v1.0.6 与 Stable Manifest 均未修改。Stable v0.3.304、Loader v0.3.6、Bootstrap v1.0.6 与 Stable Manifest 均未修改；业务功能尚未迁移。
 >
 > 当前开发基线：`main@a1d623b47faeb73cc934ba2db3beecc3742a4997`（PR #35 / #36 合并后，2026-11-29）。
 >
@@ -229,7 +229,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 - 已完成首步：建立 Core-owned Session Page Registry，现有会话侠唯一浮窗使用动态 Tab / 页面注册；Test-only `session` 父模块与 `session.registry-smoke` 子模块已加入测试清单。
 - 当前四个既有页面仍由 Core 提供，尚未迁移其业务逻辑；Test 通道的临时「模块测试」页用于验证动态挂载和注销。
-- 下一步实机验收通过后，再迁移 `session.floor` 与隐藏楼层保护；不得把「启用会话侠」开关改成 Module Kernel parent stop。
+- ST / TT 双宿主实机验收已通过：Test Core v0.3.310 与 Test Loader 0.3.3 正常加载；临时「模块测试」页显示 Registry PASS；原有楼层侠、最近聊天、配套方案、打码侠均正常；刷新和重新进入聊天后无重复标签、空白页面。Phase 3.2 验收通过。不得把「启用会话侠」开关改成 Module Kernel parent stop。
 - 将楼层操作与隐藏楼层保护迁移为 `session.floor`。
 - 最近聊天先留在父模块，配套侠和打码侠仍使用原实现，避免一次改动三个复杂子系统。
 - 验证隐藏楼层恢复 / 接受当前状态、聊天切换、刷新、卸载和父子级联。
@@ -278,7 +278,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 ## 8. 本轮不做的事情
 
-- 不直接拆改 `development/organizer/TLE.js`。
+- 不在生成后的 Core / Test release 副本中直接拆改业务代码；必须修改权威开发源码，并通过统一构建流程生成 Core。
 - 不把整个导航、布局、兼容修复或诊断系统远程化。
 - 不重新开发角色、世界书、预设、设置等酒馆已有管理功能。
 - 不重写整理侠 UI，不改变现有三栏 / 移动端布局。
@@ -289,9 +289,9 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 ## 9. 当前阶段结论
 
-**Phase 3.1 Core Services API v2 已完成 ST / TT 双宿主验收并合并；Main CI 已恢复。Phase 3.2 已完成 Session Page Registry 首版、动态 Tab / DOM 生命周期接线、父子模块测试和 Test Core v0.3.310 / Test Loader 0.3.3 候选打包；完整分支 CI Run `46236529134` 已通过。当前只等待 ST / TT 实机验收；Stable v0.3.304 及正式 Loader / Bootstrap 均未修改。**
+**Phase 3.1 Core Services API v2 已完成 ST / TT 双宿主验收并合并；Main CI 已恢复。Phase 3.2 已完成 Session Page Registry 首版、动态 Tab / DOM 生命周期接线、父子模块测试和 Test Core v0.3.310 / Test Loader 0.3.3 候选打包；完整分支 CI Run `46236529134` 与最新文档提交后的 Run `46236689145` 均通过，ST / TT 双宿主实机验收也已通过。Phase 3.2 已接受，Stable v0.3.304 及正式 Loader / Bootstrap 均未修改。**
 
-下一项任务是完成 Phase 3.2 的 ST / TT 实机验收；通过后再迁移 `session.floor` 与隐藏楼层保护。之后才处理打码侠与配套侠。必须保留：关闭会话侠入口只影响面板可见性，不得停止配套侠后台自动套用；父子级联卸载也不能直接替代现有用户设置语义。
+下一项任务进入 Phase 3.2.1：提取 `session.floor` 与隐藏楼层保护，建立独立模块源码、Core service 边界、Test Manifest 和独立生命周期验收。之后才处理打码侠与配套侠。必须保留：关闭会话侠入口只影响面板可见性，不得停止配套侠后台自动套用；父子级联卸载也不能直接替代现有用户设置语义。
 
 
 ## Phase 3.1 device smoke check
