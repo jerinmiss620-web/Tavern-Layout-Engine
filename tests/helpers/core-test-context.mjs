@@ -219,6 +219,14 @@ function restoreSessionMaskForStableComparison(source, reference) {
   const functionsBlock = reference.slice(functionsStart, functionsEnd);
   normalized = insertBefore(normalized, '  async function openRecentChatItem(', functionsBlock, 'Stable Mask Hero functions');
 
+  // Restore the legacy Core destroy hooks only in the Stable-equivalence view.
+  // The modular Core delegates these effects to session.mask's stop lifecycle.
+  normalized = replaceOnce(
+    normalized,
+    '    closeQuickPanel(false);\n    closeChatTools(false);\n',
+    '    closeQuickPanel(false);\n    maskHeroClearEffects();\n    maskHeroClearAssetHistoryPreviews();\n    closeChatTools(false);\n',
+    'Stable Mask Hero destroy cleanup',
+  );
 
   const stableDiagnostic = reference.split('\n').find(line => line.includes('maskHero: { enabled: maskHeroEnabled,'));
   assert.ok(stableDiagnostic, 'Cannot locate Stable Mask Hero diagnostic field');
