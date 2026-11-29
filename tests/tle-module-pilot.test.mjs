@@ -22,10 +22,21 @@ assert.match(core, /permissions: \['host:script-window', 'host:window', 'host:do
 assert.match(core, /moduleLoader\.start\(\)/);
 assert.deepEqual(stable.modules, [], 'Stable manifest must remain empty until the pilot passes real-host validation');
 assert.equal(test.channel, 'test');
-assert.equal(test.modules.length, 2);
+assert.equal(test.modules.length, 4);
 assert.equal(test.modules[0].id, 'avatar.hd');
 const pilot = test.modules.find(module => module.id === 'avatar.hd');
 assert.ok(test.modules.some(module => module.id === 'core.services-smoke' && module.api_version === 2));
+const sessionParent = test.modules.find(module => module.id === 'session');
+const sessionChild = test.modules.find(module => module.id === 'session.registry-smoke');
+assert.equal(sessionParent.api_version, 2);
+assert.equal(sessionParent.parent_id, null);
+assert.deepEqual(sessionParent.permissions, ['services:session-pages']);
+assert.equal(sessionChild.api_version, 2);
+assert.equal(sessionChild.parent_id, 'session');
+assert.deepEqual(sessionChild.permissions, ['services:session-pages']);
+assert.match(core, /sessionPageRegistry\.core\.mountUI\(panel/);
+assert.match(core, /sessionPageRegistry\.service/);
+assert.match(core, /integration\/phase-3\.2-session-page-registry-20261129\/modules\/test\.json/);
 assert.match(pilot.source_commit, /^[a-f0-9]{40}$/);
 assert.equal(pilot.source_path, 'modules/src/hd-avatar-engine.js');
 assert.equal(pilot.source_url,

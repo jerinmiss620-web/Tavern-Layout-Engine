@@ -1,0 +1,115 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { createSessionPageRegistry } from '../development/core/session-page-registry.js';
+
+test('Core pages are immutable, ordered and duplicate-safe', () => {
+  const registry = createSessionPageRegistry();
+  registry.core.register({ id: 'tools', label: '楼层侠', order: 10 });
+  registry.core.register({ id: 'recent', label: '最近聊天', order: 20 });
+  registry.core.register({ id: 'mask', label: '打码侠', order: 40, visible: false });
+  const pages = registry.core.list();
+  assert.deepEqual(pages.map(page => page.id), ['tools', 'recent', 'mask']);
+  assert.equal(Object.isFrozen(pages), true);
+  assert.equal(Object.isFrozen(pages[0]), true);
+  assert.equal(pages[2].visible, false);
+  assert.throws(() => registry.core.register({ id: 'tools', label: '重复页面' }), /已注册/);
+  assert.throws(() => registry.core.register({ id: 'invalid id', label: '无效' }), /无效页面 ID/);
+  registry.core.destroy();
+});
+
+test('module pages are owner-scoped and automatically unregistered on abort', () => {
+  const registry = createSessionPageRegistry();
+  registry.core.register({ id: 'tools', label: '楼层侠', order: 10 });
+  const controller = new AbortController();
+  const view = registry.service.createModuleView({ id: 'session.floor', signal: controller.signal });
+  const unregister = view.register({
+    id: 'session.floor',
+    label: '楼层操作',
+    order: 20,
+    mount() {},
+  });
+  assert.equal(view.get('session.floor').ownerId, 'session.floor');
+  assert.throws(() => view.unregister('tools'), /不能注销其他模块/);
+  assert.throws(() => registry.service.createModuleView({ id: 'session.mask', signal: new AbortController().signal })
+    .register({ id: 'session.floor', label: '重复', mount() {} }), /已注册/);
+  controller.abort();
+  assert.equal(registry.core.get('session.floor'), null);
+  assert.equal(unregister(), false);
+  registry.core.destroy();
+});
+
+test('module subscriptions are revoked with their owning AbortSignal', () => {
+  const registry = createSessionPageRegistry();
+  const controller = new AbortController();
+  const view = registry.service.createModuleView({ id: 'session.floor', signal: controller.signal });
+  let notifications = 0;
+  view.subscribe(() => notifications++);
+  registry.core.register({ id: 'tools', label: '楼层侠', order: 10 });
+  assert.equal(notifications, 1);
+  controller.abort();
+  registry.core.register({ id: 'recent', label: '最近聊天', order: 20 });
+  assert.equal(notifications, 1);
+  registry.core.destroy();
+});
+
+test('Session Page UI mounts module pages, keeps order, falls back and cleans up', () => {
+  const dom = new JSDOM(
+    '<section id="panel"><nav class="tle-chat-tools-tabs"></nav>' +
+    '<section class="tle-chat-tools-page" data-chat-tools-page="tools"></section></section>',
+    { pretendToBeVisual: true }
+  );
+  const registry = createSessionPageRegistry();
+  registry.core.register({ id: 'tools', label: '楼层侠', order: 10 });
+  registry.core.register({ id: 'recent', label: '最近聊天', order: 20 });
+  let active = 'tools';
+  let mountCount = 0;
+  let cleanupCount = 0;
+  let deactivateCount = 0;
+  let ui;
+  ui = registry.core.mountUI(dom.window.document.getElementById('panel'), {
+    getActivePage: () => active,
+    onFallback: id => {
+      registry.core.get(active)?.onDeactivate?.();
+      active = id;
+      ui?.setActive(id);
+    },
+  });
+
+  const controller = new AbortController();
+  const view = registry.service.createModuleView({ id: 'session.floor', signal: controller.signal });
+  const unregister = view.register({
+    id: 'session.floor',
+    label: '楼层操作',
+    order: 15,
+    onDeactivate() { deactivateCount++; },
+    mount(container) {
+      mountCount++;
+      const node = container.ownerDocument.createElement('p');
+      node.textContent = 'mounted';
+      container.appendChild(node);
+      return () => { cleanupCount++; node.remove(); };
+    },
+  });
+
+  const nav = dom.window.document.querySelector('.tle-chat-tools-tabs');
+  assert.deepEqual([...nav.querySelectorAll('button')].map(button => button.dataset.chatToolsTab),
+    ['tools', 'session.floor', 'recent']);
+  assert.equal(mountCount, 1);
+  assert.equal(dom.window.document.querySelector('[data-chat-tools-page="session.floor"]')?.textContent, 'mounted');
+
+  active = 'session.floor';
+  assert.equal(ui.setActive(active), true);
+  view.setVisible('session.floor', false);
+  assert.equal(active, 'tools');
+  assert.equal(deactivateCount, 1);
+  assert.equal(nav.querySelector('[data-chat-tools-tab="session.floor"]').hidden, true);
+  controller.abort();
+  assert.equal(cleanupCount, 1);
+  assert.equal(dom.window.document.querySelector('[data-chat-tools-page="session.floor"]'), null);
+  assert.equal(unregister(), false);
+
+  ui.destroy();
+  registry.core.destroy();
+  dom.window.close();
+});

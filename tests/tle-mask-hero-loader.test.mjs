@@ -35,7 +35,7 @@ const developmentVersion = development.match(/\/\/ Tavern Layout Engine · Host 
 assert.equal(developmentVersion, testVersion, 'development Core must match the current Test channel candidate');
 if (plan.core === stable.latest_version) {
   if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1') {
-    assert.equal(normalizeCoreSource(development), normalizeCoreSource(stableCore),
+    assert.equal(normalizeCoreSource(development, stableCore), normalizeCoreSource(stableCore),
       'Main development Core must preserve the stable implementation apart from explicit module-build formatting');
   }
 } else {

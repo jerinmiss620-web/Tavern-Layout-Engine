@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.309
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.310
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -4717,6 +4717,7 @@ var TLEBatchLibrary = (() => {
     chatTools: {
       button: null,
       panel: null,
+      pageRegistryUI: null,
       open: false,
       page: 'tools',
       chatKey: '',
@@ -8834,8 +8835,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     try { HOST_WIN.localStorage.setItem(MASK_HERO_ENABLED_KEY, String(maskHeroEnabled)); } catch {}
     const input = state.panel?.querySelector('[data-tle-setting="mask-hero-enabled"]');
     if (input) input.checked = maskHeroEnabled;
-    const tab = state.chatTools.panel?.querySelector('[data-chat-tools-tab="mask"]');
-    if (tab) tab.hidden = !maskHeroEnabled;
+    maskHeroSyncTabVisibility();
     if (!maskHeroEnabled) {
       maskHeroClearEffects();
       if (state.chatTools.page === 'mask') setChatToolsPage('tools', false);
@@ -13310,14 +13310,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.309 · 打码侠与隐藏楼层保护</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.310 · 打码侠与隐藏楼层保护</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.309</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.310</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -17848,27 +17848,24 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   function setChatToolsPage(page, refresh = true) {
     const tools = state.chatTools;
     const panel = tools.panel;
-    if (!panel || !['tools', 'recent', 'plans', 'mask'].includes(page)) return;
-    if (page === 'mask' && !maskHeroEnabled) return;
+    const nextPage = sessionPageRegistry.core.get(page);
+    if (!panel || !nextPage || !nextPage.visible) return;
+    if (tools.page !== page) {
+      const previousPage = sessionPageRegistry.core.get(tools.page);
+      try { previousPage?.onDeactivate?.(); }
+      catch (error) {
+        rememberDiagnosticError('session-page-deactivate', error?.message || error, tools.page);
+      }
+    }
     tools.page = page;
     panel.dataset.page = page;
-    panel.querySelectorAll('[data-chat-tools-tab]').forEach(button => {
-      const active = button.dataset.chatToolsTab === page;
-      button.classList.toggle('active', active);
-      button.setAttribute('aria-pressed', String(active));
-    });
-    panel.querySelectorAll('[data-chat-tools-page]').forEach(section => {
-      section.hidden = section.dataset.chatToolsPage !== page;
-    });
-    if (page === 'plans' && refresh) {
-      companionRefreshList();
-      companionOnChatChanged(); // catch up if the host did not dispatch a chat event
+    tools.pageRegistryUI?.setActive(page);
+    if (refresh) {
+      try { nextPage.onActivate?.(); }
+      catch (error) {
+        rememberDiagnosticError('session-page-activate', error?.message || error, page);
+      }
     }
-    if (page === 'recent' && refresh) {
-      tools.recent.loading = false;
-      void refreshRecentChats();
-    }
-    if (page === 'mask' && refresh) maskHeroRenderPage();
   }
 
   function maskHeroIsUnsafeRegex(pattern) {
@@ -18391,8 +18388,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   }
 
   function maskHeroSyncTabVisibility() {
-    const tab = state.chatTools.panel?.querySelector('[data-chat-tools-tab="mask"]');
-    if (tab) tab.hidden = !maskHeroEnabled;
+    sessionPageRegistry.core.setVisible('mask', maskHeroEnabled);
   }
 
   function maskHeroLoadSelectedPlan(planId) {
@@ -19551,12 +19547,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <i class="fa-solid fa-xmark" aria-hidden="true"></i>
         </button>
       </header>
-      <nav class="tle-chat-tools-tabs" aria-label="会话侠页面">
-        <button type="button" class="menu_button tle-chat-tools-tab active" data-chat-tools-tab="tools" aria-pressed="true">楼层侠</button>
-        <button type="button" class="menu_button tle-chat-tools-tab" data-chat-tools-tab="recent" aria-pressed="false">最近聊天</button>
-        <button type="button" class="menu_button tle-chat-tools-tab" data-chat-tools-tab="plans" aria-pressed="false">配套方案</button>
-        <button type="button" class="menu_button tle-chat-tools-tab" data-chat-tools-tab="mask" aria-pressed="false" hidden>打码侠</button>
-      </nav>
+      <nav class="tle-chat-tools-tabs" aria-label="会话侠页面"></nav>
       <section class="tle-chat-tools-page" data-chat-tools-page="tools">
         <div class="tle-chat-tools-actions" data-tle-chat-tools-actions></div>
         <section class="tle-chat-tools-range">
@@ -19639,6 +19630,11 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     HOST_DOC.body.append(button, panel);
     state.chatTools.button = button;
     state.chatTools.panel = panel;
+    state.chatTools.pageRegistryUI = sessionPageRegistry.core.mountUI(panel, {
+      getActivePage: () => state.chatTools.page,
+      onFallback: page => setChatToolsPage(page, false),
+    });
+    state.chatTools.pageRegistryUI.setActive(state.chatTools.page);
     const unmaskBeforeNativeEdit = event => {
       if (!state.chatTools.maskHero.appliedConfig) return;
       if (event.target?.closest?.('#chat .mes_edit, #chat .mes_edit_button, #chat [data-mes-edit]')) {
@@ -23016,7 +23012,7 @@ function createTLEGalleryHome(window, document) {
     'use strict';
 
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.309';
+    const VERSION = '0.3.310';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -24936,7 +24932,388 @@ function createTLEGalleryHome(window, document) {
 }
 /* TLE_GALLERY_HOME_END */
 
+  /* TLE_SESSION_PAGE_REGISTRY_START */
+  const TLESessionPageRegistryBundle = (() => {
+  function createSessionPageRegistry(options = {}) {
+    const pages = new Map();
+    const listeners = new Set();
+    const idPattern = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
+    const ownerPattern = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
+    const onError = typeof options.onError === 'function' ? options.onError : () => {};
+    let destroyed = false;
+  
+    function fail(message) {
+      return new Error('[TLE Session Page Registry] ' + message);
+    }
+  
+    function assertAlive() {
+      if (destroyed) throw fail('Registry 已销毁。');
+    }
+  
+    function assertSignal(signal) {
+      if (!signal || typeof signal.aborted !== 'boolean' ||
+          typeof signal.addEventListener !== 'function' ||
+          typeof signal.removeEventListener !== 'function') {
+        throw fail('模块页面必须绑定有效的生命周期 AbortSignal。');
+      }
+      if (signal.aborted) throw fail('模块生命周期已结束，不能注册页面。');
+    }
+  
+    function comparePages(a, b) {
+      return a.order - b.order || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    }
+  
+    function snapshot(page) {
+      return Object.freeze({
+        id: page.id,
+        label: page.label,
+        order: page.order,
+        visible: page.visible,
+        ownerId: page.ownerId,
+      });
+    }
+  
+    function list() {
+      return Object.freeze([...pages.values()].sort(comparePages).map(snapshot));
+    }
+  
+    function report(error, details = {}) {
+      try {
+        onError(error instanceof Error ? error : new Error(String(error)), details);
+      } catch {}
+    }
+  
+    function emit(type, page) {
+      const event = Object.freeze({
+        type,
+        page: snapshot(page),
+        pages: list(),
+      });
+      for (const listener of [...listeners]) {
+        if (!listener.active) continue;
+        try {
+          listener.handler(event);
+        } catch (error) {
+          report(error, { type: 'listener', ownerId: listener.ownerId, pageId: page.id });
+        }
+      }
+    }
+  
+    function normalize(input, ownerId, legacy) {
+      if (!input || typeof input !== 'object' || Array.isArray(input)) {
+        throw fail('页面定义必须是对象。');
+      }
+      const id = String(input.id || '').trim();
+      const label = String(input.label || '').trim();
+      const order = input.order === undefined ? 100 : Number(input.order);
+      const mount = input.mount === undefined ? null : input.mount;
+      const onActivate = input.onActivate === undefined ? null : input.onActivate;
+      const onDeactivate = input.onDeactivate === undefined ? null : input.onDeactivate;
+  
+      if (!idPattern.test(id)) throw fail('无效页面 ID：' + id);
+      if (!label || label.length > 32) throw fail('页面标签必须为 1–32 个字符：' + id);
+      if (!Number.isFinite(order)) throw fail('页面顺序必须是有限数字：' + id);
+      if (!legacy && typeof mount !== 'function') throw fail('模块页面必须提供 mount(container)：' + id);
+      if (mount !== null && typeof mount !== 'function') throw fail('页面 mount 必须是函数：' + id);
+      if (onActivate !== null && typeof onActivate !== 'function') throw fail('页面 onActivate 必须是函数：' + id);
+      if (onDeactivate !== null && typeof onDeactivate !== 'function') throw fail('页面 onDeactivate 必须是函数：' + id);
+  
+      return {
+        id,
+        label,
+        order,
+        visible: input.visible !== false,
+        ownerId,
+        legacy,
+        mount,
+        onActivate,
+        onDeactivate,
+      };
+    }
+  
+    function registerInternal(input, ownerId, signal = null, legacy = false) {
+      assertAlive();
+      if (signal) assertSignal(signal);
+      const page = normalize(input, ownerId, legacy);
+      if (pages.has(page.id)) throw fail('页面 ID 已注册：' + page.id);
+      pages.set(page.id, page);
+  
+      let active = true;
+      const unregister = () => {
+        if (!active) return false;
+        active = false;
+        signal?.removeEventListener('abort', unregister);
+        if (pages.get(page.id) !== page) return false;
+        pages.delete(page.id);
+        emit('unregistered', page);
+        return true;
+      };
+      page.unregister = unregister;
+      signal?.addEventListener('abort', unregister, { once: true });
+      emit('registered', page);
+      return unregister;
+    }
+  
+    function unregisterInternal(ownerId, id) {
+      assertAlive();
+      const normalizedId = String(id || '');
+      const page = pages.get(normalizedId);
+      if (!page) return false;
+      if (page.ownerId !== ownerId) {
+        throw fail('模块 ' + ownerId + ' 不能注销其他模块的页面：' + normalizedId);
+      }
+      const remove = page.unregister;
+      if (typeof remove === 'function') return remove();
+      pages.delete(normalizedId);
+      emit('unregistered', page);
+      return true;
+    }
+  
+    function setVisibleInternal(ownerId, id, visible) {
+      assertAlive();
+      const normalizedId = String(id || '');
+      const page = pages.get(normalizedId);
+      if (!page) return false;
+      if (page.ownerId !== ownerId) {
+        throw fail('模块 ' + ownerId + ' 不能修改其他模块的页面：' + normalizedId);
+      }
+      const next = Boolean(visible);
+      if (page.visible === next) return true;
+      page.visible = next;
+      emit('visibility', page);
+      return true;
+    }
+  
+    function subscribeInternal(handler, signal = null, ownerId = 'core') {
+      assertAlive();
+      if (typeof handler !== 'function') throw fail('页面订阅处理器必须是函数。');
+      if (signal) assertSignal(signal);
+      const listener = { handler, ownerId, active: true };
+      listeners.add(listener);
+      const unsubscribe = () => {
+        if (!listener.active) return false;
+        listener.active = false;
+        listeners.delete(listener);
+        signal?.removeEventListener('abort', unsubscribe);
+        return true;
+      };
+      signal?.addEventListener('abort', unsubscribe, { once: true });
+      return unsubscribe;
+    }
+  
+    function createModuleView({ id, signal } = {}) {
+      assertAlive();
+      const ownerId = String(id || '').trim();
+      if (!ownerPattern.test(ownerId)) throw fail('无效模块 ID：' + ownerId);
+      assertSignal(signal);
+      return Object.freeze({
+        register(definition) {
+          return registerInternal(definition, ownerId, signal, false);
+        },
+        unregister(pageId) {
+          return unregisterInternal(ownerId, pageId);
+        },
+        setVisible(pageId, visible) {
+          return setVisibleInternal(ownerId, pageId, visible);
+        },
+        get(pageId) {
+          const page = pages.get(String(pageId || ''));
+          return page ? snapshot(page) : null;
+        },
+        list,
+        subscribe(handler) {
+          return subscribeInternal(handler, signal, ownerId);
+        },
+      });
+    }
+  
+    function mountUI(panel, uiOptions = {}) {
+      assertAlive();
+      if (!panel || typeof panel.querySelector !== 'function') throw fail('会话侠面板无效。');
+      const nav = panel.querySelector('.tle-chat-tools-tabs');
+      const doc = panel.ownerDocument;
+      if (!nav || !doc?.createElement) throw fail('会话侠页面导航容器不存在。');
+      const dynamicSections = new Map();
+      let uiDestroyed = false;
+  
+      function removeDynamic(id, record) {
+        if (String(uiOptions.getActivePage?.() || '') === id) {
+          try { record.page?.onDeactivate?.(); }
+          catch (error) { report(error, { type: 'page-deactivate', pageId: id }); }
+        }
+        try { record.cleanup?.(); } catch (error) { report(error, { type: 'page-cleanup', pageId: id }); }
+        record.section.remove();
+        dynamicSections.delete(id);
+      }
+  
+      function setActive(pageId) {
+        const id = String(pageId || '');
+        const page = pages.get(id);
+        if (!page || !page.visible) return false;
+        nav.querySelectorAll('[data-chat-tools-tab]').forEach(button => {
+          const active = button.dataset.chatToolsTab === id;
+          button.classList.toggle('active', active);
+          button.setAttribute('aria-pressed', String(active));
+        });
+        panel.querySelectorAll('[data-chat-tools-page]').forEach(section => {
+          section.hidden = section.dataset.chatToolsPage !== id;
+        });
+        panel.dataset.page = id;
+        return true;
+      }
+  
+      function render() {
+        if (uiDestroyed) return;
+        const ordered = [...pages.values()].sort(comparePages);
+        const ids = new Set(ordered.map(page => page.id));
+  
+        for (const [id, record] of [...dynamicSections]) {
+          if (!ids.has(id)) removeDynamic(id, record);
+        }
+  
+        const oldButtons = new Map(
+          [...nav.querySelectorAll('[data-chat-tools-tab]')].map(button => [button.dataset.chatToolsTab, button])
+        );
+        const buttons = [];
+        for (const page of ordered) {
+          let button = oldButtons.get(page.id);
+          if (!button) button = doc.createElement('button');
+          button.type = 'button';
+          button.className = 'menu_button tle-chat-tools-tab';
+          button.dataset.chatToolsTab = page.id;
+          button.textContent = page.label;
+          button.hidden = !page.visible;
+          buttons.push(button);
+  
+          let section = [...panel.querySelectorAll('[data-chat-tools-page]')]
+            .find(item => item.dataset.chatToolsPage === page.id);
+          if (!section) {
+            section = doc.createElement('section');
+            section.className = 'tle-chat-tools-page';
+            section.dataset.chatToolsPage = page.id;
+            section.hidden = true;
+            panel.appendChild(section);
+            if (!page.legacy) {
+              const record = { section, cleanup: null, page };
+              dynamicSections.set(page.id, record);
+              try {
+                const cleanup = page.mount(section);
+                if (cleanup !== undefined && typeof cleanup !== 'function') {
+                  throw fail('页面 mount 必须返回清理函数或 undefined：' + page.id);
+                }
+                record.cleanup = cleanup || null;
+              } catch (error) {
+                section.dataset.tlePageMountError = '';
+                section.textContent = '此页面暂时无法加载。';
+                report(error, { type: 'page-mount', pageId: page.id, ownerId: page.ownerId });
+              }
+            } else {
+              report(fail('Core 内置页面缺少对应容器：' + page.id), { type: 'legacy-page-missing', pageId: page.id });
+            }
+          }
+        }
+        nav.replaceChildren(...buttons);
+  
+        const activeId = String(uiOptions.getActivePage?.() || '');
+        const activePage = pages.get(activeId);
+        if (!activePage || !activePage.visible) {
+          const fallback = ordered.find(page => page.visible)?.id || '';
+          if (fallback) uiOptions.onFallback?.(fallback);
+        }
+        const currentId = String(uiOptions.getActivePage?.() || '');
+        if (currentId) setActive(currentId);
+        else {
+          nav.querySelectorAll('[data-chat-tools-tab]').forEach(button => {
+            button.classList.remove('active');
+            button.setAttribute('aria-pressed', 'false');
+          });
+          panel.querySelectorAll('[data-chat-tools-page]').forEach(section => { section.hidden = true; });
+        }
+      }
+  
+      const unsubscribe = subscribeInternal(render);
+      render();
+      return Object.freeze({
+        render,
+        setActive,
+        destroy() {
+          if (uiDestroyed) return false;
+          uiDestroyed = true;
+          unsubscribe();
+          for (const [id, record] of [...dynamicSections]) removeDynamic(id, record);
+          nav.replaceChildren();
+          return true;
+        },
+      });
+    }
+  
+    const service = Object.freeze({ createModuleView });
+  
+    const core = Object.freeze({
+      register(definition) {
+        return registerInternal(definition, 'core', null, true);
+      },
+      unregister(id) {
+        return unregisterInternal('core', id);
+      },
+      setVisible(id, visible) {
+        return setVisibleInternal('core', id, visible);
+      },
+      get(id) {
+        return pages.get(String(id || '')) || null;
+      },
+      list,
+      subscribe(handler) {
+        return subscribeInternal(handler, null, 'core');
+      },
+      mountUI,
+      destroy() {
+        if (destroyed) return false;
+        for (const page of [...pages.values()]) page.unregister?.();
+        destroyed = true;
+        for (const listener of listeners) listener.active = false;
+        listeners.clear();
+        pages.clear();
+        return true;
+      },
+      get destroyed() { return destroyed; },
+    });
+  
+    return Object.freeze({ service, core });
+  }
+  
+    return { createSessionPageRegistry };
+  })();
+  /* TLE_SESSION_PAGE_REGISTRY_END */
+
+  const sessionPageRegistry = TLESessionPageRegistryBundle.createSessionPageRegistry({
+    onError(error, details = {}) {
+      rememberDiagnosticError('session-pages-' + (details.type || 'runtime'),
+        error?.message || error, details.ownerId || details.pageId || 'session-pages');
+    },
+  });
+  sessionPageRegistry.core.register({ id: 'tools', label: '楼层侠', order: 10 });
+  sessionPageRegistry.core.register({
+    id: 'recent', label: '最近聊天', order: 20,
+    onActivate() {
+      state.chatTools.recent.loading = false;
+      void refreshRecentChats();
+    },
+  });
+  sessionPageRegistry.core.register({
+    id: 'plans', label: '配套方案', order: 30,
+    onActivate() {
+      companionRefreshList();
+      companionOnChatChanged();
+    },
+  });
+  sessionPageRegistry.core.register({
+    id: 'mask', label: '打码侠', order: 40, visible: maskHeroEnabled,
+    onActivate() { maskHeroRenderPage(); },
+  });
+
   const coreModuleServices = Object.freeze({
+    'session-pages': sessionPageRegistry.service,
     'chat-context': Object.freeze({
       getActive() {
         const snapshot = getActiveChatActionContext();
@@ -25007,7 +25384,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.309',
+    coreVersion: '0.3.310',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -25019,7 +25396,7 @@ function createTLEGalleryHome(window, document) {
 
   const moduleChannel = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.channel === 'test' ? 'test' : 'stable';
   const moduleManifestUrl = moduleChannel === 'test'
-    ? 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/integration/phase-3-core-services-20261129/modules/test.json'
+    ? 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/integration/phase-3.2-session-page-registry-20261129/modules/test.json'
     : 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/modules/stable.json';
   const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({
     kernel: moduleKernel,
@@ -25066,6 +25443,13 @@ function createTLEGalleryHome(window, document) {
     if (state.destroyed) return;
     try { moduleLoader.destroy(); } catch (error) { console.error('[TLE Module Loader] 卸载模块加载器失败。', error); }
     try { moduleKernel.destroy(); } catch (error) { console.error('[TLE Module Kernel] 卸载模块失败。', error); }
+    try { state.chatTools.pageRegistryUI?.destroy(); } catch (error) {
+      console.warn('[TLE Session] 卸载页面注册 UI 失败。', error);
+    }
+    state.chatTools.pageRegistryUI = null;
+    try { sessionPageRegistry.core.destroy(); } catch (error) {
+      console.warn('[TLE Session] 卸载页面注册表失败。', error);
+    }
     try { galleryHome?.stop(); } catch (error) { console.warn('[TLE Gallery] 卸载画廊失败', error); }
     galleryHome = null;
     hdAvatarEngine = null;
@@ -25165,7 +25549,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.309',
+    version: '0.3.310',
     ready: false,
     destroy,
     state,
@@ -25635,5 +26019,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.309 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.310 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();

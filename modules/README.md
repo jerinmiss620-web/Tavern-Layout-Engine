@@ -105,3 +105,23 @@ permissions 是 Core API 的能力声明与调用门槛，**不是 JavaScript �
 - Starts automatically in the Test channel, creates no UI, and does not mutate chat state.
 - Verifies immutable chat/role snapshots, generation-state access, service method availability and mandatory module AbortSignal enforcement.
 - Logs `[TLE Core Services Smoke] PASS` when the service contract is available. It must remain out of `modules/stable.json`.
+
+
+## Phase 3.2 · Session Page Registry
+
+The Test-only Core v0.3.310 introduces the Core-owned `session-pages` service and a registry-backed Session tab shell. Existing Session pages remain Core-owned legacy pages for this first step; their business logic has not been extracted.
+
+### Page registration contract
+
+- A module requests `services:session-pages` and receives a lifecycle-scoped facade bound to its own AbortSignal.
+- A page definition contains a stable namespaced `id`, a 1–32 character `label`, numeric `order`, a synchronous `mount(container)` function, and optional `onActivate` / `onDeactivate` hooks.
+- The registry exposes frozen page snapshots and change subscriptions. Duplicate IDs, invalid definitions and cross-module unregister/visibility changes are rejected.
+- Registration returns an idempotent cleanup function. The page is also unregistered automatically when its owner module is stopped, updated or unloaded.
+- The Session UI creates/removes tabs and page containers from registry changes. Removing a mounted page runs its cleanup and removes its DOM container; hiding the active page returns to the first visible page.
+- The `session` parent module provides a read-only page-registry view to its children. Child modules register directly through their own `services:session-pages` facade so ownership and AbortSignal cleanup remain correctly scoped to the child.
+
+### Test-only verification
+
+`session.registry-smoke@1.0.0` is a child of `session` and registers a temporary 「模块测试」 tab. It verifies parent visibility, frozen snapshots, registry notifications, dynamic page mounting and lifecycle cleanup. This module and its visible test page must not enter `modules/stable.json`.
+
+This is infrastructure only. Floor Hero, Hidden Floor Guard, Companion Hero and Mask Hero have not been extracted. The existing Session enable switch remains a UI-visibility switch and must never stop the `session` parent or Companion background auto-apply.

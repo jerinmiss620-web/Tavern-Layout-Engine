@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import { buildModuleKernelBundle } from './build-module-kernel.mjs';
 import { buildModuleLoaderBundle } from './build-module-loader.mjs';
+import { buildSessionPageRegistryBundle } from './build-session-page-registry.mjs';
 
 const CORE_PATH = 'development/organizer/TLE.js';
 const read = path => readFileSync(path, 'utf8');
@@ -143,6 +144,8 @@ const moduleMarkers = [
   '  /* TLE_MODULE_KERNEL_END */',
   '  /* TLE_MODULE_LOADER_START */',
   '  /* TLE_MODULE_LOADER_END */',
+  '  /* TLE_SESSION_PAGE_REGISTRY_START */',
+  '  /* TLE_SESSION_PAGE_REGISTRY_END */',
 ];
 for (const marker of moduleMarkers) assert.equal(count(source, marker), 1, 'Core module marker must occur exactly once: ' + marker);
 function generatedBody(bundle, startMarker, endMarker) {
@@ -155,6 +158,10 @@ const kernelBundle = buildModuleKernelBundle(read('development/core/module-kerne
 source = replaceRegion(source, moduleMarkers[0], moduleMarkers[1], generatedBody(kernelBundle, moduleMarkers[0], moduleMarkers[1]));
 const loaderBundle = buildModuleLoaderBundle(read('development/core/module-loader.js'));
 source = replaceRegion(source, moduleMarkers[2], moduleMarkers[3], generatedBody(loaderBundle, moduleMarkers[2], moduleMarkers[3]));
+const sessionPageRegistryBundle = buildSessionPageRegistryBundle(read('development/core/session-page-registry.js'));
+source = replaceRegion(source, moduleMarkers[4], moduleMarkers[5], generatedBody(
+  sessionPageRegistryBundle, moduleMarkers[4], moduleMarkers[5],
+));
 const batch = await build({
   entryPoints: ['development/organizer/batch/controller.js'],
   bundle: true,
@@ -202,7 +209,7 @@ source = replaceRegion(
 if (checkOnly) {
   assert.equal(source, read(outputPath),
     'Core source is not assembled from its authoritative modules. Run npm run build:core.');
-  console.log('TLE Core build check passed: Module Kernel, Module Loader, Organizer Batch, HD Avatar Engine and Gallery Home are synchronized.');
+  console.log('TLE Core build check passed: Module Kernel, Module Loader, Session Page Registry, Organizer Batch, HD Avatar Engine and Gallery Home are synchronized.');
 } else if (outputIndex >= 0) {
   writeFileSync(outputPath, source);
   console.log('Generated assembled TLE Core at ' + outputPath + '.');

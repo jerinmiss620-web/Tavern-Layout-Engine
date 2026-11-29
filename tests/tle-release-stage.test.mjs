@@ -17,6 +17,11 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (base, path) => readFileSync(join(base, path), 'utf8');
 const plan = JSON.parse(read(root, 'release-plan.json'));
+const originalDevelopment = read(root, 'development/organizer/TLE.js');
+const pinnedTestModuleManifestUrl = originalDevelopment.match(
+  /https:\/\/raw\.githubusercontent\.com\/jerinmiss620-web\/Tavern-Layout-Engine\/(?:integration|feature)\/[^'"]+\/modules\/test\.json/
+)?.[0];
+assert.ok(pinnedTestModuleManifestUrl, 'Development Core must pin a test-branch module manifest URL');
 const next = plan.core.split('.').map(Number);
 next[2] += 1;
 const candidateVersion = next.join('.');
@@ -36,8 +41,10 @@ try {
     'scripts/build-core.mjs',
     'scripts/build-module-kernel.mjs',
     'scripts/build-module-loader.mjs',
+    'scripts/build-session-page-registry.mjs',
     'development/core/module-kernel.js',
     'development/core/module-loader.js',
+    'development/core/session-page-registry.js',
     'development/organizer/TLE.js',
     'development/organizer/batch',
     'development/avatar-engine/avatar-engine.js',
@@ -106,10 +113,13 @@ try {
     'the public Core API must report the staged Core version');
   assert.ok(development.includes('data-tle-runtime-version>v' + candidateVersion + '</strong>'),
     'the runtime version label must match the staged Core');
-  assert.ok(development.includes('feature/core-module-kernel-v0.3.304-20261128/modules/test.json'),
-    'the pinned Test module-manifest branch must remain unchanged during Core versioning');
-  assert.ok(!development.includes('feature/core-module-kernel-v' + candidateVersion + '-20261128/modules/test.json'),
-    'Core versioning must not rewrite a pinned branch name');
+  assert.ok(development.includes(pinnedTestModuleManifestUrl),
+    'the pinned Test module-manifest URL must remain unchanged during Core versioning');
+  assert.equal(
+    (development.match(/https:\/\/raw\.githubusercontent\.com\/jerinmiss620-web\/Tavern-Layout-Engine\/(?:integration|feature)\/[^'"]+\/modules\/test\.json/g) || []).length,
+    1,
+    'Core versioning must not duplicate the pinned Test module-manifest URL'
+  );
   assert.equal(installer.content, candidate, 'the disabled candidate backup installer must embed the exact Core');
   assert.equal(installer.enabled, false, 'candidate backup installers must remain disabled');
   assert.ok(read(temp, candidatePath.replace(/[^/]+$/, 'CHANGELOG.md')).includes('v' + candidateVersion));

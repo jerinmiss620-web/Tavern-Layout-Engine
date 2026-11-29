@@ -95,12 +95,22 @@ const loaderRelease = manifest.loader_release;
 assert.ok(loaderRelease);
 const loader = verifyPinnedRelease(
   loaderRelease,
-  'loader/TLE-Remote-Loader-Test-0.3.2.js',
+  loaderRelease.source_path,
   /^\/jerinmiss620-web\/Tavern-Layout-Engine\/([a-f0-9]{40})\/loader\/TLE-Remote-Loader-Test-(\d+\.\d+\.\d+)\.js$/
 );
-assert.equal(loaderRelease.version, '0.3.2');
-assert.ok(loader.includes("const LOADER_VERSION = '0.3.2'"));
-assert.ok(loader.includes('integration/phase-3-core-services-20261129/channels/test.json'));
+assert.match(loaderRelease.version, /^\d+\.\d+\.\d+$/);
+assert.ok(loader.includes(`const LOADER_VERSION = '${loaderRelease.version}'`),
+  'Loader runtime version must match the test manifest');
+const manifestUrl = loader.match(/const MANIFEST_URL = '([^']+)'/)?.[1];
+assert.ok(manifestUrl, 'Test Loader must pin its test-channel manifest URL');
+const manifestUrlObject = new URL(manifestUrl);
+assert.equal(manifestUrlObject.protocol, 'https:');
+assert.equal(manifestUrlObject.hostname, 'raw.githubusercontent.com');
+assert.match(
+  manifestUrlObject.pathname,
+  /^\/jerinmiss620-web\/Tavern-Layout-Engine\/(?:integration|feature)\/[^/]+\/channels\/test\.json$/,
+  'Test Loader must pin an immutable test-branch manifest path'
+);
 if (manifest.release.version === '0.3.222') {
   assert.match(loader, /feature\/organizer-nav-worldbooks-20261125\/channels\/test\.json/);
   assert.match(loader, /TLE_Organizer_Branch_Test_Cache/);
@@ -169,7 +179,7 @@ if (process.argv.includes('--current')) {
   assert.equal(stableCoreSource, read('releases/v' + stableManifest.latest_version + '/TLE.js'),
     'The Stable Core pointer must remain on its immutable source');
   if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1') {
-    assert.equal(normalizeCoreSource(developmentSource), normalizeCoreSource(stableCoreSource),
+    assert.equal(normalizeCoreSource(developmentSource, stableCoreSource), normalizeCoreSource(stableCoreSource),
       'Development Core must preserve the Stable implementation apart from explicitly normalized module-build additions and version markers');
   }
 }assert.ok(tle.includes('opacity: var(--tle-nav-icon-opacity, 0.7) !important;'));

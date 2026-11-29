@@ -42,7 +42,43 @@
         "services:resource-catalog"
       ],
       "enabled_by_default": true
+    },
+    {
+      "id": "session",
+      "name": "Session Parent / Page Registry",
+      "version": "1.0.0",
+      "api_version": 2,
+      "settings_schema_version": 1,
+      "source_commit": "b96648e2e515de84b9e6fee3bd0cd7ae397bfc1f",
+      "source_path": "modules/src/session-parent.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b96648e2e515de84b9e6fee3bd0cd7ae397bfc1f/modules/src/session-parent.js",
+      "sha256": "7e8d301ad13e37f5fb6bf4b5215a5580c084574e18401c9ad98ac0dd1b09e3e1",
+      "size_bytes": 721,
+      "parent_id": null,
+      "dependencies": [],
+      "permissions": [
+        "services:session-pages"
+      ],
+      "enabled_by_default": true
+    },
+    {
+      "id": "session.registry-smoke",
+      "name": "Session Page Registry Smoke",
+      "version": "1.0.0",
+      "api_version": 2,
+      "settings_schema_version": 1,
+      "source_commit": "b96648e2e515de84b9e6fee3bd0cd7ae397bfc1f",
+      "source_path": "modules/src/session-registry-smoke.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b96648e2e515de84b9e6fee3bd0cd7ae397bfc1f/modules/src/session-registry-smoke.js",
+      "sha256": "23f541da80c4c280117b2e3f7250ae63fc93d455b13edfd07e25e8814a9a4b5d",
+      "size_bytes": 2295,
+      "parent_id": "session",
+      "dependencies": [],
+      "permissions": [
+        "services:session-pages"
+      ],
+      "enabled_by_default": true
     }
   ],
-  "notes": "Test-only Core API v2 candidate. The HD Avatar Engine 1.0.0 pilot remains Test-only. The auto-starting core.services-smoke module v1.0.1 has no UI and does not mutate chat state; it verifies permission-gated chat-context/resource-catalog access, frozen snapshots, revocable service facades and exact module AbortSignal ownership. ST validation of Test Core v0.3.307 returned [TLE Core Services Smoke] PASS. TT validation of Test Core v0.3.309 also returned PASS: Kernel v1.1.1 / API v2, Test Loader started with Manifest loaded, HD Avatar v1.0.0 reports the expected TT-native host ownership, and Core Services Smoke v1.0.1 is running with Smoke PASS. The v0.3.309 read-only diagnostics panel is Test-only and must not enter Stable. Candidate v0.3.308 was superseded before device testing after automated Core/Gallery build-parity validation caught an unsynchronized embedded Gallery version. Never add the smoke module or avatar pilot to modules/stable.json."
+  "notes": "Test-only Core API v2 candidate. Existing HD Avatar and Core Services Smoke modules remain unchanged. Adds the Session parent module and a child registry-smoke page to validate owner-scoped registration, dynamic tab mounting, subscription updates and lifecycle cleanup. The smoke page is temporary and must not enter Stable. Stable Core v0.3.304, Loader v0.3.6, Bootstrap v1.0.6 and modules/stable.json remain unchanged."
 }
