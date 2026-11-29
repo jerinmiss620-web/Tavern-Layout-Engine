@@ -248,6 +248,13 @@ function restoreChatFadeForStableComparison(source, reference) {
 
   normalized = replaceOnce(
     normalized,
+    '    const chatFadeStatus = getChatFadeStatus();\\n',
+    '',
+    'Stable Chat Fade diagnostics facade',
+  );
+
+  normalized = replaceOnce(
+    normalized,
     "|| (target?.tagName === 'IMG' && chatFadeEngine?.containsWallpaperNode?.(target))) {",
     "|| (target?.tagName === 'IMG' && state.chatFade.bg1?.contains(target))) {",
     'Stable Chat Fade wallpaper image listener',
