@@ -6,6 +6,9 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const plan = JSON.parse(read('release-plan.json'));
 const source = read('releases/v' + plan.core + '/TLE.js');
 const floorSource = read('modules/src/session-floor.js');
+const floorStyleLiteral = floorSource.match(/const STYLE_TEXT = ("(?:\\.|[^"\\])*");/)?.[1];
+assert.ok(floorStyleLiteral, 'Session Floor must own its isolated style source');
+const floorStyle = JSON.parse(floorStyleLiteral);
 const pack = JSON.parse(read('releases/v' + plan.core + '/TLE-' + plan.core + '-import.json'));
 new vm.Script(source);
 assert.equal(pack.content, source, 'published installer must match the current Core source');
@@ -43,11 +46,11 @@ const recentRule = source.slice(recentStart, source.indexOf('#${ID.chatToolsPane
 assert.match(recentRule, /flex: 1 1 auto;/);
 assert.match(recentRule, /overflow: hidden;/);
 assert.match(source, /#\$\{ID\.chatToolsPanel\}\[data-page="recent"\],\s*#\$\{ID\.chatToolsPanel\}\[data-page="plans"\],\s*#\$\{ID\.chatToolsPanel\}\[data-page="mask"\] \{ height: min\(80dvh, 700px\); \}/);
-assert.match(floorSource, /\[data-chat-tools-page="session[.]floor"\] \.tle-chat-tools-range-value \{[\s\S]*?max-height: 150px;/);
-assert.match(floorSource, /@media screen and \(max-width: 600px\) \{[\s\S]*?\.tle-chat-tools-range-value \{ max-height: 22dvh; \}/);
-const floorGridStart = floorSource.indexOf('[data-chat-tools-page="session.floor"] .tle-chat-tools-action {');
-const floorGridEnd = floorSource.indexOf('[data-chat-tools-page="session.floor"] .tle-chat-tools-control {', floorGridStart);
-const floorGrid = floorSource.slice(floorGridStart, floorGridEnd);
+assert.match(floorStyle, /\[data-chat-tools-page="session\.floor"\] \.tle-chat-tools-range-value \{[\s\S]*?max-height: 150px;/);
+assert.match(floorStyle, /@media screen and \(max-width: 600px\) \{[\s\S]*?\.tle-chat-tools-range-value \{ max-height: 22dvh; \}/);
+const floorGridStart = floorStyle.indexOf('[data-chat-tools-page="session.floor"] .tle-chat-tools-action {');
+const floorGridEnd = floorStyle.indexOf('[data-chat-tools-page="session.floor"] .tle-chat-tools-control {', floorGridStart);
+const floorGrid = floorStyle.slice(floorGridStart, floorGridEnd);
 assert.match(floorGrid, /grid-template-columns: max-content minmax\(0, 1fr\);/);
 assert.match(floorGrid, /width: max-content;/);
 assert.match(floorGrid, /margin: 0;/);
@@ -63,8 +66,8 @@ function compatRules(text) {
   return text.slice(start, end + 2);
 }
 assert.equal(compatRules(source), compatRules(prevSource), 'existing opt-in navigation repair behavior must remain unchanged');
-const helpStart = floorSource.indexOf('[data-chat-tools-page="session.floor"] .tle-chat-tools-range-help {');
-const helpBlock = floorSource.slice(helpStart, floorSource.indexOf('\n}', helpStart) + 2);
+const helpStart = floorStyle.indexOf('[data-chat-tools-page="session.floor"] .tle-chat-tools-range-help {');
+const helpBlock = floorStyle.slice(helpStart, floorStyle.indexOf('\n}', helpStart) + 2);
 assert.match(helpBlock, /grid-column: 1 \/ -1;/, 'range hint must span both input grid columns');
 assert.doesNotMatch(helpBlock, /grid-column: 2 \/ -1;/);
 
