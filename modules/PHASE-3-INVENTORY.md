@@ -1,12 +1,12 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 当前状态（2026-11-30）：Phase 3.5 Organizer Content、Phase 3.6.1 Gallery Home 与 Phase 3.6.2 Chat Fade 均已合并至 `main`。PR #43 合并提交为 `23b4a5485570d8487a9ebca1e1f451abbe0f52ca`；Phase 3.6.2 的 Push CI 与 PR CI 均通过。当前 Phase 3.6.3 开发分支从该提交建立，不从旧测试分支迁移。
+> 当前状态（2026-11-30）：Phase 3.5 Organizer Content、Phase 3.6.1 Gallery Home、Phase 3.6.2 Chat Fade 与 Phase 3.6.3 Chat Scroll Bottom 均已合并至 `main`。PR #43 合并提交 `23b4a548`；PR #44 合并提交 `82a71cdffd097174c7eefc6593ff12c0e00f44fc`。既有功能模块提取已全部完成。
 >
-> 当前正式基线：`main@23b4a5485570d8487a9ebca1e1f451abbe0f52ca`。Stable Core v0.3.313、Stable Loader Runtime 0.3.6、Bootstrap 1.0.6 与 `modules/stable.json` 均未被 Phase 3.5 / 3.6.1 / 3.6.2 修改；Stable Manifest 仍仅包含 `session` 与 `session.floor`。
+> 当前 main 基线：`main@a50dd17845697b0e2026a6609f68212dab6f0440`；main 上现行 Stable Core 仍为 v0.3.313。最终 Stable promotion 候选分支 `release/stable-promotion-v0.3.321-20261130` 已准备 Core v0.3.321 与八模块 Stable Manifest；Stable Loader 0.3.6、Bootstrap 1.0.6 保持不变。
 >
-> 当前 Test 通道：Core v0.3.320 / Test Loader 0.3.8 / Test Manifest 10 个模块（Avatar、Services Smoke、Session 父模块及三个子模块、Organizer Content、Gallery Home、Chat Fade、Chat Scroll Bottom）。Test Loader 只用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
+> 当前 Test 通道：Core v0.3.321 / Test Loader 0.3.8 / Test Manifest 10 个模块（HD Avatar pilot、Core Services Smoke、Session 父模块及三个子模块、Organizer Content、Gallery Home、Chat Fade、Chat Scroll Bottom）。Test Loader 仅用于自动化回归，不要求用户手动验收。
 >
-> 当前阶段：Phase 3.6.3 回底侠，使用现有分支 `integration/phase-3.6.3-scroll-bottom-20261130`，基线为 `main@23b4a548`。这是本轮既有功能迁移的最后一个模块。
+> 当前阶段：最终 Stable promotion，使用分支 `release/stable-promotion-v0.3.321-20261130`，基线为 `main@a50dd178`。所有既有功能模块已提取完毕；只剩正式清单、Core 发布与主分支更新链闭环。
 >
 > 第一轮功能域行号审计参考：`main@cb4f241a54a5890f11e0b0f8ac1bbc5f12fb9330`。
 >
@@ -445,3 +445,16 @@ PR #35 merged to `main` as `be544dde55d28a12ce6fa11528bd34239b6cd36f`; PR #36 co
 - 直接从 `modules/src/session-floor.js` 执行隐藏楼层指纹、歧义拒绝、插入后重定位、分批恢复与范围粘贴测试。
 - Kernel + Session Page Registry 集成测试覆盖：独立停用、独立重启、兄弟模块保留、父模块级联停止、页面与样式清理、AbortSignal 订阅清理。
 - Test channel 当前为 Core v0.3.312 / Loader 0.3.4；`session.floor@1.0.0` 固定到 Commit `a3af891d67b007ae61fd5739764ab098317c21bb`，SHA-256 `7db028a0e6cfbe84bbf0096697944639f1b3650d77b539db37888f783a068c79`，UTF-8 大小 60,855 bytes。Stable 通道不变；自动化验收已通过，ST / TT 实机验收仍待进行。
+
+
+## Final Stable Promotion · v0.3.321 candidate
+
+- Promotion branch: `release/stable-promotion-v0.3.321-20261130`.
+- Candidate Core: `0.3.321`; immutable Core source Commit: `4e848648ef9d8ec7a968f85779a870c3b3423b80`; SHA-256: `19b543d0f6e7c2c661391c7f032aec1bf895239c6b4d7e887fe23fd7485f7366`; UTF-8 size: `888806` bytes.
+- Stable Manifest candidate promotes eight production modules: `session`, `session.floor`, `session.mask`, `session.companion`, `organizer.content`, `gallery.home`, `chat.fade`, `chat.scroll-bottom`.
+- `avatar.hd` and `core.services-smoke` remain Test-only.
+- Stable Loader Runtime `0.3.6` and Bootstrap `1.0.6` are unchanged.
+- Test Core candidate is also `0.3.321`; Test Loader `0.3.8`; Test Manifest retains 10 modules.
+- Full-source regression, Core build assembly, Stable-equivalence, module manifest checks and Test-channel immutable remote verification passed in GitHub Actions run `46305960525`.
+- Stable remote manifest verification and the Bootstrap → Stable Loader → Core runtime replay are deliberately run after merge to `main`, because the Stable runtime resolves `main/modules/stable.json`.
+- Remaining closeout: PR review/merge and post-merge Main CI. No feature-module extraction remains.
