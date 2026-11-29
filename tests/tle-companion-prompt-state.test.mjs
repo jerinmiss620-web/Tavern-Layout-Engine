@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const source = readFileSync(new URL('../development/organizer/TLE.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../modules/src/session-companion.js', import.meta.url), 'utf8');
 
 function section(text, startMarker, endMarker) {
   const start = text.indexOf(startMarker);
