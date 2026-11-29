@@ -63,6 +63,7 @@ assert.ok(pinnedTle.slice(coreApiStart, coreApiEnd).includes(`version: '${manife
 const plan = JSON.parse(read('release-plan.json'));
 // The pinned test channel is validated above; feature regressions target the current stable Core.
 const tle = read('releases/v' + plan.core + '/TLE.js');
+const floorModule = read('modules/src/session-floor.js');
 if (manifest.release.version === '0.3.246') {
   const organizerSource = read('development/organizer/TLE.js');
   assert.equal(organizerSource, pinnedTle, 'Development Organizer source and pinned test Core must match byte-for-byte');
@@ -138,17 +139,19 @@ assert.match(tle, /top: calc\(env\(safe-area-inset-top, 0px\) \+ 52px\) !importa
 assert.doesNotMatch(tle, /inset:\s*auto 12px calc\(env\(safe-area-inset-bottom/);
 assert.doesNotMatch(tle, /if \(target\.closest\('#' \+ ID\.diagnosticButton\)\)/);
 
-assert.match(tle, /const CHAT_ACTIONS = \[\s*\{\s*id: 'jump'[\s\S]*?\},\s*\{\s*id: 'range'/);
-assert.match(tle, /buttons: \[\{ id: 'hide', label: '隐藏' \}, \{ id: 'unhide', label: '恢复' \}\]/);
-assert.match(tle, /data-chat-action-clear/);
-assert.ok(tle.includes("makeChatActionInput(action, 'start')"));
-assert.ok(tle.includes("makeChatActionInput(action, 'end')"));
-assert.ok(tle.includes('function parseChatActionRangePaste(value)'));
-assert.ok(tle.includes('function bindChatActionRangePaste(targetInput, startInput, endInput)'));
-assert.ok(tle.includes("targetInput.addEventListener('paste', event =>"));
-assert.ok(tle.includes('复制内容包含多个不连续范围'));
-assert.ok(tle.includes('const endRaw = endInput?.value.trim()'));
-assert.doesNotMatch(tle, /请输入有效范围，例如 90-90/);
+assert.match(floorModule, /export const CHAT_ACTIONS = Object\.freeze\(\[\s*\{\s*id: 'jump'[\s\S]*?\},\s*\{\s*id: 'range'/);
+assert.match(floorModule, /buttons: \[\{ id: 'hide', label: '隐藏' \}, \{ id: 'unhide', label: '恢复' \}\]/);
+assert.match(floorModule, /data-chat-action-clear/);
+assert.ok(floorModule.includes("makeChatActionInput(action, 'start')"));
+assert.ok(floorModule.includes("makeChatActionInput(action, 'end')"));
+assert.ok(floorModule.includes('function parseChatActionRangePaste(value)'));
+assert.ok(floorModule.includes('function bindChatActionRangePaste(targetInput, startInput, endInput)'));
+assert.ok(floorModule.includes("targetInput.addEventListener('paste', event =>"));
+assert.ok(floorModule.includes('复制内容包含多个不连续范围'));
+assert.ok(floorModule.includes('const endRaw = endInput?.value.trim()'));
+assert.doesNotMatch(floorModule, /请输入有效范围，例如 90-90/);
+assert.doesNotMatch(tle, /const CHAT_ACTIONS|hiddenFloorGuard/,
+  'Floor business logic must live in the independently downloadable Session Floor module.');
 assert.match(tle, /data-tle-setting="compat-nav-repair"/);
 assert.doesNotMatch(tle, /width: fit-content !important;/);
 assert.ok(tle.includes('flex: 0 0 min(44px, var(--tle-row-height)) !important;'));
