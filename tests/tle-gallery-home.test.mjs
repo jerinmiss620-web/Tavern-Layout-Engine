@@ -188,11 +188,13 @@ assert.match(moduleSource, /async function selectCharacterForEditor\(getContext,
   'The editor navigation uses a separately testable native API sequence');
 assert.match(moduleSource, /await context\.selectCharacterById\(targetIndex\)/,
   'The first native API call matches the sidebar quick switch');
-assert.match(moduleSource, /await editorContext\.selectCharacterById\(resolvedIndex\)/,
+assert.match(moduleSource, /nativeHeader\.click\(\)/,
+  'The native selected-character header event opens the character editor form.');
+assert.match(moduleSource, /await fallbackContext\.selectCharacterById\(resolvedIndex, \{ switchMenu: true \}\)/,
   'The second native API call enters the already-selected character editor path');
 assert.match(moduleSource, /await selectCharacterForEditor\(\s*\(\) => getContext\(\),\s*targetIndex,\s*expectedAvatar,\s*waitForNativeCondition\s*\)/);
-assert.doesNotMatch(moduleSource, /rm_button_selected_ch|editorButton\.click\(\)/,
-  'Character editing must not depend on a synthetic native-header click');
+assert.match(moduleSource, /getElementById\('rm_button_selected_ch'\)/,
+  'The editor path uses the host native selected-character button.');
 assert.ok(!moduleSource.includes("importHostModule('/script.js')"),
   'Gallery Home must not re-import the cyclic host entry module from its Blob context.');
 assert.match(moduleSource, /rightPanel\?\.dataset\.menuType === 'character_edit'/);
