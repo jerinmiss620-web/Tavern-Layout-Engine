@@ -184,20 +184,19 @@ assert.match(moduleSource, /freesia-gallery-card-overlay > \.chatStats \{[^}]*co
 assert.match(moduleSource, /\.freesia-gallery-card-overlay > \.chatMessageContainer \{[^}]*flex: 0 0 auto;[^}]*max-height: 2\.7em;/, "The preview container is limited to two lines and does not consume the card's remaining height");
 assert.ok(moduleSource.includes("justify-content: space-between; text-align: left !important; flex-wrap: var(--freesia-gallery-detail-heading-wrap"), "Keep character and lorebook at opposite ends of one heading row");
 assert.ok(moduleSource.includes("text-align: right !important; }"), "Right-align the bound lorebook");
-assert.match(moduleSource, /async function openCharacterManagement\(avatar\)/);
-assert.match(moduleSource, /const native = await importHostModule\('\/script\.js'\)/,
-  'Character editing imports the host app module through the host importer');
-assert.match(moduleSource, /native\.selectCharacterById\(nativeIndex, \{ switchMenu: true \}\)/,
-  'Cross-character navigation uses the host-native character selector');
-assert.match(moduleSource, /native\.select_selected_character\(nativeIndex, \{ switchMenu: true \}\)/,
-  'The host-native editor entry is invoked directly after selection');
-assert.doesNotMatch(moduleSource, /editorButton\.click\(\)|getElementById\('rm_button_selected_ch'\)/,
-  'Character editing must not synthesize a header click');
-assert.match(moduleSource, /rightPanel\?\.dataset\.menuType === 'character_edit'/);
-assert.match(moduleSource, /getElementById\('rm_ch_create_block'\)/);
-assert.match(moduleSource, /function waitForNativeCondition\(predicate, timeoutMs = 2500\)/,
+assert.match(moduleSource, /async function openCharacterManagement\\(avatar\\)/);
+assert.match(moduleSource, /found\\.context\\.selectCharacterById\\(targetIndex, \\{ switchMenu: true \\}\\)/,
+  'Cross-character navigation uses the supported host context API');
+assert.match(moduleSource, /getElementById\\('rm_button_selected_ch'\\)/);
+assert.match(moduleSource, /editorButton\\.click\\(\\)/,
+  'The native selected-character header opens the character editor');
+assert.doesNotMatch(moduleSource, /importHostModule\\('\\/script\\.js'\\)/,
+  'Gallery Home must not re-import the cyclic host entry module from its Blob context');
+assert.match(moduleSource, /rightPanel\\?\\.dataset\\.menuType === 'character_edit'/);
+assert.match(moduleSource, /getElementById\\('rm_ch_create_block'\\)/);
+assert.match(moduleSource, /function waitForNativeCondition\\(predicate, timeoutMs = 2500\\)/,
   'Wait for the host native editor transition instead of checking immediately');
-assert.match(moduleSource, /await waitForNativeCondition\(\(\) => \{/,
+assert.match(moduleSource, /await waitForNativeCondition\\(\\(\\) => \\{/,
   'Character editor readiness is verified after invoking the native selector');
 assert.match(moduleSource, /character_name_pole/);
 assert.doesNotMatch(moduleSource, /min-height: 36px/,
