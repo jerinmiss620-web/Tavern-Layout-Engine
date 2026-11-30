@@ -6,13 +6,20 @@
 - 优先使用 `/script.js` 导出的原生角色列表和 `selectCharacterById`，避免角色索引来源不一致。
 - 导航失败时把可识别的具体原因显示在提示中，不再只显示笼统错误。
 - 移除移动端开场白入口、开场白跳转及取消按钮的强制 36px 最小高度；保留 1em 字号，让酒馆原生按钮尺寸和主题样式自然接管。
-- Gallery Home 远程模块升级为 **v1.1.4**，Core 内嵌 Gallery fallback 与权威开发源码同步。
+- Gallery Home 远程模块升级为 **v1.1.8**，Core 内嵌 Gallery fallback 与权威开发源码同步。
+
+## Gallery Home v1.1.8 · 角色编辑导航
+
+- 不再模拟点击 `#rm_button_selected_ch`，避免第二条 DOM 点击事件路径。
+- 通过 `/script.js` 导出的 `selectCharacterById` 切换目标角色，再直接调用 `select_selected_character` 打开原生编辑器。
+- 角色索引在异步切换后按 avatar 重新解析，并等待编辑面板和目标名称字段就绪。
+- 自动化回归改为模拟原生模块导出函数，并确认导航不会触发原生标题按钮的 click 事件。
 
 ## 版本边界
 
 - Test Loader：**0.3.8**，无需重新导入。
 - Test Core：**0.3.324**。
-- Gallery Home：**1.1.4**。
+- Gallery Home：**1.1.8**。
 - 正式通道、Stable Loader 与 Bootstrap 均不在本轮改动范围内。
 
 ## 验收说明
