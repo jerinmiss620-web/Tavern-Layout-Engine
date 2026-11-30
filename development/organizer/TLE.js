@@ -18763,7 +18763,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.331',
+    version: '0.3.332',
     ready: false,
     destroy,
     state,
