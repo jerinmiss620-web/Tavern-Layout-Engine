@@ -151,11 +151,13 @@ dom.window.fetch = async (url, options = {}) => {
 
 const sandbox = { window: dom.window, document: dom.window.document, console };
 vm.createContext(sandbox);
-// Character editing imports and calls the host's native exported APIs directly.
+// Character editing selects through the public context API, then clicks the host-native editor button.
 assert.match(source, /found\.context\.selectCharacterById\(targetIndex, \{ switchMenu: true \}\)/);
 assert.match(source, /getElementById\('rm_button_selected_ch'\)/);
 assert.match(source, /editorButton\.click\(\)/);
 assert.ok(!source.includes("importHostModule('/script.js')"));
+assert.match(source, /freesia-gallery-character-edit-button/);
+assert.doesNotMatch(source, /freesia-gallery-character-link/);
 const runtimeSource = source;
 vm.runInContext(runtimeSource, sandbox, { filename: 'gallery-home.js' });
 const gallery = sandbox.createTLEGalleryHome(dom.window, dom.window.document);
@@ -314,17 +316,27 @@ greetingsPopup.querySelector('.freesia-gallery-greetings-cancel').click();
 await wait();
 assert.equal(dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup'), null);
 
-dom.window.document.querySelector('.freesia-gallery-character-link').dispatchEvent(
-  new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }),
-);
+const detailName = dom.window.document.querySelector('.freesia-gallery-character-name');
+assert.ok(detailName, 'The character name is rendered as plain text');
+assert.equal(detailName.textContent, 'Alpha');
+assert.equal(detailName.closest('a'), null, 'The character name is no longer a navigation link');
+const headerClicksBeforeName = selectedHeaderClickCount;
+detailName.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }));
 await wait();
-assert.equal(context.lastSelectedCharacter, 0, 'The name action selects the matching character');
+assert.equal(selectedHeaderClickCount, headerClicksBeforeName, 'Clicking the name itself does not navigate');
+
+const editButton = dom.window.document.querySelector('.freesia-gallery-character-edit-button');
+assert.ok(editButton, 'A separate editor button is rendered beside the character name');
+assert.equal(editButton.textContent, '···');
+editButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }));
+await wait();
+assert.equal(context.lastSelectedCharacter, 0, 'The dedicated action selects the matching character');
 assert.equal(context.lastSelectionOptions.switchMenu, true);
-assert.equal(context.editorOpened, true, 'The name action opens the native character edit panel');
+assert.equal(context.editorOpened, true, 'The dedicated action opens the native character edit panel');
 assert.equal(context.menuType, 'character_edit');
 assert.equal(dom.window.document.getElementById('rm_ch_create_block').style.display, 'block');
 assert.equal(selectedHeaderClickCount, 3,
-  'Character name and greeting navigation reuse the host native selected-character header handler');
+  'The ellipsis button and greeting navigation reuse the host native selected-character header handler');
 assert.equal(context.lastEditorSelection, undefined,
   'Gallery Home does not import /script.js or invoke its editor API from the Blob module');
 assert.equal(dom.window.document.getElementById('character_name_pole').value, 'Alpha');

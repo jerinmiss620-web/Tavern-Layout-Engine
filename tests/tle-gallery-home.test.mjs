@@ -226,7 +226,10 @@ assert.match(moduleSource, /await importHostModule\('\/scripts\/world-info\.js'\
 assert.match(moduleSource, /openWorldInfoEditor\(name\)/);
 assert.match(moduleSource, /world_editor_select/);
 assert.match(moduleSource, /createNavigationLink\(/);
-assert.match(moduleSource, /freesia-gallery-character-link/);
+assert.match(moduleSource, /freesia-gallery-character-name/);
+assert.match(moduleSource, /freesia-gallery-character-edit-button/);
+assert.match(moduleSource, /const editButton = createElement\\('button', 'menu_button freesia-gallery-character-edit-button', '···'\\)/);
+assert.doesNotMatch(moduleSource, /freesia-gallery-character-link/);
 assert.match(moduleSource, /freesia-gallery-lorebook/);
 assert.match(moduleSource, /freesia-gallery-detail-chat-count/);
 assert.match(moduleSource, /\.freesia-gallery-chat-count \{[^}]*font-size: clamp\(10px,0\.72em,12px\);/, "The chat count uses a bounded readable font size");
