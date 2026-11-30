@@ -48,7 +48,7 @@ export default function createGalleryHomeModule(context) {
     api: Object.freeze({
       version: '1.1.19',
       create,
-      getStatus: () => Object.freeze({ version: '1.1.18', activeInstances: instances.size }),
+      getStatus: () => Object.freeze({ version: '1.1.19', activeInstances: instances.size }),
     }),
     destroy,
   };
