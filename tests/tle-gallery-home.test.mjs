@@ -251,7 +251,7 @@ assert.match(moduleSource, /function openCharacterDescriptionEditor\(character, 
 assert.match(moduleSource, /context\.POPUP_TYPE\.INPUT/);
 assert.match(moduleSource, /\/api\/characters\/merge-attributes/);
 assert.match(moduleSource, /data: \{ description: value \}/);
-assert.match(moduleSource, /freesia-gallery-character-link/);
+assert.doesNotMatch(moduleSource, /freesia-gallery-character-link/);
 assert.match(moduleSource, /freesia-gallery-lorebook/);
 assert.match(moduleSource, /freesia-gallery-detail-chat-count/);
 assert.match(moduleSource, /\.freesia-gallery-chat-count \{[^}]*font-size: clamp\(10px,0\.72em,12px\);/, "The chat count uses a bounded readable font size");
