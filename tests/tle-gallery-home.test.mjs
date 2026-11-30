@@ -99,7 +99,7 @@ assert.doesNotMatch(moduleSource, /\bhdAvatarEngine\b/, 'Gallery module must not
 assert.match(moduleSource, /--freesia-gallery-detail-main-gap: 5px/);
 assert.match(moduleSource, /--freesia-gallery-avatar-radius: 12px;/, 'The preview and detail avatar surfaces share one radius token');
 assert.match(moduleSource, /\.freesia-gallery-detail-avatar \{[^}]*border-radius: var\(--freesia-gallery-avatar-radius, 12px\) !important;/, 'The detail avatar frame uses the shared outer avatar radius');
-assert.match(moduleSource, /\.freesia-gallery-detail-avatar img \{[^}]*border-radius: inherit !important;/, 'The detail avatar image inherits the frame radius');
+assert.match(moduleSource, /\.freesia-gallery-detail-avatar > img \{[^}]*border-radius: inherit !important;/, 'The detail avatar image fills the 2:3 frame and inherits its radius');
 assert.match(moduleSource, /\.freesia-gallery-card \{[^}]*aspect-ratio: 2 \/ 3;[^}]*--freesia-gallery-card-radius: var\(--freesia-gallery-avatar-radius, 12px\);[^}]*border: 0 !important;[^}]*box-shadow: none !important;/, "The TLE card owns a fixed 2:3 frame with 12px radius and no border or shadow");
 assert.match(moduleSource, /\.freesia-gallery-card-identity > \.freesia-gallery-avatar-frame \{[^}]*width: 100% !important;[^}]*height: 100% !important;[^}]*border: 0 !important;[^}]*box-shadow: none !important;/, "The dedicated avatar frame fills the TLE card and strips theme decoration");
 assert.match(moduleSource, /\.freesia-gallery-card-identity > \.freesia-gallery-avatar-frame > img \{[^}]*width: 100% !important;[^}]*height: 100% !important;[^}]*border: 0 !important;[^}]*box-shadow: none !important;[^}]*object-fit: cover !important;/, "The avatar image fills the frame using cover without borders or shadows");
@@ -172,9 +172,11 @@ assert.ok(moduleSource.includes("justify-content: space-between; text-align: lef
 assert.ok(moduleSource.includes("text-align: right !important; }"), "Right-align the bound lorebook");
 assert.match(moduleSource, /async function openCharacterManagement\(avatar\)/);
 assert.match(moduleSource, /selectCharacterById\(found\.index, \{ switchMenu: true \}\)/);
-assert.match(moduleSource, /getElementById\('rm_button_selected_ch'\)/);
-assert.match(moduleSource, /editButton\.click\(\)/);
-assert.match(moduleSource, /waitForNativeElement\('#right-nav-panel\[data-menu-type="character_edit"\]'/);
+assert.ok(moduleSource.includes("await import('/script.js')"));
+assert.ok(moduleSource.includes("native.select_selected_character(refreshed.index, { switchMenu: true })"));
+assert.ok(moduleSource.includes("getElementById('rm_ch_create_block')"));
+assert.doesNotMatch(moduleSource, /getElementById\('rm_button_selected_ch'\)/);
+assert.doesNotMatch(moduleSource, /data-menu-type="character_edit"/);
 assert.match(moduleSource, /character_name_pole/);
 assert.doesNotMatch(moduleSource, /menuType !== 'character_edit'/);
 assert.match(moduleSource, /function getCharacterAttributionLabel\(character\)/);
@@ -219,6 +221,11 @@ assert.match(moduleSource, /min-height: 9em/);
 assert.match(moduleSource, /text_pole freesia-gallery-greeting-preview/);
 assert.match(moduleSource, /freesia-gallery-greeting-jump/);
 assert.match(moduleSource, /height: 9em/);
+assert.ok(moduleSource.includes('aspect-ratio: 2 / 3 !important;'));
+assert.ok(moduleSource.includes('popup-controls freesia-gallery-greetings-footer'));
+assert.ok(moduleSource.includes("menu_button freesia-gallery-greetings-cancel', '取消'"));
+assert.ok(moduleSource.includes('freesia-gallery-greeting-label { flex: 1 1 auto; min-width: 0; font-size: 1em;'));
+assert.doesNotMatch(moduleSource, /createElement\('div', 'popup-button-close right_menu_button/);
 assert.match(moduleSource, /setPage\('files'\);\s*renderFiles\(\)/);
 assert.doesNotMatch(moduleSource, /detailManageButton|freesia-gallery-manage|freesia-gallery-description-header|freesia-gallery-description-label|const filesButton/, "Remove redundant action buttons and description title row");
 
