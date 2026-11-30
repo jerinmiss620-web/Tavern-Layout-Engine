@@ -1,3 +1,11 @@
+## 2026-12-01 · Stable Core v0.3.315 promoted
+
+- Stable Core v0.3.315 exposes the read-only module-version/status list already present in Test Core v0.3.338.
+- Gallery Home's actual implementation version remains beside the Record Preview setting.
+- Stable Core uses `main/modules/stable-v2.json`; Test Core v0.3.338 uses `main/modules/test.json`. The stale immutable Test Manifest Commit is no longer referenced.
+- Stable Loader Runtime 0.3.7, Test Loader 0.3.8 and Bootstrap 1.0.6 remain unchanged.
+- Automated regression status: pending PR CI. TT real-device update confirmation remains separate from GitHub CI.
+
 ## 2026-12-01 · Test Core v0.3.338
 
 - Test Core v0.3.337 used a hard-coded historical Commit for `modules/test.json`; the Test Manifest could advance while Core continued reading stale module versions.

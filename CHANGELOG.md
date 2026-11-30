@@ -1,8 +1,15 @@
 # TLE 更新日志
 
-目前正式版：**Core v0.3.314 / Stable Loader Runtime v0.3.7 / Bootstrap v1.0.6**。
+目前正式版：**Core v0.3.315 / Stable Loader Runtime v0.3.7 / Bootstrap v1.0.6**。
 
 本索引只列已记录的发布版本。历史版本的源码及安装包已从展示目录清理；原始 Git 提交仍保留，回归测试必要的旧源码位于 `tests/fixtures/legacy/`。请从 [README](README.md) 进入最新安装流程，不要导入历史测试脚本。
+
+## 2026-12-01 · Stable Core v0.3.315 · 模块版本展示正式发布
+
+- Stable Core v0.3.315 将只读模块版本与状态列表纳入正式版，覆盖父模块、子模块及独立功能模块。
+- 「首页 · 记录预览」旁显示 Gallery Home 实际版本。
+- Stable API v2 继续使用 `modules/stable-v2.json`；旧版兼容清单不变。
+- Stable Loader Runtime 0.3.7、Test Loader 0.3.8 与 Bootstrap 1.0.6 不变。
 
 ## 2026-12-01 · Test Core v0.3.338 · 模块版本展示与更新链修复
 
