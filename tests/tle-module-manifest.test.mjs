@@ -17,7 +17,7 @@ const sessionFloorSource = read('modules/src/session-floor.js');
 const sessionMaskSource = read('modules/src/session-mask.js');
 const sessionCompanionSource = read('modules/src/session-companion.js');
 const organizerContentSource = read('modules/src/organizer-content.js');
-const galleryHomeSource = read('modules/src/gallery-home-1.1.13.js');
+const galleryHomeSource = read('modules/src/gallery-home-1.1.14.js');
 const stableGalleryHomeSource = read('modules/src/gallery-home-1.1.1.js');
 const chatFadeSource = read('modules/src/chat-fade.js');
 const chatScrollBottomSource = read('modules/src/chat-scroll-bottom.js');
@@ -105,7 +105,7 @@ assert.doesNotMatch(organizerContentSource, /^\s*import\s/m,
 
 const galleryHome = test.modules.find(module => module.id === 'gallery.home');
 assert.ok(galleryHome);
-assert.equal(galleryHome.version, '1.1.13');
+assert.equal(galleryHome.version, '1.1.14');
 assert.equal(galleryHome.api_version, 2);
 assert.equal(galleryHome.parent_id, null);
 assert.deepEqual(galleryHome.dependencies, []);
@@ -117,16 +117,20 @@ assert.equal(galleryHome.source_url, 'https://raw.githubusercontent.com/jerinmis
 assert.equal(galleryHome.sha256, createHash('sha256').update(galleryHomeSource, 'utf8').digest('hex'));
 assert.equal(galleryHome.size_bytes, Buffer.byteLength(galleryHomeSource, 'utf8'));
 assert.match(galleryHomeSource, /async function selectCharacterForEditor\(getContext, targetIndex, expectedAvatar, waitForNativeCondition\)/);
-assert.match(galleryHomeSource, /await context\.selectCharacterById\(targetIndex\)/,
-  'The first call reuses the same native API as the sidebar quick switch.');
+assert.match(galleryHomeSource, /function getCharacterManagementDrawer\(\)/);
+assert.match(galleryHomeSource, /function isCharacterManagementDrawerVisible\(\)/);
+assert.match(galleryHomeSource, /await openCharacterManagementDrawer\(waitForNativeCondition\)/,
+  'The outer native character drawer must open before the selected-character header is clicked.');
+assert.match(galleryHomeSource, /panel\?\.classList\?\.contains\('openDrawer'\)/,
+  'Drawer readiness must check the native openDrawer state.');
+assert.match(galleryHomeSource, /toggle\.click\(\)/,
+  'Gallery Home must reuse the native drawer toggle.');
 assert.match(galleryHomeSource, /nativeHeader\.click\(\)/,
   'The host native header handler opens the character editor form.');
 assert.match(galleryHomeSource, /await fallbackContext\.selectCharacterById\(resolvedIndex, \{ switchMenu: true \}\)/,
   'The supported context API remains as a compatibility fallback.');
-assert.match(galleryHomeSource, /nativeHeader\.click\(\)/,
-  'The host native header handler opens the character editor form.');
-assert.match(galleryHomeSource, /await fallbackContext\.selectCharacterById\(resolvedIndex, \{ switchMenu: true \}\)/,
-  'The supported context API remains as a compatibility fallback.');
+assert.match(galleryHomeSource, /isCharacterManagementDrawerVisible\(\)/,
+  'Editor readiness must include actual outer drawer visibility.');
 assert.ok(!galleryHomeSource.includes("importHostModule('/script.js')"),
   'Gallery Home must not re-import the cyclic host entry module from its Blob context.');
 assert.doesNotMatch(galleryHomeSource, /^\s*import\s/m,
