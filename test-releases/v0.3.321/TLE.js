@@ -18117,7 +18117,7 @@ function createTLEGalleryHome(window, document) {
 
   const moduleChannel = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.channel === 'test' ? 'test' : 'stable';
   const moduleManifestUrl = moduleChannel === 'test'
-    ? 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/feature/session-shortcuts-doubleclick-20261130/modules/test.json'
+    ? 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8aa336550cfe0de891e5d0fca083473d9736cef2/modules/test.json'
     : 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/modules/stable.json';
   const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({
     kernel: moduleKernel,
