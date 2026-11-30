@@ -7,11 +7,11 @@
   "release": {
     "version": "0.3.332",
     "source_path": "test-releases/v0.3.332/TLE.js",
-    "source_commit": "30bbe303d7e049bcf8a0985192f9660f23358324",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/30bbe303d7e049bcf8a0985192f9660f23358324/test-releases/v0.3.332/TLE.js",
+    "source_commit": "1f37d3351b664a498ecb281c98bf8ff155b977e9",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1f37d3351b664a498ecb281c98bf8ff155b977e9/test-releases/v0.3.332/TLE.js",
     "changelog_path": "test-releases/v0.3.332/CHANGELOG.md",
-    "sha256": "4253ce053782723cfa67fd77e713061b75091e258ea493d6a4405eafaff60dac",
-    "size_bytes": 924800
+    "sha256": "c18cf4d7be855c58b4aae520b165be2249a92fe073048fd66b42d8ce1f047163",
+    "size_bytes": 924566
   },
   "status": "TEST Core v0.3.332；Gallery Home v1.1.16。角色切换期间隐藏默认角色管理界面，仅在原生目标角色编辑表单就绪后显示；引擎面板展示全部独立模块及子模块内部版本。Test Loader 0.3.8 不变；Stable Core、Stable Loader、Bootstrap 均未修改。",
   "recommended_loader_version": "0.3.8",
