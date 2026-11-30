@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.339",
+  "latest_version": "0.3.340",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.339",
-    "source_path": "test-releases/v0.3.339/TLE.js",
-    "source_commit": "e908c8080ba4cbf2cb2f26053f995c9f206e2e87",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e908c8080ba4cbf2cb2f26053f995c9f206e2e87/test-releases/v0.3.339/TLE.js",
-    "changelog_path": "test-releases/v0.3.339/CHANGELOG.md",
-    "sha256": "d026be0876f9dc6984ca326c5dc058ad65c8c4ffca588990fd2bb8a1596223df",
-    "size_bytes": 936596
+    "version": "0.3.340",
+    "source_path": "test-releases/v0.3.340/TLE.js",
+    "source_commit": "861afd141ae0c3c301a7701a673d3f2b4473b6e7",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/861afd141ae0c3c301a7701a673d3f2b4473b6e7/test-releases/v0.3.340/TLE.js",
+    "changelog_path": "test-releases/v0.3.340/CHANGELOG.md",
+    "sha256": "1e15a867555acaf478d39b46b70c046e3a7296f2ce954e327142706d3c0bab64",
+    "size_bytes": 934015
   },
-  "status": "TEST Core v0.3.339 · 修复旧版引擎面板未补入记录预览版本标记；按当前模块清单显示 Gallery Home v1.1.20，未接管时标明 Core 回退。Test Loader 0.3.8 不变。",
+  "status": "TEST Core v0.3.340 · 自定义快捷入口 v2.0.0 候选，等待完整 CI 与实机验证。Test Loader 0.3.8 不变。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",

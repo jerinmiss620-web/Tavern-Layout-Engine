@@ -172,7 +172,7 @@ assert.ok(healthRefreshStart >= 0 && healthRefreshEnd > healthRefreshStart, 'Mod
 assert.doesNotMatch(tleBytes.toString('utf8').slice(healthRefreshStart, healthRefreshEnd), /moduleChannel !== 'test'/, 'Module health refresh must work on Stable and Test');
 assert.ok(tleBytes.toString('utf8').includes("snapshot.avatar?.owner === 'TT-native'"), 'TT-native avatar bypass must be visible');
 assert.ok(tleBytes.toString('utf8').includes('moduleLoaderReady = moduleLoader.start()'), 'Core must retain the module-loader readiness promise');
-assert.ok(tleBytes.toString('utf8').includes('refreshModuleHealth();' + String.fromCharCode(10) + '      return true;'), 'Module health must refresh after Loader startup');
+assert.match(tleBytes.toString('utf8'), /refreshModuleHealth\(\);\n(?:      queueChatShortcutRefresh\(\);\n)?      return true;/, 'Module health must refresh after Loader startup');
 const galleryStart = tleBytes.toString('utf8').indexOf('/* TLE_GALLERY_HOME_START */');
 const galleryEnd = tleBytes.toString('utf8').indexOf('/* TLE_GALLERY_HOME_END */', galleryStart);
 assert.ok(galleryStart >= 0 && galleryEnd > galleryStart, 'Embedded Gallery Home boundaries must exist');
