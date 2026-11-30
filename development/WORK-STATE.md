@@ -79,7 +79,7 @@ Updated: 2026-11-30
 - The previous automated test replaced `window.Function(... import(url))` with a fake `/script.js` namespace, so it never exercised the real host module graph.
 - Gallery Home v1.1.9 removes the `/script.js` import from character navigation. It uses `SillyTavern.getContext().selectCharacterById()`, then reuses TauriTavern 2.5.0's native `#rm_button_selected_ch` click handler, which calls `select_selected_character(this_chid)`.
 - Selection and editor readiness are verified by stable avatar, active character, group state, native menu type, visible editor panel and target name field. Failure toasts include stage and current UI diagnostics.
-- Test Core v0.3.327 embeds the same updated Gallery fallback. Test Manifest pins Gallery Home 1.1.9 to immutable source commit `49adec7755c97230f9c0719fef4abba598ef284a` (SHA-256 `2aa013e8b10e140fbbaba2ff9f23abb9b977683c26b86d5338da326e7fb2d94b`; 135088 UTF-8 bytes).
+- Test Core v0.3.327 embeds the same updated Gallery fallback. Test Manifest pins Gallery Home 1.1.9 to immutable source commit `414a5c4ee0fde85016b8d9b7533200eefbc048cd` (SHA-256 `c8743fa8b19242b48e255948e1eda0f469dea0f3b9afeca2bc12479c34ee2b30`; 135087 UTF-8 bytes).
 - Test Loader 0.3.8 remains unchanged. Stable Core, Stable Loader, Bootstrap and Stable manifests remain untouched.
 - Automated display tests now simulate the actual TauriTavern native header handler rather than a mocked `/script.js` module. Real ST/TT confirmation remains a separate final acceptance step.
 - Native header contract cross-checked against TauriTavern v2.5.0 `src/script.js`: the `#rm_button_selected_ch` click handler calls `select_selected_character(this_chid)`; Gallery Home now delegates through that registered handler.
