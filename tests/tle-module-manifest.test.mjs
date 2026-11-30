@@ -74,7 +74,7 @@ assert.equal(smoke.enabled_by_default, true);
 const session = test.modules.find(module => module.id === 'session');
 const sessionCompanion = test.modules.find(module => module.id === 'session.companion');
 assert.ok(sessionCompanion);
-assert.equal(sessionCompanion.version, '1.0.2');
+assert.equal(sessionCompanion.version, '1.0.3');
 assert.equal(sessionCompanion.api_version, 2);
 assert.equal(sessionCompanion.parent_id, 'session');
 assert.deepEqual(sessionCompanion.dependencies, []);
@@ -197,8 +197,14 @@ assert.equal(sessionMask.size_bytes, Buffer.byteLength(sessionMaskSource, 'utf8'
 
 assert.deepEqual(stable.modules, [session, sessionFloor],
   'Legacy Stable manifest must remain compatible with Core v0.3.313 and earlier.');
-assert.deepEqual(stableV2.modules, [session, sessionCompanion, sessionFloor, sessionMask, organizerContent, galleryHome, chatFade, chatScrollBottom],
-  'Stable API v2 must promote all approved production modules using their exact immutable Test pins.');
+const stableCompanion = stableV2.modules.find(module => module.id === 'session.companion');
+assert.ok(stableCompanion);
+assert.equal(stableCompanion.version, '1.0.2', 'Stable must retain the previously promoted Companion module until a separate Stable release.');
+assert.equal(stableCompanion.source_commit, '365b35abfd62db3bbeb7bb9fe5366abb6b45f90a');
+assert.equal(stableCompanion.sha256, 'fd43ad84705d8d9c5792a7ba2be58e59e69a3c25fa9ca0f8338f99bb2e286f4d');
+assert.equal(stableCompanion.size_bytes, 105666);
+assert.deepEqual(stableV2.modules, [session, stableCompanion, sessionFloor, sessionMask, organizerContent, galleryHome, chatFade, chatScrollBottom],
+  'Stable API v2 must retain its independently pinned production modules while Test can carry a newer Companion candidate.');
 
 assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
 assert.equal(schema.$defs.module.required.includes('source_commit'), true);
