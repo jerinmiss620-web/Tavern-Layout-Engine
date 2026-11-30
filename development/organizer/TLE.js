@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.314
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.321
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -5550,6 +5550,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   const RECORD_PREVIEW_ENABLED_KEY = 'tle.home.recordPreview.enabled';
   let recordPreviewEnabled = getStoredBool(RECORD_PREVIEW_ENABLED_KEY, true);
   const CHAT_TOOLS_ENABLED_KEY = 'tle.chatTools.enabled';
+  const CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY = 'tle.chatTools.doubleClickTarget.v1';
   const CHAT_QUICK_ACTIONS_ENABLED_KEY = 'tle.chatQuickActions.enabled';
   const CHAT_FADE_ENABLED_KEY = 'tle.chatFade.enabled';
   const SCROLL_BOTTOM_ENABLED_KEY = 'tle.scrollBottom.enabled';
@@ -5557,6 +5558,12 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   const MASK_HERO_ENABLED_KEY = 'tle.maskHero.enabled';
   let maskHeroEnabled = getStoredBool(MASK_HERO_ENABLED_KEY, false);
   let chatToolsEnabled = getStoredBool(CHAT_TOOLS_ENABLED_KEY, true);
+  function getChatToolsDoubleClickTarget() {
+    const saved = getStoredString(CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY, 'tavern-helper');
+    return ['tavern-helper', 'character-worldbook', 'off'].includes(saved) ? saved : 'tavern-helper';
+  }
+  let chatToolsDoubleClickTarget = getChatToolsDoubleClickTarget();
+  let chatToolsClickTimer = 0;
   let chatQuickActionsEnabled = getStoredBool(CHAT_QUICK_ACTIONS_ENABLED_KEY, true);
   let chatFadeEnabled = getStoredBool(CHAT_FADE_ENABLED_KEY, false);
   let scrollBottomEnabled = getStoredBool(SCROLL_BOTTOM_ENABLED_KEY, true);
@@ -5580,6 +5587,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       closeChatTools(false);
     }
     queueChatShortcutRefresh();
+  }
+
+  function setChatToolsDoubleClickTarget(target) {
+    chatToolsDoubleClickTarget = ['tavern-helper', 'character-worldbook', 'off'].includes(String(target))
+      ? String(target) : 'tavern-helper';
+    try { HOST_WIN.localStorage.setItem(CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY, chatToolsDoubleClickTarget); } catch {}
+    const input = state.panel?.querySelector('[data-tle-setting="chat-tools-double-click-target"]');
+    if (input) input.value = chatToolsDoubleClickTarget;
   }
 
   function setChatQuickActionsEnabled(enabled) {
@@ -6157,6 +6172,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       theme: '#user-settings-block',
       character: '#right-nav-panel',
       persona: '#PersonaManagement',
+      extensions: '#extensions_settings',
     };
     const selector = targets[id];
     const target = selector && HOST_DOC.querySelector(selector);
@@ -9780,14 +9796,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.314 · 打码侠与隐藏楼层保护</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.321 · 打码侠与隐藏楼层保护</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.314</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.321</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -9849,6 +9865,16 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <span>启用会话侠</span>
         </label>
         <p class="tle-muted">默认开启。关闭后隐藏聊天界面右上角的会话侠入口，并关闭已打开的面板；楼层侠和最近聊天功能一并停用。</p>
+        <div class="tle-select-heading" style="margin-top:12px;">
+          <strong>双击「···」快捷入口</strong>
+          <label class="tle-muted" for="tle-chat-tools-double-click-target">双击目标</label>
+        </div>
+        <select class="tle-section-select" id="tle-chat-tools-double-click-target" data-tle-setting="chat-tools-double-click-target">
+          <option value="tavern-helper">酒馆助手 · 脚本管理</option>
+          <option value="character-worldbook">当前角色绑定世界书</option>
+          <option value="off">关闭</option>
+        </select>
+        <p class="tle-muted">单击「···」打开会话侠；双击执行这里选择的原生跳转。默认进入酒馆助手：自动展开扩展面板与酒馆助手折叠区域，切换到脚本页并定位到列表末尾。不另建管理弹窗。</p>
         <label class="tle-row" style="justify-content:flex-start;gap:10px;margin-top:12px;">
           <input type="checkbox" data-tle-setting="mask-hero-enabled">
           <span>启用打码侠</span>
@@ -10014,6 +10040,8 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     if (chatShortcutDestinationInput) chatShortcutDestinationInput.value = chatShortcutDestination;
     const chatToolsEnabledInput = panel.querySelector('[data-tle-setting="chat-tools-enabled"]');
     if (chatToolsEnabledInput) chatToolsEnabledInput.checked = chatToolsEnabled;
+    const chatToolsDoubleClickTargetInput = panel.querySelector('[data-tle-setting="chat-tools-double-click-target"]');
+    if (chatToolsDoubleClickTargetInput) chatToolsDoubleClickTargetInput.value = chatToolsDoubleClickTarget;
     const maskHeroEnabledInput = panel.querySelector('[data-tle-setting="mask-hero-enabled"]');
     if (maskHeroEnabledInput) maskHeroEnabledInput.checked = maskHeroEnabled;
     const chatQuickActionsEnabledInput = panel.querySelector('[data-tle-setting="chat-quick-actions-enabled"]');
@@ -12204,6 +12232,46 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     else openChatTools();
   }
 
+  function clearChatToolsClickTimer() {
+    if (!chatToolsClickTimer) return;
+    HOST_WIN.clearTimeout(chatToolsClickTimer);
+    chatToolsClickTimer = 0;
+  }
+
+  function handleChatToolsButtonClick(event) {
+    const detail = Number(event?.detail) || 0;
+    // Keyboard / assistive-technology activation remains an immediate single click.
+    if (detail === 0) {
+      clearChatToolsClickTimer();
+      toggleChatTools();
+      return;
+    }
+
+    if (chatToolsClickTimer || detail >= 2) {
+      clearChatToolsClickTimer();
+      if (chatToolsDoubleClickTarget === 'off') {
+        toggleChatTools();
+        return;
+      }
+      closeChatTools(false);
+      const shortcuts = moduleKernel.getAPI('session.shortcuts');
+      if (typeof shortcuts?.open !== 'function') {
+        chatActionNotify('error', '快捷入口模块尚未加载，请稍候再双击。');
+        return;
+      }
+      Promise.resolve(shortcuts.open(chatToolsDoubleClickTarget)).catch(error => {
+        chatActionNotify('error', error?.message || '快捷入口跳转失败。');
+      });
+      return;
+    }
+
+    // Defer the single-click action just long enough to distinguish a double click / double tap.
+    chatToolsClickTimer = HOST_WIN.setTimeout(() => {
+      chatToolsClickTimer = 0;
+      toggleChatTools();
+    }, 280);
+  }
+
   function isNativeGenerationVisible() {
     const stop = HOST_DOC.querySelector('#mes_stop');
     if (!stop || stop.hidden) return false;
@@ -12286,8 +12354,9 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     button.id = ID.chatToolsButton;
     button.type = 'button';
     button.hidden = true;
-    button.title = '会话侠';
-    button.setAttribute('aria-label', '打开会话侠');
+    button.title = '单击：会话侠；双击：快捷入口';
+    button.setAttribute('aria-label', '单击打开会话侠；双击打开快捷入口');
+    button.style.touchAction = 'manipulation';
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-controls', ID.chatToolsPanel);
     button.setAttribute('aria-expanded', 'false');
@@ -14181,7 +14250,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     if (target.closest('#' + ID.chatToolsButton)) {
       event.preventDefault();
       event.stopPropagation();
-      toggleChatTools();
+      handleChatToolsButtonClick(event);
       return;
     }
 
@@ -15613,7 +15682,7 @@ function createTLEGalleryHome(window, document) {
     'use strict';
 
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.314';
+    const VERSION = '0.3.321';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -17965,6 +18034,31 @@ function createTLEGalleryHome(window, document) {
         });
       }
     }),
+    'native-navigation': Object.freeze({
+      createModuleView({ signal } = {}) {
+        if (!signal || typeof signal.addEventListener !== 'function' || signal.aborted) {
+          throw new Error('Native Navigation 必须绑定有效的模块 AbortSignal。');
+        }
+        const assertActive = () => { if (signal.aborted) throw new Error('Native Navigation 模块服务引用已失效。'); };
+        return Object.freeze({
+          openExtensionsPanel() {
+            assertActive();
+            const target = HOST_DOC.querySelector('#extensions_settings');
+            const drawer = target?.closest('.drawer');
+            if (!drawer?.querySelector(':scope > .drawer-toggle')) return false;
+            openNativePanelForInfo('extensions');
+            return true;
+          },
+          openCharacterWorldBook() {
+            assertActive();
+            const current = HOST_WIN.SillyTavern?.getContext?.();
+            if (!current || current.groupId != null) return false;
+            openCharacterWorldBook();
+            return true;
+          },
+        });
+      },
+    }),
     'resource-catalog': Object.freeze({
       createModuleView({ signal }) {
         return Object.freeze({
@@ -18016,7 +18110,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.314',
+    coreVersion: '0.3.321',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -18028,7 +18122,7 @@ function createTLEGalleryHome(window, document) {
 
   const moduleChannel = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.channel === 'test' ? 'test' : 'stable';
   const moduleManifestUrl = moduleChannel === 'test'
-    ? 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/integration/phase-3.6.3-scroll-bottom-20261130/modules/test.json'
+    ? 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8aa336550cfe0de891e5d0fca083473d9736cef2/modules/test.json'
     : 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/modules/stable-v2.json';
   const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({
     kernel: moduleKernel,
@@ -18073,6 +18167,7 @@ function createTLEGalleryHome(window, document) {
 
   function destroy() {
     if (state.destroyed) return;
+    clearChatToolsClickTimer();
     /* TLE_GALLERY_MODULE_DESTROY_START */
     for (const unsubscribe of galleryModuleEventCleanups.splice(0)) {
       try { unsubscribe(); } catch {}
@@ -18192,7 +18287,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.314',
+    version: '0.3.321',
     ready: false,
     destroy,
     state,
@@ -18298,6 +18393,9 @@ function createTLEGalleryHome(window, document) {
 
     const chatToolsEnabledSetting = event.target.closest?.('[data-tle-setting="chat-tools-enabled"]');
     if (chatToolsEnabledSetting) setChatToolsEnabled(chatToolsEnabledSetting.checked);
+
+    const chatToolsDoubleClickTargetSetting = event.target.closest?.('[data-tle-setting="chat-tools-double-click-target"]');
+    if (chatToolsDoubleClickTargetSetting) setChatToolsDoubleClickTarget(chatToolsDoubleClickTargetSetting.value);
 
     const maskHeroEnabledSetting = event.target.closest?.('[data-tle-setting="mask-hero-enabled"]');
     if (maskHeroEnabledSetting) setMaskHeroEnabled(maskHeroEnabledSetting.checked);
@@ -18877,5 +18975,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.314 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.321 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();

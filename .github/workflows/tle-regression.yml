@@ -38,7 +38,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       - name: Verify current Phase 3.6.3 Test channel and pinned remote artifacts
-        if: github.ref == 'refs/heads/integration/phase-3.6.3-scroll-bottom-20261130' || github.head_ref == 'integration/phase-3.6.3-scroll-bottom-20261130' || github.head_ref == 'chore/post-modularization-cleanup-20261130'
+        if: github.ref == 'refs/heads/integration/phase-3.6.3-scroll-bottom-20261130' || github.head_ref == 'integration/phase-3.6.3-scroll-bottom-20261130' || github.head_ref == 'chore/post-modularization-cleanup-20261130' || github.head_ref == 'feature/session-shortcuts-doubleclick-20261130'
         run: node loader/verify-test-channel.mjs --remote
       - name: Verify published manifests and immutable GitHub artifacts
         if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.ref == 'refs/heads/main' && github.event_name != 'pull_request')

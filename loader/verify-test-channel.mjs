@@ -112,7 +112,7 @@ assert.deepEqual(servicesSmoke.permissions, ['services:chat-context', 'services:
 const servicesSmokeSource = readText(servicesSmoke.source_path);
 assert.equal(createHash('sha256').update(servicesSmokeSource, 'utf8').digest('hex'), servicesSmoke.sha256);
 assert.equal(Buffer.byteLength(servicesSmokeSource, 'utf8'), servicesSmoke.size_bytes);
-assert.equal(moduleManifest.modules.length, 10, 'Test manifest must contain Avatar, Services Smoke, Session parent, Floor, Mask, Companion, Organizer Content, Gallery Home, Chat Fade and Chat Scroll Bottom modules.');
+assert.equal(moduleManifest.modules.length, 11, 'Test manifest must contain Avatar, Services Smoke, Session parent, Floor, Mask, Companion, Session Shortcuts, Organizer Content, Gallery Home, Chat Fade and Chat Scroll Bottom modules.');
 const sessionParent = moduleManifest.modules.find(module => module.id === 'session');
 const sessionFloor = moduleManifest.modules.find(module => module.id === 'session.floor');
 assert.ok(sessionParent && sessionFloor, 'Session parent and Floor child are required.');
@@ -122,6 +122,7 @@ assert.deepEqual(sessionParent.permissions, ['services:session-pages']);
 assert.deepEqual(sessionFloor.permissions, ['services:session-pages', 'services:chat-context', 'host:window', 'host:document']);
 const sessionMask = moduleManifest.modules.find(module => module.id === 'session.mask');
 const sessionCompanion = moduleManifest.modules.find(module => module.id === 'session.companion');
+const sessionShortcuts = moduleManifest.modules.find(module => module.id === 'session.shortcuts');
 const organizerContent = moduleManifest.modules.find(module => module.id === 'organizer.content');
 const galleryHome = moduleManifest.modules.find(module => module.id === 'gallery.home');
 const chatFade = moduleManifest.modules.find(module => module.id === 'chat.fade');
@@ -129,6 +130,10 @@ const chatScrollBottom = moduleManifest.modules.find(module => module.id === 'ch
 assert.ok(sessionMask && sessionCompanion && organizerContent && galleryHome && chatFade, 'Session Mask, Companion, Organizer Content, Gallery Home and Chat Fade are required.');
 assert.equal(sessionMask.parent_id, 'session');
 assert.equal(sessionCompanion.parent_id, 'session');
+assert.ok(sessionShortcuts, 'Test manifest must include Session Shortcuts');
+assert.equal(sessionShortcuts.version, '1.0.0');
+assert.equal(sessionShortcuts.parent_id, 'session');
+assert.deepEqual(sessionShortcuts.permissions, ['services:native-navigation', 'host:window', 'host:document']);
 assert.equal(organizerContent.parent_id, null);
 assert.equal(organizerContent.version, '1.0.0');
 assert.deepEqual(organizerContent.permissions, ['host:window', 'host:document']);
@@ -168,7 +173,7 @@ assert.ok(galleryStart >= 0 && galleryEnd > galleryStart, 'Embedded Gallery Home
 assert.ok(tleBytes.toString('utf8').slice(galleryStart, galleryEnd).includes("const VERSION = '" + release.version + "';"), 'Embedded Gallery Home version must match the Test Core version');
 assert.ok(tleBytes.toString('utf8').includes('const coreModuleServices = Object.freeze('));
 assert.ok(tleBytes.toString('utf8').includes("services: coreModuleServices,"));
-assert.ok(tleBytes.toString('utf8').includes('integration/phase-3.6.3-scroll-bottom-20261130/modules/test.json'));
+assert.ok(tleBytes.toString('utf8').includes('8aa336550cfe0de891e5d0fca083473d9736cef2/modules/test.json'));
 assert.ok(tleBytes.toString('utf8').includes('TLE_SESSION_PAGE_REGISTRY_START'));
 assert.ok(tleBytes.toString('utf8').includes('sessionPageRegistry.core.mountUI(panel'));
 assert.ok(tleBytes.toString('utf8').includes("'session-pages': sessionPageRegistry.service"));
