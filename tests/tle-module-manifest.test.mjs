@@ -100,7 +100,7 @@ assert.equal(sessionShortcuts.source_path, 'modules/src/session-shortcuts.js');
 assert.equal(sessionShortcuts.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + sessionShortcuts.source_commit + '/' + sessionShortcuts.source_path);
 assert.equal(sessionShortcuts.sha256, createHash('sha256').update(sessionShortcutsSource, 'utf8').digest('hex'));
 assert.equal(sessionShortcuts.size_bytes, Buffer.byteLength(sessionShortcutsSource, 'utf8'));
-assert.doesNotMatch(sessionShortcutsSource, /^\\s*import\\s/m,
+assert.doesNotMatch(sessionShortcutsSource, /^\s*import\s/m,
   'The verified remote Session Shortcuts module must be self-contained.');
 
 const organizerContent = test.modules.find(module => module.id === 'organizer.content');
