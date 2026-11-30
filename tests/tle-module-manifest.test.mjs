@@ -119,8 +119,10 @@ assert.equal(galleryHome.size_bytes, Buffer.byteLength(galleryHomeSource, 'utf8'
 assert.match(galleryHomeSource, /async function selectCharacterForEditor\(getContext, targetIndex, expectedAvatar, waitForNativeCondition\)/);
 assert.match(galleryHomeSource, /await context\.selectCharacterById\(targetIndex\)/,
   'The first call reuses the same native API as the sidebar quick switch.');
-assert.match(galleryHomeSource, /await editorContext\.selectCharacterById\(resolvedIndex\)/,
-  'The second call invokes the native already-selected character editor path.');
+assert.match(galleryHomeSource, /nativeHeader\.click\(\)/,
+  'The host native header handler opens the character editor form.');
+assert.match(galleryHomeSource, /await fallbackContext\.selectCharacterById\(resolvedIndex, \{ switchMenu: true \}\)/,
+  'The supported context API remains as a compatibility fallback.');
 assert.match(galleryHomeSource, /nativeHeader\.click\(\)/,
   'The host native header handler opens the character editor form.');
 assert.match(galleryHomeSource, /await fallbackContext\.selectCharacterById\(resolvedIndex, \{ switchMenu: true \}\)/,
