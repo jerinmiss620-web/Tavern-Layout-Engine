@@ -19,9 +19,10 @@ const read = (base, path) => readFileSync(join(base, path), 'utf8');
 const plan = JSON.parse(read(root, 'release-plan.json'));
 const originalDevelopment = read(root, 'development/organizer/TLE.js');
 const pinnedTestModuleManifestUrl = originalDevelopment.match(
-  /https:\/\/raw\.githubusercontent\.com\/jerinmiss620-web\/Tavern-Layout-Engine\/(?:integration|feature)\/[^'"]+\/modules\/test\.json/
-)?.[0];
-assert.ok(pinnedTestModuleManifestUrl, 'Development Core must pin a test-branch module manifest URL');
+  /https:\/\/raw\.githubusercontent\.com\/jerinmiss620-web\/Tavern-Layout-Engine\/([a-f0-9]{40})\/modules\/test\.json/
+);
+assert.ok(pinnedTestModuleManifestUrl, 'Development Core must pin the Test manifest to an immutable 40-character commit');
+assert.equal(pinnedTestModuleManifestUrl[1], '8aa336550cfe0de891e5d0fca083473d9736cef2');
 const next = plan.core.split('.').map(Number);
 next[2] += 1;
 const candidateVersion = next.join('.');
