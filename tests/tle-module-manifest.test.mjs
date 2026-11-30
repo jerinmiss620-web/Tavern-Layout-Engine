@@ -17,7 +17,7 @@ const sessionFloorSource = read('modules/src/session-floor.js');
 const sessionMaskSource = read('modules/src/session-mask.js');
 const sessionCompanionSource = read('modules/src/session-companion.js');
 const organizerContentSource = read('modules/src/organizer-content.js');
-const galleryHomeSource = read('modules/src/gallery-home-1.1.12.js');
+const galleryHomeSource = read('modules/src/gallery-home-1.1.13.js');
 const stableGalleryHomeSource = read('modules/src/gallery-home-1.1.1.js');
 const chatFadeSource = read('modules/src/chat-fade.js');
 const chatScrollBottomSource = read('modules/src/chat-scroll-bottom.js');
@@ -105,14 +105,14 @@ assert.doesNotMatch(organizerContentSource, /^\s*import\s/m,
 
 const galleryHome = test.modules.find(module => module.id === 'gallery.home');
 assert.ok(galleryHome);
-assert.equal(galleryHome.version, '1.1.12');
+assert.equal(galleryHome.version, '1.1.13');
 assert.equal(galleryHome.api_version, 2);
 assert.equal(galleryHome.parent_id, null);
 assert.deepEqual(galleryHome.dependencies, []);
 assert.deepEqual(galleryHome.permissions, ['host:window', 'host:document']);
 assert.equal(galleryHome.enabled_by_default, true);
 assert.match(galleryHome.source_commit, /^[a-f0-9]{40}$/);
-assert.equal(galleryHome.source_path, 'modules/src/gallery-home-1.1.12.js');
+assert.equal(galleryHome.source_path, 'modules/src/gallery-home-1.1.13.js');
 assert.equal(galleryHome.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + galleryHome.source_commit + '/' + galleryHome.source_path);
 assert.equal(galleryHome.sha256, createHash('sha256').update(galleryHomeSource, 'utf8').digest('hex'));
 assert.equal(galleryHome.size_bytes, Buffer.byteLength(galleryHomeSource, 'utf8'));
@@ -121,8 +121,10 @@ assert.match(galleryHomeSource, /await context\.selectCharacterById\(targetIndex
   'The first call reuses the same native API as the sidebar quick switch.');
 assert.match(galleryHomeSource, /await editorContext\.selectCharacterById\(resolvedIndex\)/,
   'The second call invokes the native already-selected character editor path.');
-assert.doesNotMatch(galleryHomeSource, /rm_button_selected_ch|editorButton\.click\(\)/,
-  'The module no longer simulates a native header-button click.');
+assert.match(galleryHomeSource, /nativeHeader\.click\(\)/,
+  'The host native header handler opens the character editor form.');
+assert.match(galleryHomeSource, /await fallbackContext\.selectCharacterById\(resolvedIndex, \{ switchMenu: true \}\)/,
+  'The supported context API remains as a compatibility fallback.');
 assert.ok(!galleryHomeSource.includes("importHostModule('/script.js')"),
   'Gallery Home must not re-import the cyclic host entry module from its Blob context.');
 assert.doesNotMatch(galleryHomeSource, /^\s*import\s/m,
