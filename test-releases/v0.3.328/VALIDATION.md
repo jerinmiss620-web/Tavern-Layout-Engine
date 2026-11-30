@@ -6,7 +6,7 @@
 
 | 显示 | 含义 |
 |---|---|
-| `v1.1.12` | 独立 Gallery Home 模块正在运行（Core v0.3.328 可保持不变） |
+| `v1.1.13` | 独立 Gallery Home 模块正在运行（Core v0.3.328 可保持不变） |
 | `Core 回退 v0.3.328` | 当前使用 Core 内置回退 |
 
 ## 角色编辑跳转
@@ -24,6 +24,6 @@
 ## 版本边界
 
 - Test Core：`0.3.328`
-- Gallery Home：`1.1.12`
+- Gallery Home：`1.1.13`
 - Test Loader：`0.3.8`（不变）
 - Stable Core、Stable Loader、Bootstrap：不修改
