@@ -39,7 +39,7 @@ assert.match(core, /galleryHome = createTLEGalleryHome\(HOST_WIN, HOST_DOC\);\s*
 assert.match(core, /galleryHome\.start\(\)/);
 assert.match(core, /try \{ galleryHome\?\.stop\(\); \}/, 'TLE destroy must stop the gallery');
 assert.ok(core.includes(`version: '${developmentVersion}',`), 'Core API version must match the development Core version');
-assert.match(core, /<small class="tle-muted" data-tle-gallery-version/,
+assert.match(core, /<small class='tle-muted' data-tle-gallery-version/,
   'The Engine panel displays the Gallery Home version beside the Record Preview entry');
 assert.match(core, /function updateGalleryHomeVersionLabel\(\)/,
   'The displayed version is derived from Gallery Home runtime state');
