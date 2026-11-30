@@ -173,7 +173,9 @@ assert.ok(moduleSource.includes("text-align: right !important; }"), "Right-align
 assert.match(moduleSource, /async function openCharacterManagement\(avatar\)/);
 assert.match(moduleSource, /typeof native\.selectCharacterById === 'function'/);
 assert.match(moduleSource, /await selectCharacterById\(nativeIndex, \{ switchMenu: true \}\)/);
-assert.ok(moduleSource.includes("await import('/script.js')"));
+assert.ok(moduleSource.includes("await import(new window.URL('/script.js', window.location.href).href)"));
+assert.doesNotMatch(moduleSource, /await import\(['"]\/script\.js['"]\)/,
+  "Blob-loaded modules must use an absolute host URL for dynamic imports");
 assert.ok(moduleSource.includes("native.select_selected_character(nativeIndex, { switchMenu: true })"));
 assert.ok(moduleSource.includes("getElementById('rm_ch_create_block')"));
 assert.match(moduleSource, /function waitForNativeCondition\(predicate, timeoutMs = 2500\)/,

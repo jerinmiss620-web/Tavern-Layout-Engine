@@ -47,3 +47,11 @@ Updated: 2026-11-30
 
 - Keep Stable Core `0.3.313`, Stable Loader `0.3.6`, Bootstrap `1.0.6`, and `modules/stable.json` unchanged until final promotion is explicitly performed.
 - Use this branch and the latest durable commit after any interruption; do not restart the phase or create a duplicate branch.
+
+
+## 2026-11-30 · Gallery Home Blob ESM navigation regression
+
+- Root cause: Gallery Home v1.1.4 used `import('/script.js')` from a module loaded through a Blob URL. The opaque Blob module base cannot resolve that root-relative module specifier.
+- Fix: resolve `/script.js` against the host page with `new window.URL('/script.js', window.location.href).href` before dynamic import.
+- Test-only Gallery Home module advances to v1.1.5; Test Core v0.3.324 and Test Loader 0.3.8 remain unchanged. The Test manifest is refreshed separately after the immutable module source commit is created.
+- Regression coverage asserts the absolute URL form and the jsdom test verifies resolution against the host page URL.

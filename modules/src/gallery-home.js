@@ -2,7 +2,7 @@ function createTLEGalleryHome(window, document) {
     'use strict';
 
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '1.1.4';
+    const VERSION = '1.1.5';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -1497,7 +1497,7 @@ function createTLEGalleryHome(window, document) {
             return false;
         }
         try {
-            const native = await import('/script.js');
+            const native = await import(new window.URL('/script.js', window.location.href).href);
             if (typeof native.select_selected_character !== 'function') {
                 throw new Error('酒馆原生角色编辑入口不可用。');
             }
@@ -2331,9 +2331,9 @@ export default function createGalleryHomeModule(context) {
   signal.addEventListener('abort', destroy, { once: true });
   return {
     api: Object.freeze({
-      version: '1.1.4',
+      version: '1.1.5',
       create,
-      getStatus: () => Object.freeze({ version: '1.1.4', activeInstances: instances.size }),
+      getStatus: () => Object.freeze({ version: '1.1.5', activeInstances: instances.size }),
     }),
     destroy,
   };
