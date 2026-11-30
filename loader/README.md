@@ -1,6 +1,6 @@
 # TLE 自动更新运行时
 
-当前安装入口是 [固定 Bootstrap 1.0.6](bootstrap/TLE-Permanent-Bootstrap-1.0.6.json)。它通过 [独立清单](latest.json) 加载 Loader Runtime v0.3.7；Loader 通过根目录 latest.json 自动维护 Core v0.3.314。
+当前安装入口是 [固定 Bootstrap 1.0.6](bootstrap/TLE-Permanent-Bootstrap-1.0.6.json)。它通过 [独立清单](latest.json) 加载 Loader Runtime v0.3.7；Loader 通过根目录 latest.json 自动维护 Core v0.3.315。
 
 首次迁移只需最后导入一次 Bootstrap，禁用旧独立 Loader/Core 并保留备份；以后常规更新不再导入 JSON，不需要控制台命令。保留旧数据库、LKG/Previous 和用户设置。两个更新层共用默认开启的自动安装开关。
 
@@ -11,7 +11,7 @@
 - [统一发布流程](../RELEASING.md)
 - [验证范围与未验证项](../VALIDATION.md)
 
-当前唯一保留的可导入 Test Loader 是 **0.3.8**，配套源文件与 JSON 安装包为 `TLE-Remote-Loader-Test-0.3.8.js` / `.json`。Test Loader 0.3.1–0.3.7 已退役，旧导入文件不再作为下载入口；对应历史 CHANGELOG 保留。0.3.8 当前读取 `integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json`，因此在迁移 Test Manifest 地址并完成远程验证之前，必须保留这条分支。自动化测试仍需要的旧 Stable/Test Loader 原始样本位于 `tests/fixtures/legacy/`。不要重新安装旧 Loader，更不要与当前 Bootstrap 同时启用。SHA-256 和固定 Commit 防止内容/地址不一致，不是发行者数字签名；信任根仍为此 GitHub 仓库。
+当前唯一保留的可导入 Test Loader 是 **0.3.8**，配套源文件与 JSON 安装包为 `TLE-Remote-Loader-Test-0.3.8.js` / `.json`。Test Loader 0.3.1–0.3.7 已退役，旧导入文件不再作为下载入口；对应历史 CHANGELOG 保留。0.3.8 当前读取 `integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json`。这是为已安装 0.3.8 保留的兼容 Feed 分支，现由 `.github/workflows/sync-test-feed-compat.yml` 在每次 main 更新后自动快进同步；不得手工编辑或删除，直到发布不再依赖该地址的新 Test Loader。自动化测试仍需要的旧 Stable/Test Loader 原始样本位于 `tests/fixtures/legacy/`。不要重新安装旧 Loader，更不要与当前 Bootstrap 同时启用。SHA-256 和固定 Commit 防止内容/地址不一致，不是发行者数字签名；信任根仍为此 GitHub 仓库。
 
 Bootstrap 1.0.6 对临时网络失败、请求超时、未知来源中断及 HTTP 408/429/5xx 最多尝试三次，销毁/卸载立即取消，来源或 SHA-256 等安全校验失败不重试。失败后沿用独立诊断弹窗，可复制阶段、次数、错误类型、具体原因和设备 User-Agent；已有健康版本不因检查失败而被替换。不能代替尚未执行的酒馆助手脚本本身；如果无布局也无弹窗，请先检查酒馆助手是否执行脚本。
 
