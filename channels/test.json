@@ -13,7 +13,7 @@
     "sha256": "5bddc479dcbff2a15a9c2b67402d67708bf4c8a7de58c2d9e9602c17bf7d4cd1",
     "size_bytes": 934051
   },
-  "status": "TEST Core v0.3.341 · 自定义快捷入口 v2.0.0 候选；Test Core 固定引用不可变 Test Manifest。Test Loader 0.3.8 不变。等待 CI 与实机验证。",
+  "status": "TEST Core v0.3.341 · Session Shortcuts v2.0.0。完整 npm test、PR 基线检查、Test 频道远程哈希验证、Stable API v2 与更新链回归全部通过。Test Loader 0.3.8 不变；等待 ST/TT 实机验收。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
