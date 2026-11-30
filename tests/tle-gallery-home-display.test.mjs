@@ -152,10 +152,10 @@ dom.window.fetch = async (url, options = {}) => {
 const sandbox = { window: dom.window, document: dom.window.document, console };
 vm.createContext(sandbox);
 // Character editing imports and calls the host's native exported APIs directly.
-assert.match(source, /await importHostModule\('\/script\.js'\)/);
-assert.match(source, /native\.selectCharacterById\(nativeIndex, \{ switchMenu: true \}\)/);
-assert.match(source, /native\.select_selected_character\(nativeIndex, \{ switchMenu: true \}\)/);
-assert.doesNotMatch(source, /editorButton\.click\(\)/);
+assert.match(source, /found\\.context\\.selectCharacterById\\(targetIndex, \\{ switchMenu: true \\}\\)/);
+assert.match(source, /getElementById\\('rm_button_selected_ch'\\)/);
+assert.match(source, /editorButton\\.click\\(\\)/);
+assert.doesNotMatch(source, /importHostModule\\('\\/script\\.js'\\)/);
 const runtimeSource = source;
 vm.runInContext(runtimeSource, sandbox, { filename: 'gallery-home.js' });
 const gallery = sandbox.createTLEGalleryHome(dom.window, dom.window.document);
