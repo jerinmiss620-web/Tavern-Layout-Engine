@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.331
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.332
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -1687,6 +1687,7 @@
           name: entry?.name || runtime?.name || fallbackDefinitions.get(id)?.name || id,
           version: runtime?.version || entry?.version || fallbackDefinitions.get(id)?.version || null,
           availableVersion: entry?.version || null,
+          parentId: entry?.parentId || runtime?.parentId || fallbackDefinitions.get(id)?.parentId || null,
           status: state.installed === false ? 'uninstalled' : (state.disabled ? 'disabled' : (runtime?.status || 'not-loaded')),
           installed: state.installed === true || Boolean(runtime) ||
             (fallbackDefinitions.has(id) && state.installed !== false),
@@ -9781,14 +9782,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.331 · 记录详情跳转修复</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.332 · 记录详情跳转修复</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.331</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.332</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -9976,12 +9977,12 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>
         ${moduleChannel === 'test' ? `
         <div class="tle-module-health" data-tle-module-health>
-          <div class="tle-row"><strong>Test 模块状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>
+          <div class="tle-row"><strong>模块内部版本与状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>
           <div data-tle-module-health-items></div>
           <div class="tle-action-group">
-            <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块状态</button>
+            <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块版本</button>
           </div>
-          <p class="tle-muted" data-tle-module-health-updated>仅查询运行状态，不改变模块、资源或用户设置。</p>
+          <p class="tle-muted" data-tle-module-health-updated>列出当前 Test 通道的全部独立模块及子模块内部版本；只读检查，不执行启停或更新。</p>
         </div>
         ` : ''}
       </section>
@@ -14477,17 +14478,18 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     const items = root.querySelector('[data-tle-module-health-items]');
     const updated = root.querySelector('[data-tle-module-health-updated]');
     if (button) { button.disabled = true; button.textContent = '读取中…'; }
-    if (summary) summary.textContent = '正在读取模块状态';
+    if (summary) summary.textContent = '正在读取模块内部版本';
     try {
       const loaderModules = await moduleLoader.list();
       const snapshot = collectModuleRuntimeSnapshot();
       const kernelById = new Map(snapshot.kernel.modules.map(item => [item.id, item]));
       const rows = [];
-      const appendRow = (label, value) => {
+      const appendRow = (label, value, title = '') => {
         const row = HOST_DOC.createElement('div');
         row.className = 'tle-row';
         const nameNode = HOST_DOC.createElement('span');
         nameNode.textContent = label;
+        if (title) nameNode.title = String(title);
         const valueNode = HOST_DOC.createElement('span');
         valueNode.textContent = value;
         row.append(nameNode, valueNode);
@@ -14499,7 +14501,11 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
         `${snapshot.loader.started ? '已启动' : '未启动'} · Manifest ${snapshot.loader.manifestLoaded ? '已载入' : '未载入'} · ${snapshot.loader.moduleCount} 项`);
       for (const item of loaderModules) {
         const runtime = kernelById.get(item.id);
-        let detail = `${moduleHealthStatusLabel(item.status)} · v${item.version || runtime?.version || '未知'}`;
+        const moduleVersion = item.version || runtime?.version || item.availableVersion || '未知';
+        let detail = moduleHealthStatusLabel(item.status) + ' · 内部版本 v' + moduleVersion;
+        if (item.availableVersion && item.availableVersion !== moduleVersion) {
+          detail += ' · 可用 v' + item.availableVersion;
+        }
         if (item.id === 'core.services-smoke') {
           detail += snapshot.servicesSmoke.status === 'PASS' ? ' · Smoke PASS' : ' · Smoke 未通过或尚未运行';
         }
@@ -14511,13 +14517,15 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
         }
         const error = item.error || runtime?.error;
         if (error) detail += ` · 错误：${String(error).slice(0, 120)}`;
-        appendRow(item.name || item.id, detail);
+        const parentId = item.parentId || runtime?.parentId || null;
+        const label = (parentId ? '↳ ' : '') + (item.name || item.id);
+        appendRow(label, detail, item.id);
       }
       if (!loaderModules.length) appendRow('模块清单', '暂无模块记录');
       if (snapshot.loader.lastError) appendRow('Loader 最近错误', snapshot.loader.lastError);
       if (items) items.replaceChildren(...rows);
-      if (summary) summary.textContent = snapshot.servicesSmoke.status === 'PASS'
-        ? 'Core Services Smoke PASS' : '模块状态已读取';
+      if (summary) summary.textContent = '已读取 ' + loaderModules.length + ' 个模块版本'
+        + (snapshot.servicesSmoke.status === 'PASS' ? ' · Smoke PASS' : '');
       if (updated) updated.textContent =
         `最近读取：${new Date().toLocaleString()}。只读检查，不执行启停或设置操作。`;
     } catch (error) {
@@ -15624,26 +15632,31 @@ function createTLEGalleryHome(window, document) {
         return { rightPanel, drawer, toggle, panel };
     }
 
+    function isElementVisible(element) {
+        if (!element) return false;
+        const style = window.getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        const width = Number(rect.width ?? (rect.right - rect.left));
+        const height = Number(rect.height ?? (rect.bottom - rect.top));
+        const viewportWidth = Number(window.innerWidth || 0);
+        const viewportHeight = Number(window.innerHeight || 0);
+        return style.display !== 'none'
+            && style.visibility !== 'hidden'
+            && style.opacity !== '0'
+            && width > 0
+            && height > 0
+            && (!viewportWidth || (rect.right > 0 && rect.left < viewportWidth))
+            && (!viewportHeight || (rect.bottom > 0 && rect.top < viewportHeight));
+    }
+
+    function isCharacterManagementDrawerOpen() {
+        const { panel } = getCharacterManagementDrawer();
+        return Boolean(panel?.classList?.contains('openDrawer') && isElementVisible(panel));
+    }
+
     function isCharacterManagementDrawerVisible() {
-        const { rightPanel, panel } = getCharacterManagementDrawer();
-        if (!panel?.classList?.contains('openDrawer')) return false;
-        const visible = element => {
-            if (!element) return false;
-            const style = window.getComputedStyle(element);
-            const rect = element.getBoundingClientRect();
-            const width = Number(rect.width ?? (rect.right - rect.left));
-            const height = Number(rect.height ?? (rect.bottom - rect.top));
-            const viewportWidth = Number(window.innerWidth || 0);
-            const viewportHeight = Number(window.innerHeight || 0);
-            return style.display !== 'none'
-                && style.visibility !== 'hidden'
-                && style.opacity !== '0'
-                && width > 0
-                && height > 0
-                && (!viewportWidth || (rect.right > 0 && rect.left < viewportWidth))
-                && (!viewportHeight || (rect.bottom > 0 && rect.top < viewportHeight));
-        };
-        return visible(panel) && visible(rightPanel);
+        const { rightPanel } = getCharacterManagementDrawer();
+        return isCharacterManagementDrawerOpen() && isElementVisible(rightPanel);
     }
 
     async function openCharacterManagementDrawer(waitForNativeCondition) {
@@ -15651,11 +15664,11 @@ function createTLEGalleryHome(window, document) {
         if (!panel || !toggle || typeof toggle.click !== 'function') {
             throw new Error('未找到酒馆原生角色管理抽屉及其开关按钮。');
         }
-        // The native toggle is a sibling of #right-nav-panel, so clicking the
-        // selected-character header cannot open this outer drawer.
+        // The caller conceals #right-nav-panel. Verify the outer drawer instead,
+        // so the default character-management list never flashes onscreen.
         if (!panel.classList.contains('openDrawer')) toggle.click();
-        const opened = await waitForNativeCondition(isCharacterManagementDrawerVisible, 5000);
-        if (!opened) throw new Error('酒馆原生角色管理抽屉未能展开或实际可见。');
+        const opened = await waitForNativeCondition(isCharacterManagementDrawerOpen, 5000);
+        if (!opened) throw new Error('酒馆原生角色管理抽屉未能展开。');
     }
 
     async function selectCharacterForEditor(getContext, targetIndex, expectedAvatar, waitForNativeCondition) {
@@ -15664,100 +15677,103 @@ function createTLEGalleryHome(window, document) {
             || typeof context.selectCharacterById !== 'function') {
             throw new Error('当前环境未提供酒馆原生角色选择 API。');
         }
-
-        // Resolve by stable avatar identity, not by a stale array index.
         targetIndex = context.characters.findIndex(character => character?.avatar === expectedAvatar);
         if (targetIndex < 0) throw new Error('角色列表中已找不到目标角色。');
 
-        const currentIndex = context.characterId ?? context.this_chid;
-
-        // Open the destination before the native character switch begins.
-        // ST and TT load the target's recent chat inside selectCharacterById;
-        // waiting for that promise before opening the drawer exposed the chat
-        // as an intermediate page instead of showing the editor destination.
-        await openCharacterManagementDrawer(waitForNativeCondition);
-
-        if (context.groupId != null || String(currentIndex) !== String(targetIndex)) {
-            await context.selectCharacterById(targetIndex);
-        }
-
-        const selectionReady = await waitForNativeCondition(() => {
-            const active = getContext();
-            const activeIndex = active?.characterId ?? active?.this_chid;
-            const activeCharacter = Array.isArray(active?.characters) && activeIndex != null
-                ? active.characters[Number(activeIndex)]
-                : null;
-            return Boolean(active
-                && activeCharacter?.avatar === expectedAvatar
-                && String(activeIndex) === String(targetIndex)
-                && active?.groupId == null);
-        }, 5000);
-
-        if (!selectionReady) {
-            throw new Error('酒馆未能将目标角色切换为当前角色；已阻止打开错误的编辑对象。');
-        }
-
-        context = getContext();
-        const resolvedIndex = Array.isArray(context?.characters)
-            ? context.characters.findIndex(character => character?.avatar === expectedAvatar)
-            : -1;
-        const activeIndex = context?.characterId ?? context?.this_chid;
-        const activeCharacter = Array.isArray(context?.characters) && activeIndex != null
-            ? context.characters[Number(activeIndex)]
-            : null;
-        if (!context || resolvedIndex < 0
-            || String(activeIndex) !== String(resolvedIndex)
-            || activeCharacter?.avatar !== expectedAvatar
-            || context.groupId != null) {
-            throw new Error('目标角色状态在打开编辑器前发生变化。');
-        }
-
-        const expectedName = String(activeCharacter?.name || activeCharacter?.data?.name || '').trim();
-        const editorReady = () => {
-            const active = getContext();
-            const index = active?.characterId ?? active?.this_chid;
-            const character = Array.isArray(active?.characters) && index != null
-                ? active.characters[Number(index)]
-                : null;
-            const rightPanel = document.getElementById('right-nav-panel');
-            const editPanel = document.getElementById('rm_ch_create_block');
-            const nameField = document.getElementById('character_name_pole');
-            return Boolean(
-                character?.avatar === expectedAvatar
-                && String(index) === String(resolvedIndex)
-                && active?.groupId == null
-                && isCharacterManagementDrawerVisible()
-                && rightPanel?.dataset.menuType === 'character_edit'
-                && editPanel
-                && window.getComputedStyle(editPanel).display !== 'none'
-                && window.getComputedStyle(editPanel).visibility !== 'hidden'
-                && editPanel.getBoundingClientRect().width > 0
-                && editPanel.getBoundingClientRect().height > 0
-                && nameField
-                && (!expectedName || String(nameField.value || '').trim() === expectedName)
-            );
+        const { rightPanel } = getCharacterManagementDrawer();
+        if (!rightPanel?.style) throw new Error('未找到酒馆原生角色编辑面板。');
+        const previousVisibility = rightPanel.style.visibility;
+        let restored = false;
+        const restorePanelVisibility = () => {
+            if (restored) return;
+            rightPanel.style.visibility = previousVisibility;
+            restored = true;
         };
 
-        // The outer drawer is already open. Invoke the exact native header event wired by the host to
-        // select_selected_character(), which directly populates the editor form.
-        const nativeHeader = document.getElementById('rm_button_selected_ch');
-        if (nativeHeader && typeof nativeHeader.click === 'function') {
-            nativeHeader.click();
-            if (await waitForNativeCondition(editorReady, 4000)) return resolvedIndex;
-        }
+        // Keep the outer drawer as a transition cover, but hide its default
+        // management screen. The native handler fills the target editor first.
+        rightPanel.style.visibility = 'hidden';
 
-        // Compatibility fallback for host builds without the native header element.
-        const fallbackContext = getContext();
-        if (fallbackContext && typeof fallbackContext.selectCharacterById === 'function') {
-            await fallbackContext.selectCharacterById(resolvedIndex, { switchMenu: true });
-            if (await waitForNativeCondition(editorReady, 4000)) return resolvedIndex;
-        }
+        try {
+            await openCharacterManagementDrawer(waitForNativeCondition);
+            context = getContext();
+            const currentIndex = context?.characterId ?? context?.this_chid;
+            if (!context || !Array.isArray(context.characters)
+                || typeof context.selectCharacterById !== 'function') {
+                throw new Error('角色切换期间，酒馆原生角色上下文不可用。');
+            }
+            if (context.groupId != null || String(currentIndex) !== String(targetIndex)) {
+                await context.selectCharacterById(targetIndex);
+            }
 
-        throw new Error('已选中目标角色，但原生角色管理抽屉或编辑表单未实际显示。');
+            const selectionReady = await waitForNativeCondition(() => {
+                const active = getContext();
+                const activeIndex = active?.characterId ?? active?.this_chid;
+                const activeCharacter = Array.isArray(active?.characters) && activeIndex != null
+                    ? active.characters[Number(activeIndex)]
+                    : null;
+                return Boolean(active && activeCharacter?.avatar === expectedAvatar
+                    && String(activeIndex) === String(targetIndex) && active?.groupId == null);
+            }, 5000);
+            if (!selectionReady) throw new Error('酒馆未能将目标角色切换为当前角色；已阻止打开错误的编辑对象。');
+
+            context = getContext();
+            const resolvedIndex = Array.isArray(context?.characters)
+                ? context.characters.findIndex(character => character?.avatar === expectedAvatar) : -1;
+            const activeIndex = context?.characterId ?? context?.this_chid;
+            const activeCharacter = Array.isArray(context?.characters) && activeIndex != null
+                ? context.characters[Number(activeIndex)] : null;
+            if (!context || resolvedIndex < 0 || String(activeIndex) !== String(resolvedIndex)
+                || activeCharacter?.avatar !== expectedAvatar || context.groupId != null) {
+                throw new Error('目标角色状态在打开编辑器前发生变化。');
+            }
+
+            const expectedName = String(activeCharacter?.name || activeCharacter?.data?.name || '').trim();
+            const editorFormReady = () => {
+                const active = getContext();
+                const index = active?.characterId ?? active?.this_chid;
+                const character = Array.isArray(active?.characters) && index != null
+                    ? active.characters[Number(index)] : null;
+                const editPanel = document.getElementById('rm_ch_create_block');
+                const nameField = document.getElementById('character_name_pole');
+                return Boolean(character?.avatar === expectedAvatar
+                    && String(index) === String(resolvedIndex) && active?.groupId == null
+                    && isCharacterManagementDrawerOpen()
+                    && rightPanel.dataset.menuType === 'character_edit'
+                    && editPanel && window.getComputedStyle(editPanel).display !== 'none'
+                    && editPanel.getBoundingClientRect().width > 0
+                    && editPanel.getBoundingClientRect().height > 0
+                    && nameField
+                    && (!expectedName || String(nameField.value || '').trim() === expectedName));
+            };
+
+            const revealCompletedEditor = async () => {
+                if (!await waitForNativeCondition(editorFormReady, 4000)) return false;
+                restorePanelVisibility();
+                return await waitForNativeCondition(() => {
+                    const editPanel = document.getElementById('rm_ch_create_block');
+                    return Boolean(editorFormReady() && isCharacterManagementDrawerVisible()
+                        && editPanel && window.getComputedStyle(editPanel).visibility !== 'hidden');
+                }, 4000);
+            };
+
+            const nativeHeader = document.getElementById('rm_button_selected_ch');
+            if (nativeHeader && typeof nativeHeader.click === 'function') {
+                nativeHeader.click();
+                if (await revealCompletedEditor()) return resolvedIndex;
+            }
+            const fallbackContext = getContext();
+            if (fallbackContext && typeof fallbackContext.selectCharacterById === 'function') {
+                await fallbackContext.selectCharacterById(resolvedIndex, { switchMenu: true });
+                if (await revealCompletedEditor()) return resolvedIndex;
+            }
+            throw new Error('已选中目标角色，但原生角色编辑表单未能在隐藏状态下就绪。');
+        } finally {
+            restorePanelVisibility();
+        }
     }
-
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.331';
+    const VERSION = '0.3.332';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -18571,7 +18587,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.331',
+    coreVersion: '0.3.332',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -19470,5 +19486,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.331 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.332 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();
