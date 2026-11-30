@@ -3,11 +3,11 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const source = readFileSync(new URL('../development/gallery-home/gallery-home.js', import.meta.url), 'utf8');
-const start = source.indexOf('async function selectCharacterForEditor(');
-const end = source.indexOf('\nfunction createTLEGalleryHome(', start);
+const start = source.indexOf('    async function selectCharacterForEditor(');
+const end = source.indexOf('\n\n    const GLOBAL_NAME', start);
 assert.ok(start >= 0 && end > start, 'The native character-editor navigation helper must exist.');
 const sandbox = {};
-vm.runInNewContext(source.slice(start, end) + '\nthis.__selectCharacterForEditor = selectCharacterForEditor;', sandbox);
+vm.runInNewContext(source.slice(start, end).trim() + '\nthis.__selectCharacterForEditor = selectCharacterForEditor;', sandbox);
 const selectCharacterForEditor = sandbox.__selectCharacterForEditor;
 
 function makeHost(initialIndex, groupId = null) {
