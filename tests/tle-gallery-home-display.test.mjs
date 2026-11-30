@@ -355,7 +355,10 @@ assert.equal(descriptionPopupCalls[0].type, context.POPUP_TYPE.INPUT,
 assert.equal(descriptionPopupCalls[0].inputValue, 'Alpha description');
 assert.equal(descriptionPopupCalls[0].options.rows, 18);
 assert.equal(descriptionPopupCalls[0].options.wide, true);
-assert.equal(descriptionPopupCalls[0].options.large, true);
+assert.equal(descriptionPopupCalls[0].options.large, undefined,
+  'The native INPUT popup must size to its textarea instead of forcing 90dvh.');
+assert.equal(descriptionPopupCalls[0].options.allowVerticalScrolling, undefined,
+  'The popup-content scrolling option is not needed for the separate native INPUT textarea.');
 assert.equal(descriptionPopupCalls[0].options.okButton, '保存');
 assert.equal(descriptionPopupCalls[0].options.cancelButton, '取消');
 assert.deepEqual(descriptionSaveRequests[0], {
