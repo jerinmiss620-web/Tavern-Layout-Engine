@@ -83,3 +83,14 @@ Updated: 2026-11-30
 - Test Loader 0.3.8 remains unchanged. Stable Core, Stable Loader, Bootstrap and Stable manifests remain untouched.
 - Automated display tests now simulate the actual TauriTavern native header handler rather than a mocked `/script.js` module. Real ST/TT confirmation remains a separate final acceptance step.
 
+## 2026-11-30 · Gallery Home 记录详情查看/编辑改造 v1.1.18
+
+- 根据用户反馈，记录详情中的角色名称不再提供角色编辑跳转：该动作会切换目标角色并加载聊天，不适合单纯查看资料。
+- 收藏状态改为角色名称前的酒馆原生 `fa-solid fa-star fav_on` 星标，颜色继承 `var(--golden)`；未收藏角色不显示星标，不再输出收藏状态文字。
+- 描述放大图标绝对定位在原描述区域右上角；仍保持原有三行详情结构，不增加独立按钮行、不改变头像和元信息布局。
+- 点击图标调用宿主 `callGenericPopup` / `POPUP_TYPE.INPUT`，宽屏、多行，带「保存/取消」。保存通过 `/api/characters/merge-attributes` 按 avatar 精确定位目标卡，只修改描述：V1 更新顶层 `description`，V2 更新 `data.description`。
+- 取消不写入；保存失败时 `onClosing` 阻止弹窗关闭，草稿保留供重试。查看/编辑描述不调用角色选择 API，不切换当前聊天。
+- 开场白列表中的主动编辑跳转保留；`selectCharacterForEditor` 仅用于用户明确选择开场白后进入实际编辑流程。
+- Test Core **v0.3.334**，Gallery Home **v1.1.18**，Test Loader **0.3.8**。Test Manifest 已固定模块源码 Commit、SHA-256 与 UTF-8 字节数；Test channel 已指向 v0.3.334。
+- GitHub Actions 回归与模块化 Test channel 远程固定源码校验通过：run `46434548744`。尚待 ST 1.19.0 / TT 2.4.0 实机验收。
+- Stable Core、Stable Loader、Bootstrap 与 Stable Manifest 未修改；本分支尚未合并到 `main`。
