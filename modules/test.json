@@ -148,14 +148,14 @@
     {
       "id": "gallery.home",
       "name": "Gallery Home",
-      "version": "1.1.16",
+      "version": "1.1.17",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "523c7433e60dd5c7dff7f3e661fc2da3e4869b3b",
-      "source_path": "modules/src/gallery-home-1.1.16.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/523c7433e60dd5c7dff7f3e661fc2da3e4869b3b/modules/src/gallery-home-1.1.16.js",
-      "sha256": "a6aec09a4207af33158dab9c28356df169b14c334e843609c148b062f43a624c",
-      "size_bytes": 143253,
+      "source_commit": "a197dd6ca48c0d5f6991a1cb0d82516acf3e1572",
+      "source_path": "modules/src/gallery-home-1.1.17.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a197dd6ca48c0d5f6991a1cb0d82516acf3e1572/modules/src/gallery-home-1.1.17.js",
+      "sha256": "4ba85f732a083832320d223a4bd089afca86f650b4efaa77ac2362032d02754b",
+      "size_bytes": 148250,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -203,5 +203,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Test-only Core API v2 candidate. Every independently loaded module and child module declares its own SemVer and is listed in the Engine Panel read-only version inventory. Gallery Home v1.1.16 hides the default character-management screen during cross-character navigation and reveals only the verified target editor. Stable Core, Stable Loader and Bootstrap are not modified."
+  "notes": "Test-only Core API v2 candidate. Gallery Home 1.1.17 replaces the record-detail character-editor jump with a native description editor, uses the host golden favorite star, and keeps the existing three-row layout. Stable Core, Stable Loader and Bootstrap are not modified."
 }
