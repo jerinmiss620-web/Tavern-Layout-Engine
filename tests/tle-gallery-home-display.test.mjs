@@ -269,7 +269,11 @@ assert.match(styleText, /freesia-gallery-greeting-jump/);
 assert.ok(styleText.includes('freesia-gallery-greeting-jump { flex: 0 0 auto; font-size: 1em;'));
 assert.ok(styleText.includes('freesia-gallery-greeting-label { flex: 1 1 auto; min-width: 0; font-size: 1em;'));
 assert.ok(styleText.includes('freesia-gallery-detail-avatar {') && styleText.includes('aspect-ratio: 2 / 3 !important;'));
-assert.ok(styleText.includes('freesia-gallery-greetings-button { font-size: 1em; min-height: 36px;'));
+assert.ok(styleText.includes('freesia-gallery-greetings-button { font-size: 1em;'));
+assert.doesNotMatch(styleText, /freesia-gallery-greetings-button \\{[^}]*min-height/,
+  'The mobile detail button keeps its natural host height');
+assert.doesNotMatch(styleText, /freesia-gallery-greeting-jump, dialog\\.popup\\.freesia-gallery-greetings-popup \\.freesia-gallery-greetings-cancel \\{[^}]*min-height/,
+  'Greeting jump and cancel buttons do not receive an artificial minimum height');
 assert.match(styleText, /freesia-gallery-greetings-list[^"]*overflow-y: auto/);
 
 jumpButtons[0].click();
