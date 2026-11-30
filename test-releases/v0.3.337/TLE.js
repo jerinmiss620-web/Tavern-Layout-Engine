@@ -10007,7 +10007,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="tle-action-group">
             <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块版本</button>
           </div>
-          <p class="tle-muted" data-tle-module-health-updated>仅查询运行状态，不改变模块、资源或用户设置。</p>
+          <p class="tle-muted" data-tle-module-health-updated>列出当前 Test 通道的全部独立模块及子模块内部版本；只读检查，不执行启停或更新。</p>
         </div>
         ` : ''}
       </section>
