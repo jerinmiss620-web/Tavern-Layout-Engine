@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.323",
+  "latest_version": "0.3.324",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.323",
-    "source_path": "test-releases/v0.3.323/TLE.js",
-    "source_commit": "ceeba543be99202af4f3c156f4d78e55e3fe04f8",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ceeba543be99202af4f3c156f4d78e55e3fe04f8/test-releases/v0.3.323/TLE.js",
-    "changelog_path": "test-releases/v0.3.323/CHANGELOG.md",
-    "sha256": "ef20b55776787022d11e915dfd0a767af80b4d2ed802dcdf9c0b8a0a2dcce7c4",
-    "size_bytes": 908692
+    "version": "0.3.324",
+    "source_path": "test-releases/v0.3.324/TLE.js",
+    "source_commit": "56cacd7bbc6c6da4b7266f3ba0aa79f781771bde",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/56cacd7bbc6c6da4b7266f3ba0aa79f781771bde/test-releases/v0.3.324/TLE.js",
+    "changelog_path": "test-releases/v0.3.324/CHANGELOG.md",
+    "sha256": "40cc45f6bfe6d27989822e28e37d099fe272a48fe0d517a1e9a08593901c99d1",
+    "size_bytes": 911173
   },
-  "status": "TEST Core v0.3.323 已发布：修复记录详情角色编辑跳转、2:3 头像、开场白 .menu_button 取消与移动端字号。Gallery Home 模块 v1.1.3。仍使用 Test Loader 0.3.8；在 TLE「版本与更新」手动检查、确认升级到 0.3.323，避免只看到 Core 0.3.322 无法验收新代码。Stable v0.3.314 未修改。",
+  "status": "TEST Core v0.3.324：角色编辑导航等待原生编辑面板及目标资料就绪；开场白入口、跳转、取消按钮恢复原生自然尺寸，不再强制 36px 最小高度。Gallery Home v1.1.4。Test Loader 0.3.8 不变；Stable v0.3.314 未修改。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
