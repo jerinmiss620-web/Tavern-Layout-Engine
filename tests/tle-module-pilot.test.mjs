@@ -31,7 +31,7 @@ assert.deepEqual(stable.modules.map(module => module.id), ['session', 'session.f
 assert.equal(test.channel, 'test');
 assert.equal(test.modules.length, 10);
 assert.ok(test.modules.some(module => module.id === 'organizer.content' && module.version === '1.0.0'));
-assert.ok(test.modules.some(module => module.id === 'gallery.home' && module.version === '1.1.5'));
+assert.ok(test.modules.some(module => module.id === 'gallery.home' && module.version === '1.1.6'));
 assert.ok(test.modules.some(module => module.id === 'chat.fade' && module.version === '1.0.0'));
 assert.ok(test.modules.some(module => module.id === 'chat.scroll-bottom' && module.version === '1.0.0'));
 assert.equal(test.modules[0].id, 'avatar.hd');

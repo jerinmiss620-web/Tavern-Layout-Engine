@@ -173,9 +173,12 @@ assert.ok(moduleSource.includes("text-align: right !important; }"), "Right-align
 assert.match(moduleSource, /async function openCharacterManagement\(avatar\)/);
 assert.match(moduleSource, /typeof native\.selectCharacterById === 'function'/);
 assert.match(moduleSource, /await selectCharacterById\(nativeIndex, \{ switchMenu: true \}\)/);
-assert.ok(moduleSource.includes("await import(new window.URL('/script.js', window.location.href).href)"));
-assert.doesNotMatch(moduleSource, /await import\(['"]\/script\.js['"]\)/,
-  "Blob-loaded modules must use an absolute host URL for dynamic imports");
+assert.match(moduleSource, /await importHostModule\('\/script\.js'\)/);
+assert.match(moduleSource, /await importHostModule\('\/scripts\/world-info\.js'\)/);
+assert.ok(moduleSource.includes("window.Function('url', 'return import(url)')"));
+assert.ok(moduleSource.includes("return importHost(moduleUrl)"));
+assert.doesNotMatch(moduleSource, /await import\(['"]\//,
+  "Blob-loaded modules must delegate root-relative host imports to the host window importer");
 assert.ok(moduleSource.includes("native.select_selected_character(nativeIndex, { switchMenu: true })"));
 assert.ok(moduleSource.includes("getElementById('rm_ch_create_block')"));
 assert.match(moduleSource, /function waitForNativeCondition\(predicate, timeoutMs = 2500\)/,

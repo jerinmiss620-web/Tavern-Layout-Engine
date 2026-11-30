@@ -1490,6 +1490,25 @@ function createTLEGalleryHome(window, document) {
         }
     }
 
+    // Gallery Home is loaded as a Blob ESM module. Import host modules through
+    // the host window's importer so they share the app's module graph.
+    const hostModulePromises = new Map();
+    function importHostModule(path) {
+        const key = String(path);
+        if (!hostModulePromises.has(key)) {
+            const task = Promise.resolve().then(() => {
+                const importHost = window.Function('url', 'return import(url)');
+                const moduleUrl = new window.URL(key, window.location.href).href;
+                return importHost(moduleUrl);
+            }).catch(error => {
+                hostModulePromises.delete(key);
+                throw error;
+            });
+            hostModulePromises.set(key, task);
+        }
+        return hostModulePromises.get(key);
+    }
+
     async function openCharacterManagement(avatar) {
         const found = findCharacter(avatar);
         if (found.index < 0 || !found.context || typeof found.context.selectCharacterById !== 'function') {
@@ -1497,7 +1516,7 @@ function createTLEGalleryHome(window, document) {
             return false;
         }
         try {
-            const native = await import(new window.URL('/script.js', window.location.href).href);
+            const native = await importHostModule('/script.js');
             if (typeof native.select_selected_character !== 'function') {
                 throw new Error('酒馆原生角色编辑入口不可用。');
             }
@@ -1609,7 +1628,7 @@ function createTLEGalleryHome(window, document) {
 
         let importError = null;
         try {
-            const worldInfoModule = await import('/scripts/world-info.js');
+            const worldInfoModule = await importHostModule('/scripts/world-info.js');
             if (worldInfoModule && typeof worldInfoModule.openWorldInfoEditor === 'function') {
                 worldInfoModule.openWorldInfoEditor(name);
                 return true;

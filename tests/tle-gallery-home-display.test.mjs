@@ -146,10 +146,11 @@ const sandbox = { window: dom.window, document: dom.window.document, console };
 vm.createContext(sandbox);
 // vm.Script dynamic imports require a Node experimental flag. Inject only the host-module
 // boundary in jsdom while retaining the shipped code and asserting its real /script.js import.
-const nativeImport = "await import(new window.URL('/script.js', window.location.href).href)";
+const nativeImport = "await importHostModule('/script.js')";
 assert.equal(source.split(nativeImport).length - 1, 1);
-assert.equal(new dom.window.URL('/script.js', dom.window.location.href).href, 'https://tavern.test/script.js',
-  'Resolve the native module against the host page, not the Blob module URL');
+assert.ok(source.includes("window.Function('url', 'return import(url)')"),
+  'Native module imports must execute through the host Window realm.');
+assert.ok(source.includes("return importHost(moduleUrl)"));
 const runtimeSource = source.replace(nativeImport, 'await Promise.resolve(window.__TLE_GALLERY_NATIVE_MODULE__)');
 vm.runInContext(runtimeSource, sandbox, { filename: 'gallery-home.js' });
 const gallery = sandbox.createTLEGalleryHome(dom.window, dom.window.document);
