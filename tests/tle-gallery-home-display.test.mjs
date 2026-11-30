@@ -74,6 +74,7 @@ const stored = new Map([
 const requests = [];
 const descriptionSaveRequests = [];
 const descriptionPopupCalls = [];
+const descriptionPopupDialogs = [];
 const descriptionPopupAttempts = [];
 let failNextDescriptionSave = false;
 let drawerWasOpenWhenSelectionStarted = false;
@@ -129,7 +130,9 @@ const context = {
     });
     while (descriptionPopupAttempts.length) {
       const attempt = descriptionPopupAttempts.shift();
-      const popup = { result: attempt.result, value: attempt.value };
+      const popup = { result: attempt.result, value: attempt.value, dlg: dom.window.document.createElement('dialog') };
+      options.onOpen?.(popup);
+      descriptionPopupDialogs.push(popup.dlg);
       const shouldClose = await options.onClosing(popup);
       if (!shouldClose) continue;
       if (attempt.result >= 1) return String(popup.value ?? '');
@@ -355,10 +358,13 @@ assert.equal(descriptionPopupCalls[0].type, context.POPUP_TYPE.INPUT,
 assert.equal(descriptionPopupCalls[0].inputValue, 'Alpha description');
 assert.equal(descriptionPopupCalls[0].options.rows, 18);
 assert.equal(descriptionPopupCalls[0].options.wide, true);
-assert.equal(descriptionPopupCalls[0].options.large, undefined,
-  'The native INPUT popup must size to its textarea instead of forcing 90dvh.');
+assert.equal(descriptionPopupCalls[0].options.large, true,
+  'The editor uses the host native 90dvh large-dialogue size.');
 assert.equal(descriptionPopupCalls[0].options.allowVerticalScrolling, undefined,
-  'The popup-content scrolling option is not needed for the separate native INPUT textarea.');
+  'The textarea scrolls internally; popup-content scrolling is not used.');
+assert.equal(typeof descriptionPopupCalls[0].options.onOpen, 'function');
+assert.ok(descriptionPopupDialogs[0].classList.contains('freesia-gallery-description-editor-popup'),
+  'Only the description editor receives its scoped native-popup layout class.');
 assert.equal(descriptionPopupCalls[0].options.okButton, '保存');
 assert.equal(descriptionPopupCalls[0].options.cancelButton, '取消');
 assert.deepEqual(descriptionSaveRequests[0], {
