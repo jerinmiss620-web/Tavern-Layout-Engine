@@ -125,11 +125,10 @@ try {
   const testManifestUrlEnd = development.indexOf('  const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({', testManifestUrlStart);
   assert.ok(testManifestUrlStart >= 0 && testManifestUrlEnd > testManifestUrlStart, 'Test manifest URL block must be identifiable');
   const testManifestUrlBlock = development.slice(testManifestUrlStart, testManifestUrlEnd);
-  assert.equal(
-    (testManifestUrlBlock.match(/ROOT \\+ 'main\\/modules\\/test\\.json'/g) || []).length,
-    1,
-    'Core versioning must keep exactly one Test manifest URL in the channel selector'
-  );  assert.equal(installer.content, candidate, 'the disabled candidate backup installer must embed the exact Core');
+  const testManifestUrlToken = "ROOT + 'main/modules/test.json'";
+  assert.equal(testManifestUrlBlock.split(testManifestUrlToken).length - 1, 1,
+    'Core versioning must keep exactly one Test manifest URL in the channel selector');
+  assert.equal(installer.content, candidate, 'the disabled candidate backup installer must embed the exact Core');
   assert.equal(installer.enabled, false, 'candidate backup installers must remain disabled');
   assert.ok(read(temp, candidatePath.replace(/[^/]+$/, 'CHANGELOG.md')).includes('v' + candidateVersion));
   assert.equal(read(temp, stableCorePath), stableCoreBefore, 'the prior immutable Core source must remain untouched');
