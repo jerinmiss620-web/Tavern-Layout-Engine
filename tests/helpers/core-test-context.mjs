@@ -599,12 +599,12 @@ export function normalizeCoreSource(source, referenceSource = null) {
     const testOnlyHealthUi = [
       "        ${moduleChannel === 'test' ? `",
       '        <div class="tle-module-health" data-tle-module-health>',
-      '          <div class="tle-row"><strong>Test 模块状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>',
+      '          <div class="tle-row"><strong>模块内部版本与状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>',
       '          <div data-tle-module-health-items></div>',
       '          <div class="tle-action-group">',
-      '            <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块状态</button>',
+      '            <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块版本</button>',
       '          </div>',
-      '          <p class="tle-muted" data-tle-module-health-updated>仅查询运行状态，不改变模块、资源或用户设置。</p>',
+      '          <p class="tle-muted" data-tle-module-health-updated>列出当前 Test 通道的全部独立模块及子模块内部版本；只读检查，不执行启停或更新。</p>',
       '        </div>',
       "        ` : ''}",
     ].join('\n');
