@@ -223,5 +223,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Test Core v0.3.340；11 个模块。Session Shortcuts v2.0.0 为独立顶层模块，快捷入口功能默认关闭；PC 与移动端分别配置。Gallery Home v1.1.20 与 Session Companion v1.0.3 使用固定不可变源码；Test-only 的 Session Shortcuts、HD Avatar 与 Smoke 模块继续仅存在于 Test。"
+  "notes": "Test Core v0.3.341；11 个模块。Session Shortcuts v2.0.0 为独立顶层模块，功能默认关闭；PC 与移动端分别配置。Test Core 固定引用不可变 Test Manifest 806191e6。Gallery Home v1.1.20 与 Session Companion v1.0.3 使用固定不可变源码；Test-only 的 Session Shortcuts、HD Avatar 与 Smoke 模块继续仅存在于 Test。"
 }
