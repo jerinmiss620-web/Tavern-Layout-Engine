@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.334",
+  "latest_version": "0.3.335",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.334",
-    "source_path": "test-releases/v0.3.334/TLE.js",
-    "source_commit": "d8d3dc29deb4aeb258796f2d174b992944122531",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d8d3dc29deb4aeb258796f2d174b992944122531/test-releases/v0.3.334/TLE.js",
-    "changelog_path": "test-releases/v0.3.334/CHANGELOG.md",
-    "sha256": "0004fd6fcaffdb11365f22a48b7735dfa59ddede6bf08d57d8008449ea032145",
-    "size_bytes": 929473
+    "version": "0.3.335",
+    "source_path": "test-releases/v0.3.335/TLE.js",
+    "source_commit": "f3dc866744c68eb421e296365e781952e2ba8975",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f3dc866744c68eb421e296365e781952e2ba8975/test-releases/v0.3.335/TLE.js",
+    "changelog_path": "test-releases/v0.3.335/CHANGELOG.md",
+    "sha256": "24c4e54a5ec19630d3f970da06678c04502e0f9b5e6f5abcb860b90ebbe177cf",
+    "size_bytes": 929398
   },
-  "status": "TEST Core v0.3.334；Gallery Home v1.1.18。记录详情移除角色编辑跳转，收藏状态改为酒馆原生金色星星；描述通过原生弹窗查看与编辑，图标叠加在原描述区域，不增加按钮行。Test Loader 0.3.8 不变；Stable Core、Stable Loader、Bootstrap 均未修改。",
+  "status": "TEST Core v0.3.335；Gallery Home v1.1.19。修正角色描述原生 INPUT 弹窗尺寸：保留宽屏与 18 行输入框，移除强制 90dvh 与无效的 popup-content 纵向滚动设置，弹窗自然按内容高度展开。Test Loader 0.3.8 不变；Stable Core、Stable Loader、Bootstrap 均未修改。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
