@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const core = read('development/organizer/TLE.js');
 const testManifest = JSON.parse(read('channels/test.json'));
-const developmentVersion = core.match(/Tavern Layout Engine · Host Diagnostics 2\\.0 · v(\\d+\\.\\d+\\.\\d+)/)?.[1];
+const developmentVersion = core.match(/Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
 assert.ok(developmentVersion, 'Development Core version must be readable');
 
 assert.equal(testManifest.latest_version, testManifest.release.version);
