@@ -55,7 +55,7 @@ jobs:
               ["integration/phase-3.5-organizer-content-20261129", "703063261bde871c6ff3ee1e0b7106d6b15493fd"],
               ["integration/phase-3.6-gallery-home-20261130", "2e364a6de56ecf0f5c5c0cfec8a8c2d95530cedf"],
               ["integration/phase-3.6.2-chat-fade-20261130", "c5d4493598682d567514efc651e16acac4e6f552"],
-              ["integration/phase-3.6.2-fade-engine-20261130", "ba1158ea7872d2e2f8436f9f30ef371a70827421"],
+              ["integration/phase-3.6.2-fade-engine-20261130", "ba1158ea7875e2d2f8436f9f30ef371a70827421"],
               ["release/core-v0.3.294-organizer-worldbook-20261128", "a4cb7ba57ddb09cc78bf9d7164258de97b8c17d3"],
               ["release/phase-3.2.1-stable-core-0.3.313-20261129", "bc4b425b6d9054c8116d2d2dd21e56a6dda527ce"],
               ["release/stable-modules-v0.3.314-20261130", "3504d7eed66563afc8702be54183051ba8ea71a1"],
