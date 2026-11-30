@@ -148,14 +148,14 @@
     {
       "id": "gallery.home",
       "name": "Gallery Home",
-      "version": "1.1.10",
+      "version": "1.1.11",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "6cfe0dba9395426351189fa5bb3b7c88dff7c958",
-      "source_path": "modules/src/gallery-home-1.1.10.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6cfe0dba9395426351189fa5bb3b7c88dff7c958/modules/src/gallery-home-1.1.10.js",
-      "sha256": "f927c7b082bbb5b786ac3957a0a4a82bc66803d012c1aa93e8ff5e0566834bc2",
-      "size_bytes": 136106,
+      "source_commit": "c682e97396dbeeea97942ba1f7aff8b80fced0ed",
+      "source_path": "modules/src/gallery-home-1.1.11.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c682e97396dbeeea97942ba1f7aff8b80fced0ed/modules/src/gallery-home-1.1.11.js",
+      "sha256": "4828208e310ae7f5b44055ecfd30cd54c2f7928af48b5713a5c9040b45966053",
+      "size_bytes": 137140,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -203,5 +203,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Test-only Core API v2 candidate. Session owns its page hierarchy; session.floor, session.mask and session.companion are independently downloadable child modules. organizer.content independently owns Organizer's content find/replace controller. gallery.home independently owns Gallery Home. chat.fade independently owns the Fade Engine. chat.scroll-bottom independently owns the return-to-latest control and generation indicator; Core retains a same-source offline fallback. Stable channel is unchanged. Gallery Home v1.1.7 opens character editing through the native selected-character header after the context API switches characters."
+  "notes": "Test-only Core API v2 candidate. Session owns its page hierarchy; session.floor, session.mask and session.companion are independently downloadable child modules. organizer.content independently owns Organizer's content find/replace controller. gallery.home independently owns Gallery Home. chat.fade independently owns the Fade Engine. chat.scroll-bottom independently owns the return-to-latest control and generation indicator; Core retains a same-source offline fallback. Stable channel is unchanged. Gallery Home v1.1.11 first selects the target with the same native API as sidebar quick switch, then calls that API again for the already-selected target to enter character_edit."
 }
