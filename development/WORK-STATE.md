@@ -1,16 +1,24 @@
+## 2026-12-01 · Current release state
+
+- Stable Core v0.3.315 is published through `latest.json`, pinned to immutable source Commit, SHA-256 and UTF-8 byte size.
+- Test Core v0.3.338 is published through `channels/test.json` and reads `main/modules/test.json`; the stale fixed Commit pointer is removed.
+- Engine Panel shows module internal versions/statuses on Stable and Test. The list is read-only; Gallery Home's version is shown beside Record Preview.
+- Stable Loader Runtime 0.3.7, Test Loader 0.3.8 and Bootstrap 1.0.6 remain unchanged.
+- Retired Test Core source/import artifacts were removed; historical Test CHANGELOG files remain.
+
 # TLE Development Work State
 
-Updated: 2026-11-30
+Updated: 2026-12-01
 
 ## Authoritative repository state
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
 - Stable promotion merge commit: `f2ee46ba5f2e56af6f161ecfdc24e7fb148b1317`.
 - Stable promotion PR #45: merged; merge commit `f2ee46ba5f2e56af6f161ecfdc24e7fb148b1317`.
-- Stable Core: `v0.3.314`; release source is pinned by immutable Commit, SHA-256 and UTF-8 byte size in `latest.json`.
+- Stable Core: `v0.3.315`; release source is pinned by immutable Commit, SHA-256 and UTF-8 byte size in `latest.json`.
 - Stable API v2 Manifest: `modules/stable-v2.json`, eight approved production modules.
 - Legacy `modules/stable.json` remains unchanged for Stable Core v0.3.313 and earlier.
-- Stable Loader Runtime: `0.3.6` (unchanged); Bootstrap: `1.0.6` (unchanged).
+- Stable Loader Runtime: `0.3.7` (unchanged); Bootstrap: `1.0.6` (unchanged).
 - Test Core: `0.3.320`; Test Loader: `0.3.8`; Test Manifest: 10 modules.
 - PR CI run `46308907238`: PASS, including remote Core / Loader manifests, Stable API v2 manifest, all eight pinned module sources and downloaded-byte update-chain replay.
 - Post-merge Main CI run `46309043291`: PASS, including remote Stable verification and downloaded-release runtime replay.

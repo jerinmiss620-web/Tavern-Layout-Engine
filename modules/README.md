@@ -1,6 +1,6 @@
 # TLE 模块系统 · 当前架构与维护指南
 
-> 文档基准：2026-11-30。本文描述 Stable Core v0.3.314 发布后的实际架构；模块版本、不可变源码 Commit、SHA-256 与字节数以对应 Manifest 为准，不在本文重复维护。
+> 文档基准：2026-12-01。本文描述 Stable Core v0.3.315 发布后的实际架构；模块版本、不可变源码 Commit、SHA-256 与字节数以对应 Manifest 为准，不在本文重复维护。
 
 ## 1. 当前正式状态
 
@@ -8,7 +8,7 @@ TLE 的用户安装入口仍然是一份 SillyTavern Assistant JSON。模块化�
 
 | 组件 | 当前版本 | 说明 |
 | --- | --- | --- |
-| Stable Core | **0.3.314** | 正式 Core；包含 Module Kernel、Module Loader、Core Services 与宿主 UI 框架 |
+| Stable Core | **0.3.315** | 正式 Core；包含 Module Kernel、Module Loader、Core Services 与宿主 UI 框架 |
 | Stable Module API | **v2** | 使用版本化清单 `modules/stable-v2.json` |
 | Module Kernel | **1.1.1** | 模块注册、依赖、生命周期、权限门槛与服务租约 |
 | Stable Loader Runtime | **0.3.7** | 负责正式 Core 更新；模块源码由 Core 内置 Module Loader 管理 |
