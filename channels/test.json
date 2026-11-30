@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.331",
+  "latest_version": "0.3.332",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.331",
-    "source_path": "test-releases/v0.3.331/TLE.js",
-    "source_commit": "ea6dbbdcc3e690d8f716bba251ed1230d5ca1d97",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ea6dbbdcc3e690d8f716bba251ed1230d5ca1d97/test-releases/v0.3.331/TLE.js",
-    "changelog_path": "test-releases/v0.3.331/CHANGELOG.md",
-    "sha256": "b7bd36a9259f6a01e1c3d9f32ddf18b49af0d54b70028c77bc5cae4c1ee50c99",
-    "size_bytes": 923313
+    "version": "0.3.332",
+    "source_path": "test-releases/v0.3.332/TLE.js",
+    "source_commit": "523c7433e60dd5c7dff7f3e661fc2da3e4869b3b",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/523c7433e60dd5c7dff7f3e661fc2da3e4869b3b/test-releases/v0.3.332/TLE.js",
+    "changelog_path": "test-releases/v0.3.332/CHANGELOG.md",
+    "sha256": "b482b7ce52512cfc57f598d92bc0594825d29de44e16947ec4ca0f652ab25a64",
+    "size_bytes": 924800
   },
-  "status": "TEST Core v0.3.331；Gallery Home 独立模块 v1.1.15。角色管理抽屉在原生角色切换前展开，减少先展示最近聊天的中间步骤。Core 内置回退与独立模块同步；Test Loader 0.3.8 不变；Stable Core、Stable Loader、Bootstrap 均未修改。",
+  "status": "TEST Core v0.3.332；Gallery Home v1.1.16。角色切换期间隐藏默认角色管理界面，仅在原生目标角色编辑表单就绪后显示；引擎面板展示全部独立模块及子模块内部版本。Test Loader 0.3.8 不变；Stable Core、Stable Loader、Bootstrap 均未修改。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",

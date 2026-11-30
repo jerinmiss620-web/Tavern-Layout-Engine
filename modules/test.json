@@ -148,14 +148,14 @@
     {
       "id": "gallery.home",
       "name": "Gallery Home",
-      "version": "1.1.15",
+      "version": "1.1.16",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "ea6dbbdcc3e690d8f716bba251ed1230d5ca1d97",
-      "source_path": "modules/src/gallery-home-1.1.15.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ea6dbbdcc3e690d8f716bba251ed1230d5ca1d97/modules/src/gallery-home-1.1.15.js",
-      "sha256": "4492c33a325f9537ce3a6000ab165430a8a5250b564ce02d4b04e8b7bc6eaf93",
-      "size_bytes": 142399,
+      "source_commit": "523c7433e60dd5c7dff7f3e661fc2da3e4869b3b",
+      "source_path": "modules/src/gallery-home-1.1.16.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/523c7433e60dd5c7dff7f3e661fc2da3e4869b3b/modules/src/gallery-home-1.1.16.js",
+      "sha256": "a6aec09a4207af33158dab9c28356df169b14c334e843609c148b062f43a624c",
+      "size_bytes": 143253,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -203,5 +203,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Test-only Core API v2 candidate. Session owns its page hierarchy; session.floor, session.mask and session.companion are independently downloadable child modules. organizer.content independently owns Organizer's content find/replace controller. gallery.home independently owns Gallery Home v1.1.15; it opens the native character-management drawer before switching the active character, so the recent-chat page is not shown as a separate intermediate destination. chat.fade independently owns the Fade Engine. chat.scroll-bottom independently owns the return-to-latest control and generation indicator; Core retains a same-source offline fallback. The Core fallback carries the same Gallery navigation order."
+  "notes": "Test-only Core API v2 candidate. Every independently loaded module and child module declares its own SemVer and is listed in the Engine Panel read-only version inventory. Gallery Home v1.1.16 hides the default character-management screen during cross-character navigation and reveals only the verified target editor. Stable Core, Stable Loader and Bootstrap are not modified."
 }
