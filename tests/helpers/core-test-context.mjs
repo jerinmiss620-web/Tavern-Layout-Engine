@@ -677,6 +677,14 @@ export function normalizeCoreSource(source, referenceSource = null) {
   // Session Page Registry adds an ephemeral UI cache field to chatTools; omit it in Stable-source equivalence comparisons.
   normalized = normalized.replace(/^\s*pageRegistryUI: null,\n/m, '');
   normalized = stripSessionCompanionLegacy(normalized);
+  // Test Core may append a compact runtime-version badge beside the Record Preview
+  // setting. It is a Test-only diagnostic affordance, not a Stable business-logic
+  // divergence, so omit only this exact badge in Stable-equivalence comparisons.
+  const galleryVersionBadge = "<span>首页 · 记录预览 <small class='tle-muted' data-tle-gallery-version title='正在确认当前记录预览版本'>读取中…</small></span>";
+  if (normalized.includes(galleryVersionBadge)) {
+    normalized = replaceOnce(normalized, galleryVersionBadge,
+      "<span>首页 · 记录预览</span>", 'Test-only Gallery Home runtime version badge');
+  }
   normalized = normalized.replace(/(?<!\\)(?:\\\\)*\\u([0-9a-fA-F]{4})/g, (_match, hex) => String.fromCharCode(parseInt(hex, 16)));
   normalized = normalized.replace(/(Host Diagnostics 2[.]0 · v)[0-9]+[.][0-9]+[.][0-9]+/g, '$1<version>');
   normalized = normalized.replace(/const VERSION = '[0-9]+[.][0-9]+[.][0-9]+'/g, "const VERSION = '<version>'");
