@@ -1,10 +1,10 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 当前状态（2026-11-30）：Phase 3.5 Organizer Content、Phase 3.6.1 Gallery Home、Phase 3.6.2 Chat Fade、Phase 3.6.3 Chat Scroll Bottom 均已合并；PR #44 完成最后一个既有功能模块迁移。随后 Stable promotion PR #45 已合并，合并提交为 `f2ee46ba5f2e56af6f161ecfdc24e7fb148b1317`。既有功能模块迁移与 Stable 发布均已完成。
+> 当前状态（2026-12-01）：Phase 3 既有模块迁移与 Stable promotion 已完成。Stable Core v0.3.314 保持不变；Test Core v0.3.338 已修复 Test Manifest 指针并扩展只读模块版本展示。PR #57 已合并，Core / Manifest / installer 与完整更新链 CI 均通过。
 >
 > Stable promotion 合并提交：`f2ee46ba5f2e56af6f161ecfdc24e7fb148b1317`；随后仅追加文档同步提交。Stable Core v0.3.314 已发布，使用独立的 `modules/stable-v2.json`；其中固定 8 个生产模块。旧 Core v0.3.313 及更早版本继续读取未修改的 `modules/stable.json`。Stable Loader Runtime 0.3.7 与 Bootstrap 1.0.6 保持不变。
 >
-> 当前 Test 通道：Core v0.3.337 / Test Loader 0.3.8 / Test Manifest 11 个模块。PR #45 CI run `46308907238` 与合并后 Main CI run `46309043291` 均 PASS，包含远程 Manifest、八个不可变模块源码及下载后完整更新链验证。Test Loader 仅用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
+> 当前 Test 通道：Core v0.3.338 / Test Loader 0.3.8 / Test Manifest 11 个模块。PR #45 CI run `46308907238` 与合并后 Main CI run `46309043291` 均 PASS，包含远程 Manifest、八个不可变模块源码及下载后完整更新链验证。Test Loader 仅用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
 >
 > 当前阶段：Phase 3 模块化与 Stable promotion 已全部收尾。没有剩余既有模块需要迁移。
 >
@@ -14,10 +14,14 @@
 
 ## 2026-12-01 · Stable module refresh
 
+- Test Core v0.3.338 将「模块内部版本与状态」改为通道无关的只读区域；当前 Test Core 已启用，后续 Stable Core 构建也会继承。现有 Stable Core v0.3.314 仍是不可变旧版本。
+- Test Loader 0.3.8 的历史 channel URL 兼容分支已同步到 main；不能提前删除该别名。
+- 清理 Test Core v0.3.304–0.3.321 与 v0.3.337 的旧源码、导入包，只保留历史 CHANGELOG；当前 v0.3.338 的源码、导入包与 CHANGELOG 保留。
+
 - `gallery.home@1.1.20` 与 `session.companion@1.0.3` 已晋升到 Stable API v2；Stable Manifest 与 Test Manifest 对这两个模块使用完全相同的不可变 Commit、SHA-256 与 UTF-8 字节数。
 - Gallery Home 修复原生角色管理抽屉与角色编辑表单的打开顺序，并恢复原生大描述弹窗的尺寸与内部布局；模块版本在引擎面板显示。
 - 配套侠缓存原生预设管理器导入、合并并发初始化请求，并在预设上下文未变化时复用条目索引，避免角色切换时重复加载与扫描。
-- Test Core v0.3.337 改用 `main/modules/test.json`，不再依赖旧 feature 分支。Test Loader 0.3.8 的历史 channel URL 由兼容分支别名继续提供。
+- Test Core v0.3.338 修复旧 Commit 固定指针，改用 `main/modules/test.json`。Test Loader 0.3.8 的历史 channel URL 由 `integration/phase-3.6.3-scroll-bottom-20261130` 兼容别名继续提供；该别名已同步指向 main，必须保留至旧 Loader 不再依赖它。
 - Stable Core v0.3.314、Stable Loader Runtime 0.3.7、Bootstrap 1.0.6 与 legacy `modules/stable.json` 均未修改；Stable 模块通过独立 Manifest 晋升，无 Core 补丁。
 
 ## 1. 审计结论

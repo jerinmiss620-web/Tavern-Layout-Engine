@@ -1,6 +1,6 @@
 # TLE Development Work State
 
-Updated: 2026-11-30
+Updated: 2026-12-01
 
 ## Authoritative repository state
 
@@ -10,8 +10,11 @@ Updated: 2026-11-30
 - Stable Core: `v0.3.314`; release source is pinned by immutable Commit, SHA-256 and UTF-8 byte size in `latest.json`.
 - Stable API v2 Manifest: `modules/stable-v2.json`, eight approved production modules.
 - Legacy `modules/stable.json` remains unchanged for Stable Core v0.3.313 and earlier.
-- Stable Loader Runtime: `0.3.6` (unchanged); Bootstrap: `1.0.6` (unchanged).
-- Test Core: `0.3.320`; Test Loader: `0.3.8`; Test Manifest: 10 modules.
+- Stable Loader Runtime: `0.3.7` (unchanged); Bootstrap: `1.0.6` (unchanged).
+- Test Core: `0.3.338`; Test Loader: `0.3.8`; Test Manifest: 11 modules.
+- Test Core v0.3.338 displays read-only versions and runtime states for all modules on both Core channels; current Stable Core v0.3.314 remains immutable and does not include the new display yet.
+- Test Core uses `main/modules/test.json`. The Test Loader 0.3.8 compatibility branch `integration/phase-3.6.3-scroll-bottom-20261130` is synchronized with main and must remain until a future Loader no longer references it.
+- PR #57 merged; superseded Test Core source/import artifacts v0.3.304–0.3.321 and v0.3.337 were removed while historical changelogs were retained.
 - PR CI run `46308907238`: PASS, including remote Core / Loader manifests, Stable API v2 manifest, all eight pinned module sources and downloaded-byte update-chain replay.
 - Post-merge Main CI run `46309043291`: PASS, including remote Stable verification and downloaded-release runtime replay.
 

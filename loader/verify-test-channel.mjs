@@ -130,6 +130,7 @@ const chatScrollBottom = moduleManifest.modules.find(module => module.id === 'ch
 assert.ok(sessionMask && sessionCompanion && organizerContent && galleryHome && chatFade, 'Session Mask, Companion, Organizer Content, Gallery Home and Chat Fade are required.');
 assert.equal(sessionMask.parent_id, 'session');
 assert.equal(sessionCompanion.parent_id, 'session');
+assert.equal(sessionCompanion.version, '1.0.3');
 assert.ok(sessionShortcuts, 'Test manifest must include Session Shortcuts');
 assert.equal(sessionShortcuts.version, '1.0.0');
 assert.equal(sessionShortcuts.parent_id, 'session');
@@ -138,7 +139,7 @@ assert.equal(organizerContent.parent_id, null);
 assert.equal(organizerContent.version, '1.0.0');
 assert.deepEqual(organizerContent.permissions, ['host:window', 'host:document']);
 assert.equal(galleryHome.parent_id, null);
-assert.equal(galleryHome.version, '1.0.0');
+assert.equal(galleryHome.version, '1.1.20');
 assert.deepEqual(galleryHome.permissions, ['host:window', 'host:document']);
 assert.equal(chatFade.parent_id, null);
 assert.equal(chatFade.version, '1.0.0');
