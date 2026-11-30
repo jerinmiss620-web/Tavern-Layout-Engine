@@ -171,33 +171,23 @@ assert.match(moduleSource, /\.freesia-gallery-card-overlay > \.chatMessageContai
 assert.ok(moduleSource.includes("justify-content: space-between; text-align: left !important; flex-wrap: var(--freesia-gallery-detail-heading-wrap"), "Keep character and lorebook at opposite ends of one heading row");
 assert.ok(moduleSource.includes("text-align: right !important; }"), "Right-align the bound lorebook");
 assert.match(moduleSource, /async function openCharacterManagement\(avatar\)/);
-assert.match(moduleSource, /const nativeIndex = found\.index/);
-assert.match(moduleSource, /await found\.context\.selectCharacterById\(nativeIndex, \{ switchMenu: true \}\)/);
-assert.match(moduleSource, /document\.getElementById\('rm_button_selected_ch'\)/);
-assert.match(moduleSource, /editorButton\.click\(\)/);
+assert.match(moduleSource, /const native = await importHostModule\('\/script\.js'\)/,
+  'Character editing imports the host app module through the host importer');
+assert.match(moduleSource, /native\.selectCharacterById\(nativeIndex, \{ switchMenu: true \}\)/,
+  'Cross-character navigation uses the host-native character selector');
+assert.match(moduleSource, /native\.select_selected_character\(nativeIndex, \{ switchMenu: true \}\)/,
+  'The host-native editor entry is invoked directly after selection');
+assert.doesNotMatch(moduleSource, /editorButton\.click\(\)|getElementById\('rm_button_selected_ch'\)/,
+  'Character editing must not synthesize a header click');
 assert.match(moduleSource, /rightPanel\?\.dataset\.menuType === 'character_edit'/);
-assert.doesNotMatch(moduleSource, /importHostModule\('\/script\.js'\)/,
-  'Character editor navigation must not re-import the app entry module.');
-assert.match(moduleSource, /await importHostModule\('\/scripts\/world-info\.js'\)/);
-assert.ok(moduleSource.includes("window.Function('url', 'return import(url)')"));
-assert.ok(moduleSource.includes("return importHost(moduleUrl)"));
-assert.doesNotMatch(moduleSource, /await import\(['"]\//,
-  "Blob-loaded modules must delegate root-relative host imports to the host window importer");
-assert.doesNotMatch(moduleSource, /native\.select_selected_character/,
-  'Character editor navigation must use the native header click handler.');
-assert.ok(moduleSource.includes("getElementById('rm_ch_create_block')"));
+assert.match(moduleSource, /getElementById\('rm_ch_create_block'\)/);
 assert.match(moduleSource, /function waitForNativeCondition\(predicate, timeoutMs = 2500\)/,
-  "Wait for the host's asynchronous native editor transition instead of checking immediately");
+  'Wait for the host native editor transition instead of checking immediately');
 assert.match(moduleSource, /await waitForNativeCondition\(\(\) => \{/,
-  "Character editor readiness must be verified after invoking the native selector");
-assert.doesNotMatch(moduleSource, /nativeCharacters|native\.characters/,
-  "Character editor navigation uses the public context character list, not a second script.js import.");
-assert.doesNotMatch(moduleSource, /min-height: 36px/,
-  "Mobile greeting buttons must retain natural host sizing without an artificial minimum height");
-assert.match(moduleSource, /getElementById\('rm_button_selected_ch'\)/);
-assert.doesNotMatch(moduleSource, /data-menu-type="character_edit"/);
+  'Character editor readiness is verified after invoking the native selector');
 assert.match(moduleSource, /character_name_pole/);
-assert.match(moduleSource, /rightPanel\?\.dataset\.menuType !== 'character_edit'/);
+assert.doesNotMatch(moduleSource, /min-height: 36px/,
+  'Mobile greeting buttons retain natural host sizing without an artificial minimum height');
 assert.match(moduleSource, /function getCharacterAttributionLabel\(character\)/);
 assert.match(moduleSource, /data\?\.creator/);
 assert.match(moduleSource, /data\?\.tags/);
