@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.322",
+  "latest_version": "0.3.323",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.322",
-    "source_path": "test-releases/v0.3.322/TLE.js",
-    "source_commit": "30a3c5fcdbf0d70b72beda32ec8e9882bc01147a",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/30a3c5fcdbf0d70b72beda32ec8e9882bc01147a/test-releases/v0.3.322/TLE.js",
-    "changelog_path": "test-releases/v0.3.322/CHANGELOG.md",
-    "sha256": "790034780fb09fe464eeb2af5c20bc8881be9488090b4d36f11c3a38d78d765d",
-    "size_bytes": 905046
+    "version": "0.3.323",
+    "source_path": "test-releases/v0.3.323/TLE.js",
+    "source_commit": "ceeba543be99202af4f3c156f4d78e55e3fe04f8",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ceeba543be99202af4f3c156f4d78e55e3fe04f8/test-releases/v0.3.323/TLE.js",
+    "changelog_path": "test-releases/v0.3.323/CHANGELOG.md",
+    "sha256": "ef20b55776787022d11e915dfd0a767af80b4d2ed802dcdf9c0b8a0a2dcce7c4",
+    "size_bytes": 908692
   },
-  "status": "TEST v0.3.322 · Gallery Home 1.1.3 fixes record-detail 2:3 avatar, uses SillyTavern native select_selected_character navigation for character names and greeting jumps, replaces the circular close icon with a bottom Cancel .menu_button, and restores readable mobile greeting labels and buttons. Test Loader 0.3.8, Stable Core v0.3.314, Stable Loader v0.3.6 and Bootstrap v1.0.6 remain unchanged.",
+  "status": "TEST Core v0.3.323 已发布：修复记录详情角色编辑跳转、2:3 头像、开场白 .menu_button 取消与移动端字号。Gallery Home 模块 v1.1.3。仍使用 Test Loader 0.3.8；在 TLE「版本与更新」手动检查、确认升级到 0.3.323，避免只看到 Core 0.3.322 无法验收新代码。Stable v0.3.314 未修改。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
