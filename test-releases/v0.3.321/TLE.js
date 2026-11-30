@@ -849,7 +849,7 @@
     const manifestUrl = String(options.manifestUrl || (
       channel === 'test'
         ? ROOT + 'feature/core-module-kernel-v0.3.304-20261128/modules/test.json'
-        : ROOT + 'main/modules/stable-v2.json'
+        : ROOT + 'main/modules/stable.json'
     ));
   
     function report(error, details = {}) {
@@ -18123,7 +18123,7 @@ function createTLEGalleryHome(window, document) {
   const moduleChannel = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.channel === 'test' ? 'test' : 'stable';
   const moduleManifestUrl = moduleChannel === 'test'
     ? 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8aa336550cfe0de891e5d0fca083473d9736cef2/modules/test.json'
-    : 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/modules/stable-v2.json';
+    : 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/modules/stable.json';
   const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({
     kernel: moduleKernel,
     channel: moduleChannel,
