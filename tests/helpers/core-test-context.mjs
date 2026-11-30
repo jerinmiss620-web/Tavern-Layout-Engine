@@ -685,6 +685,15 @@ export function normalizeCoreSource(source, referenceSource = null) {
     normalized = replaceOnce(normalized, galleryVersionBadge,
       "<span>首页 · 记录预览</span>", 'Test-only Gallery Home runtime version badge');
   }
+  // The corresponding refresh calls live in createPanel, outside the removable
+  // Gallery module bridge. Remove only those two Test-only hooks for Stable comparison.
+  const galleryVersionRefreshCall = "      updateGalleryHomeVersionLabel();\\n";
+  const galleryVersionRefreshCount = count(normalized, galleryVersionRefreshCall);
+  if (galleryVersionRefreshCount) {
+    assert.equal(galleryVersionRefreshCount, 2,
+      'Expected the two Test-only Gallery version refresh calls in createPanel');
+    normalized = normalized.replaceAll(galleryVersionRefreshCall, '');
+  }
   normalized = normalized.replace(/(?<!\\)(?:\\\\)*\\u([0-9a-fA-F]{4})/g, (_match, hex) => String.fromCharCode(parseInt(hex, 16)));
   normalized = normalized.replace(/(Host Diagnostics 2[.]0 · v)[0-9]+[.][0-9]+[.][0-9]+/g, '$1<version>');
   normalized = normalized.replace(/const VERSION = '[0-9]+[.][0-9]+[.][0-9]+'/g, "const VERSION = '<version>'");
