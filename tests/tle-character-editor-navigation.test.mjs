@@ -4,7 +4,7 @@ import vm from 'node:vm';
 
 const source = readFileSync(new URL('../development/gallery-home/gallery-home.js', import.meta.url), 'utf8');
 const start = source.indexOf('    function getCharacterManagementDrawer()');
-const end = source.indexOf('\n\n    const GLOBAL_NAME', start);
+const end = source.indexOf('const GLOBAL_NAME', start);
 assert.ok(start >= 0 && end > start, 'The native drawer and character-editor navigation helpers must exist.');
 
 function makeHost(initialIndex, options = {}) {
