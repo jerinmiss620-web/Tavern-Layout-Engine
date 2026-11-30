@@ -112,7 +112,7 @@ assert.deepEqual(galleryHome.dependencies, []);
 assert.deepEqual(galleryHome.permissions, ['host:window', 'host:document']);
 assert.equal(galleryHome.enabled_by_default, true);
 assert.equal(galleryHome.source_commit, '974cdd0d69000ebb0750c0d77d71059032ff17bf');
-assert.equal(galleryHome.source_path, 'modules/src/gallery-home-1.1.4.js');
+assert.equal(galleryHome.source_path, 'modules/src/gallery-home-1.1.5.js');
 assert.equal(galleryHome.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + galleryHome.source_commit + '/' + galleryHome.source_path);
 assert.equal(galleryHome.sha256, createHash('sha256').update(galleryHomeSource, 'utf8').digest('hex'));
 assert.equal(galleryHome.size_bytes, Buffer.byteLength(galleryHomeSource, 'utf8'));
