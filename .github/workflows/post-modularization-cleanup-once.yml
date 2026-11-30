@@ -1,0 +1,213 @@
+name: One-time post-modularization repository cleanup
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/post-modularization-cleanup-once.yml"
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Preflight and delete only reviewed obsolete branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          REF: ${{ github.ref }}
+          STEP_SUMMARY: ${{ github.step_summary }}
+        run: |
+          node <<'NODE'
+          const fs = require("node:fs");
+
+          (async () => {
+            const [owner, repo] = process.env.REPOSITORY.split("/");
+            if (process.env.REF !== "refs/heads/main") {
+              throw new Error("Refusing to run outside main.");
+            }
+
+            const remove = [
+              ["chore/repo-cleanup-pre-modularization-20261128", "4cb1eab262577d8c92a458b49ee74dfbefacef83"],
+              ["chore/unified-core-build-pipeline-20261128", "6f41edb8d9120a8128c687f63746c848777f97c2"],
+              ["docs/ai-source-usage-policy-20261130", "d3460758ebce3227a147cb096fb41fc6b012e050"],
+              ["docs/module-system-closeout-20261130", "69a1ddae86484a6dcd1d08d03b83f5f350771925"],
+              ["docs/original-design-source-policy-20261130", "8d253f3e4fd9c6b8a04f0a9b46bd295ba4529891"],
+              ["feature/companion-prompt-entry-states-20261127", "d5ac5e2a359a388870db8b60c3572e6b7b61c97d"],
+              ["feature/companion-prompt-state-binding-20261127", "912fa67a3482ee59344bf3704f96ba9cbe254d61"],
+              ["feature/companion-prompt-state-v0.3.289-20261127", "7904b8b54b32518c94a9252c56905e7f0c70b5e8"],
+              ["feature/companion-prompt-state-v0.3.291-integration-20261128", "f5bbb62c870d7c69780f3d2b5d95c94302ea8235"],
+              ["feature/core-module-kernel-v0.3.304-20261128", "615861f4d0b321f4bcc269edfc2438c36c4f884e"],
+              ["feature/mask-hero-v0.3.294-20261128", "a9b294d890d842d08dc45b105bcf848d8605aa2b"],
+              ["fix/main-test-candidate-version-guard-20261129", "c316a8623faa74e9a26c14686c7f5b95528bbe46"],
+              ["fix/nav-icon-visibility-opacity-20261127", "6c62d469aa9e6a11cb4001966ea246b5047b1509"],
+              ["fix/stable-loader-lkg-bootstrap-20261130", "408c609972e23f06a909b22ee682ae04cd8826d8"],
+              ["integration/phase2-unified-modules-20261129", "ef50e9ceb8b27845f714d10c80be0122f1971b95"],
+              ["integration/phase-2-module-system-20261129", "678095735977aaa09dc788981469815be6de3681"],
+              ["integration/phase-3-core-services-20261129", "657850e83837532282a3139a8c035e19d91ffc3c"],
+              ["integration/phase-3-module-inventory-20261129", "d9ca20c771f725c70fd4f8bf84bda6e0f0ec7fe0"],
+              ["integration/phase-3.2-session-page-registry-20261129", "0cad50b5d0ef8eb87660f65a9a6a1c9a9d1dc825"],
+              ["integration/phase-3.2.1-session-floor-20261129", "cfb407e991faae18d914543171492ab8006ce1fa"],
+              ["integration/phase-3.3-session-mask-20261129", "051a299ba819f5a04d8e20b720b671102022d1ad"],
+              ["integration/phase-3.5-organizer-content-20261129", "703063261bde871c6ff3ee1e0b7106d6b15493fd"],
+              ["integration/phase-3.6-gallery-home-20261130", "2e364a6de56ecf0f5c5c0cfec8a8c2d95530cedf"],
+              ["integration/phase-3.6.2-chat-fade-20261130", "c5d4493598682d567514efc651e16acac4e6f552"],
+              ["integration/phase-3.6.2-fade-engine-20261130", "ba1158ea7872d2e2f8436f9f30ef371a70827421"],
+              ["release/core-v0.3.294-organizer-worldbook-20261128", "a4cb7ba57ddb09cc78bf9d7164258de97b8c17d3"],
+              ["release/phase-3.2.1-stable-core-0.3.313-20261129", "bc4b425b6d9054c8116d2d2dd21e56a6dda527ce"],
+              ["release/stable-modules-v0.3.314-20261130", "3504d7eed66563afc8702be54183051ba8ea71a1"],
+              ["release/tle-core-0.3.290-nav-icon-flex-20261127", "a0b299a2bd02109b945b7691abfed47026701512"]
+            ];
+
+            const keep = new Set([
+              "main",
+              "feature/companion-profiles-20261123",
+              "feature/gallery-home-standalone-20261126",
+              "feature/nav-compat-gesture-v0.3.214",
+              "feature/organizer-nav-worldbooks-20261125",
+              "fix/companion-manager-width-v0.3.215",
+              "release/tle-core-0.3.287",
+              "release/tle-core-0.3.288",
+              "test/companion-partial-fade-wallpaper-0.3.221",
+              "test/tt-chatsurface-compat-0.3.195",
+              "feature/freesia-override-scrollbar-v1.88.7-20261128",
+              "feature/gallery-detail-upgrade-v0.3.314-20261130",
+              "integration/phase-3.6.3-scroll-bottom-20261130",
+              "release/freesia-override-v1.88.7-20261128",
+              "release/stable-promotion-v0.3.321-20261130"
+            ]);
+            const selfBranch = "chore/post-modularization-cleanup-20261130";
+            const removeNames = remove.map(([name]) => name);
+            if (removeNames.includes("main") || removeNames.some(name => keep.has(name))) {
+              throw new Error("Safety guard: deletion list overlaps protected branches.");
+            }
+            if (new Set(removeNames).size !== removeNames.length) {
+              throw new Error("Safety guard: duplicate branch in deletion allowlist.");
+            }
+
+            const headers = {
+              Authorization: `Bearer ${process.env.GH_TOKEN}`,
+              Accept: "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28"
+            };
+            async function request(url, options = {}) {
+              return fetch(url, { ...options, headers: { ...headers, ...(options.headers || {}) } });
+            }
+            function refUrl(name) {
+              const path = name.split("/").map(encodeURIComponent).join("/");
+              return `https://api.github.com/repos/${owner}/${repo}/git/ref/heads/${path}`;
+            }
+
+            const openResponse = await request(`https://api.github.com/repos/${owner}/${repo}/pulls?state=open&per_page=100`);
+            if (!openResponse.ok) throw new Error(`Could not inspect open PRs: ${openResponse.status} ${await openResponse.text()}`);
+            const openPRs = await openResponse.json();
+            const openHeads = new Set(openPRs.map(pr => pr.head?.ref).filter(Boolean));
+            const conflicts = [...removeNames, selfBranch].filter(name => openHeads.has(name));
+            if (conflicts.length) throw new Error(`Safety guard: refusing to delete branches used by open PRs: ${conflicts.join(", ")}`);
+
+            // Preflight every expected ref before deleting anything.
+            const preflight = [];
+            for (const [name, expectedSha] of remove) {
+              const response = await request(refUrl(name));
+              if (response.status === 404) {
+                preflight.push({ name, expectedSha, absent: true });
+                continue;
+              }
+              if (!response.ok) throw new Error(`Could not inspect ${name}: ${response.status} ${await response.text()}`);
+              const data = await response.json();
+              const actualSha = data.object?.sha;
+              if (actualSha !== expectedSha) {
+                throw new Error(`Safety guard: ${name} moved since review (expected ${expectedSha}, found ${actualSha}). No branches were deleted.`);
+              }
+              preflight.push({ name, expectedSha, absent: false });
+            }
+
+            const rows = [];
+            for (const item of preflight) {
+              if (item.absent) {
+                rows.push([item.name, "already absent"]);
+                continue;
+              }
+              const response = await request(refUrl(item.name), { method: "DELETE" });
+              if (response.status === 204) rows.push([item.name, "deleted"]);
+              else if (response.status === 404) rows.push([item.name, "already absent"]);
+              else throw new Error(`Failed deleting ${item.name}: ${response.status} ${await response.text()}`);
+            }
+
+            // The cleanup PR has already merged to main; remove its now-obsolete source branch too.
+            const selfResponse = await request(refUrl(selfBranch));
+            if (selfResponse.status === 200) {
+              const deleted = await request(refUrl(selfBranch), { method: "DELETE" });
+              if (deleted.status !== 204 && deleted.status !== 404) {
+                throw new Error(`Failed deleting cleanup branch: ${deleted.status} ${await deleted.text()}`);
+              }
+              rows.push([selfBranch, deleted.status === 204 ? "deleted" : "already absent"]);
+            } else if (selfResponse.status === 404) {
+              rows.push([selfBranch, "already absent"]);
+            } else {
+              throw new Error(`Could not inspect cleanup branch: ${selfResponse.status} ${await selfResponse.text()}`);
+            }
+
+            const report = [
+              "## Post-modularization TLE branch cleanup",
+              "",
+              "| Branch | Result |",
+              "|---|---|",
+              ...rows.map(([name, result]) => `| ${name} | ${result} |`),
+              "",
+              `Deleted: ${rows.filter(([, result]) => result === "deleted").length}; already absent: ${rows.filter(([, result]) => result === "already absent").length}; retained: ${keep.size} reviewed branches.`,
+              "",
+              "Protected: main, open PR heads, current Test Loader 0.3.8 feed branch, Freesia Override comparison branches, Stable promotion checkpoint, and previously retained historical branches.",
+              ""
+            ].join("\n");
+            fs.appendFileSync(process.env.STEP_SUMMARY, report);
+          })().catch(error => {
+            console.error(error);
+            process.exitCode = 1;
+          });
+          NODE
+
+      - name: Remove the one-time workflow from main
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          node <<'NODE'
+          (async () => {
+            const [owner, repo] = process.env.REPOSITORY.split("/");
+            const path = ".github/workflows/post-modularization-cleanup-once.yml";
+            const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+            const url = `https://api.github.com/repos/${owner}/${repo}/contents/${encodedPath}?ref=main`;
+            const headers = {
+              Authorization: `Bearer ${process.env.GH_TOKEN}`,
+              Accept: "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28"
+            };
+            const current = await fetch(url, { headers });
+            if (current.status === 404) {
+              console.log("Temporary cleanup workflow is already absent.");
+              return;
+            }
+            if (!current.ok) throw new Error(`Could not read temporary workflow: ${current.status} ${await current.text()}`);
+            const file = await current.json();
+            const deleted = await fetch(url, {
+              method: "DELETE",
+              headers: { ...headers, "Content-Type": "application/json" },
+              body: JSON.stringify({
+                message: "chore: remove one-time post-modularization cleanup workflow",
+                sha: file.sha,
+                branch: "main"
+              })
+            });
+            if (!deleted.ok) throw new Error(`Could not remove temporary workflow: ${deleted.status} ${await deleted.text()}`);
+            console.log("Temporary cleanup workflow removed from main.");
+          })().catch(error => {
+            console.error(error);
+            process.exitCode = 1;
+          });
+          NODE
