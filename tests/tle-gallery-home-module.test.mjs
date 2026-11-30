@@ -11,7 +11,7 @@ const module = createGalleryHomeModule({
   signal: moduleController.signal,
   host: { window, document: window.document },
 });
-assert.equal(module.api.version, '1.1.14', 'The lifecycle wrapper reports Gallery Home 1.1.9.');
+assert.equal(module.api.version, '1.1.15', 'The lifecycle wrapper reports Gallery Home 1.1.9.');
 assert.equal(module.api.getStatus().activeInstances, 0);
 
 const panelController = new window.AbortController();
@@ -20,7 +20,7 @@ const first = module.api.create({
   document: window.document,
   signal: panelController.signal,
 });
-assert.equal(first.version, '1.1.14', 'The Gallery factory exposes its actual implementation version.');
+assert.equal(first.version, '1.1.15', 'The Gallery factory exposes its actual implementation version.');
 assert.equal(typeof first.start, 'function');
 assert.equal(typeof first.stop, 'function');
 assert.equal(typeof first.setEnabled, 'function');

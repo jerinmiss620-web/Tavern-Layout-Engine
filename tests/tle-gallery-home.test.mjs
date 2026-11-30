@@ -191,7 +191,13 @@ assert.ok(moduleSource.includes("text-align: right !important; }"), "Right-align
 assert.match(moduleSource, /async function selectCharacterForEditor\(getContext, targetIndex, expectedAvatar, waitForNativeCondition\)/,
   'The editor navigation uses a separately testable native API sequence');
 assert.match(moduleSource, /await context\.selectCharacterById\(targetIndex\)/,
-  'The first native API call matches the sidebar quick switch');
+  'The native API still performs the host-supported character switch');
+const editorNavigationStart = moduleSource.indexOf('async function selectCharacterForEditor(');
+const editorNavigationEnd = moduleSource.indexOf('\\n    const GLOBAL_NAME', editorNavigationStart);
+const editorNavigation = moduleSource.slice(editorNavigationStart, editorNavigationEnd);
+assert.ok(editorNavigation.indexOf('await openCharacterManagementDrawer(waitForNativeCondition)')
+  < editorNavigation.indexOf('await context.selectCharacterById(targetIndex)'),
+  'The destination drawer opens before selectCharacterById can expose the recent-chat page');
 assert.match(moduleSource, /nativeHeader\.click\(\)/,
   'The native selected-character header event opens the character editor form.');
 assert.match(moduleSource, /await fallbackContext\.selectCharacterById\(resolvedIndex, \{ switchMenu: true \}\)/,

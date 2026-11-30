@@ -20,9 +20,17 @@ const dom = new JSDOM(`<!doctype html><html><head></head><body>
       </div></div>
     </section>
   </div>
-  <div id="right-nav-panel"><div id="rm_ch_create_block" class="right_menu" style="display: none"></div></div>
-  <button id="rm_button_selected_ch" type="button">角色编辑</button>
-  <input id="character_name_pole" type="text" />
+  <div class="drawer">
+    <button class="drawer-toggle" id="test-drawer-toggle" type="button"></button>
+    <div class="drawer-content">
+      <div id="right-nav-panel">
+        <button id="rm_button_selected_ch" type="button">角色编辑</button>
+        <div id="rm_ch_create_block" class="right_menu" style="display: none">
+          <input id="character_name_pole" type="text" />
+        </div>
+      </div>
+    </div>
+  </div>
   <div id="firstMessageWrapper">
     <textarea id="firstmessage_textarea"></textarea>
     <button class="open_alternate_greetings" type="button">Alt Greetings</button>
@@ -49,10 +57,24 @@ const dom = new JSDOM(`<!doctype html><html><head></head><body>
   </dialog>
 </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
 
+const drawerContent = dom.window.document.querySelector('.drawer-content');
+const rightPanel = dom.window.document.getElementById('right-nav-panel');
+const editPanel = dom.window.document.getElementById('rm_ch_create_block');
+const visibleRect = { left: 0, top: 0, right: 480, bottom: 720, width: 480, height: 720 };
+for (const element of [drawerContent, rightPanel, editPanel]) {
+  element.getBoundingClientRect = () => visibleRect;
+}
+dom.window.document.querySelector('.drawer-toggle').addEventListener('click', () => {
+  drawerContent.classList.add('openDrawer');
+});
+
 const stored = new Map([
   ['freesiaGallerySettings', JSON.stringify({ columns: 3, rows: 2 })],
 ]);
 const requests = [];
+let drawerWasOpenWhenSelectionStarted = false;
+let nativeSelectionCompleted = false;
+let headerClickedWithDrawerOpen = false;
 const context = {
   menuType: 'characters',
   editorOpened: false,
@@ -74,13 +96,16 @@ const context = {
     this.this_chid = index;
     this.lastSelectedCharacter = index;
     this.lastSelectionOptions = options;
-    if (alreadySelected) {
-      this.menuType = 'character_edit';
-      this.editorOpened = true;
-      dom.window.document.getElementById('right-nav-panel').dataset.menuType = 'character_edit';
-      dom.window.document.getElementById('rm_ch_create_block').style.display = 'block';
-      dom.window.document.getElementById('character_name_pole').value = this.characters[index]?.name || '';
+    if (!alreadySelected) {
+      drawerWasOpenWhenSelectionStarted = drawerContent.classList.contains('openDrawer');
+      await new Promise(resolve => setTimeout(resolve, 35));
+      nativeSelectionCompleted = true;
     }
+    this.menuType = 'character_edit';
+    this.editorOpened = true;
+    rightPanel.dataset.menuType = 'character_edit';
+    editPanel.style.display = 'block';
+    dom.window.document.getElementById('character_name_pole').value = this.characters[index]?.name || '';
   },
   accountStorage: {
     getItem(key) { return stored.has(key) ? stored.get(key) : null; },
@@ -97,6 +122,7 @@ dom.window.SillyTavern = { getContext: () => context };
 let selectedHeaderClickCount = 0;
 dom.window.document.getElementById('rm_button_selected_ch').addEventListener('click', () => {
   selectedHeaderClickCount++;
+  headerClickedWithDrawerOpen = drawerContent.classList.contains('openDrawer');
   context.menuType = 'character_edit';
   context.editorOpened = true;
   dom.window.document.getElementById('right-nav-panel').dataset.menuType = 'character_edit';
@@ -160,6 +186,12 @@ vm.createContext(sandbox);
 // Character editing selects the target, then triggers the host-native selected-character header.
 assert.match(source, /async function selectCharacterForEditor\(getContext, targetIndex, expectedAvatar, waitForNativeCondition\)/);
 assert.match(source, /await context\.selectCharacterById\(targetIndex\)/);
+const editorFlowStart = source.indexOf('async function selectCharacterForEditor(');
+const editorFlowEnd = source.indexOf('\\n    const GLOBAL_NAME', editorFlowStart);
+const editorFlow = source.slice(editorFlowStart, editorFlowEnd);
+assert.ok(editorFlow.indexOf('await openCharacterManagementDrawer(waitForNativeCondition)')
+  < editorFlow.indexOf('await context.selectCharacterById(targetIndex)'),
+  'The native destination drawer opens before the host starts loading the target chat');
 assert.match(source, /nativeHeader\.click\(\)/);
 assert.match(source, /await fallbackContext\.selectCharacterById\(resolvedIndex, \{ switchMenu: true \}\)/);
 assert.match(source, /getElementById\('rm_button_selected_ch'\)/);
@@ -328,6 +360,17 @@ const detailName = dom.window.document.querySelector('.freesia-gallery-character
 assert.ok(detailName, 'The character name is rendered as plain text');
 assert.equal(detailName.textContent, 'Alpha');
 assert.equal(detailName.closest('a'), null, 'The character name is no longer a navigation link');
+// Recreate a cross-character jump with the native drawer initially closed.
+context.this_chid = 1;
+context.editorOpened = false;
+context.menuType = 'characters';
+rightPanel.dataset.menuType = 'characters';
+editPanel.style.display = 'none';
+drawerContent.classList.remove('openDrawer');
+drawerWasOpenWhenSelectionStarted = false;
+nativeSelectionCompleted = false;
+headerClickedWithDrawerOpen = false;
+
 const headerClicksBeforeName = selectedHeaderClickCount;
 detailName.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }));
 await wait();
@@ -339,6 +382,10 @@ assert.equal(editButton.textContent, '···');
 editButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }));
 await wait();
 assert.equal(context.lastSelectedCharacter, 0, 'The dedicated action selects the matching character');
+assert.equal(drawerWasOpenWhenSelectionStarted, true,
+  'The native destination drawer is already open when the host begins switching characters');
+assert.equal(nativeSelectionCompleted, true, 'The host chat load completes behind the open editor drawer');
+assert.equal(headerClickedWithDrawerOpen, true, 'The native editor header is triggered while the drawer is open');
 assert.equal(context.lastSelectionOptions, undefined, 'The native API default options are preserved');
 assert.equal(context.editorOpened, true, 'The dedicated action opens the native character edit panel');
 assert.equal(context.menuType, 'character_edit');

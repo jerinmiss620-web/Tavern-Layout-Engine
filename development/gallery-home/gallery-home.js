@@ -56,9 +56,14 @@ function createTLEGalleryHome(window, document) {
         if (targetIndex < 0) throw new Error('角色列表中已找不到目标角色。');
 
         const currentIndex = context.characterId ?? context.this_chid;
+
+        // Open the destination before the native character switch begins.
+        // ST and TT load the target's recent chat inside selectCharacterById;
+        // waiting for that promise before opening the drawer exposed the chat
+        // as an intermediate page instead of showing the editor destination.
+        await openCharacterManagementDrawer(waitForNativeCondition);
+
         if (context.groupId != null || String(currentIndex) !== String(targetIndex)) {
-            // This call selects the target and loads its chat. It is not relied
-            // upon to open the editor when changing to another character.
             await context.selectCharacterById(targetIndex);
         }
 
@@ -119,10 +124,7 @@ function createTLEGalleryHome(window, document) {
             );
         };
 
-        // Open the outer native drawer before interacting with its hidden header.
-        await openCharacterManagementDrawer(waitForNativeCondition);
-
-        // Invoke the exact native header event wired by the host to
+        // The outer drawer is already open. Invoke the exact native header event wired by the host to
         // select_selected_character(), which directly populates the editor form.
         const nativeHeader = document.getElementById('rm_button_selected_ch');
         if (nativeHeader && typeof nativeHeader.click === 'function') {
