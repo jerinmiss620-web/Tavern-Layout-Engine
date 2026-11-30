@@ -254,10 +254,14 @@ const descriptionEditorSource = moduleSource.match(/async function openCharacter
 assert.ok(descriptionEditorSource, 'The description editor implementation is available for native popup checks.');
 assert.match(descriptionEditorSource[0], /rows: 18/);
 assert.match(descriptionEditorSource[0], /wide: true/);
-assert.doesNotMatch(descriptionEditorSource[0], /large:\s*true/,
-  'The native INPUT popup must not force a 90dvh dialog.');
+assert.match(descriptionEditorSource[0], /large: true/,
+  'The native INPUT popup must use the host large-dialogue sizing.');
+assert.match(descriptionEditorSource[0], /onOpen: popup => \{[\s\S]*?freesia-gallery-description-editor-popup/,
+  'The editor must scope its layout rules to this one native popup.');
 assert.doesNotMatch(descriptionEditorSource[0], /allowVerticalScrolling:\s*true/,
-  'The native vertical scrolling flag only affects popup-content, not the INPUT textarea.');
+  'The textarea scrolls internally; popup-content scrolling is not used.');
+assert.match(moduleSource, /dialog\.popup\.freesia-gallery-description-editor-popup \.popup-content \{[^}]*flex: 0 0 auto;/);
+assert.match(moduleSource, /dialog\.popup\.freesia-gallery-description-editor-popup textarea\.popup-input \{[^}]*flex: 1 1 auto;[^}]*min-height: 0;[^}]*max-height: none;/);
 assert.match(moduleSource, /\/api\/characters\/merge-attributes/);
 assert.match(moduleSource, /data: \{ description: value \}/);
 assert.doesNotMatch(moduleSource, /freesia-gallery-character-link/);
