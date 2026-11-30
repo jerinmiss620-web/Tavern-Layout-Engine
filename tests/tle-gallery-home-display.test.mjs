@@ -87,30 +87,21 @@ const records = [
 ];
 dom.window.SillyTavern = { getContext: () => context };
 let selectedHeaderClickCount = 0;
-let nativeEditorCallCount = 0;
 dom.window.document.getElementById('rm_button_selected_ch').addEventListener('click', () => {
   selectedHeaderClickCount++;
+  // Mirror TauriTavern 2.5.0's native #rm_button_selected_ch click handler.
+  const index = Number(context.this_chid);
+  context.menuType = 'character_edit';
+  context.editorOpened = true;
+  dom.window.document.getElementById('right-nav-panel').dataset.menuType = 'character_edit';
+  dom.window.document.getElementById('rm_ch_create_block').style.display = 'block';
+  dom.window.document.getElementById('character_name_pole').value = context.characters[index]?.name || '';
 });
-const nativeScriptModule = {
-  get characters() { return context.characters; },
-  selectCharacterById(index, options) {
-    return context.selectCharacterById(index, options);
-  },
-  select_selected_character(index, options) {
-    nativeEditorCallCount++;
-    context.lastEditorSelection = { index, options };
-    context.menuType = 'character_edit';
-    context.editorOpened = true;
-    dom.window.document.getElementById('right-nav-panel').dataset.menuType = 'character_edit';
-    dom.window.document.getElementById('rm_ch_create_block').style.display = 'block';
-    dom.window.document.getElementById('character_name_pole').value = context.characters[index]?.name || '';
-  },
-};
 const nativeFunction = dom.window.Function;
 dom.window.Function = function (...args) {
   if (args[0] === 'url' && args[1] === 'return import(url)') {
     return function (url) {
-      if (String(url).endsWith('/script.js')) return Promise.resolve(nativeScriptModule);
+      if (String(url).endsWith('/script.js')) throw new Error('Gallery Home must not dynamically import /script.js');
       if (String(url).endsWith('/scripts/world-info.js')) return Promise.resolve({});
       throw new Error('Unexpected host module import: ' + url);
     };
@@ -332,9 +323,10 @@ assert.equal(context.lastSelectionOptions.switchMenu, true);
 assert.equal(context.editorOpened, true, 'The name action opens the native character edit panel');
 assert.equal(context.menuType, 'character_edit');
 assert.equal(dom.window.document.getElementById('rm_ch_create_block').style.display, 'block');
-assert.equal(nativeEditorCallCount, 3, 'Greeting and name jumps call the exported native character editor API');
-assert.equal(selectedHeaderClickCount, 0, 'Character navigation does not synthesize a click on the native header button');
-assert.equal(context.lastEditorSelection.options.switchMenu, true);
+assert.equal(selectedHeaderClickCount, 3,
+  'Character name and greeting navigation reuse the host native selected-character header handler');
+assert.equal(context.lastEditorSelection, undefined,
+  'Gallery Home does not import /script.js or invoke its editor API from the Blob module');
 assert.equal(dom.window.document.getElementById('character_name_pole').value, 'Alpha');
 
 assert.equal(await gallery.openDetail('beta.png'), true);
