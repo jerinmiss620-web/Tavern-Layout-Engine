@@ -526,6 +526,12 @@ function restoreSessionShortcutsForStableComparison(source, reference) {
     '',
     'Session Shortcuts configuration refresh listener',
   );
+  normalized = replaceOnce(
+    normalized,
+    '  function destroy() {\n    if (state.destroyed) return;\n',
+    '  function destroy() {\n    if (state.destroyed) return;\n    clearChatToolsClickTimer();\n',
+    'Stable Session Hero click timer teardown',
+  );
   return normalized;
 }
 export function normalizeCoreSource(source, referenceSource = null) {
