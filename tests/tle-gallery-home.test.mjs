@@ -171,10 +171,18 @@ assert.match(moduleSource, /\.freesia-gallery-card-overlay > \.chatMessageContai
 assert.ok(moduleSource.includes("justify-content: space-between; text-align: left !important; flex-wrap: var(--freesia-gallery-detail-heading-wrap"), "Keep character and lorebook at opposite ends of one heading row");
 assert.ok(moduleSource.includes("text-align: right !important; }"), "Right-align the bound lorebook");
 assert.match(moduleSource, /async function openCharacterManagement\(avatar\)/);
-assert.match(moduleSource, /selectCharacterById\(found\.index, \{ switchMenu: true \}\)/);
+assert.match(moduleSource, /native\.selectCharacterById\(nativeIndex, \{ switchMenu: true \}\)/);
 assert.ok(moduleSource.includes("await import('/script.js')"));
-assert.ok(moduleSource.includes("native.select_selected_character(refreshed.index, { switchMenu: true })"));
+assert.ok(moduleSource.includes("native.select_selected_character(nativeIndex, { switchMenu: true })"));
 assert.ok(moduleSource.includes("getElementById('rm_ch_create_block')"));
+assert.match(moduleSource, /function waitForNativeCondition\(predicate, timeoutMs = 2500\)/,
+  "Wait for the host's asynchronous native editor transition instead of checking immediately");
+assert.match(moduleSource, /await waitForNativeCondition\(\(\) => \{/,
+  "Character editor readiness must be verified after invoking the native selector");
+assert.match(moduleSource, /nativeCharacters = Array\.isArray\(native\.characters\)/,
+  "Use the native script character array when available to avoid index drift");
+assert.doesNotMatch(moduleSource, /min-height: 36px/,
+  "Mobile greeting buttons must retain natural host sizing without an artificial minimum height");
 assert.doesNotMatch(moduleSource, /getElementById\('rm_button_selected_ch'\)/);
 assert.doesNotMatch(moduleSource, /data-menu-type="character_edit"/);
 assert.match(moduleSource, /character_name_pole/);
