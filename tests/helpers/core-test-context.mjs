@@ -489,22 +489,43 @@ function stripSessionCompanionLegacy(source) {
 
 function restoreSessionShortcutsForStableComparison(source, reference) {
   let normalized = source;
-  normalized = removeFunctionBlock(normalized, 'handleChatToolsButtonClick');
-  normalized = replaceOnce(
-    normalized,
-    '      handleChatToolsButtonClick(event);\n',
-    '      toggleChatTools();\n',
-    'Session Shortcuts click dispatch',
+  const stateStart = "  const CHAT_TOOLS_ENABLED_KEY = 'tle.chatTools.enabled';";
+  const stateEnd = '  function setRecordPreviewEnabled(enabled) {';
+  const currentStart = normalized.indexOf(stateStart);
+  const currentEnd = normalized.indexOf(stateEnd, currentStart);
+  const referenceStart = reference.indexOf(stateStart);
+  const referenceEnd = reference.indexOf(stateEnd, referenceStart);
+  assert.ok(currentStart >= 0 && currentEnd > currentStart && referenceStart >= 0 && referenceEnd > referenceStart,
+    'Cannot restore the Stable Session Hero preference/state block');
+  normalized = normalized.slice(0, currentStart)
+    + reference.slice(referenceStart, referenceEnd)
+    + normalized.slice(currentEnd);
+
+  normalized = insertFunctionsBefore(
+    normalized, reference, ['setChatToolsDoubleClickTarget'],
+    '  function setChatQuickActionsEnabled(', 'Stable Session Hero preference setter',
   );
+  normalized = insertFunctionsBefore(
+    normalized, reference, ['clearChatToolsClickTimer'],
+    '  function handleChatToolsButtonClick(', 'Stable Session Hero click timer cleanup',
+  );
+
+  for (const name of [
+    'setChatShortcutDestination',
+    'createPanel',
+    'queueChatShortcutRefresh',
+    'handleChatToolsButtonClick',
+    'protectRailPress',
+    'openNativePanelForInfo',
+  ]) {
+    normalized = replaceFunctionFromReference(normalized, reference, name);
+  }
   normalized = replaceOnce(
     normalized,
     "  HOST_DOC.addEventListener('tle-session-shortcuts-config-change', queueChatShortcutRefresh, { signal: state.abort.signal });\n",
     '',
     'Session Shortcuts configuration refresh listener',
   );
-  normalized = replaceFunctionFromReference(normalized, reference, 'queueChatShortcutRefresh');
-  normalized = replaceFunctionFromReference(normalized, reference, 'protectRailPress');
-  normalized = replaceFunctionFromReference(normalized, reference, 'openNativePanelForInfo');
   return normalized;
 }
 export function normalizeCoreSource(source, referenceSource = null) {
