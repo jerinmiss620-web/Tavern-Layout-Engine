@@ -16,7 +16,7 @@ assert.equal(developmentVersion, testManifest.release.version);
 assert.ok(testCore.includes('Host Diagnostics 2.0 · v' + testManifest.release.version));
 assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
 assert.ok(core.includes('806191e6ca508c561b8ec1a926a28f42c6ec859b/modules/test.json'));
-assert.doesNotMatch(core, /main\/modules\/test\.json/);
+assert.match(core, /const moduleManifestUrl = moduleChannel === 'test'[\s\S]*?806191e6ca508c561b8ec1a926a28f42c6ec859b\/modules\/test\.json/);
 assert.match(core, /列出当前更新通道的全部独立模块及子模块内部版本/);
 assert.doesNotMatch(core, /moduleChannel !== 'test' \|\| root\.dataset\.loading/);
 assert.match(core, /void refreshModuleHealth\(\);\s*updateGalleryHomeVersionLabel\(\)/);
