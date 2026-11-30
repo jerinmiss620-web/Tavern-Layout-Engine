@@ -4,7 +4,7 @@
 >
 > 当前正式基线：`main@23b4a5485570d8487a9ebca1e1f451abbe0f52ca`。Stable Core v0.3.313、Stable Loader Runtime 0.3.6、Bootstrap 1.0.6 与 `modules/stable.json` 均未被 Phase 3.5 / 3.6.1 / 3.6.2 修改；Stable Manifest 仍仅包含 `session` 与 `session.floor`。
 >
-> 当前 Test 通道：Core v0.3.327 / Test Loader 0.3.8 / Test Manifest 10 个模块；Gallery Home v1.1.9（角色编辑导航回归修复）（Avatar、Services Smoke、Session 父模块及三个子模块、Organizer Content、Gallery Home、Chat Fade、Chat Scroll Bottom）。Test Loader 只用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
+> 当前 Test 通道：Core v0.3.334 / Test Loader 0.3.8 / Test Manifest 10 个模块；Gallery Home v1.1.18（记录详情描述原生弹窗与收藏星标）（Avatar、Services Smoke、Session 父模块及三个子模块、Organizer Content、Gallery Home、Chat Fade、Chat Scroll Bottom）。Test Loader 只用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
 >
 > 当前阶段：Phase 3.6.3 回底侠，使用现有分支 `integration/phase-3.6.3-scroll-bottom-20261130`，基线为 `main@23b4a548`。这是本轮既有功能迁移的最后一个模块。
 >
