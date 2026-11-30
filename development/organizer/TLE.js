@@ -15612,60 +15612,62 @@ function createTLEHDAvatarEngine(SCRIPT_WIN, WIN, DOC) {
 /* TLE_AVATAR_ENGINE_END */
 
 /* TLE_GALLERY_HOME_START */
-async function selectCharacterForEditor(getContext, targetIndex, expectedAvatar, waitForNativeCondition) {
-    let context = getContext();
-    if (!context || typeof context.selectCharacterById !== 'function') {
-        throw new Error('当前环境未提供酒馆原生角色选择 API。');
-    }
-
-    const currentIndex = context.characterId ?? context.this_chid;
-    if (String(currentIndex) !== String(targetIndex) || context.groupId != null) {
-        // Match the sidebar quick switch exactly: select the target without
-        // passing an alternate option object or clicking a synthetic DOM control.
-        await context.selectCharacterById(targetIndex);
-    }
-
-    const selectionReady = await waitForNativeCondition(() => {
-        const active = getContext();
-        const activeIndex = active?.characterId ?? active?.this_chid;
-        const activeCharacter = Array.isArray(active?.characters) && activeIndex != null
-            ? active.characters[Number(activeIndex)]
-            : null;
-        return Boolean(active
-            && activeCharacter?.avatar === expectedAvatar
-            && String(activeIndex) === String(targetIndex)
-            && active?.groupId == null);
-    }, 4000);
-
-    if (!selectionReady) {
-        throw new Error('侧边快切 API 未能将目标角色切换为当前角色；已阻止打开错误的编辑对象。');
-    }
-
-    // TT/ST selectCharacterById has a distinct same-character path:
-    // it calls select_selected_character() and switches to character_edit.
-    // Invoke that native path directly instead of synthesizing a header click.
-    const editorContext = getContext();
-    const resolvedIndex = Array.isArray(editorContext?.characters)
-        ? editorContext.characters.findIndex(character => character?.avatar === expectedAvatar)
-        : -1;
-    const editorActiveIndex = editorContext?.characterId ?? editorContext?.this_chid;
-    const editorActiveCharacter = Array.isArray(editorContext?.characters) && editorActiveIndex != null
-        ? editorContext.characters[Number(editorActiveIndex)]
-        : null;
-    if (!editorContext || typeof editorContext.selectCharacterById !== 'function'
-        || resolvedIndex < 0
-        || String(editorActiveIndex) !== String(resolvedIndex)
-        || editorActiveCharacter?.avatar !== expectedAvatar
-        || editorContext.groupId != null) {
-        throw new Error('目标角色切换状态在打开编辑面板前发生变化。');
-    }
-
-    await editorContext.selectCharacterById(resolvedIndex);
-    return resolvedIndex;
-}
-
 function createTLEGalleryHome(window, document) {
     'use strict';
+
+    async function selectCharacterForEditor(getContext, targetIndex, expectedAvatar, waitForNativeCondition) {
+        let context = getContext();
+        if (!context || typeof context.selectCharacterById !== 'function') {
+            throw new Error('当前环境未提供酒馆原生角色选择 API。');
+        }
+    
+        const currentIndex = context.characterId ?? context.this_chid;
+        if (String(currentIndex) !== String(targetIndex) || context.groupId != null) {
+            // Match the sidebar quick switch exactly: select the target without
+            // passing an alternate option object or clicking a synthetic DOM control.
+            await context.selectCharacterById(targetIndex);
+        }
+    
+        const selectionReady = await waitForNativeCondition(() => {
+            const active = getContext();
+            const activeIndex = active?.characterId ?? active?.this_chid;
+            const activeCharacter = Array.isArray(active?.characters) && activeIndex != null
+                ? active.characters[Number(activeIndex)]
+                : null;
+            return Boolean(active
+                && activeCharacter?.avatar === expectedAvatar
+                && String(activeIndex) === String(targetIndex)
+                && active?.groupId == null);
+        }, 4000);
+    
+        if (!selectionReady) {
+            throw new Error('侧边快切 API 未能将目标角色切换为当前角色；已阻止打开错误的编辑对象。');
+        }
+    
+        // TT/ST selectCharacterById has a distinct same-character path:
+        // it calls select_selected_character() and switches to character_edit.
+        // Invoke that native path directly instead of synthesizing a header click.
+        const editorContext = getContext();
+        const resolvedIndex = Array.isArray(editorContext?.characters)
+            ? editorContext.characters.findIndex(character => character?.avatar === expectedAvatar)
+            : -1;
+        const editorActiveIndex = editorContext?.characterId ?? editorContext?.this_chid;
+        const editorActiveCharacter = Array.isArray(editorContext?.characters) && editorActiveIndex != null
+            ? editorContext.characters[Number(editorActiveIndex)]
+            : null;
+        if (!editorContext || typeof editorContext.selectCharacterById !== 'function'
+            || resolvedIndex < 0
+            || String(editorActiveIndex) !== String(resolvedIndex)
+            || editorActiveCharacter?.avatar !== expectedAvatar
+            || editorContext.groupId != null) {
+            throw new Error('目标角色切换状态在打开编辑面板前发生变化。');
+        }
+    
+        await editorContext.selectCharacterById(resolvedIndex);
+        return resolvedIndex;
+    }
+
+
 
     const GLOBAL_NAME = 'FreesiaGalleryHome';
     const VERSION = '0.3.328';
