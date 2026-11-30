@@ -15611,6 +15611,7 @@ function createTLEHDAvatarEngine(SCRIPT_WIN, WIN, DOC) {
 }
 /* TLE_AVATAR_ENGINE_END */
 
+/* TLE_GALLERY_HOME_START */
 function createTLEGalleryHome(window, document) {
     'use strict';
 
