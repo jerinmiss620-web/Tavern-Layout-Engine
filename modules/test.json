@@ -148,14 +148,14 @@
     {
       "id": "gallery.home",
       "name": "Gallery Home",
-      "version": "1.1.5",
+      "version": "1.1.6",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "974cdd0d69000ebb0750c0d77d71059032ff17bf",
-      "source_path": "modules/src/gallery-home-1.1.5.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/974cdd0d69000ebb0750c0d77d71059032ff17bf/modules/src/gallery-home-1.1.5.js",
-      "sha256": "2dc22a4a90bdff976239ed58037992b58d12b7a8be5953aa1c21684fe8b501ef",
-      "size_bytes": 132201,
+      "source_commit": "03eca2eed2b7ec7643e70e084b86845cc16c6302",
+      "source_path": "modules/src/gallery-home-1.1.6.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/03eca2eed2b7ec7643e70e084b86845cc16c6302/modules/src/gallery-home-1.1.6.js",
+      "sha256": "9457c0b695805fb7bfd58dba1752a7c99aa8ab47cb6a0debe42367d1101ddabc",
+      "size_bytes": 132986,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -203,5 +203,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Test-only Core API v2 candidate. Session owns its page hierarchy; session.floor, session.mask and session.companion are independently downloadable child modules. organizer.content independently owns Organizer's content find/replace controller. gallery.home independently owns Gallery Home. chat.fade independently owns the Fade Engine. chat.scroll-bottom independently owns the return-to-latest control and generation indicator; Core retains a same-source offline fallback. Stable channel is unchanged. Gallery Home v1.1.5 resolves the native script import against the host page when running as a Blob ESM module."
+  "notes": "Test-only Core API v2 candidate. Session owns its page hierarchy; session.floor, session.mask and session.companion are independently downloadable child modules. organizer.content independently owns Organizer's content find/replace controller. gallery.home independently owns Gallery Home. chat.fade independently owns the Fade Engine. chat.scroll-bottom independently owns the return-to-latest control and generation indicator; Core retains a same-source offline fallback. Stable channel is unchanged. Gallery Home v1.1.6 delegates host-module imports to the host Window importer to avoid re-evaluating the app module graph from Blob ESM."
 }

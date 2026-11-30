@@ -56,3 +56,10 @@ Updated: 2026-11-30
 - Test-only Gallery Home module v1.1.5 is pinned to immutable source commit 974cdd0d69000ebb0750c0d77d71059032ff17bf (SHA-256 2dc22a4a90bdff976239ed58037992b58d12b7a8be5953aa1c21684fe8b501ef; 132201 UTF-8 bytes). Test Core v0.3.324 and Test Loader 0.3.8 remain unchanged.
 - Regression coverage asserts the absolute URL form and the jsdom test verifies resolution against the host page URL.
 - Full regression CI passed: run `46366344033` (`release regression checks`). The remote Test Manifest, immutable module source pin, SHA-256 and byte count all verified. The v0.3.324 validation card and channel status now identify remote Gallery Home v1.1.5.
+
+
+## 2026-11-30 · Gallery Home host-module import boundary v1.1.6
+
+- Replaced Gallery Home's direct Blob-context imports of `/script.js` and `/scripts/world-info.js` with a shared `importHostModule()` helper. The helper uses `window.Function('url', 'return import(url)')`, matching the existing Core `HOST_WIN.Function` pattern used by `quickImport`; pending imports are cached and failed promises are evicted.
+- The previous v1.1.5 absolute-URL fix addressed only specifier resolution. The new error `Cannot access 'SlashCommandParser' before initialization` points to the host app module graph being evaluated from the wrong import boundary; the host app contains cyclic imports through the slash-command parser.
+- Gallery Home v1.1.6 is pinned to immutable source commit `03eca2eed2b7ec7643e70e084b86845cc16c6302`, SHA-256 `9457c0b695805fb7bfd58dba1752a7c99aa8ab47cb6a0debe42367d1101ddabc`, 132986 UTF-8 bytes. Test Core v0.3.324 and Test Loader 0.3.8 remain unchanged.
