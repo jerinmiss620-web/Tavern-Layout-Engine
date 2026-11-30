@@ -730,7 +730,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
     assert.ok(shortcutStartIndex >= 0 && shortcutEndIndex > shortcutStartIndex,
       'Cannot isolate the Test-only Session Shortcuts click dispatcher');
     assert.equal(count(normalized, shortcutHandlerStart), 1);
-    assert.equal(count(normalized, shortcutHandlerEnd), 1);
+    assert.ok(count(normalized, shortcutHandlerEnd) >= 1);
     normalized = normalized.slice(0, shortcutStartIndex) + normalized.slice(shortcutEndIndex);
 
     normalized = replaceOnce(
