@@ -119,7 +119,7 @@ assert.deepEqual(plain(indexedApply), {
   changed: ['alpha'],
   missing: [],
   locked: [],
-  newEntries: ['locked'],
+  newEntries: [],
 }, 'prebuilt prompt indexes must preserve the same apply semantics');
 assert.equal(indexedOrder[0].enabled, false);
 
@@ -170,7 +170,7 @@ assert.match(saveBridge, /companionPromptRestoreBaseline\(manager, presetName\)/
 assert.match(saveBridge, /original\.apply\(this, args\)/);
 
 assert.match(source, /if \(companionRuntime\.promptOverlay && companionRuntime\.promptOverlay\.roleKey !== role\.key\) \{\s*await companionPromptResetOverlay\(\);\s*\}/);
-assert.match(source, /const result = await companionApplyPromptEntries\(target, role, id\)/);
+assert.match(source, /const result = await companionApplyPromptEntries\(target, role, id, promptPreflight\)/);
 assert.match(source, /newEntries\.push\(id\)/);
 
 const restoreBaseline = section(
@@ -191,6 +191,7 @@ const managerResolver = section(
 assert.match(managerResolver, /promptModulePromise/);
 assert.match(managerResolver, /promptManagerRequest/);
 assert.match(managerResolver, /quickUI\.importScript\('\/scripts\/openai\.js'\)/);
+assert.match(managerResolver, /companionPromptCanToggle\(manager, prompt\)/);
 
 assert.match(preflight, /signature: companionPromptContextSignature\(manager\)/);
 
@@ -202,6 +203,7 @@ const applyPromptEntries = section(
 assert.match(applyPromptEntries, /if \(prepared\?\.manager\)/);
 assert.match(applyPromptEntries, /signature === prepared\.signature/);
 assert.match(applyPromptEntries, /baselinePrepared = strategy === 'global'/);
+assert.match(applyPromptEntries, /companionInstallPromptSaveBridge\(manager\)/);
 assert.match(applyPromptEntries, /if \(strategy === 'global' && !baselinePrepared\)/);
 assert.match(source, /companionApplyPromptEntries\(target, role, id, promptPreflight\)/);
 
