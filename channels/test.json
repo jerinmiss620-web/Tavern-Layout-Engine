@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.333",
+  "latest_version": "0.3.334",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.333",
-    "source_path": "test-releases/v0.3.333/TLE.js",
-    "source_commit": "0a9e96caae60d98e3d3f544c0781790c8b8003dc",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0a9e96caae60d98e3d3f544c0781790c8b8003dc/test-releases/v0.3.333/TLE.js",
-    "changelog_path": "test-releases/v0.3.333/CHANGELOG.md",
-    "sha256": "2e8bee995cf8c1881df2c9a5adfd158dd84100022724ababa88f476a25e0d0f9",
-    "size_bytes": 929563
+    "version": "0.3.334",
+    "source_path": "test-releases/v0.3.334/TLE.js",
+    "source_commit": "d8d3dc29deb4aeb258796f2d174b992944122531",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d8d3dc29deb4aeb258796f2d174b992944122531/test-releases/v0.3.334/TLE.js",
+    "changelog_path": "test-releases/v0.3.334/CHANGELOG.md",
+    "sha256": "0004fd6fcaffdb11365f22a48b7735dfa59ddede6bf08d57d8008449ea032145",
+    "size_bytes": 929473
   },
-  "status": "TEST Core v0.3.333；Gallery Home v1.1.17。记录详情移除角色编辑跳转，收藏状态改为酒馆原生金色星星；描述通过原生弹窗查看与编辑，保留现有三行排版。Test Loader 0.3.8 不变；Stable Core、Stable Loader、Bootstrap 均未修改。",
+  "status": "TEST Core v0.3.334；Gallery Home v1.1.18。记录详情移除角色编辑跳转，收藏状态改为酒馆原生金色星星；描述通过原生弹窗查看与编辑，图标叠加在原描述区域，不增加按钮行。Test Loader 0.3.8 不变；Stable Core、Stable Loader、Bootstrap 均未修改。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
