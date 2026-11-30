@@ -2396,4 +2396,3 @@ export default function createGalleryHomeModule(context) {
     destroy,
   };
 }
-
