@@ -20,7 +20,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           REF: ${{ github.ref }}
-          STEP_SUMMARY: ${{ github.step_summary }}
         run: |
           node <<'NODE'
           const fs = require("node:fs");
@@ -164,7 +163,7 @@ jobs:
               "Protected: main, open PR heads, current Test Loader 0.3.8 feed branch, Freesia Override comparison branches, Stable promotion checkpoint, and previously retained historical branches.",
               ""
             ].join("\n");
-            fs.appendFileSync(process.env.STEP_SUMMARY, report);
+            fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
           })().catch(error => {
             console.error(error);
             process.exitCode = 1;
