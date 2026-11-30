@@ -1687,7 +1687,6 @@
           name: entry?.name || runtime?.name || fallbackDefinitions.get(id)?.name || id,
           version: runtime?.version || entry?.version || fallbackDefinitions.get(id)?.version || null,
           availableVersion: entry?.version || null,
-          parentId: entry?.parentId || runtime?.parentId || fallbackDefinitions.get(id)?.parentId || null,
           status: state.installed === false ? 'uninstalled' : (state.disabled ? 'disabled' : (runtime?.status || 'not-loaded')),
           installed: state.installed === true || Boolean(runtime) ||
             (fallbackDefinitions.has(id) && state.installed !== false),
@@ -14517,9 +14516,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
         }
         const error = item.error || runtime?.error;
         if (error) detail += ` · 错误：${String(error).slice(0, 120)}`;
-        const parentId = item.parentId || runtime?.parentId || null;
-        const label = (parentId ? '↳ ' : '') + (item.name || item.id);
-        appendRow(label, detail, item.id);
+        appendRow(item.name || item.id, detail, item.id);
       }
       if (!loaderModules.length) appendRow('模块清单', '暂无模块记录');
       if (snapshot.loader.lastError) appendRow('Loader 最近错误', snapshot.loader.lastError);
