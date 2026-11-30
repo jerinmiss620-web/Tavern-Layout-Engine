@@ -148,10 +148,12 @@ function createTLEGalleryHome(window, document) {
         "dialog.popup.freesia-gallery-greetings-popup .popup-header { flex: 1 1 auto; min-width: 0; margin: 0; text-align: start; }",
         "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-count { flex: 0 0 auto; font-size: 0.85em; line-height: 1.3; opacity: 0.72; white-space: nowrap; }",
         "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-list { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; max-height: min(76vh, 700px); max-height: min(76dvh, 700px); overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 10px; }",
-        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-item { display: flex; flex: 0 0 auto; flex-direction: column; gap: 8px; min-width: 0; padding: 12px; border: 1px solid var(--SmartThemeBorderColor, currentColor); border-radius: 8px; }",
-        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-label { display: flex; align-items: center; min-width: 0; font-size: 0.9em; font-weight: 600; }",
-        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-preview { display: block; width: 100%; min-height: 9em; margin: 0; padding: 12px 14px; border: 1px solid var(--SmartThemeBorderColor, currentColor); border-radius: 6px; background: transparent; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 0.9em; line-height: 1.55; user-select: text; }",
-        "@media screen and (max-width: 600px) { dialog.popup.freesia-gallery-greetings-popup { width: calc(100vw - 20px); min-width: 0; max-width: calc(100vw - 20px); max-height: 88vh; max-height: 88dvh; } dialog.popup.freesia-gallery-greetings-popup .popup-content { max-height: 86vh; max-height: 86dvh; padding-inline: 6px; } dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-list { max-height: 74vh; max-height: 74dvh; gap: 10px; } dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-preview { min-height: 8em; padding: 10px 12px; } }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-item { display: flex; flex: 0 0 auto; flex-direction: column; gap: 6px; min-width: 0; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-item-heading { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-label { flex: 1 1 auto; min-width: 0; font-size: 0.9em; font-weight: 600; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-jump { flex: 0 0 auto; padding: 3px 8px; font-size: 0.82em; line-height: 1.2; white-space: nowrap; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-preview { display: block; width: 100%; height: 9em; min-height: 9em; max-height: 12em; margin: 0; padding: 8px 10px; box-sizing: border-box; resize: none; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 0.9em; line-height: 1.5; user-select: text; }",
+        "@media screen and (max-width: 600px) { dialog.popup.freesia-gallery-greetings-popup { width: calc(100vw - 20px); min-width: 0; max-width: calc(100vw - 20px); max-height: 88vh; max-height: 88dvh; } dialog.popup.freesia-gallery-greetings-popup .popup-content { max-height: 86vh; max-height: 86dvh; padding-inline: 6px; } dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-list { max-height: 74vh; max-height: 74dvh; gap: 10px; } dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-preview { height: 8em; min-height: 8em; max-height: 10em; padding: 8px 10px; } }",
         "@media screen and (max-width: 820px) { #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-meta { gap: 4px 8px; } #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-greetings-button { padding: 3px 7px; font-size: 0.8em; } }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-heading { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; text-align: left !important; flex-wrap: var(--freesia-gallery-detail-heading-wrap, wrap); gap: var(--freesia-gallery-detail-heading-gap, 8px 12px); width: 100%; min-width: 0; min-height: 0; overflow: var(--freesia-gallery-detail-heading-overflow, visible); }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-character-link { display: block; width: 100%; min-width: 0; overflow: hidden; color: inherit; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }",
@@ -1519,6 +1521,46 @@ function createTLEGalleryHome(window, document) {
         }
     }
 
+    async function openCharacterGreetingEditor(avatar, entry) {
+        const opened = await openCharacterManagement(avatar);
+        if (!opened) return false;
+        try {
+            if (entry?.kind === 'default') {
+                const textarea = await waitForNativeElement('#firstmessage_textarea', 1200);
+                if (!textarea) throw new Error('未找到酒馆原生默认开场白编辑框。');
+                textarea.scrollIntoView?.({ block: 'center', behavior: 'auto' });
+                textarea.focus();
+                return true;
+            }
+
+            const alternateButton = document.querySelector('#firstMessageWrapper .open_alternate_greetings')
+                || document.querySelector('.open_alternate_greetings');
+            if (!alternateButton || typeof alternateButton.click !== 'function') {
+                throw new Error('未找到酒馆原生备选开场白入口。');
+            }
+            alternateButton.click();
+
+            const popup = await waitForNativeElement('.popup .alternate_grettings', 3000);
+            if (!popup) throw new Error('酒馆没有打开原生备选开场白编辑窗口。');
+            const fields = Array.from(popup.querySelectorAll('.alternate_greetings_list .alternate_greeting_text'));
+            const index = entry?.alternateIndex;
+            if (!Number.isInteger(index) || index < 0 || !fields[index]) {
+                throw new Error('没有找到对应的备选开场白编辑框。');
+            }
+
+            const field = fields[index];
+            const block = field.closest('.alternate_greeting');
+            const details = block?.querySelector('details');
+            if (details) details.open = true;
+            (block || field).scrollIntoView?.({ block: 'center', behavior: 'auto' });
+            field.focus();
+            return true;
+        } catch (error) {
+            reportError('跳转到开场白编辑位置失败。', error);
+            return false;
+        }
+    }
+
     async function openBoundLorebook(worldName) {
         const name = String(worldName || '').trim();
         if (!name) return false;
@@ -1592,14 +1634,21 @@ function createTLEGalleryHome(window, document) {
         const firstMessage = typeof character?.first_mes === 'string'
             ? character.first_mes
             : (typeof character?.data?.first_mes === 'string' ? character.data.first_mes : '');
-        if (firstMessage.trim()) entries.push({ label: '默认开场白', text: firstMessage });
+        if (firstMessage.trim()) {
+            entries.push({ label: '默认开场白', text: firstMessage, kind: 'default' });
+        }
         const rawAlternates = character?.data?.alternate_greetings ?? character?.alternate_greetings;
         const alternates = Array.isArray(rawAlternates)
             ? rawAlternates
             : (typeof rawAlternates === 'string' ? [rawAlternates] : []);
         alternates.forEach((message, index) => {
             if (typeof message === 'string' && message.trim()) {
-                entries.push({ label: '备选开场白 ' + (index + 1), text: message });
+                entries.push({
+                    label: '备选开场白 ' + (index + 1),
+                    text: message,
+                    kind: 'alternate',
+                    alternateIndex: index,
+                });
             }
         });
         return entries;
@@ -1679,18 +1728,7 @@ function createTLEGalleryHome(window, document) {
         heading.append(title, count);
         const list = createElement('div', 'freesia-gallery-greetings-list');
         list.setAttribute('aria-label', '开场白只读预览列表');
-        entries.forEach(entry => {
-            const item = createElement('article', 'freesia-gallery-greeting-item');
-            const label = createElement('div', 'freesia-gallery-greeting-label', entry.label);
-            const preview = createElement('div', 'freesia-gallery-greeting-preview');
-            preview.setAttribute('aria-label', entry.label + '正文预览');
-            preview.textContent = entry.text;
-            item.append(label, preview);
-            list.append(item);
-        });
-        // Read-only preview only. Editing remains in SillyTavern's native character editor.
-        popupContent.replaceChildren(heading, list);
-        popup.querySelectorAll('.popup-crop-wrap, .popup-input, .popup-inputs, .popup-controls').forEach(element => element.remove());
+
         const close = () => {
             try {
                 if (popup.open && typeof popup.close === 'function') popup.close();
@@ -1699,6 +1737,38 @@ function createTLEGalleryHome(window, document) {
             popup.remove();
             state.greetingsDialogs.delete(popup);
         };
+
+        entries.forEach(entry => {
+            const item = createElement('article', 'freesia-gallery-greeting-item');
+            const itemHeading = createElement('div', 'freesia-gallery-greeting-item-heading');
+            const label = createElement('div', 'freesia-gallery-greeting-label', entry.label);
+            const jumpButton = createElement('button', 'menu_button freesia-gallery-greeting-jump', '跳转');
+            jumpButton.type = 'button';
+            jumpButton.title = '跳转到酒馆原生编辑器中的' + entry.label;
+            jumpButton.setAttribute('aria-label', jumpButton.title);
+            jumpButton.addEventListener('click', event => {
+                event.preventDefault();
+                event.stopPropagation();
+                close();
+                void openCharacterGreetingEditor(character.avatar, entry);
+            });
+
+            const preview = createElement('textarea', 'text_pole freesia-gallery-greeting-preview');
+            preview.readOnly = true;
+            preview.rows = 5;
+            preview.value = entry.text;
+            preview.spellcheck = false;
+            preview.setAttribute('aria-label', entry.label + '正文预览');
+            preview.setAttribute('aria-readonly', 'true');
+
+            itemHeading.append(label, jumpButton);
+            item.append(itemHeading, preview);
+            list.append(item);
+        });
+
+        // Preview content remains read-only. The jump action only navigates to the native editor.
+        popupContent.replaceChildren(heading, list);
+        popup.querySelectorAll('.popup-crop-wrap, .popup-input, .popup-inputs, .popup-controls').forEach(element => element.remove());
         const closeButton = popup.querySelector('.popup-button-close');
         if (closeButton) {
             closeButton.setAttribute('role', 'button');
@@ -1730,7 +1800,7 @@ function createTLEGalleryHome(window, document) {
         return true;
     }
 
-    function renderDetail() {
+        function renderDetail() {
         if (!state.detailRoot || !state.detailCharacter) return;
         const character = state.detailCharacter;
         const context = getContext();
