@@ -1,3 +1,55 @@
+async function selectCharacterForEditor(getContext, targetIndex, expectedAvatar, waitForNativeCondition) {
+    let context = getContext();
+    if (!context || typeof context.selectCharacterById !== 'function') {
+        throw new Error('当前环境未提供酒馆原生角色选择 API。');
+    }
+
+    const currentIndex = context.characterId ?? context.this_chid;
+    if (String(currentIndex) !== String(targetIndex) || context.groupId != null) {
+        // Match the sidebar quick switch exactly: select the target without
+        // passing an alternate option object or clicking a synthetic DOM control.
+        await context.selectCharacterById(targetIndex);
+    }
+
+    const selectionReady = await waitForNativeCondition(() => {
+        const active = getContext();
+        const activeIndex = active?.characterId ?? active?.this_chid;
+        const activeCharacter = Array.isArray(active?.characters) && activeIndex != null
+            ? active.characters[Number(activeIndex)]
+            : null;
+        return Boolean(active
+            && activeCharacter?.avatar === expectedAvatar
+            && String(activeIndex) === String(targetIndex)
+            && active?.groupId == null);
+    }, 4000);
+
+    if (!selectionReady) {
+        throw new Error('侧边快切 API 未能将目标角色切换为当前角色；已阻止打开错误的编辑对象。');
+    }
+
+    // TT/ST selectCharacterById has a distinct same-character path:
+    // it calls select_selected_character() and switches to character_edit.
+    // Invoke that native path directly instead of synthesizing a header click.
+    const editorContext = getContext();
+    const resolvedIndex = Array.isArray(editorContext?.characters)
+        ? editorContext.characters.findIndex(character => character?.avatar === expectedAvatar)
+        : -1;
+    const editorActiveIndex = editorContext?.characterId ?? editorContext?.this_chid;
+    const editorActiveCharacter = Array.isArray(editorContext?.characters) && editorActiveIndex != null
+        ? editorContext.characters[Number(editorActiveIndex)]
+        : null;
+    if (!editorContext || typeof editorContext.selectCharacterById !== 'function'
+        || resolvedIndex < 0
+        || String(editorActiveIndex) !== String(resolvedIndex)
+        || editorActiveCharacter?.avatar !== expectedAvatar
+        || editorContext.groupId != null) {
+        throw new Error('目标角色切换状态在打开编辑面板前发生变化。');
+    }
+
+    await editorContext.selectCharacterById(resolvedIndex);
+    return resolvedIndex;
+}
+
 function createTLEGalleryHome(window, document) {
     'use strict';
 
@@ -1524,27 +1576,13 @@ function createTLEGalleryHome(window, document) {
         let stage = '准备角色切换';
 
         try {
-            const previous = getContext();
-            const previousIndex = previous?.characterId ?? previous?.this_chid;
-            if (String(previousIndex) !== String(targetIndex) || previous?.groupId != null) {
-                stage = '调用酒馆原生角色选择';
-                await found.context.selectCharacterById(targetIndex, { switchMenu: true });
-            }
-
-            stage = '等待目标角色选中';
-            const selectionReady = await waitForNativeCondition(() => {
-                const refreshed = findCharacter(expectedAvatar);
-                const active = getContext();
-                const activeIndex = active?.characterId ?? active?.this_chid;
-                const activeCharacter = Array.isArray(active?.characters) && activeIndex != null
-                    ? active.characters[Number(activeIndex)]
-                    : null;
-                return Boolean(refreshed.index >= 0
-                    && refreshed.character?.avatar === expectedAvatar
-                    && (activeCharacter?.avatar === expectedAvatar
-                        || String(activeIndex) === String(refreshed.index))
-                    && active?.groupId == null);
-            }, 4000);
+            stage = '复用侧边导航快切的原生角色选择 API';
+            targetIndex = await selectCharacterForEditor(
+                () => getContext(),
+                targetIndex,
+                expectedAvatar,
+                waitForNativeCondition
+            );
 
             const refreshed = findCharacter(expectedAvatar);
             const active = getContext();
@@ -1552,24 +1590,15 @@ function createTLEGalleryHome(window, document) {
             const activeCharacter = Array.isArray(active?.characters) && activeIndex != null
                 ? active.characters[Number(activeIndex)]
                 : null;
-            if (!selectionReady || refreshed.index < 0 || refreshed.character?.avatar !== expectedAvatar
-                || !(activeCharacter?.avatar === expectedAvatar
-                    || String(activeIndex) === String(refreshed.index))
+            if (refreshed.index < 0 || refreshed.character?.avatar !== expectedAvatar
+                || String(activeIndex) !== String(refreshed.index)
+                || activeCharacter?.avatar !== expectedAvatar
                 || active?.groupId != null) {
-                throw new Error('目标角色尚未成为酒馆当前角色；已阻止打开错误的编辑对象。');
+                throw new Error('打开编辑面板前，目标角色不再是当前角色。');
             }
 
             targetIndex = refreshed.index;
             expectedName = String(refreshed.character?.name || refreshed.character?.data?.name || expectedName).trim();
-
-            // Reuse TauriTavern/SillyTavern's registered native header handler.
-            // That handler calls select_selected_character(this_chid) and opens the native editor.
-            stage = '触发酒馆原生角色编辑入口';
-            const editorButton = document.getElementById('rm_button_selected_ch');
-            if (!editorButton || typeof editorButton.click !== 'function') {
-                throw new Error('未找到酒馆原生当前角色编辑按钮。');
-            }
-            editorButton.click();
 
             stage = '等待原生角色编辑面板就绪';
             const editorReady = await waitForNativeCondition(() => {
