@@ -217,4 +217,12 @@ assert.doesNotMatch(startup, /companionOnChatChanged\(\);\s*void companionPrompt
   'startup must not eagerly load the native prompt manager when no role overlay is active');
 assert.match(source, /version: '1\.0\.3'/);
 
+const settingsHandler = section(
+  source,
+  '  function companionPromptOnSettingsUpdated(',
+  '  async function companionApplyPromptEntries(',
+);
+assert.match(settingsHandler, /if \(!manager\) \{\s*if \(!companionRuntime\.promptOverlay\) return;/,
+  'settings updates must not import the native prompt manager when no role overlay is active');
+
 console.log('TLE companion prompt-entry identifier mapping, role isolation, indexed restore, prepared-context reuse and lazy manager initialization passed.');
