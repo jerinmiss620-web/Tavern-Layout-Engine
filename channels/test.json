@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.324",
+  "latest_version": "0.3.325",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.324",
-    "source_path": "test-releases/v0.3.324/TLE.js",
-    "source_commit": "56cacd7bbc6c6da4b7266f3ba0aa79f781771bde",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/56cacd7bbc6c6da4b7266f3ba0aa79f781771bde/test-releases/v0.3.324/TLE.js",
-    "changelog_path": "test-releases/v0.3.324/CHANGELOG.md",
-    "sha256": "40cc45f6bfe6d27989822e28e37d099fe272a48fe0d517a1e9a08593901c99d1",
-    "size_bytes": 911173
+    "version": "0.3.325",
+    "source_path": "test-releases/v0.3.325/TLE.js",
+    "source_commit": "88fc714cd94ac581060e3b941b985672d938953a",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/88fc714cd94ac581060e3b941b985672d938953a/test-releases/v0.3.325/TLE.js",
+    "changelog_path": "test-releases/v0.3.325/CHANGELOG.md",
+    "sha256": "6a346a43a07849937da58d38e46612758e3152515ab6085d819be2b930472216",
+    "size_bytes": 914200
   },
-  "status": "TEST Core v0.3.324：角色编辑跳转改为直接调用 /script.js 导出的 selectCharacterById 与 select_selected_character，不再模拟标题按钮点击；等待原生编辑面板和目标角色资料就绪。Gallery Home 远程模块 v1.1.8；Test Core v0.3.324 与其离线回退保持不变。Test Loader 0.3.8 不变；正式通道未修改。",
+  "status": "TEST Core v0.3.325：引擎面板「首页 · 记录预览」后显示实际运行版本；独立 Gallery Home 模块显示 v1.1.8，Core 内置回退显示 Core 回退 v0.3.325。Core 从当前开发源码重新构建，包含最新原生角色编辑导航实现；实机是否进入目标角色编辑页仍以实际界面验证为准。Test Loader 0.3.8 不变；Stable 与 Bootstrap 未修改。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
