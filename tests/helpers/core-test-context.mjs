@@ -528,6 +528,12 @@ function restoreSessionShortcutsForStableComparison(source, reference) {
   );
   normalized = replaceOnce(
     normalized,
+    '    const chatToolsEnabledSetting = event.target.closest?.(\'[data-tle-setting="chat-tools-enabled"]\');\n    if (chatToolsEnabledSetting) setChatToolsEnabled(chatToolsEnabledSetting.checked);\n',
+    '    const chatToolsEnabledSetting = event.target.closest?.(\'[data-tle-setting="chat-tools-enabled"]\');\n    if (chatToolsEnabledSetting) setChatToolsEnabled(chatToolsEnabledSetting.checked);\n\n    const chatToolsDoubleClickTargetSetting = event.target.closest?.(\'[data-tle-setting="chat-tools-double-click-target"]\');\n    if (chatToolsDoubleClickTargetSetting) setChatToolsDoubleClickTarget(chatToolsDoubleClickTargetSetting.value);\n',
+    'Stable Session Hero settings change handler',
+  );
+  normalized = replaceOnce(
+    normalized,
     '  function destroy() {\n    if (state.destroyed) return;\n',
     '  function destroy() {\n    if (state.destroyed) return;\n    clearChatToolsClickTimer();\n',
     'Stable Session Hero click timer teardown',
