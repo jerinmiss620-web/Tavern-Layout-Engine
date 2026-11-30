@@ -76,12 +76,12 @@ assert.equal(testLoaderInstaller.enabled, false);
 assert.equal(testLoaderInstaller.content, testLoaderSource);
 assert.equal(testLoaderInstaller.id, 'a6bbd9ef-0c65-4f43-9c9b-f8f2a0d1c7e4');
 checkInfo(testLoaderInstaller.info, 'Test Loader 0.3.8');
-assert.match(testLoaderSource, /const LOADER_VERSION = '0\\.3\\.8';/);
+assert.ok(testLoaderSource.includes("const LOADER_VERSION = '0.3.8';"));
 assert.match(testLoaderSource, /const CHANNEL = 'test';/);
 assert.ok(testLoaderSource.includes('/integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json'));
 
 const activeTestLoaderArtifacts = readdirSync(fileUrl('loader'))
-  .filter(name => /^TLE-Remote-Loader-Test-\\d+\\.\\d+\\.\\d+\\.(?:js|json)$/.test(name))
+  .filter(name => name.startsWith('TLE-Remote-Loader-Test-') && (name.endsWith('.js') || name.endsWith('.json')))
   .sort();
 assert.deepEqual(activeTestLoaderArtifacts, [
   'TLE-Remote-Loader-Test-0.3.8.js',
