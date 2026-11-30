@@ -18,12 +18,12 @@ for (const source of [core, stableCore, testCore]) {
   assert.match(source, /模块内部版本与状态（只读）/);
   assert.match(source, /列出当前更新通道的全部独立模块及子模块内部版本/);
   assert.match(source, /data-tle-gallery-version/);
-  assert.match(source, /main\\/modules\\/test\\.json/);
-  assert.doesNotMatch(source, /8aa336550cfe0de891e5d0fca083473d9736cef2\\/modules\\/test\\.json/);
-  assert.doesNotMatch(source, /moduleChannel !== 'test' \\|\\| root\\.dataset\\.loading/);
+  assert.ok(source.includes('main/modules/test.json'));
+  assert.ok(!source.includes('8aa336550cfe0de891e5d0fca083473d9736cef2/modules/test.json'));
+  assert.ok(!source.includes("moduleChannel !== 'test' || root.dataset.loading"));
 }
-assert.match(stableCore, /Host Diagnostics 2\\.0 · v0\\.3\\.315/);
-assert.match(testCore, /Host Diagnostics 2\\.0 · v0\\.3\\.338/);
+assert.ok(stableCore.includes('Host Diagnostics 2.0 · v0.3.315'));
+assert.ok(testCore.includes('Host Diagnostics 2.0 · v0.3.338'));
 assert.match(core, /main\/modules\/test\.json/);
 assert.doesNotMatch(core, /8aa336550cfe0de891e5d0fca083473d9736cef2\/modules\/test\.json/);
 assert.match(core, /列出当前更新通道的全部独立模块及子模块内部版本/);
