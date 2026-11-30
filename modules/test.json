@@ -148,14 +148,14 @@
     {
       "id": "gallery.home",
       "name": "Gallery Home",
-      "version": "1.1.17",
+      "version": "1.1.18",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "a197dd6ca48c0d5f6991a1cb0d82516acf3e1572",
-      "source_path": "modules/src/gallery-home-1.1.17.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a197dd6ca48c0d5f6991a1cb0d82516acf3e1572/modules/src/gallery-home-1.1.17.js",
-      "sha256": "4ba85f732a083832320d223a4bd089afca86f650b4efaa77ac2362032d02754b",
-      "size_bytes": 148250,
+      "source_commit": "6c1945a67e28100a2bce2dd5af06bc7865a3833b",
+      "source_path": "modules/src/gallery-home-1.1.18.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6c1945a67e28100a2bce2dd5af06bc7865a3833b/modules/src/gallery-home-1.1.18.js",
+      "sha256": "f9118ad53169fcf42a9d599dea144a1653dc7e6f0637d18f7a410578595b21e2",
+      "size_bytes": 148160,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -203,5 +203,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Test-only Core API v2 candidate. Gallery Home 1.1.17 replaces the record-detail character-editor jump with a native description editor, uses the host golden favorite star, and keeps the existing three-row layout. Stable Core, Stable Loader and Bootstrap are not modified."
+  "notes": "Test-only Core API v2 candidate. Gallery Home 1.1.18 removes the record-detail character-editor jump, replaces visible favorite text with the native golden star, and overlays a native description editor control inside the existing description row. Stable Core, Stable Loader and Bootstrap are not modified."
 }
