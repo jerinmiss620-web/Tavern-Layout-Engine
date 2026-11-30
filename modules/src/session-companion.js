@@ -705,6 +705,7 @@ export default function createSessionCompanionModule(context) {
       prompts: prompts.map(prompt => [
         prompt?.identifier == null ? null : String(prompt.identifier),
         Boolean(prompt?.marker),
+        companionPromptCanToggle(manager, prompt),
       ]),
     });
   }
@@ -916,6 +917,7 @@ export default function createSessionCompanionModule(context) {
           if (presetName === prepared.presetName && strategy === prepared.strategy
             && signature && signature === prepared.signature) {
             resolved = { manager, context, order, presetName, strategy };
+            companionInstallPromptSaveBridge(manager);
             baselinePrepared = strategy === 'global';
           }
         }
