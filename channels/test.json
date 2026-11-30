@@ -13,7 +13,7 @@
     "sha256": "40cc45f6bfe6d27989822e28e37d099fe272a48fe0d517a1e9a08593901c99d1",
     "size_bytes": 911173
   },
-  "status": "TEST Core v0.3.324：角色编辑导航等待原生编辑面板及目标资料就绪；开场白入口、跳转、取消按钮恢复原生自然尺寸。Gallery Home 远程模块 v1.1.7；Test Core v0.3.324 与其离线回退保持不变。Test Loader 0.3.8 不变；正式通道未修改。",
+  "status": "TEST Core v0.3.324：角色编辑跳转改为直接调用 /script.js 导出的 selectCharacterById 与 select_selected_character，不再模拟标题按钮点击；等待原生编辑面板和目标角色资料就绪。Gallery Home 远程模块 v1.1.8；Test Core v0.3.324 与其离线回退保持不变。Test Loader 0.3.8 不变；正式通道未修改。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
