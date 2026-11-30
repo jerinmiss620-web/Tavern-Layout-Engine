@@ -64,14 +64,14 @@
     {
       "id": "session.companion",
       "name": "Session Companion",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "365b35abfd62db3bbeb7bb9fe5366abb6b45f90a",
+      "source_commit": "dc8cd0f4af74666a966885ddb71a642241805d90",
       "source_path": "modules/src/session-companion.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/365b35abfd62db3bbeb7bb9fe5366abb6b45f90a/modules/src/session-companion.js",
-      "sha256": "fd43ad84705d8d9c5792a7ba2be58e59e69a3c25fa9ca0f8338f99bb2e286f4d",
-      "size_bytes": 105666,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/dc8cd0f4af74666a966885ddb71a642241805d90/modules/src/session-companion.js",
+      "sha256": "c76078556c598c1710346ebf38f1b296ceab53add774c737a1baa57a565c4c28",
+      "size_bytes": 109912,
       "parent_id": "session",
       "dependencies": [],
       "permissions": [
@@ -168,14 +168,14 @@
     {
       "id": "gallery.home",
       "name": "Gallery Home",
-      "version": "1.0.0",
+      "version": "1.1.20",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "30922a76f56b09345c431d94dabfe9f4a92c533f",
+      "source_commit": "dc8cd0f4af74666a966885ddb71a642241805d90",
       "source_path": "modules/src/gallery-home.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/30922a76f56b09345c431d94dabfe9f4a92c533f/modules/src/gallery-home.js",
-      "sha256": "3e7a68948f585d113ca1aa79bb00ca298d4c5ce415ae51ae9715e706c9915f28",
-      "size_bytes": 109881,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/dc8cd0f4af74666a966885ddb71a642241805d90/modules/src/gallery-home.js",
+      "sha256": "acb18f42fb7698da9b85f912154a048be3e228bdad09c1a29c96d0039759b9fc",
+      "size_bytes": 148805,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -223,5 +223,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Test-only Core API v2 candidate. Session owns its page hierarchy; session.floor, session.mask, session.companion and session.shortcuts are independently downloadable child modules. Session Shortcuts reuses the existing chat ellipsis: single click opens Session Hero; double click navigates to the configured native Tavern Helper script panel or the current character-bound World Book. organizer.content, gallery.home, chat.fade and chat.scroll-bottom remain independent. Stable channel is unchanged."
+  "notes": "Test Core v0.3.337；11 个模块。Gallery Home v1.1.20 与 Session Companion v1.0.3 已与 Stable API v2 同步固定；Test-only 的 session.shortcuts、HD Avatar 与 Smoke 模块继续仅存在于 Test。"
 }
