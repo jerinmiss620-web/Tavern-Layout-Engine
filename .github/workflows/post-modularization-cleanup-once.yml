@@ -96,9 +96,14 @@ jobs:
             async function request(url, options = {}) {
               return fetch(url, { ...options, headers: { ...headers, ...(options.headers || {}) } });
             }
-            function refUrl(name) {
-              const path = name.split("/").map(encodeURIComponent).join("/");
-              return `https://api.github.com/repos/${owner}/${repo}/git/ref/heads/${path}`;
+            function refPath(name) {
+              return name.split("/").map(encodeURIComponent).join("/");
+            }
+            function readRefUrl(name) {
+              return `https://api.github.com/repos/${owner}/${repo}/git/ref/heads/${refPath(name)}`;
+            }
+            function deleteRefUrl(name) {
+              return `https://api.github.com/repos/${owner}/${repo}/git/refs/heads/${refPath(name)}`;
             }
 
             const openResponse = await request(`https://api.github.com/repos/${owner}/${repo}/pulls?state=open&per_page=100`);
@@ -111,7 +116,7 @@ jobs:
             // Preflight every expected ref before deleting anything.
             const preflight = [];
             for (const [name, expectedSha] of remove) {
-              const response = await request(refUrl(name));
+              const response = await request(readRefUrl(name));
               if (response.status === 404) {
                 preflight.push({ name, expectedSha, absent: true });
                 continue;
@@ -131,16 +136,16 @@ jobs:
                 rows.push([item.name, "already absent"]);
                 continue;
               }
-              const response = await request(refUrl(item.name), { method: "DELETE" });
+              const response = await request(deleteRefUrl(item.name), { method: "DELETE" });
               if (response.status === 204) rows.push([item.name, "deleted"]);
               else if (response.status === 404) rows.push([item.name, "already absent"]);
               else throw new Error(`Failed deleting ${item.name}: ${response.status} ${await response.text()}`);
             }
 
             // The cleanup PR has already merged to main; remove its now-obsolete source branch too.
-            const selfResponse = await request(refUrl(selfBranch));
+            const selfResponse = await request(readRefUrl(selfBranch));
             if (selfResponse.status === 200) {
-              const deleted = await request(refUrl(selfBranch), { method: "DELETE" });
+              const deleted = await request(deleteRefUrl(selfBranch), { method: "DELETE" });
               if (deleted.status !== 204 && deleted.status !== 404) {
                 throw new Error(`Failed deleting cleanup branch: ${deleted.status} ${await deleted.text()}`);
               }
