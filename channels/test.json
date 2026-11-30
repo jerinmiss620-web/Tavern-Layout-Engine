@@ -13,7 +13,7 @@
     "sha256": "ebbfc1b4a5066477bff95af4fafb65929ed5cf29f0cdcc0baa9c6cfea9b98fec",
     "size_bytes": 917022
   },
-  "status": "TEST Core v0.3.328 保持不变；Gallery Home 独立模块更新至 v1.1.11。角色编辑跳转复用侧边快切的 selectCharacterById：先选中目标，再对已选中的目标调用原生 API 进入 character_edit；不再模拟点击原生标题按钮。Test Loader 0.3.8 不变；Stable Core、Stable Loader 与 Bootstrap 未修改。",
+  "status": "TEST Core v0.3.328 保持不变；Gallery Home 独立模块更新至 v1.1.12。角色编辑跳转复用侧边快切的 selectCharacterById：先选中目标，再对已选中的目标调用原生 API 进入 character_edit；不再模拟点击原生标题按钮。Test Loader 0.3.8 不变；Stable Core、Stable Loader 与 Bootstrap 未修改。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
