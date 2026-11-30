@@ -32,7 +32,7 @@ assert.deepEqual(stableModules.modules.map(module => module.id), stableModuleIds
   'Stable API v2 must contain the complete approved production module set and exclude Test-only modules.');
 function compareSemver(left, right) {
   const parse = value => {
-    const match = String(value || '').match(/^(\\d+)\\.(\\d+)\\.(\\d+)(?:-([0-9A-Za-z.-]+))?(?:\\+[0-9A-Za-z.-]+)?$/);
+    const match = String(value || '').match(/^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/);
     assert.ok(match, 'Invalid module SemVer: ' + value);
     return {
       core: match.slice(1, 4).map(Number),
@@ -51,8 +51,8 @@ function compareSemver(left, right) {
   for (let i = 0; i < count; i++) {
     if (a.prerelease[i] == null) return -1;
     if (b.prerelease[i] == null) return 1;
-    const leftNumeric = /^\\d+$/.test(a.prerelease[i]);
-    const rightNumeric = /^\\d+$/.test(b.prerelease[i]);
+    const leftNumeric = /^\d+$/.test(a.prerelease[i]);
+    const rightNumeric = /^\d+$/.test(b.prerelease[i]);
     if (leftNumeric && rightNumeric) {
       const diff = Number(a.prerelease[i]) - Number(b.prerelease[i]);
       if (diff) return diff > 0 ? 1 : -1;
@@ -64,7 +64,6 @@ function compareSemver(left, right) {
   }
   return 0;
 }
-
 for (const entry of stableModules.modules) {
   const testEntry = testModules.modules.find(module => module.id === entry.id);
   assert.ok(testEntry, 'Stable module must exist in the verified Test manifest: ' + entry.id);
