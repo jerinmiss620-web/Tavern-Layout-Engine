@@ -343,8 +343,8 @@ assert.equal(context.lastSelectionOptions, undefined, 'The native API default op
 assert.equal(context.editorOpened, true, 'The dedicated action opens the native character edit panel');
 assert.equal(context.menuType, 'character_edit');
 assert.equal(dom.window.document.getElementById('rm_ch_create_block').style.display, 'block');
-assert.equal(selectedHeaderClickCount, 1,
-  'Character editor navigation triggers the host-native selected-character header handler');
+assert.equal(selectedHeaderClickCount, headerClicksBeforeName + 1,
+  'The dedicated editor button triggers exactly one host-native header action');
 assert.equal(context.lastEditorSelection, undefined,
   'Gallery Home does not import /script.js or invoke its editor API from the Blob module');
 assert.equal(dom.window.document.getElementById('character_name_pole').value, 'Alpha');
