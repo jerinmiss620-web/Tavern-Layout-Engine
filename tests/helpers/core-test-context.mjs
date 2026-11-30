@@ -681,6 +681,9 @@ export function normalizeCoreSource(source, referenceSource = null) {
   normalized = normalized.replace(/(Host Diagnostics 2[.]0 · v)[0-9]+[.][0-9]+[.][0-9]+/g, '$1<version>');
   normalized = normalized.replace(/const VERSION = '[0-9]+[.][0-9]+[.][0-9]+'/g, "const VERSION = '<version>'");
   normalized = normalized.replace(/(data-tle-update-summary>v)[0-9]+[.][0-9]+[.][0-9]+/g, '$1<version>');
+  // A Test release may have a different human-readable changelog heading
+  // without changing executable behavior. Normalize just this text node.
+  normalized = normalized.replace(/(data-tle-update-summary>v<version> · )[^<]*/g, '$1<release-summary>');
   normalized = normalized.replace(/(data-tle-runtime-version>v)[0-9]+[.][0-9]+[.][0-9]+/g, '$1<version>');
   normalized = normalized.replace(/Core v[0-9]+[.][0-9]+[.][0-9]+ · Host Diagnostics 2[.]0/g, 'Core v<version> · Host Diagnostics 2.0');
   normalized = normalized.replace(/version: '[0-9]+[.][0-9]+[.][0-9]+'/g, "version: '<version>'");
