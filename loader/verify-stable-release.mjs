@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { isDeepStrictEqual } from 'node:util';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -75,7 +76,7 @@ for (const entry of stableModules.modules) {
     'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + entry.source_commit + '/' + entry.source_path,
     'Stable module URL must pin its exact Commit and source path: ' + entry.id);
 
-  if (JSON.stringify(entry) === JSON.stringify(testEntry)) {
+  if (isDeepStrictEqual(entry, testEntry)) {
     const moduleSource = read(entry.source_path);
     assert.equal(Buffer.byteLength(moduleSource, 'utf8'), entry.size_bytes,
       'Stable module byte size mismatch: ' + entry.id);
