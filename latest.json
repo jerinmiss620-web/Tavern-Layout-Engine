@@ -7,10 +7,10 @@
   "release": {
     "version": "0.3.315",
     "source_path": "releases/v0.3.315/TLE.js",
-    "source_commit": "a26f3635c0eb872ead6d5cee5f2e2d50b354a120",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a26f3635c0eb872ead6d5cee5f2e2d50b354a120/releases/v0.3.315/TLE.js",
+    "source_commit": "3b87a6673125d8146be0c50153070d333e7a5151",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/3b87a6673125d8146be0c50153070d333e7a5151/releases/v0.3.315/TLE.js",
     "changelog_path": "releases/v0.3.315/CHANGELOG.md",
-    "sha256": "0f6053e2e564bbc114af80f71c22e8d3875ea1430e5130b271dadbf02f7d6c52",
+    "sha256": "5cf13f7fa2261b795496912fcde59be1589f3ad3d31268526774df05ac6e1f5e",
     "size_bytes": 934820
   },
   "notes": "Stable Core v0.3.315 publishes the read-only module version/status list on Stable and displays Gallery Home's actual version beside Record Preview. Stable API v2 continues through modules/stable-v2.json. Stable Loader Runtime 0.3.7 and Bootstrap 1.0.6 are unchanged."
