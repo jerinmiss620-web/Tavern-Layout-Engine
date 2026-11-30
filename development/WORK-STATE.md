@@ -55,3 +55,4 @@ Updated: 2026-11-30
 - Fix: resolve `/script.js` against the host page with `new window.URL('/script.js', window.location.href).href` before dynamic import.
 - Test-only Gallery Home module v1.1.5 is pinned to immutable source commit 974cdd0d69000ebb0750c0d77d71059032ff17bf (SHA-256 2dc22a4a90bdff976239ed58037992b58d12b7a8be5953aa1c21684fe8b501ef; 132201 UTF-8 bytes). Test Core v0.3.324 and Test Loader 0.3.8 remain unchanged.
 - Regression coverage asserts the absolute URL form and the jsdom test verifies resolution against the host page URL.
+- Full regression CI passed: run `46366344033` (`release regression checks`). The remote Test Manifest, immutable module source pin, SHA-256 and byte count all verified. The v0.3.324 validation card and channel status now identify remote Gallery Home v1.1.5.
