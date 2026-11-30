@@ -10,7 +10,7 @@
     "source_commit": "5c7019e2e4db97e8cea1bc555013a6c9b0ac5a3a",
     "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/5c7019e2e4db97e8cea1bc555013a6c9b0ac5a3a/test-releases/v0.3.337/TLE.js",
     "changelog_path": "test-releases/v0.3.337/CHANGELOG.md",
-    "sha256": "c848224f6661237c303c34e3c0f5b01c19e7f502eee3b418c7605270bb8a3fa7",
+    "sha256": "2194856b2ead0d7a80f34d7eec2a22831bcb550073ef4d4ad5319866c5619cf1",
     "size_bytes": 934912
   },
   "status": "TEST v0.3.337 · Gallery Home v1.1.20：修复原生角色编辑抽屉打开链路与大描述弹窗布局，并显示实际运行模块版本。Session Companion v1.0.3：缓存原生预设管理器、合并并发初始化、复用条目索引以加快角色专属预设条目应用。Test Core 使用 main/modules/test.json；Stable Core v0.3.314、Stable Loader Runtime 0.3.7、Bootstrap 1.0.6 不变。",
