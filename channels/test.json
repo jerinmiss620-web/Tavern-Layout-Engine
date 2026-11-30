@@ -13,7 +13,7 @@
     "sha256": "790034780fb09fe464eeb2af5c20bc8881be9488090b4d36f11c3a38d78d765d",
     "size_bytes": 905046
   },
-  "status": "TEST v0.3.322 · Gallery Home 1.1.1 fixes native character-editor navigation, replaces unreliable import-age data with card author/tags, and redesigns greetings as a spacious read-only preview. Test Loader 0.3.8 is unchanged; Stable Core 0.3.314, Stable Loader 0.3.6 and Bootstrap 1.0.6 remain untouched.",
+  "status": "TEST v0.3.322 · Gallery Home 1.1.2 restores per-entry navigation to the native character editor. Greeting previews now use a single read-only .text_pole textarea per item, without nested outer frames. Test Loader 0.3.8 is unchanged; Stable Core 0.3.314, Stable Loader 0.3.6 and Bootstrap 1.0.6 remain untouched.",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
