@@ -119,9 +119,10 @@ try {
     'the public Core API must report the staged Core version');
   assert.ok(development.includes('data-tle-runtime-version>v' + candidateVersion + '</strong>'),
     'the runtime version label must match the staged Core');
-  assert.match(development, /function ensureHomeFeatureSection\(panel\)[\\s\\S]*data-tle-gallery-version/);
-  assert.match(development, /updateGalleryHomeVersionLabel\\(loaderModules\\)/);
-  assert.match(development, /moduleVersion/);
+  assert.ok(development.includes('function ensureHomeFeatureSection(panel)'));
+  assert.ok(development.includes('data-tle-gallery-version'));
+  assert.ok(development.includes('updateGalleryHomeVersionLabel(loaderModules)'));
+  assert.ok(development.includes('moduleVersion'));
 
   assert.ok(usesCanonicalTestManifest(development),
     'the canonical Test module-manifest URL must remain unchanged during Core versioning');
