@@ -70,7 +70,7 @@
       "source_commit": "dc8cd0f4af74666a966885ddb71a642241805d90",
       "source_path": "modules/src/session-companion.js",
       "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/dc8cd0f4af74666a966885ddb71a642241805d90/modules/src/session-companion.js",
-      "sha256": "c76078556c598c1710346ebf38f1b296ceab53add774c737a1baa57a565c4c28",
+      "sha256": "8b9288a153794f2f7148145037d81b16e3ada096c86a22c02897c7922d5c00c2",
       "size_bytes": 109912,
       "parent_id": "session",
       "dependencies": [],
