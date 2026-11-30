@@ -178,6 +178,21 @@ assert.ok(expectedLoaderStart >= 0 && expectedLoaderEnd > expectedLoaderStart
 expectedTestCore = expectedTestCore.slice(0, expectedLoaderStart)
   + testCore.slice(testLoaderStart, testLoaderEnd + moduleLoaderEnd.length)
   + expectedTestCore.slice(expectedLoaderEnd + moduleLoaderEnd.length);
+
+// Gallery Home is independently versioned and pinned by modules/test.json.
+// The immutable Test Core may retain its previous offline fallback while the remote module advances.
+const galleryStartMarker = '/* TLE_GALLERY_HOME_START */';
+const galleryEndMarker = '/* TLE_GALLERY_HOME_END */';
+const expectedGalleryStart = expectedTestCore.indexOf(galleryStartMarker);
+const expectedGalleryEnd = expectedTestCore.indexOf(galleryEndMarker, expectedGalleryStart);
+const testGalleryStart = testCore.indexOf(galleryStartMarker);
+const testGalleryEnd = testCore.indexOf(galleryEndMarker, testGalleryStart);
+assert.ok(expectedGalleryStart >= 0 && expectedGalleryEnd > expectedGalleryStart
+  && testGalleryStart >= 0 && testGalleryEnd > testGalleryStart,
+  'Both Core candidates must retain their embedded Gallery Home fallback region.');
+expectedTestCore = expectedTestCore.slice(0, expectedGalleryStart)
+  + testCore.slice(testGalleryStart, testGalleryEnd + galleryEndMarker.length)
+  + expectedTestCore.slice(expectedGalleryEnd + galleryEndMarker.length);
 expectedTestCore = expectedTestCore.replaceAll('main/modules/stable-v2.json', 'main/modules/stable.json');
 assert.equal(testCore, expectedTestCore,
   'The immutable Test candidate must match the assembled Core after normalizing release versions, its channel-specific Stable Manifest path and the separately verified Module Loader bundle.');
