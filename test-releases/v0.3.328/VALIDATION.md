@@ -24,6 +24,6 @@
 ## 版本边界
 
 - Test Core：`0.3.328`
-- Gallery Home：`1.1.10`
+- Gallery Home：`1.1.12`
 - Test Loader：`0.3.8`（不变）
 - Stable Core、Stable Loader、Bootstrap：不修改
