@@ -731,16 +731,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
       '',
       'Test-only diagnostic report property',
     );
-    normalized = replaceOnce(normalized,
-      '      ensureHomeFeatureSection(panel);\n      void refreshModuleHealth();\n      updateGalleryHomeVersionLabel();',
-      '      ensureHomeFeatureSection(panel);\n      updateGalleryHomeVersionLabel();',
-      'Existing panel module-health refresh',
-    );
-    normalized = replaceOnce(normalized,
-      '    ensureHomeFeatureSection(panel);\n    void refreshModuleHealth();\n    updateGalleryHomeVersionLabel();',
-      '    ensureHomeFeatureSection(panel);\n    updateGalleryHomeVersionLabel();',
-      'New panel module-health refresh',
-    );
+
     normalized = replaceOnce(
       normalized,
       "    if (action === 'refresh-module-health') { void refreshModuleHealth(); return; }\n",
@@ -754,6 +745,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
     } else {
       normalized = replaceOnce(normalized, legacyModuleHealthStartup, '', 'Legacy Test-only module health startup refresh');
     }
+    normalized = normalized.replace(/^\\s*void refreshModuleHealth\\(\\);\\n/gm, '');
     const legacyModuleStartup = "  moduleLoader.start().catch(error => console.error('[TLE Module Loader] 启动失败。', error));\\n";
     if (count(normalized, legacyModuleStartup) === 1) {
       normalized = replaceOnce(normalized, legacyModuleStartup, '', 'Legacy Module Loader startup');
