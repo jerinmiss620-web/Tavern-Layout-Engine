@@ -148,14 +148,14 @@
     {
       "id": "gallery.home",
       "name": "Gallery Home",
-      "version": "1.1.18",
+      "version": "1.1.19",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "6c1945a67e28100a2bce2dd5af06bc7865a3833b",
-      "source_path": "modules/src/gallery-home-1.1.18.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6c1945a67e28100a2bce2dd5af06bc7865a3833b/modules/src/gallery-home-1.1.18.js",
-      "sha256": "af5072de0bc4911582b2631ba7027d17a9217c62407d522dbd5247cd582544b0",
-      "size_bytes": 148160,
+      "source_commit": "94313d2be513189ae19a2b73f17c0790ae5f4029",
+      "source_path": "modules/src/gallery-home-1.1.19.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/94313d2be513189ae19a2b73f17c0790ae5f4029/modules/src/gallery-home-1.1.19.js",
+      "sha256": "ee9253e24307f90cb0a7b603c75abc1741e5b4d4698b9d3349cf5a821fad4f9d",
+      "size_bytes": 148085,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -203,5 +203,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Test-only Core API v2 candidate. Gallery Home 1.1.18 removes the record-detail character-editor jump, replaces visible favorite text with the native golden star, and overlays a native description editor control inside the existing description row. Stable Core, Stable Loader and Bootstrap are not modified."
+  "notes": "Test-only Core API v2 candidate. Gallery Home 1.1.19 keeps the native INPUT popup wide with 18 rows, but removes the large 90dvh and vertical_scrolling flags so the native textarea determines the popup height naturally. Stable Core, Stable Loader and Bootstrap are not modified."
 }
