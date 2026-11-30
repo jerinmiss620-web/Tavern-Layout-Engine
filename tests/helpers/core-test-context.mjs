@@ -747,6 +747,10 @@ export function normalizeCoreSource(source, referenceSource = null) {
       '',
       'Test-only Session Shortcuts destroy cleanup',
     );
+    normalized = normalized.replace(
+      '  function destroy() {\n    if (state.destroyed) return;\n  \n    try { galleryHome?.stop();',
+      '  function destroy() {\n    if (state.destroyed) return;\n    try { galleryHome?.stop();',
+    );
   }
   normalized = normalized.replace(/(?<!\\)(?:\\\\)*\\u([0-9a-fA-F]{4})/g, (_match, hex) => String.fromCharCode(parseInt(hex, 16)));
   normalized = normalized.replace(/(Host Diagnostics 2[.]0 · v)[0-9]+[.][0-9]+[.][0-9]+/g, '$1<version>');
