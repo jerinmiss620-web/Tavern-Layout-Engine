@@ -23,6 +23,10 @@ const dom = new JSDOM(`<!doctype html><html><head></head><body>
   <div id="right-nav-panel" data-menu-type="characters"></div>
   <button id="rm_button_selected_ch" type="button">角色编辑</button>
   <input id="character_name_pole" type="text" />
+  <div id="firstMessageWrapper">
+    <textarea id="firstmessage_textarea"></textarea>
+    <button class="open_alternate_greetings" type="button">Alt Greetings</button>
+  </div>
   <template id="popup_template">
     <dialog class="popup">
       <div class="popup-body">
@@ -86,6 +90,33 @@ dom.window.document.getElementById('rm_button_selected_ch').addEventListener('cl
   dom.window.document.getElementById('right-nav-panel').dataset.menuType = 'character_edit';
   dom.window.document.getElementById('character_name_pole').value = context.characters[context.this_chid]?.name || '';
   context.editorOpened = true;
+});
+let alternateGreetingPopup = null;
+dom.window.document.querySelector('.open_alternate_greetings').addEventListener('click', () => {
+  alternateGreetingPopup?.remove();
+  const popup = dom.window.document.createElement('dialog');
+  popup.className = 'popup';
+  popup.setAttribute('open', '');
+  const wrapper = dom.window.document.createElement('div');
+  wrapper.className = 'alternate_grettings';
+  const list = dom.window.document.createElement('div');
+  list.className = 'alternate_greetings_list';
+  ['备选开场白一', '备选开场白二'].forEach(text => {
+    const item = dom.window.document.createElement('div');
+    item.className = 'alternate_greeting';
+    const details = dom.window.document.createElement('details');
+    details.open = true;
+    const field = dom.window.document.createElement('textarea');
+    field.className = 'text_pole alternate_greeting_text';
+    field.value = text;
+    details.append(field);
+    item.append(details);
+    list.append(item);
+  });
+  wrapper.append(list);
+  popup.append(wrapper);
+  dom.window.document.body.append(popup);
+  alternateGreetingPopup = popup;
 });
 dom.window.IntersectionObserver = class {
   observe() {}
@@ -193,19 +224,53 @@ greetingsButton.click();
 let greetingsPopup = dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup[open]');
 assert.ok(greetingsPopup, 'The greeting counter opens a host-native .popup');
 assert.equal(greetingsPopup.querySelectorAll('.freesia-gallery-greeting-item').length, 3);
-assert.ok(greetingsPopup.textContent.includes('默认开场白正文'));
-assert.ok(greetingsPopup.textContent.includes('备选开场白一'));
-assert.ok(greetingsPopup.textContent.includes('备选开场白二'));
-assert.equal(greetingsPopup.querySelectorAll('.freesia-gallery-greeting-preview').length, 3);
-assert.equal(greetingsPopup.querySelectorAll('.freesia-gallery-greeting-jump').length, 0);
-assert.equal(greetingsPopup.querySelectorAll('button').length, 0);
-assert.equal(greetingsPopup.querySelector('.freesia-gallery-greeting-preview').classList.contains('text_pole'), false);
-assert.equal(greetingsPopup.querySelector('.freesia-gallery-greeting-preview').textContent, '默认开场白正文');
+const greetingPreviews = Array.from(greetingsPopup.querySelectorAll('.freesia-gallery-greeting-preview'));
+assert.equal(greetingPreviews.length, 3);
+assert.deepEqual(greetingPreviews.map(field => field.value), [
+  '默认开场白正文', '备选开场白一', '备选开场白二',
+]);
+assert.ok(greetingPreviews.every(field => field.tagName === 'TEXTAREA' && field.readOnly));
+assert.ok(greetingPreviews.every(field => field.classList.contains('text_pole')),
+  'Each greeting preview directly uses the native .text_pole textarea style');
+const jumpButtons = Array.from(greetingsPopup.querySelectorAll('.freesia-gallery-greeting-jump'));
+assert.equal(jumpButtons.length, 3);
+assert.deepEqual(jumpButtons.map(button => button.textContent), ['跳转', '跳转', '跳转']);
+assert.equal(greetingsPopup.querySelectorAll('button').length, 3);
+const itemRuleStart = styleText.indexOf('.freesia-gallery-greeting-item {');
+const itemRuleEnd = styleText.indexOf('}', itemRuleStart);
+const greetingItemRule = styleText.slice(itemRuleStart, itemRuleEnd);
+assert.ok(itemRuleStart >= 0 && itemRuleEnd > itemRuleStart, 'Greeting items have a dedicated layout rule');
+assert.doesNotMatch(greetingItemRule, /border|padding|background/,
+  'Greeting items have no outer frame or padding that steals textarea space');
 assert.match(styleText, /freesia-gallery-greetings-heading/);
-assert.match(styleText, /freesia-gallery-greeting-preview[^"]*min-height: 9em/);
+assert.match(styleText, /freesia-gallery-greeting-item-heading/);
+assert.match(styleText, /freesia-gallery-greeting-preview[^"]*height: 9em/);
+assert.match(styleText, /freesia-gallery-greeting-jump/);
 assert.match(styleText, /freesia-gallery-greetings-list[^"]*overflow-y: auto/);
-assert.doesNotMatch(styleText, /freesia-gallery-greeting-jump/);
-assert.equal(context.editorOpened, false, 'Opening the greeting preview never opens the native editor');
+
+jumpButtons[0].click();
+await wait();
+assert.equal(dom.window.document.querySelector('.freesia-gallery-greetings-popup'), null,
+  'Choosing a greeting jump closes the read-only preview');
+assert.equal(context.editorOpened, true, 'Greeting navigation opens the native character editor');
+assert.equal(dom.window.document.activeElement.id, 'firstmessage_textarea',
+  'The default greeting jump focuses the native first-message textarea');
+
+assert.equal(await gallery.openDetail('alpha.png'), true);
+dom.window.document.querySelector('.freesia-gallery-greetings-button').click();
+greetingsPopup = dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup[open]');
+assert.ok(greetingsPopup);
+greetingsPopup.querySelectorAll('.freesia-gallery-greeting-jump')[2].click();
+await wait();
+assert.equal(dom.window.document.querySelector('.freesia-gallery-greetings-popup'), null);
+assert.ok(alternateGreetingPopup, 'The alternate greeting jump opens SillyTavern native alternate-greetings editor');
+const alternateFields = alternateGreetingPopup.querySelectorAll('.alternate_greeting_text');
+assert.equal(alternateFields.length, 2);
+assert.equal(dom.window.document.activeElement, alternateFields[1],
+  'The second alternate greeting jump focuses the matching native textarea');
+assert.equal(alternateFields[1].value, '备选开场白二');
+alternateGreetingPopup.remove();
+alternateGreetingPopup = null;
 greetingsPopup.querySelector('.popup-button-close').click();
 await wait();
 assert.equal(dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup'), null);
