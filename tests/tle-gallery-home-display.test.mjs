@@ -155,7 +155,7 @@ vm.createContext(sandbox);
 assert.match(source, /found\.context\.selectCharacterById\(targetIndex, \{ switchMenu: true \}\)/);
 assert.match(source, /getElementById\('rm_button_selected_ch'\)/);
 assert.match(source, /editorButton\.click\(\)/);
-assert.doesNotMatch(source, /importHostModule\('\\/script\.js'\\)/);
+assert.ok(!source.includes("importHostModule('/script.js')"));
 const runtimeSource = source;
 vm.runInContext(runtimeSource, sandbox, { filename: 'gallery-home.js' });
 const gallery = sandbox.createTLEGalleryHome(dom.window, dom.window.document);
