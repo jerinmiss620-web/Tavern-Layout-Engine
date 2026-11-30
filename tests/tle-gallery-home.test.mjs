@@ -134,7 +134,8 @@ assert.match(moduleSource, /\.freesia-gallery-card-overlay \{[^}]*inset: auto 0 
 assert.match(moduleSource, /\.freesia-gallery-card-identity \{[^}]*border-radius: inherit !important;/, "The identity layer inherits the card radius");
 assert.match(moduleSource, /--freesia-gallery-detail-columns: 104px minmax\(0, 1fr\)/);
 assert.match(moduleSource, /align-self: stretch/);
-assert.match(moduleSource, /freesia-gallery-description \{[^}]*flex: 1 1 0/);
+assert.match(moduleSource, /freesia-gallery-description-wrap \{[^}]*flex: 1 1 0/);
+assert.match(moduleSource, /freesia-gallery-description \{[^}]*flex: 1 1 auto/);
 assert.match(moduleSource, /Math\.min\(2, state\.layoutSettings\.columns\)/);
 
 assert.match(moduleSource, /const DEFAULT_DISPLAY_MODE = 'chatted'/);
