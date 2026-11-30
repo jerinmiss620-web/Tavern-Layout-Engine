@@ -116,14 +116,18 @@ assert.equal(galleryHome.source_path, 'modules/src/gallery-home-1.1.8.js');
 assert.equal(galleryHome.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + galleryHome.source_commit + '/' + galleryHome.source_path);
 assert.equal(galleryHome.sha256, createHash('sha256').update(galleryHomeSource, 'utf8').digest('hex'));
 assert.equal(galleryHome.size_bytes, Buffer.byteLength(galleryHomeSource, 'utf8'));
-assert.match(galleryHomeSource, /document\.getElementById\('rm_button_selected_ch'\)/,
-  'Gallery Home opens the editor through the native selected-character header.');
-assert.match(galleryHomeSource, /editorButton\.click\(\)/,
-  'Gallery Home invokes the native editor button click handler.');
+assert.match(galleryHomeSource, /importHostModule\('\/script\.js'\)/,
+  'Gallery Home imports the host entry module through the host module importer.');
+assert.match(galleryHomeSource, /native\.selectCharacterById\(nativeIndex, \{ switchMenu: true \}\)/,
+  'Gallery Home selects the target character through the native character API.');
+assert.match(galleryHomeSource, /native\.select_selected_character\(nativeIndex, \{ switchMenu: true \}\)/,
+  'Gallery Home opens the target character editor through the native exported API.');
+assert.doesNotMatch(galleryHomeSource, /document\.getElementById\('rm_button_selected_ch'\)|editorButton\.click\(\)/,
+  'Gallery Home must not synthesize a second DOM click path for the native editor.');
 assert.doesNotMatch(galleryHomeSource, /^\s*import\s/m,
   'The verified remote Gallery Home module must be self-contained.');
-assert.doesNotMatch(galleryHomeSource, /importHostModule\('\/script\.js'\)/,
-  'The remote Gallery Home module must not import the application entry for editor navigation.');
+assert.match(galleryHomeSource, /native\.select_selected_character\(nativeIndex, \{ switchMenu: true \}\)/,
+  'The remote Gallery Home module must use the same native editor API as the development source.');
 
 const stableGalleryHome = stableV2.modules.find(module => module.id === 'gallery.home');
 assert.ok(stableGalleryHome);
