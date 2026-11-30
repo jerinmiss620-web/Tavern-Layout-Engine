@@ -148,14 +148,14 @@
     {
       "id": "gallery.home",
       "name": "Gallery Home",
-      "version": "1.1.4",
+      "version": "1.1.5",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "b3b29caeea6098be99c3768756b25a0e6aea407f",
-      "source_path": "modules/src/gallery-home-1.1.4.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b3b29caeea6098be99c3768756b25a0e6aea407f/modules/src/gallery-home-1.1.4.js",
-      "sha256": "b24366e405141b2100227e012543bfb13815f120c2ccec2857905864b7b82df5",
-      "size_bytes": 132158,
+      "source_commit": "974cdd0d69000ebb0750c0d77d71059032ff17bf",
+      "source_path": "modules/src/gallery-home-1.1.5.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/974cdd0d69000ebb0750c0d77d71059032ff17bf/modules/src/gallery-home-1.1.5.js",
+      "sha256": "2dc22a4a90bdff976239ed58037992b58d12b7a8be5953aa1c21684fe8b501ef",
+      "size_bytes": 132201,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -203,5 +203,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Test-only Core API v2 candidate. Session owns its page hierarchy; session.floor, session.mask and session.companion are independently downloadable child modules. organizer.content independently owns Organizer's content find/replace controller. gallery.home independently owns Gallery Home. chat.fade independently owns the Fade Engine. chat.scroll-bottom independently owns the return-to-latest control and generation indicator; Core retains a same-source offline fallback. Stable channel is unchanged."
+  "notes": "Test-only Core API v2 candidate. Session owns its page hierarchy; session.floor, session.mask and session.companion are independently downloadable child modules. organizer.content independently owns Organizer's content find/replace controller. gallery.home independently owns Gallery Home. chat.fade independently owns the Fade Engine. chat.scroll-bottom independently owns the return-to-latest control and generation indicator; Core retains a same-source offline fallback. Stable channel is unchanged. Gallery Home v1.1.5 resolves the native script import against the host page when running as a Blob ESM module."
 }

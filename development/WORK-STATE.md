@@ -53,5 +53,5 @@ Updated: 2026-11-30
 
 - Root cause: Gallery Home v1.1.4 used `import('/script.js')` from a module loaded through a Blob URL. The opaque Blob module base cannot resolve that root-relative module specifier.
 - Fix: resolve `/script.js` against the host page with `new window.URL('/script.js', window.location.href).href` before dynamic import.
-- Test-only Gallery Home module advances to v1.1.5; Test Core v0.3.324 and Test Loader 0.3.8 remain unchanged. The Test manifest is refreshed separately after the immutable module source commit is created.
+- Test-only Gallery Home module v1.1.5 is pinned to immutable source commit 974cdd0d69000ebb0750c0d77d71059032ff17bf (SHA-256 2dc22a4a90bdff976239ed58037992b58d12b7a8be5953aa1c21684fe8b501ef; 132201 UTF-8 bytes). Test Core v0.3.324 and Test Loader 0.3.8 remain unchanged.
 - Regression coverage asserts the absolute URL form and the jsdom test verifies resolution against the host page URL.
