@@ -14,8 +14,14 @@ assert.match(version, /^\d+\.\d+\.\d+$/);
 assert.ok(stableCore.includes('Tavern Layout Engine · Host Diagnostics 2.0 · v' + version),
   'The Stable Core snapshot remains pinned to latest.json');
 assert.ok(developmentVersion, 'The development Core exposes its own version');
-assert.ok(core.includes(moduleSource.replaceAll('0.3.289', developmentVersion)),
-  'Development Core must embed the maintained Gallery source byte-for-byte with its Core version pinned');
+const galleryVersionAnchor = moduleSource.match(/const VERSION = '(\\d+\\.\\d+\\.\\d+)';/);
+assert.ok(galleryVersionAnchor, 'The maintained Gallery source exposes its own component version');
+const embeddedGallerySource = moduleSource.replace(
+  galleryVersionAnchor[0],
+  "const VERSION = '" + developmentVersion + "';",
+);
+assert.ok(core.includes(embeddedGallerySource),
+  'Development Core must embed the maintained Gallery source byte-for-byte with its Core fallback version pinned');
 assert.match(moduleSource, /function isCharacterManagementDrawerOpen\(\)/,
   'Gallery navigation separately verifies that the outer native drawer is open');
 assert.match(moduleSource, /function isCharacterManagementDrawerVisible\(\)/,
