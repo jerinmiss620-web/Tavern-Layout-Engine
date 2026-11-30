@@ -3,35 +3,48 @@ import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../development/organizer/TLE.js', import.meta.url), 'utf8');
 
-assert.match(source, /CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY = 'tle\.chatTools\.doubleClickTarget\.v1'/);
-assert.match(source, /getStoredString\(CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY, 'tavern-helper'\)/);
-assert.match(source, /value="tavern-helper">酒馆助手 · 脚本管理/);
-assert.match(source, /value="character-worldbook">当前角色绑定世界书/);
-assert.match(source, /value="off">关闭/);
-assert.match(source, /data-tle-setting="chat-tools-double-click-target"/);
-assert.match(source, /setChatToolsDoubleClickTarget\(chatToolsDoubleClickTargetSetting\.value\)/);
+function functionBlock(name) {
+  const lines = source.split('\n');
+  const start = lines.findIndex(line => new RegExp('^  function ' + name + '\\(').test(line));
+  assert.notEqual(start, -1, 'Missing Core function: ' + name);
+  let end = start + 1;
+  while (end < lines.length && !/^  (?:async )?function [A-Za-z0-9_]+\(/.test(lines[end])) end++;
+  return lines.slice(start, end).join('\n');
+}
 
-const clickStart = source.indexOf('  function handleChatToolsButtonClick(event) {');
-const clickEnd = source.indexOf('\n  function isNativeGenerationVisible()', clickStart);
-assert.ok(clickStart >= 0 && clickEnd > clickStart);
-const clickHandler = source.slice(clickStart, clickEnd);
-assert.match(clickHandler, /detail === 0[\s\S]*toggleChatTools\(\)/,
-  'Keyboard activation must continue to open the Session Hero immediately.');
-assert.match(clickHandler, /chatToolsClickTimer \|\| detail >= 2/,
-  'A second click must be distinguished from a single click.');
-assert.match(clickHandler, /setTimeout\([\s\S]*280/,
-  'A single click must wait briefly so a double click can be recognized.');
+assert.doesNotMatch(source, /CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY|chatToolsDoubleClickTarget|chatToolsClickTimer/,
+  'Core must not retain the old single-target preference or global click timer.');
+assert.doesNotMatch(source, /data-tle-setting="chat-tools-double-click-target"/,
+  'The old single-target selector must be removed; Session Shortcuts owns its configuration UI.');
+assert.doesNotMatch(source, /双击「···」快捷入口/,
+  'The old one-target setting must not remain in the Core panel.');
+
+const clickHandler = functionBlock('handleChatToolsButtonClick');
 assert.match(clickHandler, /moduleKernel\.getAPI\('session\.shortcuts'\)/);
-assert.match(clickHandler, /chatToolsDoubleClickTarget === 'off'[\s\S]*toggleChatTools\(\)/);
-assert.match(source, /handleChatToolsButtonClick\(event\)/);
-assert.match(source, /button\.style\.touchAction = 'manipulation'/);
+assert.match(clickHandler, /handleEllipsisClick\(event/);
+assert.match(clickHandler, /toggleChatTools\(\);/,
+  'When the optional module does not claim the event, Core must immediately preserve the native single-click action.');
+assert.doesNotMatch(clickHandler, /setTimeout|clearTimeout|280/,
+  'Core must not impose the old 280 ms delay when shortcuts are disabled.');
 
-const serviceStart = source.indexOf("    'native-navigation': Object.freeze({");
-const serviceEnd = source.indexOf("    'resource-catalog': Object.freeze({", serviceStart);
-assert.ok(serviceStart >= 0 && serviceEnd > serviceStart);
-const navigationService = source.slice(serviceStart, serviceEnd);
-assert.match(navigationService, /openExtensionsPanel\(\)/);
-assert.match(navigationService, /openCharacterWorldBook\(\)/);
-assert.match(source, /extensions: '#extensions_settings'/);
+const refresh = functionBlock('queueChatShortcutRefresh');
+assert.match(refresh, /requiresEllipsisTrigger/);
+assert.match(refresh, /tleChatContextAvailable/);
+assert.match(refresh, /tleChatToolsEnabled/);
+assert.match(refresh, /!chatToolsEnabled && !requiresEllipsis/,
+  'The ellipsis must remain available for mobile swipe/double-click shortcuts when Session Hero is disabled.');
+assert.match(refresh, /button\.hidden = !hasChatContext/,
+  'The native button must still respect chat context and blocking overlays.');
 
-console.log('TLE Session Shortcuts Core settings, single/double-click dispatch and native-navigation service passed.');
+const drawerGuard = functionBlock('protectRailPress');
+assert.match(drawerGuard, /\[data-tle-session-shortcut\]/,
+  'Shortcut buttons must be excluded from the native drawer outside-press guard.');
+
+assert.match(source, /tle-session-shortcuts-config-change/,
+  'Shortcut configuration changes must refresh the shared chat-toolbar visibility state.');
+assert.match(source, /HOST_DOC\.addEventListener\('tle-session-shortcuts-config-change'/);
+assert.match(source, /shortcuts\.handleEllipsisClick/);
+assert.match(source, /state\.chatTools\.button\.dataset\.tleChatContextAvailable/);
+assert.match(source, /state\.chatTools\.button\.dataset\.tleChatToolsEnabled/);
+
+console.log('Session Shortcuts Core integration passed: opt-in delegation, immediate native fallback, independent Session Hero state and drawer-safe shortcut buttons.');
