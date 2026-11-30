@@ -17,7 +17,7 @@ const sessionFloorSource = read('modules/src/session-floor.js');
 const sessionMaskSource = read('modules/src/session-mask.js');
 const sessionCompanionSource = read('modules/src/session-companion.js');
 const organizerContentSource = read('modules/src/organizer-content.js');
-const galleryHomeSource = read('modules/src/gallery-home-1.1.16.js');
+const galleryHomeSource = read('modules/src/gallery-home-1.1.18.js');
 const stableGalleryHomeSource = read('modules/src/gallery-home-1.1.1.js');
 const chatFadeSource = read('modules/src/chat-fade.js');
 const chatScrollBottomSource = read('modules/src/chat-scroll-bottom.js');
@@ -111,14 +111,14 @@ assert.doesNotMatch(organizerContentSource, /^\s*import\s/m,
 
 const galleryHome = test.modules.find(module => module.id === 'gallery.home');
 assert.ok(galleryHome);
-assert.equal(galleryHome.version, '1.1.16');
+assert.equal(galleryHome.version, '1.1.18');
 assert.equal(galleryHome.api_version, 2);
 assert.equal(galleryHome.parent_id, null);
 assert.deepEqual(galleryHome.dependencies, []);
 assert.deepEqual(galleryHome.permissions, ['host:window', 'host:document']);
 assert.equal(galleryHome.enabled_by_default, true);
 assert.match(galleryHome.source_commit, /^[a-f0-9]{40}$/);
-assert.equal(galleryHome.source_path, 'modules/src/gallery-home-1.1.16.js');
+assert.equal(galleryHome.source_path, 'modules/src/gallery-home-1.1.18.js');
 assert.equal(galleryHome.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + galleryHome.source_commit + '/' + galleryHome.source_path);
 assert.equal(galleryHome.sha256, createHash('sha256').update(galleryHomeSource, 'utf8').digest('hex'));
 assert.equal(galleryHome.size_bytes, Buffer.byteLength(galleryHomeSource, 'utf8'));
@@ -143,9 +143,17 @@ assert.ok(!galleryHomeSource.includes("importHostModule('/script.js')"),
   'Gallery Home must not re-import the cyclic host entry module from its Blob context.');
 assert.doesNotMatch(galleryHomeSource, /^\s*import\s/m,
   'The verified remote Gallery Home module must be self-contained.');
-assert.match(galleryHomeSource, /freesia-gallery-character-edit-button/);
+assert.doesNotMatch(galleryHomeSource, /freesia-gallery-character-edit-button/,
+  'The record detail no longer exposes a character-editor jump button.');
+assert.match(galleryHomeSource, /fa-solid fa-star fav_on freesia-gallery-detail-favorite/,
+  'Favorite state reuses the native golden star class.');
+assert.match(galleryHomeSource, /async function openCharacterDescriptionEditor\(character, preview\)/);
+assert.match(galleryHomeSource, /context\.POPUP_TYPE\.INPUT/);
+assert.match(galleryHomeSource, /\/api\/characters\/merge-attributes/);
+assert.match(galleryHomeSource, /freesia-gallery-description-edit \{ position: absolute;/,
+  'The description editor control overlays the existing row.');
 assert.doesNotMatch(galleryHomeSource, /freesia-gallery-character-link/,
-  'The remote module keeps the name passive and exposes the dedicated editor button.');
+  'The character name remains passive.');
 
 const stableGalleryHome = stableV2.modules.find(module => module.id === 'gallery.home');
 assert.ok(stableGalleryHome);
