@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.332",
+  "latest_version": "0.3.333",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.332",
-    "source_path": "test-releases/v0.3.332/TLE.js",
-    "source_commit": "1f37d3351b664a498ecb281c98bf8ff155b977e9",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1f37d3351b664a498ecb281c98bf8ff155b977e9/test-releases/v0.3.332/TLE.js",
-    "changelog_path": "test-releases/v0.3.332/CHANGELOG.md",
-    "sha256": "c18cf4d7be855c58b4aae520b165be2249a92fe073048fd66b42d8ce1f047163",
-    "size_bytes": 924566
+    "version": "0.3.333",
+    "source_path": "test-releases/v0.3.333/TLE.js",
+    "source_commit": "0a9e96caae60d98e3d3f544c0781790c8b8003dc",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0a9e96caae60d98e3d3f544c0781790c8b8003dc/test-releases/v0.3.333/TLE.js",
+    "changelog_path": "test-releases/v0.3.333/CHANGELOG.md",
+    "sha256": "2e8bee995cf8c1881df2c9a5adfd158dd84100022724ababa88f476a25e0d0f9",
+    "size_bytes": 929563
   },
-  "status": "TEST Core v0.3.332；Gallery Home v1.1.16。角色切换期间隐藏默认角色管理界面，仅在原生目标角色编辑表单就绪后显示；引擎面板展示全部独立模块及子模块内部版本。Test Loader 0.3.8 不变；Stable Core、Stable Loader、Bootstrap 均未修改。",
+  "status": "TEST Core v0.3.333；Gallery Home v1.1.17。记录详情移除角色编辑跳转，收藏状态改为酒馆原生金色星星；描述通过原生弹窗查看与编辑，保留现有三行排版。Test Loader 0.3.8 不变；Stable Core、Stable Loader、Bootstrap 均未修改。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
