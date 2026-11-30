@@ -85,6 +85,26 @@
       "enabled_by_default": true
     },
     {
+      "id": "session.shortcuts",
+      "name": "Session Shortcuts",
+      "version": "1.0.0",
+      "api_version": 2,
+      "settings_schema_version": 1,
+      "source_commit": "ad352184b0fc7295ea772a9cb84562ca6974c6c2",
+      "source_path": "modules/src/session-shortcuts.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ad352184b0fc7295ea772a9cb84562ca6974c6c2/modules/src/session-shortcuts.js",
+      "sha256": "0d7225284d6c0b7a78e96966301973fc393d094c5ec31f585ac74245cf1fcf41",
+      "size_bytes": 8482,
+      "parent_id": "session",
+      "dependencies": [],
+      "permissions": [
+        "services:native-navigation",
+        "host:window",
+        "host:document"
+      ],
+      "enabled_by_default": true
+    },
+    {
       "id": "session.floor",
       "name": "Session Floor",
       "version": "1.0.0",
@@ -203,5 +223,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Test-only Core API v2 candidate. Session owns its page hierarchy; session.floor, session.mask and session.companion are independently downloadable child modules. organizer.content independently owns Organizer's content find/replace controller. gallery.home independently owns Gallery Home. chat.fade independently owns the Fade Engine. chat.scroll-bottom independently owns the return-to-latest control and generation indicator; Core retains a same-source offline fallback. Stable channel is unchanged."
+  "notes": "Test-only Core API v2 candidate. Session owns its page hierarchy; session.floor, session.mask, session.companion and session.shortcuts are independently downloadable child modules. Session Shortcuts reuses the existing chat ellipsis: single click opens Session Hero; double click navigates to the configured native Tavern Helper script panel or the current character-bound World Book. organizer.content, gallery.home, chat.fade and chat.scroll-bottom remain independent. Stable channel is unchanged."
 }
