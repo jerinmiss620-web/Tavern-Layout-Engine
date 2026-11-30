@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.326",
+  "latest_version": "0.3.327",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.326",
-    "source_path": "test-releases/v0.3.326/TLE.js",
-    "source_commit": "c0d2aa0040ac1a08ca3d600f7824e74f62d2bb42",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c0d2aa0040ac1a08ca3d600f7824e74f62d2bb42/test-releases/v0.3.326/TLE.js",
-    "changelog_path": "test-releases/v0.3.326/CHANGELOG.md",
-    "sha256": "e2ab59bac5031096abdb428f842a6343389083a93c0e6ad3aa92b9a8db203812",
-    "size_bytes": 914200
+    "version": "0.3.327",
+    "source_path": "test-releases/v0.3.327/TLE.js",
+    "source_commit": "e1f973678c4984debb78d223d20aab8feb768b0c",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e1f973678c4984debb78d223d20aab8feb768b0c/test-releases/v0.3.327/TLE.js",
+    "changelog_path": "test-releases/v0.3.327/CHANGELOG.md",
+    "sha256": "aea66b5546134b84eb65a9fb2c8e9571c90b4f207d8219d354e24cc195c7732e",
+    "size_bytes": 916003
   },
-  "status": "TEST Core v0.3.326：修复记录预览版本标记的字符串转义；引擎面板「首页 · 记录预览」后显示实际运行版本，独立 Gallery Home 为 v1.1.8，Core 内置回退为 v0.3.326。Core 从当前开发源码重新构建，包含最新原生角色编辑导航实现。Test Loader 0.3.8 不变；Stable Core、Stable Loader 与 Bootstrap 未修改。",
+  "status": "TEST Core v0.3.327：Gallery Home v1.1.9 改回酒馆原生角色导航链路：通过 getContext().selectCharacterById() 选中目标角色，再调用原生 #rm_button_selected_ch 点击处理器打开编辑面板；不再从 Blob ESM 导入 /script.js，避免 SlashCommandParser 循环初始化问题。失败提示附带阶段、当前角色索引、菜单类型、编辑区状态和名称。Test Loader 0.3.8 不变；Stable Core、Stable Loader、Bootstrap 未修改。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
