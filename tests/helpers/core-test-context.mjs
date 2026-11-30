@@ -745,7 +745,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
     } else {
       normalized = replaceOnce(normalized, legacyModuleHealthStartup, '', 'Legacy Test-only module health startup refresh');
     }
-    normalized = normalized.replace(/^\\s*void refreshModuleHealth\\(\\);\\n/gm, '');
+    normalized = normalized.replace(/^[ \t]*void refreshModuleHealth\(\);\n/gm, '');
     const legacyModuleStartup = "  moduleLoader.start().catch(error => console.error('[TLE Module Loader] 启动失败。', error));\\n";
     if (count(normalized, legacyModuleStartup) === 1) {
       normalized = replaceOnce(normalized, legacyModuleStartup, '', 'Legacy Module Loader startup');
