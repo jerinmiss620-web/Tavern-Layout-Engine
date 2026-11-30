@@ -63,3 +63,11 @@ Updated: 2026-11-30
 - Replaced Gallery Home's direct Blob-context imports of `/script.js` and `/scripts/world-info.js` with a shared `importHostModule()` helper. The helper uses `window.Function('url', 'return import(url)')`, matching the existing Core `HOST_WIN.Function` pattern used by `quickImport`; pending imports are cached and failed promises are evicted.
 - The previous v1.1.5 absolute-URL fix addressed only specifier resolution. The new error `Cannot access 'SlashCommandParser' before initialization` points to the host app module graph being evaluated from the wrong import boundary; the host app contains cyclic imports through the slash-command parser.
 - Gallery Home v1.1.6 is pinned to immutable source commit `03eca2eed2b7ec7643e70e084b86845cc16c6302`, SHA-256 `9457c0b695805fb7bfd58dba1752a7c99aa8ab47cb6a0debe42367d1101ddabc`, 132986 UTF-8 bytes. Test Core v0.3.324 and Test Loader 0.3.8 remain unchanged.
+
+
+## 2026-11-30 · Gallery Home character editor navigation v1.1.7
+
+- Verified TauriTavern 2.5.0 `src/script.js`: `selectCharacterById(id, { switchMenu: true })` loads the target character's chat when switching from a different character. It only calls `select_selected_character()` in the already-selected-character branch. Therefore `switchMenu:true` does not guarantee that a cross-character switch opens the editor.
+- Replaced Gallery Home's direct `/script.js` import and direct `select_selected_character()` invocation with the supported `SillyTavern.getContext().selectCharacterById()` selection followed by a click on the native `#rm_button_selected_ch` header. TauriTavern binds this header's click handler to `select_selected_character(this_chid)` and the native `character_edit` menu transition.
+- Editor readiness now requires `#right-nav-panel.dataset.menuType === 'character_edit'`, visible `#rm_ch_create_block`, and the target name in `#character_name_pole`. This prevents a recent-chat view from being treated as success.
+- The same navigation implementation is synchronized into the Test Core v0.3.324 offline fallback. Gallery Home remote module v1.1.7 is pinned to immutable source commit `11894fd7a700d0c21c074a1c705ac140dd692400`, SHA-256 `d9a3e0ff5b0c858261a461b8a64c9e9ce91172081ad5416a23f25c6277032cba`, 133022 UTF-8 bytes. Test Loader 0.3.8 and Stable production artifacts remain unchanged.
