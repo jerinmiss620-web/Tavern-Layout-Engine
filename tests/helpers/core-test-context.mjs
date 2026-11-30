@@ -654,6 +654,98 @@ export function normalizeCoreSource(source, referenceSource = null) {
   // Session Page Registry adds an ephemeral UI cache field to chatTools; omit it in Stable-source equivalence comparisons.
   normalized = normalized.replace(/^\s*pageRegistryUI: null,\n/m, '');
   normalized = stripSessionCompanionLegacy(normalized);
+
+  // Session Shortcuts is intentionally Test-only until a separate Stable promotion.
+  // Remove its Core bridge from this comparison so unrelated Stable behavior remains byte-equivalent.
+  if (referenceSource && !referenceSource.includes('CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY')
+    && normalized.includes('CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY')) {
+    normalized = replaceOnce(
+      normalized,
+      "  const CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY = 'tle.chatTools.doubleClickTarget.v1';\n",
+      '',
+      'Test-only Session Shortcuts setting key',
+    );
+    normalized = replaceOnce(
+      normalized,
+      "  let chatToolsEnabled = getStoredBool(CHAT_TOOLS_ENABLED_KEY, true);\n" +
+      "  function getChatToolsDoubleClickTarget() {\n" +
+      "    const saved = getStoredString(CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY, 'tavern-helper');\n" +
+      "    return ['tavern-helper', 'character-worldbook', 'off'].includes(saved) ? saved : 'tavern-helper';\n" +
+      "  }\n" +
+      "  let chatToolsDoubleClickTarget = getChatToolsDoubleClickTarget();\n" +
+      "  let chatToolsClickTimer = 0;\n",
+      "  let chatToolsEnabled = getStoredBool(CHAT_TOOLS_ENABLED_KEY, true);\n",
+      'Test-only Session Shortcuts state',
+    );
+    normalized = replaceOnce(
+      normalized,
+      "  function setChatToolsDoubleClickTarget(target) {\n" +
+      "    chatToolsDoubleClickTarget = ['tavern-helper', 'character-worldbook', 'off'].includes(String(target))\n" +
+      "      ? String(target) : 'tavern-helper';\n" +
+      "    try { HOST_WIN.localStorage.setItem(CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY, chatToolsDoubleClickTarget); } catch {}\n" +
+      "    const input = state.panel?.querySelector('[data-tle-setting=\"chat-tools-double-click-target\"]');\n" +
+      "    if (input) input.value = chatToolsDoubleClickTarget;\n" +
+      "  }\n\n",
+      '',
+      'Test-only Session Shortcuts setting setter',
+    );
+    const shortcutSettings = [
+      '        <div class="tle-select-heading" style="margin-top:12px;">',
+      '          <strong>双击「···」快捷入口</strong>',
+      '          <label class="tle-muted" for="tle-chat-tools-double-click-target">双击目标</label>',
+      '        </div>',
+      '        <select class="tle-section-select" id="tle-chat-tools-double-click-target" data-tle-setting="chat-tools-double-click-target">',
+      '          <option value="tavern-helper">酒馆助手 · 脚本管理</option>',
+      '          <option value="character-worldbook">当前角色绑定世界书</option>',
+      '          <option value="off">关闭</option>',
+      '        </select>',
+      '        <p class="tle-muted">单击「···」打开会话侠；双击执行这里选择的原生跳转。默认进入酒馆助手：自动展开扩展面板与酒馆助手折叠区域，切换到脚本页并定位到列表末尾。不另建管理弹窗。</p>',
+    ].join('\n') + '\n';
+    normalized = replaceOnce(normalized, shortcutSettings, '', 'Test-only Session Shortcuts settings UI');
+    normalized = replaceOnce(
+      normalized,
+      "    const chatToolsDoubleClickTargetInput = panel.querySelector('[data-tle-setting=\"chat-tools-double-click-target\"]');\n" +
+      "    if (chatToolsDoubleClickTargetInput) chatToolsDoubleClickTargetInput.value = chatToolsDoubleClickTarget;\n",
+      '',
+      'Test-only Session Shortcuts settings initialization',
+    );
+    normalized = replaceOnce(
+      normalized,
+      "    const chatToolsDoubleClickTargetSetting = event.target.closest?.('[data-tle-setting=\"chat-tools-double-click-target\"]');\n" +
+      "    if (chatToolsDoubleClickTargetSetting) setChatToolsDoubleClickTarget(chatToolsDoubleClickTargetSetting.value);\n\n",
+      '',
+      'Test-only Session Shortcuts settings change handler',
+    );
+    normalized = replaceOnce(
+      normalized,
+      "      extensions: '#extensions_settings',\n",
+      '',
+      'Test-only Extensions native panel target',
+    );
+
+    const shortcutHandlerStart = '  function clearChatToolsClickTimer() {';
+    const shortcutHandlerEnd = '  function isNativeGenerationVisible() {';
+    const shortcutStartIndex = normalized.indexOf(shortcutHandlerStart);
+    const shortcutEndIndex = normalized.indexOf(shortcutHandlerEnd, shortcutStartIndex);
+    assert.ok(shortcutStartIndex >= 0 && shortcutEndIndex > shortcutStartIndex,
+      'Cannot isolate the Test-only Session Shortcuts click dispatcher');
+    assert.equal(count(normalized, shortcutHandlerStart), 1);
+    assert.equal(count(normalized, shortcutHandlerEnd), 1);
+    normalized = normalized.slice(0, shortcutStartIndex) + normalized.slice(shortcutEndIndex);
+
+    normalized = replaceOnce(
+      normalized,
+      '      handleChatToolsButtonClick(event);\n',
+      '      toggleChatTools();\n',
+      'Test-only Session Shortcuts click dispatch',
+    );
+    normalized = replaceOnce(
+      normalized,
+      '    clearChatToolsClickTimer();\n',
+      '',
+      'Test-only Session Shortcuts destroy cleanup',
+    );
+  }
   normalized = normalized.replace(/(?<!\\)(?:\\\\)*\\u([0-9a-fA-F]{4})/g, (_match, hex) => String.fromCharCode(parseInt(hex, 16)));
   normalized = normalized.replace(/(Host Diagnostics 2[.]0 · v)[0-9]+[.][0-9]+[.][0-9]+/g, '$1<version>');
   normalized = normalized.replace(/const VERSION = '[0-9]+[.][0-9]+[.][0-9]+'/g, "const VERSION = '<version>'");
