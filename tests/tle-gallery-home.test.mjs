@@ -55,13 +55,17 @@ assert.match(core, /try \{ galleryHome\?\.stop\(\); \}/, 'TLE destroy must stop 
 assert.ok(core.includes(`version: '${developmentVersion}',`), 'Core API version must match the development Core version');
 assert.match(core, /<small class='tle-muted' data-tle-gallery-version/,
   'The Engine panel displays the Gallery Home version beside the Record Preview entry');
-assert.match(core, /function updateGalleryHomeVersionLabel\(\)/,
+assert.match(core, /function updateGalleryHomeVersionLabel\(availableModules = null\)/,
   'The displayed version is derived from Gallery Home runtime state');
 assert.match(core, /moduleKernel\.get\('gallery\.home'\)/,
   'The displayed module version is read from the registered runtime record');
+assert.match(core, /const manifestModule = Array\.isArray\(availableModules\)/,
+  'The displayed version can be derived from the current module manifest before module takeover');
+assert.match(core, /updateGalleryHomeVersionLabel\(loaderModules\)/,
+  'The displayed version refreshes after the module manifest is read');
 assert.match(core, /galleryHomeOwner === 'module' && moduleState\?\.status === 'active'/,
   'The label identifies the active independent Gallery Home module');
-assert.match(core, /galleryHomeOwner === 'fallback' && galleryHome\?\.version/,
+assert.match(core, /galleryHomeOwner === 'fallback' && implementationVersion/,
   'The label distinguishes the Core fallback from the remote module');
 assert.match(core, /Core 回退 v/,
   'The Core fallback label reports its actual embedded implementation version');

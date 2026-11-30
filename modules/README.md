@@ -1,6 +1,6 @@
 # TLE 模块系统 · 当前架构与维护指南
 
-> 文档基准：2026-11-30。本文描述 Stable Core v0.3.314 发布后的实际架构；模块版本、不可变源码 Commit、SHA-256 与字节数以对应 Manifest 为准，不在本文重复维护。
+> 文档基准：2026-11-30。本文描述 Stable Core v0.3.315 发布后的实际架构；模块版本、不可变源码 Commit、SHA-256 与字节数以对应 Manifest 为准，不在本文重复维护。
 
 ## 1. 当前正式状态
 
@@ -8,7 +8,7 @@ TLE 的用户安装入口仍然是一份 SillyTavern Assistant JSON。模块化�
 
 | 组件 | 当前版本 | 说明 |
 | --- | --- | --- |
-| Stable Core | **0.3.314** | 正式 Core；包含 Module Kernel、Module Loader、Core Services 与宿主 UI 框架 |
+| Stable Core | **0.3.315** | 正式 Core；包含 Module Kernel、Module Loader、Core Services 与宿主 UI 框架 |
 | Stable Module API | **v2** | 使用版本化清单 `modules/stable-v2.json` |
 | Module Kernel | **1.1.1** | 模块注册、依赖、生命周期、权限门槛与服务租约 |
 | Stable Loader Runtime | **0.3.7** | 负责正式 Core 更新；模块源码由 Core 内置 Module Loader 管理 |
@@ -46,7 +46,7 @@ Test 清单：[`modules/test.json`](./test.json)。
 
 ### 旧清单兼容
 
-- `modules/stable-v2.json`：Core v0.3.314 及之后版本使用的正式清单。
+- `modules/stable-v2.json`：Core v0.3.315 及之后版本使用的正式清单。
 - `modules/stable.json`：为 Core v0.3.313 及更早版本保留的旧版 Stable 清单，不应为了“统一”而删除或改写。
 - `modules/test.json`：Test 通道清单。
 - `modules/manifest.schema.json`：Manifest 结构定义。
@@ -122,7 +122,7 @@ npm run build:core -- --check
 4. 确认父模块、技术依赖、Core API 与权限声明仍然正确。
 5. 完成模块专项测试、生命周期测试和必要的跨模块回归后，才将新条目或新版本纳入 Stable Manifest。
 
-Core v0.3.314+ 的 Stable Manifest 必须更新 `modules/stable-v2.json`，不能误改仅供旧 Core 使用的 `modules/stable.json`。
+Core v0.3.315+ 的 Stable Manifest 必须更新 `modules/stable-v2.json`，不能误改仅供旧 Core 使用的 `modules/stable.json`。
 
 ## 5. Kernel 生命周期与模块 API
 
@@ -198,6 +198,6 @@ Core v0.3.314+ 的 Stable Manifest 必须更新 `modules/stable-v2.json`，不�
 
 ## 8. 验证记录
 
-模块化收尾与正式发布证据统一记录在根目录 [`VALIDATION.md`](../VALIDATION.md)。其中包含 Stable Core v0.3.314、Stable API v2 八个模块的远程 Commit / SHA-256 / 字节数验证，以及完整更新链重放结果。
+模块化收尾与正式发布证据统一记录在根目录 [`VALIDATION.md`](../VALIDATION.md)。其中包含 Stable Core v0.3.315、Stable API v2 八个模块的远程 Commit / SHA-256 / 字节数验证，以及完整更新链重放结果。
 
 自动化 CI 通过不等于所有主题、设备与宿主组合都已完成实机视觉验收；涉及界面呈现、主题覆盖、ST/TT 差异或移动端交互的改动，仍应根据风险安排对应实机验证。

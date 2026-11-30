@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.338",
+  "latest_version": "0.3.339",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.338",
-    "source_path": "test-releases/v0.3.338/TLE.js",
-    "source_commit": "5a704ab2d634d2110f79299eedf358f73d5b7982",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/5a704ab2d634d2110f79299eedf358f73d5b7982/test-releases/v0.3.338/TLE.js",
-    "changelog_path": "test-releases/v0.3.338/CHANGELOG.md",
-    "sha256": "3eff1c0fdc126b4c0a9c197f2ebcb5c18eec8bbbf27c283f784bc8ad99260d74",
-    "size_bytes": 934820
+    "version": "0.3.339",
+    "source_path": "test-releases/v0.3.339/TLE.js",
+    "source_commit": "e908c8080ba4cbf2cb2f26053f995c9f206e2e87",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e908c8080ba4cbf2cb2f26053f995c9f206e2e87/test-releases/v0.3.339/TLE.js",
+    "changelog_path": "test-releases/v0.3.339/CHANGELOG.md",
+    "sha256": "d026be0876f9dc6984ca326c5dc058ad65c8c4ffca588990fd2bb8a1596223df",
+    "size_bytes": 936596
   },
-  "status": "TEST v0.3.338 · 模块版本与状态展示扩展到 Stable/Test；Test Manifest 地址修复为 main/modules/test.json。",
+  "status": "TEST Core v0.3.339 · 修复旧版引擎面板未补入记录预览版本标记；按当前模块清单显示 Gallery Home v1.1.20，未接管时标明 Core 回退。Test Loader 0.3.8 不变。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",

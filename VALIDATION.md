@@ -1,3 +1,12 @@
+## 2026-12-01 · Current release state
+
+- Stable Core v0.3.315 and Test Core v0.3.339 are pinned by immutable source Commit, SHA-256 and UTF-8 byte size.
+- Both Core builds upgrade a pre-existing Engine Panel row by inserting the missing Record Preview version marker without duplicating the checkbox.
+- The Gallery Home label uses the active module version or current manifest version; it identifies Core fallback explicitly when the independent module is not active.
+- Stable Loader Runtime 0.3.7, Test Loader 0.3.8 and Bootstrap 1.0.6 remain unchanged.
+- Retired Test Core source/import artifacts were removed; historical CHANGELOG files remain.
+- Automated regression status: pending PR CI. No TT real-device confirmation is claimed by repository tests.
+
 ## 2026-12-01 · Test Core v0.3.338
 
 - Test Core v0.3.337 used a hard-coded historical Commit for `modules/test.json`; the Test Manifest could advance while Core continued reading stale module versions.
