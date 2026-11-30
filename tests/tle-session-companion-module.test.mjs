@@ -154,7 +154,7 @@ const module = createSessionCompanionModule({
   modules: { getAPI() { return null; } },
 });
 
-assert.equal(module.api.version, '1.0.2');
+assert.equal(module.api.version, '1.0.3');
 assert.equal(module.api.getStatus().planCount, 1, 'Existing Companion plans must remain readable');
 assert.ok(pages.has('session.companion'));
 assert.equal(typeof lifecycleHandler, 'function');
