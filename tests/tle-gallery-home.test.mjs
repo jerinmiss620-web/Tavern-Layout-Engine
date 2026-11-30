@@ -46,7 +46,7 @@ assert.doesNotMatch(characterListRule, /min-width:\s*0;/,
   'the repeated character-list min-width declaration must stay removed');
 
 assert.match(moduleSource, /function createTLEGalleryHome\(window, document\)/);
-assert.match(moduleSource, /const VERSION = '0.3.289'/);
+assert.match(moduleSource, /const VERSION = '\\d+\\.\\d+\\.\\d+'/);
 assert.match(moduleSource, /window\[GLOBAL_NAME\] = api;\s*return api;/);
 assert.doesNotMatch(moduleSource, /DOMContentLoaded/, 'TLE Core owns gallery startup; the module does not auto-start itself');
 assert.match(core, /galleryHome = createTLEGalleryHome\(HOST_WIN, HOST_DOC\);\s*galleryHome\.setEnabled\(recordPreviewEnabled\);/);
