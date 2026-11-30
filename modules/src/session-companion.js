@@ -818,6 +818,7 @@ export default function createSessionCompanionModule(context) {
     if (companionRuntime.applying) return;
     const manager = companionRuntime.promptManager;
     if (!manager) {
+      if (!companionRuntime.promptOverlay) return;
       void companionPromptManager(false).catch(() => {});
       return;
     }
