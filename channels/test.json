@@ -7,8 +7,8 @@
   "release": {
     "version": "0.3.338",
     "source_path": "test-releases/v0.3.338/TLE.js",
-    "source_commit": "1c38e714ec03f7eaaaf91e2616e0d4e0da006cf2",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1c38e714ec03f7eaaaf91e2616e0d4e0da006cf2/test-releases/v0.3.338/TLE.js",
+    "source_commit": "5a704ab2d634d2110f79299eedf358f73d5b7982",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/5a704ab2d634d2110f79299eedf358f73d5b7982/test-releases/v0.3.338/TLE.js",
     "changelog_path": "test-releases/v0.3.338/CHANGELOG.md",
     "sha256": "3eff1c0fdc126b4c0a9c197f2ebcb5c18eec8bbbf27c283f784bc8ad99260d74",
     "size_bytes": 934820
