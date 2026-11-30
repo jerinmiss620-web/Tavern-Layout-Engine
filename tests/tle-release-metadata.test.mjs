@@ -97,4 +97,4 @@ checkInfo(loader.info, 'Stable Loader 0.3.1');
 assert.ok(existsSync(fileUrl('loader/CHANGELOG-Stable-0.3.1.md')), 'Loader changelog missing');
 
 console.log('TLE release metadata checks passed: stable v' + stable.latest_version +
-  ', test v' + test.latest_version + ', Loader 0.3.1.');
+  ', test v' + test.latest_version + ', Stable Loader 0.3.1, Test Loader 0.3.8.');
