@@ -20,7 +20,7 @@ const first = module.api.create({
   document: window.document,
   signal: panelController.signal,
 });
-assert.equal(first.version, '1.1.10', 'The Gallery factory exposes its actual implementation version.');
+assert.equal(first.version, '1.1.11', 'The Gallery factory exposes its actual implementation version.');
 assert.equal(typeof first.start, 'function');
 assert.equal(typeof first.stop, 'function');
 assert.equal(typeof first.setEnabled, 'function');
