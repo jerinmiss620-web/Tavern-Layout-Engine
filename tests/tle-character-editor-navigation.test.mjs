@@ -3,16 +3,18 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const source = readFileSync(new URL('../development/gallery-home/gallery-home.js', import.meta.url), 'utf8');
-const start = source.indexOf('    async function selectCharacterForEditor(');
+const start = source.indexOf('    function getCharacterManagementDrawer()');
 const end = source.indexOf('\n\n    const GLOBAL_NAME', start);
-assert.ok(start >= 0 && end > start, 'The native character-editor navigation helper must exist.');
+assert.ok(start >= 0 && end > start, 'The native drawer and character-editor navigation helpers must exist.');
 
-function makeHost(initialIndex, groupId = null, headerAvailable = true) {
+function makeHost(initialIndex, options = {}) {
   const state = {
     characterId: initialIndex,
-    groupId,
+    groupId: options.groupId ?? null,
     menuType: 'recent',
     nameValue: '',
+    drawerOpen: options.drawerInitiallyOpen === true,
+    drawerVisible: options.drawerInitiallyOpen === true,
     characters: [
       { avatar: 'other.png', name: 'Other' },
       { avatar: 'target.png', name: 'Target' },
@@ -20,17 +22,52 @@ function makeHost(initialIndex, groupId = null, headerAvailable = true) {
   };
   const calls = [];
   let headerClicks = 0;
+  let toggleClicks = 0;
+  const rect = visible => visible
+    ? { left: 0, right: 420, top: 0, bottom: 700, width: 420, height: 700 }
+    : { left: 1024, right: 1024, top: 0, bottom: 0, width: 0, height: 0 };
+  const drawerPanel = {
+    classList: { contains(name) { return name === 'openDrawer' && state.drawerOpen; } },
+    getBoundingClientRect() { return rect(state.drawerOpen && state.drawerVisible); },
+  };
+  const nameField = { get value() { return state.nameValue; } };
+  const editPanel = {
+    getBoundingClientRect() { return rect(state.drawerOpen && state.drawerVisible); },
+    contains(node) { return node === nameField; },
+  };
+  const rightPanel = {
+    dataset: { get menuType() { return state.menuType; } },
+    closest(selector) { return options.drawerAvailable === false || selector !== '.drawer' ? null : drawer; },
+    getBoundingClientRect() { return rect(state.drawerOpen && state.drawerVisible); },
+  };
+  const toggle = {
+    click() {
+      toggleClicks++;
+      state.drawerOpen = !state.drawerOpen;
+      state.drawerVisible = options.drawerVisibleOnOpen !== false && state.drawerOpen;
+    },
+  };
+  const drawer = {
+    querySelector(selector) {
+      if (selector === ':scope > .drawer-toggle') return toggle;
+      if (selector === ':scope > .drawer-content') return drawerPanel;
+      return null;
+    },
+  };
   const context = {
     get characterId() { return state.characterId; },
     get groupId() { return state.groupId; },
     get characters() { return state.characters; },
-    async selectCharacterById(index, options) {
-      calls.push({ index, options });
+    async selectCharacterById(index, selectOptions) {
+      calls.push({ index, options: selectOptions });
       if (state.groupId != null || String(state.characterId) !== String(index)) {
         state.characterId = index;
         state.groupId = null;
         state.menuType = 'recent';
-      } else if (options?.switchMenu !== false) {
+        state.nameValue = '';
+        state.drawerOpen = false;
+        state.drawerVisible = false;
+      } else if (selectOptions?.switchMenu !== false) {
         state.menuType = 'character_edit';
         state.nameValue = state.characters[index].name;
       }
@@ -44,20 +81,30 @@ function makeHost(initialIndex, groupId = null, headerAvailable = true) {
     },
   };
   const sandbox = {
+    window: {
+      innerWidth: 1024,
+      innerHeight: 768,
+      getComputedStyle() {
+        const visible = state.drawerOpen && state.drawerVisible;
+        return { display: visible ? 'block' : 'none', visibility: visible ? 'visible' : 'hidden', opacity: visible ? '1' : '0' };
+      },
+    },
     document: {
       getElementById(id) {
-        if (id === 'rm_button_selected_ch') return headerAvailable ? nativeHeader : null;
-        if (id === 'right-nav-panel') return { dataset: { menuType: state.menuType } };
-        if (id === 'rm_ch_create_block') return {};
-        if (id === 'character_name_pole') return { value: state.nameValue };
+        if (id === 'rm_button_selected_ch') return options.headerAvailable === false ? null : nativeHeader;
+        if (id === 'right-nav-panel') return rightPanel;
+        if (id === 'rm_ch_create_block') return editPanel;
+        if (id === 'character_name_pole') return nameField;
         return null;
       },
     },
   };
-  vm.runInNewContext(source.slice(start, end).trim() + '\nthis.__selectCharacterForEditor = selectCharacterForEditor;', sandbox);
+  vm.runInNewContext(source.slice(start, end).trim()
+    + '\nthis.__selectCharacterForEditor = selectCharacterForEditor;', sandbox);
   return {
     state, calls, getContext: () => context,
-    clickCount: () => headerClicks,
+    headerClickCount: () => headerClicks,
+    toggleClickCount: () => toggleClicks,
     selectCharacterForEditor: sandbox.__selectCharacterForEditor,
   };
 }
@@ -69,33 +116,39 @@ const waitImmediately = async predicate => predicate();
   const index = await host.selectCharacterForEditor(host.getContext, 1, 'target.png', waitImmediately);
   assert.equal(index, 1);
   assert.equal(host.calls.length, 1, 'Changing character uses one native selection call only.');
-  assert.equal(host.clickCount(), 1, 'The native selected-character button opens the editor.');
+  assert.equal(host.toggleClickCount(), 1, 'The closed outer drawer is opened exactly once.');
+  assert.equal(host.headerClickCount(), 1, 'The native selected-character header runs after the drawer opens.');
+  assert.equal(host.state.drawerOpen, true);
   assert.equal(host.state.menuType, 'character_edit');
   assert.equal(host.state.nameValue, 'Target');
 }
 {
-  const host = makeHost(1);
+  const host = makeHost(1, { drawerInitiallyOpen: true });
   const index = await host.selectCharacterForEditor(host.getContext, 1, 'target.png', waitImmediately);
   assert.equal(index, 1);
   assert.equal(host.calls.length, 0, 'An already-selected target does not reload its chat.');
-  assert.equal(host.clickCount(), 1, 'The native header directly opens the selected target editor.');
-  assert.equal(host.state.menuType, 'character_edit');
+  assert.equal(host.toggleClickCount(), 0, 'An already-open drawer must not be toggled closed.');
+  assert.equal(host.headerClickCount(), 1);
+  assert.equal(host.state.drawerOpen, true);
 }
 {
-  const host = makeHost(0, 'group-1');
+  const host = makeHost(0, { groupId: 'group-1' });
   const index = await host.selectCharacterForEditor(host.getContext, 1, 'target.png', waitImmediately);
   assert.equal(index, 1);
-  assert.equal(host.calls.length, 1, 'A group context is cleared by one native target selection.');
+  assert.equal(host.calls.length, 1);
   assert.equal(host.state.groupId, null);
-  assert.equal(host.clickCount(), 1);
+  assert.equal(host.toggleClickCount(), 1);
+  assert.equal(host.state.drawerOpen, true);
   assert.equal(host.state.menuType, 'character_edit');
 }
 {
-  const host = makeHost(0, null, false);
+  const host = makeHost(0, { headerAvailable: false });
   const index = await host.selectCharacterForEditor(host.getContext, 1, 'target.png', waitImmediately);
   assert.equal(index, 1);
-  assert.equal(host.calls.length, 2, 'If the native header is unavailable, the explicit switchMenu API is used as fallback.');
+  assert.equal(host.calls.length, 2, 'The native switchMenu API remains a compatibility fallback.');
   assert.equal(host.calls[1].options.switchMenu, true);
+  assert.equal(host.toggleClickCount(), 1, 'The drawer opens before the fallback editor selection.');
+  assert.equal(host.state.drawerOpen, true);
   assert.equal(host.state.menuType, 'character_edit');
 }
 {
@@ -105,4 +158,20 @@ const waitImmediately = async predicate => predicate();
     /角色列表中已找不到目标角色/,
   );
 }
-console.log('Gallery native character-editor navigation and fallback tests passed.');
+{
+  const host = makeHost(1, { drawerVisibleOnOpen: false });
+  await assert.rejects(
+    host.selectCharacterForEditor(host.getContext, 1, 'target.png', waitImmediately),
+    /角色管理抽屉未能展开或实际可见/,
+  );
+  assert.equal(host.state.drawerOpen, true);
+  assert.equal(host.headerClickCount(), 0, 'A hidden drawer must never be treated as an opened editor.');
+}
+{
+  const host = makeHost(1, { drawerAvailable: false });
+  await assert.rejects(
+    host.selectCharacterForEditor(host.getContext, 1, 'target.png', waitImmediately),
+    /未找到酒馆原生角色管理抽屉/,
+  );
+}
+console.log('Gallery native drawer visibility, role selection and editor navigation tests passed.');
