@@ -250,13 +250,13 @@ assert.doesNotMatch(moduleSource, /freesia-gallery-character-edit-button/,
   'The record detail no longer offers a character-editor jump button');
 assert.match(moduleSource, /function openCharacterDescriptionEditor\(character, preview\)/);
 assert.match(moduleSource, /context\.POPUP_TYPE\.INPUT/);
-const descriptionEditorSource = moduleSource.match(/async function openCharacterDescriptionEditor[\\s\\S]*?\\n    function getCharacterAttributionLabel/);
+const descriptionEditorSource = moduleSource.match(/async function openCharacterDescriptionEditor[\s\S]*?\n    function getCharacterAttributionLabel/);
 assert.ok(descriptionEditorSource, 'The description editor implementation is available for native popup checks.');
 assert.match(descriptionEditorSource[0], /rows: 18/);
 assert.match(descriptionEditorSource[0], /wide: true/);
-assert.doesNotMatch(descriptionEditorSource[0], /large:\\s*true/,
+assert.doesNotMatch(descriptionEditorSource[0], /large:\s*true/,
   'The native INPUT popup must not force a 90dvh dialog.');
-assert.doesNotMatch(descriptionEditorSource[0], /allowVerticalScrolling:\\s*true/,
+assert.doesNotMatch(descriptionEditorSource[0], /allowVerticalScrolling:\s*true/,
   'The native vertical scrolling flag only affects popup-content, not the INPUT textarea.');
 assert.match(moduleSource, /\/api\/characters\/merge-attributes/);
 assert.match(moduleSource, /data: \{ description: value \}/);
