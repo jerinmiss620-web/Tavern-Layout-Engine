@@ -244,14 +244,22 @@ assert.match(moduleSource, /openWorldInfoEditor\(name\)/);
 assert.match(moduleSource, /world_editor_select/);
 assert.match(moduleSource, /createNavigationLink\(/);
 assert.match(moduleSource, /freesia-gallery-character-name/);
-assert.match(moduleSource, /freesia-gallery-character-edit-button/);
-assert.match(moduleSource, /const editButton = createElement\('button', 'menu_button freesia-gallery-character-edit-button', '···'\)/);
-assert.doesNotMatch(moduleSource, /freesia-gallery-character-link/);
+assert.match(moduleSource, /fa-solid fa-star fav_on freesia-gallery-detail-favorite/);
+assert.doesNotMatch(moduleSource, /freesia-gallery-character-edit-button/,
+  'The record detail no longer offers a character-editor jump button');
+assert.match(moduleSource, /function openCharacterDescriptionEditor\(character, preview\)/);
+assert.match(moduleSource, /context\.POPUP_TYPE\.INPUT/);
+assert.match(moduleSource, /\/api\/characters\/merge-attributes/);
+assert.match(moduleSource, /data: \{ description: value \}/);
+assert.match(moduleSource, /freesia-gallery-character-link/);
 assert.match(moduleSource, /freesia-gallery-lorebook/);
 assert.match(moduleSource, /freesia-gallery-detail-chat-count/);
 assert.match(moduleSource, /\.freesia-gallery-chat-count \{[^}]*font-size: clamp\(10px,0\.72em,12px\);/, "The chat count uses a bounded readable font size");
-assert.ok(moduleSource.includes("main.append(heading, metadata, description);"),
-  "Detail layout is name/worldbook, metadata/actions, then description");
+assert.ok(moduleSource.includes("main.append(heading, metadata, descriptionWrap);"),
+  "Detail layout keeps the same three rows; the expand icon is inside the existing description row");
+assert.match(moduleSource, /freesia-gallery-description-edit \{ position: absolute;/,
+  "The description editor control overlays the description area instead of creating a new row");
+assert.match(moduleSource, /freesia-gallery-description-wrap \{ position: relative; display: flex; flex: 1 1 0;/);
 assert.match(moduleSource, /--freesia-gallery-description-padding: 8px 10px/,
   "Desktop description padding has a base value outside the mobile media query");
 assert.match(moduleSource, /freesia-gallery-detail-meta/);
