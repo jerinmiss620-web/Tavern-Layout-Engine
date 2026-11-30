@@ -461,9 +461,10 @@ const detailName = dom.window.document.querySelector('.freesia-gallery-character
 assert.ok(detailName, 'The character name is rendered as plain text');
 assert.equal(detailName.textContent, 'Alpha');
 assert.equal(detailName.closest('a'), null, 'The character name is not a navigation link');
+const headerClicksBeforeName = selectedHeaderClickCount;
 detailName.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }));
 await wait();
-assert.equal(selectedHeaderClickCount, initialHeaderClickCount,
+assert.equal(selectedHeaderClickCount, headerClicksBeforeName,
   'Clicking the name does not switch characters or open the editor');
 assert.equal(dom.window.document.querySelector('.freesia-gallery-character-edit-button'), null);
 
