@@ -71,3 +71,15 @@ Updated: 2026-11-30
 - Replaced Gallery Home's direct `/script.js` import and direct `select_selected_character()` invocation with the supported `SillyTavern.getContext().selectCharacterById()` selection followed by a click on the native `#rm_button_selected_ch` header. TauriTavern binds this header's click handler to `select_selected_character(this_chid)` and the native `character_edit` menu transition.
 - Editor readiness now requires `#right-nav-panel.dataset.menuType === 'character_edit'`, visible `#rm_ch_create_block`, and the target name in `#character_name_pole`. This prevents a recent-chat view from being treated as success.
 - The development Core source is synchronized with this navigation implementation, but the published Test Core v0.3.324 artifact and its offline fallback remain unchanged. Gallery Home remote module v1.1.7 is pinned to immutable source commit `11894fd7a700d0c21c074a1c705ac140dd692400`, SHA-256 `d9a3e0ff5b0c858261a461b8a64c9e9ce91172081ad5416a23f25c6277032cba`, 133022 UTF-8 bytes. Test Loader 0.3.8 and Stable production artifacts remain unchanged.
+
+## 2026-11-30 · Gallery Home 1.1.9 native editor navigation regression fix
+
+- Root cause in Test Core v0.3.326: Gallery Home v1.1.8 reintroduced `importHostModule('/script.js')` from the Blob ESM module. This repeated the host-module import boundary that had previously produced `Cannot access 'SlashCommandParser' before initialization`.
+- The v0.3.326 and v0.3.325 character-navigation functions were byte-identical; v0.3.326 primarily corrected the Record Preview runtime-version label and did not change the failing navigation path.
+- The previous automated test replaced `window.Function(... import(url))` with a fake `/script.js` namespace, so it never exercised the real host module graph.
+- Gallery Home v1.1.9 removes the `/script.js` import from character navigation. It uses `SillyTavern.getContext().selectCharacterById()`, then reuses TauriTavern 2.5.0's native `#rm_button_selected_ch` click handler, which calls `select_selected_character(this_chid)`.
+- Selection and editor readiness are verified by stable avatar, active character, group state, native menu type, visible editor panel and target name field. Failure toasts include stage and current UI diagnostics.
+- Test Core v0.3.327 embeds the same updated Gallery fallback. Test Manifest pins Gallery Home 1.1.9 to immutable source commit `49adec7755c97230f9c0719fef4abba598ef284a` (SHA-256 `2aa013e8b10e140fbbaba2ff9f23abb9b977683c26b86d5338da326e7fb2d94b`; 135088 UTF-8 bytes).
+- Test Loader 0.3.8 remains unchanged. Stable Core, Stable Loader, Bootstrap and Stable manifests remain untouched.
+- Automated display tests now simulate the actual TauriTavern native header handler rather than a mocked `/script.js` module. Real ST/TT confirmation remains a separate final acceptance step.
+
