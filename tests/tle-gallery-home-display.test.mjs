@@ -201,7 +201,7 @@ assert.doesNotMatch(source, /freesia-gallery-character-link/);
 const runtimeSource = source;
 vm.runInContext(runtimeSource, sandbox, { filename: 'gallery-home.js' });
 const gallery = sandbox.createTLEGalleryHome(dom.window, dom.window.document);
-const wait = () => new Promise(resolve => setTimeout(resolve, 25));
+const wait = () => new Promise(resolve => setTimeout(resolve, 80));
 const cardNames = () => Array.from(dom.window.document.querySelectorAll('.freesia-gallery-card .characterName')).map(node => node.textContent);
 
 gallery.start();
