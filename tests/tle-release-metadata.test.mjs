@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 
 const root = new URL('../', import.meta.url);
 const fileUrl = path => new URL(path, root);
@@ -22,6 +23,12 @@ function compareVersions(a, b) {
     if (av !== bv) return av > bv ? 1 : -1;
   }
   return 0;
+}
+
+function checkPinnedUrl(urlText, commit, path, label) {
+  assert.match(commit || '', /^[a-f0-9]{40}$/, label + ': invalid source_commit');
+  assert.equal(urlText, `https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/${commit}/${path}`,
+    label + ': immutable source URL must match its Commit and path');
 }
 
 function checkInfo(info, label) {
@@ -60,6 +67,33 @@ assert.equal(test.channel, 'test');
 checkRelease('stable', stable.latest_version, 'releases/v' + stable.latest_version + '/', 'releases/v' + stable.latest_version + '/TLE-' + stable.latest_version + '-import.json');
 checkRelease('test', test.latest_version, 'test-releases/v' + test.latest_version + '/', 'test-releases/v' + test.latest_version + '/TLE-' + test.latest_version + '-TEST-import.json');
 
+const testLoaderRelease = test.loader_release;
+assert.ok(testLoaderRelease, 'Test channel must pin a Test Loader release.');
+assert.equal(testLoaderRelease.version, '0.3.8', 'Only the current Test Loader release is supported.');
+assert.equal(testLoaderRelease.source_path, 'loader/TLE-Remote-Loader-Test-0.3.8.js');
+assert.equal(testLoaderRelease.installer_path, 'loader/TLE-Remote-Loader-Test-0.3.8.json');
+checkPinnedUrl(testLoaderRelease.source_url, testLoaderRelease.source_commit, testLoaderRelease.source_path, 'Test Loader');
+const testLoaderSource = read(testLoaderRelease.source_path);
+const testLoaderInstaller = json(testLoaderRelease.installer_path);
+assert.equal(createHash('sha256').update(testLoaderSource, 'utf8').digest('hex'), testLoaderRelease.sha256);
+assert.equal(Buffer.byteLength(testLoaderSource, 'utf8'), testLoaderRelease.size_bytes);
+assert.equal(testLoaderInstaller.type, 'script');
+assert.equal(testLoaderInstaller.enabled, false);
+assert.equal(testLoaderInstaller.content, testLoaderSource);
+assert.equal(testLoaderInstaller.id, 'a6bbd9ef-0c65-4f43-9c9b-f8f2a0d1c7e4');
+checkInfo(testLoaderInstaller.info, 'Test Loader 0.3.8');
+assert.ok(testLoaderSource.includes("const LOADER_VERSION = '0.3.8';"));
+assert.match(testLoaderSource, /const CHANNEL = 'test';/);
+assert.ok(testLoaderSource.includes('/integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json'));
+
+const activeTestLoaderArtifacts = readdirSync(fileUrl('loader'))
+  .filter(name => name.startsWith('TLE-Remote-Loader-Test-') && (name.endsWith('.js') || name.endsWith('.json')))
+  .sort();
+assert.deepEqual(activeTestLoaderArtifacts, [
+  'TLE-Remote-Loader-Test-0.3.8.js',
+  'TLE-Remote-Loader-Test-0.3.8.json',
+].sort(), 'Only the current Test Loader JS/JSON pair may remain in loader/.');
+
 const loaderSource = read('loader/TLE-Remote-Loader-Stable-0.3.1.js');
 const loader = json('loader/TLE-Remote-Loader-Stable-0.3.1.json');
 assert.equal(loader.type, 'script');
@@ -69,4 +103,4 @@ checkInfo(loader.info, 'Stable Loader 0.3.1');
 assert.ok(existsSync(fileUrl('loader/CHANGELOG-Stable-0.3.1.md')), 'Loader changelog missing');
 
 console.log('TLE release metadata checks passed: stable v' + stable.latest_version +
-  ', test v' + test.latest_version + ', Loader 0.3.1.');
+  ', test v' + test.latest_version + ', Stable Loader 0.3.1, Test Loader 0.3.8.');
