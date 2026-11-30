@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.321
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.337
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -848,7 +848,7 @@
   
     const manifestUrl = String(options.manifestUrl || (
       channel === 'test'
-        ? ROOT + 'feature/core-module-kernel-v0.3.304-20261128/modules/test.json'
+        ? ROOT + 'main/modules/test.json'
         : ROOT + 'main/modules/stable-v2.json'
     ));
   
@@ -9160,7 +9160,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       </section>`;
   }
 
-  const HOME_FEATURE_SECTION_MARKUP = "      <section class=\"tle-section\" data-tle-home-settings>\n        <strong>首页功能</strong>\n        <label class=\"tle-row\" style=\"justify-content:flex-start;gap:10px;margin-top:10px;\">\n          <input type=\"checkbox\" data-tle-setting=\"record-preview-enabled\">\n          <span>首页 · 记录预览</span>\n        </label>\n        <p class=\"tle-muted\">默认开启。开启后首页显示「记录预览」；点击首页右上角的切换图标，可快速返回酒馆默认首页，再次点击即可切回「记录预览」。关闭后恢复酒馆原生首页。记录预览头像由 TLE 独立控制：统一 2:3 比例、12px 圆角、无边框和无阴影，不影响酒馆原生头像。</p>\n      </section>\n";
+  const HOME_FEATURE_SECTION_MARKUP = "      <section class=\"tle-section\" data-tle-home-settings>\n        <strong>首页功能</strong>\n        <label class=\"tle-row\" style=\"justify-content:flex-start;gap:10px;margin-top:10px;\">\n          <input type=\"checkbox\" data-tle-setting=\"record-preview-enabled\">\n          <span>首页 · 记录预览 <small class='tle-muted' data-tle-gallery-version title='正在确认当前记录预览版本'>读取中…</small></span>\n        </label>\n        <p class=\"tle-muted\">默认开启。开启后首页显示「记录预览」；点击首页右上角的切换图标，可快速返回酒馆默认首页，再次点击即可切回「记录预览」。关闭后恢复酒馆原生首页。记录预览头像由 TLE 独立控制：统一 2:3 比例、12px 圆角、无边框和无阴影，不影响酒馆原生头像。</p>\n      </section>\n";
 
 
   function ensureHomeFeatureSection(panel) {
@@ -9773,6 +9773,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       state.panel = panel;
       panel.querySelectorAll('[data-tle-chat-action-settings], .tle-chat-action-settings, .tle-chat-action-setting').forEach(node => node.remove());
       ensureHomeFeatureSection(panel);
+      updateGalleryHomeVersionLabel();
       ensureCompatibilitySection(panel);
       const recordPreviewInput = panel.querySelector('[data-tle-setting="record-preview-enabled"]');
       if (recordPreviewInput) recordPreviewInput.checked = recordPreviewEnabled;
@@ -9796,14 +9797,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.321 · 打码侠与隐藏楼层保护</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.337 · 打码侠与隐藏楼层保护</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.321</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.337</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -10001,10 +10002,10 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>
         ${moduleChannel === 'test' ? `
         <div class="tle-module-health" data-tle-module-health>
-          <div class="tle-row"><strong>Test 模块状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>
+          <div class="tle-row"><strong>模块内部版本与状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>
           <div data-tle-module-health-items></div>
           <div class="tle-action-group">
-            <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块状态</button>
+            <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块版本</button>
           </div>
           <p class="tle-muted" data-tle-module-health-updated>仅查询运行状态，不改变模块、资源或用户设置。</p>
         </div>
@@ -10021,6 +10022,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     HOST_DOC.body.appendChild(panel);
     state.panel = panel;
     ensureHomeFeatureSection(panel);
+    updateGalleryHomeVersionLabel();
     ensureCompatibilitySection(panel);
     const recordPreviewInput = panel.querySelector('[data-tle-setting="record-preview-enabled"]');
     if (recordPreviewInput) recordPreviewInput.checked = recordPreviewEnabled;
@@ -14544,17 +14546,18 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     const items = root.querySelector('[data-tle-module-health-items]');
     const updated = root.querySelector('[data-tle-module-health-updated]');
     if (button) { button.disabled = true; button.textContent = '读取中…'; }
-    if (summary) summary.textContent = '正在读取模块状态';
+    if (summary) summary.textContent = '正在读取模块内部版本';
     try {
       const loaderModules = await moduleLoader.list();
       const snapshot = collectModuleRuntimeSnapshot();
       const kernelById = new Map(snapshot.kernel.modules.map(item => [item.id, item]));
       const rows = [];
-      const appendRow = (label, value) => {
+      const appendRow = (label, value, title = '') => {
         const row = HOST_DOC.createElement('div');
         row.className = 'tle-row';
         const nameNode = HOST_DOC.createElement('span');
         nameNode.textContent = label;
+        if (title) nameNode.title = String(title);
         const valueNode = HOST_DOC.createElement('span');
         valueNode.textContent = value;
         row.append(nameNode, valueNode);
@@ -14566,7 +14569,11 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
         `${snapshot.loader.started ? '已启动' : '未启动'} · Manifest ${snapshot.loader.manifestLoaded ? '已载入' : '未载入'} · ${snapshot.loader.moduleCount} 项`);
       for (const item of loaderModules) {
         const runtime = kernelById.get(item.id);
-        let detail = `${moduleHealthStatusLabel(item.status)} · v${item.version || runtime?.version || '未知'}`;
+        const moduleVersion = item.version || runtime?.version || item.availableVersion || '未知';
+        let detail = `${moduleHealthStatusLabel(item.status)} · 内部版本 v${moduleVersion}`;
+        if (item.availableVersion && item.availableVersion !== moduleVersion) {
+          detail += ` · 可用 v${item.availableVersion}`;
+        }
         if (item.id === 'core.services-smoke') {
           detail += snapshot.servicesSmoke.status === 'PASS' ? ' · Smoke PASS' : ' · Smoke 未通过或尚未运行';
         }
@@ -14578,13 +14585,13 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
         }
         const error = item.error || runtime?.error;
         if (error) detail += ` · 错误：${String(error).slice(0, 120)}`;
-        appendRow(item.name || item.id, detail);
+        appendRow(item.name || item.id, detail, item.id);
       }
       if (!loaderModules.length) appendRow('模块清单', '暂无模块记录');
       if (snapshot.loader.lastError) appendRow('Loader 最近错误', snapshot.loader.lastError);
       if (items) items.replaceChildren(...rows);
-      if (summary) summary.textContent = snapshot.servicesSmoke.status === 'PASS'
-        ? 'Core Services Smoke PASS' : '模块状态已读取';
+      if (summary) summary.textContent = '已读取 ' + loaderModules.length + ' 个模块版本'
+        + (snapshot.servicesSmoke.status === 'PASS' ? ' · Smoke PASS' : '');
       if (updated) updated.textContent =
         `最近读取：${new Date().toLocaleString()}。只读检查，不执行启停或设置操作。`;
     } catch (error) {
@@ -15681,8 +15688,157 @@ function createTLEHDAvatarEngine(SCRIPT_WIN, WIN, DOC) {
 function createTLEGalleryHome(window, document) {
     'use strict';
 
+    // TLE_GALLERY_DRAWER_VISIBILITY_FIX
+    function getCharacterManagementDrawer() {
+        const rightPanel = document.getElementById('right-nav-panel');
+        const drawer = rightPanel?.closest?.('.drawer');
+        const toggle = drawer?.querySelector?.(':scope > .drawer-toggle');
+        const panel = drawer?.querySelector?.(':scope > .drawer-content') || rightPanel;
+        return { rightPanel, drawer, toggle, panel };
+    }
+
+    function isElementVisible(element) {
+        if (!element) return false;
+        const style = window.getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        const width = Number(rect.width ?? (rect.right - rect.left));
+        const height = Number(rect.height ?? (rect.bottom - rect.top));
+        const viewportWidth = Number(window.innerWidth || 0);
+        const viewportHeight = Number(window.innerHeight || 0);
+        return style.display !== 'none'
+            && style.visibility !== 'hidden'
+            && style.opacity !== '0'
+            && width > 0
+            && height > 0
+            && (!viewportWidth || (rect.right > 0 && rect.left < viewportWidth))
+            && (!viewportHeight || (rect.bottom > 0 && rect.top < viewportHeight));
+    }
+
+    function isCharacterManagementDrawerOpen() {
+        const { panel } = getCharacterManagementDrawer();
+        return Boolean(panel?.classList?.contains('openDrawer') && isElementVisible(panel));
+    }
+
+    function isCharacterManagementDrawerVisible() {
+        const { rightPanel } = getCharacterManagementDrawer();
+        return isCharacterManagementDrawerOpen() && isElementVisible(rightPanel);
+    }
+
+    async function openCharacterManagementDrawer(waitForNativeCondition) {
+        const { toggle, panel } = getCharacterManagementDrawer();
+        if (!panel || !toggle || typeof toggle.click !== 'function') {
+            throw new Error('未找到酒馆原生角色管理抽屉及其开关按钮。');
+        }
+        // The caller conceals #right-nav-panel. Verify the outer drawer instead,
+        // so the default character-management list never flashes onscreen.
+        if (!panel.classList.contains('openDrawer')) toggle.click();
+        const opened = await waitForNativeCondition(isCharacterManagementDrawerOpen, 5000);
+        if (!opened) throw new Error('酒馆原生角色管理抽屉未能展开。');
+    }
+
+    async function selectCharacterForEditor(getContext, targetIndex, expectedAvatar, waitForNativeCondition) {
+        let context = getContext();
+        if (!context || !Array.isArray(context.characters)
+            || typeof context.selectCharacterById !== 'function') {
+            throw new Error('当前环境未提供酒馆原生角色选择 API。');
+        }
+        targetIndex = context.characters.findIndex(character => character?.avatar === expectedAvatar);
+        if (targetIndex < 0) throw new Error('角色列表中已找不到目标角色。');
+
+        const { rightPanel } = getCharacterManagementDrawer();
+        if (!rightPanel?.style) throw new Error('未找到酒馆原生角色编辑面板。');
+        const previousVisibility = rightPanel.style.visibility;
+        let restored = false;
+        const restorePanelVisibility = () => {
+            if (restored) return;
+            rightPanel.style.visibility = previousVisibility;
+            restored = true;
+        };
+
+        // Keep the outer drawer as a transition cover, but hide its default
+        // management screen. The native handler fills the target editor first.
+        rightPanel.style.visibility = 'hidden';
+
+        try {
+            await openCharacterManagementDrawer(waitForNativeCondition);
+            context = getContext();
+            const currentIndex = context?.characterId ?? context?.this_chid;
+            if (!context || !Array.isArray(context.characters)
+                || typeof context.selectCharacterById !== 'function') {
+                throw new Error('角色切换期间，酒馆原生角色上下文不可用。');
+            }
+            if (context.groupId != null || String(currentIndex) !== String(targetIndex)) {
+                await context.selectCharacterById(targetIndex);
+            }
+
+            const selectionReady = await waitForNativeCondition(() => {
+                const active = getContext();
+                const activeIndex = active?.characterId ?? active?.this_chid;
+                const activeCharacter = Array.isArray(active?.characters) && activeIndex != null
+                    ? active.characters[Number(activeIndex)]
+                    : null;
+                return Boolean(active && activeCharacter?.avatar === expectedAvatar
+                    && String(activeIndex) === String(targetIndex) && active?.groupId == null);
+            }, 5000);
+            if (!selectionReady) throw new Error('酒馆未能将目标角色切换为当前角色；已阻止打开错误的编辑对象。');
+
+            context = getContext();
+            const resolvedIndex = Array.isArray(context?.characters)
+                ? context.characters.findIndex(character => character?.avatar === expectedAvatar) : -1;
+            const activeIndex = context?.characterId ?? context?.this_chid;
+            const activeCharacter = Array.isArray(context?.characters) && activeIndex != null
+                ? context.characters[Number(activeIndex)] : null;
+            if (!context || resolvedIndex < 0 || String(activeIndex) !== String(resolvedIndex)
+                || activeCharacter?.avatar !== expectedAvatar || context.groupId != null) {
+                throw new Error('目标角色状态在打开编辑器前发生变化。');
+            }
+
+            const expectedName = String(activeCharacter?.name || activeCharacter?.data?.name || '').trim();
+            const editorFormReady = () => {
+                const active = getContext();
+                const index = active?.characterId ?? active?.this_chid;
+                const character = Array.isArray(active?.characters) && index != null
+                    ? active.characters[Number(index)] : null;
+                const editPanel = document.getElementById('rm_ch_create_block');
+                const nameField = document.getElementById('character_name_pole');
+                return Boolean(character?.avatar === expectedAvatar
+                    && String(index) === String(resolvedIndex) && active?.groupId == null
+                    && isCharacterManagementDrawerOpen()
+                    && rightPanel.dataset.menuType === 'character_edit'
+                    && editPanel && window.getComputedStyle(editPanel).display !== 'none'
+                    && editPanel.getBoundingClientRect().width > 0
+                    && editPanel.getBoundingClientRect().height > 0
+                    && nameField
+                    && (!expectedName || String(nameField.value || '').trim() === expectedName));
+            };
+
+            const revealCompletedEditor = async () => {
+                if (!await waitForNativeCondition(editorFormReady, 4000)) return false;
+                restorePanelVisibility();
+                return await waitForNativeCondition(() => {
+                    const editPanel = document.getElementById('rm_ch_create_block');
+                    return Boolean(editorFormReady() && isCharacterManagementDrawerVisible()
+                        && editPanel && window.getComputedStyle(editPanel).visibility !== 'hidden');
+                }, 4000);
+            };
+
+            const nativeHeader = document.getElementById('rm_button_selected_ch');
+            if (nativeHeader && typeof nativeHeader.click === 'function') {
+                nativeHeader.click();
+                if (await revealCompletedEditor()) return resolvedIndex;
+            }
+            const fallbackContext = getContext();
+            if (fallbackContext && typeof fallbackContext.selectCharacterById === 'function') {
+                await fallbackContext.selectCharacterById(resolvedIndex, { switchMenu: true });
+                if (await revealCompletedEditor()) return resolvedIndex;
+            }
+            throw new Error('已选中目标角色，但原生角色编辑表单未能在隐藏状态下就绪。');
+        } finally {
+            restorePanelVisibility();
+        }
+    }
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.321';
+    const VERSION = '0.3.337';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -15720,6 +15876,8 @@ function createTLEGalleryHome(window, document) {
         settingsPopupObserver: null,
         settingsPopupDialog: null,
         settingsPopupClickHandler: null,
+        greetingsDialogs: new Set(),
+        greetingsDialogSequence: 0,
         detailRoot: null,
         filesRoot: null,
         title: null,
@@ -15755,7 +15913,7 @@ function createTLEGalleryHome(window, document) {
     };
 
     const CSS = [
-        "#chat .welcomePanel." + ACTIVE_CLASS + " { --freesia-gallery-avatar-radius: 12px; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " { --freesia-gallery-avatar-radius: 12px; --freesia-gallery-description-margin: 0; --freesia-gallery-description-padding: 8px 10px; --freesia-gallery-description-size: inherit; --freesia-gallery-description-line: 1.4; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .welcomeRecent > .recentChatList:not(." + GRID_CLASS + ") { display: none !important; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " ." + GRID_CLASS + " { display: grid; grid-template-columns: repeat(var(--freesia-gallery-columns, 4), minmax(0, 1fr)); grid-auto-rows: auto; align-items: start; align-content: start; justify-content: stretch; gap: clamp(5px, 0.7vw, 8px); width: 100%; min-width: 0; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card { position: relative; display: block; width: 100%; min-width: 0; height: auto; min-height: 0; aspect-ratio: 2 / 3; align-self: start; margin: 0; padding: 0; box-sizing: border-box; --freesia-gallery-card-radius: var(--freesia-gallery-avatar-radius, 12px); border: 0 !important; border-image: none !important; border-image-source: none !important; border-radius: var(--freesia-gallery-card-radius) !important; box-shadow: none !important; filter: none !important; outline: 0 !important; background: transparent !important; overflow: hidden; cursor: default; }",
@@ -15809,29 +15967,58 @@ function createTLEGalleryHome(window, document) {
         "#chat .welcomePanel." + ACTIVE_CLASS + ".freesia-gallery-page-detail .freesia-gallery-files, #chat .welcomePanel." + ACTIVE_CLASS + ".freesia-gallery-page-files .freesia-gallery-detail { display: none; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + ".freesia-gallery-page-detail .freesia-gallery-detail, #chat .welcomePanel." + ACTIVE_CLASS + ".freesia-gallery-page-files .freesia-gallery-files { display: block; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-hero { display: grid; grid-template-columns: var(--freesia-gallery-detail-columns, minmax(180px, 262px) minmax(0, 1fr)); gap: var(--freesia-gallery-detail-gap, 24px); align-items: stretch; }",
-        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-avatar { display: block; align-self: start; grid-column: 1; grid-row: 1; width: 100% !important; height: auto !important; aspect-ratio: 3 / 4 !important; min-width: 0; min-height: 0; overflow: hidden; position: relative; border-radius: var(--freesia-gallery-avatar-radius, 12px) !important; }",
-        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-avatar img { display: block; position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: inherit !important; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-avatar { display: block; align-self: start; grid-column: 1; grid-row: 1; width: 100% !important; height: auto !important; aspect-ratio: 2 / 3 !important; min-width: 0 !important; min-height: 0 !important; max-width: none !important; max-height: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; box-sizing: border-box !important; overflow: hidden; position: relative; border-radius: var(--freesia-gallery-avatar-radius, 12px) !important; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-avatar > img { display: block; position: absolute; inset: 0; width: 100% !important; height: 100% !important; min-width: 0 !important; max-width: none !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; object-fit: cover !important; border-radius: inherit !important; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-main { display: flex; flex-direction: column; align-self: stretch; width: 100%; height: auto; min-width: 0; min-height: 0; gap: var(--freesia-gallery-detail-main-gap, 8px); box-sizing: border-box; }",
-        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-description { display: block; flex: 1 1 0; width: 100%; min-width: 0; min-height: 0 !important; height: 0 !important; max-height: none !important; margin: var(--freesia-gallery-description-margin, initial); padding: var(--freesia-gallery-description-padding, initial); box-sizing: border-box; font-size: var(--freesia-gallery-description-size, inherit); line-height: var(--freesia-gallery-description-line, normal); overflow: auto; resize: none; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-description-wrap { position: relative; display: flex; flex: 1 1 0; width: 100%; min-width: 0; min-height: 0; overflow: hidden; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-description { display: block; flex: 1 1 auto; width: 100%; min-width: 0; min-height: 0 !important; height: 100% !important; max-height: none !important; margin: var(--freesia-gallery-description-margin, initial); padding: var(--freesia-gallery-description-padding, initial); padding-inline-end: 34px; box-sizing: border-box; font-size: var(--freesia-gallery-description-size, inherit); line-height: var(--freesia-gallery-description-line, normal); overflow: auto; resize: none; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-description-edit { position: absolute; top: 5px; right: 6px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; min-width: 22px; min-height: 22px; margin: 0; padding: 2px; border: 0; border-radius: 4px; background: transparent; box-shadow: none; color: inherit; opacity: 0.72; cursor: pointer; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-description-edit:hover { opacity: 1; color: var(--SmartThemeQuoteColor, currentColor); }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-meta { display: flex; flex: 0 0 auto; align-items: center; flex-wrap: wrap; gap: 6px 10px; width: 100%; min-width: 0; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-meta-status { display: inline-flex; flex: 0 1 auto; align-items: center; min-width: 0; color: inherit; font-size: 0.82em; line-height: 1.3; opacity: 0.78; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-favorite { flex: 0 0 auto; font-size: 0.62em; line-height: 1; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-attribution { overflow-wrap: anywhere; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-greetings-button { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; margin-inline-start: auto; font-size: 1em; white-space: nowrap; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-greetings-button:disabled { opacity: 0.5; cursor: not-allowed; }",
+        "dialog.popup.freesia-gallery-greetings-popup { width: min(820px, calc(100vw - 28px)); min-width: 0; max-width: calc(100vw - 28px); max-height: min(88vh, 820px); max-height: min(88dvh, 820px); text-align: start; }",
+        "dialog.popup.freesia-gallery-greetings-popup .popup-body { display: flex; flex-direction: column; min-height: 0; max-height: min(88vh, 820px); max-height: min(88dvh, 820px); }",
+        "dialog.popup.freesia-gallery-greetings-popup .popup-content { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; max-height: min(84vh, 780px); max-height: min(84dvh, 780px); padding: 0 10px 10px; overflow: hidden; text-align: start; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-heading { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }",
+        "dialog.popup.freesia-gallery-greetings-popup .popup-header { flex: 1 1 auto; min-width: 0; margin: 0; text-align: start; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-count { flex: 0 0 auto; font-size: 1em; line-height: 1.3; opacity: 0.72; white-space: nowrap; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-list { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; max-height: min(76vh, 700px); max-height: min(76dvh, 700px); overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 10px; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-footer { flex: 0 0 auto; justify-content: center; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-item { display: flex; flex: 0 0 auto; flex-direction: column; gap: 6px; min-width: 0; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-item-heading { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-label { flex: 1 1 auto; min-width: 0; font-size: 1em; font-weight: 600; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-jump { flex: 0 0 auto; font-size: 1em; white-space: nowrap; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-preview { display: block; width: 100%; height: 9em; min-height: 9em; max-height: 12em; margin: 0; padding: 8px 10px; box-sizing: border-box; resize: none; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 0.9em; line-height: 1.5; user-select: text; }",
+        "@media screen and (max-width: 600px) { dialog.popup.freesia-gallery-greetings-popup { width: calc(100vw - 20px); min-width: 0; max-width: calc(100vw - 20px); max-height: 88vh; max-height: 88dvh; } dialog.popup.freesia-gallery-greetings-popup .popup-content { max-height: 86vh; max-height: 86dvh; padding-inline: 6px; } dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-list { max-height: 74vh; max-height: 74dvh; gap: 10px; } dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-preview { height: 8em; min-height: 8em; max-height: 10em; padding: 8px 10px; } dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-jump, dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-cancel { font-size: 1em; } }",
+        "@media screen and (max-width: 820px) { #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-meta { gap: 4px 8px; } #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-greetings-button { font-size: 1em; } }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-heading { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; text-align: left !important; flex-wrap: var(--freesia-gallery-detail-heading-wrap, wrap); gap: var(--freesia-gallery-detail-heading-gap, 8px 12px); width: 100%; min-width: 0; min-height: 0; overflow: var(--freesia-gallery-detail-heading-overflow, visible); }",
-        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-character-link { display: block; width: 100%; min-width: 0; overflow: hidden; color: inherit; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }",
-        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-character-link:hover, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-lorebook:hover, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-chat-count:hover { color: var(--SmartThemeQuoteColor, currentColor); text-decoration: underline; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-character-name { display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; color: inherit; text-overflow: ellipsis; white-space: nowrap; cursor: default; }",
+
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-lorebook:hover, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-chat-count:hover { color: var(--SmartThemeQuoteColor, currentColor); text-decoration: underline; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-session-card .chatNameContainer { display: flex; align-items: center; gap: 8px; min-width: 0; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-session-card .chatName { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-session-card .chatName { text-align: left !important; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-file-session-card .chatName { text-align: left !important; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-session-card .chatDate { flex: 0 0 auto; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-session-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 3px; margin-inline-start: auto; }",
-        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-name { flex: var(--freesia-gallery-detail-name-flex, 0 1 auto); min-width: 0; max-width: var(--freesia-gallery-detail-name-max, 100%); margin: 0; font-size: var(--freesia-gallery-detail-name-size, 1.5em); font-weight: 500; line-height: var(--freesia-gallery-detail-name-line, normal); white-space: var(--freesia-gallery-detail-name-white-space, normal); overflow: var(--freesia-gallery-detail-name-overflow, visible); text-overflow: var(--freesia-gallery-detail-name-text-overflow, clip); overflow-wrap: var(--freesia-gallery-detail-name-wrap, anywhere); text-align: left !important; margin-inline-end: auto; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-name { display: flex; flex: var(--freesia-gallery-detail-name-flex, 0 1 auto); align-items: center; gap: 6px; min-width: 0; max-width: var(--freesia-gallery-detail-name-max, 100%); margin: 0; font-size: var(--freesia-gallery-detail-name-size, 1.5em); font-weight: 500; line-height: var(--freesia-gallery-detail-name-line, normal); white-space: var(--freesia-gallery-detail-name-white-space, normal); overflow: var(--freesia-gallery-detail-name-overflow, visible); text-overflow: var(--freesia-gallery-detail-name-text-overflow, clip); overflow-wrap: var(--freesia-gallery-detail-name-wrap, anywhere); text-align: left !important; margin-inline-end: auto; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-lorebook { flex: var(--freesia-gallery-lorebook-flex, 0 1 auto); min-width: 0; margin-inline-start: auto; color: inherit; font-size: 0.9em; opacity: 0.76; text-decoration: none; cursor: pointer; white-space: var(--freesia-gallery-lorebook-white-space, normal); overflow: var(--freesia-gallery-lorebook-overflow, visible); text-overflow: var(--freesia-gallery-lorebook-text-overflow, clip); overflow-wrap: anywhere; text-align: right !important; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-chat-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: var(--freesia-gallery-detail-chat-margin, 12px 0 10px); }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-chat-count { display: inline-flex; align-items: center; color: inherit; font-size: 1.05em; font-weight: 500; text-decoration: none; cursor: pointer; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-files-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 8px; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-file-search { flex: 1 1 12em; min-width: 0; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-empty { padding: 24px 12px; text-align: center; opacity: 0.7; }",
-        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-identity:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-heading:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-date-row .chatDate:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-overlay > .chatMessageContainer:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-overlay > .chatStats:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-session-card:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-file-row:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-character-link:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-lorebook:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-chat-count:focus-visible { outline: 2px solid var(--SmartThemeQuoteColor, currentColor); outline-offset: 3px; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-identity:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-heading:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-date-row .chatDate:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-overlay > .chatMessageContainer:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-overlay > .chatStats:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-session-card:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-file-row:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-description-edit:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-lorebook:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-chat-count:focus-visible { outline: 2px solid var(--SmartThemeQuoteColor, currentColor); outline-offset: 3px; }",
         "@media screen and (min-width: 821px) { #chat .welcomePanel." + ACTIVE_CLASS + " { --freesia-gallery-header-wrap: nowrap; --freesia-gallery-header-gap: 8px; --freesia-gallery-summary-gap: 2px; } }",
         "@media screen and (max-width: 820px) { #chat .welcomePanel." + ACTIVE_CLASS + " { --freesia-gallery-detail-columns: 104px minmax(0, 1fr); --freesia-gallery-detail-gap: 8px; --freesia-gallery-detail-main-gap: 5px; --freesia-gallery-detail-heading-wrap: nowrap; --freesia-gallery-detail-heading-gap: 4px; --freesia-gallery-detail-heading-overflow: hidden; --freesia-gallery-detail-name-flex: 0 1 auto; --freesia-gallery-detail-name-max: 100%; --freesia-gallery-detail-name-size: 1.05em; --freesia-gallery-detail-name-line: 1.2; --freesia-gallery-detail-name-white-space: nowrap; --freesia-gallery-detail-name-overflow: hidden; --freesia-gallery-detail-name-text-overflow: ellipsis; --freesia-gallery-detail-name-wrap: normal; --freesia-gallery-lorebook-white-space: nowrap; --freesia-gallery-lorebook-overflow: hidden; --freesia-gallery-lorebook-text-overflow: ellipsis; --freesia-gallery-description-margin: 0; --freesia-gallery-description-padding: 6px 8px; --freesia-gallery-description-size: 0.86em; --freesia-gallery-description-line: 1.3; --freesia-gallery-detail-chat-margin: 10px 0 10px;  } }",
+        "dialog.popup.freesia-gallery-description-editor-popup .popup-body { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; height: 100%; }",
+        "dialog.popup.freesia-gallery-description-editor-popup .popup-content { flex: 0 0 auto; flex-grow: 0; min-height: 0; }",
+        "dialog.popup.freesia-gallery-description-editor-popup textarea.popup-input { flex: 1 1 auto; min-height: 0; height: auto; max-height: none; }",
+        "dialog.popup.freesia-gallery-description-editor-popup .popup-controls { flex: 0 0 auto; }",
     ].join('\n');
 
     function createElement(tagName, className, text) {
@@ -17123,6 +17310,7 @@ function createTLEGalleryHome(window, document) {
 
     async function openDetail(avatar) {
         if (!state.panel) return false;
+        closeAllGreetingsDialogs();
         state.selectedAvatar = avatar;
         state.fileSearch = '';
         state.detailCharacter = null;
@@ -17146,17 +17334,147 @@ function createTLEGalleryHome(window, document) {
         }
     }
 
+    // Gallery Home is loaded as a Blob ESM module. Import host modules through
+    // the host window's importer so they share the app's module graph.
+    const hostModulePromises = new Map();
+    function importHostModule(path) {
+        const key = String(path);
+        if (!hostModulePromises.has(key)) {
+            const task = Promise.resolve().then(() => {
+                const importHost = window.Function('url', 'return import(url)');
+                const moduleUrl = new window.URL(key, window.location.href).href;
+                return importHost(moduleUrl);
+            }).catch(error => {
+                hostModulePromises.delete(key);
+                throw error;
+            });
+            hostModulePromises.set(key, task);
+        }
+        return hostModulePromises.get(key);
+    }
+
     async function openCharacterManagement(avatar) {
         const found = findCharacter(avatar);
         if (found.index < 0 || !found.context || typeof found.context.selectCharacterById !== 'function') {
             reportError('当前环境无法打开角色编辑界面。');
             return false;
         }
+
+        const expectedAvatar = String(avatar);
+        let targetIndex = found.index;
+        let expectedName = String(found.character?.name || found.character?.data?.name || '').trim();
+        let stage = '准备角色切换';
+
         try {
-            await found.context.selectCharacterById(found.index, { switchMenu: true });
+            stage = '调用酒馆原生角色按钮打开编辑表单';
+            targetIndex = await selectCharacterForEditor(
+                () => getContext(),
+                targetIndex,
+                expectedAvatar,
+                waitForNativeCondition
+            );
+
+            const refreshed = findCharacter(expectedAvatar);
+            const active = getContext();
+            const activeIndex = active?.characterId ?? active?.this_chid;
+            const activeCharacter = Array.isArray(active?.characters) && activeIndex != null
+                ? active.characters[Number(activeIndex)]
+                : null;
+            if (refreshed.index < 0 || refreshed.character?.avatar !== expectedAvatar
+                || String(activeIndex) !== String(refreshed.index)
+                || activeCharacter?.avatar !== expectedAvatar
+                || active?.groupId != null) {
+                throw new Error('打开编辑面板前，目标角色不再是当前角色。');
+            }
+
+            targetIndex = refreshed.index;
+            expectedName = String(refreshed.character?.name || refreshed.character?.data?.name || expectedName).trim();
+
+            stage = '等待原生角色编辑面板就绪';
+            const editorReady = await waitForNativeCondition(() => {
+                const rightPanel = document.getElementById('right-nav-panel');
+                const editPanel = document.getElementById('rm_ch_create_block');
+                const nameField = document.getElementById('character_name_pole');
+                return Boolean(isCharacterManagementDrawerVisible()
+                    && rightPanel?.dataset.menuType === 'character_edit'
+                    && editPanel
+                    && window.getComputedStyle(editPanel).display !== 'none'
+                    && window.getComputedStyle(editPanel).visibility !== 'hidden'
+                    && editPanel.getBoundingClientRect().width > 0
+                    && editPanel.getBoundingClientRect().height > 0
+                    && nameField
+                    && (!expectedName || String(nameField.value || '').trim() === expectedName));
+            }, 4000);
+
+            if (!editorReady) {
+                const rightPanel = document.getElementById('right-nav-panel');
+                const editPanel = document.getElementById('rm_ch_create_block');
+                const nameField = document.getElementById('character_name_pole');
+                const actualMenu = rightPanel?.dataset.menuType || '未知';
+                const actualDisplay = editPanel ? window.getComputedStyle(editPanel).display : '不存在';
+                const actualName = String(nameField?.value || '').trim() || '空';
+                throw new Error('酒馆原生编辑面板未就绪（菜单=' + actualMenu
+                    + '；编辑区=' + actualDisplay
+                    + '；当前名称=' + actualName
+                    + '；目标名称=' + (expectedName || '未知') + '）。');
+            }
             return true;
         } catch (error) {
-            reportError('打开角色编辑界面失败。', error);
+            const active = getContext();
+            const rightPanel = document.getElementById('right-nav-panel');
+            const editPanel = document.getElementById('rm_ch_create_block');
+            const nameField = document.getElementById('character_name_pole');
+            const actualIndex = active?.characterId ?? active?.this_chid;
+            const actualName = String(nameField?.value || '').trim() || '空';
+            const diagnostic = '（阶段=' + stage
+                + '；目标索引=' + targetIndex
+                + '；当前索引=' + (actualIndex ?? '无')
+                + '；群组=' + (active?.groupId ?? '无')
+                + '；菜单=' + (rightPanel?.dataset.menuType || '未知')
+                + '；外层抽屉=' + (isCharacterManagementDrawerVisible() ? '已打开' : '未打开')
+                + '；编辑区=' + (editPanel ? window.getComputedStyle(editPanel).display : '不存在')
+                + '；名称=' + actualName + '）';
+            reportError('打开角色编辑界面失败：' + (error?.message || '未知原因') + diagnostic, error);
+            return false;
+        }
+    }
+
+    async function openCharacterGreetingEditor(avatar, entry) {
+        const opened = await openCharacterManagement(avatar);
+        if (!opened) return false;
+        try {
+            if (entry?.kind === 'default') {
+                const textarea = await waitForNativeElement('#firstmessage_textarea', 1200);
+                if (!textarea) throw new Error('未找到酒馆原生默认开场白编辑框。');
+                textarea.scrollIntoView?.({ block: 'center', behavior: 'auto' });
+                textarea.focus();
+                return true;
+            }
+
+            const alternateButton = document.querySelector('#firstMessageWrapper .open_alternate_greetings')
+                || document.querySelector('.open_alternate_greetings');
+            if (!alternateButton || typeof alternateButton.click !== 'function') {
+                throw new Error('未找到酒馆原生备选开场白入口。');
+            }
+            alternateButton.click();
+
+            const popup = await waitForNativeElement('.popup .alternate_grettings', 3000);
+            if (!popup) throw new Error('酒馆没有打开原生备选开场白编辑窗口。');
+            const fields = Array.from(popup.querySelectorAll('.alternate_greetings_list .alternate_greeting_text'));
+            const index = entry?.alternateIndex;
+            if (!Number.isInteger(index) || index < 0 || !fields[index]) {
+                throw new Error('没有找到对应的备选开场白编辑框。');
+            }
+
+            const field = fields[index];
+            const block = field.closest('.alternate_greeting');
+            const details = block?.querySelector('details');
+            if (details) details.open = true;
+            (block || field).scrollIntoView?.({ block: 'center', behavior: 'auto' });
+            field.focus();
+            return true;
+        } catch (error) {
+            reportError('跳转到开场白编辑位置失败。', error);
             return false;
         }
     }
@@ -17175,7 +17493,7 @@ function createTLEGalleryHome(window, document) {
 
         let importError = null;
         try {
-            const worldInfoModule = await import('/scripts/world-info.js');
+            const worldInfoModule = await importHostModule('/scripts/world-info.js');
             if (worldInfoModule && typeof worldInfoModule.openWorldInfoEditor === 'function') {
                 worldInfoModule.openWorldInfoEditor(name);
                 return true;
@@ -17209,6 +17527,307 @@ function createTLEGalleryHome(window, document) {
         return false;
     }
 
+
+    function isCharacterFavorite(character) {
+        const value = character && character.fav;
+        const normalized = String(value ?? '').trim().toLowerCase();
+        return value === true || value === 1 || normalized === 'true' || normalized === '1' || normalized === 'yes';
+    }
+
+    function getCharacterDescription(character) {
+        if (typeof character?.description === 'string') return character.description;
+        if (typeof character?.data?.description === 'string') return character.data.description;
+        return '';
+    }
+
+    async function openCharacterDescriptionEditor(character, preview) {
+        const context = getContext();
+        const avatar = String(character?.avatar || '').trim();
+        if (!avatar) {
+            reportError('无法识别目标角色卡，未打开描述编辑器。');
+            return false;
+        }
+        if (!context || typeof context.callGenericPopup !== 'function'
+            || !context.POPUP_TYPE || context.POPUP_TYPE.INPUT === undefined
+            || typeof context.getRequestHeaders !== 'function') {
+            reportError('当前酒馆环境未提供原生文本编辑弹窗或角色保存接口。');
+            return false;
+        }
+
+        const title = createElement('h3', 'freesia-gallery-description-popup-title',
+            '角色描述 · ' + String(character?.name || '未命名角色'));
+        const spec = String(character?.spec || character?.data?.spec || '').trim().toLowerCase();
+        const isV2Card = /^chara_card_v[2-9]$/.test(spec);
+        let saved = false;
+
+        try {
+            await context.callGenericPopup(title, context.POPUP_TYPE.INPUT, getCharacterDescription(character), {
+                rows: 18,
+                wide: true,
+                large: true,
+                okButton: '保存',
+                cancelButton: '取消',
+                onOpen: popup => {
+                    popup.dlg.classList.add('freesia-gallery-description-editor-popup');
+                },
+                onClosing: async popup => {
+                    if (Number(popup?.result) < 1) return true;
+                    const value = String(popup?.value ?? '');
+                    const payload = isV2Card
+                        ? { avatar, data: { description: value } }
+                        : { avatar, description: value };
+
+                    try {
+                        const response = await window.fetch('/api/characters/merge-attributes', {
+                            method: 'POST',
+                            headers: context.getRequestHeaders(),
+                            body: JSON.stringify(payload),
+                        });
+                        if (!response?.ok) {
+                            let message = '';
+                            try {
+                                const body = await response.json();
+                                message = String(body?.error || body?.message || '').trim();
+                            } catch (error) { /* Some host versions return an empty status response. */ }
+                            throw new Error(message || 'HTTP ' + String(response?.status ?? '未知'));
+                        }
+
+                        const liveContext = getContext();
+                        const liveCharacter = Array.isArray(liveContext?.characters)
+                            ? liveContext.characters.find(item => item?.avatar === avatar) || character
+                            : character;
+                        if (isV2Card) {
+                            liveCharacter.data = {
+                                ...(liveCharacter.data && typeof liveCharacter.data === 'object' ? liveCharacter.data : {}),
+                                description: value,
+                            };
+                            liveCharacter.description = value;
+                        } else {
+                            liveCharacter.description = value;
+                        }
+                        if (state.detailCharacter?.avatar === avatar) state.detailCharacter = liveCharacter;
+                        if (preview) preview.value = value || '暂无角色描述';
+                        saved = true;
+                        return true;
+                    } catch (error) {
+                        reportError('保存角色描述失败，编辑内容已保留。', error);
+                        return false;
+                    }
+                },
+            });
+            return saved;
+        } catch (error) {
+            reportError('打开角色描述编辑器失败。', error);
+            return false;
+        }
+    }
+
+    function getCharacterAttributionLabel(character) {
+        const creator = [character?.data?.creator, character?.creator]
+            .map(value => String(value ?? '').trim()).find(Boolean);
+        if (creator) return { text: '作者：' + creator, title: '角色卡作者：' + creator };
+        const rawTags = [
+            ...(Array.isArray(character?.data?.tags) ? character.data.tags : []),
+            ...(Array.isArray(character?.tags) ? character.tags : []),
+        ];
+        const tags = [...new Set(rawTags.map(value => String(value ?? '').trim()).filter(Boolean))];
+        if (tags.length) return { text: '标签：' + tags.join(' · '), title: '角色卡标签：' + tags.join('、') };
+        return { text: '未填写作者/标签', title: '角色卡没有提供作者或标签信息' };
+    }
+
+    function getCharacterGreetingEntries(character) {
+        const entries = [];
+        const firstMessage = typeof character?.first_mes === 'string'
+            ? character.first_mes
+            : (typeof character?.data?.first_mes === 'string' ? character.data.first_mes : '');
+        if (firstMessage.trim()) {
+            entries.push({ label: '默认开场白', text: firstMessage, kind: 'default' });
+        }
+        const rawAlternates = character?.data?.alternate_greetings ?? character?.alternate_greetings;
+        const alternates = Array.isArray(rawAlternates)
+            ? rawAlternates
+            : (typeof rawAlternates === 'string' ? [rawAlternates] : []);
+        alternates.forEach((message, index) => {
+            if (typeof message === 'string' && message.trim()) {
+                entries.push({
+                    label: '备选开场白 ' + (index + 1),
+                    text: message,
+                    kind: 'alternate',
+                    alternateIndex: index,
+                });
+            }
+        });
+        return entries;
+    }
+
+    function waitForNativeCondition(predicate, timeoutMs = 2500) {
+        return new Promise(resolve => {
+            const startedAt = Date.now();
+            let settled = false;
+            let timerId = null;
+            const finish = result => {
+                if (settled) return;
+                settled = true;
+                if (timerId !== null) window.clearTimeout(timerId);
+                resolve(Boolean(result));
+            };
+            const check = () => {
+                if (settled) return;
+                try {
+                    if (predicate()) {
+                        finish(true);
+                        return;
+                    }
+                } catch (error) { /* The host may still be rebuilding its native panel. */ }
+                if (Date.now() - startedAt >= timeoutMs) {
+                    finish(false);
+                    return;
+                }
+                timerId = window.setTimeout(check, 50);
+            };
+            check();
+        });
+    }
+
+    function waitForNativeElement(selector, timeoutMs = 2200) {
+        return new Promise(resolve => {
+            const existing = document.querySelector(selector);
+            if (existing) {
+                resolve(existing);
+                return;
+            }
+            if (typeof window.MutationObserver !== 'function' || !document.body) {
+                resolve(null);
+                return;
+            }
+
+            let settled = false;
+            let timeoutId = null;
+            const observer = new window.MutationObserver(() => {
+                const target = document.querySelector(selector);
+                if (target) finish(target);
+            });
+            const finish = target => {
+                if (settled) return;
+                settled = true;
+                observer.disconnect();
+                if (timeoutId !== null) window.clearTimeout(timeoutId);
+                resolve(target || null);
+            };
+            observer.observe(document.body, { childList: true, subtree: true });
+            timeoutId = window.setTimeout(() => finish(null), timeoutMs);
+        });
+    }
+
+    function closeAllGreetingsDialogs() {
+        for (const popup of [...state.greetingsDialogs]) {
+            try {
+                if (popup.open && typeof popup.close === 'function') popup.close();
+                else popup.removeAttribute('open');
+            } catch (error) { /* ignore */ }
+            popup.remove();
+        }
+        state.greetingsDialogs.clear();
+    }
+
+    function openGreetingsDialog(character, entries) {
+        if (!state.detailRoot || !Array.isArray(entries) || !entries.length || !document.body) return false;
+        closeAllGreetingsDialogs();
+        const popupTemplate = document.getElementById('popup_template');
+        let popup = popupTemplate?.content ? popupTemplate.content.cloneNode(true).querySelector('.popup') : null;
+        if (!popup) {
+            popup = createElement('dialog', 'popup');
+            const body = createElement('div', 'popup-body');
+            const content = createElement('div', 'popup-content');
+            const header = createElement('h3', 'popup-header');
+            content.append(header); body.append(content); popup.append(body);
+        }
+        popup.classList.add('freesia-gallery-greetings-popup', 'left_aligned_dialogue_popup');
+        popup.setAttribute('aria-modal', 'true');
+        popup.setAttribute('data-tle-gallery-greetings', '');
+        const sequence = ++state.greetingsDialogSequence;
+        const titleId = 'freesia-gallery-greetings-title-' + sequence;
+        popup.setAttribute('aria-labelledby', titleId);
+        const popupContent = popup.querySelector('.popup-content');
+        if (!popupContent) {
+            popup.remove();
+            reportError('当前酒馆的原生弹窗模板不完整，无法打开开场白列表。');
+            return false;
+        }
+        const title = popupContent.querySelector('.popup-header') || createElement('h3', 'popup-header');
+        title.id = titleId;
+        title.textContent = (character.name || '未命名角色') + ' · 开场白';
+        const heading = createElement('div', 'freesia-gallery-greetings-heading');
+        const count = createElement('span', 'freesia-gallery-greetings-count', entries.length + ' 条');
+        heading.append(title, count);
+        const list = createElement('div', 'freesia-gallery-greetings-list');
+        list.setAttribute('aria-label', '开场白只读预览列表');
+
+        const close = () => {
+            try {
+                if (popup.open && typeof popup.close === 'function') popup.close();
+                else popup.removeAttribute('open');
+            } catch (error) { /* ignore */ }
+            popup.remove();
+            state.greetingsDialogs.delete(popup);
+        };
+
+        entries.forEach(entry => {
+            const item = createElement('article', 'freesia-gallery-greeting-item');
+            const itemHeading = createElement('div', 'freesia-gallery-greeting-item-heading');
+            const label = createElement('div', 'freesia-gallery-greeting-label', entry.label);
+            const jumpButton = createElement('button', 'menu_button freesia-gallery-greeting-jump', '跳转');
+            jumpButton.type = 'button';
+            jumpButton.title = '跳转到酒馆原生编辑器中的' + entry.label;
+            jumpButton.setAttribute('aria-label', jumpButton.title);
+            jumpButton.addEventListener('click', event => {
+                event.preventDefault();
+                event.stopPropagation();
+                close();
+                void openCharacterGreetingEditor(character.avatar, entry);
+            });
+
+            const preview = createElement('textarea', 'text_pole freesia-gallery-greeting-preview');
+            preview.readOnly = true;
+            preview.rows = 5;
+            preview.value = entry.text;
+            preview.spellcheck = false;
+            preview.setAttribute('aria-label', entry.label + '正文预览');
+            preview.setAttribute('aria-readonly', 'true');
+
+            itemHeading.append(label, jumpButton);
+            item.append(itemHeading, preview);
+            list.append(item);
+        });
+
+        // Preview content remains read-only. The jump action only navigates to the native editor.
+        popupContent.replaceChildren(heading, list);
+        popup.querySelectorAll('.popup-crop-wrap, .popup-input, .popup-inputs, .popup-controls, .popup-button-close').forEach(element => element.remove());
+        const footer = createElement('div', 'popup-controls freesia-gallery-greetings-footer');
+        const cancelButton = createElement('button', 'menu_button freesia-gallery-greetings-cancel', '取消');
+        cancelButton.type = 'button';
+        cancelButton.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+        });
+        footer.append(cancelButton);
+        popup.querySelector('.popup-body')?.append(footer);
+        popup.addEventListener('click', event => { if (event.target === popup) close(); });
+        popup.addEventListener('cancel', event => { event.preventDefault(); close(); });
+        popup.addEventListener('close', () => { popup.remove(); state.greetingsDialogs.delete(popup); }, { once: true });
+        state.greetingsDialogs.add(popup);
+        document.body.append(popup);
+        try {
+            if (typeof popup.showModal === 'function') popup.showModal();
+            else popup.setAttribute('open', '');
+        } catch (error) {
+            console.warn('[Freesia Gallery] Native popup could not be opened with showModal().', error);
+            popup.setAttribute('open', '');
+        }
+        return true;
+    }
+
     function renderDetail() {
         if (!state.detailRoot || !state.detailCharacter) return;
         const character = state.detailCharacter;
@@ -17228,12 +17847,15 @@ function createTLEGalleryHome(window, document) {
         const main = createElement('div', 'freesia-gallery-detail-main');
         const heading = createElement('div', 'freesia-gallery-detail-heading');
         const nameHeading = createElement('h2', 'freesia-gallery-detail-name');
-        nameHeading.append(createNavigationLink(
-            'freesia-gallery-character-link',
-            character.name || '未命名角色',
-            '打开角色编辑界面：' + (character.name || '未命名角色'),
-            () => openCharacterManagement(character.avatar)
-        ));
+        const favorite = isCharacterFavorite(character);
+        if (favorite) {
+            const favoriteStar = createElement('i', 'fa-solid fa-star fav_on freesia-gallery-detail-favorite');
+            favoriteStar.title = '已收藏';
+            favoriteStar.setAttribute('aria-label', '已收藏');
+            nameHeading.append(favoriteStar);
+        }
+        const characterName = createElement('span', 'freesia-gallery-character-name', character.name || '未命名角色');
+        nameHeading.append(characterName);
         heading.append(nameHeading);
 
         const lorebook = showLorebook(character, context);
@@ -17245,12 +17867,40 @@ function createTLEGalleryHome(window, document) {
                 () => openBoundLorebook(lorebook)
             ));
         }
+        const metadata = createElement('div', 'freesia-gallery-detail-meta');
+        const attributionData = getCharacterAttributionLabel(character);
+        const attribution = createElement(
+            'span',
+            'freesia-gallery-detail-meta-status freesia-gallery-detail-attribution',
+            attributionData.text
+        );
+        attribution.title = attributionData.title;
+        const greetings = getCharacterGreetingEntries(character);
+        const greetingsButton = createElement(
+            'button',
+            'menu_button freesia-gallery-greetings-button',
+            greetings.length ? '开场白 ' + greetings.length : '暂无开场白'
+        );
+        greetingsButton.type = 'button';
+        greetingsButton.disabled = greetings.length === 0;
+        greetingsButton.title = greetings.length
+            ? '查看该角色已有的全部开场白'
+            : '当前角色没有可读取的开场白';
+        greetingsButton.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            openGreetingsDialog(character, greetings);
+        });
+        metadata.append(attribution, greetingsButton);
+
+        const descriptionWrap = createElement('div', 'freesia-gallery-description-wrap');
         const description = createElement('textarea', 'text_pole freesia-gallery-description');
         description.readOnly = true;
         description.rows = 3;
         description.setAttribute('aria-label', '角色描述');
         description.spellcheck = false;
-        description.value = String(character.description || character.data?.description || '暂无角色描述');
+        const currentDescription = getCharacterDescription(character);
+        description.value = currentDescription || '暂无角色描述';
 
         const nativeDescription = document.getElementById('description_textarea');
         if (nativeDescription && nativeDescription.className) {
@@ -17258,7 +17908,23 @@ function createTLEGalleryHome(window, document) {
             description.className = nativeDescription.className + ' freesia-gallery-description';
         }
 
-        main.append(heading, description);
+        const descriptionEditButton = createElement('button', 'freesia-gallery-description-edit');
+        descriptionEditButton.type = 'button';
+        descriptionEditButton.title = '放大查看与编辑角色描述';
+        descriptionEditButton.setAttribute('aria-label', '放大查看与编辑角色描述');
+        descriptionEditButton.append(createElement('i', 'fa-solid fa-expand'));
+        descriptionEditButton.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (descriptionEditButton.disabled) return;
+            descriptionEditButton.disabled = true;
+            void openCharacterDescriptionEditor(character, description).finally(() => {
+                if (descriptionEditButton.isConnected) descriptionEditButton.disabled = false;
+            });
+        });
+        descriptionWrap.append(description, descriptionEditButton);
+
+        main.append(heading, metadata, descriptionWrap);
         hero.append(avatar, main);
         fragment.append(hero);
 
@@ -17533,6 +18199,7 @@ function createTLEGalleryHome(window, document) {
         if (state.settingsPopupObserver) state.settingsPopupObserver.disconnect();
         state.settingsPopupObserver = null;
         clearNativeSettingsPopup();
+        closeAllGreetingsDialogs();
         if (state.observer) state.observer.disconnect();
         if (state.waitObserver) state.waitObserver.disconnect();
         state.observer = null;
@@ -18110,7 +18777,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.321',
+    coreVersion: '0.3.337',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -18287,7 +18954,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.321',
+    version: '0.3.337',
     ready: false,
     destroy,
     state,
@@ -18559,11 +19226,41 @@ function createTLEGalleryHome(window, document) {
   let galleryHomeOwner = 'fallback';
   const galleryModuleEventCleanups = [];
 
+  function updateGalleryHomeVersionLabel() {
+    const label = state.panel?.querySelector('[data-tle-gallery-version]');
+    if (!label) return false;
+    const moduleState = moduleKernel.get('gallery.home');
+    if (galleryHomeOwner === 'module' && moduleState?.status === 'active') {
+      const implementationVersion = String(galleryHome?.version || '').trim();
+      const manifestVersion = String(moduleState.version || '').trim();
+      if (implementationVersion && manifestVersion && implementationVersion !== manifestVersion) {
+        label.textContent = '版本不一致 · v' + implementationVersion;
+        label.title = '实际运行版本 v' + implementationVersion + '；模块清单版本 v' + manifestVersion;
+      } else {
+        label.textContent = 'v' + (implementationVersion || manifestVersion || '未知');
+        label.title = '当前运行：独立 Gallery Home 模块';
+      }
+      label.dataset.source = 'module';
+      return true;
+    }
+    if (galleryHomeOwner === 'fallback' && galleryHome?.version) {
+      label.textContent = 'Core 回退 v' + String(galleryHome.version);
+      label.title = '当前运行：Core 内置记录预览回退实现；独立模块未接管';
+      label.dataset.source = 'core-fallback';
+      return true;
+    }
+    label.textContent = '版本待确认';
+    label.title = '记录预览尚未确认实际运行来源';
+    label.dataset.source = 'pending';
+    return false;
+  }
+
   function startGalleryFallback() {
     if (state.destroyed || state.abort.signal.aborted) return false;
     if (galleryHomeOwner === 'fallback' && galleryHome && HOST_WIN.FreesiaGalleryHome === galleryHome) {
       galleryHome.setEnabled(recordPreviewEnabled);
       galleryHome.start();
+      updateGalleryHomeVersionLabel();
       return true;
     }
     try {
@@ -18572,6 +19269,7 @@ function createTLEGalleryHome(window, document) {
       fallback.start();
       galleryHome = fallback;
       galleryHomeOwner = 'fallback';
+      updateGalleryHomeVersionLabel();
       return true;
     } catch (error) {
       console.error('[TLE Gallery] Core fallback startup failed.', error);
@@ -18593,6 +19291,7 @@ function createTLEGalleryHome(window, document) {
       remote.start();
       galleryHome = remote;
       galleryHomeOwner = 'module';
+      updateGalleryHomeVersionLabel();
       return true;
     } catch (error) {
       console.error('[TLE Gallery] Remote module activation failed; retaining Core fallback.', error);
@@ -18607,11 +19306,14 @@ function createTLEGalleryHome(window, document) {
     else if (['module:stopped', 'module:failed', 'module:unregistered'].includes(meta?.event)) {
       startGalleryFallback();
     }
+    updateGalleryHomeVersionLabel();
   }
 
   for (const event of ['module:started', 'module:stopped', 'module:failed', 'module:unregistered']) {
     galleryModuleEventCleanups.push(moduleKernel.events.on(event, onGalleryModuleLifecycle));
   }
+  if (moduleKernel.getAPI('gallery.home')) activateGalleryModule();
+  updateGalleryHomeVersionLabel();
   /* TLE_GALLERY_MODULE_BRIDGE_END */
 
   /* TLE_CHAT_FADE_MODULE_BRIDGE_START */
@@ -18975,5 +19677,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.321 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.337 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();
