@@ -94,3 +94,12 @@ Updated: 2026-11-30
 - Test Core **v0.3.334**，Gallery Home **v1.1.18**，Test Loader **0.3.8**。Test Manifest 已固定模块源码 Commit、SHA-256 与 UTF-8 字节数；Test channel 已指向 v0.3.334。
 - GitHub Actions 回归与模块化 Test channel 远程固定源码校验通过：run `46434548744`。尚待 ST 1.19.0 / TT 2.4.0 实机验收。
 - Stable Core、Stable Loader、Bootstrap 与 Stable Manifest 未修改；本分支尚未合并到 `main`。
+
+## 2026-11-30 · Gallery Home 原生描述弹窗尺寸修复 v1.1.19
+
+- 对照 SillyTavern 1.19.0 与 TauriTavern 2.4.0 原生 `popup.js` / `popup.css`：`POPUP_TYPE.INPUT` 的标题位于 `.popup-content`，textarea 是 `.popup-body` 的直接子元素；这是原生结构，不应重排 DOM。
+- 空白区域根因是 Gallery 同时传入 `large: true` 与 `allowVerticalScrolling: true`：前者添加 `large_dialogue_popup`，强制弹窗高达 90dvh；后者只控制 `.popup-content` 的滚动，不能控制独立的 `.popup-input`。
+- 修复：保留原生 INPUT、`wide: true`、`rows: 18`、保存/取消与 onClosing 保存保护；移除 `large: true` 和 `allowVerticalScrolling: true`。不改原生 CSS、不注入全局样式、不重写 DOM，弹窗按标题、textarea 和按钮的自然高度展开。
+- 新增自动化断言：检查描述编辑器仍为 18 行宽屏 INPUT，并禁止重新引入 large 90dvh 和无效的 popup-content 纵向滚动选项。
+- Test Core **v0.3.335**，Gallery Home **v1.1.19**，Test Loader **0.3.8**。Test Manifest 固定模块源码 Commit、SHA-256、字节数；Test channel 已指向 v0.3.335。
+- Stable Core、Stable Loader、Bootstrap 与 Stable Manifest 未修改；仍在原开发分支，未合并到 `main`。
