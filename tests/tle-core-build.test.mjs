@@ -180,7 +180,6 @@ expectedTestCore = expectedTestCore.slice(0, expectedLoaderStart)
   + expectedTestCore.slice(expectedLoaderEnd + moduleLoaderEnd.length);
 
 // Gallery Home is independently versioned and pinned by modules/test.json.
-// The immutable Test Core may retain its previous offline fallback while the remote module advances.
 const galleryStartMarker = '/* TLE_GALLERY_HOME_START */';
 const galleryEndMarker = '/* TLE_GALLERY_HOME_END */';
 const expectedGalleryStart = expectedTestCore.indexOf(galleryStartMarker);
@@ -190,9 +189,17 @@ const testGalleryEnd = testCore.indexOf(galleryEndMarker, testGalleryStart);
 assert.ok(expectedGalleryStart >= 0 && expectedGalleryEnd > expectedGalleryStart
   && testGalleryStart >= 0 && testGalleryEnd > testGalleryStart,
   'Both Core candidates must retain their embedded Gallery Home fallback region.');
-expectedTestCore = expectedTestCore.slice(0, expectedGalleryStart)
-  + testCore.slice(testGalleryStart, testGalleryEnd + galleryEndMarker.length)
-  + expectedTestCore.slice(expectedGalleryEnd + galleryEndMarker.length);
+if (testCore.includes('TLE_GALLERY_DRAWER_VISIBILITY_FIX')) {
+  assert.equal(
+    testCore.slice(testGalleryStart, testGalleryEnd + galleryEndMarker.length),
+    expectedTestCore.slice(expectedGalleryStart, expectedGalleryEnd + galleryEndMarker.length),
+    'A Test Core carrying the Gallery drawer visibility fix must embed the current authoritative Gallery fallback.',
+  );
+} else {
+  expectedTestCore = expectedTestCore.slice(0, expectedGalleryStart)
+    + testCore.slice(testGalleryStart, testGalleryEnd + galleryEndMarker.length)
+    + expectedTestCore.slice(expectedGalleryEnd + galleryEndMarker.length);
+}
 // Older immutable Test candidates pointed to the legacy Stable manifest; newly
 // staged Test cores preserve the versioned Stable API-v2 path from the build.
 if (testCore.includes('main/modules/stable.json') && !testCore.includes('main/modules/stable-v2.json')) {
