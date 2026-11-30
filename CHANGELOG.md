@@ -4,6 +4,13 @@
 
 本索引只列已记录的发布版本。历史版本的源码及安装包已从展示目录清理；原始 Git 提交仍保留，回归测试必要的旧源码位于 `tests/fixtures/legacy/`。请从 [README](README.md) 进入最新安装流程，不要导入历史测试脚本。
 
+## 2026-12-01 · Test Core v0.3.338 · 模块版本展示与更新链修复
+
+- 引擎面板的模块版本列表不再限定 Test 通道；Stable/Test 两种 Core 构建均显示独立模块、子模块内部版本与运行状态。
+- 面板初始化时自动读取一次模块状态，保留手动刷新；该区域只读，不执行模块启停或更新。
+- Test Core 改为通过 `main/modules/test.json` 读取 Test Manifest，移除过期的固定 Commit。
+- Test Loader 0.3.8、Stable Loader Runtime 0.3.7、Bootstrap 1.0.6 和 Stable Core v0.3.314 不变。
+
 ## 2026-12-01 · Stable module refresh · Gallery Home 1.1.20 / Session Companion 1.0.3
 
 正式晋升 `gallery.home@1.1.20` 与 `session.companion@1.0.3` 至 Stable API v2。Gallery Home 修复原生角色编辑抽屉跳转与大描述弹窗布局；配套侠通过原生预设管理器缓存、并发请求合并和条目索引复用，降低角色专属预设条目方案加载耗时。Stable Manifest 与 Test Manifest 使用相同的固定源码 Commit、SHA-256 与 UTF-8 字节数。Stable Core v0.3.314、Stable Loader Runtime 0.3.7、Bootstrap 1.0.6 未修改；不通过 Core 补丁实现模块更新。
