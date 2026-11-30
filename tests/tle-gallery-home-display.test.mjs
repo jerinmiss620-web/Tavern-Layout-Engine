@@ -75,6 +75,8 @@ const requests = [];
 let drawerWasOpenWhenSelectionStarted = false;
 let nativeSelectionCompleted = false;
 let headerClickedWithDrawerOpen = false;
+let panelHiddenWhenSelectionStarted = false;
+let headerClickedWhilePanelHidden = false;
 const context = {
   menuType: 'characters',
   editorOpened: false,
@@ -98,6 +100,7 @@ const context = {
     this.lastSelectionOptions = options;
     if (!alreadySelected) {
       drawerWasOpenWhenSelectionStarted = drawerContent.classList.contains('openDrawer');
+      panelHiddenWhenSelectionStarted = rightPanel.style.visibility === 'hidden';
       await new Promise(resolve => setTimeout(resolve, 5));
       nativeSelectionCompleted = true;
     }
@@ -123,6 +126,7 @@ let selectedHeaderClickCount = 0;
 dom.window.document.getElementById('rm_button_selected_ch').addEventListener('click', () => {
   selectedHeaderClickCount++;
   headerClickedWithDrawerOpen = drawerContent.classList.contains('openDrawer');
+  headerClickedWhilePanelHidden = rightPanel.style.visibility === 'hidden';
   context.menuType = 'character_edit';
   context.editorOpened = true;
   dom.window.document.getElementById('right-nav-panel').dataset.menuType = 'character_edit';
@@ -189,6 +193,9 @@ assert.match(source, /await context\.selectCharacterById\(targetIndex\)/);
 const editorFlowStart = source.indexOf('async function selectCharacterForEditor(');
 const editorFlowEnd = source.indexOf('const GLOBAL_NAME', editorFlowStart);
 const editorFlow = source.slice(editorFlowStart, editorFlowEnd);
+assert.ok(editorFlow.indexOf("rightPanel.style.visibility = 'hidden'")
+  < editorFlow.indexOf('await openCharacterManagementDrawer(waitForNativeCondition)'),
+  'The default management screen is hidden before the drawer opens');
 assert.ok(editorFlow.indexOf('await openCharacterManagementDrawer(waitForNativeCondition)')
   < editorFlow.indexOf('await context.selectCharacterById(targetIndex)'),
   'The native destination drawer opens before the host starts loading the target chat');
@@ -386,6 +393,12 @@ assert.equal(drawerWasOpenWhenSelectionStarted, true,
   'The native destination drawer is already open when the host begins switching characters');
 assert.equal(nativeSelectionCompleted, true, 'The host chat load completes behind the open editor drawer');
 assert.equal(headerClickedWithDrawerOpen, true, 'The native editor header is triggered while the drawer is open');
+assert.equal(panelHiddenWhenSelectionStarted, true,
+  'The default management screen stays concealed while the target chat loads');
+assert.equal(headerClickedWhilePanelHidden, true,
+  'The native editor form is populated before the management panel is revealed');
+assert.notEqual(rightPanel.style.visibility, 'hidden',
+  'The completed native editor is revealed only after its form is ready');
 assert.equal(context.lastSelectionOptions, undefined, 'The native API default options are preserved');
 assert.equal(context.editorOpened, true, 'The dedicated action opens the native character edit panel');
 assert.equal(context.menuType, 'character_edit');

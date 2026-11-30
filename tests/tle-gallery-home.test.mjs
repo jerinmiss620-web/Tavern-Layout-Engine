@@ -16,10 +16,14 @@ assert.ok(stableCore.includes('Tavern Layout Engine · Host Diagnostics 2.0 · v
 assert.ok(developmentVersion, 'The development Core exposes its own version');
 assert.ok(core.includes(moduleSource.replaceAll('0.3.289', developmentVersion)),
   'Development Core must embed the maintained Gallery source byte-for-byte with its Core version pinned');
+assert.match(moduleSource, /function isCharacterManagementDrawerOpen\(\)/,
+  'Gallery navigation separately verifies that the outer native drawer is open');
 assert.match(moduleSource, /function isCharacterManagementDrawerVisible\(\)/,
-  'Gallery navigation must verify the outer native character drawer is actually visible');
+  'Gallery navigation verifies that the completed editor is actually visible');
+assert.match(moduleSource, /rightPanel\.style\.visibility = 'hidden'/,
+  'The default management screen stays concealed during the transition');
 assert.match(moduleSource, /await openCharacterManagementDrawer\(waitForNativeCondition\)/,
-  'Gallery navigation must open the outer native drawer before invoking the hidden editor header');
+  'Gallery opens the outer drawer while keeping its intermediate screen hidden');
 assert.match(core, /#\$\{ID\.nav\} > button \{\s*position: relative;\s*display: flex;/,
   'nav button positioning must live in the base rule');
 assert.doesNotMatch(core, /#\$\{ID\.nav\} > button \{ position: relative; \}/,

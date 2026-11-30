@@ -7,6 +7,8 @@ const testManifest = JSON.parse(read('channels/test.json'));
 
 assert.equal(testManifest.latest_version, testManifest.release.version);
 assert.match(core, /data-tle-module-health/);
+assert.match(core, /模块内部版本与状态（只读）/);
+assert.match(core, /内部版本 v/);
 assert.match(core, /data-tle-action="refresh-module-health"/);
 assert.match(core, /moduleChannel === 'test' \?/);
 assert.match(core, /moduleRuntime: moduleChannel === 'test' \?/);
@@ -37,4 +39,4 @@ assert.doesNotMatch(refresh, /moduleLoader\.(start|stop|enable|disable|uninstall
 assert.doesNotMatch(refresh, /moduleKernel\.(start|stop|register|unregister|replace|destroy)\s*\(/);
 assert.doesNotMatch(refresh, /localStorage|setItem\(|removeItem\(/);
 
-console.log('TLE Test-only module health diagnostics: read-only UI and runtime status contract passed.');
+console.log('TLE Test module-version diagnostics: all independent module and child versions are exposed read-only.');

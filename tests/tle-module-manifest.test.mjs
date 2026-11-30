@@ -17,7 +17,7 @@ const sessionFloorSource = read('modules/src/session-floor.js');
 const sessionMaskSource = read('modules/src/session-mask.js');
 const sessionCompanionSource = read('modules/src/session-companion.js');
 const organizerContentSource = read('modules/src/organizer-content.js');
-const galleryHomeSource = read('modules/src/gallery-home-1.1.15.js');
+const galleryHomeSource = read('modules/src/gallery-home-1.1.16.js');
 const stableGalleryHomeSource = read('modules/src/gallery-home-1.1.1.js');
 const chatFadeSource = read('modules/src/chat-fade.js');
 const chatScrollBottomSource = read('modules/src/chat-scroll-bottom.js');
@@ -37,6 +37,12 @@ assert.equal(test.project, 'Tavern Layout Engine');
 assert.equal(test.channel, 'test');
 assert.equal(test.core_api_version, 2);
 assert.equal(test.modules.length, 10, 'Test manifest must contain the existing nine modules plus Chat Scroll Bottom.');
+assert.equal(new Set(test.modules.map(module => module.id)).size, test.modules.length,
+  'Every independently versioned module must have a unique ID.');
+for (const entry of test.modules) {
+  assert.match(entry.version, /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/,
+    entry.id + ': every module and child module must declare its own SemVer.');
+}
 const pilot = test.modules.find(module => module.id === 'avatar.hd');
 const smoke = test.modules.find(module => module.id === 'core.services-smoke');
 assert.equal(pilot.id, 'avatar.hd');
@@ -105,20 +111,22 @@ assert.doesNotMatch(organizerContentSource, /^\s*import\s/m,
 
 const galleryHome = test.modules.find(module => module.id === 'gallery.home');
 assert.ok(galleryHome);
-assert.equal(galleryHome.version, '1.1.15');
+assert.equal(galleryHome.version, '1.1.16');
 assert.equal(galleryHome.api_version, 2);
 assert.equal(galleryHome.parent_id, null);
 assert.deepEqual(galleryHome.dependencies, []);
 assert.deepEqual(galleryHome.permissions, ['host:window', 'host:document']);
 assert.equal(galleryHome.enabled_by_default, true);
 assert.match(galleryHome.source_commit, /^[a-f0-9]{40}$/);
-assert.equal(galleryHome.source_path, 'modules/src/gallery-home-1.1.15.js');
+assert.equal(galleryHome.source_path, 'modules/src/gallery-home-1.1.16.js');
 assert.equal(galleryHome.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + galleryHome.source_commit + '/' + galleryHome.source_path);
 assert.equal(galleryHome.sha256, createHash('sha256').update(galleryHomeSource, 'utf8').digest('hex'));
 assert.equal(galleryHome.size_bytes, Buffer.byteLength(galleryHomeSource, 'utf8'));
 assert.match(galleryHomeSource, /async function selectCharacterForEditor\(getContext, targetIndex, expectedAvatar, waitForNativeCondition\)/);
 assert.match(galleryHomeSource, /function getCharacterManagementDrawer\(\)/);
+assert.match(galleryHomeSource, /function isCharacterManagementDrawerOpen\(\)/);
 assert.match(galleryHomeSource, /function isCharacterManagementDrawerVisible\(\)/);
+assert.ok(galleryHomeSource.includes("rightPanel.style.visibility = 'hidden'"));
 assert.match(galleryHomeSource, /await openCharacterManagementDrawer\(waitForNativeCondition\)/,
   'The outer native character drawer must open before the selected-character header is clicked.');
 assert.match(galleryHomeSource, /panel\?\.classList\?\.contains\('openDrawer'\)/,
