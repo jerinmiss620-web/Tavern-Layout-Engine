@@ -7,11 +7,11 @@
   "release": {
     "version": "0.3.321",
     "source_path": "test-releases/v0.3.321/TLE.js",
-    "source_commit": "550ae9f6cca05961ebf8b3d895b647af25aa5185",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/550ae9f6cca05961ebf8b3d895b647af25aa5185/test-releases/v0.3.321/TLE.js",
+    "source_commit": "413d116a7a1659c02f36a41a222031466d0590ec",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/413d116a7a1659c02f36a41a222031466d0590ec/test-releases/v0.3.321/TLE.js",
     "changelog_path": "test-releases/v0.3.321/CHANGELOG.md",
-    "sha256": "8c9d09ebd34ceb6bea3966e843480c95649485e7e2880b20da9bad3d65dd498a",
-    "size_bytes": 893453
+    "sha256": "5615faef41305f647d958e72db450bb1a3c5526478010dccbec24a65b17bbe24",
+    "size_bytes": 893734
   },
   "status": "TEST v0.3.321 · Session Shortcuts: 单击聊天右上角「···」打开会话侠，双击进入配置的原生快捷目标（默认酒馆助手脚本管理）；自动展开酒馆助手折叠区域、切换脚本页并滚动至最后一个可见脚本。当前角色绑定世界书可选。Stable Core v0.3.314、Stable Loader 0.3.6、Bootstrap 1.0.6 与 Stable API v2 均未修改。",
   "recommended_loader_version": "0.3.8",
