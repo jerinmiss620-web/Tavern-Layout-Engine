@@ -123,8 +123,8 @@ try {
     'the canonical Test module-manifest URL must remain unchanged during Core versioning');
   assert.equal(
     (development.match(/ROOT \+ 'main\/modules\/test\.json'/g) || []).length,
-    1,
-    'Core versioning must not duplicate the canonical Test manifest path'
+    2,
+    'The Core Module Loader and Gallery Home fallback must each resolve the canonical Test manifest exactly once'
   );
   assert.equal(installer.content, candidate, 'the disabled candidate backup installer must embed the exact Core');
   assert.equal(installer.enabled, false, 'candidate backup installers must remain disabled');
