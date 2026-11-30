@@ -13,7 +13,7 @@
     "sha256": "3eff1c0fdc126b4c0a9c197f2ebcb5c18eec8bbbf27c283f784bc8ad99260d74",
     "size_bytes": 934820
   },
-  "status": "TEST v0.3.338 · 模块版本与状态展示扩展到 Stable/Test；Test Manifest 地址修复为 main/modules/test.json。",
+  "status": "Test Core v0.3.338 reads the canonical main/modules/test.json manifest and exposes module versions. Stable Core v0.3.315 also exposes the read-only module-version list. Test Loader 0.3.8, Stable Loader Runtime 0.3.7 and Bootstrap 1.0.6 are unchanged.",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",

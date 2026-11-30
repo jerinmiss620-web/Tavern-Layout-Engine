@@ -2,16 +2,16 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "stable",
-  "latest_version": "0.3.314",
-  "minimum_loader_version": "0.3.6",
+  "latest_version": "0.3.315",
+  "minimum_loader_version": "0.3.7",
   "release": {
-    "version": "0.3.314",
-    "source_path": "releases/v0.3.314/TLE.js",
-    "source_commit": "078170c7b330380958420aa3d741061b2ab97547",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/078170c7b330380958420aa3d741061b2ab97547/releases/v0.3.314/TLE.js",
-    "changelog_path": "releases/v0.3.314/CHANGELOG.md",
-    "sha256": "883aafd4af50f93f1a3045b689604ecb666dd9c75a0650d3a0963f71fba8820f",
-    "size_bytes": 888902
+    "version": "0.3.315",
+    "source_path": "releases/v0.3.315/TLE.js",
+    "source_commit": "a26f3635c0eb872ead6d5cee5f2e2d50b354a120",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a26f3635c0eb872ead6d5cee5f2e2d50b354a120/releases/v0.3.315/TLE.js",
+    "changelog_path": "releases/v0.3.315/CHANGELOG.md",
+    "sha256": "0f6053e2e564bbc114af80f71c22e8d3875ea1430e5130b271dadbf02f7d6c52",
+    "size_bytes": 934820
   },
-  "notes": "Automated full-source regression and immutable module Commit / SHA-256 / byte-size verification passed. Stable API v2 promotes eight production modules through modules/stable-v2.json; legacy modules/stable.json remains for Core v0.3.313 and earlier. Stable Loader 0.3.6 and Bootstrap 1.0.6 are unchanged. No manual Test Loader or TT real-device acceptance is a gate for this modularization closeout."
+  "notes": "Stable Core v0.3.315 publishes the read-only module version/status list on Stable and displays Gallery Home's actual version beside Record Preview. Stable API v2 continues through modules/stable-v2.json. Stable Loader Runtime 0.3.7 and Bootstrap 1.0.6 are unchanged."
 }
