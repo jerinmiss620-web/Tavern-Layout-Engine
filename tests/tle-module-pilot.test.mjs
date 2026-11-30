@@ -29,7 +29,7 @@ assert.deepEqual(stableV2.modules.map(module => module.id), [
 assert.deepEqual(stable.modules.map(module => module.id), ['session', 'session.floor'],
   'Stable should promote Session Floor without promoting the separate Avatar pilot.');
 assert.equal(test.channel, 'test');
-assert.equal(test.modules.length, 10);
+assert.equal(test.modules.length, 11);
 assert.ok(test.modules.some(module => module.id === 'organizer.content' && module.version === '1.0.0'));
 assert.ok(test.modules.some(module => module.id === 'gallery.home' && module.version === '1.0.0'));
 assert.ok(test.modules.some(module => module.id === 'chat.fade' && module.version === '1.0.0'));
@@ -49,6 +49,9 @@ assert.equal(sessionFloor.parent_id, 'session');
 assert.deepEqual(sessionFloor.permissions, ['services:session-pages', 'services:chat-context', 'host:window', 'host:document']);
 assert.equal(sessionCompanion.api_version, 2);
 assert.equal(sessionCompanion.parent_id, 'session');
+const sessionShortcuts = test.modules.find(module => module.id === 'session.shortcuts');
+assert.equal(sessionShortcuts.parent_id, 'session');
+assert.equal(sessionShortcuts.version, '1.0.0');
 assert.deepEqual(sessionCompanion.permissions, ['services:session-pages', 'services:chat-context', 'services:resource-catalog', 'services:quick-ui', 'host:window', 'host:document']);
 assert.equal(sessionMask.api_version, 2);
 assert.equal(sessionMask.parent_id, 'session');
@@ -59,7 +62,7 @@ assert.match(core, /sessionPageRegistry\.service/);
 assert.match(core, /subscribeLifecycle\(handler\)/);
 assert.match(core, /emitChatContextLifecycle\('chat-root-changed'\)/);
 assert.doesNotMatch(core, /hiddenFloorGuard|CHAT_ACTIONS|COMPANION_KEY|companionApply\(/);
-assert.match(core, /integration\/phase-3\.6\.3-scroll-bottom-20261130\/modules\/test\.json/);
+assert.match(core, /8aa336550cfe0de891e5d0fca083473d9736cef2\/modules\/test\.json/);
 assert.match(pilot.source_commit, /^[a-f0-9]{40}$/);
 assert.equal(pilot.source_path, 'modules/src/hd-avatar-engine.js');
 assert.equal(pilot.source_url,
