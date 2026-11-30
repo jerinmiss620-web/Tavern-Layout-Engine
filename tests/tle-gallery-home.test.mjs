@@ -214,7 +214,7 @@ assert.ok(moduleSource.includes("'跳转'"));
 assert.doesNotMatch(moduleSource, /定位编辑/);
 assert.doesNotMatch(moduleSource, /dialog\.freesia-gallery-greetings-dialog/);
 assert.match(moduleSource, /async function openBoundLorebook\(worldName\)/);
-assert.match(moduleSource, /await import\('\/scripts\/world-info\.js'\)/);
+assert.match(moduleSource, /await importHostModule\('\/scripts\/world-info\.js'\)/);
 assert.match(moduleSource, /openWorldInfoEditor\(name\)/);
 assert.match(moduleSource, /world_editor_select/);
 assert.match(moduleSource, /createNavigationLink\(/);
