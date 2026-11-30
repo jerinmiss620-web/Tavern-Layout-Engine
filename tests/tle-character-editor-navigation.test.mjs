@@ -59,14 +59,14 @@ function makeHost(initialIndex, options = {}) {
     get groupId() { return state.groupId; },
     get characters() { return state.characters; },
     async selectCharacterById(index, selectOptions) {
-      calls.push({ index, options: selectOptions });
+      calls.push({ index, options: selectOptions, drawerOpenAtStart: state.drawerOpen });
       if (state.groupId != null || String(state.characterId) !== String(index)) {
         state.characterId = index;
         state.groupId = null;
         state.menuType = 'recent';
         state.nameValue = '';
-        state.drawerOpen = false;
-        state.drawerVisible = false;
+        // ST 1.19.0 clearChat() and TT 2.4.0 resetChatSurfaceView()
+        // reset the chat surface, not the outer .drawer container.
       } else if (selectOptions?.switchMenu !== false) {
         state.menuType = 'character_edit';
         state.nameValue = state.characters[index].name;
@@ -116,6 +116,8 @@ const waitImmediately = async predicate => predicate();
   const index = await host.selectCharacterForEditor(host.getContext, 1, 'target.png', waitImmediately);
   assert.equal(index, 1);
   assert.equal(host.calls.length, 1, 'Changing character uses one native selection call only.');
+  assert.equal(host.calls[0].drawerOpenAtStart, true,
+    'The outer drawer is already open when the native character switch starts.');
   assert.equal(host.toggleClickCount(), 1, 'The closed outer drawer is opened exactly once.');
   assert.equal(host.headerClickCount(), 1, 'The native selected-character header runs after the drawer opens.');
   assert.equal(host.state.drawerOpen, true);
