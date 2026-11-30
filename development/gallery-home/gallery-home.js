@@ -1873,8 +1873,6 @@ function createTLEGalleryHome(window, document) {
             await context.callGenericPopup(title, context.POPUP_TYPE.INPUT, getCharacterDescription(character), {
                 rows: 18,
                 wide: true,
-                large: true,
-                allowVerticalScrolling: true,
                 okButton: '保存',
                 cancelButton: '取消',
                 onClosing: async popup => {
