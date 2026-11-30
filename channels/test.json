@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.327",
+  "latest_version": "0.3.328",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.327",
-    "source_path": "test-releases/v0.3.327/TLE.js",
-    "source_commit": "e1f973678c4984debb78d223d20aab8feb768b0c",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e1f973678c4984debb78d223d20aab8feb768b0c/test-releases/v0.3.327/TLE.js",
-    "changelog_path": "test-releases/v0.3.327/CHANGELOG.md",
-    "sha256": "aea66b5546134b84eb65a9fb2c8e9571c90b4f207d8219d354e24cc195c7732e",
-    "size_bytes": 916003
+    "version": "0.3.328",
+    "source_path": "test-releases/v0.3.328/TLE.js",
+    "source_commit": "6cfe0dba9395426351189fa5bb3b7c88dff7c958",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6cfe0dba9395426351189fa5bb3b7c88dff7c958/test-releases/v0.3.328/TLE.js",
+    "changelog_path": "test-releases/v0.3.328/CHANGELOG.md",
+    "sha256": "750e147534167ad093b8ac30246128e187c099433e1198ffab6918c0f575f94b",
+    "size_bytes": 916993
   },
-  "status": "TEST Core v0.3.327：Gallery Home v1.1.9 改回酒馆原生角色导航链路：通过 getContext().selectCharacterById() 选中目标角色，再调用原生 #rm_button_selected_ch 点击处理器打开编辑面板；不再从 Blob ESM 导入 /script.js，避免 SlashCommandParser 循环初始化问题。失败提示附带阶段、当前角色索引、菜单类型、编辑区状态和名称。Test Loader 0.3.8 不变；Stable Core、Stable Loader、Bootstrap 未修改。",
+  "status": "TEST Core v0.3.328：记录详情页角色名改为纯文本，旁边新增独立「···」按钮；按钮先选中目标角色，再触发酒馆原生角色编辑入口。Gallery Home v1.1.10。Test Loader 0.3.8 不变；Stable Core、Stable Loader 与 Bootstrap 未修改。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
