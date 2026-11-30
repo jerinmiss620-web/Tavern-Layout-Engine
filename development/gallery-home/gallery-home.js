@@ -154,8 +154,8 @@ function createTLEGalleryHome(window, document) {
         "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-label { flex: 1 1 auto; min-width: 0; font-size: 1em; font-weight: 600; }",
         "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-jump { flex: 0 0 auto; font-size: 1em; white-space: nowrap; }",
         "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-preview { display: block; width: 100%; height: 9em; min-height: 9em; max-height: 12em; margin: 0; padding: 8px 10px; box-sizing: border-box; resize: none; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 0.9em; line-height: 1.5; user-select: text; }",
-        "@media screen and (max-width: 600px) { dialog.popup.freesia-gallery-greetings-popup { width: calc(100vw - 20px); min-width: 0; max-width: calc(100vw - 20px); max-height: 88vh; max-height: 88dvh; } dialog.popup.freesia-gallery-greetings-popup .popup-content { max-height: 86vh; max-height: 86dvh; padding-inline: 6px; } dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-list { max-height: 74vh; max-height: 74dvh; gap: 10px; } dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-preview { height: 8em; min-height: 8em; max-height: 10em; padding: 8px 10px; } dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-jump, dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-cancel { min-height: 36px; font-size: 1em; } }",
-        "@media screen and (max-width: 820px) { #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-meta { gap: 4px 8px; } #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-greetings-button { font-size: 1em; min-height: 36px; } }",
+        "@media screen and (max-width: 600px) { dialog.popup.freesia-gallery-greetings-popup { width: calc(100vw - 20px); min-width: 0; max-width: calc(100vw - 20px); max-height: 88vh; max-height: 88dvh; } dialog.popup.freesia-gallery-greetings-popup .popup-content { max-height: 86vh; max-height: 86dvh; padding-inline: 6px; } dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-list { max-height: 74vh; max-height: 74dvh; gap: 10px; } dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-preview { height: 8em; min-height: 8em; max-height: 10em; padding: 8px 10px; } dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-jump, dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-cancel { font-size: 1em; } }",
+        "@media screen and (max-width: 820px) { #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-meta { gap: 4px 8px; } #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-greetings-button { font-size: 1em; } }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-heading { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; text-align: left !important; flex-wrap: var(--freesia-gallery-detail-heading-wrap, wrap); gap: var(--freesia-gallery-detail-heading-gap, 8px 12px); width: 100%; min-width: 0; min-height: 0; overflow: var(--freesia-gallery-detail-heading-overflow, visible); }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-character-link { display: block; width: 100%; min-width: 0; overflow: hidden; color: inherit; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-character-link:hover, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-lorebook:hover, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-chat-count:hover { color: var(--SmartThemeQuoteColor, currentColor); text-decoration: underline; }",
@@ -1501,31 +1501,56 @@ function createTLEGalleryHome(window, document) {
             if (typeof native.select_selected_character !== 'function') {
                 throw new Error('酒馆原生角色编辑入口不可用。');
             }
+
+            // Use the host's own character array when available, so the index passed
+            // to its native selector cannot drift from the array used by script.js.
+            const nativeCharacters = Array.isArray(native.characters) ? native.characters : found.context.characters;
+            const nativeIndex = Array.isArray(nativeCharacters)
+                ? nativeCharacters.findIndex(character => character && character.avatar === avatar)
+                : found.index;
+            if (nativeIndex < 0) throw new Error('原生角色列表中找不到目标角色。');
+
             const previous = getContext();
             const previousIndex = previous?.this_chid ?? previous?.characterId;
-            if (String(previousIndex) !== String(found.index) || previous?.groupId != null) {
-                await found.context.selectCharacterById(found.index, { switchMenu: true });
+            if (String(previousIndex) !== String(nativeIndex) || previous?.groupId != null) {
+                const selectCharacterById = typeof native.selectCharacterById === 'function'
+                    ? native.selectCharacterById.bind(native)
+                    : found.context.selectCharacterById.bind(found.context);
+                await selectCharacterById(nativeIndex, { switchMenu: true });
             }
+
             const refreshed = findCharacter(avatar);
             const active = getContext();
             const activeIndex = active?.this_chid ?? active?.characterId;
-            if (refreshed.index < 0 || String(activeIndex) !== String(refreshed.index) || active?.groupId != null) {
+            if (refreshed.index < 0 || refreshed.character?.avatar !== avatar
+                || String(activeIndex) !== String(nativeIndex) || active?.groupId != null) {
                 throw new Error('未能选中目标角色，取消打开编辑器。');
             }
-            // Native export switches to the character editor; selecting a character alone can open its last chat.
-            native.select_selected_character(refreshed.index, { switchMenu: true });
-            const editPanel = document.getElementById('rm_ch_create_block');
-            const nameField = document.getElementById('character_name_pole');
+
+            // Selecting another character may leave the host on its recent chat.
+            // Explicitly invoke the native editor selector, then wait for its UI state
+            // instead of checking the panel before the host has finished switching.
+            await Promise.resolve(native.select_selected_character(nativeIndex, { switchMenu: true }));
             const expectedName = String(refreshed.character?.name || refreshed.character?.data?.name || '').trim();
-            if (!editPanel || window.getComputedStyle(editPanel).display === 'none') {
-                throw new Error('酒馆未显示原生角色编辑面板。');
-            }
-            if (!nameField || (expectedName && String(nameField.value || '').trim() !== expectedName)) {
-                throw new Error('原生角色编辑面板未显示目标角色资料。');
+            const editorReady = await waitForNativeCondition(() => {
+                const editPanel = document.getElementById('rm_ch_create_block');
+                const nameField = document.getElementById('character_name_pole');
+                return Boolean(editPanel
+                    && window.getComputedStyle(editPanel).display !== 'none'
+                    && nameField
+                    && (!expectedName || String(nameField.value || '').trim() === expectedName));
+            }, 2500);
+            if (!editorReady) {
+                const editPanel = document.getElementById('rm_ch_create_block');
+                const nameField = document.getElementById('character_name_pole');
+                if (!editPanel || window.getComputedStyle(editPanel).display === 'none') {
+                    throw new Error('酒馆未切换到原生角色编辑面板。');
+                }
+                throw new Error('原生编辑面板未载入目标角色资料。');
             }
             return true;
         } catch (error) {
-            reportError('打开角色编辑界面失败。', error);
+            reportError('打开角色编辑界面失败：' + (error?.message || '未知原因'), error);
             return false;
         }
     }
@@ -1661,6 +1686,35 @@ function createTLEGalleryHome(window, document) {
             }
         });
         return entries;
+    }
+
+    function waitForNativeCondition(predicate, timeoutMs = 2500) {
+        return new Promise(resolve => {
+            const startedAt = Date.now();
+            let settled = false;
+            let timerId = null;
+            const finish = result => {
+                if (settled) return;
+                settled = true;
+                if (timerId !== null) window.clearTimeout(timerId);
+                resolve(Boolean(result));
+            };
+            const check = () => {
+                if (settled) return;
+                try {
+                    if (predicate()) {
+                        finish(true);
+                        return;
+                    }
+                } catch (error) { /* The host may still be rebuilding its native panel. */ }
+                if (Date.now() - startedAt >= timeoutMs) {
+                    finish(false);
+                    return;
+                }
+                timerId = window.setTimeout(check, 50);
+            };
+            check();
+        });
     }
 
     function waitForNativeElement(selector, timeoutMs = 2200) {
