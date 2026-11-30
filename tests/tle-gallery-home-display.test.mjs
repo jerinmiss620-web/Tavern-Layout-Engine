@@ -20,7 +20,7 @@ const dom = new JSDOM(`<!doctype html><html><head></head><body>
       </div></div>
     </section>
   </div>
-  <div id="right-nav-panel" data-menu-type="characters"></div>
+  <div id="right-nav-panel"><div id="rm_ch_create_block" class="right_menu" style="display: none"></div></div>
   <button id="rm_button_selected_ch" type="button">角色编辑</button>
   <input id="character_name_pole" type="text" />
   <div id="firstMessageWrapper">
@@ -54,8 +54,9 @@ const stored = new Map([
 ]);
 const requests = [];
 const context = {
-  menuType: 'character_edit',
+  menuType: 'characters',
   editorOpened: false,
+  this_chid: 1,
   characters: [
     {
       avatar: 'alpha.png',
@@ -85,12 +86,22 @@ const records = [
   { avatar: 'beta.png', file_name: 'beta-chat.jsonl', char_name: 'Beta', last_mes: '2026-11-26T10:00:00Z', mes: 'Beta recent message' },
 ];
 dom.window.SillyTavern = { getContext: () => context };
+let selectedHeaderClickCount = 0;
 dom.window.document.getElementById('rm_button_selected_ch').addEventListener('click', () => {
-  context.menuType = 'character_edit';
-  dom.window.document.getElementById('right-nav-panel').dataset.menuType = 'character_edit';
-  dom.window.document.getElementById('character_name_pole').value = context.characters[context.this_chid]?.name || '';
-  context.editorOpened = true;
+  selectedHeaderClickCount++;
+  throw new Error('Do not use the selected-character header as editor navigation');
 });
+const nativeNavigationCalls = [];
+globalThis.__TLE_GALLERY_NATIVE_TEST_EDITOR__ = index => {
+  nativeNavigationCalls.push(index);
+  context.menuType = 'character_edit';
+  dom.window.document.getElementById('rm_ch_create_block').style.display = 'block';
+  dom.window.document.getElementById('character_name_pole').value = context.characters[index]?.name || '';
+  context.editorOpened = true;
+};
+const nativeModuleUrl = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(
+  'export function select_selected_character(index) { globalThis.__TLE_GALLERY_NATIVE_TEST_EDITOR__(index); }',
+);
 let alternateGreetingPopup = null;
 dom.window.document.querySelector('.open_alternate_greetings').addEventListener('click', () => {
   alternateGreetingPopup?.remove();
@@ -134,7 +145,13 @@ dom.window.fetch = async (url, options = {}) => {
 
 const sandbox = { window: dom.window, document: dom.window.document, console: { log() {}, warn() {}, error() {} } };
 vm.createContext(sandbox);
-vm.runInContext(source, sandbox, { filename: 'gallery-home.js' });
+vm.runInContext(source, sandbox, {
+  filename: 'gallery-home.js',
+  importModuleDynamically: specifier => {
+    assert.equal(specifier, '/script.js', 'Use the native exported character editor entry');
+    return import(nativeModuleUrl);
+  },
+});
 const gallery = sandbox.createTLEGalleryHome(dom.window, dom.window.document);
 const wait = () => new Promise(resolve => setTimeout(resolve, 25));
 const cardNames = () => Array.from(dom.window.document.querySelectorAll('.freesia-gallery-card .characterName')).map(node => node.textContent);
@@ -235,7 +252,12 @@ assert.ok(greetingPreviews.every(field => field.classList.contains('text_pole'))
 const jumpButtons = Array.from(greetingsPopup.querySelectorAll('.freesia-gallery-greeting-jump'));
 assert.equal(jumpButtons.length, 3);
 assert.deepEqual(jumpButtons.map(button => button.textContent), ['跳转', '跳转', '跳转']);
-assert.equal(greetingsPopup.querySelectorAll('button').length, 3);
+assert.equal(greetingsPopup.querySelectorAll('button').length, 4);
+assert.equal(greetingsPopup.querySelectorAll('.popup-button-close').length, 0);
+const cancelControl = greetingsPopup.querySelector('button.menu_button.freesia-gallery-greetings-cancel');
+assert.ok(cancelControl, 'Native-style cancellation appears at the bottom');
+assert.equal(cancelControl.textContent, '取消');
+assert.ok(cancelControl.closest('.popup-controls')?.parentElement?.classList.contains('popup-body'));
 const itemRuleStart = styleText.indexOf('.freesia-gallery-greeting-item {');
 const itemRuleEnd = styleText.indexOf('}', itemRuleStart);
 const greetingItemRule = styleText.slice(itemRuleStart, itemRuleEnd);
@@ -246,6 +268,10 @@ assert.match(styleText, /freesia-gallery-greetings-heading/);
 assert.match(styleText, /freesia-gallery-greeting-item-heading/);
 assert.match(styleText, /freesia-gallery-greeting-preview[^"]*height: 9em/);
 assert.match(styleText, /freesia-gallery-greeting-jump/);
+assert.ok(styleText.includes('freesia-gallery-greeting-jump { flex: 0 0 auto; font-size: 1em;'));
+assert.ok(styleText.includes('freesia-gallery-greeting-label { flex: 1 1 auto; min-width: 0; font-size: 1em;'));
+assert.ok(styleText.includes('freesia-gallery-detail-avatar {') && styleText.includes('aspect-ratio: 2 / 3 !important;'));
+assert.ok(styleText.includes('freesia-gallery-greetings-button { font-size: 1em; min-height: 36px;'));
 assert.match(styleText, /freesia-gallery-greetings-list[^"]*overflow-y: auto/);
 
 jumpButtons[0].click();
@@ -271,7 +297,10 @@ assert.equal(dom.window.document.activeElement, alternateFields[1],
 assert.equal(alternateFields[1].value, '备选开场白二');
 alternateGreetingPopup.remove();
 alternateGreetingPopup = null;
-greetingsPopup.querySelector('.popup-button-close').click();
+dom.window.document.querySelector('.freesia-gallery-greetings-button').click();
+greetingsPopup = dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup[open]');
+assert.ok(greetingsPopup);
+greetingsPopup.querySelector('.freesia-gallery-greetings-cancel').click();
 await wait();
 assert.equal(dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup'), null);
 
@@ -283,7 +312,9 @@ assert.equal(context.lastSelectedCharacter, 0, 'The name action selects the matc
 assert.equal(context.lastSelectionOptions.switchMenu, true);
 assert.equal(context.editorOpened, true, 'The name action opens the native character edit panel');
 assert.equal(context.menuType, 'character_edit');
-assert.equal(dom.window.document.getElementById('right-nav-panel').dataset.menuType, 'character_edit');
+assert.equal(dom.window.document.getElementById('rm_ch_create_block').style.display, 'block');
+assert.equal(selectedHeaderClickCount, 0, 'Do not click selected-character header');
+assert.deepEqual(nativeNavigationCalls, [0, 0, 0], 'Greeting and name jumps use the native exported editor');
 assert.equal(dom.window.document.getElementById('character_name_pole').value, 'Alpha');
 
 assert.equal(await gallery.openDetail('beta.png'), true);
@@ -296,5 +327,6 @@ assert.ok(dom.window.document.querySelector('dialog.popup.freesia-gallery-greeti
 gallery.stop();
 assert.equal(dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup'), null,
   'Module teardown removes any open greeting popup');
+delete globalThis.__TLE_GALLERY_NATIVE_TEST_EDITOR__;
 dom.window.close();
 console.log('TLE gallery display-scope settings, legacy-setting migration, chat filtering, ordering and refresh behavior passed.');
