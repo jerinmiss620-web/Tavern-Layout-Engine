@@ -103,3 +103,12 @@ Updated: 2026-11-30
 - 新增自动化断言：检查描述编辑器仍为 18 行宽屏 INPUT，并禁止重新引入 large 90dvh 和无效的 popup-content 纵向滚动选项。
 - Test Core **v0.3.335**，Gallery Home **v1.1.19**，Test Loader **0.3.8**。Test Manifest 固定模块源码 Commit、SHA-256、字节数；Test channel 已指向 v0.3.335。
 - Stable Core、Stable Loader、Bootstrap 与 Stable Manifest 未修改；仍在原开发分支，未合并到 `main`。
+
+## 2026-11-30 · Gallery Home 原生描述编辑器大弹窗与输入区自适应 v1.1.20
+
+- 纠正 v1.1.19 的尺寸回归：移除 `large: true` 后，原生 INPUT 弹窗只按 18 行 textarea 的自然高度展开，失去用户要求的酒馆大弹窗尺寸。
+- 恢复 `wide: true` + `large: true`，继续使用宿主原生 `POPUP_TYPE.INPUT` 和 `large_dialogue_popup`（90dvh）。
+- 不重排原生 DOM；通过 `onOpen` 仅给本次描述弹窗添加专属 class。标题区自然高度，textarea 使用 `flex: 1 1 auto` 与 `min-height: 0` 填满剩余空间，按钮区保持底部自然高度。
+- 专属 CSS 只匹配 `dialog.popup.freesia-gallery-description-editor-popup`，不改变其他原生弹窗；textarea 继续使用原生主题外观和内部滚动。
+- 自动化回归覆盖大弹窗参数、onOpen 专属 class、textarea flex 布局、V1/V2 保存与取消/失败重试。
+- Test Core **v0.3.336**，Gallery Home **v1.1.20**，Test Loader **0.3.8**。Stable Core、Stable Loader、Bootstrap 与 Stable Manifest 均未修改。
