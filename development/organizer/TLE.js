@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.337
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.338
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -9773,6 +9773,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       state.panel = panel;
       panel.querySelectorAll('[data-tle-chat-action-settings], .tle-chat-action-settings, .tle-chat-action-setting').forEach(node => node.remove());
       ensureHomeFeatureSection(panel);
+      void refreshModuleHealth();
       updateGalleryHomeVersionLabel();
       ensureCompatibilitySection(panel);
       const recordPreviewInput = panel.querySelector('[data-tle-setting="record-preview-enabled"]');
@@ -9797,14 +9798,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.337 · 打码侠与隐藏楼层保护</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.338 · 打码侠与隐藏楼层保护</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.337</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.338</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -10000,16 +10001,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <button class="tle-action" type="button" data-tle-action="clear-diagnostic-errors">清空错误记录</button>
         </div>
         <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>
-        ${moduleChannel === 'test' ? `
         <div class="tle-module-health" data-tle-module-health>
           <div class="tle-row"><strong>模块内部版本与状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>
           <div data-tle-module-health-items></div>
           <div class="tle-action-group">
             <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块版本</button>
           </div>
-          <p class="tle-muted" data-tle-module-health-updated>列出当前 Test 通道的全部独立模块及子模块内部版本；只读检查，不执行启停或更新。</p>
+          <p class="tle-muted" data-tle-module-health-updated>列出当前更新通道的全部独立模块及子模块内部版本；只读检查，不执行启停或更新。</p>
         </div>
-        ` : ''}
       </section>
       <section class="tle-section">
         <strong>宿主环境</strong>
@@ -10022,6 +10021,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     HOST_DOC.body.appendChild(panel);
     state.panel = panel;
     ensureHomeFeatureSection(panel);
+    void refreshModuleHealth();
     updateGalleryHomeVersionLabel();
     ensureCompatibilitySection(panel);
     const recordPreviewInput = panel.querySelector('[data-tle-setting="record-preview-enabled"]');
@@ -14539,7 +14539,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
 
   async function refreshModuleHealth() {
     const root = state.panel?.querySelector('[data-tle-module-health]');
-    if (!root || moduleChannel !== 'test' || root.dataset.loading === 'true') return;
+    if (!root || root.dataset.loading === 'true') return;
     root.dataset.loading = 'true';
     const button = root.querySelector('[data-tle-action="refresh-module-health"]');
     const summary = root.querySelector('[data-tle-module-health-summary]');
@@ -15838,7 +15838,7 @@ function createTLEGalleryHome(window, document) {
         }
     }
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.337';
+    const VERSION = '0.3.338';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -18777,7 +18777,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.337',
+    coreVersion: '0.3.338',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -18788,9 +18788,10 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleChannel = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.channel === 'test' ? 'test' : 'stable';
+  const ROOT = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
   const moduleManifestUrl = moduleChannel === 'test'
-    ? 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8aa336550cfe0de891e5d0fca083473d9736cef2/modules/test.json'
-    : 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/modules/stable-v2.json';
+    ? ROOT + 'main/modules/test.json'
+    : ROOT + 'main/modules/stable-v2.json';
   const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({
     kernel: moduleKernel,
     channel: moduleChannel,
@@ -18954,7 +18955,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.337',
+    version: '0.3.338',
     ready: false,
     destroy,
     state,
@@ -19677,5 +19678,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.337 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.338 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();

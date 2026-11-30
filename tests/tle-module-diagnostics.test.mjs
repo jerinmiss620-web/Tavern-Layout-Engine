@@ -4,8 +4,16 @@ import { readFileSync } from 'node:fs';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const core = read('development/organizer/TLE.js');
 const testManifest = JSON.parse(read('channels/test.json'));
+const developmentVersion = core.match(/Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
+assert.ok(developmentVersion, 'Development Core version must be readable');
 
 assert.equal(testManifest.latest_version, testManifest.release.version);
+assert.equal(developmentVersion, testManifest.release.version);
+assert.match(core, /main\/modules\/test\.json/);
+assert.doesNotMatch(core, /8aa336550cfe0de891e5d0fca083473d9736cef2\/modules\/test\.json/);
+assert.match(core, /列出当前更新通道的全部独立模块及子模块内部版本/);
+assert.doesNotMatch(core, /moduleChannel !== 'test' \|\| root\.dataset\.loading/);
+assert.match(core, /void refreshModuleHealth\(\);\s*updateGalleryHomeVersionLabel\(\)/);
 assert.match(core, /data-tle-module-health/);
 assert.match(core, /模块内部版本与状态（只读）/);
 assert.match(core, /内部版本 v/);
@@ -27,7 +35,7 @@ assert.doesNotMatch(core, /hiddenFloorGuard|CHAT_ACTIONS/);
 const galleryStart = core.indexOf('/* TLE_GALLERY_HOME_START */');
 const galleryEnd = core.indexOf('/* TLE_GALLERY_HOME_END */', galleryStart);
 assert.ok(galleryStart >= 0 && galleryEnd > galleryStart);
-assert.ok(core.slice(galleryStart, galleryEnd).includes("const VERSION = '" + testManifest.release.version + "';"));
+assert.ok(core.slice(galleryStart, galleryEnd).includes("const VERSION = '" + developmentVersion + "';"));
 
 const start = core.indexOf('  async function refreshModuleHealth()');
 const end = core.indexOf('\n  function ', start + 1);

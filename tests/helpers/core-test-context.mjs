@@ -556,6 +556,17 @@ export function normalizeCoreSource(source, referenceSource = null) {
   const hasModules = normalized.includes('TLE_MODULE_KERNEL_START') || normalized.includes('TLE_MODULE_LOADER_START') || normalized.includes('TLE_SESSION_PAGE_REGISTRY_START');
   if (hasModules) {
     if (referenceSource && source !== referenceSource) {
+      const channelStart = "  const moduleChannel = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.channel === 'test' ? 'test' : 'stable';";
+      const loaderStart = '  const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({';
+      const currentStart = normalized.indexOf(channelStart);
+      const currentEnd = normalized.indexOf(loaderStart, currentStart);
+      const referenceStart = referenceSource.indexOf(channelStart);
+      const referenceEnd = referenceSource.indexOf(loaderStart, referenceStart);
+      assert.ok(currentStart >= 0 && currentEnd > currentStart && referenceStart >= 0 && referenceEnd > referenceStart,
+        'Test manifest URL normalization requires the matching Stable baseline block');
+      normalized = normalized.slice(0, currentStart) + referenceSource.slice(referenceStart, referenceEnd) + normalized.slice(currentEnd);
+    }
+    if (referenceSource && source !== referenceSource) {
       // Restore the legacy Stable implementation only when the reference predates the modular Core.
       // manager function only inside the Stable-equivalence comparison.
       normalized = restoreGalleryHomeForStableComparison(normalized, referenceSource);
@@ -661,7 +672,17 @@ export function normalizeCoreSource(source, referenceSource = null) {
       'chatTools: Boolean(state.chatTools.observer)', 'Session Floor diagnostics observer field');
     normalized = replaceOnce(normalized, '    modules: moduleKernel,\n    moduleLoader,\n    moduleApiVersion: moduleKernel.apiVersion,\n', '', 'Core public API');
 
-    const testOnlyHealthUi = [
+    const sharedModuleHealthUi = [
+      '        <div class="tle-module-health" data-tle-module-health>',
+      '          <div class="tle-row"><strong>模块内部版本与状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>',
+      '          <div data-tle-module-health-items></div>',
+      '          <div class="tle-action-group">',
+      '            <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块版本</button>',
+      '          </div>',
+      '          <p class="tle-muted" data-tle-module-health-updated>列出当前更新通道的全部独立模块及子模块内部版本；只读检查，不执行启停或更新。</p>',
+      '        </div>',
+    ].join('\n');
+    const testOnlyModuleHealthUi = [
       "        ${moduleChannel === 'test' ? `",
       '        <div class="tle-module-health" data-tle-module-health>',
       '          <div class="tle-row"><strong>模块内部版本与状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>',
@@ -685,10 +706,10 @@ export function normalizeCoreSource(source, referenceSource = null) {
       '        </div>',
       "        ` : ''}",
     ].join('\n');
-    const healthUiToRemove = normalized.includes(testOnlyHealthUi)
-      ? testOnlyHealthUi
-      : legacyTestOnlyHealthUi;
-    normalized = replaceOnce(normalized, healthUiToRemove, '', 'Test-only module health UI');
+    const healthUiToRemove = normalized.includes(sharedModuleHealthUi)
+      ? sharedModuleHealthUi
+      : normalized.includes(testOnlyModuleHealthUi) ? testOnlyModuleHealthUi : legacyTestOnlyHealthUi;
+    normalized = replaceOnce(normalized, healthUiToRemove, '', 'Module health UI');
     normalized = replaceOnce(
       normalized,
       '        <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>\n\n      </section>',
@@ -710,6 +731,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
       '',
       'Test-only diagnostic report property',
     );
+
     normalized = replaceOnce(
       normalized,
       "    if (action === 'refresh-module-health') { void refreshModuleHealth(); return; }\n",
@@ -723,6 +745,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
     } else {
       normalized = replaceOnce(normalized, legacyModuleHealthStartup, '', 'Legacy Test-only module health startup refresh');
     }
+    normalized = normalized.replace(/^[ \t]*void refreshModuleHealth\(\);\n/gm, '');
     const legacyModuleStartup = "  moduleLoader.start().catch(error => console.error('[TLE Module Loader] 启动失败。', error));\\n";
     if (count(normalized, legacyModuleStartup) === 1) {
       normalized = replaceOnce(normalized, legacyModuleStartup, '', 'Legacy Module Loader startup');

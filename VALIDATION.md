@@ -1,3 +1,12 @@
+## 2026-12-01 · Test Core v0.3.338
+
+- Test Core v0.3.337 used a hard-coded historical Commit for `modules/test.json`; the Test Manifest could advance while Core continued reading stale module versions.
+- Test Core v0.3.338 resolves `main/modules/test.json`; Stable continues to use `main/modules/stable-v2.json`.
+- The existing module-version/status list is now rendered on both Stable and Test Core builds and refreshes on Engine Panel initialization.
+- The module list is read-only. It does not enable, disable, update or uninstall modules and does not change user settings.
+- Test Loader 0.3.8, Stable Loader Runtime 0.3.7 and Bootstrap 1.0.6 remain unchanged. Stable Core v0.3.314 remains immutable.
+- CI status: pending PR validation. No real-device update success is claimed.
+
 # 自动更新验证记录 — 2026-11-29
 
 ## 2026-11-29 · Phase 3.2.1 Stable Core v0.3.313 正式发布与更新链验证

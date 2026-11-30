@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.317
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.338
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -848,8 +848,8 @@
   
     const manifestUrl = String(options.manifestUrl || (
       channel === 'test'
-        ? ROOT + 'feature/core-module-kernel-v0.3.304-20261128/modules/test.json'
-        : ROOT + 'main/modules/stable.json'
+        ? ROOT + 'main/modules/test.json'
+        : ROOT + 'main/modules/stable-v2.json'
     ));
   
     function report(error, details = {}) {
@@ -948,8 +948,9 @@
           url.username || url.password || url.search || url.hash) {
         throw new Error('Manifest URL 必须来自受信任的 GitHub Raw HTTPS 地址。');
       }
-      const match = /^\/jerinmiss620-web\/Tavern-Layout-Engine\/(main|[a-f0-9]{40}|feature\/[A-Za-z0-9._-]+|integration\/[A-Za-z0-9._-]+)\/modules\/(stable|test)\.json$/.exec(url.pathname);
-      if (!match || match[2] !== channel || (match[1].startsWith('integration/') && channel !== 'test')) throw new Error('Manifest URL 路径与仓库或更新通道不匹配。');
+      const match = /^\/jerinmiss620-web\/Tavern-Layout-Engine\/(main|[a-f0-9]{40}|feature\/[A-Za-z0-9._-]+|integration\/[A-Za-z0-9._-]+)\/modules\/(stable|stable-v2|test)\.json$/.exec(url.pathname);
+      const manifestChannel = match?.[2] === 'test' ? 'test' : 'stable';
+      if (!match || manifestChannel !== channel || (match[1].startsWith('integration/') && channel !== 'test')) throw new Error('Manifest URL 路径与仓库或更新通道不匹配。');
       return url.href;
     }
   
@@ -2027,24 +2028,7 @@
     },
     floorZeroClearanceChat: null,
     floorZeroClearanceFrame: 0,
-    chatFade: {
-      active: false,
-      chat: null,
-      paddingChat: null,
-      bg1: null,
-      pseudo: null,
-      renderMode: null,
-      backgroundSource: null,
-      wallpaperObserver: null,
-      wallpaperParentObserver: null,
-      wallpaperThemeObserver: null,
-      wallpaperParent: null,
-      themeSurface: null,
-      resizeObserver: null,
-      resizeChat: null,
-      wallpaperRaf: 0,
-      refreshRaf: 0,
-    },
+    // Fade runtime state is private to the active chat.fade engine.
     diagnosticButton: null,
     diagnosticButtonObserver: null,
     diagnosticButtonRepairFrame: 0,
@@ -2056,16 +2040,7 @@
     globalSearchIndex: [],
     chatShortcutObserver: null,
     chatShortcutFrame: 0,
-    scrollBottom: {
-      chat: null,
-      form: null,
-      button: null,
-      frame: 0,
-      generating: false,
-      onScroll: null,
-      eventSource: null,
-      eventListeners: [],
-    },
+    // Scroll Bottom runtime state is private to the active chat.scroll-bottom engine.
     layoutFrame: 0,
   };
 
@@ -2985,109 +2960,9 @@ body[data-tle-nav]:not([data-tle-floor-zero-measuring]) #chat {
   ) !important;
 }
 
-/* Optional Fade Engine: active only when the user enables 渐隐侠. */
-#chat.tle-chat-fade-active {
-  --tle-chat-fade-edge: clamp(28px, 8vh, 76px);
-  -webkit-mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 var(--tle-chat-fade-edge),
-    #000 calc(100% - var(--tle-chat-fade-edge)),
-    transparent 100%
-  ) !important;
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 var(--tle-chat-fade-edge),
-    #000 calc(100% - var(--tle-chat-fade-edge)),
-    transparent 100%
-  ) !important;
-  -webkit-mask-repeat: no-repeat !important;
-  mask-repeat: no-repeat !important;
-  -webkit-mask-size: 100% 100% !important;
-  mask-size: 100% 100% !important;
-  mask-mode: alpha;
-}
-
-/* Optional latest-message clearance. Applied only while 渐隐侠 is enabled and its sub-option is checked. */
-#chat.tle-chat-fade-bottom-padding {
-  padding-block-end: 70px !important;
-}
-
-/*
- * Wallpaper mirror is painted by a free #chat pseudo-element.
- * It never creates a DOM child, so TT's bounded ChatSurface projection stays owned by TT.
- */
-#chat.tle-chat-fade-active.tle-chat-fade-pseudo-before::before,
-#chat.tle-chat-fade-active.tle-chat-fade-pseudo-after::after {
-  content: "" !important;
-  position: sticky !important;
-  inset-block-start: 0 !important;
-  order: -2147483648 !important;
-  display: block !important;
-  flex: 0 0 auto !important;
-  align-self: flex-start !important;
-  box-sizing: border-box !important;
-  width: var(--tle-chat-fade-wallpaper-width, 0px) !important;
-  height: var(--tle-chat-fade-wallpaper-height, 0px) !important;
-  min-height: 0 !important;
-  max-height: none !important;
-  margin-block: 0 calc(-1 * var(--tle-chat-fade-wallpaper-height, 0px)) !important;
-  margin-inline: 0 !important;
-  padding: 0 !important;
-  border: 0 !important;
-  overflow: hidden !important;
-  transform: translate(
-    var(--tle-chat-fade-wallpaper-left, 0px),
-    var(--tle-chat-fade-wallpaper-top, 0px)
-  ) !important;
-  z-index: -1 !important;
-  pointer-events: none !important;
-  contain: none !important;
-  background-color: var(--tle-chat-fade-wallpaper-color, transparent) !important;
-  background-image: var(--tle-chat-fade-wallpaper-image, none) !important;
-  background-size: var(--tle-chat-fade-wallpaper-size, auto) !important;
-  background-position: var(--tle-chat-fade-wallpaper-position, 0 0) !important;
-  background-repeat: var(--tle-chat-fade-wallpaper-repeat, repeat) !important;
-  background-attachment: var(--tle-chat-fade-wallpaper-attachment, scroll) !important;
-  background-origin: var(--tle-chat-fade-wallpaper-origin, padding-box) !important;
-  background-clip: var(--tle-chat-fade-wallpaper-clip, border-box) !important;
-  background-blend-mode: var(--tle-chat-fade-wallpaper-blend, normal) !important;
-  filter: var(--tle-chat-fade-wallpaper-filter, none) !important;
-  opacity: var(--tle-chat-fade-wallpaper-opacity, 1) !important;
-  mix-blend-mode: var(--tle-chat-fade-wallpaper-mix, normal) !important;
-}
-
-/* Grid/row layouts use a fixed pseudo-layer and are clipped to the chat viewport. */
-#chat.tle-chat-fade-active.tle-chat-fade-fixed.tle-chat-fade-pseudo-before::before,
-#chat.tle-chat-fade-active.tle-chat-fade-fixed.tle-chat-fade-pseudo-after::after {
-  position: fixed !important;
-  inset: auto !important;
-  left: var(--tle-chat-fade-wallpaper-left, 0px) !important;
-  top: var(--tle-chat-fade-wallpaper-top, 0px) !important;
-  width: var(--tle-chat-fade-wallpaper-width, 0px) !important;
-  height: var(--tle-chat-fade-wallpaper-height, 0px) !important;
-  margin: 0 !important;
-  transform: none !important;
-  clip-path: inset(
-    var(--tle-chat-fade-clip-top, 0px)
-    var(--tle-chat-fade-clip-right, 0px)
-    var(--tle-chat-fade-clip-bottom, 0px)
-    var(--tle-chat-fade-clip-left, 0px)
-  ) !important;
-}
-
-/* Only used when both theme pseudo-elements are occupied and #chat has no image of its own. */
-#chat.tle-chat-fade-active.tle-chat-fade-background-fallback {
-  background-image: var(--tle-chat-fade-wallpaper-image, none) !important;
-  background-size: var(--tle-chat-fade-wallpaper-size, auto) !important;
-  background-position: var(--tle-chat-fade-wallpaper-position, 0 0) !important;
-  background-repeat: var(--tle-chat-fade-wallpaper-repeat, no-repeat) !important;
-  background-attachment: fixed !important;
-  background-origin: var(--tle-chat-fade-wallpaper-origin, padding-box) !important;
-  background-clip: var(--tle-chat-fade-wallpaper-clip, border-box) !important;
-  background-blend-mode: var(--tle-chat-fade-wallpaper-blend, normal) !important;
-}
+/* TLE_CHAT_FADE_STYLES_START */
+/* Fade Engine CSS is owned by the active chat.fade instance. */
+/* TLE_CHAT_FADE_STYLES_END */
 
 #sheld#sheld#sheld #form_sheld {
   flex: 0 0 auto !important;
@@ -3095,79 +2970,7 @@ body[data-tle-nav]:not([data-tle-floor-zero-measuring]) #chat {
   z-index: 31 !important;
 }
 
-/* Return-to-latest control: anchored to the composer, never part of its layout. */
-#${ID.scrollBottom} {
-  position: absolute !important;
-  inset: auto auto calc(100% + 10px) 50% !important;
-  z-index: 40 !important;
-  display: grid !important;
-  place-items: center !important;
-  width: 30px !important;
-  min-width: 30px !important;
-  height: 30px !important;
-  min-height: 30px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  box-sizing: border-box !important;
-  appearance: none !important;
-  -webkit-appearance: none !important;
-  border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, var(--SmartThemeBodyColor, #fff)) 62%, transparent) !important;
-  border-radius: 50% !important;
-  color: var(--SmartThemeBodyColor, #f4eee9) !important;
-  background: color-mix(in srgb, var(--SmartThemeBlurTintColor, #292326) 92%, transparent) !important;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 12%) !important;
-  font: inherit !important;
-  font-size: 17px !important;
-  line-height: 1 !important;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transform: translate(-50%, 5px);
-  transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
-  cursor: pointer;
-  touch-action: manipulation;
-}
-#${ID.scrollBottom}[data-visible="true"] {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translate(-50%, 0);
-}
-#${ID.scrollBottom}:disabled {
-  cursor: default;
-  opacity: 1;
-}
-#${ID.scrollBottom} > .tle-scroll-arrow {
-  display: block;
-  font-size: 16px;
-  line-height: 1;
-}
-#${ID.scrollBottom} > .tle-scroll-dots {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 3px;
-  height: 12px;
-}
-#${ID.scrollBottom} > .tle-scroll-dots > i {
-  display: block;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: .45;
-  animation: tle-scroll-dot-pulse 1.05s ease-in-out infinite;
-}
-#${ID.scrollBottom} > .tle-scroll-dots > i:nth-child(2) { animation-delay: .15s; }
-#${ID.scrollBottom} > .tle-scroll-dots > i:nth-child(3) { animation-delay: .3s; }
-@keyframes tle-scroll-dot-pulse {
-  0%, 65%, 100% { opacity: .35; transform: translateY(0); }
-  32% { opacity: 1; transform: translateY(-2px); }
-}
-@media (prefers-reduced-motion: reduce) {
-  #${ID.scrollBottom} { transition: none; }
-  #${ID.scrollBottom} > .tle-scroll-dots > i { animation: none; opacity: .85; }
-}
+/* Scroll Bottom CSS is owned by the active chat.scroll-bottom instance. */
 @media (width > 1000px) {
   #sheld#sheld#sheld {
     width: min(var(--sheldWidth, 100%), 100%) !important;
@@ -5747,6 +5550,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   const RECORD_PREVIEW_ENABLED_KEY = 'tle.home.recordPreview.enabled';
   let recordPreviewEnabled = getStoredBool(RECORD_PREVIEW_ENABLED_KEY, true);
   const CHAT_TOOLS_ENABLED_KEY = 'tle.chatTools.enabled';
+  const CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY = 'tle.chatTools.doubleClickTarget.v1';
   const CHAT_QUICK_ACTIONS_ENABLED_KEY = 'tle.chatQuickActions.enabled';
   const CHAT_FADE_ENABLED_KEY = 'tle.chatFade.enabled';
   const SCROLL_BOTTOM_ENABLED_KEY = 'tle.scrollBottom.enabled';
@@ -5754,6 +5558,12 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   const MASK_HERO_ENABLED_KEY = 'tle.maskHero.enabled';
   let maskHeroEnabled = getStoredBool(MASK_HERO_ENABLED_KEY, false);
   let chatToolsEnabled = getStoredBool(CHAT_TOOLS_ENABLED_KEY, true);
+  function getChatToolsDoubleClickTarget() {
+    const saved = getStoredString(CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY, 'tavern-helper');
+    return ['tavern-helper', 'character-worldbook', 'off'].includes(saved) ? saved : 'tavern-helper';
+  }
+  let chatToolsDoubleClickTarget = getChatToolsDoubleClickTarget();
+  let chatToolsClickTimer = 0;
   let chatQuickActionsEnabled = getStoredBool(CHAT_QUICK_ACTIONS_ENABLED_KEY, true);
   let chatFadeEnabled = getStoredBool(CHAT_FADE_ENABLED_KEY, false);
   let scrollBottomEnabled = getStoredBool(SCROLL_BOTTOM_ENABLED_KEY, true);
@@ -5779,6 +5589,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     queueChatShortcutRefresh();
   }
 
+  function setChatToolsDoubleClickTarget(target) {
+    chatToolsDoubleClickTarget = ['tavern-helper', 'character-worldbook', 'off'].includes(String(target))
+      ? String(target) : 'tavern-helper';
+    try { HOST_WIN.localStorage.setItem(CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY, chatToolsDoubleClickTarget); } catch {}
+    const input = state.panel?.querySelector('[data-tle-setting="chat-tools-double-click-target"]');
+    if (input) input.value = chatToolsDoubleClickTarget;
+  }
+
   function setChatQuickActionsEnabled(enabled) {
     chatQuickActionsEnabled = Boolean(enabled);
     try { HOST_WIN.localStorage.setItem(CHAT_QUICK_ACTIONS_ENABLED_KEY, String(chatQuickActionsEnabled)); } catch {}
@@ -5801,12 +5619,8 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     try { HOST_WIN.localStorage.setItem(SCROLL_BOTTOM_ENABLED_KEY, String(scrollBottomEnabled)); } catch {}
     const input = state.panel?.querySelector('[data-tle-setting="scroll-bottom-enabled"]');
     if (input) input.checked = scrollBottomEnabled;
-    if (scrollBottomEnabled) {
-      syncScrollBottomElements();
-      bindScrollBottomEvents();
-    } else {
-      destroyScrollBottom();
-    }
+    if (!chatScrollBottomEngine) startChatScrollBottomFallback();
+    chatScrollBottomEngine?.setEnabled?.(scrollBottomEnabled);
   }
 
   function setPcHamburgerEnabled(enabled) {
@@ -6358,6 +6172,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       theme: '#user-settings-block',
       character: '#right-nav-panel',
       persona: '#PersonaManagement',
+      extensions: '#extensions_settings',
     };
     const selector = targets[id];
     const target = selector && HOST_DOC.querySelector(selector);
@@ -9345,7 +9160,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       </section>`;
   }
 
-  const HOME_FEATURE_SECTION_MARKUP = "      <section class=\"tle-section\" data-tle-home-settings>\n        <strong>首页功能</strong>\n        <label class=\"tle-row\" style=\"justify-content:flex-start;gap:10px;margin-top:10px;\">\n          <input type=\"checkbox\" data-tle-setting=\"record-preview-enabled\">\n          <span>首页 · 记录预览</span>\n        </label>\n        <p class=\"tle-muted\">默认开启。开启后首页显示「记录预览」；点击首页右上角的切换图标，可快速返回酒馆默认首页，再次点击即可切回「记录预览」。关闭后恢复酒馆原生首页。记录预览头像由 TLE 独立控制：统一 2:3 比例、12px 圆角、无边框和无阴影，不影响酒馆原生头像。</p>\n      </section>\n";
+  const HOME_FEATURE_SECTION_MARKUP = "      <section class=\"tle-section\" data-tle-home-settings>\n        <strong>首页功能</strong>\n        <label class=\"tle-row\" style=\"justify-content:flex-start;gap:10px;margin-top:10px;\">\n          <input type=\"checkbox\" data-tle-setting=\"record-preview-enabled\">\n          <span>首页 · 记录预览 <small class='tle-muted' data-tle-gallery-version title='正在确认当前记录预览版本'>读取中…</small></span>\n        </label>\n        <p class=\"tle-muted\">默认开启。开启后首页显示「记录预览」；点击首页右上角的切换图标，可快速返回酒馆默认首页，再次点击即可切回「记录预览」。关闭后恢复酒馆原生首页。记录预览头像由 TLE 独立控制：统一 2:3 比例、12px 圆角、无边框和无阴影，不影响酒馆原生头像。</p>\n      </section>\n";
 
 
   function ensureHomeFeatureSection(panel) {
@@ -9958,6 +9773,8 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       state.panel = panel;
       panel.querySelectorAll('[data-tle-chat-action-settings], .tle-chat-action-settings, .tle-chat-action-setting').forEach(node => node.remove());
       ensureHomeFeatureSection(panel);
+      void refreshModuleHealth();
+      updateGalleryHomeVersionLabel();
       ensureCompatibilitySection(panel);
       const recordPreviewInput = panel.querySelector('[data-tle-setting="record-preview-enabled"]');
       if (recordPreviewInput) recordPreviewInput.checked = recordPreviewEnabled;
@@ -9981,14 +9798,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.317 · 打码侠与隐藏楼层保护</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.338 · 打码侠与隐藏楼层保护</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.317</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.338</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -10050,6 +9867,16 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <span>启用会话侠</span>
         </label>
         <p class="tle-muted">默认开启。关闭后隐藏聊天界面右上角的会话侠入口，并关闭已打开的面板；楼层侠和最近聊天功能一并停用。</p>
+        <div class="tle-select-heading" style="margin-top:12px;">
+          <strong>双击「···」快捷入口</strong>
+          <label class="tle-muted" for="tle-chat-tools-double-click-target">双击目标</label>
+        </div>
+        <select class="tle-section-select" id="tle-chat-tools-double-click-target" data-tle-setting="chat-tools-double-click-target">
+          <option value="tavern-helper">酒馆助手 · 脚本管理</option>
+          <option value="character-worldbook">当前角色绑定世界书</option>
+          <option value="off">关闭</option>
+        </select>
+        <p class="tle-muted">单击「···」打开会话侠；双击执行这里选择的原生跳转。默认进入酒馆助手：自动展开扩展面板与酒馆助手折叠区域，切换到脚本页并定位到列表末尾。不另建管理弹窗。</p>
         <label class="tle-row" style="justify-content:flex-start;gap:10px;margin-top:12px;">
           <input type="checkbox" data-tle-setting="mask-hero-enabled">
           <span>启用打码侠</span>
@@ -10174,16 +10001,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <button class="tle-action" type="button" data-tle-action="clear-diagnostic-errors">清空错误记录</button>
         </div>
         <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>
-        ${moduleChannel === 'test' ? `
         <div class="tle-module-health" data-tle-module-health>
-          <div class="tle-row"><strong>Test 模块状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>
+          <div class="tle-row"><strong>模块内部版本与状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>
           <div data-tle-module-health-items></div>
           <div class="tle-action-group">
-            <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块状态</button>
+            <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块版本</button>
           </div>
-          <p class="tle-muted" data-tle-module-health-updated>仅查询运行状态，不改变模块、资源或用户设置。</p>
+          <p class="tle-muted" data-tle-module-health-updated>列出当前更新通道的全部独立模块及子模块内部版本；只读检查，不执行启停或更新。</p>
         </div>
-        ` : ''}
       </section>
       <section class="tle-section">
         <strong>宿主环境</strong>
@@ -10196,6 +10021,8 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     HOST_DOC.body.appendChild(panel);
     state.panel = panel;
     ensureHomeFeatureSection(panel);
+    void refreshModuleHealth();
+    updateGalleryHomeVersionLabel();
     ensureCompatibilitySection(panel);
     const recordPreviewInput = panel.querySelector('[data-tle-setting="record-preview-enabled"]');
     if (recordPreviewInput) recordPreviewInput.checked = recordPreviewEnabled;
@@ -10215,6 +10042,8 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     if (chatShortcutDestinationInput) chatShortcutDestinationInput.value = chatShortcutDestination;
     const chatToolsEnabledInput = panel.querySelector('[data-tle-setting="chat-tools-enabled"]');
     if (chatToolsEnabledInput) chatToolsEnabledInput.checked = chatToolsEnabled;
+    const chatToolsDoubleClickTargetInput = panel.querySelector('[data-tle-setting="chat-tools-double-click-target"]');
+    if (chatToolsDoubleClickTargetInput) chatToolsDoubleClickTargetInput.value = chatToolsDoubleClickTarget;
     const maskHeroEnabledInput = panel.querySelector('[data-tle-setting="mask-hero-enabled"]');
     if (maskHeroEnabledInput) maskHeroEnabledInput.checked = maskHeroEnabled;
     const chatQuickActionsEnabledInput = panel.querySelector('[data-tle-setting="chat-quick-actions-enabled"]');
@@ -11000,6 +10829,48 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     });
   }
 
+  /* TLE_CHAT_FADE_CORE_START */
+  /* TLE_CHAT_FADE_ENGINE_START */
+// TLE Chat Fade Engine — authoritative source for Core fallback and remote module.
+// Preserves wallpaper mirroring, CSS-only theme backgrounds, observer rebinding and local settings.
+function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
+  if (!HOST_WIN || !HOST_DOC) throw new Error('Chat Fade requires a host window and document.');
+  const CHAT_FADE_ENABLED_KEY = 'tle.chatFade.enabled';
+  const CHAT_FADE_BOTTOM_PADDING_KEY = 'tle.chatFade.bottomPadding';
+  const STYLE_ID = 'tle-chat-fade-engine-style';
+  const STYLE_TEXT = "/* Optional Fade Engine: active only when the user enables 渐隐侠. */\n#chat.tle-chat-fade-active {\n  --tle-chat-fade-edge: clamp(28px, 8vh, 76px);\n  -webkit-mask-image: linear-gradient(\n    to bottom,\n    transparent 0,\n    #000 var(--tle-chat-fade-edge),\n    #000 calc(100% - var(--tle-chat-fade-edge)),\n    transparent 100%\n  ) !important;\n  mask-image: linear-gradient(\n    to bottom,\n    transparent 0,\n    #000 var(--tle-chat-fade-edge),\n    #000 calc(100% - var(--tle-chat-fade-edge)),\n    transparent 100%\n  ) !important;\n  -webkit-mask-repeat: no-repeat !important;\n  mask-repeat: no-repeat !important;\n  -webkit-mask-size: 100% 100% !important;\n  mask-size: 100% 100% !important;\n  mask-mode: alpha;\n}\n\n/* Optional latest-message clearance. Applied only while 渐隐侠 is enabled and its sub-option is checked. */\n#chat.tle-chat-fade-bottom-padding {\n  padding-block-end: 70px !important;\n}\n\n/*\n * Wallpaper mirror is painted by a free #chat pseudo-element.\n * It never creates a DOM child, so TT's bounded ChatSurface projection stays owned by TT.\n */\n#chat.tle-chat-fade-active.tle-chat-fade-pseudo-before::before,\n#chat.tle-chat-fade-active.tle-chat-fade-pseudo-after::after {\n  content: \"\" !important;\n  position: sticky !important;\n  inset-block-start: 0 !important;\n  order: -2147483648 !important;\n  display: block !important;\n  flex: 0 0 auto !important;\n  align-self: flex-start !important;\n  box-sizing: border-box !important;\n  width: var(--tle-chat-fade-wallpaper-width, 0px) !important;\n  height: var(--tle-chat-fade-wallpaper-height, 0px) !important;\n  min-height: 0 !important;\n  max-height: none !important;\n  margin-block: 0 calc(-1 * var(--tle-chat-fade-wallpaper-height, 0px)) !important;\n  margin-inline: 0 !important;\n  padding: 0 !important;\n  border: 0 !important;\n  overflow: hidden !important;\n  transform: translate(\n    var(--tle-chat-fade-wallpaper-left, 0px),\n    var(--tle-chat-fade-wallpaper-top, 0px)\n  ) !important;\n  z-index: -1 !important;\n  pointer-events: none !important;\n  contain: none !important;\n  background-color: var(--tle-chat-fade-wallpaper-color, transparent) !important;\n  background-image: var(--tle-chat-fade-wallpaper-image, none) !important;\n  background-size: var(--tle-chat-fade-wallpaper-size, auto) !important;\n  background-position: var(--tle-chat-fade-wallpaper-position, 0 0) !important;\n  background-repeat: var(--tle-chat-fade-wallpaper-repeat, repeat) !important;\n  background-attachment: var(--tle-chat-fade-wallpaper-attachment, scroll) !important;\n  background-origin: var(--tle-chat-fade-wallpaper-origin, padding-box) !important;\n  background-clip: var(--tle-chat-fade-wallpaper-clip, border-box) !important;\n  background-blend-mode: var(--tle-chat-fade-wallpaper-blend, normal) !important;\n  filter: var(--tle-chat-fade-wallpaper-filter, none) !important;\n  opacity: var(--tle-chat-fade-wallpaper-opacity, 1) !important;\n  mix-blend-mode: var(--tle-chat-fade-wallpaper-mix, normal) !important;\n}\n\n/* Grid/row layouts use a fixed pseudo-layer and are clipped to the chat viewport. */\n#chat.tle-chat-fade-active.tle-chat-fade-fixed.tle-chat-fade-pseudo-before::before,\n#chat.tle-chat-fade-active.tle-chat-fade-fixed.tle-chat-fade-pseudo-after::after {\n  position: fixed !important;\n  inset: auto !important;\n  left: var(--tle-chat-fade-wallpaper-left, 0px) !important;\n  top: var(--tle-chat-fade-wallpaper-top, 0px) !important;\n  width: var(--tle-chat-fade-wallpaper-width, 0px) !important;\n  height: var(--tle-chat-fade-wallpaper-height, 0px) !important;\n  margin: 0 !important;\n  transform: none !important;\n  clip-path: inset(\n    var(--tle-chat-fade-clip-top, 0px)\n    var(--tle-chat-fade-clip-right, 0px)\n    var(--tle-chat-fade-clip-bottom, 0px)\n    var(--tle-chat-fade-clip-left, 0px)\n  ) !important;\n}\n\n/* Only used when both theme pseudo-elements are occupied and #chat has no image of its own. */\n#chat.tle-chat-fade-active.tle-chat-fade-background-fallback {\n  background-image: var(--tle-chat-fade-wallpaper-image, none) !important;\n  background-size: var(--tle-chat-fade-wallpaper-size, auto) !important;\n  background-position: var(--tle-chat-fade-wallpaper-position, 0 0) !important;\n  background-repeat: var(--tle-chat-fade-wallpaper-repeat, no-repeat) !important;\n  background-attachment: fixed !important;\n  background-origin: var(--tle-chat-fade-wallpaper-origin, padding-box) !important;\n  background-clip: var(--tle-chat-fade-wallpaper-clip, border-box) !important;\n  background-blend-mode: var(--tle-chat-fade-wallpaper-blend, normal) !important;\n}";
+  let chatFadeEnabled = Boolean(options.enabled);
+  let chatFadeBottomPaddingEnabled = options.bottomPaddingEnabled !== false;
+  const state = {
+    destroyed: false,
+    get panel() {
+      try { return typeof options.getPanel === 'function' ? options.getPanel() : null; }
+      catch { return null; }
+    },
+    chatFade: {
+      active: false, chat: null, paddingChat: null, bg1: null, pseudo: null,
+      renderMode: null, backgroundSource: null,
+      wallpaperObserver: null, wallpaperParentObserver: null, wallpaperThemeObserver: null,
+      wallpaperParent: null, themeSurface: null, resizeObserver: null, resizeChat: null,
+      wallpaperRaf: 0, refreshRaf: 0,
+    },
+  };
+
+  function ensureStyle() {
+    let style = HOST_DOC.getElementById(STYLE_ID);
+    if (!style) {
+      style = HOST_DOC.createElement('style');
+      style.id = STYLE_ID;
+      style.textContent = STYLE_TEXT;
+      (HOST_DOC.head || HOST_DOC.documentElement).appendChild(style);
+    }
+    return style;
+  }
+
+  function removeStyle() {
+    HOST_DOC.getElementById(STYLE_ID)?.remove();
+  }
+
   // Optional Fade Engine. No mask, mirror DOM, or wallpaper observer is created
   // unless the user explicitly enables this feature in the TLE settings panel.
   const CHAT_FADE_CLASS = 'tle-chat-fade-active';
@@ -11037,6 +10908,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     return hasImage || hasColor;
   }
 
+  // 主题明确设置 CSS 背景图（包括渐变）时优先透出主题背景，不复制壁纸镜像覆盖主题。
   function getChatFadePageBackground() {
     const elements = [HOST_DOC.body, HOST_DOC.documentElement];
     for (const element of elements) {
@@ -11617,6 +11489,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     syncChatFadeBottomPadding();
 
     if (chatFadeEnabled) {
+      ensureStyle();
       setChatFadeStatus('正在初始化渐隐侠…');
       createChatFadeMirror();
     } else {
@@ -11624,9 +11497,310 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       stopChatFadeWallpaperObservers();
       if (state.chatFade.refreshRaf) HOST_WIN.cancelAnimationFrame(state.chatFade.refreshRaf);
       state.chatFade.refreshRaf = 0;
+      removeStyle();
       setChatFadeStatus('渐隐侠已关闭。聊天区域、壁纸和毛玻璃均恢复主题原样。');
     }
   }
+
+  function start() {
+    if (state.destroyed) return false;
+    if (chatFadeEnabled) {
+      ensureStyle();
+      syncChatFadeBottomPadding();
+      createChatFadeMirror();
+    } else {
+      syncChatFadeBottomPadding();
+      setChatFadeStatus('渐隐侠默认关闭。');
+    }
+    return true;
+  }
+
+  function destroy() {
+    if (state.destroyed) return false;
+    state.destroyed = true;
+    clearChatFadeBottomPadding();
+    clearChatFadeVisual();
+    stopChatFadeWallpaperObservers();
+    if (state.chatFade.refreshRaf) HOST_WIN.cancelAnimationFrame(state.chatFade.refreshRaf);
+    state.chatFade.refreshRaf = 0;
+    removeStyle();
+    return true;
+  }
+
+  function getStatus() {
+    return Object.freeze({
+      enabled: chatFadeEnabled,
+      active: state.chatFade.active,
+      bottomPaddingEnabled: chatFadeBottomPaddingEnabled,
+      pseudo: state.chatFade.pseudo,
+      renderMode: state.chatFade.renderMode,
+      backgroundSource: state.chatFade.backgroundSource,
+      wallpaperObserverPresent: Boolean(state.chatFade.wallpaperObserver),
+      parentObserverPresent: Boolean(state.chatFade.wallpaperParentObserver),
+      themeObserverPresent: Boolean(state.chatFade.wallpaperThemeObserver),
+      resizeObserverPresent: Boolean(state.chatFade.resizeObserver),
+    });
+  }
+
+  return Object.freeze({
+    version: '1.0.0',
+    start,
+    destroy,
+    setEnabled: setChatFadeEnabled,
+    setBottomPaddingEnabled: setChatFadeBottomPaddingEnabled,
+    refresh: scheduleChatFadeRefresh,
+    syncWallpaper: scheduleChatFadeWallpaperSync,
+    containsWallpaperNode(node) {
+      return Boolean(node && state.chatFade.bg1 && (node === state.chatFade.bg1 || state.chatFade.bg1.contains(node)));
+    },
+    getStatus,
+  });
+}
+  /* TLE_CHAT_FADE_ENGINE_END */
+
+  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_START */
+// TLE Chat Scroll Bottom Engine — authoritative source for Core fallback and remote module.
+// Preserves the existing return-to-latest control, generation indicator and native event semantics.
+function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
+  if (!HOST_WIN || !HOST_DOC) throw new Error('Chat Scroll Bottom requires a host window and document.');
+  const STYLE_ID = 'tle-chat-scroll-bottom-style';
+  const STYLE_TEXT = `/* Return-to-latest control: anchored to the composer, never part of its layout. */
+#tle-scroll-bottom {
+  position: absolute !important; inset: auto auto calc(100% + 10px) 50% !important; z-index: 40 !important;
+  display: grid !important; place-items: center !important; width: 30px !important; min-width: 30px !important;
+  height: 30px !important; min-height: 30px !important; margin: 0 !important; padding: 0 !important;
+  box-sizing: border-box !important; appearance: none !important; -webkit-appearance: none !important;
+  border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, var(--SmartThemeBodyColor, #fff)) 62%, transparent) !important;
+  border-radius: 50% !important; color: var(--SmartThemeBodyColor, #f4eee9) !important;
+  background: color-mix(in srgb, var(--SmartThemeBlurTintColor, #292326) 92%, transparent) !important;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 12%) !important; font: inherit !important; font-size: 17px !important;
+  line-height: 1 !important; opacity: 0; visibility: hidden; pointer-events: none;
+  transform: translate(-50%, 5px); transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
+  cursor: pointer; touch-action: manipulation;
+}
+#tle-scroll-bottom[data-visible="true"] { opacity: 1; visibility: visible; pointer-events: auto; transform: translate(-50%, 0); }
+#tle-scroll-bottom:disabled { cursor: default; opacity: 1; }
+#tle-scroll-bottom > .tle-scroll-arrow { display: block; font-size: 16px; line-height: 1; }
+#tle-scroll-bottom > .tle-scroll-dots { display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 12px; }
+#tle-scroll-bottom > .tle-scroll-dots > i {
+  display: block; width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: .45;
+  animation: tle-scroll-dot-pulse 1.05s ease-in-out infinite;
+}
+#tle-scroll-bottom > .tle-scroll-dots > i:nth-child(2) { animation-delay: .15s; }
+#tle-scroll-bottom > .tle-scroll-dots > i:nth-child(3) { animation-delay: .3s; }
+@keyframes tle-scroll-dot-pulse {
+  0%, 65%, 100% { opacity: .35; transform: translateY(0); }
+  32% { opacity: 1; transform: translateY(-2px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tle-scroll-bottom { transition: none; }
+  #tle-scroll-bottom > .tle-scroll-dots > i { animation: none; opacity: .85; }
+}`;
+  const THRESHOLD = 100;
+  const requestFrame = typeof HOST_WIN.requestAnimationFrame === 'function'
+    ? HOST_WIN.requestAnimationFrame.bind(HOST_WIN) : callback => HOST_WIN.setTimeout(callback, 16);
+  const cancelFrame = typeof HOST_WIN.cancelAnimationFrame === 'function'
+    ? HOST_WIN.cancelAnimationFrame.bind(HOST_WIN) : id => HOST_WIN.clearTimeout(id);
+  const state = {
+    destroyed: false, started: false, enabled: Boolean(options.enabled),
+    chat: null, form: null, button: null, frame: 0, generating: false,
+    onScroll: null, eventSource: null, eventListeners: [],
+  };
+
+  function isNativeGenerationVisible() {
+    if (typeof options.isGenerating === 'function') {
+      try { return Boolean(options.isGenerating()); } catch { return false; }
+    }
+    const stop = HOST_DOC.querySelector('#mes_stop');
+    if (!stop || stop.hidden) return false;
+    let style;
+    try { style = HOST_WIN.getComputedStyle(stop); } catch { return false; }
+    return style.display !== 'none' && style.visibility !== 'hidden' && stop.getClientRects().length > 0;
+  }
+  function ensureStyle() {
+    let style = HOST_DOC.getElementById(STYLE_ID);
+    if (!style) {
+      style = HOST_DOC.createElement('style'); style.id = STYLE_ID; style.textContent = STYLE_TEXT;
+      (HOST_DOC.head || HOST_DOC.documentElement).appendChild(style);
+    }
+    return style;
+  }
+  function removeStyle() { HOST_DOC.getElementById(STYLE_ID)?.remove(); }
+  function queueUpdate() {
+    if (state.destroyed || state.frame) return;
+    state.frame = requestFrame(() => { state.frame = 0; if (!state.destroyed) updateButton(); });
+  }
+  function updateButton() {
+    const chat = state.chat, button = state.button;
+    if (!chat?.isConnected || !button?.isConnected) return;
+    const hasMessages = Boolean(chat.querySelector('.mes'));
+    const distance = hasMessages ? Math.max(0, chat.scrollHeight - chat.clientHeight - chat.scrollTop) : 0;
+    const away = hasMessages && distance > THRESHOLD;
+    const generating = Boolean(state.generating && hasMessages);
+    const visible = hasMessages && (away || generating);
+    const mode = generating ? 'generating' : 'return';
+    if (button.dataset.mode !== mode) {
+      button.dataset.mode = mode;
+      button.innerHTML = generating
+        ? '<span class="tle-scroll-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
+        : '<i class="fa-solid fa-arrow-down tle-scroll-arrow" aria-hidden="true"></i>';
+    }
+    button.dataset.visible = String(visible);
+    button.disabled = !away;
+    button.setAttribute('aria-hidden', String(!visible));
+    button.setAttribute('aria-label', generating ? (away ? 'AI 正在回复，点击回到底部' : 'AI 正在回复') : '回到底部');
+    button.title = generating ? (away ? 'AI 正在回复 · 点击回到底部' : 'AI 正在回复') : '回到底部';
+  }
+  function onButtonClick(event) {
+    event.preventDefault(); event.stopPropagation();
+    const chat = state.chat;
+    if (!chat?.isConnected || !state.button || state.button.disabled) return;
+    const reduced = HOST_WIN.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
+    try { chat.scrollTo({ top: chat.scrollHeight, behavior: reduced ? 'auto' : 'smooth' }); }
+    catch { chat.scrollTop = chat.scrollHeight; }
+    queueUpdate();
+  }
+  function syncElements() {
+    if (state.destroyed || !state.enabled) return;
+    const chat = HOST_DOC.getElementById('chat'), form = HOST_DOC.getElementById('form_sheld');
+    if (state.chat !== chat) {
+      if (state.chat && state.onScroll) state.chat.removeEventListener('scroll', state.onScroll);
+      state.chat = chat || null;
+      if (state.chat) { state.onScroll ||= queueUpdate; state.chat.addEventListener('scroll', state.onScroll, { passive: true }); }
+    }
+    if (state.form !== form) { state.button?.remove(); state.button = null; state.form = form || null; }
+    if (!form) { state.button?.remove(); state.button = null; queueUpdate(); return; }
+    if (!state.button || !state.button.isConnected || state.button.parentElement !== form) {
+      state.button?.remove();
+      const button = HOST_DOC.createElement('button');
+      button.id = 'tle-scroll-bottom'; button.type = 'button'; button.className = 'tle-scroll-bottom';
+      button.dataset.visible = 'false'; button.setAttribute('aria-label', '回到底部');
+      button.setAttribute('aria-hidden', 'true'); button.title = '回到底部';
+      button.addEventListener('click', onButtonClick); form.appendChild(button); state.button = button;
+    }
+    queueUpdate();
+  }
+  function clearEventSubscriptions() {
+    if (!state.eventSource) return;
+    const remove = state.eventSource.removeListener || state.eventSource.off;
+    if (typeof remove === 'function') for (const { type, handler } of state.eventListeners) {
+      try { remove.call(state.eventSource, type, handler); } catch {}
+    }
+    state.eventSource = null; state.eventListeners = [];
+  }
+  function bindEvents() {
+    if (!state.enabled || state.eventSource) return;
+    const context = HOST_WIN.SillyTavern?.getContext?.();
+    const source = context?.eventSource, types = context?.eventTypes || context?.event_types;
+    if (!source || typeof source.on !== 'function' || !types) return;
+    const listeners = [];
+    const add = (key, handler) => {
+      const type = types[key];
+      if (typeof type !== 'string' || !type) return;
+      source.on(type, handler); listeners.push({ type, handler });
+    };
+    add('GENERATION_STARTED', (type, _details, dryRun) => {
+      const generationType = String(type || '').toLowerCase();
+      if (dryRun || generationType === 'quiet' || generationType === 'impersonate') return;
+      state.generating = true; queueUpdate();
+    });
+    const finish = () => { state.generating = false; queueUpdate(); };
+    add('GENERATION_ENDED', finish); add('GENERATION_STOPPED', finish);
+    const refreshGeneration = () => { state.generating = isNativeGenerationVisible(); queueUpdate(); };
+    add('CHAT_CHANGED', refreshGeneration); add('CHAT_LOADED', refreshGeneration);
+    const refreshMessages = () => queueUpdate();
+    for (const key of ['MESSAGE_SENT','MESSAGE_RECEIVED','MESSAGE_UPDATED','MESSAGE_SWIPED','MESSAGE_DELETED',
+      'MORE_MESSAGES_LOADED','USER_MESSAGE_RENDERED','CHARACTER_MESSAGE_RENDERED']) add(key, refreshMessages);
+    state.eventSource = source; state.eventListeners = listeners; state.generating = isNativeGenerationVisible();
+  }
+  function clearRuntime() {
+    if (state.chat && state.onScroll) state.chat.removeEventListener('scroll', state.onScroll);
+    if (state.frame) cancelFrame(state.frame);
+    clearEventSubscriptions(); state.button?.remove();
+    state.chat = null; state.form = null; state.button = null; state.frame = 0; state.generating = false;
+  }
+  function refresh() {
+    if (state.destroyed || !state.started || !state.enabled) return false;
+    syncElements(); queueUpdate(); return true;
+  }
+  function setEnabled(enabled) {
+    if (state.destroyed) return false;
+    state.enabled = Boolean(enabled);
+    if (!state.started) return true;
+    if (state.enabled) { ensureStyle(); syncElements(); bindEvents(); }
+    else { clearRuntime(); removeStyle(); }
+    return true;
+  }
+  function start() {
+    if (state.destroyed) return false;
+    if (state.started) return refresh();
+    state.started = true;
+    if (state.enabled) { ensureStyle(); syncElements(); bindEvents(); }
+    return true;
+  }
+  function destroy() {
+    if (state.destroyed) return false;
+    state.destroyed = true; clearRuntime(); removeStyle(); return true;
+  }
+  function getStatus() {
+    return Object.freeze({
+      enabled: state.enabled, buttonPresent: Boolean(state.button?.isConnected),
+      generating: state.generating, eventSourcePresent: Boolean(state.eventSource),
+      listenerCount: state.eventListeners.length, chatPresent: Boolean(state.chat?.isConnected),
+    });
+  }
+  return Object.freeze({ version: '1.0.0', start, destroy, setEnabled, refresh, getStatus });
+}
+  /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_END */
+
+  let chatFadeEngine = null;
+  let chatFadeEngineOwner = 'none';
+  const chatFadeModuleEventCleanups = [];
+
+  function setChatFadeStatus(message) {
+    const status = state.panel?.querySelector('[data-tle-fade-status]');
+    if (status) status.textContent = String(message || '');
+  }
+
+  function getChatFadeStatus() {
+    return chatFadeEngine?.getStatus?.() || {
+      enabled: chatFadeEnabled,
+      active: false,
+      bottomPaddingEnabled: chatFadeBottomPaddingEnabled,
+      pseudo: null,
+      renderMode: null,
+      backgroundSource: null,
+      wallpaperObserverPresent: false,
+      parentObserverPresent: false,
+      themeObserverPresent: false,
+      resizeObserverPresent: false,
+    };
+  }
+
+  function setChatFadeEnabled(enabled) {
+    chatFadeEnabled = Boolean(enabled);
+    try { HOST_WIN.localStorage.setItem(CHAT_FADE_ENABLED_KEY, String(chatFadeEnabled)); } catch {}
+    const input = state.panel?.querySelector('[data-tle-setting="chat-fade-enabled"]');
+    if (input) input.checked = chatFadeEnabled;
+    chatFadeEngine?.setEnabled?.(chatFadeEnabled);
+  }
+
+  function setChatFadeBottomPaddingEnabled(enabled) {
+    chatFadeBottomPaddingEnabled = Boolean(enabled);
+    try { HOST_WIN.localStorage.setItem(CHAT_FADE_BOTTOM_PADDING_KEY, String(chatFadeBottomPaddingEnabled)); } catch {}
+    const input = state.panel?.querySelector('[data-tle-setting="chat-fade-bottom-padding"]');
+    if (input) input.checked = chatFadeBottomPaddingEnabled;
+    chatFadeEngine?.setBottomPaddingEnabled?.(chatFadeBottomPaddingEnabled);
+  }
+
+  function scheduleChatFadeWallpaperSync() {
+    chatFadeEngine?.syncWallpaper?.();
+  }
+
+  function scheduleChatFadeRefresh() {
+    chatFadeEngine?.refresh?.();
+  }
+  /* TLE_CHAT_FADE_CORE_END */
 
   function readRecentChatSettings(accountStorage) {
     try {
@@ -12060,67 +12234,44 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     else openChatTools();
   }
 
-  const SCROLL_BOTTOM_THRESHOLD = 100;
-
-  function queueScrollBottomUpdate() {
-    const scroll = state.scrollBottom;
-    if (state.destroyed || scroll.frame) return;
-    scroll.frame = HOST_WIN.requestAnimationFrame(() => {
-      scroll.frame = 0;
-      if (!state.destroyed) updateScrollBottomButton();
-    });
+  function clearChatToolsClickTimer() {
+    if (!chatToolsClickTimer) return;
+    HOST_WIN.clearTimeout(chatToolsClickTimer);
+    chatToolsClickTimer = 0;
   }
 
-  function updateScrollBottomButton() {
-    const scroll = state.scrollBottom;
-    const chat = scroll.chat;
-    const button = scroll.button;
-    if (!chat?.isConnected || !button?.isConnected) return;
-
-    const hasMessages = Boolean(chat.querySelector('.mes'));
-    const distanceFromBottom = hasMessages
-      ? Math.max(0, chat.scrollHeight - chat.clientHeight - chat.scrollTop)
-      : 0;
-    const isAwayFromBottom = hasMessages && distanceFromBottom > SCROLL_BOTTOM_THRESHOLD;
-    const isGenerating = Boolean(scroll.generating && hasMessages);
-    const shouldShow = hasMessages && (isAwayFromBottom || isGenerating);
-    const mode = isGenerating ? 'generating' : 'return';
-
-    if (button.dataset.mode !== mode) {
-      button.dataset.mode = mode;
-      button.innerHTML = isGenerating
-        ? '<span class="tle-scroll-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
-        : '<i class="fa-solid fa-arrow-down tle-scroll-arrow" aria-hidden="true"></i>';
+  function handleChatToolsButtonClick(event) {
+    const detail = Number(event?.detail) || 0;
+    // Keyboard / assistive-technology activation remains an immediate single click.
+    if (detail === 0) {
+      clearChatToolsClickTimer();
+      toggleChatTools();
+      return;
     }
 
-    button.dataset.visible = String(shouldShow);
-    button.disabled = !isAwayFromBottom;
-    button.setAttribute('aria-hidden', String(!shouldShow));
-    button.setAttribute('aria-label', isGenerating
-      ? (isAwayFromBottom ? 'AI 正在回复，点击回到底部' : 'AI 正在回复')
-      : '回到底部');
-    button.title = isGenerating
-      ? (isAwayFromBottom ? 'AI 正在回复 · 点击回到底部' : 'AI 正在回复')
-      : '回到底部';
-  }
-
-  function onScrollBottomClick(event) {
-    event.preventDefault();
-    event.stopPropagation();
-
-    const chat = state.scrollBottom.chat;
-    if (!chat?.isConnected || !state.scrollBottom.button || state.scrollBottom.button.disabled) return;
-
-    const reducedMotion = HOST_WIN.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    try {
-      chat.scrollTo({
-        top: chat.scrollHeight,
-        behavior: reducedMotion ? 'auto' : 'smooth',
+    if (chatToolsClickTimer || detail >= 2) {
+      clearChatToolsClickTimer();
+      if (chatToolsDoubleClickTarget === 'off') {
+        toggleChatTools();
+        return;
+      }
+      closeChatTools(false);
+      const shortcuts = moduleKernel.getAPI('session.shortcuts');
+      if (typeof shortcuts?.open !== 'function') {
+        chatActionNotify('error', '快捷入口模块尚未加载，请稍候再双击。');
+        return;
+      }
+      Promise.resolve(shortcuts.open(chatToolsDoubleClickTarget)).catch(error => {
+        chatActionNotify('error', error?.message || '快捷入口跳转失败。');
       });
-    } catch {
-      chat.scrollTop = chat.scrollHeight;
+      return;
     }
-    queueScrollBottomUpdate();
+
+    // Defer the single-click action just long enough to distinguish a double click / double tap.
+    chatToolsClickTimer = HOST_WIN.setTimeout(() => {
+      chatToolsClickTimer = 0;
+      toggleChatTools();
+    }, 280);
   }
 
   function isNativeGenerationVisible() {
@@ -12128,137 +12279,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     if (!stop || stop.hidden) return false;
     const style = HOST_WIN.getComputedStyle(stop);
     return style.display !== 'none' && style.visibility !== 'hidden' && stop.getClientRects().length > 0;
-  }
-
-  function syncScrollBottomElements() {
-    if (state.destroyed || !scrollBottomEnabled) return;
-    const scroll = state.scrollBottom;
-    const chat = HOST_DOC.getElementById('chat');
-    const form = HOST_DOC.getElementById('form_sheld');
-
-    if (scroll.chat !== chat) {
-      if (scroll.chat && scroll.onScroll) {
-        scroll.chat.removeEventListener('scroll', scroll.onScroll);
-      }
-      scroll.chat = chat || null;
-      if (scroll.chat) {
-        scroll.onScroll ||= queueScrollBottomUpdate;
-        scroll.chat.addEventListener('scroll', scroll.onScroll, { passive: true });
-      }
-    }
-
-    if (scroll.form !== form) {
-      scroll.button?.remove();
-      scroll.button = null;
-      scroll.form = form || null;
-    }
-
-    if (!form) {
-      scroll.button?.remove();
-      scroll.button = null;
-      queueScrollBottomUpdate();
-      return;
-    }
-
-    if (!scroll.button || !scroll.button.isConnected || scroll.button.parentElement !== form) {
-      scroll.button?.remove();
-      const button = HOST_DOC.createElement('button');
-      button.id = ID.scrollBottom;
-      button.type = 'button';
-      button.className = 'tle-scroll-bottom';
-      button.dataset.visible = 'false';
-      button.setAttribute('aria-label', '回到底部');
-      button.setAttribute('aria-hidden', 'true');
-      button.title = '回到底部';
-      button.addEventListener('click', onScrollBottomClick);
-      form.appendChild(button);
-      scroll.button = button;
-    }
-
-    queueScrollBottomUpdate();
-  }
-
-  function bindScrollBottomEvents() {
-    const scroll = state.scrollBottom;
-    if (!scrollBottomEnabled || scroll.eventSource) return;
-
-    const context = HOST_WIN.SillyTavern?.getContext?.();
-    const source = context?.eventSource;
-    const types = context?.eventTypes || context?.event_types;
-    if (!source || typeof source.on !== 'function' || !types) return;
-
-    const listeners = [];
-    const add = (key, handler) => {
-      const type = types[key];
-      if (typeof type !== 'string' || !type) return;
-      source.on(type, handler);
-      listeners.push({ type, handler });
-    };
-
-    add('GENERATION_STARTED', (type, _details, dryRun) => {
-      const generationType = String(type || '').toLowerCase();
-      if (dryRun || generationType === 'quiet' || generationType === 'impersonate') return;
-      scroll.generating = true;
-      queueScrollBottomUpdate();
-    });
-
-    const finishGeneration = () => {
-      scroll.generating = false;
-      queueScrollBottomUpdate();
-    };
-    add('GENERATION_ENDED', finishGeneration);
-    add('GENERATION_STOPPED', finishGeneration);
-
-    add('CHAT_CHANGED', () => {
-      scroll.generating = isNativeGenerationVisible();
-      queueScrollBottomUpdate();
-    });
-    add('CHAT_LOADED', () => {
-      scroll.generating = isNativeGenerationVisible();
-      queueScrollBottomUpdate();
-    });
-
-    const refreshAfterMessageChange = () => queueScrollBottomUpdate();
-    for (const key of [
-      'MESSAGE_SENT',
-      'MESSAGE_RECEIVED',
-      'MESSAGE_UPDATED',
-      'MESSAGE_SWIPED',
-      'MESSAGE_DELETED',
-      'MORE_MESSAGES_LOADED',
-      'USER_MESSAGE_RENDERED',
-      'CHARACTER_MESSAGE_RENDERED',
-    ]) {
-      add(key, refreshAfterMessageChange);
-    }
-
-    scroll.eventSource = source;
-    scroll.eventListeners = listeners;
-    scroll.generating = isNativeGenerationVisible();
-  }
-
-  function destroyScrollBottom() {
-    const scroll = state.scrollBottom;
-    if (scroll.chat && scroll.onScroll) {
-      scroll.chat.removeEventListener('scroll', scroll.onScroll);
-    }
-    if (scroll.frame) HOST_WIN.cancelAnimationFrame(scroll.frame);
-    if (scroll.eventSource) {
-      const remove = scroll.eventSource.removeListener || scroll.eventSource.off;
-      if (typeof remove === 'function') {
-        for (const { type, handler } of scroll.eventListeners) {
-          remove.call(scroll.eventSource, type, handler);
-        }
-      }
-    }
-    scroll.button?.remove();
-    scroll.chat = null;
-    scroll.form = null;
-    scroll.button = null;
-    scroll.frame = 0;
-    scroll.eventSource = null;
-    scroll.eventListeners = [];
-    scroll.generating = false;
   }
 
   function closePromptEditorSafely(element) {
@@ -12336,8 +12356,9 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     button.id = ID.chatToolsButton;
     button.type = 'button';
     button.hidden = true;
-    button.title = '会话侠';
-    button.setAttribute('aria-label', '打开会话侠');
+    button.title = '单击：会话侠；双击：快捷入口';
+    button.setAttribute('aria-label', '单击打开会话侠；双击打开快捷入口');
+    button.style.touchAction = 'manipulation';
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-controls', ID.chatToolsPanel);
     button.setAttribute('aria-expanded', 'false');
@@ -14231,7 +14252,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     if (target.closest('#' + ID.chatToolsButton)) {
       event.preventDefault();
       event.stopPropagation();
-      toggleChatTools();
+      handleChatToolsButtonClick(event);
       return;
     }
 
@@ -14518,24 +14539,25 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
 
   async function refreshModuleHealth() {
     const root = state.panel?.querySelector('[data-tle-module-health]');
-    if (!root || moduleChannel !== 'test' || root.dataset.loading === 'true') return;
+    if (!root || root.dataset.loading === 'true') return;
     root.dataset.loading = 'true';
     const button = root.querySelector('[data-tle-action="refresh-module-health"]');
     const summary = root.querySelector('[data-tle-module-health-summary]');
     const items = root.querySelector('[data-tle-module-health-items]');
     const updated = root.querySelector('[data-tle-module-health-updated]');
     if (button) { button.disabled = true; button.textContent = '读取中…'; }
-    if (summary) summary.textContent = '正在读取模块状态';
+    if (summary) summary.textContent = '正在读取模块内部版本';
     try {
       const loaderModules = await moduleLoader.list();
       const snapshot = collectModuleRuntimeSnapshot();
       const kernelById = new Map(snapshot.kernel.modules.map(item => [item.id, item]));
       const rows = [];
-      const appendRow = (label, value) => {
+      const appendRow = (label, value, title = '') => {
         const row = HOST_DOC.createElement('div');
         row.className = 'tle-row';
         const nameNode = HOST_DOC.createElement('span');
         nameNode.textContent = label;
+        if (title) nameNode.title = String(title);
         const valueNode = HOST_DOC.createElement('span');
         valueNode.textContent = value;
         row.append(nameNode, valueNode);
@@ -14547,7 +14569,11 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         `${snapshot.loader.started ? '已启动' : '未启动'} · Manifest ${snapshot.loader.manifestLoaded ? '已载入' : '未载入'} · ${snapshot.loader.moduleCount} 项`);
       for (const item of loaderModules) {
         const runtime = kernelById.get(item.id);
-        let detail = `${moduleHealthStatusLabel(item.status)} · v${item.version || runtime?.version || '未知'}`;
+        const moduleVersion = item.version || runtime?.version || item.availableVersion || '未知';
+        let detail = `${moduleHealthStatusLabel(item.status)} · 内部版本 v${moduleVersion}`;
+        if (item.availableVersion && item.availableVersion !== moduleVersion) {
+          detail += ` · 可用 v${item.availableVersion}`;
+        }
         if (item.id === 'core.services-smoke') {
           detail += snapshot.servicesSmoke.status === 'PASS' ? ' · Smoke PASS' : ' · Smoke 未通过或尚未运行';
         }
@@ -14559,13 +14585,13 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         }
         const error = item.error || runtime?.error;
         if (error) detail += ` · 错误：${String(error).slice(0, 120)}`;
-        appendRow(item.name || item.id, detail);
+        appendRow(item.name || item.id, detail, item.id);
       }
       if (!loaderModules.length) appendRow('模块清单', '暂无模块记录');
       if (snapshot.loader.lastError) appendRow('Loader 最近错误', snapshot.loader.lastError);
       if (items) items.replaceChildren(...rows);
-      if (summary) summary.textContent = snapshot.servicesSmoke.status === 'PASS'
-        ? 'Core Services Smoke PASS' : '模块状态已读取';
+      if (summary) summary.textContent = '已读取 ' + loaderModules.length + ' 个模块版本'
+        + (snapshot.servicesSmoke.status === 'PASS' ? ' · Smoke PASS' : '');
       if (updated) updated.textContent =
         `最近读取：${new Date().toLocaleString()}。只读检查，不执行启停或设置操作。`;
     } catch (error) {
@@ -15000,6 +15026,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
 
     const requiredNodes = ['#chat', '#sheld', '#form_sheld', '#send_form', '#send_textarea', '#top-bar', '#top-settings-holder', '#left-nav-panel', '.fillRight', '#themes', '#reasoning_select'];
     const requiredNodeStatus = Object.fromEntries(requiredNodes.map(selector => [selector, Boolean(diagnosticSafe(() => HOST_DOC.querySelector(selector), null))]));
+    const chatFadeStatus = getChatFadeStatus();
     const themeControl = HOST_DOC.querySelector('#themes');
     const currentTheme = themeControl?.selectedOptions?.[0]?.textContent?.trim().slice(0, 120) || null;
     const activeTheme = diagnosticSafe(() => {
@@ -15047,16 +15074,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       maskHero: moduleKernel.getAPI('session.mask')?.getStatus?.() || { enabled: maskHeroEnabled, moduleLoaded: false },
       chatShortcut: { present: Boolean(state.chatShortcut?.isConnected), destination: chatShortcutDestination },
       chatFade: {
-        enabled: chatFadeEnabled,
-        active: state.chatFade.active,
-        bottomPaddingEnabled: chatFadeBottomPaddingEnabled,
-        pseudo: state.chatFade.pseudo,
-        renderMode: state.chatFade.renderMode,
-        backgroundSource: state.chatFade.backgroundSource,
-        wallpaperObserverPresent: Boolean(state.chatFade.wallpaperObserver),
-        parentObserverPresent: Boolean(state.chatFade.wallpaperParentObserver),
-        themeObserverPresent: Boolean(state.chatFade.wallpaperThemeObserver),
-        resizeObserverPresent: Boolean(state.chatFade.resizeObserver),
+        ...getChatFadeStatus(),
         legacyMirrorNodePresent: Boolean(HOST_DOC.getElementById('tle-chat-fade-wallpaper-anchor')?.isConnected),
       },
       chatSurface: (() => {
@@ -15077,7 +15095,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           directChildren: children,
         };
       })(),
-      scrollBottom: { enabled: scrollBottomEnabled, buttonPresent: Boolean(state.scrollBottom.button?.isConnected), generating: state.scrollBottom.generating, eventSourcePresent: Boolean(state.scrollBottom.eventSource), listenerCount: state.scrollBottom.eventListeners?.length || 0 },
+      scrollBottom: chatScrollBottomEngine?.getStatus?.() || { enabled: scrollBottomEnabled, buttonPresent: false, generating: false, eventSourcePresent: false, listenerCount: 0 },
       compatibility: { layerRepairEnabled: compatibilityLayerRepair, navigationRepairEnabled: compatibilityNavigationRepair, navIconOpacity, structureRepairEnabled: compatibilityStructureRepair, panelBackgroundRepairEnabled: compatibilityPanelBackground, panelBackgroundMode: compatibilityPanelBackgroundMode, panelBackgroundColor: compatibilityPanelBackgroundColor },
       diagnostics: (() => {
         const button = state.diagnosticButton;
@@ -15130,7 +15148,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           },
         };
       })(),
-      observers: { mainLayout: Boolean(state.observer), theme: Boolean(state.themeObserver), panel: Boolean(state.panelObserver), diagnosticButton: Boolean(state.diagnosticButtonObserver), presetFolds: Boolean(state.presetFoldObserver), advancedFormattingInit: Boolean(state.advancedFormattingInitObserver), reasoningFormat: Boolean(state.reasoningFormatObserver), globalSearch: Boolean(search.observer), characterWorkspace: Boolean(state.character.detailObserver), chatShortcut: Boolean(state.chatShortcutObserver), sessionFloor: Boolean(moduleKernel.getAPI('session.floor')?.isObserving?.()), chatFadeWallpaper: Boolean(state.chatFade.wallpaperObserver), chatFadeParent: Boolean(state.chatFade.wallpaperParentObserver), chatFadeResize: Boolean(state.chatFade.resizeObserver) },
+      observers: { mainLayout: Boolean(state.observer), theme: Boolean(state.themeObserver), panel: Boolean(state.panelObserver), diagnosticButton: Boolean(state.diagnosticButtonObserver), presetFolds: Boolean(state.presetFoldObserver), advancedFormattingInit: Boolean(state.advancedFormattingInitObserver), reasoningFormat: Boolean(state.reasoningFormatObserver), globalSearch: Boolean(search.observer), characterWorkspace: Boolean(state.character.detailObserver), chatShortcut: Boolean(state.chatShortcutObserver), sessionFloor: Boolean(moduleKernel.getAPI('session.floor')?.isObserving?.()), chatFadeWallpaper: chatFadeStatus.wallpaperObserverPresent, chatFadeParent: chatFadeStatus.parentObserverPresent, chatFadeResize: chatFadeStatus.resizeObserverPresent },
       requiredNodes: requiredNodeStatus,
       missingRequiredNodes: Object.entries(requiredNodeStatus).filter(([, exists]) => !exists).map(([selector]) => selector),
     };
@@ -15670,8 +15688,157 @@ function createTLEHDAvatarEngine(SCRIPT_WIN, WIN, DOC) {
 function createTLEGalleryHome(window, document) {
     'use strict';
 
+    // TLE_GALLERY_DRAWER_VISIBILITY_FIX
+    function getCharacterManagementDrawer() {
+        const rightPanel = document.getElementById('right-nav-panel');
+        const drawer = rightPanel?.closest?.('.drawer');
+        const toggle = drawer?.querySelector?.(':scope > .drawer-toggle');
+        const panel = drawer?.querySelector?.(':scope > .drawer-content') || rightPanel;
+        return { rightPanel, drawer, toggle, panel };
+    }
+
+    function isElementVisible(element) {
+        if (!element) return false;
+        const style = window.getComputedStyle(element);
+        const rect = element.getBoundingClientRect();
+        const width = Number(rect.width ?? (rect.right - rect.left));
+        const height = Number(rect.height ?? (rect.bottom - rect.top));
+        const viewportWidth = Number(window.innerWidth || 0);
+        const viewportHeight = Number(window.innerHeight || 0);
+        return style.display !== 'none'
+            && style.visibility !== 'hidden'
+            && style.opacity !== '0'
+            && width > 0
+            && height > 0
+            && (!viewportWidth || (rect.right > 0 && rect.left < viewportWidth))
+            && (!viewportHeight || (rect.bottom > 0 && rect.top < viewportHeight));
+    }
+
+    function isCharacterManagementDrawerOpen() {
+        const { panel } = getCharacterManagementDrawer();
+        return Boolean(panel?.classList?.contains('openDrawer') && isElementVisible(panel));
+    }
+
+    function isCharacterManagementDrawerVisible() {
+        const { rightPanel } = getCharacterManagementDrawer();
+        return isCharacterManagementDrawerOpen() && isElementVisible(rightPanel);
+    }
+
+    async function openCharacterManagementDrawer(waitForNativeCondition) {
+        const { toggle, panel } = getCharacterManagementDrawer();
+        if (!panel || !toggle || typeof toggle.click !== 'function') {
+            throw new Error('未找到酒馆原生角色管理抽屉及其开关按钮。');
+        }
+        // The caller conceals #right-nav-panel. Verify the outer drawer instead,
+        // so the default character-management list never flashes onscreen.
+        if (!panel.classList.contains('openDrawer')) toggle.click();
+        const opened = await waitForNativeCondition(isCharacterManagementDrawerOpen, 5000);
+        if (!opened) throw new Error('酒馆原生角色管理抽屉未能展开。');
+    }
+
+    async function selectCharacterForEditor(getContext, targetIndex, expectedAvatar, waitForNativeCondition) {
+        let context = getContext();
+        if (!context || !Array.isArray(context.characters)
+            || typeof context.selectCharacterById !== 'function') {
+            throw new Error('当前环境未提供酒馆原生角色选择 API。');
+        }
+        targetIndex = context.characters.findIndex(character => character?.avatar === expectedAvatar);
+        if (targetIndex < 0) throw new Error('角色列表中已找不到目标角色。');
+
+        const { rightPanel } = getCharacterManagementDrawer();
+        if (!rightPanel?.style) throw new Error('未找到酒馆原生角色编辑面板。');
+        const previousVisibility = rightPanel.style.visibility;
+        let restored = false;
+        const restorePanelVisibility = () => {
+            if (restored) return;
+            rightPanel.style.visibility = previousVisibility;
+            restored = true;
+        };
+
+        // Keep the outer drawer as a transition cover, but hide its default
+        // management screen. The native handler fills the target editor first.
+        rightPanel.style.visibility = 'hidden';
+
+        try {
+            await openCharacterManagementDrawer(waitForNativeCondition);
+            context = getContext();
+            const currentIndex = context?.characterId ?? context?.this_chid;
+            if (!context || !Array.isArray(context.characters)
+                || typeof context.selectCharacterById !== 'function') {
+                throw new Error('角色切换期间，酒馆原生角色上下文不可用。');
+            }
+            if (context.groupId != null || String(currentIndex) !== String(targetIndex)) {
+                await context.selectCharacterById(targetIndex);
+            }
+
+            const selectionReady = await waitForNativeCondition(() => {
+                const active = getContext();
+                const activeIndex = active?.characterId ?? active?.this_chid;
+                const activeCharacter = Array.isArray(active?.characters) && activeIndex != null
+                    ? active.characters[Number(activeIndex)]
+                    : null;
+                return Boolean(active && activeCharacter?.avatar === expectedAvatar
+                    && String(activeIndex) === String(targetIndex) && active?.groupId == null);
+            }, 5000);
+            if (!selectionReady) throw new Error('酒馆未能将目标角色切换为当前角色；已阻止打开错误的编辑对象。');
+
+            context = getContext();
+            const resolvedIndex = Array.isArray(context?.characters)
+                ? context.characters.findIndex(character => character?.avatar === expectedAvatar) : -1;
+            const activeIndex = context?.characterId ?? context?.this_chid;
+            const activeCharacter = Array.isArray(context?.characters) && activeIndex != null
+                ? context.characters[Number(activeIndex)] : null;
+            if (!context || resolvedIndex < 0 || String(activeIndex) !== String(resolvedIndex)
+                || activeCharacter?.avatar !== expectedAvatar || context.groupId != null) {
+                throw new Error('目标角色状态在打开编辑器前发生变化。');
+            }
+
+            const expectedName = String(activeCharacter?.name || activeCharacter?.data?.name || '').trim();
+            const editorFormReady = () => {
+                const active = getContext();
+                const index = active?.characterId ?? active?.this_chid;
+                const character = Array.isArray(active?.characters) && index != null
+                    ? active.characters[Number(index)] : null;
+                const editPanel = document.getElementById('rm_ch_create_block');
+                const nameField = document.getElementById('character_name_pole');
+                return Boolean(character?.avatar === expectedAvatar
+                    && String(index) === String(resolvedIndex) && active?.groupId == null
+                    && isCharacterManagementDrawerOpen()
+                    && rightPanel.dataset.menuType === 'character_edit'
+                    && editPanel && window.getComputedStyle(editPanel).display !== 'none'
+                    && editPanel.getBoundingClientRect().width > 0
+                    && editPanel.getBoundingClientRect().height > 0
+                    && nameField
+                    && (!expectedName || String(nameField.value || '').trim() === expectedName));
+            };
+
+            const revealCompletedEditor = async () => {
+                if (!await waitForNativeCondition(editorFormReady, 4000)) return false;
+                restorePanelVisibility();
+                return await waitForNativeCondition(() => {
+                    const editPanel = document.getElementById('rm_ch_create_block');
+                    return Boolean(editorFormReady() && isCharacterManagementDrawerVisible()
+                        && editPanel && window.getComputedStyle(editPanel).visibility !== 'hidden');
+                }, 4000);
+            };
+
+            const nativeHeader = document.getElementById('rm_button_selected_ch');
+            if (nativeHeader && typeof nativeHeader.click === 'function') {
+                nativeHeader.click();
+                if (await revealCompletedEditor()) return resolvedIndex;
+            }
+            const fallbackContext = getContext();
+            if (fallbackContext && typeof fallbackContext.selectCharacterById === 'function') {
+                await fallbackContext.selectCharacterById(resolvedIndex, { switchMenu: true });
+                if (await revealCompletedEditor()) return resolvedIndex;
+            }
+            throw new Error('已选中目标角色，但原生角色编辑表单未能在隐藏状态下就绪。');
+        } finally {
+            restorePanelVisibility();
+        }
+    }
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.317';
+    const VERSION = '0.3.338';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -15709,6 +15876,8 @@ function createTLEGalleryHome(window, document) {
         settingsPopupObserver: null,
         settingsPopupDialog: null,
         settingsPopupClickHandler: null,
+        greetingsDialogs: new Set(),
+        greetingsDialogSequence: 0,
         detailRoot: null,
         filesRoot: null,
         title: null,
@@ -15744,7 +15913,7 @@ function createTLEGalleryHome(window, document) {
     };
 
     const CSS = [
-        "#chat .welcomePanel." + ACTIVE_CLASS + " { --freesia-gallery-avatar-radius: 12px; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " { --freesia-gallery-avatar-radius: 12px; --freesia-gallery-description-margin: 0; --freesia-gallery-description-padding: 8px 10px; --freesia-gallery-description-size: inherit; --freesia-gallery-description-line: 1.4; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .welcomeRecent > .recentChatList:not(." + GRID_CLASS + ") { display: none !important; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " ." + GRID_CLASS + " { display: grid; grid-template-columns: repeat(var(--freesia-gallery-columns, 4), minmax(0, 1fr)); grid-auto-rows: auto; align-items: start; align-content: start; justify-content: stretch; gap: clamp(5px, 0.7vw, 8px); width: 100%; min-width: 0; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card { position: relative; display: block; width: 100%; min-width: 0; height: auto; min-height: 0; aspect-ratio: 2 / 3; align-self: start; margin: 0; padding: 0; box-sizing: border-box; --freesia-gallery-card-radius: var(--freesia-gallery-avatar-radius, 12px); border: 0 !important; border-image: none !important; border-image-source: none !important; border-radius: var(--freesia-gallery-card-radius) !important; box-shadow: none !important; filter: none !important; outline: 0 !important; background: transparent !important; overflow: hidden; cursor: default; }",
@@ -15798,29 +15967,58 @@ function createTLEGalleryHome(window, document) {
         "#chat .welcomePanel." + ACTIVE_CLASS + ".freesia-gallery-page-detail .freesia-gallery-files, #chat .welcomePanel." + ACTIVE_CLASS + ".freesia-gallery-page-files .freesia-gallery-detail { display: none; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + ".freesia-gallery-page-detail .freesia-gallery-detail, #chat .welcomePanel." + ACTIVE_CLASS + ".freesia-gallery-page-files .freesia-gallery-files { display: block; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-hero { display: grid; grid-template-columns: var(--freesia-gallery-detail-columns, minmax(180px, 262px) minmax(0, 1fr)); gap: var(--freesia-gallery-detail-gap, 24px); align-items: stretch; }",
-        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-avatar { display: block; align-self: start; grid-column: 1; grid-row: 1; width: 100% !important; height: auto !important; aspect-ratio: 3 / 4 !important; min-width: 0; min-height: 0; overflow: hidden; position: relative; border-radius: var(--freesia-gallery-avatar-radius, 12px) !important; }",
-        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-avatar img { display: block; position: absolute; inset: 0; width: 100% !important; height: 100% !important; object-fit: cover !important; border-radius: inherit !important; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-avatar { display: block; align-self: start; grid-column: 1; grid-row: 1; width: 100% !important; height: auto !important; aspect-ratio: 2 / 3 !important; min-width: 0 !important; min-height: 0 !important; max-width: none !important; max-height: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; outline: 0 !important; box-sizing: border-box !important; overflow: hidden; position: relative; border-radius: var(--freesia-gallery-avatar-radius, 12px) !important; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-avatar > img { display: block; position: absolute; inset: 0; width: 100% !important; height: 100% !important; min-width: 0 !important; max-width: none !important; min-height: 0 !important; max-height: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; box-shadow: none !important; object-fit: cover !important; border-radius: inherit !important; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-main { display: flex; flex-direction: column; align-self: stretch; width: 100%; height: auto; min-width: 0; min-height: 0; gap: var(--freesia-gallery-detail-main-gap, 8px); box-sizing: border-box; }",
-        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-description { display: block; flex: 1 1 0; width: 100%; min-width: 0; min-height: 0 !important; height: 0 !important; max-height: none !important; margin: var(--freesia-gallery-description-margin, initial); padding: var(--freesia-gallery-description-padding, initial); box-sizing: border-box; font-size: var(--freesia-gallery-description-size, inherit); line-height: var(--freesia-gallery-description-line, normal); overflow: auto; resize: none; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-description-wrap { position: relative; display: flex; flex: 1 1 0; width: 100%; min-width: 0; min-height: 0; overflow: hidden; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-description { display: block; flex: 1 1 auto; width: 100%; min-width: 0; min-height: 0 !important; height: 100% !important; max-height: none !important; margin: var(--freesia-gallery-description-margin, initial); padding: var(--freesia-gallery-description-padding, initial); padding-inline-end: 34px; box-sizing: border-box; font-size: var(--freesia-gallery-description-size, inherit); line-height: var(--freesia-gallery-description-line, normal); overflow: auto; resize: none; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-description-edit { position: absolute; top: 5px; right: 6px; z-index: 2; display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; min-width: 22px; min-height: 22px; margin: 0; padding: 2px; border: 0; border-radius: 4px; background: transparent; box-shadow: none; color: inherit; opacity: 0.72; cursor: pointer; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-description-edit:hover { opacity: 1; color: var(--SmartThemeQuoteColor, currentColor); }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-meta { display: flex; flex: 0 0 auto; align-items: center; flex-wrap: wrap; gap: 6px 10px; width: 100%; min-width: 0; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-meta-status { display: inline-flex; flex: 0 1 auto; align-items: center; min-width: 0; color: inherit; font-size: 0.82em; line-height: 1.3; opacity: 0.78; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-favorite { flex: 0 0 auto; font-size: 0.62em; line-height: 1; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-attribution { overflow-wrap: anywhere; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-greetings-button { display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center; margin-inline-start: auto; font-size: 1em; white-space: nowrap; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-greetings-button:disabled { opacity: 0.5; cursor: not-allowed; }",
+        "dialog.popup.freesia-gallery-greetings-popup { width: min(820px, calc(100vw - 28px)); min-width: 0; max-width: calc(100vw - 28px); max-height: min(88vh, 820px); max-height: min(88dvh, 820px); text-align: start; }",
+        "dialog.popup.freesia-gallery-greetings-popup .popup-body { display: flex; flex-direction: column; min-height: 0; max-height: min(88vh, 820px); max-height: min(88dvh, 820px); }",
+        "dialog.popup.freesia-gallery-greetings-popup .popup-content { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; max-height: min(84vh, 780px); max-height: min(84dvh, 780px); padding: 0 10px 10px; overflow: hidden; text-align: start; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-heading { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }",
+        "dialog.popup.freesia-gallery-greetings-popup .popup-header { flex: 1 1 auto; min-width: 0; margin: 0; text-align: start; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-count { flex: 0 0 auto; font-size: 1em; line-height: 1.3; opacity: 0.72; white-space: nowrap; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-list { display: flex; flex: 1 1 auto; flex-direction: column; gap: 12px; min-height: 0; max-height: min(76vh, 700px); max-height: min(76dvh, 700px); overflow-y: auto; overscroll-behavior: contain; padding: 2px 4px 10px; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-footer { flex: 0 0 auto; justify-content: center; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-item { display: flex; flex: 0 0 auto; flex-direction: column; gap: 6px; min-width: 0; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-item-heading { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-label { flex: 1 1 auto; min-width: 0; font-size: 1em; font-weight: 600; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-jump { flex: 0 0 auto; font-size: 1em; white-space: nowrap; }",
+        "dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-preview { display: block; width: 100%; height: 9em; min-height: 9em; max-height: 12em; margin: 0; padding: 8px 10px; box-sizing: border-box; resize: none; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; font-size: 0.9em; line-height: 1.5; user-select: text; }",
+        "@media screen and (max-width: 600px) { dialog.popup.freesia-gallery-greetings-popup { width: calc(100vw - 20px); min-width: 0; max-width: calc(100vw - 20px); max-height: 88vh; max-height: 88dvh; } dialog.popup.freesia-gallery-greetings-popup .popup-content { max-height: 86vh; max-height: 86dvh; padding-inline: 6px; } dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-list { max-height: 74vh; max-height: 74dvh; gap: 10px; } dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-preview { height: 8em; min-height: 8em; max-height: 10em; padding: 8px 10px; } dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greeting-jump, dialog.popup.freesia-gallery-greetings-popup .freesia-gallery-greetings-cancel { font-size: 1em; } }",
+        "@media screen and (max-width: 820px) { #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-meta { gap: 4px 8px; } #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-greetings-button { font-size: 1em; } }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-heading { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between; text-align: left !important; flex-wrap: var(--freesia-gallery-detail-heading-wrap, wrap); gap: var(--freesia-gallery-detail-heading-gap, 8px 12px); width: 100%; min-width: 0; min-height: 0; overflow: var(--freesia-gallery-detail-heading-overflow, visible); }",
-        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-character-link { display: block; width: 100%; min-width: 0; overflow: hidden; color: inherit; text-decoration: none; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }",
-        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-character-link:hover, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-lorebook:hover, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-chat-count:hover { color: var(--SmartThemeQuoteColor, currentColor); text-decoration: underline; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-character-name { display: block; flex: 1 1 auto; min-width: 0; overflow: hidden; color: inherit; text-overflow: ellipsis; white-space: nowrap; cursor: default; }",
+
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-lorebook:hover, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-chat-count:hover { color: var(--SmartThemeQuoteColor, currentColor); text-decoration: underline; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-session-card .chatNameContainer { display: flex; align-items: center; gap: 8px; min-width: 0; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-session-card .chatName { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-session-card .chatName { text-align: left !important; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-file-session-card .chatName { text-align: left !important; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-session-card .chatDate { flex: 0 0 auto; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-session-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 3px; margin-inline-start: auto; }",
-        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-name { flex: var(--freesia-gallery-detail-name-flex, 0 1 auto); min-width: 0; max-width: var(--freesia-gallery-detail-name-max, 100%); margin: 0; font-size: var(--freesia-gallery-detail-name-size, 1.5em); font-weight: 500; line-height: var(--freesia-gallery-detail-name-line, normal); white-space: var(--freesia-gallery-detail-name-white-space, normal); overflow: var(--freesia-gallery-detail-name-overflow, visible); text-overflow: var(--freesia-gallery-detail-name-text-overflow, clip); overflow-wrap: var(--freesia-gallery-detail-name-wrap, anywhere); text-align: left !important; margin-inline-end: auto; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-name { display: flex; flex: var(--freesia-gallery-detail-name-flex, 0 1 auto); align-items: center; gap: 6px; min-width: 0; max-width: var(--freesia-gallery-detail-name-max, 100%); margin: 0; font-size: var(--freesia-gallery-detail-name-size, 1.5em); font-weight: 500; line-height: var(--freesia-gallery-detail-name-line, normal); white-space: var(--freesia-gallery-detail-name-white-space, normal); overflow: var(--freesia-gallery-detail-name-overflow, visible); text-overflow: var(--freesia-gallery-detail-name-text-overflow, clip); overflow-wrap: var(--freesia-gallery-detail-name-wrap, anywhere); text-align: left !important; margin-inline-end: auto; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-lorebook { flex: var(--freesia-gallery-lorebook-flex, 0 1 auto); min-width: 0; margin-inline-start: auto; color: inherit; font-size: 0.9em; opacity: 0.76; text-decoration: none; cursor: pointer; white-space: var(--freesia-gallery-lorebook-white-space, normal); overflow: var(--freesia-gallery-lorebook-overflow, visible); text-overflow: var(--freesia-gallery-lorebook-text-overflow, clip); overflow-wrap: anywhere; text-align: right !important; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-chat-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: var(--freesia-gallery-detail-chat-margin, 12px 0 10px); }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-chat-count { display: inline-flex; align-items: center; color: inherit; font-size: 1.05em; font-weight: 500; text-decoration: none; cursor: pointer; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-files-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 8px; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-file-search { flex: 1 1 12em; min-width: 0; }",
         "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-empty { padding: 24px 12px; text-align: center; opacity: 0.7; }",
-        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-identity:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-heading:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-date-row .chatDate:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-overlay > .chatMessageContainer:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-overlay > .chatStats:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-session-card:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-file-row:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-character-link:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-lorebook:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-chat-count:focus-visible { outline: 2px solid var(--SmartThemeQuoteColor, currentColor); outline-offset: 3px; }",
+        "#chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-identity:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-heading:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-date-row .chatDate:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-overlay > .chatMessageContainer:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-card-overlay > .chatStats:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-session-card:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-file-row:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-description-edit:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-lorebook:focus-visible, #chat .welcomePanel." + ACTIVE_CLASS + " .freesia-gallery-detail-chat-count:focus-visible { outline: 2px solid var(--SmartThemeQuoteColor, currentColor); outline-offset: 3px; }",
         "@media screen and (min-width: 821px) { #chat .welcomePanel." + ACTIVE_CLASS + " { --freesia-gallery-header-wrap: nowrap; --freesia-gallery-header-gap: 8px; --freesia-gallery-summary-gap: 2px; } }",
         "@media screen and (max-width: 820px) { #chat .welcomePanel." + ACTIVE_CLASS + " { --freesia-gallery-detail-columns: 104px minmax(0, 1fr); --freesia-gallery-detail-gap: 8px; --freesia-gallery-detail-main-gap: 5px; --freesia-gallery-detail-heading-wrap: nowrap; --freesia-gallery-detail-heading-gap: 4px; --freesia-gallery-detail-heading-overflow: hidden; --freesia-gallery-detail-name-flex: 0 1 auto; --freesia-gallery-detail-name-max: 100%; --freesia-gallery-detail-name-size: 1.05em; --freesia-gallery-detail-name-line: 1.2; --freesia-gallery-detail-name-white-space: nowrap; --freesia-gallery-detail-name-overflow: hidden; --freesia-gallery-detail-name-text-overflow: ellipsis; --freesia-gallery-detail-name-wrap: normal; --freesia-gallery-lorebook-white-space: nowrap; --freesia-gallery-lorebook-overflow: hidden; --freesia-gallery-lorebook-text-overflow: ellipsis; --freesia-gallery-description-margin: 0; --freesia-gallery-description-padding: 6px 8px; --freesia-gallery-description-size: 0.86em; --freesia-gallery-description-line: 1.3; --freesia-gallery-detail-chat-margin: 10px 0 10px;  } }",
+        "dialog.popup.freesia-gallery-description-editor-popup .popup-body { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; height: 100%; }",
+        "dialog.popup.freesia-gallery-description-editor-popup .popup-content { flex: 0 0 auto; flex-grow: 0; min-height: 0; }",
+        "dialog.popup.freesia-gallery-description-editor-popup textarea.popup-input { flex: 1 1 auto; min-height: 0; height: auto; max-height: none; }",
+        "dialog.popup.freesia-gallery-description-editor-popup .popup-controls { flex: 0 0 auto; }",
     ].join('\n');
 
     function createElement(tagName, className, text) {
@@ -17112,6 +17310,7 @@ function createTLEGalleryHome(window, document) {
 
     async function openDetail(avatar) {
         if (!state.panel) return false;
+        closeAllGreetingsDialogs();
         state.selectedAvatar = avatar;
         state.fileSearch = '';
         state.detailCharacter = null;
@@ -17135,17 +17334,147 @@ function createTLEGalleryHome(window, document) {
         }
     }
 
+    // Gallery Home is loaded as a Blob ESM module. Import host modules through
+    // the host window's importer so they share the app's module graph.
+    const hostModulePromises = new Map();
+    function importHostModule(path) {
+        const key = String(path);
+        if (!hostModulePromises.has(key)) {
+            const task = Promise.resolve().then(() => {
+                const importHost = window.Function('url', 'return import(url)');
+                const moduleUrl = new window.URL(key, window.location.href).href;
+                return importHost(moduleUrl);
+            }).catch(error => {
+                hostModulePromises.delete(key);
+                throw error;
+            });
+            hostModulePromises.set(key, task);
+        }
+        return hostModulePromises.get(key);
+    }
+
     async function openCharacterManagement(avatar) {
         const found = findCharacter(avatar);
         if (found.index < 0 || !found.context || typeof found.context.selectCharacterById !== 'function') {
             reportError('当前环境无法打开角色编辑界面。');
             return false;
         }
+
+        const expectedAvatar = String(avatar);
+        let targetIndex = found.index;
+        let expectedName = String(found.character?.name || found.character?.data?.name || '').trim();
+        let stage = '准备角色切换';
+
         try {
-            await found.context.selectCharacterById(found.index, { switchMenu: true });
+            stage = '调用酒馆原生角色按钮打开编辑表单';
+            targetIndex = await selectCharacterForEditor(
+                () => getContext(),
+                targetIndex,
+                expectedAvatar,
+                waitForNativeCondition
+            );
+
+            const refreshed = findCharacter(expectedAvatar);
+            const active = getContext();
+            const activeIndex = active?.characterId ?? active?.this_chid;
+            const activeCharacter = Array.isArray(active?.characters) && activeIndex != null
+                ? active.characters[Number(activeIndex)]
+                : null;
+            if (refreshed.index < 0 || refreshed.character?.avatar !== expectedAvatar
+                || String(activeIndex) !== String(refreshed.index)
+                || activeCharacter?.avatar !== expectedAvatar
+                || active?.groupId != null) {
+                throw new Error('打开编辑面板前，目标角色不再是当前角色。');
+            }
+
+            targetIndex = refreshed.index;
+            expectedName = String(refreshed.character?.name || refreshed.character?.data?.name || expectedName).trim();
+
+            stage = '等待原生角色编辑面板就绪';
+            const editorReady = await waitForNativeCondition(() => {
+                const rightPanel = document.getElementById('right-nav-panel');
+                const editPanel = document.getElementById('rm_ch_create_block');
+                const nameField = document.getElementById('character_name_pole');
+                return Boolean(isCharacterManagementDrawerVisible()
+                    && rightPanel?.dataset.menuType === 'character_edit'
+                    && editPanel
+                    && window.getComputedStyle(editPanel).display !== 'none'
+                    && window.getComputedStyle(editPanel).visibility !== 'hidden'
+                    && editPanel.getBoundingClientRect().width > 0
+                    && editPanel.getBoundingClientRect().height > 0
+                    && nameField
+                    && (!expectedName || String(nameField.value || '').trim() === expectedName));
+            }, 4000);
+
+            if (!editorReady) {
+                const rightPanel = document.getElementById('right-nav-panel');
+                const editPanel = document.getElementById('rm_ch_create_block');
+                const nameField = document.getElementById('character_name_pole');
+                const actualMenu = rightPanel?.dataset.menuType || '未知';
+                const actualDisplay = editPanel ? window.getComputedStyle(editPanel).display : '不存在';
+                const actualName = String(nameField?.value || '').trim() || '空';
+                throw new Error('酒馆原生编辑面板未就绪（菜单=' + actualMenu
+                    + '；编辑区=' + actualDisplay
+                    + '；当前名称=' + actualName
+                    + '；目标名称=' + (expectedName || '未知') + '）。');
+            }
             return true;
         } catch (error) {
-            reportError('打开角色编辑界面失败。', error);
+            const active = getContext();
+            const rightPanel = document.getElementById('right-nav-panel');
+            const editPanel = document.getElementById('rm_ch_create_block');
+            const nameField = document.getElementById('character_name_pole');
+            const actualIndex = active?.characterId ?? active?.this_chid;
+            const actualName = String(nameField?.value || '').trim() || '空';
+            const diagnostic = '（阶段=' + stage
+                + '；目标索引=' + targetIndex
+                + '；当前索引=' + (actualIndex ?? '无')
+                + '；群组=' + (active?.groupId ?? '无')
+                + '；菜单=' + (rightPanel?.dataset.menuType || '未知')
+                + '；外层抽屉=' + (isCharacterManagementDrawerVisible() ? '已打开' : '未打开')
+                + '；编辑区=' + (editPanel ? window.getComputedStyle(editPanel).display : '不存在')
+                + '；名称=' + actualName + '）';
+            reportError('打开角色编辑界面失败：' + (error?.message || '未知原因') + diagnostic, error);
+            return false;
+        }
+    }
+
+    async function openCharacterGreetingEditor(avatar, entry) {
+        const opened = await openCharacterManagement(avatar);
+        if (!opened) return false;
+        try {
+            if (entry?.kind === 'default') {
+                const textarea = await waitForNativeElement('#firstmessage_textarea', 1200);
+                if (!textarea) throw new Error('未找到酒馆原生默认开场白编辑框。');
+                textarea.scrollIntoView?.({ block: 'center', behavior: 'auto' });
+                textarea.focus();
+                return true;
+            }
+
+            const alternateButton = document.querySelector('#firstMessageWrapper .open_alternate_greetings')
+                || document.querySelector('.open_alternate_greetings');
+            if (!alternateButton || typeof alternateButton.click !== 'function') {
+                throw new Error('未找到酒馆原生备选开场白入口。');
+            }
+            alternateButton.click();
+
+            const popup = await waitForNativeElement('.popup .alternate_grettings', 3000);
+            if (!popup) throw new Error('酒馆没有打开原生备选开场白编辑窗口。');
+            const fields = Array.from(popup.querySelectorAll('.alternate_greetings_list .alternate_greeting_text'));
+            const index = entry?.alternateIndex;
+            if (!Number.isInteger(index) || index < 0 || !fields[index]) {
+                throw new Error('没有找到对应的备选开场白编辑框。');
+            }
+
+            const field = fields[index];
+            const block = field.closest('.alternate_greeting');
+            const details = block?.querySelector('details');
+            if (details) details.open = true;
+            (block || field).scrollIntoView?.({ block: 'center', behavior: 'auto' });
+            field.focus();
+            return true;
+        } catch (error) {
+            reportError('跳转到开场白编辑位置失败。', error);
             return false;
         }
     }
@@ -17164,7 +17493,7 @@ function createTLEGalleryHome(window, document) {
 
         let importError = null;
         try {
-            const worldInfoModule = await import('/scripts/world-info.js');
+            const worldInfoModule = await importHostModule('/scripts/world-info.js');
             if (worldInfoModule && typeof worldInfoModule.openWorldInfoEditor === 'function') {
                 worldInfoModule.openWorldInfoEditor(name);
                 return true;
@@ -17198,6 +17527,307 @@ function createTLEGalleryHome(window, document) {
         return false;
     }
 
+
+    function isCharacterFavorite(character) {
+        const value = character && character.fav;
+        const normalized = String(value ?? '').trim().toLowerCase();
+        return value === true || value === 1 || normalized === 'true' || normalized === '1' || normalized === 'yes';
+    }
+
+    function getCharacterDescription(character) {
+        if (typeof character?.description === 'string') return character.description;
+        if (typeof character?.data?.description === 'string') return character.data.description;
+        return '';
+    }
+
+    async function openCharacterDescriptionEditor(character, preview) {
+        const context = getContext();
+        const avatar = String(character?.avatar || '').trim();
+        if (!avatar) {
+            reportError('无法识别目标角色卡，未打开描述编辑器。');
+            return false;
+        }
+        if (!context || typeof context.callGenericPopup !== 'function'
+            || !context.POPUP_TYPE || context.POPUP_TYPE.INPUT === undefined
+            || typeof context.getRequestHeaders !== 'function') {
+            reportError('当前酒馆环境未提供原生文本编辑弹窗或角色保存接口。');
+            return false;
+        }
+
+        const title = createElement('h3', 'freesia-gallery-description-popup-title',
+            '角色描述 · ' + String(character?.name || '未命名角色'));
+        const spec = String(character?.spec || character?.data?.spec || '').trim().toLowerCase();
+        const isV2Card = /^chara_card_v[2-9]$/.test(spec);
+        let saved = false;
+
+        try {
+            await context.callGenericPopup(title, context.POPUP_TYPE.INPUT, getCharacterDescription(character), {
+                rows: 18,
+                wide: true,
+                large: true,
+                okButton: '保存',
+                cancelButton: '取消',
+                onOpen: popup => {
+                    popup.dlg.classList.add('freesia-gallery-description-editor-popup');
+                },
+                onClosing: async popup => {
+                    if (Number(popup?.result) < 1) return true;
+                    const value = String(popup?.value ?? '');
+                    const payload = isV2Card
+                        ? { avatar, data: { description: value } }
+                        : { avatar, description: value };
+
+                    try {
+                        const response = await window.fetch('/api/characters/merge-attributes', {
+                            method: 'POST',
+                            headers: context.getRequestHeaders(),
+                            body: JSON.stringify(payload),
+                        });
+                        if (!response?.ok) {
+                            let message = '';
+                            try {
+                                const body = await response.json();
+                                message = String(body?.error || body?.message || '').trim();
+                            } catch (error) { /* Some host versions return an empty status response. */ }
+                            throw new Error(message || 'HTTP ' + String(response?.status ?? '未知'));
+                        }
+
+                        const liveContext = getContext();
+                        const liveCharacter = Array.isArray(liveContext?.characters)
+                            ? liveContext.characters.find(item => item?.avatar === avatar) || character
+                            : character;
+                        if (isV2Card) {
+                            liveCharacter.data = {
+                                ...(liveCharacter.data && typeof liveCharacter.data === 'object' ? liveCharacter.data : {}),
+                                description: value,
+                            };
+                            liveCharacter.description = value;
+                        } else {
+                            liveCharacter.description = value;
+                        }
+                        if (state.detailCharacter?.avatar === avatar) state.detailCharacter = liveCharacter;
+                        if (preview) preview.value = value || '暂无角色描述';
+                        saved = true;
+                        return true;
+                    } catch (error) {
+                        reportError('保存角色描述失败，编辑内容已保留。', error);
+                        return false;
+                    }
+                },
+            });
+            return saved;
+        } catch (error) {
+            reportError('打开角色描述编辑器失败。', error);
+            return false;
+        }
+    }
+
+    function getCharacterAttributionLabel(character) {
+        const creator = [character?.data?.creator, character?.creator]
+            .map(value => String(value ?? '').trim()).find(Boolean);
+        if (creator) return { text: '作者：' + creator, title: '角色卡作者：' + creator };
+        const rawTags = [
+            ...(Array.isArray(character?.data?.tags) ? character.data.tags : []),
+            ...(Array.isArray(character?.tags) ? character.tags : []),
+        ];
+        const tags = [...new Set(rawTags.map(value => String(value ?? '').trim()).filter(Boolean))];
+        if (tags.length) return { text: '标签：' + tags.join(' · '), title: '角色卡标签：' + tags.join('、') };
+        return { text: '未填写作者/标签', title: '角色卡没有提供作者或标签信息' };
+    }
+
+    function getCharacterGreetingEntries(character) {
+        const entries = [];
+        const firstMessage = typeof character?.first_mes === 'string'
+            ? character.first_mes
+            : (typeof character?.data?.first_mes === 'string' ? character.data.first_mes : '');
+        if (firstMessage.trim()) {
+            entries.push({ label: '默认开场白', text: firstMessage, kind: 'default' });
+        }
+        const rawAlternates = character?.data?.alternate_greetings ?? character?.alternate_greetings;
+        const alternates = Array.isArray(rawAlternates)
+            ? rawAlternates
+            : (typeof rawAlternates === 'string' ? [rawAlternates] : []);
+        alternates.forEach((message, index) => {
+            if (typeof message === 'string' && message.trim()) {
+                entries.push({
+                    label: '备选开场白 ' + (index + 1),
+                    text: message,
+                    kind: 'alternate',
+                    alternateIndex: index,
+                });
+            }
+        });
+        return entries;
+    }
+
+    function waitForNativeCondition(predicate, timeoutMs = 2500) {
+        return new Promise(resolve => {
+            const startedAt = Date.now();
+            let settled = false;
+            let timerId = null;
+            const finish = result => {
+                if (settled) return;
+                settled = true;
+                if (timerId !== null) window.clearTimeout(timerId);
+                resolve(Boolean(result));
+            };
+            const check = () => {
+                if (settled) return;
+                try {
+                    if (predicate()) {
+                        finish(true);
+                        return;
+                    }
+                } catch (error) { /* The host may still be rebuilding its native panel. */ }
+                if (Date.now() - startedAt >= timeoutMs) {
+                    finish(false);
+                    return;
+                }
+                timerId = window.setTimeout(check, 50);
+            };
+            check();
+        });
+    }
+
+    function waitForNativeElement(selector, timeoutMs = 2200) {
+        return new Promise(resolve => {
+            const existing = document.querySelector(selector);
+            if (existing) {
+                resolve(existing);
+                return;
+            }
+            if (typeof window.MutationObserver !== 'function' || !document.body) {
+                resolve(null);
+                return;
+            }
+
+            let settled = false;
+            let timeoutId = null;
+            const observer = new window.MutationObserver(() => {
+                const target = document.querySelector(selector);
+                if (target) finish(target);
+            });
+            const finish = target => {
+                if (settled) return;
+                settled = true;
+                observer.disconnect();
+                if (timeoutId !== null) window.clearTimeout(timeoutId);
+                resolve(target || null);
+            };
+            observer.observe(document.body, { childList: true, subtree: true });
+            timeoutId = window.setTimeout(() => finish(null), timeoutMs);
+        });
+    }
+
+    function closeAllGreetingsDialogs() {
+        for (const popup of [...state.greetingsDialogs]) {
+            try {
+                if (popup.open && typeof popup.close === 'function') popup.close();
+                else popup.removeAttribute('open');
+            } catch (error) { /* ignore */ }
+            popup.remove();
+        }
+        state.greetingsDialogs.clear();
+    }
+
+    function openGreetingsDialog(character, entries) {
+        if (!state.detailRoot || !Array.isArray(entries) || !entries.length || !document.body) return false;
+        closeAllGreetingsDialogs();
+        const popupTemplate = document.getElementById('popup_template');
+        let popup = popupTemplate?.content ? popupTemplate.content.cloneNode(true).querySelector('.popup') : null;
+        if (!popup) {
+            popup = createElement('dialog', 'popup');
+            const body = createElement('div', 'popup-body');
+            const content = createElement('div', 'popup-content');
+            const header = createElement('h3', 'popup-header');
+            content.append(header); body.append(content); popup.append(body);
+        }
+        popup.classList.add('freesia-gallery-greetings-popup', 'left_aligned_dialogue_popup');
+        popup.setAttribute('aria-modal', 'true');
+        popup.setAttribute('data-tle-gallery-greetings', '');
+        const sequence = ++state.greetingsDialogSequence;
+        const titleId = 'freesia-gallery-greetings-title-' + sequence;
+        popup.setAttribute('aria-labelledby', titleId);
+        const popupContent = popup.querySelector('.popup-content');
+        if (!popupContent) {
+            popup.remove();
+            reportError('当前酒馆的原生弹窗模板不完整，无法打开开场白列表。');
+            return false;
+        }
+        const title = popupContent.querySelector('.popup-header') || createElement('h3', 'popup-header');
+        title.id = titleId;
+        title.textContent = (character.name || '未命名角色') + ' · 开场白';
+        const heading = createElement('div', 'freesia-gallery-greetings-heading');
+        const count = createElement('span', 'freesia-gallery-greetings-count', entries.length + ' 条');
+        heading.append(title, count);
+        const list = createElement('div', 'freesia-gallery-greetings-list');
+        list.setAttribute('aria-label', '开场白只读预览列表');
+
+        const close = () => {
+            try {
+                if (popup.open && typeof popup.close === 'function') popup.close();
+                else popup.removeAttribute('open');
+            } catch (error) { /* ignore */ }
+            popup.remove();
+            state.greetingsDialogs.delete(popup);
+        };
+
+        entries.forEach(entry => {
+            const item = createElement('article', 'freesia-gallery-greeting-item');
+            const itemHeading = createElement('div', 'freesia-gallery-greeting-item-heading');
+            const label = createElement('div', 'freesia-gallery-greeting-label', entry.label);
+            const jumpButton = createElement('button', 'menu_button freesia-gallery-greeting-jump', '跳转');
+            jumpButton.type = 'button';
+            jumpButton.title = '跳转到酒馆原生编辑器中的' + entry.label;
+            jumpButton.setAttribute('aria-label', jumpButton.title);
+            jumpButton.addEventListener('click', event => {
+                event.preventDefault();
+                event.stopPropagation();
+                close();
+                void openCharacterGreetingEditor(character.avatar, entry);
+            });
+
+            const preview = createElement('textarea', 'text_pole freesia-gallery-greeting-preview');
+            preview.readOnly = true;
+            preview.rows = 5;
+            preview.value = entry.text;
+            preview.spellcheck = false;
+            preview.setAttribute('aria-label', entry.label + '正文预览');
+            preview.setAttribute('aria-readonly', 'true');
+
+            itemHeading.append(label, jumpButton);
+            item.append(itemHeading, preview);
+            list.append(item);
+        });
+
+        // Preview content remains read-only. The jump action only navigates to the native editor.
+        popupContent.replaceChildren(heading, list);
+        popup.querySelectorAll('.popup-crop-wrap, .popup-input, .popup-inputs, .popup-controls, .popup-button-close').forEach(element => element.remove());
+        const footer = createElement('div', 'popup-controls freesia-gallery-greetings-footer');
+        const cancelButton = createElement('button', 'menu_button freesia-gallery-greetings-cancel', '取消');
+        cancelButton.type = 'button';
+        cancelButton.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            close();
+        });
+        footer.append(cancelButton);
+        popup.querySelector('.popup-body')?.append(footer);
+        popup.addEventListener('click', event => { if (event.target === popup) close(); });
+        popup.addEventListener('cancel', event => { event.preventDefault(); close(); });
+        popup.addEventListener('close', () => { popup.remove(); state.greetingsDialogs.delete(popup); }, { once: true });
+        state.greetingsDialogs.add(popup);
+        document.body.append(popup);
+        try {
+            if (typeof popup.showModal === 'function') popup.showModal();
+            else popup.setAttribute('open', '');
+        } catch (error) {
+            console.warn('[Freesia Gallery] Native popup could not be opened with showModal().', error);
+            popup.setAttribute('open', '');
+        }
+        return true;
+    }
+
     function renderDetail() {
         if (!state.detailRoot || !state.detailCharacter) return;
         const character = state.detailCharacter;
@@ -17217,12 +17847,15 @@ function createTLEGalleryHome(window, document) {
         const main = createElement('div', 'freesia-gallery-detail-main');
         const heading = createElement('div', 'freesia-gallery-detail-heading');
         const nameHeading = createElement('h2', 'freesia-gallery-detail-name');
-        nameHeading.append(createNavigationLink(
-            'freesia-gallery-character-link',
-            character.name || '未命名角色',
-            '打开角色编辑界面：' + (character.name || '未命名角色'),
-            () => openCharacterManagement(character.avatar)
-        ));
+        const favorite = isCharacterFavorite(character);
+        if (favorite) {
+            const favoriteStar = createElement('i', 'fa-solid fa-star fav_on freesia-gallery-detail-favorite');
+            favoriteStar.title = '已收藏';
+            favoriteStar.setAttribute('aria-label', '已收藏');
+            nameHeading.append(favoriteStar);
+        }
+        const characterName = createElement('span', 'freesia-gallery-character-name', character.name || '未命名角色');
+        nameHeading.append(characterName);
         heading.append(nameHeading);
 
         const lorebook = showLorebook(character, context);
@@ -17234,12 +17867,40 @@ function createTLEGalleryHome(window, document) {
                 () => openBoundLorebook(lorebook)
             ));
         }
+        const metadata = createElement('div', 'freesia-gallery-detail-meta');
+        const attributionData = getCharacterAttributionLabel(character);
+        const attribution = createElement(
+            'span',
+            'freesia-gallery-detail-meta-status freesia-gallery-detail-attribution',
+            attributionData.text
+        );
+        attribution.title = attributionData.title;
+        const greetings = getCharacterGreetingEntries(character);
+        const greetingsButton = createElement(
+            'button',
+            'menu_button freesia-gallery-greetings-button',
+            greetings.length ? '开场白 ' + greetings.length : '暂无开场白'
+        );
+        greetingsButton.type = 'button';
+        greetingsButton.disabled = greetings.length === 0;
+        greetingsButton.title = greetings.length
+            ? '查看该角色已有的全部开场白'
+            : '当前角色没有可读取的开场白';
+        greetingsButton.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            openGreetingsDialog(character, greetings);
+        });
+        metadata.append(attribution, greetingsButton);
+
+        const descriptionWrap = createElement('div', 'freesia-gallery-description-wrap');
         const description = createElement('textarea', 'text_pole freesia-gallery-description');
         description.readOnly = true;
         description.rows = 3;
         description.setAttribute('aria-label', '角色描述');
         description.spellcheck = false;
-        description.value = String(character.description || character.data?.description || '暂无角色描述');
+        const currentDescription = getCharacterDescription(character);
+        description.value = currentDescription || '暂无角色描述';
 
         const nativeDescription = document.getElementById('description_textarea');
         if (nativeDescription && nativeDescription.className) {
@@ -17247,7 +17908,23 @@ function createTLEGalleryHome(window, document) {
             description.className = nativeDescription.className + ' freesia-gallery-description';
         }
 
-        main.append(heading, description);
+        const descriptionEditButton = createElement('button', 'freesia-gallery-description-edit');
+        descriptionEditButton.type = 'button';
+        descriptionEditButton.title = '放大查看与编辑角色描述';
+        descriptionEditButton.setAttribute('aria-label', '放大查看与编辑角色描述');
+        descriptionEditButton.append(createElement('i', 'fa-solid fa-expand'));
+        descriptionEditButton.addEventListener('click', event => {
+            event.preventDefault();
+            event.stopPropagation();
+            if (descriptionEditButton.disabled) return;
+            descriptionEditButton.disabled = true;
+            void openCharacterDescriptionEditor(character, description).finally(() => {
+                if (descriptionEditButton.isConnected) descriptionEditButton.disabled = false;
+            });
+        });
+        descriptionWrap.append(description, descriptionEditButton);
+
+        main.append(heading, metadata, descriptionWrap);
         hero.append(avatar, main);
         fragment.append(hero);
 
@@ -17522,6 +18199,7 @@ function createTLEGalleryHome(window, document) {
         if (state.settingsPopupObserver) state.settingsPopupObserver.disconnect();
         state.settingsPopupObserver = null;
         clearNativeSettingsPopup();
+        closeAllGreetingsDialogs();
         if (state.observer) state.observer.disconnect();
         if (state.waitObserver) state.waitObserver.disconnect();
         state.observer = null;
@@ -18023,6 +18701,31 @@ function createTLEGalleryHome(window, document) {
         });
       }
     }),
+    'native-navigation': Object.freeze({
+      createModuleView({ signal } = {}) {
+        if (!signal || typeof signal.addEventListener !== 'function' || signal.aborted) {
+          throw new Error('Native Navigation 必须绑定有效的模块 AbortSignal。');
+        }
+        const assertActive = () => { if (signal.aborted) throw new Error('Native Navigation 模块服务引用已失效。'); };
+        return Object.freeze({
+          openExtensionsPanel() {
+            assertActive();
+            const target = HOST_DOC.querySelector('#extensions_settings');
+            const drawer = target?.closest('.drawer');
+            if (!drawer?.querySelector(':scope > .drawer-toggle')) return false;
+            openNativePanelForInfo('extensions');
+            return true;
+          },
+          openCharacterWorldBook() {
+            assertActive();
+            const current = HOST_WIN.SillyTavern?.getContext?.();
+            if (!current || current.groupId != null) return false;
+            openCharacterWorldBook();
+            return true;
+          },
+        });
+      },
+    }),
     'resource-catalog': Object.freeze({
       createModuleView({ signal }) {
         return Object.freeze({
@@ -18074,7 +18777,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.317',
+    coreVersion: '0.3.338',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -18085,9 +18788,10 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleChannel = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.channel === 'test' ? 'test' : 'stable';
+  const ROOT = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
   const moduleManifestUrl = moduleChannel === 'test'
-    ? 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/integration/phase-3.5-organizer-content-20261129/modules/test.json'
-    : 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/modules/stable.json';
+    ? ROOT + 'main/modules/test.json'
+    : ROOT + 'main/modules/stable-v2.json';
   const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({
     kernel: moduleKernel,
     channel: moduleChannel,
@@ -18131,6 +18835,12 @@ function createTLEGalleryHome(window, document) {
 
   function destroy() {
     if (state.destroyed) return;
+    clearChatToolsClickTimer();
+    /* TLE_GALLERY_MODULE_DESTROY_START */
+    for (const unsubscribe of galleryModuleEventCleanups.splice(0)) {
+      try { unsubscribe(); } catch {}
+    }
+    /* TLE_GALLERY_MODULE_DESTROY_END */
     try { moduleLoader.destroy(); } catch (error) { console.error('[TLE Module Loader] 卸载模块加载器失败。', error); }
     try { moduleKernel.destroy(); } catch (error) { console.error('[TLE Module Kernel] 卸载模块失败。', error); }
     try { state.chatTools.pageRegistryUI?.destroy(); } catch (error) {
@@ -18155,11 +18865,14 @@ function createTLEGalleryHome(window, document) {
     closeQuickPanel(false);
     closeChatTools(false);
     optionalCleanup();
-    clearChatFadeBottomPadding();
-    clearChatFadeVisual();
-    stopChatFadeWallpaperObservers();
-    if (state.chatFade.refreshRaf) HOST_WIN.cancelAnimationFrame(state.chatFade.refreshRaf);
-    state.chatFade.refreshRaf = 0;
+    for (const unsubscribe of chatFadeModuleEventCleanups.splice(0)) {
+      try { unsubscribe(); } catch {}
+    }
+    try { chatFadeEngine?.destroy?.(); } catch (error) {
+      console.error('[TLE Fade] Engine cleanup failed.', error);
+    }
+    chatFadeEngine = null;
+    chatFadeEngineOwner = 'none';
     search.observer?.disconnect();
     state.organizerObserver?.disconnect();
     state.organizerObserver = null;
@@ -18176,7 +18889,14 @@ function createTLEGalleryHome(window, document) {
     state.character?.detailObserver?.disconnect();
     state.chatShortcutObserver?.disconnect();
     if (state.chatShortcutFrame) HOST_WIN.cancelAnimationFrame(state.chatShortcutFrame);
-    destroyScrollBottom();
+    for (const unsubscribe of chatScrollBottomModuleEventCleanups.splice(0)) {
+      try { unsubscribe(); } catch {}
+    }
+    try { chatScrollBottomEngine?.destroy?.(); } catch (error) {
+      console.error('[TLE Scroll Bottom] Engine cleanup failed.', error);
+    }
+    chatScrollBottomEngine = null;
+    chatScrollBottomEngineOwner = 'none';
     state.abort.abort();
     state.diagnosticAbort?.abort();
     state.diagnosticAbort = null;
@@ -18235,7 +18955,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.317',
+    version: '0.3.338',
     ready: false,
     destroy,
     state,
@@ -18341,6 +19061,9 @@ function createTLEGalleryHome(window, document) {
 
     const chatToolsEnabledSetting = event.target.closest?.('[data-tle-setting="chat-tools-enabled"]');
     if (chatToolsEnabledSetting) setChatToolsEnabled(chatToolsEnabledSetting.checked);
+
+    const chatToolsDoubleClickTargetSetting = event.target.closest?.('[data-tle-setting="chat-tools-double-click-target"]');
+    if (chatToolsDoubleClickTargetSetting) setChatToolsDoubleClickTarget(chatToolsDoubleClickTargetSetting.value);
 
     const maskHeroEnabledSetting = event.target.closest?.('[data-tle-setting="mask-hero-enabled"]');
     if (maskHeroEnabledSetting) setMaskHeroEnabled(maskHeroEnabledSetting.checked);
@@ -18499,6 +19222,257 @@ function createTLEGalleryHome(window, document) {
   galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);
   galleryHome.setEnabled(recordPreviewEnabled);
   galleryHome.start();
+
+  /* TLE_GALLERY_MODULE_BRIDGE_START */
+  let galleryHomeOwner = 'fallback';
+  const galleryModuleEventCleanups = [];
+
+  function updateGalleryHomeVersionLabel() {
+    const label = state.panel?.querySelector('[data-tle-gallery-version]');
+    if (!label) return false;
+    const moduleState = moduleKernel.get('gallery.home');
+    if (galleryHomeOwner === 'module' && moduleState?.status === 'active') {
+      const implementationVersion = String(galleryHome?.version || '').trim();
+      const manifestVersion = String(moduleState.version || '').trim();
+      if (implementationVersion && manifestVersion && implementationVersion !== manifestVersion) {
+        label.textContent = '版本不一致 · v' + implementationVersion;
+        label.title = '实际运行版本 v' + implementationVersion + '；模块清单版本 v' + manifestVersion;
+      } else {
+        label.textContent = 'v' + (implementationVersion || manifestVersion || '未知');
+        label.title = '当前运行：独立 Gallery Home 模块';
+      }
+      label.dataset.source = 'module';
+      return true;
+    }
+    if (galleryHomeOwner === 'fallback' && galleryHome?.version) {
+      label.textContent = 'Core 回退 v' + String(galleryHome.version);
+      label.title = '当前运行：Core 内置记录预览回退实现；独立模块未接管';
+      label.dataset.source = 'core-fallback';
+      return true;
+    }
+    label.textContent = '版本待确认';
+    label.title = '记录预览尚未确认实际运行来源';
+    label.dataset.source = 'pending';
+    return false;
+  }
+
+  function startGalleryFallback() {
+    if (state.destroyed || state.abort.signal.aborted) return false;
+    if (galleryHomeOwner === 'fallback' && galleryHome && HOST_WIN.FreesiaGalleryHome === galleryHome) {
+      galleryHome.setEnabled(recordPreviewEnabled);
+      galleryHome.start();
+      updateGalleryHomeVersionLabel();
+      return true;
+    }
+    try {
+      const fallback = createTLEGalleryHome(HOST_WIN, HOST_DOC);
+      fallback.setEnabled(recordPreviewEnabled);
+      fallback.start();
+      galleryHome = fallback;
+      galleryHomeOwner = 'fallback';
+      updateGalleryHomeVersionLabel();
+      return true;
+    } catch (error) {
+      console.error('[TLE Gallery] Core fallback startup failed.', error);
+      return false;
+    }
+  }
+
+  function activateGalleryModule() {
+    if (state.destroyed || state.abort.signal.aborted || galleryHomeOwner === 'module') return false;
+    const api = moduleKernel.getAPI('gallery.home');
+    if (!api || typeof api.create !== 'function') return false;
+    try {
+      const remote = api.create({
+        window: HOST_WIN,
+        document: HOST_DOC,
+        signal: state.abort.signal,
+      });
+      remote.setEnabled(recordPreviewEnabled);
+      remote.start();
+      galleryHome = remote;
+      galleryHomeOwner = 'module';
+      updateGalleryHomeVersionLabel();
+      return true;
+    } catch (error) {
+      console.error('[TLE Gallery] Remote module activation failed; retaining Core fallback.', error);
+      startGalleryFallback();
+      return false;
+    }
+  }
+
+  function onGalleryModuleLifecycle(payload, meta) {
+    if ((payload?.id || payload?.moduleId) !== 'gallery.home') return;
+    if (meta?.event === 'module:started') activateGalleryModule();
+    else if (['module:stopped', 'module:failed', 'module:unregistered'].includes(meta?.event)) {
+      startGalleryFallback();
+    }
+    updateGalleryHomeVersionLabel();
+  }
+
+  for (const event of ['module:started', 'module:stopped', 'module:failed', 'module:unregistered']) {
+    galleryModuleEventCleanups.push(moduleKernel.events.on(event, onGalleryModuleLifecycle));
+  }
+  if (moduleKernel.getAPI('gallery.home')) activateGalleryModule();
+  updateGalleryHomeVersionLabel();
+  /* TLE_GALLERY_MODULE_BRIDGE_END */
+
+  /* TLE_CHAT_FADE_MODULE_BRIDGE_START */
+  function startChatFadeFallback() {
+    if (state.destroyed || state.abort.signal.aborted) return false;
+    if (chatFadeEngineOwner === 'fallback' && chatFadeEngine) {
+      chatFadeEngine.setEnabled(chatFadeEnabled);
+      chatFadeEngine.setBottomPaddingEnabled(chatFadeBottomPaddingEnabled);
+      chatFadeEngine.start();
+      return true;
+    }
+    try {
+      const fallback = createTLEChatFadeEngine(HOST_WIN, HOST_DOC, {
+        getPanel: () => state.panel,
+        enabled: chatFadeEnabled,
+        bottomPaddingEnabled: chatFadeBottomPaddingEnabled,
+      });
+      fallback.start();
+      chatFadeEngine = fallback;
+      chatFadeEngineOwner = 'fallback';
+      return true;
+    } catch (error) {
+      console.error('[TLE Fade] Core fallback startup failed.', error);
+      return false;
+    }
+  }
+
+  function activateChatFadeModule() {
+    if (state.destroyed || state.abort.signal.aborted || chatFadeEngineOwner === 'module') return false;
+    const api = moduleKernel.getAPI('chat.fade');
+    if (!api || typeof api.create !== 'function') return false;
+
+    const previous = chatFadeEngine;
+    chatFadeEngine = null;
+    chatFadeEngineOwner = 'none';
+    try { previous?.destroy?.(); } catch (error) {
+      console.warn('[TLE Fade] Previous engine cleanup failed before remote promotion.', error);
+    }
+
+    let remote = null;
+    try {
+      remote = api.create({
+        window: HOST_WIN,
+        document: HOST_DOC,
+        signal: state.abort.signal,
+        getPanel: () => state.panel,
+        enabled: chatFadeEnabled,
+        bottomPaddingEnabled: chatFadeBottomPaddingEnabled,
+      });
+      remote.start();
+      chatFadeEngine = remote;
+      chatFadeEngineOwner = 'module';
+      return true;
+    } catch (error) {
+      try { remote?.destroy?.(); } catch (cleanupError) {
+        console.warn('[TLE Fade] Failed remote instance cleanup failed.', cleanupError);
+      }
+      console.error('[TLE Fade] Remote module activation failed; restoring Core fallback.', error);
+      startChatFadeFallback();
+      return false;
+    }
+  }
+
+  function onChatFadeModuleLifecycle(payload, meta) {
+    if ((payload?.id || payload?.moduleId) !== 'chat.fade') return;
+    if (meta?.event === 'module:started') activateChatFadeModule();
+    else if (['module:stopped', 'module:failed', 'module:unregistered'].includes(meta?.event)) {
+      startChatFadeFallback();
+    }
+  }
+
+  for (const event of ['module:started', 'module:stopped', 'module:failed', 'module:unregistered']) {
+    chatFadeModuleEventCleanups.push(moduleKernel.events.on(event, onChatFadeModuleLifecycle));
+  }
+  startChatFadeFallback();
+  // Close the startup race if the Test module completed before lifecycle listeners attached.
+  if (moduleKernel.getAPI('chat.fade')) activateChatFadeModule();
+  /* TLE_CHAT_FADE_MODULE_BRIDGE_END */
+
+  /* TLE_CHAT_SCROLL_BOTTOM_MODULE_BRIDGE_START */
+  let chatScrollBottomEngine = null;
+  let chatScrollBottomEngineOwner = 'none';
+  const chatScrollBottomModuleEventCleanups = [];
+
+  function startChatScrollBottomFallback() {
+    if (state.destroyed || state.abort.signal.aborted) return false;
+    if (chatScrollBottomEngineOwner === 'fallback' && chatScrollBottomEngine) {
+      chatScrollBottomEngine.setEnabled(scrollBottomEnabled);
+      chatScrollBottomEngine.refresh();
+      return true;
+    }
+    try {
+      const fallback = createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, {
+        enabled: scrollBottomEnabled,
+        isGenerating: isNativeGenerationVisible,
+      });
+      fallback.start();
+      chatScrollBottomEngine = fallback;
+      chatScrollBottomEngineOwner = 'fallback';
+      return true;
+    } catch (error) {
+      console.error('[TLE Scroll Bottom] Core fallback startup failed.', error);
+      return false;
+    }
+  }
+
+  function activateChatScrollBottomModule() {
+    if (state.destroyed || state.abort.signal.aborted || chatScrollBottomEngineOwner === 'module') return false;
+    const api = moduleKernel.getAPI('chat.scroll-bottom');
+    if (!api || typeof api.create !== 'function') return false;
+
+    const previous = chatScrollBottomEngine;
+    chatScrollBottomEngine = null;
+    chatScrollBottomEngineOwner = 'none';
+    try { previous?.destroy?.(); } catch (error) {
+      console.warn('[TLE Scroll Bottom] Previous engine cleanup failed before remote promotion.', error);
+    }
+
+    let remote = null;
+    try {
+      remote = api.create({
+        window: HOST_WIN,
+        document: HOST_DOC,
+        signal: state.abort.signal,
+        enabled: scrollBottomEnabled,
+        isGenerating: isNativeGenerationVisible,
+      });
+      remote.start();
+      chatScrollBottomEngine = remote;
+      chatScrollBottomEngineOwner = 'module';
+      return true;
+    } catch (error) {
+      try { remote?.destroy?.(); } catch (cleanupError) {
+        console.warn('[TLE Scroll Bottom] Failed remote instance cleanup failed.', cleanupError);
+      }
+      console.error('[TLE Scroll Bottom] Remote module activation failed; restoring Core fallback.', error);
+      startChatScrollBottomFallback();
+      return false;
+    }
+  }
+
+  function onChatScrollBottomModuleLifecycle(payload, meta) {
+    if ((payload?.id || payload?.moduleId) !== 'chat.scroll-bottom') return;
+    if (meta?.event === 'module:started') activateChatScrollBottomModule();
+    else if (['module:stopped', 'module:failed', 'module:unregistered'].includes(meta?.event)) {
+      startChatScrollBottomFallback();
+    }
+  }
+
+  for (const event of ['module:started', 'module:stopped', 'module:failed', 'module:unregistered']) {
+    chatScrollBottomModuleEventCleanups.push(moduleKernel.events.on(event, onChatScrollBottomModuleLifecycle));
+  }
+  startChatScrollBottomFallback();
+  if (moduleKernel.getAPI('chat.scroll-bottom')) activateChatScrollBottomModule();
+  /* TLE_CHAT_SCROLL_BOTTOM_MODULE_BRIDGE_END */
+
+
+
   createStyle();
   createPanel();
   applyCompatibilitySettings();
@@ -18514,10 +19488,7 @@ function createTLEGalleryHome(window, document) {
   queueChatShortcutRefresh();
   if (chatFadeEnabled) scheduleChatFadeRefresh();
   else setChatFadeStatus('渐隐侠默认关闭。');
-  if (scrollBottomEnabled) {
-    syncScrollBottomElements();
-    bindScrollBottomEvents();
-  }
+  startChatScrollBottomFallback();
   setDiagnosticMode(diagnosticMode);
   syncRail();
   state.panelObserver = new HOST_WIN.MutationObserver(() => {
@@ -18549,7 +19520,7 @@ function createTLEGalleryHome(window, document) {
       state.layoutFrame = 0;
       syncRail();
       scan();
-      syncScrollBottomElements();
+      chatScrollBottomEngine?.refresh?.();
       queueInfoRefresh();
       if (chatRootChanged) {
         emitChatContextLifecycle('chat-root-changed');
@@ -18695,7 +19666,7 @@ function createTLEGalleryHome(window, document) {
   HOST_DOC.addEventListener('load', event => {
     const target = event.target;
     if (target?.matches?.('link[rel~="stylesheet"]')
-      || (target?.tagName === 'IMG' && state.chatFade.bg1?.contains(target))) {
+      || (target?.tagName === 'IMG' && chatFadeEngine?.containsWallpaperNode?.(target))) {
       scheduleChatFadeWallpaperSync();
     }
   }, { capture: true, signal: state.abort.signal });
@@ -18707,5 +19678,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.317 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.338 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();
