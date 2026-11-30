@@ -39,6 +39,20 @@ assert.match(core, /galleryHome = createTLEGalleryHome\(HOST_WIN, HOST_DOC\);\s*
 assert.match(core, /galleryHome\.start\(\)/);
 assert.match(core, /try \{ galleryHome\?\.stop\(\); \}/, 'TLE destroy must stop the gallery');
 assert.ok(core.includes(`version: '${developmentVersion}',`), 'Core API version must match the development Core version');
+assert.match(core, /<small class="tle-muted" data-tle-gallery-version/,
+  'The Engine panel displays the Gallery Home version beside the Record Preview entry');
+assert.match(core, /function updateGalleryHomeVersionLabel\(\)/,
+  'The displayed version is derived from Gallery Home runtime state');
+assert.match(core, /moduleKernel\.get\('gallery\.home'\)/,
+  'The displayed module version is read from the registered runtime record');
+assert.match(core, /galleryHomeOwner === 'module' && moduleState\?\.status === 'active'/,
+  'The label identifies the active independent Gallery Home module');
+assert.match(core, /galleryHomeOwner === 'fallback' && galleryHome\?\.version/,
+  'The label distinguishes the Core fallback from the remote module');
+assert.match(core, /Core 回退 v/,
+  'The Core fallback label reports its actual embedded implementation version');
+assert.match(core, /function onGalleryModuleLifecycle\(payload, meta\)[\s\S]*?updateGalleryHomeVersionLabel\(\)/,
+  'The version label refreshes when Gallery Home module lifecycle changes');
 assert.match(core, /const VERSION = '4\.5\.14'/, 'The integrated HD avatar engine is updated');
 assert.match(core, /const SELECTOR = '[^']*\.freesia-gallery-avatar img, \.freesia-gallery-avatar-frame img, \.freesia-gallery-detail-avatar img';/, 'The HD engine targets both the current isolated gallery avatar frame and the legacy wrapper');
 

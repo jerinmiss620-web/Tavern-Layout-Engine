@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.324
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.325
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -9144,7 +9144,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       </section>`;
   }
 
-  const HOME_FEATURE_SECTION_MARKUP = "      <section class=\"tle-section\" data-tle-home-settings>\n        <strong>首页功能</strong>\n        <label class=\"tle-row\" style=\"justify-content:flex-start;gap:10px;margin-top:10px;\">\n          <input type=\"checkbox\" data-tle-setting=\"record-preview-enabled\">\n          <span>首页 · 记录预览</span>\n        </label>\n        <p class=\"tle-muted\">默认开启。开启后首页显示「记录预览」；点击首页右上角的切换图标，可快速返回酒馆默认首页，再次点击即可切回「记录预览」。关闭后恢复酒馆原生首页。记录预览头像由 TLE 独立控制：统一 2:3 比例、12px 圆角、无边框和无阴影，不影响酒馆原生头像。</p>\n      </section>\n";
+  const HOME_FEATURE_SECTION_MARKUP = "      <section class=\"tle-section\" data-tle-home-settings>\n        <strong>首页功能</strong>\n        <label class=\"tle-row\" style=\"justify-content:flex-start;gap:10px;margin-top:10px;\">\n          <input type=\"checkbox\" data-tle-setting=\"record-preview-enabled\">\n          <span>首页 · 记录预览 <small class="tle-muted" data-tle-gallery-version title="正在确认当前记录预览版本">读取中…</small></span>\n        </label>\n        <p class=\"tle-muted\">默认开启。开启后首页显示「记录预览」；点击首页右上角的切换图标，可快速返回酒馆默认首页，再次点击即可切回「记录预览」。关闭后恢复酒馆原生首页。记录预览头像由 TLE 独立控制：统一 2:3 比例、12px 圆角、无边框和无阴影，不影响酒馆原生头像。</p>\n      </section>\n";
 
 
   function ensureHomeFeatureSection(panel) {
@@ -9757,6 +9757,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       state.panel = panel;
       panel.querySelectorAll('[data-tle-chat-action-settings], .tle-chat-action-settings, .tle-chat-action-setting').forEach(node => node.remove());
       ensureHomeFeatureSection(panel);
+      updateGalleryHomeVersionLabel();
       ensureCompatibilitySection(panel);
       const recordPreviewInput = panel.querySelector('[data-tle-setting="record-preview-enabled"]');
       if (recordPreviewInput) recordPreviewInput.checked = recordPreviewEnabled;
@@ -9780,14 +9781,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.324 · 记录详情跳转修复</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.325 · 记录详情跳转修复</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.324</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.325</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -9995,6 +9996,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     HOST_DOC.body.appendChild(panel);
     state.panel = panel;
     ensureHomeFeatureSection(panel);
+    updateGalleryHomeVersionLabel();
     ensureCompatibilitySection(panel);
     const recordPreviewInput = panel.querySelector('[data-tle-setting="record-preview-enabled"]');
     if (recordPreviewInput) recordPreviewInput.checked = recordPreviewEnabled;
@@ -15613,7 +15615,7 @@ function createTLEGalleryHome(window, document) {
     'use strict';
 
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.324';
+    const VERSION = '0.3.325';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -18401,7 +18403,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.324',
+    coreVersion: '0.3.325',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -18577,7 +18579,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.324',
+    version: '0.3.325',
     ready: false,
     destroy,
     state,
@@ -18846,11 +18848,44 @@ function createTLEGalleryHome(window, document) {
   let galleryHomeOwner = 'fallback';
   const galleryModuleEventCleanups = [];
 
+  function updateGalleryHomeVersionLabel() {
+    const label = state.panel?.querySelector('[data-tle-gallery-version]');
+    if (!label) return false;
+
+    const moduleState = moduleKernel.get('gallery.home');
+    if (galleryHomeOwner === 'module' && moduleState?.status === 'active') {
+      const implementationVersion = String(galleryHome?.version || '').trim();
+      const manifestVersion = String(moduleState.version || '').trim();
+      if (implementationVersion && manifestVersion && implementationVersion !== manifestVersion) {
+        label.textContent = '版本不一致 · v' + implementationVersion;
+        label.title = '实际运行版本 v' + implementationVersion + '；模块清单版本 v' + manifestVersion;
+      } else {
+        label.textContent = 'v' + (implementationVersion || manifestVersion || '未知');
+        label.title = '当前运行：独立 Gallery Home 模块';
+      }
+      label.dataset.source = 'module';
+      return true;
+    }
+
+    if (galleryHomeOwner === 'fallback' && galleryHome?.version) {
+      label.textContent = 'Core 回退 v' + String(galleryHome.version);
+      label.title = '当前运行：Core 内置记录预览回退实现；独立模块未接管';
+      label.dataset.source = 'core-fallback';
+      return true;
+    }
+
+    label.textContent = '版本待确认';
+    label.title = '记录预览尚未确认实际运行来源';
+    label.dataset.source = 'pending';
+    return false;
+  }
+
   function startGalleryFallback() {
     if (state.destroyed || state.abort.signal.aborted) return false;
     if (galleryHomeOwner === 'fallback' && galleryHome && HOST_WIN.FreesiaGalleryHome === galleryHome) {
       galleryHome.setEnabled(recordPreviewEnabled);
       galleryHome.start();
+      updateGalleryHomeVersionLabel();
       return true;
     }
     try {
@@ -18859,6 +18894,7 @@ function createTLEGalleryHome(window, document) {
       fallback.start();
       galleryHome = fallback;
       galleryHomeOwner = 'fallback';
+      updateGalleryHomeVersionLabel();
       return true;
     } catch (error) {
       console.error('[TLE Gallery] Core fallback startup failed.', error);
@@ -18880,6 +18916,7 @@ function createTLEGalleryHome(window, document) {
       remote.start();
       galleryHome = remote;
       galleryHomeOwner = 'module';
+      updateGalleryHomeVersionLabel();
       return true;
     } catch (error) {
       console.error('[TLE Gallery] Remote module activation failed; retaining Core fallback.', error);
@@ -18894,11 +18931,14 @@ function createTLEGalleryHome(window, document) {
     else if (['module:stopped', 'module:failed', 'module:unregistered'].includes(meta?.event)) {
       startGalleryFallback();
     }
+    updateGalleryHomeVersionLabel();
   }
 
   for (const event of ['module:started', 'module:stopped', 'module:failed', 'module:unregistered']) {
     galleryModuleEventCleanups.push(moduleKernel.events.on(event, onGalleryModuleLifecycle));
   }
+  if (moduleKernel.getAPI('gallery.home')) activateGalleryModule();
+  updateGalleryHomeVersionLabel();
   /* TLE_GALLERY_MODULE_BRIDGE_END */
 
   /* TLE_CHAT_FADE_MODULE_BRIDGE_START */
@@ -19262,5 +19302,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.324 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.325 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();

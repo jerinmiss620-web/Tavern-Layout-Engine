@@ -133,7 +133,7 @@ assert.equal(organizerContent.parent_id, null);
 assert.equal(organizerContent.version, '1.0.0');
 assert.deepEqual(organizerContent.permissions, ['host:window', 'host:document']);
 assert.equal(galleryHome.parent_id, null);
-assert.equal(galleryHome.version, '1.1.7');
+assert.equal(galleryHome.version, '1.1.8');
 assert.deepEqual(galleryHome.permissions, ['host:window', 'host:document']);
 assert.equal(chatFade.parent_id, null);
 assert.equal(chatFade.version, '1.0.0');
@@ -161,6 +161,9 @@ assert.ok(tleBytes.toString('utf8').includes('function collectModuleRuntimeSnaps
 assert.ok(tleBytes.toString('utf8').includes("moduleChannel === 'test' ?"), 'Module health UI must remain Test-only');
 assert.ok(tleBytes.toString('utf8').includes("snapshot.avatar?.owner === 'TT-native'"), 'TT-native avatar bypass must be visible');
 assert.ok(tleBytes.toString('utf8').includes('moduleLoaderReady = moduleLoader.start()'), 'Core must retain the module-loader readiness promise');
+assert.ok(tleBytes.toString('utf8').includes('data-tle-gallery-version'), 'Engine panel must expose the Gallery Home runtime version');
+assert.ok(tleBytes.toString('utf8').includes("moduleKernel.get('gallery.home')"), 'Visible Gallery Home version must come from the runtime module record');
+assert.ok(tleBytes.toString('utf8').includes("label.textContent = 'Core 回退 v'"), 'Core fallback must be distinguished from the remote module');
 assert.ok(tleBytes.toString('utf8').includes('refreshModuleHealth();' + String.fromCharCode(10) + '      return true;'), 'Module health must refresh after Loader startup');
 const galleryStart = tleBytes.toString('utf8').indexOf('/* TLE_GALLERY_HOME_START */');
 const galleryEnd = tleBytes.toString('utf8').indexOf('/* TLE_GALLERY_HOME_END */', galleryStart);
