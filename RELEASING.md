@@ -33,3 +33,12 @@ CI 对 main 和 PR 运行全部测试与清单守卫；main 还核验 GitHub 远
 ## 固定 Bootstrap 的紧急修复
 
 Bootstrap 不由 Core/Loader 两份更新清单自动替换。修复 Bootstrap 时必须创建新的不可变版本 JS + 完整匹配的酒馆助手导入 JSON，推进 `release-plan.json.bootstrap`、更新 README/CHANGELOG 并进行所有回归。旧版仅以测试样本形式归档，不能覆盖历史固定源码。引导用户停用旧 Bootstrap、重新导入新版本一次。
+
+## 分支与 Test Loader 生命周期
+
+- 每项新开发从最新 `main` 建立独立分支；不要从已合并的旧功能分支继续开发。
+- 一个明确任务原则上只保留一条活动开发分支。PR 合并或被后续实现取代后，先核对 Manifest、Loader URL、CI 条件和其他活动 PR 是否仍引用该分支，再删除分支引用。
+- 已合并代码、PR 讨论和提交记录仍保留在 GitHub 历史中；不需要为了保留 PR 记录而长期保留已合并分支。
+- `loader/` 根目录只保留与 `channels/test.json` 当前 `loader_release.version` 对应的一组 Test Loader JS + JSON 导入文件。旧版本 CHANGELOG 可以保留；旧导入包不得继续堆积。
+- 任何 Test Loader 使用分支路径读取 Test Manifest 时，该分支属于运行时依赖，不能仅因其 PR 已合并就删除。必须先迁移 Loader 的 Manifest URL、验证新的远程清单与完整更新链，再清理旧分支。
+- 清理分支使用一次性、显式 allowlist 的工作流；必须保护 `main`、所有开放 PR 的 head 分支、当前 Test feed 依赖分支及明确保留的历史工作分支。工作流成功后自动移除自身。
