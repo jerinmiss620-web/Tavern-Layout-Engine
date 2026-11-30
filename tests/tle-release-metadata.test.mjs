@@ -25,6 +25,12 @@ function compareVersions(a, b) {
   return 0;
 }
 
+function checkPinnedUrl(urlText, commit, path, label) {
+  assert.match(commit || '', /^[a-f0-9]{40}$/, label + ': invalid source_commit');
+  assert.equal(urlText, `https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/${commit}/${path}`,
+    label + ': immutable source URL must match its Commit and path');
+}
+
 function checkInfo(info, label) {
   assert.equal(typeof info, 'string', label + ': missing info');
   assert.ok(info.length > 50 && info.length < 1600, label + ': info length');
