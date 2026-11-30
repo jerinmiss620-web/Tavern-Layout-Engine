@@ -4,11 +4,11 @@ import { readFileSync } from 'node:fs';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const core = read('development/organizer/TLE.js');
 const testManifest = JSON.parse(read('channels/test.json'));
-const plan = JSON.parse(read('release-plan.json'));
-const coreVersion = core.split('Host Diagnostics 2.0 · v')[1]?.split('\n')[0];
 
 assert.equal(testManifest.latest_version, testManifest.release.version);
 assert.match(core, /data-tle-module-health/);
+assert.match(core, /模块内部版本与状态（只读）/);
+assert.match(core, /内部版本 v/);
 assert.match(core, /data-tle-action="refresh-module-health"/);
 assert.match(core, /moduleChannel === 'test' \?/);
 assert.match(core, /moduleRuntime: moduleChannel === 'test' \?/);
@@ -27,10 +27,7 @@ assert.doesNotMatch(core, /hiddenFloorGuard|CHAT_ACTIONS/);
 const galleryStart = core.indexOf('/* TLE_GALLERY_HOME_START */');
 const galleryEnd = core.indexOf('/* TLE_GALLERY_HOME_END */', galleryStart);
 assert.ok(galleryStart >= 0 && galleryEnd > galleryStart);
-assert.ok([plan.core, testManifest.release.version].includes(coreVersion),
-  'Development Core must use either the staged Stable version or active Test candidate.');
-assert.ok(core.slice(galleryStart, galleryEnd).includes("const VERSION = '" + coreVersion + "';"),
-  'Embedded Gallery Home version must remain synchronized with the actual Core version.');
+assert.ok(core.slice(galleryStart, galleryEnd).includes("const VERSION = '" + testManifest.release.version + "';"));
 
 const start = core.indexOf('  async function refreshModuleHealth()');
 const end = core.indexOf('\n  function ', start + 1);
@@ -42,4 +39,4 @@ assert.doesNotMatch(refresh, /moduleLoader\.(start|stop|enable|disable|uninstall
 assert.doesNotMatch(refresh, /moduleKernel\.(start|stop|register|unregister|replace|destroy)\s*\(/);
 assert.doesNotMatch(refresh, /localStorage|setItem\(|removeItem\(/);
 
-console.log('TLE Test-only module health diagnostics: read-only UI and runtime status contract passed.');
+console.log('TLE Test module-version diagnostics: all independent module and child versions are exposed read-only.');

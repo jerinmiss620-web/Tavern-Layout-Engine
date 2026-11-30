@@ -1,8 +1,12 @@
 # TLE 更新日志
 
-目前正式版：**Core v0.3.313 / Loader Runtime v0.3.6 / Bootstrap v1.0.6**。
+目前正式版：**Core v0.3.314 / Stable Loader Runtime v0.3.7 / Bootstrap v1.0.6**。
 
 本索引只列已记录的发布版本。历史版本的源码及安装包已从展示目录清理；原始 Git 提交仍保留，回归测试必要的旧源码位于 `tests/fixtures/legacy/`。请从 [README](README.md) 进入最新安装流程，不要导入历史测试脚本。
+
+## 2026-12-01 · Stable module refresh · Gallery Home 1.1.20 / Session Companion 1.0.3
+
+正式晋升 `gallery.home@1.1.20` 与 `session.companion@1.0.3` 至 Stable API v2。Gallery Home 修复原生角色编辑抽屉跳转与大描述弹窗布局；配套侠通过原生预设管理器缓存、并发请求合并和条目索引复用，降低角色专属预设条目方案加载耗时。Stable Manifest 与 Test Manifest 使用相同的固定源码 Commit、SHA-256 与 UTF-8 字节数。Stable Core v0.3.314、Stable Loader Runtime 0.3.7、Bootstrap 1.0.6 未修改；不通过 Core 补丁实现模块更新。
 
 ## 2026-11-29 · Core v0.3.313 · 楼层侠独立模块与正式更新链整合
 

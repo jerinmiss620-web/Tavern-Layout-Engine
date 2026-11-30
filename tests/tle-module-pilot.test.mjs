@@ -31,7 +31,7 @@ assert.deepEqual(stable.modules.map(module => module.id), ['session', 'session.f
 assert.equal(test.channel, 'test');
 assert.equal(test.modules.length, 11);
 assert.ok(test.modules.some(module => module.id === 'organizer.content' && module.version === '1.0.0'));
-assert.ok(test.modules.some(module => module.id === 'gallery.home' && module.version === '1.0.0'));
+assert.ok(test.modules.some(module => module.id === 'gallery.home' && module.version === '1.1.20'));
 assert.ok(test.modules.some(module => module.id === 'chat.fade' && module.version === '1.0.0'));
 assert.ok(test.modules.some(module => module.id === 'chat.scroll-bottom' && module.version === '1.0.0'));
 assert.equal(test.modules[0].id, 'avatar.hd');
@@ -62,7 +62,7 @@ assert.match(core, /sessionPageRegistry\.service/);
 assert.match(core, /subscribeLifecycle\(handler\)/);
 assert.match(core, /emitChatContextLifecycle\('chat-root-changed'\)/);
 assert.doesNotMatch(core, /hiddenFloorGuard|CHAT_ACTIONS|COMPANION_KEY|companionApply\(/);
-assert.match(core, /8aa336550cfe0de891e5d0fca083473d9736cef2\/modules\/test\.json/);
+assert.ok(core.includes('main/modules/test.json'));
 assert.match(pilot.source_commit, /^[a-f0-9]{40}$/);
 assert.equal(pilot.source_path, 'modules/src/hd-avatar-engine.js');
 assert.equal(pilot.source_url,

@@ -5,12 +5,31 @@ import vm from 'node:vm';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const manifest = JSON.parse(read('latest.json'));
 const version = manifest.release.version;
-const corePath = manifest.release.source_path;
-const core = read(corePath);
+const stableCore = read(manifest.release.source_path);
+const core = read('development/organizer/TLE.js');
 const moduleSource = read('development/gallery-home/gallery-home.js');
+const developmentVersion = core.match(/Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
 
 assert.match(version, /^\d+\.\d+\.\d+$/);
-assert.ok(core.includes(moduleSource.replaceAll('0.3.289', version)), 'Core must embed the maintained gallery module byte-for-byte with its release version pinned');
+assert.ok(stableCore.includes('Tavern Layout Engine · Host Diagnostics 2.0 · v' + version),
+  'The Stable Core snapshot remains pinned to latest.json');
+assert.ok(developmentVersion, 'The development Core exposes its own version');
+const galleryVersionAnchor = moduleSource.match(/const VERSION = '([^']+)';/);
+assert.ok(galleryVersionAnchor, 'The maintained Gallery source exposes its own component version');
+const embeddedGallerySource = moduleSource.replace(
+  galleryVersionAnchor[0],
+  "const VERSION = '" + developmentVersion + "';",
+);
+assert.ok(core.includes(embeddedGallerySource),
+  'Development Core must embed the maintained Gallery source byte-for-byte with its Core fallback version pinned');
+assert.match(moduleSource, /function isCharacterManagementDrawerOpen\(\)/,
+  'Gallery navigation separately verifies that the outer native drawer is open');
+assert.match(moduleSource, /function isCharacterManagementDrawerVisible\(\)/,
+  'Gallery navigation verifies that the completed editor is actually visible');
+assert.match(moduleSource, /rightPanel\.style\.visibility = 'hidden'/,
+  'The default management screen stays concealed during the transition');
+assert.match(moduleSource, /await openCharacterManagementDrawer\(waitForNativeCondition\)/,
+  'Gallery opens the outer drawer while keeping its intermediate screen hidden');
 assert.match(core, /#\$\{ID\.nav\} > button \{\s*position: relative;\s*display: flex;/,
   'nav button positioning must live in the base rule');
 assert.doesNotMatch(core, /#\$\{ID\.nav\} > button \{ position: relative; \}/,
@@ -27,13 +46,27 @@ assert.doesNotMatch(characterListRule, /min-width:\s*0;/,
   'the repeated character-list min-width declaration must stay removed');
 
 assert.match(moduleSource, /function createTLEGalleryHome\(window, document\)/);
-assert.match(moduleSource, /const VERSION = '0.3.289'/);
+assert.match(moduleSource, /const VERSION = '\d+\.\d+\.\d+'/);
 assert.match(moduleSource, /window\[GLOBAL_NAME\] = api;\s*return api;/);
 assert.doesNotMatch(moduleSource, /DOMContentLoaded/, 'TLE Core owns gallery startup; the module does not auto-start itself');
 assert.match(core, /galleryHome = createTLEGalleryHome\(HOST_WIN, HOST_DOC\);\s*galleryHome\.setEnabled\(recordPreviewEnabled\);/);
 assert.match(core, /galleryHome\.start\(\)/);
 assert.match(core, /try \{ galleryHome\?\.stop\(\); \}/, 'TLE destroy must stop the gallery');
-assert.ok(core.includes(`version: '${version}',`), 'Core API version must match the stable manifest');
+assert.ok(core.includes(`version: '${developmentVersion}',`), 'Core API version must match the development Core version');
+assert.match(core, /<small class='tle-muted' data-tle-gallery-version/,
+  'The Engine panel displays the Gallery Home version beside the Record Preview entry');
+assert.match(core, /function updateGalleryHomeVersionLabel\(\)/,
+  'The displayed version is derived from Gallery Home runtime state');
+assert.match(core, /moduleKernel\.get\('gallery\.home'\)/,
+  'The displayed module version is read from the registered runtime record');
+assert.match(core, /galleryHomeOwner === 'module' && moduleState\?\.status === 'active'/,
+  'The label identifies the active independent Gallery Home module');
+assert.match(core, /galleryHomeOwner === 'fallback' && galleryHome\?\.version/,
+  'The label distinguishes the Core fallback from the remote module');
+assert.match(core, /Core 回退 v/,
+  'The Core fallback label reports its actual embedded implementation version');
+assert.match(core, /function onGalleryModuleLifecycle\(payload, meta\)[\s\S]*?updateGalleryHomeVersionLabel\(\)/,
+  'The version label refreshes when Gallery Home module lifecycle changes');
 assert.match(core, /const VERSION = '4\.5\.14'/, 'The integrated HD avatar engine is updated');
 assert.match(core, /const SELECTOR = '[^']*\.freesia-gallery-avatar img, \.freesia-gallery-avatar-frame img, \.freesia-gallery-detail-avatar img';/, 'The HD engine targets both the current isolated gallery avatar frame and the legacy wrapper');
 
@@ -94,7 +127,7 @@ assert.doesNotMatch(moduleSource, /\bhdAvatarEngine\b/, 'Gallery module must not
 assert.match(moduleSource, /--freesia-gallery-detail-main-gap: 5px/);
 assert.match(moduleSource, /--freesia-gallery-avatar-radius: 12px;/, 'The preview and detail avatar surfaces share one radius token');
 assert.match(moduleSource, /\.freesia-gallery-detail-avatar \{[^}]*border-radius: var\(--freesia-gallery-avatar-radius, 12px\) !important;/, 'The detail avatar frame uses the shared outer avatar radius');
-assert.match(moduleSource, /\.freesia-gallery-detail-avatar img \{[^}]*border-radius: inherit !important;/, 'The detail avatar image inherits the frame radius');
+assert.match(moduleSource, /\.freesia-gallery-detail-avatar > img \{[^}]*border-radius: inherit !important;/, 'The detail avatar image fills the 2:3 frame and inherits its radius');
 assert.match(moduleSource, /\.freesia-gallery-card \{[^}]*aspect-ratio: 2 \/ 3;[^}]*--freesia-gallery-card-radius: var\(--freesia-gallery-avatar-radius, 12px\);[^}]*border: 0 !important;[^}]*box-shadow: none !important;/, "The TLE card owns a fixed 2:3 frame with 12px radius and no border or shadow");
 assert.match(moduleSource, /\.freesia-gallery-card-identity > \.freesia-gallery-avatar-frame \{[^}]*width: 100% !important;[^}]*height: 100% !important;[^}]*border: 0 !important;[^}]*box-shadow: none !important;/, "The dedicated avatar frame fills the TLE card and strips theme decoration");
 assert.match(moduleSource, /\.freesia-gallery-card-identity > \.freesia-gallery-avatar-frame > img \{[^}]*width: 100% !important;[^}]*height: 100% !important;[^}]*border: 0 !important;[^}]*box-shadow: none !important;[^}]*object-fit: cover !important;/, "The avatar image fills the frame using cover without borders or shadows");
@@ -107,7 +140,8 @@ assert.match(moduleSource, /\.freesia-gallery-card-overlay \{[^}]*inset: auto 0 
 assert.match(moduleSource, /\.freesia-gallery-card-identity \{[^}]*border-radius: inherit !important;/, "The identity layer inherits the card radius");
 assert.match(moduleSource, /--freesia-gallery-detail-columns: 104px minmax\(0, 1fr\)/);
 assert.match(moduleSource, /align-self: stretch/);
-assert.match(moduleSource, /freesia-gallery-description \{[^}]*flex: 1 1 0/);
+assert.match(moduleSource, /freesia-gallery-description-wrap \{[^}]*flex: 1 1 0/);
+assert.match(moduleSource, /freesia-gallery-description \{[^}]*flex: 1 1 auto/);
 assert.match(moduleSource, /Math\.min\(2, state\.layoutSettings\.columns\)/);
 
 assert.match(moduleSource, /const DEFAULT_DISPLAY_MODE = 'chatted'/);
@@ -165,18 +199,102 @@ assert.match(moduleSource, /freesia-gallery-card-overlay > \.chatStats \{[^}]*co
 assert.match(moduleSource, /\.freesia-gallery-card-overlay > \.chatMessageContainer \{[^}]*flex: 0 0 auto;[^}]*max-height: 2\.7em;/, "The preview container is limited to two lines and does not consume the card's remaining height");
 assert.ok(moduleSource.includes("justify-content: space-between; text-align: left !important; flex-wrap: var(--freesia-gallery-detail-heading-wrap"), "Keep character and lorebook at opposite ends of one heading row");
 assert.ok(moduleSource.includes("text-align: right !important; }"), "Right-align the bound lorebook");
-assert.match(moduleSource, /async function openCharacterManagement\(avatar\)/);
-assert.match(moduleSource, /selectCharacterById\(found\.index, \{ switchMenu: true \}\)/);
+assert.match(moduleSource, /async function selectCharacterForEditor\(getContext, targetIndex, expectedAvatar, waitForNativeCondition\)/,
+  'The editor navigation uses a separately testable native API sequence');
+assert.match(moduleSource, /await context\.selectCharacterById\(targetIndex\)/,
+  'The native API still performs the host-supported character switch');
+const editorNavigationStart = moduleSource.indexOf('async function selectCharacterForEditor(');
+const editorNavigationEnd = moduleSource.indexOf('const GLOBAL_NAME', editorNavigationStart);
+const editorNavigation = moduleSource.slice(editorNavigationStart, editorNavigationEnd);
+assert.ok(editorNavigation.indexOf('await openCharacterManagementDrawer(waitForNativeCondition)')
+  < editorNavigation.indexOf('await context.selectCharacterById(targetIndex)'),
+  'The destination drawer opens before selectCharacterById can expose the recent-chat page');
+assert.match(moduleSource, /nativeHeader\.click\(\)/,
+  'The native selected-character header event opens the character editor form.');
+assert.match(moduleSource, /await fallbackContext\.selectCharacterById\(resolvedIndex, \{ switchMenu: true \}\)/,
+  'The second native API call enters the already-selected character editor path');
+assert.match(moduleSource, /await selectCharacterForEditor\(\s*\(\) => getContext\(\),\s*targetIndex,\s*expectedAvatar,\s*waitForNativeCondition\s*\)/);
+assert.match(moduleSource, /getElementById\('rm_button_selected_ch'\)/,
+  'The editor path uses the host native selected-character button.');
+assert.ok(!moduleSource.includes("importHostModule('/script.js')"),
+  'Gallery Home must not re-import the cyclic host entry module from its Blob context.');
+assert.match(moduleSource, /rightPanel\?\.dataset\.menuType === 'character_edit'/);
+assert.match(moduleSource, /getElementById\('rm_ch_create_block'\)/);
+assert.match(moduleSource, /function waitForNativeCondition\(predicate, timeoutMs = 2500\)/,
+  'Wait for the host native editor transition instead of checking immediately');
+assert.match(moduleSource, /character_name_pole/);
+assert.doesNotMatch(moduleSource, /min-height: 36px/,
+  'Mobile greeting buttons retain natural host sizing without an artificial minimum height');
+assert.match(moduleSource, /function getCharacterAttributionLabel\(character\)/);
+assert.match(moduleSource, /data\?\.creator/);
+assert.match(moduleSource, /data\?\.tags/);
+assert.doesNotMatch(moduleSource, /date_added|getCharacterImportAgeLabel/);
+assert.match(moduleSource, /character\.fav/);
+assert.match(moduleSource, /function getCharacterGreetingEntries\(character\)/);
+assert.match(moduleSource, /data\?\.alternate_greetings/);
+assert.match(moduleSource, /function openGreetingsDialog\(character, entries\)/);
+assert.match(moduleSource, /getElementById\('popup_template'\)/);
+assert.match(moduleSource, /dialog\.popup\.freesia-gallery-greetings-popup/);
+assert.ok(moduleSource.includes('async function openCharacterGreetingEditor(avatar, entry)'));
+assert.match(moduleSource, /firstmessage_textarea/);
+assert.match(moduleSource, /open_alternate_greetings/);
+assert.match(moduleSource, /alternate_greeting_text/);
+assert.match(moduleSource, /freesia-gallery-greeting-jump/);
+assert.match(moduleSource, /text_pole freesia-gallery-greeting-preview/);
+assert.match(moduleSource, /freesia-gallery-greeting-item-heading/);
+assert.ok(moduleSource.includes("'跳转'"));
+assert.doesNotMatch(moduleSource, /定位编辑/);
+assert.doesNotMatch(moduleSource, /dialog\.freesia-gallery-greetings-dialog/);
 assert.match(moduleSource, /async function openBoundLorebook\(worldName\)/);
-assert.match(moduleSource, /await import\('\/scripts\/world-info\.js'\)/);
+assert.match(moduleSource, /await importHostModule\('\/scripts\/world-info\.js'\)/);
 assert.match(moduleSource, /openWorldInfoEditor\(name\)/);
 assert.match(moduleSource, /world_editor_select/);
 assert.match(moduleSource, /createNavigationLink\(/);
-assert.match(moduleSource, /freesia-gallery-character-link/);
+assert.match(moduleSource, /freesia-gallery-character-name/);
+assert.match(moduleSource, /fa-solid fa-star fav_on freesia-gallery-detail-favorite/);
+assert.doesNotMatch(moduleSource, /freesia-gallery-character-edit-button/,
+  'The record detail no longer offers a character-editor jump button');
+assert.match(moduleSource, /function openCharacterDescriptionEditor\(character, preview\)/);
+assert.match(moduleSource, /context\.POPUP_TYPE\.INPUT/);
+const descriptionEditorSource = moduleSource.match(/async function openCharacterDescriptionEditor[\s\S]*?\n    function getCharacterAttributionLabel/);
+assert.ok(descriptionEditorSource, 'The description editor implementation is available for native popup checks.');
+assert.match(descriptionEditorSource[0], /rows: 18/);
+assert.match(descriptionEditorSource[0], /wide: true/);
+assert.match(descriptionEditorSource[0], /large: true/,
+  'The native INPUT popup must use the host large-dialogue sizing.');
+assert.match(descriptionEditorSource[0], /onOpen: popup => \{[\s\S]*?freesia-gallery-description-editor-popup/,
+  'The editor must scope its layout rules to this one native popup.');
+assert.doesNotMatch(descriptionEditorSource[0], /allowVerticalScrolling:\s*true/,
+  'The textarea scrolls internally; popup-content scrolling is not used.');
+assert.match(moduleSource, /dialog\.popup\.freesia-gallery-description-editor-popup \.popup-content \{[^}]*flex: 0 0 auto;/);
+assert.match(moduleSource, /dialog\.popup\.freesia-gallery-description-editor-popup textarea\.popup-input \{[^}]*flex: 1 1 auto;[^}]*min-height: 0;[^}]*max-height: none;/);
+assert.match(moduleSource, /\/api\/characters\/merge-attributes/);
+assert.match(moduleSource, /data: \{ description: value \}/);
+assert.doesNotMatch(moduleSource, /freesia-gallery-character-link/);
 assert.match(moduleSource, /freesia-gallery-lorebook/);
 assert.match(moduleSource, /freesia-gallery-detail-chat-count/);
 assert.match(moduleSource, /\.freesia-gallery-chat-count \{[^}]*font-size: clamp\(10px,0\.72em,12px\);/, "The chat count uses a bounded readable font size");
-assert.ok(moduleSource.includes("main.append(heading, description);"), "Description begins directly below the name/lorebook row");
+assert.ok(moduleSource.includes("main.append(heading, metadata, descriptionWrap);"),
+  "Detail layout keeps the same three rows; the expand icon is inside the existing description row");
+assert.match(moduleSource, /freesia-gallery-description-edit \{ position: absolute;/,
+  "The description editor control overlays the description area instead of creating a new row");
+assert.match(moduleSource, /freesia-gallery-description-wrap \{ position: relative; display: flex; flex: 1 1 0;/);
+assert.match(moduleSource, /--freesia-gallery-description-padding: 8px 10px/,
+  "Desktop description padding has a base value outside the mobile media query");
+assert.match(moduleSource, /freesia-gallery-detail-meta/);
+assert.match(moduleSource, /freesia-gallery-greetings-button/);
+assert.match(moduleSource, /freesia-gallery-greeting-preview/);
+assert.match(moduleSource, /freesia-gallery-greetings-heading/);
+assert.match(moduleSource, /freesia-gallery-greetings-count/);
+assert.match(moduleSource, /min-height: 9em/);
+assert.match(moduleSource, /text_pole freesia-gallery-greeting-preview/);
+assert.match(moduleSource, /freesia-gallery-greeting-jump/);
+assert.match(moduleSource, /height: 9em/);
+assert.ok(moduleSource.includes('aspect-ratio: 2 / 3 !important;'));
+assert.ok(moduleSource.includes('popup-controls freesia-gallery-greetings-footer'));
+assert.ok(moduleSource.includes("menu_button freesia-gallery-greetings-cancel', '取消'"));
+assert.ok(moduleSource.includes('freesia-gallery-greeting-label { flex: 1 1 auto; min-width: 0; font-size: 1em;'));
+assert.doesNotMatch(moduleSource, /createElement\('div', 'popup-button-close right_menu_button/);
 assert.match(moduleSource, /setPage\('files'\);\s*renderFiles\(\)/);
 assert.doesNotMatch(moduleSource, /detailManageButton|freesia-gallery-manage|freesia-gallery-description-header|freesia-gallery-description-label|const filesButton/, "Remove redundant action buttons and description title row");
 
@@ -193,5 +311,5 @@ assert.doesNotMatch(moduleSource, /syncAvatarCompatibility|avatarCompatibility|s
 assert.match(moduleSource, /function renderPagination\(total\)/, 'Gallery pagination remains part of the preview runtime');
 assert.match(moduleSource, /function renderGallery\(groups, source, error\)/, 'Gallery rendering remains part of the preview runtime');
 new vm.Script(moduleSource, { filename: 'development/gallery-home/gallery-home.js' });
-new vm.Script(core, { filename: corePath });
+new vm.Script(core, { filename: 'development/organizer/TLE.js' });
 console.log('TLE gallery integration, independent 2:3 card radius, display-scope filtering, recency ordering, pagination settings and native action behavior checks passed.');

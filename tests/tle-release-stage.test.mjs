@@ -18,12 +18,12 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (base, path) => readFileSync(join(base, path), 'utf8');
 const plan = JSON.parse(read(root, 'release-plan.json'));
 const originalDevelopment = read(root, 'development/organizer/TLE.js');
-const pinnedTestModuleManifestUrlMatch = originalDevelopment.match(
-  /https:\/\/raw\.githubusercontent\.com\/jerinmiss620-web\/Tavern-Layout-Engine\/([a-f0-9]{40})\/modules\/test\.json/
-);
-assert.ok(pinnedTestModuleManifestUrlMatch, 'Development Core must pin the Test manifest to an immutable 40-character commit');
-assert.equal(pinnedTestModuleManifestUrlMatch[1], '8aa336550cfe0de891e5d0fca083473d9736cef2');
-const pinnedTestModuleManifestUrl = pinnedTestModuleManifestUrlMatch[0];
+const pinnedTestModuleManifestRoot = "const ROOT = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';";
+const pinnedTestModuleManifestPath = "ROOT + 'main/modules/test.json'";
+const usesCanonicalTestManifest = source => source.includes(pinnedTestModuleManifestRoot)
+  && source.includes(pinnedTestModuleManifestPath);
+assert.ok(usesCanonicalTestManifest(originalDevelopment),
+  'Development Core must resolve the canonical Test manifest from main.');
 const next = plan.core.split('.').map(Number);
 next[2] += 1;
 const candidateVersion = next.join('.');
@@ -119,12 +119,12 @@ try {
     'the public Core API must report the staged Core version');
   assert.ok(development.includes('data-tle-runtime-version>v' + candidateVersion + '</strong>'),
     'the runtime version label must match the staged Core');
-  assert.ok(development.includes(pinnedTestModuleManifestUrl),
-    'the pinned Test module-manifest URL must remain unchanged during Core versioning');
+  assert.ok(usesCanonicalTestManifest(development),
+    'the canonical Test module-manifest URL must remain unchanged during Core versioning');
   assert.equal(
-    (development.match(/https:\/\/raw\.githubusercontent\.com\/jerinmiss620-web\/Tavern-Layout-Engine\/[a-f0-9]{40}\/modules\/test\.json/g) || []).length,
+    (development.match(/ROOT \+ 'main\/modules\/test\.json'/g) || []).length,
     1,
-    'Core versioning must not duplicate the immutable Test module-manifest URL'
+    'Core versioning must not duplicate the canonical Test manifest path'
   );
   assert.equal(installer.content, candidate, 'the disabled candidate backup installer must embed the exact Core');
   assert.equal(installer.enabled, false, 'candidate backup installers must remain disabled');

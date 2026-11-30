@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.321",
+  "latest_version": "0.3.337",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.321",
-    "source_path": "test-releases/v0.3.321/TLE.js",
-    "source_commit": "1247081773b4e4a9ff685fcdcdba717c80ad756f",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1247081773b4e4a9ff685fcdcdba717c80ad756f/test-releases/v0.3.321/TLE.js",
-    "changelog_path": "test-releases/v0.3.321/CHANGELOG.md",
-    "sha256": "9e8472eeabe6e32082476f7ecf7cb0b9a5723b01bf5272cef5ef7d92aa142768",
-    "size_bytes": 893728
+    "version": "0.3.337",
+    "source_path": "test-releases/v0.3.337/TLE.js",
+    "source_commit": "5c7019e2e4db97e8cea1bc555013a6c9b0ac5a3a",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/5c7019e2e4db97e8cea1bc555013a6c9b0ac5a3a/test-releases/v0.3.337/TLE.js",
+    "changelog_path": "test-releases/v0.3.337/CHANGELOG.md",
+    "sha256": "2194856b2ead0d7a80f34d7eec2a22831bcb550073ef4d4ad5319866c5619cf1",
+    "size_bytes": 934912
   },
-  "status": "TEST v0.3.321 · Session Shortcuts: 单击聊天右上角「···」打开会话侠，双击进入配置的原生快捷目标（默认酒馆助手脚本管理）；自动展开酒馆助手折叠区域、切换脚本页并滚动至最后一个可见脚本。当前角色绑定世界书可选。Stable Core v0.3.314、Stable Loader 0.3.6、Bootstrap 1.0.6 与 Stable API v2 均未修改。",
+  "status": "TEST v0.3.337 · Gallery Home v1.1.20：修复原生角色编辑抽屉打开链路与大描述弹窗布局，并显示实际运行模块版本。Session Companion v1.0.3：缓存原生预设管理器、合并并发初始化、复用条目索引以加快角色专属预设条目应用。Test Core 使用 main/modules/test.json；Stable Core v0.3.314、Stable Loader Runtime 0.3.7、Bootstrap 1.0.6 不变。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",

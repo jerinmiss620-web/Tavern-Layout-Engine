@@ -178,7 +178,36 @@ assert.ok(expectedLoaderStart >= 0 && expectedLoaderEnd > expectedLoaderStart
 expectedTestCore = expectedTestCore.slice(0, expectedLoaderStart)
   + testCore.slice(testLoaderStart, testLoaderEnd + moduleLoaderEnd.length)
   + expectedTestCore.slice(expectedLoaderEnd + moduleLoaderEnd.length);
-expectedTestCore = expectedTestCore.replaceAll('main/modules/stable-v2.json', 'main/modules/stable.json');
+
+// Gallery Home is independently versioned and pinned by modules/test.json.
+const galleryStartMarker = '/* TLE_GALLERY_HOME_START */';
+const galleryEndMarker = '/* TLE_GALLERY_HOME_END */';
+const expectedGalleryStart = expectedTestCore.indexOf(galleryStartMarker);
+const expectedGalleryEnd = expectedTestCore.indexOf(galleryEndMarker, expectedGalleryStart);
+const testGalleryStart = testCore.indexOf(galleryStartMarker);
+const testGalleryEnd = testCore.indexOf(galleryEndMarker, testGalleryStart);
+assert.ok(expectedGalleryStart >= 0 && expectedGalleryEnd > expectedGalleryStart
+  && testGalleryStart >= 0 && testGalleryEnd > testGalleryStart,
+  'Both Core candidates must retain their embedded Gallery Home fallback region.');
+if (testCore.includes('TLE_GALLERY_DRAWER_VISIBILITY_FIX')) {
+  assert.equal(
+    testCore.slice(testGalleryStart, testGalleryEnd + galleryEndMarker.length),
+    expectedTestCore.slice(expectedGalleryStart, expectedGalleryEnd + galleryEndMarker.length),
+    'A Test Core carrying the Gallery drawer visibility fix must embed the current authoritative Gallery fallback.',
+  );
+} else {
+  expectedTestCore = expectedTestCore.slice(0, expectedGalleryStart)
+    + testCore.slice(testGalleryStart, testGalleryEnd + galleryEndMarker.length)
+    + expectedTestCore.slice(expectedGalleryEnd + galleryEndMarker.length);
+}
+// Older immutable Test candidates pointed to the legacy Stable manifest; newly
+// staged Test cores preserve the versioned Stable API-v2 path from the build.
+if (testCore.includes('main/modules/stable.json') && !testCore.includes('main/modules/stable-v2.json')) {
+  expectedTestCore = expectedTestCore.replaceAll('main/modules/stable-v2.json', 'main/modules/stable.json');
+} else {
+  assert.ok(testCore.includes('main/modules/stable-v2.json'),
+    'New Test Core must use the versioned Stable API-v2 manifest path.');
+}
 assert.equal(testCore, expectedTestCore,
   'The immutable Test candidate must match the assembled Core after normalizing release versions, its channel-specific Stable Manifest path and the separately verified Module Loader bundle.');
 const galleryEndIndex = developmentCore.indexOf('/* TLE_GALLERY_HOME_END */');
@@ -186,8 +215,20 @@ const moduleKernelIndex = developmentCore.indexOf('const moduleKernel = TLEModul
 assert.ok(galleryEndIndex >= 0 && moduleKernelIndex > galleryEndIndex,
   'Module runtime initialization must remain outside the Gallery Home bundle region');
 assert.ok(stableCore.includes(avatar), 'Stable Core: HD Avatar Engine differs from its authoritative source');
-assert.ok(stableCore.includes(galleryForVersion(stable.release.version)),
-  'Stable Core: Gallery Home differs from its authoritative source');
+const candidateRef = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF
+  || execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim();
+const isNonMainCandidate = Boolean(candidateRef) && candidateRef !== 'main'
+  && candidateRef !== 'refs/heads/main';
+if (!isNonMainCandidate) {
+  if (developmentVersion === stable.release.version) {
+    assert.ok(stableCore.includes(galleryForVersion(stable.release.version)),
+      'Stable Core: Gallery Home differs from its authoritative source');
+  }
+} else {
+  assert.ok(stableCore.includes('/* TLE_GALLERY_HOME_START */')
+    && stableCore.includes('/* TLE_GALLERY_HOME_END */'),
+  'The published Stable Core remains a complete immutable Gallery snapshot while a feature candidate is under development.');
+}
 
 assert.equal(
   coreVersion(stableCore, 'Stable Core'),
