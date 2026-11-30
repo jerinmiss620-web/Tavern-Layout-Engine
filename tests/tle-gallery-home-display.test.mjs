@@ -89,18 +89,13 @@ dom.window.SillyTavern = { getContext: () => context };
 let selectedHeaderClickCount = 0;
 dom.window.document.getElementById('rm_button_selected_ch').addEventListener('click', () => {
   selectedHeaderClickCount++;
-  throw new Error('Do not use the selected-character header as editor navigation');
+  const index = Number(context.this_chid);
+  context.menuType = 'character_edit';
+  dom.window.document.getElementById('right-nav-panel').dataset.menuType = 'character_edit';
+  dom.window.document.getElementById('rm_ch_create_block').style.display = 'block';
+  dom.window.document.getElementById('character_name_pole').value = context.characters[index]?.name || '';
+  context.editorOpened = true;
 });
-const nativeNavigationCalls = [];
-dom.window.__TLE_GALLERY_NATIVE_MODULE__ = {
-  select_selected_character(index) {
-    nativeNavigationCalls.push(index);
-    context.menuType = 'character_edit';
-    dom.window.document.getElementById('rm_ch_create_block').style.display = 'block';
-    dom.window.document.getElementById('character_name_pole').value = context.characters[index]?.name || '';
-    context.editorOpened = true;
-  },
-};
 let alternateGreetingPopup = null;
 dom.window.document.querySelector('.open_alternate_greetings').addEventListener('click', () => {
   alternateGreetingPopup?.remove();
@@ -316,8 +311,7 @@ assert.equal(context.lastSelectionOptions.switchMenu, true);
 assert.equal(context.editorOpened, true, 'The name action opens the native character edit panel');
 assert.equal(context.menuType, 'character_edit');
 assert.equal(dom.window.document.getElementById('rm_ch_create_block').style.display, 'block');
-assert.equal(selectedHeaderClickCount, 0, 'Do not click selected-character header');
-assert.deepEqual(nativeNavigationCalls, [0, 0, 0], 'Greeting and name jumps use the native exported editor');
+assert.equal(selectedHeaderClickCount, 3, 'Greeting and name jumps invoke the native selected-character editor action');
 assert.equal(dom.window.document.getElementById('character_name_pole').value, 'Alpha');
 
 assert.equal(await gallery.openDetail('beta.png'), true);
