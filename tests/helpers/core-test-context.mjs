@@ -687,8 +687,8 @@ export function normalizeCoreSource(source, referenceSource = null) {
     // The two createPanel branches have different indentation; remove only these
     // Test-only refresh hooks after the Gallery module bridge has been normalized away.
     const galleryVersionRefreshCalls = [
-      "      updateGalleryHomeVersionLabel();\\n",
-      "    updateGalleryHomeVersionLabel();\\n",
+      "      updateGalleryHomeVersionLabel();\n",
+      "    updateGalleryHomeVersionLabel();\n",
     ];
     for (const call of galleryVersionRefreshCalls) {
       assert.equal(count(normalized, call), 1,
