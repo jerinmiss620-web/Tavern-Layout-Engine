@@ -1,0 +1,43 @@
+name: Sync legacy Test Loader 0.3.8 feed alias
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tle-test-feed-compat-sync
+  cancel-in-progress: true
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fast-forward the Test Loader 0.3.8 compatibility feed to main
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const branch = "integration/phase-3.6.3-scroll-bottom-20261130";
+            const main = await github.rest.repos.getBranch({ owner, repo, branch: "main" });
+            const current = await github.rest.git.getRef({
+              owner,
+              repo,
+              ref: "heads/" + branch,
+            });
+            const targetSha = main.data.commit.sha;
+            if (current.data.object.sha === targetSha) {
+              core.info("Test Loader compatibility feed already matches main: " + targetSha);
+              return;
+            }
+            await github.rest.git.updateRef({
+              owner,
+              repo,
+              ref: "heads/" + branch,
+              sha: targetSha,
+              force: false,
+            });
+            core.info("Fast-forwarded " + branch + " to main@" + targetSha);
