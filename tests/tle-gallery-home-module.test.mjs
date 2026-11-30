@@ -11,7 +11,7 @@ const module = createGalleryHomeModule({
   signal: moduleController.signal,
   host: { window, document: window.document },
 });
-assert.equal(module.api.version, '1.1.1');
+assert.equal(module.api.version, '1.1.2');
 assert.equal(module.api.getStatus().activeInstances, 0);
 
 const panelController = new window.AbortController();
