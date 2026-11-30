@@ -6,6 +6,11 @@ const core = read('development/organizer/TLE.js');
 const testManifest = JSON.parse(read('channels/test.json'));
 
 assert.equal(testManifest.latest_version, testManifest.release.version);
+assert.match(core, /main\/modules\/test\.json/);
+assert.doesNotMatch(core, /8aa336550cfe0de891e5d0fca083473d9736cef2\/modules\/test\.json/);
+assert.match(core, /列出当前更新通道的全部独立模块及子模块内部版本/);
+assert.doesNotMatch(core, /moduleChannel !== 'test' \|\| root\.dataset\.loading/);
+assert.match(core, /void refreshModuleHealth\(\);\s*updateGalleryHomeVersionLabel\(\)/);
 assert.match(core, /data-tle-module-health/);
 assert.match(core, /模块内部版本与状态（只读）/);
 assert.match(core, /内部版本 v/);
