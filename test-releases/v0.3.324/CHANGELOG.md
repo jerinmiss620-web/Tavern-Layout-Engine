@@ -13,7 +13,7 @@
 - Test Loader：**0.3.8**，无需重新导入。
 - Test Core：**0.3.324**。
 - Gallery Home：**1.1.4**。
-- Stable Core v0.3.314、Stable Loader v0.3.6、Bootstrap v1.0.6 均未修改。
+- 正式通道、Stable Loader 与 Bootstrap 均不在本轮改动范围内。
 
 ## 验收说明
 
