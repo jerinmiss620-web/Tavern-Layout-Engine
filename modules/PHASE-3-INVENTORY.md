@@ -4,7 +4,7 @@
 >
 > 当前正式基线：`main@23b4a5485570d8487a9ebca1e1f451abbe0f52ca`。Stable Core v0.3.313、Stable Loader Runtime 0.3.6、Bootstrap 1.0.6 与 `modules/stable.json` 均未被 Phase 3.5 / 3.6.1 / 3.6.2 修改；Stable Manifest 仍仅包含 `session` 与 `session.floor`。
 >
-> 当前 Test 通道：Core v0.3.320 / Test Loader 0.3.8 / Test Manifest 10 个模块（Avatar、Services Smoke、Session 父模块及三个子模块、Organizer Content、Gallery Home、Chat Fade、Chat Scroll Bottom）。Test Loader 只用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
+> 当前 Test 通道：Core v0.3.327 / Test Loader 0.3.8 / Test Manifest 10 个模块；Gallery Home v1.1.9（角色编辑导航回归修复）（Avatar、Services Smoke、Session 父模块及三个子模块、Organizer Content、Gallery Home、Chat Fade、Chat Scroll Bottom）。Test Loader 只用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
 >
 > 当前阶段：Phase 3.6.3 回底侠，使用现有分支 `integration/phase-3.6.3-scroll-bottom-20261130`，基线为 `main@23b4a548`。这是本轮既有功能迁移的最后一个模块。
 >
@@ -325,7 +325,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - 保留现有 TLE 设置面板和 `tle.scrollBottom.enabled`；按钮仍锚定在 `#form_sheld` 上方，不改变聊天输入区布局。
 - 保留 100px 回底阈值、平滑滚动、prefers-reduced-motion、正常生成状态提示，以及 quiet / impersonate / dry-run 过滤。
 - CSS 归模块所有；模块停止时清理按钮、样式、滚动监听、生成事件订阅与待处理 RAF。
-- Test Core v0.3.320 / Test Loader 0.3.8 / 十模块 Manifest 已建立；完整自动化回归与远程固定源码校验均已通过（GitHub Actions run `46303552817`）。
+- Test Core v0.3.327 / Test Loader 0.3.8 / 十模块 Manifest；Gallery Home v1.1.9 已替换为原生角色编辑导航链路；完整自动化回归与远程固定源码校验均已通过（GitHub Actions run `46303552817`）。
 - Stable Core v0.3.313、Stable Loader 0.3.6、Bootstrap 1.0.6 与 Stable Manifest 均未修改。
 
 每个子阶段分别构建、固定源码、跑专项测试与完整回归；不安排用户反复进行 Test Loader 或 TT 实机验收。
