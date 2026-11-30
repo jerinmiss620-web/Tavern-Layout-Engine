@@ -70,9 +70,17 @@ const context = {
     { avatar: 'gamma.png', name: 'Gamma' },
   ],
   async selectCharacterById(index, options) {
+    const alreadySelected = String(this.this_chid) === String(index) && this.groupId == null;
     this.this_chid = index;
     this.lastSelectedCharacter = index;
     this.lastSelectionOptions = options;
+    if (alreadySelected) {
+      this.menuType = 'character_edit';
+      this.editorOpened = true;
+      dom.window.document.getElementById('right-nav-panel').dataset.menuType = 'character_edit';
+      dom.window.document.getElementById('rm_ch_create_block').style.display = 'block';
+      dom.window.document.getElementById('character_name_pole').value = this.characters[index]?.name || '';
+    }
   },
   accountStorage: {
     getItem(key) { return stored.has(key) ? stored.get(key) : null; },
@@ -89,13 +97,6 @@ dom.window.SillyTavern = { getContext: () => context };
 let selectedHeaderClickCount = 0;
 dom.window.document.getElementById('rm_button_selected_ch').addEventListener('click', () => {
   selectedHeaderClickCount++;
-  // Mirror TauriTavern 2.5.0's native #rm_button_selected_ch click handler.
-  const index = Number(context.this_chid);
-  context.menuType = 'character_edit';
-  context.editorOpened = true;
-  dom.window.document.getElementById('right-nav-panel').dataset.menuType = 'character_edit';
-  dom.window.document.getElementById('rm_ch_create_block').style.display = 'block';
-  dom.window.document.getElementById('character_name_pole').value = context.characters[index]?.name || '';
 });
 const nativeFunction = dom.window.Function;
 dom.window.Function = function (...args) {
@@ -151,10 +152,12 @@ dom.window.fetch = async (url, options = {}) => {
 
 const sandbox = { window: dom.window, document: dom.window.document, console };
 vm.createContext(sandbox);
-// Character editing selects through the public context API, then clicks the host-native editor button.
-assert.match(source, /found\.context\.selectCharacterById\(targetIndex, \{ switchMenu: true \}\)/);
-assert.match(source, /getElementById\('rm_button_selected_ch'\)/);
-assert.match(source, /editorButton\.click\(\)/);
+// Character editing uses the same native selection API as the sidebar quick switch,
+// then calls it again for the already-selected character to enter character_edit.
+assert.match(source, /async function selectCharacterForEditor\(getContext, targetIndex, expectedAvatar, waitForNativeCondition\)/);
+assert.match(source, /await context\.selectCharacterById\(targetIndex\)/);
+assert.match(source, /await editorContext\.selectCharacterById\(resolvedIndex\)/);
+assert.doesNotMatch(source, /rm_button_selected_ch|editorButton\.click\(\)/);
 assert.ok(!source.includes("importHostModule('/script.js')"));
 assert.match(source, /freesia-gallery-character-edit-button/);
 assert.doesNotMatch(source, /freesia-gallery-character-link/);
@@ -331,12 +334,12 @@ assert.equal(editButton.textContent, '···');
 editButton.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }));
 await wait();
 assert.equal(context.lastSelectedCharacter, 0, 'The dedicated action selects the matching character');
-assert.equal(context.lastSelectionOptions.switchMenu, true);
+assert.equal(context.lastSelectionOptions, undefined, 'The native API default options are preserved');
 assert.equal(context.editorOpened, true, 'The dedicated action opens the native character edit panel');
 assert.equal(context.menuType, 'character_edit');
 assert.equal(dom.window.document.getElementById('rm_ch_create_block').style.display, 'block');
-assert.equal(selectedHeaderClickCount, 3,
-  'The ellipsis button and greeting navigation reuse the host native selected-character header handler');
+assert.equal(selectedHeaderClickCount, 0,
+  'Character editor navigation no longer synthesizes a click on the native header button');
 assert.equal(context.lastEditorSelection, undefined,
   'Gallery Home does not import /script.js or invoke its editor API from the Blob module');
 assert.equal(dom.window.document.getElementById('character_name_pole').value, 'Alpha');
