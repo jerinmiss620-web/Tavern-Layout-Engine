@@ -190,7 +190,7 @@ assert.match(moduleSource, /found\.context\.selectCharacterById\(targetIndex, \{
 assert.match(moduleSource, /getElementById\('rm_button_selected_ch'\)/);
 assert.match(moduleSource, /editorButton\.click\(\)/,
   'The native selected-character header opens the character editor');
-assert.doesNotMatch(moduleSource, /importHostModule\('\\/script\.js'\\)/,
+assert.ok(!moduleSource.includes("importHostModule('/script.js')"),
   'Gallery Home must not re-import the cyclic host entry module from its Blob context');
 assert.match(moduleSource, /rightPanel\?\.dataset\.menuType === 'character_edit'/);
 assert.match(moduleSource, /getElementById\('rm_ch_create_block'\)/);
