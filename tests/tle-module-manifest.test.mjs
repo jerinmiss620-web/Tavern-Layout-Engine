@@ -226,4 +226,4 @@ assert.equal(schema.$defs.module.required.includes('parent_id'), true);
 assert.equal(schema.$defs.module.required.includes('permissions'), true);
 assert.equal(schema.$defs.module.properties.source_url.pattern.includes('raw\\.githubusercontent\\.com'), true);
 
-console.log('TLE module manifests passed: legacy Stable compatibility, eight approved Stable modules and Test-only Avatar/Smoke pins are verified.');
+console.log('TLE module manifests passed: legacy Stable compatibility, eight approved Stable modules and all immutable Test-only candidate pins are verified.');
