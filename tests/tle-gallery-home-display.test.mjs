@@ -97,6 +97,11 @@ dom.window.SillyTavern = { getContext: () => context };
 let selectedHeaderClickCount = 0;
 dom.window.document.getElementById('rm_button_selected_ch').addEventListener('click', () => {
   selectedHeaderClickCount++;
+  context.menuType = 'character_edit';
+  context.editorOpened = true;
+  dom.window.document.getElementById('right-nav-panel').dataset.menuType = 'character_edit';
+  dom.window.document.getElementById('rm_ch_create_block').style.display = 'block';
+  dom.window.document.getElementById('character_name_pole').value = context.characters[context.this_chid]?.name || '';
 });
 const nativeFunction = dom.window.Function;
 dom.window.Function = function (...args) {
@@ -152,12 +157,12 @@ dom.window.fetch = async (url, options = {}) => {
 
 const sandbox = { window: dom.window, document: dom.window.document, console };
 vm.createContext(sandbox);
-// Character editing uses the same native selection API as the sidebar quick switch,
-// then calls it again for the already-selected character to enter character_edit.
+// Character editing selects the target, then triggers the host-native selected-character header.
 assert.match(source, /async function selectCharacterForEditor\(getContext, targetIndex, expectedAvatar, waitForNativeCondition\)/);
 assert.match(source, /await context\.selectCharacterById\(targetIndex\)/);
-assert.match(source, /await editorContext\.selectCharacterById\(resolvedIndex\)/);
-assert.doesNotMatch(source, /rm_button_selected_ch|editorButton\.click\(\)/);
+assert.match(source, /nativeHeader\.click\(\)/);
+assert.match(source, /await fallbackContext\.selectCharacterById\(resolvedIndex, \{ switchMenu: true \}\)/);
+assert.match(source, /getElementById\('rm_button_selected_ch'\)/);
 assert.ok(!source.includes("importHostModule('/script.js')"));
 assert.match(source, /freesia-gallery-character-edit-button/);
 assert.doesNotMatch(source, /freesia-gallery-character-link/);
@@ -338,8 +343,8 @@ assert.equal(context.lastSelectionOptions, undefined, 'The native API default op
 assert.equal(context.editorOpened, true, 'The dedicated action opens the native character edit panel');
 assert.equal(context.menuType, 'character_edit');
 assert.equal(dom.window.document.getElementById('rm_ch_create_block').style.display, 'block');
-assert.equal(selectedHeaderClickCount, 0,
-  'Character editor navigation no longer synthesizes a click on the native header button');
+assert.equal(selectedHeaderClickCount, 1,
+  'Character editor navigation triggers the host-native selected-character header handler');
 assert.equal(context.lastEditorSelection, undefined,
   'Gallery Home does not import /script.js or invoke its editor API from the Blob module');
 assert.equal(dom.window.document.getElementById('character_name_pole').value, 'Alpha');
