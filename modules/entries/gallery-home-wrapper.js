@@ -46,9 +46,9 @@ export default function createGalleryHomeModule(context) {
   signal.addEventListener('abort', destroy, { once: true });
   return {
     api: Object.freeze({
-      version: '1.1.2',
+      version: '1.1.3',
       create,
-      getStatus: () => Object.freeze({ version: '1.1.2', activeInstances: instances.size }),
+      getStatus: () => Object.freeze({ version: '1.1.3', activeInstances: instances.size }),
     }),
     destroy,
   };
