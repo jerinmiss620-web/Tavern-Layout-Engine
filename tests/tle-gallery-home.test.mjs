@@ -14,7 +14,7 @@ assert.match(version, /^\d+\.\d+\.\d+$/);
 assert.ok(stableCore.includes('Tavern Layout Engine · Host Diagnostics 2.0 · v' + version),
   'The Stable Core snapshot remains pinned to latest.json');
 assert.ok(developmentVersion, 'The development Core exposes its own version');
-const galleryVersionAnchor = moduleSource.match(/const VERSION = '(\\d+\\.\\d+\\.\\d+)';/);
+const galleryVersionAnchor = moduleSource.match(/const VERSION = '([^']+)';/);
 assert.ok(galleryVersionAnchor, 'The maintained Gallery source exposes its own component version');
 const embeddedGallerySource = moduleSource.replace(
   galleryVersionAnchor[0],
