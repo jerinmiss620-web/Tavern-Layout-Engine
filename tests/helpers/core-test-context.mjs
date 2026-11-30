@@ -721,13 +721,13 @@ export function normalizeCoreSource(source, referenceSource = null) {
       'Test-only diagnostic report property',
     );
     normalized = replaceOnce(normalized,
-      '      void refreshModuleHealth();\n',
-      '',
+      '      ensureHomeFeatureSection(panel);\n      void refreshModuleHealth();\n      updateGalleryHomeVersionLabel();',
+      '      ensureHomeFeatureSection(panel);\n      updateGalleryHomeVersionLabel();',
       'Existing panel module-health refresh',
     );
     normalized = replaceOnce(normalized,
-      '    void refreshModuleHealth();\n',
-      '',
+      '    ensureHomeFeatureSection(panel);\n    void refreshModuleHealth();\n    updateGalleryHomeVersionLabel();',
+      '    ensureHomeFeatureSection(panel);\n    updateGalleryHomeVersionLabel();',
       'New panel module-health refresh',
     );
     normalized = replaceOnce(
