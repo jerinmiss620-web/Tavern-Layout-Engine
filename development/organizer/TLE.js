@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.328
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.329
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -9781,14 +9781,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.328 · 记录详情跳转修复</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.329 · 记录详情跳转修复</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.328</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.329</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -15615,6 +15615,49 @@ function createTLEHDAvatarEngine(SCRIPT_WIN, WIN, DOC) {
 function createTLEGalleryHome(window, document) {
     'use strict';
 
+    // TLE_GALLERY_DRAWER_VISIBILITY_FIX
+    function getCharacterManagementDrawer() {
+        const rightPanel = document.getElementById('right-nav-panel');
+        const drawer = rightPanel?.closest?.('.drawer');
+        const toggle = drawer?.querySelector?.(':scope > .drawer-toggle');
+        const panel = drawer?.querySelector?.(':scope > .drawer-content') || rightPanel;
+        return { rightPanel, drawer, toggle, panel };
+    }
+
+    function isCharacterManagementDrawerVisible() {
+        const { rightPanel, panel } = getCharacterManagementDrawer();
+        if (!panel?.classList?.contains('openDrawer')) return false;
+        const visible = element => {
+            if (!element) return false;
+            const style = window.getComputedStyle(element);
+            const rect = element.getBoundingClientRect();
+            const width = Number(rect.width ?? (rect.right - rect.left));
+            const height = Number(rect.height ?? (rect.bottom - rect.top));
+            const viewportWidth = Number(window.innerWidth || 0);
+            const viewportHeight = Number(window.innerHeight || 0);
+            return style.display !== 'none'
+                && style.visibility !== 'hidden'
+                && style.opacity !== '0'
+                && width > 0
+                && height > 0
+                && (!viewportWidth || (rect.right > 0 && rect.left < viewportWidth))
+                && (!viewportHeight || (rect.bottom > 0 && rect.top < viewportHeight));
+        };
+        return visible(panel) && visible(rightPanel);
+    }
+
+    async function openCharacterManagementDrawer(waitForNativeCondition) {
+        const { toggle, panel } = getCharacterManagementDrawer();
+        if (!panel || !toggle || typeof toggle.click !== 'function') {
+            throw new Error('未找到酒馆原生角色管理抽屉及其开关按钮。');
+        }
+        // The native toggle is a sibling of #right-nav-panel, so clicking the
+        // selected-character header cannot open this outer drawer.
+        if (!panel.classList.contains('openDrawer')) toggle.click();
+        const opened = await waitForNativeCondition(isCharacterManagementDrawerVisible, 5000);
+        if (!opened) throw new Error('酒馆原生角色管理抽屉未能展开或实际可见。');
+    }
+
     async function selectCharacterForEditor(getContext, targetIndex, expectedAvatar, waitForNativeCondition) {
         let context = getContext();
         if (!context || !Array.isArray(context.characters)
@@ -15678,12 +15721,20 @@ function createTLEGalleryHome(window, document) {
                 character?.avatar === expectedAvatar
                 && String(index) === String(resolvedIndex)
                 && active?.groupId == null
+                && isCharacterManagementDrawerVisible()
                 && rightPanel?.dataset.menuType === 'character_edit'
                 && editPanel
+                && window.getComputedStyle(editPanel).display !== 'none'
+                && window.getComputedStyle(editPanel).visibility !== 'hidden'
+                && editPanel.getBoundingClientRect().width > 0
+                && editPanel.getBoundingClientRect().height > 0
                 && nameField
                 && (!expectedName || String(nameField.value || '').trim() === expectedName)
             );
         };
+
+        // Open the outer native drawer before interacting with its hidden header.
+        await openCharacterManagementDrawer(waitForNativeCondition);
 
         // Invoke the exact native header event wired by the host to
         // select_selected_character(), which directly populates the editor form.
@@ -15700,7 +15751,7 @@ function createTLEGalleryHome(window, document) {
             if (await waitForNativeCondition(editorReady, 4000)) return resolvedIndex;
         }
 
-        throw new Error('已选中目标角色，但酒馆原生角色编辑表单仍未打开。');
+        throw new Error('已选中目标角色，但原生角色管理抽屉或编辑表单未实际显示。');
     }
 
     const GLOBAL_NAME = 'FreesiaGalleryHome';
@@ -17255,9 +17306,13 @@ function createTLEGalleryHome(window, document) {
                 const rightPanel = document.getElementById('right-nav-panel');
                 const editPanel = document.getElementById('rm_ch_create_block');
                 const nameField = document.getElementById('character_name_pole');
-                return Boolean(rightPanel?.dataset.menuType === 'character_edit'
+                return Boolean(isCharacterManagementDrawerVisible()
+                    && rightPanel?.dataset.menuType === 'character_edit'
                     && editPanel
                     && window.getComputedStyle(editPanel).display !== 'none'
+                    && window.getComputedStyle(editPanel).visibility !== 'hidden'
+                    && editPanel.getBoundingClientRect().width > 0
+                    && editPanel.getBoundingClientRect().height > 0
                     && nameField
                     && (!expectedName || String(nameField.value || '').trim() === expectedName));
             }, 4000);
@@ -17287,6 +17342,7 @@ function createTLEGalleryHome(window, document) {
                 + '；当前索引=' + (actualIndex ?? '无')
                 + '；群组=' + (active?.groupId ?? '无')
                 + '；菜单=' + (rightPanel?.dataset.menuType || '未知')
+                + '；外层抽屉=' + (isCharacterManagementDrawerVisible() ? '已打开' : '未打开')
                 + '；编辑区=' + (editPanel ? window.getComputedStyle(editPanel).display : '不存在')
                 + '；名称=' + actualName + '）';
             reportError('打开角色编辑界面失败：' + (error?.message || '未知原因') + diagnostic, error);
@@ -18513,7 +18569,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.328',
+    coreVersion: '0.3.329',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -18689,7 +18745,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.328',
+    version: '0.3.329',
     ready: false,
     destroy,
     state,
@@ -19412,5 +19468,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.328 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.329 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();
