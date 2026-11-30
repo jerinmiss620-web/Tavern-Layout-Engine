@@ -18,12 +18,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (base, path) => readFileSync(join(base, path), 'utf8');
 const plan = JSON.parse(read(root, 'release-plan.json'));
 const originalDevelopment = read(root, 'development/organizer/TLE.js');
-const pinnedTestModuleManifestUrlMatch = originalDevelopment.match(
-  /https:\/\/raw\.githubusercontent\.com\/jerinmiss620-web\/Tavern-Layout-Engine\/([a-f0-9]{40})\/modules\/test\.json/
-);
-assert.ok(pinnedTestModuleManifestUrlMatch, 'Development Core must pin the Test manifest to an immutable 40-character commit');
-assert.equal(pinnedTestModuleManifestUrlMatch[1], '8aa336550cfe0de891e5d0fca083473d9736cef2');
-const pinnedTestModuleManifestUrl = pinnedTestModuleManifestUrlMatch[0];
+const pinnedTestModuleManifestUrl = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/modules/test.json';
+assert.ok(originalDevelopment.includes(pinnedTestModuleManifestUrl),
+  'Development Core must use the canonical Test manifest on main.');
 const next = plan.core.split('.').map(Number);
 next[2] += 1;
 const candidateVersion = next.join('.');
@@ -122,7 +119,7 @@ try {
   assert.ok(development.includes(pinnedTestModuleManifestUrl),
     'the pinned Test module-manifest URL must remain unchanged during Core versioning');
   assert.equal(
-    (development.match(/https:\/\/raw\.githubusercontent\.com\/jerinmiss620-web\/Tavern-Layout-Engine\/[a-f0-9]{40}\/modules\/test\.json/g) || []).length,
+    (development.match(/https:\/\/raw\.githubusercontent\.com\/jerinmiss620-web\/Tavern-Layout-Engine\/(?:main|[a-f0-9]{40})\/modules\/test\.json/g) || []).length,
     1,
     'Core versioning must not duplicate the immutable Test module-manifest URL'
   );

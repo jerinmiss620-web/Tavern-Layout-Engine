@@ -22,6 +22,7 @@ globalThis.promptHelpers = {
   companionPromptMergeStateMaps,
   companionPromptExtendStateMap,
   companionPromptUpdateKnownStateMap,
+  companionPromptBuildIndex,
   companionPromptApplyStateMap,
   companionPromptBaselineRestoreIssue,
 };
@@ -95,6 +96,45 @@ assert.deepEqual(plain(restoreIssue), {
   locked: ['locked'],
 }, 'baseline recovery must reject missing identifiers and locked entries whose state differs');
 
+const indexedOrder = [
+  { identifier: 'alpha', enabled: true },
+  { identifier: 'locked', enabled: false },
+];
+const indexedPrompts = [
+  { identifier: 'alpha' },
+  { identifier: 'locked', marker: true },
+];
+const index = helpers.companionPromptBuildIndex(indexedOrder, indexedPrompts);
+assert.equal(index.byId.get('alpha'), indexedOrder[0]);
+assert.equal(index.promptMap.get('locked'), indexedPrompts[1]);
+const indexedApply = helpers.companionPromptApplyStateMap(
+  indexedOrder,
+  { alpha: false },
+  index.promptMap,
+  prompt => !prompt.marker,
+  index.byId,
+);
+assert.deepEqual(plain(indexedApply), {
+  applied: ['alpha'],
+  changed: ['alpha'],
+  missing: [],
+  locked: [],
+  newEntries: [],
+}, 'prebuilt prompt indexes must preserve the same apply semantics');
+assert.equal(indexedOrder[0].enabled, false);
+
+const indexedIssue = helpers.companionPromptBaselineRestoreIssue(
+  indexedOrder,
+  indexedPrompts,
+  { alpha: false, locked: true, missing: true },
+  prompt => !prompt.marker,
+  index,
+);
+assert.deepEqual(plain(indexedIssue), {
+  missing: ['missing'],
+  locked: ['locked'],
+}, 'baseline validation must accept and reuse the same prompt indexes');
+
 const catalog = section(source, '  const COMPANION_FIELDS = [', '  const companionRuntime = {');
 assert.match(catalog, /id: 'promptEntries', name: '预设条目开关', type: 'promptEntries'/);
 assert.match(source, /promptBaselines: raw\.promptBaselines && typeof raw\.promptBaselines === 'object'/);
@@ -130,7 +170,59 @@ assert.match(saveBridge, /companionPromptRestoreBaseline\(manager, presetName\)/
 assert.match(saveBridge, /original\.apply\(this, args\)/);
 
 assert.match(source, /if \(companionRuntime\.promptOverlay && companionRuntime\.promptOverlay\.roleKey !== role\.key\) \{\s*await companionPromptResetOverlay\(\);\s*\}/);
-assert.match(source, /const result = await companionApplyPromptEntries\(target, role, id\)/);
+assert.match(source, /const result = await companionApplyPromptEntries\(target, role, id, promptPreflight\)/);
 assert.match(source, /newEntries\.push\(id\)/);
 
-console.log('TLE companion prompt-entry identifier mapping, role isolation and shared-preset baseline protections passed.');
+const restoreBaseline = section(
+  source,
+  '  function companionPromptRestoreBaseline(',
+  '  function companionPromptRoleStateExists(',
+);
+assert.equal((restoreBaseline.match(/companionPromptBuildIndex\(order, prompts\)/g) || []).length, 1,
+  'baseline restore must build its identifier indexes once');
+assert.match(restoreBaseline, /companionPromptApplyStateMap\(order, baseline, index\.promptMap, canToggle, index\.byId\)/);
+assert.match(restoreBaseline, /companionPromptBaselineRestoreIssue\(order, prompts, baseline, canToggle, index\)/);
+
+const managerResolver = section(
+  source,
+  '  async function companionPromptLoadModule(',
+  '  async function companionPromptReadCurrentState(',
+);
+assert.match(managerResolver, /promptModulePromise/);
+assert.match(managerResolver, /promptManagerRequest/);
+assert.match(managerResolver, /quickUI\.importScript\('\/scripts\/openai\.js'\)/);
+assert.match(managerResolver, /companionPromptCanToggle\(manager, prompt\)/);
+
+assert.match(preflight, /signature: companionPromptContextSignature\(manager\)/);
+
+const applyPromptEntries = section(
+  source,
+  '  async function companionApplyPromptEntries(',
+  '  async function companionCatalogs(',
+);
+assert.match(applyPromptEntries, /if \(prepared\?\.manager\)/);
+assert.match(applyPromptEntries, /signature === prepared\.signature/);
+assert.match(applyPromptEntries, /baselinePrepared = strategy === 'global'/);
+assert.match(applyPromptEntries, /companionInstallPromptSaveBridge\(manager\)/);
+assert.match(applyPromptEntries, /if \(strategy === 'global' && !baselinePrepared\)/);
+assert.match(source, /companionApplyPromptEntries\(target, role, id, promptPreflight\)/);
+
+const startup = section(
+  source,
+  '  function companionBindEvents(',
+  '  function companionCleanup(',
+);
+assert.match(startup, /if \(companionRuntime\.promptOverlay\) void companionPromptManager\(true\)/);
+assert.doesNotMatch(startup, /companionOnChatChanged\(\);\s*void companionPromptManager\(true\)/,
+  'startup must not eagerly load the native prompt manager when no role overlay is active');
+assert.match(source, /version: '1\.0\.3'/);
+
+const settingsHandler = section(
+  source,
+  '  function companionPromptOnSettingsUpdated(',
+  '  async function companionApplyPromptEntries(',
+);
+assert.match(settingsHandler, /if \(!manager\) \{\s*if \(!companionRuntime\.promptOverlay\) return;/,
+  'settings updates must not import the native prompt manager when no role overlay is active');
+
+console.log('TLE companion prompt-entry identifier mapping, role isolation, indexed restore, prepared-context reuse and lazy manager initialization passed.');

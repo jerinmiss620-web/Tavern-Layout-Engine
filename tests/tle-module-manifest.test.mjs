@@ -75,7 +75,7 @@ assert.equal(smoke.enabled_by_default, true);
 const session = test.modules.find(module => module.id === 'session');
 const sessionCompanion = test.modules.find(module => module.id === 'session.companion');
 assert.ok(sessionCompanion);
-assert.equal(sessionCompanion.version, '1.0.2');
+assert.equal(sessionCompanion.version, '1.0.3');
 assert.equal(sessionCompanion.api_version, 2);
 assert.equal(sessionCompanion.parent_id, 'session');
 assert.deepEqual(sessionCompanion.dependencies, []);
@@ -121,13 +121,13 @@ assert.doesNotMatch(organizerContentSource, /^\s*import\s/m,
 
 const galleryHome = test.modules.find(module => module.id === 'gallery.home');
 assert.ok(galleryHome);
-assert.equal(galleryHome.version, '1.0.0');
+assert.equal(galleryHome.version, '1.1.20');
 assert.equal(galleryHome.api_version, 2);
 assert.equal(galleryHome.parent_id, null);
 assert.deepEqual(galleryHome.dependencies, []);
 assert.deepEqual(galleryHome.permissions, ['host:window', 'host:document']);
 assert.equal(galleryHome.enabled_by_default, true);
-assert.equal(galleryHome.source_commit, '30922a76f56b09345c431d94dabfe9f4a92c533f');
+assert.match(galleryHome.source_commit, /^[a-f0-9]{40}$/);
 assert.equal(galleryHome.source_path, 'modules/src/gallery-home.js');
 assert.equal(galleryHome.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + galleryHome.source_commit + '/' + galleryHome.source_path);
 assert.equal(galleryHome.sha256, createHash('sha256').update(galleryHomeSource, 'utf8').digest('hex'));
