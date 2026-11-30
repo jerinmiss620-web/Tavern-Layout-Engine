@@ -6,7 +6,7 @@
 - 优先使用 `/script.js` 导出的原生角色列表和 `selectCharacterById`，避免角色索引来源不一致。
 - 导航失败时把可识别的具体原因显示在提示中，不再只显示笼统错误。
 - 移除移动端开场白入口、开场白跳转及取消按钮的强制 36px 最小高度；保留 1em 字号，让酒馆原生按钮尺寸和主题样式自然接管。
-- Gallery Home 远程模块升级为 **v1.1.8**，Core 内嵌 Gallery fallback 与权威开发源码同步。
+- Gallery Home 远程模块升级为 **v1.1.8**；Test Core v0.3.324 及其内嵌 fallback 保持不变。
 
 ## Gallery Home v1.1.8 · 角色编辑导航
 
