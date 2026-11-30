@@ -687,7 +687,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
   }
   // The corresponding refresh calls live in createPanel, outside the removable
   // Gallery module bridge. Remove only those two Test-only hooks for Stable comparison.
-  const galleryVersionRefreshCall = "      updateGalleryHomeVersionLabel();\\n";
+  const galleryVersionRefreshCall = "      updateGalleryHomeVersionLabel();\n";
   const galleryVersionRefreshCount = count(normalized, galleryVersionRefreshCall);
   if (galleryVersionRefreshCount) {
     assert.equal(galleryVersionRefreshCount, 2,
