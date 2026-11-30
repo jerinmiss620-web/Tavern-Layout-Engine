@@ -1,6 +1,49 @@
 function createTLEGalleryHome(window, document) {
     'use strict';
 
+    // TLE_GALLERY_DRAWER_VISIBILITY_FIX
+    function getCharacterManagementDrawer() {
+        const rightPanel = document.getElementById('right-nav-panel');
+        const drawer = rightPanel?.closest?.('.drawer');
+        const toggle = drawer?.querySelector?.(':scope > .drawer-toggle');
+        const panel = drawer?.querySelector?.(':scope > .drawer-content') || rightPanel;
+        return { rightPanel, drawer, toggle, panel };
+    }
+
+    function isCharacterManagementDrawerVisible() {
+        const { rightPanel, panel } = getCharacterManagementDrawer();
+        if (!panel?.classList?.contains('openDrawer')) return false;
+        const visible = element => {
+            if (!element) return false;
+            const style = window.getComputedStyle(element);
+            const rect = element.getBoundingClientRect();
+            const width = Number(rect.width ?? (rect.right - rect.left));
+            const height = Number(rect.height ?? (rect.bottom - rect.top));
+            const viewportWidth = Number(window.innerWidth || 0);
+            const viewportHeight = Number(window.innerHeight || 0);
+            return style.display !== 'none'
+                && style.visibility !== 'hidden'
+                && style.opacity !== '0'
+                && width > 0
+                && height > 0
+                && (!viewportWidth || (rect.right > 0 && rect.left < viewportWidth))
+                && (!viewportHeight || (rect.bottom > 0 && rect.top < viewportHeight));
+        };
+        return visible(panel) && visible(rightPanel);
+    }
+
+    async function openCharacterManagementDrawer(waitForNativeCondition) {
+        const { toggle, panel } = getCharacterManagementDrawer();
+        if (!panel || !toggle || typeof toggle.click !== 'function') {
+            throw new Error('未找到酒馆原生角色管理抽屉及其开关按钮。');
+        }
+        // The native toggle is a sibling of #right-nav-panel, so clicking the
+        // selected-character header cannot open this outer drawer.
+        if (!panel.classList.contains('openDrawer')) toggle.click();
+        const opened = await waitForNativeCondition(isCharacterManagementDrawerVisible, 5000);
+        if (!opened) throw new Error('酒馆原生角色管理抽屉未能展开或实际可见。');
+    }
+
     async function selectCharacterForEditor(getContext, targetIndex, expectedAvatar, waitForNativeCondition) {
         let context = getContext();
         if (!context || !Array.isArray(context.characters)
@@ -64,12 +107,20 @@ function createTLEGalleryHome(window, document) {
                 character?.avatar === expectedAvatar
                 && String(index) === String(resolvedIndex)
                 && active?.groupId == null
+                && isCharacterManagementDrawerVisible()
                 && rightPanel?.dataset.menuType === 'character_edit'
                 && editPanel
+                && window.getComputedStyle(editPanel).display !== 'none'
+                && window.getComputedStyle(editPanel).visibility !== 'hidden'
+                && editPanel.getBoundingClientRect().width > 0
+                && editPanel.getBoundingClientRect().height > 0
                 && nameField
                 && (!expectedName || String(nameField.value || '').trim() === expectedName)
             );
         };
+
+        // Open the outer native drawer before interacting with its hidden header.
+        await openCharacterManagementDrawer(waitForNativeCondition);
 
         // Invoke the exact native header event wired by the host to
         // select_selected_character(), which directly populates the editor form.
@@ -86,7 +137,7 @@ function createTLEGalleryHome(window, document) {
             if (await waitForNativeCondition(editorReady, 4000)) return resolvedIndex;
         }
 
-        throw new Error('已选中目标角色，但酒馆原生角色编辑表单仍未打开。');
+        throw new Error('已选中目标角色，但原生角色管理抽屉或编辑表单未实际显示。');
     }
 
     const GLOBAL_NAME = 'FreesiaGalleryHome';
@@ -1641,9 +1692,13 @@ function createTLEGalleryHome(window, document) {
                 const rightPanel = document.getElementById('right-nav-panel');
                 const editPanel = document.getElementById('rm_ch_create_block');
                 const nameField = document.getElementById('character_name_pole');
-                return Boolean(rightPanel?.dataset.menuType === 'character_edit'
+                return Boolean(isCharacterManagementDrawerVisible()
+                    && rightPanel?.dataset.menuType === 'character_edit'
                     && editPanel
                     && window.getComputedStyle(editPanel).display !== 'none'
+                    && window.getComputedStyle(editPanel).visibility !== 'hidden'
+                    && editPanel.getBoundingClientRect().width > 0
+                    && editPanel.getBoundingClientRect().height > 0
                     && nameField
                     && (!expectedName || String(nameField.value || '').trim() === expectedName));
             }, 4000);
@@ -1673,6 +1728,7 @@ function createTLEGalleryHome(window, document) {
                 + '；当前索引=' + (actualIndex ?? '无')
                 + '；群组=' + (active?.groupId ?? '无')
                 + '；菜单=' + (rightPanel?.dataset.menuType || '未知')
+                + '；外层抽屉=' + (isCharacterManagementDrawerVisible() ? '已打开' : '未打开')
                 + '；编辑区=' + (editPanel ? window.getComputedStyle(editPanel).display : '不存在')
                 + '；名称=' + actualName + '）';
             reportError('打开角色编辑界面失败：' + (error?.message || '未知原因') + diagnostic, error);
