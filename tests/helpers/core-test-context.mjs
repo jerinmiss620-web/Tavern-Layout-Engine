@@ -743,6 +743,17 @@ export function normalizeCoreSource(source, referenceSource = null) {
     } else {
       normalized = replaceOnce(normalized, legacyModuleHealthStartup, '', 'Legacy Test-only module health startup refresh');
     }
+    if (referenceSource) {
+      const channelStart = "  const moduleChannel = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.channel === 'test' ? 'test' : 'stable';";
+      const loaderStart = '  const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({';
+      const currentStart = normalized.indexOf(channelStart);
+      const currentEnd = normalized.indexOf(loaderStart, currentStart);
+      const referenceStart = referenceSource.indexOf(channelStart);
+      const referenceEnd = referenceSource.indexOf(loaderStart, referenceStart);
+      assert.ok(currentStart >= 0 && currentEnd > currentStart && referenceStart >= 0 && referenceEnd > referenceStart,
+        'Test manifest URL normalization requires the matching Stable baseline block');
+      normalized = normalized.slice(0, currentStart) + referenceSource.slice(referenceStart, referenceEnd) + normalized.slice(currentEnd);
+    }
     const legacyModuleStartup = "  moduleLoader.start().catch(error => console.error('[TLE Module Loader] 启动失败。', error));\\n";
     if (count(normalized, legacyModuleStartup) === 1) {
       normalized = replaceOnce(normalized, legacyModuleStartup, '', 'Legacy Module Loader startup');
