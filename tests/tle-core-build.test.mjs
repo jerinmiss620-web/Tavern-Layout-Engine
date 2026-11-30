@@ -193,7 +193,14 @@ assert.ok(expectedGalleryStart >= 0 && expectedGalleryEnd > expectedGalleryStart
 expectedTestCore = expectedTestCore.slice(0, expectedGalleryStart)
   + testCore.slice(testGalleryStart, testGalleryEnd + galleryEndMarker.length)
   + expectedTestCore.slice(expectedGalleryEnd + galleryEndMarker.length);
-expectedTestCore = expectedTestCore.replaceAll('main/modules/stable-v2.json', 'main/modules/stable.json');
+// Older immutable Test candidates pointed to the legacy Stable manifest; newly
+// staged Test cores preserve the versioned Stable API-v2 path from the build.
+if (testCore.includes('main/modules/stable.json') && !testCore.includes('main/modules/stable-v2.json')) {
+  expectedTestCore = expectedTestCore.replaceAll('main/modules/stable-v2.json', 'main/modules/stable.json');
+} else {
+  assert.ok(testCore.includes('main/modules/stable-v2.json'),
+    'New Test Core must use the versioned Stable API-v2 manifest path.');
+}
 assert.equal(testCore, expectedTestCore,
   'The immutable Test candidate must match the assembled Core after normalizing release versions, its channel-specific Stable Manifest path and the separately verified Module Loader bundle.');
 const galleryEndIndex = developmentCore.indexOf('/* TLE_GALLERY_HOME_END */');
