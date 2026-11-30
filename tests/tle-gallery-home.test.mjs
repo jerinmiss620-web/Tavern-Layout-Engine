@@ -171,7 +171,8 @@ assert.match(moduleSource, /\.freesia-gallery-card-overlay > \.chatMessageContai
 assert.ok(moduleSource.includes("justify-content: space-between; text-align: left !important; flex-wrap: var(--freesia-gallery-detail-heading-wrap"), "Keep character and lorebook at opposite ends of one heading row");
 assert.ok(moduleSource.includes("text-align: right !important; }"), "Right-align the bound lorebook");
 assert.match(moduleSource, /async function openCharacterManagement\(avatar\)/);
-assert.match(moduleSource, /native\.selectCharacterById\(nativeIndex, \{ switchMenu: true \}\)/);
+assert.match(moduleSource, /typeof native\.selectCharacterById === 'function'/);
+assert.match(moduleSource, /await selectCharacterById\(nativeIndex, \{ switchMenu: true \}\)/);
 assert.ok(moduleSource.includes("await import('/script.js')"));
 assert.ok(moduleSource.includes("native.select_selected_character(nativeIndex, { switchMenu: true })"));
 assert.ok(moduleSource.includes("getElementById('rm_ch_create_block')"));
