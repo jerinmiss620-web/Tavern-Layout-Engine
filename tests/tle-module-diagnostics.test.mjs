@@ -12,11 +12,11 @@ assert.ok(developmentVersion, 'Development Core version must be readable');
 
 assert.equal(testManifest.latest_version, testManifest.release.version);
 assert.equal(stableManifest.latest_version, stableManifest.release.version);
-assert.equal(developmentVersion, stableManifest.release.version);
-assert.ok(testCore.includes('Host Diagnostics 2.0 · v0.3.339'));
-assert.ok(stableCore.includes('Host Diagnostics 2.0 · v0.3.315'));
-assert.match(core, /main\/modules\/test\.json/);
-assert.doesNotMatch(core, /8aa336550cfe0de891e5d0fca083473d9736cef2\/modules\/test\.json/);
+assert.equal(developmentVersion, testManifest.release.version);
+assert.ok(testCore.includes('Host Diagnostics 2.0 · v' + testManifest.release.version));
+assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
+assert.ok(core.includes('806191e6ca508c561b8ec1a926a28f42c6ec859b/modules/test.json'));
+assert.doesNotMatch(core, /main\/modules\/test\.json/);
 assert.match(core, /列出当前更新通道的全部独立模块及子模块内部版本/);
 assert.doesNotMatch(core, /moduleChannel !== 'test' \|\| root\.dataset\.loading/);
 assert.match(core, /void refreshModuleHealth\(\);\s*updateGalleryHomeVersionLabel\(\)/);
@@ -47,7 +47,7 @@ assert.match(core, /moduleChannel === 'test' \?/);
 assert.match(core, /moduleRuntime: moduleChannel === 'test' \?/);
 assert.match(core, /function collectModuleRuntimeSnapshot\(\)/);
 assert.match(core, /moduleLoaderReady\s*=\s*moduleLoader\.start\(\)\s*\.then\(/);
-assert.match(core, /refreshModuleHealth\(\);\s*return true;/);
+assert.match(core, /refreshModuleHealth\(\);\s*queueChatShortcutRefresh\(\);\s*return true;/);
 assert.match(core, /snapshot\.avatar\?\.owner === 'TT-native'/);
 assert.match(core, /snapshot\.servicesSmoke\.status === 'PASS'/);
 assert.match(core, /sessionPageRegistry\.core\.mountUI\(panel/);
@@ -64,7 +64,7 @@ assert.ok(core.slice(galleryStart, galleryEnd).includes("const VERSION = '" + de
 const testGalleryStart = testCore.indexOf('/* TLE_GALLERY_HOME_START */');
 const testGalleryEnd = testCore.indexOf('/* TLE_GALLERY_HOME_END */', testGalleryStart);
 assert.ok(testGalleryStart >= 0 && testGalleryEnd > testGalleryStart);
-assert.ok(testCore.slice(testGalleryStart, testGalleryEnd).includes("const VERSION = '0.3.339';"));
+assert.ok(testCore.slice(testGalleryStart, testGalleryEnd).includes("const VERSION = '" + testManifest.release.version + "';"));
 
 const start = core.indexOf('  async function refreshModuleHealth()');
 const end = core.indexOf('\n  function ', start + 1);
