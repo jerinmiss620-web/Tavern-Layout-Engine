@@ -121,7 +121,7 @@ assert.match(galleryHomeSource, /found\.context\.selectCharacterById\(targetInde
 assert.match(galleryHomeSource, /document\.getElementById\('rm_button_selected_ch'\)/);
 assert.match(galleryHomeSource, /editorButton\.click\(\)/,
   'Gallery Home reuses the native selected-character editor entry.');
-assert.doesNotMatch(galleryHomeSource, /importHostModule\('\\/script\.js'\\)/,
+assert.ok(!galleryHomeSource.includes("importHostModule('/script.js')"),
   'Gallery Home must not re-import the cyclic host entry module from its Blob context.');
 assert.doesNotMatch(galleryHomeSource, /^\s*import\s/m,
   'The verified remote Gallery Home module must be self-contained.');
