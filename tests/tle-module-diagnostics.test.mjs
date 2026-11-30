@@ -13,7 +13,6 @@ assert.ok(developmentVersion, 'Development Core version must be readable');
 assert.equal(testManifest.latest_version, testManifest.release.version);
 assert.equal(stableManifest.latest_version, stableManifest.release.version);
 assert.equal(developmentVersion, stableManifest.release.version);
-assert.equal(testManifest.latest_version, testManifest.release.version);
 assert.ok(testCore.includes('Host Diagnostics 2.0 · v0.3.339'));
 assert.ok(stableCore.includes('Host Diagnostics 2.0 · v0.3.315'));
 assert.match(core, /main\/modules\/test\.json/);
