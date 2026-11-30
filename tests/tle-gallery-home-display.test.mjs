@@ -92,16 +92,15 @@ dom.window.document.getElementById('rm_button_selected_ch').addEventListener('cl
   throw new Error('Do not use the selected-character header as editor navigation');
 });
 const nativeNavigationCalls = [];
-globalThis.__TLE_GALLERY_NATIVE_TEST_EDITOR__ = index => {
-  nativeNavigationCalls.push(index);
-  context.menuType = 'character_edit';
-  dom.window.document.getElementById('rm_ch_create_block').style.display = 'block';
-  dom.window.document.getElementById('character_name_pole').value = context.characters[index]?.name || '';
-  context.editorOpened = true;
+dom.window.__TLE_GALLERY_NATIVE_MODULE__ = {
+  select_selected_character(index) {
+    nativeNavigationCalls.push(index);
+    context.menuType = 'character_edit';
+    dom.window.document.getElementById('rm_ch_create_block').style.display = 'block';
+    dom.window.document.getElementById('character_name_pole').value = context.characters[index]?.name || '';
+    context.editorOpened = true;
+  },
 };
-const nativeModuleUrl = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(
-  'export function select_selected_character(index) { globalThis.__TLE_GALLERY_NATIVE_TEST_EDITOR__(index); }',
-);
 let alternateGreetingPopup = null;
 dom.window.document.querySelector('.open_alternate_greetings').addEventListener('click', () => {
   alternateGreetingPopup?.remove();
@@ -145,13 +144,12 @@ dom.window.fetch = async (url, options = {}) => {
 
 const sandbox = { window: dom.window, document: dom.window.document, console };
 vm.createContext(sandbox);
-vm.runInContext(source, sandbox, {
-  filename: 'gallery-home.js',
-  importModuleDynamically: specifier => {
-    assert.equal(specifier, '/script.js', 'Use the native exported character editor entry');
-    return import(nativeModuleUrl);
-  },
-});
+// vm.Script dynamic imports require a Node experimental flag. Inject only the host-module
+// boundary in jsdom while retaining the shipped code and asserting its real /script.js import.
+const nativeImport = "await import('/script.js')";
+assert.equal(source.split(nativeImport).length - 1, 1);
+const runtimeSource = source.replace(nativeImport, 'await Promise.resolve(window.__TLE_GALLERY_NATIVE_MODULE__)');
+vm.runInContext(runtimeSource, sandbox, { filename: 'gallery-home.js' });
 const gallery = sandbox.createTLEGalleryHome(dom.window, dom.window.document);
 const wait = () => new Promise(resolve => setTimeout(resolve, 25));
 const cardNames = () => Array.from(dom.window.document.querySelectorAll('.freesia-gallery-card .characterName')).map(node => node.textContent);
@@ -327,6 +325,5 @@ assert.ok(dom.window.document.querySelector('dialog.popup.freesia-gallery-greeti
 gallery.stop();
 assert.equal(dom.window.document.querySelector('dialog.popup.freesia-gallery-greetings-popup'), null,
   'Module teardown removes any open greeting popup');
-delete globalThis.__TLE_GALLERY_NATIVE_TEST_EDITOR__;
 dom.window.close();
 console.log('TLE gallery display-scope settings, legacy-setting migration, chat filtering, ordering and refresh behavior passed.');
