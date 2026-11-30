@@ -11,7 +11,7 @@
 - [统一发布流程](../RELEASING.md)
 - [验证范围与未验证项](../VALIDATION.md)
 
-旧 Stable/Test Loader 的回归测试样本移至 `tests/fixtures/legacy/`；旧 Test 通道清单只为已安装旧 Loader 保持兼容。不要重新安装旧 Loader，更不要与当前 Bootstrap 同时启用。SHA-256 和固定 Commit 防止内容/地址不一致，不是发行者数字签名；信任根仍为此 GitHub 仓库。
+当前唯一保留的可导入 Test Loader 是 **0.3.8**，配套源文件与 JSON 安装包为 `TLE-Remote-Loader-Test-0.3.8.js` / `.json`。Test Loader 0.3.1–0.3.7 已退役，旧导入文件不再作为下载入口；对应历史 CHANGELOG 保留。0.3.8 当前读取 `integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json`，因此在迁移 Test Manifest 地址并完成远程验证之前，必须保留这条分支。自动化测试仍需要的旧 Stable/Test Loader 原始样本位于 `tests/fixtures/legacy/`。不要重新安装旧 Loader，更不要与当前 Bootstrap 同时启用。SHA-256 和固定 Commit 防止内容/地址不一致，不是发行者数字签名；信任根仍为此 GitHub 仓库。
 
 Bootstrap 1.0.6 对临时网络失败、请求超时、未知来源中断及 HTTP 408/429/5xx 最多尝试三次，销毁/卸载立即取消，来源或 SHA-256 等安全校验失败不重试。失败后沿用独立诊断弹窗，可复制阶段、次数、错误类型、具体原因和设备 User-Agent；已有健康版本不因检查失败而被替换。不能代替尚未执行的酒馆助手脚本本身；如果无布局也无弹窗，请先检查酒馆助手是否执行脚本。
 
