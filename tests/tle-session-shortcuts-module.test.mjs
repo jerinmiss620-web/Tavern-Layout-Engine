@@ -146,11 +146,11 @@ function fixture() {
 }
 
 assert.match(source, /#tavern_helper/);
-assert.match(source, /\\.TH-custom-tailwind/);
-assert.match(source, /\\[data-container-type\\]/);
-assert.match(source, /\\[data-type="script"\\]/);
-assert.match(source, /scrollIntoView\\(\\{ block: 'end'/);
-assert.doesNotMatch(source, /createElement\\(['"](?:dialog|section)['"]\\)/,
+assert.match(source, /\.TH-custom-tailwind/);
+assert.match(source, /\[data-container-type\]/);
+assert.match(source, /\[data-type="script"\]/);
+assert.match(source, /scrollIntoView\(\{ block: 'end'/);
+assert.doesNotMatch(source, /createElement\(['"](?:dialog|section)['"]\)/,
   'Shortcuts must navigate the native UI and must not create another management dialog.');
 
 console.log('TLE Session Shortcuts native extension navigation, Tavern Helper expansion, script-tab selection and end-of-list scrolling passed.');
