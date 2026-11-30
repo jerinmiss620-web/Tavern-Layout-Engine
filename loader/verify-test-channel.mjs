@@ -133,7 +133,7 @@ assert.equal(organizerContent.parent_id, null);
 assert.equal(organizerContent.version, '1.0.0');
 assert.deepEqual(organizerContent.permissions, ['host:window', 'host:document']);
 assert.equal(galleryHome.parent_id, null);
-assert.equal(galleryHome.version, '1.1.6');
+assert.equal(galleryHome.version, '1.1.7');
 assert.deepEqual(galleryHome.permissions, ['host:window', 'host:document']);
 assert.equal(chatFade.parent_id, null);
 assert.equal(chatFade.version, '1.0.0');

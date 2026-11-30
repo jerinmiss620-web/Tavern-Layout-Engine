@@ -7,7 +7,7 @@ const wrapper = read('modules/entries/gallery-home-wrapper.js').trim();
 const versionAnchor = "const VERSION = '0.3.289';";
 assert.equal(source.split(versionAnchor).length - 1, 1,
   'Gallery source must contain exactly one known component version anchor.');
-const component = source.replace(versionAnchor, "const VERSION = '1.1.6';");
+const component = source.replace(versionAnchor, "const VERSION = '1.1.7';");
 const generated = component + '\n\nexport { createTLEGalleryHome };\n\n' + wrapper + '\n';
 const target = 'modules/src/gallery-home.js';
 

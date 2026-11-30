@@ -173,13 +173,19 @@ assert.ok(moduleSource.includes("text-align: right !important; }"), "Right-align
 assert.match(moduleSource, /async function openCharacterManagement\(avatar\)/);
 assert.match(moduleSource, /typeof native\.selectCharacterById === 'function'/);
 assert.match(moduleSource, /await selectCharacterById\(nativeIndex, \{ switchMenu: true \}\)/);
-assert.match(moduleSource, /await importHostModule\('\/script\.js'\)/);
+assert.match(moduleSource, /await found\.context\.selectCharacterById\(nativeIndex, \{ switchMenu: true \}\)/);
+assert.match(moduleSource, /document\.getElementById\('rm_button_selected_ch'\)/);
+assert.match(moduleSource, /editorButton\.click\(\)/);
+assert.match(moduleSource, /rightPanel\?\.dataset\.menuType === 'character_edit'/);
+assert.doesNotMatch(moduleSource, /importHostModule\('\/script\.js'\)/,
+  'Character editor navigation must not re-import the app entry module.');
 assert.match(moduleSource, /await importHostModule\('\/scripts\/world-info\.js'\)/);
 assert.ok(moduleSource.includes("window.Function('url', 'return import(url)')"));
 assert.ok(moduleSource.includes("return importHost(moduleUrl)"));
 assert.doesNotMatch(moduleSource, /await import\(['"]\//,
   "Blob-loaded modules must delegate root-relative host imports to the host window importer");
-assert.ok(moduleSource.includes("native.select_selected_character(nativeIndex, { switchMenu: true })"));
+assert.doesNotMatch(moduleSource, /native\.select_selected_character/,
+  'Character editor navigation must use the native header click handler.');
 assert.ok(moduleSource.includes("getElementById('rm_ch_create_block')"));
 assert.match(moduleSource, /function waitForNativeCondition\(predicate, timeoutMs = 2500\)/,
   "Wait for the host's asynchronous native editor transition instead of checking immediately");
@@ -189,7 +195,7 @@ assert.match(moduleSource, /nativeCharacters = Array\.isArray\(native\.character
   "Use the native script character array when available to avoid index drift");
 assert.doesNotMatch(moduleSource, /min-height: 36px/,
   "Mobile greeting buttons must retain natural host sizing without an artificial minimum height");
-assert.doesNotMatch(moduleSource, /getElementById\('rm_button_selected_ch'\)/);
+assert.match(moduleSource, /getElementById\('rm_button_selected_ch'\)/);
 assert.doesNotMatch(moduleSource, /data-menu-type="character_edit"/);
 assert.match(moduleSource, /character_name_pole/);
 assert.doesNotMatch(moduleSource, /menuType !== 'character_edit'/);

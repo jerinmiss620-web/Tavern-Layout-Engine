@@ -144,14 +144,12 @@ dom.window.fetch = async (url, options = {}) => {
 
 const sandbox = { window: dom.window, document: dom.window.document, console };
 vm.createContext(sandbox);
-// vm.Script dynamic imports require a Node experimental flag. Inject only the host-module
-// boundary in jsdom while retaining the shipped code and asserting its real /script.js import.
-const nativeImport = "await importHostModule('/script.js')";
-assert.equal(source.split(nativeImport).length - 1, 1);
-assert.ok(source.includes("window.Function('url', 'return import(url)')"),
-  'Native module imports must execute through the host Window realm.');
-assert.ok(source.includes("return importHost(moduleUrl)"));
-const runtimeSource = source.replace(nativeImport, 'await Promise.resolve(window.__TLE_GALLERY_NATIVE_MODULE__)');
+// Gallery Home no longer imports the app entry. Run the shipped source directly;
+// the world-info editor remains behind its lazy host-module import helper.
+assert.doesNotMatch(source, /importHostModule\('\/script\.js'\)/);
+assert.match(source, /await found\.context\.selectCharacterById\(nativeIndex, \{ switchMenu: true \}\)/);
+assert.match(source, /editorButton\.click\(\)/);
+const runtimeSource = source;
 vm.runInContext(runtimeSource, sandbox, { filename: 'gallery-home.js' });
 const gallery = sandbox.createTLEGalleryHome(dom.window, dom.window.document);
 const wait = () => new Promise(resolve => setTimeout(resolve, 25));
