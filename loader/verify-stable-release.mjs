@@ -30,18 +30,69 @@ const stableModuleIds = [
 ];
 assert.deepEqual(stableModules.modules.map(module => module.id), stableModuleIds,
   'Stable API v2 must contain the complete approved production module set and exclude Test-only modules.');
+function compareSemver(left, right) {
+  const parse = value => {
+    const match = String(value || '').match(/^(\\d+)\\.(\\d+)\\.(\\d+)(?:-([0-9A-Za-z.-]+))?(?:\\+[0-9A-Za-z.-]+)?$/);
+    assert.ok(match, 'Invalid module SemVer: ' + value);
+    return {
+      core: match.slice(1, 4).map(Number),
+      prerelease: match[4] ? match[4].split('.') : null,
+    };
+  };
+  const a = parse(left);
+  const b = parse(right);
+  for (let i = 0; i < 3; i++) {
+    if (a.core[i] !== b.core[i]) return a.core[i] > b.core[i] ? 1 : -1;
+  }
+  if (!a.prerelease && !b.prerelease) return 0;
+  if (!a.prerelease) return 1;
+  if (!b.prerelease) return -1;
+  const count = Math.max(a.prerelease.length, b.prerelease.length);
+  for (let i = 0; i < count; i++) {
+    if (a.prerelease[i] == null) return -1;
+    if (b.prerelease[i] == null) return 1;
+    const leftNumeric = /^\\d+$/.test(a.prerelease[i]);
+    const rightNumeric = /^\\d+$/.test(b.prerelease[i]);
+    if (leftNumeric && rightNumeric) {
+      const diff = Number(a.prerelease[i]) - Number(b.prerelease[i]);
+      if (diff) return diff > 0 ? 1 : -1;
+    } else if (leftNumeric !== rightNumeric) {
+      return leftNumeric ? -1 : 1;
+    } else if (a.prerelease[i] !== b.prerelease[i]) {
+      return a.prerelease[i] > b.prerelease[i] ? 1 : -1;
+    }
+  }
+  return 0;
+}
+
 for (const entry of stableModules.modules) {
   const testEntry = testModules.modules.find(module => module.id === entry.id);
   assert.ok(testEntry, 'Stable module must exist in the verified Test manifest: ' + entry.id);
-  assert.deepEqual(entry, testEntry, 'Stable module must retain its exact immutable Test pin: ' + entry.id);
-  const moduleSource = read(entry.source_path);
-  assert.equal(Buffer.byteLength(moduleSource, 'utf8'), entry.size_bytes,
-    'Stable module byte size mismatch: ' + entry.id);
-  assert.equal(createHash('sha256').update(moduleSource, 'utf8').digest('hex'), entry.sha256,
-    'Stable module SHA-256 mismatch: ' + entry.id);
+  assert.match(entry.source_commit, /^[a-f0-9]{40}$/, 'Stable module source commit must be immutable: ' + entry.id);
+  assert.match(entry.sha256, /^[a-f0-9]{64}$/, 'Stable module SHA-256 pin is invalid: ' + entry.id);
+  assert.ok(Number.isSafeInteger(entry.size_bytes) && entry.size_bytes > 0,
+    'Stable module byte size pin is invalid: ' + entry.id);
   assert.equal(entry.source_url,
     'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + entry.source_commit + '/' + entry.source_path,
     'Stable module URL must pin its exact Commit and source path: ' + entry.id);
+
+  if (JSON.stringify(entry) === JSON.stringify(testEntry)) {
+    const moduleSource = read(entry.source_path);
+    assert.equal(Buffer.byteLength(moduleSource, 'utf8'), entry.size_bytes,
+      'Stable module byte size mismatch: ' + entry.id);
+    assert.equal(createHash('sha256').update(moduleSource, 'utf8').digest('hex'), entry.sha256,
+      'Stable module SHA-256 mismatch: ' + entry.id);
+  } else {
+    assert.ok(compareSemver(testEntry.version, entry.version) > 0,
+      'A Test module may differ from Stable only as a strictly newer candidate: ' + entry.id);
+    for (const key of [
+      'id', 'name', 'api_version', 'settings_schema_version', 'source_path',
+      'parent_id', 'dependencies', 'permissions', 'enabled_by_default',
+    ]) {
+      assert.deepEqual(testEntry[key], entry[key],
+        'Test candidate must preserve the Stable module contract field ' + key + ': ' + entry.id);
+    }
+  }
 }
 
 
