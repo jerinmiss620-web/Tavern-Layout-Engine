@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.330",
+  "latest_version": "0.3.331",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.330",
-    "source_path": "test-releases/v0.3.330/TLE.js",
-    "source_commit": "a572e7fdac4618d6ec284dc9033bb1462370f4b5",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a572e7fdac4618d6ec284dc9033bb1462370f4b5/test-releases/v0.3.330/TLE.js",
-    "changelog_path": "test-releases/v0.3.330/CHANGELOG.md",
-    "sha256": "dc1f885ed85afa449a24319c322c3a4567daf1e033c78a76cb54d17580751d57",
-    "size_bytes": 923206
+    "version": "0.3.331",
+    "source_path": "test-releases/v0.3.331/TLE.js",
+    "source_commit": "ea6dbbdcc3e690d8f716bba251ed1230d5ca1d97",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ea6dbbdcc3e690d8f716bba251ed1230d5ca1d97/test-releases/v0.3.331/TLE.js",
+    "changelog_path": "test-releases/v0.3.331/CHANGELOG.md",
+    "sha256": "b7bd36a9259f6a01e1c3d9f32ddf18b49af0d54b70028c77bc5cae4c1ee50c99",
+    "size_bytes": 923313
   },
-  "status": "TEST Core v0.3.330；Gallery Home 独立模块 v1.1.14。修复记录详情角色编辑跳转只初始化隐藏表单、未打开外层角色管理抽屉的问题。Core 内置回退版本与 Core 版本一致。只有目标角色身份、原生抽屉实际可见、编辑表单实际可见均通过时才报告成功。Test Loader 0.3.8 不变；Stable Core、Stable Loader、Bootstrap 均未修改。",
+  "status": "TEST Core v0.3.331；Gallery Home 独立模块 v1.1.15。角色管理抽屉在原生角色切换前展开，减少先展示最近聊天的中间步骤。Core 内置回退与独立模块同步；Test Loader 0.3.8 不变；Stable Core、Stable Loader、Bootstrap 均未修改。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
