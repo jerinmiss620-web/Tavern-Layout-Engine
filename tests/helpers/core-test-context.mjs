@@ -489,26 +489,6 @@ function stripSessionCompanionLegacy(source) {
 
 function restoreSessionShortcutsForStableComparison(source, reference) {
   let normalized = source;
-  normalized = replaceOnce(
-    normalized,
-    "  const CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY = 'tle.chatTools.doubleClickTarget.v1';\n",
-    '',
-    'Session Shortcuts preference key',
-  );
-  normalized = replaceOnce(
-    normalized,
-    "  function getChatToolsDoubleClickTarget() {\n    const saved = getStoredString(CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY, 'tavern-helper');\n    return ['tavern-helper', 'character-worldbook', 'off'].includes(saved) ? saved : 'tavern-helper';\n  }\n",
-    '',
-    'Session Shortcuts preference reader',
-  );
-  normalized = replaceOnce(
-    normalized,
-    '  let chatToolsDoubleClickTarget = getChatToolsDoubleClickTarget();\n  let chatToolsClickTimer = 0;\n',
-    '',
-    'Session Shortcuts transient state',
-  );
-  normalized = removeFunctionBlock(normalized, 'setChatToolsDoubleClickTarget');
-  normalized = removeFunctionBlock(normalized, 'clearChatToolsClickTimer');
   normalized = removeFunctionBlock(normalized, 'handleChatToolsButtonClick');
   normalized = replaceOnce(
     normalized,
@@ -516,41 +496,17 @@ function restoreSessionShortcutsForStableComparison(source, reference) {
     '      toggleChatTools();\n',
     'Session Shortcuts click dispatch',
   );
+  normalized = replaceOnce(
+    normalized,
+    "  HOST_DOC.addEventListener('tle-session-shortcuts-config-change', queueChatShortcutRefresh, { signal: state.abort.signal });\n",
+    '',
+    'Session Shortcuts configuration refresh listener',
+  );
+  normalized = replaceFunctionFromReference(normalized, reference, 'queueChatShortcutRefresh');
+  normalized = replaceFunctionFromReference(normalized, reference, 'protectRailPress');
   normalized = replaceFunctionFromReference(normalized, reference, 'openNativePanelForInfo');
-  const shortcutSettings = [
-    '        <div class="tle-select-heading" style="margin-top:12px;">',
-    '          <strong>双击「···」快捷入口</strong>',
-    '          <label class="tle-muted" for="tle-chat-tools-double-click-target">双击目标</label>',
-    '        </div>',
-    '        <select class="tle-section-select" id="tle-chat-tools-double-click-target" data-tle-setting="chat-tools-double-click-target">',
-    '          <option value="tavern-helper">酒馆助手 · 脚本管理</option>',
-    '          <option value="character-worldbook">当前角色绑定世界书</option>',
-    '          <option value="off">关闭</option>',
-    '        </select>',
-    '        <p class="tle-muted">单击「···」打开会话侠；双击执行这里选择的原生跳转。默认进入酒馆助手：自动展开扩展面板与酒馆助手折叠区域，切换到脚本页并定位到列表末尾。不另建管理弹窗。</p>',
-  ].join('\n') + '\n';
-  normalized = replaceOnce(normalized, shortcutSettings, '', 'Session Shortcuts settings markup');
-  normalized = replaceOnce(
-    normalized,
-    '    const chatToolsDoubleClickTargetInput = panel.querySelector(\'[data-tle-setting="chat-tools-double-click-target"]\');\n    if (chatToolsDoubleClickTargetInput) chatToolsDoubleClickTargetInput.value = chatToolsDoubleClickTarget;\n',
-    '',
-    'Session Shortcuts settings initialization',
-  );
-  normalized = replaceOnce(
-    normalized,
-    '    const chatToolsDoubleClickTargetSetting = event.target.closest?.(\'[data-tle-setting="chat-tools-double-click-target"]\');\n    if (chatToolsDoubleClickTargetSetting) setChatToolsDoubleClickTarget(chatToolsDoubleClickTargetSetting.value);\n',
-    '',
-    'Session Shortcuts settings change handler',
-  );
-  normalized = replaceOnce(
-    normalized,
-    '    clearChatToolsClickTimer();\n',
-    '',
-    'Session Shortcuts teardown timer',
-  );
   return normalized;
 }
-
 export function normalizeCoreSource(source, referenceSource = null) {
   let normalized = source;
   const hasModules = normalized.includes('TLE_MODULE_KERNEL_START') || normalized.includes('TLE_MODULE_LOADER_START') || normalized.includes('TLE_SESSION_PAGE_REGISTRY_START');
@@ -739,7 +695,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
       'Test-only module health refresh action',
     );
     const legacyModuleHealthStartup = "  moduleLoader.start()\n    .then(() => refreshModuleHealth())\n    .catch(error => {\n      console.error('[TLE Module Loader] 启动失败。', error);\n      void refreshModuleHealth();\n    });\n";
-    const awaitedModuleHealthStartup = "  moduleLoaderReady = moduleLoader.start()\n    .then(() => {\n      refreshModuleHealth();\n      return true;\n    })\n    .catch(error => {\n      console.error('[TLE Module Loader] 启动失败。', error);\n      void refreshModuleHealth();\n      return false;\n    });\n";
+    const awaitedModuleHealthStartup = "  moduleLoaderReady = moduleLoader.start()\n    .then(() => {\n      refreshModuleHealth();\n      queueChatShortcutRefresh();\n      return true;\n    })\n    .catch(error => {\n      console.error('[TLE Module Loader] 启动失败。', error);\n      void refreshModuleHealth();\n      return false;\n    });\n";
     if (count(normalized, awaitedModuleHealthStartup) === 1) {
       normalized = replaceOnce(normalized, awaitedModuleHealthStartup, '', 'Awaited Test-only module health startup refresh');
     } else {

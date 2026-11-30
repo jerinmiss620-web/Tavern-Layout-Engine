@@ -5550,7 +5550,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   const RECORD_PREVIEW_ENABLED_KEY = 'tle.home.recordPreview.enabled';
   let recordPreviewEnabled = getStoredBool(RECORD_PREVIEW_ENABLED_KEY, true);
   const CHAT_TOOLS_ENABLED_KEY = 'tle.chatTools.enabled';
-  const CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY = 'tle.chatTools.doubleClickTarget.v1';
   const CHAT_QUICK_ACTIONS_ENABLED_KEY = 'tle.chatQuickActions.enabled';
   const CHAT_FADE_ENABLED_KEY = 'tle.chatFade.enabled';
   const SCROLL_BOTTOM_ENABLED_KEY = 'tle.scrollBottom.enabled';
@@ -5558,12 +5557,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   const MASK_HERO_ENABLED_KEY = 'tle.maskHero.enabled';
   let maskHeroEnabled = getStoredBool(MASK_HERO_ENABLED_KEY, false);
   let chatToolsEnabled = getStoredBool(CHAT_TOOLS_ENABLED_KEY, true);
-  function getChatToolsDoubleClickTarget() {
-    const saved = getStoredString(CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY, 'tavern-helper');
-    return ['tavern-helper', 'character-worldbook', 'off'].includes(saved) ? saved : 'tavern-helper';
-  }
-  let chatToolsDoubleClickTarget = getChatToolsDoubleClickTarget();
-  let chatToolsClickTimer = 0;
   let chatQuickActionsEnabled = getStoredBool(CHAT_QUICK_ACTIONS_ENABLED_KEY, true);
   let chatFadeEnabled = getStoredBool(CHAT_FADE_ENABLED_KEY, false);
   let scrollBottomEnabled = getStoredBool(SCROLL_BOTTOM_ENABLED_KEY, true);
@@ -5587,14 +5580,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       closeChatTools(false);
     }
     queueChatShortcutRefresh();
-  }
-
-  function setChatToolsDoubleClickTarget(target) {
-    chatToolsDoubleClickTarget = ['tavern-helper', 'character-worldbook', 'off'].includes(String(target))
-      ? String(target) : 'tavern-helper';
-    try { HOST_WIN.localStorage.setItem(CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY, chatToolsDoubleClickTarget); } catch {}
-    const input = state.panel?.querySelector('[data-tle-setting="chat-tools-double-click-target"]');
-    if (input) input.value = chatToolsDoubleClickTarget;
   }
 
   function setChatQuickActionsEnabled(enabled) {
@@ -9889,17 +9874,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <input type="checkbox" data-tle-setting="chat-tools-enabled">
           <span>启用会话侠</span>
         </label>
-        <p class="tle-muted">默认开启。关闭后隐藏聊天界面右上角的会话侠入口，并关闭已打开的面板；楼层侠和最近聊天功能一并停用。</p>
-        <div class="tle-select-heading" style="margin-top:12px;">
-          <strong>双击「···」快捷入口</strong>
-          <label class="tle-muted" for="tle-chat-tools-double-click-target">双击目标</label>
-        </div>
-        <select class="tle-section-select" id="tle-chat-tools-double-click-target" data-tle-setting="chat-tools-double-click-target">
-          <option value="tavern-helper">酒馆助手 · 脚本管理</option>
-          <option value="character-worldbook">当前角色绑定世界书</option>
-          <option value="off">关闭</option>
-        </select>
-        <p class="tle-muted">单击「···」打开会话侠；双击执行这里选择的原生跳转。默认进入酒馆助手：自动展开扩展面板与酒馆助手折叠区域，切换到脚本页并定位到列表末尾。不另建管理弹窗。</p>
+        <p class="tle-muted">默认开启。关闭后停用会话侠面板；若自定义快捷入口启用了双击或滑动模式，右上角仍保留对应触发入口。</p>
         <label class="tle-row" style="justify-content:flex-start;gap:10px;margin-top:12px;">
           <input type="checkbox" data-tle-setting="mask-hero-enabled">
           <span>启用打码侠</span>
@@ -10065,8 +10040,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     if (chatShortcutDestinationInput) chatShortcutDestinationInput.value = chatShortcutDestination;
     const chatToolsEnabledInput = panel.querySelector('[data-tle-setting="chat-tools-enabled"]');
     if (chatToolsEnabledInput) chatToolsEnabledInput.checked = chatToolsEnabled;
-    const chatToolsDoubleClickTargetInput = panel.querySelector('[data-tle-setting="chat-tools-double-click-target"]');
-    if (chatToolsDoubleClickTargetInput) chatToolsDoubleClickTargetInput.value = chatToolsDoubleClickTarget;
     const maskHeroEnabledInput = panel.querySelector('[data-tle-setting="mask-hero-enabled"]');
     if (maskHeroEnabledInput) maskHeroEnabledInput.checked = maskHeroEnabled;
     const chatQuickActionsEnabledInput = panel.querySelector('[data-tle-setting="chat-quick-actions-enabled"]');
@@ -10820,38 +10793,34 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     state.chatShortcutFrame = HOST_WIN.requestAnimationFrame(() => {
       state.chatShortcutFrame = 0;
       if (state.destroyed) return;
-
-      // Preserve the existing return-to-chat behavior for Tavern drawers and
-      // recognized modal systems. A generic full-screen third-party surface
-      // hides only 会话侠; it must not summon another TLE button over that app.
       const hasOverlay = hasOpenChatOverlay();
       const hasExternalSurface = !hasOverlay && hasExternalFullscreenSurfaceAtChatToolsButton();
       HOST_DOC.body.toggleAttribute('data-tle-external-surface', hasExternalSurface);
       if (state.chatShortcut) state.chatShortcut.hidden = !hasOverlay;
-
+      const hasBlockingSurface = hasOverlay || hasExternalSurface;
+      const snapshot = getActiveChatActionContext();
+      const hasChatContext = Boolean(snapshot) && !hasBlockingSurface;
+      let shortcuts = null;
+      try { shortcuts = moduleKernel.getAPI('session.shortcuts'); } catch {}
+      const requiresEllipsis = shortcuts?.requiresEllipsisTrigger?.() === true;
+      if (state.chatTools.button) {
+        state.chatTools.button.dataset.tleChatContextAvailable = String(hasChatContext);
+        state.chatTools.button.dataset.tleChatToolsEnabled = String(chatToolsEnabled);
+        state.chatTools.button.hidden = !hasChatContext || (!chatToolsEnabled && !requiresEllipsis);
+      }
       if (!chatToolsEnabled) {
-        if (state.chatTools.button) state.chatTools.button.hidden = true;
         if (state.chatTools.open) closeChatTools(false);
         return;
       }
-
-      const hasBlockingSurface = hasOverlay || hasExternalSurface;
-      const snapshot = getActiveChatActionContext();
-      const shouldShowTools = Boolean(snapshot) && !hasBlockingSurface;
-      if (state.chatTools.button) state.chatTools.button.hidden = !shouldShowTools;
-
+      const shouldShowTools = hasChatContext;
       if (!shouldShowTools) {
         if (state.chatTools.open) closeChatTools(false);
       } else if (state.chatTools.open) {
-        if (state.chatTools.chatKey && state.chatTools.chatKey !== snapshot.chatKey) {
-          closeChatTools(false);
-        } else {
-          state.chatTools.chatKey = snapshot.chatKey;
-        }
+        if (state.chatTools.chatKey && state.chatTools.chatKey !== snapshot.chatKey) closeChatTools(false);
+        else state.chatTools.chatKey = snapshot.chatKey;
       }
     });
   }
-
   /* TLE_CHAT_FADE_CORE_START */
   /* TLE_CHAT_FADE_ENGINE_START */
 // TLE Chat Fade Engine — authoritative source for Core fallback and remote module.
@@ -12257,44 +12226,22 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     else openChatTools();
   }
 
-  function clearChatToolsClickTimer() {
-    if (!chatToolsClickTimer) return;
-    HOST_WIN.clearTimeout(chatToolsClickTimer);
-    chatToolsClickTimer = 0;
-  }
-
   function handleChatToolsButtonClick(event) {
-    const detail = Number(event?.detail) || 0;
-    // Keyboard / assistive-technology activation remains an immediate single click.
-    if (detail === 0) {
-      clearChatToolsClickTimer();
-      toggleChatTools();
-      return;
-    }
-
-    if (chatToolsClickTimer || detail >= 2) {
-      clearChatToolsClickTimer();
-      if (chatToolsDoubleClickTarget === 'off') {
-        toggleChatTools();
-        return;
+    let shortcuts = null;
+    try { shortcuts = moduleKernel.getAPI('session.shortcuts'); } catch {}
+    if (typeof shortcuts?.handleEllipsisClick === 'function') {
+      try {
+        if (shortcuts.handleEllipsisClick(event, {
+          toggle: toggleChatTools,
+          close: () => closeChatTools(false),
+          notify: (type, message) => chatActionNotify(type, message),
+        })) return;
+      } catch (error) {
+        chatActionNotify('error', error?.message || '快捷入口交互失败。');
       }
-      closeChatTools(false);
-      const shortcuts = moduleKernel.getAPI('session.shortcuts');
-      if (typeof shortcuts?.open !== 'function') {
-        chatActionNotify('error', '快捷入口模块尚未加载，请稍候再双击。');
-        return;
-      }
-      Promise.resolve(shortcuts.open(chatToolsDoubleClickTarget)).catch(error => {
-        chatActionNotify('error', error?.message || '快捷入口跳转失败。');
-      });
-      return;
     }
-
-    // Defer the single-click action just long enough to distinguish a double click / double tap.
-    chatToolsClickTimer = HOST_WIN.setTimeout(() => {
-      chatToolsClickTimer = 0;
-      toggleChatTools();
-    }, 280);
+    // No active shortcut profile: preserve the native single-click response with no delay.
+    toggleChatTools();
   }
 
   function isNativeGenerationVisible() {
@@ -14209,7 +14156,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     // Protect it at touchstart/mousedown: stopping the later click is too late
     // because mobile drawer dismissal happens before click on iOS.
     if (target.closest('#' + ID.chatShortcut + ', #' + ID.chatToolsButton + ', #' + ID.chatToolsPanel + ', #' + ID.diagnosticButton + ', #' + ID.mobileToggle + ', #' + ID.dockToggle + ', #' + ID.nav + ', #' + ID.organizerEntry + ', #' + ID.workspaceHeader + ', ' + NAV_LABEL_SELECTOR +
-        ', #' + GLOBAL_SEARCH_ID + ', [data-tle-quick-panel], .tle-sidebar-info, ' + NATIVE_TOGGLE_SELECTOR)) event.stopPropagation();
+        ', #' + GLOBAL_SEARCH_ID + ', [data-tle-quick-panel], [data-tle-session-shortcut], .tle-sidebar-info, ' + NATIVE_TOGGLE_SELECTOR)) event.stopPropagation();
   }
 
   function onClickCapture(event) {
@@ -18859,7 +18806,6 @@ function createTLEGalleryHome(window, document) {
 
   function destroy() {
     if (state.destroyed) return;
-    clearChatToolsClickTimer();
     /* TLE_GALLERY_MODULE_DESTROY_START */
     for (const unsubscribe of galleryModuleEventCleanups.splice(0)) {
       try { unsubscribe(); } catch {}
@@ -18998,6 +18944,7 @@ function createTLEGalleryHome(window, document) {
     }
   }, { capture: true, signal: state.abort.signal });
   HOST_DOC.addEventListener('click', onClickCapture, { capture: true, signal: state.abort.signal });
+  HOST_DOC.addEventListener('tle-session-shortcuts-config-change', queueChatShortcutRefresh, { signal: state.abort.signal });
   HOST_DOC.addEventListener('click', onClick, { signal: state.abort.signal });
   HOST_DOC.addEventListener('click', queueChatShortcutRefresh, { signal: state.abort.signal });
   HOST_DOC.addEventListener('keydown', queueChatShortcutRefresh, { signal: state.abort.signal });
@@ -19086,8 +19033,6 @@ function createTLEGalleryHome(window, document) {
     const chatToolsEnabledSetting = event.target.closest?.('[data-tle-setting="chat-tools-enabled"]');
     if (chatToolsEnabledSetting) setChatToolsEnabled(chatToolsEnabledSetting.checked);
 
-    const chatToolsDoubleClickTargetSetting = event.target.closest?.('[data-tle-setting="chat-tools-double-click-target"]');
-    if (chatToolsDoubleClickTargetSetting) setChatToolsDoubleClickTarget(chatToolsDoubleClickTargetSetting.value);
 
     const maskHeroEnabledSetting = event.target.closest?.('[data-tle-setting="mask-hero-enabled"]');
     if (maskHeroEnabledSetting) setMaskHeroEnabled(maskHeroEnabledSetting.checked);
@@ -19236,6 +19181,7 @@ function createTLEGalleryHome(window, document) {
   moduleLoaderReady = moduleLoader.start()
     .then(() => {
       refreshModuleHealth();
+      queueChatShortcutRefresh();
       return true;
     })
     .catch(error => {
