@@ -3,17 +3,22 @@ function createTLEGalleryHome(window, document) {
 
     async function selectCharacterForEditor(getContext, targetIndex, expectedAvatar, waitForNativeCondition) {
         let context = getContext();
-        if (!context || typeof context.selectCharacterById !== 'function') {
+        if (!context || !Array.isArray(context.characters)
+            || typeof context.selectCharacterById !== 'function') {
             throw new Error('当前环境未提供酒馆原生角色选择 API。');
         }
-    
+
+        // Resolve by stable avatar identity, not by a stale array index.
+        targetIndex = context.characters.findIndex(character => character?.avatar === expectedAvatar);
+        if (targetIndex < 0) throw new Error('角色列表中已找不到目标角色。');
+
         const currentIndex = context.characterId ?? context.this_chid;
-        if (String(currentIndex) !== String(targetIndex) || context.groupId != null) {
-            // Match the sidebar quick switch exactly: select the target without
-            // passing an alternate option object or clicking a synthetic DOM control.
+        if (context.groupId != null || String(currentIndex) !== String(targetIndex)) {
+            // This call selects the target and loads its chat. It is not relied
+            // upon to open the editor when changing to another character.
             await context.selectCharacterById(targetIndex);
         }
-    
+
         const selectionReady = await waitForNativeCondition(() => {
             const active = getContext();
             const activeIndex = active?.characterId ?? active?.this_chid;
@@ -24,39 +29,68 @@ function createTLEGalleryHome(window, document) {
                 && activeCharacter?.avatar === expectedAvatar
                 && String(activeIndex) === String(targetIndex)
                 && active?.groupId == null);
-        }, 4000);
-    
+        }, 5000);
+
         if (!selectionReady) {
-            throw new Error('侧边快切 API 未能将目标角色切换为当前角色；已阻止打开错误的编辑对象。');
+            throw new Error('酒馆未能将目标角色切换为当前角色；已阻止打开错误的编辑对象。');
         }
-    
-        // TT/ST selectCharacterById has a distinct same-character path:
-        // it calls select_selected_character() and switches to character_edit.
-        // Invoke that native path directly instead of synthesizing a header click.
-        const editorContext = getContext();
-        const resolvedIndex = Array.isArray(editorContext?.characters)
-            ? editorContext.characters.findIndex(character => character?.avatar === expectedAvatar)
+
+        context = getContext();
+        const resolvedIndex = Array.isArray(context?.characters)
+            ? context.characters.findIndex(character => character?.avatar === expectedAvatar)
             : -1;
-        const editorActiveIndex = editorContext?.characterId ?? editorContext?.this_chid;
-        const editorActiveCharacter = Array.isArray(editorContext?.characters) && editorActiveIndex != null
-            ? editorContext.characters[Number(editorActiveIndex)]
+        const activeIndex = context?.characterId ?? context?.this_chid;
+        const activeCharacter = Array.isArray(context?.characters) && activeIndex != null
+            ? context.characters[Number(activeIndex)]
             : null;
-        if (!editorContext || typeof editorContext.selectCharacterById !== 'function'
-            || resolvedIndex < 0
-            || String(editorActiveIndex) !== String(resolvedIndex)
-            || editorActiveCharacter?.avatar !== expectedAvatar
-            || editorContext.groupId != null) {
-            throw new Error('目标角色切换状态在打开编辑面板前发生变化。');
+        if (!context || resolvedIndex < 0
+            || String(activeIndex) !== String(resolvedIndex)
+            || activeCharacter?.avatar !== expectedAvatar
+            || context.groupId != null) {
+            throw new Error('目标角色状态在打开编辑器前发生变化。');
         }
-    
-        await editorContext.selectCharacterById(resolvedIndex);
-        return resolvedIndex;
+
+        const expectedName = String(activeCharacter?.name || activeCharacter?.data?.name || '').trim();
+        const editorReady = () => {
+            const active = getContext();
+            const index = active?.characterId ?? active?.this_chid;
+            const character = Array.isArray(active?.characters) && index != null
+                ? active.characters[Number(index)]
+                : null;
+            const rightPanel = document.getElementById('right-nav-panel');
+            const editPanel = document.getElementById('rm_ch_create_block');
+            const nameField = document.getElementById('character_name_pole');
+            return Boolean(
+                character?.avatar === expectedAvatar
+                && String(index) === String(resolvedIndex)
+                && active?.groupId == null
+                && rightPanel?.dataset.menuType === 'character_edit'
+                && editPanel
+                && nameField
+                && (!expectedName || String(nameField.value || '').trim() === expectedName)
+            );
+        };
+
+        // Invoke the exact native header event wired by the host to
+        // select_selected_character(), which directly populates the editor form.
+        const nativeHeader = document.getElementById('rm_button_selected_ch');
+        if (nativeHeader && typeof nativeHeader.click === 'function') {
+            nativeHeader.click();
+            if (await waitForNativeCondition(editorReady, 4000)) return resolvedIndex;
+        }
+
+        // Compatibility fallback for host builds without the native header element.
+        const fallbackContext = getContext();
+        if (fallbackContext && typeof fallbackContext.selectCharacterById === 'function') {
+            await fallbackContext.selectCharacterById(resolvedIndex, { switchMenu: true });
+            if (await waitForNativeCondition(editorReady, 4000)) return resolvedIndex;
+        }
+
+        throw new Error('已选中目标角色，但酒馆原生角色编辑表单仍未打开。');
     }
 
-
-
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '1.1.12';
+    const VERSION = '1.1.13';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -1578,7 +1612,7 @@ function createTLEGalleryHome(window, document) {
         let stage = '准备角色切换';
 
         try {
-            stage = '复用侧边导航快切的原生角色选择 API';
+            stage = '调用酒馆原生角色按钮打开编辑表单';
             targetIndex = await selectCharacterForEditor(
                 () => getContext(),
                 targetIndex,
@@ -2431,9 +2465,9 @@ export default function createGalleryHomeModule(context) {
   signal.addEventListener('abort', destroy, { once: true });
   return {
     api: Object.freeze({
-      version: '1.1.9',
+      version: '1.1.13',
       create,
-      getStatus: () => Object.freeze({ version: '1.1.9', activeInstances: instances.size }),
+      getStatus: () => Object.freeze({ version: '1.1.13', activeInstances: instances.size }),
     }),
     destroy,
   };
