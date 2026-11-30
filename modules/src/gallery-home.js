@@ -151,7 +151,7 @@ function createTLEGalleryHome(window, document) {
         }
     }
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '1.1.18';
+    const VERSION = '1.1.19';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -1873,8 +1873,6 @@ function createTLEGalleryHome(window, document) {
             await context.callGenericPopup(title, context.POPUP_TYPE.INPUT, getCharacterDescription(character), {
                 rows: 18,
                 wide: true,
-                large: true,
-                allowVerticalScrolling: true,
                 okButton: '保存',
                 cancelButton: '取消',
                 onClosing: async popup => {
@@ -2625,7 +2623,7 @@ export default function createGalleryHomeModule(context) {
   signal.addEventListener('abort', destroy, { once: true });
   return {
     api: Object.freeze({
-      version: '1.1.18',
+      version: '1.1.19',
       create,
       getStatus: () => Object.freeze({ version: '1.1.18', activeInstances: instances.size }),
     }),
