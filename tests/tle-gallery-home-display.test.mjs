@@ -87,15 +87,36 @@ const records = [
 ];
 dom.window.SillyTavern = { getContext: () => context };
 let selectedHeaderClickCount = 0;
+let nativeEditorCallCount = 0;
 dom.window.document.getElementById('rm_button_selected_ch').addEventListener('click', () => {
   selectedHeaderClickCount++;
-  const index = Number(context.this_chid);
-  context.menuType = 'character_edit';
-  dom.window.document.getElementById('right-nav-panel').dataset.menuType = 'character_edit';
-  dom.window.document.getElementById('rm_ch_create_block').style.display = 'block';
-  dom.window.document.getElementById('character_name_pole').value = context.characters[index]?.name || '';
-  context.editorOpened = true;
 });
+const nativeScriptModule = {
+  get characters() { return context.characters; },
+  selectCharacterById(index, options) {
+    return context.selectCharacterById(index, options);
+  },
+  select_selected_character(index, options) {
+    nativeEditorCallCount++;
+    context.lastEditorSelection = { index, options };
+    context.menuType = 'character_edit';
+    context.editorOpened = true;
+    dom.window.document.getElementById('right-nav-panel').dataset.menuType = 'character_edit';
+    dom.window.document.getElementById('rm_ch_create_block').style.display = 'block';
+    dom.window.document.getElementById('character_name_pole').value = context.characters[index]?.name || '';
+  },
+};
+const nativeFunction = dom.window.Function;
+dom.window.Function = function (...args) {
+  if (args[0] === 'url' && args[1] === 'return import(url)') {
+    return function (url) {
+      if (String(url).endsWith('/script.js')) return Promise.resolve(nativeScriptModule);
+      if (String(url).endsWith('/scripts/world-info.js')) return Promise.resolve({});
+      throw new Error('Unexpected host module import: ' + url);
+    };
+  }
+  return nativeFunction(...args);
+};
 let alternateGreetingPopup = null;
 dom.window.document.querySelector('.open_alternate_greetings').addEventListener('click', () => {
   alternateGreetingPopup?.remove();
@@ -139,11 +160,11 @@ dom.window.fetch = async (url, options = {}) => {
 
 const sandbox = { window: dom.window, document: dom.window.document, console };
 vm.createContext(sandbox);
-// Gallery Home no longer imports the app entry. Run the shipped source directly;
-// the world-info editor remains behind its lazy host-module import helper.
-assert.doesNotMatch(source, /importHostModule\('\/script\.js'\)/);
-assert.match(source, /await found\.context\.selectCharacterById\(nativeIndex, \{ switchMenu: true \}\)/);
-assert.match(source, /editorButton\.click\(\)/);
+// Character editing imports and calls the host's native exported APIs directly.
+assert.match(source, /await importHostModule\('\/script\.js'\)/);
+assert.match(source, /native\.selectCharacterById\(nativeIndex, \{ switchMenu: true \}\)/);
+assert.match(source, /native\.select_selected_character\(nativeIndex, \{ switchMenu: true \}\)/);
+assert.doesNotMatch(source, /editorButton\.click\(\)/);
 const runtimeSource = source;
 vm.runInContext(runtimeSource, sandbox, { filename: 'gallery-home.js' });
 const gallery = sandbox.createTLEGalleryHome(dom.window, dom.window.document);
@@ -311,7 +332,9 @@ assert.equal(context.lastSelectionOptions.switchMenu, true);
 assert.equal(context.editorOpened, true, 'The name action opens the native character edit panel');
 assert.equal(context.menuType, 'character_edit');
 assert.equal(dom.window.document.getElementById('rm_ch_create_block').style.display, 'block');
-assert.equal(selectedHeaderClickCount, 3, 'Greeting and name jumps invoke the native selected-character editor action');
+assert.equal(nativeEditorCallCount, 3, 'Greeting and name jumps call the exported native character editor API');
+assert.equal(selectedHeaderClickCount, 0, 'Character navigation does not synthesize a click on the native header button');
+assert.equal(context.lastEditorSelection.options.switchMenu, true);
 assert.equal(dom.window.document.getElementById('character_name_pole').value, 'Alpha');
 
 assert.equal(await gallery.openDetail('beta.png'), true);
