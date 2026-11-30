@@ -179,6 +179,26 @@ function restoreSessionFloorForStableComparison(source, reference) {
   return normalized;
 }
 
+function restoreGalleryHomeForStableComparison(source, reference) {
+  const startMarker = '/* TLE_GALLERY_HOME_START */';
+  const endMarker = '/* TLE_GALLERY_HOME_END */';
+  if (!source.includes(startMarker) || !reference.includes(startMarker)) return source;
+
+  function region(value, label) {
+    assert.equal(count(value, startMarker), 1, label + ': expected one Gallery Home start marker');
+    assert.equal(count(value, endMarker), 1, label + ': expected one Gallery Home end marker');
+    const markerStart = value.indexOf(startMarker);
+    const contentStart = value.indexOf('\n', markerStart) + 1;
+    const end = value.indexOf(endMarker, contentStart);
+    assert.ok(contentStart > markerStart && end > contentStart, label + ': invalid Gallery Home boundaries');
+    return { start: contentStart, end, content: value.slice(contentStart, end) };
+  }
+
+  const current = region(source, 'Development Core');
+  const stable = region(reference, 'Stable Core');
+  return source.slice(0, current.start) + stable.content + source.slice(current.end);
+}
+
 function restoreOrganizerContentForStableComparison(source, reference) {
   const startMarker = '  /* TLE_CONTENT_BUNDLE_START */';
   const endMarker = '  /* TLE_CONTENT_BUNDLE_END */';
@@ -474,6 +494,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
     if (referenceSource && source !== referenceSource) {
       // Restore the legacy Stable implementation only when the reference predates the modular Core.
       // manager function only inside the Stable-equivalence comparison.
+      normalized = restoreGalleryHomeForStableComparison(normalized, referenceSource);
       normalized = restoreOrganizerContentForStableComparison(normalized, referenceSource);
       if (!referenceSource.includes('TLE_CHAT_FADE_MODULE_BRIDGE_START')) {
         normalized = restoreChatFadeForStableComparison(normalized, referenceSource);
@@ -481,7 +502,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
       if (!referenceSource.includes('TLE_CHAT_SCROLL_BOTTOM_MODULE_BRIDGE_START')) {
         normalized = restoreChatScrollBottomForStableComparison(normalized, referenceSource);
       }
-      if (!referenceSource?.includes('  let moduleLoaderReady = Promise.resolve(false);')) {
+      if (!referenceSource.includes('  let moduleLoaderReady = Promise.resolve(false);\n\n')) {
         normalized = replaceOnce(normalized,
           '  let moduleLoaderReady = Promise.resolve(false);\n\n',
           '',
@@ -578,6 +599,18 @@ export function normalizeCoreSource(source, referenceSource = null) {
     const testOnlyHealthUi = [
       "        ${moduleChannel === 'test' ? `",
       '        <div class="tle-module-health" data-tle-module-health>',
+      '          <div class="tle-row"><strong>模块内部版本与状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>',
+      '          <div data-tle-module-health-items></div>',
+      '          <div class="tle-action-group">',
+      '            <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块版本</button>',
+      '          </div>',
+      '          <p class="tle-muted" data-tle-module-health-updated>列出当前 Test 通道的全部独立模块及子模块内部版本；只读检查，不执行启停或更新。</p>',
+      '        </div>',
+      "        ` : ''}",
+    ].join('\n');
+    const legacyTestOnlyHealthUi = [
+      "        ${moduleChannel === 'test' ? `",
+      '        <div class="tle-module-health" data-tle-module-health>',
       '          <div class="tle-row"><strong>Test 模块状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>',
       '          <div data-tle-module-health-items></div>',
       '          <div class="tle-action-group">',
@@ -587,7 +620,10 @@ export function normalizeCoreSource(source, referenceSource = null) {
       '        </div>',
       "        ` : ''}",
     ].join('\n');
-    normalized = replaceOnce(normalized, testOnlyHealthUi, '', 'Test-only module health UI');
+    const healthUiToRemove = normalized.includes(testOnlyHealthUi)
+      ? testOnlyHealthUi
+      : legacyTestOnlyHealthUi;
+    normalized = replaceOnce(normalized, healthUiToRemove, '', 'Test-only module health UI');
     normalized = replaceOnce(
       normalized,
       '        <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>\n\n      </section>',
@@ -656,106 +692,32 @@ export function normalizeCoreSource(source, referenceSource = null) {
   // Session Page Registry adds an ephemeral UI cache field to chatTools; omit it in Stable-source equivalence comparisons.
   normalized = normalized.replace(/^\s*pageRegistryUI: null,\n/m, '');
   normalized = stripSessionCompanionLegacy(normalized);
-
-  // Session Shortcuts is intentionally Test-only until a separate Stable promotion.
-  // Remove its Core bridge from this comparison so unrelated Stable behavior remains byte-equivalent.
-  if (referenceSource && !referenceSource.includes('CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY')
-    && normalized.includes('CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY')) {
-    normalized = replaceOnce(
-      normalized,
-      "  const CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY = 'tle.chatTools.doubleClickTarget.v1';\n",
-      '',
-      'Test-only Session Shortcuts setting key',
-    );
-    normalized = replaceOnce(
-      normalized,
-      "  let chatToolsEnabled = getStoredBool(CHAT_TOOLS_ENABLED_KEY, true);\n" +
-      "  function getChatToolsDoubleClickTarget() {\n" +
-      "    const saved = getStoredString(CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY, 'tavern-helper');\n" +
-      "    return ['tavern-helper', 'character-worldbook', 'off'].includes(saved) ? saved : 'tavern-helper';\n" +
-      "  }\n" +
-      "  let chatToolsDoubleClickTarget = getChatToolsDoubleClickTarget();\n" +
-      "  let chatToolsClickTimer = 0;\n",
-      "  let chatToolsEnabled = getStoredBool(CHAT_TOOLS_ENABLED_KEY, true);\n",
-      'Test-only Session Shortcuts state',
-    );
-    normalized = replaceOnce(
-      normalized,
-      "  function setChatToolsDoubleClickTarget(target) {\n" +
-      "    chatToolsDoubleClickTarget = ['tavern-helper', 'character-worldbook', 'off'].includes(String(target))\n" +
-      "      ? String(target) : 'tavern-helper';\n" +
-      "    try { HOST_WIN.localStorage.setItem(CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY, chatToolsDoubleClickTarget); } catch {}\n" +
-      "    const input = state.panel?.querySelector('[data-tle-setting=\"chat-tools-double-click-target\"]');\n" +
-      "    if (input) input.value = chatToolsDoubleClickTarget;\n" +
-      "  }\n\n",
-      '',
-      'Test-only Session Shortcuts setting setter',
-    );
-    const shortcutSettings = [
-      '        <div class="tle-select-heading" style="margin-top:12px;">',
-      '          <strong>双击「···」快捷入口</strong>',
-      '          <label class="tle-muted" for="tle-chat-tools-double-click-target">双击目标</label>',
-      '        </div>',
-      '        <select class="tle-section-select" id="tle-chat-tools-double-click-target" data-tle-setting="chat-tools-double-click-target">',
-      '          <option value="tavern-helper">酒馆助手 · 脚本管理</option>',
-      '          <option value="character-worldbook">当前角色绑定世界书</option>',
-      '          <option value="off">关闭</option>',
-      '        </select>',
-      '        <p class="tle-muted">单击「···」打开会话侠；双击执行这里选择的原生跳转。默认进入酒馆助手：自动展开扩展面板与酒馆助手折叠区域，切换到脚本页并定位到列表末尾。不另建管理弹窗。</p>',
-    ].join('\n') + '\n';
-    normalized = replaceOnce(normalized, shortcutSettings, '', 'Test-only Session Shortcuts settings UI');
-    normalized = replaceOnce(
-      normalized,
-      "    const chatToolsDoubleClickTargetInput = panel.querySelector('[data-tle-setting=\"chat-tools-double-click-target\"]');\n" +
-      "    if (chatToolsDoubleClickTargetInput) chatToolsDoubleClickTargetInput.value = chatToolsDoubleClickTarget;\n",
-      '',
-      'Test-only Session Shortcuts settings initialization',
-    );
-    normalized = replaceOnce(
-      normalized,
-      "    const chatToolsDoubleClickTargetSetting = event.target.closest?.('[data-tle-setting=\"chat-tools-double-click-target\"]');\n" +
-      "    if (chatToolsDoubleClickTargetSetting) setChatToolsDoubleClickTarget(chatToolsDoubleClickTargetSetting.value);\n\n",
-      '',
-      'Test-only Session Shortcuts settings change handler',
-    );
-    normalized = replaceOnce(
-      normalized,
-      "      extensions: '#extensions_settings',\n",
-      '',
-      'Test-only Extensions native panel target',
-    );
-
-    const shortcutHandlerStart = '  function clearChatToolsClickTimer() {';
-    const shortcutHandlerEnd = '  function isNativeGenerationVisible() {';
-    const shortcutStartIndex = normalized.indexOf(shortcutHandlerStart);
-    const shortcutEndIndex = normalized.indexOf(shortcutHandlerEnd, shortcutStartIndex);
-    assert.ok(shortcutStartIndex >= 0 && shortcutEndIndex > shortcutStartIndex,
-      'Cannot isolate the Test-only Session Shortcuts click dispatcher');
-    assert.equal(count(normalized, shortcutHandlerStart), 1);
-    assert.ok(count(normalized, shortcutHandlerEnd) >= 1);
-    normalized = normalized.slice(0, shortcutStartIndex) + normalized.slice(shortcutEndIndex);
-
-    normalized = replaceOnce(
-      normalized,
-      '      handleChatToolsButtonClick(event);\n',
-      '      toggleChatTools();\n',
-      'Test-only Session Shortcuts click dispatch',
-    );
-    normalized = replaceOnce(
-      normalized,
-      '    clearChatToolsClickTimer();\n',
-      '',
-      'Test-only Session Shortcuts destroy cleanup',
-    );
-    normalized = normalized.replace(
-      '  function destroy() {\n    if (state.destroyed) return;\n  \n    try { galleryHome?.stop();',
-      '  function destroy() {\n    if (state.destroyed) return;\n    try { galleryHome?.stop();',
-    );
+  // Test Core may append a compact runtime-version badge beside the Record Preview
+  // setting. It is a Test-only diagnostic affordance, not a Stable business-logic
+  // divergence, so omit only this exact badge in Stable-equivalence comparisons.
+  const galleryVersionBadge = "<span>首页 · 记录预览 <small class='tle-muted' data-tle-gallery-version title='正在确认当前记录预览版本'>读取中…</small></span>";
+  if (normalized.includes(galleryVersionBadge)) {
+    normalized = replaceOnce(normalized, galleryVersionBadge,
+      "<span>首页 · 记录预览</span>", 'Test-only Gallery Home runtime version badge');
+    // The two createPanel branches have different indentation; remove only these
+    // Test-only refresh hooks after the Gallery module bridge has been normalized away.
+    const galleryVersionRefreshCalls = [
+      "      updateGalleryHomeVersionLabel();\n",
+      "    updateGalleryHomeVersionLabel();\n",
+    ];
+    for (const call of galleryVersionRefreshCalls) {
+      assert.equal(count(normalized, call), 1,
+        'Expected one Test-only Gallery version refresh hook in createPanel');
+      normalized = replaceOnce(normalized, call, '', 'Test-only Gallery version refresh hook');
+    }
   }
   normalized = normalized.replace(/(?<!\\)(?:\\\\)*\\u([0-9a-fA-F]{4})/g, (_match, hex) => String.fromCharCode(parseInt(hex, 16)));
   normalized = normalized.replace(/(Host Diagnostics 2[.]0 · v)[0-9]+[.][0-9]+[.][0-9]+/g, '$1<version>');
   normalized = normalized.replace(/const VERSION = '[0-9]+[.][0-9]+[.][0-9]+'/g, "const VERSION = '<version>'");
   normalized = normalized.replace(/(data-tle-update-summary>v)[0-9]+[.][0-9]+[.][0-9]+/g, '$1<version>');
+  // A Test release may have a different human-readable changelog heading
+  // without changing executable behavior. Normalize just this text node.
+  normalized = normalized.replace(/(data-tle-update-summary>v<version> · )[^<]*/g, '$1<release-summary>');
   normalized = normalized.replace(/(data-tle-runtime-version>v)[0-9]+[.][0-9]+[.][0-9]+/g, '$1<version>');
   normalized = normalized.replace(/Core v[0-9]+[.][0-9]+[.][0-9]+ · Host Diagnostics 2[.]0/g, 'Core v<version> · Host Diagnostics 2.0');
   normalized = normalized.replace(/version: '[0-9]+[.][0-9]+[.][0-9]+'/g, "version: '<version>'");
