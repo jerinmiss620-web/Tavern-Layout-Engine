@@ -7,11 +7,11 @@
   "release": {
     "version": "0.3.328",
     "source_path": "test-releases/v0.3.328/TLE.js",
-    "source_commit": "6cfe0dba9395426351189fa5bb3b7c88dff7c958",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6cfe0dba9395426351189fa5bb3b7c88dff7c958/test-releases/v0.3.328/TLE.js",
+    "source_commit": "8a6404003f1f2415515ce941b433210d75015cd1",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8a6404003f1f2415515ce941b433210d75015cd1/test-releases/v0.3.328/TLE.js",
     "changelog_path": "test-releases/v0.3.328/CHANGELOG.md",
-    "sha256": "750e147534167ad093b8ac30246128e187c099433e1198ffab6918c0f575f94b",
-    "size_bytes": 916993
+    "sha256": "ebbfc1b4a5066477bff95af4fafb65929ed5cf29f0cdcc0baa9c6cfea9b98fec",
+    "size_bytes": 917022
   },
   "status": "TEST Core v0.3.328：记录详情页角色名改为纯文本，旁边新增独立「···」按钮；按钮先选中目标角色，再触发酒馆原生角色编辑入口。Gallery Home v1.1.10。Test Loader 0.3.8 不变；Stable Core、Stable Loader 与 Bootstrap 未修改。",
   "recommended_loader_version": "0.3.8",
