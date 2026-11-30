@@ -193,7 +193,7 @@ assert.match(moduleSource, /async function selectCharacterForEditor\(getContext,
 assert.match(moduleSource, /await context\.selectCharacterById\(targetIndex\)/,
   'The native API still performs the host-supported character switch');
 const editorNavigationStart = moduleSource.indexOf('async function selectCharacterForEditor(');
-const editorNavigationEnd = moduleSource.indexOf('\\n    const GLOBAL_NAME', editorNavigationStart);
+const editorNavigationEnd = moduleSource.indexOf('const GLOBAL_NAME', editorNavigationStart);
 const editorNavigation = moduleSource.slice(editorNavigationStart, editorNavigationEnd);
 assert.ok(editorNavigation.indexOf('await openCharacterManagementDrawer(waitForNativeCondition)')
   < editorNavigation.indexOf('await context.selectCharacterById(targetIndex)'),

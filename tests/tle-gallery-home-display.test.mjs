@@ -98,7 +98,7 @@ const context = {
     this.lastSelectionOptions = options;
     if (!alreadySelected) {
       drawerWasOpenWhenSelectionStarted = drawerContent.classList.contains('openDrawer');
-      await new Promise(resolve => setTimeout(resolve, 35));
+      await new Promise(resolve => setTimeout(resolve, 5));
       nativeSelectionCompleted = true;
     }
     this.menuType = 'character_edit';
@@ -187,7 +187,7 @@ vm.createContext(sandbox);
 assert.match(source, /async function selectCharacterForEditor\(getContext, targetIndex, expectedAvatar, waitForNativeCondition\)/);
 assert.match(source, /await context\.selectCharacterById\(targetIndex\)/);
 const editorFlowStart = source.indexOf('async function selectCharacterForEditor(');
-const editorFlowEnd = source.indexOf('\\n    const GLOBAL_NAME', editorFlowStart);
+const editorFlowEnd = source.indexOf('const GLOBAL_NAME', editorFlowStart);
 const editorFlow = source.slice(editorFlowStart, editorFlowEnd);
 assert.ok(editorFlow.indexOf('await openCharacterManagementDrawer(waitForNativeCondition)')
   < editorFlow.indexOf('await context.selectCharacterById(targetIndex)'),
