@@ -18,6 +18,7 @@ const sessionMaskSource = read('modules/src/session-mask.js');
 const sessionCompanionSource = read('modules/src/session-companion.js');
 const organizerContentSource = read('modules/src/organizer-content.js');
 const galleryHomeSource = read('modules/src/gallery-home-1.1.2.js');
+const stableGalleryHomeSource = read('modules/src/gallery-home-1.1.1.js');
 const chatFadeSource = read('modules/src/chat-fade.js');
 const chatScrollBottomSource = read('modules/src/chat-scroll-bottom.js');
 
@@ -118,6 +119,22 @@ assert.equal(galleryHome.size_bytes, Buffer.byteLength(galleryHomeSource, 'utf8'
 assert.doesNotMatch(galleryHomeSource, /^\s*import\s/m,
   'The verified remote Gallery Home module must be self-contained.');
 
+const stableGalleryHome = stableV2.modules.find(module => module.id === 'gallery.home');
+assert.ok(stableGalleryHome);
+assert.equal(stableGalleryHome.version, '1.1.1');
+assert.equal(stableGalleryHome.api_version, 2);
+assert.equal(stableGalleryHome.parent_id, null);
+assert.deepEqual(stableGalleryHome.dependencies, []);
+assert.deepEqual(stableGalleryHome.permissions, ['host:window', 'host:document']);
+assert.equal(stableGalleryHome.enabled_by_default, true);
+assert.equal(stableGalleryHome.source_commit, 'caefcd5edd39c80ccbe12801bdf7a20f0d29f48a');
+assert.equal(stableGalleryHome.source_path, 'modules/src/gallery-home-1.1.1.js');
+assert.equal(stableGalleryHome.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + stableGalleryHome.source_commit + '/' + stableGalleryHome.source_path);
+assert.equal(stableGalleryHome.sha256, createHash('sha256').update(stableGalleryHomeSource, 'utf8').digest('hex'));
+assert.equal(stableGalleryHome.size_bytes, Buffer.byteLength(stableGalleryHomeSource, 'utf8'));
+assert.notEqual(stableGalleryHome.source_commit, galleryHome.source_commit,
+  'Stable must retain its immutable Gallery Home pin while Test advances independently.');
+
 const chatFade = test.modules.find(module => module.id === 'chat.fade');
 assert.ok(chatFade);
 assert.equal(chatFade.version, '1.0.0');
@@ -197,8 +214,8 @@ assert.equal(sessionMask.size_bytes, Buffer.byteLength(sessionMaskSource, 'utf8'
 
 assert.deepEqual(stable.modules, [session, sessionFloor],
   'Legacy Stable manifest must remain compatible with Core v0.3.313 and earlier.');
-assert.deepEqual(stableV2.modules, [session, sessionCompanion, sessionFloor, sessionMask, organizerContent, galleryHome, chatFade, chatScrollBottom],
-  'Stable API v2 must promote all approved production modules using their exact immutable Test pins.');
+assert.deepEqual(stableV2.modules, [session, sessionCompanion, sessionFloor, sessionMask, organizerContent, stableGalleryHome, chatFade, chatScrollBottom],
+  'Stable API v2 must retain its own immutable pins for the approved production modules, independently of newer Test-channel module versions.');
 
 assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
 assert.equal(schema.$defs.module.required.includes('source_commit'), true);
@@ -209,4 +226,4 @@ assert.equal(schema.$defs.module.required.includes('parent_id'), true);
 assert.equal(schema.$defs.module.required.includes('permissions'), true);
 assert.equal(schema.$defs.module.properties.source_url.pattern.includes('raw\\.githubusercontent\\.com'), true);
 
-console.log('TLE module manifests passed: legacy Stable compatibility, eight approved Stable modules and Test-only Avatar/Smoke pins are verified.');
+console.log('TLE module manifests passed: legacy Stable compatibility, eight independently pinned Stable modules, Test Gallery Home update and Test-only Avatar/Smoke pins are verified.');
