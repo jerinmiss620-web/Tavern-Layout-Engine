@@ -143,7 +143,7 @@ dom.window.fetch = async (url, options = {}) => {
   throw new Error('Unexpected request: ' + url);
 };
 
-const sandbox = { window: dom.window, document: dom.window.document, console: { log() {}, warn() {}, error() {} } };
+const sandbox = { window: dom.window, document: dom.window.document, console };
 vm.createContext(sandbox);
 vm.runInContext(source, sandbox, {
   filename: 'gallery-home.js',
