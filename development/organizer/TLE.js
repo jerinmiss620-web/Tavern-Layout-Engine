@@ -17122,40 +17122,46 @@ function createTLEGalleryHome(window, document) {
 
     async function openCharacterManagement(avatar) {
         const found = findCharacter(avatar);
-        if (found.index < 0 || !found.context || typeof found.context.selectCharacterById !== 'function') {
+        if (found.index < 0 || !found.context) {
             reportError('当前环境无法打开角色编辑界面。');
             return false;
         }
         try {
-            // The context API owns the same character index used by the native
-            // selection flow. Selecting a different character loads its chat first;
-            // the native selected-character header then opens that character's editor.
-            const nativeIndex = found.index;
+            // Use the host's exported APIs directly. Do not synthesize a click on
+            // #rm_button_selected_ch: that creates a second DOM event path.
+            const native = await importHostModule('/script.js');
+            if (!native || !Array.isArray(native.characters)
+                || typeof native.selectCharacterById !== 'function'
+                || typeof native.select_selected_character !== 'function') {
+                throw new Error('酒馆原生角色编辑 API 不可用。');
+            }
+
+            let nativeIndex = native.characters.findIndex(character => character && character.avatar === avatar);
+            if (nativeIndex < 0) throw new Error('原生角色列表中找不到目标角色。');
+
             const previous = getContext();
             const previousIndex = previous?.this_chid ?? previous?.characterId;
             if (String(previousIndex) !== String(nativeIndex) || previous?.groupId != null) {
-                await found.context.selectCharacterById(nativeIndex, { switchMenu: true });
+                await native.selectCharacterById(nativeIndex, { switchMenu: true });
             }
 
+            // Re-resolve by the stable avatar key after the asynchronous chat switch.
+            nativeIndex = native.characters.findIndex(character => character && character.avatar === avatar);
             const refreshed = findCharacter(avatar);
             const active = getContext();
             const activeIndex = active?.this_chid ?? active?.characterId;
-            if (refreshed.index < 0 || refreshed.character?.avatar !== avatar
+            if (nativeIndex < 0 || refreshed.index < 0 || refreshed.character?.avatar !== avatar
                 || String(activeIndex) !== String(nativeIndex) || active?.groupId != null) {
                 throw new Error('未能选中目标角色，取消打开编辑器。');
             }
 
-            // Reuse the native header's registered click handler. In TauriTavern,
-            // selectCharacterById() intentionally opens the editor only when the
-            // character is already selected; this button is the native second step
-            // after switching to a different character.
-            const editorButton = document.getElementById('rm_button_selected_ch');
-            if (!editorButton || typeof editorButton.click !== 'function') {
-                throw new Error('未找到酒馆原生当前角色编辑按钮。');
-            }
-            editorButton.click();
+            // This is the same native editor entry used by the host's own navigation.
+            await Promise.resolve(native.select_selected_character(nativeIndex, { switchMenu: true }));
 
-            const expectedName = String(refreshed.character?.name || refreshed.character?.data?.name || '').trim();
+            const expectedName = String(native.characters[nativeIndex]?.name
+                || refreshed.character?.name
+                || refreshed.character?.data?.name
+                || '').trim();
             const editorReady = await waitForNativeCondition(() => {
                 const rightPanel = document.getElementById('right-nav-panel');
                 const editPanel = document.getElementById('rm_ch_create_block');
@@ -17172,7 +17178,7 @@ function createTLEGalleryHome(window, document) {
                 const nameField = document.getElementById('character_name_pole');
                 if (rightPanel?.dataset.menuType !== 'character_edit'
                     || !editPanel || window.getComputedStyle(editPanel).display === 'none') {
-                    throw new Error('酒馆原生当前角色按钮未能切换到角色编辑面板。');
+                    throw new Error('酒馆原生编辑 API 未能切换到角色编辑面板。');
                 }
                 if (!nameField || (expectedName && String(nameField.value || '').trim() !== expectedName)) {
                     throw new Error('原生编辑面板未载入目标角色资料。');
@@ -17185,7 +17191,6 @@ function createTLEGalleryHome(window, document) {
             return false;
         }
     }
-
     async function openCharacterGreetingEditor(avatar, entry) {
         const opened = await openCharacterManagement(avatar);
         if (!opened) return false;
