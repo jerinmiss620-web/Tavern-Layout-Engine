@@ -197,7 +197,7 @@ assert.doesNotMatch(moduleSource, /min-height: 36px/,
 assert.match(moduleSource, /getElementById\('rm_button_selected_ch'\)/);
 assert.doesNotMatch(moduleSource, /data-menu-type="character_edit"/);
 assert.match(moduleSource, /character_name_pole/);
-assert.doesNotMatch(moduleSource, /menuType !== 'character_edit'/);
+assert.match(moduleSource, /rightPanel\?\.dataset\.menuType !== 'character_edit'/);
 assert.match(moduleSource, /function getCharacterAttributionLabel\(character\)/);
 assert.match(moduleSource, /data\?\.creator/);
 assert.match(moduleSource, /data\?\.tags/);
