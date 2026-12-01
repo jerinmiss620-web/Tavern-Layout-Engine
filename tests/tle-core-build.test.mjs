@@ -263,7 +263,10 @@ if (testCore.includes('main/modules/stable.json') && !testCore.includes('main/mo
   assert.ok(testCore.includes('main/modules/stable-v2.json'),
     'New Test Core must use the versioned Stable API-v2 manifest path.');
 }
-expectedTestCore = normalizePerformanceSamplerOverlay(expectedTestCore);\nassert.ok(developmentCore.includes('createTLEPerformanceSampler'), 'Development Core must carry the opt-in performance sampler.');\nassert.ok(!stableCore.includes('createTLEPerformanceSampler'), 'Published Stable Core must remain unchanged by the diagnostic-only candidate.');\nassert.equal(testCore, expectedTestCore,
+expectedTestCore = normalizePerformanceSamplerOverlay(expectedTestCore);
+assert.ok(developmentCore.includes('createTLEPerformanceSampler'), 'Development Core must carry the opt-in performance sampler.');
+assert.ok(!stableCore.includes('createTLEPerformanceSampler'), 'Published Stable Core must remain unchanged by the diagnostic-only candidate.');
+assert.equal(testCore, expectedTestCore,
   'The immutable Test candidate must match the assembled Core after normalizing release versions, its channel-specific Stable Manifest path and the separately verified Module Loader bundle.');
 const galleryEndIndex = developmentCore.indexOf('/* TLE_GALLERY_HOME_END */');
 const moduleKernelIndex = developmentCore.indexOf('const moduleKernel = TLEModuleKernelBundle.createModuleKernel(');
