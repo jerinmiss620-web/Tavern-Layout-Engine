@@ -185,7 +185,7 @@ assert.equal(session.sha256, createHash('sha256').update(sessionParentSource, 'u
 assert.equal(session.size_bytes, Buffer.byteLength(sessionParentSource, 'utf8'));
 
 assert.ok(sessionFloor);
-assert.equal(sessionFloor.version, '1.0.3');
+assert.equal(sessionFloor.version, '1.0.4');
 assert.equal(sessionFloor.api_version, 2);
 assert.equal(sessionFloor.parent_id, 'session');
 assert.deepEqual(sessionFloor.dependencies, []);
