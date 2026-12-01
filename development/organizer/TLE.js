@@ -6075,6 +6075,11 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   // section while keeping the original UI disclosure state unchanged.
   let reasoningDisclosureInitPending = false;
   let reasoningDisclosureInitDone = false;
+  function markReasoningDisclosureInitialized() {
+    reasoningDisclosureInitDone = true;
+    state.advancedFormattingInitObserver?.disconnect();
+    state.advancedFormattingInitObserver = null;
+  }
   function initializeReasoningDisclosure() {
     if (state.destroyed || reasoningDisclosureInitPending || reasoningDisclosureInitDone) return;
     const panel = HOST_DOC.querySelector('#AdvancedFormatting.openDrawer, #advanced_formatting.openDrawer');
@@ -6083,7 +6088,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     const mountedSelect = panel.querySelector('#reasoning_select') || HOST_DOC.querySelector('#reasoning_select');
     if (mountedSelect?.value) {
       rememberReasoningFormat(mountedSelect.selectedOptions?.[0]?.textContent?.trim() || mountedSelect.value);
-      reasoningDisclosureInitDone = true;
+      markReasoningDisclosureInitialized();
       queueInfoRefresh();
       return;
     }
@@ -6105,7 +6110,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       const select = panel.querySelector('#reasoning_select') || HOST_DOC.querySelector('#reasoning_select');
       if (select?.value) {
         rememberReasoningFormat(select.selectedOptions?.[0]?.textContent?.trim() || select.value);
-        reasoningDisclosureInitDone = true;
+        markReasoningDisclosureInitialized();
       }
       // Restore the user's original collapsed/expanded state after capturing.
       if (!wasOpen && target.isConnected) target.open = false;
@@ -19815,7 +19820,6 @@ function createTLEGalleryHome(window, document) {
   state.themeObserver.observe(HOST_DOC.body, {
     childList: true,
     subtree: true,
-    characterData: true,
     // TT may reveal an already-mounted Advanced Formatting drawer without
     // inserting new nodes. Refresh when its drawer state changes.
     attributes: true,

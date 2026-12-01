@@ -179,6 +179,26 @@ expectedTestCore = expectedTestCore.slice(0, expectedLoaderStart)
   + testCore.slice(testLoaderStart, testLoaderEnd + moduleLoaderEnd.length)
   + expectedTestCore.slice(expectedLoaderEnd + moduleLoaderEnd.length);
 
+// The performance audit candidate intentionally changes only the Core observer lifecycle.
+function restoreRegionFromReference(source, reference, startMarker, endMarker, label) {
+  const start = source.indexOf(startMarker), end = source.indexOf(endMarker, start);
+  const referenceStart = reference.indexOf(startMarker), referenceEnd = reference.indexOf(endMarker, referenceStart);
+  assert.ok(start >= 0 && end > start && referenceStart >= 0 && referenceEnd > referenceStart,
+    'Cannot restore ' + label + ' from the pinned Test Core');
+  return source.slice(0, start) + reference.slice(referenceStart, referenceEnd) + source.slice(end);
+}
+expectedTestCore = restoreRegionFromReference(
+  expectedTestCore, testCore,
+  '  state.themeObserver.observe(HOST_DOC.body, {',
+  '  // Refresh only on host UI mutations/events; no timer or continuous DOM polling.',
+  'theme observer',
+);
+expectedTestCore = replaceFunctionWithBaseline(expectedTestCore, testCore, 'initializeReasoningDisclosure');
+expectedTestCore = expectedTestCore.replace(
+  /  function markReasoningDisclosureInitialized\(\) \{[\s\S]*?\n  \}\n/,
+  '',
+);
+
 // Gallery Home is independently versioned and pinned by modules/test.json.
 const galleryStartMarker = '/* TLE_GALLERY_HOME_START */';
 const galleryEndMarker = '/* TLE_GALLERY_HOME_END */';
