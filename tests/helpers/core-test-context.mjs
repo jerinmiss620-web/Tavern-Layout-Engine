@@ -501,14 +501,6 @@ function restoreSessionShortcutsForStableComparison(source, reference) {
     + reference.slice(referenceStart, referenceEnd)
     + normalized.slice(currentEnd);
 
-  normalized = insertFunctionsBefore(
-    normalized, reference, ['setChatToolsDoubleClickTarget'],
-    '  function setChatQuickActionsEnabled(', 'Stable Session Hero preference setter',
-  );
-  normalized = insertFunctionsBefore(
-    normalized, reference, ['clearChatToolsClickTimer'],
-    '  function handleChatToolsButtonClick(', 'Stable Session Hero click timer cleanup',
-  );
 
   for (const name of [
     'setChatShortcutDestination',
@@ -522,18 +514,6 @@ function restoreSessionShortcutsForStableComparison(source, reference) {
   ]) {
     normalized = replaceFunctionFromReference(normalized, reference, name);
   }
-  normalized = replaceOnce(
-    normalized,
-    '    const chatToolsEnabledSetting = event.target.closest?.(\'[data-tle-setting="chat-tools-enabled"]\');\n    if (chatToolsEnabledSetting) setChatToolsEnabled(chatToolsEnabledSetting.checked);\n',
-    '    const chatToolsEnabledSetting = event.target.closest?.(\'[data-tle-setting="chat-tools-enabled"]\');\n    if (chatToolsEnabledSetting) setChatToolsEnabled(chatToolsEnabledSetting.checked);\n\n    const chatToolsDoubleClickTargetSetting = event.target.closest?.(\'[data-tle-setting="chat-tools-double-click-target"]\');\n    if (chatToolsDoubleClickTargetSetting) setChatToolsDoubleClickTarget(chatToolsDoubleClickTargetSetting.value);\n',
-    'Stable Session Hero settings change handler',
-  );
-  normalized = replaceOnce(
-    normalized,
-    '  function destroy() {\n    if (state.destroyed) return;\n',
-    '  function destroy() {\n    if (state.destroyed) return;\n    clearChatToolsClickTimer();\n',
-    'Stable Session Hero click timer teardown',
-  );
   return normalized;
 }
 export function normalizeCoreSource(source, referenceSource = null) {
@@ -570,6 +550,24 @@ export function normalizeCoreSource(source, referenceSource = null) {
       }
       normalized = replaceFunctionFromReference(normalized, referenceSource, 'openQuickGroupManager');
       normalized = restoreSessionShortcutsForStableComparison(normalized, referenceSource);
+      // Restore the pre-audit Core observer block for Stable-equivalence comparison.
+      const themeObserverStart = '  state.themeObserver.observe(HOST_DOC.body, {';
+      const themeObserverEnd = '  // Refresh only on host UI mutations/events; no timer or continuous DOM polling.';
+      const currentThemeObserverStart = normalized.indexOf(themeObserverStart);
+      const currentThemeObserverEnd = normalized.indexOf(themeObserverEnd, currentThemeObserverStart);
+      const referenceThemeObserverStart = referenceSource.indexOf(themeObserverStart);
+      const referenceThemeObserverEnd = referenceSource.indexOf(themeObserverEnd, referenceThemeObserverStart);
+      assert.ok(currentThemeObserverStart >= 0 && currentThemeObserverEnd > currentThemeObserverStart
+        && referenceThemeObserverStart >= 0 && referenceThemeObserverEnd > referenceThemeObserverStart,
+      'Cannot isolate the Core theme observer during Stable-equivalence normalization');
+      normalized = normalized.slice(0, currentThemeObserverStart)
+        + referenceSource.slice(referenceThemeObserverStart, referenceThemeObserverEnd)
+        + normalized.slice(currentThemeObserverEnd);
+      normalized = replaceFunctionFromReference(normalized, referenceSource, 'initializeReasoningDisclosure');
+      if (/^  function markReasoningDisclosureInitialized\(/m.test(normalized)
+        && !/^  function markReasoningDisclosureInitialized\(/m.test(referenceSource)) {
+        normalized = removeFunctionBlock(normalized, 'markReasoningDisclosureInitialized');
+      }
       // Engine Panel presentation is intentionally being reorganized in the
       // Test Core. Restore the Stable panel implementation for this comparison
       // while dedicated UI tests verify the new folds and version list.
