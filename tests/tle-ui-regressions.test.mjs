@@ -51,7 +51,7 @@ assert.match(optionalCard, /tle-optional-summary/);
 assert.match(optionalCard, /tle-optional-meta/);
 assert.match(optionalCard, /tle-optional-status/);
 assert.match(optionalCard, /tle-optional-more/);
-assert.match(core, /tle-optional-package-list[\\s\\S]*optionalCardMarkup\\('wallpaper'\\)[\\s\\S]*optionalCardMarkup\\('override'\\)/,
+assert.match(core, /tle-optional-package-list[\s\S]*optionalCardMarkup\('wallpaper'\)[\s\S]*optionalCardMarkup\('override'\)/,
   'Both optional packages must be rendered inside a separated card list.');
 
 const cardStart = style.indexOf('#${ID.panel} .tle-optional-package-list {');
@@ -63,14 +63,14 @@ for (const rule of ['display: grid;', 'gap: 12px;', 'border-radius: 12px;', 'pad
 }
 
 const infoStyle = style.slice(style.indexOf('#${ID.panel} .tle-info-settings {'), style.indexOf('#${ID.panel} .tle-info-subheading {'));
-assert.match(infoStyle, /grid-template-columns: minmax\\(0,1fr\\) repeat\\(3,48px\\)/,
+assert.match(infoStyle, /grid-template-columns: minmax\(0,1fr\) repeat\(3,48px\)/,
   'Information-station option columns must have fixed, matching widths.');
 assert.match(infoStyle, /tle-info-option-disabled/);
 
 const infoRenderer = functionBlock('renderInfoSettings');
 assert.match(infoRenderer, /tle-info-option-disabled/);
 assert.match(infoRenderer, /fa-solid fa-ban/);
-assert.doesNotMatch(infoRenderer, /<small>仅跳转<\\/small>/,
+assert.doesNotMatch(infoRenderer, /<small>仅跳转/,
   'Unsupported quick switch must use an aligned disabled icon, not a text label.');
 
 const quickCatalog = functionBlock('quickCatalog');
