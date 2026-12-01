@@ -10,7 +10,7 @@
     "source_commit": "72df0958bd5e084cfadb6415e24624282e92e6a5",
     "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/72df0958bd5e084cfadb6415e24624282e92e6a5/test-releases/v0.3.354/TLE.js",
     "changelog_path": "test-releases/v0.3.354/CHANGELOG.md",
-    "sha256": "2edbe2d6d1e0ffb5d0407b3c896f3a0d33a6e73a1fc1421f65c52999741c212e",
+    "sha256": "774c3c300daddb16e62c30b75ea103764b5931f82078a13628b7bcc29599aeaf",
     "size_bytes": 958470
   },
   "status": "TEST Core v0.3.353 · fixes the Test module manifest route so Test Loader 0.3.8 can receive independent module updates; Session Floor 1.0.3 available. Stable Core v0.3.351 unchanged.",
