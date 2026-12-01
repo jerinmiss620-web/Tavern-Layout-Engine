@@ -207,7 +207,7 @@ assert.deepEqual(sessionMask.dependencies, []);
 assert.deepEqual(sessionMask.permissions, ['services:session-pages', 'services:chat-context', 'host:window', 'host:document']);
 assert.equal(sessionMask.enabled_by_default, true);
 assert.match(sessionMask.source_commit, /^[a-f0-9]{40}$/);
-assert.equal(sessionMask.source_path, 'modules/candidates/session-mask.js');
+assert.equal(sessionMask.source_path, 'modules/src/session-mask.js');
 assert.equal(sessionMask.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + sessionMask.source_commit + '/' + sessionMask.source_path);
 assert.equal(sessionMask.sha256, createHash('sha256').update(sessionMaskSource, 'utf8').digest('hex'));
 assert.equal(sessionMask.size_bytes, Buffer.byteLength(sessionMaskSource, 'utf8'));
