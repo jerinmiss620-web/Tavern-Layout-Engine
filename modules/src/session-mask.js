@@ -1236,7 +1236,10 @@ export default function createSessionMaskModule(context) {
     style.textContent = STYLE_TEXT;
     (HOST_DOC.head || HOST_DOC.documentElement).appendChild(style);
     pageRoot = page;
-    state.chatTools.panel = container;
+    // Shared controls and render helpers query from the whole Session panel,
+    // while pageRoot remains the registry-owned page section.
+    const sessionPanel = container.parentElement || container;
+    state.chatTools.panel = sessionPanel;
     const onClick = event => {
       const actionButton = event.target?.closest?.('[data-mask-hero-action]');
       if (!actionButton || !page.contains(actionButton)) return;
@@ -1301,7 +1304,7 @@ export default function createSessionMaskModule(context) {
       style?.remove();
       if (pageRoot === page) pageRoot = null;
       if (pageContainer === container) pageContainer = null;
-      if (state.chatTools.panel === container) state.chatTools.panel = null;
+      if (state.chatTools.panel === sessionPanel) state.chatTools.panel = null;
     };
   }
 
