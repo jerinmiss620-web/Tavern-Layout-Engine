@@ -687,7 +687,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
       'chatTools: Boolean(state.chatTools.observer)', 'Session Floor diagnostics observer field');
     normalized = replaceOnce(normalized, '    modules: moduleKernel,\n    moduleLoader,\n    moduleApiVersion: moduleKernel.apiVersion,\n', '', 'Core public API');
 
-    if (!referenceSource?.includes('function collectModuleRuntimeSnapshot()')) {
+    if (referenceSource && !referenceSource.includes('function collectModuleRuntimeSnapshot()')) {
     const sharedModuleHealthUi = [
       '        <div class="tle-module-health" data-tle-module-health>',
       '          <div class="tle-row"><strong>模块内部版本与状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>',
@@ -803,7 +803,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
   normalized = normalized.replace(/^\s*pageRegistryUI: null,\n/m, '');
   normalized = stripSessionCompanionLegacy(normalized);
   normalized = normalized.replaceAll('data-page="session.mask"', 'data-page="mask"');
-  if (!referenceSource?.includes('function collectModuleRuntimeSnapshot()')) {
+  if (referenceSource && !referenceSource.includes('function collectModuleRuntimeSnapshot()')) {
     const moduleHealthCssStart = normalized.indexOf('      #${ID.panel} .tle-module-health {');
     if (moduleHealthCssStart >= 0) {
     const moduleHealthCssEndMarker = '      #${ID.panel} .tle-module-health [data-tle-module-health-updated] {';
