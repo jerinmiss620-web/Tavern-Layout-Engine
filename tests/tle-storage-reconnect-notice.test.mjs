@@ -6,7 +6,7 @@ import { IDBFactory } from 'fake-indexeddb';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const bootstrap = read('loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js');
-const loader = read('loader/runtime/v0.3.6/TLE-Remote-Loader.js');
+const loader = read('tests/fixtures/legacy/runtime-v0.3.6.js');
 const WEBKIT_LOST = 'Connection to Indexed Database server lost. Refresh the page to try again';
 const span = (source, a, b) => {
   const start = source.indexOf(a);

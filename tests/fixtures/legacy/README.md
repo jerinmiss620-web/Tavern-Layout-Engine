@@ -13,7 +13,7 @@
 - `bootstrap-v1.0.0.js/json`、`bootstrap-v1.0.2.js/json`：旧版启动、忙碌重试及存储兼容回归。
 - `bootstrap-v1.0.4.js/json`：历史诊断弹窗行为回归。
 - `core-v0.3.203.js/json`、`core-v0.3.204.js/json`、`core-v0.3.205.js`、`core-v0.3.207.js`、`core-v0.3.260.js`：旧 Core 结构、兼容迁移及诊断回归。
-- `stable-loader-v0.3.1.js/json`、`stable-loader-v0.3.2.js/json`、`test-loader-v0.3.0.js/json`、`runtime-v0.3.3.js`：旧更新链与缓存迁移回归。
+- `stable-loader-v0.3.1.js/json`、`stable-loader-v0.3.2.js/json`、`test-loader-v0.3.0.js/json`、`runtime-v0.3.3.js`、`runtime-v0.3.6.js`：旧更新链、缓存迁移与 WebKit IndexedDB 重连回归。
 - `mask-hero-test-core-v0.3.302.js`：已归档的 Mask Hero 测试 Core；仅供兼容性回归，不作为安装入口。
 - `mask-hero-test-loader-v0.3.0.js/json`：Mask Hero 独立测试 Loader 与匹配安装包的原始字节，仅供通道兼容回归。
 
