@@ -1,16 +1,18 @@
 # TLE Development Work State
 
-Updated: 2026-12-01
+Updated: 2026-12-02
 
 ## Current Stable promotion
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`.
 - Release branch: `release/stable-core-0.3.350-clean-promotion-20261201`, created from current `main`.
-- Candidate Stable Core: `v0.3.350`.
+- Current Stable Core: `v0.3.351`.
 - Stable Loader Runtime: `0.3.7` (unchanged).
 - Bootstrap: `1.0.6` (unchanged).
 - Legacy `modules/stable.json`: unchanged for Core v0.3.313 and earlier.
-- Test Core: `v0.3.349`; Test Loader: `0.3.8`; Test compatibility branch: `integration/phase-3.6.3-scroll-bottom-20261130`. Keep that branch until no supported Test Loader depends on its URL.
+- Current Test Core: `v0.3.355`; Test Loader: `0.3.8`.
+- Current Test child modules: `session.floor@1.0.5`, `session.mask@1.0.3` (display name: 伪装侠), `session.companion@1.0.4`.
+- Stable Core `v0.3.351`, Stable Loader `0.3.7` and Bootstrap `1.0.6` remain unchanged.
 
 ## Stable API v2 — 9 production modules
 
@@ -30,7 +32,7 @@ HD Avatar and Core Services Smoke remain Test-only.
 
 - The promotion branch starts from current `main`; the 149-commit integration history is not merged wholesale.
 - Test release snapshots v0.3.340–v0.3.349 are not copied into the Stable release tree.
-- Session Mask v1.0.1 is consolidated into the canonical `modules/src/` source path; no candidate copy is published.
+- 伪装侠（Session Mask）v1.0.1 is consolidated into the canonical `modules/src/` source path; no candidate copy is published.
 - Session Shortcuts v2.4.2 is promoted as an independent module and pinned by immutable Commit, SHA-256 and UTF-8 byte size.
 - Core v0.3.350 is assembled from the authoritative Core source and module build inputs. New panels render native fold structures directly; legacy DOM migration runs only for panels retained from an older Core.
 - Stable and Test manifests share identical pins for all nine production modules.
@@ -60,3 +62,12 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Session Shortcuts 2.4.3 新增按需原生扩展顶层折叠互斥托管；不操作嵌套子折叠，停用后移除监听。
 - Stable Core 候选提升至 0.3.351；Stable Loader 0.3.7 与 Bootstrap 1.0.6 保持不变。
 - 旧 Test Loader 0.3.8 仍依赖的测试兼容分支暂不删除；其余废弃分支与测试快照待正式合并及引用审计后清理。
+
+
+## 2026-12-02 · Floor status consolidation and Session Mask rename
+
+- Test-only `session.floor@1.0.5`: one dynamic status line is placed at the top of the Floor tab; it reports the active chat message count/mesid or Quick Hide validation/preview. The duplicate helper under Quick Hide and the repeated count below the hidden-range panel are removed.
+- All original Floor actions remain: jump, range hide/restore, hidden-range summary/copy and Hidden Floor Guard recovery/acceptance controls. Quick Hide is additive.
+- Test-only `session.mask@1.0.3` is displayed as **伪装侠**. The stable module ID, existing localStorage plan key, avatar IndexedDB store, saved plans and reversible display-layer behavior remain unchanged.
+- Test Core `v0.3.355` carries the Core setting-label rename. Test Loader `0.3.8` remains unchanged. Stable Core `v0.3.351`, Stable Loader `0.3.7`, Bootstrap `1.0.6` and Stable API v2 pins remain unchanged.
+- Next phase: real-data performance optimization using opt-in sampler reports. Priorities: narrow/merge overlapping Core observers; process HD Avatar mutations incrementally; reduce Session Shortcuts DOM triggers; profile Gallery Home observers; then optimize active Disguise Hero and Hidden Floor Guard work on long chats without weakening restoration/protection correctness. The old PR #74 is based on a stale main commit and is not to be merged as-is; recreate only validated changes on a fresh main-based branch.

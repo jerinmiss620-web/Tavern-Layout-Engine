@@ -47,7 +47,7 @@
 | Organizer Batch bundle | 21–2766 | 由 `development/organizer/batch/controller.js` 及其依赖打包生成，嵌入 `TLE_CONTENT_BUNDLE` |
 | Module Kernel bundle | 2767–3545 | 由 `development/core/module-kernel.js` 生成 |
 | Module Loader bundle | 3547–4497 | 由 `development/core/module-loader.js` 生成 |
-| Core 业务单体 | 4498–22588 | 导航、设置、信息站、资源快切、整理侠、渐隐侠、隐藏楼层保护、配套侠、打码侠、会话侠、诊断、全局搜索、工作区布局等 |
+| Core 业务单体 | 4498–22588 | 导航、设置、信息站、资源快切、整理侠、渐隐侠、隐藏楼层保护、配套侠、伪装侠、会话侠、诊断、全局搜索、工作区布局等 |
 | HD Avatar | 22589–22885 | 由 `development/avatar-engine/avatar-engine.js` 生成；另有远程 Test 模块源码 |
 | Gallery Home | 22886–24809 | 由 `development/gallery-home/gallery-home.js` 生成 |
 | Core Services registry / 销毁与启动接线 | 24810–25507 | 全局事件、Observer、模块启动、功能清理和 Core destroy |
@@ -101,7 +101,7 @@
 - 楼层侠
 - 最近聊天
 - 配套方案
-- 打码侠（默认关闭）
+- 伪装侠（默认关闭）
 
 建议模块层级：
 
@@ -109,7 +109,7 @@
 session                         会话侠父模块 / 页面容器
 ├── session.floor               楼层侠
 ├── session.companion            配套侠
-└── session.mask                 打码侠
+└── session.mask                 伪装侠
 ```
 
 最近聊天先作为父模块的内置页面保留，不在第一轮额外拆成独立远程模块。会话快捷操作也先由父模块管理。
@@ -126,7 +126,7 @@ session                         会话侠父模块 / 页面容器
 
 当前「启用会话侠」设置是**入口 / 面板可见性开关，不等同于 Module Kernel 的 parent stop**：
 
-- `setChatToolsEnabled(false)` 会隐藏入口、关闭浮窗，并关闭打码侠。
+- `setChatToolsEnabled(false)` 会隐藏入口、关闭浮窗，并关闭伪装侠。
 - 它不会调用 `companionCleanup()`；配套侠仍会监听角色 / 聊天变化并执行已配置的自动方案。
 - 隐藏楼层保护目前在会话侠创建时启动，Core 完整卸载时才执行停止。
 - 配套侠的方案页虽然挂在会话侠里，但它的后台自动套用不依赖浮窗处于打开状态。
@@ -173,7 +173,7 @@ organizer                       整理侠父模块 / 原生抽屉
 
 当前 `state` 对象直接保存多个功能的运行状态，包括：
 
-- `state.chatTools`：父浮窗、隐藏楼层保护、最近聊天、打码侠。
+- `state.chatTools`：父浮窗、隐藏楼层保护、最近聊天、伪装侠。
 - `state.chatFade`：渐隐侠壁纸镜像、伪元素、Observer 和动画帧。
 - `state.scrollBottom`：回底按钮、聊天节点、生成状态与事件监听。
 - `state.organizerPanel` / `state.organizerObserver`。
@@ -186,7 +186,7 @@ organizer                       整理侠父模块 / 原生抽屉
 
 至少以下能力被多个功能共同使用，不能复制成多份：
 
-- `getActiveChatActionContext()`：会话操作、隐藏楼层保护、打码侠、聊天工具都使用。
+- `getActiveChatActionContext()`：会话操作、隐藏楼层保护、伪装侠、聊天工具都使用。
 - `isNativeGenerationVisible()`：配套侠和回底侠等功能使用。
 - `quickCatalog()` / `applyQuickChoice()`：配套侠、信息站快切和资源管理共用。
 - 原生聊天事件源、角色身份、当前聊天标识、slash command 和通知能力。
@@ -248,7 +248,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 ### Phase 3.2 · 会话侠父模块 + Session Page Registry
 
 - 已完成：Core-owned Session Page Registry，现有会话侠唯一浮窗使用动态 Tab / 页面注册；Test-only `session` 父模块与 `session.registry-smoke` 子模块曾用于注册、挂载和清理验收。
-- ST / TT 双宿主实机验收已通过：Test Core v0.3.310 与 Test Loader 0.3.3 正常加载；临时「模块测试」页显示 Registry PASS；原有楼层侠、最近聊天、配套方案、打码侠均正常；刷新和重新进入聊天后无重复标签、空白页面。
+- ST / TT 双宿主实机验收已通过：Test Core v0.3.310 与 Test Loader 0.3.3 正常加载；临时「模块测试」页显示 Registry PASS；原有楼层侠、最近聊天、配套方案、伪装侠均正常；刷新和重新进入聊天后无重复标签、空白页面。
 - Phase 3.2 只建立页面注册基础，既有业务逻辑当时仍留在 Core；当前 `session.registry-smoke` 是历史验收模块，不再是 Phase 3.2.1 当前 Test Manifest 的活动模块。
 - 不得把「启用会话侠」开关改成 Module Kernel parent stop；关闭面板入口不能停止配套侠后台自动套用。
 
@@ -262,13 +262,13 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - Test Loader 0.3.4 仅支持 GitHub Raw 单线路；TT 未能通过该 Test Loader 加载 v0.3.312，因此不再投入时间修补 Test Loader。正式 Loader 0.3.6 已有 jsDelivr → Fastly → GitHub Raw 多线路，Core 模块下载器也已补齐相同回退。
 - ST 实机验收通过；TT 正式更新链尚未通过实机确认，独立列为技术事项。**该事项不再阻塞 Phase 3.3 开发；发布验收状态必须如实记录。**
 
-### Phase 3.3 · 打码侠
+### Phase 3.3 · 伪装侠
 
 **状态：已完成代码提取与自动化回归；随 PR #40 集成**
 
 - 已将方案、规则、消息显示层替换、头像资产、IndexedDB、统一作用范围和页面样式提取为唯一权威源码 `modules/src/session-mask.js`。
 - 已注册为 `session.mask@1.0.0`，父模块为 `session`；Test Manifest 已固定源码 Commit、SHA-256 与 UTF-8 字节数。
-- Core 已删除原有 1,200+ 行打码侠业务实现，改由模块 API 接管设置开关；模块独立持有页面、样式、监听、Observer、RAF、Object URL 与清理生命周期。
+- Core 已删除原有 1,200+ 行伪装侠业务实现，改由模块 API 接管设置开关；模块独立持有页面、样式、监听、Observer、RAF、Object URL 与清理生命周期。
 - 保留原有 `tle.maskHero.plans.v1` 本地方案存储与 `TLEMaskHeroAssets` IndexedDB 数据结构，不迁移或重置用户数据。
 - 已新增 Manifest pin 检查与模块 UI / 生命周期 smoke test；PR #40 已建立。
 - 当前仍须闭环自动化 CI、构建一致性、重复应用 / 快速切换 / 资源回收回归；未完成前不进入 Stable promotion，也不宣称 TT 实机通过。
@@ -393,11 +393,11 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - Main CI Run `46263965195` 全量通过：Core 构建同步、模块生命周期、Floor 与 Hidden Floor Guard、Stable/Test Manifest、不可变源码远程校验，以及使用实际下载 Bootstrap / Loader / Core 文件的更新链重放均通过。
 - ST 实机验收通过。**TT 最终实机验收改为通过现有 Bootstrap 1.0.6 → Stable Loader 0.3.6 → Stable Core v0.3.313 正式链路进行**；不再要求用户修复或重测 Test Loader 0.3.4。
 
-**Phase 3.3 · 打码侠（Session Mask）**
+**Phase 3.3 · 伪装侠（Session Mask）**
 
-- 已将打码侠约 1,200 行业务逻辑与专属样式从 Core 移出，唯一权威源码为 `modules/src/session-mask.js`。
+- 已将伪装侠约 1,200 行业务逻辑与专属样式从 Core 移出，唯一权威源码为 `modules/src/session-mask.js`。
 - `session.mask@1.0.1` 作为 `session` 子模块注册，保留原方案存储 `tle.maskHero.plans.v1`、头像 IndexedDB、统一作用范围与可逆 DOM 变换。
-- Core 不再持有打码侠页面业务逻辑、点击处理或样式；模块通过 `session-pages` / `chat-context` 服务独立管理页面和聊天切换生命周期。
+- Core 不再持有伪装侠页面业务逻辑、点击处理或样式；模块通过 `session-pages` / `chat-context` 服务独立管理页面和聊天切换生命周期。
 - 自动化回归覆盖 DOM 规则、作用范围、原生编辑恢复、模块启停、页面卸载和资源清理；PR #40 的首轮完整 CI 已通过。
 - Stable Core / Loader / Bootstrap 与 Stable Manifest 未修改；TT 实机更新不作为模块化开发门槛。
 
@@ -463,7 +463,7 @@ PR #35 merged to `main` as `be544dde55d28a12ce6fa11528bd34239b6cd36f`; PR #36 co
 ### 完成边界
 
 - `modules/src/session-floor.js` 是楼层侠的唯一权威源码；Test Manifest 以不可变 Commit、SHA-256 和 UTF-8 字节数固定它。
-- `session.floor` 作为 `session` 的子模块注册动态页面。独立停用/卸载只清理自己的页面、观察器、数据库连接与生命周期订阅，不触碰会话侠容器、配套侠、打码侠或其他兄弟模块。
+- `session.floor` 作为 `session` 的子模块注册动态页面。独立停用/卸载只清理自己的页面、观察器、数据库连接与生命周期订阅，不触碰会话侠容器、配套侠、伪装侠或其他兄弟模块。
 - Core `chat-context` 提供只读聊天快照、原生命令执行及模块级 `subscribeLifecycle(handler)`；订阅接收 `CHAT_CHANGED`、`CHAT_LOADED` 和 `#chat` 根节点重建通知，并绑定模块 AbortSignal。
 - 原有隐藏楼层保护 IndexedDB 数据库 `TLEHiddenFloorGuard`、对象仓库 `chats`、记录 `schemaVersion: 1`、消息指纹匹配、恢复批次计算和安全校验算法保持不变。
 - 模块停止会中断待处理的 RAF、取消正在进行的 IndexedDB 事务、断开 MutationObserver、移除宿主事件订阅、关闭数据库并卸载动态页面。

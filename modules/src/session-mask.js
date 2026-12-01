@@ -1,4 +1,4 @@
-// TLE Session Mask module — extracted from the v0.3.312 Core implementation.
+// TLE Session Disguise module — extracted from the v0.3.312 Core implementation.
 // Keeps existing plan storage, IndexedDB assets, unified scope and reversible DOM transforms.
 const PAGE_ID = 'session.mask';
 const PLAN_STORAGE_KEY = 'tle.maskHero.plans.v1';
@@ -54,16 +54,16 @@ export default function createSessionMaskModule(context) {
   const registry = context?.services?.get?.('session-pages');
   const chatContext = context?.services?.get?.('chat-context');
   const sessionParent = context?.modules?.getAPI?.('session');
-  if (!signal || signal.aborted) throw new Error('Session Mask requires an active module AbortSignal.');
-  if (!HOST_WIN || !HOST_DOC) throw new Error('Session Mask requires host window and document permissions.');
+  if (!signal || signal.aborted) throw new Error('Session Disguise requires an active module AbortSignal.');
+  if (!HOST_WIN || !HOST_DOC) throw new Error('Session Disguise requires host window and document permissions.');
   if (!registry?.register || !registry?.setVisible || !chatContext?.getActive || !chatContext?.subscribeLifecycle) {
-    throw new Error('Session Mask requires session-pages and chat-context API v2 services.');
+    throw new Error('Session Disguise requires session-pages and chat-context API v2 services.');
   }
-  if (!sessionParent) throw new Error('Session Mask must run as a child of the Session parent module.');
+  if (!sessionParent) throw new Error('Session Disguise must run as a child of the Session parent module.');
 
   const maskHeroRuntime = {
     plans: maskHeroLoadPlans(), draft: maskHeroCreateEmptyDraft(), selectedPlanId: '',
-    status: '打码侠默认关闭。', dbPromise: null, scopeExpanded: false,
+    status: '伪装侠默认关闭。', dbPromise: null, scopeExpanded: false,
     assetHistory: [], assetHistoryUrls: new Map(), assetHistoryRequest: 0,
   };
   const runtime = {
@@ -81,8 +81,8 @@ export default function createSessionMaskModule(context) {
   const getActiveChatActionContext = () => chatContext.getActive();
   const notify = (kind, message) => {
     const toast = HOST_WIN.toastr?.[kind];
-    if (typeof toast === 'function') { try { toast.call(HOST_WIN.toastr, String(message || ''), '打码侠'); return; } catch {} }
-    try { HOST_WIN.console?.[kind === 'error' ? 'error' : 'info']?.('[TLE 打码侠] ' + String(message || '')); } catch {}
+    if (typeof toast === 'function') { try { toast.call(HOST_WIN.toastr, String(message || ''), '伪装侠'); return; } catch {} }
+    try { HOST_WIN.console?.[kind === 'error' ? 'error' : 'info']?.('[TLE 伪装侠] ' + String(message || '')); } catch {}
   };
 
   function maskHeroIsUnsafeRegex(pattern) {
@@ -367,7 +367,7 @@ export default function createSessionMaskModule(context) {
     const root = page?.querySelector('[data-mask-hero-root]');
     if (!root) return;
     if (!maskHeroEnabled) {
-      root.replaceChildren(maskHeroCreateNode('p', 'tle-mask-hero-note', '请先在 TLE 引擎面板中启用打码侠。'));
+      root.replaceChildren(maskHeroCreateNode('p', 'tle-mask-hero-note', '请先在 TLE 引擎面板中启用伪装侠。'));
       return;
     }
     const draft = maskHeroRuntime.draft || maskHeroCreateEmptyDraft();
@@ -1118,7 +1118,7 @@ export default function createSessionMaskModule(context) {
   }
 
   async function maskHeroApplyDraft() {
-    if (!maskHeroEnabled) throw new Error('请先在 TLE 引擎面板启用打码侠。');
+    if (!maskHeroEnabled) throw new Error('请先在 TLE 引擎面板启用伪装侠。');
     const draft = maskHeroReadDraftFromUI();
     maskHeroValidateDraft(draft);
     const context = getActiveChatActionContext();
@@ -1132,7 +1132,7 @@ export default function createSessionMaskModule(context) {
         if (!assetId) continue;
         const asset = await maskHeroGetAsset(assetId);
         if (!maskHeroEnabled || state.chatTools.maskHero.applyGeneration !== applyGeneration) {
-          throw new Error('打码侠状态已改变，已取消旧的应用操作。');
+          throw new Error('伪装侠状态已改变，已取消旧的应用操作。');
         }
         if (!asset?.blob) throw new Error((type === 'user' ? 'User' : 'Char') + ' 头像文件不存在，请重新选择图片。');
         const url = HOST_WIN.URL.createObjectURL(asset.blob);
@@ -1141,7 +1141,7 @@ export default function createSessionMaskModule(context) {
       const latestContext = getActiveChatActionContext();
       if (!maskHeroEnabled || state.chatTools.maskHero.applyGeneration !== applyGeneration ||
           !latestContext || latestContext.chatKey !== context.chatKey) {
-        throw new Error('打码侠状态或当前聊天已改变，已取消旧的应用操作。');
+        throw new Error('伪装侠状态或当前聊天已改变，已取消旧的应用操作。');
       }
       state.chatTools.maskHero.appliedConfig = {
         ...draft,
@@ -1322,9 +1322,9 @@ export default function createSessionMaskModule(context) {
     maskHeroSyncTabVisibility();
     if (!maskHeroEnabled) {
       maskHeroClearEffects();
-      maskHeroRuntime.status = '打码侠已关闭；已保存方案保留。';
+      maskHeroRuntime.status = '伪装侠已关闭；已保存方案保留。';
     } else {
-      maskHeroRuntime.status = '打码侠已启用。选择或编辑方案后，点击「应用」才会处理当前聊天。';
+      maskHeroRuntime.status = '伪装侠已启用。选择或编辑方案后，点击「应用」才会处理当前聊天。';
       maskHeroRenderPage();
     }
     return maskHeroEnabled;
@@ -1345,7 +1345,7 @@ export default function createSessionMaskModule(context) {
   }
 
   unregisterPage = registry.register({
-    id: PAGE_ID, label: '打码侠', order: 40, visible: maskHeroEnabled,
+    id: PAGE_ID, label: '伪装侠', order: 40, visible: maskHeroEnabled,
     mount: mountPage,
     onActivate() { maskHeroRenderPage(); },
   });
@@ -1362,7 +1362,7 @@ export default function createSessionMaskModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.2',
+      version: '1.0.3',
       setEnabled,
       getStatus: () => Object.freeze({
         enabled: maskHeroEnabled,

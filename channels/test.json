@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.354",
+  "latest_version": "0.3.355",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.354",
-    "source_path": "test-releases/v0.3.354/TLE.js",
-    "source_commit": "72df0958bd5e084cfadb6415e24624282e92e6a5",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/72df0958bd5e084cfadb6415e24624282e92e6a5/test-releases/v0.3.354/TLE.js",
-    "changelog_path": "test-releases/v0.3.354/CHANGELOG.md",
-    "sha256": "774c3c300daddb16e62c30b75ea103764b5931f82078a13628b7bcc29599aeaf",
+    "version": "0.3.355",
+    "source_path": "test-releases/v0.3.355/TLE.js",
+    "source_commit": "9b9ad2d2eec3cdff2134f35a199b195daf167366",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/9b9ad2d2eec3cdff2134f35a199b195daf167366/test-releases/v0.3.355/TLE.js",
+    "changelog_path": "test-releases/v0.3.355/CHANGELOG.md",
+    "sha256": "66b82b18704c1de892b4677dddf631f3a834dfca35d61ec1359e37f5be88dfa7",
     "size_bytes": 958470
   },
-  "status": "TEST Core v0.3.354 · 修复 Test 模块清单 CDN 缓存问题；Session Floor 1.0.4 可独立更新。Stable Core v0.3.351 不变。",
+  "status": "TEST Core v0.3.355 · 楼层侠提示合并到标签页顶部；打码侠更名为伪装侠。session.floor 1.0.5 / session.mask 1.0.3 可独立更新。Stable Core v0.3.351 不变。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.354：模块清单缓存修复已发布；Test Manifest 中的 Session Floor 已更新至 1.0.4。Test Loader 0.3.8、Stable Core v0.3.351、Stable API v2、Stable Loader v0.3.7、Bootstrap 1.0.6 均不变。"
+  "notes": "Test Core v0.3.355：楼层侠仅保留一个顶部动态状态提示；伪装侠（原打码侠）完成统一更名。Test Manifest 中 session.floor@1.0.5、session.mask@1.0.3 可独立更新。Test Loader 0.3.8、Stable Core v0.3.351、Stable API v2、Stable Loader v0.3.7、Bootstrap 1.0.6 均不变。"
 }
