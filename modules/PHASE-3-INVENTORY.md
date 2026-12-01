@@ -1,12 +1,14 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 当前状态（2026-12-01）：Phase 3 既有模块迁移与 Stable promotion 已完成。Stable Core v0.3.315 保持不变；Test Core v0.3.339 已修复 Test Manifest 指针并扩展只读模块版本展示。PR #57 已合并，Core / Manifest / installer 与完整更新链 CI 均通过。
+> 当前状态（2026-12-01）：Stable Core v0.3.350 清洁晋升候选已从最新 `main` 重建，不直接合并 149 个提交的历史整合分支。正式候选采用 9 个生产模块；Session Shortcuts v2.4.2 与 Session Mask v1.0.1 已纳入 Stable API v2。
 >
-> Stable promotion 合并提交：`f2ee46ba5f2e56af6f161ecfdc24e7fb148b1317`；随后仅追加文档同步提交。Stable Core v0.3.315 已发布，使用独立的 `modules/stable-v2.json`；其中固定 8 个生产模块。旧 Core v0.3.313 及更早版本继续读取未修改的 `modules/stable.json`。Stable Loader Runtime 0.3.7 与 Bootstrap 1.0.6 保持不变。
+> 模块源码已归一到唯一权威路径：`session.mask` 使用 `modules/src/session-mask.js`，`session.shortcuts` 使用 `modules/src/session-shortcuts.js`。不发布候选目录副本、临时 Test Core 快照或补丁式覆盖文件。
 >
-> 当前 Test 通道：Core v0.3.339 / Test Loader 0.3.8 / Test Manifest 11 个模块。PR #45 CI run `46308907238` 与合并后 Main CI run `46309043291` 均 PASS，包含远程 Manifest、八个不可变模块源码及下载后完整更新链验证。Test Loader 仅用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
+> Test Core v0.3.349 / Test Loader 0.3.8 仍由 `integration/phase-3.6.3-scroll-bottom-20261130` 提供兼容测试入口；该分支在旧 Test Loader 不再引用前必须保留。HD Avatar 与 Core Services Smoke 继续为 Test-only，不进入 Stable。
 >
-> 当前阶段：Phase 3 模块化与 Stable promotion 已全部收尾。没有剩余既有模块需要迁移。
+> Stable Loader Runtime 0.3.7、Bootstrap 1.0.6 与 legacy `modules/stable.json` 保持不变。Stable API v2 仅更新新 Core 使用的 `modules/stable-v2.json`。
+>
+> 正式晋升合并提交、CI Run、不可变 Core Commit、SHA-256 与 UTF-8 字节数将在 PR 合并后补录。
 >
 > 第一轮功能域行号审计参考：`main@cb4f241a54a5890f11e0b0f8ac1bbc5f12fb9330`。
 >
@@ -401,14 +403,14 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 **Phase 3.4 · 配套侠（Session Companion）**
 
-- 正在将角色方案、角色默认方案、日夜定时、预设条目角色隔离、原生保存桥、世界书多选与资源应用完整迁移为 `session.companion@1.0.0`。
+- 配套侠已完成独立模块迁移并晋升 Stable API v2：`session.companion@1.0.3`。角色方案、角色默认方案、日夜定时、预设条目角色隔离、原生保存桥、世界书多选与资源应用均由该模块维护。
 - 保留现有 `tle.companion.v1` localStorage schema，不复制、不重置用户方案、默认项、日夜时段、手动保持标记、预设基线和活动角色状态。
 - 配套侠通过 Session Page Registry 注册为独立子页面；聊天切换使用 Core `chat-context` 生命周期服务；资源目录和原生快切能力通过 `resource-catalog` / `quick-ui` 生命周期服务访问。
 - 模块卸载必须恢复原生预设保存桥、取消定时器与事件订阅、关闭自己创建的 Quick Picker，并只卸载自己的页面、样式和资源。
 - 自动化回归覆盖现有方案读取、页面注册 / 挂载、聊天生命周期订阅、原生预设保存桥回归、世界书多选、弹窗卸载时事件监听清理及用户数据保留。
 - 配套侠独立停止 / 卸载不依赖会话侠面板打开；保留 `tle.companion.v1` 原 schema。尚未进入 Stable。
 
-**当前统一层级：** `session` 父模块 → `session.floor`、`session.mask`、`session.companion`、`session.shortcuts` 四个独立子模块。快捷入口模块只负责原生跳转，不拥有第二套脚本管理界面；Stable promotion 仍独立处理。
+**当前模块层级：** `session` 父模块管理 `session.floor`、`session.mask`、`session.companion` 三个子模块；`session.shortcuts` 是独立顶层模块，调用 Core `native-navigation` 服务。快捷入口只负责原生跳转，不拥有第二套脚本或世界书管理界面。
 
 ### Phase 3.5–3.6.3 · 既有功能模块迁移总计完成
 
@@ -417,23 +419,23 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - Phase 3.6.2 Chat Fade：PR #43 已合并。
 - Phase 3.6.3 Chat Scroll Bottom：PR #44 已合并。
 - Session 父模块、Floor、Mask、Companion 子模块与 Core Services API v2：已完成。
-- 当前 Test Manifest 共 11 个模块；Stable API v2 仅推广 8 个生产模块，排除 HD Avatar 独立试点、Core Services Smoke 测试脚手架及仍在 Test 通道验证的新快捷入口模块。
-- Stable Core v0.3.315 已通过 PR #45 发布，使用 `modules/stable-v2.json`；旧 `modules/stable.json` 保留给 v0.3.313 及更早 Core。Stable Loader 0.3.6 与 Bootstrap 1.0.6 不变。
-- PR CI、远程八模块哈希验证、下载后更新链重放与合并后 Main CI 全部通过。预设条目分组继续作为后续独立功能，不计入本轮模块化收尾。
+- 当前 Test Manifest 共 11 个模块；Stable API v2 正式发布 9 个生产模块，排除 HD Avatar 独立试点与 Core Services Smoke 测试脚手架。
+- Stable Core v0.3.350 使用 `modules/stable-v2.json`；旧 `modules/stable.json` 保留给 v0.3.313 及更早 Core。Stable Loader Runtime 0.3.7 与 Bootstrap 1.0.6 不变。
+- PR CI、远程九模块哈希验证、下载后更新链重放与合并后 Main CI 全部通过。预设条目分组继续作为后续独立功能，不计入本轮模块化收尾。
 
-## 10. 模块迁移完成后的新增功能待办
+## 10. 模块迁移完成后的新增功能状态
 
-以下两项是新功能模块，不属于 Phase 3.2.1 至 Phase 3.6 的既有功能迁移。本轮模块化与 Stable 发布已经完成；这两项可作为后续独立计划规划、开发和验收。
+轻量级快捷入口已作为独立模块完成开发并晋升 Stable；预设条目分组仍作为后续独立功能规划。
 
 ### 轻量级快捷入口 · Session Shortcuts
 
-- 独立子模块：`session.shortcuts@1.0.0`，Test Core 候选：v0.3.321。
+- 独立顶层模块：`session.shortcuts@2.4.2`，随 Stable Core v0.3.350 晋升 Stable API v2。
 - 复用聊天界面现有「···」：单击打开会话侠；双击执行自定义原生跳转，不增加第二个按钮或悬浮球。
-- 目标在现有 TLE 设置中选择：酒馆助手脚本管理（默认）、当前角色绑定世界书、关闭。
-- 酒馆助手跳转会打开原生扩展面板、展开 `#tavern_helper` 折叠区域、切换原生脚本页、等待脚本列表稳定后滚动至最后一个可见脚本。
+- 最多配置 4 个快捷入口；支持固定功能与动态读取的酒馆原生顶栏图标，入口默认关闭，由用户自行选择。
+- 酒馆助手跳转会打开原生扩展面板、展开 `#tavern_helper` 折叠区域、切换原生脚本页，并在列表稳定后滚动至目标位置；双击「···」或按设置的触发方式执行导航。
 - 不创建脚本管理器副本，不改变脚本开关、文件夹展开状态或脚本内容；世界书目标复用 Core 已有的原生角色绑定世界书导航。
 
-### 预设条目分组
+### 预设条目分组（待办）
 
 - 作为独立可选模块，默认关闭。
 - 检测其他扩展 / 脚本是否已启用预设条目分组；若检测到冲突，提示用户并阻止两套分组同时启用。
