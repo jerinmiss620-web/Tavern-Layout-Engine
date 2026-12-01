@@ -24,8 +24,8 @@ if (isNonMainBranch()) {
 assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
 
 const manifestCommit = core.match(/ROOT \+ '([a-f0-9]{40})\/modules\/test\.json'/)?.[1];
-assert.equal(manifestCommit, 'd2bd9be79fcc94ee6199d656bdf9fdbc4972aa54');
-assert.match(core, /const moduleManifestUrl = moduleChannel === 'test'[\s\S]*?d2bd9be79fcc94ee6199d656bdf9fdbc4972aa54\/modules\/test\.json/);
+assert.equal(manifestCommit, '33572ad1b15c562a67ca13485deb02a4303a3392');
+assert.match(core, /const moduleManifestUrl = moduleChannel === 'test'[\s\S]*?33572ad1b15c562a67ca13485deb02a4303a3392\/modules\/test\.json/);
 assert.doesNotMatch(core, /moduleChannel !== 'test' \|\| root\.dataset\.loading/);
 assert.match(core, /void refreshModuleHealth\(\);\s*updateGalleryHomeVersionLabel\(\)/);
 assert.match(core, /data-tle-module-health/);
