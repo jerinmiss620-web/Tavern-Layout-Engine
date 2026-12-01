@@ -4,7 +4,7 @@
 >
 > Stable promotion 合并提交：`f2ee46ba5f2e56af6f161ecfdc24e7fb148b1317`；随后仅追加文档同步提交。Stable Core v0.3.315 已发布，使用独立的 `modules/stable-v2.json`；其中固定 8 个生产模块。旧 Core v0.3.313 及更早版本继续读取未修改的 `modules/stable.json`。Stable Loader Runtime 0.3.7 与 Bootstrap 1.0.6 保持不变。
 >
-> 当前 Test 通道：Core v0.3.339 / Test Loader 0.3.8 / Test Manifest 11 个模块。PR #45 CI run `46308907238` 与合并后 Main CI run `46309043291` 均 PASS，包含远程 Manifest、八个不可变模块源码及下载后完整更新链验证。Test Loader 仅用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
+> 当前 Test 通道：Core v0.3.345 / Test Loader 0.3.8 / Test Manifest 11 个模块；Session Shortcuts 2.3.0。PR #45 CI run `46308907238` 与合并后 Main CI run `46309043291` 均 PASS，包含远程 Manifest、八个不可变模块源码及下载后完整更新链验证。Test Loader 仅用于自动化回归，不要求用户手动验收，也不作为后续开发前置条件。
 >
 > 当前阶段：Phase 3 模块化与 Stable promotion 已全部收尾。没有剩余既有模块需要迁移。
 >
@@ -429,7 +429,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 
 - 独立顶层模块：`session.shortcuts@2.0.0`；不挂在 `session` 父模块下，不随会话侠启停。
 - 功能总开关默认关闭；关闭时不显示快捷按钮、不接管「···」点击或手势。配置保存在独立命名空间，旧版单目标双击设置只迁移配置，不自动启用功能。
-- PC 与移动端分别配置呈现方式和目标顺序；每台设备最多三个目标，可选酒馆助手脚本管理、原生正则、当前角色绑定世界书。
+- PC 与移动端分别配置呈现方式和目标顺序；每台设备最多四个目标，包含酒馆助手脚本管理、原生正则、当前角色绑定世界书，以及动态发现的酒馆原生顶栏抽屉入口。
 - 呈现方式：直接显示图标、从「···」向左 / 向下滑动展开收纳栏、双击「···」（仅使用入口 1）。PC 与 iPhone 可分别选择不同模式。
 - 直接显示的快捷按钮继承主题按钮外观；快捷入口与会话侠启停独立。会话侠关闭时，PC 直接按钮仍可用；移动端双击 / 滑动模式保留必要的触发按钮。
 - 酒馆助手导航复用原生扩展面板、`#tavern_helper` 折叠区域与脚本页；原生正则展开 `#regex_container`；世界书只跳转当前单人角色实际绑定的世界书，无绑定或群聊时明确提示，不错误跳转。

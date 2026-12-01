@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.344",
+  "latest_version": "0.3.345",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.344",
-    "source_path": "test-releases/v0.3.344/TLE.js",
-    "source_commit": "2124e5f97029869977330a1a904ce264e8977326",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2124e5f97029869977330a1a904ce264e8977326/test-releases/v0.3.344/TLE.js",
-    "changelog_path": "test-releases/v0.3.344/CHANGELOG.md",
-    "sha256": "21192f8ac9b78d745daa98084c992355e32bc63736332aba92e791101bd94561",
-    "size_bytes": 934051
+    "version": "0.3.345",
+    "source_path": "test-releases/v0.3.345/TLE.js",
+    "source_commit": "090c975fcf83a25ffb0f28208a2cb1c8faa465c4",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/090c975fcf83a25ffb0f28208a2cb1c8faa465c4/test-releases/v0.3.345/TLE.js",
+    "changelog_path": "test-releases/v0.3.345/CHANGELOG.md",
+    "sha256": "7bf8d4237b2800c2745bcf5d02edfd0c101c11bb01da6586396812cdb5d86742",
+    "size_bytes": 934050
   },
-  "status": "TEST Core v0.3.344 · Session Shortcuts v2.2.0 · Test Loader 0.3.8 unchanged · awaiting ST/TT device validation.",
+  "status": "TEST Core v0.3.345 · Session Shortcuts v2.3.0 · four shortcuts per device · Test Loader 0.3.8 unchanged · awaiting ST/TT device validation.",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",

@@ -6,12 +6,14 @@ export default function createSessionShortcutsModule(context) {
   if (!WIN || !DOC || !signal || signal.aborted || !nav?.openExtensionsPanel || !nav?.openCharacterWorldBook) {
     throw new Error('Session Shortcuts is missing a required Core service.');
   }
-  const VERSION='2.2.0', CONFIG_KEY='tle.sessionShortcuts.config.v2';
+  const VERSION='2.3.0', CONFIG_KEY='tle.sessionShortcuts.config.v2';
   const LEGACY_KEY='tle.chatTools.doubleClickTarget.v1', CONFIG_EVENT='tle-session-shortcuts-config-change';
+  // Font Awesome Unicode contract: chat f27a, Session Hero f141, World Book f827,
+  // Regex f00b (table-list), Tavern Helper f552 (toolbox). Reserved for a future feature: f3e0 (image-portrait).
   const TARGETS=[
-    {id:'tavern-helper',label:'酒馆助手 · 脚本管理',icon:'fa-puzzle-piece'},
-    {id:'regex',label:'原生正则',icon:'fa-asterisk'},
-    {id:'character-worldbook',label:'角色绑定世界书',icon:'fa-book-open'},
+    {id:'tavern-helper',label:'酒馆助手 · 脚本管理',icon:'fa-toolbox'},
+    {id:'regex',label:'原生正则',icon:'fa-table-list'},
+    {id:'character-worldbook',label:'角色绑定世界书',icon:'fa-book-tanakh'},
   ];
   const TARGET_IDS=new Set(TARGETS.map(x=>x.id)), MODES=new Set(['off','direct','swipe','double']);
   const NATIVE_TARGET_PATTERN=/^native:(?:drawer|icon):[A-Za-z0-9][A-Za-z0-9_.:-]*$/;
@@ -80,15 +82,15 @@ export default function createSessionShortcutsModule(context) {
     }
     select.value=value;
   }
-  const DEFAULT={enabled:false,desktop:{mode:'direct',targets:['','','']},mobile:{mode:'double',targets:['','','']}};
+  const DEFAULT={enabled:false,desktop:{mode:'direct',targets:['','','','']},mobile:{mode:'double',targets:['','','','']}};
   let destroyed=false, activeNavigation=null, activeNavigationController=null, activeNavigationTarget='', clickTimer=0, suppressTimer=0, suppressNextClick=false;
   let settingsRoot=null,directDrawers=[],rail=null,activeButton=null,activeKey='';
   let presentationController=null,buttonObserver=null,bodyObserver=null,nativeTargetObserver=null,lastMobile=isMobile();
   function isMobile(){try{if(WIN.matchMedia)return WIN.matchMedia('(max-width: 1000px)').matches;}catch{}return Number(WIN.innerWidth||0)<=1000;}
   function cleanProfile(value,fallback){
     const raw=value&&typeof value==='object'?value:{}, mode=MODES.has(raw.mode)?raw.mode:fallback.mode;
-    const seen=new Set(),targets=['','',''],items=Array.isArray(raw.targets)?raw.targets:[];
-    for(let i=0;i<3;i++){const item=String(items[i]||'');if(isTargetId(item)&&!seen.has(item)){targets[i]=item;seen.add(item);}}
+    const seen=new Set(),targets=['','','',''],items=Array.isArray(raw.targets)?raw.targets:[];
+    for(let i=0;i<4;i++){const item=String(items[i]||'');if(isTargetId(item)&&!seen.has(item)){targets[i]=item;seen.add(item);}}
     return {mode,targets};
   }
   function normalize(value){
@@ -119,7 +121,7 @@ export default function createSessionShortcutsModule(context) {
     const missingNative=selected.some(id=>NATIVE_TARGET_PATTERN.test(id)&&!findNativeTarget(id));
     if(hint)hint.textContent=!config.enabled?'配置会保留；开启总开关后，才会在对应设备应用设置。':
       (missingNative?'某个已保存的酒馆原生顶栏图标当前不可用；请重新选择仍存在的图标。':
-        (!selected.length?'尚未选择快捷目标。请选择至少一个目标后，快捷入口才会显示或响应。':'双击模式仅使用入口 1；直接呈现与滑动收纳栏最多使用三个目标。'));
+        (!selected.length?'尚未选择快捷目标。请选择至少一个目标后，快捷入口才会显示或响应。':'每台设备最多四个快捷入口；双击模式仅使用入口 1，直接呈现与滑动收纳栏可使用全部四个入口。'));
   }
   function saveConfig(){
     clearClick();clearSuppression();
@@ -135,7 +137,7 @@ export default function createSessionShortcutsModule(context) {
     const select=target?.closest?.('[data-shortcuts-target]');
     if(select){
       const device=select.dataset.profile,index=Number(select.dataset.shortcutsTarget);
-      if(!['desktop','mobile'].includes(device)||!Number.isInteger(index)||index<0||index>2)return;
+      if(!['desktop','mobile'].includes(device)||!Number.isInteger(index)||index<0||index>3)return;
       const next=[...config[device].targets];next[index]=select.value;const seen=new Set();
       config[device].targets=next.map(item=>{if(!isTargetId(item)||seen.has(item))return '';seen.add(item);return item;});
       saveConfig();
@@ -207,7 +209,7 @@ export default function createSessionShortcutsModule(context) {
         const option=DOC.createElement('option');option.value=value;option.textContent=labelText;mode.appendChild(option);
       }
       modeLabel.append(modeText,mode);profile.appendChild(modeLabel);
-      for(let i=0;i<3;i++){
+      for(let i=0;i<4;i++){
         const row=DOC.createElement('label');row.className='tle-shortcuts-target-row';row.dataset.shortcutsTargetRow=String(i);row.dataset.profile=device;
         const rowLabel=DOC.createElement('span');rowLabel.textContent='入口 '+(i+1);
         const select=DOC.createElement('select');select.className='tle-section-select';select.dataset.shortcutsTarget=String(i);select.dataset.profile=device;
@@ -456,7 +458,7 @@ export default function createSessionShortcutsModule(context) {
   function syncPresentation(){
     if(destroyed||!config.enabled){teardownPresentation();return;}
     const device=isMobile()?'mobile':'desktop',profile=config[device];
-    const targets=(profile.mode==='double'?[profile.targets[0]]:profile.targets).filter(id=>Boolean(getTargetDescriptor(id))).slice(0,3);
+    const targets=(profile.mode==='double'?[profile.targets[0]]:profile.targets).filter(id=>Boolean(getTargetDescriptor(id))).slice(0,4);
     if(profile.mode==='off'||!targets.length){teardownPresentation();return;}
     const button=DOC.getElementById('tle-chat-tools-toggle');if(!button){teardownPresentation();return;}
     const holder=profile.mode==='direct'?DOC.getElementById('top-settings-holder'):null;
