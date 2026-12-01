@@ -2,16 +2,16 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "stable",
-  "latest_version": "0.3.315",
+  "latest_version": "0.3.350",
   "minimum_loader_version": "0.3.7",
   "release": {
-    "version": "0.3.315",
-    "source_path": "releases/v0.3.315/TLE.js",
-    "source_commit": "e908c8080ba4cbf2cb2f26053f995c9f206e2e87",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e908c8080ba4cbf2cb2f26053f995c9f206e2e87/releases/v0.3.315/TLE.js",
-    "changelog_path": "releases/v0.3.315/CHANGELOG.md",
-    "sha256": "21c6d41394c84d9b5c3aa86dfe2914338807440b9e06146ecab883e38592692e",
-    "size_bytes": 936596
+    "version": "0.3.350",
+    "source_path": "releases/v0.3.350/TLE.js",
+    "source_commit": "1e2184826b2415bb0b75f71cab88bfa96f14618f",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1e2184826b2415bb0b75f71cab88bfa96f14618f/releases/v0.3.350/TLE.js",
+    "changelog_path": "releases/v0.3.350/CHANGELOG.md",
+    "sha256": "1de9d6563f1a031d8c7294d3d3f3e09bc0d357820c6f6a5a86217b0254c40d7c",
+    "size_bytes": 945306
   },
-  "notes": "Stable Core v0.3.315；包含记录预览旧面板 DOM 迁移修复与 Gallery Home 实际模块版本显示。Stable API v2 继续读取 modules/stable-v2.json。Stable Loader Runtime 0.3.7、Bootstrap 1.0.6 不变。"
+  "notes": "Stable Core v0.3.350；正式发布 9 个生产模块，包含 Session Shortcuts 2.4.2 与 Session Mask 1.0.1。Stable API v2 使用固定 Commit、SHA-256 与 UTF-8 字节数校验。Stable Loader Runtime 0.3.7、Bootstrap 1.0.6 不变。"
 }
