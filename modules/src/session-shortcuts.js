@@ -168,12 +168,13 @@ export default function createSessionShortcutsModule(context) {
     }
     return false;
   }
-  function isExpandedWithin(toggle,content,boundary){
-    if(!content?.isConnected||content.hidden)return false;
-    if(String(content.style?.display||'').trim().toLowerCase()==='none')return false;
+  function isExpandedWithin(toggle,content){
+    if(!content?.isConnected||content.hidden||content.getAttribute?.('aria-hidden')==='true')return false;
+    const inlineDisplay=String(content.style?.display||'').trim().toLowerCase();
+    if(inlineDisplay)return inlineDisplay!=='none';
     let display='';try{display=WIN.getComputedStyle(content).display;}catch{}
-    if(display==='none')return false;
-    return isVisibleWithin(content,boundary)||toggle?.getAttribute?.('aria-expanded')==='true';
+    if(display)return display!=='none';
+    return toggle?.getAttribute?.('aria-expanded')==='true';
   }
   function createAbortError(){
     const error=new Error('快捷入口跳转已被新的操作取代。');error.name='AbortError';return error;
@@ -223,8 +224,8 @@ export default function createSessionShortcutsModule(context) {
     const toggle=drawer?.querySelector(':scope > .inline-drawer-toggle')||drawer?.querySelector('.inline-drawer-toggle');
     const content=drawer?.querySelector(':scope > .inline-drawer-content')||drawer?.querySelector('.inline-drawer-content');
     if(!toggle||!content)throw new Error('找到了酒馆助手，但没有识别到它的原生折叠区域。');
-    if(!isExpandedWithin(toggle,content,helper))toggle.click();
-    await waitFor(()=>isExpandedWithin(toggle,content,helper)?content:null,3000,'酒馆助手折叠区域未能展开。',navigationSignal);
+    if(!isExpandedWithin(toggle,content))toggle.click();
+    await waitFor(()=>isExpandedWithin(toggle,content)?content:null,3000,'酒馆助手折叠区域未能展开。',navigationSignal);
     assertActive(navigationSignal);
     const tab=await waitFor(()=>findScriptTab(helper),3000,'未找到酒馆助手原生「脚本」标签。',navigationSignal);tab.click();
     const containers=await waitFor(()=>{
@@ -255,13 +256,17 @@ export default function createSessionShortcutsModule(context) {
   }
   async function openRegex(navigationSignal){
     assertActive(navigationSignal);if(!nav.openExtensionsPanel())throw new Error('当前酒馆未找到原生「扩展」面板。');
-    const regex=await waitFor(()=>DOC.querySelector('#regex_container'),5000,'未找到原生正则扩展。请确认当前酒馆已安装并启用 Regex。',navigationSignal);
+    const regex=await waitFor(()=>{
+      const root=DOC.querySelector('#regex_container');if(!root)return null;
+      const drawer=root.closest('.drawer-content');if(drawer&&!drawer.classList.contains('openDrawer'))return null;
+      return root;
+    },5000,'未找到原生正则扩展。请确认当前酒馆已安装并启用 Regex。',navigationSignal);
     const drawer=regex.querySelector('.regex_settings .inline-drawer')||regex.querySelector('.inline-drawer');
     const toggle=drawer?.querySelector(':scope > .inline-drawer-toggle')||drawer?.querySelector('.inline-drawer-toggle');
     const content=drawer?.querySelector(':scope > .inline-drawer-content')||drawer?.querySelector('.inline-drawer-content');
     if(!toggle||!content)throw new Error('找到了正则扩展，但无法识别原生折叠区域。');
-    if(!isExpandedWithin(toggle,content,regex))toggle.click();
-    await waitFor(()=>isExpandedWithin(toggle,content,regex)?content:null,3000,'原生正则面板未能展开。',navigationSignal);
+    if(!isExpandedWithin(toggle,content))toggle.click();
+    await waitFor(()=>isExpandedWithin(toggle,content)?content:null,3000,'原生正则面板未能展开。',navigationSignal);
     assertActive(navigationSignal);
     regex.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'auto'});return Object.freeze({target:'regex'});
   }
