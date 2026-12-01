@@ -7,13 +7,13 @@
   "release": {
     "version": "0.3.346",
     "source_path": "test-releases/v0.3.346/TLE.js",
-    "source_commit": "6e3b6531999df78c5b3acfc2f13a4abfb3041410",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6e3b6531999df78c5b3acfc2f13a4abfb3041410/test-releases/v0.3.346/TLE.js",
+    "source_commit": "3572d12c1c1ea753b2ab845677d440f76a917090",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/3572d12c1c1ea753b2ab845677d440f76a917090/test-releases/v0.3.346/TLE.js",
     "changelog_path": "test-releases/v0.3.346/CHANGELOG.md",
-    "sha256": "5502c06f250b3be6214040e697d0596fdfc396fcb646f9f7268c54aa4a935089",
+    "sha256": "d72187a4796482486d08b3ee2bc21471f24bdf07386b60717f81de281de8e899",
     "size_bytes": 934044
   },
-  "status": "TEST Core v0.3.346 · Session Shortcuts v2.4.0 · direct icons beside chat ellipsis · four shortcuts per device · Test Loader 0.3.8 unchanged · awaiting ST/TT device validation.",
+  "status": "TEST Core v0.3.346 · Session Shortcuts v2.4.0 · direct icons beside chat ellipsis · four shortcuts per device · Test Loader 0.3.8 unchanged · awaiting automated and device validation.",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
