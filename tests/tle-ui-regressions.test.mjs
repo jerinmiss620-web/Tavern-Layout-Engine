@@ -1,12 +1,18 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { isNonMainBranch, normalizeCoreSource } from './helpers/core-test-context.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const manifest = JSON.parse(read('latest.json'));
 const core = read(manifest.release.source_path);
 const development = read('development/organizer/TLE.js');
 
-assert.equal(core, development, 'Stable release and Development Core must be byte-identical.');
+if (isNonMainBranch()) {
+  assert.equal(normalizeCoreSource(development, core), normalizeCoreSource(core),
+    'Development Core may contain only isolated Test diagnostics while preserving Stable UI behavior.');
+} else {
+  assert.equal(core, development, 'Stable release and Development Core must be byte-identical on main.');
+}
 
 function functionBlock(name) {
   const lines = core.split('\n');
