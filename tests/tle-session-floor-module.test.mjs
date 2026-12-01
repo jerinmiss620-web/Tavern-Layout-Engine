@@ -36,9 +36,9 @@ assert.ok(quickHideAction.querySelector('.tle-chat-tools-control'),'Quick Hide m
 assert.ok(quickHideAction.querySelector('.tle-chat-tools-input-wrap'),'Quick Hide must reuse the existing input wrapper.');
 assert.ok(quickHideAction.querySelector('.tle-chat-tools-submit-group'),'Quick Hide must reuse the existing submit-button group.');
 const quickHideCss=dom.window.document.getElementById('tle-session-floor-style').textContent;
-assert.match(quickHideCss,/@media screen and \\(max-width: 600px\\)/,'Quick Hide must inherit narrow-screen layout rules.');
-assert.match(quickHideCss,/tle-chat-tools-quick-hide-action \\[data-quick-hide-submit\\]/,'Quick Hide button must have an explicit mobile sizing rule.');
-assert.doesNotMatch(quickHideCss,/quick-hide-control \\{[^}]*grid-template-columns/,'Quick Hide must not introduce an independent four-column layout.');
+assert.match(quickHideCss,/@media screen and \(max-width: 600px\)/,'Quick Hide must inherit narrow-screen layout rules.');
+assert.match(quickHideCss,/tle-chat-tools-quick-hide-action \[data-quick-hide-submit\]/,'Quick Hide button must have an explicit mobile sizing rule.');
+assert.doesNotMatch(quickHideCss,/quick-hide-control \{[^}]*grid-template-columns/,'Quick Hide must not introduce an independent four-column layout.');
 quickHideInput.value='2';quickHideInput.dispatchEvent(new dom.window.Event('input',{bubbles:true}));
 assert.equal(quickHideButton.disabled,false,'A valid keep count with older messages must enable Quick Hide.');
 assert.match(quickHidePreview.textContent,/将隐藏 0–1 楼/);
