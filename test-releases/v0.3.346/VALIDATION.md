@@ -2,7 +2,7 @@
 
 ## Automated verification
 - Pending — full-source regression and Core build consistency.
-- Pending — four-slot Session Shortcuts 2.4.0 module tests, native navigation label tests and legacy sidebar cleanup tests.
+- Pending — four-slot Session Shortcuts 2.4.1 module tests, native navigation label tests and legacy sidebar cleanup tests.
 - Pending — Test manifest immutable source pins, Core SHA-256 / UTF-8 byte-size verification, disabled importer byte-for-byte comparison and Test Loader feed mirror.
 
 ## Manual device verification

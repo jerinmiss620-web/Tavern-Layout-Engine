@@ -16,6 +16,7 @@ function createFixture({ mobile = false, world = 'Lorebook', groupId = null, leg
     '<div id="ai-config-button" class="drawer"><div class="drawer-toggle"><div id="leftNavDrawerIcon" class="drawer-icon fa-solid fa-sliders fa-fw" title="AI Response Configuration"></div></div><div class="drawer-content closedDrawer" id="left-nav-panel"></div><span class="tle-drawer-label">AI 响应配置</span></div>',
     '<div id="sys-settings-button" class="drawer"><div class="drawer-toggle"><div id="API-status-top" class="drawer-icon fa-solid fa-plug-circle-exclamation fa-fw" title="API Connections"></div></div><div class="drawer-content closedDrawer" id="sys-settings-panel"></div><span class="tle-drawer-label">API 连接配置</span></div>',
     '<div id="extensions-settings-button" class="drawer"><div class="drawer-toggle"><div id="extensions-icon" class="drawer-icon fa-solid fa-cubes fa-fw" title="Extensions"></div></div><div class="drawer-content closedDrawer" id="extensions-panel"></div><span class="tle-drawer-label">扩展程序</span></div>',
+    '<div id="legacy-tle-shortcut" class="drawer tle-session-shortcut-drawer"><div class="drawer-toggle"><button class="drawer-icon" data-tle-session-shortcut="true"></button></div></div>',
     '</div>',
     '<button id="tle-chat-tools-toggle" type="button" aria-label="打开会话侠"></button>',
     '<div class="drawer-content openDrawer" id="extensions_settings">',
@@ -149,7 +150,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert.equal(rail.parentElement,f.document.body);
   assert.equal(f.document.querySelector('#top-settings-holder .tle-session-shortcut-drawer'),null,'Direct shortcuts must never be inserted into the Tavern navigation.');
   assert.equal(shortcut.dataset.target,'native:drawer:sys-settings-button');
-  assert.equal(shortcut.classList.contains('fa-plug-circle-exclamation'),true);
+  assert.equal(shortcut.querySelector('i')?.classList.contains('fa-plug-circle-exclamation'),true);
   shortcut.click();await wait(0);
   assert.equal(f.calls.nativeApi,1);
   assert.equal(f.document.querySelector('#sys-settings-panel').classList.contains('openDrawer'),true);
@@ -185,10 +186,10 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   ellipsis.dataset.tleChatToolsEnabled = 'false';
   await wait(0);
   assert.equal(rail.hidden, false);
-  assert.equal(buttons[0].classList.contains('fa-toolbox'),true,'Tavern Helper must use the toolbox glyph f552.');
-  assert.equal(buttons[1].classList.contains('fa-table-list'),true,'Regex must use the distinct list glyph f00b.');
-  assert.equal(buttons[2].classList.contains('fa-book-tanakh'),true,'World Book must use the f827 glyph.');
-  assert.equal(buttons[3].classList.contains('fa-sliders'),true,'The fourth slot must retain the selected native glyph.');
+  assert.equal(buttons[0].querySelector('i')?.classList.contains('fa-toolbox'),true,'Tavern Helper must use the toolbox glyph f552.');
+  assert.equal(buttons[1].querySelector('i')?.classList.contains('fa-table-list'),true,'Regex must use the distinct list glyph f00b.');
+  assert.equal(buttons[2].querySelector('i')?.classList.contains('fa-book-tanakh'),true,'World Book must use the f827 glyph.');
+  assert.equal(buttons[3].querySelector('i')?.classList.contains('fa-sliders'),true,'The fourth slot must retain the selected native glyph.');
   const css=f.document.getElementById('tle-session-shortcuts-style').textContent;
   assert.match(css,/white-space:nowrap/);
   assert.match(css,/grid-template-columns:4\.6em minmax\(0,1fr\)/);
@@ -386,4 +387,4 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   f.api.destroy(); f.window.close();
 }
 
-console.log('Session Shortcuts 2.4.0 module tests passed.');
+console.log('Session Shortcuts 2.4.1 module tests passed.');

@@ -87,14 +87,14 @@
     {
       "id": "session.shortcuts",
       "name": "Session Shortcuts",
-      "version": "2.4.0",
+      "version": "2.4.1",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "6e3b6531999df78c5b3acfc2f13a4abfb3041410",
+      "source_commit": "924a3cbc7a4790bc20aaa38a2834626182208519",
       "source_path": "modules/src/session-shortcuts.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6e3b6531999df78c5b3acfc2f13a4abfb3041410/modules/src/session-shortcuts.js",
-      "sha256": "06ef6c5ea536efca4c63c355364903b1ef4e67a0b69f87b42f327651c31f5265",
-      "size_bytes": 40052,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/924a3cbc7a4790bc20aaa38a2834626182208519/modules/src/session-shortcuts.js",
+      "sha256": "1bb8756477ed52fc75556a3a64c654b99c40864cdd203a94a86c46fe13032d4b",
+      "size_bytes": 40091,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -223,5 +223,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Test Core v0.3.346；11 个模块。Session Shortcuts v2.4.0：每台设备最多四个入口；直接呈现固定在聊天界面「···」左侧，不向导航栏添加图标；动态原生入口名称与导航栏显示名称一致。Test Loader 0.3.8 不变；Stable 不晋升。"
+  "notes": "Test Core v0.3.346；11 个模块。Session Shortcuts v2.4.1：每台设备最多四个入口；直接呈现固定在聊天界面「···」左侧，不向导航栏添加图标；动态原生入口名称与导航栏显示名称一致；导航容器重建时清理旧版图标。Test Loader 0.3.8 不变；Stable 不晋升。"
 }
