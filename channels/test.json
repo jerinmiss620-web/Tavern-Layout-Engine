@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.352",
+  "latest_version": "0.3.353",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.352",
-    "source_path": "test-releases/v0.3.352/TLE.js",
-    "source_commit": "56385ba90183341042fcfcd2bfea04bfabde1565",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/56385ba90183341042fcfcd2bfea04bfabde1565/test-releases/v0.3.352/TLE.js",
-    "changelog_path": "test-releases/v0.3.352/CHANGELOG.md",
-    "sha256": "7388a3920bd3889e3bf8cb6b2d8e36d8be1797f48433e697dcc01f8fae49d9a6",
-    "size_bytes": 958135
+    "version": "0.3.353",
+    "source_path": "test-releases/v0.3.353/TLE.js",
+    "source_commit": "3829e0d0452fa1fdf30dd1e816886c8098e14b03",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/3829e0d0452fa1fdf30dd1e816886c8098e14b03/test-releases/v0.3.353/TLE.js",
+    "changelog_path": "test-releases/v0.3.353/CHANGELOG.md",
+    "sha256": "f44b885fcd37afff4234c1b9b2da4cd060dc713069a106308898be20a6ea43e2",
+    "size_bytes": 958099
   },
-  "status": "TEST Core v0.3.352 · opt-in performance sampler and Test-only module instrumentation; Stable Core v0.3.351 unchanged; Test Loader 0.3.8 unchanged.",
+  "status": "TEST Core v0.3.353 · fixes the Test module manifest route so Test Loader 0.3.8 can receive independent module updates; Session Floor 1.0.3 available. Stable Core v0.3.351 unchanged.",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
