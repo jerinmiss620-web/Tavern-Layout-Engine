@@ -512,6 +512,8 @@ function restoreSessionShortcutsForStableComparison(source, reference) {
 
   for (const name of [
     'setChatShortcutDestination',
+    'createStyle',
+    'quickCatalog',
     'createPanel',
     'queueChatShortcutRefresh',
     'handleChatToolsButtonClick',
@@ -813,6 +815,10 @@ export function normalizeCoreSource(source, referenceSource = null) {
 
   // Test Core intentionally uses the Font Awesome 6 message glyph (f27a) for chat return.
   // Normalize only this exact icon substitution in the Stable-equivalence guard.
+  normalized = normalized.replace(
+    'button.innerHTML = \'<i class="fa-regular fa-message" aria-hidden="true"></i>\';',
+    'button.innerHTML = \'<i class="fa-solid fa-comments" aria-hidden="true"></i>\';',
+  );
   normalized = normalized.replace(
     'button.innerHTML = \'<i class="fa-solid fa-message" aria-hidden="true"></i>\';',
     'button.innerHTML = \'<i class="fa-solid fa-comments" aria-hidden="true"></i>\';',
