@@ -611,7 +611,7 @@ export default function createSessionShortcutsModule(context) {
     const now=WIN.performance?.now?.()??WIN.Date.now(),age=now-pending.at;
     const x=Number(event?.clientX),y=Number(event?.clientY);
     const hasCoordinates=Number.isFinite(x)&&Number.isFinite(y)&&Number.isFinite(pending.x)&&Number.isFinite(pending.y);
-    const nearSwipeEnd=hasCoordinates&&Math.hypot(x-pending.x,y-pending.y)<=28;
+    const nearSwipeEnd=hasCoordinates&&Math.hypot(x-pending.x,y-pending.y)<=12;
     const samePointer=pending.pointerId==null||event?.pointerId==null||pending.pointerId===Number(event.pointerId);
     const samePointerType=!pending.pointerType||!event?.pointerType||pending.pointerType===event.pointerType;
     if(age>=0&&age<=220&&Number(event?.detail)>0&&nearSwipeEnd&&samePointer&&samePointerType){clearSuppression();return true;}
