@@ -353,7 +353,7 @@ function mountTauriExtensionStructure(f){
     'The next deliberate tap at the ellipsis origin must not be swallowed by a stale swipe flag.');
   const shortcut=rail.querySelector('[data-target="regex"]');
   shortcut.dispatchEvent(pointer('pointerdown',80,80));
-  f.window.dispatchEvent(pointer('pointerup',80,80));
+  shortcut.dispatchEvent(pointer('pointerup',80,80));
   shortcut.dispatchEvent(new f.window.MouseEvent('click',{bubbles:true,cancelable:true,detail:1,clientX:80,clientY:80}));
   await wait(0);
   assert.equal(f.document.querySelector('.tle-session-shortcuts-rail'), null);
@@ -362,6 +362,8 @@ function mountTauriExtensionStructure(f){
   button.dispatchEvent(pointer('pointerdown', 100, 100)); f.document.dispatchEvent(pointer('pointerup', 100, 140));
   rail = f.document.querySelector('.tle-session-shortcuts-rail');
   assert.equal(rail?.dataset.direction, 'down');
+  assert.equal(f.api.handleEllipsisClick({ detail:1, clientX:100, clientY:100, pointerId:2, pointerType:'touch' }, {}), false,
+    'If the browser omits the swipe compatibility click, the next deliberate tap at the origin must still work.');
   f.document.body.dispatchEvent(new f.window.Event('pointerdown', { bubbles: true }));
   assert.equal(f.document.querySelector('.tle-session-shortcuts-rail'), null);
 
@@ -519,4 +521,4 @@ function mountTauriExtensionStructure(f){
   f.api.destroy();f.window.close();
 }
 
-console.log('Session Shortcuts 2.4.4 module tests passed.');
+console.log('Session Shortcuts 2.4.5 module tests passed.');
