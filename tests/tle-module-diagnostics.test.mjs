@@ -80,7 +80,7 @@ assert.match(homeEnsure, /querySelectorAll\('\[data-tle-gallery-version\]'\)\.fo
 assert.match(core, /moduleChannel === 'test' \?/);
 assert.match(core, /moduleRuntime: moduleChannel === 'test' \?/);
 assert.match(core, /function collectModuleRuntimeSnapshot\(\)/);
-assert.match(core, /moduleLoaderReady\s*=\s*moduleLoader\.start\(\)\s*\.then\(/);
+assert.match(core, /moduleLoaderReady\s*=\s*(?:performanceSampler\.measure\('core\.module-loader\.startup',\s*\(\)\s*=>\s*moduleLoader\.start\(\)\)|moduleLoader\.start\(\))\s*\.then\(/);
 assert.match(core, /refreshModuleHealth\(\);\s*queueChatShortcutRefresh\(\);\s*return true;/);
 assert.match(core, /snapshot\.servicesSmoke\.status === 'PASS'/);
 assert.match(core, /sessionPageRegistry\.core\.mountUI\(panel/);
