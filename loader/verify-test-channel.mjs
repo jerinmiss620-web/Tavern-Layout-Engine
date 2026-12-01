@@ -188,7 +188,7 @@ const healthRefreshStart = tleBytes.toString('utf8').indexOf('async function ref
 const healthRefreshEnd = tleBytes.toString('utf8').indexOf('function collectDiagnosticReport()', healthRefreshStart);
 assert.ok(healthRefreshStart >= 0 && healthRefreshEnd > healthRefreshStart, 'Module health refresh function must exist');
 assert.doesNotMatch(tleBytes.toString('utf8').slice(healthRefreshStart, healthRefreshEnd), /moduleChannel !== 'test'/, 'Module health refresh must work on Stable and Test');
-assert.ok(tleBytes.toString('utf8').includes("snapshot.avatar?.owner === 'TT-native'"), 'TT-native avatar bypass must be visible');
+assert.ok(tleBytes.toString('utf8').includes("owner: 'TT-native'"), 'TT-native avatar bypass must be visible');
 assert.ok(tleBytes.toString('utf8').includes('moduleLoaderReady = moduleLoader.start()'), 'Core must retain the module-loader readiness promise');
 assert.match(tleBytes.toString('utf8'), /refreshModuleHealth\(\);\n(?:      queueChatShortcutRefresh\(\);\n)?      return true;/, 'Module health must refresh after Loader startup');
 const galleryStart = tleBytes.toString('utf8').indexOf('/* TLE_GALLERY_HOME_START */');
@@ -197,7 +197,7 @@ assert.ok(galleryStart >= 0 && galleryEnd > galleryStart, 'Embedded Gallery Home
 assert.ok(tleBytes.toString('utf8').slice(galleryStart, galleryEnd).includes("const VERSION = '" + release.version + "';"), 'Embedded Gallery Home version must match the Test Core version');
 assert.ok(tleBytes.toString('utf8').includes('const coreModuleServices = Object.freeze('));
 assert.ok(tleBytes.toString('utf8').includes("services: coreModuleServices,"));
-assert.ok(tleBytes.toString('utf8').includes('015157f524ea03d937c11cdf36493696381bd9f5/modules/test.json'), 'Test Core must pin its immutable Test module manifest');
+assert.ok(tleBytes.toString('utf8').includes('d2bd9be79fcc94ee6199d656bdf9fdbc4972aa54/modules/test.json'), 'Test Core must pin its immutable Test module manifest');
 assert.ok(tleBytes.toString('utf8').includes('TLE_SESSION_PAGE_REGISTRY_START'));
 assert.ok(tleBytes.toString('utf8').includes('sessionPageRegistry.core.mountUI(panel'));
 assert.ok(tleBytes.toString('utf8').includes("'session-pages': sessionPageRegistry.service"));
