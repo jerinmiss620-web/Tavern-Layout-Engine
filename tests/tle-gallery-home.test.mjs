@@ -55,9 +55,9 @@ assert.match(core, /try \{ galleryHome\?\.stop\(\); \}/, 'TLE destroy must stop 
 assert.ok(core.includes(`version: '${developmentVersion}',`), 'Core API version must match the development Core version');
 assert.doesNotMatch(core, /<small class='tle-muted' data-tle-gallery-version/,
   'The Record Preview setting must not duplicate the module version inline.');
-assert.match(core, /querySelectorAll\\('\[data-tle-gallery-version\]'\\)\\.forEach\\(node => node\\.remove\\(\\)/,
+assert.match(core, /querySelectorAll\('\[data-tle-gallery-version\]'\)\.forEach\(node => node\.remove\(\)/,
   'Legacy Gallery version badges are removed when an existing panel is migrated.');
-assert.match(core, /'gallery\\.home': '首页 · 记录预览'/,
+assert.match(core, /'gallery\.home': '首页 · 记录预览'/,
   'Gallery Home appears in the compact internal module-version list.');
 assert.match(core, /模块内部版本/,
   'The internal version list is nested under Version & Update.');
