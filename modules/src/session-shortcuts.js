@@ -9,11 +9,11 @@ export default function createSessionShortcutsModule(context) {
   const VERSION='2.3.0', CONFIG_KEY='tle.sessionShortcuts.config.v2';
   const LEGACY_KEY='tle.chatTools.doubleClickTarget.v1', CONFIG_EVENT='tle-session-shortcuts-config-change';
   // Font Awesome Unicode contract: chat f27a, Session Hero f141, World Book f827,
-  // Regex f00b, Tavern Helper f552. Reserved for a future feature: f3e0 (portrait).
+  // Regex f00b (table-list), Tavern Helper f552 (toolbox). Reserved for a future feature: f3e0 (image-portrait).
   const TARGETS=[
     {id:'tavern-helper',label:'酒馆助手 · 脚本管理',icon:'fa-toolbox'},
-    {id:'regex',label:'原生正则',icon:'fa-th-list'},
-    {id:'character-worldbook',label:'角色绑定世界书',icon:'fa-tanakh'},
+    {id:'regex',label:'原生正则',icon:'fa-table-list'},
+    {id:'character-worldbook',label:'角色绑定世界书',icon:'fa-book-tanakh'},
   ];
   const TARGET_IDS=new Set(TARGETS.map(x=>x.id)), MODES=new Set(['off','direct','swipe','double']);
   const NATIVE_TARGET_PATTERN=/^native:(?:drawer|icon):[A-Za-z0-9][A-Za-z0-9_.:-]*$/;

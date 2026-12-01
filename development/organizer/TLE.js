@@ -12316,7 +12316,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     button.hidden = true;
     button.title = '返回聊天界面';
     button.setAttribute('aria-label', '返回聊天界面');
-    button.innerHTML = '<i class="fa-solid fa-comment-alt" aria-hidden="true"></i>';
+    button.innerHTML = '<i class="fa-solid fa-message" aria-hidden="true"></i>';
     HOST_DOC.body.appendChild(button);
     state.chatShortcut = button;
   }
@@ -12332,7 +12332,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     button.setAttribute('aria-haspopup', 'dialog');
     button.setAttribute('aria-controls', ID.chatToolsPanel);
     button.setAttribute('aria-expanded', 'false');
-    button.innerHTML = '<i class="fa-solid fa-ellipsis-h" aria-hidden="true"></i>';
+    button.innerHTML = '<i class="fa-solid fa-ellipsis" aria-hidden="true"></i>';
 
     const panel = HOST_DOC.createElement('section');
     panel.id = ID.chatToolsPanel;
