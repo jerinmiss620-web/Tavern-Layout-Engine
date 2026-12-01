@@ -387,11 +387,16 @@ export function createModuleLoader(options = {}) {
       return [official];
     }
     const cdnPath = 'jerinmiss620-web/Tavern-Layout-Engine@' + ref + '/' + path + query;
-    return [
+    const cdnRoutes = [
       { url: 'https://cdn.jsdelivr.net/gh/' + cdnPath, label: 'jsDelivr', timeout: Math.min(timeoutMs, 8000) },
       { url: 'https://fastly.jsdelivr.net/gh/' + cdnPath, label: 'Fastly', timeout: Math.min(timeoutMs, 8000) },
-      official,
     ];
+    // A mutable main-branch manifest must not be accepted from a stale CDN edge.
+    // Use cache-busted GitHub Raw first; immutable module sources still prefer CDN mirrors.
+    if (ref === 'main' && /^modules\\/(?:stable|stable-v2|test)\\.json$/.test(path)) {
+      return [official, ...cdnRoutes];
+    }
+    return [...cdnRoutes, official];
   }
 
   async function fetchText(url, maxBytes) {
@@ -605,7 +610,7 @@ export function createModuleLoader(options = {}) {
   async function loadManifest() {
     let networkError = null;
     try {
-      const raw = await fetchText(manifestUrl, MAX_MANIFEST_BYTES);
+      const raw = await fetchText(manifestUrl + '?_tle=' + Date.now(), MAX_MANIFEST_BYTES);
       const parsed = validateManifest(raw);
       currentManifest = parsed;
       await storePut('manifests', {
