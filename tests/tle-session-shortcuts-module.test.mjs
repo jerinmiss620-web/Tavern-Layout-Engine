@@ -12,7 +12,11 @@ function createFixture({ mobile = false, world = 'Lorebook', groupId = null, leg
     '<div id="tle-control-panel"><section class="tle-section">',
     '<label><input type="checkbox" data-tle-setting="chat-tools-enabled"></label>',
     '<p class="tle-muted">Session Hero setting</p></section></div>',
-    '<div id="top-settings-holder"><div id="native-drawer" class="drawer"><div class="drawer-toggle"><div class="drawer-icon"></div></div></div></div>',
+    '<div id="top-settings-holder">',
+    '<div id="ai-config-button" class="drawer"><div class="drawer-toggle"><div id="leftNavDrawerIcon" class="drawer-icon fa-solid fa-sliders fa-fw" title="AI Response Configuration"></div></div><div class="drawer-content closedDrawer" id="left-nav-panel"></div></div>',
+    '<div id="sys-settings-button" class="drawer"><div class="drawer-toggle"><div id="API-status-top" class="drawer-icon fa-solid fa-plug-circle-exclamation fa-fw" title="API Connections"></div></div><div class="drawer-content closedDrawer" id="sys-settings-panel"></div></div>',
+    '<div id="extensions-settings-button" class="drawer"><div class="drawer-toggle"><div id="extensions-icon" class="drawer-icon fa-solid fa-cubes fa-fw" title="Extensions"></div></div><div class="drawer-content closedDrawer" id="extensions-panel"></div></div>',
+    '</div>',
     '<button id="tle-chat-tools-toggle" type="button" aria-label="打开会话侠"></button>',
     '<div class="drawer-content openDrawer" id="extensions_settings">',
     '<div id="tavern_helper"><div class="inline-drawer">',
@@ -39,7 +43,15 @@ function createFixture({ mobile = false, world = 'Lorebook', groupId = null, leg
   window.Element.prototype.scrollIntoView = function () { this.dataset.scrolled = 'true'; };
   const context = { groupId, characterId: 0, characters: [{ name: 'Test', avatar: 'test.png', data: { extensions: { world } } }] };
   window.SillyTavern = { getContext: () => context };
-  const calls = { extension: 0, worldbook: 0, errors: [], helperToggle: 0, regexToggle: 0 };
+  const calls = { extension: 0, worldbook: 0, errors: [], helperToggle: 0, regexToggle: 0, nativeConfig: 0, nativeApi: 0, nativeExtensions: 0 };
+  for(const [drawerId,key] of [['ai-config-button','nativeConfig'],['sys-settings-button','nativeApi'],['extensions-settings-button','nativeExtensions']]){
+    const drawer=document.getElementById(drawerId),icon=drawer?.querySelector('.drawer-icon');
+    icon?.addEventListener('click',()=>{
+      calls[key]++;
+      const content=drawer.querySelector('.drawer-content');
+      content?.classList.toggle('openDrawer');content?.classList.toggle('closedDrawer');
+    });
+  }
   const nav = {
     openExtensionsPanel() { calls.extension++; const panel=document.querySelector('#extensions_settings'); panel?.classList.add('openDrawer'); if(revealExtensionAfter) window.setTimeout(()=>{ if(panel)panel.style.visibility='visible'; },revealExtensionAfter); return true; },
     openCharacterWorldBook() { calls.worldbook++; return true; },
@@ -71,7 +83,67 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const heading=settings.querySelector('.inline-drawer-toggle'), content=settings.querySelector('.inline-drawer-content');
   assert.equal(content.style.display,'none');heading.click();assert.equal(content.style.display,'block');heading.click();assert.equal(content.style.display,'none');
   assert.match(settings.textContent,/「···」按钮本身起滑/);
+  const firstSelect=settings.querySelector('[data-shortcuts-target][data-profile="desktop"]');
+  const nativeGroup=[...firstSelect.querySelectorAll('optgroup')].find(group=>group.label==='酒馆原生顶栏图标');
+  assert.ok(nativeGroup,'Settings must expose a dynamic native top-bar icon group.');
+  assert.deepEqual(Array.from(nativeGroup.querySelectorAll('option')).map(option=>option.value),[
+    'native:drawer:ai-config-button','native:drawer:sys-settings-button','native:drawer:extensions-settings-button',
+  ]);
+  assert.equal(settings.querySelectorAll('[data-shortcuts-target-row]').length,6,'The three-slot limit remains per device.');
   f.api.destroy(); f.window.close();
+}
+
+// Native top-bar choices are discovered dynamically; nested extension drawers are not top-bar targets.
+{
+  const f=createFixture();
+  const select=f.document.querySelector('[data-shortcuts-target][data-profile="desktop"]');
+  const extra=f.document.createElement('div');extra.id='new-native-settings-button';extra.className='drawer';
+  extra.innerHTML='<div class="drawer-toggle"><div class="drawer-icon fa-solid fa-wand-magic-sparkles" title="Extra Native Settings"></div></div><div class="drawer-content closedDrawer"></div>';
+  f.document.querySelector('#top-settings-holder').appendChild(extra);
+  await wait(0);
+  assert.ok(select.querySelector('option[value="native:drawer:new-native-settings-button"]'));
+  const nested=f.document.createElement('div');nested.id='nested-extension-drawer';nested.className='drawer';
+  nested.innerHTML='<div class="drawer-toggle"><div class="drawer-icon fa-solid fa-cube" title="Nested Extension Drawer"></div></div>';
+  f.document.querySelector('#extensions-panel').appendChild(nested);
+  await wait(0);
+  assert.equal(select.querySelector('option[value="native:drawer:nested-extension-drawer"]'),null);
+  f.api.destroy();f.window.close();
+}
+
+// Native top-bar navigation clicks the original icon and preserves its native behavior.
+{
+  const f=createFixture();
+  const result=await f.api.open('native:drawer:ai-config-button');
+  assert.equal(result.native,true);
+  assert.equal(result.target,'native:drawer:ai-config-button');
+  assert.equal(f.calls.nativeConfig,1);
+  assert.equal(f.document.querySelector('#left-nav-panel').classList.contains('openDrawer'),true);
+  f.api.destroy();f.window.close();
+}
+
+// Direct mode uses the selected native icon's own Font Awesome glyph and native click action.
+{
+  const f=createFixture();
+  f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['native:drawer:sys-settings-button']}});
+  const shortcut=f.document.querySelector('#top-settings-holder > .tle-session-shortcut-drawer [data-tle-session-shortcut]');
+  assert.equal(shortcut.dataset.target,'native:drawer:sys-settings-button');
+  assert.equal(shortcut.classList.contains('fa-plug-circle-exclamation'),true);
+  shortcut.click();await wait(0);
+  assert.equal(f.calls.nativeApi,1);
+  assert.equal(f.document.querySelector('#sys-settings-panel').classList.contains('openDrawer'),true);
+  f.api.destroy();f.window.close();
+}
+
+// Mobile double-click can target a native top-bar drawer without a separate hard-coded route.
+{
+  const f=createFixture({mobile:true});
+  f.api.setConfig({enabled:true,mobile:{mode:'double',targets:['native:drawer:extensions-settings-button']}});
+  const callbacks={toggle:()=>{},close:()=>{}};
+  f.api.handleEllipsisClick({detail:1},callbacks);f.api.handleEllipsisClick({detail:1},callbacks);
+  await wait(0);
+  assert.equal(f.calls.nativeExtensions,1);
+  assert.equal(f.document.querySelector('#extensions-panel').classList.contains('openDrawer'),true);
+  f.api.destroy();f.window.close();
 }
 
 // PC direct mode injects native top-level drawers and remains independent from Session Hero.
@@ -272,4 +344,4 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   f.api.destroy(); f.window.close();
 }
 
-console.log('Session Shortcuts 2.1.0 module tests passed.');
+console.log('Session Shortcuts 2.2.0 module tests passed.');
