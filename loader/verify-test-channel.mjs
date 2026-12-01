@@ -166,22 +166,32 @@ assert.ok(tleBytes.toString('utf8').includes('suppliedSignal !== signal'));
 assert.ok(tleBytes.toString('utf8').includes('data-tle-module-health'), 'Test-only module health panel must be present');
 assert.ok(tleBytes.toString('utf8').includes('data-tle-action="refresh-module-health"'), 'Read-only refresh control must be present');
 assert.ok(tleBytes.toString('utf8').includes('function collectModuleRuntimeSnapshot()'), 'Module runtime snapshot must be exposed to diagnostics');
-assert.ok(tleBytes.toString('utf8').includes('列出当前更新通道的全部独立模块及子模块内部版本'), 'Module health UI must be shared by Stable and Test');
+assert.ok(tleBytes.toString('utf8').includes('显示当前更新通道的独立模块及子模块内部版本'), 'Module health UI must be shared by Stable and Test');
 assert.ok(!tleBytes.toString('utf8').includes("${moduleChannel === 'test' ? `"), 'Module health UI must not be hidden on Stable');
 const healthRefreshStart = tleBytes.toString('utf8').indexOf('async function refreshModuleHealth()');
 const healthRefreshEnd = tleBytes.toString('utf8').indexOf('function collectDiagnosticReport()', healthRefreshStart);
 assert.ok(healthRefreshStart >= 0 && healthRefreshEnd > healthRefreshStart, 'Module health refresh function must exist');
 assert.doesNotMatch(tleBytes.toString('utf8').slice(healthRefreshStart, healthRefreshEnd), /moduleChannel !== 'test'/, 'Module health refresh must work on Stable and Test');
-assert.ok(tleBytes.toString('utf8').includes("snapshot.avatar?.owner === 'TT-native'"), 'TT-native avatar bypass must be visible');
-assert.ok(tleBytes.toString('utf8').includes('moduleLoaderReady = moduleLoader.start()'), 'Core must retain the module-loader readiness promise');
-assert.ok(tleBytes.toString('utf8').includes('refreshModuleHealth();' + String.fromCharCode(10) + '      return true;'), 'Module health must refresh after Loader startup');
+assert.ok(tleBytes.toString('utf8').includes("if (WIN?.__TAURITAVERN__ || WIN?.__TAURI_RUNNING__ === true)"),
+  'TT-native avatar bypass must detect the TauriTavern host before installing the ST avatar engine.');
+assert.ok(tleBytes.toString('utf8').includes("owner: 'TT-native'"),
+  'TT-native avatar bypass must retain its explicit host-ownership marker.');
+assert.match(tleBytes.toString('utf8'),
+  /moduleLoaderReady = (?:performanceSampler\.measure\('core\.module-loader\.startup',\s*\(\)\s*=>\s*moduleLoader\.start\(\)\)|moduleLoader\.start\(\))/,
+  'Core must retain the module-loader readiness promise, including the optional performance-sampler wrapper.');
+assert.match(tleBytes.toString('utf8'),
+  /moduleLoaderReady = [\s\S]*?\.then\(\(\) => \{\s*refreshModuleHealth\(\);\s*queueChatShortcutRefresh\(\);\s*return true;/,
+  'Module health and shortcut status must refresh after Loader startup.');
 const galleryStart = tleBytes.toString('utf8').indexOf('/* TLE_GALLERY_HOME_START */');
 const galleryEnd = tleBytes.toString('utf8').indexOf('/* TLE_GALLERY_HOME_END */', galleryStart);
 assert.ok(galleryStart >= 0 && galleryEnd > galleryStart, 'Embedded Gallery Home boundaries must exist');
 assert.ok(tleBytes.toString('utf8').slice(galleryStart, galleryEnd).includes("const VERSION = '" + release.version + "';"), 'Embedded Gallery Home version must match the Test Core version');
 assert.ok(tleBytes.toString('utf8').includes('const coreModuleServices = Object.freeze('));
 assert.ok(tleBytes.toString('utf8').includes("services: coreModuleServices,"));
-assert.ok(tleBytes.toString('utf8').includes('main/modules/test.json'));
+const testManifestRoute = tleBytes.toString('utf8').match(/const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ '([^']+)'\s*:\s*ROOT \+ 'main\/modules\/stable-v2\.json';/);
+assert.ok(testManifestRoute, 'Test Core must declare an explicit Test module manifest route.');
+assert.equal(testManifestRoute[1], 'main/modules/test.json',
+  'Test Core must read the current Test manifest, not a frozen historical Commit.');
 assert.ok(tleBytes.toString('utf8').includes('TLE_SESSION_PAGE_REGISTRY_START'));
 assert.ok(tleBytes.toString('utf8').includes('sessionPageRegistry.core.mountUI(panel'));
 assert.ok(tleBytes.toString('utf8').includes("'session-pages': sessionPageRegistry.service"));
