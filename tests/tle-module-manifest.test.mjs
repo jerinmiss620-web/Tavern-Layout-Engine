@@ -212,8 +212,14 @@ assert.equal(sessionMask.source_url, 'https://raw.githubusercontent.com/jerinmis
 assert.equal(sessionMask.sha256, createHash('sha256').update(sessionMaskSource, 'utf8').digest('hex'));
 assert.equal(sessionMask.size_bytes, Buffer.byteLength(sessionMaskSource, 'utf8'));
 
-assert.deepEqual(stable.modules, [session, sessionFloor],
-  'Legacy Stable manifest must remain compatible with Core v0.3.313 and earlier.');
+assert.deepEqual(stable.modules.map(module => module.id), ['session', 'session.floor'],
+  'Legacy Stable manifest must retain only the Session parent and Floor child for Core v0.3.313 and earlier.');
+const stableSession = stable.modules.find(module => module.id === 'session');
+const stableSessionFloor = stable.modules.find(module => module.id === 'session.floor');
+assert.ok(stableSession && stableSessionFloor);
+assert.equal(stableSession.version, '1.0.0');
+assert.equal(stableSessionFloor.version, '1.0.0',
+  'The published legacy Stable Floor pin must remain unchanged independently of the Test candidate.');
 const stableSessionMask = stableV2.modules.find(module => module.id === 'session.mask');
 assert.ok(stableSessionMask);
 assert.equal(stableSessionMask.version, '1.0.1', 'The published Stable mask pin must remain unchanged.');
