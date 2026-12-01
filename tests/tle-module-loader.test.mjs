@@ -480,9 +480,12 @@ test('manual refresh discovers a new module release and updates only the selecte
     kernel,
     channel: 'test',
     manifestUrl: MANIFEST_URL,
-    fetch: async url => responses.has(url)
-      ? { ok: true, status: 200, text: async () => responses.get(url) }
-      : { ok: false, status: 404, text: async () => '' },
+    fetch: async url => {
+      const canonicalUrl = rawUrlForMirror(url)?.split('?')[0];
+      return responses.has(canonicalUrl)
+        ? { ok: true, status: 200, text: async () => responses.get(canonicalUrl) }
+        : { ok: false, status: 404, text: async () => '' };
+    },
     indexedDB,
     dbName,
     importModule(source) {
