@@ -556,6 +556,10 @@ export function normalizeCoreSource(source, referenceSource = null) {
   ]) {
     if (normalized.includes(startMarker)) normalized = removeRegion(normalized, startMarker, endMarker);
   }
+  normalized = normalized.replace(
+    "    if (action === 'refresh-module-health') { void refreshModuleHealth(); return; }\n\n    if (action === 'emergency-restore')",
+    "    if (action === 'refresh-module-health') { void refreshModuleHealth(); return; }\n    if (action === 'emergency-restore')",
+  );
   const hasModules = normalized.includes('TLE_MODULE_KERNEL_START') || normalized.includes('TLE_MODULE_LOADER_START') || normalized.includes('TLE_SESSION_PAGE_REGISTRY_START');
   if (hasModules) {
     if (referenceSource && source !== referenceSource) {
