@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.351",
+  "latest_version": "0.3.352",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.351",
-    "source_path": "test-releases/v0.3.351/TLE.js",
-    "source_commit": "876551bf3aecfbd8b6411fc295b1120624796813",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/876551bf3aecfbd8b6411fc295b1120624796813/test-releases/v0.3.351/TLE.js",
-    "changelog_path": "test-releases/v0.3.351/CHANGELOG.md",
-    "sha256": "f70cd1d8917bff2bc4086a5e8ad8f7169c0fe38d7987a277da6f3c6f044d306d",
-    "size_bytes": 945118
+    "version": "0.3.352",
+    "source_path": "test-releases/v0.3.352/TLE.js",
+    "source_commit": "6405668d50d8915a14a0469a3370d4865c4975e6",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6405668d50d8915a14a0469a3370d4865c4975e6/test-releases/v0.3.352/TLE.js",
+    "changelog_path": "test-releases/v0.3.352/CHANGELOG.md",
+    "sha256": "a0885d5446bbb8559c996a5400eadd9d45b775104a1c0533d96c1bb7335a7337",
+    "size_bytes": 962591
   },
-  "status": "TEST Core v0.3.351 · 与 Stable Core 0.3.351 同源；Session Shortcuts 2.4.3 折叠托管与可选功能包元信息已同步；Test Loader 0.3.8 不变。",
+  "status": "TEST Core v0.3.352 · 新增手动性能采样（帧间隔、Long Task、聊天 DOM 变更、JS Heap、TLE 资源加载）；采样默认关闭，最长 180 秒自动停止。Stable Core 0.3.351、Stable Loader 0.3.7、Test Loader 0.3.8、Bootstrap 1.0.6 不变。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
