@@ -1198,7 +1198,7 @@
       ];
       // A mutable main-branch manifest must not be accepted from a stale CDN edge.
       // Use cache-busted GitHub Raw first; immutable module sources still prefer CDN mirrors.
-      if (ref === 'main' && /^modules\\/(?:stable|stable-v2|test)\\.json$/.test(path)) {
+      if (ref === 'main' && /^modules\/(?:stable|stable-v2|test)\.json$/.test(path)) {
         return [official, ...cdnRoutes];
       }
       return [...cdnRoutes, official];
