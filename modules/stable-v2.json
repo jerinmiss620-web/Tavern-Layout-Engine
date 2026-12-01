@@ -46,6 +46,26 @@
       "enabled_by_default": true
     },
     {
+      "id": "session.shortcuts",
+      "name": "Session Shortcuts",
+      "version": "2.4.2",
+      "api_version": 2,
+      "settings_schema_version": 1,
+      "source_commit": "4fd19a61c1b95964f5b1da6f5b210fadd57a3de8",
+      "source_path": "modules/src/session-shortcuts.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/4fd19a61c1b95964f5b1da6f5b210fadd57a3de8/modules/src/session-shortcuts.js",
+      "sha256": "41df7e2f87f3dcfc47109a8f395d494f4c48573faaaefaa3376ac2e1f2d0253a",
+      "size_bytes": 40164,
+      "parent_id": null,
+      "dependencies": [],
+      "permissions": [
+        "services:native-navigation",
+        "host:window",
+        "host:document"
+      ],
+      "enabled_by_default": true
+    },
+    {
       "id": "session.floor",
       "name": "Session Floor",
       "version": "1.0.0",
@@ -69,14 +89,14 @@
     {
       "id": "session.mask",
       "name": "Session Mask",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "230b816efbc35f9cfb5257d91160cb8177beea85",
+      "source_commit": "2f40b10602d7c16ed1b7774b96f4767c51ef3803",
       "source_path": "modules/src/session-mask.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/230b816efbc35f9cfb5257d91160cb8177beea85/modules/src/session-mask.js",
-      "sha256": "086a5cef83eb5de88a029970df2891ff71eb59cc19dfef3831ce7a43f640f485",
-      "size_bytes": 67932,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2f40b10602d7c16ed1b7774b96f4767c51ef3803/modules/src/session-mask.js",
+      "sha256": "a0f4f8682963a96b3bac90053cbee62b422e301fc61d1b5f2c54b57ad44b320a",
+      "size_bytes": 68595,
       "parent_id": "session",
       "dependencies": [],
       "permissions": [
@@ -164,5 +184,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Stable Core v0.3.314；8 个生产模块。Gallery Home v1.1.20 与 Session Companion v1.0.3 已正式晋升；legacy modules/stable.json 保持不变，供旧 Core 兼容。"
+  "notes": "Stable Core v0.3.350；9 个生产模块。Session Shortcuts v2.4.2 已正式晋升；Session Mask v1.0.1 使用唯一规范源码 modules/src/session-mask.js。HD Avatar 与 Core Services Smoke 继续仅留在 Test；legacy modules/stable.json 保持不变。"
 }
