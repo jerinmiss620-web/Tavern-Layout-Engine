@@ -18861,7 +18861,7 @@ function createTLEGalleryHome(window, document) {
   const moduleChannel = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.channel === 'test' ? 'test' : 'stable';
   const ROOT = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
   const moduleManifestUrl = moduleChannel === 'test'
-    ? ROOT + '994b14071c2555eb56f6603ed12d3320cee3bd3f/modules/test.json'
+    ? ROOT + 'd2bd9be79fcc94ee6199d656bdf9fdbc4972aa54/modules/test.json'
     : ROOT + 'main/modules/stable-v2.json';
   const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({
     kernel: moduleKernel,

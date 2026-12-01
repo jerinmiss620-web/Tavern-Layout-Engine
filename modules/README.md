@@ -201,3 +201,10 @@ Core v0.3.315+ 的 Stable Manifest 必须更新 `modules/stable-v2.json`，不�
 模块化收尾与正式发布证据统一记录在根目录 [`VALIDATION.md`](../VALIDATION.md)。其中包含 Stable Core v0.3.315、Stable API v2 八个模块的远程 Commit / SHA-256 / 字节数验证，以及完整更新链重放结果。
 
 自动化 CI 通过不等于所有主题、设备与宿主组合都已完成实机视觉验收；涉及界面呈现、主题覆盖、ST/TT 差异或移动端交互的改动，仍应根据风险安排对应实机验证。
+
+
+## Stable 与 Test 源码隔离
+
+Stable API v2 的打码侠 1.0.0 继续固定在 `modules/src/session-mask.js`，其提交、SHA-256 与字节数不得随 Test 候选升级而改变。
+
+Test-only 的打码侠 1.0.1 使用独立源码 `modules/candidates/session-mask.js`。Test Manifest 可以更新该候选的版本与不可变源码 pin；不得覆盖 Stable 的 `modules/src/session-mask.js`。
