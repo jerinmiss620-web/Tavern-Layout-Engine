@@ -1,3 +1,12 @@
+## 2026-12-01 · Stable module refresh · Session Shortcuts 2.4.6
+
+- 修复移动端快捷入口需要连续点击两次的问题：在快捷图标的首次 `pointerup` 直接执行导航，不再等待浏览器合成 `click`。
+- 对已处理的 Pointer 兼容 click 按具体按钮抑制，防止重复导航；保留键盘辅助 click 路径。
+- 滑动展开后，仅等待紧随滑动的原生兼容 click；下一次真实 `pointerdown` 会清除待抑制标记，不会吞掉后续正常操作。
+- 增加触摸保护监听开启时的单击回归，以及滑动 click、下一次真实点击和键盘回退测试。
+- 保留 2.4.5 的 TauriTavern 正则独立挂载点修复。
+- 仅发布 `session.shortcuts@2.4.6`；Stable Core 0.3.351、Stable Loader Runtime 0.3.7、Bootstrap 1.0.6 不变。
+
 ## v0.3.351 · Optional package metadata refinement
 
 - 可选功能包卡片明确显示版本、作者与原生入口；摘要与元信息分层，操作按钮保留横向自适应布局。
@@ -12,7 +21,7 @@
 
 # TLE 更新日志
 
-目前正式版：**Core v0.3.350 / Stable Loader Runtime v0.3.7 / Bootstrap v1.0.6**。
+目前正式版：**Core v0.3.351 / Stable Loader Runtime v0.3.7 / Bootstrap v1.0.6**。
 
 本索引只列已记录的发布版本。历史版本的源码及安装包已从展示目录清理；原始 Git 提交仍保留，回归测试必要的旧源码位于 `tests/fixtures/legacy/`。请从 [README](README.md) 进入最新安装流程，不要导入历史测试脚本。
 
