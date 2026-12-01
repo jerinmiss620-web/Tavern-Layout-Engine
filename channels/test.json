@@ -10,7 +10,7 @@
     "source_commit": "cfa67afbcd0e40d1af4fd2ebbee841863703713f",
     "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/cfa67afbcd0e40d1af4fd2ebbee841863703713f/test-releases/v0.3.349/TLE.js",
     "changelog_path": "test-releases/v0.3.349/CHANGELOG.md",
-    "sha256": "302e5d7ded53f4ba52b1ff84e00857a704357d374b2083a9345a330311092662",
+    "sha256": "b6fed462889d6bfb8fe941da04a7e3d0510b0e7ec3bddc3553384e48487f4f94",
     "size_bytes": 945047
   },
   "status": "TEST Core v0.3.349 · GitHub Actions validation pending (optional-package card redesign, aligned information-station controls, immutable Test artifact checks) · Manual ST/TT validation pending · Stable Core v0.3.315, Stable Loader 0.3.7 and Bootstrap 1.0.6 unchanged.",
