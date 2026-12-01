@@ -149,6 +149,18 @@ if (developmentVersion === plannedStableVersion) {
 const testCore = read(testManifest.release.source_path);
 assert.equal(coreVersion(testCore, 'Pinned Test Core'), testVersion,
   'The immutable Test candidate must retain its own channel version.');
+function replaceFunctionFromReference(source, reference, name) {
+  const signature = '  function ' + name + '(';
+  const start = source.indexOf(signature), referenceStart = reference.indexOf(signature);
+  const next = source.indexOf('\n  function ', start + 1);
+  const referenceNext = reference.indexOf('\n  function ', referenceStart + 1);
+  const end = next >= 0 ? next : source.length;
+  const referenceEnd = referenceNext >= 0 ? referenceNext : reference.length;
+  assert.ok(start >= 0 && referenceStart >= 0 && end > start && referenceEnd > referenceStart,
+    'Cannot restore ' + name + ' from the pinned Test Core');
+  return source.slice(0, start) + reference.slice(referenceStart, referenceEnd) + source.slice(end);
+}
+
 let expectedTestCore = developmentCore;
 if (developmentVersion !== testVersion) {
   const testVersionAnchors = [
@@ -193,7 +205,7 @@ expectedTestCore = restoreRegionFromReference(
   '  // Refresh only on host UI mutations/events; no timer or continuous DOM polling.',
   'theme observer',
 );
-expectedTestCore = replaceFunctionWithBaseline(expectedTestCore, testCore, 'initializeReasoningDisclosure');
+expectedTestCore = replaceFunctionFromReference(expectedTestCore, testCore, 'initializeReasoningDisclosure');
 expectedTestCore = expectedTestCore.replace(
   /  function markReasoningDisclosureInitialized\(\) \{[\s\S]*?\n  \}\n/,
   '',
