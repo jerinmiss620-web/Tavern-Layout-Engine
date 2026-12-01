@@ -365,11 +365,10 @@ export default function createSessionShortcutsModule(context) {
     const trigger=event.target?.closest?.('#tle-chat-tools-toggle');
     if(trigger&&(Number(event.detail)||0)<2)scheduleExtensionFoldState(null);
   }
-  function onExtensionsPanelMutation(records){
+  function onExtensionsPanelMutation(){
     if(!foldManagerActive)return;
     const open=isExtensionsPanelOpen(),changed=open!==foldPanelOpen;foldPanelOpen=open;
-    const rootChanged=records.some(record=>record.type==='childList'&&record.target===foldRoot);
-    if((changed||rootChanged)&&!activeNavigationTarget)scheduleExtensionFoldState(null);
+    if(changed&&!activeNavigationTarget)scheduleExtensionFoldState(null);
   }
   function detachFoldManager(){
     DOC.removeEventListener('click',onTleNavigationClick,true);
@@ -408,13 +407,15 @@ export default function createSessionShortcutsModule(context) {
   async function ensureExtensionsPanelOpen(navigationSignal){
     let root=getExtensionsRoot();
     const mobileOverlayOpen=isMobile()&&DOC.body?.dataset?.tleOverlay==='open';
-    if(root&&isExtensionsPanelOpen()&&!mobileOverlayOpen)return root;
+    if(root&&isExtensionsPanelOpen()&&!mobileOverlayOpen){if(foldManagerActive)foldPanelOpen=true;return root;}
     if(!nav.openExtensionsPanel())throw new Error('当前酒馆未找到原生「扩展」面板。');
-    return waitFor(()=>{
+    const opened=await waitFor(()=>{
       root=getExtensionsRoot();
       const overlayStillOpen=isMobile()&&DOC.body?.dataset?.tleOverlay==='open';
       return root&&isExtensionsPanelOpen()&&!overlayStillOpen?root:null;
     },5000,'原生「扩展」面板未能打开。',navigationSignal);
+    if(foldManagerActive)foldPanelOpen=isExtensionsPanelOpen();
+    return opened;
   }
   function createAbortError(){
     const error=new Error('快捷入口跳转已被新的操作取代。');error.name='AbortError';return error;
@@ -526,6 +527,7 @@ export default function createSessionShortcutsModule(context) {
         const stillCovered=isMobile()&&DOC.body?.dataset?.tleOverlay==='open';
         return root&&isExtensionsPanelOpen()&&!stillCovered?root:null;
       },5000,'原生「扩展」面板未能显示。',navigationSignal);
+      if(foldManagerActive)foldPanelOpen=isExtensionsPanelOpen();
       await setExtensionFoldState(null,navigationSignal);
     }else{
       if(foldManagerActive)await setExtensionFoldState(null,navigationSignal);
@@ -541,6 +543,7 @@ export default function createSessionShortcutsModule(context) {
   }
   function open(target){
     assertActive();const id=String(target||'');if(!isTargetId(id))return Promise.reject(new Error('未知的快捷入口目标。'));
+    if(foldTimer)WIN.clearTimeout(foldTimer);foldTimer=0;foldPending=null;
     if(activeNavigation&&activeNavigationTarget===id)return activeNavigation;
     cancelNavigation();
     const controller=new WIN.AbortController();activeNavigationController=controller;activeNavigationTarget=id;
