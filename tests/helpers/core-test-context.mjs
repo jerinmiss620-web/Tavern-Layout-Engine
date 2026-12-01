@@ -15,6 +15,73 @@ function replaceOnce(source, before, after, label) {
   return source.replace(before, after);
 }
 
+
+export function normalizePerformanceSamplerOverlay(source) {
+  let normalized = source;
+  const samplerStart = '  /* TLE_PERFORMANCE_SAMPLER_START */';
+  const samplerEnd = '  /* TLE_PERFORMANCE_SAMPLER_END */';
+  const start = normalized.indexOf(samplerStart);
+  const end = normalized.indexOf(samplerEnd, start);
+  assert.ok(start >= 0 && end > start, 'Performance sampler source markers must be present together.');
+  // Removing the development-only sampler must also remove its leading boundary newline.
+  const beforeSampler = normalized.slice(0, start);
+  const afterSampler = normalized.slice(end + samplerEnd.length);
+  normalized = beforeSampler + afterSampler.replace(/^\n/, '');
+  const replace = (before, after, label) => {
+    normalized = replaceOnce(normalized, before, after, 'Performance sampler ' + label);
+  };
+  replace(
+    "  const PERFORMANCE_SAMPLER_KEY = '__TLE_PERFORMANCE_SAMPLER_V1__';\n  const performanceSampler = createTLEPerformanceSampler(HOST_WIN);\n  HOST_WIN[PERFORMANCE_SAMPLER_KEY] = performanceSampler;\n",
+    '',
+    'global registration',
+  );
+  replace(
+    '            <div class="tle-action-group">\n              <button class="tle-action" type="button" data-tle-action="start-performance-sample">开始性能采样</button>\n              <button class="tle-action" type="button" data-tle-action="stop-performance-sample" disabled>停止并导出性能报告</button>\n            </div>\n            <p class="tle-muted" data-tle-performance-status aria-live="polite">性能采样默认关闭；开始后记录已接入的 TLE 观察器、操作耗时与浏览器 Long Task，不读取聊天内容。</p>\n',
+    '',
+    'panel controls',
+  );
+  replace('      performanceSampling: performanceSampler.snapshot(),\n', '', 'diagnostic snapshot field');
+  const helperStart = normalized.indexOf('  function updatePerformanceSampleUI(message) {');
+  const helperEnd = normalized.indexOf('  async function copyDiagnosticReport() {', helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'Performance sample UI helpers must be present.');
+  normalized = normalized.slice(0, helperStart) + normalized.slice(helperEnd);
+  replace("    if (action === 'start-performance-sample') startPerformanceSample();\n", '', 'start action');
+  replace("    if (action === 'stop-performance-sample') void stopAndCopyPerformanceSample();\n", '', 'stop action');
+  replace(
+    '    performanceSampler.destroy();\n    if (HOST_WIN[PERFORMANCE_SAMPLER_KEY] === performanceSampler) delete HOST_WIN[PERFORMANCE_SAMPLER_KEY];\n',
+    '',
+    'teardown',
+  );
+  replace(
+    "  moduleLoaderReady = performanceSampler.measure('core.module-loader.startup', () => moduleLoader.start())",
+    '  moduleLoaderReady = moduleLoader.start()',
+    'module-loader timing',
+  );
+  const observerWrappers = [
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.global-search.body', records => {", "new HOST_WIN.MutationObserver(records => {", "global search open"],
+    ["      }));\n      search.observer.observe(HOST_DOC.body", "      });\n      search.observer.observe(HOST_DOC.body", "global search close"],
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.chat-shortcut.body', records => {", "new HOST_WIN.MutationObserver(records => {", "chat shortcut open"],
+    ["  }));\n  state.chatShortcutObserver.observe(HOST_DOC.body", "  });\n  state.chatShortcutObserver.observe(HOST_DOC.body", "chat shortcut close"],
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.layout.body', records => {", "new HOST_WIN.MutationObserver(records => {", "layout open"],
+    ["  }));\n  state.observer.observe(HOST_DOC.body", "  });\n  state.observer.observe(HOST_DOC.body", "layout close"],
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.preset-folds.body', records => {", "new HOST_WIN.MutationObserver(records => {", "preset folds open"],
+    ["  }));\n  presetFoldObserver.observe(HOST_DOC.body", "  });\n  presetFoldObserver.observe(HOST_DOC.body", "preset folds close"],
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.theme-controls.body', (records) => {", "new HOST_WIN.MutationObserver((records) => {", "theme controls open"],
+    ["  }));\n  state.themeObserver.observe(HOST_DOC.body", "  });\n  state.themeObserver.observe(HOST_DOC.body", "theme controls close"],
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.advanced-formatting.body', records => {", "new HOST_WIN.MutationObserver(records => {", "advanced formatting open"],
+    ["  }));\n  advancedFormattingInitObserver.observe(HOST_DOC.body", "  });\n  advancedFormattingInitObserver.observe(HOST_DOC.body", "advanced formatting close"],
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.reasoning-format.body', records => {", "new HOST_WIN.MutationObserver(records => {", "reasoning format open"],
+    ["  }));\n  reasoningFormatObserver.observe(HOST_DOC.body", "  });\n  reasoningFormatObserver.observe(HOST_DOC.body", "reasoning format close"],
+  ];
+  for (const [before, after, label] of observerWrappers) replace(before, after, label);
+  replace(
+    "  function scan() {\n    return performanceSampler.measure('core.layout.scan', scanImpl);\n  }\n\n  function scanImpl() {",
+    '  function scan() {',
+    'layout scan timing',
+  );
+  return normalized;
+}
+
 function topLevelFunctionBlock(source, name) {
   const lines = source.split('\n');
   const signature = new RegExp('^  (?:async )?function ' + name + '\\(');
@@ -518,6 +585,9 @@ function restoreSessionShortcutsForStableComparison(source, reference) {
 }
 export function normalizeCoreSource(source, referenceSource = null) {
   let normalized = source;
+  if (normalized.includes('TLE_PERFORMANCE_SAMPLER_START')) {
+    normalized = normalizePerformanceSamplerOverlay(normalized);
+  }
   const hasModules = normalized.includes('TLE_MODULE_KERNEL_START') || normalized.includes('TLE_MODULE_LOADER_START') || normalized.includes('TLE_SESSION_PAGE_REGISTRY_START');
   if (hasModules) {
     if (referenceSource && source !== referenceSource) {
