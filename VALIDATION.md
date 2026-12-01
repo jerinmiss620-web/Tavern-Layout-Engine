@@ -4,21 +4,21 @@
 - Stable API v2 and Test Manifest pin the same module version, commit, SHA-256 and UTF-8 byte size.
 - Regression coverage: stale swipe-click suppression, first intentional tap, one-tap shortcut activation, and Regex fold discovery from TauriTavern's independent `#regex_container` under `#rm_extensions_block`.
 - Core, Stable Loader Runtime, Test Loader and Bootstrap are unchanged. Only the independently versioned `session.shortcuts` module is promoted.
-- CI status: pending this PR's full regression and remote manifest verification; no real-device validation is claimed.
+- CI status: passed (GitHub Actions run `46652144083`); PR #68 merged. Real ST/TT device validation remains pending.
 
 ## Stable Core v0.3.351 · 发布验证状态
 
-- Stable Core：0.3.351（本分支候选）
+- Stable Core：0.3.351（已正式发布）
 - Stable Loader Runtime：0.3.7（不变）
 - Bootstrap：1.0.6（不变）
 - Session Shortcuts：2.4.5（模块独立修复；Core / Loader / Bootstrap 不变）
 - 新增回归：滑动后的兼容 click 精确抑制、下一次真实点击不被吞、快捷栏图标单击即响应、TauriTavern 独立 `#regex_container` 原生顶层折叠识别，以及原有扩展折叠互斥/卸载清理。
 - 性能边界：仅在快捷入口启用且当前设备配置了 Tavern Helper、Regex 或原生扩展入口时安装监听；无轮询；扩展面板只观察必要的根节点和状态属性。
-- **CI 状态：等待本 PR 自动化回归；CI 通过前不合并、不标记发布成功。**
+- **CI 状态：PR #68 完整回归、远程 Manifest 与不可变源码验证均通过；已合并。ST/TT 实机验证仍待确认。**
 
 ## 2026-12-01 · Current release state
 
-- Stable Core v0.3.350 is the clean promotion candidate, built from a branch created from current `main`; Stable Loader Runtime 0.3.7 and Bootstrap 1.0.6 are unchanged.
+- Stable Core v0.3.351 is the published clean promotion, built from a short branch created from current `main`; Stable Loader Runtime 0.3.7 and Bootstrap 1.0.6 are unchanged.
 - Stable API v2 contains 9 production modules. Session Shortcuts v2.4.5 and Session Mask v1.0.1 are pinned identically in Stable and Test manifests.
 - Session Mask v1.0.1 is consolidated at the canonical `modules/src/session-mask.js` path. No `modules/candidates/` source is used for release.
 - HD Avatar and Core Services Smoke remain Test-only. The Test Loader 0.3.8 compatibility branch remains available until its URL dependency is retired.
