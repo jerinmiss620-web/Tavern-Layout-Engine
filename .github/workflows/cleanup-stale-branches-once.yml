@@ -1,0 +1,90 @@
+name: One-time stale branch cleanup
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/cleanup-stale-branches-once.yml'
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  cleanup:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate, archive and remove superseded branches
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const allowlist = [
+              { name: 'feature/gallery-home-standalone-20261126', sha: 'b5e4836423d4ef93db9ed66d2d8285b8af280da2' },
+              { name: 'feature/optional-package-redesign-info-align-20261201', sha: '807301b47cbb2fe14d5886d1362a11e1d06a2e7f' },
+              { name: 'feature/organizer-nav-worldbooks-20261125', sha: 'eb6115e82d5a31648d2d97f171095b34ad05fca0' },
+              { name: 'feature/session-shortcuts-v2-20261201', sha: '1a981f839471d08fc9f8df426243be6bf059e5b4' },
+              { name: 'feed/test-v0.3.347-20261201', sha: '85e6fb7a0791ae8454a0ca9f3852ecb829fbc6a3' },
+              { name: 'feed/test-v0.3.348-20261201', sha: '40b26e806cd059b8ffc8c99588821fa0428be461' },
+              { name: 'fix/session-shortcuts-first-tap-20261201', sha: '3c317960d828993b168c27d52bcfc3f6da1d35d9' },
+              { name: 'fix/session-shortcuts-swipe-regex-fold-20261201', sha: '32647b3255a975ffdbf89f1af7f748834e7210ea' },
+              { name: 'fix/shortcuts-swipe-origin-hint-20261201', sha: 'e8be58c314a5f7116fa5e2fe79f9911cd2b1a9fb' },
+              { name: 'release/freesia-override-scrollbar-v1.88.7-20261128', sha: '341b0ecc84699ece436fb3114a9873f57bc094a4' },
+              { name: 'release/stable-core-0.3.350-clean-promotion-20261201', sha: 'fa3fcc194f374e18ac877b0ccdd6a33fd6319155' },
+              { name: 'release/stable-core-0.3.351-clean-promotion-20261201', sha: 'e606a83d1fd332358ba26f877b5d3e481296b3d3' },
+              { name: 'release/stable-promotion-v0.3.321-20261130', sha: '29a196ba69a71f4f3f8f8863d91b4cdc3ebf1628' },
+              { name: 'release/tle-core-0.3.287', sha: 'c38ff65ba8f33b801617c6b879c9c93e581ced4a' },
+              { name: 'release/tle-core-0.3.288', sha: '5a3c508aff20c72d4f4a28876b870eab5368d972' },
+              { name: 'test/companion-partial-fade-wallpaper-0.3.221', sha: '2210bd87b001738a74a36dd32275e8af9896c548' }
+            ];
+            const protectedRefs = new Set([
+              'main',
+              'integration/phase-3.6.3-scroll-bottom-20261130',
+              'archive/legacy-test-loader-feed-20261201',
+              'feature/freesia-override-scrollbar-v1.88.7-20261128'
+            ]);
+            for (const item of allowlist) {
+              if (protectedRefs.has(item.name)) throw new Error('Protected branch in cleanup allowlist: ' + item.name);
+            }
+            const openPrs = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 });
+            const activeHeads = new Set(openPrs.map(pr => pr.head.ref));
+            const verified = [];
+            for (const item of allowlist) {
+              if (activeHeads.has(item.name)) throw new Error('Branch is still the head of an open PR: ' + item.name);
+              const { data } = await github.rest.git.getRef({ owner, repo, ref: 'heads/' + item.name });
+              if (data.object.sha !== item.sha) throw new Error('Branch moved; aborting entire cleanup: ' + item.name);
+              verified.push(item);
+            }
+            const archiveTags = [
+              ['feature/gallery-home-standalone-20261126', 'archive/feature-gallery-home-standalone-20261126'],
+              ['feature/organizer-nav-worldbooks-20261125', 'archive/feature-organizer-nav-worldbooks-20261125'],
+              ['feature/session-shortcuts-v2-20261201', 'archive/feature-session-shortcuts-v2-20261201'],
+              ['fix/shortcuts-swipe-origin-hint-20261201', 'archive/fix-shortcuts-swipe-origin-hint-20261201'],
+              ['release/stable-core-0.3.350-clean-promotion-20261201', 'archive/release-stable-core-0.3.350-clean-promotion-20261201'],
+              ['release/stable-promotion-v0.3.321-20261130', 'archive/release-stable-promotion-v0.3.321-20261130'],
+              ['release/tle-core-0.3.287', 'archive/release-tle-core-0.3.287'],
+              ['release/tle-core-0.3.288', 'archive/release-tle-core-0.3.288']
+            ];
+            for (const [branchName, tagName] of archiveTags) {
+              const target = verified.find(item => item.name === branchName).sha;
+              try {
+                const existing = await github.rest.git.getRef({ owner, repo, ref: 'tags/' + tagName });
+                if (existing.data.object.sha !== target) throw new Error('Archive tag already points elsewhere: ' + tagName);
+              } catch (error) {
+                if (error.status !== 404) throw error;
+                await github.rest.git.createRef({ owner, repo, ref: 'refs/tags/' + tagName, sha: target });
+              }
+            }
+            for (const item of verified) {
+              await github.rest.git.deleteRef({ owner, repo, ref: 'heads/' + item.name });
+              core.info('Deleted ' + item.name);
+            }
+            const path = '.github/workflows/cleanup-stale-branches-once.yml';
+            const current = await github.rest.repos.getContent({ owner, repo, path, ref: 'main' });
+            await github.rest.repos.deleteFile({
+              owner, repo, path, sha: current.data.sha, branch: 'main',
+              message: 'chore(repo): remove one-time branch cleanup workflow'
+            });
+            core.info('Archived selected historical refs, deleted ' + verified.length + ' stale branches, and removed this one-time workflow.');
