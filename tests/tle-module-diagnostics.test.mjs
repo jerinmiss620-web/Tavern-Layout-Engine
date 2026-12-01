@@ -13,14 +13,19 @@ const developmentVersion = core.match(/Tavern Layout Engine · Host Diagnostics 
 assert.match(developmentVersion, /^\d+\.\d+\.\d+$/);
 assert.equal(testManifest.latest_version, testManifest.release.version);
 assert.equal(stableManifest.latest_version, stableManifest.release.version);
-assert.equal(developmentVersion, stableManifest.release.version);
+assert.equal(developmentVersion, testManifest.release.version, 'Development Core must match the pinned Test Core candidate.');
 if (isNonMainBranch()) {
   assert.notEqual(stableCore, core,
-    'An in-progress performance candidate must not overwrite the immutable Stable artifact before promotion.');
-  assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
+    'An in-progress Test candidate must not overwrite the immutable Stable artifact before promotion.');
+} else if (developmentVersion === stableManifest.release.version) {
+  assert.equal(stableCore, core, 'When no newer Test candidate is staged, Stable and Development Core must be byte-identical.');
 } else {
-  assert.equal(stableCore, core, 'The Stable release must be byte-identical to the assembled Development Core.');
+  assert.equal(developmentVersion, testManifest.release.version,
+    'A newer main-branch Development Core must be the staged Test candidate.');
+  assert.notEqual(stableCore, core,
+    'A Test-only candidate must not overwrite the immutable Stable artifact.');
 }
+assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
 assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
 
 const manifestCommit = core.match(/ROOT \+ '([a-f0-9]{40})\/modules\/test\.json'/)?.[1];
