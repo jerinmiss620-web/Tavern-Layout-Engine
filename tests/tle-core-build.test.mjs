@@ -209,7 +209,7 @@ if (testCore.includes('main/modules/stable.json') && !testCore.includes('main/mo
   assert.ok(testCore.includes('main/modules/stable-v2.json'),
     'New Test Core must use the versioned Stable API-v2 manifest path.');
 }
-expectedTestCore = normalizePerformanceSamplerOverlay(expectedTestCore);
+expectedTestCore = normalizePerformanceSamplerOverlay(expectedTestCore, testCore);
 assert.ok(developmentCore.includes('createTLEPerformanceSampler'), 'Development Core must carry the opt-in performance sampler.');
 assert.ok(!stableCore.includes('createTLEPerformanceSampler'), 'Published Stable Core must remain unchanged by the diagnostic-only candidate.');
 assert.equal(testCore, expectedTestCore,
