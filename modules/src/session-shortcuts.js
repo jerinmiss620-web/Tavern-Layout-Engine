@@ -6,7 +6,7 @@ export default function createSessionShortcutsModule(context) {
   if (!WIN || !DOC || !signal || signal.aborted || !nav?.openExtensionsPanel || !nav?.openCharacterWorldBook) {
     throw new Error('Session Shortcuts is missing a required Core service.');
   }
-  const VERSION='2.1.0', CONFIG_KEY='tle.sessionShortcuts.config.v2';
+  const VERSION='2.2.0', CONFIG_KEY='tle.sessionShortcuts.config.v2';
   const LEGACY_KEY='tle.chatTools.doubleClickTarget.v1', CONFIG_EVENT='tle-session-shortcuts-config-change';
   const TARGETS=[
     {id:'tavern-helper',label:'酒馆助手 · 脚本管理',icon:'fa-puzzle-piece'},
@@ -14,15 +14,81 @@ export default function createSessionShortcutsModule(context) {
     {id:'character-worldbook',label:'角色绑定世界书',icon:'fa-book-open'},
   ];
   const TARGET_IDS=new Set(TARGETS.map(x=>x.id)), MODES=new Set(['off','direct','swipe','double']);
+  const NATIVE_TARGET_PATTERN=/^native:(?:drawer|icon):[A-Za-z0-9][A-Za-z0-9_.:-]*$/;
+  function isTargetId(value){const id=String(value||'');return TARGET_IDS.has(id)||NATIVE_TARGET_PATTERN.test(id);}
+  function nativeTargetKey(drawer,icon){
+    if(drawer?.id)return 'native:drawer:'+drawer.id;
+    if(icon?.id)return 'native:icon:'+icon.id;
+    return '';
+  }
+  function nativeTargetLabel(drawer,icon){
+    const title=String(icon?.getAttribute?.('title')||icon?.getAttribute?.('aria-label')||drawer?.getAttribute?.('title')||'').trim();
+    const translated=String(icon?.getAttribute?.('data-i18n')||'').replace(/^\\[title\\]/,'').trim();
+    return title||translated||drawer?.id||icon?.id||'酒馆原生顶栏图标';
+  }
+  function nativeTargetIconClass(icon){
+    const classes=[...(icon?.classList||[])].filter(name=>name.startsWith('fa-'));
+    if(!classes.some(name=>/^fa-(?:solid|regular|brands|light|thin|duotone|sharp)$/.test(name)))classes.unshift('fa-solid');
+    if(!classes.some(name=>/^fa-[a-z0-9-]+$/.test(name)&&!/^fa-(?:solid|regular|brands|light|thin|duotone|sharp|fw|spin|pulse|flip|rotate)/.test(name)))classes.push('fa-arrow-up-right-from-square');
+    if(!classes.includes('fa-fw'))classes.push('fa-fw');
+    return classes.join(' ');
+  }
+  function findNativeTarget(targetId){
+    const match=String(targetId||'').match(/^native:(drawer|icon):(.+)$/);if(!match)return null;
+    const holder=DOC.getElementById('top-settings-holder');if(!holder)return null;
+    for(const drawer of [...holder.children]){
+      if(!drawer?.classList?.contains('drawer')||drawer.classList.contains('tle-session-shortcut-drawer'))continue;
+      const toggle=[...drawer.children].find(child=>child.classList?.contains('drawer-toggle'))||drawer.querySelector?.('.drawer-toggle');
+      const icon=toggle?.querySelector?.('.drawer-icon');if(!toggle||!icon)continue;
+      const key=match[1]==='drawer'?drawer.id:icon.id;if(key!==match[2])continue;
+      return {id:String(targetId),drawer,toggle,icon,label:nativeTargetLabel(drawer,icon),iconClass:nativeTargetIconClass(icon),native:true};
+    }
+    return null;
+  }
+  function discoverNativeTargets(){
+    const holder=DOC.getElementById('top-settings-holder');if(!holder)return [];
+    const result=[],seen=new Set();
+    for(const drawer of [...holder.children]){
+      if(!drawer?.classList?.contains('drawer')||drawer.classList.contains('tle-session-shortcut-drawer'))continue;
+      const toggle=[...drawer.children].find(child=>child.classList?.contains('drawer-toggle'))||drawer.querySelector?.('.drawer-toggle');
+      const icon=toggle?.querySelector?.('.drawer-icon');if(!toggle||!icon)continue;
+      const id=nativeTargetKey(drawer,icon);if(!id||seen.has(id))continue;
+      seen.add(id);result.push({id,label:nativeTargetLabel(drawer,icon),iconClass:nativeTargetIconClass(icon),native:true});
+    }
+    return result;
+  }
+  function getTargetDescriptor(targetId){
+    const fixed=TARGETS.find(item=>item.id===targetId);
+    if(fixed)return {id:fixed.id,label:fixed.label,iconClass:'fa-solid fa-fw '+fixed.icon,native:false};
+    return findNativeTarget(targetId);
+  }
+  function populateTargetSelect(select,selected=''){
+    if(!select)return;
+    const value=String(selected||'');select.replaceChildren();
+    const add=(parent,id,label)=>{const option=DOC.createElement('option');option.value=id;option.textContent=label;parent.appendChild(option);};
+    add(select,'','不使用');
+    for(const item of TARGETS)add(select,item.id,item.label);
+    const native=discoverNativeTargets();
+    if(native.length){
+      const group=DOC.createElement('optgroup');group.label='酒馆原生顶栏图标';
+      for(const item of native)add(group,item.id,item.label);
+      select.appendChild(group);
+    }
+    if(value&&!Array.from(select.options).some(option=>option.value===value)){
+      const group=DOC.createElement('optgroup');group.label='已保存但当前不可用';
+      add(group,value,'原生顶栏图标（当前不可用）');group.lastElementChild.disabled=true;select.appendChild(group);
+    }
+    select.value=value;
+  }
   const DEFAULT={enabled:false,desktop:{mode:'direct',targets:['','','']},mobile:{mode:'double',targets:['','','']}};
   let destroyed=false, activeNavigation=null, activeNavigationController=null, activeNavigationTarget='', clickTimer=0, suppressTimer=0, suppressNextClick=false;
   let settingsRoot=null,directDrawers=[],rail=null,activeButton=null,activeKey='';
-  let presentationController=null,buttonObserver=null,bodyObserver=null,lastMobile=isMobile();
+  let presentationController=null,buttonObserver=null,bodyObserver=null,nativeTargetObserver=null,lastMobile=isMobile();
   function isMobile(){try{if(WIN.matchMedia)return WIN.matchMedia('(max-width: 1000px)').matches;}catch{}return Number(WIN.innerWidth||0)<=1000;}
   function cleanProfile(value,fallback){
     const raw=value&&typeof value==='object'?value:{}, mode=MODES.has(raw.mode)?raw.mode:fallback.mode;
     const seen=new Set(),targets=['','',''],items=Array.isArray(raw.targets)?raw.targets:[];
-    for(let i=0;i<3;i++){const item=String(items[i]||'');if(TARGET_IDS.has(item)&&!seen.has(item)){targets[i]=item;seen.add(item);}}
+    for(let i=0;i<3;i++){const item=String(items[i]||'');if(isTargetId(item)&&!seen.has(item)){targets[i]=item;seen.add(item);}}
     return {mode,targets};
   }
   function normalize(value){
@@ -39,18 +105,21 @@ export default function createSessionShortcutsModule(context) {
   function clearClick(){if(clickTimer)WIN.clearTimeout(clickTimer);clickTimer=0;}
   function clearSuppression(){if(suppressTimer)WIN.clearTimeout(suppressTimer);suppressTimer=0;suppressNextClick=false;}
   function currentProfile(){return config[isMobile()?'mobile':'desktop'];}
-  function requiresEllipsisTrigger(){const p=currentProfile();return config.enabled&&(p.mode==='double'||p.mode==='swipe')&&Boolean(p.targets[0]);}
+  function requiresEllipsisTrigger(){const p=currentProfile();return config.enabled&&(p.mode==='double'||p.mode==='swipe')&&Boolean(getTargetDescriptor(p.targets[0]));}
   function renderSettings(root=settingsRoot){
     if(!root)return;
     const enabled=root.querySelector('[data-shortcuts-enabled]');if(enabled)enabled.checked=config.enabled;
     for(const device of ['desktop','mobile']){
       const p=config[device],mode=root.querySelector('[data-shortcuts-mode="'+device+'"]');if(mode)mode.value=p.mode;
       const rows=[...root.querySelectorAll('[data-shortcuts-target-row][data-profile="'+device+'"]')];
-      rows.forEach((row,i)=>{const select=row.querySelector('[data-shortcuts-target]');if(select)select.value=p.targets[i]||'';row.hidden=p.mode==='off'||(p.mode==='double'&&i>0);});
+      rows.forEach((row,i)=>{const select=row.querySelector('[data-shortcuts-target]');if(select)populateTargetSelect(select,p.targets[i]||'');row.hidden=p.mode==='off'||(p.mode==='double'&&i>0);});
     }
     const hint=root.querySelector('[data-shortcuts-hint]');
+    const selected=[...config.desktop.targets,...config.mobile.targets].filter(Boolean);
+    const missingNative=selected.some(id=>NATIVE_TARGET_PATTERN.test(id)&&!findNativeTarget(id));
     if(hint)hint.textContent=!config.enabled?'配置会保留；开启总开关后，才会在对应设备应用设置。':
-      (!config.desktop.targets.some(Boolean)&&!config.mobile.targets.some(Boolean)?'尚未选择快捷目标。请选择至少一个目标后，快捷入口才会显示或响应。':'双击模式仅使用入口 1；直接呈现与滑动收纳栏最多使用三个目标。');
+      (missingNative?'某个已保存的酒馆原生顶栏图标当前不可用；请重新选择仍存在的图标。':
+        (!selected.length?'尚未选择快捷目标。请选择至少一个目标后，快捷入口才会显示或响应。':'双击模式仅使用入口 1；直接呈现与滑动收纳栏最多使用三个目标。'));
   }
   function saveConfig(){
     clearClick();clearSuppression();
@@ -68,7 +137,7 @@ export default function createSessionShortcutsModule(context) {
       const device=select.dataset.profile,index=Number(select.dataset.shortcutsTarget);
       if(!['desktop','mobile'].includes(device)||!Number.isInteger(index)||index<0||index>2)return;
       const next=[...config[device].targets];next[index]=select.value;const seen=new Set();
-      config[device].targets=next.map(item=>{if(!TARGET_IDS.has(item)||seen.has(item))return '';seen.add(item);return item;});
+      config[device].targets=next.map(item=>{if(!isTargetId(item)||seen.has(item))return '';seen.add(item);return item;});
       saveConfig();
     }
   }
@@ -113,6 +182,7 @@ export default function createSessionShortcutsModule(context) {
     const toggleContent=()=>{
       const expanded=content.style.display!=='none';
       content.style.display=expanded?'none':'block';
+      if(!expanded)renderSettings(root);
       heading.setAttribute('aria-expanded',String(!expanded));
       chevron.classList.toggle('up',!expanded);chevron.classList.toggle('down',expanded);
     };
@@ -141,9 +211,7 @@ export default function createSessionShortcutsModule(context) {
         const row=DOC.createElement('label');row.className='tle-shortcuts-target-row';row.dataset.shortcutsTargetRow=String(i);row.dataset.profile=device;
         const rowLabel=DOC.createElement('span');rowLabel.textContent='入口 '+(i+1);
         const select=DOC.createElement('select');select.className='tle-section-select';select.dataset.shortcutsTarget=String(i);select.dataset.profile=device;
-        for(const [value,labelText] of [['','不使用'],...TARGETS.map(item=>[item.id,item.label])]){
-          const option=DOC.createElement('option');option.value=value;option.textContent=labelText;select.appendChild(option);
-        }
+        populateTargetSelect(select,'');
         row.append(rowLabel,select);profile.appendChild(row);
       }
       content.appendChild(profile);
@@ -280,19 +348,27 @@ export default function createSessionShortcutsModule(context) {
     if(!nav.openCharacterWorldBook())throw new Error('当前没有可用的单人角色聊天，无法跳转角色绑定世界书。');
     return Object.freeze({target:'character-worldbook',worldName:world});
   }
+  async function openNativeTarget(targetId,navigationSignal){
+    assertActive(navigationSignal);
+    const target=findNativeTarget(targetId);
+    if(!target)throw new Error('当前酒馆已找不到所选的原生顶栏图标。请重新打开设置并选择仍存在的图标。');
+    target.icon.click();
+    assertActive(navigationSignal);
+    return Object.freeze({target:targetId,native:true});
+  }
   function cancelNavigation(){
     const controller=activeNavigationController;
     activeNavigationController=null;activeNavigationTarget='';activeNavigation=null;
     controller?.abort();
   }
   function open(target){
-    assertActive();const id=String(target||'');if(!TARGET_IDS.has(id))return Promise.reject(new Error('未知的快捷入口目标。'));
+    assertActive();const id=String(target||'');if(!isTargetId(id))return Promise.reject(new Error('未知的快捷入口目标。'));
     if(activeNavigation&&activeNavigationTarget===id)return activeNavigation;
     cancelNavigation();
     const controller=new WIN.AbortController();activeNavigationController=controller;activeNavigationTarget=id;
     const task=(async()=>{
       assertActive(controller.signal);
-      return id==='tavern-helper'?await openTavernHelper(controller.signal):id==='regex'?await openRegex(controller.signal):await openWorldbook(controller.signal);
+      return id==='tavern-helper'?await openTavernHelper(controller.signal):id==='regex'?await openRegex(controller.signal):id==='character-worldbook'?await openWorldbook(controller.signal):await openNativeTarget(id,controller.signal);
     })();
     let tracked;
     tracked=task.finally(()=>{
@@ -315,17 +391,17 @@ export default function createSessionShortcutsModule(context) {
     clickTimer=WIN.setTimeout(()=>{clickTimer=0;try{callbacks.toggle?.();}catch{}},280);return true;
   }
   function makeButton(targetId){
-    const item=TARGETS.find(x=>x.id===targetId);if(!item)return null;
+    const item=getTargetDescriptor(targetId);if(!item)return null;
     const button=DOC.createElement('button');button.type='button';button.className='tle-session-shortcut-button';
     button.dataset.tleSessionShortcut='true';button.dataset.target=item.id;button.title=item.label;button.setAttribute('aria-label',item.label);
-    const icon=DOC.createElement('i');icon.className='fa-solid fa-fw '+item.icon;icon.setAttribute('aria-hidden','true');button.appendChild(icon);return button;
+    const icon=DOC.createElement('i');icon.className=item.iconClass;icon.setAttribute('aria-hidden','true');button.appendChild(icon);return button;
   }
   function makeNativeDrawer(targetId){
-    const item=TARGETS.find(x=>x.id===targetId);if(!item)return null;
+    const item=getTargetDescriptor(targetId);if(!item)return null;
     const drawer=DOC.createElement('div');drawer.className='drawer tle-session-shortcut-drawer';
-    drawer.id='tle-session-shortcut-drawer-'+item.id;drawer.dataset.tleSessionShortcutDrawer=item.id;
+    drawer.id='tle-session-shortcut-drawer-'+item.id.replace(/[^A-Za-z0-9_-]/g,'-');drawer.dataset.tleSessionShortcutDrawer=item.id;
     const toggle=DOC.createElement('div');toggle.className='drawer-toggle drawer-header';
-    const icon=DOC.createElement('button');icon.type='button';icon.className='drawer-icon fa-solid fa-fw '+item.icon;
+    const icon=DOC.createElement('button');icon.type='button';icon.className='drawer-icon '+item.iconClass;
     icon.title=item.label;icon.setAttribute('aria-label',item.label);icon.dataset.tleSessionShortcut='true';icon.dataset.target=item.id;
     icon.addEventListener('click',event=>{
       event.preventDefault();event.stopPropagation();runShortcut(item.id);
@@ -380,7 +456,7 @@ export default function createSessionShortcutsModule(context) {
   function syncPresentation(){
     if(destroyed||!config.enabled){teardownPresentation();return;}
     const device=isMobile()?'mobile':'desktop',profile=config[device];
-    const targets=(profile.mode==='double'?[profile.targets[0]]:profile.targets).filter(Boolean).slice(0,3);
+    const targets=(profile.mode==='double'?[profile.targets[0]]:profile.targets).filter(id=>Boolean(getTargetDescriptor(id))).slice(0,3);
     if(profile.mode==='off'||!targets.length){teardownPresentation();return;}
     const button=DOC.getElementById('tle-chat-tools-toggle');if(!button){teardownPresentation();return;}
     const holder=profile.mode==='direct'?DOC.getElementById('top-settings-holder'):null;
@@ -425,9 +501,22 @@ export default function createSessionShortcutsModule(context) {
   function onEscape(event){if(event.key==='Escape'&&rail)closeRail();}
   function onChatChanged(){closeRail();clearClick();clearSuppression();cancelNavigation();}
   function onResize(){const mobile=isMobile();if(mobile!==lastMobile){lastMobile=mobile;clearClick();closeRail();syncPresentation();try{DOC.dispatchEvent(new WIN.CustomEvent(CONFIG_EVENT));}catch{}}}
+  function watchNativeTargets(){
+    nativeTargetObserver?.disconnect();nativeTargetObserver=null;
+    const holder=DOC.getElementById('top-settings-holder');if(!holder)return;
+    nativeTargetObserver=new WIN.MutationObserver(records=>{
+      const changed=records.some(record=>[...record.addedNodes,...record.removedNodes].some(node=>
+        node?.nodeType===1&&(node.matches?.('.drawer')||node.querySelector?.('.drawer'))&&!node.matches?.('.tle-session-shortcut-drawer')));
+      if(!changed)return;
+      renderSettings();
+      if(config.enabled)syncPresentation();
+    });
+    nativeTargetObserver.observe(holder,{childList:true});
+  }
   function onBodyMutations(records){
     let relevant=false;for(const record of records)for(const node of record.addedNodes){
       if(node?.nodeType!==1)continue;
+      if(node.id==='top-settings-holder'||node.querySelector?.('#top-settings-holder'))watchNativeTargets();
       if(node.id==='tle-control-panel'||node.id==='tle-chat-tools-toggle'||node.id==='top-settings-holder'||node.querySelector?.('#tle-control-panel, #tle-chat-tools-toggle, #top-settings-holder')){relevant=true;break;}
     }
     if(relevant){attachSettings();syncPresentation();}
@@ -439,7 +528,7 @@ export default function createSessionShortcutsModule(context) {
   function destroy(){
     if(destroyed)return false;destroyed=true;cancelNavigation();clearClick();clearSuppression();closeRail();teardownPresentation();bodyObserver?.disconnect();bodyObserver=null;
     WIN.removeEventListener('resize',onResize);WIN.removeEventListener('chat_changed',onChatChanged);DOC.removeEventListener('keydown',onEscape);
-    WIN.removeEventListener('pointerdown',handleOutsidePointerDown,true);settingsRoot?.remove();settingsRoot=null;
+    WIN.removeEventListener('pointerdown',handleOutsidePointerDown,true);nativeTargetObserver?.disconnect();nativeTargetObserver=null;settingsRoot?.remove();settingsRoot=null;
     DOC.getElementById('tle-session-shortcuts-style')?.remove();try{DOC.dispatchEvent(new WIN.CustomEvent(CONFIG_EVENT));}catch{}
     signal.removeEventListener('abort',destroy);return true;
   }
@@ -449,7 +538,7 @@ export default function createSessionShortcutsModule(context) {
       mobile:Object.freeze({mode:config.mobile.mode,targets:Object.freeze([...config.mobile.targets])}),navigating:Boolean(activeNavigation)});
   }
   bodyObserver=new WIN.MutationObserver(onBodyMutations);bodyObserver.observe(DOC.body,{childList:true,subtree:true});
-  attachSettings();syncPresentation();WIN.addEventListener('resize',onResize);WIN.addEventListener('chat_changed',onChatChanged);
+  attachSettings();watchNativeTargets();syncPresentation();WIN.addEventListener('resize',onResize);WIN.addEventListener('chat_changed',onChatChanged);
   DOC.addEventListener('keydown',onEscape);WIN.addEventListener('pointerdown',handleOutsidePointerDown,true);
   signal.addEventListener('abort',destroy,{once:true});try{DOC.dispatchEvent(new WIN.CustomEvent(CONFIG_EVENT));}catch{}
   return Object.freeze({version:VERSION,open,handleEllipsisClick,requiresEllipsisTrigger,setConfig,destroy,getStatus});
