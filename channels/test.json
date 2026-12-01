@@ -13,7 +13,7 @@
     "sha256": "0fe323d1ffa012ef049496ff8e50cbc50c610082eceb915865d7bd2583bb519c",
     "size_bytes": 940611
   },
-  "status": "TEST Core v0.3.348 · Automated verification pending · Session Mask Test 1.0.1 and Session Shortcuts 2.4.2 unchanged · Stable Core v0.3.315, Stable Loader 0.3.7, Test Loader 0.3.8 and Bootstrap 1.0.6 unchanged.",
+  "status": "TEST Core v0.3.348 · GitHub Actions PASS (full-source regression, dedicated UI tests, Test Loader 0.3.8 feed and immutable remote artifacts) · Manual ST/TT validation pending · Stable Core v0.3.315, Stable Loader 0.3.7 and Bootstrap 1.0.6 unchanged.",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
