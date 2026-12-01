@@ -27,7 +27,7 @@ assert.match(core, /v\$\{moduleVersion\}/);
 assert.match(core, /data-tle-action="refresh-module-health"/);
 
 const updateStart = core.indexOf('data-tle-update-details');
-const healthStart = core.indexOf('data-tle-module-health');
+const healthStart = core.indexOf('<div class="tle-module-health" data-tle-module-health>', updateStart);
 const diagnosticsStart = core.indexOf('data-tle-engine-diagnostics');
 assert.ok(updateStart >= 0 && healthStart > updateStart && healthStart < diagnosticsStart,
   'Internal module versions must be nested under Version & Update, before Engine Diagnostics.');
