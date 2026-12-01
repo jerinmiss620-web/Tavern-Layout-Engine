@@ -87,14 +87,14 @@
     {
       "id": "session.shortcuts",
       "name": "Session Shortcuts",
-      "version": "2.3.0",
+      "version": "2.4.0",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "090c975fcf83a25ffb0f28208a2cb1c8faa465c4",
+      "source_commit": "6e3b6531999df78c5b3acfc2f13a4abfb3041410",
       "source_path": "modules/src/session-shortcuts.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/090c975fcf83a25ffb0f28208a2cb1c8faa465c4/modules/src/session-shortcuts.js",
-      "sha256": "e27491acf69906f45e12d8c1f96625a4d54e7b2fc7592a2d81d8ac8f6ce19783",
-      "size_bytes": 40515,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6e3b6531999df78c5b3acfc2f13a4abfb3041410/modules/src/session-shortcuts.js",
+      "sha256": "06ef6c5ea536efca4c63c355364903b1ef4e67a0b69f87b42f327651c31f5265",
+      "size_bytes": 40052,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -223,5 +223,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Test Core v0.3.345；11 个模块。Session Shortcuts v2.3.0：PC 与移动端独立配置，每台设备最多四个入口；固定目标使用明确区分的 Font Awesome 图标，动态发现当前酒馆原生顶栏抽屉。Test Loader 0.3.8 不变；Stable 不晋升。"
+  "notes": "Test Core v0.3.346；11 个模块。Session Shortcuts v2.4.0：每台设备最多四个入口；直接呈现固定在聊天界面「···」左侧，不向导航栏添加图标；动态原生入口名称与导航栏显示名称一致。Test Loader 0.3.8 不变；Stable 不晋升。"
 }

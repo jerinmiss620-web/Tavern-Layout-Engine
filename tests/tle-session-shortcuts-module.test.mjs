@@ -13,9 +13,9 @@ function createFixture({ mobile = false, world = 'Lorebook', groupId = null, leg
     '<label><input type="checkbox" data-tle-setting="chat-tools-enabled"></label>',
     '<p class="tle-muted">Session Hero setting</p></section></div>',
     '<div id="top-settings-holder">',
-    '<div id="ai-config-button" class="drawer"><div class="drawer-toggle"><div id="leftNavDrawerIcon" class="drawer-icon fa-solid fa-sliders fa-fw" title="AI Response Configuration"></div></div><div class="drawer-content closedDrawer" id="left-nav-panel"></div></div>',
-    '<div id="sys-settings-button" class="drawer"><div class="drawer-toggle"><div id="API-status-top" class="drawer-icon fa-solid fa-plug-circle-exclamation fa-fw" title="API Connections"></div></div><div class="drawer-content closedDrawer" id="sys-settings-panel"></div></div>',
-    '<div id="extensions-settings-button" class="drawer"><div class="drawer-toggle"><div id="extensions-icon" class="drawer-icon fa-solid fa-cubes fa-fw" title="Extensions"></div></div><div class="drawer-content closedDrawer" id="extensions-panel"></div></div>',
+    '<div id="ai-config-button" class="drawer"><div class="drawer-toggle"><div id="leftNavDrawerIcon" class="drawer-icon fa-solid fa-sliders fa-fw" title="AI Response Configuration"></div></div><div class="drawer-content closedDrawer" id="left-nav-panel"></div><span class="tle-drawer-label">AI 响应配置</span></div>',
+    '<div id="sys-settings-button" class="drawer"><div class="drawer-toggle"><div id="API-status-top" class="drawer-icon fa-solid fa-plug-circle-exclamation fa-fw" title="API Connections"></div></div><div class="drawer-content closedDrawer" id="sys-settings-panel"></div><span class="tle-drawer-label">API 连接配置</span></div>',
+    '<div id="extensions-settings-button" class="drawer"><div class="drawer-toggle"><div id="extensions-icon" class="drawer-icon fa-solid fa-cubes fa-fw" title="Extensions"></div></div><div class="drawer-content closedDrawer" id="extensions-panel"></div><span class="tle-drawer-label">扩展程序</span></div>',
     '</div>',
     '<button id="tle-chat-tools-toggle" type="button" aria-label="打开会话侠"></button>',
     '<div class="drawer-content openDrawer" id="extensions_settings">',
@@ -83,12 +83,15 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const heading=settings.querySelector('.inline-drawer-toggle'), content=settings.querySelector('.inline-drawer-content');
   assert.equal(content.style.display,'none');heading.click();assert.equal(content.style.display,'block');heading.click();assert.equal(content.style.display,'none');
   assert.match(settings.textContent,/「···」按钮本身起滑/);
+  assert.match(settings.textContent,/不会加入酒馆导航栏/);
   const firstSelect=settings.querySelector('[data-shortcuts-target][data-profile="desktop"]');
   const nativeGroup=[...firstSelect.querySelectorAll('optgroup')].find(group=>group.label==='酒馆原生顶栏图标');
   assert.ok(nativeGroup,'Settings must expose a dynamic native top-bar icon group.');
-  assert.deepEqual(Array.from(nativeGroup.querySelectorAll('option')).map(option=>option.value),[
-    'native:drawer:ai-config-button','native:drawer:sys-settings-button','native:drawer:extensions-settings-button',
-  ]);
+  assert.deepEqual(Array.from(nativeGroup.querySelectorAll('option')).map(option=>[option.value,option.textContent]),[
+    ['native:drawer:ai-config-button','AI 响应配置'],
+    ['native:drawer:sys-settings-button','API 连接配置'],
+    ['native:drawer:extensions-settings-button','扩展程序'],
+  ],'Native target names must match the visible TLE navigation labels, not internal IDs.');
   assert.equal(settings.querySelectorAll('[data-shortcuts-target-row]').length,8,'Four shortcut slots must be available per device.');
   f.api.destroy(); f.window.close();
 }
@@ -98,15 +101,30 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const f=createFixture();
   const select=f.document.querySelector('[data-shortcuts-target][data-profile="desktop"]');
   const extra=f.document.createElement('div');extra.id='new-native-settings-button';extra.className='drawer';
-  extra.innerHTML='<div class="drawer-toggle"><div class="drawer-icon fa-solid fa-wand-magic-sparkles" title="Extra Native Settings"></div></div><div class="drawer-content closedDrawer"></div>';
+  extra.innerHTML='<div class="drawer-toggle"><div class="drawer-icon fa-solid fa-wand-magic-sparkles" title="Extra Native Settings"></div></div><div class="drawer-content closedDrawer"></div><span class="tle-drawer-label">额外原生设置</span>';
   f.document.querySelector('#top-settings-holder').appendChild(extra);
   await wait(0);
-  assert.ok(select.querySelector('option[value="native:drawer:new-native-settings-button"]'));
+  assert.equal(select.querySelector('option[value="native:drawer:new-native-settings-button"]')?.textContent,'额外原生设置');
   const nested=f.document.createElement('div');nested.id='nested-extension-drawer';nested.className='drawer';
   nested.innerHTML='<div class="drawer-toggle"><div class="drawer-icon fa-solid fa-cube" title="Nested Extension Drawer"></div></div>';
   f.document.querySelector('#extensions-panel').appendChild(nested);
   await wait(0);
   assert.equal(select.querySelector('option[value="native:drawer:nested-extension-drawer"]'),null);
+  f.api.destroy();f.window.close();
+}
+
+// Known native drawer IDs fall back to the same names used by TLE navigation, never raw internal IDs.
+{
+  const f=createFixture();
+  const holder=f.document.querySelector('#top-settings-holder');
+  for(const [id,label] of [['backgrounds-button','背景'],['tle-organizer-entry','整理侠']]){
+    const drawer=f.document.createElement('div');drawer.id=id;drawer.className='drawer';
+    drawer.innerHTML='<div class="drawer-toggle"><div class="drawer-icon fa-solid fa-image"></div></div><div class="drawer-content closedDrawer"></div>';
+    holder.appendChild(drawer);
+    const select=f.document.querySelector('[data-shortcuts-target][data-profile="desktop"]');
+    await wait(0);
+    assert.equal(select.querySelector('option[value="native:drawer:'+id+'"]')?.textContent,label);
+  }
   f.api.destroy();f.window.close();
 }
 
@@ -125,7 +143,11 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 {
   const f=createFixture();
   f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['native:drawer:sys-settings-button']}});
-  const shortcut=f.document.querySelector('#top-settings-holder > .tle-session-shortcut-drawer [data-tle-session-shortcut]');
+  const rail=f.document.querySelector('.tle-session-shortcuts-rail[data-persistent="true"]');
+  const shortcut=rail?.querySelector('[data-tle-session-shortcut]');
+  assert.ok(rail);
+  assert.equal(rail.parentElement,f.document.body);
+  assert.equal(f.document.querySelector('#top-settings-holder .tle-session-shortcut-drawer'),null,'Direct shortcuts must never be inserted into the Tavern navigation.');
   assert.equal(shortcut.dataset.target,'native:drawer:sys-settings-button');
   assert.equal(shortcut.classList.contains('fa-plug-circle-exclamation'),true);
   shortcut.click();await wait(0);
@@ -146,37 +168,45 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   f.api.destroy();f.window.close();
 }
 
-// PC direct mode injects native top-level drawers and remains independent from Session Hero.
+// PC direct mode renders persistent chat-header shortcuts beside Session Hero, never in the Tavern navigation.
 {
   const f = createFixture();
   f.api.setConfig({ enabled: true, desktop: { mode: 'direct', targets: ['tavern-helper', 'regex', 'character-worldbook', 'native:drawer:ai-config-button'] } });
-  const drawers = f.document.querySelectorAll('#top-settings-holder > .tle-session-shortcut-drawer');
-  const buttons = f.document.querySelectorAll('#top-settings-holder > .tle-session-shortcut-drawer [data-tle-session-shortcut]');
+  const rail = f.document.querySelector('.tle-session-shortcuts-rail[data-persistent="true"]');
+  const buttons = rail?.querySelectorAll('[data-tle-session-shortcut]');
+  assert.ok(rail);
+  assert.equal(rail.parentElement, f.document.body);
   assert.deepEqual([...buttons].map(x => x.dataset.target), ['tavern-helper', 'regex', 'character-worldbook', 'native:drawer:ai-config-button']);
   assert.equal(f.api.getStatus().mobile.mode, 'double');
+  assert.equal(f.document.querySelector('#top-settings-holder .tle-session-shortcut-drawer'), null);
   const ellipsis = f.document.getElementById('tle-chat-tools-toggle');
   ellipsis.hidden = true;
   ellipsis.dataset.tleChatContextAvailable = 'true';
   ellipsis.dataset.tleChatToolsEnabled = 'false';
   await wait(0);
-  assert.equal(drawers.length, 4);
-  assert.equal([...drawers].every(drawer=>drawer.hidden===false), true);
-  assert.equal(drawers[0].querySelector('.drawer-toggle > .drawer-icon')!==null, true);
-  assert.notEqual(drawers[0].querySelector('.drawer-icon').className,drawers[1].querySelector('.drawer-icon').className);
+  assert.equal(rail.hidden, false);
   assert.equal(buttons[0].classList.contains('fa-toolbox'),true,'Tavern Helper must use the toolbox glyph f552.');
   assert.equal(buttons[1].classList.contains('fa-table-list'),true,'Regex must use the distinct list glyph f00b.');
   assert.equal(buttons[2].classList.contains('fa-book-tanakh'),true,'World Book must use the f827 glyph.');
   assert.equal(buttons[3].classList.contains('fa-sliders'),true,'The fourth slot must retain the selected native glyph.');
   const css=f.document.getElementById('tle-session-shortcuts-style').textContent;
   assert.match(css,/white-space:nowrap/);
-  assert.match(css,/tle-shortcuts-profile\{margin-top:12px;padding:0;border:0/);
+  assert.match(css,/grid-template-columns:4\.6em minmax\(0,1fr\)/);
+  assert.match(css,/tle-shortcuts-profile\\{margin-top:12px;padding:0;border:0/);
   buttons[1].click(); await wait(0);
   assert.equal(f.calls.extension, 1);
   assert.equal(f.document.querySelector('#regex-content').style.display, 'block');
+  assert.equal(rail.isConnected,true,'Direct shortcuts remain visible after navigating to a target.');
   buttons[3].click(); await wait(0);
   assert.equal(f.calls.nativeConfig, 1, 'The fourth shortcut must invoke the selected native drawer.');
+  f.document.body.dispatchEvent(new f.window.Event('pointerdown',{bubbles:true}));
+  assert.equal(rail.isConnected,true,'Direct shortcuts must not disappear after an outside tap.');
+  ellipsis.dataset.tleChatContextAvailable='false'; await wait(0);
+  assert.equal(rail.hidden,true,'Direct shortcuts hide when the chat context is unavailable.');
+  ellipsis.dataset.tleChatContextAvailable='true'; await wait(0);
+  assert.equal(rail.hidden,false,'Direct shortcuts return when the chat context is available.');
   f.api.destroy();
-  assert.equal(f.document.querySelector('.tle-session-shortcut-drawer'), null);
+  assert.equal(f.document.querySelector('.tle-session-shortcuts-rail'), null);
   f.window.close();
 }
 
@@ -192,7 +222,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   target4.value = 'native:drawer:ai-config-button'; target4.dispatchEvent(new f.window.Event('change', { bubbles: true }));
   assert.equal(f.api.getStatus().enabled, true);
   assert.equal(f.api.getStatus().desktop.targets[3], 'native:drawer:ai-config-button');
-  assert.equal(f.document.querySelectorAll('#top-settings-holder > .tle-session-shortcut-drawer [data-tle-session-shortcut]').length, 2);
+  assert.equal(f.document.querySelectorAll('.tle-session-shortcuts-rail [data-tle-session-shortcut]').length, 2);
   f.api.destroy(); f.window.close();
 }
 
@@ -271,6 +301,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   button.dispatchEvent(pointer('pointerdown', 100, 100)); f.document.dispatchEvent(pointer('pointerup', 60, 100));
   let rail = f.document.querySelector('.tle-session-shortcuts-rail');
   assert.equal(rail?.dataset.direction, 'left');
+  assert.equal(rail?.dataset.persistent, 'false');
   assert.equal(f.api.handleEllipsisClick({ detail: 1 }, {}), true);
   rail.querySelector('[data-target="regex"]').click(); await wait(0);
   assert.equal(f.document.querySelector('.tle-session-shortcuts-rail'), null);
@@ -293,11 +324,13 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 {
   const f=createFixture();
   f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['tavern-helper']}});
-  const oldIcon=f.document.querySelector('#top-settings-holder [data-tle-session-shortcut]');
+  const oldRail=f.document.querySelector('.tle-session-shortcuts-rail[data-persistent="true"]');
+  const oldIcon=oldRail.querySelector('[data-tle-session-shortcut]');
   assert.equal(oldIcon.dataset.target,'tavern-helper');
   f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['regex']}});
-  assert.equal(oldIcon.isConnected,false);
-  const newIcon=f.document.querySelector('#top-settings-holder [data-tle-session-shortcut]');
+  assert.equal(oldRail.isConnected,false);
+  const newRail=f.document.querySelector('.tle-session-shortcuts-rail[data-persistent="true"]');
+  const newIcon=newRail.querySelector('[data-tle-session-shortcut]');
   assert.equal(newIcon.dataset.target,'regex');
   newIcon.click();await wait(0);
   assert.equal(f.document.querySelector('#regex-content').style.display,'block');
@@ -353,4 +386,4 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   f.api.destroy(); f.window.close();
 }
 
-console.log('Session Shortcuts 2.3.0 module tests passed.');
+console.log('Session Shortcuts 2.4.0 module tests passed.');

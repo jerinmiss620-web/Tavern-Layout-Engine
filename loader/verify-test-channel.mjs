@@ -132,7 +132,7 @@ assert.equal(sessionMask.parent_id, 'session');
 assert.equal(sessionCompanion.parent_id, 'session');
 assert.equal(sessionCompanion.version, '1.0.3');
 assert.ok(sessionShortcuts, 'Test manifest must include Session Shortcuts');
-assert.equal(sessionShortcuts.version, '2.3.0');
+assert.equal(sessionShortcuts.version, '2.4.0');
 assert.equal(sessionShortcuts.parent_id, null);
 assert.deepEqual(sessionShortcuts.permissions, ['services:native-navigation', 'host:window', 'host:document']);
 assert.equal(organizerContent.parent_id, null);
