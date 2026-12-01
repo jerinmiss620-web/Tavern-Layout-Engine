@@ -1797,8 +1797,10 @@ function createTLEPerformanceSampler(hostWindow) {
   let longTaskObserver = null;
 
   function now() {
-    try { return Number(perf?.now?.()) || Date.now(); }
-    catch { return Date.now(); }
+    try {
+      const value = Number(perf?.now?.());
+      return Number.isFinite(value) ? value : Date.now();
+    } catch { return Date.now(); }
   }
 
   function readMemory() {
@@ -11323,6 +11325,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
   if (!HOST_WIN || !HOST_DOC) throw new Error('Chat Fade requires a host window and document.');
   const CHAT_FADE_ENABLED_KEY = 'tle.chatFade.enabled';
   const CHAT_FADE_BOTTOM_PADDING_KEY = 'tle.chatFade.bottomPadding';
+  const performanceSampler = HOST_WIN.__TLE_PERFORMANCE_SAMPLER_V1__ || null;
   const STYLE_ID = 'tle-chat-fade-engine-style';
   const STYLE_TEXT = "/* Optional Fade Engine: active only when the user enables 渐隐侠. */\n#chat.tle-chat-fade-active {\n  --tle-chat-fade-edge: clamp(28px, 8vh, 76px);\n  -webkit-mask-image: linear-gradient(\n    to bottom,\n    transparent 0,\n    #000 var(--tle-chat-fade-edge),\n    #000 calc(100% - var(--tle-chat-fade-edge)),\n    transparent 100%\n  ) !important;\n  mask-image: linear-gradient(\n    to bottom,\n    transparent 0,\n    #000 var(--tle-chat-fade-edge),\n    #000 calc(100% - var(--tle-chat-fade-edge)),\n    transparent 100%\n  ) !important;\n  -webkit-mask-repeat: no-repeat !important;\n  mask-repeat: no-repeat !important;\n  -webkit-mask-size: 100% 100% !important;\n  mask-size: 100% 100% !important;\n  mask-mode: alpha;\n}\n\n/* Optional latest-message clearance. Applied only while 渐隐侠 is enabled and its sub-option is checked. */\n#chat.tle-chat-fade-bottom-padding {\n  padding-block-end: 70px !important;\n}\n\n/*\n * Wallpaper mirror is painted by a free #chat pseudo-element.\n * It never creates a DOM child, so TT's bounded ChatSurface projection stays owned by TT.\n */\n#chat.tle-chat-fade-active.tle-chat-fade-pseudo-before::before,\n#chat.tle-chat-fade-active.tle-chat-fade-pseudo-after::after {\n  content: \"\" !important;\n  position: sticky !important;\n  inset-block-start: 0 !important;\n  order: -2147483648 !important;\n  display: block !important;\n  flex: 0 0 auto !important;\n  align-self: flex-start !important;\n  box-sizing: border-box !important;\n  width: var(--tle-chat-fade-wallpaper-width, 0px) !important;\n  height: var(--tle-chat-fade-wallpaper-height, 0px) !important;\n  min-height: 0 !important;\n  max-height: none !important;\n  margin-block: 0 calc(-1 * var(--tle-chat-fade-wallpaper-height, 0px)) !important;\n  margin-inline: 0 !important;\n  padding: 0 !important;\n  border: 0 !important;\n  overflow: hidden !important;\n  transform: translate(\n    var(--tle-chat-fade-wallpaper-left, 0px),\n    var(--tle-chat-fade-wallpaper-top, 0px)\n  ) !important;\n  z-index: -1 !important;\n  pointer-events: none !important;\n  contain: none !important;\n  background-color: var(--tle-chat-fade-wallpaper-color, transparent) !important;\n  background-image: var(--tle-chat-fade-wallpaper-image, none) !important;\n  background-size: var(--tle-chat-fade-wallpaper-size, auto) !important;\n  background-position: var(--tle-chat-fade-wallpaper-position, 0 0) !important;\n  background-repeat: var(--tle-chat-fade-wallpaper-repeat, repeat) !important;\n  background-attachment: var(--tle-chat-fade-wallpaper-attachment, scroll) !important;\n  background-origin: var(--tle-chat-fade-wallpaper-origin, padding-box) !important;\n  background-clip: var(--tle-chat-fade-wallpaper-clip, border-box) !important;\n  background-blend-mode: var(--tle-chat-fade-wallpaper-blend, normal) !important;\n  filter: var(--tle-chat-fade-wallpaper-filter, none) !important;\n  opacity: var(--tle-chat-fade-wallpaper-opacity, 1) !important;\n  mix-blend-mode: var(--tle-chat-fade-wallpaper-mix, normal) !important;\n}\n\n/* Grid/row layouts use a fixed pseudo-layer and are clipped to the chat viewport. */\n#chat.tle-chat-fade-active.tle-chat-fade-fixed.tle-chat-fade-pseudo-before::before,\n#chat.tle-chat-fade-active.tle-chat-fade-fixed.tle-chat-fade-pseudo-after::after {\n  position: fixed !important;\n  inset: auto !important;\n  left: var(--tle-chat-fade-wallpaper-left, 0px) !important;\n  top: var(--tle-chat-fade-wallpaper-top, 0px) !important;\n  width: var(--tle-chat-fade-wallpaper-width, 0px) !important;\n  height: var(--tle-chat-fade-wallpaper-height, 0px) !important;\n  margin: 0 !important;\n  transform: none !important;\n  clip-path: inset(\n    var(--tle-chat-fade-clip-top, 0px)\n    var(--tle-chat-fade-clip-right, 0px)\n    var(--tle-chat-fade-clip-bottom, 0px)\n    var(--tle-chat-fade-clip-left, 0px)\n  ) !important;\n}\n\n/* Only used when both theme pseudo-elements are occupied and #chat has no image of its own. */\n#chat.tle-chat-fade-active.tle-chat-fade-background-fallback {\n  background-image: var(--tle-chat-fade-wallpaper-image, none) !important;\n  background-size: var(--tle-chat-fade-wallpaper-size, auto) !important;\n  background-position: var(--tle-chat-fade-wallpaper-position, 0 0) !important;\n  background-repeat: var(--tle-chat-fade-wallpaper-repeat, no-repeat) !important;\n  background-attachment: fixed !important;\n  background-origin: var(--tle-chat-fade-wallpaper-origin, padding-box) !important;\n  background-clip: var(--tle-chat-fade-wallpaper-clip, border-box) !important;\n  background-blend-mode: var(--tle-chat-fade-wallpaper-blend, normal) !important;\n}";
   let chatFadeEnabled = Boolean(options.enabled);
@@ -11675,7 +11678,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     state.chatFade.themeSurface = hostSurface || null;
 
     if (bg1) {
-      const observer = new HOST_WIN.MutationObserver(scheduleChatFadeWallpaperSync);
+      const observer = new HOST_WIN.MutationObserver(performanceSampler?.wrapObserver('chat.fade.wallpaper', scheduleChatFadeWallpaperSync) || scheduleChatFadeWallpaperSync);
       observer.observe(bg1, {
         attributes: true,
         attributeFilter: ['style', 'class', 'src', 'srcset'],
@@ -11686,7 +11689,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     }
 
     if (parent) {
-      const parentObserver = new HOST_WIN.MutationObserver(() => {
+      const onWallpaperParentMutations = () => {
         const currentBg = getChatFadeBg1();
         if (currentBg && (
           currentBg !== state.chatFade.bg1 ||
@@ -11697,7 +11700,8 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
         } else if (!currentBg) {
           scheduleChatFadeWallpaperSync();
         }
-      });
+      };
+      const parentObserver = new HOST_WIN.MutationObserver(performanceSampler?.wrapObserver('chat.fade.wallpaper-parent', onWallpaperParentMutations) || onWallpaperParentMutations);
       parentObserver.observe(parent, { childList: true });
       state.chatFade.wallpaperParentObserver = parentObserver;
     }
@@ -11726,7 +11730,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       node.id === 'sheld' || Boolean(node.querySelector?.('#sheld'))
     );
 
-    const themeObserver = new HOST_WIN.MutationObserver(records => {
+    const onThemeSurfaceMutations = records => {
       const relevant = records.some(record => {
         if (record.type === 'attributes' && themeAncestors.has(record.target)) return true;
 
@@ -11742,7 +11746,8 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
         return changedNodes.some(containsStylesheetNode);
       });
       if (relevant) scheduleChatFadeWallpaperSync();
-    });
+    };
+    const themeObserver = new HOST_WIN.MutationObserver(performanceSampler?.wrapObserver('chat.fade.theme-surface', onThemeSurfaceMutations) || onThemeSurfaceMutations);
 
     for (const ancestor of themeAncestors) {
       const options = {
@@ -16049,8 +16054,12 @@ function createTLEHDAvatarEngine(SCRIPT_WIN, WIN, DOC) {
     setAttr(img, 'src', rec.applied);
   }
   function scan() {
-    if (state.cleaned) return;
-    DOC.querySelectorAll(SELECTOR).forEach(apply);
+    const run = () => {
+      if (state.cleaned) return;
+      DOC.querySelectorAll(SELECTOR).forEach(apply);
+    };
+    const sampler = WIN.__TLE_PERFORMANCE_SAMPLER_V1__;
+    return sampler?.measure ? sampler.measure('avatar.full-document-scan', run) : run();
   }
   function queueScan() {
     if (state.cleaned || state.queued) return;
@@ -16166,7 +16175,7 @@ function createTLEHDAvatarEngine(SCRIPT_WIN, WIN, DOC) {
   cleanup.__tleHdAvatarEngine = true;
   cleanup.version = VERSION;
   WIN[INSTANCE] = cleanup;
-  state.observer = new WIN.MutationObserver(onMutations);
+  state.observer = new WIN.MutationObserver(WIN.__TLE_PERFORMANCE_SAMPLER_V1__?.wrapObserver('avatar.document', onMutations) || onMutations);
   state.observer.observe(DOC.body, {
     subtree: true, childList: true, attributes: true, attributeOldValue: true,
     attributeFilter: ['src', 'srcset', 'sizes', 'class', 'is_user', 'data-temp-identity-avatar-bound'],
@@ -16201,6 +16210,7 @@ function createTLEHDAvatarEngine(SCRIPT_WIN, WIN, DOC) {
 /* TLE_GALLERY_HOME_START */
 function createTLEGalleryHome(window, document) {
     'use strict';
+    const performanceSampler = window.__TLE_PERFORMANCE_SAMPLER_V1__ || null;
 
     // TLE_GALLERY_DRAWER_VISIBILITY_FIX
     function getCharacterManagementDrawer() {
@@ -17439,7 +17449,7 @@ function createTLEGalleryHome(window, document) {
             }
         };
 
-        state.settingsPopupObserver = new window.MutationObserver(function (records) {
+        const onSettingsPopupMutations = function (records) {
             records.forEach(record => {
                 if (record.target && record.target.nodeType === 1) inspect(record.target);
                 record.addedNodes.forEach(inspect);
@@ -17452,7 +17462,8 @@ function createTLEGalleryHome(window, document) {
                     }
                 });
             });
-        });
+        };
+        state.settingsPopupObserver = new window.MutationObserver(performanceSampler?.wrapObserver('gallery.settings-popups.body', onSettingsPopupMutations) || onSettingsPopupMutations);
         state.settingsPopupObserver.observe(document.body, { childList: true, subtree: true });
         document.querySelectorAll('dialog.popup').forEach(attachGallerySettingsToNativePopup);
     }

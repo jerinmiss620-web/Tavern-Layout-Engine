@@ -143,10 +143,10 @@ const moduleMarkers = [
   '  /* TLE_MODULE_KERNEL_END */',
   '  /* TLE_MODULE_LOADER_START */',
   '  /* TLE_MODULE_LOADER_END */',
-  '  /* TLE_PERFORMANCE_SAMPLER_START */',
-  '  /* TLE_PERFORMANCE_SAMPLER_END */',
   '  /* TLE_SESSION_PAGE_REGISTRY_START */',
   '  /* TLE_SESSION_PAGE_REGISTRY_END */',
+  '  /* TLE_PERFORMANCE_SAMPLER_START */',
+  '  /* TLE_PERFORMANCE_SAMPLER_END */',
 ];
 for (const marker of moduleMarkers) assert.equal(count(source, marker), 1, 'Core module marker must occur exactly once: ' + marker);
 function generatedBody(bundle, startMarker, endMarker) {

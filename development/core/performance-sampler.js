@@ -5,8 +5,10 @@ export function createTLEPerformanceSampler(hostWindow) {
   let longTaskObserver = null;
 
   function now() {
-    try { return Number(perf?.now?.()) || Date.now(); }
-    catch { return Date.now(); }
+    try {
+      const value = Number(perf?.now?.());
+      return Number.isFinite(value) ? value : Date.now();
+    } catch { return Date.now(); }
   }
 
   function readMemory() {
