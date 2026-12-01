@@ -16,7 +16,7 @@ function replaceOnce(source, before, after, label) {
 }
 
 
-export function normalizePerformanceSamplerOverlay(source) {
+export function normalizePerformanceSamplerOverlay(source, referenceSource = null) {
   let normalized = source;
   const samplerStart = '  /* TLE_PERFORMANCE_SAMPLER_START */';
   const samplerEnd = '  /* TLE_PERFORMANCE_SAMPLER_END */';
@@ -79,6 +79,32 @@ export function normalizePerformanceSamplerOverlay(source) {
     '  function scan() {',
     'layout scan timing',
   );
+  if (referenceSource) {
+    // The immutable v0.3.351 Test Core predates the two low-risk audit changes in PR #74.
+    // Restore those exact regions from the pinned artifact before comparing the assembled Core.
+    const themeObserverStart = '  state.themeObserver.observe(HOST_DOC.body, {';
+    const themeObserverEnd = '  // Refresh only on host UI mutations/events; no timer or continuous DOM polling.';
+    const currentThemeStart = normalized.indexOf(themeObserverStart);
+    const currentThemeEnd = normalized.indexOf(themeObserverEnd, currentThemeStart);
+    const referenceThemeStart = referenceSource.indexOf(themeObserverStart);
+    const referenceThemeEnd = referenceSource.indexOf(themeObserverEnd, referenceThemeStart);
+    assert.ok(currentThemeStart >= 0 && currentThemeEnd > currentThemeStart
+      && referenceThemeStart >= 0 && referenceThemeEnd > referenceThemeStart,
+      'Cannot restore the pre-audit theme observer from the pinned Test Core');
+    normalized = normalized.slice(0, currentThemeStart)
+      + referenceSource.slice(referenceThemeStart, referenceThemeEnd)
+      + normalized.slice(currentThemeEnd);
+
+    const currentReasoning = topLevelFunctionBlock(normalized, 'initializeReasoningDisclosure');
+    const referenceReasoning = topLevelFunctionBlock(referenceSource, 'initializeReasoningDisclosure');
+    const reasoningStart = normalized.indexOf(currentReasoning);
+    assert.ok(reasoningStart >= 0, 'Cannot locate the current reasoning disclosure initializer');
+    normalized = normalized.slice(0, reasoningStart) + referenceReasoning
+      + normalized.slice(reasoningStart + currentReasoning.length);
+    if (normalized.includes('  function markReasoningDisclosureInitialized() {')) {
+      normalized = removeFunctionBlock(normalized, 'markReasoningDisclosureInitialized');
+    }
+  }
   return normalized;
 }
 
