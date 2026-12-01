@@ -23,7 +23,7 @@ export default function createSessionShortcutsModule(context) {
   }
   function nativeTargetLabel(drawer,icon){
     const title=String(icon?.getAttribute?.('title')||icon?.getAttribute?.('aria-label')||drawer?.getAttribute?.('title')||'').trim();
-    const translated=String(icon?.getAttribute?.('data-i18n')||'').replace(/^\\[title\\]/,'').trim();
+    const translated=String(icon?.getAttribute?.('data-i18n')||'').replace(/^\[title\]/,'').trim();
     return title||translated||drawer?.id||icon?.id||'酒馆原生顶栏图标';
   }
   function nativeTargetIconClass(icon){
@@ -386,7 +386,7 @@ export default function createSessionShortcutsModule(context) {
     if(destroyed||signal.aborted)return false;
     if(suppressNextClick){clearSuppression();return true;}
     const profile=currentProfile(),target=profile.targets[0];
-    if(!config.enabled||profile.mode!=='double'||!target||(Number(event?.detail)||0)===0)return false;
+    if(!config.enabled||profile.mode!=='double'||!target||!getTargetDescriptor(target)||(Number(event?.detail)||0)===0)return false;
     if(clickTimer||Number(event?.detail)>=2){clearClick();try{callbacks.close?.();}catch{}void open(target).catch(error=>notify(error,callbacks.notify));return true;}
     clickTimer=WIN.setTimeout(()=>{clickTimer=0;try{callbacks.toggle?.();}catch{}},280);return true;
   }
@@ -505,13 +505,18 @@ export default function createSessionShortcutsModule(context) {
     nativeTargetObserver?.disconnect();nativeTargetObserver=null;
     const holder=DOC.getElementById('top-settings-holder');if(!holder)return;
     nativeTargetObserver=new WIN.MutationObserver(records=>{
-      const changed=records.some(record=>[...record.addedNodes,...record.removedNodes].some(node=>
-        node?.nodeType===1&&(node.matches?.('.drawer')||node.querySelector?.('.drawer'))&&!node.matches?.('.tle-session-shortcut-drawer')));
+      const changed=records.some(record=>[...record.addedNodes,...record.removedNodes].some(node=>{
+        if(node?.nodeType!==1)return false;
+        const drawer=node.matches?.('.drawer')?node:node.closest?.('.drawer')||node.querySelector?.('.drawer');
+        const contextDrawer=record.target?.closest?.('.drawer');
+        return Boolean((drawer||contextDrawer)&&!(drawer||contextDrawer).classList.contains('tle-session-shortcut-drawer')
+          &&(drawer?.parentElement===holder||record.target===holder||contextDrawer?.parentElement===holder));
+      }));
       if(!changed)return;
       renderSettings();
       if(config.enabled)syncPresentation();
     });
-    nativeTargetObserver.observe(holder,{childList:true});
+    nativeTargetObserver.observe(holder,{childList:true,subtree:true});
   }
   function onBodyMutations(records){
     let relevant=false;for(const record of records)for(const node of record.addedNodes){
