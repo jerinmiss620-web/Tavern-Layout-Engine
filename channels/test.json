@@ -10,7 +10,7 @@
     "source_commit": "876551bf3aecfbd8b6411fc295b1120624796813",
     "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/876551bf3aecfbd8b6411fc295b1120624796813/test-releases/v0.3.351/TLE.js",
     "changelog_path": "test-releases/v0.3.351/CHANGELOG.md",
-    "sha256": "55ee6190db470b373c66421301364b1323cafd9c99c5a44cc7946f76d516a2f3",
+    "sha256": "f70cd1d8917bff2bc4086a5e8ad8f7169c0fe38d7987a277da6f3c6f044d306d",
     "size_bytes": 945118
   },
   "status": "TEST Core v0.3.351 · 与 Stable Core 0.3.351 同源；Session Shortcuts 2.4.3 折叠托管与可选功能包元信息已同步；Test Loader 0.3.8 不变。",
