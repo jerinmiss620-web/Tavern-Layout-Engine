@@ -6,14 +6,14 @@ const core = read('development/organizer/TLE.js');
 const testManifest = JSON.parse(read('channels/test.json'));
 const stableManifest = JSON.parse(read('latest.json'));
 const stableCore = read(stableManifest.release.source_path);
-const testCore = read(testManifest.release.source_path);
+
 const developmentVersion = core.match(/Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
 
 assert.match(developmentVersion, /^\d+\.\d+\.\d+$/);
 assert.equal(testManifest.latest_version, testManifest.release.version);
 assert.equal(stableManifest.latest_version, stableManifest.release.version);
-assert.equal(developmentVersion, testManifest.release.version);
-assert.equal(testCore, core, 'The Test release must be byte-identical to the assembled Development Core.');
+assert.equal(developmentVersion, stableManifest.release.version);
+assert.equal(stableCore, core, 'The Stable release must be byte-identical to the assembled Development Core.');
 assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
 
 const manifestCommit = core.match(/ROOT \+ '([a-f0-9]{40})\/modules\/test\.json'/)?.[1];
