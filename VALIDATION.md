@@ -1,3 +1,13 @@
+## 2026-12-01 · Session Shortcuts 2.4.6 first-tap navigation fix
+
+- Source module: `modules/src/session-shortcuts.js`, immutable source commit `1f6f897c8643703ffdcf9ec64c099d851cb0dac9`.
+- SHA-256: `19f4b9f54c3e89cf8dc992f4e2df01b89391bddc94479deb1873e2e70fc61ad6`; UTF-8 size: 53,236 bytes.
+- Stable API v2 and Test Manifest pin the exact same immutable module source.
+- Regression coverage: shortcut activation on the first `pointerup`; subsequent compatibility click suppression; keyboard click fallback; swipe-generated ellipsis click suppression; a new physical pointerdown clearing stale suppression; and navigation while the Core touchstart guard is active.
+- Regex independent mount-point fix from 2.4.5 is retained.
+- Core, Stable Loader Runtime 0.3.7, Test Loader 0.3.8 and Bootstrap 1.0.6 are unchanged.
+- CI status: passed (GitHub Actions run `46657387245`: full regression, Stable/Test Manifest and immutable-source verification, plus downloaded-byte update-chain replay). PR #69 merge pending. Real ST/TT device validation remains separate.
+
 ## 2026-12-01 · Session Shortcuts 2.4.5 module-only fix
 
 - Source module: `modules/src/session-shortcuts.js`, immutable source commit `72089c558b5438f5bbe6d0c6e19fdba604c5aeac`.
@@ -11,15 +21,15 @@
 - Stable Core：0.3.351（已正式发布）
 - Stable Loader Runtime：0.3.7（不变）
 - Bootstrap：1.0.6（不变）
-- Session Shortcuts：2.4.5（模块独立修复；Core / Loader / Bootstrap 不变）
-- 新增回归：滑动后的兼容 click 精确抑制、下一次真实点击不被吞、快捷栏图标单击即响应、TauriTavern 独立 `#regex_container` 原生顶层折叠识别，以及原有扩展折叠互斥/卸载清理。
+- Session Shortcuts：2.4.6（模块独立修复；Core / Loader / Bootstrap 不变）
+- 新增回归：单次 pointerup 直接导航、后续兼容 click 不重复执行、键盘 click 回退、滑动后新 pointerdown 清除待抑制状态；保留 TauriTavern 独立 `#regex_container` 原生顶层折叠识别及原有扩展折叠互斥/卸载清理。
 - 性能边界：仅在快捷入口启用且当前设备配置了 Tavern Helper、Regex 或原生扩展入口时安装监听；无轮询；扩展面板只观察必要的根节点和状态属性。
 - **CI 状态：PR #68 完整回归、远程 Manifest 与不可变源码验证均通过；已合并。ST/TT 实机验证仍待确认。**
 
 ## 2026-12-01 · Current release state
 
 - Stable Core v0.3.351 is the published clean promotion, built from a short branch created from current `main`; Stable Loader Runtime 0.3.7 and Bootstrap 1.0.6 are unchanged.
-- Stable API v2 contains 9 production modules. Session Shortcuts v2.4.5 and Session Mask v1.0.1 are pinned identically in Stable and Test manifests.
+- Stable API v2 contains 9 production modules. Session Shortcuts v2.4.6 and Session Mask v1.0.1 are pinned identically in Stable and Test manifests.
 - Session Mask v1.0.1 is consolidated at the canonical `modules/src/session-mask.js` path. No `modules/candidates/` source is used for release.
 - HD Avatar and Core Services Smoke remain Test-only. The Test Loader 0.3.8 compatibility branch remains available until its URL dependency is retired.
 - The release excludes the 149-commit Test integration history and its repeated Test Core snapshots; only final authoritative source, module pins and regression coverage are promoted.

@@ -89,13 +89,13 @@ assert.equal(sessionCompanion.size_bytes, Buffer.byteLength(sessionCompanionSour
 
 const sessionShortcuts = test.modules.find(module => module.id === 'session.shortcuts');
 assert.ok(sessionShortcuts);
-assert.equal(sessionShortcuts.version, '2.4.5');
+assert.equal(sessionShortcuts.version, '2.4.6');
 assert.equal(sessionShortcuts.api_version, 2);
 assert.equal(sessionShortcuts.parent_id, null);
 assert.deepEqual(sessionShortcuts.dependencies, []);
 assert.deepEqual(sessionShortcuts.permissions, ['services:native-navigation', 'host:window', 'host:document']);
 assert.equal(sessionShortcuts.enabled_by_default, true);
-assert.equal(sessionShortcuts.source_commit, '72089c558b5438f5bbe6d0c6e19fdba604c5aeac');
+assert.equal(sessionShortcuts.source_commit, '1f6f897c8643703ffdcf9ec64c099d851cb0dac9');
 assert.equal(sessionShortcuts.source_path, 'modules/src/session-shortcuts.js');
 assert.equal(sessionShortcuts.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + sessionShortcuts.source_commit + '/' + sessionShortcuts.source_path);
 assert.equal(sessionShortcuts.sha256, createHash('sha256').update(sessionShortcutsSource, 'utf8').digest('hex'));

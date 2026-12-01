@@ -1,6 +1,6 @@
 # TLE 模块系统 · 当前架构与维护指南
 
-> 文档基准：2026-12-01。本文描述 Stable Core v0.3.350 发布后的实际架构；模块版本、不可变源码 Commit、SHA-256 与字节数以对应 Manifest 为准，不在本文重复维护。
+> 文档基准：2026-12-01。本文描述 Stable Core v0.3.351 发布后的实际架构；模块版本、不可变源码 Commit、SHA-256 与字节数以对应 Manifest 为准，不在本文重复维护。
 
 ## 1. 当前正式状态
 
@@ -8,7 +8,7 @@ TLE 的用户安装入口仍然是一份 SillyTavern Assistant JSON。模块化�
 
 | 组件 | 当前版本 | 说明 |
 | --- | --- | --- |
-| Stable Core | **0.3.350** | 正式 Core；包含 Module Kernel、Module Loader、Core Services 与宿主 UI 框架 |
+| Stable Core | **0.3.351** | 正式 Core；包含 Module Kernel、Module Loader、Core Services 与宿主 UI 框架 |
 | Stable Module API | **v2** | 使用版本化清单 `modules/stable-v2.json` |
 | Module Kernel | **1.1.1** | 模块注册、依赖、生命周期、权限门槛与服务租约 |
 | Stable Loader Runtime | **0.3.7** | 负责正式 Core 更新；模块源码由 Core 内置 Module Loader 管理 |
@@ -217,3 +217,12 @@ Session Shortcuts 2.4.3 为原生扩展顶层折叠提供按需互斥托管。�
 - 原生扩展折叠根优先识别 TauriTavern 的 `#rm_extensions_block`，同时保留 SillyTavern / 旧结构的 `#extensions_settings` 回退。
 - 正则扩展的 `#regex_container` 即使作为独立 extension container 挂载，也能识别其原生顶层 `.inline-drawer`；只互斥管理顶层折叠，不触碰内部嵌套折叠。
 - 仅更新 `session.shortcuts` 模块及 Stable API v2 / Test Manifest 固定源码 Pin；不提升 Core、Loader 或 Bootstrap。
+
+
+### Session Shortcuts 2.4.6 · 2026-12-01
+
+- 快捷栏按钮在 `pointerup` 时执行一次导航，不再依赖移动浏览器后续合成的 `click` 才触发。
+- 已处理的 Pointer 兼容 click 会被按按钮身份抑制，避免一次触摸重复导航；键盘辅助操作仍保留 click 路径。
+- 滑动手势结束后的原生兼容 click 仅在下一次真实按压前等待；新的 `pointerdown` 会清除待抑制状态，避免把下一次正常点击吞掉。
+- 新增移动端回归：单次 pointerdown / touchstart / pointerup 即导航，后续兼容 click 不重复执行；模拟 Core 的触摸保护监听仍可正常导航。
+- 仅更新 `session.shortcuts` 及 Stable API v2 / Test Manifest 固定源码 Pin；Core、Loader、Bootstrap 不变。
