@@ -46,6 +46,7 @@ function createFixture({ mobile = false, world = 'Lorebook', groupId = null, leg
   const context = { groupId, characterId: 0, characters: [{ name: 'Test', avatar: 'test.png', data: { extensions: { world } } }] };
   window.SillyTavern = { getContext: () => context };
   const calls = { extension: 0, worldbook: 0, errors: [], helperToggle: 0, regexToggle: 0, nativeConfig: 0, nativeApi: 0, nativeExtensions: 0 };
+  const getExtensionsPanel=()=>document.querySelector('#rm_extensions_block')?.closest('.drawer-content')||document.querySelector('#extensions_settings');
   for(const [drawerId,key] of [['ai-config-button','nativeConfig'],['sys-settings-button','nativeApi'],['extensions-settings-button','nativeExtensions']]){
     const drawer=document.getElementById(drawerId),icon=drawer?.querySelector('.drawer-icon');
     icon?.addEventListener('click',()=>{
@@ -53,13 +54,13 @@ function createFixture({ mobile = false, world = 'Lorebook', groupId = null, leg
       const content=drawer.querySelector('.drawer-content');
       content?.classList.toggle('openDrawer');content?.classList.toggle('closedDrawer');
       if(drawerId==='extensions-settings-button'){
-        const panel=document.querySelector('#extensions_settings');
-        panel?.classList.toggle('openDrawer');panel?.classList.toggle('closedDrawer');
+        const panel=getExtensionsPanel();
+        if(panel!==content){panel?.classList.toggle('openDrawer');panel?.classList.toggle('closedDrawer');}
       }
     });
   }
   const nav = {
-    openExtensionsPanel() { calls.extension++; const panel=document.querySelector('#extensions_settings'); panel?.classList.remove('closedDrawer'); panel?.classList.add('openDrawer'); if(mobile)document.body.dataset.tleOverlay='closed'; if(revealExtensionAfter) window.setTimeout(()=>{ if(panel)panel.style.visibility='visible'; },revealExtensionAfter); return true; },
+    openExtensionsPanel() { calls.extension++; const panel=getExtensionsPanel(); panel?.classList.remove('closedDrawer'); panel?.classList.add('openDrawer'); if(mobile)document.body.dataset.tleOverlay='closed'; if(revealExtensionAfter) window.setTimeout(()=>{ if(panel)panel.style.visibility='visible'; },revealExtensionAfter); return true; },
     openCharacterWorldBook() { calls.worldbook++; return true; },
   };
   document.querySelector('#helper-toggle').addEventListener('click', () => { calls.helperToggle++; const content=document.querySelector('#helper-content'); content.style.display=content.style.display==='none'?'block':'none'; });
@@ -74,6 +75,18 @@ function createFixture({ mobile = false, world = 'Lorebook', groupId = null, leg
   return { dom, window, document, api, controller, context, calls };
 }
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+function mountTauriExtensionStructure(f){
+  const {document}=f;
+  const settings=document.querySelector('#extensions_settings');
+  const regex=document.querySelector('#regex_container');
+  const panel=document.querySelector('#extensions-settings-button .drawer-content');
+  assert.ok(settings&&regex&&panel,'Fixture must contain both extension mount points and the native Extensions drawer.');
+  const host=document.createElement('div');host.id='rm_extensions_block';
+  settings.classList.remove('drawer-content','openDrawer','closedDrawer');
+  regex.remove();host.append(settings,regex);panel.appendChild(host);
+  panel.classList.remove('openDrawer');panel.classList.add('closedDrawer');
+  return host;
+}
 
 // Default-off: settings are visible, but no buttons or gesture interception are active.
 {
@@ -334,14 +347,23 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   let rail = f.document.querySelector('.tle-session-shortcuts-rail');
   assert.equal(rail?.dataset.direction, 'left');
   assert.equal(rail?.dataset.persistent, 'false');
-  assert.equal(f.api.handleEllipsisClick({ detail: 1 }, {}), true);
-  rail.querySelector('[data-target="regex"]').click(); await wait(0);
+  assert.equal(f.api.handleEllipsisClick({ detail: 1, clientX:60, clientY:100, pointerId:1, pointerType:'touch' }, {}), true,
+    'The compatibility click at the swipe end point must be consumed.');
+  assert.equal(f.api.handleEllipsisClick({ detail: 1, clientX:100, clientY:100, pointerId:2, pointerType:'touch' }, {}), false,
+    'The next deliberate tap at the ellipsis origin must not be swallowed by a stale swipe flag.');
+  const shortcut=rail.querySelector('[data-target="regex"]');
+  shortcut.dispatchEvent(pointer('pointerdown',80,80));
+  shortcut.dispatchEvent(pointer('pointerup',80,80));
+  shortcut.dispatchEvent(new f.window.MouseEvent('click',{bubbles:true,cancelable:true,detail:1,clientX:80,clientY:80}));
+  await wait(0);
   assert.equal(f.document.querySelector('.tle-session-shortcuts-rail'), null);
   assert.equal(f.calls.extension, 1);
 
   button.dispatchEvent(pointer('pointerdown', 100, 100)); f.document.dispatchEvent(pointer('pointerup', 100, 140));
   rail = f.document.querySelector('.tle-session-shortcuts-rail');
   assert.equal(rail?.dataset.direction, 'down');
+  assert.equal(f.api.handleEllipsisClick({ detail:1, clientX:100, clientY:100, pointerId:2, pointerType:'touch' }, {}), false,
+    'If the browser omits the swipe compatibility click, the next deliberate tap at the origin must still work.');
   f.document.body.dispatchEvent(new f.window.Event('pointerdown', { bubbles: true }));
   assert.equal(f.document.querySelector('.tle-session-shortcuts-rail'), null);
 
@@ -418,6 +440,26 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   f.api.destroy(); f.window.close();
 }
 
+// TauriTavern mounts Regex as a sibling extension container under #rm_extensions_block,
+// not as a descendant of #extensions_settings. The fold manager must discover it and its
+// native top-level fold while still owning sibling folds only once.
+{
+  const f=createFixture({helperExpanded:true,regexExpanded:false});
+  mountTauriExtensionStructure(f);
+  f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['regex']}});
+  const result=await f.api.open('regex');
+  assert.equal(result.target,'regex');
+  assert.equal(f.calls.extension,1,'The native Extensions drawer should open once.');
+  assert.equal(f.document.querySelector('#regex-content').style.display,'block',
+    'The Regex native top-level fold must open even when its mount is outside #extensions_settings.');
+  assert.equal(f.document.querySelector('#helper-content').style.display,'none',
+    'The sibling Tavern Helper top-level fold must close under single-owner navigation.');
+  assert.equal(f.document.querySelector('#helper-nested-content').style.display,'block',
+    'Nested extension folds remain outside TLE fold ownership.');
+  assert.deepEqual(f.calls.errors,[]);
+  f.api.destroy();f.window.close();
+}
+
 // Extension fold ownership is on-demand, top-level only, and mutually exclusive.
 {
   const f=createFixture({helperExpanded:true,regexExpanded:true});
@@ -479,4 +521,4 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   f.api.destroy();f.window.close();
 }
 
-console.log('Session Shortcuts 2.4.4 module tests passed.');
+console.log('Session Shortcuts 2.4.5 module tests passed.');

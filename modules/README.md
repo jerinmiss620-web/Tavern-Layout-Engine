@@ -209,3 +209,11 @@ Core v0.3.350+ 的 Stable Manifest 必须更新 `modules/stable-v2.json`，不�
 ### Stable Core 0.3.351
 
 Session Shortcuts 2.4.3 为原生扩展顶层折叠提供按需互斥托管。模块只调用酒馆原生折叠按钮，不复制管理 UI；不递归内部子折叠；配置不相关或快捷入口关闭时不保留托管监听。
+
+
+### Session Shortcuts 2.4.5 · 2026-12-01
+
+- 滑动后只抑制与本次 Pointer Up 位置、指针身份及短时间窗口匹配的兼容 click；不再用宽泛的 650ms 全局标记吞掉用户下一次正常点击。
+- 原生扩展折叠根优先识别 TauriTavern 的 `#rm_extensions_block`，同时保留 SillyTavern / 旧结构的 `#extensions_settings` 回退。
+- 正则扩展的 `#regex_container` 即使作为独立 extension container 挂载，也能识别其原生顶层 `.inline-drawer`；只互斥管理顶层折叠，不触碰内部嵌套折叠。
+- 仅更新 `session.shortcuts` 模块及 Stable API v2 / Test Manifest 固定源码 Pin；不提升 Core、Loader 或 Bootstrap。
