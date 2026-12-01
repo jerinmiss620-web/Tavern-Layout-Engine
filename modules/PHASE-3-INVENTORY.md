@@ -1,6 +1,6 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 当前状态（2026-12-01）：Stable Core v0.3.350 清洁晋升候选已从最新 `main` 重建，不直接合并 149 个提交的历史整合分支。正式候选采用 9 个生产模块；Session Shortcuts v2.4.2 与 Session Mask v1.0.1 已纳入 Stable API v2。
+> 当前状态（2026-12-01）：Stable Core v0.3.351 清洁晋升候选已从最新 `main` 重建，不直接合并 45 个提交的历史整合分支。正式候选采用 9 个生产模块；Session Shortcuts v2.4.3 与 Session Mask v1.0.1 已纳入 Stable API v2。
 >
 > 模块源码已归一到唯一权威路径：`session.mask` 使用 `modules/src/session-mask.js`，`session.shortcuts` 使用 `modules/src/session-shortcuts.js`。不发布候选目录副本、临时 Test Core 快照或补丁式覆盖文件。
 >
