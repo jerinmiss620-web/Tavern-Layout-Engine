@@ -17,8 +17,8 @@ assert.equal(testCore, core, 'The Test release must be byte-identical to the ass
 assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
 
 const manifestCommit = core.match(/ROOT \+ '([a-f0-9]{40})\/modules\/test\.json'/)?.[1];
-assert.equal(manifestCommit, '14397442206340cf2484884dd01a54b9065bb3ef');
-assert.match(core, /const moduleManifestUrl = moduleChannel === 'test'[\s\S]*?14397442206340cf2484884dd01a54b9065bb3ef\/modules\/test\.json/);
+assert.equal(manifestCommit, '994b14071c2555eb56f6603ed12d3320cee3bd3f');
+assert.match(core, /const moduleManifestUrl = moduleChannel === 'test'[\s\S]*?994b14071c2555eb56f6603ed12d3320cee3bd3f\/modules\/test\.json/);
 assert.doesNotMatch(core, /moduleChannel !== 'test' \|\| root\.dataset\.loading/);
 assert.match(core, /void refreshModuleHealth\(\);\s*updateGalleryHomeVersionLabel\(\)/);
 assert.match(core, /data-tle-module-health/);

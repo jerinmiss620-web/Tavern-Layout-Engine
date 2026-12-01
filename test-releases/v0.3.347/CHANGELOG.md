@@ -1,6 +1,6 @@
 # v0.3.347
 
-- 修复打码侠页面空白：打码侠直接使用 Session Page Registry 提供的 `session.mask` 容器，不再创建会被注册表隐藏的内层 `mask` 页面。
+- 修复打码侠页面空白：打码侠直接使用 Session Page Registry 提供的 `session.mask` 容器，并从父级会话面板查询页面与控件；不再创建会被注册表隐藏的内层 `mask` 页面。
 - 同步修正会话侠打码侠页面的 PC / 手机高度选择器，统一使用 `session.mask` 页面 ID。
 - Session Mask 升级至 `1.0.1`；通过真实 Session Page Registry 集成测试覆盖页面挂载、激活、隐藏和卸载。
 - Session Shortcuts 升级至 `2.4.2`；修复自定义快捷入口折叠标题栏只显示向下图标的问题，展开时正确切换为向上图标。

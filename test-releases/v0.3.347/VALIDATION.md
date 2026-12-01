@@ -3,7 +3,7 @@
 ## Automated verification
 - Pending — GitHub Actions full regression suite on PR #61.
 - Pending — Test channel immutable Core source SHA-256 and UTF-8 byte-size verification.
-- Pending — Session Mask real page-registry integration test and Session Shortcuts fold-icon test.
+- Pending — Session Mask real page-registry integration test, including parent-panel query scope, and Session Shortcuts fold-icon test.
 
 ## Manual device verification
 - Pending — SillyTavern / TauriTavern desktop: enable Session Mask and confirm the page renders all controls.
