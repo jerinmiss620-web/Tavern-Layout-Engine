@@ -1,3 +1,5 @@
+> **当前正式发布候选：Stable Core v0.3.351** · Stable Loader Runtime v0.3.7 · Bootstrap v1.0.6。Session Shortcuts 2.4.3 加入按需原生扩展折叠互斥托管；正式发布以 GitHub CI 与更新链验证结果为准。
+
 # Tavern Layout Engine (TLE)
 
 酒馆布局引擎，支持 SillyTavern 与 TauriTavern。作者：小松鼠 & ChatGPT（小松7）。

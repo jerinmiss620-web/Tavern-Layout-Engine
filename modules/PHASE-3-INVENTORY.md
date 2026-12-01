@@ -474,3 +474,11 @@ PR #35 merged to `main` as `be544dde55d28a12ce6fa11528bd34239b6cd36f`; PR #36 co
 - 直接从 `modules/src/session-floor.js` 执行隐藏楼层指纹、歧义拒绝、插入后重定位、分批恢复与范围粘贴测试。
 - Kernel + Session Page Registry 集成测试覆盖：独立停用、独立重启、兄弟模块保留、父模块级联停止、页面与样式清理、AbortSignal 订阅清理。
 - Test channel 当前为 Core v0.3.312 / Loader 0.3.4；`session.floor@1.0.0` 固定到 Commit `a3af891d67b007ae61fd5739764ab098317c21bb`，SHA-256 `7db028a0e6cfbe84bbf0096697944639f1b3650d77b539db37888f783a068c79`，UTF-8 大小 60,855 bytes。Stable 通道不变；自动化验收已通过，ST / TT 实机验收仍待进行。
+
+
+## 2026-12-01 · Stable 0.3.351
+
+- Session Shortcuts 2.4.3：独立顶层折叠状态管理；只在用户启用相关快捷目标时接管。
+- 目标扩展展开，其余顶层扩展闭合；手动切换仍保持互斥；离开扩展界面或进入 TLE 导航时全部闭合。
+- 内部嵌套折叠不属于托管范围；监听随快捷入口配置启停，不使用轮询。
+- Stable Core 0.3.351 继承 Stable 0.3.350 的 9 个生产模块；Loader 0.3.7、Bootstrap 1.0.6 不变。

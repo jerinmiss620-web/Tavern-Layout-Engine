@@ -51,3 +51,12 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Do not promote HD Avatar or Core Services Smoke.
 - Do not merge historical Test snapshots or abandoned feature branches into `main`.
 - Keep the Test compatibility branch until its pinned loader dependency is retired.
+
+
+## 2026-12-01 · Stable 0.3.351 clean promotion
+
+- 从 main 单一基线建立清洁晋升分支；未合并旧测试分支的 45 个提交历史。
+- 纳入 Stable 0.3.350 已完成的最终有效源码、9 个生产模块、Gallery Home 1.1.20、Companion 1.0.3、Session Mask 1.0.1 与对应回归。
+- Session Shortcuts 2.4.3 新增按需原生扩展顶层折叠互斥托管；不操作嵌套子折叠，停用后移除监听。
+- Stable Core 候选提升至 0.3.351；Stable Loader 0.3.7 与 Bootstrap 1.0.6 保持不变。
+- 旧 Test Loader 0.3.8 仍依赖的测试兼容分支暂不删除；其余废弃分支与测试快照待正式合并及引用审计后清理。

@@ -393,8 +393,11 @@ export default function createSessionShortcutsModule(context) {
       foldRoot?.addEventListener('click',onExtensionFoldClick,true);
       if(foldRoot||foldContainer){
         foldObserver=new WIN.MutationObserver(onExtensionsPanelMutation);
-        if(foldContainer)foldObserver.observe(foldContainer,{attributes:true,attributeFilter:['class','style','hidden','aria-hidden']});
-        if(foldRoot)foldObserver.observe(foldRoot,{childList:true});
+        if(foldRoot&&foldContainer===foldRoot)foldObserver.observe(foldRoot,{attributes:true,attributeFilter:['class','style','hidden','aria-hidden'],childList:true});
+        else{
+          if(foldContainer)foldObserver.observe(foldContainer,{attributes:true,attributeFilter:['class','style','hidden','aria-hidden']});
+          if(foldRoot)foldObserver.observe(foldRoot,{childList:true});
+        }
       }
       foldPanelOpen=isExtensionsPanelOpen();
       if(foldPanelOpen&&!activeNavigationTarget)scheduleExtensionFoldState(null);

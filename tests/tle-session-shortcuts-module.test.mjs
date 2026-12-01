@@ -23,6 +23,7 @@ function createFixture({ mobile = false, world = 'Lorebook', groupId = null, leg
     '<div id="tavern_helper"><div class="inline-drawer">',
     '<div class="inline-drawer-toggle" id="helper-toggle">Tavern Helper</div>',
     '<div class="inline-drawer-content" id="helper-content" style="display:' + (helperExpanded ? 'block' : 'none') + '">',
+    '<div class="inline-drawer" id="helper-nested"><div class="inline-drawer-toggle" id="helper-nested-toggle">Nested</div><div class="inline-drawer-content" id="helper-nested-content" style="display:block"></div></div>',
     '<div class="TH-custom-tailwind"><div id="helper-tabs">',
     '<div id="render-tab"><span>渲染</span></div><div id="script-tab"><span>脚本</span></div>',
     '</div></div>',
@@ -409,6 +410,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   await f.api.open('tavern-helper');
   assert.equal(f.document.querySelector('#helper-content').style.display,'block');
   assert.equal(f.document.querySelector('#regex-content').style.display,'none');
+  assert.equal(f.document.querySelector('#helper-nested-content').style.display,'block','Nested extension folds must remain outside TLE ownership.');
   f.document.querySelector('#regex-toggle').click();await wait(5);
   assert.equal(f.document.querySelector('#regex-content').style.display,'block');
   assert.equal(f.document.querySelector('#helper-content').style.display,'none');
@@ -418,6 +420,8 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   await f.api.open('tavern-helper');
   f.document.querySelector('#ai-config-button .drawer-icon').click();await wait(5);
   assert.equal(f.document.querySelector('#helper-content').style.display,'none');
+  f.document.querySelector('#tle-control-panel').dispatchEvent(new f.window.Event('click',{bubbles:true}));await wait(5);
+  assert.equal(f.document.querySelector('#regex-content').style.display,'none','TLE navigation closes extension folds.');
   f.api.destroy();f.window.close();
 }
 
