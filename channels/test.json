@@ -7,13 +7,13 @@
   "release": {
     "version": "0.3.347",
     "source_path": "test-releases/v0.3.347/TLE.js",
-    "source_commit": "73e5891aed66fa9e8fce26c4aa99791f63124a09",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/73e5891aed66fa9e8fce26c4aa99791f63124a09/test-releases/v0.3.347/TLE.js",
+    "source_commit": "2943a51ee7fc658a53dd87d2933448bed1f487f2",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2943a51ee7fc658a53dd87d2933448bed1f487f2/test-releases/v0.3.347/TLE.js",
     "changelog_path": "test-releases/v0.3.347/CHANGELOG.md",
-    "sha256": "cf445e3d879dcf5fa41ccdd5aff878a93de801a8c62839fbd7c7f9c8d8f4db55",
+    "sha256": "7be6f181ab7a83f661dae53aa2b66d14c51662dc318d5bf15af988cd5cbf5c77",
     "size_bytes": 939881
   },
-  "status": "TEST Core v0.3.347 · Session Mask 1.0.1 · Session Shortcuts 2.4.2 · 打码侠页面挂载与父级面板查询修复 · 引擎面板折叠与模块版本整理 · automated CI pending · ST/TT device validation pending.",
+  "status": "TEST Core v0.3.347 · Session Mask Test 1.0.1 (isolated candidate source) · Stable Mask 1.0.0 unchanged · Session Shortcuts 2.4.2 · 引擎面板折叠与模块版本整理 · automated CI pending · ST/TT device validation pending.",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
