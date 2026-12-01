@@ -18,6 +18,61 @@ const chatScrollBottomSource = read('development/chat-scroll-bottom/chat-scroll-
 const developmentCore = read('development/organizer/TLE.js');
 const stableCore = read(stable.release.source_path);
 
+function normalizePerformanceSamplerOverlay(source) {
+  const replaceOnce = (before, after, label) => {
+    assert.equal(source.split(before).length - 1, 1, 'Performance sampler normalization anchor: ' + label);
+    source = source.replace(before, after);
+  };
+  const samplerStart = '  /* TLE_PERFORMANCE_SAMPLER_START */';
+  const samplerEnd = '  /* TLE_PERFORMANCE_SAMPLER_END */';
+  const start = source.indexOf(samplerStart);
+  const end = source.indexOf(samplerEnd, start);
+  assert.ok(start >= 0 && end > start, 'Performance sampler source markers must be present together.');
+  source = source.slice(0, start) + source.slice(end + samplerEnd.length);
+  replaceOnce(
+    "  const PERFORMANCE_SAMPLER_KEY = '__TLE_PERFORMANCE_SAMPLER_V1__';\n  const performanceSampler = createTLEPerformanceSampler(HOST_WIN);\n  HOST_WIN[PERFORMANCE_SAMPLER_KEY] = performanceSampler;\n",
+    '',
+    'sampler global registration',
+  );
+  replaceOnce(
+    '            <div class="tle-action-group">\n              <button class="tle-action" type="button" data-tle-action="start-performance-sample">开始性能采样</button>\n              <button class="tle-action" type="button" data-tle-action="stop-performance-sample" disabled>停止并导出性能报告</button>\n            </div>\n            <p class="tle-muted" data-tle-performance-status aria-live="polite">性能采样默认关闭；开始后记录已接入的 TLE 观察器、操作耗时与浏览器 Long Task，不读取聊天内容。</p>\n',
+    '',
+    'sampler panel controls',
+  );
+  replaceOnce('      performanceSampling: performanceSampler.snapshot(),\n', '', 'diagnostic snapshot field');
+  const helperStart = source.indexOf('  function updatePerformanceSampleUI(message) {');
+  const helperEnd = source.indexOf('  async function copyDiagnosticReport() {', helperStart);
+  assert.ok(helperStart >= 0 && helperEnd > helperStart, 'Performance sample UI helpers must be present.');
+  source = source.slice(0, helperStart) + source.slice(helperEnd);
+  replaceOnce("    if (action === 'start-performance-sample') startPerformanceSample();\n", '', 'start action');
+  replaceOnce("    if (action === 'stop-performance-sample') void stopAndCopyPerformanceSample();\n", '', 'stop action');
+  replaceOnce('    performanceSampler.destroy();\n    if (HOST_WIN[PERFORMANCE_SAMPLER_KEY] === performanceSampler) delete HOST_WIN[PERFORMANCE_SAMPLER_KEY];\n', '', 'sampler teardown');
+  replaceOnce("  moduleLoaderReady = performanceSampler.measure('core.module-loader.startup', () => moduleLoader.start())", '  moduleLoaderReady = moduleLoader.start()', 'module-loader timing');
+  const observerWrappers = [
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.global-search.body', records => {", "new HOST_WIN.MutationObserver(records => {", "global search open"],
+    ["      }));\n      search.observer.observe(HOST_DOC.body", "      });\n      search.observer.observe(HOST_DOC.body", "global search close"],
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.chat-shortcut.body', records => {", "new HOST_WIN.MutationObserver(records => {", "chat shortcut open"],
+    ["  }));\n  state.chatShortcutObserver.observe(HOST_DOC.body", "  });\n  state.chatShortcutObserver.observe(HOST_DOC.body", "chat shortcut close"],
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.layout.body', records => {", "new HOST_WIN.MutationObserver(records => {", "layout open"],
+    ["  }));\n  state.observer.observe(HOST_DOC.body", "  });\n  state.observer.observe(HOST_DOC.body", "layout close"],
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.preset-folds.body', records => {", "new HOST_WIN.MutationObserver(records => {", "preset folds open"],
+    ["  }));\n  presetFoldObserver.observe(HOST_DOC.body", "  });\n  presetFoldObserver.observe(HOST_DOC.body", "preset folds close"],
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.theme-controls.body', (records) => {", "new HOST_WIN.MutationObserver((records) => {", "theme controls open"],
+    ["  }));\n  state.themeObserver.observe(HOST_DOC.body", "  });\n  state.themeObserver.observe(HOST_DOC.body", "theme controls close"],
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.advanced-formatting.body', records => {", "new HOST_WIN.MutationObserver(records => {", "advanced formatting open"],
+    ["  }));\n  advancedFormattingInitObserver.observe(HOST_DOC.body", "  });\n  advancedFormattingInitObserver.observe(HOST_DOC.body", "advanced formatting close"],
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.reasoning-format.body', records => {", "new HOST_WIN.MutationObserver(records => {", "reasoning format open"],
+    ["  }));\n  reasoningFormatObserver.observe(HOST_DOC.body", "  });\n  reasoningFormatObserver.observe(HOST_DOC.body", "reasoning format close"],
+  ];
+  for (const [before, after, label] of observerWrappers) replaceOnce(before, after, label);
+  replaceOnce(
+    "  function scan() {\n    return performanceSampler.measure('core.layout.scan', scanImpl);\n  }\n\n  function scanImpl() {",
+    '  function scan() {',
+    'layout scan timing',
+  );
+  return source;
+}
+
 function coreVersion(source, label) {
   const match = source.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/);
   assert.ok(match, label + ': missing Core version header');
@@ -208,7 +263,7 @@ if (testCore.includes('main/modules/stable.json') && !testCore.includes('main/mo
   assert.ok(testCore.includes('main/modules/stable-v2.json'),
     'New Test Core must use the versioned Stable API-v2 manifest path.');
 }
-assert.equal(testCore, expectedTestCore,
+expectedTestCore = normalizePerformanceSamplerOverlay(expectedTestCore);\nassert.ok(developmentCore.includes('createTLEPerformanceSampler'), 'Development Core must carry the opt-in performance sampler.');\nassert.ok(!stableCore.includes('createTLEPerformanceSampler'), 'Published Stable Core must remain unchanged by the diagnostic-only candidate.');\nassert.equal(testCore, expectedTestCore,
   'The immutable Test candidate must match the assembled Core after normalizing release versions, its channel-specific Stable Manifest path and the separately verified Module Loader bundle.');
 const galleryEndIndex = developmentCore.indexOf('/* TLE_GALLERY_HOME_END */');
 const moduleKernelIndex = developmentCore.indexOf('const moduleKernel = TLEModuleKernelBundle.createModuleKernel(');
