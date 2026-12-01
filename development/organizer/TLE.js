@@ -5551,18 +5551,15 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         overflow-wrap: anywhere;
       }
       #${ID.panel} .tle-optional-version {
-        display: inline-flex;
-        flex: 0 0 auto;
-        align-items: center;
-        padding: 2px 7px;
-        border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 70%, transparent);
-        border-radius: 999px;
-        font-size: .72em;
-        line-height: 1.3;
+        display: block;
+        min-width: 0;
+        font-size: .78em;
+        line-height: 1.45;
         opacity: .72;
-        white-space: nowrap;
+        overflow-wrap: anywhere;
       }
       #${ID.panel} .tle-optional-summary {
+        display: block;
         margin: 0;
         font-size: .84em;
         line-height: 1.45;
@@ -5577,7 +5574,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         line-height: 1.45;
         opacity: .72;
       }
-      #${ID.panel} .tle-optional-entry { overflow-wrap: anywhere; }
+      #${ID.panel} .tle-optional-entry { display: block; overflow-wrap: anywhere; }
       #${ID.panel} .tle-optional-more {
         display: grid !important;
         flex: 0 0 32px;
@@ -9567,15 +9564,15 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           '<div class="tle-optional-heading-copy">',
             '<div class="tle-optional-title-line">',
               '<strong>' + esc(data.name) + '</strong>',
-              '<span class="tle-optional-version">' + esc(data.version) + '</span>',
+
             '</div>',
-            '<p class="tle-optional-summary">' + esc(data.summary) + '</p>',
+            '<small class="tle-optional-summary">' + esc(data.summary) + '</small>',
           '</div>',
           '<button type="button" class="menu_button tle-optional-more" data-tle-optional-action="details" aria-label="更多：查看' + esc(data.name) + '完整介绍和使用方式" title="更多 · 功能与使用说明"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>',
         '</header>',
         '<div class="tle-optional-meta">',
-          '<span class="tle-optional-author">作者：' + esc(data.author) + '</span>',
-          '<span class="tle-optional-entry">入口：' + esc(data.entry) + '</span>',
+          '<small class="tle-optional-version">版本：' + esc(data.version) + ' · 作者：' + esc(data.author) + '</small>',
+          '<small class="tle-optional-entry">入口：' + esc(data.entry) + '</small>',
         '</div>',
         '<p class="tle-optional-status" data-tle-optional-status aria-live="polite">正在检查酒馆助手脚本库…</p>',
         '<div class="tle-optional-actions">',
