@@ -687,6 +687,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
       'chatTools: Boolean(state.chatTools.observer)', 'Session Floor diagnostics observer field');
     normalized = replaceOnce(normalized, '    modules: moduleKernel,\n    moduleLoader,\n    moduleApiVersion: moduleKernel.apiVersion,\n', '', 'Core public API');
 
+    if (!referenceSource?.includes('function collectModuleRuntimeSnapshot()')) {
     const sharedModuleHealthUi = [
       '        <div class="tle-module-health" data-tle-module-health>',
       '          <div class="tle-row"><strong>模块内部版本与状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>',
@@ -773,8 +774,9 @@ export function normalizeCoreSource(source, referenceSource = null) {
       assert.equal(count(normalized, legacyModuleStartup), 0,
         'Unexpected duplicate or unrecognized Module Loader startup integration');
     }
+    }
     normalized = replaceOnce(normalized,
-      '  galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);',
+      '  galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);'
       '  hdAvatarEngine = createTLEHDAvatarEngine(SCRIPT_WIN, HOST_WIN, HOST_DOC);\n  galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);',
       'HD Avatar fallback');
       // Stable Core v0.3.304 still owned Floor business logic. Stable v0.3.313
@@ -801,14 +803,16 @@ export function normalizeCoreSource(source, referenceSource = null) {
   normalized = normalized.replace(/^\s*pageRegistryUI: null,\n/m, '');
   normalized = stripSessionCompanionLegacy(normalized);
   normalized = normalized.replaceAll('data-page="session.mask"', 'data-page="mask"');
-  const moduleHealthCssStart = normalized.indexOf('      #${ID.panel} .tle-module-health {');
-  if (moduleHealthCssStart >= 0) {
+  if (!referenceSource?.includes('function collectModuleRuntimeSnapshot()')) {
+    const moduleHealthCssStart = normalized.indexOf('      #${ID.panel} .tle-module-health {');
+    if (moduleHealthCssStart >= 0) {
     const moduleHealthCssEndMarker = '      #${ID.panel} .tle-module-health [data-tle-module-health-updated] {';
     const markerIndex = normalized.indexOf(moduleHealthCssEndMarker, moduleHealthCssStart);
     assert.ok(markerIndex > moduleHealthCssStart, 'Cannot isolate Test-only module version CSS.');
     const end = normalized.indexOf('\n', markerIndex);
     assert.ok(end > markerIndex, 'Cannot locate end of Test-only module version CSS.');
-    normalized = normalized.slice(0, moduleHealthCssStart) + normalized.slice(end + 1);
+      normalized = normalized.slice(0, moduleHealthCssStart) + normalized.slice(end + 1);
+    }
   }
 
   // Test Core may append a compact runtime-version badge beside the Record Preview
