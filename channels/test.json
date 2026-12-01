@@ -7,13 +7,13 @@
   "release": {
     "version": "0.3.351",
     "source_path": "test-releases/v0.3.351/TLE.js",
-    "source_commit": "a2769d6c8819a518b9eda1744d21622e2e7ec6a1",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a2769d6c8819a518b9eda1744d21622e2e7ec6a1/test-releases/v0.3.351/TLE.js",
+    "source_commit": "876551bf3aecfbd8b6411fc295b1120624796813",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/876551bf3aecfbd8b6411fc295b1120624796813/test-releases/v0.3.351/TLE.js",
     "changelog_path": "test-releases/v0.3.351/CHANGELOG.md",
-    "sha256": "a2334187ffffe591881de41f9d55be8de91d6bf49f5d403b0e26e6ba65937c95",
-    "size_bytes": 945306
+    "sha256": "55ee6190db470b373c66421301364b1323cafd9c99c5a44cc7946f76d516a2f3",
+    "size_bytes": 945118
   },
-  "status": "TEST Core v0.3.351 · 与 Stable Core 0.3.351 同源，Session Shortcuts 2.4.3 原生扩展折叠互斥托管回归；Test Loader 0.3.8 不变。",
+  "status": "TEST Core v0.3.351 · 与 Stable Core 0.3.351 同源；Session Shortcuts 2.4.3 折叠托管与可选功能包元信息已同步；Test Loader 0.3.8 不变。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
