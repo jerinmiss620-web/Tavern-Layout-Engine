@@ -92,9 +92,12 @@ export function createTLEPerformanceSampler(hostWindow) {
     try {
       for (const item of perf?.getEntriesByType?.('resource') || []) {
         if (Number(item.startTime) < startTime) continue;
-        let pathname = '';
-        try { pathname = new URL(item.name, win.location?.href).pathname; } catch {}
-        if (!/(?:TLE|modules\/|test-releases\/|releases\/)/i.test(pathname)) continue;
+        let resourceUrl;
+        try { resourceUrl = new URL(item.name, win.location?.href); } catch { continue; }
+        const pathname = resourceUrl.pathname;
+        const isTleRepositoryAsset = /(?:^|\/)jerinmiss620-web\/Tavern-Layout-Engine(?:@[^/]+)?\//i.test(pathname);
+        const isTleNamedAsset = /(?:^|\/)TLE(?:[._/-]|$)/i.test(pathname);
+        if (!isTleRepositoryAsset && !isTleNamedAsset) continue;
         entries.push({
           path: pathname.slice(-180),
           durationMs: Math.round((Number(item.duration) || 0) * 100) / 100,
