@@ -1,9 +1,12 @@
 # Test v0.3.346 validation
 
 ## Automated verification
-- Pending — full-source regression and Core build consistency.
-- Pending — four-slot Session Shortcuts 2.4.1 module tests, native navigation label tests and legacy sidebar cleanup tests.
-- Pending — Test manifest immutable source pins, Core SHA-256 / UTF-8 byte-size verification, disabled importer byte-for-byte comparison and Test Loader feed mirror.
+- PASS — full-source update simulation, compatibility and publication guards: [feature push run #46598119667](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/46598119667).
+- PASS — PR validation, Stable baseline, remote manifests, immutable artifacts and downloaded runtime-chain replay: [PR run #46598127255](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/46598127255).
+- PASS — Test Core SHA-256 and UTF-8 byte size match `channels/test.json` (`d72187a4796482486d08b3ee2bc21471f24bdf07386b60717f81de281de8e899`, 934044 bytes).
+- PASS — disabled Test importer embeds the exact Test Core bytes.
+- PASS — Session Shortcuts 2.4.1 immutable module-manifest pin, source SHA-256 and byte size match (`1bb8756477ed52fc75556a3a64c654b99c40864cdd203a94a86c46fe13032d4b`, 40091 bytes).
+- Pending — installed Test Loader feed-branch mirror verification.
 
 ## Manual device verification
 - Pending — SillyTavern / TauriTavern desktop direct shortcuts appear beside 「···」 and never in the navigation drawer.
