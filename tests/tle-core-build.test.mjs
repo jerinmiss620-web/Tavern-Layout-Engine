@@ -28,7 +28,11 @@ function normalizePerformanceSamplerOverlay(source) {
   const start = source.indexOf(samplerStart);
   const end = source.indexOf(samplerEnd, start);
   assert.ok(start >= 0 && end > start, 'Performance sampler source markers must be present together.');
-  source = source.slice(0, start) + source.slice(end + samplerEnd.length);
+  // Removing the development-only sampler must also remove its leading boundary newline;
+  // otherwise the generated Test Core differs from the pinned artifact by one blank line.
+  const beforeSampler = source.slice(0, start);
+  const afterSampler = source.slice(end + samplerEnd.length);
+  source = beforeSampler + afterSampler.replace(/^\\n/, '');
   replaceOnce(
     "  const PERFORMANCE_SAMPLER_KEY = '__TLE_PERFORMANCE_SAMPLER_V1__';\n  const performanceSampler = createTLEPerformanceSampler(HOST_WIN);\n  HOST_WIN[PERFORMANCE_SAMPLER_KEY] = performanceSampler;\n",
     '',
