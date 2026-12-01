@@ -23,7 +23,7 @@ assert.match(core, /permissions: \['host:script-window', 'host:window', 'host:do
 assert.match(core, /moduleLoader\.start\(\)/);
 assert.equal(stable.core_api_version, 2);
 assert.deepEqual(stableV2.modules.map(module => module.id), [
-  'session', 'session.companion', 'session.floor', 'session.mask',
+  'session', 'session.companion', 'session.shortcuts', 'session.floor', 'session.mask',
   'organizer.content', 'gallery.home', 'chat.fade', 'chat.scroll-bottom',
 ]);
 assert.deepEqual(stable.modules.map(module => module.id), ['session', 'session.floor'],
