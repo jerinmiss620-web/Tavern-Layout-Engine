@@ -131,7 +131,7 @@ try {
   const testManifestUrlEnd = development.indexOf('  const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({', testManifestUrlStart);
   assert.ok(testManifestUrlStart >= 0 && testManifestUrlEnd > testManifestUrlStart, 'Test manifest URL block must be identifiable');
   const testManifestUrlBlock = development.slice(testManifestUrlStart, testManifestUrlEnd);
-  const testManifestUrlToken = "ROOT + 'd2bd9be79fcc94ee6199d656bdf9fdbc4972aa54/modules/test.json'";
+  const testManifestUrlToken = "ROOT + '33572ad1b15c562a67ca13485deb02a4303a3392/modules/test.json'";
   assert.equal(testManifestUrlBlock.split(testManifestUrlToken).length - 1, 1,
     'Core versioning must keep exactly one Test manifest URL in the channel selector');
   assert.equal(installer.content, candidate, 'the disabled candidate backup installer must embed the exact Core');
