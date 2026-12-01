@@ -675,51 +675,36 @@ export function normalizeCoreSource(source, referenceSource = null) {
       'chatTools: Boolean(state.chatTools.observer)', 'Session Floor diagnostics observer field');
     normalized = replaceOnce(normalized, '    modules: moduleKernel,\n    moduleLoader,\n    moduleApiVersion: moduleKernel.apiVersion,\n', '', 'Core public API');
 
-    const sharedModuleHealthUi = [
-      '        <div class="tle-module-health" data-tle-module-health>',
-      '          <div class="tle-row"><strong>模块内部版本与状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>',
-      '          <div data-tle-module-health-items></div>',
-      '          <div class="tle-action-group">',
-      '            <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块版本</button>',
-      '          </div>',
-      '          <p class="tle-muted" data-tle-module-health-updated>列出当前更新通道的全部独立模块及子模块内部版本；只读检查，不执行启停或更新。</p>',
-      '        </div>',
-    ].join('\n');
-    const testOnlyModuleHealthUi = [
-      "        ${moduleChannel === 'test' ? `",
-      '        <div class="tle-module-health" data-tle-module-health>',
-      '          <div class="tle-row"><strong>模块内部版本与状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>',
-      '          <div data-tle-module-health-items></div>',
-      '          <div class="tle-action-group">',
-      '            <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块版本</button>',
-      '          </div>',
-      '          <p class="tle-muted" data-tle-module-health-updated>列出当前 Test 通道的全部独立模块及子模块内部版本；只读检查，不执行启停或更新。</p>',
-      '        </div>',
-      "        ` : ''}",
-    ].join('\n');
-    const legacyTestOnlyHealthUi = [
-      "        ${moduleChannel === 'test' ? `",
-      '        <div class="tle-module-health" data-tle-module-health>',
-      '          <div class="tle-row"><strong>Test 模块状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>',
-      '          <div data-tle-module-health-items></div>',
-      '          <div class="tle-action-group">',
-      '            <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块状态</button>',
-      '          </div>',
-      '          <p class="tle-muted" data-tle-module-health-updated>仅查询运行状态，不改变模块、资源或用户设置。</p>',
-      '        </div>',
-      "        ` : ''}",
-    ].join('\n');
-    if (normalized.includes('<div class="tle-module-health" data-tle-module-health>')) {
-      const healthUiToRemove = normalized.includes(sharedModuleHealthUi)
-        ? sharedModuleHealthUi
-        : normalized.includes(testOnlyModuleHealthUi) ? testOnlyModuleHealthUi : legacyTestOnlyHealthUi;
-      normalized = replaceOnce(normalized, healthUiToRemove, '', 'Module health UI');
-      normalized = replaceOnce(
-        normalized,
-        '        <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>\n\n      </section>',
-        '        <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>\n      </section>',
-        'Test-only module health UI spacing',
-      );
+    const moduleHealthMarker = '<div class="tle-module-health" data-tle-module-health>';
+    if (normalized.includes(moduleHealthMarker)) {
+      assert.equal(count(normalized, moduleHealthMarker), 1, 'Expected one module health UI block');
+      const markerIndex = normalized.indexOf(moduleHealthMarker);
+      const lineStart = normalized.lastIndexOf('\n', markerIndex) + 1;
+      const blockStart = normalized.slice(lineStart, markerIndex).trim() === '' ? lineStart : markerIndex;
+      const divTags = /<\/?div\b[^>]*>/g;
+      divTags.lastIndex = markerIndex;
+      let depth = 0;
+      let blockEnd = -1;
+      let match;
+      while ((match = divTags.exec(normalized))) {
+        if (match[0].startsWith('</')) depth -= 1;
+        else if (!match[0].endsWith('/>')) depth += 1;
+        if (depth === 0) {
+          blockEnd = divTags.lastIndex;
+          break;
+        }
+      }
+      assert.ok(blockEnd > markerIndex, 'Cannot isolate the current nested module-health drawer');
+      normalized = normalized.slice(0, blockStart) + normalized.slice(blockEnd);
+
+      const oldDiagnosticSpacing = '        <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>\n\n      </section>';
+      const normalizedDiagnosticSpacing = '        <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>\n      </section>';
+      const spacingCount = count(normalized, oldDiagnosticSpacing);
+      assert.ok(spacingCount <= 1, 'Diagnostic status spacing must not be duplicated');
+      if (spacingCount === 1) {
+        normalized = replaceOnce(normalized, oldDiagnosticSpacing, normalizedDiagnosticSpacing,
+          'Test-only module health UI spacing');
+      }
     }
 
     const healthStart = '  function collectModuleRuntimeSnapshot() {';
