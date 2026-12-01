@@ -514,12 +514,6 @@ function restoreSessionShortcutsForStableComparison(source, reference) {
   ]) {
     normalized = replaceFunctionFromReference(normalized, reference, name);
   }
-  normalized = replaceOnce(
-    normalized,
-    "  HOST_DOC.addEventListener('tle-session-shortcuts-config-change', queueChatShortcutRefresh, { signal: state.abort.signal });\n",
-    '',
-    'Session Shortcuts configuration refresh listener',
-  );
   return normalized;
 }
 export function normalizeCoreSource(source, referenceSource = null) {
