@@ -347,23 +347,35 @@ function mountTauriExtensionStructure(f){
   let rail = f.document.querySelector('.tle-session-shortcuts-rail');
   assert.equal(rail?.dataset.direction, 'left');
   assert.equal(rail?.dataset.persistent, 'false');
-  assert.equal(f.api.handleEllipsisClick({ detail: 1, clientX:60, clientY:100, pointerId:1, pointerType:'touch' }, {}), true,
-    'The compatibility click at the swipe end point must be consumed.');
-  assert.equal(f.api.handleEllipsisClick({ detail: 1, clientX:100, clientY:100, pointerId:2, pointerType:'touch' }, {}), false,
-    'The next deliberate tap at the ellipsis origin must not be swallowed by a stale swipe flag.');
+  assert.equal(f.api.handleEllipsisClick({ detail: 1 }, {}), true,
+    'The compatibility click on the ellipsis must be consumed even when mobile Safari omits pointer coordinates.');
+  button.dispatchEvent(pointer('pointerdown',100,100));
+  assert.equal(f.api.handleEllipsisClick({ detail: 1 }, {}), false,
+    'A new deliberate press on the ellipsis must clear suppression if no compatibility click was emitted.');
   const shortcut=rail.querySelector('[data-target="regex"]');
+  // Mirror Core's mobile drawer guard: it stops touchstart propagation for a
+  // shortcut button while an outer drawer is open. Pointerup must still route.
+  f.document.querySelector('#extensions-panel').classList.add('openDrawer');
+  f.document.addEventListener('touchstart',event=>{
+    if(event.target?.closest?.('[data-tle-session-shortcut]'))event.stopPropagation();
+  },{capture:true});
   shortcut.dispatchEvent(pointer('pointerdown',80,80));
+  const touchStart=new f.window.Event('touchstart',{bubbles:true,cancelable:true});
+  shortcut.dispatchEvent(touchStart);
   shortcut.dispatchEvent(pointer('pointerup',80,80));
+  await wait(0);
+  assert.equal(f.calls.extension, 1,'A single pointerup must start navigation without waiting for a second tap.');
+  assert.equal(f.document.querySelector('.tle-session-shortcuts-rail'), null);
   shortcut.dispatchEvent(new f.window.MouseEvent('click',{bubbles:true,cancelable:true,detail:1,clientX:80,clientY:80}));
   await wait(0);
-  assert.equal(f.document.querySelector('.tle-session-shortcuts-rail'), null);
-  assert.equal(f.calls.extension, 1);
+  assert.equal(f.calls.extension, 1,'The compatibility click after pointerup must not navigate twice.');
 
   button.dispatchEvent(pointer('pointerdown', 100, 100)); f.document.dispatchEvent(pointer('pointerup', 100, 140));
   rail = f.document.querySelector('.tle-session-shortcuts-rail');
   assert.equal(rail?.dataset.direction, 'down');
-  assert.equal(f.api.handleEllipsisClick({ detail:1, clientX:100, clientY:100, pointerId:2, pointerType:'touch' }, {}), false,
-    'If the browser omits the swipe compatibility click, the next deliberate tap at the origin must still work.');
+  button.dispatchEvent(pointer('pointerdown',100,100));
+  assert.equal(f.api.handleEllipsisClick({ detail:1 }, {}), false,
+    'The next real pointerdown clears the pending flag before its click, even if no swipe click was emitted.');
   f.document.body.dispatchEvent(new f.window.Event('pointerdown', { bubbles: true }));
   assert.equal(f.document.querySelector('.tle-session-shortcuts-rail'), null);
 
@@ -521,4 +533,4 @@ function mountTauriExtensionStructure(f){
   f.api.destroy();f.window.close();
 }
 
-console.log('Session Shortcuts 2.4.5 module tests passed.');
+console.log('Session Shortcuts 2.4.6 module tests passed.');
