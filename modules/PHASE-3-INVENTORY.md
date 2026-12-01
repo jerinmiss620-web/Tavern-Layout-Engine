@@ -16,15 +16,15 @@
 
 ## 2026-12-01 · Stable module refresh
 
-- Test Core v0.3.339 将「模块内部版本与状态」改为通道无关的只读区域；当前 Test Core 已启用，后续 Stable Core 构建也会继承。现有 Stable Core v0.3.315 仍是不可变旧版本。
-- Test Loader 0.3.8 的历史 channel URL 兼容分支已同步到 main；不能提前删除该别名。
-- 清理 Test Core v0.3.304–0.3.321 与 v0.3.337 的旧源码、导入包，只保留历史 CHANGELOG；当前 v0.3.339 的源码、导入包与 CHANGELOG 保留。
+- Test Core v0.3.349 将「模块内部版本与状态」改为通道无关的只读区域；Stable Core v0.3.350 已继承该只读模块版本展示。
+- Test Loader 0.3.8 继续使用兼容分支 `integration/phase-3.6.3-scroll-bottom-20261130`；该分支与 main 有意分离，必须保留至旧 Loader 不再引用。
+- main 中历史 Test 快照清理规则继续生效；当前 Test Core v0.3.349 的源码、导入包与 CHANGELOG 保留在独立兼容测试分支，不复制进 Stable 发布目录。
 
 - `gallery.home@1.1.20` 与 `session.companion@1.0.3` 已晋升到 Stable API v2；Stable Manifest 与 Test Manifest 对这两个模块使用完全相同的不可变 Commit、SHA-256 与 UTF-8 字节数。
 - Gallery Home 修复原生角色管理抽屉与角色编辑表单的打开顺序，并恢复原生大描述弹窗的尺寸与内部布局；模块版本在引擎面板显示。
 - 配套侠缓存原生预设管理器导入、合并并发初始化请求，并在预设上下文未变化时复用条目索引，避免角色切换时重复加载与扫描。
-- Test Core v0.3.339 修复旧 Commit 固定指针，改用 `main/modules/test.json`。Test Loader 0.3.8 的历史 channel URL 由 `integration/phase-3.6.3-scroll-bottom-20261130` 兼容别名继续提供；该别名已同步指向 main，必须保留至旧 Loader 不再依赖它。
-- Stable Core v0.3.315、Stable Loader Runtime 0.3.7、Bootstrap 1.0.6 与 legacy `modules/stable.json` 均未修改；Stable 模块通过独立 Manifest 晋升，无 Core 补丁。
+- Test Core v0.3.349 使用固定的 Test Manifest Commit `d2bd9be79fcc94ee6199d656bdf9fdbc4972aa54`。Test Loader 0.3.8 仍从 `integration/phase-3.6.3-scroll-bottom-20261130` 读取测试通道；不得在旧 Loader 退役前删除该分支。
+- Stable Core v0.3.350 使用 Stable API v2 的 9 个生产模块；Stable Loader Runtime 0.3.7、Bootstrap 1.0.6 与 legacy `modules/stable.json` 保持不变。
 
 ## 1. 审计结论
 
@@ -33,8 +33,8 @@
 - 历史快照：Test Core v0.3.310 曾为 26,024 行、1,232,785 bytes；Phase 3.2.1 Test Core v0.3.312 当前构建产物为 1,180,938 bytes。Stable 发布候选 Core v0.3.313 为 1,180,938 bytes；原始功能域审计基线仍为 main@cb4f241a。
 - 当前 Core 里已经有明确的生成边界：Organizer Batch、Module Kernel、Module Loader、HD Avatar、Gallery Home。
 - 其中 Batch、Avatar、Gallery 已有独立权威源码；Kernel / Loader 也由独立源码构建。
-- `session` 与 `session.floor@1.0.0` 已在 Stable Core v0.3.313 中独立交付；`avatar.hd` 与 Core Services Smoke 继续留在 Test 通道 / Core fallback，不进入 Stable。
-- `modules/stable.json` 是旧 Core 的兼容清单，继续只包含 Session 父模块与楼层侠；新 Core v0.3.315 使用 `modules/stable-v2.json`，推广 Session 三个子模块、Organizer Content、Gallery Home、Chat Fade 与 Chat Scroll Bottom。
+- `session` 与 `session.floor@1.0.0` 在早期 Stable Core v0.3.313 已独立交付；当前 Stable API v2 共 9 个生产模块。`avatar.hd` 与 Core Services Smoke 继续留在 Test，不进入 Stable。
+- `modules/stable.json` 是旧 Core 的兼容清单，继续只包含 Session 父模块与楼层侠；Core v0.3.350 使用 `modules/stable-v2.json`，推广 Session 子模块、独立 Session Shortcuts、Organizer Content、Gallery Home、Chat Fade 与 Chat Scroll Bottom。
 
 **Phase 3 的核心工作不是把一个大文件机械切成很多小文件，而是把功能边界、共享服务、生命周期和 UI 挂载接口先定义清楚。** 否则只会把原来的跨文件耦合搬到跨模块耦合，反而增加更新和排错成本。
 
@@ -366,7 +366,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - DOM、CSS、Observer、监听、计时器、RAF、Object URL、IndexedDB 和事件订阅完整清理。
 - 模块设置和用户数据跨升级保留；不得因拆文件而重置现有配置。
 - Core 全量卸载后恢复原生布局，且无模块残留。
-- Stable promotion 必须经过独立审查；Test Loader 不是正式发布的前置依赖，TT 验收使用 Stable Loader 0.3.6。
+- Stable promotion 必须经过独立审查；Test Loader 不是正式发布的前置依赖，正式更新链使用 Stable Loader Runtime 0.3.7。
 
 ## 8. 本轮不做的事情
 
@@ -376,7 +376,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - 不重写整理侠 UI，不改变现有三栏 / 移动端布局。
 - 不把 `permissions` 当作 JavaScript 沙箱。
 - 不把旧测试分支作为开发基线。
-- 不覆盖历史 Stable Core、Loader Runtime 或 Bootstrap。Stable Core v0.3.315 已发布；Stable Loader 0.3.6 与 Bootstrap 1.0.6 不变。
+- 不覆盖历史 Stable Core、Loader Runtime 或 Bootstrap。Stable Core v0.3.350 已发布；Stable Loader Runtime 0.3.7 与 Bootstrap 1.0.6 不变。
 - 不在本轮将 `avatar.hd` 推广到 Stable。
 
 ## 9. 当前阶段结论
@@ -396,7 +396,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 **Phase 3.3 · 打码侠（Session Mask）**
 
 - 已将打码侠约 1,200 行业务逻辑与专属样式从 Core 移出，唯一权威源码为 `modules/src/session-mask.js`。
-- `session.mask@1.0.0` 作为 `session` 子模块注册，保留原方案存储 `tle.maskHero.plans.v1`、头像 IndexedDB、统一作用范围与可逆 DOM 变换。
+- `session.mask@1.0.1` 作为 `session` 子模块注册，保留原方案存储 `tle.maskHero.plans.v1`、头像 IndexedDB、统一作用范围与可逆 DOM 变换。
 - Core 不再持有打码侠页面业务逻辑、点击处理或样式；模块通过 `session-pages` / `chat-context` 服务独立管理页面和聊天切换生命周期。
 - 自动化回归覆盖 DOM 规则、作用范围、原生编辑恢复、模块启停、页面卸载和资源清理；PR #40 的首轮完整 CI 已通过。
 - Stable Core / Loader / Bootstrap 与 Stable Manifest 未修改；TT 实机更新不作为模块化开发门槛。
@@ -408,7 +408,7 @@ Kernel Context API v2 已由 PR #35 合并到 main：除 `signal`、权限化 ho
 - 配套侠通过 Session Page Registry 注册为独立子页面；聊天切换使用 Core `chat-context` 生命周期服务；资源目录和原生快切能力通过 `resource-catalog` / `quick-ui` 生命周期服务访问。
 - 模块卸载必须恢复原生预设保存桥、取消定时器与事件订阅、关闭自己创建的 Quick Picker，并只卸载自己的页面、样式和资源。
 - 自动化回归覆盖现有方案读取、页面注册 / 挂载、聊天生命周期订阅、原生预设保存桥回归、世界书多选、弹窗卸载时事件监听清理及用户数据保留。
-- 配套侠独立停止 / 卸载不依赖会话侠面板打开；保留 `tle.companion.v1` 原 schema。尚未进入 Stable。
+- 配套侠独立停止 / 卸载不依赖会话侠面板打开；保留 `tle.companion.v1` 原 schema。已以 `session.companion@1.0.3` 进入 Stable API v2。
 
 **当前模块层级：** `session` 父模块管理 `session.floor`、`session.mask`、`session.companion` 三个子模块；`session.shortcuts` 是独立顶层模块，调用 Core `native-navigation` 服务。快捷入口只负责原生跳转，不拥有第二套脚本或世界书管理界面。
 
