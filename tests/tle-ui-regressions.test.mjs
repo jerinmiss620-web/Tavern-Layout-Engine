@@ -6,7 +6,7 @@ const manifest = JSON.parse(read('latest.json'));
 const core = read(manifest.release.source_path);
 const development = read('development/organizer/TLE.js');
 
-assert.equal(core, development, 'Test release and Development Core must be byte-identical.');
+assert.equal(core, development, 'Stable release and Development Core must be byte-identical.');
 
 function functionBlock(name) {
   const lines = core.split('\n');
