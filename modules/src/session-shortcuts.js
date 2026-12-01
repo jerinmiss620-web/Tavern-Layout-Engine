@@ -7,7 +7,7 @@ export default function createSessionShortcutsModule(context) {
     throw new Error('Session Shortcuts is missing a required Core service.');
   }
   const performanceSampler = WIN?.__TLE_PERFORMANCE_SAMPLER_V1__ || null;
-  const VERSION='2.4.6', CONFIG_KEY='tle.sessionShortcuts.config.v2';
+  const VERSION='2.4.7', CONFIG_KEY='tle.sessionShortcuts.config.v2';
   const LEGACY_KEY='tle.chatTools.doubleClickTarget.v1', CONFIG_EVENT='tle-session-shortcuts-config-change';
   // Font Awesome Unicode contract: chat f27a, Session Hero f141, World Book f827,
   // Regex f00b (table-list), Tavern Helper f552 (toolbox). Reserved for a future feature: f3e0 (image-portrait).
