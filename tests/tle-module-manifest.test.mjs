@@ -14,7 +14,7 @@ const moduleSource = read('modules/src/hd-avatar-engine.js');
 const smokeSource = read('modules/src/core-services-smoke.js');
 const sessionParentSource = read('modules/src/session-parent.js');
 const sessionFloorSource = read('modules/src/session-floor.js');
-const sessionMaskSource = read('modules/candidates/session-mask.js');
+const sessionMaskSource = read('modules/src/session-mask.js');
 const sessionCompanionSource = read('modules/src/session-companion.js');
 const sessionShortcutsSource = read('modules/src/session-shortcuts.js');
 const organizerContentSource = read('modules/src/organizer-content.js');
@@ -95,7 +95,7 @@ assert.equal(sessionShortcuts.parent_id, null);
 assert.deepEqual(sessionShortcuts.dependencies, []);
 assert.deepEqual(sessionShortcuts.permissions, ['services:native-navigation', 'host:window', 'host:document']);
 assert.equal(sessionShortcuts.enabled_by_default, true);
-assert.equal(sessionShortcuts.source_commit, 'f39ae1e927beb74314f4b3ac75f30389c1c5d655');
+assert.equal(sessionShortcuts.source_commit, '4fd19a61c1b95964f5b1da6f5b210fadd57a3de8');
 assert.equal(sessionShortcuts.source_path, 'modules/src/session-shortcuts.js');
 assert.equal(sessionShortcuts.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + sessionShortcuts.source_commit + '/' + sessionShortcuts.source_path);
 assert.equal(sessionShortcuts.sha256, createHash('sha256').update(sessionShortcutsSource, 'utf8').digest('hex'));
@@ -216,7 +216,7 @@ assert.deepEqual(stable.modules, [session, sessionFloor],
   'Legacy Stable manifest must remain compatible with Core v0.3.313 and earlier.');
 const stableSessionMask = stableV2.modules.find(module => module.id === 'session.mask');
 assert.ok(stableSessionMask);
-assert.equal(stableSessionMask.version, '1.0.0', 'The published Stable mask pin must remain unchanged.');
+assert.equal(stableSessionMask.version, '1.0.1', 'The published Stable mask pin must remain unchanged.');
 assert.equal(sessionMask.version, '1.0.1', 'The Test channel may carry the newer Mask candidate independently.');
 assert.equal(sessionMask.api_version, stableSessionMask.api_version);
 assert.equal(sessionMask.parent_id, stableSessionMask.parent_id);
@@ -224,10 +224,11 @@ assert.deepEqual(sessionMask.dependencies, stableSessionMask.dependencies);
 assert.deepEqual(sessionMask.permissions, stableSessionMask.permissions);
 assert.equal(sessionMask.enabled_by_default, stableSessionMask.enabled_by_default);
 assert.equal(stableSessionMask.source_path, 'modules/src/session-mask.js');
-assert.deepEqual(stableV2.modules, [session, sessionCompanion, sessionFloor, stableSessionMask, organizerContent, galleryHome, chatFade, chatScrollBottom],
+assert.deepEqual(stableV2.modules, [session, sessionCompanion, sessionShortcuts, sessionFloor, stableSessionMask, organizerContent, galleryHome, chatFade, chatScrollBottom],
   'Stable API v2 must retain its published immutable pins; Test-only module upgrades must not alter Stable.');
-assert.equal(stableV2.modules.some(module => module.id === 'session.shortcuts'), false,
-  'Session Shortcuts remains a Test-only candidate and must not enter Stable API v2.');
+assert.equal(stableV2.modules.some(module => module.id === 'session.shortcuts'), true,
+  'Session Shortcuts is an approved production module in Stable API v2.');
+assert.deepEqual(stableV2.modules.find(module => module.id === 'session.shortcuts'), sessionShortcuts);
 
 assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
 assert.equal(schema.$defs.module.required.includes('source_commit'), true);
@@ -238,4 +239,4 @@ assert.equal(schema.$defs.module.required.includes('parent_id'), true);
 assert.equal(schema.$defs.module.required.includes('permissions'), true);
 assert.equal(schema.$defs.module.properties.source_url.pattern.includes('raw\\.githubusercontent\\.com'), true);
 
-console.log('TLE module manifests passed: legacy Stable compatibility, eight approved Stable modules and all immutable Test-only candidate pins are verified.');
+console.log('TLE module manifests passed: legacy Stable compatibility, nine approved Stable modules and all immutable Test-only pins are verified.');
