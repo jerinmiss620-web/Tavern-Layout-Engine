@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.315
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.350
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -2615,7 +2615,7 @@ body[data-tle-nav] #${ID.chatShortcut}:not([hidden]) { display: grid; }
 #${ID.chatToolsPanel}[hidden] { display: none !important; }
 #${ID.chatToolsPanel}[data-page="recent"],
 #${ID.chatToolsPanel}[data-page="plans"],
-#${ID.chatToolsPanel}[data-page="mask"] { height: min(80dvh, 700px); }
+#${ID.chatToolsPanel}[data-page="session.mask"] { height: min(80dvh, 700px); }
 #${ID.chatToolsPanel} [hidden] { display: none !important; }
 #${ID.chatToolsPanel} .tle-chat-tools-header {
   display: flex;
@@ -2722,7 +2722,7 @@ body[data-tle-nav] #${ID.chatShortcut}:not([hidden]) { display: grid; }
     max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px);
   }
   #${ID.chatToolsPanel}[data-page="recent"],
-  #${ID.chatToolsPanel}[data-page="mask"] {
+  #${ID.chatToolsPanel}[data-page="session.mask"] {
     height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px);
   }
   #${ID.chatToolsPanel} .tle-chat-tools-header { gap: 5px; }
@@ -3456,6 +3456,16 @@ body.tle-global-search-open { overflow: hidden !important; }
       }
       #${ID.panel} .tle-update-content .tle-row { min-width: 0; flex-wrap: wrap; }
       #${ID.panel} .tle-update-content .tle-row > :last-child { overflow-wrap: anywhere; }
+      #${ID.panel} .tle-module-health { margin-top: 8px; min-width: 0; font-size: 12px; }
+      #${ID.panel} .tle-module-health > .inline-drawer { border-top: 1px solid var(--SmartThemeBorderColor, rgba(128,128,128,.2)); padding-top: 8px; }
+      #${ID.panel} .tle-module-health .inline-drawer-toggle { display: flex; align-items: center; gap: 8px; min-width: 0; cursor: pointer; }
+      #${ID.panel} .tle-module-health .inline-drawer-toggle > b { font-size: 12px; font-weight: 600; }
+      #${ID.panel} .tle-module-health-summary { margin-left: auto; min-width: 0; font-size: 12px; text-align: right; opacity: .72; }
+      #${ID.panel} .tle-module-health .inline-drawer-content { padding-top: 6px; }
+      #${ID.panel} .tle-module-health [data-tle-module-health-items] { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; }
+      #${ID.panel} .tle-module-health .tle-module-health-row { display: grid; grid-template-columns: minmax(108px, .8fr) minmax(0, 1.2fr); gap: 8px; align-items: start; min-width: 0; padding: 4px 0; border-bottom: 1px solid var(--SmartThemeBorderColor, rgba(128,128,128,.16)); font-size: 12px; line-height: 1.4; }
+      #${ID.panel} .tle-module-health .tle-module-health-row > span { min-width: 0; overflow-wrap: anywhere; }
+      #${ID.panel} .tle-module-health [data-tle-module-health-updated] { margin: 6px 0 0; font-size: 12px; line-height: 1.4; }
       #${ID.panel} .tle-update-toggle { padding: 5px 0; cursor: pointer; }
       #${ID.panel} .tle-update-toggle input { flex: 0 0 auto; margin: 0; }
       #${ID.panel} .tle-update-policy { margin: -5px 0 2px; }
@@ -3634,13 +3644,38 @@ body.tle-global-search-open { overflow: hidden !important; }
       }
       #${ID.panel} .tle-info-setting {
         display: grid;
-        grid-template-columns: minmax(0,1fr) auto auto auto;
+        grid-template-columns: minmax(0,1fr) repeat(3,48px);
         align-items: center;
-        gap: 10px;
+        gap: 8px 6px;
+        min-width: 0;
         font-size: .9em;
       }
-      #${ID.panel} .tle-info-setting small { opacity: .65; }
-      #${ID.panel} .tle-info-setting input { margin: 0; }
+      #${ID.panel} .tle-info-setting > span:first-child {
+        min-width: 0;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+      }
+      #${ID.panel} .tle-info-setting > label,
+      #${ID.panel} .tle-info-setting > .tle-info-option-disabled {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        width: 48px;
+        min-height: 34px;
+        margin: 0;
+        padding: 0;
+      }
+      #${ID.panel} .tle-info-setting small { opacity: .65; line-height: 1.2; }
+      #${ID.panel} .tle-info-setting input { margin: 0; flex: 0 0 auto; }
+      #${ID.panel} .tle-info-option-disabled {
+        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, currentColor));
+        opacity: .42;
+        pointer-events: none;
+        user-select: none;
+      }
+      #${ID.panel} .tle-info-option-disabled > i { font-size: .86em; line-height: 1; }
       #${ID.panel} .tle-info-subheading {
         display: block;
         margin-top: 14px;
@@ -5472,6 +5507,125 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         }
       }
 
+      /* Optional packages are separate, theme-aware cards; actions stay in each card footer. */
+      #${ID.panel} .tle-optional-package-list {
+        display: grid;
+        gap: 12px;
+        min-width: 0;
+        margin-top: 12px;
+      }
+      #${ID.panel} .tle-optional-card {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 9px;
+        min-width: 0;
+        padding: 12px;
+        border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 70%, transparent);
+        border-radius: 12px;
+        background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 16%, transparent);
+      }
+      #${ID.panel} .tle-optional-card-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        min-width: 0;
+      }
+      #${ID.panel} .tle-optional-heading-copy {
+        display: grid;
+        flex: 1 1 auto;
+        gap: 5px;
+        min-width: 0;
+      }
+      #${ID.panel} .tle-optional-title-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px 8px;
+        min-width: 0;
+      }
+      #${ID.panel} .tle-optional-title-line > strong {
+        min-width: 0;
+        font-size: .98em;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+      }
+      #${ID.panel} .tle-optional-version {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        padding: 2px 7px;
+        border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 70%, transparent);
+        border-radius: 999px;
+        font-size: .72em;
+        line-height: 1.3;
+        opacity: .72;
+        white-space: nowrap;
+      }
+      #${ID.panel} .tle-optional-summary {
+        margin: 0;
+        font-size: .84em;
+        line-height: 1.45;
+        opacity: .78;
+        overflow-wrap: anywhere;
+      }
+      #${ID.panel} .tle-optional-meta {
+        display: grid;
+        gap: 4px;
+        min-width: 0;
+        font-size: .78em;
+        line-height: 1.45;
+        opacity: .72;
+      }
+      #${ID.panel} .tle-optional-entry { overflow-wrap: anywhere; }
+      #${ID.panel} .tle-optional-more {
+        display: grid !important;
+        flex: 0 0 32px;
+        place-items: center;
+        width: 32px !important;
+        min-width: 32px !important;
+        height: 30px;
+        margin: 0 !important;
+        padding: 0 !important;
+        border-radius: 8px;
+      }
+      #${ID.panel} .tle-optional-status {
+        margin: 0;
+        padding: 7px 9px;
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 18%, transparent);
+        font-size: .78em;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+      }
+      #${ID.panel} .tle-optional-card .tle-optional-actions {
+        display: flex !important;
+        flex-flow: row wrap !important;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 7px;
+        min-width: 0;
+        padding-top: 8px;
+        border-top: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 55%, transparent);
+      }
+      #${ID.panel} .tle-optional-card .tle-optional-actions > .menu_button {
+        display: inline-flex !important;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: auto !important;
+        min-width: 0;
+        max-width: 100%;
+        margin: 0 !important;
+      }
+      #${ID.panel} .tle-optional-card .tle-optional-actions > .menu_button[hidden] {
+        display: none !important;
+      }
+      @media (max-width: 480px) {
+        #${ID.panel} .tle-optional-card { gap: 8px; padding: 10px; }
+        #${ID.panel} .tle-optional-card .tle-optional-actions { gap: 6px; }
+      }
+
       /* TLE-owned button labels never wrap. Native Tavern controls outside these roots are untouched. */
       #${ID.panel} button,
       #${ID.nav} button,
@@ -5550,7 +5704,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   const RECORD_PREVIEW_ENABLED_KEY = 'tle.home.recordPreview.enabled';
   let recordPreviewEnabled = getStoredBool(RECORD_PREVIEW_ENABLED_KEY, true);
   const CHAT_TOOLS_ENABLED_KEY = 'tle.chatTools.enabled';
-  const CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY = 'tle.chatTools.doubleClickTarget.v1';
   const CHAT_QUICK_ACTIONS_ENABLED_KEY = 'tle.chatQuickActions.enabled';
   const CHAT_FADE_ENABLED_KEY = 'tle.chatFade.enabled';
   const SCROLL_BOTTOM_ENABLED_KEY = 'tle.scrollBottom.enabled';
@@ -5558,12 +5711,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   const MASK_HERO_ENABLED_KEY = 'tle.maskHero.enabled';
   let maskHeroEnabled = getStoredBool(MASK_HERO_ENABLED_KEY, false);
   let chatToolsEnabled = getStoredBool(CHAT_TOOLS_ENABLED_KEY, true);
-  function getChatToolsDoubleClickTarget() {
-    const saved = getStoredString(CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY, 'tavern-helper');
-    return ['tavern-helper', 'character-worldbook', 'off'].includes(saved) ? saved : 'tavern-helper';
-  }
-  let chatToolsDoubleClickTarget = getChatToolsDoubleClickTarget();
-  let chatToolsClickTimer = 0;
   let chatQuickActionsEnabled = getStoredBool(CHAT_QUICK_ACTIONS_ENABLED_KEY, true);
   let chatFadeEnabled = getStoredBool(CHAT_FADE_ENABLED_KEY, false);
   let scrollBottomEnabled = getStoredBool(SCROLL_BOTTOM_ENABLED_KEY, true);
@@ -5587,14 +5734,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       closeChatTools(false);
     }
     queueChatShortcutRefresh();
-  }
-
-  function setChatToolsDoubleClickTarget(target) {
-    chatToolsDoubleClickTarget = ['tavern-helper', 'character-worldbook', 'off'].includes(String(target))
-      ? String(target) : 'tavern-helper';
-    try { HOST_WIN.localStorage.setItem(CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY, chatToolsDoubleClickTarget); } catch {}
-    const input = state.panel?.querySelector('[data-tle-setting="chat-tools-double-click-target"]');
-    if (input) input.value = chatToolsDoubleClickTarget;
   }
 
   function setChatQuickActionsEnabled(enabled) {
@@ -6220,7 +6359,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         <div class="tle-info-setting" data-info-setting="${item.id}">
           <span>${item.title}</span>
           <label><small>显示</small> <input type="checkbox" data-info-option="visible" ${setting.visible ? 'checked' : ''}></label>
-          ${item.id !== 'characterWorldBook' ? `<label><small>快切</small> <input type="checkbox" data-info-option="quick" ${setting.quick ? 'checked' : ''} ${setting.visible ? '' : 'disabled'}></label>` : '<small>仅跳转</small>'}
+          ${item.id !== 'characterWorldBook' ? `<label><small>快切</small><input type="checkbox" data-info-option="quick" ${setting.quick ? 'checked' : ''} ${setting.visible ? '' : 'disabled'}></label>` : '<span class="tle-info-option-disabled" role="img" aria-label="快切不可用" title="当前角色世界书仅支持跳转"><small>快切</small><i class="fa-solid fa-ban" aria-hidden="true"></i></span>'}
           ${item.jump
             ? `<label><small>跳转</small> <input type="checkbox" data-info-option="jump" ${setting.jump ? 'checked' : ''} ${setting.visible ? '' : 'disabled'}></label>`
             : '<span></span>'}
@@ -6943,7 +7082,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     if (id === 'api') {
       return [
         ...quickSelectItems('connection_profiles', '连接配置'),
-        ...quickSelectItems('chat_completion_source', '接口来源'),
         ...quickModelSelects().flatMap(select => quickSelectItems(select.id, '模型')),
       ];
     }
@@ -9160,31 +9298,23 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       </section>`;
   }
 
-  const HOME_FEATURE_SECTION_MARKUP = "      <section class=\"tle-section\" data-tle-home-settings>\n        <strong>首页功能</strong>\n        <label class=\"tle-row\" style=\"justify-content:flex-start;gap:10px;margin-top:10px;\">\n          <input type=\"checkbox\" data-tle-setting=\"record-preview-enabled\">\n          <span>首页 · 记录预览 <small class='tle-muted' data-tle-gallery-version title='正在确认当前记录预览版本'>读取中…</small></span>\n        </label>\n        <p class=\"tle-muted\">默认开启。开启后首页显示「记录预览」；点击首页右上角的切换图标，可快速返回酒馆默认首页，再次点击即可切回「记录预览」。关闭后恢复酒馆原生首页。记录预览头像由 TLE 独立控制：统一 2:3 比例、12px 圆角、无边框和无阴影，不影响酒馆原生头像。</p>\n      </section>\n";
+  const HOME_FEATURE_SECTION_MARKUP = "      <section class=\"tle-section\" data-tle-home-settings>\n        <strong>首页功能</strong>\n        <label class=\"tle-row\" style=\"justify-content:flex-start;gap:10px;margin-top:10px;\">\n          <input type=\"checkbox\" data-tle-setting=\"record-preview-enabled\">\n          <span>首页 · 记录预览</span>\n        </label>\n        <p class=\"tle-muted\">默认开启。开启后首页显示「记录预览」；点击首页右上角的切换图标，可快速返回酒馆默认首页，再次点击即可切回「记录预览」。关闭后恢复酒馆原生首页。记录预览头像由 TLE 独立控制：统一 2:3 比例、12px 圆角、无边框和无阴影，不影响酒馆原生头像。</p>\n      </section>\n";
 
 
   function ensureHomeFeatureSection(panel) {
     if (!panel) return;
+    // Older Core versions added a per-row Gallery badge. The internal module
+    // version list now lives under Version & Update, so remove the legacy badge.
+    panel.querySelectorAll('[data-tle-gallery-version]').forEach(node => node.remove());
     const recordPreviewInput = panel.querySelector('[data-tle-setting="record-preview-enabled"]');
     if (recordPreviewInput) {
-      // Upgrade an already-mounted panel created by an older Core. The checkbox
-      // may survive a hot Core replacement, so its presence alone is not proof
-      // that the version marker exists.
       const label = recordPreviewInput.closest('label');
       let text = label?.querySelector('span');
       if (!text && label) {
         text = HOST_DOC.createElement('span');
-        text.textContent = '首页 · 记录预览';
         label.appendChild(text);
       }
-      if (text && !text.querySelector('[data-tle-gallery-version]')) {
-        const version = HOST_DOC.createElement('small');
-        version.className = 'tle-muted';
-        version.dataset.tleGalleryVersion = '';
-        version.title = '正在确认当前记录预览版本';
-        version.textContent = '读取中…';
-        text.append(' ', version);
-      }
+      if (text) text.textContent = '首页 · 记录预览';
       return;
     }
     const navSection = [...panel.querySelectorAll('.tle-section')].find(section =>
@@ -9432,25 +9562,30 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     const esc = optionalEscapeText;
     const extra = kind === 'override' ? ' data-tle-optional-override' : '';
     return [
-      '<section class="tle-optional-card"' + extra + '>',
-      '<div class="tle-optional-heading">',
-        '<div class="tle-optional-heading-copy">',
-          '<strong>' + esc(data.name) + '</strong>',
-          '<small class="tle-muted tle-optional-summary">' + esc(data.summary) + '</small>',
-          '<small class="tle-muted tle-optional-meta">版本：' + esc(data.version) + ' · 作者：' + esc(data.author) + '</small>',
-          '<small class="tle-muted tle-optional-entry">入口：' + esc(data.entry) + '</small>',
+      '<article class="tle-optional-card" data-tle-optional-kind="' + kind + '"' + extra + '>',
+        '<header class="tle-optional-card-header">',
+          '<div class="tle-optional-heading-copy">',
+            '<div class="tle-optional-title-line">',
+              '<strong>' + esc(data.name) + '</strong>',
+              '<span class="tle-optional-version">' + esc(data.version) + '</span>',
+            '</div>',
+            '<p class="tle-optional-summary">' + esc(data.summary) + '</p>',
+          '</div>',
+          '<button type="button" class="menu_button tle-optional-more" data-tle-optional-action="details" aria-label="更多：查看' + esc(data.name) + '完整介绍和使用方式" title="更多 · 功能与使用说明"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>',
+        '</header>',
+        '<div class="tle-optional-meta">',
+          '<span class="tle-optional-author">作者：' + esc(data.author) + '</span>',
+          '<span class="tle-optional-entry">入口：' + esc(data.entry) + '</span>',
         '</div>',
-        '<button type="button" class="menu_button tle-optional-more" data-tle-optional-action="details" aria-label="更多：查看' + esc(data.name) + '完整介绍和使用方式" title="更多 · 功能与使用说明"><span aria-hidden="true">···</span></button>',
-      '</div>',
-      '<p class="tle-muted" data-tle-optional-status aria-live="polite">正在检查酒馆助手脚本库…</p>',
-      '<div class="tle-optional-actions">',
-        '<button type="button" class="menu_button" data-tle-optional-action="install">安装并启用</button>',
-        '<button type="button" class="menu_button" data-tle-optional-action="enable" hidden>启用</button>',
-        '<button type="button" class="menu_button" data-tle-optional-action="disable" hidden>停用</button>',
-        '<button type="button" class="menu_button" data-tle-optional-action="remove" hidden>卸载脚本</button>',
-        '<button type="button" class="menu_button" data-tle-optional-action="refresh">刷新状态</button>',
-      '</div>',
-      '</section>'
+        '<p class="tle-optional-status" data-tle-optional-status aria-live="polite">正在检查酒馆助手脚本库…</p>',
+        '<div class="tle-optional-actions">',
+          '<button type="button" class="menu_button" data-tle-optional-action="install">安装并启用</button>',
+          '<button type="button" class="menu_button" data-tle-optional-action="enable" hidden>启用</button>',
+          '<button type="button" class="menu_button" data-tle-optional-action="disable" hidden>停用</button>',
+          '<button type="button" class="menu_button" data-tle-optional-action="remove" hidden>卸载脚本</button>',
+          '<button type="button" class="menu_button" data-tle-optional-action="refresh">刷新状态</button>',
+        '</div>',
+      '</article>'
     ].join('');
   }
   function optionalDetailsRender(kind, trigger) {
@@ -9790,12 +9925,88 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   }
   function overrideDetails(trigger) { optionalDetailsRender('override', trigger); }
 
+  function createPanelInlineDrawer(title, expanded = false) {
+    const drawer = HOST_DOC.createElement('div');
+    drawer.className = 'inline-drawer';
+    const heading = HOST_DOC.createElement('div');
+    heading.className = 'inline-drawer-toggle inline-drawer-header interactable';
+    heading.tabIndex = 0;
+    heading.setAttribute('role', 'button');
+    heading.setAttribute('aria-expanded', String(expanded));
+    const titleNode = HOST_DOC.createElement('b');
+    titleNode.textContent = title;
+    const icon = HOST_DOC.createElement('div');
+    icon.className = expanded
+      ? 'fa-solid fa-circle-chevron-up inline-drawer-icon up interactable'
+      : 'fa-solid fa-circle-chevron-down inline-drawer-icon down interactable';
+    icon.setAttribute('aria-hidden', 'true');
+    heading.append(titleNode, icon);
+    const content = HOST_DOC.createElement('div');
+    content.className = 'inline-drawer-content';
+    content.style.display = expanded ? 'block' : 'none';
+    drawer.append(heading, content);
+    return { drawer, heading, content };
+  }
+
+  function wrapPanelSectionWithDrawer(section, title, expanded) {
+    if (!section) return null;
+    const existing = section.querySelector(':scope > .inline-drawer');
+    if (existing) return existing.querySelector(':scope > .inline-drawer-content');
+    const { drawer, content } = createPanelInlineDrawer(title, expanded);
+    for (const node of [...section.childNodes]) {
+      if (node.nodeType === 1 && node.tagName === 'STRONG' && node.textContent.trim() === title) continue;
+      content.appendChild(node);
+    }
+    section.replaceChildren(drawer);
+    return content;
+  }
+
+  function ensurePanelFoldLayout(panel) {
+    if (!panel) return;
+    const sections = [...panel.querySelectorAll('.tle-section')];
+    const chatSection = sections.find(section => section.querySelector('[data-tle-setting="chat-tools-enabled"]'));
+    wrapPanelSectionWithDrawer(chatSection, '聊天界面功能', true);
+
+    const diagnosticSection = sections.find(section => section.querySelector('[data-tle-setting="diagnostic-mode"]'));
+    const diagnosticContent = wrapPanelSectionWithDrawer(diagnosticSection, '引擎体检仪', false);
+    const hostSection = [...panel.querySelectorAll('.tle-section')].find(section =>
+      [...section.children].some(child => child.tagName === 'STRONG' && child.textContent.trim() === '宿主环境'));
+    if (hostSection && diagnosticContent) {
+      for (const node of [...hostSection.childNodes]) diagnosticContent.appendChild(node);
+      hostSection.remove();
+    }
+
+    const updateContent = panel.querySelector('[data-tle-update-details] .inline-drawer-content');
+    const health = panel.querySelector('[data-tle-module-health]');
+    if (health && updateContent) {
+      if (!updateContent.contains(health)) updateContent.appendChild(health);
+      if (!health.querySelector(':scope > .inline-drawer')) {
+        const oldHeader = health.querySelector(':scope > .tle-row');
+        const summary = oldHeader?.querySelector('[data-tle-module-health-summary]')
+          || health.querySelector('[data-tle-module-health-summary]');
+        const items = health.querySelector('[data-tle-module-health-items]');
+        const actionGroup = health.querySelector(':scope > .tle-action-group') || health.querySelector('.tle-action-group');
+        const updated = health.querySelector('[data-tle-module-health-updated]');
+        const { drawer, heading, content } = createPanelInlineDrawer('模块内部版本', false);
+        if (summary) {
+          summary.classList.add('tle-module-health-summary');
+          heading.appendChild(summary);
+        }
+        if (items) content.appendChild(items);
+        if (actionGroup) content.appendChild(actionGroup);
+        if (updated) content.appendChild(updated);
+        health.replaceChildren(drawer);
+      }
+    }
+  }
+
   function createPanel() {
     let panel = HOST_DOC.getElementById(ID.panel);
     if (panel) {
       state.panel = panel;
       panel.querySelectorAll('[data-tle-chat-action-settings], .tle-chat-action-settings, .tle-chat-action-setting').forEach(node => node.remove());
       ensureHomeFeatureSection(panel);
+      ensurePanelFoldLayout(panel);
       void refreshModuleHealth();
       updateGalleryHomeVersionLabel();
       ensureCompatibilitySection(panel);
@@ -9821,14 +10032,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.315 · 记录预览版本显示兼容修复</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.350 · 快捷入口、打码侠与功能包界面整合</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.315</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.350</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -9845,6 +10056,22 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
             <button type="button" class="menu_button" data-tle-action="install-loader-update" hidden>更新 Loader</button>
           </div>
           <small class="tle-muted" data-tle-loader-status aria-live="polite">正在连接远程更新服务…</small>
+          <div class="tle-module-health" data-tle-module-health>
+            <div class="inline-drawer">
+              <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
+                <b>模块内部版本</b>
+                <small class="tle-muted tle-module-health-summary" data-tle-module-health-summary>正在读取</small>
+                <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
+              </div>
+              <div class="inline-drawer-content" style="display:none;">
+                <div data-tle-module-health-items></div>
+                <div class="tle-action-group">
+                  <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块状态</button>
+                </div>
+                <p class="tle-muted" data-tle-module-health-updated>显示当前更新通道的独立模块及子模块内部版本；只读检查，不执行启停或设置操作。</p>
+              </div>
+            </div>
+          </div>
             </div>
           </div>
         </div>
@@ -9883,23 +10110,18 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         </select>
         <p class="tle-muted">当前聊天模式只关闭抽屉和弹窗；欢迎界面模式会在关闭面板后调用酒馆原生「关闭聊天」操作。不会删除聊天记录。</p>
       </section>
-      <section class="tle-section">
-        <strong>聊天界面功能</strong>
+      <section class="tle-section" data-tle-chat-feature-settings>
+        <div class="inline-drawer">
+          <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="true">
+            <b>聊天界面功能</b>
+            <div class="fa-solid fa-circle-chevron-up inline-drawer-icon up interactable" aria-hidden="true"></div>
+          </div>
+          <div class="inline-drawer-content" style="display:block;">
         <label class="tle-row" style="justify-content:flex-start;gap:10px;margin-top:10px;">
           <input type="checkbox" data-tle-setting="chat-tools-enabled">
           <span>启用会话侠</span>
         </label>
-        <p class="tle-muted">默认开启。关闭后隐藏聊天界面右上角的会话侠入口，并关闭已打开的面板；楼层侠和最近聊天功能一并停用。</p>
-        <div class="tle-select-heading" style="margin-top:12px;">
-          <strong>双击「···」快捷入口</strong>
-          <label class="tle-muted" for="tle-chat-tools-double-click-target">双击目标</label>
-        </div>
-        <select class="tle-section-select" id="tle-chat-tools-double-click-target" data-tle-setting="chat-tools-double-click-target">
-          <option value="tavern-helper">酒馆助手 · 脚本管理</option>
-          <option value="character-worldbook">当前角色绑定世界书</option>
-          <option value="off">关闭</option>
-        </select>
-        <p class="tle-muted">单击「···」打开会话侠；双击执行这里选择的原生跳转。默认进入酒馆助手：自动展开扩展面板与酒馆助手折叠区域，切换到脚本页并定位到列表末尾。不另建管理弹窗。</p>
+        <p class="tle-muted">默认开启。关闭后停用会话侠面板；若自定义快捷入口启用了双击或滑动模式，右上角仍保留对应触发入口。</p>
         <label class="tle-row" style="justify-content:flex-start;gap:10px;margin-top:12px;">
           <input type="checkbox" data-tle-setting="mask-hero-enabled">
           <span>启用打码侠</span>
@@ -9926,6 +10148,8 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         </label>
         <p class="tle-muted" style="margin-left:24px;">默认勾选。仅在渐隐侠开启时，为 #chat 增加 padding-block-end: 70px；取消勾选即可关闭这段额外留白。</p>
         <small class="tle-muted" data-tle-fade-status aria-live="polite">渐隐侠默认关闭。</small>
+          </div>
+        </div>
       </section>
       <section class="tle-section">
         <div class="tle-select-heading">
@@ -9975,8 +10199,10 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           </div>
           <div class="inline-drawer-content">
             <p class="tle-muted">按需下载独立脚本，安装到酒馆助手的全局脚本库。未安装的功能不会执行；安装后仍可在酒馆助手中独立管理。</p>
-            ${optionalCardMarkup('wallpaper')}
-            ${optionalCardMarkup('override')}
+            <div class="tle-optional-package-list">
+              ${optionalCardMarkup('wallpaper')}
+              ${optionalCardMarkup('override')}
+            </div>
           </div>
         </div>
       </section>
@@ -10010,33 +10236,30 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         <div class="tle-row"><span>预设双栏工作区</span><span data-tle-preset-status>等待预设面板</span></div>
         <div class="tle-row"><span>角色浏览 / 编辑双栏</span><span data-tle-character-status>等待角色面板</span></div>
       </section>
-      <section class="tle-section">
-        <strong>引擎体检仪</strong>
-        <label class="tle-row" style="justify-content:flex-start;gap:10px;margin-top:10px;">
-          <input type="checkbox" data-tle-setting="diagnostic-mode">
-          <span>诊断模式（开启后显示悬浮诊断按钮）</span>
-        </label>
-        <p class="tle-muted">正常模式不显示悬浮按钮，也不监听页面运行错误。仅在诊断模式开启期间记录最近 30 条错误；关闭后立即停止监听并移除悬浮按钮。</p>
-        <p class="tle-muted">悬浮按钮单击即可采集并复制完整报告。报告包含设备/宿主/视口、TLE 模块、斜杠命令接口、布局层级与近期错误；不会收集聊天正文、提示词、角色设定、表单内容或密钥。</p>
-        <div class="tle-action-group">
-          <button class="tle-action" type="button" data-tle-action="copy-diagnostic">复制诊断报告</button>
-          <button class="tle-action" type="button" data-tle-action="open-debugger">打开调试台</button>
-          <button class="tle-action" type="button" data-tle-action="clear-diagnostic-errors">清空错误记录</button>
-        </div>
-        <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>
-        <div class="tle-module-health" data-tle-module-health>
-          <div class="tle-row"><strong>模块内部版本与状态（只读）</strong><span data-tle-module-health-summary>正在读取</span></div>
-          <div data-tle-module-health-items></div>
-          <div class="tle-action-group">
-            <button class="tle-action" type="button" data-tle-action="refresh-module-health">刷新模块版本</button>
+      <section class="tle-section" data-tle-engine-diagnostics>
+        <div class="inline-drawer">
+          <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
+            <b>引擎体检仪</b>
+            <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
-          <p class="tle-muted" data-tle-module-health-updated>列出当前更新通道的全部独立模块及子模块内部版本；只读检查，不执行启停或更新。</p>
+          <div class="inline-drawer-content" style="display:none;">
+            <label class="tle-row" style="justify-content:flex-start;gap:10px;margin-top:10px;">
+              <input type="checkbox" data-tle-setting="diagnostic-mode">
+              <span>诊断模式（开启后显示悬浮诊断按钮）</span>
+            </label>
+            <p class="tle-muted">正常模式不显示悬浮按钮，也不监听页面运行错误。仅在诊断模式开启期间记录最近 30 条错误；关闭后立即停止监听并移除悬浮按钮。</p>
+            <p class="tle-muted">悬浮按钮单击即可采集并复制完整报告。报告包含设备/宿主/视口、TLE 模块、斜杠命令接口、布局层级与近期错误；不会收集聊天正文、提示词、角色设定、表单内容或密钥。</p>
+            <div class="tle-action-group">
+              <button class="tle-action" type="button" data-tle-action="copy-diagnostic">复制诊断报告</button>
+              <button class="tle-action" type="button" data-tle-action="open-debugger">打开调试台</button>
+              <button class="tle-action" type="button" data-tle-action="clear-diagnostic-errors">清空错误记录</button>
+            </div>
+            <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>
+            <strong>宿主环境</strong>
+            <div class="tle-row"><span>iframe 宿主访问</span><span>已连接</span></div>
+            <div class="tle-row"><span>主页面 document</span><span>已连接</span></div>
+          </div>
         </div>
-      </section>
-      <section class="tle-section">
-        <strong>宿主环境</strong>
-        <div class="tle-row"><span>iframe 宿主访问</span><span>已连接</span></div>
-        <div class="tle-row"><span>主页面 document</span><span>已连接</span></div>
       </section>
       <footer class="tle-muted tle-author-credit" aria-label="TLE 作者署名"><small>小松鼠 &amp; ChatGPT（小松7） · Tavern Layout Engine</small></footer>
     `;
@@ -10044,6 +10267,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     HOST_DOC.body.appendChild(panel);
     state.panel = panel;
     ensureHomeFeatureSection(panel);
+      ensurePanelFoldLayout(panel);
     void refreshModuleHealth();
     updateGalleryHomeVersionLabel();
     ensureCompatibilitySection(panel);
@@ -10065,8 +10289,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     if (chatShortcutDestinationInput) chatShortcutDestinationInput.value = chatShortcutDestination;
     const chatToolsEnabledInput = panel.querySelector('[data-tle-setting="chat-tools-enabled"]');
     if (chatToolsEnabledInput) chatToolsEnabledInput.checked = chatToolsEnabled;
-    const chatToolsDoubleClickTargetInput = panel.querySelector('[data-tle-setting="chat-tools-double-click-target"]');
-    if (chatToolsDoubleClickTargetInput) chatToolsDoubleClickTargetInput.value = chatToolsDoubleClickTarget;
     const maskHeroEnabledInput = panel.querySelector('[data-tle-setting="mask-hero-enabled"]');
     if (maskHeroEnabledInput) maskHeroEnabledInput.checked = maskHeroEnabled;
     const chatQuickActionsEnabledInput = panel.querySelector('[data-tle-setting="chat-quick-actions-enabled"]');
@@ -10820,38 +11042,34 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     state.chatShortcutFrame = HOST_WIN.requestAnimationFrame(() => {
       state.chatShortcutFrame = 0;
       if (state.destroyed) return;
-
-      // Preserve the existing return-to-chat behavior for Tavern drawers and
-      // recognized modal systems. A generic full-screen third-party surface
-      // hides only 会话侠; it must not summon another TLE button over that app.
       const hasOverlay = hasOpenChatOverlay();
       const hasExternalSurface = !hasOverlay && hasExternalFullscreenSurfaceAtChatToolsButton();
       HOST_DOC.body.toggleAttribute('data-tle-external-surface', hasExternalSurface);
       if (state.chatShortcut) state.chatShortcut.hidden = !hasOverlay;
-
+      const hasBlockingSurface = hasOverlay || hasExternalSurface;
+      const snapshot = getActiveChatActionContext();
+      const hasChatContext = Boolean(snapshot) && !hasBlockingSurface;
+      let shortcuts = null;
+      try { shortcuts = moduleKernel.getAPI('session.shortcuts'); } catch {}
+      const requiresEllipsis = shortcuts?.requiresEllipsisTrigger?.() === true;
+      if (state.chatTools.button) {
+        state.chatTools.button.dataset.tleChatContextAvailable = String(hasChatContext);
+        state.chatTools.button.dataset.tleChatToolsEnabled = String(chatToolsEnabled);
+        state.chatTools.button.hidden = !hasChatContext || (!chatToolsEnabled && !requiresEllipsis);
+      }
       if (!chatToolsEnabled) {
-        if (state.chatTools.button) state.chatTools.button.hidden = true;
         if (state.chatTools.open) closeChatTools(false);
         return;
       }
-
-      const hasBlockingSurface = hasOverlay || hasExternalSurface;
-      const snapshot = getActiveChatActionContext();
-      const shouldShowTools = Boolean(snapshot) && !hasBlockingSurface;
-      if (state.chatTools.button) state.chatTools.button.hidden = !shouldShowTools;
-
+      const shouldShowTools = hasChatContext;
       if (!shouldShowTools) {
         if (state.chatTools.open) closeChatTools(false);
       } else if (state.chatTools.open) {
-        if (state.chatTools.chatKey && state.chatTools.chatKey !== snapshot.chatKey) {
-          closeChatTools(false);
-        } else {
-          state.chatTools.chatKey = snapshot.chatKey;
-        }
+        if (state.chatTools.chatKey && state.chatTools.chatKey !== snapshot.chatKey) closeChatTools(false);
+        else state.chatTools.chatKey = snapshot.chatKey;
       }
     });
   }
-
   /* TLE_CHAT_FADE_CORE_START */
   /* TLE_CHAT_FADE_ENGINE_START */
 // TLE Chat Fade Engine — authoritative source for Core fallback and remote module.
@@ -12257,44 +12475,22 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     else openChatTools();
   }
 
-  function clearChatToolsClickTimer() {
-    if (!chatToolsClickTimer) return;
-    HOST_WIN.clearTimeout(chatToolsClickTimer);
-    chatToolsClickTimer = 0;
-  }
-
   function handleChatToolsButtonClick(event) {
-    const detail = Number(event?.detail) || 0;
-    // Keyboard / assistive-technology activation remains an immediate single click.
-    if (detail === 0) {
-      clearChatToolsClickTimer();
-      toggleChatTools();
-      return;
-    }
-
-    if (chatToolsClickTimer || detail >= 2) {
-      clearChatToolsClickTimer();
-      if (chatToolsDoubleClickTarget === 'off') {
-        toggleChatTools();
-        return;
+    let shortcuts = null;
+    try { shortcuts = moduleKernel.getAPI('session.shortcuts'); } catch {}
+    if (typeof shortcuts?.handleEllipsisClick === 'function') {
+      try {
+        if (shortcuts.handleEllipsisClick(event, {
+          toggle: toggleChatTools,
+          close: () => closeChatTools(false),
+          notify: (type, message) => chatActionNotify(type, message),
+        })) return;
+      } catch (error) {
+        chatActionNotify('error', error?.message || '快捷入口交互失败。');
       }
-      closeChatTools(false);
-      const shortcuts = moduleKernel.getAPI('session.shortcuts');
-      if (typeof shortcuts?.open !== 'function') {
-        chatActionNotify('error', '快捷入口模块尚未加载，请稍候再双击。');
-        return;
-      }
-      Promise.resolve(shortcuts.open(chatToolsDoubleClickTarget)).catch(error => {
-        chatActionNotify('error', error?.message || '快捷入口跳转失败。');
-      });
-      return;
     }
-
-    // Defer the single-click action just long enough to distinguish a double click / double tap.
-    chatToolsClickTimer = HOST_WIN.setTimeout(() => {
-      chatToolsClickTimer = 0;
-      toggleChatTools();
-    }, 280);
+    // No active shortcut profile: preserve the native single-click response with no delay.
+    toggleChatTools();
   }
 
   function isNativeGenerationVisible() {
@@ -12369,7 +12565,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     button.hidden = true;
     button.title = '返回聊天界面';
     button.setAttribute('aria-label', '返回聊天界面');
-    button.innerHTML = '<i class="fa-solid fa-comments" aria-hidden="true"></i>';
+    button.innerHTML = '<i class="fa-regular fa-message" aria-hidden="true"></i>';
     HOST_DOC.body.appendChild(button);
     state.chatShortcut = button;
   }
@@ -14209,7 +14405,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     // Protect it at touchstart/mousedown: stopping the later click is too late
     // because mobile drawer dismissal happens before click on iOS.
     if (target.closest('#' + ID.chatShortcut + ', #' + ID.chatToolsButton + ', #' + ID.chatToolsPanel + ', #' + ID.diagnosticButton + ', #' + ID.mobileToggle + ', #' + ID.dockToggle + ', #' + ID.nav + ', #' + ID.organizerEntry + ', #' + ID.workspaceHeader + ', ' + NAV_LABEL_SELECTOR +
-        ', #' + GLOBAL_SEARCH_ID + ', [data-tle-quick-panel], .tle-sidebar-info, ' + NATIVE_TOGGLE_SELECTOR)) event.stopPropagation();
+        ', #' + GLOBAL_SEARCH_ID + ', [data-tle-quick-panel], [data-tle-session-shortcut], .tle-sidebar-info, ' + NATIVE_TOGGLE_SELECTOR)) event.stopPropagation();
   }
 
   function onClickCapture(event) {
@@ -14569,16 +14765,29 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     const items = root.querySelector('[data-tle-module-health-items]');
     const updated = root.querySelector('[data-tle-module-health-updated]');
     if (button) { button.disabled = true; button.textContent = '读取中…'; }
-    if (summary) summary.textContent = '正在读取模块内部版本';
+    if (summary) summary.textContent = '正在读取';
     try {
       const loaderModules = await moduleLoader.list();
       updateGalleryHomeVersionLabel(loaderModules);
       const snapshot = collectModuleRuntimeSnapshot();
       const kernelById = new Map(snapshot.kernel.modules.map(item => [item.id, item]));
+      const displayNames = {
+        'avatar.hd': '高清头像引擎',
+        'core.services-smoke': '服务检查',
+        'session': '会话侠 · 页面注册',
+        'session.companion': '配套侠',
+        'session.shortcuts': '自定义快捷入口',
+        'session.floor': '楼层侠',
+        'session.mask': '打码侠',
+        'organizer.content': '整理侠 · 内容',
+        'gallery.home': '首页 · 记录预览',
+        'chat.fade': '渐隐侠',
+        'chat.scroll-bottom': '回底侠',
+      };
       const rows = [];
       const appendRow = (label, value, title = '') => {
         const row = HOST_DOC.createElement('div');
-        row.className = 'tle-row';
+        row.className = 'tle-row tle-module-health-row';
         const nameNode = HOST_DOC.createElement('span');
         nameNode.textContent = label;
         if (title) nameNode.title = String(title);
@@ -14587,46 +14796,34 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
         row.append(nameNode, valueNode);
         rows.push(row);
       };
-      appendRow('Module Kernel',
-        `v${snapshot.kernel.version} · API v${snapshot.kernel.apiVersion} · ${snapshot.kernel.modules.length} 个模块`);
-      appendRow(moduleChannel === 'test' ? 'Test Loader' : 'Stable Loader',
-        `${snapshot.loader.started ? '已启动' : '未启动'} · Manifest ${snapshot.loader.manifestLoaded ? '已载入' : '未载入'} · ${snapshot.loader.moduleCount} 项`);
       for (const item of loaderModules) {
         const runtime = kernelById.get(item.id);
         const moduleVersion = item.version || runtime?.version || item.availableVersion || '未知';
-        let detail = `${moduleHealthStatusLabel(item.status)} · 内部版本 v${moduleVersion}`;
+        let detail = `v${moduleVersion} · ${moduleHealthStatusLabel(item.status || runtime?.status)}`;
         if (item.availableVersion && item.availableVersion !== moduleVersion) {
           detail += ` · 可用 v${item.availableVersion}`;
         }
         if (item.id === 'core.services-smoke') {
-          detail += snapshot.servicesSmoke.status === 'PASS' ? ' · Smoke PASS' : ' · Smoke 未通过或尚未运行';
-        }
-        if (item.id === 'avatar.hd') {
-          if (snapshot.avatar?.owner === 'TT-native') detail += ' · TT 原生头像处理（预期）';
-          else if (snapshot.avatar?.active) detail += ' · TLE 头像引擎运行中';
-          else if (snapshot.avatar?.reason) detail += ` · ${snapshot.avatar.reason}`;
-          else detail += ' · 引擎状态不可用';
+          detail += snapshot.servicesSmoke.status === 'PASS' ? ' · Smoke PASS' : ' · Smoke 未通过';
         }
         const error = item.error || runtime?.error;
         if (error) detail += ` · 错误：${String(error).slice(0, 120)}`;
-        appendRow(item.name || item.id, detail, item.id);
+        appendRow(displayNames[item.id] || item.name || item.id, detail, item.id);
       }
       if (!loaderModules.length) appendRow('模块清单', '暂无模块记录');
-      if (snapshot.loader.lastError) appendRow('Loader 最近错误', snapshot.loader.lastError);
       if (items) items.replaceChildren(...rows);
-      if (summary) summary.textContent = '已读取 ' + loaderModules.length + ' 个模块版本'
-        + (snapshot.servicesSmoke.status === 'PASS' ? ' · Smoke PASS' : '');
+      if (summary) summary.textContent = `已读取 ${loaderModules.length} 个模块`;
       if (updated) updated.textContent =
         `最近读取：${new Date().toLocaleString()}。只读检查，不执行启停或设置操作。`;
     } catch (error) {
       if (items) {
         const row = HOST_DOC.createElement('div');
-        row.className = 'tle-row';
+        row.className = 'tle-row tle-module-health-row';
         row.textContent = `读取失败：${String(error?.message || error).slice(0, 180)}`;
         items.replaceChildren(row);
       }
       if (summary) summary.textContent = '读取失败';
-      if (updated) updated.textContent = '模块状态读取失败；可以再次刷新。';
+      if (updated) updated.textContent = '模块版本读取失败；可以再次刷新。';
     } finally {
       root.dataset.loading = 'false';
       if (button) { button.disabled = false; button.textContent = '刷新模块状态'; }
@@ -15862,7 +16059,7 @@ function createTLEGalleryHome(window, document) {
         }
     }
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.315';
+    const VERSION = '0.3.350';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -18801,7 +18998,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.315',
+    coreVersion: '0.3.350',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -18814,7 +19011,7 @@ function createTLEGalleryHome(window, document) {
   const moduleChannel = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.channel === 'test' ? 'test' : 'stable';
   const ROOT = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
   const moduleManifestUrl = moduleChannel === 'test'
-    ? ROOT + 'main/modules/test.json'
+    ? ROOT + 'd2bd9be79fcc94ee6199d656bdf9fdbc4972aa54/modules/test.json'
     : ROOT + 'main/modules/stable-v2.json';
   const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({
     kernel: moduleKernel,
@@ -18859,7 +19056,6 @@ function createTLEGalleryHome(window, document) {
 
   function destroy() {
     if (state.destroyed) return;
-    clearChatToolsClickTimer();
     /* TLE_GALLERY_MODULE_DESTROY_START */
     for (const unsubscribe of galleryModuleEventCleanups.splice(0)) {
       try { unsubscribe(); } catch {}
@@ -18979,7 +19175,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.315',
+    version: '0.3.350',
     ready: false,
     destroy,
     state,
@@ -18998,6 +19194,7 @@ function createTLEGalleryHome(window, document) {
     }
   }, { capture: true, signal: state.abort.signal });
   HOST_DOC.addEventListener('click', onClickCapture, { capture: true, signal: state.abort.signal });
+  HOST_DOC.addEventListener('tle-session-shortcuts-config-change', queueChatShortcutRefresh, { signal: state.abort.signal });
   HOST_DOC.addEventListener('click', onClick, { signal: state.abort.signal });
   HOST_DOC.addEventListener('click', queueChatShortcutRefresh, { signal: state.abort.signal });
   HOST_DOC.addEventListener('keydown', queueChatShortcutRefresh, { signal: state.abort.signal });
@@ -19086,8 +19283,6 @@ function createTLEGalleryHome(window, document) {
     const chatToolsEnabledSetting = event.target.closest?.('[data-tle-setting="chat-tools-enabled"]');
     if (chatToolsEnabledSetting) setChatToolsEnabled(chatToolsEnabledSetting.checked);
 
-    const chatToolsDoubleClickTargetSetting = event.target.closest?.('[data-tle-setting="chat-tools-double-click-target"]');
-    if (chatToolsDoubleClickTargetSetting) setChatToolsDoubleClickTarget(chatToolsDoubleClickTargetSetting.value);
 
     const maskHeroEnabledSetting = event.target.closest?.('[data-tle-setting="mask-hero-enabled"]');
     if (maskHeroEnabledSetting) setMaskHeroEnabled(maskHeroEnabledSetting.checked);
@@ -19236,6 +19431,7 @@ function createTLEGalleryHome(window, document) {
   moduleLoaderReady = moduleLoader.start()
     .then(() => {
       refreshModuleHealth();
+      queueChatShortcutRefresh();
       return true;
     })
     .catch(error => {
@@ -19718,5 +19914,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.315 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.350 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();
