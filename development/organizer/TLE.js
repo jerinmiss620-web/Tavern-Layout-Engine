@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.354
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.355
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -10283,14 +10283,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.354 · 快捷入口、打码侠与功能包界面整合</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.355 · 快捷入口、伪装侠与功能包界面整合</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.354</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.355</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -10375,9 +10375,9 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         <p class="tle-muted">默认开启。关闭后停用会话侠面板；若自定义快捷入口启用了双击或滑动模式，右上角仍保留对应触发入口。</p>
         <label class="tle-row" style="justify-content:flex-start;gap:10px;margin-top:12px;">
           <input type="checkbox" data-tle-setting="mask-hero-enabled">
-          <span>启用打码侠</span>
+          <span>启用伪装侠</span>
         </label>
-        <p class="tle-muted">默认关闭。启用后在会话侠中显示独立的「打码侠」页面；只替换当前聊天的显示层，不修改聊天文件、角色卡或原始消息数据。关闭时卸除效果，保留已保存方案。</p>
+        <p class="tle-muted">默认关闭。启用后在会话侠中显示独立的「伪装侠」页面；只替换当前聊天的显示层，不修改聊天文件、角色卡或原始消息数据。关闭时卸除效果，保留已保存方案。</p>
         <label class="tle-row" style="justify-content:flex-start;gap:10px;margin-top:12px;">
           <input type="checkbox" data-tle-setting="chat-quick-actions-enabled">
           <span>在会话侠标题栏显示聊天快捷操作</span>
@@ -15033,7 +15033,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
         'session.companion': '配套侠',
         'session.shortcuts': '自定义快捷入口',
         'session.floor': '楼层侠',
-        'session.mask': '打码侠',
+        'session.mask': '伪装侠',
         'organizer.content': '整理侠 · 内容',
         'gallery.home': '首页 · 记录预览',
         'chat.fade': '渐隐侠',
@@ -19301,7 +19301,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.354',
+    coreVersion: '0.3.355',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -19480,7 +19480,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.354',
+    version: '0.3.355',
     ready: false,
     destroy,
     state,
@@ -20219,5 +20219,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.354 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.355 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();
