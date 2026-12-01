@@ -134,6 +134,7 @@ export default function createSessionCompanionModule(context) {
   if (context.apiVersion !== 2) throw new Error('Session Companion requires Core API v2.');
   const HOST_WIN = context.host?.window;
   const HOST_DOC = context.host?.document;
+  const performanceSampler = HOST_WIN?.__TLE_PERFORMANCE_SAMPLER_V1__ || null;
   const signal = context.signal;
   const registry = context.services.get('session-pages');
   const chatContext = context.services.get('chat-context');
@@ -949,6 +950,7 @@ export default function createSessionCompanionModule(context) {
     return result;
   }
   async function companionCatalogs() {
+    const run = async () => {
     const catalogs = {};
     for (const type of ['api', 'preset', 'reasoning', 'worldInfo', 'theme']) {
       try {
@@ -966,6 +968,8 @@ export default function createSessionCompanionModule(context) {
       console.info('[配套侠] 当前无法读取原生预设条目状态：' + catalogs.promptEntriesError);
     }
     return catalogs;
+    };
+    return performanceSampler?.measure ? performanceSampler.measure('session.companion.catalogs', run) : run();
   }
   function companionSnapshot(catalogs, role) {
     const fields = {};
@@ -2176,7 +2180,7 @@ export default function createSessionCompanionModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.3',
+      version: '1.0.4',
       getStatus: () => Object.freeze({
         roleKey: companionRuntime.lastRole || null,
         planCount: companionRead().plans.length,

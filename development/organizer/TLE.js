@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.351
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.352
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -1789,6 +1789,250 @@
     return { createModuleLoader };
   })();
   /* TLE_MODULE_LOADER_END */
+  /* TLE_PERFORMANCE_SAMPLER_START */
+function createTLEPerformanceSampler(hostWindow) {
+  const win = hostWindow || {};
+  const perf = win.performance || null;
+  let active = null;
+  let longTaskObserver = null;
+
+  function now() {
+    try {
+      const value = Number(perf?.now?.());
+      return Number.isFinite(value) ? value : Date.now();
+    } catch { return Date.now(); }
+  }
+
+  function readMemory() {
+    try {
+      const memory = perf?.memory;
+      if (!memory) return null;
+      return {
+        usedJSHeapSize: Number(memory.usedJSHeapSize) || 0,
+        totalJSHeapSize: Number(memory.totalJSHeapSize) || 0,
+        jsHeapSizeLimit: Number(memory.jsHeapSizeLimit) || 0,
+      };
+    } catch { return null; }
+  }
+
+  function getRow(collection, label) {
+    const key = String(label || 'unnamed').slice(0, 100);
+    if (!collection[key]) {
+      collection[key] = { calls: 0, totalDurationMs: 0, maxDurationMs: 0, records: 0, addedNodes: 0, removedNodes: 0 };
+    }
+    return collection[key];
+  }
+
+  function record(collectionName, label, duration, details = {}) {
+    if (!active) return;
+    const row = getRow(active[collectionName], label);
+    const elapsed = Math.max(0, Number(duration) || 0);
+    row.calls += 1;
+    row.totalDurationMs += elapsed;
+    row.maxDurationMs = Math.max(row.maxDurationMs, elapsed);
+    row.records += Math.max(0, Number(details.records) || 0);
+    row.addedNodes += Math.max(0, Number(details.addedNodes) || 0);
+    row.removedNodes += Math.max(0, Number(details.removedNodes) || 0);
+  }
+
+  function wrapObserver(label, callback) {
+    if (typeof callback !== 'function') return callback;
+    return function tleMeasuredObserverCallback(records, ...args) {
+      if (!active) return callback.call(this, records, ...args);
+      const started = now();
+      let addedNodes = 0;
+      let removedNodes = 0;
+      if (Array.isArray(records)) {
+        for (const item of records) {
+          addedNodes += item?.addedNodes?.length || 0;
+          removedNodes += item?.removedNodes?.length || 0;
+        }
+      }
+      try {
+        return callback.call(this, records, ...args);
+      } finally {
+        record('observers', label, now() - started, {
+          records: Array.isArray(records) ? records.length : 0,
+          addedNodes,
+          removedNodes,
+        });
+      }
+    };
+  }
+
+  function measure(label, callback) {
+    if (typeof callback !== 'function') throw new TypeError('Performance measure requires a callback.');
+    if (!active) return callback();
+    const started = now();
+    const finish = () => record('operations', label, now() - started);
+    try {
+      const result = callback();
+      if (result && typeof result.then === 'function') return result.then(
+        value => { finish(); return value; },
+        error => { finish(); throw error; },
+      );
+      finish();
+      return result;
+    } catch (error) {
+      finish();
+      throw error;
+    }
+  }
+
+  function getResources(startTime) {
+    const entries = [];
+    try {
+      for (const item of perf?.getEntriesByType?.('resource') || []) {
+        if (Number(item.startTime) < startTime) continue;
+        let resourceUrl;
+        try { resourceUrl = new URL(item.name, win.location?.href); } catch { continue; }
+        const pathname = resourceUrl.pathname;
+        const isTleRepositoryAsset = /(?:^|\/)jerinmiss620-web\/Tavern-Layout-Engine(?:@[^/]+)?\//i.test(pathname);
+        const isTleNamedAsset = /(?:^|\/)TLE(?:[._/-]|$)/i.test(pathname);
+        if (!isTleRepositoryAsset && !isTleNamedAsset) continue;
+        entries.push({
+          path: pathname.slice(-180),
+          durationMs: Math.round((Number(item.duration) || 0) * 100) / 100,
+          transferSize: Number(item.transferSize) || 0,
+          decodedBodySize: Number(item.decodedBodySize) || 0,
+        });
+      }
+    } catch {}
+    return entries.slice(-80);
+  }
+
+  function navigationTiming() {
+    try {
+      const item = perf?.getEntriesByType?.('navigation')?.[0];
+      if (!item) return null;
+      return {
+        responseEndMs: Math.round(Number(item.responseEnd) || 0),
+        domContentLoadedMs: Math.round(Number(item.domContentLoadedEventEnd) || 0),
+        loadEventMs: Math.round(Number(item.loadEventEnd) || 0),
+        transferSize: Number(item.transferSize) || 0,
+      };
+    } catch { return null; }
+  }
+
+  function start() {
+    if (active) return snapshot();
+    const startedAt = new Date().toISOString();
+    const startedAtPerformance = now();
+    active = {
+      startedAt,
+      startedAtPerformance,
+      memoryBefore: readMemory(),
+      observers: Object.create(null),
+      operations: Object.create(null),
+      longTaskCount: 0,
+      longTaskDurationMs: 0,
+      longTaskMaxDurationMs: 0,
+      longTaskApiAvailable: false,
+    };
+    try {
+      const Observer = win.PerformanceObserver;
+      if (typeof Observer === 'function') {
+        longTaskObserver = new Observer(list => {
+          if (!active) return;
+          for (const entry of list.getEntries()) {
+            const duration = Math.max(0, Number(entry.duration) || 0);
+            active.longTaskCount += 1;
+            active.longTaskDurationMs += duration;
+            active.longTaskMaxDurationMs = Math.max(active.longTaskMaxDurationMs, duration);
+          }
+        });
+        longTaskObserver.observe({ type: 'longtask', buffered: false });
+        active.longTaskApiAvailable = true;
+      }
+    } catch {
+      try { longTaskObserver?.disconnect(); } catch {}
+      longTaskObserver = null;
+    }
+    return snapshot();
+  }
+
+  function summarize(collection) {
+    return Object.entries(collection || {}).map(([label, row]) => ({
+      label,
+      calls: row.calls,
+      totalDurationMs: Math.round(row.totalDurationMs * 100) / 100,
+      averageDurationMs: row.calls ? Math.round((row.totalDurationMs / row.calls) * 100) / 100 : 0,
+      maxDurationMs: Math.round(row.maxDurationMs * 100) / 100,
+      records: row.records,
+      addedNodes: row.addedNodes,
+      removedNodes: row.removedNodes,
+    })).sort((a, b) => b.totalDurationMs - a.totalDurationMs);
+  }
+
+  function snapshot() {
+    if (!active) return { active: false };
+    return {
+      active: true,
+      startedAt: active.startedAt,
+      elapsedMs: Math.round(Math.max(0, now() - active.startedAtPerformance)),
+      longTaskApiAvailable: active.longTaskApiAvailable,
+      longTaskCount: active.longTaskCount,
+      longTaskDurationMs: Math.round(active.longTaskDurationMs * 100) / 100,
+      observerCount: Object.values(active.observers).reduce((sum, row) => sum + row.calls, 0),
+      operationCount: Object.values(active.operations).reduce((sum, row) => sum + row.calls, 0),
+    };
+  }
+
+  function stop() {
+    if (!active) return null;
+    const session = active;
+    try { longTaskObserver?.disconnect(); } catch {}
+    longTaskObserver = null;
+    const stoppedAt = new Date().toISOString();
+    const stoppedAtPerformance = now();
+    const memoryAfter = readMemory();
+    const resources = getResources(session.startedAtPerformance);
+    const report = {
+      reportType: 'Tavern Layout Engine Performance Sample',
+      reportVersion: 1,
+      startedAt: session.startedAt,
+      stoppedAt,
+      sampleDurationMs: Math.round(Math.max(0, stoppedAtPerformance - session.startedAtPerformance) * 100) / 100,
+      privacy: {
+        collected: ['采样期间 TLE 标记的观察器回调次数与耗时', '显式测量的 TLE 操作耗时', '浏览器 Long Task 汇总', '浏览器可用时的 JS Heap 前后快照', 'TLE 相关资源的路径、加载耗时与字节数'],
+        excluded: ['聊天正文、消息内容、角色卡、世界书正文、提示词', '输入框内容、表单值、API Key、令牌、Cookie、密码', '资源 URL 查询参数与片段', '任意 DOM 文本或 HTML'],
+      },
+      runtime: {
+        longTaskApiAvailable: session.longTaskApiAvailable,
+        longTaskCount: session.longTaskCount,
+        longTaskDurationMs: Math.round(session.longTaskDurationMs * 100) / 100,
+        longTaskMaxDurationMs: Math.round(session.longTaskMaxDurationMs * 100) / 100,
+        memoryBefore: session.memoryBefore,
+        memoryAfter,
+        memoryDeltaBytes: session.memoryBefore && memoryAfter
+          ? memoryAfter.usedJSHeapSize - session.memoryBefore.usedJSHeapSize : null,
+      },
+      observers: summarize(session.observers),
+      operations: summarize(session.operations),
+      resources,
+      navigation: navigationTiming(),
+      notes: [
+        '采样为用户主动开始/停止；未使用 setInterval、持续 requestAnimationFrame 或额外 DOM 轮询。',
+        '观察器耗时仅统计已接入采样包装器的 TLE 观察器，不代表页面所有 MutationObserver。',
+        'Long Task 与 JS Heap 是否可用取决于浏览器及宿主。',
+        '资源列表仅保留 TLE 相关路径，不包含 URL 查询参数。',
+      ],
+    };
+    active = null;
+    return report;
+  }
+
+  function destroy() {
+    const report = stop();
+    try { longTaskObserver?.disconnect(); } catch {}
+    longTaskObserver = null;
+    active = null;
+    return report;
+  }
+
+  return Object.freeze({ start, stop, snapshot, wrapObserver, measure, destroy, isActive: () => Boolean(active) });
+}
+  /* TLE_PERFORMANCE_SAMPLER_END */
 
   const INSTANCE_KEY = '__TAVERN_LAYOUT_ENGINE_V02__';
   const STABLE_LOADER_KEY = '__TLE_REMOTE_LOADER_STABLE_V1__';
@@ -1856,6 +2100,9 @@
   const diagnosticErrors = [];
   const DIAGNOSTIC_ERROR_LIMIT = 30;
   const DIAGNOSTIC_MODE_KEY = 'tle.diagnosticMode';
+  const PERFORMANCE_SAMPLER_KEY = '__TLE_PERFORMANCE_SAMPLER_V1__';
+  const performanceSampler = createTLEPerformanceSampler(HOST_WIN);
+  HOST_WIN[PERFORMANCE_SAMPLER_KEY] = performanceSampler;
   const COMPAT_LAYER_REPAIR_KEY = 'tle.compatibility.layerRepair';
   const COMPAT_NAV_REPAIR_KEY = 'tle.compatibility.navigationRepair';
   const COMPAT_PANEL_BG_KEY = 'tle.compatibility.panelBackground';
@@ -10031,14 +10278,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.351 · 快捷入口、打码侠与功能包界面整合</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.352 · 快捷入口、打码侠与功能包界面整合</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.351</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.352</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -10248,6 +10495,11 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
             </label>
             <p class="tle-muted">正常模式不显示悬浮按钮，也不监听页面运行错误。仅在诊断模式开启期间记录最近 30 条错误；关闭后立即停止监听并移除悬浮按钮。</p>
             <p class="tle-muted">悬浮按钮单击即可采集并复制完整报告。报告包含设备/宿主/视口、TLE 模块、斜杠命令接口、布局层级与近期错误；不会收集聊天正文、提示词、角色设定、表单内容或密钥。</p>
+            <div class="tle-action-group">
+              <button class="tle-action" type="button" data-tle-action="start-performance-sample">开始性能采样</button>
+              <button class="tle-action" type="button" data-tle-action="stop-performance-sample" disabled>停止并导出性能报告</button>
+            </div>
+            <p class="tle-muted" data-tle-performance-status aria-live="polite">性能采样默认关闭；开始后记录已接入的 TLE 观察器、操作耗时与浏览器 Long Task，不读取聊天内容。</p>
             <div class="tle-action-group">
               <button class="tle-action" type="button" data-tle-action="copy-diagnostic">复制诊断报告</button>
               <button class="tle-action" type="button" data-tle-action="open-debugger">打开调试台</button>
@@ -13690,7 +13942,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
         if (highlight && (highlight.contains(event.target) || event.target.closest?.('label')?.control === highlight)) clearSearchHighlight();
       }, { capture: true, signal: state.abort.signal });
 
-      search.observer = new HOST_WIN.MutationObserver(records => {
+      search.observer = new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.global-search.body', records => {
         if (!state.destroyed && search.highlight && !search.highlight.isConnected) {
           const replacement = search.highlightResolver?.();
           if (replacement) {
@@ -13705,7 +13957,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
         })) return;
         HOST_WIN.clearTimeout(search.refreshTimer);
         search.refreshTimer = HOST_WIN.setTimeout(refreshSearchIndex, 180);
-      });
+      }));
       search.observer.observe(HOST_DOC.body, { childList: true, subtree: true, characterData: true });
 
       HOST_DOC.body.appendChild(panel);
@@ -15425,6 +15677,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       occlusion,
       visualCandidates: { scannedNodes: visualNodesScanned, capturedCandidates: visualCandidates.length, candidates: visualCandidates },
       performance: performanceInfo,
+      performanceSampling: performanceSampler.snapshot(),
       recentErrors: [...diagnosticErrors],
       notes: [
         '键盘高度为 visualViewport 差值估算，不是直接读取操作系统输入法高度。',
@@ -15493,6 +15746,47 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
         button.hidden = buttonWasHidden;
       }
     }
+  }
+
+  function updatePerformanceSampleUI(message) {
+    const root = state.panel;
+    const status = root?.querySelector('[data-tle-performance-status]');
+    const start = root?.querySelector('[data-tle-action="start-performance-sample"]');
+    const stop = root?.querySelector('[data-tle-action="stop-performance-sample"]');
+    const active = performanceSampler.isActive();
+    if (start) start.disabled = active;
+    if (stop) stop.disabled = !active;
+    if (status) status.textContent = message || (active
+      ? '正在采样：可像平常一样聊天、生成、切换面板；完成后点击“停止并导出性能报告”。'
+      : '性能采样已停止。未开启时不会主动采样。');
+  }
+
+  function startPerformanceSample() {
+    const snapshot = performanceSampler.start();
+    updatePerformanceSampleUI('采样已开始（' + snapshot.startedAt + '）。请正常使用酒馆，建议采样 2–5 分钟。');
+  }
+
+  async function stopAndCopyPerformanceSample() {
+    const report = performanceSampler.stop();
+    if (!report) { updatePerformanceSampleUI('当前没有正在进行的性能采样。'); return; }
+    const output = JSON.stringify(report, null, 2);
+    let copied = false;
+    try {
+      if (HOST_WIN.navigator.clipboard?.writeText) {
+        await HOST_WIN.navigator.clipboard.writeText(output);
+        copied = true;
+      }
+    } catch {}
+    if (!copied) {
+      const panel = openMobileDebugger();
+      const target = panel?.querySelector('[data-debug-output]');
+      if (target) { target.textContent = output; target.style.userSelect = 'text'; target.style.webkitUserSelect = 'text'; }
+    }
+    const kb = Math.max(1, Math.round(output.length / 1024));
+    updatePerformanceSampleUI(copied
+      ? '性能报告已复制（' + kb + ' KB）。请将报告发回用于分析。'
+      : '浏览器未允许自动复制；完整报告已放入调试台，可长按/选择后复制（' + kb + ' KB）。');
+    try { HOST_WIN.toastr?.success?.('TLE 性能采样完成', 'TLE'); } catch {}
   }
 
   async function copyDiagnosticReport() {
@@ -15575,6 +15869,8 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     if (action === 'refresh-module-health') { void refreshModuleHealth(); return; }
     if (action === 'emergency-restore') emergencyRestore();
     if (action === 'copy-diagnostic') copyDiagnosticReport();
+    if (action === 'start-performance-sample') startPerformanceSample();
+    if (action === 'stop-performance-sample') void stopAndCopyPerformanceSample();
     if (action === 'open-debugger') openMobileDebugger();
     if (action === 'clear-diagnostic-errors') {
       diagnosticErrors.length = 0;
@@ -15592,6 +15888,10 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
   }
 
   function scan() {
+    return performanceSampler.measure('core.layout.scan', scanImpl);
+  }
+
+  function scanImpl() {
     if (state.destroyed) return;
     if (!isDesktopViewport()) {
       if (state.character.applied) restoreCharacterWorkspace();
@@ -16057,7 +16357,7 @@ function createTLEGalleryHome(window, document) {
         }
     }
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.351';
+    const VERSION = '0.3.352';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -18996,7 +19296,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.351',
+    coreVersion: '0.3.352',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -19009,7 +19309,7 @@ function createTLEGalleryHome(window, document) {
   const moduleChannel = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.channel === 'test' ? 'test' : 'stable';
   const ROOT = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
   const moduleManifestUrl = moduleChannel === 'test'
-    ? ROOT + 'd2bd9be79fcc94ee6199d656bdf9fdbc4972aa54/modules/test.json'
+    ? ROOT + '33572ad1b15c562a67ca13485deb02a4303a3392/modules/test.json'
     : ROOT + 'main/modules/stable-v2.json';
   const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({
     kernel: moduleKernel,
@@ -19054,6 +19354,8 @@ function createTLEGalleryHome(window, document) {
 
   function destroy() {
     if (state.destroyed) return;
+    performanceSampler.destroy();
+    if (HOST_WIN[PERFORMANCE_SAMPLER_KEY] === performanceSampler) delete HOST_WIN[PERFORMANCE_SAMPLER_KEY];
     /* TLE_GALLERY_MODULE_DESTROY_START */
     for (const unsubscribe of galleryModuleEventCleanups.splice(0)) {
       try { unsubscribe(); } catch {}
@@ -19173,7 +19475,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.351',
+    version: '0.3.352',
     ready: false,
     destroy,
     state,
@@ -19202,7 +19504,7 @@ function createTLEGalleryHome(window, document) {
   HOST_WIN.addEventListener('click', recordNavigationClickCapture, { capture: true, passive: true, signal: state.abort.signal });
   HOST_DOC.addEventListener('click', recordNavigationClickDocumentBubble, { passive: true, signal: state.abort.signal });
   HOST_WIN.addEventListener('click', recordNavigationClickWindowBubble, { passive: true, signal: state.abort.signal });
-  state.chatShortcutObserver = new HOST_WIN.MutationObserver(records => {
+  state.chatShortcutObserver = new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.chat-shortcut.body', records => {
     if (state.destroyed) return;
 
     const isRoutineChatNode = node =>
@@ -19245,7 +19547,7 @@ function createTLEGalleryHome(window, document) {
     });
 
     if (relevant) queueChatShortcutRefresh();
-  });
+  }));
   state.chatShortcutObserver.observe(HOST_DOC.body, {
     childList: true,
     subtree: true,
@@ -19426,7 +19728,7 @@ function createTLEGalleryHome(window, document) {
     scan();
   }, { signal: state.abort.signal });
 
-  moduleLoaderReady = moduleLoader.start()
+  moduleLoaderReady = performanceSampler.measure('core.module-loader.startup', () => moduleLoader.start())
     .then(() => {
       refreshModuleHealth();
       queueChatShortcutRefresh();
@@ -19736,7 +20038,7 @@ function createTLEGalleryHome(window, document) {
 
   // One coalesced structural update per frame, only for relevant DOM changes.
   const structuralSelector = '#top-settings-holder, .drawer, #left-nav-panel, #right-nav-panel, #completion_prompt_manager, #character_popup, #chat, #form_sheld';
-  state.observer = new HOST_WIN.MutationObserver(records => {
+  state.observer = new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.layout.body', records => {
     if (state.destroyed || state.layoutFrame) return;
 
     const changedNodes = records.flatMap(record => [...record.addedNodes, ...record.removedNodes]);
@@ -19761,13 +20063,13 @@ function createTLEGalleryHome(window, document) {
       }
       if (chatRootChanged && chatFadeEnabled) scheduleChatFadeRefresh();
     });
-  });
+  }));
   state.observer.observe(HOST_DOC.body, { childList: true, subtree: true });
 
   // TT may park/remount settings or rebuild a parameter without a click. Watch
   // structure only; native source visibility changes must remain native-owned.
   let presetFoldFrame = 0;
-  const presetFoldObserver = new HOST_WIN.MutationObserver(records => {
+  const presetFoldObserver = new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.preset-folds.body', records => {
     if (state.destroyed || presetFoldFrame || !foldConfig.enabled ||
         !foldConfig.options['preset-model-settings']) return;
     const relevant = records.some(record => record.target.closest?.('#openai_settings') ||
@@ -19778,7 +20080,7 @@ function createTLEGalleryHome(window, document) {
       presetFoldFrame = 0;
       applyOptionalFolds();
     });
-  });
+  }));
   presetFoldObserver.observe(HOST_DOC.body, { childList: true, subtree: true });
   state.presetFoldObserver = presetFoldObserver;
   state.abort.signal.addEventListener('abort', () => {
@@ -19788,7 +20090,7 @@ function createTLEGalleryHome(window, document) {
 
   // Track late-loaded or replaced controls without polling or observing unrelated changes.
   const infoControlSelector = '#themes, #UI-Theme-Block, #reasoning_select';
-  state.themeObserver = new HOST_WIN.MutationObserver((records) => {
+  state.themeObserver = new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.theme-controls.body', (records) => {
     if (state.destroyed) return;
     const floorZeroStyleChanged = records.some(record => {
       const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
@@ -19811,7 +20113,7 @@ function createTLEGalleryHome(window, document) {
       });
     });
     if (relevant) queueInfoRefresh();
-  });
+  }));
   state.themeObserver.observe(HOST_DOC.body, {
     childList: true,
     subtree: true,
@@ -19834,7 +20136,7 @@ function createTLEGalleryHome(window, document) {
   };
   // Initialize the nested reasoning disclosure automatically when TT opens
   // Advanced Formatting. Also retry if TT inserts the parked panel contents later.
-  const advancedFormattingInitObserver = new HOST_WIN.MutationObserver(records => {
+  const advancedFormattingInitObserver = new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.advanced-formatting.body', records => {
     if (state.destroyed || reasoningDisclosureInitDone) return;
     const panel = HOST_DOC.querySelector('#AdvancedFormatting, #advanced_formatting');
     if (!panel?.classList.contains('openDrawer')) return;
@@ -19844,7 +20146,7 @@ function createTLEGalleryHome(window, document) {
         || [...record.addedNodes].some(node => node.nodeType === 1 && (node === panel || panel.contains(node) || node.contains?.(panel)));
     });
     if (relevant) initializeReasoningDisclosure();
-  });
+  }));
   advancedFormattingInitObserver.observe(HOST_DOC.body, {
     childList: true,
     subtree: true,
@@ -19861,7 +20163,7 @@ function createTLEGalleryHome(window, document) {
   // Watch TT's parked-panel lifecycle: controls may be inserted/removed without
   // emitting a change event. Cache a mounted select and refresh the station on
   // either mount or unmount; the cached value keeps the row alive on unmount.
-  const reasoningFormatObserver = new HOST_WIN.MutationObserver(records => {
+  const reasoningFormatObserver = new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.reasoning-format.body', records => {
     if (state.destroyed) return;
     let relevant = false;
     for (const record of records) {
@@ -19877,7 +20179,7 @@ function createTLEGalleryHome(window, document) {
     const mounted = HOST_DOC.querySelector('#reasoning_select');
     if (mounted?.value) rememberReasoningFormat(mounted.selectedOptions?.[0]?.textContent?.trim() || mounted.value);
     if (relevant) queueInfoRefresh();
-  });
+  }));
   reasoningFormatObserver.observe(HOST_DOC.body, { childList: true, subtree: true });
   state.reasoningFormatObserver = reasoningFormatObserver;
   state.abort.signal.addEventListener('abort', () => reasoningFormatObserver.disconnect(), { once: true });
@@ -19912,5 +20214,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.351 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.352 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();

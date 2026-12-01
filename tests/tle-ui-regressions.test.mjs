@@ -3,10 +3,14 @@ import { readFileSync } from 'node:fs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const manifest = JSON.parse(read('latest.json'));
+const testManifest = JSON.parse(read('channels/test.json'));
 const core = read(manifest.release.source_path);
 const development = read('development/organizer/TLE.js');
 
-assert.equal(core, development, 'Stable release and Development Core must be byte-identical.');
+const coreVersion = core.match(/Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
+const developmentVersion = development.match(/Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
+assert.equal(coreVersion, manifest.release.version, 'UI regression fixture must use the published Stable Core version.');
+assert.equal(developmentVersion, testManifest.release.version, 'Development Core must match the pinned Test Core candidate version.');
 
 function functionBlock(name) {
   const lines = core.split('\n');

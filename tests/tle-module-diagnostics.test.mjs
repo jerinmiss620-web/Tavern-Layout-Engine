@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { isNonMainBranch } from './helpers/core-test-context.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const core = read('development/organizer/TLE.js');
@@ -12,13 +13,24 @@ const developmentVersion = core.match(/Tavern Layout Engine · Host Diagnostics 
 assert.match(developmentVersion, /^\d+\.\d+\.\d+$/);
 assert.equal(testManifest.latest_version, testManifest.release.version);
 assert.equal(stableManifest.latest_version, stableManifest.release.version);
-assert.equal(developmentVersion, stableManifest.release.version);
-assert.equal(stableCore, core, 'The Stable release must be byte-identical to the assembled Development Core.');
+assert.equal(developmentVersion, testManifest.release.version, 'Development Core must match the pinned Test Core candidate.');
+if (isNonMainBranch()) {
+  assert.notEqual(stableCore, core,
+    'An in-progress Test candidate must not overwrite the immutable Stable artifact before promotion.');
+} else if (developmentVersion === stableManifest.release.version) {
+  assert.equal(stableCore, core, 'When no newer Test candidate is staged, Stable and Development Core must be byte-identical.');
+} else {
+  assert.equal(developmentVersion, testManifest.release.version,
+    'A newer main-branch Development Core must be the staged Test candidate.');
+  assert.notEqual(stableCore, core,
+    'A Test-only candidate must not overwrite the immutable Stable artifact.');
+}
+assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
 assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
 
 const manifestCommit = core.match(/ROOT \+ '([a-f0-9]{40})\/modules\/test\.json'/)?.[1];
-assert.equal(manifestCommit, 'd2bd9be79fcc94ee6199d656bdf9fdbc4972aa54');
-assert.match(core, /const moduleManifestUrl = moduleChannel === 'test'[\s\S]*?d2bd9be79fcc94ee6199d656bdf9fdbc4972aa54\/modules\/test\.json/);
+assert.equal(manifestCommit, '33572ad1b15c562a67ca13485deb02a4303a3392');
+assert.match(core, /const moduleManifestUrl = moduleChannel === 'test'[\s\S]*?33572ad1b15c562a67ca13485deb02a4303a3392\/modules\/test\.json/);
 assert.doesNotMatch(core, /moduleChannel !== 'test' \|\| root\.dataset\.loading/);
 assert.match(core, /void refreshModuleHealth\(\);\s*updateGalleryHomeVersionLabel\(\)/);
 assert.match(core, /data-tle-module-health/);
@@ -73,7 +85,7 @@ assert.match(homeEnsure, /querySelectorAll\('\[data-tle-gallery-version\]'\)\.fo
 assert.match(core, /moduleChannel === 'test' \?/);
 assert.match(core, /moduleRuntime: moduleChannel === 'test' \?/);
 assert.match(core, /function collectModuleRuntimeSnapshot\(\)/);
-assert.match(core, /moduleLoaderReady\s*=\s*moduleLoader\.start\(\)\s*\.then\(/);
+assert.match(core, /moduleLoaderReady\s*=\s*(?:performanceSampler\.measure\('core\.module-loader\.startup',\s*\(\)\s*=>\s*moduleLoader\.start\(\)\)|moduleLoader\.start\(\))\s*\.then\(/);
 assert.match(core, /refreshModuleHealth\(\);\s*queueChatShortcutRefresh\(\);\s*return true;/);
 assert.match(core, /snapshot\.servicesSmoke\.status === 'PASS'/);
 assert.match(core, /sessionPageRegistry\.core\.mountUI\(panel/);

@@ -75,7 +75,7 @@ assert.equal(smoke.enabled_by_default, true);
 const session = test.modules.find(module => module.id === 'session');
 const sessionCompanion = test.modules.find(module => module.id === 'session.companion');
 assert.ok(sessionCompanion);
-assert.equal(sessionCompanion.version, '1.0.3');
+assert.equal(sessionCompanion.version, '1.0.4');
 assert.equal(sessionCompanion.api_version, 2);
 assert.equal(sessionCompanion.parent_id, 'session');
 assert.deepEqual(sessionCompanion.dependencies, []);
@@ -89,13 +89,13 @@ assert.equal(sessionCompanion.size_bytes, Buffer.byteLength(sessionCompanionSour
 
 const sessionShortcuts = test.modules.find(module => module.id === 'session.shortcuts');
 assert.ok(sessionShortcuts);
-assert.equal(sessionShortcuts.version, '2.4.6');
+assert.equal(sessionShortcuts.version, '2.4.7');
 assert.equal(sessionShortcuts.api_version, 2);
 assert.equal(sessionShortcuts.parent_id, null);
 assert.deepEqual(sessionShortcuts.dependencies, []);
 assert.deepEqual(sessionShortcuts.permissions, ['services:native-navigation', 'host:window', 'host:document']);
 assert.equal(sessionShortcuts.enabled_by_default, true);
-assert.equal(sessionShortcuts.source_commit, '1f6f897c8643703ffdcf9ec64c099d851cb0dac9');
+assert.equal(sessionShortcuts.source_commit, '8b07485ccb147432f7470c54024e160c2789005e');
 assert.equal(sessionShortcuts.source_path, 'modules/src/session-shortcuts.js');
 assert.equal(sessionShortcuts.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + sessionShortcuts.source_commit + '/' + sessionShortcuts.source_path);
 assert.equal(sessionShortcuts.sha256, createHash('sha256').update(sessionShortcutsSource, 'utf8').digest('hex'));
@@ -185,7 +185,7 @@ assert.equal(session.sha256, createHash('sha256').update(sessionParentSource, 'u
 assert.equal(session.size_bytes, Buffer.byteLength(sessionParentSource, 'utf8'));
 
 assert.ok(sessionFloor);
-assert.equal(sessionFloor.version, '1.0.0');
+assert.equal(sessionFloor.version, '1.0.1');
 assert.equal(sessionFloor.api_version, 2);
 assert.equal(sessionFloor.parent_id, 'session');
 assert.deepEqual(sessionFloor.dependencies, []);
@@ -200,7 +200,7 @@ assert.equal(sessionFloor.sha256, createHash('sha256').update(sessionFloorSource
 assert.equal(sessionFloor.size_bytes, Buffer.byteLength(sessionFloorSource, 'utf8'));
 const sessionMask = test.modules.find(module => module.id === 'session.mask');
 assert.ok(sessionMask);
-assert.equal(sessionMask.version, '1.0.1');
+assert.equal(sessionMask.version, '1.0.2');
 assert.equal(sessionMask.api_version, 2);
 assert.equal(sessionMask.parent_id, 'session');
 assert.deepEqual(sessionMask.dependencies, []);
@@ -212,23 +212,73 @@ assert.equal(sessionMask.source_url, 'https://raw.githubusercontent.com/jerinmis
 assert.equal(sessionMask.sha256, createHash('sha256').update(sessionMaskSource, 'utf8').digest('hex'));
 assert.equal(sessionMask.size_bytes, Buffer.byteLength(sessionMaskSource, 'utf8'));
 
-assert.deepEqual(stable.modules, [session, sessionFloor],
-  'Legacy Stable manifest must remain compatible with Core v0.3.313 and earlier.');
+assert.deepEqual(stable.modules.map(module => module.id), ['session', 'session.floor'],
+  'Legacy Stable manifest must retain only the Session parent and Floor child for Core v0.3.313 and earlier.');
+const stableSession = stable.modules.find(module => module.id === 'session');
+const stableSessionFloor = stable.modules.find(module => module.id === 'session.floor');
+assert.ok(stableSession && stableSessionFloor);
+assert.equal(stableSession.version, '1.0.0');
+assert.equal(stableSessionFloor.version, '1.0.0',
+  'The published legacy Stable Floor pin must remain unchanged independently of the Test candidate.');
 const stableSessionMask = stableV2.modules.find(module => module.id === 'session.mask');
 assert.ok(stableSessionMask);
 assert.equal(stableSessionMask.version, '1.0.1', 'The published Stable mask pin must remain unchanged.');
-assert.equal(sessionMask.version, '1.0.1', 'The Test channel may carry the newer Mask candidate independently.');
+assert.equal(sessionMask.version, '1.0.2', 'The Test channel may carry the newer Mask candidate independently.');
 assert.equal(sessionMask.api_version, stableSessionMask.api_version);
 assert.equal(sessionMask.parent_id, stableSessionMask.parent_id);
 assert.deepEqual(sessionMask.dependencies, stableSessionMask.dependencies);
 assert.deepEqual(sessionMask.permissions, stableSessionMask.permissions);
 assert.equal(sessionMask.enabled_by_default, stableSessionMask.enabled_by_default);
 assert.equal(stableSessionMask.source_path, 'modules/src/session-mask.js');
-assert.deepEqual(stableV2.modules, [session, sessionCompanion, sessionShortcuts, sessionFloor, stableSessionMask, organizerContent, galleryHome, chatFade, chatScrollBottom],
-  'Stable API v2 must retain its published immutable pins; Test-only module upgrades must not alter Stable.');
+function stablePinFromTest(module, pin) {
+  return {
+    ...module,
+    version: pin.version,
+    source_commit: pin.source_commit,
+    source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/'
+      + pin.source_commit + '/' + module.source_path,
+    sha256: pin.sha256,
+    size_bytes: pin.size_bytes,
+  };
+}
+const stableV2SessionCompanion = stablePinFromTest(sessionCompanion, {
+  version: '1.0.3',
+  source_commit: 'dc8cd0f4af74666a966885ddb71a642241805d90',
+  sha256: '8b9288a153794f2f7148145037d81b16e3ada096c86a22c02897c7922d5c00c2',
+  size_bytes: 109912,
+});
+const stableV2SessionShortcuts = stablePinFromTest(sessionShortcuts, {
+  version: '2.4.6',
+  source_commit: '1f6f897c8643703ffdcf9ec64c099d851cb0dac9',
+  sha256: '19f4b9f54c3e89cf8dc992f4e2df01b89391bddc94479deb1873e2e70fc61ad6',
+  size_bytes: 53236,
+});
+const stableV2SessionFloor = stablePinFromTest(sessionFloor, {
+  version: '1.0.0',
+  source_commit: 'a3af891d67b007ae61fd5739764ab098317c21bb',
+  sha256: '7db028a0e6cfbe84bbf0096697944639f1b3650d77b539db37888f783a068c79',
+  size_bytes: 60855,
+});
+const stableV2SessionMask = stablePinFromTest(sessionMask, {
+  version: '1.0.1',
+  source_commit: '2f40b10602d7c16ed1b7774b96f4767c51ef3803',
+  sha256: 'a0f4f8682963a96b3bac90053cbee62b422e301fc61d1b5f2c54b57ad44b320a',
+  size_bytes: 68595,
+});
+assert.deepEqual(stableV2.modules, [
+  session,
+  stableV2SessionCompanion,
+  stableV2SessionShortcuts,
+  stableV2SessionFloor,
+  stableV2SessionMask,
+  organizerContent,
+  galleryHome,
+  chatFade,
+  chatScrollBottom,
+], 'Stable API v2 must retain its published immutable pins; Test-only module upgrades must not alter Stable.');
 assert.equal(stableV2.modules.some(module => module.id === 'session.shortcuts'), true,
   'Session Shortcuts is an approved production module in Stable API v2.');
-assert.deepEqual(stableV2.modules.find(module => module.id === 'session.shortcuts'), sessionShortcuts);
+assert.deepEqual(stableV2.modules.find(module => module.id === 'session.shortcuts'), stableV2SessionShortcuts);
 
 assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
 assert.equal(schema.$defs.module.required.includes('source_commit'), true);

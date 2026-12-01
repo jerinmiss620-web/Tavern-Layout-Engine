@@ -330,6 +330,7 @@ export default function createSessionFloorModule(context) {
   const signal = context?.signal;
   const hostWindow = context?.host?.window;
   const hostDocument = context?.host?.document;
+  const performanceSampler = hostWindow?.__TLE_PERFORMANCE_SAMPLER_V1__ || null;
   const registry = context?.services?.get?.('session-pages');
   const chatContext = context?.services?.get?.('chat-context');
   const sessionParent = context?.modules?.getAPI?.('session');
@@ -865,7 +866,13 @@ export default function createSessionFloorModule(context) {
     });
   }
 
-  async function hiddenFloorGuardVerify(snapshot=chatContext.getActive()) {
+  async function hiddenFloorGuardVerify(snapshot) {
+    const activeSnapshot = snapshot === undefined ? chatContext.getActive() : snapshot;
+    const run = () => hiddenFloorGuardVerifyImpl(activeSnapshot);
+    return performanceSampler?.measure ? performanceSampler.measure('session.floor.verify', run) : run();
+  }
+
+  async function hiddenFloorGuardVerifyImpl(snapshot) {
     const guard=guardState;
     if(signal.aborted||guard.stopped||guard.suppress||!snapshot)return;
     if(guard.currentChatKey!==snapshot.chatKey){
@@ -1216,7 +1223,7 @@ export default function createSessionFloorModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.0',
+      version: '1.0.1',
       commandsUsedByTLE: Object.freeze(['/chat-jump', '/hide', '/unhide']),
       actions: Object.freeze(['jump', 'range']),
       getStatus: () => Object.freeze({

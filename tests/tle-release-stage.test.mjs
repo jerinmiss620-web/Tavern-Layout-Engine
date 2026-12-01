@@ -19,7 +19,7 @@ const read = (base, path) => readFileSync(join(base, path), 'utf8');
 const plan = JSON.parse(read(root, 'release-plan.json'));
 const originalDevelopment = read(root, 'development/organizer/TLE.js');
 const pinnedTestModuleManifestRoot = "const ROOT = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';";
-const pinnedTestModuleManifestPath = "ROOT + 'd2bd9be79fcc94ee6199d656bdf9fdbc4972aa54/modules/test.json'";
+const pinnedTestModuleManifestPath = "ROOT + '33572ad1b15c562a67ca13485deb02a4303a3392/modules/test.json'";
 const usesCanonicalTestManifest = source => source.includes(pinnedTestModuleManifestRoot)
   && source.includes(pinnedTestModuleManifestPath);
 assert.ok(usesCanonicalTestManifest(originalDevelopment),
@@ -47,6 +47,7 @@ try {
     'development/core/module-kernel.js',
     'development/core/module-loader.js',
     'development/core/session-page-registry.js',
+    'development/core/performance-sampler.js',
     'development/organizer/TLE.js',
     'development/organizer/batch',
     'development/avatar-engine/avatar-engine.js',
@@ -126,13 +127,9 @@ try {
 
   assert.ok(usesCanonicalTestManifest(development),
     'the canonical Test module-manifest URL must remain unchanged during Core versioning');
-  const testManifestUrlStart = development.indexOf("  const moduleChannel = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.channel === 'test' ? 'test' : 'stable';");
-  const testManifestUrlEnd = development.indexOf('  const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({', testManifestUrlStart);
-  assert.ok(testManifestUrlStart >= 0 && testManifestUrlEnd > testManifestUrlStart, 'Test manifest URL block must be identifiable');
-  const testManifestUrlBlock = development.slice(testManifestUrlStart, testManifestUrlEnd);
-  const testManifestUrlToken = "ROOT + 'd2bd9be79fcc94ee6199d656bdf9fdbc4972aa54/modules/test.json'";
-  assert.equal(testManifestUrlBlock.split(testManifestUrlToken).length - 1, 1,
-    'Core versioning must keep exactly one Test manifest URL in the channel selector');
+  const testManifestUrlToken = "ROOT + '33572ad1b15c562a67ca13485deb02a4303a3392/modules/test.json'";
+  assert.equal(development.split(testManifestUrlToken).length - 1, 1,
+    'Core versioning must keep exactly one immutable Test manifest URL');
   assert.equal(installer.content, candidate, 'the disabled candidate backup installer must embed the exact Core');
   assert.equal(installer.enabled, false, 'candidate backup installers must remain disabled');
   assert.ok(read(temp, candidatePath.replace(/[^/]+$/, 'CHANGELOG.md')).includes('v' + candidateVersion));
