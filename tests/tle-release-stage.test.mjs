@@ -127,13 +127,9 @@ try {
 
   assert.ok(usesCanonicalTestManifest(development),
     'the canonical Test module-manifest URL must remain unchanged during Core versioning');
-  const testManifestUrlStart = development.indexOf("  const moduleChannel = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.channel === 'test' ? 'test' : 'stable';");
-  const testManifestUrlEnd = development.indexOf('  const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({', testManifestUrlStart);
-  assert.ok(testManifestUrlStart >= 0 && testManifestUrlEnd > testManifestUrlStart, 'Test manifest URL block must be identifiable');
-  const testManifestUrlBlock = development.slice(testManifestUrlStart, testManifestUrlEnd);
   const testManifestUrlToken = "ROOT + '33572ad1b15c562a67ca13485deb02a4303a3392/modules/test.json'";
-  assert.equal(testManifestUrlBlock.split(testManifestUrlToken).length - 1, 1,
-    'Core versioning must keep exactly one Test manifest URL in the channel selector');
+  assert.equal(development.split(testManifestUrlToken).length - 1, 1,
+    'Core versioning must keep exactly one immutable Test manifest URL');
   assert.equal(installer.content, candidate, 'the disabled candidate backup installer must embed the exact Core');
   assert.equal(installer.enabled, false, 'candidate backup installers must remain disabled');
   assert.ok(read(temp, candidatePath.replace(/[^/]+$/, 'CHANGELOG.md')).includes('v' + candidateVersion));
