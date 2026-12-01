@@ -143,6 +143,8 @@ const moduleMarkers = [
   '  /* TLE_MODULE_KERNEL_END */',
   '  /* TLE_MODULE_LOADER_START */',
   '  /* TLE_MODULE_LOADER_END */',
+  '  /* TLE_PERFORMANCE_SAMPLER_START */',
+  '  /* TLE_PERFORMANCE_SAMPLER_END */',
   '  /* TLE_SESSION_PAGE_REGISTRY_START */',
   '  /* TLE_SESSION_PAGE_REGISTRY_END */',
 ];
@@ -158,6 +160,8 @@ source = replaceRegion(source, moduleMarkers[0], moduleMarkers[1], generatedBody
 const loaderBundle = buildModuleLoaderBundle(read('development/core/module-loader.js'));
 source = replaceRegion(source, moduleMarkers[2], moduleMarkers[3], generatedBody(loaderBundle, moduleMarkers[2], moduleMarkers[3]));
 const sessionPageRegistryBundle = buildSessionPageRegistryBundle(read('development/core/session-page-registry.js'));
+const performanceSamplerSource = read('development/core/performance-sampler.js').replace(/^export function /m, 'function ');
+source = replaceRegion(source, '  /* TLE_PERFORMANCE_SAMPLER_START */', '  /* TLE_PERFORMANCE_SAMPLER_END */', performanceSamplerSource);
 source = replaceRegion(source, moduleMarkers[4], moduleMarkers[5], generatedBody(
   sessionPageRegistryBundle, moduleMarkers[4], moduleMarkers[5],
 ));

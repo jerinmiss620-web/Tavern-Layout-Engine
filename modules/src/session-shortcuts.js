@@ -6,6 +6,7 @@ export default function createSessionShortcutsModule(context) {
   if (!WIN || !DOC || !signal || signal.aborted || !nav?.openExtensionsPanel || !nav?.openCharacterWorldBook) {
     throw new Error('Session Shortcuts is missing a required Core service.');
   }
+  const performanceSampler = WIN?.__TLE_PERFORMANCE_SAMPLER_V1__ || null;
   const VERSION='2.4.6', CONFIG_KEY='tle.sessionShortcuts.config.v2';
   const LEGACY_KEY='tle.chatTools.doubleClickTarget.v1', CONFIG_EVENT='tle-session-shortcuts-config-change';
   // Font Awesome Unicode contract: chat f27a, Session Hero f141, World Book f827,
@@ -724,7 +725,7 @@ export default function createSessionShortcutsModule(context) {
     nativeTargetObserver?.disconnect();nativeTargetObserver=null;
     const holder=DOC.getElementById('top-settings-holder');if(!holder)return;
     removeLegacyNavigationShortcuts();
-    nativeTargetObserver=new WIN.MutationObserver(records=>{
+    const onNativeTargetMutations = records => {
       const changed=records.some(record=>[...record.addedNodes,...record.removedNodes].some(node=>{
         if(node?.nodeType!==1)return false;
         const drawer=node.matches?.('.drawer')?node:node.closest?.('.drawer')||node.querySelector?.('.drawer');
@@ -735,7 +736,8 @@ export default function createSessionShortcutsModule(context) {
       if(!changed)return;
       renderSettings();
       if(config.enabled)syncPresentation();
-    });
+    };
+    nativeTargetObserver=new WIN.MutationObserver(performanceSampler?.wrapObserver('session.shortcuts.native-targets', onNativeTargetMutations) || onNativeTargetMutations);
     nativeTargetObserver.observe(holder,{childList:true,subtree:true});
   }
   function onBodyMutations(records){
@@ -762,7 +764,7 @@ export default function createSessionShortcutsModule(context) {
       desktop:Object.freeze({mode:config.desktop.mode,targets:Object.freeze([...config.desktop.targets])}),
       mobile:Object.freeze({mode:config.mobile.mode,targets:Object.freeze([...config.mobile.targets])}),navigating:Boolean(activeNavigation)});
   }
-  bodyObserver=new WIN.MutationObserver(onBodyMutations);bodyObserver.observe(DOC.body,{childList:true,subtree:true});
+  bodyObserver=new WIN.MutationObserver(performanceSampler?.wrapObserver('session.shortcuts.body', onBodyMutations) || onBodyMutations);bodyObserver.observe(DOC.body,{childList:true,subtree:true});
   attachSettings();watchNativeTargets();syncPresentation();WIN.addEventListener('resize',onResize);WIN.addEventListener('chat_changed',onChatChanged);
   DOC.addEventListener('keydown',onEscape);WIN.addEventListener('pointerdown',handleOutsidePointerDown,true);
   signal.addEventListener('abort',destroy,{once:true});try{DOC.dispatchEvent(new WIN.CustomEvent(CONFIG_EVENT));}catch{}

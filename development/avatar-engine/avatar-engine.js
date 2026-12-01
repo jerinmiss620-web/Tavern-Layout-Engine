@@ -145,8 +145,12 @@ function createTLEHDAvatarEngine(SCRIPT_WIN, WIN, DOC) {
     setAttr(img, 'src', rec.applied);
   }
   function scan() {
-    if (state.cleaned) return;
-    DOC.querySelectorAll(SELECTOR).forEach(apply);
+    const run = () => {
+      if (state.cleaned) return;
+      DOC.querySelectorAll(SELECTOR).forEach(apply);
+    };
+    const sampler = WIN.__TLE_PERFORMANCE_SAMPLER_V1__;
+    return sampler?.measure ? sampler.measure('avatar.full-document-scan', run) : run();
   }
   function queueScan() {
     if (state.cleaned || state.queued) return;
@@ -262,7 +266,7 @@ function createTLEHDAvatarEngine(SCRIPT_WIN, WIN, DOC) {
   cleanup.__tleHdAvatarEngine = true;
   cleanup.version = VERSION;
   WIN[INSTANCE] = cleanup;
-  state.observer = new WIN.MutationObserver(onMutations);
+  state.observer = new WIN.MutationObserver(WIN.__TLE_PERFORMANCE_SAMPLER_V1__?.wrapObserver('avatar.document', onMutations) || onMutations);
   state.observer.observe(DOC.body, {
     subtree: true, childList: true, attributes: true, attributeOldValue: true,
     attributeFilter: ['src', 'srcset', 'sizes', 'class', 'is_user', 'data-temp-identity-avatar-bound'],

@@ -50,6 +50,7 @@ export default function createSessionMaskModule(context) {
   const signal = context?.signal;
   const HOST_WIN = context?.host?.window;
   const HOST_DOC = context?.host?.document;
+  const performanceSampler = HOST_WIN?.__TLE_PERFORMANCE_SAMPLER_V1__ || null;
   const registry = context?.services?.get?.('session-pages');
   const chatContext = context?.services?.get?.('chat-context');
   const sessionParent = context?.modules?.getAPI?.('session');
@@ -979,6 +980,11 @@ export default function createSessionMaskModule(context) {
   }
 
   function maskHeroProcessChat() {
+    const run = () => maskHeroProcessChatImpl();
+    return performanceSampler?.measure ? performanceSampler.measure('session.mask.full-chat-scan', run) : run();
+  }
+
+  function maskHeroProcessChatImpl() {
     const runtime = state.chatTools.maskHero;
     const config = runtime.appliedConfig;
     if (!maskHeroEnabled || !config) return;
@@ -1071,7 +1077,8 @@ export default function createSessionMaskModule(context) {
     maskHeroBindChatEvents();
     const chat = HOST_DOC.getElementById('chat');
     if (!chat) return;
-    runtime.observer = new HOST_WIN.MutationObserver(() => maskHeroScheduleProcess());
+    const onMaskChatMutations = () => maskHeroScheduleProcess();
+    runtime.observer = new HOST_WIN.MutationObserver(performanceSampler?.wrapObserver('session.mask.chat', onMaskChatMutations) || onMaskChatMutations);
     runtime.observer.observe(chat, {
       subtree: true, childList: true, characterData: true, attributes: true,
       attributeFilter: ['src', 'srcset'],

@@ -1,5 +1,6 @@
 function createTLEGalleryHome(window, document) {
     'use strict';
+    const performanceSampler = window.__TLE_PERFORMANCE_SAMPLER_V1__ || null;
 
     // TLE_GALLERY_DRAWER_VISIBILITY_FIX
     function getCharacterManagementDrawer() {
@@ -1238,7 +1239,7 @@ function createTLEGalleryHome(window, document) {
             }
         };
 
-        state.settingsPopupObserver = new window.MutationObserver(function (records) {
+        const onSettingsPopupMutations = function (records) {
             records.forEach(record => {
                 if (record.target && record.target.nodeType === 1) inspect(record.target);
                 record.addedNodes.forEach(inspect);
@@ -1251,7 +1252,8 @@ function createTLEGalleryHome(window, document) {
                     }
                 });
             });
-        });
+        };
+        state.settingsPopupObserver = new window.MutationObserver(performanceSampler?.wrapObserver('gallery.settings-popups.body', onSettingsPopupMutations) || onSettingsPopupMutations);
         state.settingsPopupObserver.observe(document.body, { childList: true, subtree: true });
         document.querySelectorAll('dialog.popup').forEach(attachGallerySettingsToNativePopup);
     }
