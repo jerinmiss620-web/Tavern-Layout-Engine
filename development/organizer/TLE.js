@@ -1920,6 +1920,372 @@
   }
   let diagnosticMode = getDiagnosticMode();
 
+  /* TLE_PERFORMANCE_DIAGNOSTICS_START */
+  const PERFORMANCE_SAMPLE_MAX_MS = 180000;
+  const PERFORMANCE_FRAME_SAMPLE_LIMIT = 6000;
+  let performanceSample = null;
+
+  function readPerformanceMemory() {
+    try {
+      const memory = HOST_WIN.performance?.memory;
+      if (!memory) return null;
+      const read = key => Number.isFinite(Number(memory[key])) ? Number(memory[key]) : null;
+      return {
+        usedJSHeapSize: read('usedJSHeapSize'),
+        totalJSHeapSize: read('totalJSHeapSize'),
+        jsHeapSizeLimit: read('jsHeapSizeLimit'),
+      };
+    } catch {
+      return null;
+    }
+  }
+
+  function collectPerformanceResourceSummary(sample) {
+    const result = {
+      available: false,
+      count: 0,
+      totalDurationMs: 0,
+      transferSizeBytes: 0,
+      encodedBodySizeBytes: 0,
+      slowResourceCount: 0,
+    };
+    try {
+      const performance = HOST_WIN.performance;
+      if (typeof performance?.getEntriesByType !== 'function') return result;
+      const entries = performance.getEntriesByType('resource');
+      result.available = true;
+      for (const entry of entries) {
+        if (Number(entry.startTime) < sample.startedAtPerf) continue;
+        const name = String(entry.name || '');
+        if (!/Tavern-Layout-Engine|TLE-Remote-Loader/i.test(name)) continue;
+        result.count++;
+        result.totalDurationMs += Number(entry.duration) || 0;
+        result.transferSizeBytes += Number(entry.transferSize) || 0;
+        result.encodedBodySizeBytes += Number(entry.encodedBodySize) || 0;
+        if ((Number(entry.duration) || 0) >= 1000) result.slowResourceCount++;
+      }
+      result.totalDurationMs = Math.round(result.totalDurationMs * 100) / 100;
+      return result;
+    } catch {
+      return result;
+    }
+  }
+
+  function getPerformanceSampleSnapshot() {
+    const sample = performanceSample;
+    if (!sample) return null;
+    const sorted = sample.frameIntervals.slice().sort((a, b) => a - b);
+    const percentile = fraction => {
+      if (!sorted.length) return null;
+      const index = Math.min(sorted.length - 1, Math.max(0, Math.ceil(sorted.length * fraction) - 1));
+      return Math.round(sorted[index] * 100) / 100;
+    };
+    const memoryStart = sample.memoryStart;
+    const memoryEnd = sample.memoryEnd;
+    const usedDelta = memoryStart?.usedJSHeapSize != null && memoryEnd?.usedJSHeapSize != null
+      ? memoryEnd.usedJSHeapSize - memoryStart.usedJSHeapSize : null;
+    const duration = sample.endedAtPerf == null
+      ? Math.max(0, HOST_WIN.performance.now() - sample.startedAtPerf)
+      : Math.max(0, sample.endedAtPerf - sample.startedAtPerf);
+    return {
+      status: sample.active ? 'recording' : 'complete',
+      startedAt: sample.startedAt,
+      endedAt: sample.endedAt,
+      durationMs: Math.round(duration * 100) / 100,
+      stopReason: sample.stopReason || null,
+      frameTiming: {
+        sampleCount: sample.frameIntervalCount,
+        retainedSampleCount: sorted.length,
+        p50Ms: percentile(0.5),
+        p95Ms: percentile(0.95),
+        maxMs: sorted.length ? Math.round(sorted[sorted.length - 1] * 100) / 100 : null,
+        over50MsCount: sample.frameGapOver50Count,
+        over100MsCount: sample.frameGapOver100Count,
+        over250MsCount: sample.frameGapOver250Count,
+      },
+      longTasks: {
+        apiAvailable: sample.longTaskApiAvailable,
+        count: sample.longTaskCount,
+        totalDurationMs: Math.round(sample.longTaskDurationMs * 100) / 100,
+        maxDurationMs: sample.longTaskMaxMs ? Math.round(sample.longTaskMaxMs * 100) / 100 : null,
+      },
+      chatMutations: {
+        chatRootFound: sample.chatRootFound,
+        observerAttached: sample.chatObserverAttached,
+        batches: sample.chatMutationBatches,
+        records: sample.chatMutationRecords,
+        addedNodes: sample.chatAddedNodes,
+        removedNodes: sample.chatRemovedNodes,
+        callbackTotalMs: Math.round(sample.chatMutationCallbackTotalMs * 100) / 100,
+        callbackMaxMs: sample.chatMutationCallbackMaxMs
+          ? Math.round(sample.chatMutationCallbackMaxMs * 100) / 100 : null,
+        scope: '#chat childList/subtree only; no text, attributes or message content read',
+      },
+      memory: {
+        available: Boolean(memoryStart || memoryEnd),
+        start: memoryStart,
+        end: memoryEnd,
+        usedJSHeapDeltaBytes: usedDelta,
+      },
+      tleResources: sample.resourceSummary || null,
+      capabilities: {
+        requestAnimationFrame: sample.frameTimingAvailable,
+        longTaskObserver: sample.longTaskApiAvailable,
+        chatMutationObserver: sample.chatObserverAvailable,
+        jsHeap: Boolean(memoryStart || memoryEnd),
+      },
+    };
+  }
+
+  function updatePerformanceSamplingUI() {
+    const panel = state.panel || HOST_DOC.getElementById(ID.panel);
+    const section = panel?.querySelector('[data-tle-performance-sampling]');
+    if (!section) return;
+    const startButton = section.querySelector('[data-tle-performance-start]');
+    const stopButton = section.querySelector('[data-tle-performance-stop]');
+    const copyButton = section.querySelector('[data-tle-performance-copy]');
+    const clearButton = section.querySelector('[data-tle-performance-clear]');
+    const status = section.querySelector('[data-tle-performance-status]');
+    const summary = section.querySelector('[data-tle-performance-summary]');
+    const sample = performanceSample;
+    const active = Boolean(sample?.active);
+    if (startButton) startButton.disabled = active;
+    if (stopButton) stopButton.disabled = !active;
+    if (copyButton) copyButton.disabled = active || !sample;
+    if (clearButton) clearButton.disabled = active || !sample;
+    if (!sample) {
+      if (status) status.textContent = '尚未采样。开始后请正常使用酒馆与 TLE，结束时复制报告。';
+      if (summary) summary.textContent = '';
+      return;
+    }
+    const snapshot = getPerformanceSampleSnapshot();
+    if (active) {
+      if (status) status.textContent = '正在采样。建议继续正常使用；最长 180 秒后自动停止。';
+    } else if (status) {
+      const reason = sample.stopReason === 'manual' ? '手动停止'
+        : sample.stopReason === 'auto-time-limit' ? '达到 180 秒上限' : '引擎卸载';
+      status.textContent = '采样完成 · ' + (snapshot.durationMs / 1000).toFixed(1) + ' 秒 · ' + reason;
+    }
+    if (summary) {
+      summary.textContent = '帧间隔样本 ' + snapshot.frameTiming.sampleCount
+        + ' · P95 ' + (snapshot.frameTiming.p95Ms == null ? '不可用' : snapshot.frameTiming.p95Ms + ' ms')
+        + ' · Long Task ' + snapshot.longTasks.count
+        + ' · 聊天 DOM 变更 ' + snapshot.chatMutations.records;
+    }
+  }
+
+  function startPerformanceSampling() {
+    if (performanceSample?.active) return false;
+    const performance = HOST_WIN.performance;
+    if (!performance || typeof performance.now !== 'function') {
+      const status = state.panel?.querySelector('[data-tle-performance-status]');
+      if (status) status.textContent = '当前宿主不提供 Performance API，无法开始采样。';
+      return false;
+    }
+    const sample = {
+      active: true,
+      startedAt: new Date().toISOString(),
+      startedAtPerf: performance.now(),
+      endedAt: null,
+      endedAtPerf: null,
+      stopReason: null,
+      frameIntervals: [],
+      frameIntervalCount: 0,
+      frameGapOver50Count: 0,
+      frameGapOver100Count: 0,
+      frameGapOver250Count: 0,
+      lastFrameAt: null,
+      frameTimingAvailable: typeof HOST_WIN.requestAnimationFrame === 'function',
+      frameHandle: null,
+      frameCancel: null,
+      timeoutId: 0,
+      visibilityHandler: null,
+      longTaskObserver: null,
+      longTaskApiAvailable: false,
+      longTaskCount: 0,
+      longTaskDurationMs: 0,
+      longTaskMaxMs: 0,
+      chatRootFound: false,
+      chatObserverAvailable: typeof HOST_WIN.MutationObserver === 'function',
+      chatObserverAttached: false,
+      chatObserver: null,
+      chatMutationBatches: 0,
+      chatMutationRecords: 0,
+      chatAddedNodes: 0,
+      chatRemovedNodes: 0,
+      chatMutationCallbackTotalMs: 0,
+      chatMutationCallbackMaxMs: 0,
+      memoryStart: readPerformanceMemory(),
+      memoryEnd: null,
+      resourceSummary: null,
+    };
+    performanceSample = sample;
+
+    try {
+      const Observer = HOST_WIN.PerformanceObserver;
+      const supported = !Array.isArray(Observer?.supportedEntryTypes)
+        || Observer.supportedEntryTypes.includes('longtask');
+      if (typeof Observer === 'function' && supported) {
+        const observer = new Observer(list => {
+          if (!sample.active) return;
+          for (const entry of list.getEntries()) {
+            if (Number(entry.startTime) < sample.startedAtPerf) continue;
+            const duration = Math.max(0, Number(entry.duration) || 0);
+            sample.longTaskCount++;
+            sample.longTaskDurationMs += duration;
+            sample.longTaskMaxMs = Math.max(sample.longTaskMaxMs, duration);
+          }
+        });
+        observer.observe({ type: 'longtask', buffered: false });
+        sample.longTaskObserver = observer;
+        sample.longTaskApiAvailable = true;
+      }
+    } catch {
+      sample.longTaskObserver?.disconnect?.();
+      sample.longTaskObserver = null;
+      sample.longTaskApiAvailable = false;
+    }
+
+    const chat = HOST_DOC.getElementById('chat');
+    sample.chatRootFound = Boolean(chat);
+    if (chat && sample.chatObserverAvailable) {
+      try {
+        sample.chatObserver = new HOST_WIN.MutationObserver(records => {
+          if (!sample.active) return;
+          const callbackStart = performance.now();
+          sample.chatMutationBatches++;
+          sample.chatMutationRecords += records.length;
+          for (const record of records) {
+            sample.chatAddedNodes += record.addedNodes?.length || 0;
+            sample.chatRemovedNodes += record.removedNodes?.length || 0;
+          }
+          const elapsed = Math.max(0, performance.now() - callbackStart);
+          sample.chatMutationCallbackTotalMs += elapsed;
+          sample.chatMutationCallbackMaxMs = Math.max(sample.chatMutationCallbackMaxMs, elapsed);
+        });
+        sample.chatObserver.observe(chat, { childList: true, subtree: true });
+        sample.chatObserverAttached = true;
+      } catch {
+        sample.chatObserver?.disconnect?.();
+        sample.chatObserver = null;
+      }
+    }
+
+    sample.visibilityHandler = () => { sample.lastFrameAt = null; };
+    HOST_DOC.addEventListener('visibilitychange', sample.visibilityHandler, { passive: true });
+    const requestFrame = typeof HOST_WIN.requestAnimationFrame === 'function'
+      ? HOST_WIN.requestAnimationFrame.bind(HOST_WIN)
+      : callback => HOST_WIN.setTimeout(() => callback(performance.now()), 16);
+    const cancelFrame = typeof HOST_WIN.cancelAnimationFrame === 'function'
+      ? HOST_WIN.cancelAnimationFrame.bind(HOST_WIN)
+      : handle => HOST_WIN.clearTimeout(handle);
+    sample.frameCancel = cancelFrame;
+    const frame = timestamp => {
+      if (!sample.active) return;
+      if (HOST_DOC.visibilityState === 'visible' || !HOST_DOC.visibilityState) {
+        if (sample.lastFrameAt != null) {
+          const gap = Math.max(0, timestamp - sample.lastFrameAt);
+          if (gap > 0 && gap < 60000) {
+            sample.frameIntervalCount++;
+            if (sample.frameIntervals.length < PERFORMANCE_FRAME_SAMPLE_LIMIT) sample.frameIntervals.push(gap);
+            if (gap > 50) sample.frameGapOver50Count++;
+            if (gap > 100) sample.frameGapOver100Count++;
+            if (gap > 250) sample.frameGapOver250Count++;
+          }
+        }
+        sample.lastFrameAt = timestamp;
+      } else {
+        sample.lastFrameAt = null;
+      }
+      sample.frameHandle = requestFrame(frame);
+    };
+    sample.frameHandle = requestFrame(frame);
+    sample.timeoutId = HOST_WIN.setTimeout(() => stopPerformanceSampling('auto-time-limit'), PERFORMANCE_SAMPLE_MAX_MS);
+    updatePerformanceSamplingUI();
+    return true;
+  }
+
+  function stopPerformanceSampling(reason = 'manual') {
+    const sample = performanceSample;
+    if (!sample?.active) return false;
+    sample.active = false;
+    sample.endedAt = new Date().toISOString();
+    sample.endedAtPerf = HOST_WIN.performance?.now?.() ?? sample.startedAtPerf;
+    sample.stopReason = reason;
+    sample.memoryEnd = readPerformanceMemory();
+    sample.longTaskObserver?.disconnect?.();
+    sample.longTaskObserver = null;
+    sample.chatObserver?.disconnect?.();
+    sample.chatObserver = null;
+    if (sample.visibilityHandler) HOST_DOC.removeEventListener('visibilitychange', sample.visibilityHandler);
+    sample.visibilityHandler = null;
+    if (sample.timeoutId) HOST_WIN.clearTimeout(sample.timeoutId);
+    sample.timeoutId = 0;
+    if (sample.frameHandle != null) sample.frameCancel?.(sample.frameHandle);
+    sample.frameHandle = null;
+    sample.resourceSummary = collectPerformanceResourceSummary(sample);
+    updatePerformanceSamplingUI();
+    return true;
+  }
+
+  function clearPerformanceSample() {
+    if (performanceSample?.active) return false;
+    performanceSample = null;
+    updatePerformanceSamplingUI();
+    return true;
+  }
+
+  async function copyPerformanceSampleReport() {
+    const status = state.panel?.querySelector('[data-tle-performance-status]');
+    if (!performanceSample || performanceSample.active) {
+      if (status) status.textContent = performanceSample?.active
+        ? '请先停止采样，再复制性能报告。' : '目前没有可复制的性能报告。';
+      return;
+    }
+    const report = {
+      reportType: 'TLE Performance Sampling',
+      reportVersion: 1,
+      generatedAt: new Date().toISOString(),
+      privacy: {
+        collected: ['采样时长', '动画帧间隔统计', 'Long Task 次数与耗时', '#chat DOM 子节点变更计数与观察器回调耗时', 'JS Heap 起止摘要（浏览器支持时）', 'TLE 资源加载耗时与传输体积汇总'],
+        excluded: ['聊天正文与消息内容', '角色卡、世界书、提示词', 'DOM 文本、属性与节点 HTML', 'API 密钥、令牌、Cookie、密码', '完整资源 URL 与查询参数'],
+      },
+      sample: getPerformanceSampleSnapshot(),
+    };
+    const text = JSON.stringify(report, null, 2);
+    let copied = false;
+    try {
+      if (HOST_WIN.navigator?.clipboard?.writeText) {
+        await HOST_WIN.navigator.clipboard.writeText(text);
+        copied = true;
+      }
+    } catch {}
+    if (!copied) {
+      let textarea = null;
+      try {
+        textarea = HOST_DOC.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.setAttribute('aria-label', 'TLE 性能报告复制备用文本');
+        textarea.style.cssText = 'position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0;';
+        HOST_DOC.body.appendChild(textarea);
+        textarea.select();
+        copied = Boolean(HOST_DOC.execCommand?.('copy'));
+      } catch {
+        copied = false;
+      } finally {
+        textarea?.remove();
+      }
+    }
+    if (status) status.textContent = copied
+      ? '性能报告已复制；报告不包含聊天正文或完整资源 URL。'
+      : '自动复制失败；请检查浏览器剪贴板权限后重试。';
+    if (copied) {
+      try { HOST_WIN.toastr?.success?.('TLE 性能报告已复制', 'TLE'); } catch {}
+    }
+  }
+  /* TLE_PERFORMANCE_DIAGNOSTICS_END */
+
   function sanitizeDiagnosticText(value, limit = 500) {
     return String(value || '')
       .replace(/https?:\/\/[^\s\"'<>]+/gi, raw => {
@@ -10254,6 +10620,18 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
               <button class="tle-action" type="button" data-tle-action="clear-diagnostic-errors">清空错误记录</button>
             </div>
             <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>
+            <div class="tle-performance-sampling" data-tle-performance-sampling>
+              <div class="tle-row"><strong>性能采样（手动）</strong><span class="tle-muted">默认关闭</span></div>
+              <p class="tle-muted">仅在手动开始后采样，最长 180 秒自动停止。建议采样期间正常聊天、生成消息、切换会话并打开常用模块。只记录时间与计数，不读取聊天内容。</p>
+              <div class="tle-action-group">
+                <button class="tle-action" type="button" data-tle-action="start-performance-sampling" data-tle-performance-start>开始采样</button>
+                <button class="tle-action" type="button" data-tle-action="stop-performance-sampling" data-tle-performance-stop disabled>停止采样</button>
+                <button class="tle-action" type="button" data-tle-action="copy-performance-sample" data-tle-performance-copy disabled>复制性能报告</button>
+                <button class="tle-action" type="button" data-tle-action="clear-performance-sample" data-tle-performance-clear disabled>清除结果</button>
+              </div>
+              <p class="tle-muted" data-tle-performance-status aria-live="polite">尚未采样。开始后请正常使用酒馆与 TLE，结束时复制报告。</p>
+              <p class="tle-muted" data-tle-performance-summary></p>
+            </div>
             <strong>宿主环境</strong>
             <div class="tle-row"><span>iframe 宿主访问</span><span>已连接</span></div>
             <div class="tle-row"><span>主页面 document</span><span>已连接</span></div>
@@ -15573,6 +15951,12 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       return;
     }
     if (action === 'refresh-module-health') { void refreshModuleHealth(); return; }
+    /* TLE_PERFORMANCE_DIAGNOSTICS_ACTIONS_START */
+    if (action === 'start-performance-sampling') { startPerformanceSampling(); return; }
+    if (action === 'stop-performance-sampling') { stopPerformanceSampling('manual'); return; }
+    if (action === 'copy-performance-sample') { void copyPerformanceSampleReport(); return; }
+    if (action === 'clear-performance-sample') { clearPerformanceSample(); return; }
+    /* TLE_PERFORMANCE_DIAGNOSTICS_ACTIONS_END */
     if (action === 'emergency-restore') emergencyRestore();
     if (action === 'copy-diagnostic') copyDiagnosticReport();
     if (action === 'open-debugger') openMobileDebugger();
@@ -19071,6 +19455,10 @@ function createTLEGalleryHome(window, document) {
     try { galleryHome?.stop(); } catch (error) { console.warn('[TLE Gallery] 卸载画廊失败', error); }
     galleryHome = null;
     hdAvatarEngine = null;
+
+    /* TLE_PERFORMANCE_DIAGNOSTICS_DESTROY_START */
+    stopPerformanceSampling('engine-destroyed');
+    /* TLE_PERFORMANCE_DIAGNOSTICS_DESTROY_END */
 
     // Stop every observer/listener before moving DOM back. Otherwise the observer can
     // see the restoration itself and immediately re-apply the engine workspace.

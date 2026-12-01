@@ -544,6 +544,13 @@ function restoreSessionShortcutsForStableComparison(source, reference) {
 }
 export function normalizeCoreSource(source, referenceSource = null) {
   let normalized = source;
+  for (const [startMarker, endMarker] of [
+    ['  /* TLE_PERFORMANCE_DIAGNOSTICS_START */', '  /* TLE_PERFORMANCE_DIAGNOSTICS_END */'],
+    ['    /* TLE_PERFORMANCE_DIAGNOSTICS_ACTIONS_START */', '    /* TLE_PERFORMANCE_DIAGNOSTICS_ACTIONS_END */'],
+    ['    /* TLE_PERFORMANCE_DIAGNOSTICS_DESTROY_START */', '    /* TLE_PERFORMANCE_DIAGNOSTICS_DESTROY_END */'],
+  ]) {
+    if (normalized.includes(startMarker)) normalized = removeRegion(normalized, startMarker, endMarker);
+  }
   const hasModules = normalized.includes('TLE_MODULE_KERNEL_START') || normalized.includes('TLE_MODULE_LOADER_START') || normalized.includes('TLE_SESSION_PAGE_REGISTRY_START');
   if (hasModules) {
     if (referenceSource && source !== referenceSource) {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { isNonMainBranch, normalizeCoreSource } from './helpers/core-test-context.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const core = read('development/organizer/TLE.js');
@@ -13,8 +14,48 @@ assert.match(developmentVersion, /^\d+\.\d+\.\d+$/);
 assert.equal(testManifest.latest_version, testManifest.release.version);
 assert.equal(stableManifest.latest_version, stableManifest.release.version);
 assert.equal(developmentVersion, stableManifest.release.version);
-assert.equal(stableCore, core, 'The Stable release must be byte-identical to the assembled Development Core.');
 assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
+if (isNonMainBranch()) {
+  assert.equal(normalizeCoreSource(core, stableCore), normalizeCoreSource(stableCore),
+    'The performance diagnostic candidate must preserve Stable behavior outside its isolated diagnostic regions.');
+  const testCore = read(testManifest.release.source_path);
+  let expectedTestCore = core;
+  const currentVersion = developmentVersion;
+  const nextVersion = testManifest.release.version;
+  const replaceVersion = (source, before, after, label) => {
+    assert.equal(source.split(before).length - 1, 1, label + ': expected one version anchor');
+    return source.replace(before, after);
+  };
+  expectedTestCore = replaceVersion(expectedTestCore,
+    'Host Diagnostics 2.0 · v' + currentVersion,
+    'Host Diagnostics 2.0 · v' + nextVersion, 'Core header');
+  expectedTestCore = replaceVersion(expectedTestCore,
+    'data-tle-update-summary>v' + currentVersion + ' ·',
+    'data-tle-update-summary>v' + nextVersion + ' ·', 'Update summary');
+  expectedTestCore = replaceVersion(expectedTestCore,
+    'data-tle-runtime-version>v' + currentVersion + '</strong>',
+    'data-tle-runtime-version>v' + nextVersion + '</strong>', 'Runtime version');
+  expectedTestCore = replaceVersion(expectedTestCore,
+    "coreVersion: '" + currentVersion + "',",
+    "coreVersion: '" + nextVersion + "',", 'Kernel version');
+  const apiStart = expectedTestCore.indexOf('  const api = {\n    modules: moduleKernel,');
+  const apiEnd = expectedTestCore.indexOf('\n  };', apiStart);
+  assert.ok(apiStart >= 0 && apiEnd > apiStart, 'Core API block must be found');
+  let apiBlock = expectedTestCore.slice(apiStart, apiEnd);
+  apiBlock = replaceVersion(apiBlock, "version: '" + currentVersion + "',",
+    "version: '" + nextVersion + "',", 'Public API version');
+  expectedTestCore = expectedTestCore.slice(0, apiStart) + apiBlock + expectedTestCore.slice(apiEnd);
+  expectedTestCore = replaceVersion(expectedTestCore,
+    'Core v' + currentVersion + ' ·', 'Core v' + nextVersion + ' ·', 'Startup version');
+  expectedTestCore = replaceVersion(expectedTestCore,
+    "const VERSION = '" + currentVersion + "';",
+    "const VERSION = '" + nextVersion + "';", 'Gallery version');
+  assert.equal(testCore, expectedTestCore,
+    'The pinned Test Core must equal the Development Core with only its Test version anchors advanced.');
+} else {
+  assert.equal(stableCore, core,
+    'The Stable release must be byte-identical to the assembled Development Core on main.');
+}
 
 const manifestCommit = core.match(/ROOT \+ '([a-f0-9]{40})\/modules\/test\.json'/)?.[1];
 assert.equal(manifestCommit, 'd2bd9be79fcc94ee6199d656bdf9fdbc4972aa54');
