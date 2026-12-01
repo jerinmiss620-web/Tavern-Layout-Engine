@@ -25,7 +25,7 @@ assert.equal(stableModules.core_api_version, 2);
 assert.deepEqual(legacyModules.modules.map(module => module.id), ['session', 'session.floor'],
   'Legacy modules/stable.json must remain compatible with Core v0.3.313 and earlier.');
 const stableModuleIds = [
-  'session', 'session.companion', 'session.floor', 'session.mask',
+  'session', 'session.companion', 'session.shortcuts', 'session.floor', 'session.mask',
   'organizer.content', 'gallery.home', 'chat.fade', 'chat.scroll-bottom',
 ];
 assert.deepEqual(stableModules.modules.map(module => module.id), stableModuleIds,

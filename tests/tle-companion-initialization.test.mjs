@@ -20,7 +20,8 @@ const installer = JSON.parse(read(`releases/v${manifest.release.version}/TLE-${m
 assert.ok([plan.core, testVersion].includes(developmentVersion), 'development Core must match either the staged Stable release plan or the active Test candidate');
 assert.equal(installer.content, release, 'the disabled stable backup package must contain the exact pinned stable source');
 if (plan.core === manifest.latest_version) {
-  if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1') {
+  // The production and staged Core already match byte-for-byte; normalization is only for divergent historical sources.
+  if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1' && coreSource !== release) {
     assert.equal(normalizeCoreSource(coreSource, release), normalizeCoreSource(release),
       'Main development Core must preserve the stable implementation apart from explicit module-build formatting');
   }

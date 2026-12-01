@@ -23,7 +23,7 @@ assert.match(core, /permissions: \['host:script-window', 'host:window', 'host:do
 assert.match(core, /moduleLoader\.start\(\)/);
 assert.equal(stable.core_api_version, 2);
 assert.deepEqual(stableV2.modules.map(module => module.id), [
-  'session', 'session.companion', 'session.floor', 'session.mask',
+  'session', 'session.companion', 'session.shortcuts', 'session.floor', 'session.mask',
   'organizer.content', 'gallery.home', 'chat.fade', 'chat.scroll-bottom',
 ]);
 assert.deepEqual(stable.modules.map(module => module.id), ['session', 'session.floor'],
@@ -50,9 +50,10 @@ assert.deepEqual(sessionFloor.permissions, ['services:session-pages', 'services:
 assert.equal(sessionCompanion.api_version, 2);
 assert.equal(sessionCompanion.parent_id, 'session');
 const sessionShortcuts = test.modules.find(module => module.id === 'session.shortcuts');
-assert.equal(sessionShortcuts.parent_id, 'session');
-assert.equal(sessionShortcuts.version, '1.0.0');
+assert.equal(sessionShortcuts.parent_id, null);
+assert.equal(sessionShortcuts.version, '2.4.3');
 assert.deepEqual(sessionCompanion.permissions, ['services:session-pages', 'services:chat-context', 'services:resource-catalog', 'services:quick-ui', 'host:window', 'host:document']);
+assert.equal(sessionMask.version, '1.0.1');
 assert.equal(sessionMask.api_version, 2);
 assert.equal(sessionMask.parent_id, 'session');
 assert.deepEqual(sessionMask.permissions, ['services:session-pages', 'services:chat-context', 'host:window', 'host:document']);

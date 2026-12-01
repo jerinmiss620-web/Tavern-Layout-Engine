@@ -87,15 +87,15 @@
     {
       "id": "session.shortcuts",
       "name": "Session Shortcuts",
-      "version": "1.0.0",
+      "version": "2.4.3",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "ad352184b0fc7295ea772a9cb84562ca6974c6c2",
+      "source_commit": "f4a2c8970dba5c30bc5845f9c81cad18c9c7016a",
       "source_path": "modules/src/session-shortcuts.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ad352184b0fc7295ea772a9cb84562ca6974c6c2/modules/src/session-shortcuts.js",
-      "sha256": "0d7225284d6c0b7a78e96966301973fc393d094c5ec31f585ac74245cf1fcf41",
-      "size_bytes": 8482,
-      "parent_id": "session",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f4a2c8970dba5c30bc5845f9c81cad18c9c7016a/modules/src/session-shortcuts.js",
+      "sha256": "f1878b8100069c19ec062d47556e6d4f3b27464c0e9a19673a08de2af6872f1b",
+      "size_bytes": 49565,
+      "parent_id": null,
       "dependencies": [],
       "permissions": [
         "services:native-navigation",
@@ -128,14 +128,14 @@
     {
       "id": "session.mask",
       "name": "Session Mask",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "230b816efbc35f9cfb5257d91160cb8177beea85",
+      "source_commit": "2f40b10602d7c16ed1b7774b96f4767c51ef3803",
       "source_path": "modules/src/session-mask.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/230b816efbc35f9cfb5257d91160cb8177beea85/modules/src/session-mask.js",
-      "sha256": "086a5cef83eb5de88a029970df2891ff71eb59cc19dfef3831ce7a43f640f485",
-      "size_bytes": 67932,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2f40b10602d7c16ed1b7774b96f4767c51ef3803/modules/src/session-mask.js",
+      "sha256": "a0f4f8682963a96b3bac90053cbee62b422e301fc61d1b5f2c54b57ad44b320a",
+      "size_bytes": 68595,
       "parent_id": "session",
       "dependencies": [],
       "permissions": [
@@ -223,5 +223,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Test Core v0.3.338；11 个模块。Gallery Home v1.1.20 与 Session Companion v1.0.3 使用固定不可变源码；Test-only 的 session.shortcuts、HD Avatar 与 Smoke 模块继续仅存在于 Test。"
+  "notes": "11 个模块：9 个生产模块与 2 个 Test-only 模块（HD Avatar、Core Services Smoke）。Stable API v2 与 Test 共享完全相同的生产模块 Commit、SHA-256 和字节数；Test Loader 0.3.8 继续使用独立测试通道。"
 }

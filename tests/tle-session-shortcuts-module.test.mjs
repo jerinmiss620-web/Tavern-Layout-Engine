@@ -1,156 +1,468 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const source = readFileSync(path.join(root, 'modules/src/session-shortcuts.js'), 'utf8');
-const { default: createSessionShortcutsModule } = await import('../modules/src/session-shortcuts.js');
+const source = readFileSync(new URL('../modules/src/session-shortcuts.js', import.meta.url), 'utf8');
+const createSessionShortcutsModule = (await import('data:text/javascript;charset=utf-8,' + encodeURIComponent(source))).default;
+assert.equal(typeof createSessionShortcutsModule, 'function');
 
-function fixture() {
-  const html = '<!doctype html><html><body>' +
-    '<div class="drawer">' +
-      '<button class="drawer-toggle" type="button">扩展</button>' +
-      '<div class="drawer-content openDrawer">' +
-        '<div id="extensions_settings">' +
-          '<div id="tavern_helper">' +
-            '<div class="inline-drawer">' +
-              '<div class="inline-drawer-toggle">酒馆助手</div>' +
-              '<div class="inline-drawer-content" style="display:none">' +
-                '<div class="TH-custom-tailwind">' +
-                  '<div class="flex flex-col">' +
-                    '<div class="version-row">Ver 4.12.2</div>' +
-                    '<div class="tabs">' +
-                      '<div><span>渲染</span></div>' +
-                      '<div><span>脚本</span></div>' +
-                      '<div><span>工具</span></div>' +
-                      '<div><span>优化</span></div>' +
-                      '<div><span>开发</span></div>' +
-                    '</div>' +
-                    '<div class="script-tab" style="display:none">' +
-                      '<div data-container-type="global">' +
-                        '<div data-type="script" id="global-script-a"></div>' +
-                        '<div data-type="script" id="global-script-b"></div>' +
-                      '</div>' +
-                      '<div data-container-type="preset">' +
-                        '<div data-type="script" id="preset-script-last"></div>' +
-                      '</div>' +
-                    '</div>' +
-                  '</div>' +
-                '</div>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
-      '</div>' +
-    '</div>' +
-  '</body></html>';
-  const dom = new JSDOM(html, { pretendToBeVisual: true });
-
-  const { window } = dom;
-  const doc = window.document;
-  const extensionPanel = doc.querySelector('.drawer-content');
-  const helper = doc.getElementById('tavern_helper');
-  const outerContent = helper.querySelector('.inline-drawer-content');
-  const scriptTab = helper.querySelector('.tabs').children[1];
-  const scriptPanel = helper.querySelector('.script-tab');
-  let extensionOpenCalls = 0;
-  let worldbookOpenCalls = 0;
-  let scrolledId = null;
-
-  doc.querySelector('.drawer-toggle').addEventListener('click', () => {
-    extensionPanel.classList.add('openDrawer');
-  });
-  helper.querySelector('.inline-drawer-toggle').addEventListener('click', () => {
-    outerContent.style.display = 'block';
-  });
-  scriptTab.addEventListener('click', () => {
-    scriptPanel.style.display = 'block';
-  });
-  for (const node of helper.querySelectorAll('[data-type="script"]')) {
-    node.scrollIntoView = () => { scrolledId = node.id; };
+function createFixture({ mobile = false, world = 'Lorebook', groupId = null, legacyTarget = null, helperExpanded = false, regexExpanded = false, revealExtensionAfter = 0 } = {}) {
+  const html = [
+    '<!doctype html><html><head></head><body>',
+    '<div id="tle-control-panel"><section class="tle-section">',
+    '<label><input type="checkbox" data-tle-setting="chat-tools-enabled"></label>',
+    '<p class="tle-muted">Session Hero setting</p></section></div>',
+    '<div id="top-settings-holder">',
+    '<div id="ai-config-button" class="drawer"><div class="drawer-toggle"><div id="leftNavDrawerIcon" class="drawer-icon fa-solid fa-sliders fa-fw" title="AI Response Configuration"></div></div><div class="drawer-content closedDrawer" id="left-nav-panel"></div><span class="tle-drawer-label">AI 响应配置</span></div>',
+    '<div id="sys-settings-button" class="drawer"><div class="drawer-toggle"><div id="API-status-top" class="drawer-icon fa-solid fa-plug-circle-exclamation fa-fw" title="API Connections"></div></div><div class="drawer-content closedDrawer" id="sys-settings-panel"></div><span class="tle-drawer-label">API 连接配置</span></div>',
+    '<div id="extensions-settings-button" class="drawer"><div class="drawer-toggle"><div id="extensions-icon" class="drawer-icon fa-solid fa-cubes fa-fw" title="Extensions"></div></div><div class="drawer-content closedDrawer" id="extensions-panel"></div><span class="tle-drawer-label">扩展程序</span></div>',
+    '<div id="legacy-tle-shortcut" class="drawer tle-session-shortcut-drawer"><div class="drawer-toggle"><button class="drawer-icon" data-tle-session-shortcut="true"></button></div></div>',
+    '</div>',
+    '<button id="tle-chat-tools-toggle" type="button" aria-label="打开会话侠"></button>',
+    '<div class="drawer-content closedDrawer" id="extensions_settings">',
+    '<div id="tavern_helper"><div class="inline-drawer">',
+    '<div class="inline-drawer-toggle" id="helper-toggle">Tavern Helper</div>',
+    '<div class="inline-drawer-content" id="helper-content" style="display:' + (helperExpanded ? 'block' : 'none') + '">',
+    '<div class="inline-drawer" id="helper-nested"><div class="inline-drawer-toggle" id="helper-nested-toggle">Nested</div><div class="inline-drawer-content" id="helper-nested-content" style="display:block"></div></div>',
+    '<div class="TH-custom-tailwind"><div id="helper-tabs">',
+    '<div id="render-tab"><span>渲染</span></div><div id="script-tab"><span>脚本</span></div>',
+    '</div></div>',
+    '<div data-container-type="render"><div data-type="folder">Folder</div></div>',
+    '<div data-container-type="scripts"><div data-type="script" id="last-script">Script</div></div>',
+    '</div></div></div>',
+    '<div id="regex_container"><div class="regex_settings"><div class="inline-drawer">',
+    '<div class="inline-drawer-toggle" id="regex-toggle">Regex</div>',
+    '<div class="inline-drawer-content" id="regex-content" style="display:' + (regexExpanded ? 'block' : 'none') + '">',
+    '<button id="open_regex_editor">Open editor</button></div>',
+    '</div></div></div></div>',
+    '<div id="tle-chat-tools-panel"><button data-chat-tools-close type="button">Close</button></div>',
+    '</body></html>',
+  ].join('');
+  const dom = new JSDOM(html, { url: 'https://tavern.test/' });
+  const { window } = dom, { document } = window;
+  Object.defineProperty(window, 'innerWidth', { value: mobile ? 390 : 1280, writable: true, configurable: true });
+  window.matchMedia = () => ({ matches: window.innerWidth <= 1000, addEventListener() {}, removeEventListener() {} });
+  window.Element.prototype.scrollIntoView = function () { this.dataset.scrolled = 'true'; };
+  const context = { groupId, characterId: 0, characters: [{ name: 'Test', avatar: 'test.png', data: { extensions: { world } } }] };
+  window.SillyTavern = { getContext: () => context };
+  const calls = { extension: 0, worldbook: 0, errors: [], helperToggle: 0, regexToggle: 0, nativeConfig: 0, nativeApi: 0, nativeExtensions: 0 };
+  for(const [drawerId,key] of [['ai-config-button','nativeConfig'],['sys-settings-button','nativeApi'],['extensions-settings-button','nativeExtensions']]){
+    const drawer=document.getElementById(drawerId),icon=drawer?.querySelector('.drawer-icon');
+    icon?.addEventListener('click',()=>{
+      calls[key]++;
+      const content=drawer.querySelector('.drawer-content');
+      content?.classList.toggle('openDrawer');content?.classList.toggle('closedDrawer');
+      if(drawerId==='extensions-settings-button'){
+        const panel=document.querySelector('#extensions_settings');
+        panel?.classList.toggle('openDrawer');panel?.classList.toggle('closedDrawer');
+      }
+    });
   }
-
-  const nativeNavigation = {
-    openExtensionsPanel() {
-      extensionOpenCalls++;
-      extensionPanel.classList.add('openDrawer');
-      return true;
-    },
-    openCharacterWorldBook() {
-      worldbookOpenCalls++;
-      return true;
-    },
+  const nav = {
+    openExtensionsPanel() { calls.extension++; const panel=document.querySelector('#extensions_settings'); panel?.classList.remove('closedDrawer'); panel?.classList.add('openDrawer'); if(mobile)document.body.dataset.tleOverlay='closed'; if(revealExtensionAfter) window.setTimeout(()=>{ if(panel)panel.style.visibility='visible'; },revealExtensionAfter); return true; },
+    openCharacterWorldBook() { calls.worldbook++; return true; },
   };
+  document.querySelector('#helper-toggle').addEventListener('click', () => { calls.helperToggle++; const content=document.querySelector('#helper-content'); content.style.display=content.style.display==='none'?'block':'none'; });
+  document.querySelector('#regex-toggle').addEventListener('click', () => { calls.regexToggle++; const content=document.querySelector('#regex-content'); content.style.display=content.style.display==='none'?'block':'none'; });
+  if (legacyTarget) window.localStorage.setItem('tle.chatTools.doubleClickTarget.v1', legacyTarget);
+  window.toastr = { error: message => calls.errors.push(message) };
   const controller = new window.AbortController();
   const api = createSessionShortcutsModule({
-    apiVersion: 2,
-    host: { window, document: doc },
-    signal: controller.signal,
-    services: { get: name => name === 'native-navigation' ? nativeNavigation : null },
+    apiVersion: 2, host: { window, document }, signal: controller.signal,
+    services: { get: name => name === 'native-navigation' ? nav : null },
   });
+  return { dom, window, document, api, controller, context, calls };
+}
+const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-  return {
-    dom, window, doc, api, controller, nativeNavigation,
-    get extensionOpenCalls() { return extensionOpenCalls; },
-    get worldbookOpenCalls() { return worldbookOpenCalls; },
-    get scrolledId() { return scrolledId; },
+// Default-off: settings are visible, but no buttons or gesture interception are active.
+{
+  const f = createFixture();
+  assert.equal(f.api.getStatus().enabled, false);
+  assert.equal(f.api.requiresEllipsisTrigger(), false);
+  assert.equal(f.document.querySelector('.tle-session-shortcut-drawer'), null);
+  assert.equal(f.document.querySelector('.tle-session-shortcuts-rail'), null);
+  assert.equal(f.api.handleEllipsisClick({ detail: 1 }, {}), false);
+  const settings = f.document.querySelector('[data-tle-session-shortcuts-settings]');
+  assert.ok(settings);
+  assert.equal(settings.querySelector('[data-shortcuts-enabled]').checked, false);
+  const heading=settings.querySelector('.inline-drawer-toggle'), content=settings.querySelector('.inline-drawer-content');
+  const chevron=heading.querySelector('.inline-drawer-icon');
+  assert.equal(content.style.display,'none');
+  assert.ok(chevron.classList.contains('fa-circle-chevron-down'));
+  heading.click();
+  assert.equal(content.style.display,'block');
+  assert.ok(chevron.classList.contains('fa-circle-chevron-up'),'Expanded fold must use the upward chevron glyph.');
+  assert.ok(chevron.classList.contains('up'));
+  assert.ok(!chevron.classList.contains('down'));
+  heading.click();
+  assert.equal(content.style.display,'none');
+  assert.ok(chevron.classList.contains('fa-circle-chevron-down'),'Collapsed fold must restore the downward chevron glyph.');
+  assert.ok(chevron.classList.contains('down'));
+  assert.ok(!chevron.classList.contains('up'));
+  assert.match(settings.textContent,/「···」按钮本身起滑/);
+  assert.match(settings.textContent,/不会加入酒馆导航栏/);
+  const firstSelect=settings.querySelector('[data-shortcuts-target][data-profile="desktop"]');
+  const nativeGroup=[...firstSelect.querySelectorAll('optgroup')].find(group=>group.label==='酒馆原生顶栏图标');
+  assert.ok(nativeGroup,'Settings must expose a dynamic native top-bar icon group.');
+  assert.deepEqual(Array.from(nativeGroup.querySelectorAll('option')).map(option=>[option.value,option.textContent]),[
+    ['native:drawer:ai-config-button','AI 响应配置'],
+    ['native:drawer:sys-settings-button','API 连接配置'],
+    ['native:drawer:extensions-settings-button','扩展程序'],
+  ],'Native target names must match the visible TLE navigation labels, not internal IDs.');
+  assert.equal(settings.querySelectorAll('[data-shortcuts-target-row]').length,8,'Four shortcut slots must be available per device.');
+  f.api.destroy(); f.window.close();
+}
+
+// Native top-bar choices are discovered dynamically; nested extension drawers are not top-bar targets.
+{
+  const f=createFixture();
+  const select=f.document.querySelector('[data-shortcuts-target][data-profile="desktop"]');
+  const extra=f.document.createElement('div');extra.id='new-native-settings-button';extra.className='drawer';
+  extra.innerHTML='<div class="drawer-toggle"><div class="drawer-icon fa-solid fa-wand-magic-sparkles" title="Extra Native Settings"></div></div><div class="drawer-content closedDrawer"></div><span class="tle-drawer-label">额外原生设置</span>';
+  f.document.querySelector('#top-settings-holder').appendChild(extra);
+  await wait(0);
+  assert.equal(select.querySelector('option[value="native:drawer:new-native-settings-button"]')?.textContent,'额外原生设置');
+  const nested=f.document.createElement('div');nested.id='nested-extension-drawer';nested.className='drawer';
+  nested.innerHTML='<div class="drawer-toggle"><div class="drawer-icon fa-solid fa-cube" title="Nested Extension Drawer"></div></div>';
+  f.document.querySelector('#extensions-panel').appendChild(nested);
+  await wait(0);
+  assert.equal(select.querySelector('option[value="native:drawer:nested-extension-drawer"]'),null);
+  f.api.destroy();f.window.close();
+}
+
+// Known native drawer IDs fall back to the same names used by TLE navigation, never raw internal IDs.
+{
+  const f=createFixture();
+  const holder=f.document.querySelector('#top-settings-holder');
+  for(const [id,label] of [['backgrounds-button','背景'],['tle-organizer-entry','整理侠']]){
+    const drawer=f.document.createElement('div');drawer.id=id;drawer.className='drawer';
+    drawer.innerHTML='<div class="drawer-toggle"><div class="drawer-icon fa-solid fa-image"></div></div><div class="drawer-content closedDrawer"></div>';
+    holder.appendChild(drawer);
+    const select=f.document.querySelector('[data-shortcuts-target][data-profile="desktop"]');
+    await wait(0);
+    assert.equal(select.querySelector('option[value="native:drawer:'+id+'"]')?.textContent,label);
+  }
+  f.api.destroy();f.window.close();
+}
+
+// Native top-bar navigation clicks the original icon and preserves its native behavior.
+{
+  const f=createFixture();
+  const result=await f.api.open('native:drawer:ai-config-button');
+  assert.equal(result.native,true);
+  assert.equal(result.target,'native:drawer:ai-config-button');
+  assert.equal(f.calls.nativeConfig,1);
+  assert.equal(f.document.querySelector('#left-nav-panel').classList.contains('openDrawer'),true);
+  f.api.destroy();f.window.close();
+}
+
+// Direct mode uses the selected native icon's own Font Awesome glyph and native click action.
+{
+  const f=createFixture();
+  f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['native:drawer:sys-settings-button']}});
+  const rail=f.document.querySelector('.tle-session-shortcuts-rail[data-persistent="true"]');
+  const shortcut=rail?.querySelector('[data-tle-session-shortcut]');
+  assert.ok(rail);
+  assert.equal(rail.parentElement,f.document.body);
+  assert.equal(f.document.querySelector('#top-settings-holder .tle-session-shortcut-drawer'),null,'Direct shortcuts must never be inserted into the Tavern navigation.');
+  assert.equal(shortcut.dataset.target,'native:drawer:sys-settings-button');
+  assert.equal(shortcut.querySelector('i')?.classList.contains('fa-plug-circle-exclamation'),true);
+  shortcut.click();await wait(0);
+  assert.equal(f.calls.nativeApi,1);
+  assert.equal(f.document.querySelector('#sys-settings-panel').classList.contains('openDrawer'),true);
+  f.api.destroy();f.window.close();
+}
+
+// Mobile double-click can target a native top-bar drawer without a separate hard-coded route.
+{
+  const f=createFixture({mobile:true});
+  f.api.setConfig({enabled:true,mobile:{mode:'double',targets:['native:drawer:extensions-settings-button']}});
+  const callbacks={toggle:()=>{},close:()=>{}};
+  f.api.handleEllipsisClick({detail:1},callbacks);f.api.handleEllipsisClick({detail:1},callbacks);
+  await wait(0);
+  assert.equal(f.calls.nativeExtensions,1);
+  assert.equal(f.document.querySelector('#extensions-panel').classList.contains('openDrawer'),true);
+  f.api.destroy();f.window.close();
+}
+
+// PC direct mode renders persistent chat-header shortcuts beside Session Hero, never in the Tavern navigation.
+{
+  const f = createFixture();
+  f.api.setConfig({ enabled: true, desktop: { mode: 'direct', targets: ['tavern-helper', 'regex', 'character-worldbook', 'native:drawer:ai-config-button'] } });
+  const rail = f.document.querySelector('.tle-session-shortcuts-rail[data-persistent="true"]');
+  const buttons = rail?.querySelectorAll('[data-tle-session-shortcut]');
+  assert.ok(rail);
+  assert.equal(rail.parentElement, f.document.body);
+  assert.deepEqual([...buttons].map(x => x.dataset.target), ['tavern-helper', 'regex', 'character-worldbook', 'native:drawer:ai-config-button']);
+  assert.equal(f.api.getStatus().mobile.mode, 'double');
+  assert.equal(f.document.querySelector('#top-settings-holder .tle-session-shortcut-drawer'), null);
+  const ellipsis = f.document.getElementById('tle-chat-tools-toggle');
+  ellipsis.hidden = true;
+  ellipsis.dataset.tleChatContextAvailable = 'true';
+  ellipsis.dataset.tleChatToolsEnabled = 'false';
+  await wait(0);
+  assert.equal(rail.hidden, false);
+  assert.equal(buttons[0].querySelector('i')?.classList.contains('fa-toolbox'),true,'Tavern Helper must use the toolbox glyph f552.');
+  assert.equal(buttons[1].querySelector('i')?.classList.contains('fa-table-list'),true,'Regex must use the distinct list glyph f00b.');
+  assert.equal(buttons[2].querySelector('i')?.classList.contains('fa-book-tanakh'),true,'World Book must use the f827 glyph.');
+  assert.equal(buttons[3].querySelector('i')?.classList.contains('fa-sliders'),true,'The fourth slot must retain the selected native glyph.');
+  const css=f.document.getElementById('tle-session-shortcuts-style').textContent;
+  assert.match(css,/white-space:nowrap/);
+  assert.match(css,/grid-template-columns:4\.6em minmax\(0,1fr\)/);
+  assert.ok(css.includes('#tle-control-panel .tle-shortcuts-profile{margin-top:12px;padding:0;border:0;'));
+  buttons[1].click(); await wait(40);
+  assert.equal(f.calls.extension, 1);
+  assert.equal(f.document.querySelector('#regex-content').style.display, 'block');
+  assert.equal(rail.isConnected,true,'Direct shortcuts remain visible after navigating to a target.');
+  buttons[3].click(); await wait(0);
+  assert.equal(f.calls.nativeConfig, 1, 'The fourth shortcut must invoke the selected native drawer.');
+  f.document.body.dispatchEvent(new f.window.Event('pointerdown',{bubbles:true}));
+  assert.equal(rail.isConnected,true,'Direct shortcuts must not disappear after an outside tap.');
+  ellipsis.dataset.tleChatContextAvailable='false'; await wait(0);
+  assert.equal(rail.hidden,true,'Direct shortcuts hide when the chat context is unavailable.');
+  ellipsis.dataset.tleChatContextAvailable='true'; await wait(0);
+  assert.equal(rail.hidden,false,'Direct shortcuts return when the chat context is available.');
+  f.api.destroy();
+  assert.equal(f.document.querySelector('.tle-session-shortcuts-rail'), null);
+  f.window.close();
+}
+
+// The Engine panel controls the feature; selecting a target through the UI activates it.
+{
+  const f = createFixture();
+  const settings = f.document.querySelector('[data-tle-session-shortcuts-settings]');
+  const enabled = settings.querySelector('[data-shortcuts-enabled]');
+  enabled.checked = true; enabled.dispatchEvent(new f.window.Event('change', { bubbles: true }));
+  const target = settings.querySelector('[data-shortcuts-target][data-profile="desktop"][data-shortcuts-target="0"]');
+  target.value = 'regex'; target.dispatchEvent(new f.window.Event('change', { bubbles: true }));
+  const target4 = settings.querySelector('[data-shortcuts-target][data-profile="desktop"][data-shortcuts-target="3"]');
+  target4.value = 'native:drawer:ai-config-button'; target4.dispatchEvent(new f.window.Event('change', { bubbles: true }));
+  assert.equal(f.api.getStatus().enabled, true);
+  assert.equal(f.api.getStatus().desktop.targets[3], 'native:drawer:ai-config-button');
+  assert.equal(f.document.querySelectorAll('.tle-session-shortcuts-rail [data-tle-session-shortcut]').length, 2);
+  f.api.destroy(); f.window.close();
+}
+
+// Existing Tavern Helper navigation is preserved.
+{
+  const f = createFixture();
+  const result = await f.api.open('tavern-helper');
+  assert.equal(result.visibleScripts, 1);
+  assert.equal(f.calls.extension, 1);
+  assert.equal(f.document.querySelector('#helper-content').style.display, 'block');
+  assert.equal(f.calls.helperToggle, 1);
+  assert.equal(f.document.querySelector('#last-script').dataset.scrolled, 'true');
+  f.api.destroy(); f.window.close();
+}
+
+// Native Regex navigation expands the existing drawer; it does not create a duplicate editor.
+{
+  const f = createFixture();
+  const result = await f.api.open('regex');
+  assert.equal(result.target, 'regex');
+  assert.equal(f.calls.extension, 1);
+  assert.equal(f.document.querySelector('#regex-content').style.display, 'block');
+  assert.equal(f.calls.regexToggle, 1);
+  assert.equal(f.document.querySelectorAll('#open_regex_editor').length, 1);
+  f.api.destroy(); f.window.close();
+}
+
+// Worldbook navigation rejects group chats and unbound characters instead of redirecting elsewhere.
+{
+  const f = createFixture({ world: 'Lorebook' });
+  const result = await f.api.open('character-worldbook');
+  assert.equal(result.worldName, 'Lorebook');
+  assert.equal(f.calls.worldbook, 1);
+  f.api.destroy(); f.window.close();
+}
+{
+  const f = createFixture({ world: '' });
+  await assert.rejects(f.api.open('character-worldbook'), /没有绑定世界书/);
+  assert.equal(f.calls.worldbook, 0);
+  f.api.destroy(); f.window.close();
+}
+{
+  const f = createFixture({ groupId: 'group-1' });
+  await assert.rejects(f.api.open('character-worldbook'), /群聊/);
+  assert.equal(f.calls.worldbook, 0);
+  f.api.destroy(); f.window.close();
+}
+
+// iPhone double-click mode uses one target; a single tap still calls the Session Hero callback.
+{
+  const f = createFixture({ mobile: true });
+  f.api.setConfig({ enabled: true, mobile: { mode: 'double', targets: ['regex'] } });
+  assert.equal(f.api.requiresEllipsisTrigger(), true);
+  let toggles = 0, closes = 0;
+  const callbacks = { toggle: () => toggles++, close: () => closes++ };
+  assert.equal(f.api.handleEllipsisClick({ detail: 1 }, callbacks), true);
+  assert.equal(f.api.handleEllipsisClick({ detail: 1 }, callbacks), true);
+  await wait(0);
+  assert.equal(toggles, 0); assert.equal(closes, 1); assert.equal(f.calls.extension, 1);
+  assert.equal(f.document.querySelector('#regex-content').style.display, 'block');
+  f.api.handleEllipsisClick({ detail: 1 }, callbacks); await wait(310);
+  assert.equal(toggles, 1);
+  f.api.destroy(); f.window.close();
+}
+
+// Swipe left/down determines rail direction; outside press and Escape dismiss the rail.
+{
+  const f = createFixture({ mobile: true });
+  f.api.setConfig({ enabled: true, mobile: { mode: 'swipe', targets: ['regex', 'character-worldbook'] } });
+  const button = f.document.getElementById('tle-chat-tools-toggle');
+  const pointer = (type, x, y) => {
+    const event = new f.window.Event(type, { bubbles: true, cancelable: true });
+    Object.defineProperties(event, { clientX:{value:x}, clientY:{value:y}, pointerId:{value:1}, pointerType:{value:'touch'}, isPrimary:{value:true} });
+    return event;
   };
+  button.dispatchEvent(pointer('pointerdown', 100, 100)); f.document.dispatchEvent(pointer('pointerup', 60, 100));
+  let rail = f.document.querySelector('.tle-session-shortcuts-rail');
+  assert.equal(rail?.dataset.direction, 'left');
+  assert.equal(rail?.dataset.persistent, 'false');
+  assert.equal(f.api.handleEllipsisClick({ detail: 1 }, {}), true);
+  rail.querySelector('[data-target="regex"]').click(); await wait(0);
+  assert.equal(f.document.querySelector('.tle-session-shortcuts-rail'), null);
+  assert.equal(f.calls.extension, 1);
+
+  button.dispatchEvent(pointer('pointerdown', 100, 100)); f.document.dispatchEvent(pointer('pointerup', 100, 140));
+  rail = f.document.querySelector('.tle-session-shortcuts-rail');
+  assert.equal(rail?.dataset.direction, 'down');
+  f.document.body.dispatchEvent(new f.window.Event('pointerdown', { bubbles: true }));
+  assert.equal(f.document.querySelector('.tle-session-shortcuts-rail'), null);
+
+  button.dispatchEvent(pointer('pointerdown', 100, 100)); f.document.dispatchEvent(pointer('pointerup', 100, 140));
+  f.document.dispatchEvent(new f.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  assert.equal(f.document.querySelector('.tle-session-shortcuts-rail'), null);
+  f.api.destroy(); f.window.close();
 }
 
+
+// Direct mode follows configuration changes instead of retaining the previous destination.
 {
-  const test = fixture();
-  const result = await test.api.open('tavern-helper');
-  assert.equal(test.extensionOpenCalls, 1, 'Tavern Helper shortcut must open the native Extensions drawer');
-  assert.equal(test.doc.querySelector('.inline-drawer-content').style.display, 'block',
-    'Tavern Helper native collapsible region must be expanded');
-  assert.equal(test.doc.querySelector('.script-tab').style.display, 'block',
-    'Tavern Helper native Script tab must be selected');
-  assert.equal(test.scrolledId, 'preset-script-last',
-    'Shortcut must scroll the last visible script into view at the bottom');
-  assert.deepEqual({ target: result.target, visibleScripts: result.visibleScripts, scrolled: result.scrolled },
-    { target: 'tavern-helper', visibleScripts: 3, scrolled: true });
-  assert.equal(test.api.getStatus().navigating, false);
-  test.api.destroy();
-  assert.equal(test.api.getStatus().destroyed, true);
-  test.dom.window.close();
+  const f=createFixture();
+  f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['tavern-helper']}});
+  const oldRail=f.document.querySelector('.tle-session-shortcuts-rail[data-persistent="true"]');
+  const oldIcon=oldRail.querySelector('[data-tle-session-shortcut]');
+  assert.equal(oldIcon.dataset.target,'tavern-helper');
+  f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['regex']}});
+  assert.equal(oldRail.isConnected,false);
+  const newRail=f.document.querySelector('.tle-session-shortcuts-rail[data-persistent="true"]');
+  const newIcon=newRail.querySelector('[data-tle-session-shortcut]');
+  assert.equal(newIcon.dataset.target,'regex');
+  newIcon.click();await wait(0);
+  assert.equal(f.document.querySelector('#regex-content').style.display,'block');
+  assert.equal(f.calls.helperToggle,0);
+  f.api.destroy();f.window.close();
 }
 
+// An already-expanded native fold stays expanded while its outer Extensions drawer is hidden/animating.
 {
-  const test = fixture();
-  const result = await test.api.open('character-worldbook');
-  assert.equal(test.worldbookOpenCalls, 1, 'Character worldbook shortcut must reuse the native Core jump');
-  assert.deepEqual(result, { target: 'character-worldbook' });
-  assert.equal(test.extensionOpenCalls, 0);
-  test.dom.window.close();
+  const f = createFixture({ mobile: true, helperExpanded: true, revealExtensionAfter: 25 });
+  const extensionPanel=f.document.querySelector('#extensions_settings');extensionPanel.style.visibility='hidden';
+  const result=await f.api.open('tavern-helper');
+  assert.equal(result.target,'tavern-helper');
+  assert.equal(f.calls.helperToggle,0,'An expanded Tavern Helper fold must not be toggled closed.');
+  assert.equal(f.document.querySelector('#helper-content').style.display,'block');
+  assert.deepEqual(f.calls.errors,[]);
+  f.api.destroy();f.window.close();
 }
-
 {
-  const test = fixture();
-  await assert.rejects(test.api.open('off'), /未知的快捷入口目标/);
-  test.dom.window.close();
+  const f = createFixture({ mobile: true, regexExpanded: true, revealExtensionAfter: 25 });
+  const extensionPanel=f.document.querySelector('#extensions_settings');extensionPanel.style.visibility='hidden';
+  f.api.setConfig({enabled:true,mobile:{mode:'double',targets:['regex']}});
+  const callbacks={toggle:()=>{},close:()=>{},notify:(type,message)=>f.calls.errors.push(message)};
+  f.api.handleEllipsisClick({detail:1},callbacks);f.api.handleEllipsisClick({detail:1},callbacks);
+  await wait(0);
+  assert.equal(f.calls.regexToggle,0,'An expanded Regex fold must not be toggled closed.');
+  assert.equal(f.document.querySelector('#regex-content').style.display,'block');
+  assert.deepEqual(f.calls.errors,[],'A successful mobile expansion must not produce a false error.');
+  f.api.destroy();f.window.close();
 }
 
+// A newly selected target supersedes an older navigation instead of reusing its stale promise.
 {
-  const dom = new JSDOM('<!doctype html><html><body></body></html>');
-  const controller = new dom.window.AbortController();
-  const api = createSessionShortcutsModule({
-    apiVersion: 2,
-    host: { window: dom.window, document: dom.window.document },
-    signal: controller.signal,
-    services: { get: () => ({ openExtensionsPanel: () => false, openCharacterWorldBook: () => false }) },
-  });
-  await assert.rejects(api.open('tavern-helper'), /未找到原生「扩展」面板/);
-  dom.window.close();
+  const f=createFixture();
+  f.document.querySelector('#tavern_helper').remove();
+  const stale=f.api.open('tavern-helper');
+  await wait(0);
+  const current=f.api.open('regex');
+  const result=await current;
+  assert.equal(result.target,'regex');
+  await assert.rejects(stale,error=>error.name==='AbortError');
+  assert.equal(f.document.querySelector('#regex-content').style.display,'block');
+  assert.deepEqual(f.calls.errors,[],'Superseded navigation is silent.');
+  f.api.destroy();f.window.close();
 }
 
-assert.match(source, /#tavern_helper/);
-assert.match(source, /\.TH-custom-tailwind/);
-assert.match(source, /\[data-container-type\]/);
-assert.match(source, /\[data-type="script"\]/);
-assert.match(source, /scrollIntoView\(\{ block: 'end'/);
-assert.doesNotMatch(source, /createElement\(['"](?:dialog|section)['"]\)/,
-  'Shortcuts must navigate the native UI and must not create another management dialog.');
+// Old preference migrates to the mobile profile but never enables the feature.
+{
+  const f = createFixture({ mobile: true, legacyTarget: 'tavern-helper' });
+  assert.equal(f.api.getStatus().enabled, false);
+  assert.equal(f.api.getStatus().mobile.mode, 'double');
+  assert.equal(f.api.getStatus().mobile.targets[0], 'tavern-helper');
+  f.api.destroy(); f.window.close();
+}
 
-console.log('TLE Session Shortcuts native extension navigation, Tavern Helper expansion, script-tab selection and end-of-list scrolling passed.');
+// Extension fold ownership is on-demand, top-level only, and mutually exclusive.
+{
+  const f=createFixture({helperExpanded:true,regexExpanded:true});
+  f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['tavern-helper']}});
+  await wait(0);
+  assert.equal(f.document.querySelector('#helper-content').style.display,'block');
+  assert.equal(f.document.querySelector('#regex-content').style.display,'block');
+  await f.api.open('tavern-helper');
+  assert.equal(f.document.querySelector('#helper-content').style.display,'block');
+  assert.equal(f.document.querySelector('#regex-content').style.display,'none');
+  assert.equal(f.document.querySelector('#helper-nested-content').style.display,'block','Nested extension folds must remain outside TLE ownership.');
+  f.document.querySelector('#regex-toggle').click();await wait(5);
+  assert.equal(f.document.querySelector('#regex-content').style.display,'block');
+  assert.equal(f.document.querySelector('#helper-content').style.display,'none');
+  f.document.querySelector('#regex-toggle').click();await wait(5);
+  assert.equal(f.document.querySelector('#regex-content').style.display,'none');
+  assert.equal(f.document.querySelector('#helper-content').style.display,'none');
+  await f.api.open('tavern-helper');
+  f.document.querySelector('#ai-config-button .drawer-icon').click();await wait(5);
+  assert.equal(f.document.querySelector('#helper-content').style.display,'none');
+  f.document.querySelector('#tle-control-panel').dispatchEvent(new f.window.Event('click',{bubbles:true}));await wait(5);
+  assert.equal(f.document.querySelector('#regex-content').style.display,'none','TLE navigation closes extension folds.');
+  f.api.destroy();f.window.close();
+}
+
+// Mobile navigation closes the TLE overlay only when needed; an already-visible native drawer is not toggled closed.
+{
+  const f=createFixture({mobile:true});
+  const root=f.document.querySelector('#extensions_settings');
+  root.classList.remove('closedDrawer');root.classList.add('openDrawer');
+  f.document.body.dataset.tleOverlay='open';
+  f.api.setConfig({enabled:true,mobile:{mode:'double',targets:['regex']}});
+  await f.api.open('regex');
+  assert.equal(f.calls.extension,1);
+  assert.equal(f.document.body.dataset.tleOverlay,'closed');
+  await f.api.open('regex');
+  assert.equal(f.calls.extension,1,'An already-visible native drawer must not be toggled closed on mobile.');
+  f.api.destroy();f.window.close();
+}
+
+// Native Extensions navigation starts with every top-level fold closed.
+{
+  const f=createFixture({helperExpanded:true,regexExpanded:true});
+  f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['native:drawer:extensions-settings-button']}});
+  await f.api.open('native:drawer:extensions-settings-button');
+  assert.equal(f.document.querySelector('#helper-content').style.display,'none');
+  assert.equal(f.document.querySelector('#regex-content').style.display,'none');
+  f.api.destroy();f.window.close();
+}
+
+// Disabling shortcuts removes fold ownership; subsequent native clicks are not intercepted.
+{
+  const f=createFixture();
+  f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['regex']}});
+  await f.api.open('regex');
+  f.api.setConfig({enabled:false});
+  f.document.querySelector('#helper-toggle').click();await wait(5);
+  assert.equal(f.document.querySelector('#helper-content').style.display,'block');
+  f.api.destroy();f.window.close();
+}
+
+console.log('Session Shortcuts 2.4.3 module tests passed.');

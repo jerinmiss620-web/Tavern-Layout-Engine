@@ -1,11 +1,29 @@
+## Stable Core v0.3.351 · 发布验证状态
+
+- Stable Core：0.3.351（本分支候选）
+- Stable Loader Runtime：0.3.7（不变）
+- Bootstrap：1.0.6（不变）
+- Session Shortcuts：2.4.3
+- 新增回归：目标扩展独占展开、手动互斥、离开扩展界面闭合、原生扩展入口闭合、快捷入口停用后解除托管、内部子折叠不受影响。
+- 性能边界：仅在快捷入口启用且当前设备配置了 Tavern Helper、Regex 或原生扩展入口时安装监听；无轮询；扩展面板只观察必要的根节点和状态属性。
+- **CI 状态：等待本 PR 自动化回归；在 CI 通过前不标记为正式发布成功。**
+
 ## 2026-12-01 · Current release state
 
-- Stable Core v0.3.315 and Test Core v0.3.339 are pinned by immutable source Commit, SHA-256 and UTF-8 byte size.
-- Both Core builds upgrade a pre-existing Engine Panel row by inserting the missing Record Preview version marker without duplicating the checkbox.
-- The Gallery Home label uses the active module version or current manifest version; it identifies Core fallback explicitly when the independent module is not active.
-- Stable Loader Runtime 0.3.7, Test Loader 0.3.8 and Bootstrap 1.0.6 remain unchanged.
-- Retired Test Core source/import artifacts were removed; historical CHANGELOG files remain.
-- Automated regression status: pending PR CI. No TT real-device confirmation is claimed by repository tests.
+- Stable Core v0.3.350 is the clean promotion candidate, built from a branch created from current `main`; Stable Loader Runtime 0.3.7 and Bootstrap 1.0.6 are unchanged.
+- Stable API v2 contains 9 production modules. Session Shortcuts v2.4.2 and Session Mask v1.0.1 are pinned identically in Stable and Test manifests.
+- Session Mask v1.0.1 is consolidated at the canonical `modules/src/session-mask.js` path. No `modules/candidates/` source is used for release.
+- HD Avatar and Core Services Smoke remain Test-only. The Test Loader 0.3.8 compatibility branch remains available until its URL dependency is retired.
+- The release excludes the 149-commit Test integration history and its repeated Test Core snapshots; only final authoritative source, module pins and regression coverage are promoted.
+- Stable release CI, remote immutable artifact verification and downloaded-byte update-chain replay: pending PR validation. Repository tests do not substitute for real ST/TT device confirmation.
+
+## 2026-12-01 · Stable Core v0.3.350 clean promotion
+
+- Candidate branch: `release/stable-core-0.3.350-clean-promotion-20261201`, created from latest `main`.
+- Core changes: Session Shortcuts native-navigation integration, unified Session Mask page ID, module-version diagnostics, native panel fold markup, optional-package card hierarchy and fixed information-station columns.
+- Canonical module pins: `session.shortcuts@2.4.2` and `session.mask@1.0.1`; all nine production module entries must match byte-for-byte between Stable API v2 and Test Manifest.
+- Stable Loader Runtime 0.3.7, Bootstrap 1.0.6 and legacy `modules/stable.json` remain unchanged.
+- PR CI, remote manifest/source verification and downloaded-byte update-chain replay: pending.
 
 ## 2026-12-01 · Test Core v0.3.338
 

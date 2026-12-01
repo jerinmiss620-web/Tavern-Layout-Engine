@@ -1,6 +1,6 @@
 # TLE 模块系统 · 当前架构与维护指南
 
-> 文档基准：2026-11-30。本文描述 Stable Core v0.3.315 发布后的实际架构；模块版本、不可变源码 Commit、SHA-256 与字节数以对应 Manifest 为准，不在本文重复维护。
+> 文档基准：2026-12-01。本文描述 Stable Core v0.3.350 发布后的实际架构；模块版本、不可变源码 Commit、SHA-256 与字节数以对应 Manifest 为准，不在本文重复维护。
 
 ## 1. 当前正式状态
 
@@ -8,7 +8,7 @@ TLE 的用户安装入口仍然是一份 SillyTavern Assistant JSON。模块化�
 
 | 组件 | 当前版本 | 说明 |
 | --- | --- | --- |
-| Stable Core | **0.3.315** | 正式 Core；包含 Module Kernel、Module Loader、Core Services 与宿主 UI 框架 |
+| Stable Core | **0.3.350** | 正式 Core；包含 Module Kernel、Module Loader、Core Services 与宿主 UI 框架 |
 | Stable Module API | **v2** | 使用版本化清单 `modules/stable-v2.json` |
 | Module Kernel | **1.1.1** | 模块注册、依赖、生命周期、权限门槛与服务租约 |
 | Stable Loader Runtime | **0.3.7** | 负责正式 Core 更新；模块源码由 Core 内置 Module Loader 管理 |
@@ -16,7 +16,7 @@ TLE 的用户安装入口仍然是一份 SillyTavern Assistant JSON。模块化�
 
 ### Stable 正式模块
 
-Stable API v2 当前发布 **8 个模块**：
+Stable API v2 当前发布 **9 个模块**：
 
 | 模块 ID | 功能边界 | 层级 |
 | --- | --- | --- |
@@ -24,6 +24,7 @@ Stable API v2 当前发布 **8 个模块**：
 | `session.floor` | 楼层侠 | `session` 子模块 |
 | `session.companion` | 配套侠 | `session` 子模块 |
 | `session.mask` | 打码侠 | `session` 子模块 |
+| `session.shortcuts` | 自定义快捷入口；复用酒馆原生顶栏与抽屉导航，不复制管理界面 | 独立模块 |
 | `organizer.content` | 整理侠内容管理 | 独立模块 |
 | `gallery.home` | 记录预览 | 独立模块 |
 | `chat.fade` | 渐隐侠 | 独立模块 |
@@ -35,7 +36,7 @@ Stable API v2 当前发布 **8 个模块**：
 
 ### Test 通道
 
-当前 Test 候选为 **Core v0.3.320 / Loader 0.3.8 / Manifest 10 个条目**。Test Manifest 包含上述 8 个正式模块的测试清单，以及两个 Test-only 项目：
+当前 Test 候选为 **Core v0.3.349 / Loader 0.3.8 / Manifest 11 个条目**。Test Manifest 包含上述 9 个正式模块的测试清单，以及两个 Test-only 项目：
 
 - `avatar.hd`：HD Avatar 独立试点；正式版仍保留 Core 内置实现，不代表它已进入 Stable。
 - `core.services-smoke`：Core Services API 的无 UI 自动化冒烟测试模块，不进入 Stable。
@@ -58,6 +59,7 @@ Test 清单：[`modules/test.json`](./test.json)。
 当前主要边界如下：
 
 - **Session**：Core 提供 Session 页面框架与 Page Registry；会话侠父模块管理页面层级，Floor、Companion、Mask 分别拥有自己的业务页面和生命周期。
+- **Session Shortcuts**：独立模块，调用 Core 的 `native-navigation` 服务，复用酒馆原生脚本管理、角色绑定世界书及动态顶栏入口；不复制原生管理界面。
 - **Organizer**：`organizer.content` 独立管理内容查找/替换逻辑；Organizer 原生宿主入口、抽屉与三栏框架仍由 Core 承载。
 - **Gallery Home**：`gallery.home` 独立承载记录预览；Core 保留 fallback，只有远程模块成功启动后才由模块接管。
 - **Chat Fade**：`chat.fade` 独立承载渐隐功能。
@@ -78,6 +80,7 @@ Test 清单：[`modules/test.json`](./test.json)。
 | 楼层侠 | `modules/src/session-floor.js` |
 | 配套侠 | `modules/src/session-companion.js` |
 | 打码侠 | `modules/src/session-mask.js` |
+| 自定义快捷入口 | `modules/src/session-shortcuts.js` |
 | 整理侠内容管理 | `modules/src/organizer-content.js` |
 | 记录预览 | `development/gallery-home/gallery-home.js` |
 | 渐隐侠 | `development/chat-fade/chat-fade.js` |
@@ -122,7 +125,7 @@ npm run build:core -- --check
 4. 确认父模块、技术依赖、Core API 与权限声明仍然正确。
 5. 完成模块专项测试、生命周期测试和必要的跨模块回归后，才将新条目或新版本纳入 Stable Manifest。
 
-Core v0.3.315+ 的 Stable Manifest 必须更新 `modules/stable-v2.json`，不能误改仅供旧 Core 使用的 `modules/stable.json`。
+Core v0.3.350+ 的 Stable Manifest 必须更新 `modules/stable-v2.json`，不能误改仅供旧 Core 使用的 `modules/stable.json`。
 
 ## 5. Kernel 生命周期与模块 API
 
@@ -198,6 +201,11 @@ Core v0.3.315+ 的 Stable Manifest 必须更新 `modules/stable-v2.json`，不�
 
 ## 8. 验证记录
 
-模块化收尾与正式发布证据统一记录在根目录 [`VALIDATION.md`](../VALIDATION.md)。其中包含 Stable Core v0.3.315、Stable API v2 八个模块的远程 Commit / SHA-256 / 字节数验证，以及完整更新链重放结果。
+模块化收尾与正式发布证据统一记录在根目录 [`VALIDATION.md`](../VALIDATION.md)。其中包含 Stable Core v0.3.350、Stable API v2 九个模块的远程 Commit / SHA-256 / 字节数验证，以及完整更新链重放结果。
 
 自动化 CI 通过不等于所有主题、设备与宿主组合都已完成实机视觉验收；涉及界面呈现、主题覆盖、ST/TT 差异或移动端交互的改动，仍应根据风险安排对应实机验证。
+
+
+### Stable Core 0.3.351
+
+Session Shortcuts 2.4.3 为原生扩展顶层折叠提供按需互斥托管。模块只调用酒馆原生折叠按钮，不复制管理 UI；不递归内部子折叠；配置不相关或快捷入口关闭时不保留托管监听。
