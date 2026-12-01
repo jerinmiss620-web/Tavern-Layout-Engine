@@ -518,7 +518,15 @@ export default function createSessionShortcutsModule(context) {
     const target=findNativeTarget(targetId);
     if(!target)throw new Error('当前酒馆已找不到所选的原生顶栏图标。请重新打开设置并选择仍存在的图标。');
     if(isExtensionsNativeTarget(target)){
-      await ensureExtensionsPanelOpen(navigationSignal);await setExtensionFoldState(null,navigationSignal);
+      const overlayOpen=isMobile()&&DOC.body?.dataset?.tleOverlay==='open';
+      if(!isExtensionsPanelOpen())target.icon.click();
+      else if(overlayOpen&&!nav.openExtensionsPanel())throw new Error('无法关闭 TLE 导航遮罩以显示原生「扩展」面板。');
+      await waitFor(()=>{
+        const root=getExtensionsRoot();
+        const stillCovered=isMobile()&&DOC.body?.dataset?.tleOverlay==='open';
+        return root&&isExtensionsPanelOpen()&&!stillCovered?root:null;
+      },5000,'原生「扩展」面板未能显示。',navigationSignal);
+      await setExtensionFoldState(null,navigationSignal);
     }else{
       if(foldManagerActive)await setExtensionFoldState(null,navigationSignal);
       target.icon.click();

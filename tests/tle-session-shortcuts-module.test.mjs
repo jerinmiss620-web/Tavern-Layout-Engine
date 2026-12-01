@@ -52,6 +52,10 @@ function createFixture({ mobile = false, world = 'Lorebook', groupId = null, leg
       calls[key]++;
       const content=drawer.querySelector('.drawer-content');
       content?.classList.toggle('openDrawer');content?.classList.toggle('closedDrawer');
+      if(drawerId==='extensions-settings-button'){
+        const panel=document.querySelector('#extensions_settings');
+        panel?.classList.toggle('openDrawer');panel?.classList.toggle('closedDrawer');
+      }
     });
   }
   const nav = {
