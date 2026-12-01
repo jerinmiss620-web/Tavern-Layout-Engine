@@ -1,8 +1,20 @@
 # TLE 更新日志
 
-目前正式版：**Core v0.3.315 / Stable Loader Runtime v0.3.7 / Bootstrap v1.0.6**。
+目前正式版：**Core v0.3.350 / Stable Loader Runtime v0.3.7 / Bootstrap v1.0.6**。
 
 本索引只列已记录的发布版本。历史版本的源码及安装包已从展示目录清理；原始 Git 提交仍保留，回归测试必要的旧源码位于 `tests/fixtures/legacy/`。请从 [README](README.md) 进入最新安装流程，不要导入历史测试脚本。
+
+## 2026-12-01 · Stable Core v0.3.350 · 模块晋升与面板布局整合
+
+- 从最新 `main` 重新建立正式发布分支；不合并 149 个提交的测试整合历史，不把多轮 Test Core 快照或临时修复提交带入正式版。
+- 将 `session.shortcuts@2.4.2` 晋升为 Stable API v2 独立模块，复用酒馆原生脚本管理、角色绑定世界书与动态顶栏图标；最多 4 个自定义入口，保留默认关闭与原生导航行为。
+- 将 `session.mask@1.0.1` 归一到唯一权威源码 `modules/src/session-mask.js`，移除候选目录作为正式源码入口的做法。
+- Stable API v2 现包含 9 个生产模块；Stable 与 Test Manifest 对共同生产模块使用相同的不可变 Commit、SHA-256 和 UTF-8 字节数。HD Avatar 与 Core Services Smoke 仍为 Test-only。
+- 整理引擎面板：新面板直接渲染原生折叠结构；旧面板保留集中、幂等的兼容迁移。模块内部版本列表显示真实模块版本。
+- 可选功能包改为独立卡片；侧栏信息站采用固定三列，当前角色世界书不支持的快切位置显示禁用图标。
+- Stable Core v0.3.350 由统一构建源生成；Stable Loader Runtime 0.3.7、Bootstrap 1.0.6 与 legacy `modules/stable.json` 不变。
+- 自动化回归、远程不可变源码核验与下载字节更新链重放结果见 [VALIDATION.md](VALIDATION.md)。
+
 
 ## 2026-12-01 · Test Core v0.3.339 · 旧面板版本标记迁移与仓库清理
 
