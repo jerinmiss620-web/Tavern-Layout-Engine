@@ -622,10 +622,12 @@ export default function createSessionShortcutsModule(context) {
       if(!child||!container.contains(child))return;
       const pending=ignorePointerClick;
       if(pending){
-        ignorePointerClick=null;
-        if(pending.button===child&&(WIN.performance?.now?.()??WIN.Date.now())-pending.at<=500){
+        const age=(WIN.performance?.now?.()??WIN.Date.now())-pending.at;
+        if(pending.button===child&&age<=500&&Number(event.detail)>0){
+          ignorePointerClick=null;
           event.preventDefault();event.stopPropagation();return;
         }
+        if(age>500||pending.button!==child)ignorePointerClick=null;
       }
       // Pointer-generated clicks are consumed above after pointerup. This
       // remains the fallback for keyboard activation and hosts that omit
