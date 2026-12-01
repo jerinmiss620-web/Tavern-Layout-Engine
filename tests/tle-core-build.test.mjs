@@ -32,7 +32,7 @@ function normalizePerformanceSamplerOverlay(source) {
   // otherwise the generated Test Core differs from the pinned artifact by one blank line.
   const beforeSampler = source.slice(0, start);
   const afterSampler = source.slice(end + samplerEnd.length);
-  source = beforeSampler + afterSampler.replace(/^\\n/, '');
+  source = beforeSampler + afterSampler.replace(/^\n/, '');
   replaceOnce(
     "  const PERFORMANCE_SAMPLER_KEY = '__TLE_PERFORMANCE_SAMPLER_V1__';\n  const performanceSampler = createTLEPerformanceSampler(HOST_WIN);\n  HOST_WIN[PERFORMANCE_SAMPLER_KEY] = performanceSampler;\n",
     '',
