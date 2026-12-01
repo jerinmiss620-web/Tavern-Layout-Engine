@@ -1,7 +1,7 @@
 ## 2026-12-01 · Session Shortcuts 2.4.6 first-tap navigation fix
 
-- Source module: `modules/src/session-shortcuts.js`, immutable source commit `32b1b66695098ee56d976056ba29c4600f714474`.
-- SHA-256: `f9b5036a834a9bd457c59501132d1a80e7e5c45e8ab763e00cccf44957d08e8a`; UTF-8 size: 53,119 bytes.
+- Source module: `modules/src/session-shortcuts.js`, immutable source commit `1f6f897c8643703ffdcf9ec64c099d851cb0dac9`.
+- SHA-256: `19f4b9f54c3e89cf8dc992f4e2df01b89391bddc94479deb1873e2e70fc61ad6`; UTF-8 size: 53,236 bytes.
 - Stable API v2 and Test Manifest pin the exact same immutable module source.
 - Regression coverage: shortcut activation on the first `pointerup`; subsequent compatibility click suppression; keyboard click fallback; swipe-generated ellipsis click suppression; a new physical pointerdown clearing stale suppression; and navigation while the Core touchstart guard is active.
 - Regex independent mount-point fix from 2.4.5 is retained.
