@@ -524,12 +524,6 @@ function restoreSessionShortcutsForStableComparison(source, reference) {
   }
   normalized = replaceOnce(
     normalized,
-    "  HOST_DOC.addEventListener('tle-session-shortcuts-config-change', queueChatShortcutRefresh, { signal: state.abort.signal });\n",
-    '',
-    'Session Shortcuts configuration refresh listener',
-  );
-  normalized = replaceOnce(
-    normalized,
     '    const chatToolsEnabledSetting = event.target.closest?.(\'[data-tle-setting="chat-tools-enabled"]\');\n    if (chatToolsEnabledSetting) setChatToolsEnabled(chatToolsEnabledSetting.checked);\n',
     '    const chatToolsEnabledSetting = event.target.closest?.(\'[data-tle-setting="chat-tools-enabled"]\');\n    if (chatToolsEnabledSetting) setChatToolsEnabled(chatToolsEnabledSetting.checked);\n\n    const chatToolsDoubleClickTargetSetting = event.target.closest?.(\'[data-tle-setting="chat-tools-double-click-target"]\');\n    if (chatToolsDoubleClickTargetSetting) setChatToolsDoubleClickTarget(chatToolsDoubleClickTargetSetting.value);\n',
     'Stable Session Hero settings change handler',
