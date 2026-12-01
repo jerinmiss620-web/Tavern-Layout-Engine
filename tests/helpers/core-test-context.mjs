@@ -582,7 +582,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
       normalized = replaceFunctionFromReference(normalized, referenceSource, 'createPanel');
       normalized = replaceFunctionFromReference(normalized, referenceSource, 'ensureHomeFeatureSection');
       normalized = replaceFunctionFromReference(normalized, referenceSource, 'updateGalleryHomeVersionLabel');
-      for (const name of ['createPanelInlineDrawer', 'wrapPanelSectionWithDrawer', 'ensurePanelFoldLayout']) {
+      for (const name of ['createLegacyPanelInlineDrawer', 'migrateLegacyPanelSectionToDrawer', 'migrateLegacyPanelFoldLayout']) {
         if (new RegExp('^  function ' + name + '\\(', 'm').test(normalized)
           && !new RegExp('^  function ' + name + '\\(', 'm').test(referenceSource)) {
           normalized = removeFunctionBlock(normalized, name);
