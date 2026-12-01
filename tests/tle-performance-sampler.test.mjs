@@ -4,7 +4,7 @@ import { createTLEPerformanceSampler } from '../development/core/performance-sam
 let clock = 10;
 let observerInstance = null;
 const resources = [
-  { name: 'https://raw.githubusercontent.com/example/TLE/modules/session-floor.js?token=secret', startTime: 12, duration: 18.4, transferSize: 1200, decodedBodySize: 2400 },
+  { name: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0123456789abcdef0123456789abcdef01234567/modules/src/session-floor.js?token=secret', startTime: 12, duration: 18.4, transferSize: 1200, decodedBodySize: 2400 },
   { name: 'https://example.test/image.png', startTime: 13, duration: 4, transferSize: 300, decodedBodySize: 600 },
 ];
 const fakeWindow = {
@@ -41,7 +41,7 @@ await sampler.measure('test.async', async () => { clock += 3; return 'done'; });
 observerInstance.callback({ getEntries: () => [{ duration: 52.5 }, { duration: 74 }] });
 fakeWindow.performance.memory.usedJSHeapSize = 160;
 resources.push({
-  name: 'https://raw.githubusercontent.com/example/TLE/releases/v0.3.352/TLE.js',
+  name: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0123456789abcdef0123456789abcdef01234567/releases/v0.3.352/TLE.js',
   startTime: 20, duration: 31, transferSize: 4000, decodedBodySize: 8000,
 });
 clock += 10;
