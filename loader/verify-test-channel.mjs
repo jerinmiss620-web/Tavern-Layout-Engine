@@ -180,7 +180,7 @@ assert.match(tleBytes.toString('utf8'),
   /moduleLoaderReady = (?:performanceSampler\.measure\('core\.module-loader\.startup',\s*\(\)\s*=>\s*moduleLoader\.start\(\)\)|moduleLoader\.start\(\))/,
   'Core must retain the module-loader readiness promise, including the optional performance-sampler wrapper.');
 assert.match(tleBytes.toString('utf8'),
-  /moduleLoaderReady = [\\s\\S]*?\\.then\\(\\(\\) => \\{\\s*refreshModuleHealth\\(\\);\\s*queueChatShortcutRefresh\\(\\);\\s*return true;/,
+  /moduleLoaderReady = [\s\S]*?\.then\(\(\) => \{\s*refreshModuleHealth\(\);\s*queueChatShortcutRefresh\(\);\s*return true;/,
   'Module health and shortcut status must refresh after Loader startup.');
 const galleryStart = tleBytes.toString('utf8').indexOf('/* TLE_GALLERY_HOME_START */');
 const galleryEnd = tleBytes.toString('utf8').indexOf('/* TLE_GALLERY_HOME_END */', galleryStart);
