@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.355",
+  "latest_version": "0.3.356",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.355",
-    "source_path": "test-releases/v0.3.355/TLE.js",
-    "source_commit": "9b9ad2d2eec3cdff2134f35a199b195daf167366",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/9b9ad2d2eec3cdff2134f35a199b195daf167366/test-releases/v0.3.355/TLE.js",
-    "changelog_path": "test-releases/v0.3.355/CHANGELOG.md",
-    "sha256": "66b82b18704c1de892b4677dddf631f3a834dfca35d61ec1359e37f5be88dfa7",
-    "size_bytes": 958470
+    "version": "0.3.356",
+    "source_path": "test-releases/v0.3.356/TLE.js",
+    "source_commit": "89c728822a3495f905e1f9397b5b8e2f39cf3ca7",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/89c728822a3495f905e1f9397b5b8e2f39cf3ca7/test-releases/v0.3.356/TLE.js",
+    "changelog_path": "test-releases/v0.3.356/CHANGELOG.md",
+    "sha256": "485afcbbc968b1e667a9446f3d546cf20a34b945c799e1ed1089d8ef4dab7122",
+    "size_bytes": 958648
   },
-  "status": "TEST Core v0.3.355 · 楼层侠提示合并到标签页顶部；打码侠更名为伪装侠。session.floor 1.0.5 / session.mask 1.0.3 可独立更新。Stable Core v0.3.351 不变。",
+  "status": "TEST Core v0.3.356 · 两项低风险观察器优化：停止监听流式聊天文本；推理格式初始化成功后释放一次性观察器。Stable Core v0.3.351 不变。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.355：楼层侠仅保留一个顶部动态状态提示；伪装侠（原打码侠）完成统一更名。Test Manifest 中 session.floor@1.0.5、session.mask@1.0.3 可独立更新。Test Loader 0.3.8、Stable Core v0.3.351、Stable API v2、Stable Loader v0.3.7、Bootstrap 1.0.6 均不变。"
+  "notes": "Test Core v0.3.356：移除主题信息观察器的无用 characterData 监听；推理格式初始化成功后断开一次性观察器。此前楼层侠顶部单一状态提示、伪装侠更名一并保留。Test Loader 0.3.8、Stable Core v0.3.351、Stable API v2、Stable Loader v0.3.7、Bootstrap 1.0.6 均不变。"
 }
