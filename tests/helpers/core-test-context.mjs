@@ -792,7 +792,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
     const moduleHealthCssEndMarker = '      #${ID.panel} .tle-module-health [data-tle-module-health-updated] {';
     const markerIndex = normalized.indexOf(moduleHealthCssEndMarker, moduleHealthCssStart);
     assert.ok(markerIndex > moduleHealthCssStart, 'Cannot isolate Test-only module version CSS.');
-    const end = normalized.indexOf('\\n', markerIndex);
+    const end = normalized.indexOf('\n', markerIndex);
     assert.ok(end > markerIndex, 'Cannot locate end of Test-only module version CSS.');
     normalized = normalized.slice(0, moduleHealthCssStart) + normalized.slice(end + 1);
   }
