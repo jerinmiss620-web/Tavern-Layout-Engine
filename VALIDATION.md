@@ -1,6 +1,6 @@
 ## 2026-12-01 · Session Shortcuts 2.4.5 module-only fix
 
-- Source module: `modules/src/session-shortcuts.js`, immutable source commit `465e1e6c444a40cd2026c85ceaee0843b5a995f2`.
+- Source module: `modules/src/session-shortcuts.js`, immutable source commit `72089c558b5438f5bbe6d0c6e19fdba604c5aeac`.
 - Stable API v2 and Test Manifest pin the same module version, commit, SHA-256 and UTF-8 byte size.
 - Regression coverage: stale swipe-click suppression, first intentional tap, one-tap shortcut activation, and Regex fold discovery from TauriTavern's independent `#regex_container` under `#rm_extensions_block`.
 - Core, Stable Loader Runtime, Test Loader and Bootstrap are unchanged. Only the independently versioned `session.shortcuts` module is promoted.
