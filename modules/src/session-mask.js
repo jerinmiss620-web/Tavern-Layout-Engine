@@ -4,46 +4,46 @@ const PAGE_ID = 'session.mask';
 const PLAN_STORAGE_KEY = 'tle.maskHero.plans.v1';
 const ENABLED_STORAGE_KEY = 'tle.maskHero.enabled';
 const STYLE_ID = 'tle-session-mask-style';
-const STYLE_TEXT = `[data-chat-tools-page="mask"] { flex: 1 1 auto; overflow-y: auto; }
-[data-chat-tools-page="mask"] .tle-mask-hero-root { display:flex; flex-direction:column; gap:12px; min-width:0; }
-[data-chat-tools-page="mask"] .tle-mask-hero-toolbar,
-[data-chat-tools-page="mask"] .tle-mask-hero-actions,
-[data-chat-tools-page="mask"] .tle-mask-hero-avatar-row { display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-width:0; }
-[data-chat-tools-page="mask"] .tle-mask-hero-toolbar > select,
-[data-chat-tools-page="mask"] .tle-mask-hero-toolbar > input { flex:1 1 120px; min-width:0; }
-[data-chat-tools-page="mask"] .tle-mask-hero-section { display:flex; flex-direction:column; gap:7px; min-width:0; padding-top:8px; border-top:1px solid var(--SmartThemeBorderColor,currentColor); }
-[data-chat-tools-page="mask"] .tle-mask-hero-section[hidden] { display:none !important; }
-[data-chat-tools-page="mask"] .tle-mask-hero-field { display:flex; flex-direction:column; gap:4px; min-width:0; }
-[data-chat-tools-page="mask"] .tle-mask-hero-toolbar > .tle-mask-hero-field,
-[data-chat-tools-page="mask"] .tle-mask-hero-avatar-row > .tle-mask-hero-field { flex:1 1 140px; }
-[data-chat-tools-page="mask"] .tle-mask-hero-toggle { display:inline-flex; align-items:center; gap:6px; width:fit-content; max-width:100%; }
-[data-chat-tools-page="mask"] .tle-mask-hero-field > input,
-[data-chat-tools-page="mask"] .tle-mask-hero-field > textarea,
-[data-chat-tools-page="mask"] .tle-mask-hero-floor-row > input,
-[data-chat-tools-page="mask"] .tle-mask-hero-floor-row > textarea,
-[data-chat-tools-page="mask"] .tle-mask-hero-text-row > input { width:100%; min-width:0; box-sizing:border-box; }
-[data-chat-tools-page="mask"] .tle-mask-hero-floor-row { display:grid; grid-template-columns:minmax(76px,.28fr) minmax(0,1fr) auto; align-items:start; gap:6px; min-width:0; }
-[data-chat-tools-page="mask"] .tle-mask-hero-text-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; grid-template-areas:'find replace remove' 'options options options'; align-items:center; gap:6px; min-width:0; padding:8px; border:1px solid var(--SmartThemeBorderColor,currentColor); border-radius:8px; }
-[data-chat-tools-page="mask"] .tle-mask-hero-rule-find { grid-area:find; }
-[data-chat-tools-page="mask"] .tle-mask-hero-rule-replace { grid-area:replace; }
-[data-chat-tools-page="mask"] .tle-mask-hero-rule-remove { grid-area:remove; align-self:start; }
-[data-chat-tools-page="mask"] .tle-mask-hero-rule-options { grid-area:options; display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:0; }
-[data-chat-tools-page="mask"] .tle-mask-hero-rule-options label { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
-[data-chat-tools-page="mask"] .tle-mask-hero-scope-row { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; min-width:0; }
-[data-chat-tools-page="mask"] .tle-mask-hero-scope-row [hidden] { display:none !important; }
-[data-chat-tools-page="mask"] .tle-mask-hero-avatar-history { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; min-width:0; }
-[data-chat-tools-page="mask"] .tle-mask-hero-avatar-card { display:flex; flex-direction:column; gap:5px; min-width:0; padding:6px; border:1px solid var(--SmartThemeBorderColor,currentColor); border-radius:8px; }
-[data-chat-tools-page="mask"] .tle-mask-hero-avatar-card > img { display:block; width:100%; aspect-ratio:1; object-fit:cover; border-radius:6px; }
-[data-chat-tools-page="mask"] .tle-mask-hero-avatar-card-name { overflow-wrap:anywhere; font-size:.78em; line-height:1.3; }
-[data-chat-tools-page="mask"] .tle-mask-hero-avatar-card-actions { display:flex; gap:4px; }
-[data-chat-tools-page="mask"] .tle-mask-hero-avatar-card-actions > button { flex:1 1 0; min-width:0; padding-inline:5px; }
-[data-chat-tools-page="mask"] .tle-mask-hero-file-input { position:absolute !important; width:1px !important; height:1px !important; opacity:0 !important; pointer-events:none !important; }
-[data-chat-tools-page="mask"] .tle-mask-hero-status { min-height:1.3em; color:var(--SmartThemeQuoteColor,inherit); font-size:.85em; }
-[data-chat-tools-page="mask"] .tle-mask-hero-note { font-size:.82em; line-height:1.45; opacity:.78; }
+const STYLE_TEXT = `[data-chat-tools-page="session.mask"] { flex: 1 1 auto; overflow-y: auto; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-root { display:flex; flex-direction:column; gap:12px; min-width:0; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-toolbar,
+[data-chat-tools-page="session.mask"] .tle-mask-hero-actions,
+[data-chat-tools-page="session.mask"] .tle-mask-hero-avatar-row { display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-width:0; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-toolbar > select,
+[data-chat-tools-page="session.mask"] .tle-mask-hero-toolbar > input { flex:1 1 120px; min-width:0; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-section { display:flex; flex-direction:column; gap:7px; min-width:0; padding-top:8px; border-top:1px solid var(--SmartThemeBorderColor,currentColor); }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-section[hidden] { display:none !important; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-field { display:flex; flex-direction:column; gap:4px; min-width:0; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-toolbar > .tle-mask-hero-field,
+[data-chat-tools-page="session.mask"] .tle-mask-hero-avatar-row > .tle-mask-hero-field { flex:1 1 140px; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-toggle { display:inline-flex; align-items:center; gap:6px; width:fit-content; max-width:100%; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-field > input,
+[data-chat-tools-page="session.mask"] .tle-mask-hero-field > textarea,
+[data-chat-tools-page="session.mask"] .tle-mask-hero-floor-row > input,
+[data-chat-tools-page="session.mask"] .tle-mask-hero-floor-row > textarea,
+[data-chat-tools-page="session.mask"] .tle-mask-hero-text-row > input { width:100%; min-width:0; box-sizing:border-box; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-floor-row { display:grid; grid-template-columns:minmax(76px,.28fr) minmax(0,1fr) auto; align-items:start; gap:6px; min-width:0; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-text-row { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; grid-template-areas:'find replace remove' 'options options options'; align-items:center; gap:6px; min-width:0; padding:8px; border:1px solid var(--SmartThemeBorderColor,currentColor); border-radius:8px; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-rule-find { grid-area:find; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-rule-replace { grid-area:replace; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-rule-remove { grid-area:remove; align-self:start; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-rule-options { grid-area:options; display:flex; align-items:center; flex-wrap:wrap; gap:8px; min-width:0; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-rule-options label { display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-scope-row { display:grid; grid-template-columns:minmax(0,1fr); gap:6px; min-width:0; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-scope-row [hidden] { display:none !important; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-avatar-history { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; min-width:0; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-avatar-card { display:flex; flex-direction:column; gap:5px; min-width:0; padding:6px; border:1px solid var(--SmartThemeBorderColor,currentColor); border-radius:8px; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-avatar-card > img { display:block; width:100%; aspect-ratio:1; object-fit:cover; border-radius:6px; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-avatar-card-name { overflow-wrap:anywhere; font-size:.78em; line-height:1.3; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-avatar-card-actions { display:flex; gap:4px; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-avatar-card-actions > button { flex:1 1 0; min-width:0; padding-inline:5px; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-file-input { position:absolute !important; width:1px !important; height:1px !important; opacity:0 !important; pointer-events:none !important; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-status { min-height:1.3em; color:var(--SmartThemeQuoteColor,inherit); font-size:.85em; }
+[data-chat-tools-page="session.mask"] .tle-mask-hero-note { font-size:.82em; line-height:1.45; opacity:.78; }
 @media (max-width:480px) {
-  [data-chat-tools-page="mask"] .tle-mask-hero-text-row { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:'find remove' 'replace replace' 'options options'; align-items:start; }
-  [data-chat-tools-page="mask"] .tle-mask-hero-floor-row { grid-template-columns:minmax(64px,.32fr) minmax(0,1fr) auto; }
-  [data-chat-tools-page="mask"] .tle-mask-hero-avatar-history { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  [data-chat-tools-page="session.mask"] .tle-mask-hero-text-row { grid-template-columns:minmax(0,1fr) auto; grid-template-areas:'find remove' 'replace replace' 'options options'; align-items:start; }
+  [data-chat-tools-page="session.mask"] .tle-mask-hero-floor-row { grid-template-columns:minmax(64px,.32fr) minmax(0,1fr) auto; }
+  [data-chat-tools-page="session.mask"] .tle-mask-hero-avatar-history { grid-template-columns:repeat(3,minmax(0,1fr)); }
 }`;
 
 export default function createSessionMaskModule(context) {
@@ -362,7 +362,7 @@ export default function createSessionMaskModule(context) {
   }
 
   function maskHeroRenderPage() {
-    const page = state.chatTools.panel?.querySelector('[data-chat-tools-page="mask"]');
+    const page = state.chatTools.panel?.querySelector('[data-chat-tools-page="session.mask"]');
     const root = page?.querySelector('[data-mask-hero-root]');
     if (!root) return;
     if (!maskHeroEnabled) {
@@ -1219,23 +1219,27 @@ export default function createSessionMaskModule(context) {
   }
 
   function mountPage(container) {
+    // The registry owns this page section and its data-chat-tools-page identity.
+    // Render directly into it: a nested "mask" page would be hidden by setActive("session.mask").
     pageContainer = container;
-    const page = HOST_DOC.createElement('section');
-    page.className = 'tle-chat-tools-page';
-    page.dataset.chatToolsPage = 'mask';
+    const page = container;
+    page.classList.add('tle-chat-tools-page');
+    page.dataset.chatToolsPage = PAGE_ID;
     const root = HOST_DOC.createElement('div');
     root.className = 'tle-mask-hero-root';
     root.dataset.maskHeroRoot = '';
-    page.append(root);
+    page.replaceChildren(root);
     let style = HOST_DOC.getElementById(STYLE_ID);
     if (style) style.remove();
     style = HOST_DOC.createElement('style');
     style.id = STYLE_ID;
     style.textContent = STYLE_TEXT;
     (HOST_DOC.head || HOST_DOC.documentElement).appendChild(style);
-    container.replaceChildren(page);
     pageRoot = page;
-    state.chatTools.panel = container;
+    // Shared controls and render helpers query from the whole Session panel,
+    // while pageRoot remains the registry-owned page section.
+    const sessionPanel = container.parentElement || container;
+    state.chatTools.panel = sessionPanel;
     const onClick = event => {
       const actionButton = event.target?.closest?.('[data-mask-hero-action]');
       if (!actionButton || !page.contains(actionButton)) return;
@@ -1300,7 +1304,7 @@ export default function createSessionMaskModule(context) {
       style?.remove();
       if (pageRoot === page) pageRoot = null;
       if (pageContainer === container) pageContainer = null;
-      if (state.chatTools.panel === container) state.chatTools.panel = null;
+      if (state.chatTools.panel === sessionPanel) state.chatTools.panel = null;
     };
   }
 
@@ -1351,7 +1355,7 @@ export default function createSessionMaskModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.0',
+      version: '1.0.1',
       setEnabled,
       getStatus: () => Object.freeze({
         enabled: maskHeroEnabled,
