@@ -530,4 +530,4 @@ function mountTauriExtensionStructure(f){
   f.api.destroy();f.window.close();
 }
 
-console.log('Session Shortcuts 2.4.6 module tests passed.');
+console.log('Session Shortcuts 2.4.7 module tests passed.');
