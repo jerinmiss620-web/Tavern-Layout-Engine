@@ -90,11 +90,11 @@
       "version": "2.1.0",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "60f87adea4f751dd4e420a0800ddc06a786e0f79",
+      "source_commit": "4f27c7c54e38b6648f3f94b2b96a33ad2f14f164",
       "source_path": "modules/src/session-shortcuts.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/60f87adea4f751dd4e420a0800ddc06a786e0f79/modules/src/session-shortcuts.js",
-      "sha256": "3a371942c02604fd841a07e2c045d569a209ec254f93aa903e206b25e044933e",
-      "size_bytes": 34103,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/4f27c7c54e38b6648f3f94b2b96a33ad2f14f164/modules/src/session-shortcuts.js",
+      "sha256": "d370c2856e2cd32d8b220f836fdff8011869b8732f6bb533bebdaa6753f6bd97",
+      "size_bytes": 34312,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -223,5 +223,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Test Core v0.3.341；11 个模块。Session Shortcuts v2.1.0 为独立顶层模块，功能默认关闭；PC 与移动端分别配置。Test Core 固定引用不可变 Test Manifest 806191e6。Gallery Home v1.1.20 与 Session Companion v1.0.3 使用固定不可变源码；Test-only 的 Session Shortcuts、HD Avatar 与 Smoke 模块继续仅存在于 Test。"
+  "notes": "Test Core v0.3.343；11 个模块。Session Shortcuts v2.1.0 为独立顶层模块，功能默认关闭；PC 与移动端分别配置。Test Core 固定引用不可变 Test Manifest。Gallery Home v1.1.20 与 Session Companion v1.0.3 使用固定不可变源码；Test-only 的 Session Shortcuts、HD Avatar 与 Smoke 模块继续仅存在于 Test。"
 }
