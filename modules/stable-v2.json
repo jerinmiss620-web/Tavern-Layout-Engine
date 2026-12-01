@@ -184,5 +184,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Stable Core v0.3.351；9 个生产模块。Session Shortcuts v2.4.5 已修复滑动点击抑制与 TauriTavern 独立正则挂载点识别；Session Mask v1.0.1 使用唯一规范源码 modules/src/session-mask.js。HD Avatar 与 Core Services Smoke 继续仅留在 Test；legacy modules/stable.json 保持不变。"
+  "notes": "Stable Core v0.3.351；9 个生产模块。Session Shortcuts v2.4.6 已修复滑动点击抑制与 TauriTavern 独立正则挂载点识别；Session Mask v1.0.1 使用唯一规范源码 modules/src/session-mask.js。HD Avatar 与 Core Services Smoke 继续仅留在 Test；legacy modules/stable.json 保持不变。"
 }
