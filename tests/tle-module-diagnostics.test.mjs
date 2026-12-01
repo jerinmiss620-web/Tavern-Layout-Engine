@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { isNonMainBranch } from './helpers/core-test-context.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const core = read('development/organizer/TLE.js');
@@ -13,7 +14,13 @@ assert.match(developmentVersion, /^\d+\.\d+\.\d+$/);
 assert.equal(testManifest.latest_version, testManifest.release.version);
 assert.equal(stableManifest.latest_version, stableManifest.release.version);
 assert.equal(developmentVersion, stableManifest.release.version);
-assert.equal(stableCore, core, 'The Stable release must be byte-identical to the assembled Development Core.');
+if (isNonMainBranch()) {
+  assert.notEqual(stableCore, core,
+    'An in-progress performance candidate must not overwrite the immutable Stable artifact before promotion.');
+  assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
+} else {
+  assert.equal(stableCore, core, 'The Stable release must be byte-identical to the assembled Development Core.');
+}
 assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
 
 const manifestCommit = core.match(/ROOT \+ '([a-f0-9]{40})\/modules\/test\.json'/)?.[1];
