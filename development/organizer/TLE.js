@@ -9925,7 +9925,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   }
   function overrideDetails(trigger) { optionalDetailsRender('override', trigger); }
 
-  function createPanelInlineDrawer(title, expanded = false) {
+  function createLegacyPanelInlineDrawer(title, expanded = false) {
     const drawer = HOST_DOC.createElement('div');
     drawer.className = 'inline-drawer';
     const heading = HOST_DOC.createElement('div');
@@ -9948,11 +9948,11 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     return { drawer, heading, content };
   }
 
-  function wrapPanelSectionWithDrawer(section, title, expanded) {
+  function migrateLegacyPanelSectionToDrawer(section, title, expanded) {
     if (!section) return null;
     const existing = section.querySelector(':scope > .inline-drawer');
     if (existing) return existing.querySelector(':scope > .inline-drawer-content');
-    const { drawer, content } = createPanelInlineDrawer(title, expanded);
+    const { drawer, content } = createLegacyPanelInlineDrawer(title, expanded);
     for (const node of [...section.childNodes]) {
       if (node.nodeType === 1 && node.tagName === 'STRONG' && node.textContent.trim() === title) continue;
       content.appendChild(node);
@@ -9961,14 +9961,15 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     return content;
   }
 
-  function ensurePanelFoldLayout(panel) {
+  // Upgrade a panel retained by an older Core. Newly created panels render native inline drawers directly.
+  function migrateLegacyPanelFoldLayout(panel) {
     if (!panel) return;
     const sections = [...panel.querySelectorAll('.tle-section')];
     const chatSection = sections.find(section => section.querySelector('[data-tle-setting="chat-tools-enabled"]'));
-    wrapPanelSectionWithDrawer(chatSection, '聊天界面功能', true);
+    migrateLegacyPanelSectionToDrawer(chatSection, '聊天界面功能', true);
 
     const diagnosticSection = sections.find(section => section.querySelector('[data-tle-setting="diagnostic-mode"]'));
-    const diagnosticContent = wrapPanelSectionWithDrawer(diagnosticSection, '引擎体检仪', false);
+    const diagnosticContent = migrateLegacyPanelSectionToDrawer(diagnosticSection, '引擎体检仪', false);
     const hostSection = [...panel.querySelectorAll('.tle-section')].find(section =>
       [...section.children].some(child => child.tagName === 'STRONG' && child.textContent.trim() === '宿主环境'));
     if (hostSection && diagnosticContent) {
@@ -9987,7 +9988,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         const items = health.querySelector('[data-tle-module-health-items]');
         const actionGroup = health.querySelector(':scope > .tle-action-group') || health.querySelector('.tle-action-group');
         const updated = health.querySelector('[data-tle-module-health-updated]');
-        const { drawer, heading, content } = createPanelInlineDrawer('模块内部版本', false);
+        const { drawer, heading, content } = createLegacyPanelInlineDrawer('模块内部版本', false);
         if (summary) {
           summary.classList.add('tle-module-health-summary');
           heading.appendChild(summary);
@@ -10005,8 +10006,9 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     if (panel) {
       state.panel = panel;
       panel.querySelectorAll('[data-tle-chat-action-settings], .tle-chat-action-settings, .tle-chat-action-setting').forEach(node => node.remove());
+      // One-time compatibility migration for a panel that survived a Core update.
       ensureHomeFeatureSection(panel);
-      ensurePanelFoldLayout(panel);
+      migrateLegacyPanelFoldLayout(panel);
       void refreshModuleHealth();
       updateGalleryHomeVersionLabel();
       ensureCompatibilitySection(panel);
@@ -10266,8 +10268,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     // The control panel owns its lifecycle; native TT drawers may be parked.
     HOST_DOC.body.appendChild(panel);
     state.panel = panel;
-    ensureHomeFeatureSection(panel);
-      ensurePanelFoldLayout(panel);
+    // The newly created panel already contains the canonical native drawer markup.
     void refreshModuleHealth();
     updateGalleryHomeVersionLabel();
     ensureCompatibilitySection(panel);
