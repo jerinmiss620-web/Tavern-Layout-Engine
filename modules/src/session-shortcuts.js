@@ -6,7 +6,7 @@ export default function createSessionShortcutsModule(context) {
   if (!WIN || !DOC || !signal || signal.aborted || !nav?.openExtensionsPanel || !nav?.openCharacterWorldBook) {
     throw new Error('Session Shortcuts is missing a required Core service.');
   }
-  const VERSION='2.4.0', CONFIG_KEY='tle.sessionShortcuts.config.v2';
+  const VERSION='2.4.1', CONFIG_KEY='tle.sessionShortcuts.config.v2';
   const LEGACY_KEY='tle.chatTools.doubleClickTarget.v1', CONFIG_EVENT='tle-session-shortcuts-config-change';
   // Font Awesome Unicode contract: chat f27a, Session Hero f141, World Book f827,
   // Regex f00b (table-list), Tavern Helper f552 (toolbox). Reserved for a future feature: f3e0 (image-portrait).
@@ -501,6 +501,7 @@ export default function createSessionShortcutsModule(context) {
   function watchNativeTargets(){
     nativeTargetObserver?.disconnect();nativeTargetObserver=null;
     const holder=DOC.getElementById('top-settings-holder');if(!holder)return;
+    removeLegacyNavigationShortcuts();
     nativeTargetObserver=new WIN.MutationObserver(records=>{
       const changed=records.some(record=>[...record.addedNodes,...record.removedNodes].some(node=>{
         if(node?.nodeType!==1)return false;
