@@ -82,7 +82,9 @@ const localHash = verifySource(localSource, 'Local source');
 if (remote) {
   const remoteRef = process.env.GITHUB_HEAD_REF || 'main';
   const remoteBase = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + remoteRef + '/';
-  const manifestUrl = remoteBase + 'latest.json';
+  // Raw GitHub can briefly serve a cached branch manifest after a rapid sequence
+  // of commits. A cache-busting query keeps PR verification pinned to this head.
+  const manifestUrl = remoteBase + 'latest.json?_tle=' + Date.now();
   const manifestResponse = await fetch(manifestUrl, { cache: 'no-store' });
   assert.ok(manifestResponse.ok, 'Could not fetch remote latest.json: HTTP ' + manifestResponse.status);
   const remoteManifest = await manifestResponse.json();
@@ -95,7 +97,7 @@ if (remote) {
   assert.equal(remoteHash, localHash, 'Local and remote source hashes differ');
 
   const moduleManifestResponse = await fetch(
-    remoteBase + 'modules/stable-v2.json',
+    remoteBase + 'modules/stable-v2.json?_tle=' + Date.now(),
     { cache: 'no-store' },
   );
   assert.ok(moduleManifestResponse.ok, 'Could not fetch remote Stable API v2 module manifest');
