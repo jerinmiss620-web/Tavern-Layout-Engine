@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.348
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.349
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -3644,13 +3644,38 @@ body.tle-global-search-open { overflow: hidden !important; }
       }
       #${ID.panel} .tle-info-setting {
         display: grid;
-        grid-template-columns: minmax(0,1fr) auto auto auto;
+        grid-template-columns: minmax(0,1fr) repeat(3,48px);
         align-items: center;
-        gap: 10px;
+        gap: 8px 6px;
+        min-width: 0;
         font-size: .9em;
       }
-      #${ID.panel} .tle-info-setting small { opacity: .65; }
-      #${ID.panel} .tle-info-setting input { margin: 0; }
+      #${ID.panel} .tle-info-setting > span:first-child {
+        min-width: 0;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+      }
+      #${ID.panel} .tle-info-setting > label,
+      #${ID.panel} .tle-info-setting > .tle-info-option-disabled {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        width: 48px;
+        min-height: 34px;
+        margin: 0;
+        padding: 0;
+      }
+      #${ID.panel} .tle-info-setting small { opacity: .65; line-height: 1.2; }
+      #${ID.panel} .tle-info-setting input { margin: 0; flex: 0 0 auto; }
+      #${ID.panel} .tle-info-option-disabled {
+        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, currentColor));
+        opacity: .42;
+        pointer-events: none;
+        user-select: none;
+      }
+      #${ID.panel} .tle-info-option-disabled > i { font-size: .86em; line-height: 1; }
       #${ID.panel} .tle-info-subheading {
         display: block;
         margin-top: 14px;
@@ -5482,13 +5507,106 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         }
       }
 
-      /* Optional package actions use compact horizontal rows while retaining native Tavern button skin. */
+      /* Optional packages are separate, theme-aware cards; actions stay in each card footer. */
+      #${ID.panel} .tle-optional-package-list {
+        display: grid;
+        gap: 12px;
+        min-width: 0;
+        margin-top: 12px;
+      }
+      #${ID.panel} .tle-optional-card {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 9px;
+        min-width: 0;
+        padding: 12px;
+        border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 70%, transparent);
+        border-radius: 12px;
+        background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 16%, transparent);
+      }
+      #${ID.panel} .tle-optional-card-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 8px;
+        min-width: 0;
+      }
+      #${ID.panel} .tle-optional-heading-copy {
+        display: grid;
+        flex: 1 1 auto;
+        gap: 5px;
+        min-width: 0;
+      }
+      #${ID.panel} .tle-optional-title-line {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 5px 8px;
+        min-width: 0;
+      }
+      #${ID.panel} .tle-optional-title-line > strong {
+        min-width: 0;
+        font-size: .98em;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+      }
+      #${ID.panel} .tle-optional-version {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        padding: 2px 7px;
+        border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 70%, transparent);
+        border-radius: 999px;
+        font-size: .72em;
+        line-height: 1.3;
+        opacity: .72;
+        white-space: nowrap;
+      }
+      #${ID.panel} .tle-optional-summary {
+        margin: 0;
+        font-size: .84em;
+        line-height: 1.45;
+        opacity: .78;
+        overflow-wrap: anywhere;
+      }
+      #${ID.panel} .tle-optional-meta {
+        display: grid;
+        gap: 4px;
+        min-width: 0;
+        font-size: .78em;
+        line-height: 1.45;
+        opacity: .72;
+      }
+      #${ID.panel} .tle-optional-entry { overflow-wrap: anywhere; }
+      #${ID.panel} .tle-optional-more {
+        display: grid !important;
+        flex: 0 0 32px;
+        place-items: center;
+        width: 32px !important;
+        min-width: 32px !important;
+        height: 30px;
+        margin: 0 !important;
+        padding: 0 !important;
+        border-radius: 8px;
+      }
+      #${ID.panel} .tle-optional-status {
+        margin: 0;
+        padding: 7px 9px;
+        border-radius: 8px;
+        background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 18%, transparent);
+        font-size: .78em;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+      }
       #${ID.panel} .tle-optional-card .tle-optional-actions {
         display: flex !important;
         flex-flow: row wrap !important;
         align-items: center;
         justify-content: flex-start;
-        gap: 6px;
+        gap: 7px;
+        min-width: 0;
+        padding-top: 8px;
+        border-top: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 55%, transparent);
       }
       #${ID.panel} .tle-optional-card .tle-optional-actions > .menu_button {
         display: inline-flex !important;
@@ -5502,6 +5620,10 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       }
       #${ID.panel} .tle-optional-card .tle-optional-actions > .menu_button[hidden] {
         display: none !important;
+      }
+      @media (max-width: 480px) {
+        #${ID.panel} .tle-optional-card { gap: 8px; padding: 10px; }
+        #${ID.panel} .tle-optional-card .tle-optional-actions { gap: 6px; }
       }
 
       /* TLE-owned button labels never wrap. Native Tavern controls outside these roots are untouched. */
@@ -6237,7 +6359,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         <div class="tle-info-setting" data-info-setting="${item.id}">
           <span>${item.title}</span>
           <label><small>显示</small> <input type="checkbox" data-info-option="visible" ${setting.visible ? 'checked' : ''}></label>
-          ${item.id !== 'characterWorldBook' ? `<label><small>快切</small> <input type="checkbox" data-info-option="quick" ${setting.quick ? 'checked' : ''} ${setting.visible ? '' : 'disabled'}></label>` : '<small>仅跳转</small>'}
+          ${item.id !== 'characterWorldBook' ? `<label><small>快切</small><input type="checkbox" data-info-option="quick" ${setting.quick ? 'checked' : ''} ${setting.visible ? '' : 'disabled'}></label>` : '<span class="tle-info-option-disabled" role="img" aria-label="快切不可用" title="当前角色世界书仅支持跳转"><small>快切</small><i class="fa-solid fa-ban" aria-hidden="true"></i></span>'}
           ${item.jump
             ? `<label><small>跳转</small> <input type="checkbox" data-info-option="jump" ${setting.jump ? 'checked' : ''} ${setting.visible ? '' : 'disabled'}></label>`
             : '<span></span>'}
@@ -9440,25 +9562,30 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     const esc = optionalEscapeText;
     const extra = kind === 'override' ? ' data-tle-optional-override' : '';
     return [
-      '<section class="tle-optional-card"' + extra + '>',
-      '<div class="tle-optional-heading">',
-        '<div class="tle-optional-heading-copy">',
-          '<strong>' + esc(data.name) + '</strong>',
-          '<small class="tle-muted tle-optional-summary">' + esc(data.summary) + '</small>',
-          '<small class="tle-muted tle-optional-meta">版本：' + esc(data.version) + ' · 作者：' + esc(data.author) + '</small>',
-          '<small class="tle-muted tle-optional-entry">入口：' + esc(data.entry) + '</small>',
+      '<article class="tle-optional-card" data-tle-optional-kind="' + kind + '"' + extra + '>',
+        '<header class="tle-optional-card-header">',
+          '<div class="tle-optional-heading-copy">',
+            '<div class="tle-optional-title-line">',
+              '<strong>' + esc(data.name) + '</strong>',
+              '<span class="tle-optional-version">' + esc(data.version) + '</span>',
+            '</div>',
+            '<p class="tle-optional-summary">' + esc(data.summary) + '</p>',
+          '</div>',
+          '<button type="button" class="menu_button tle-optional-more" data-tle-optional-action="details" aria-label="更多：查看' + esc(data.name) + '完整介绍和使用方式" title="更多 · 功能与使用说明"><i class="fa-solid fa-ellipsis" aria-hidden="true"></i></button>',
+        '</header>',
+        '<div class="tle-optional-meta">',
+          '<span class="tle-optional-author">作者：' + esc(data.author) + '</span>',
+          '<span class="tle-optional-entry">入口：' + esc(data.entry) + '</span>',
         '</div>',
-        '<button type="button" class="menu_button tle-optional-more" data-tle-optional-action="details" aria-label="更多：查看' + esc(data.name) + '完整介绍和使用方式" title="更多 · 功能与使用说明"><span aria-hidden="true">···</span></button>',
-      '</div>',
-      '<p class="tle-muted" data-tle-optional-status aria-live="polite">正在检查酒馆助手脚本库…</p>',
-      '<div class="tle-optional-actions">',
-        '<button type="button" class="menu_button" data-tle-optional-action="install">安装并启用</button>',
-        '<button type="button" class="menu_button" data-tle-optional-action="enable" hidden>启用</button>',
-        '<button type="button" class="menu_button" data-tle-optional-action="disable" hidden>停用</button>',
-        '<button type="button" class="menu_button" data-tle-optional-action="remove" hidden>卸载脚本</button>',
-        '<button type="button" class="menu_button" data-tle-optional-action="refresh">刷新状态</button>',
-      '</div>',
-      '</section>'
+        '<p class="tle-optional-status" data-tle-optional-status aria-live="polite">正在检查酒馆助手脚本库…</p>',
+        '<div class="tle-optional-actions">',
+          '<button type="button" class="menu_button" data-tle-optional-action="install">安装并启用</button>',
+          '<button type="button" class="menu_button" data-tle-optional-action="enable" hidden>启用</button>',
+          '<button type="button" class="menu_button" data-tle-optional-action="disable" hidden>停用</button>',
+          '<button type="button" class="menu_button" data-tle-optional-action="remove" hidden>卸载脚本</button>',
+          '<button type="button" class="menu_button" data-tle-optional-action="refresh">刷新状态</button>',
+        '</div>',
+      '</article>'
     ].join('');
   }
   function optionalDetailsRender(kind, trigger) {
@@ -9905,14 +10032,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.348 · 快捷入口、功能包与 API 快切修复</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.349 · 快捷入口、功能包与 API 快切修复</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.348</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.349</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -10072,8 +10199,10 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           </div>
           <div class="inline-drawer-content">
             <p class="tle-muted">按需下载独立脚本，安装到酒馆助手的全局脚本库。未安装的功能不会执行；安装后仍可在酒馆助手中独立管理。</p>
-            ${optionalCardMarkup('wallpaper')}
-            ${optionalCardMarkup('override')}
+            <div class="tle-optional-package-list">
+              ${optionalCardMarkup('wallpaper')}
+              ${optionalCardMarkup('override')}
+            </div>
           </div>
         </div>
       </section>
@@ -15930,7 +16059,7 @@ function createTLEGalleryHome(window, document) {
         }
     }
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.348';
+    const VERSION = '0.3.349';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -18869,7 +18998,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.348',
+    coreVersion: '0.3.349',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -19046,7 +19175,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.348',
+    version: '0.3.349',
     ready: false,
     destroy,
     state,
@@ -19785,5 +19914,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.348 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.349 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();

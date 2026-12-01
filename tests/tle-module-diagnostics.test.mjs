@@ -9,7 +9,7 @@ const stableCore = read(stableManifest.release.source_path);
 const testCore = read(testManifest.release.source_path);
 const developmentVersion = core.match(/Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
 
-assert.equal(developmentVersion, '0.3.348');
+assert.match(developmentVersion, /^\d+\.\d+\.\d+$/);
 assert.equal(testManifest.latest_version, testManifest.release.version);
 assert.equal(stableManifest.latest_version, stableManifest.release.version);
 assert.equal(developmentVersion, testManifest.release.version);
