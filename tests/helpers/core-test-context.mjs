@@ -776,7 +776,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
     }
     }
     normalized = replaceOnce(normalized,
-      '  galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);'
+      '  galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);',
       '  hdAvatarEngine = createTLEHDAvatarEngine(SCRIPT_WIN, HOST_WIN, HOST_DOC);\n  galleryHome = createTLEGalleryHome(HOST_WIN, HOST_DOC);',
       'HD Avatar fallback');
       // Stable Core v0.3.304 still owned Floor business logic. Stable v0.3.313
