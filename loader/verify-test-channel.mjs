@@ -179,7 +179,7 @@ assert.ok(galleryStart >= 0 && galleryEnd > galleryStart, 'Embedded Gallery Home
 assert.ok(tleBytes.toString('utf8').slice(galleryStart, galleryEnd).includes("const VERSION = '" + release.version + "';"), 'Embedded Gallery Home version must match the Test Core version');
 assert.ok(tleBytes.toString('utf8').includes('const coreModuleServices = Object.freeze('));
 assert.ok(tleBytes.toString('utf8').includes("services: coreModuleServices,"));
-assert.ok(tleBytes.toString('utf8').includes('cab0dcbc4d319d69c8d7b3557b037c7a2ee7c7ec/modules/test.json'), 'Test Core must pin its immutable Test module manifest');
+assert.ok(tleBytes.toString('utf8').includes('994307281fe77232948067e3d5c4432672de896a/modules/test.json'), 'Test Core must pin its immutable Test module manifest');
 assert.ok(tleBytes.toString('utf8').includes('TLE_SESSION_PAGE_REGISTRY_START'));
 assert.ok(tleBytes.toString('utf8').includes('sessionPageRegistry.core.mountUI(panel'));
 assert.ok(tleBytes.toString('utf8').includes("'session-pages': sessionPageRegistry.service"));

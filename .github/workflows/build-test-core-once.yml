@@ -1,0 +1,79 @@
+name: One-shot Test Core candidate builder
+on:
+  push:
+    branches:
+      - feature/session-shortcuts-v2-20261201
+permissions:
+  contents: write
+jobs:
+  build-test-core:
+    if: contains(github.event.head_commit.message, '[build-test-core]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Assemble Test Core from authoritative sources
+        run: |
+          node scripts/build-core.mjs --version 0.3.343
+          mkdir -p test-releases/v0.3.343
+          cp development/organizer/TLE.js test-releases/v0.3.343/TLE.js
+          cat > test-releases/v0.3.343/CHANGELOG.md <<'EOF'
+          # v0.3.343
+
+          - Session Shortcuts 2.1.0: native top-bar drawer icons, collapsible settings, explicit swipe origin and corrected extension-fold state handling.
+          - Superseding navigation cancels stale in-flight targets and target changes rebuild their native entry.
+          - Test Loader remains 0.3.8; Stable releases are unchanged.
+          EOF
+          cat > test-releases/v0.3.343/VALIDATION.md <<'EOF'
+          # Test v0.3.343 validation
+
+          - Candidate Core assembled by scripts/build-core.mjs from authoritative development sources.
+          - Automated regression verification is pending the follow-up CI run.
+          - SillyTavern / TauriTavern PC and iPhone interaction checks remain pending.
+          EOF
+          node --input-type=module <<'NODE'
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const source = readFileSync('test-releases/v0.3.343/TLE.js', 'utf8');
+          const importPackage = {
+            type: 'script',
+            enabled: false,
+            id: 'a5b1f3d9-6c42-4e81-9d07-31f5c8a2e640',
+            name: 'TLE 0.3.343 Test Core',
+            info: '**简介：** TLE Test Core v0.3.343，更新自定义快捷入口模块 2.1.0：原生顶栏图标、折叠设置、滑动起点说明与导航状态修复。\n\n**使用方式：** 使用 Test Loader 0.3.8 自动更新；在引擎面板中开启自定义快捷入口，分别配置 PC 与手机的入口和呈现方式。\n\n**注意事项：** 自定义快捷入口默认关闭。支持酒馆助手脚本管理、原生正则和当前角色绑定世界书；Stable 尚未晋升。\n\n**作者：** 小松鼠 & ChatGPT（小松7）。',
+            content: source,
+          };
+          writeFileSync('test-releases/v0.3.343/TLE-0.3.343-TEST-import.json', JSON.stringify(importPackage, null, 2) + '\n');
+          NODE
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add development/organizer/TLE.js test-releases/v0.3.343
+          git commit -m "build: stage Test Core v0.3.343 candidate"
+          export CORE_COMMIT="$(git rev-parse HEAD)"
+          node --input-type=module <<'NODE'
+          import { createHash } from 'node:crypto';
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const path = 'test-releases/v0.3.343/TLE.js';
+          const source = readFileSync(path, 'utf8');
+          const manifest = JSON.parse(readFileSync('channels/test.json', 'utf8'));
+          const coreCommit = process.env.CORE_COMMIT;
+          manifest.latest_version = '0.3.343';
+          manifest.release = {
+            version: '0.3.343',
+            source_path: path,
+            source_commit: coreCommit,
+            source_url: `https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/${coreCommit}/${path}`,
+            changelog_path: 'test-releases/v0.3.343/CHANGELOG.md',
+            sha256: createHash('sha256').update(source, 'utf8').digest('hex'),
+            size_bytes: Buffer.byteLength(source, 'utf8'),
+          };
+          manifest.status = 'TEST Core v0.3.343 · Session Shortcuts v2.1.0 · Test Loader 0.3.8 unchanged · awaiting ST/TT device validation.';
+          writeFileSync('channels/test.json', JSON.stringify(manifest, null, 2) + '\n');
+          NODE
+          git rm .github/workflows/build-test-core-once.yml
+          git add channels/test.json
+          git commit -m "release: advance Test channel to Core v0.3.343"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
