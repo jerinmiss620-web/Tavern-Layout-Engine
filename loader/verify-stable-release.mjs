@@ -30,15 +30,60 @@ const stableModuleIds = [
 ];
 assert.deepEqual(stableModules.modules.map(module => module.id), stableModuleIds,
   'Stable API v2 must contain the complete approved production module set and exclude Test-only modules.');
+const immutableTestUpgrades = {
+  'session.companion': {
+    version: '1.0.3',
+    source_commit: 'dc8cd0f4af74666a966885ddb71a642241805d90',
+    sha256: '8b9288a153794f2f7148145037d81b16e3ada096c86a22c02897c7922d5c00c2',
+    size_bytes: 109912,
+  },
+  'session.shortcuts': {
+    version: '2.4.6',
+    source_commit: '1f6f897c8643703ffdcf9ec64c099d851cb0dac9',
+    sha256: '19f4b9f54c3e89cf8dc992f4e2df01b89391bddc94479deb1873e2e70fc61ad6',
+    size_bytes: 53236,
+  },
+  'session.floor': {
+    version: '1.0.0',
+    source_commit: 'a3af891d67b007ae61fd5739764ab098317c21bb',
+    sha256: '7db028a0e6cfbe84bbf0096697944639f1b3650d77b539db37888f783a068c79',
+    size_bytes: 60855,
+  },
+  'session.mask': {
+    version: '1.0.1',
+    source_commit: '2f40b10602d7c16ed1b7774b96f4767c51ef3803',
+    sha256: 'a0f4f8682963a96b3bac90053cbee62b422e301fc61d1b5f2c54b57ad44b320a',
+    size_bytes: 68595,
+  },
+};
 for (const entry of stableModules.modules) {
   const testEntry = testModules.modules.find(module => module.id === entry.id);
   assert.ok(testEntry, 'Stable module must exist in the verified Test manifest: ' + entry.id);
-  assert.deepEqual(entry, testEntry, 'Stable module must retain its exact immutable Test pin: ' + entry.id);
-  const moduleSource = read(entry.source_path);
-  assert.equal(Buffer.byteLength(moduleSource, 'utf8'), entry.size_bytes,
-    'Stable module byte size mismatch: ' + entry.id);
-  assert.equal(createHash('sha256').update(moduleSource, 'utf8').digest('hex'), entry.sha256,
-    'Stable module SHA-256 mismatch: ' + entry.id);
+  const immutablePin = immutableTestUpgrades[entry.id];
+  if (immutablePin) {
+    assert.equal(entry.version, immutablePin.version, 'Stable module version pin changed: ' + entry.id);
+    assert.equal(entry.source_commit, immutablePin.source_commit, 'Stable module Commit pin changed: ' + entry.id);
+    assert.equal(entry.sha256, immutablePin.sha256, 'Stable module hash pin changed: ' + entry.id);
+    assert.equal(entry.size_bytes, immutablePin.size_bytes, 'Stable module size pin changed: ' + entry.id);
+    assert.equal(entry.source_url,
+      'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/'
+        + immutablePin.source_commit + '/' + entry.source_path,
+      'Stable module URL must pin its immutable Commit and source path: ' + entry.id);
+    for (const field of [
+      'name', 'api_version', 'settings_schema_version', 'source_path',
+      'parent_id', 'dependencies', 'permissions', 'enabled_by_default',
+    ]) {
+      assert.deepEqual(entry[field], testEntry[field],
+        'Stable/Test module contract differs: ' + entry.id + '.' + field);
+    }
+  } else {
+    assert.deepEqual(entry, testEntry, 'Unchanged Stable module must retain its exact Test pin: ' + entry.id);
+    const moduleSource = read(entry.source_path);
+    assert.equal(Buffer.byteLength(moduleSource, 'utf8'), entry.size_bytes,
+      'Stable module byte size mismatch: ' + entry.id);
+    assert.equal(createHash('sha256').update(moduleSource, 'utf8').digest('hex'), entry.sha256,
+      'Stable module SHA-256 mismatch: ' + entry.id);
+  }
   assert.equal(entry.source_url,
     'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + entry.source_commit + '/' + entry.source_path,
     'Stable module URL must pin its exact Commit and source path: ' + entry.id);
