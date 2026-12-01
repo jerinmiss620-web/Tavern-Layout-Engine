@@ -399,4 +399,4 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   f.api.destroy(); f.window.close();
 }
 
-console.log('Session Shortcuts 2.4.1 module tests passed.');
+console.log('Session Shortcuts 2.4.2 module tests passed.');
