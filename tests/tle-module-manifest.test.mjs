@@ -223,7 +223,7 @@ assert.equal(sessionMask.parent_id, stableSessionMask.parent_id);
 assert.deepEqual(sessionMask.dependencies, stableSessionMask.dependencies);
 assert.deepEqual(sessionMask.permissions, stableSessionMask.permissions);
 assert.equal(sessionMask.enabled_by_default, stableSessionMask.enabled_by_default);
-assert.equal(sessionMask.source_path, stableSessionMask.source_path);
+assert.equal(stableSessionMask.source_path, 'modules/src/session-mask.js');
 assert.deepEqual(stableV2.modules, [session, sessionCompanion, sessionFloor, stableSessionMask, organizerContent, galleryHome, chatFade, chatScrollBottom],
   'Stable API v2 must retain its published immutable pins; Test-only module upgrades must not alter Stable.');
 assert.equal(stableV2.modules.some(module => module.id === 'session.shortcuts'), false,
