@@ -1362,7 +1362,7 @@ export default function createSessionMaskModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.1',
+      version: '1.0.2',
       setEnabled,
       getStatus: () => Object.freeze({
         enabled: maskHeroEnabled,
