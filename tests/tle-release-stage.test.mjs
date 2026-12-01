@@ -21,10 +21,12 @@ const originalDevelopment = read(root, 'development/organizer/TLE.js');
 const testModuleManifestRoot = "const ROOT = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';";
 const testModuleManifestPath = "ROOT + 'main/modules/test.json'";
 const usesCanonicalTestManifest = source => source.includes(testModuleManifestRoot)
-  && source.includes(testModuleManifestPath);
+  && /const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ 'main\/modules\/test\.json'/.test(source);
 assert.ok(usesCanonicalTestManifest(originalDevelopment),
   'Development Core must resolve the current Test module manifest.');
-const next = plan.core.split('.').map(Number);
+const currentDevelopmentVersion = originalDevelopment.match(/Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
+assert.match(currentDevelopmentVersion, /^\d+\.\d+\.\d+$/);
+const next = currentDevelopmentVersion.split('.').map(Number);
 next[2] += 1;
 const candidateVersion = next.join('.');
 const stableCorePath = 'releases/v' + plan.core + '/TLE.js';
@@ -127,9 +129,11 @@ try {
 
   assert.ok(usesCanonicalTestManifest(development),
     'the canonical Test module-manifest URL must remain unchanged during Core versioning');
-  const testManifestUrlToken = "ROOT + 'main/modules/test.json'";
-  assert.equal(development.split(testManifestUrlToken).length - 1, 1,
-    'Core versioning must keep exactly one current Test manifest URL');
+  const testManifestRoutes = [...development.matchAll(/const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ '([^']+)'/g)];
+  assert.equal(testManifestRoutes.length, 1,
+    'Core versioning must keep exactly one explicit Test module manifest route');
+  assert.equal(testManifestRoutes[0][1], 'main/modules/test.json',
+    'Core versioning must preserve the current Test manifest URL');
   assert.equal(installer.content, candidate, 'the disabled candidate backup installer must embed the exact Core');
   assert.equal(installer.enabled, false, 'candidate backup installers must remain disabled');
   assert.ok(read(temp, candidatePath.replace(/[^/]+$/, 'CHANGELOG.md')).includes('v' + candidateVersion));
