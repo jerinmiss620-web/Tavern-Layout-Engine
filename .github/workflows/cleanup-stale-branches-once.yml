@@ -22,7 +22,6 @@ jobs:
           script: |
             const { owner, repo } = context.repo;
             const allowlist = [
-              { name: 'feature/freesia-override-scrollbar-v1.88.7-20261128', sha: '61b5663f657143d496265ad0f21395ccef3112c9' },
               { name: 'feature/gallery-home-standalone-20261126', sha: 'b5e4836423d4ef93db9ed66d2d8285b8af280da2' },
               { name: 'feature/optional-package-redesign-info-align-20261201', sha: '807301b47cbb2fe14d5886d1362a11e1d06a2e7f' },
               { name: 'feature/organizer-nav-worldbooks-20261125', sha: 'eb6115e82d5a31648d2d97f171095b34ad05fca0' },
@@ -43,7 +42,8 @@ jobs:
             const protectedRefs = new Set([
               'main',
               'integration/phase-3.6.3-scroll-bottom-20261130',
-              'archive/legacy-test-loader-feed-20261201'
+              'archive/legacy-test-loader-feed-20261201',
+              'feature/freesia-override-scrollbar-v1.88.7-20261128'
             ]);
             for (const item of allowlist) {
               if (protectedRefs.has(item.name)) throw new Error('Protected branch in cleanup allowlist: ' + item.name);
