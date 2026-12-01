@@ -53,7 +53,7 @@ const sessionShortcuts = test.modules.find(module => module.id === 'session.shor
 assert.equal(sessionShortcuts.parent_id, null);
 assert.equal(sessionShortcuts.version, '2.4.7');
 assert.deepEqual(sessionCompanion.permissions, ['services:session-pages', 'services:chat-context', 'services:resource-catalog', 'services:quick-ui', 'host:window', 'host:document']);
-assert.equal(sessionMask.version, '1.0.2');
+assert.equal(sessionMask.version, '1.0.3');
 assert.equal(sessionMask.api_version, 2);
 assert.equal(sessionMask.parent_id, 'session');
 assert.deepEqual(sessionMask.permissions, ['services:session-pages', 'services:chat-context', 'host:window', 'host:document']);
