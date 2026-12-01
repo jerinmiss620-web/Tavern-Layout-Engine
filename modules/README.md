@@ -23,7 +23,7 @@ Stable API v2 当前发布 **9 个模块**：
 | `session` | 会话侠父模块、Session 页面注册 | 父模块 |
 | `session.floor` | 楼层侠 | `session` 子模块 |
 | `session.companion` | 配套侠 | `session` 子模块 |
-| `session.mask` | 打码侠 | `session` 子模块 |
+| `session.mask` | 伪装侠 | `session` 子模块 |
 | `session.shortcuts` | 自定义快捷入口；复用酒馆原生顶栏与抽屉导航，不复制管理界面 | 独立模块 |
 | `organizer.content` | 整理侠内容管理 | 独立模块 |
 | `gallery.home` | 记录预览 | 独立模块 |
@@ -79,7 +79,7 @@ Test 清单：[`modules/test.json`](./test.json)。
 | Session 父模块 | `modules/src/session-parent.js` |
 | 楼层侠 | `modules/src/session-floor.js` |
 | 配套侠 | `modules/src/session-companion.js` |
-| 打码侠 | `modules/src/session-mask.js` |
+| 伪装侠 | `modules/src/session-mask.js` |
 | 自定义快捷入口 | `modules/src/session-shortcuts.js` |
 | 整理侠内容管理 | `modules/src/organizer-content.js` |
 | 记录预览 | `development/gallery-home/gallery-home.js` |
