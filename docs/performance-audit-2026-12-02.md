@@ -5,7 +5,7 @@
 - Repository baseline: `main@24dcf0d1efaa9ace56cbce5a3ceacc191fec79aa`.
 - Reviewed the Core runtime, Module Kernel/Loader, and the principal feature modules: Session Shortcuts, Session Floor, Session Mask, Session Companion, Gallery Home, Chat Fade, Chat Scroll Bottom, Organizer Content, and HD Avatar.
 - This is a **static source audit**, not a device benchmark. The findings below identify work that can be triggered frequently or scales with chat/DOM size; they do not claim a measured frame-rate or CPU regression on the user's machine.
-- No runtime code, module manifest, release feed, Stable artifact, Loader, or Bootstrap was changed in this audit commit.
+- The initial audit-report commit changed documentation only. A follow-up candidate commit in this branch applies two low-risk Core cleanups: the theme/info observer no longer subscribes to character-data changes, and the Advanced Formatting one-shot observer is disconnected after successful initialization. Stable artifacts, module manifests, release feeds, Loader, and Bootstrap remain unchanged.
 
 ## Executive summary
 
@@ -111,7 +111,7 @@ Each live picker can create a document-element subtree observer whose only purpo
 
 | Priority | Work | Expected benefit | Regression risk |
 |---|---|---|---|
-| 1 | Remove unused Core character-data observation; merge duplicate reasoning observer; disconnect one-shot initializer | Fewer background callbacks and one fewer persistent observer | Low, with mount/unmount tests |
+| 1 | Remove unused Core character-data observation; disconnect one-shot initializer | Fewer background callbacks and one fewer persistent observer | Low; implemented in this PR candidate, CI pending |
 | 2 | Narrow Global Search observer lifecycle/scope | Large reduction while search is closed | Medium; preserve highlight recovery |
 | 3 | HD Avatar incremental mutation processing | Avoid full-document scans after local avatar changes | Medium; preserve native avatar reload behavior |
 | 4 | Session Shortcuts body observer guards | Reduce work during ordinary chat rendering | Low–medium; preserve late-mount detection |
