@@ -176,7 +176,9 @@ assert.ok(tleBytes.toString('utf8').includes("if (WIN?.__TAURITAVERN__ || WIN?._
   'TT-native avatar bypass must detect the TauriTavern host before installing the ST avatar engine.');
 assert.ok(tleBytes.toString('utf8').includes("owner: 'TT-native'"),
   'TT-native avatar bypass must retain its explicit host-ownership marker.');
-assert.ok(tleBytes.toString('utf8').includes('moduleLoaderReady = moduleLoader.start()'), 'Core must retain the module-loader readiness promise');
+assert.match(tleBytes.toString('utf8'),
+  /moduleLoaderReady = (?:performanceSampler\.measure\('core\.module-loader\.startup',\s*\(\)\s*=>\s*moduleLoader\.start\(\)\)|moduleLoader\.start\(\))/,
+  'Core must retain the module-loader readiness promise, including the optional performance-sampler wrapper.');
 assert.ok(tleBytes.toString('utf8').includes('refreshModuleHealth();' + String.fromCharCode(10) + '      return true;'), 'Module health must refresh after Loader startup');
 const galleryStart = tleBytes.toString('utf8').indexOf('/* TLE_GALLERY_HOME_START */');
 const galleryEnd = tleBytes.toString('utf8').indexOf('/* TLE_GALLERY_HOME_END */', galleryStart);
