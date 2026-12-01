@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.347",
+  "latest_version": "0.3.348",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.347",
-    "source_path": "test-releases/v0.3.347/TLE.js",
-    "source_commit": "2943a51ee7fc658a53dd87d2933448bed1f487f2",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2943a51ee7fc658a53dd87d2933448bed1f487f2/test-releases/v0.3.347/TLE.js",
-    "changelog_path": "test-releases/v0.3.347/CHANGELOG.md",
-    "sha256": "7be6f181ab7a83f661dae53aa2b66d14c51662dc318d5bf15af988cd5cbf5c77",
-    "size_bytes": 939881
+    "version": "0.3.348",
+    "source_path": "test-releases/v0.3.348/TLE.js",
+    "source_commit": "c7bf1e9484aac7973462955d9be9e99cc912f418",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c7bf1e9484aac7973462955d9be9e99cc912f418/test-releases/v0.3.348/TLE.js",
+    "changelog_path": "test-releases/v0.3.348/CHANGELOG.md",
+    "sha256": "0fe323d1ffa012ef049496ff8e50cbc50c610082eceb915865d7bd2583bb519c",
+    "size_bytes": 940611
   },
-  "status": "TEST Core v0.3.347 · GitHub Actions PASS (full regression, Stable baseline, remote Test artifacts, Stable API v2 manifest and runtime-chain replay) · Session Mask Test 1.0.1 isolated · Stable Mask 1.0.0 unchanged · Session Shortcuts 2.4.2 · Manual ST/TT validation pending.",
+  "status": "TEST Core v0.3.348 · Automated verification pending · Session Mask Test 1.0.1 and Session Shortcuts 2.4.2 unchanged · Stable Core v0.3.315, Stable Loader 0.3.7, Test Loader 0.3.8 and Bootstrap 1.0.6 unchanged.",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
