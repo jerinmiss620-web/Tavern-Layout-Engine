@@ -525,12 +525,15 @@ function restoreSessionShortcutsForStableComparison(source, reference) {
   ]) {
     normalized = replaceFunctionFromReference(normalized, reference, name);
   }
-  normalized = replaceOnce(
-    normalized,
-    "  HOST_DOC.addEventListener('tle-session-shortcuts-config-change', queueChatShortcutRefresh, { signal: state.abort.signal });\n",
-    '',
-    'Session Shortcuts configuration refresh listener',
-  );
+  const stableConfigRefreshListener = "  HOST_DOC.addEventListener('tle-session-shortcuts-config-change', queueChatShortcutRefresh, { signal: state.abort.signal });\n";
+  if (!reference.includes(stableConfigRefreshListener)) {
+    normalized = replaceOnce(
+      normalized,
+      stableConfigRefreshListener,
+      '',
+      'Session Shortcuts configuration refresh listener',
+    );
+  }
   if (hasStableChatToolsDoubleClick) {
     normalized = replaceOnce(
       normalized,
