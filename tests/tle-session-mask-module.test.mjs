@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import createSessionMaskModule from '../modules/candidates/session-mask.js';
+import createSessionMaskModule from '../modules/src/session-mask.js';
 import { createSessionPageRegistry } from '../development/core/session-page-registry.js';
 
 const dom = new JSDOM('<!doctype html><html><head></head><body><div id="chat"></div><section id="panel"><nav class="tle-chat-tools-tabs"></nav></section></body></html>', {
