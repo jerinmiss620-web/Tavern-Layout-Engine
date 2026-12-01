@@ -590,8 +590,8 @@ export function normalizeCoreSource(source, referenceSource = null) {
         + referenceSource.slice(referenceThemeObserverStart, referenceThemeObserverEnd)
         + normalized.slice(currentThemeObserverEnd);
       normalized = replaceFunctionFromReference(normalized, referenceSource, 'initializeReasoningDisclosure');
-      if (/^  function markReasoningDisclosureInitialized\\(/m.test(normalized)
-        && !/^  function markReasoningDisclosureInitialized\\(/m.test(referenceSource)) {
+      if (/^  function markReasoningDisclosureInitialized\(/m.test(normalized)
+        && !/^  function markReasoningDisclosureInitialized\(/m.test(referenceSource)) {
         normalized = removeFunctionBlock(normalized, 'markReasoningDisclosureInitialized');
       }
       // Engine Panel presentation is intentionally being reorganized in the
