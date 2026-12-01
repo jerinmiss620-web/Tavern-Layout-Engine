@@ -86,7 +86,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const firstSelect=settings.querySelector('[data-shortcuts-target][data-profile="desktop"]');
   const nativeGroup=[...firstSelect.querySelectorAll('optgroup')].find(group=>group.label==='酒馆原生顶栏图标');
   assert.ok(nativeGroup,'Settings must expose a dynamic native top-bar icon group.');
-  assert.deepEqual([...nativeGroup.options].map(option=>option.value),[
+  assert.deepEqual(Array.from(nativeGroup.querySelectorAll('option')).map(option=>option.value),[
     'native:drawer:ai-config-button','native:drawer:sys-settings-button','native:drawer:extensions-settings-button',
   ]);
   assert.equal(settings.querySelectorAll('[data-shortcuts-target-row]').length,6,'The three-slot limit remains per device.');
