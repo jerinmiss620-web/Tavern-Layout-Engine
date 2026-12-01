@@ -166,7 +166,23 @@ assert.ok(tleBytes.toString('utf8').includes('suppliedSignal !== signal'));
 assert.ok(tleBytes.toString('utf8').includes('data-tle-module-health'), 'Test-only module health panel must be present');
 assert.ok(tleBytes.toString('utf8').includes('data-tle-action="refresh-module-health"'), 'Read-only refresh control must be present');
 assert.ok(tleBytes.toString('utf8').includes('function collectModuleRuntimeSnapshot()'), 'Module runtime snapshot must be exposed to diagnostics');
-assert.ok(tleBytes.toString('utf8').includes('列出当前更新通道的全部独立模块及子模块内部版本'), 'Module health UI must be shared by Stable and Test');
+const moduleHealthCoreText = tleBytes.toString('utf8');
+const moduleHealthUpdateIndex = moduleHealthCoreText.indexOf('data-tle-update-details');
+const moduleHealthMarkupIndex = moduleHealthCoreText.indexOf('<div class="tle-module-health" data-tle-module-health>', moduleHealthUpdateIndex);
+const engineDiagnosticsIndex = moduleHealthCoreText.indexOf('data-tle-engine-diagnostics');
+const diagnosticsFooterIndex = moduleHealthCoreText.indexOf('<footer class="tle-muted tle-author-credit"', engineDiagnosticsIndex);
+assert.ok(moduleHealthUpdateIndex >= 0 && moduleHealthMarkupIndex > moduleHealthUpdateIndex
+  && moduleHealthMarkupIndex < engineDiagnosticsIndex,
+  'Test module versions must be nested under Version & Update, not the diagnostics section.');
+assert.ok(moduleHealthCoreText.includes('模块内部版本'));
+assert.ok(moduleHealthCoreText.includes('显示当前更新通道的独立模块及子模块内部版本；只读检查，不执行启停或设置操作。'));
+assert.ok(moduleHealthCoreText.includes('data-tle-module-health-summary'));
+assert.ok(moduleHealthCoreText.includes('font-size: 12px;'));
+assert.ok(moduleHealthCoreText.includes('data-tle-chat-feature-settings'));
+assert.ok(moduleHealthCoreText.includes('data-tle-engine-diagnostics'));
+assert.ok(diagnosticsFooterIndex > engineDiagnosticsIndex);
+assert.ok(!moduleHealthCoreText.slice(engineDiagnosticsIndex, diagnosticsFooterIndex).includes('data-tle-module-health'),
+  'Internal module versions must not appear inside Engine Diagnostics.');
 assert.ok(!tleBytes.toString('utf8').includes("${moduleChannel === 'test' ? `"), 'Module health UI must not be hidden on Stable');
 const healthRefreshStart = tleBytes.toString('utf8').indexOf('async function refreshModuleHealth()');
 const healthRefreshEnd = tleBytes.toString('utf8').indexOf('function collectDiagnosticReport()', healthRefreshStart);
