@@ -75,7 +75,7 @@ assert.equal(smoke.enabled_by_default, true);
 const session = test.modules.find(module => module.id === 'session');
 const sessionCompanion = test.modules.find(module => module.id === 'session.companion');
 assert.ok(sessionCompanion);
-assert.equal(sessionCompanion.version, '1.0.3');
+assert.equal(sessionCompanion.version, '1.0.4');
 assert.equal(sessionCompanion.api_version, 2);
 assert.equal(sessionCompanion.parent_id, 'session');
 assert.deepEqual(sessionCompanion.dependencies, []);
@@ -89,13 +89,13 @@ assert.equal(sessionCompanion.size_bytes, Buffer.byteLength(sessionCompanionSour
 
 const sessionShortcuts = test.modules.find(module => module.id === 'session.shortcuts');
 assert.ok(sessionShortcuts);
-assert.equal(sessionShortcuts.version, '2.4.6');
+assert.equal(sessionShortcuts.version, '2.4.7');
 assert.equal(sessionShortcuts.api_version, 2);
 assert.equal(sessionShortcuts.parent_id, null);
 assert.deepEqual(sessionShortcuts.dependencies, []);
 assert.deepEqual(sessionShortcuts.permissions, ['services:native-navigation', 'host:window', 'host:document']);
 assert.equal(sessionShortcuts.enabled_by_default, true);
-assert.equal(sessionShortcuts.source_commit, '1f6f897c8643703ffdcf9ec64c099d851cb0dac9');
+assert.equal(sessionShortcuts.source_commit, '8b07485ccb147432f7470c54024e160c2789005e');
 assert.equal(sessionShortcuts.source_path, 'modules/src/session-shortcuts.js');
 assert.equal(sessionShortcuts.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + sessionShortcuts.source_commit + '/' + sessionShortcuts.source_path);
 assert.equal(sessionShortcuts.sha256, createHash('sha256').update(sessionShortcutsSource, 'utf8').digest('hex'));
@@ -185,7 +185,7 @@ assert.equal(session.sha256, createHash('sha256').update(sessionParentSource, 'u
 assert.equal(session.size_bytes, Buffer.byteLength(sessionParentSource, 'utf8'));
 
 assert.ok(sessionFloor);
-assert.equal(sessionFloor.version, '1.0.0');
+assert.equal(sessionFloor.version, '1.0.1');
 assert.equal(sessionFloor.api_version, 2);
 assert.equal(sessionFloor.parent_id, 'session');
 assert.deepEqual(sessionFloor.dependencies, []);
@@ -200,7 +200,7 @@ assert.equal(sessionFloor.sha256, createHash('sha256').update(sessionFloorSource
 assert.equal(sessionFloor.size_bytes, Buffer.byteLength(sessionFloorSource, 'utf8'));
 const sessionMask = test.modules.find(module => module.id === 'session.mask');
 assert.ok(sessionMask);
-assert.equal(sessionMask.version, '1.0.1');
+assert.equal(sessionMask.version, '1.0.2');
 assert.equal(sessionMask.api_version, 2);
 assert.equal(sessionMask.parent_id, 'session');
 assert.deepEqual(sessionMask.dependencies, []);
@@ -217,7 +217,7 @@ assert.deepEqual(stable.modules, [session, sessionFloor],
 const stableSessionMask = stableV2.modules.find(module => module.id === 'session.mask');
 assert.ok(stableSessionMask);
 assert.equal(stableSessionMask.version, '1.0.1', 'The published Stable mask pin must remain unchanged.');
-assert.equal(sessionMask.version, '1.0.1', 'The Test channel may carry the newer Mask candidate independently.');
+assert.equal(sessionMask.version, '1.0.2', 'The Test channel may carry the newer Mask candidate independently.');
 assert.equal(sessionMask.api_version, stableSessionMask.api_version);
 assert.equal(sessionMask.parent_id, stableSessionMask.parent_id);
 assert.deepEqual(sessionMask.dependencies, stableSessionMask.dependencies);
