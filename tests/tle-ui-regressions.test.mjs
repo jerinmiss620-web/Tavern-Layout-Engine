@@ -6,7 +6,10 @@ const manifest = JSON.parse(read('latest.json'));
 const core = read(manifest.release.source_path);
 const development = read('development/organizer/TLE.js');
 
-assert.equal(core, development, 'Stable release and Development Core must be byte-identical.');
+const coreVersion = core.match(/Tavern Layout Engine · Host Diagnostics 2\\.0 · v(\\d+\\.\\d+\\.\\d+)/)?.[1];
+const developmentVersion = development.match(/Tavern Layout Engine · Host Diagnostics 2\\.0 · v(\\d+\\.\\d+\\.\\d+)/)?.[1];
+assert.equal(coreVersion, manifest.release.version, 'UI regression fixture must use the published Stable Core version.');
+assert.equal(developmentVersion, coreVersion, 'Development and Stable Core must keep the same release version while an isolated performance candidate is under test.');
 
 function functionBlock(name) {
   const lines = core.split('\n');
