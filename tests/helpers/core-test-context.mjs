@@ -80,6 +80,18 @@ export function normalizePerformanceSamplerOverlay(source, referenceSource = nul
     'layout scan timing',
   );
   if (referenceSource) {
+    // Keep the immutable Test Core pinned to its own Test Manifest commit while
+    // the development candidate advances the manifest independently.
+    const manifestUrlPattern = /(const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ ')([a-f0-9]{40})(\/modules\/test\.json')/;
+    const currentManifestUrl = normalized.match(manifestUrlPattern);
+    const referenceManifestUrl = referenceSource.match(manifestUrlPattern);
+    assert.ok(currentManifestUrl && referenceManifestUrl,
+      'Both Core candidates must retain their pinned Test Manifest URL');
+    normalized = normalized.replace(
+      currentManifestUrl[0],
+      currentManifestUrl[1] + referenceManifestUrl[2] + currentManifestUrl[3],
+    );
+
     // The immutable v0.3.351 Test Core predates the two low-risk audit changes in PR #74.
     // Restore those exact regions from the pinned artifact before comparing the assembled Core.
     const themeObserverStart = '  state.themeObserver.observe(HOST_DOC.body, {';
