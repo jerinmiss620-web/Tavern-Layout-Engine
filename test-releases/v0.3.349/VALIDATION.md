@@ -1,12 +1,12 @@
 # Test v0.3.349 validation
 
 ## Automated verification
-- Pending — Full-source regression suite and Core build consistency.
-- Pending — Optional-package card structure, theme-aware card styling and action visibility checks.
-- Pending — Information-station fixed-column alignment and disabled quick-switch icon checks.
-- Pending — Test channel manifest, immutable source SHA-256 and UTF-8 byte-size verification.
-- Pending — Test Loader 0.3.8 pinned source and installer synchronization.
-- Pending — Stable baseline verification; Stable Core v0.3.315, Stable Loader 0.3.7 and Bootstrap 1.0.6 must remain unchanged.
+- PASS — Full-source regression suite, Core build consistency, compatibility checks and release metadata validation (GitHub Actions run #46622757768).
+- PASS — Pull request regression run for the same candidate commit (GitHub Actions run #46622769761).
+- PASS — Dedicated UI regression tests for the optional-package card hierarchy, separated card actions, fixed information-station columns and disabled worldbook quick-switch icon.
+- PASS — Test channel manifest, immutable Test Core v0.3.349 source, SHA-256 and UTF-8 byte-size verification.
+- PASS — Test Loader 0.3.8 pinned source and installer synchronization.
+- PASS — Stable Core v0.3.315 baseline remains unchanged; Stable Loader 0.3.7 and Bootstrap 1.0.6 remain unchanged.
 
 ## Manual device verification
 - Pending — ST / TT: inspect the two independent optional-package cards at desktop and mobile widths; confirm title, summary, author, entry, status and actions remain grouped.
