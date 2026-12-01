@@ -18,12 +18,12 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (base, path) => readFileSync(join(base, path), 'utf8');
 const plan = JSON.parse(read(root, 'release-plan.json'));
 const originalDevelopment = read(root, 'development/organizer/TLE.js');
-const pinnedTestModuleManifestRoot = "const ROOT = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';";
-const pinnedTestModuleManifestPath = "ROOT + '33572ad1b15c562a67ca13485deb02a4303a3392/modules/test.json'";
-const usesCanonicalTestManifest = source => source.includes(pinnedTestModuleManifestRoot)
-  && source.includes(pinnedTestModuleManifestPath);
+const testModuleManifestRoot = "const ROOT = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';";
+const testModuleManifestPath = "ROOT + 'main/modules/test.json'";
+const usesCanonicalTestManifest = source => source.includes(testModuleManifestRoot)
+  && source.includes(testModuleManifestPath);
 assert.ok(usesCanonicalTestManifest(originalDevelopment),
-  'Development Core must resolve the immutable pinned Test manifest.');
+  'Development Core must resolve the current Test module manifest.');
 const next = plan.core.split('.').map(Number);
 next[2] += 1;
 const candidateVersion = next.join('.');
@@ -127,9 +127,9 @@ try {
 
   assert.ok(usesCanonicalTestManifest(development),
     'the canonical Test module-manifest URL must remain unchanged during Core versioning');
-  const testManifestUrlToken = "ROOT + '33572ad1b15c562a67ca13485deb02a4303a3392/modules/test.json'";
+  const testManifestUrlToken = "ROOT + 'main/modules/test.json'";
   assert.equal(development.split(testManifestUrlToken).length - 1, 1,
-    'Core versioning must keep exactly one immutable Test manifest URL');
+    'Core versioning must keep exactly one current Test manifest URL');
   assert.equal(installer.content, candidate, 'the disabled candidate backup installer must embed the exact Core');
   assert.equal(installer.enabled, false, 'candidate backup installers must remain disabled');
   assert.ok(read(temp, candidatePath.replace(/[^/]+$/, 'CHANGELOG.md')).includes('v' + candidateVersion));
