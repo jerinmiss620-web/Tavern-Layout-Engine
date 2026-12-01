@@ -111,7 +111,7 @@ Each live picker can create a document-element subtree observer whose only purpo
 
 | Priority | Work | Expected benefit | Regression risk |
 |---|---|---|---|
-| 1 | Remove unused Core character-data observation; disconnect one-shot initializer | Fewer background callbacks and one fewer persistent observer | Low; implemented in Test Core v0.3.356, CI pending |
+| 1 | Remove unused Core character-data observation; disconnect one-shot initializer | Fewer background callbacks and one fewer persistent observer | Low; implemented in Test Core v0.3.356, CI passed in PR #81 |
 | 2 | Narrow Global Search observer lifecycle/scope | Large reduction while search is closed | Medium; preserve highlight recovery |
 | 3 | HD Avatar incremental mutation processing | Avoid full-document scans after local avatar changes | Medium; preserve native avatar reload behavior |
 | 4 | Session Shortcuts body observer guards | Reduce work during ordinary chat rendering | Low–medium; preserve late-mount detection |
