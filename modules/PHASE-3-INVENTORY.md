@@ -1,14 +1,14 @@
 # Phase 3 · TLE 现有功能模块盘点与迁移边界
 
-> 当前状态（2026-12-01）：Stable Core v0.3.351 清洁晋升候选已从最新 `main` 重建，不直接合并 45 个提交的历史整合分支。正式候选采用 9 个生产模块；Session Shortcuts v2.4.3 与 Session Mask v1.0.1 已纳入 Stable API v2。
+> 当前状态（2026-12-01）：Stable Core v0.3.351 已从最新 `main` 清洁晋升并正式发布，不直接合并 45 个提交的历史整合分支。正式版采用 9 个生产模块；Session Shortcuts v2.4.6 与 Session Mask v1.0.1 已纳入 Stable API v2。
 >
 > 模块源码已归一到唯一权威路径：`session.mask` 使用 `modules/src/session-mask.js`，`session.shortcuts` 使用 `modules/src/session-shortcuts.js`。不发布候选目录副本、临时 Test Core 快照或补丁式覆盖文件。
 >
-> Test Core v0.3.349 / Test Loader 0.3.8 仍由 `integration/phase-3.6.3-scroll-bottom-20261130` 提供兼容测试入口；该分支在旧 Test Loader 不再引用前必须保留。HD Avatar 与 Core Services Smoke 继续为 Test-only，不进入 Stable。
+> Test Core v0.3.351 / Test Loader 0.3.8 仍由 `integration/phase-3.6.3-scroll-bottom-20261130` 提供兼容测试入口；该分支在旧 Test Loader 不再引用前必须保留。HD Avatar 与 Core Services Smoke 继续为 Test-only，不进入 Stable。
 >
 > Stable Loader Runtime 0.3.7、Bootstrap 1.0.6 与 legacy `modules/stable.json` 保持不变。Stable API v2 仅更新新 Core 使用的 `modules/stable-v2.json`。
 >
-> 正式晋升合并提交、CI Run、不可变 Core Commit、SHA-256 与 UTF-8 字节数将在 PR 合并后补录。
+> Stable promotion PR #66 与 Session Shortcuts 修复 PR #69 已合并；CI、远程不可变源码验证与下载字节更新链回放通过，详情见根目录 `VALIDATION.md`。
 >
 > 第一轮功能域行号审计参考：`main@cb4f241a54a5890f11e0b0f8ac1bbc5f12fb9330`。
 >

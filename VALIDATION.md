@@ -1,3 +1,9 @@
+## 2026-12-01 · Repository artifact and branch cleanup
+
+- PR #70 removed superseded historical Core/Test release payloads while retaining CHANGELOGs and immutable Git history; the tested Stable Loader Runtime 0.3.6 source was moved byte-for-byte into `tests/fixtures/legacy/` and its regression test updated.
+- PR #70 full regression, Stable/Test Manifest checks, remote immutable-source verification and downloaded-byte update-chain replay passed (runs `46662549297` and `46662537568`).
+- One-time guarded branch cleanup run `46664028661` passed: 16 stale branches deleted after exact-SHA and open-PR checks; 8 important historical refs archived as `archive/` tags. The Test Loader 0.3.8 compatibility feed and branches with unmerged work were retained.
+
 ## 2026-12-01 · Session Shortcuts 2.4.6 first-tap navigation fix
 
 - Source module: `modules/src/session-shortcuts.js`, immutable source commit `1f6f897c8643703ffdcf9ec64c099d851cb0dac9`.
@@ -6,7 +12,7 @@
 - Regression coverage: shortcut activation on the first `pointerup`; subsequent compatibility click suppression; keyboard click fallback; swipe-generated ellipsis click suppression; a new physical pointerdown clearing stale suppression; and navigation while the Core touchstart guard is active.
 - Regex independent mount-point fix from 2.4.5 is retained.
 - Core, Stable Loader Runtime 0.3.7, Test Loader 0.3.8 and Bootstrap 1.0.6 are unchanged.
-- CI status: passed (GitHub Actions run `46657387245`: full regression, Stable/Test Manifest and immutable-source verification, plus downloaded-byte update-chain replay). PR #69 merge pending. Real ST/TT device validation remains separate.
+- CI status: passed (PR #69 run `46657674806` and main push run `46657923540`: full regression, Stable/Test Manifest and immutable-source verification, plus downloaded-byte update-chain replay). PR #69 is merged. Real ST/TT device validation remains separate.
 
 ## 2026-12-01 · Session Shortcuts 2.4.5 module-only fix
 
@@ -24,7 +30,7 @@
 - Session Shortcuts：2.4.6（模块独立修复；Core / Loader / Bootstrap 不变）
 - 新增回归：单次 pointerup 直接导航、后续兼容 click 不重复执行、键盘 click 回退、滑动后新 pointerdown 清除待抑制状态；保留 TauriTavern 独立 `#regex_container` 原生顶层折叠识别及原有扩展折叠互斥/卸载清理。
 - 性能边界：仅在快捷入口启用且当前设备配置了 Tavern Helper、Regex 或原生扩展入口时安装监听；无轮询；扩展面板只观察必要的根节点和状态属性。
-- **CI 状态：PR #68 完整回归、远程 Manifest 与不可变源码验证均通过；已合并。ST/TT 实机验证仍待确认。**
+- **CI 状态：PR #69 完整回归、远程 Manifest 与不可变源码验证均通过；已合并。ST/TT 实机验证仍待确认。**
 
 ## 2026-12-01 · Current release state
 
@@ -33,7 +39,7 @@
 - Session Mask v1.0.1 is consolidated at the canonical `modules/src/session-mask.js` path. No `modules/candidates/` source is used for release.
 - HD Avatar and Core Services Smoke remain Test-only. The Test Loader 0.3.8 compatibility branch remains available until its URL dependency is retired.
 - The release excludes the 149-commit Test integration history and its repeated Test Core snapshots; only final authoritative source, module pins and regression coverage are promoted.
-- Stable release CI, remote immutable artifact verification and downloaded-byte update-chain replay: pending PR validation. Repository tests do not substitute for real ST/TT device confirmation.
+- Stable promotion PR #66 and Session Shortcuts PR #69 are merged. Main CI run `46657923540` passed full regression, remote immutable artifact verification and downloaded-byte update-chain replay. Repository tests do not substitute for real ST/TT device confirmation.
 
 ## 2026-12-01 · Stable Core v0.3.350 clean promotion
 
