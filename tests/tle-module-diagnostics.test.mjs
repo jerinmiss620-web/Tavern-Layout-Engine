@@ -15,7 +15,7 @@ assert.equal(stableManifest.latest_version, stableManifest.release.version);
 assert.equal(developmentVersion, testManifest.release.version);
 assert.ok(testCore.includes('Host Diagnostics 2.0 · v' + testManifest.release.version));
 assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
-assert.ok(core.includes('994307281fe77232948067e3d5c4432672de896a/modules/test.json'));
+assert.ok(core.includes('015157f524ea03d937c11cdf36493696381bd9f5/modules/test.json'));
 assert.match(core, /const moduleManifestUrl = moduleChannel === 'test'[\s\S]*?994307281fe77232948067e3d5c4432672de896a\/modules\/test\.json/);
 assert.match(core, /列出当前更新通道的全部独立模块及子模块内部版本/);
 assert.doesNotMatch(core, /moduleChannel !== 'test' \|\| root\.dataset\.loading/);
