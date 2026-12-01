@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.347
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.348
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -5482,6 +5482,28 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         }
       }
 
+      /* Optional package actions use compact horizontal rows while retaining native Tavern button skin. */
+      #${ID.panel} .tle-optional-card .tle-optional-actions {
+        display: flex !important;
+        flex-flow: row wrap !important;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 6px;
+      }
+      #${ID.panel} .tle-optional-card .tle-optional-actions > .menu_button {
+        display: inline-flex !important;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: auto !important;
+        min-width: 0;
+        max-width: 100%;
+        margin: 0 !important;
+      }
+      #${ID.panel} .tle-optional-card .tle-optional-actions > .menu_button[hidden] {
+        display: none !important;
+      }
+
       /* TLE-owned button labels never wrap. Native Tavern controls outside these roots are untouched. */
       #${ID.panel} button,
       #${ID.nav} button,
@@ -6938,7 +6960,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     if (id === 'api') {
       return [
         ...quickSelectItems('connection_profiles', '连接配置'),
-        ...quickSelectItems('chat_completion_source', '接口来源'),
         ...quickModelSelects().flatMap(select => quickSelectItems(select.id, '模型')),
       ];
     }
@@ -9884,14 +9905,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.347 · 打码侠与引擎面板修复</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.348 · 快捷入口、功能包与 API 快切修复</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.347</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.348</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -12415,7 +12436,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     button.hidden = true;
     button.title = '返回聊天界面';
     button.setAttribute('aria-label', '返回聊天界面');
-    button.innerHTML = '<i class="fa-solid fa-message" aria-hidden="true"></i>';
+    button.innerHTML = '<i class="fa-regular fa-message" aria-hidden="true"></i>';
     HOST_DOC.body.appendChild(button);
     state.chatShortcut = button;
   }
@@ -15909,7 +15930,7 @@ function createTLEGalleryHome(window, document) {
         }
     }
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.347';
+    const VERSION = '0.3.348';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -18848,7 +18869,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.347',
+    coreVersion: '0.3.348',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -19025,7 +19046,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.347',
+    version: '0.3.348',
     ready: false,
     destroy,
     state,
@@ -19764,5 +19785,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.347 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.348 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();
