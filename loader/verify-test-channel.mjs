@@ -206,6 +206,12 @@ assert.ok(loaderSource.includes('release.source_commit && release.source_commit 
 // Diagnostic-button regression contract. This is a static guard, not a substitute
 // for an actual ST/TT/iPhone interaction test.
 const tleSource = tleBytes.toString('utf8');
+assert.ok(tleSource.includes("const raw = await fetchText(manifestUrl + '?_tle=' + Date.now(), MAX_MANIFEST_BYTES);"),
+  'Test Core must cache-bust mutable module manifest requests.');
+assert.ok(tleSource.includes("if (ref === 'main' && /^modules\\/(?:stable|stable-v2|test)\\.json$/.test(path)) {"),
+  'Test Core must prefer GitHub Raw for mutable main-branch module manifests.');
+assert.ok(tleSource.includes('return [official, ...cdnRoutes];'),
+  'Mutable main-branch module manifests must not prefer potentially stale CDN aliases.');
 const coreApiStart = tleSource.indexOf('  const api = {');
 const coreApiEnd = tleSource.indexOf('\n  };', coreApiStart);
 assert.ok(coreApiStart >= 0 && coreApiEnd > coreApiStart, 'TLE runtime API object must exist');

@@ -75,17 +75,19 @@ function rawUrlForMirror(url) {
   return url;
 }
 
-function createFetch(manifest, entries, sources, failures = new Set()) {
-  const responses = new Map([[MANIFEST_URL, manifest]]);
+function createFetch(manifest, entries, sources, failures = new Set(), requests = null, manifestUrl = MANIFEST_URL) {
+  const responses = new Map([[manifestUrl, manifest]]);
   for (const entry of entries) {
     if (sources.has(entry.source_url)) responses.set(entry.source_url, sources.get(entry.source_url));
   }
   return async url => {
+    requests?.push(url);
     if (failures.has(url)) throw new Error('network-offline');
     const canonicalUrl = rawUrlForMirror(url);
-    if (failures.has(canonicalUrl)) throw new Error('network-offline');
-    if (!responses.has(canonicalUrl)) return { ok: false, status: 404, text: async () => '' };
-    return { ok: true, status: 200, text: async () => responses.get(canonicalUrl) };
+    const lookupUrl = canonicalUrl?.split('?')[0];
+    if (failures.has(canonicalUrl) || failures.has(lookupUrl)) throw new Error('network-offline');
+    if (!responses.has(lookupUrl)) return { ok: false, status: 404, text: async () => '' };
+    return { ok: true, status: 200, text: async () => responses.get(lookupUrl) };
   };
 }
 
@@ -96,13 +98,15 @@ function createHarness({
   failures = new Set(),
   fallbackModules = [],
   dbName,
+  manifestUrl = MANIFEST_URL,
+  requests = null,
 } = {}) {
   const kernel = createModuleKernel({ coreVersion: '0.3.304' });
   const loader = createModuleLoader({
     kernel,
     channel: 'test',
-    manifestUrl: MANIFEST_URL,
-    fetch: createFetch(manifest, entries, sources, failures),
+    manifestUrl,
+    fetch: createFetch(manifest, entries, sources, failures, requests, manifestUrl),
     indexedDB,
     dbName: dbName || 'tle-module-test-' + (++databaseSequence),
     importModule(source) {
@@ -121,6 +125,58 @@ test('integration branch manifests are accepted only by the Test channel', () =>
     () => createModuleLoader({ kernel, channel: 'stable', manifestUrl: MANIFEST_URL }),
     /Manifest URL/,
   );
+  kernel.destroy();
+});
+
+test('mutable main manifests bypass stale CDN caches', async () => {
+  const manifestUrl = ROOT + 'main/modules/test.json';
+  const requests = [];
+  const currentSource = moduleSource('1.1.0');
+  const currentEntry = makeEntry('module.a', '1.1.0', currentSource, 'a'.repeat(40));
+  const staleSource = moduleSource('1.0.0');
+  const staleEntry = makeEntry('module.a', '1.0.0', staleSource, 'b'.repeat(40));
+  const currentManifest = makeManifest([currentEntry]);
+  const staleManifest = makeManifest([staleEntry]);
+  const kernel = createModuleKernel({ coreVersion: '0.3.354' });
+  const loader = createModuleLoader({
+    kernel,
+    channel: 'test',
+    manifestUrl,
+    fetch: async url => {
+      requests.push(url);
+      const canonical = rawUrlForMirror(url)?.split('?')[0];
+      if (canonical === manifestUrl) {
+        if (url.startsWith('https://raw.githubusercontent.com/')) {
+          return { ok: true, status: 200, text: async () => currentManifest };
+        }
+        if (url.startsWith('https://cdn.jsdelivr.net/') || url.startsWith('https://fastly.jsdelivr.net/')) {
+          return { ok: true, status: 200, text: async () => staleManifest };
+        }
+      }
+      if (canonical === currentEntry.source_url) {
+        return { ok: true, status: 200, text: async () => currentSource };
+      }
+      return { ok: false, status: 404, text: async () => '' };
+    },
+    indexedDB,
+    dbName: 'tle-module-manifest-cache-bust-' + (++databaseSequence),
+    importModule(source) {
+      return import('data:text/javascript;charset=utf-8,' + encodeURIComponent(source));
+    },
+    crypto: {},
+    timeoutMs: 3000,
+  });
+
+  await loader.start();
+  assert.ok(requests[0]?.startsWith(manifestUrl + '?_tle='), 'Mutable manifest requests must carry a cache-busting query');
+  assert.equal(requests[0].startsWith('https://raw.githubusercontent.com/'), true,
+    'Mutable main-branch manifests must prefer GitHub Raw over CDN aliases');
+  assert.equal(requests.some(url => /@main\/modules\/test\.json/.test(url)), false,
+    'A successful GitHub Raw manifest fetch must not be shadowed by a stale CDN response');
+  assert.equal(kernel.get('module.a')?.version, '1.1.0',
+    'The module loader must activate the version from the fresh main-branch manifest');
+
+  loader.destroy();
   kernel.destroy();
 });
 
@@ -424,9 +480,12 @@ test('manual refresh discovers a new module release and updates only the selecte
     kernel,
     channel: 'test',
     manifestUrl: MANIFEST_URL,
-    fetch: async url => responses.has(url)
-      ? { ok: true, status: 200, text: async () => responses.get(url) }
-      : { ok: false, status: 404, text: async () => '' },
+    fetch: async url => {
+      const canonicalUrl = rawUrlForMirror(url)?.split('?')[0];
+      return responses.has(canonicalUrl)
+        ? { ok: true, status: 200, text: async () => responses.get(canonicalUrl) }
+        : { ok: false, status: 404, text: async () => '' };
+    },
     indexedDB,
     dbName,
     importModule(source) {
