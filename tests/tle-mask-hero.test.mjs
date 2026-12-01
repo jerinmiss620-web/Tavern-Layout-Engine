@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
-const source = readFileSync(new URL('../modules/src/session-mask.js', import.meta.url), 'utf8');
+const source = readFileSync(new URL('../modules/candidates/session-mask.js', import.meta.url), 'utf8');
 const coreSource = readFileSync(new URL('../development/organizer/TLE.js', import.meta.url), 'utf8');
 
 function section(text, startMarker, endMarker) {
@@ -197,7 +197,7 @@ assert.match(source, /localStorage\.getItem\(ENABLED_STORAGE_KEY\) === 'true'/);
 assert.match(coreSource, /data-tle-setting="mask-hero-enabled"/);
 assert.match(source, /id: PAGE_ID, label: '打码侠', order: 40, visible: maskHeroEnabled/);
 assert.match(source, /registry\.setVisible\(PAGE_ID, maskHeroEnabled\)/);
-assert.match(source, /data-chat-tools-page="mask"/);
+assert.match(source, /data-chat-tools-page="session.mask"/);
 assert.match(source, /if \(!maskHeroEnabled\) \{\s*maskHeroClearEffects\(\)/);
 assert.match(source, /TLEMaskHeroAssets/);
 assert.match(source, /new HOST_WIN\.MutationObserver\(\(\) => maskHeroScheduleProcess\(\)\)/);
@@ -240,11 +240,11 @@ assert.doesNotMatch(runtime, /saveChatConditional|saveChat\(|writeChat|POST\s*\(
 
 // Layout regression: a vertical textarea must not inherit the 140px flex basis
 // intended only for fields inside horizontal rows.
-const genericFieldRule = source.match(/\[data-chat-tools-page="mask"\] \.tle-mask-hero-field \{([^}]*)\}/)?.[1] || '';
+const genericFieldRule = source.match(/\[data-chat-tools-page="session.mask"\] \.tle-mask-hero-field \{([^}]*)\}/)?.[1] || '';
 assert.ok(genericFieldRule, 'Mask Hero field base rule must exist');
 assert.doesNotMatch(genericFieldRule, /flex\s*:\s*1\s+1\s+140px/,
   'vertical fields must keep their natural height instead of reserving a 140px flex basis');
-const horizontalFieldRule = source.match(/\[data-chat-tools-page="mask"\] \.tle-mask-hero-toolbar > \.tle-mask-hero-field,\s*\[data-chat-tools-page="mask"\] \.tle-mask-hero-avatar-row > \.tle-mask-hero-field \{([^}]*)\}/)?.[1] || '';
+const horizontalFieldRule = source.match(/\[data-chat-tools-page="session.mask"\] \.tle-mask-hero-toolbar > \.tle-mask-hero-field,\s*\[data-chat-tools-page="session.mask"\] \.tle-mask-hero-avatar-row > \.tle-mask-hero-field \{([^}]*)\}/)?.[1] || '';
 assert.match(horizontalFieldRule, /flex\s*:\s*1\s+1\s+140px/,
   'the 140px flex basis must remain limited to horizontal field rows');
 

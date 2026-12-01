@@ -574,6 +574,18 @@ export function normalizeCoreSource(source, referenceSource = null) {
       }
       normalized = replaceFunctionFromReference(normalized, referenceSource, 'openQuickGroupManager');
       normalized = restoreSessionShortcutsForStableComparison(normalized, referenceSource);
+      // Engine Panel presentation is intentionally being reorganized in the
+      // Test Core. Restore the Stable panel implementation for this comparison
+      // while dedicated UI tests verify the new folds and version list.
+      normalized = replaceFunctionFromReference(normalized, referenceSource, 'createPanel');
+      normalized = replaceFunctionFromReference(normalized, referenceSource, 'ensureHomeFeatureSection');
+      normalized = replaceFunctionFromReference(normalized, referenceSource, 'updateGalleryHomeVersionLabel');
+      for (const name of ['createPanelInlineDrawer', 'wrapPanelSectionWithDrawer', 'ensurePanelFoldLayout']) {
+        if (new RegExp('^  function ' + name + '\\(', 'm').test(normalized)
+          && !new RegExp('^  function ' + name + '\\(', 'm').test(referenceSource)) {
+          normalized = removeFunctionBlock(normalized, name);
+        }
+      }
     }
     normalized = removeRegion(normalized, '  /* TLE_MODULE_KERNEL_START */', '  /* TLE_MODULE_KERNEL_END */');
     normalized = removeRegion(normalized, '  /* TLE_MODULE_LOADER_START */', '  /* TLE_MODULE_LOADER_END */');
@@ -695,16 +707,18 @@ export function normalizeCoreSource(source, referenceSource = null) {
       '        </div>',
       "        ` : ''}",
     ].join('\n');
-    const healthUiToRemove = normalized.includes(sharedModuleHealthUi)
-      ? sharedModuleHealthUi
-      : normalized.includes(testOnlyModuleHealthUi) ? testOnlyModuleHealthUi : legacyTestOnlyHealthUi;
-    normalized = replaceOnce(normalized, healthUiToRemove, '', 'Module health UI');
-    normalized = replaceOnce(
-      normalized,
-      '        <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>\n\n      </section>',
-      '        <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>\n      </section>',
-      'Test-only module health UI spacing',
-    );
+    if (normalized.includes('<div class="tle-module-health" data-tle-module-health>')) {
+      const healthUiToRemove = normalized.includes(sharedModuleHealthUi)
+        ? sharedModuleHealthUi
+        : normalized.includes(testOnlyModuleHealthUi) ? testOnlyModuleHealthUi : legacyTestOnlyHealthUi;
+      normalized = replaceOnce(normalized, healthUiToRemove, '', 'Module health UI');
+      normalized = replaceOnce(
+        normalized,
+        '        <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>\n\n      </section>',
+        '        <p class="tle-muted" data-tle-diagnostic-status aria-live="polite">错误记录仅保存在当前页面内存中，最多保留最近 30 条。</p>\n      </section>',
+        'Test-only module health UI spacing',
+      );
+    }
 
     const healthStart = '  function collectModuleRuntimeSnapshot() {';
     const healthEnd = '  function collectDiagnosticReport() {';
@@ -772,6 +786,17 @@ export function normalizeCoreSource(source, referenceSource = null) {
   // Session Page Registry adds an ephemeral UI cache field to chatTools; omit it in Stable-source equivalence comparisons.
   normalized = normalized.replace(/^\s*pageRegistryUI: null,\n/m, '');
   normalized = stripSessionCompanionLegacy(normalized);
+  normalized = normalized.replaceAll('data-page="session.mask"', 'data-page="mask"');
+  const moduleHealthCssStart = normalized.indexOf('      #${ID.panel} .tle-module-health {');
+  if (moduleHealthCssStart >= 0) {
+    const moduleHealthCssEndMarker = '      #${ID.panel} .tle-module-health [data-tle-module-health-updated] {';
+    const markerIndex = normalized.indexOf(moduleHealthCssEndMarker, moduleHealthCssStart);
+    assert.ok(markerIndex > moduleHealthCssStart, 'Cannot isolate Test-only module version CSS.');
+    const end = normalized.indexOf('\n', markerIndex);
+    assert.ok(end > markerIndex, 'Cannot locate end of Test-only module version CSS.');
+    normalized = normalized.slice(0, moduleHealthCssStart) + normalized.slice(end + 1);
+  }
+
   // Test Core may append a compact runtime-version badge beside the Record Preview
   // setting. It is a Test-only diagnostic affordance, not a Stable business-logic
   // divergence, so omit only this exact badge in Stable-equivalence comparisons.
@@ -779,18 +804,13 @@ export function normalizeCoreSource(source, referenceSource = null) {
   if (normalized.includes(galleryVersionBadge)) {
     normalized = replaceOnce(normalized, galleryVersionBadge,
       "<span>首页 · 记录预览</span>", 'Test-only Gallery Home runtime version badge');
-    // The two createPanel branches have different indentation; remove only these
-    // Test-only refresh hooks after the Gallery module bridge has been normalized away.
-    const galleryVersionRefreshCalls = [
-      "      updateGalleryHomeVersionLabel();\n",
-      "    updateGalleryHomeVersionLabel();\n",
-    ];
-    for (const call of galleryVersionRefreshCalls) {
-      assert.equal(count(normalized, call), 1,
-        'Expected one Test-only Gallery version refresh hook in createPanel');
-      normalized = replaceOnce(normalized, call, '', 'Test-only Gallery version refresh hook');
-    }
   }
+  // Older Test Core builds called this helper in both createPanel branches.
+  // The inline badge has been removed, so normalize those obsolete refresh hooks
+  // whether or not the old badge markup is present.
+  normalized = normalized.replaceAll("      updateGalleryHomeVersionLabel();\n", '');
+  normalized = normalized.replaceAll("    updateGalleryHomeVersionLabel();\n", '');
+
   // Test Core intentionally uses the Font Awesome 6 message glyph (f27a) for chat return.
   // Normalize only this exact icon substitution in the Stable-equivalence guard.
   normalized = normalized.replace(
