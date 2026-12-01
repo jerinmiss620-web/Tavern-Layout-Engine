@@ -7,50 +7,24 @@ const stableManifest = JSON.parse(read('latest.json'));
 const stableCore = read(stableManifest.release.source_path);
 const developmentCore = read('development/organizer/TLE.js');
 
-function replaceRegionWithBaseline(candidate, baseline, startMarkers, endMarker, label) {
-  const candidateStart = candidate.indexOf(startMarkers.candidate);
-  const candidateEnd = candidate.indexOf(endMarker, candidateStart);
-  const baselineStart = baseline.indexOf(startMarkers.baseline);
-  const baselineEnd = baseline.indexOf(endMarker, baselineStart);
-  assert.ok(candidateStart >= 0 && candidateEnd > candidateStart, label + ': candidate region missing');
-  assert.ok(baselineStart >= 0 && baselineEnd > baselineStart, label + ': Stable baseline region missing');
-  return candidate.slice(0, candidateStart)
-    + baseline.slice(baselineStart, baselineEnd)
-    + candidate.slice(candidateEnd);
+function replaceFunctionWithBaseline(candidate, baseline, name) {
+  const block = (source, label) => {
+    const start = source.indexOf('  function ' + name + '(');
+    assert.ok(start >= 0, label + ': missing ' + name);
+    const next = source.indexOf('\n  function ', start + 1);
+    const end = next >= 0 ? next + 1 : source.length;
+    return { start, end, text: source.slice(start, end) };
+  };
+  const current = block(candidate, 'Test candidate');
+  const stable = block(baseline, 'Stable baseline');
+  return candidate.slice(0, current.start) + stable.text + candidate.slice(current.end);
 }
 
 function normalizeExpectedUiCandidate(candidate, stable) {
-  // These are the only intentional Core UI differences in this Test candidate.
-  // Dedicated tests/tle-ui-regressions.test.mjs assert their exact new behavior.
-  candidate = replaceRegionWithBaseline(candidate, stable, {
-    candidate: '      /* Optional packages are separate, theme-aware cards; actions stay in each card footer. */',
-    baseline: '      /* Optional package actions use compact horizontal rows while retaining native Tavern button skin. */',
-  }, '      /* TLE-owned button labels never wrap.', 'Optional package presentation');
-
-  candidate = replaceRegionWithBaseline(candidate, stable, {
-    candidate: '#${ID.panel} .tle-info-settings {',
-    baseline: '#${ID.panel} .tle-info-settings {',
-  }, '#${ID.panel} .tle-info-subheading {', 'Information-station option grid');
-
-  candidate = replaceRegionWithBaseline(candidate, stable, {
-    candidate: '  function optionalCardMarkup(kind) {',
-    baseline: '  function optionalCardMarkup(kind) {',
-  }, '  function optionalDetailsRender(kind, trigger) {', 'Optional package card renderer');
-
-  candidate = replaceRegionWithBaseline(candidate, stable, {
-    candidate: '  function renderInfoSettings() {',
-    baseline: '  function renderInfoSettings() {',
-  }, '  // Shared TLE picker.', 'Information-station renderer');
-
-  const candidateMount = `            <div class="tle-optional-package-list">
-              ${optionalCardMarkup('wallpaper')}
-              ${optionalCardMarkup('override')}
-            </div>`;
-  const baselineMount = `            ${optionalCardMarkup('wallpaper')}
-            ${optionalCardMarkup('override')}`;
-  assert.equal(candidate.split(candidateMount).length - 1, 1,
-    'Optional package candidate mount must be unique');
-  candidate = candidate.replace(candidateMount, baselineMount);
+  // createStyle and createPanel are already restored to Stable by normalizeCoreSource.
+  // These two standalone renderers are the only remaining intentional UI differences.
+  candidate = replaceFunctionWithBaseline(candidate, stable, 'optionalCardMarkup');
+  candidate = replaceFunctionWithBaseline(candidate, stable, 'renderInfoSettings');
   return candidate;
 }
 
