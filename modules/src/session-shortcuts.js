@@ -406,9 +406,15 @@ export default function createSessionShortcutsModule(context) {
     }
   }
   async function ensureExtensionsPanelOpen(navigationSignal){
-    let root=getExtensionsRoot();if(root&&isExtensionsPanelOpen())return root;
+    let root=getExtensionsRoot();
+    const mobileOverlayOpen=isMobile()&&DOC.body?.dataset?.tleOverlay==='open';
+    if(root&&isExtensionsPanelOpen()&&!mobileOverlayOpen)return root;
     if(!nav.openExtensionsPanel())throw new Error('当前酒馆未找到原生「扩展」面板。');
-    return waitFor(()=>{root=getExtensionsRoot();return root&&isExtensionsPanelOpen()?root:null;},5000,'原生「扩展」面板未能打开。',navigationSignal);
+    return waitFor(()=>{
+      root=getExtensionsRoot();
+      const overlayStillOpen=isMobile()&&DOC.body?.dataset?.tleOverlay==='open';
+      return root&&isExtensionsPanelOpen()&&!overlayStillOpen?root:null;
+    },5000,'原生「扩展」面板未能打开。',navigationSignal);
   }
   function createAbortError(){
     const error=new Error('快捷入口跳转已被新的操作取代。');error.name='AbortError';return error;

@@ -55,7 +55,7 @@ function createFixture({ mobile = false, world = 'Lorebook', groupId = null, leg
     });
   }
   const nav = {
-    openExtensionsPanel() { calls.extension++; const panel=document.querySelector('#extensions_settings'); panel?.classList.remove('closedDrawer'); panel?.classList.add('openDrawer'); if(revealExtensionAfter) window.setTimeout(()=>{ if(panel)panel.style.visibility='visible'; },revealExtensionAfter); return true; },
+    openExtensionsPanel() { calls.extension++; const panel=document.querySelector('#extensions_settings'); panel?.classList.remove('closedDrawer'); panel?.classList.add('openDrawer'); if(mobile)document.body.dataset.tleOverlay='closed'; if(revealExtensionAfter) window.setTimeout(()=>{ if(panel)panel.style.visibility='visible'; },revealExtensionAfter); return true; },
     openCharacterWorldBook() { calls.worldbook++; return true; },
   };
   document.querySelector('#helper-toggle').addEventListener('click', () => { calls.helperToggle++; const content=document.querySelector('#helper-content'); content.style.display=content.style.display==='none'?'block':'none'; });
@@ -422,6 +422,21 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert.equal(f.document.querySelector('#helper-content').style.display,'none');
   f.document.querySelector('#tle-control-panel').dispatchEvent(new f.window.Event('click',{bubbles:true}));await wait(5);
   assert.equal(f.document.querySelector('#regex-content').style.display,'none','TLE navigation closes extension folds.');
+  f.api.destroy();f.window.close();
+}
+
+// Mobile navigation closes the TLE overlay only when needed; an already-visible native drawer is not toggled closed.
+{
+  const f=createFixture({mobile:true});
+  const root=f.document.querySelector('#extensions_settings');
+  root.classList.remove('closedDrawer');root.classList.add('openDrawer');
+  f.document.body.dataset.tleOverlay='open';
+  f.api.setConfig({enabled:true,mobile:{mode:'double',targets:['regex']}});
+  await f.api.open('regex');
+  assert.equal(f.calls.extension,1);
+  assert.equal(f.document.body.dataset.tleOverlay,'closed');
+  await f.api.open('regex');
+  assert.equal(f.calls.extension,1,'An already-visible native drawer must not be toggled closed on mobile.');
   f.api.destroy();f.window.close();
 }
 
