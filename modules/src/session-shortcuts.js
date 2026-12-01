@@ -627,9 +627,9 @@ export default function createSessionShortcutsModule(context) {
           event.preventDefault();event.stopPropagation();return;
         }
       }
-      // Pointer-capable browsers have already activated on pointerup. Keep
-      // click as the keyboard / assistive-technology activation path.
-      if(Number(event.detail)>0&&typeof WIN.PointerEvent==='function')return;
+      // Pointer-generated clicks are consumed above after pointerup. This
+      // remains the fallback for keyboard activation and hosts that omit
+      // pointerup delivery to the rail.
       event.preventDefault();event.stopPropagation();runShortcut(child.dataset.target,persistent);
     },{signal:railSignal});
     DOC.body.appendChild(container);rail=container;container.hidden=button?.dataset.tleChatContextAvailable==='false';
