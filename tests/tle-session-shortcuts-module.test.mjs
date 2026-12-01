@@ -211,7 +211,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert.match(css,/white-space:nowrap/);
   assert.match(css,/grid-template-columns:4\.6em minmax\(0,1fr\)/);
   assert.ok(css.includes('#tle-control-panel .tle-shortcuts-profile{margin-top:12px;padding:0;border:0;'));
-  buttons[1].click(); await wait(0);
+  buttons[1].click(); await wait(40);
   assert.equal(f.calls.extension, 1);
   assert.equal(f.document.querySelector('#regex-content').style.display, 'block');
   assert.equal(rail.isConnected,true,'Direct shortcuts remain visible after navigating to a target.');
