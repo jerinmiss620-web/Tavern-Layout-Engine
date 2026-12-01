@@ -47,6 +47,7 @@ try {
     'development/core/module-kernel.js',
     'development/core/module-loader.js',
     'development/core/session-page-registry.js',
+    'development/core/performance-sampler.js',
     'development/organizer/TLE.js',
     'development/organizer/batch',
     'development/avatar-engine/avatar-engine.js',
