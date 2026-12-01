@@ -501,14 +501,6 @@ function restoreSessionShortcutsForStableComparison(source, reference) {
     + reference.slice(referenceStart, referenceEnd)
     + normalized.slice(currentEnd);
 
-  normalized = insertFunctionsBefore(
-    normalized, reference, ['setChatToolsDoubleClickTarget'],
-    '  function setChatQuickActionsEnabled(', 'Stable Session Hero preference setter',
-  );
-  normalized = insertFunctionsBefore(
-    normalized, reference, ['clearChatToolsClickTimer'],
-    '  function handleChatToolsButtonClick(', 'Stable Session Hero click timer cleanup',
-  );
 
   for (const name of [
     'setChatShortcutDestination',
@@ -527,18 +519,6 @@ function restoreSessionShortcutsForStableComparison(source, reference) {
     "  HOST_DOC.addEventListener('tle-session-shortcuts-config-change', queueChatShortcutRefresh, { signal: state.abort.signal });\n",
     '',
     'Session Shortcuts configuration refresh listener',
-  );
-  normalized = replaceOnce(
-    normalized,
-    '    const chatToolsEnabledSetting = event.target.closest?.(\'[data-tle-setting="chat-tools-enabled"]\');\n    if (chatToolsEnabledSetting) setChatToolsEnabled(chatToolsEnabledSetting.checked);\n',
-    '    const chatToolsEnabledSetting = event.target.closest?.(\'[data-tle-setting="chat-tools-enabled"]\');\n    if (chatToolsEnabledSetting) setChatToolsEnabled(chatToolsEnabledSetting.checked);\n\n    const chatToolsDoubleClickTargetSetting = event.target.closest?.(\'[data-tle-setting="chat-tools-double-click-target"]\');\n    if (chatToolsDoubleClickTargetSetting) setChatToolsDoubleClickTarget(chatToolsDoubleClickTargetSetting.value);\n',
-    'Stable Session Hero settings change handler',
-  );
-  normalized = replaceOnce(
-    normalized,
-    '  function destroy() {\n    if (state.destroyed) return;\n',
-    '  function destroy() {\n    if (state.destroyed) return;\n    clearChatToolsClickTimer();\n',
-    'Stable Session Hero click timer teardown',
   );
   return normalized;
 }
