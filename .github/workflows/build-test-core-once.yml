@@ -1,0 +1,66 @@
+name: One-shot Test Core candidate builder
+on:
+  push:
+    branches:
+      - feature/session-shortcuts-v2-20261201
+permissions:
+  contents: write
+jobs:
+  build-test-core:
+    if: contains(github.event.head_commit.message, '[build-test-core]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Assemble Test Core from authoritative sources
+        run: |
+          node scripts/build-core.mjs --version 0.3.342
+          mkdir -p test-releases/v0.3.342
+          cp development/organizer/TLE.js test-releases/v0.3.342/TLE.js
+          cat > test-releases/v0.3.342/CHANGELOG.md <<'EOF'
+          # v0.3.342
+
+          - Session Shortcuts 2.1.0: native top-bar drawer icons, collapsible settings, explicit swipe origin and corrected extension-fold state handling.
+          - Superseding navigation cancels stale in-flight targets.
+          - Test Loader remains 0.3.8; Stable releases are unchanged.
+          EOF
+          cat > test-releases/v0.3.342/VALIDATION.md <<'EOF'
+          # Test v0.3.342 validation
+
+          - Candidate Core assembled by scripts/build-core.mjs from authoritative development sources.
+          - Automated regression verification is pending the follow-up CI run.
+          - SillyTavern / TauriTavern PC and iPhone interaction checks remain pending.
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add development/organizer/TLE.js test-releases/v0.3.342
+          git commit -m "build: stage Test Core v0.3.342 candidate"
+          export CORE_COMMIT="$(git rev-parse HEAD)"
+          node --input-type=module <<'NODE'
+          import { createHash } from 'node:crypto';
+          import { readFileSync, writeFileSync } from 'node:fs';
+          const path = 'test-releases/v0.3.342/TLE.js';
+          const source = readFileSync(path, 'utf8');
+          const manifest = JSON.parse(readFileSync('channels/test.json', 'utf8'));
+          const coreCommit = process.env.CORE_COMMIT;
+          manifest.latest_version = '0.3.342';
+          manifest.release = {
+            version: '0.3.342',
+            source_path: path,
+            source_commit: coreCommit,
+            source_url: `https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/${coreCommit}/${path}`,
+            changelog_path: 'test-releases/v0.3.342/CHANGELOG.md',
+            sha256: createHash('sha256').update(source, 'utf8').digest('hex'),
+            size_bytes: Buffer.byteLength(source, 'utf8'),
+          };
+          manifest.status = 'TEST Core v0.3.342 · Session Shortcuts v2.1.0 · Test Loader 0.3.8 unchanged · awaiting ST/TT device validation.';
+          writeFileSync('channels/test.json', JSON.stringify(manifest, null, 2) + '\n');
+          NODE
+          git rm .github/workflows/build-test-core-once.yml
+          git add channels/test.json
+          git commit -m "release: advance Test channel to Core v0.3.342"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
