@@ -33,6 +33,7 @@ const sandbox = {
   maskHeroEnabled: true,
   getActiveChatActionContext: () => ({ chatKey: 'test-chat' }),
   maskHeroSetStatus: () => {},
+  performanceSampler: null,
 };
 const helpers = section('  function maskHeroIsUnsafeRegex(', '  function maskHeroValidateDraft(');
 const functions = [
