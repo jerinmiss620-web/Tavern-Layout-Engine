@@ -129,10 +129,12 @@ const chatFade = moduleManifest.modules.find(module => module.id === 'chat.fade'
 const chatScrollBottom = moduleManifest.modules.find(module => module.id === 'chat.scroll-bottom');
 assert.ok(sessionMask && sessionCompanion && organizerContent && galleryHome && chatFade, 'Session Mask, Companion, Organizer Content, Gallery Home and Chat Fade are required.');
 assert.equal(sessionMask.parent_id, 'session');
+assert.equal(sessionMask.version, '1.0.1');
+assert.equal(sessionMask.source_path, 'modules/candidates/session-mask.js');
 assert.equal(sessionCompanion.parent_id, 'session');
 assert.equal(sessionCompanion.version, '1.0.3');
 assert.ok(sessionShortcuts, 'Test manifest must include Session Shortcuts');
-assert.equal(sessionShortcuts.version, '2.4.1');
+assert.equal(sessionShortcuts.version, '2.4.2');
 assert.equal(sessionShortcuts.parent_id, null);
 assert.deepEqual(sessionShortcuts.permissions, ['services:native-navigation', 'host:window', 'host:document']);
 assert.equal(organizerContent.parent_id, null);
@@ -164,13 +166,29 @@ assert.ok(tleBytes.toString('utf8').includes('suppliedSignal !== signal'));
 assert.ok(tleBytes.toString('utf8').includes('data-tle-module-health'), 'Test-only module health panel must be present');
 assert.ok(tleBytes.toString('utf8').includes('data-tle-action="refresh-module-health"'), 'Read-only refresh control must be present');
 assert.ok(tleBytes.toString('utf8').includes('function collectModuleRuntimeSnapshot()'), 'Module runtime snapshot must be exposed to diagnostics');
-assert.ok(tleBytes.toString('utf8').includes('列出当前更新通道的全部独立模块及子模块内部版本'), 'Module health UI must be shared by Stable and Test');
+const moduleHealthCoreText = tleBytes.toString('utf8');
+const moduleHealthUpdateIndex = moduleHealthCoreText.indexOf('data-tle-update-details');
+const moduleHealthMarkupIndex = moduleHealthCoreText.indexOf('<div class="tle-module-health" data-tle-module-health>', moduleHealthUpdateIndex);
+const engineDiagnosticsIndex = moduleHealthCoreText.indexOf('data-tle-engine-diagnostics');
+const diagnosticsFooterIndex = moduleHealthCoreText.indexOf('<footer class="tle-muted tle-author-credit"', engineDiagnosticsIndex);
+assert.ok(moduleHealthUpdateIndex >= 0 && moduleHealthMarkupIndex > moduleHealthUpdateIndex
+  && moduleHealthMarkupIndex < engineDiagnosticsIndex,
+  'Test module versions must be nested under Version & Update, not the diagnostics section.');
+assert.ok(moduleHealthCoreText.includes('模块内部版本'));
+assert.ok(moduleHealthCoreText.includes('显示当前更新通道的独立模块及子模块内部版本；只读检查，不执行启停或设置操作。'));
+assert.ok(moduleHealthCoreText.includes('data-tle-module-health-summary'));
+assert.ok(moduleHealthCoreText.includes('font-size: 12px;'));
+assert.ok(moduleHealthCoreText.includes('data-tle-chat-feature-settings'));
+assert.ok(moduleHealthCoreText.includes('data-tle-engine-diagnostics'));
+assert.ok(diagnosticsFooterIndex > engineDiagnosticsIndex);
+assert.ok(!moduleHealthCoreText.slice(engineDiagnosticsIndex, diagnosticsFooterIndex).includes('data-tle-module-health'),
+  'Internal module versions must not appear inside Engine Diagnostics.');
 assert.ok(!tleBytes.toString('utf8').includes("${moduleChannel === 'test' ? `"), 'Module health UI must not be hidden on Stable');
 const healthRefreshStart = tleBytes.toString('utf8').indexOf('async function refreshModuleHealth()');
 const healthRefreshEnd = tleBytes.toString('utf8').indexOf('function collectDiagnosticReport()', healthRefreshStart);
 assert.ok(healthRefreshStart >= 0 && healthRefreshEnd > healthRefreshStart, 'Module health refresh function must exist');
 assert.doesNotMatch(tleBytes.toString('utf8').slice(healthRefreshStart, healthRefreshEnd), /moduleChannel !== 'test'/, 'Module health refresh must work on Stable and Test');
-assert.ok(tleBytes.toString('utf8').includes("snapshot.avatar?.owner === 'TT-native'"), 'TT-native avatar bypass must be visible');
+assert.ok(tleBytes.toString('utf8').includes("owner: 'TT-native'"), 'TT-native avatar bypass must be visible');
 assert.ok(tleBytes.toString('utf8').includes('moduleLoaderReady = moduleLoader.start()'), 'Core must retain the module-loader readiness promise');
 assert.match(tleBytes.toString('utf8'), /refreshModuleHealth\(\);\n(?:      queueChatShortcutRefresh\(\);\n)?      return true;/, 'Module health must refresh after Loader startup');
 const galleryStart = tleBytes.toString('utf8').indexOf('/* TLE_GALLERY_HOME_START */');
@@ -179,7 +197,7 @@ assert.ok(galleryStart >= 0 && galleryEnd > galleryStart, 'Embedded Gallery Home
 assert.ok(tleBytes.toString('utf8').slice(galleryStart, galleryEnd).includes("const VERSION = '" + release.version + "';"), 'Embedded Gallery Home version must match the Test Core version');
 assert.ok(tleBytes.toString('utf8').includes('const coreModuleServices = Object.freeze('));
 assert.ok(tleBytes.toString('utf8').includes("services: coreModuleServices,"));
-assert.ok(tleBytes.toString('utf8').includes('015157f524ea03d937c11cdf36493696381bd9f5/modules/test.json'), 'Test Core must pin its immutable Test module manifest');
+assert.ok(tleBytes.toString('utf8').includes('d2bd9be79fcc94ee6199d656bdf9fdbc4972aa54/modules/test.json'), 'Test Core must pin its immutable Test module manifest');
 assert.ok(tleBytes.toString('utf8').includes('TLE_SESSION_PAGE_REGISTRY_START'));
 assert.ok(tleBytes.toString('utf8').includes('sessionPageRegistry.core.mountUI(panel'));
 assert.ok(tleBytes.toString('utf8').includes("'session-pages': sessionPageRegistry.service"));

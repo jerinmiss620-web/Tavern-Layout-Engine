@@ -6,7 +6,7 @@ export default function createSessionShortcutsModule(context) {
   if (!WIN || !DOC || !signal || signal.aborted || !nav?.openExtensionsPanel || !nav?.openCharacterWorldBook) {
     throw new Error('Session Shortcuts is missing a required Core service.');
   }
-  const VERSION='2.4.1', CONFIG_KEY='tle.sessionShortcuts.config.v2';
+  const VERSION='2.4.2', CONFIG_KEY='tle.sessionShortcuts.config.v2';
   const LEGACY_KEY='tle.chatTools.doubleClickTarget.v1', CONFIG_EVENT='tle-session-shortcuts-config-change';
   // Font Awesome Unicode contract: chat f27a, Session Hero f141, World Book f827,
   // Regex f00b (table-list), Tavern Helper f552 (toolbox). Reserved for a future feature: f3e0 (image-portrait).
@@ -194,10 +194,10 @@ export default function createSessionShortcutsModule(context) {
   }
   function createSettings(){
     const root=DOC.createElement('div');root.className='inline-drawer wide100p flexFlowColumn tle-shortcuts-settings';root.dataset.tleSessionShortcutsSettings='true';
-    const heading=DOC.createElement('div');heading.className='inline-drawer-toggle inline-drawer-header';
+    const heading=DOC.createElement('div');heading.className='inline-drawer-toggle inline-drawer-header interactable';
     heading.setAttribute('role','button');heading.tabIndex=0;heading.setAttribute('aria-expanded','false');
     const title=DOC.createElement('b');title.textContent='自定义快捷入口';
-    const chevron=DOC.createElement('div');chevron.className='fa-solid fa-circle-chevron-down inline-drawer-icon down';chevron.setAttribute('aria-hidden','true');
+    const chevron=DOC.createElement('div');chevron.className='fa-solid fa-circle-chevron-down inline-drawer-icon down interactable';chevron.setAttribute('aria-hidden','true');
     heading.append(title,chevron);root.appendChild(heading);
     const content=DOC.createElement('div');content.className='inline-drawer-content tle-shortcuts-content';content.style.display='none';root.appendChild(content);
     const toggleContent=()=>{
@@ -205,7 +205,7 @@ export default function createSessionShortcutsModule(context) {
       content.style.display=expanded?'none':'block';
       if(!expanded)renderSettings(root);
       heading.setAttribute('aria-expanded',String(!expanded));
-      chevron.classList.toggle('up',!expanded);chevron.classList.toggle('down',expanded);
+      chevron.className='fa-solid inline-drawer-icon interactable '+(!expanded?'fa-circle-chevron-up up':'fa-circle-chevron-down down');
     };
     heading.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();toggleContent();},{signal});
     heading.addEventListener('keydown',event=>{

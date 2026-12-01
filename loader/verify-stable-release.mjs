@@ -33,7 +33,21 @@ assert.deepEqual(stableModules.modules.map(module => module.id), stableModuleIds
 for (const entry of stableModules.modules) {
   const testEntry = testModules.modules.find(module => module.id === entry.id);
   assert.ok(testEntry, 'Stable module must exist in the verified Test manifest: ' + entry.id);
-  assert.deepEqual(entry, testEntry, 'Stable module must retain its exact immutable Test pin: ' + entry.id);
+  if (entry.id === 'session.mask') {
+    // Test may carry a newer Mask candidate, but the Stable source path and
+    // immutable Stable pin must remain untouched.
+    assert.equal(testEntry.name, entry.name);
+    assert.equal(testEntry.version, '1.0.1');
+    assert.equal(testEntry.api_version, entry.api_version);
+    assert.equal(testEntry.settings_schema_version, entry.settings_schema_version);
+    assert.equal(testEntry.parent_id, entry.parent_id);
+    assert.deepEqual(testEntry.dependencies, entry.dependencies);
+    assert.deepEqual(testEntry.permissions, entry.permissions);
+    assert.equal(testEntry.enabled_by_default, entry.enabled_by_default);
+    assert.equal(testEntry.source_path, 'modules/candidates/session-mask.js');
+  } else {
+    assert.deepEqual(entry, testEntry, 'Stable module must retain its exact immutable Test pin: ' + entry.id);
+  }
   const moduleSource = read(entry.source_path);
   assert.equal(Buffer.byteLength(moduleSource, 'utf8'), entry.size_bytes,
     'Stable module byte size mismatch: ' + entry.id);

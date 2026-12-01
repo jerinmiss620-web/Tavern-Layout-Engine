@@ -34,7 +34,7 @@ assert.match(core, /#\$\{ID\.nav\} > button \{\s*position: relative;\s*display: 
   'nav button positioning must live in the base rule');
 assert.doesNotMatch(core, /#\$\{ID\.nav\} > button \{ position: relative; \}/,
   'no late one-property nav override may remain');
-assert.match(core, /#\$\{ID\.chatToolsPanel\}\[data-page="recent"\],\s*#\$\{ID\.chatToolsPanel\}\[data-page="plans"\],\s*#\$\{ID\.chatToolsPanel\}\[data-page="mask"\] \{ height: min\(80dvh, 700px\); \}/,
+assert.match(core, /#\$\{ID\.chatToolsPanel\}\[data-page="recent"\],\s*#\$\{ID\.chatToolsPanel\}\[data-page="plans"\],\s*#\$\{ID\.chatToolsPanel\}\[data-page="session.mask"\] \{ height: min\(80dvh, 700px\); \}/,
   'identical recent, plans and Mask Hero page heights must share one rule');
 assert.match(core, /#\$\{ID\.presetSettings\}, #\$\{ID\.presetPrompts\} \{\s*display: block;\s*min-width: 0;/,
   'preset display must be merged into its base rule');
@@ -53,8 +53,14 @@ assert.match(core, /galleryHome = createTLEGalleryHome\(HOST_WIN, HOST_DOC\);\s*
 assert.match(core, /galleryHome\.start\(\)/);
 assert.match(core, /try \{ galleryHome\?\.stop\(\); \}/, 'TLE destroy must stop the gallery');
 assert.ok(core.includes(`version: '${developmentVersion}',`), 'Core API version must match the development Core version');
-assert.match(core, /<small class='tle-muted' data-tle-gallery-version/,
-  'The Engine panel displays the Gallery Home version beside the Record Preview entry');
+assert.doesNotMatch(core, /<small class='tle-muted' data-tle-gallery-version/,
+  'The Record Preview setting must not duplicate the module version inline.');
+assert.match(core, /querySelectorAll\('\[data-tle-gallery-version\]'\)\.forEach\(node => node\.remove\(\)/,
+  'Legacy Gallery version badges are removed when an existing panel is migrated.');
+assert.match(core, /'gallery\.home': '首页 · 记录预览'/,
+  'Gallery Home appears in the compact internal module-version list.');
+assert.match(core, /模块内部版本/,
+  'The internal version list is nested under Version & Update.');
 assert.match(core, /function updateGalleryHomeVersionLabel\(availableModules = null\)/,
   'The displayed version is derived from Gallery Home runtime state');
 assert.match(core, /moduleKernel\.get\('gallery\.home'\)/,
