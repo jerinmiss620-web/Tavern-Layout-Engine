@@ -15809,7 +15809,7 @@ function createTLEGalleryHome(window, document) {
         }
     }
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.345';
+    const VERSION = '0.3.346';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
