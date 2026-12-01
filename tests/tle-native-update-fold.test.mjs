@@ -45,7 +45,7 @@ const recentStart = source.indexOf('#${ID.chatToolsPanel} [data-chat-tools-page=
 const recentRule = source.slice(recentStart, source.indexOf('#${ID.chatToolsPanel} .tle-chat-tools-actions {', recentStart));
 assert.match(recentRule, /flex: 1 1 auto;/);
 assert.match(recentRule, /overflow: hidden;/);
-assert.match(source, /#\$\{ID\.chatToolsPanel\}\[data-page="recent"\],\s*#\$\{ID\.chatToolsPanel\}\[data-page="plans"\],\s*#\$\{ID\.chatToolsPanel\}\[data-page="mask"\] \{ height: min\(80dvh, 700px\); \}/);
+assert.match(source, /#\$\{ID\.chatToolsPanel\}\[data-page="recent"\],\s*#\$\{ID\.chatToolsPanel\}\[data-page="plans"\],\s*#\$\{ID\.chatToolsPanel\}\[data-page="session\.mask"\] \{ height: min\(80dvh, 700px\); \}/);
 assert.match(floorStyle, /\[data-chat-tools-page="session\.floor"\] \.tle-chat-tools-range-value \{[\s\S]*?max-height: 150px;/);
 assert.match(floorStyle, /@media screen and \(max-width: 600px\) \{[\s\S]*?\.tle-chat-tools-range-value \{ max-height: 22dvh; \}/);
 const floorGridStart = floorStyle.indexOf('[data-chat-tools-page="session.floor"] .tle-chat-tools-action {');
