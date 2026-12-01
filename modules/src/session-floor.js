@@ -949,18 +949,18 @@ export default function createSessionFloorModule(context) {
     if(guard.observedChat===chat&&guard.observer)return;
     guard.observer?.disconnect();guard.observer=null;guard.observedChat=chat;
     if(!chat)return;
+    // Track only actual native hidden-state transitions. Chat structure changes
+    // are handled by chat lifecycle events; ordinary message DOM churn must not
+    // trigger a full fingerprint scan.
     guard.observer=new hostWindow.MutationObserver(records=>{
       if(signal.aborted||guard.suppress||guard.stopped)return;
-      const relevant=records.some(record=>{
-        if(record.type==='attributes'&&record.attributeName==='is_system')return true;
-        if(record.type!=='childList')return false;
-        if(record.target===chat)return true;
-        return [...record.addedNodes,...record.removedNodes].some(node=>
-          node.nodeType===1&&(node.matches?.('.mes')||node.querySelector?.('.mes')));
-      });
-      if(relevant){updatePageUI();hiddenFloorGuardScheduleVerify();}
+      const hiddenStateChanged=records.some(record=>
+        record.type==='attributes'
+        &&record.attributeName==='is_system'
+        &&record.target?.matches?.('.mes'));
+      if(hiddenStateChanged){updatePageUI();hiddenFloorGuardScheduleVerify();}
     });
-    guard.observer.observe(chat,{subtree:true,childList:true,attributes:true,attributeFilter:['is_system']});
+    guard.observer.observe(chat,{subtree:true,attributes:true,attributeFilter:['is_system']});
   }
 
   async function hiddenFloorGuardCommitNativeAction(actionId,targetFingerprints,expectedChatKey) {
@@ -1215,7 +1215,6 @@ export default function createSessionFloorModule(context) {
     mount: mountPage,
     onActivate() {
       updatePageUI();
-      hiddenFloorGuardScheduleVerify();
     },
   });
 
@@ -1223,7 +1222,7 @@ export default function createSessionFloorModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.1',
+      version: '1.0.2',
       commandsUsedByTLE: Object.freeze(['/chat-jump', '/hide', '/unhide']),
       actions: Object.freeze(['jump', 'range']),
       getStatus: () => Object.freeze({
