@@ -355,7 +355,7 @@ function mountTauriExtensionStructure(f){
   const shortcut=rail.querySelector('[data-target="regex"]');
   // Mirror Core's mobile drawer guard: it stops touchstart propagation for a
   // shortcut button while an outer drawer is open. Pointerup must still route.
-  f.document.querySelector('#extensions-panel').classList.add('openDrawer');
+  f.document.querySelector('#sys-settings-panel').classList.add('openDrawer');
   f.document.addEventListener('touchstart',event=>{
     if(event.target?.closest?.('[data-tle-session-shortcut]'))event.stopPropagation();
   },{capture:true});
