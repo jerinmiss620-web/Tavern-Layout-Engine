@@ -1,8 +1,8 @@
 # Test v0.3.346 validation
 
 ## Automated verification
-- PASS — full-source update simulation, compatibility and publication guards: [feature push run #46598119667](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/46598119667).
-- PASS — PR validation, Stable baseline, remote manifests, immutable artifacts and downloaded runtime-chain replay: [PR run #46598127255](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/46598127255).
+- PASS — full-source update simulation, compatibility and publication guards: [feature push run #46598413979](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/46598413979).
+- PASS — PR validation, Stable baseline, remote manifests, immutable artifacts and downloaded runtime-chain replay: [PR run #46598410130](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/46598410130).
 - PASS — Test Loader 0.3.8 feed mirror, full-source update simulation and pinned Test channel / remote artifact verification: [feed mirror run #46598827278](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/46598827278).
 - PASS — Test Core SHA-256 and UTF-8 byte size match `channels/test.json` (`d72187a4796482486d08b3ee2bc21471f24bdf07386b60717f81de281de8e899`, 934044 bytes).
 - PASS — disabled Test importer embeds the exact Test Core bytes.
