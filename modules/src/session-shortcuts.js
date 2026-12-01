@@ -372,7 +372,6 @@ export default function createSessionShortcutsModule(context) {
     if((changed||rootChanged)&&!activeNavigationTarget)scheduleExtensionFoldState(null);
   }
   function detachFoldManager(){
-    DOC.removeEventListener('click',onTleNavigationClick,true);
     if(foldTimer)WIN.clearTimeout(foldTimer);foldTimer=0;foldPending=null;
     foldRoot?.removeEventListener('click',onExtensionFoldClick,true);
     foldHolder?.removeEventListener('click',onNativeDrawerClick,true);
@@ -381,7 +380,6 @@ export default function createSessionShortcutsModule(context) {
   }
   function syncFoldManager(){
     if(!requiresFoldManagement()){if(foldManagerActive)detachFoldManager();return;}
-    if(!foldManagerActive)DOC.addEventListener('click',onTleNavigationClick,true);
     foldManagerActive=true;
     const holder=DOC.getElementById('top-settings-holder');
     if(holder!==foldHolder){
@@ -675,7 +673,7 @@ export default function createSessionShortcutsModule(context) {
   function destroy(){
     if(destroyed)return false;destroyed=true;detachFoldManager();cancelNavigation();clearClick();clearSuppression();closeRail();teardownPresentation();bodyObserver?.disconnect();bodyObserver=null;
     WIN.removeEventListener('resize',onResize);WIN.removeEventListener('chat_changed',onChatChanged);DOC.removeEventListener('keydown',onEscape);
-    WIN.removeEventListener('pointerdown',handleOutsidePointerDown,true);nativeTargetObserver?.disconnect();nativeTargetObserver=null;settingsRoot?.remove();settingsRoot=null;
+    DOC.removeEventListener('click',onTleNavigationClick,true);WIN.removeEventListener('pointerdown',handleOutsidePointerDown,true);nativeTargetObserver?.disconnect();nativeTargetObserver=null;settingsRoot?.remove();settingsRoot=null;
     DOC.getElementById('tle-session-shortcuts-style')?.remove();try{DOC.dispatchEvent(new WIN.CustomEvent(CONFIG_EVENT));}catch{}
     signal.removeEventListener('abort',destroy);return true;
   }
@@ -686,7 +684,7 @@ export default function createSessionShortcutsModule(context) {
   }
   bodyObserver=new WIN.MutationObserver(onBodyMutations);bodyObserver.observe(DOC.body,{childList:true,subtree:true});
   attachSettings();watchNativeTargets();syncPresentation();WIN.addEventListener('resize',onResize);WIN.addEventListener('chat_changed',onChatChanged);
-  DOC.addEventListener('keydown',onEscape);WIN.addEventListener('pointerdown',handleOutsidePointerDown,true);
+  DOC.addEventListener('keydown',onEscape);DOC.addEventListener('click',onTleNavigationClick,true);WIN.addEventListener('pointerdown',handleOutsidePointerDown,true);
   signal.addEventListener('abort',destroy,{once:true});try{DOC.dispatchEvent(new WIN.CustomEvent(CONFIG_EVENT));}catch{}
   return Object.freeze({version:VERSION,open,handleEllipsisClick,requiresEllipsisTrigger,setConfig,destroy,getStatus});
 }
