@@ -89,7 +89,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert.deepEqual(Array.from(nativeGroup.querySelectorAll('option')).map(option=>option.value),[
     'native:drawer:ai-config-button','native:drawer:sys-settings-button','native:drawer:extensions-settings-button',
   ]);
-  assert.equal(settings.querySelectorAll('[data-shortcuts-target-row]').length,6,'The three-slot limit remains per device.');
+  assert.equal(settings.querySelectorAll('[data-shortcuts-target-row]').length,8,'Four shortcut slots must be available per device.');
   f.api.destroy(); f.window.close();
 }
 
@@ -149,26 +149,32 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 // PC direct mode injects native top-level drawers and remains independent from Session Hero.
 {
   const f = createFixture();
-  f.api.setConfig({ enabled: true, desktop: { mode: 'direct', targets: ['tavern-helper', 'regex', 'character-worldbook'] } });
+  f.api.setConfig({ enabled: true, desktop: { mode: 'direct', targets: ['tavern-helper', 'regex', 'character-worldbook', 'native:drawer:ai-config-button'] } });
   const drawers = f.document.querySelectorAll('#top-settings-holder > .tle-session-shortcut-drawer');
   const buttons = f.document.querySelectorAll('#top-settings-holder > .tle-session-shortcut-drawer [data-tle-session-shortcut]');
-  assert.deepEqual([...buttons].map(x => x.dataset.target), ['tavern-helper', 'regex', 'character-worldbook']);
+  assert.deepEqual([...buttons].map(x => x.dataset.target), ['tavern-helper', 'regex', 'character-worldbook', 'native:drawer:ai-config-button']);
   assert.equal(f.api.getStatus().mobile.mode, 'double');
   const ellipsis = f.document.getElementById('tle-chat-tools-toggle');
   ellipsis.hidden = true;
   ellipsis.dataset.tleChatContextAvailable = 'true';
   ellipsis.dataset.tleChatToolsEnabled = 'false';
   await wait(0);
-  assert.equal(drawers.length, 3);
+  assert.equal(drawers.length, 4);
   assert.equal([...drawers].every(drawer=>drawer.hidden===false), true);
   assert.equal(drawers[0].querySelector('.drawer-toggle > .drawer-icon')!==null, true);
   assert.notEqual(drawers[0].querySelector('.drawer-icon').className,drawers[1].querySelector('.drawer-icon').className);
+  assert.equal(buttons[0].classList.contains('fa-toolbox'),true,'Tavern Helper must use the toolbox glyph f552.');
+  assert.equal(buttons[1].classList.contains('fa-th-list'),true,'Regex must use the distinct list glyph f00b.');
+  assert.equal(buttons[2].classList.contains('fa-tanakh'),true,'World Book must use the f827 glyph.');
+  assert.equal(buttons[3].classList.contains('fa-sliders'),true,'The fourth slot must retain the selected native glyph.');
   const css=f.document.getElementById('tle-session-shortcuts-style').textContent;
   assert.match(css,/white-space:nowrap/);
   assert.match(css,/tle-shortcuts-profile\{margin-top:12px;padding:0;border:0/);
   buttons[1].click(); await wait(0);
   assert.equal(f.calls.extension, 1);
   assert.equal(f.document.querySelector('#regex-content').style.display, 'block');
+  buttons[3].click(); await wait(0);
+  assert.equal(f.calls.nativeConfig, 1, 'The fourth shortcut must invoke the selected native drawer.');
   f.api.destroy();
   assert.equal(f.document.querySelector('.tle-session-shortcut-drawer'), null);
   f.window.close();
@@ -182,8 +188,11 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   enabled.checked = true; enabled.dispatchEvent(new f.window.Event('change', { bubbles: true }));
   const target = settings.querySelector('[data-shortcuts-target][data-profile="desktop"][data-shortcuts-target="0"]');
   target.value = 'regex'; target.dispatchEvent(new f.window.Event('change', { bubbles: true }));
+  const target4 = settings.querySelector('[data-shortcuts-target][data-profile="desktop"][data-shortcuts-target="3"]');
+  target4.value = 'native:drawer:ai-config-button'; target4.dispatchEvent(new f.window.Event('change', { bubbles: true }));
   assert.equal(f.api.getStatus().enabled, true);
-  assert.equal(f.document.querySelectorAll('#top-settings-holder > .tle-session-shortcut-drawer [data-tle-session-shortcut]').length, 1);
+  assert.equal(f.api.getStatus().desktop.targets[3], 'native:drawer:ai-config-button');
+  assert.equal(f.document.querySelectorAll('#top-settings-holder > .tle-session-shortcut-drawer [data-tle-session-shortcut]').length, 2);
   f.api.destroy(); f.window.close();
 }
 
@@ -344,4 +353,4 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   f.api.destroy(); f.window.close();
 }
 
-console.log('Session Shortcuts 2.2.0 module tests passed.');
+console.log('Session Shortcuts 2.3.0 module tests passed.');

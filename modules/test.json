@@ -87,14 +87,14 @@
     {
       "id": "session.shortcuts",
       "name": "Session Shortcuts",
-      "version": "2.2.0",
+      "version": "2.3.0",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "a22ed4133bb82eb17d4cf5a67631a4ce03b4faa4",
+      "source_commit": "5b4ea49b8fadd0c3fa0a69d325f59b08421abcce",
       "source_path": "modules/src/session-shortcuts.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a22ed4133bb82eb17d4cf5a67631a4ce03b4faa4/modules/src/session-shortcuts.js",
-      "sha256": "1d6bbf8fb314d7f08f996be5fa463a3209fe8de96ab7b971289fe2a157fff6cd",
-      "size_bytes": 40268,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/5b4ea49b8fadd0c3fa0a69d325f59b08421abcce/modules/src/session-shortcuts.js",
+      "sha256": "277838cf86b60928cc6b7a6711f5e354e056c2d2b6f4880270217963f322380c",
+      "size_bytes": 40478,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -223,5 +223,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Test Core v0.3.343；11 个模块。Session Shortcuts v2.1.0 为独立顶层模块，功能默认关闭；PC 与移动端分别配置。Test Core 固定引用不可变 Test Manifest。Gallery Home v1.1.20 与 Session Companion v1.0.3 使用固定不可变源码；Test-only 的 Session Shortcuts、HD Avatar 与 Smoke 模块继续仅存在于 Test。"
+  "notes": "Test Core v0.3.345；11 个模块。Session Shortcuts v2.3.0：PC 与移动端独立配置，每台设备最多四个入口；固定目标使用明确区分的 Font Awesome 图标，动态发现当前酒馆原生顶栏抽屉。Test Loader 0.3.8 不变；Stable 不晋升。"
 }
