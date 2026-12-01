@@ -31,7 +31,7 @@ jobs:
               { name: 'fix/session-shortcuts-first-tap-20261201', sha: '3c317960d828993b168c27d52bcfc3f6da1d35d9' },
               { name: 'fix/session-shortcuts-swipe-regex-fold-20261201', sha: '32647b3255a975ffdbf89f1af7f748834e7210ea' },
               { name: 'fix/shortcuts-swipe-origin-hint-20261201', sha: 'e8be58c314a5f7116fa5e2fe79f9911cd2b1a9fb' },
-              { name: 'release/freesia-override-scrollbar-v1.88.7-20261128', sha: '341b0ecc84699ece436fb3114a9873f57bc094a4' },
+              { name: 'release/freesia-override-v1.88.7-20261128', sha: '341b0ecc84699ece436fb3114a9873f57bc094a4' },
               { name: 'release/stable-core-0.3.350-clean-promotion-20261201', sha: 'fa3fcc194f374e18ac877b0ccdd6a33fd6319155' },
               { name: 'release/stable-core-0.3.351-clean-promotion-20261201', sha: 'e606a83d1fd332358ba26f877b5d3e481296b3d3' },
               { name: 'release/stable-promotion-v0.3.321-20261130', sha: '29a196ba69a71f4f3f8f8863d91b4cdc3ebf1628' },
