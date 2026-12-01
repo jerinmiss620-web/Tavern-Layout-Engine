@@ -28,9 +28,10 @@ if (isNonMainBranch()) {
 assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
 assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
 
-const manifestCommit = core.match(/ROOT \+ '([a-f0-9]{40})\/modules\/test\.json'/)?.[1];
-assert.equal(manifestCommit, '33572ad1b15c562a67ca13485deb02a4303a3392');
-assert.match(core, /const moduleManifestUrl = moduleChannel === 'test'[\s\S]*?33572ad1b15c562a67ca13485deb02a4303a3392\/modules\/test\.json/);
+const testManifestRoute = core.match(/const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ '([^']+)'/);
+assert.ok(testManifestRoute, 'Test Core must declare its Test module manifest route.');
+assert.equal(testManifestRoute[1], 'main/modules/test.json',
+  'Test Core must not pin the Test module manifest to a historical Commit.');
 assert.doesNotMatch(core, /moduleChannel !== 'test' \|\| root\.dataset\.loading/);
 assert.match(core, /void refreshModuleHealth\(\);\s*updateGalleryHomeVersionLabel\(\)/);
 assert.match(core, /data-tle-module-health/);
