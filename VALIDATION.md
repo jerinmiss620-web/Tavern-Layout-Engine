@@ -6,7 +6,7 @@
 - Regression coverage: shortcut activation on the first `pointerup`; subsequent compatibility click suppression; keyboard click fallback; swipe-generated ellipsis click suppression; a new physical pointerdown clearing stale suppression; and navigation while the Core touchstart guard is active.
 - Regex independent mount-point fix from 2.4.5 is retained.
 - Core, Stable Loader Runtime 0.3.7, Test Loader 0.3.8 and Bootstrap 1.0.6 are unchanged.
-- CI status: pending PR regression and remote immutable-source verification. Real ST/TT device validation is separate.
+- CI status: passed (GitHub Actions run `46656738540`: full regression, Stable/Test Manifest and immutable-source verification, plus downloaded-byte update-chain replay). PR #69 merge pending. Real ST/TT device validation remains separate.
 
 ## 2026-12-01 · Session Shortcuts 2.4.5 module-only fix
 
