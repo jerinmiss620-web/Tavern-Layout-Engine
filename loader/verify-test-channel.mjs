@@ -166,7 +166,7 @@ assert.ok(tleBytes.toString('utf8').includes('suppliedSignal !== signal'));
 assert.ok(tleBytes.toString('utf8').includes('data-tle-module-health'), 'Test-only module health panel must be present');
 assert.ok(tleBytes.toString('utf8').includes('data-tle-action="refresh-module-health"'), 'Read-only refresh control must be present');
 assert.ok(tleBytes.toString('utf8').includes('function collectModuleRuntimeSnapshot()'), 'Module runtime snapshot must be exposed to diagnostics');
-assert.ok(tleBytes.toString('utf8').includes('列出当前更新通道的全部独立模块及子模块内部版本'), 'Module health UI must be shared by Stable and Test');
+assert.ok(tleBytes.toString('utf8').includes('显示当前更新通道的独立模块及子模块内部版本'), 'Module health UI must be shared by Stable and Test');
 assert.ok(!tleBytes.toString('utf8').includes("${moduleChannel === 'test' ? `"), 'Module health UI must not be hidden on Stable');
 const healthRefreshStart = tleBytes.toString('utf8').indexOf('async function refreshModuleHealth()');
 const healthRefreshEnd = tleBytes.toString('utf8').indexOf('function collectDiagnosticReport()', healthRefreshStart);
