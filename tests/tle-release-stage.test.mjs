@@ -19,7 +19,7 @@ const read = (base, path) => readFileSync(join(base, path), 'utf8');
 const plan = JSON.parse(read(root, 'release-plan.json'));
 const originalDevelopment = read(root, 'development/organizer/TLE.js');
 const pinnedTestModuleManifestRoot = "const ROOT = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';";
-const pinnedTestModuleManifestPath = "ROOT + '994307281fe77232948067e3d5c4432672de896a/modules/test.json'";
+const pinnedTestModuleManifestPath = "ROOT + '015157f524ea03d937c11cdf36493696381bd9f5/modules/test.json'";
 const usesCanonicalTestManifest = source => source.includes(pinnedTestModuleManifestRoot)
   && source.includes(pinnedTestModuleManifestPath);
 assert.ok(usesCanonicalTestManifest(originalDevelopment),
@@ -130,7 +130,7 @@ try {
   const testManifestUrlEnd = development.indexOf('  const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({', testManifestUrlStart);
   assert.ok(testManifestUrlStart >= 0 && testManifestUrlEnd > testManifestUrlStart, 'Test manifest URL block must be identifiable');
   const testManifestUrlBlock = development.slice(testManifestUrlStart, testManifestUrlEnd);
-  const testManifestUrlToken = "ROOT + '994307281fe77232948067e3d5c4432672de896a/modules/test.json'";
+  const testManifestUrlToken = "ROOT + '015157f524ea03d937c11cdf36493696381bd9f5/modules/test.json'";
   assert.equal(testManifestUrlBlock.split(testManifestUrlToken).length - 1, 1,
     'Core versioning must keep exactly one Test manifest URL in the channel selector');
   assert.equal(installer.content, candidate, 'the disabled candidate backup installer must embed the exact Core');
