@@ -215,7 +215,7 @@ const startup = section(
 assert.match(startup, /if \(companionRuntime\.promptOverlay\) void companionPromptManager\(true\)/);
 assert.doesNotMatch(startup, /companionOnChatChanged\(\);\s*void companionPromptManager\(true\)/,
   'startup must not eagerly load the native prompt manager when no role overlay is active');
-assert.match(source, /version: '1\.0\.3'/);
+assert.match(source, /version: '1\.0\.4'/);
 
 const settingsHandler = section(
   source,
