@@ -181,7 +181,10 @@ assert.ok(galleryStart >= 0 && galleryEnd > galleryStart, 'Embedded Gallery Home
 assert.ok(tleBytes.toString('utf8').slice(galleryStart, galleryEnd).includes("const VERSION = '" + release.version + "';"), 'Embedded Gallery Home version must match the Test Core version');
 assert.ok(tleBytes.toString('utf8').includes('const coreModuleServices = Object.freeze('));
 assert.ok(tleBytes.toString('utf8').includes("services: coreModuleServices,"));
-assert.ok(tleBytes.toString('utf8').includes('main/modules/test.json'));
+const testManifestRoute = tleBytes.toString('utf8').match(/const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ '([^']+)'\s*:\s*ROOT \+ 'main\/modules\/stable-v2\.json';/);
+assert.ok(testManifestRoute, 'Test Core must declare an explicit Test module manifest route.');
+assert.equal(testManifestRoute[1], 'main/modules/test.json',
+  'Test Core must read the current Test manifest, not a frozen historical Commit.');
 assert.ok(tleBytes.toString('utf8').includes('TLE_SESSION_PAGE_REGISTRY_START'));
 assert.ok(tleBytes.toString('utf8').includes('sessionPageRegistry.core.mountUI(panel'));
 assert.ok(tleBytes.toString('utf8').includes("'session-pages': sessionPageRegistry.service"));

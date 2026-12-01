@@ -419,3 +419,11 @@
 - PR #49 的 GitHub Actions Run `46323769670` 全量通过：`npm test`、main 基线检查、远程 Core/Loader 不可变产物校验、Stable API v2 八个模块源码校验，以及使用已下载发布字节的 Bootstrap → Loader → Core 完整更新链重放。新增回归覆盖无 LKG 的 v0.3.304 活跃实例先建立回滚基线、再更新至 v0.3.314。
 - 自动化与远程发布链验证通过；ST/TT 实机自动升级结果尚未由用户确认，不将 CI 结果冒充实机验收。
 
+
+## 2026-12-02 · Test Core v0.3.353 · Test module manifest route repair
+
+- Root cause: Test Core v0.3.352 explicitly pinned `modules/test.json` to historical Commit `33572ad1b15c562a67ca13485deb02a4303a3392`, whose Session Floor entry was v1.0.1. Updating the current Test manifest did not affect that immutable URL.
+- Test Core v0.3.353 resolves the Test module manifest from `main/modules/test.json`, restoring independent module updates without changing Test Loader 0.3.8.
+- The current Test manifest pins Session Floor v1.0.3 to its immutable source Commit, SHA-256 and UTF-8 byte size.
+- Added exact-route regression assertions to Core build verification and Test channel verification. Main-target PRs and main pushes now run remote Test manifest and immutable module verification.
+- Stable Core v0.3.351, Stable API v2, Stable Loader v0.3.7 and Bootstrap 1.0.6 remain unchanged. ST / TT device confirmation is pending; CI is not represented as device acceptance.

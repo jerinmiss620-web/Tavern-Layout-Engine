@@ -24,6 +24,13 @@ function coreVersion(source, label) {
   return match[1];
 }
 
+function assertTestManifestRoute(source, label) {
+  const match = source.match(/const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ '([^']+)'\s*:\s*ROOT \+ 'main\/modules\/stable-v2\.json';/);
+  assert.ok(match, label + ': explicit Test module manifest route must exist');
+  assert.equal(match[1], 'main/modules/test.json',
+    label + ': Test Core must not pin a historical module manifest Commit');
+}
+
 function galleryForVersion(version) {
   const matches = [...gallerySource.matchAll(/const VERSION = '(\d+\.\d+\.\d+)';/g)];
   assert.equal(matches.length, 1, 'Gallery source must contain one component VERSION');
@@ -147,6 +154,8 @@ if (developmentVersion === plannedStableVersion) {
 }
 
 const testCore = read(testManifest.release.source_path);
+assertTestManifestRoute(developmentCore, 'Development Core');
+assertTestManifestRoute(testCore, 'Pinned Test Core');
 assert.equal(coreVersion(testCore, 'Pinned Test Core'), testVersion,
   'The immutable Test candidate must retain its own channel version.');
 let expectedTestCore = developmentCore;
