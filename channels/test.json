@@ -7,10 +7,10 @@
   "release": {
     "version": "0.3.345",
     "source_path": "test-releases/v0.3.345/TLE.js",
-    "source_commit": "5b4ea49b8fadd0c3fa0a69d325f59b08421abcce",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/5b4ea49b8fadd0c3fa0a69d325f59b08421abcce/test-releases/v0.3.345/TLE.js",
+    "source_commit": "fd18cb9a05200896608637612d3b1986c396be5d",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/fd18cb9a05200896608637612d3b1986c396be5d/test-releases/v0.3.345/TLE.js",
     "changelog_path": "test-releases/v0.3.345/CHANGELOG.md",
-    "sha256": "aa0c22e9a34bcb1cc906a1c3365420108317ffaf564cdd34e2602f672c4406e7",
+    "sha256": "2bf2bc8c189341d457ce277f21b813928a0fdedc02f95b67284fde663b9662e6",
     "size_bytes": 934056
   },
   "status": "TEST Core v0.3.345 · Session Shortcuts v2.3.0 · four shortcuts per device · Test Loader 0.3.8 unchanged · awaiting ST/TT device validation.",
