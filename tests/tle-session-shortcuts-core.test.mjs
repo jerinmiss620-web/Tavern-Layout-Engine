@@ -13,10 +13,10 @@ function functionBlock(name) {
 }
 
 const chatShortcut = functionBlock('createChatShortcut');
-assert.match(chatShortcut, /fa-comment-alt/, 'The chat-interface return icon must use Font Awesome f27a.');
+assert.match(chatShortcut, /fa-message/, 'The chat-interface return icon must use Font Awesome f27a.');
 assert.doesNotMatch(chatShortcut, /fa-comments/, 'The old chat bubble icon must be replaced.');
 const sessionHero = functionBlock('createChatTools');
-assert.match(sessionHero, /button\.innerHTML = '<i class="fa-solid fa-ellipsis-h"/,
+assert.match(sessionHero, /button\.innerHTML = '<i class="fa-solid fa-ellipsis"/,
   'Session Hero must explicitly use the Font Awesome f141 ellipsis-h glyph.');
 
 assert.doesNotMatch(source, /CHAT_TOOLS_DOUBLE_CLICK_TARGET_KEY|chatToolsDoubleClickTarget|chatToolsClickTimer/,

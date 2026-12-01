@@ -791,15 +791,11 @@ export function normalizeCoreSource(source, referenceSource = null) {
       normalized = replaceOnce(normalized, call, '', 'Test-only Gallery version refresh hook');
     }
   }
-  // Test Core intentionally changes only the chat-return and Session Hero glyphs.
-  // Normalize those two exact markup substitutions when comparing against immutable Stable.
+  // Test Core intentionally uses the Font Awesome 6 message glyph (f27a) for chat return.
+  // Normalize only this exact icon substitution in the Stable-equivalence guard.
   normalized = normalized.replace(
-    'button.innerHTML = \'<i class="fa-solid fa-comment-alt" aria-hidden="true"></i>\';',
+    'button.innerHTML = \'<i class="fa-solid fa-message" aria-hidden="true"></i>\';',
     'button.innerHTML = \'<i class="fa-solid fa-comments" aria-hidden="true"></i>\';',
-  );
-  normalized = normalized.replace(
-    'button.innerHTML = \'<i class="fa-solid fa-ellipsis-h" aria-hidden="true"></i>\';',
-    'button.innerHTML = \'<i class="fa-solid fa-ellipsis" aria-hidden="true"></i>\';',
   );
   normalized = normalized.replace(/(?<!\\)(?:\\\\)*\\u([0-9a-fA-F]{4})/g, (_match, hex) => String.fromCharCode(parseInt(hex, 16)));
   normalized = normalized.replace(/(Host Diagnostics 2[.]0 · v)[0-9]+[.][0-9]+[.][0-9]+/g, '$1<version>');
