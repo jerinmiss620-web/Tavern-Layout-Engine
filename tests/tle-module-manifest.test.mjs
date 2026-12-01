@@ -214,8 +214,20 @@ assert.equal(sessionMask.size_bytes, Buffer.byteLength(sessionMaskSource, 'utf8'
 
 assert.deepEqual(stable.modules, [session, sessionFloor],
   'Legacy Stable manifest must remain compatible with Core v0.3.313 and earlier.');
-assert.deepEqual(stableV2.modules, [session, sessionCompanion, sessionFloor, sessionMask, organizerContent, galleryHome, chatFade, chatScrollBottom],
-  'Stable API v2 must promote all approved production modules using their exact immutable Test pins.');
+const stableSessionMask = stableV2.modules.find(module => module.id === 'session.mask');
+assert.ok(stableSessionMask);
+assert.equal(stableSessionMask.version, '1.0.0', 'The published Stable mask pin must remain unchanged.');
+assert.equal(sessionMask.version, '1.0.1', 'The Test channel may carry the newer Mask candidate independently.');
+assert.equal(sessionMask.api_version, stableSessionMask.api_version);
+assert.equal(sessionMask.parent_id, stableSessionMask.parent_id);
+assert.deepEqual(sessionMask.dependencies, stableSessionMask.dependencies);
+assert.deepEqual(sessionMask.permissions, stableSessionMask.permissions);
+assert.equal(sessionMask.enabled_by_default, stableSessionMask.enabled_by_default);
+assert.equal(sessionMask.source_path, stableSessionMask.source_path);
+assert.deepEqual(stableV2.modules, [session, sessionCompanion, sessionFloor, stableSessionMask, organizerContent, galleryHome, chatFade, chatScrollBottom],
+  'Stable API v2 must retain its published immutable pins; Test-only module upgrades must not alter Stable.');
+assert.equal(stableV2.modules.some(module => module.id === 'session.shortcuts'), false,
+  'Session Shortcuts remains a Test-only candidate and must not enter Stable API v2.');
 
 assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
 assert.equal(schema.$defs.module.required.includes('source_commit'), true);
