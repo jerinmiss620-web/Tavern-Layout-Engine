@@ -132,7 +132,7 @@ assert.equal(sessionMask.parent_id, 'session');
 assert.equal(sessionCompanion.parent_id, 'session');
 assert.equal(sessionCompanion.version, '1.0.3');
 assert.ok(sessionShortcuts, 'Test manifest must include Session Shortcuts');
-assert.equal(sessionShortcuts.version, '2.0.0');
+assert.equal(sessionShortcuts.version, '2.1.0');
 assert.equal(sessionShortcuts.parent_id, null);
 assert.deepEqual(sessionShortcuts.permissions, ['services:native-navigation', 'host:window', 'host:document']);
 assert.equal(organizerContent.parent_id, null);
@@ -179,7 +179,7 @@ assert.ok(galleryStart >= 0 && galleryEnd > galleryStart, 'Embedded Gallery Home
 assert.ok(tleBytes.toString('utf8').slice(galleryStart, galleryEnd).includes("const VERSION = '" + release.version + "';"), 'Embedded Gallery Home version must match the Test Core version');
 assert.ok(tleBytes.toString('utf8').includes('const coreModuleServices = Object.freeze('));
 assert.ok(tleBytes.toString('utf8').includes("services: coreModuleServices,"));
-assert.ok(tleBytes.toString('utf8').includes('806191e6ca508c561b8ec1a926a28f42c6ec859b/modules/test.json'), 'Test Core must pin its immutable Test module manifest');
+assert.ok(tleBytes.toString('utf8').includes('cab0dcbc4d319d69c8d7b3557b037c7a2ee7c7ec/modules/test.json'), 'Test Core must pin its immutable Test module manifest');
 assert.ok(tleBytes.toString('utf8').includes('TLE_SESSION_PAGE_REGISTRY_START'));
 assert.ok(tleBytes.toString('utf8').includes('sessionPageRegistry.core.mountUI(panel'));
 assert.ok(tleBytes.toString('utf8').includes("'session-pages': sessionPageRegistry.service"));

@@ -6,20 +6,19 @@ export default function createSessionShortcutsModule(context) {
   if (!WIN || !DOC || !signal || signal.aborted || !nav?.openExtensionsPanel || !nav?.openCharacterWorldBook) {
     throw new Error('Session Shortcuts is missing a required Core service.');
   }
-  const VERSION='2.0.0', CONFIG_KEY='tle.sessionShortcuts.config.v2';
+  const VERSION='2.1.0', CONFIG_KEY='tle.sessionShortcuts.config.v2';
   const LEGACY_KEY='tle.chatTools.doubleClickTarget.v1', CONFIG_EVENT='tle-session-shortcuts-config-change';
   const TARGETS=[
     {id:'tavern-helper',label:'酒馆助手 · 脚本管理',icon:'fa-puzzle-piece'},
-    {id:'regex',label:'原生正则',icon:'fa-code'},
+    {id:'regex',label:'原生正则',icon:'fa-asterisk'},
     {id:'character-worldbook',label:'角色绑定世界书',icon:'fa-book-open'},
   ];
   const TARGET_IDS=new Set(TARGETS.map(x=>x.id)), MODES=new Set(['off','direct','swipe','double']);
   const DEFAULT={enabled:false,desktop:{mode:'direct',targets:['','','']},mobile:{mode:'double',targets:['','','']}};
-  let destroyed=false, activeNavigation=null, clickTimer=0, suppressTimer=0, suppressNextClick=false;
-  let settingsRoot=null,directContainer=null,rail=null,activeButton=null,activeKey='';
+  let destroyed=false, activeNavigation=null, activeNavigationController=null, activeNavigationTarget='', clickTimer=0, suppressTimer=0, suppressNextClick=false;
+  let settingsRoot=null,directDrawers=[],rail=null,activeButton=null,activeKey='';
   let presentationController=null,buttonObserver=null,bodyObserver=null,lastMobile=isMobile();
   function isMobile(){try{if(WIN.matchMedia)return WIN.matchMedia('(max-width: 1000px)').matches;}catch{}return Number(WIN.innerWidth||0)<=1000;}
-  function assertActive(){if(destroyed||signal.aborted)throw new Error('快捷入口模块已停止。');}
   function cleanProfile(value,fallback){
     const raw=value&&typeof value==='object'?value:{}, mode=MODES.has(raw.mode)?raw.mode:fallback.mode;
     const seen=new Set(),targets=['','',''],items=Array.isArray(raw.targets)?raw.targets:[];
@@ -77,34 +76,61 @@ export default function createSessionShortcutsModule(context) {
     if(DOC.getElementById('tle-session-shortcuts-style'))return;
     const style=DOC.createElement('style');style.id='tle-session-shortcuts-style';
     style.textContent=[
-      '.tle-session-shortcuts-buttons,.tle-session-shortcuts-rail{position:fixed;z-index:10041;display:flex;align-items:center;gap:4px;}',
-      '.tle-session-shortcuts-buttons{top:calc(env(safe-area-inset-top,0px) + 4px);right:52px;}',
+      '.tle-session-shortcuts-rail{position:fixed;z-index:10041;display:flex;align-items:center;gap:4px;}',
       '.tle-session-shortcuts-rail[data-direction="left"]{top:calc(env(safe-area-inset-top,0px) + 4px);right:52px;flex-direction:row;}',
       '.tle-session-shortcuts-rail[data-direction="down"]{top:calc(env(safe-area-inset-top,0px) + 48px);right:8px;flex-direction:column;}',
       '.tle-session-shortcut-button{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;min-width:36px;max-width:36px;padding:0;border:0;border-radius:50%;box-sizing:border-box;color:var(--SmartThemeBodyColor,inherit);background-color:var(--SmartThemeBlurTintColor,#282027);background-color:rgb(from var(--SmartThemeBlurTintColor,#282027) r g b / 1);box-shadow:0 0 2px rgba(0 0 0 / 22%);font-size:16px;line-height:1;cursor:pointer;transition:color .16s ease,background-color .16s ease,transform .16s ease;}',
       '.tle-session-shortcut-button:hover,.tle-session-shortcut-button:focus-visible{color:var(--SmartThemeQuoteColor,var(--SmartThemeBodyColor,inherit));outline:none;}',
       '.tle-session-shortcut-button:active{transform:translateY(1px);}',
-      '.tle-session-shortcuts-buttons[hidden],.tle-session-shortcuts-rail[hidden]{display:none!important;}',
-      '#tle-control-panel .tle-shortcuts-settings{margin-top:12px;padding-top:12px;border-top:1px solid var(--SmartThemeBorderColor,rgba(128,128,128,.25));}',
-      '#tle-control-panel .tle-shortcuts-profile{margin-top:10px;padding:8px;border:1px solid var(--SmartThemeBorderColor,rgba(128,128,128,.2));border-radius:8px;}',
+      '.tle-session-shortcuts-rail[hidden]{display:none!important;}',
+      '#top-settings-holder > .tle-session-shortcut-drawer{flex:0 0 auto!important;width:auto!important;min-width:0!important;}',
+      '.tle-session-shortcut-drawer>.drawer-toggle{display:flex;align-items:center;justify-content:center;width:auto;height:100%;padding:0 2px;}',
+      '.tle-session-shortcut-drawer .drawer-icon{appearance:none;border:0;background:transparent;color:var(--SmartThemeBodyColor,inherit);font-size:var(--topBarIconSize,1.2em);padding:1px 3px;line-height:1;opacity:.72;cursor:pointer;}',
+      '.tle-session-shortcut-drawer .drawer-icon:hover,.tle-session-shortcut-drawer .drawer-icon:focus-visible{opacity:1;outline:none;}',
+      '.tle-session-shortcut-drawer[hidden]{display:none!important;}',
+      '.tle-session-shortcut-drawer .drawer-icon.tle-session-shortcut-unavailable{opacity:.35;}',
+      '#tle-control-panel .tle-shortcuts-settings{margin-top:10px;}',
+      '#tle-control-panel .tle-shortcuts-settings>.inline-drawer-toggle{margin-bottom:0;}',
+      '#tle-control-panel .tle-shortcuts-content{padding-top:6px;}',
+      '#tle-control-panel .tle-shortcuts-profile{margin-top:12px;padding:0;border:0;border-radius:0;}',
       '#tle-control-panel .tle-shortcuts-profile-title{font-weight:600;margin-bottom:6px;}',
+      '#tle-control-panel .tle-shortcuts-mode-row{display:flex;align-items:center;justify-content:space-between;gap:8px;}',
+      '#tle-control-panel .tle-shortcuts-mode-row>span{flex:0 0 auto;white-space:nowrap;}',
+      '#tle-control-panel .tle-shortcuts-mode-row>select{flex:1 1 auto;min-width:0;}',
       '#tle-control-panel .tle-shortcuts-target-row{display:flex;align-items:center;gap:8px;margin-top:6px;}',
-      '#tle-control-panel .tle-shortcuts-target-row>span{flex:0 0 48px;font-size:12px;color:var(--SmartThemeEmColor,var(--SmartThemeBodyColor,inherit));}',
+      '#tle-control-panel .tle-shortcuts-target-row>span{flex:0 0 48px;white-space:nowrap;font-size:12px;color:var(--SmartThemeEmColor,var(--SmartThemeBodyColor,inherit));}',
       '#tle-control-panel .tle-shortcuts-target-row[hidden]{display:none!important;}',
     ].join('\n');DOC.head?.appendChild(style);
   }
   function createSettings(){
-    const root=DOC.createElement('div');root.className='tle-shortcuts-settings';root.dataset.tleSessionShortcutsSettings='true';
-    const heading=DOC.createElement('div');heading.className='tle-select-heading';
-    const title=DOC.createElement('strong');title.textContent='自定义快捷入口';heading.appendChild(title);root.appendChild(heading);
+    const root=DOC.createElement('div');root.className='inline-drawer wide100p flexFlowColumn tle-shortcuts-settings';root.dataset.tleSessionShortcutsSettings='true';
+    const heading=DOC.createElement('div');heading.className='inline-drawer-toggle inline-drawer-header';
+    heading.setAttribute('role','button');heading.tabIndex=0;heading.setAttribute('aria-expanded','false');
+    const title=DOC.createElement('b');title.textContent='自定义快捷入口';
+    const chevron=DOC.createElement('div');chevron.className='fa-solid fa-circle-chevron-down inline-drawer-icon down';chevron.setAttribute('aria-hidden','true');
+    heading.append(title,chevron);root.appendChild(heading);
+    const content=DOC.createElement('div');content.className='inline-drawer-content tle-shortcuts-content';content.style.display='none';root.appendChild(content);
+    const toggleContent=()=>{
+      const expanded=content.style.display!=='none';
+      content.style.display=expanded?'none':'block';
+      heading.setAttribute('aria-expanded',String(!expanded));
+      chevron.classList.toggle('up',!expanded);chevron.classList.toggle('down',expanded);
+    };
+    heading.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();toggleContent();},{signal});
+    heading.addEventListener('keydown',event=>{
+      if(event.key!=='Enter'&&event.key!==' ')return;
+      event.preventDefault();event.stopPropagation();toggleContent();
+    },{signal});
     const label=DOC.createElement('label');label.className='tle-row';label.style.cssText='justify-content:flex-start;gap:10px;margin-top:8px;';
     const enabled=DOC.createElement('input');enabled.type='checkbox';enabled.dataset.shortcutsEnabled='true';
-    const text=DOC.createElement('span');text.textContent='启用自定义快捷入口';label.append(enabled,text);root.appendChild(label);
-    const desc=DOC.createElement('p');desc.className='tle-muted';desc.textContent='默认关闭。关闭时不显示快捷按钮、不接管「···」手势。PC 与手机分别配置；每台设备最多三个目标，目标顺序就是图标顺序。';root.appendChild(desc);
+    const text=DOC.createElement('span');text.textContent='启用自定义快捷入口';label.append(enabled,text);content.appendChild(label);
+    const desc=DOC.createElement('p');desc.className='tle-muted';
+    desc.textContent='默认关闭。PC 与手机分别配置；入口顺序就是图标顺序。直接呈现会将图标加入酒馆原生顶栏。滑动模式必须从聊天界面右上角「···」按钮本身起滑，向左或向下滑动展开收纳栏；不是从屏幕边缘或聊天空白处起滑。';
+    content.appendChild(desc);
     for(const device of ['desktop','mobile']){
       const profile=DOC.createElement('div');profile.className='tle-shortcuts-profile';profile.dataset.shortcutsProfile=device;
-      const heading=DOC.createElement('div');heading.className='tle-shortcuts-profile-title';heading.textContent=device==='desktop'?'桌面端（PC）':'移动端（手机）';profile.appendChild(heading);
-      const modeLabel=DOC.createElement('label');modeLabel.className='tle-row';modeLabel.style.cssText='justify-content:space-between;gap:8px;';
+      const profileTitle=DOC.createElement('div');profileTitle.className='tle-shortcuts-profile-title';profileTitle.textContent=device==='desktop'?'桌面端（PC）':'移动端（手机）';profile.appendChild(profileTitle);
+      const modeLabel=DOC.createElement('label');modeLabel.className='tle-shortcuts-mode-row';
       const modeText=DOC.createElement('span');modeText.textContent='呈现方式';
       const mode=DOC.createElement('select');mode.className='tle-section-select';mode.dataset.shortcutsMode=device;
       for(const [value,labelText] of [['off','关闭'],['direct','直接呈现图标'],['swipe','滑动展开收纳栏'],['double','双击「···」']]){
@@ -120,9 +146,9 @@ export default function createSessionShortcutsModule(context) {
         }
         row.append(rowLabel,select);profile.appendChild(row);
       }
-      root.appendChild(profile);
+      content.appendChild(profile);
     }
-    const hint=DOC.createElement('p');hint.className='tle-muted';hint.dataset.shortcutsHint='true';hint.style.marginTop='8px';root.appendChild(hint);
+    const hint=DOC.createElement('p');hint.className='tle-muted';hint.dataset.shortcutsHint='true';hint.style.marginTop='8px';content.appendChild(hint);
     root.addEventListener('change',onSettingsChange,{signal});renderSettings(root);return root;
   }
   function attachSettings(){
@@ -132,22 +158,50 @@ export default function createSessionShortcutsModule(context) {
     const anchor=label.nextElementSibling;installStyles();settingsRoot=createSettings();
     if(anchor?.parentElement)anchor.after(settingsRoot);else label.parentElement?.appendChild(settingsRoot);
   }
-  function isVisible(element){
+  function isVisibleWithin(element,boundary){
     if(!element?.isConnected)return false;
     for(let node=element;node&&node.nodeType===1;node=node.parentElement){
-      if(node.hidden)return false;let style=null;try{style=WIN.getComputedStyle(node);}catch{}
+      if(node.hidden)return false;
+      let style=null;try{style=WIN.getComputedStyle(node);}catch{}
       if(style&&(style.display==='none'||style.visibility==='hidden'||style.contentVisibility==='hidden'))return false;
-    }return true;
+      if(node===boundary)return true;
+    }
+    return false;
   }
-  function waitFor(predicate,timeout,message){
+  function isExpandedWithin(toggle,content,boundary){
+    if(!content?.isConnected||content.hidden)return false;
+    if(String(content.style?.display||'').trim().toLowerCase()==='none')return false;
+    let display='';try{display=WIN.getComputedStyle(content).display;}catch{}
+    if(display==='none')return false;
+    return isVisibleWithin(content,boundary)||toggle?.getAttribute?.('aria-expanded')==='true';
+  }
+  function createAbortError(){
+    const error=new Error('快捷入口跳转已被新的操作取代。');error.name='AbortError';return error;
+  }
+  function assertActive(navigationSignal){
+    if(destroyed||signal.aborted)throw createAbortError();
+    if(navigationSignal?.aborted)throw createAbortError();
+  }
+  function waitFor(predicate,timeout,message,navigationSignal=signal){
     return new Promise((resolve,reject)=>{
       let settled=false,observer=null,timer=0;
-      const cleanup=()=>{observer?.disconnect();if(timer)WIN.clearTimeout(timer);signal.removeEventListener('abort',abort);};
+      const cleanup=()=>{
+        observer?.disconnect();if(timer)WIN.clearTimeout(timer);
+        signal.removeEventListener('abort',abort);
+        if(navigationSignal&&navigationSignal!==signal)navigationSignal.removeEventListener('abort',abort);
+      };
       const finish=(error,value)=>{if(settled)return;settled=true;cleanup();if(error)reject(error);else resolve(value);};
-      const abort=()=>finish(new Error('快捷入口跳转已取消。'));
-      const check=()=>{if(signal.aborted||destroyed)return abort();let value=null;try{value=predicate();}catch{}if(value)finish(null,value);};
+      const abort=()=>finish(createAbortError());
+      const check=()=>{
+        if(signal.aborted||destroyed||navigationSignal?.aborted)return abort();
+        let value=null;try{value=predicate();}catch{}
+        if(value)finish(null,value);
+      };
       try{observer=new WIN.MutationObserver(check);observer.observe(DOC.documentElement||DOC.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style','hidden','aria-expanded']});}catch{}
-      timer=WIN.setTimeout(()=>finish(new Error(message)),timeout);signal.addEventListener('abort',abort,{once:true});check();
+      timer=WIN.setTimeout(()=>finish(new Error(message)),timeout);
+      signal.addEventListener('abort',abort,{once:true});
+      if(navigationSignal&&navigationSignal!==signal)navigationSignal.addEventListener('abort',abort,{once:true});
+      check();
     });
   }
   function findScriptTab(helper){
@@ -158,48 +212,61 @@ export default function createSessionShortcutsModule(context) {
       if(labels.some(x=>x==='渲染'||/^render$/i.test(x))){const index=labels.findIndex(x=>x==='脚本'||/^scripts?$/i.test(x));if(index>=0)return tabs[index];}
     }return null;
   }
-  async function openTavernHelper(){
-    assertActive();if(!nav.openExtensionsPanel())throw new Error('当前酒馆未找到原生「扩展」面板。');
-    const helper=await waitFor(()=>{const root=DOC.querySelector('#tavern_helper');if(!root)return null;const drawer=root.closest('.drawer-content');if(drawer&&!drawer.classList.contains('openDrawer'))return null;return root;},5000,'未检测到酒馆助手。请确认已安装并启用酒馆助手扩展。');
+  async function openTavernHelper(navigationSignal){
+    assertActive(navigationSignal);if(!nav.openExtensionsPanel())throw new Error('当前酒馆未找到原生「扩展」面板。');
+    const helper=await waitFor(()=>{
+      const root=DOC.querySelector('#tavern_helper');if(!root)return null;
+      const drawer=root.closest('.drawer-content');if(drawer&&!drawer.classList.contains('openDrawer'))return null;
+      return root;
+    },5000,'未检测到酒馆助手。请确认已安装并启用酒馆助手扩展。',navigationSignal);
     const drawer=helper.querySelector(':scope > .inline-drawer')||helper.querySelector('.inline-drawer');
     const toggle=drawer?.querySelector(':scope > .inline-drawer-toggle')||drawer?.querySelector('.inline-drawer-toggle');
     const content=drawer?.querySelector(':scope > .inline-drawer-content')||drawer?.querySelector('.inline-drawer-content');
     if(!toggle||!content)throw new Error('找到了酒馆助手，但没有识别到它的原生折叠区域。');
-    if(!isVisible(content))toggle.click();
-    await waitFor(()=>isVisible(content)?content:null,3000,'酒馆助手折叠区域未能展开。');
-    const tab=await waitFor(()=>findScriptTab(helper),3000,'未找到酒馆助手原生「脚本」标签。');tab.click();
+    if(!isExpandedWithin(toggle,content,helper))toggle.click();
+    await waitFor(()=>isExpandedWithin(toggle,content,helper)?content:null,3000,'酒馆助手折叠区域未能展开。',navigationSignal);
+    assertActive(navigationSignal);
+    const tab=await waitFor(()=>findScriptTab(helper),3000,'未找到酒馆助手原生「脚本」标签。',navigationSignal);tab.click();
     const containers=await waitFor(()=>{
-      const visible=[...helper.querySelectorAll('[data-container-type]')].filter(isVisible);
+      const visible=[...helper.querySelectorAll('[data-container-type]')].filter(x=>isVisibleWithin(x,helper));
       const loaded=visible.some(x=>x.querySelector('[data-type="script"]')||x.querySelector('[data-type="folder"]')||/暂无脚本|no scripts/i.test(x.textContent||''));
       return visible.length>=2&&loaded?visible:null;
-    },5000,'酒馆助手脚本列表未能完成加载。');
+    },5000,'酒馆助手脚本列表未能完成加载。',navigationSignal);
     await new Promise(resolve=>{
       let quiet=0,max=0,observer=null,done=false;
-      const finish=()=>{if(done)return;done=true;observer?.disconnect();if(quiet)WIN.clearTimeout(quiet);if(max)WIN.clearTimeout(max);signal.removeEventListener('abort',finish);resolve();};
+      const cleanup=()=>{
+        observer?.disconnect();if(quiet)WIN.clearTimeout(quiet);if(max)WIN.clearTimeout(max);
+        signal.removeEventListener('abort',finish);
+        if(navigationSignal&&navigationSignal!==signal)navigationSignal.removeEventListener('abort',finish);
+      };
+      const finish=()=>{if(done)return;done=true;cleanup();resolve();};
       const schedule=()=>{if(quiet)WIN.clearTimeout(quiet);quiet=WIN.setTimeout(finish,320);};
       try{observer=new WIN.MutationObserver(schedule);observer.observe(helper,{childList:true,subtree:true,attributes:true,characterData:true,attributeFilter:['class','style','hidden']});}catch{}
-      quiet=WIN.setTimeout(finish,520);max=WIN.setTimeout(finish,2600);signal.addEventListener('abort',finish,{once:true});
+      quiet=WIN.setTimeout(finish,520);max=WIN.setTimeout(finish,2600);
+      signal.addEventListener('abort',finish,{once:true});
+      if(navigationSignal&&navigationSignal!==signal)navigationSignal.addEventListener('abort',finish,{once:true});
     });
-    assertActive();
-    const scripts=[...helper.querySelectorAll('[data-type="script"]')].filter(isVisible);
-    const folders=[...helper.querySelectorAll('[data-type="folder"]')].filter(isVisible);
+    assertActive(navigationSignal);
+    const scripts=[...helper.querySelectorAll('[data-type="script"]')].filter(x=>isVisibleWithin(x,helper));
+    const folders=[...helper.querySelectorAll('[data-type="folder"]')].filter(x=>isVisibleWithin(x,helper));
     const target=scripts.at(-1)||folders.at(-1)||containers.at(-1);
     target?.scrollIntoView?.({block:'end',inline:'nearest',behavior:'auto'});
     return Object.freeze({target:'tavern-helper',visibleScripts:scripts.length,scrolled:Boolean(target?.scrollIntoView)});
   }
-  async function openRegex(){
-    assertActive();if(!nav.openExtensionsPanel())throw new Error('当前酒馆未找到原生「扩展」面板。');
-    const regex=await waitFor(()=>DOC.querySelector('#regex_container'),5000,'未找到原生正则扩展。请确认当前酒馆已安装并启用 Regex。');
+  async function openRegex(navigationSignal){
+    assertActive(navigationSignal);if(!nav.openExtensionsPanel())throw new Error('当前酒馆未找到原生「扩展」面板。');
+    const regex=await waitFor(()=>DOC.querySelector('#regex_container'),5000,'未找到原生正则扩展。请确认当前酒馆已安装并启用 Regex。',navigationSignal);
     const drawer=regex.querySelector('.regex_settings .inline-drawer')||regex.querySelector('.inline-drawer');
     const toggle=drawer?.querySelector(':scope > .inline-drawer-toggle')||drawer?.querySelector('.inline-drawer-toggle');
     const content=drawer?.querySelector(':scope > .inline-drawer-content')||drawer?.querySelector('.inline-drawer-content');
     if(!toggle||!content)throw new Error('找到了正则扩展，但无法识别原生折叠区域。');
-    if(!isVisible(content))toggle.click();
-    await waitFor(()=>isVisible(content)?content:null,3000,'原生正则面板未能展开。');
+    if(!isExpandedWithin(toggle,content,regex))toggle.click();
+    await waitFor(()=>isExpandedWithin(toggle,content,regex)?content:null,3000,'原生正则面板未能展开。',navigationSignal);
+    assertActive(navigationSignal);
     regex.scrollIntoView?.({block:'nearest',inline:'nearest',behavior:'auto'});return Object.freeze({target:'regex'});
   }
-  async function openWorldbook(){
-    assertActive();const current=WIN.SillyTavern?.getContext?.();
+  async function openWorldbook(navigationSignal){
+    assertActive(navigationSignal);const current=WIN.SillyTavern?.getContext?.();
     if(!current)throw new Error('无法读取当前酒馆聊天上下文。');
     if(current.groupId!=null)throw new Error('当前为群聊，无法确定单个角色绑定的世界书。');
     const character=current.characterId!=null?current.characters?.[current.characterId]:null;
@@ -208,13 +275,28 @@ export default function createSessionShortcutsModule(context) {
     if(!nav.openCharacterWorldBook())throw new Error('当前没有可用的单人角色聊天，无法跳转角色绑定世界书。');
     return Object.freeze({target:'character-worldbook',worldName:world});
   }
-  async function open(target){
-    assertActive();const id=String(target||'');if(!TARGET_IDS.has(id))throw new Error('未知的快捷入口目标。');
-    if(activeNavigation)return activeNavigation;
-    const task=(async()=>id==='tavern-helper'?await openTavernHelper():id==='regex'?await openRegex():await openWorldbook())();
-    activeNavigation=task;try{return await task;}finally{if(activeNavigation===task)activeNavigation=null;}
+  function cancelNavigation(){
+    const controller=activeNavigationController;
+    activeNavigationController=null;activeNavigationTarget='';activeNavigation=null;
+    controller?.abort();
+  }
+  function open(target){
+    assertActive();const id=String(target||'');if(!TARGET_IDS.has(id))return Promise.reject(new Error('未知的快捷入口目标。'));
+    if(activeNavigation&&activeNavigationTarget===id)return activeNavigation;
+    cancelNavigation();
+    const controller=new WIN.AbortController();activeNavigationController=controller;activeNavigationTarget=id;
+    const task=(async()=>{
+      assertActive(controller.signal);
+      return id==='tavern-helper'?await openTavernHelper(controller.signal):id==='regex'?await openRegex(controller.signal):await openWorldbook(controller.signal);
+    })();
+    let tracked;
+    tracked=task.finally(()=>{
+      if(activeNavigation===tracked){activeNavigation=null;activeNavigationController=null;activeNavigationTarget='';}
+    });
+    activeNavigation=tracked;return tracked;
   }
   function notify(error,callback){
+    if(error?.name==='AbortError')return;
     const message=error?.message||String(error||'快捷入口跳转失败。');
     if(typeof callback==='function'){try{callback('error',message);return;}catch{}}
     try{WIN.toastr?.error?.(message,'TLE 快捷入口');}catch{console.warn('[TLE Session Shortcuts]',message);}
@@ -231,7 +313,19 @@ export default function createSessionShortcutsModule(context) {
     const item=TARGETS.find(x=>x.id===targetId);if(!item)return null;
     const button=DOC.createElement('button');button.type='button';button.className='tle-session-shortcut-button';
     button.dataset.tleSessionShortcut='true';button.dataset.target=item.id;button.title=item.label;button.setAttribute('aria-label',item.label);
-    const icon=DOC.createElement('i');icon.className='fa-solid '+item.icon;icon.setAttribute('aria-hidden','true');button.appendChild(icon);return button;
+    const icon=DOC.createElement('i');icon.className='fa-solid fa-fw '+item.icon;icon.setAttribute('aria-hidden','true');button.appendChild(icon);return button;
+  }
+  function makeNativeDrawer(targetId){
+    const item=TARGETS.find(x=>x.id===targetId);if(!item)return null;
+    const drawer=DOC.createElement('div');drawer.className='drawer tle-session-shortcut-drawer';
+    drawer.id='tle-session-shortcut-drawer-'+item.id;drawer.dataset.tleSessionShortcutDrawer=item.id;
+    const toggle=DOC.createElement('div');toggle.className='drawer-toggle drawer-header';
+    const icon=DOC.createElement('button');icon.type='button';icon.className='drawer-icon fa-solid fa-fw '+item.icon;
+    icon.title=item.label;icon.setAttribute('aria-label',item.label);icon.dataset.tleSessionShortcut='true';icon.dataset.target=item.id;
+    icon.addEventListener('click',event=>{
+      event.preventDefault();event.stopPropagation();runShortcut(item.id);
+    },{signal:presentationController?.signal||signal});
+    toggle.appendChild(icon);drawer.appendChild(toggle);return drawer;
   }
   function closeRail(){rail?.remove();rail=null;}
   function closeSessionHero(){const close=DOC.querySelector('#tle-chat-tools-panel [data-chat-tools-close]');if(close?.isConnected)close.click();}
@@ -274,7 +368,8 @@ export default function createSessionShortcutsModule(context) {
   }
   function teardownPresentation(){
     presentationController?.abort();presentationController=null;buttonObserver?.disconnect();buttonObserver=null;
-    directContainer?.remove();directContainer=null;closeRail();clearSuppression();
+    for(const drawer of directDrawers.splice(0))drawer.remove();
+    closeRail();clearSuppression();
     if(activeButton?.isConnected)activeButton.style.touchAction='manipulation';activeButton=null;activeKey='';
   }
   function syncPresentation(){
@@ -283,42 +378,52 @@ export default function createSessionShortcutsModule(context) {
     const targets=(profile.mode==='double'?[profile.targets[0]]:profile.targets).filter(Boolean).slice(0,3);
     if(profile.mode==='off'||!targets.length){teardownPresentation();return;}
     const button=DOC.getElementById('tle-chat-tools-toggle');if(!button){teardownPresentation();return;}
+    const holder=profile.mode==='direct'?DOC.getElementById('top-settings-holder'):null;
+    if(profile.mode==='direct'&&!holder){teardownPresentation();return;}
     const key=device+':'+profile.mode+':'+targets.join(',')+':'+button.id;
-    if(key===activeKey&&button===activeButton){
+    const directReady=profile.mode!=='direct'||(directDrawers.length===targets.length&&directDrawers.every(drawer=>drawer.isConnected&&drawer.parentElement===holder));
+    if(key===activeKey&&button===activeButton&&directReady){
       syncTriggerLabel(button,profile.mode);
-      if(directContainer){directContainer.hidden=!chatAvailable(button);directContainer.style.right=button.hidden?'8px':'52px';}
-      if(!chatAvailable(button))closeRail();return;
+      const unavailable=!chatAvailable(button);
+      for(const drawer of directDrawers){
+        drawer.hidden=unavailable;
+        drawer.querySelector('.drawer-icon')?.classList.toggle('tle-session-shortcut-unavailable',unavailable);
+      }
+      if(unavailable)closeRail();return;
     }
     teardownPresentation();activeButton=button;activeKey=key;syncTriggerLabel(button,profile.mode);
-    presentationController=new WIN.AbortController();const presentationSignal=presentationController.signal;
+    presentationController=new WIN.AbortController();
     buttonObserver=new WIN.MutationObserver(()=>{
       syncTriggerLabel(button,profile.mode);
-      if(directContainer){directContainer.hidden=!chatAvailable(button);directContainer.style.right=button.hidden?'8px':'52px';}
-      if(!chatAvailable(button))closeRail();
+      const unavailable=!chatAvailable(button);
+      for(const drawer of directDrawers){
+        drawer.hidden=unavailable;
+        drawer.querySelector('.drawer-icon')?.classList.toggle('tle-session-shortcut-unavailable',unavailable);
+      }
+      if(unavailable)closeRail();
     });
     buttonObserver.observe(button,{attributes:true,attributeFilter:['hidden','data-tle-chat-context-available','data-tle-chat-tools-enabled']});
     if(profile.mode==='double')return;
     if(profile.mode==='direct'){
-      installStyles();const container=DOC.createElement('div');container.className='tle-session-shortcuts-buttons';
-      container.setAttribute('role','toolbar');container.setAttribute('aria-label','自定义快捷入口');
-      container.hidden=!chatAvailable(button);container.style.right=button.hidden?'8px':'52px';
-      for(const target of targets){const child=makeButton(target);if(child)container.appendChild(child);}
-      container.addEventListener('click',event=>{
-        const child=event.target?.closest?.('[data-tle-session-shortcut]');if(!child||!container.contains(child))return;
-        event.preventDefault();event.stopPropagation();runShortcut(child.dataset.target);
-      },{signal:presentationSignal});
-      DOC.body.appendChild(container);directContainer=container;return;
+      installStyles();
+      for(const target of targets){
+        const drawer=makeNativeDrawer(target);if(!drawer)continue;
+        const unavailable=!chatAvailable(button);drawer.hidden=unavailable;
+        drawer.querySelector('.drawer-icon')?.classList.toggle('tle-session-shortcut-unavailable',unavailable);
+        holder.appendChild(drawer);directDrawers.push(drawer);
+      }
+      return;
     }
     if(profile.mode==='swipe'){installStyles();attachSwipe(button,targets);}
   }
   function handleOutsidePointerDown(event){if(!rail)return;if(event.target?.closest?.('.tle-session-shortcuts-rail'))return;closeRail();}
   function onEscape(event){if(event.key==='Escape'&&rail)closeRail();}
-  function onChatChanged(){closeRail();clearClick();clearSuppression();}
+  function onChatChanged(){closeRail();clearClick();clearSuppression();cancelNavigation();}
   function onResize(){const mobile=isMobile();if(mobile!==lastMobile){lastMobile=mobile;clearClick();closeRail();syncPresentation();try{DOC.dispatchEvent(new WIN.CustomEvent(CONFIG_EVENT));}catch{}}}
   function onBodyMutations(records){
     let relevant=false;for(const record of records)for(const node of record.addedNodes){
       if(node?.nodeType!==1)continue;
-      if(node.id==='tle-control-panel'||node.id==='tle-chat-tools-toggle'||node.querySelector?.('#tle-control-panel, #tle-chat-tools-toggle')){relevant=true;break;}
+      if(node.id==='tle-control-panel'||node.id==='tle-chat-tools-toggle'||node.id==='top-settings-holder'||node.querySelector?.('#tle-control-panel, #tle-chat-tools-toggle, #top-settings-holder')){relevant=true;break;}
     }
     if(relevant){attachSettings();syncPresentation();}
   }
@@ -327,7 +432,7 @@ export default function createSessionShortcutsModule(context) {
     saveConfig();return getStatus();
   }
   function destroy(){
-    if(destroyed)return false;destroyed=true;clearClick();clearSuppression();closeRail();teardownPresentation();bodyObserver?.disconnect();bodyObserver=null;
+    if(destroyed)return false;destroyed=true;cancelNavigation();clearClick();clearSuppression();closeRail();teardownPresentation();bodyObserver?.disconnect();bodyObserver=null;
     WIN.removeEventListener('resize',onResize);WIN.removeEventListener('chat_changed',onChatChanged);DOC.removeEventListener('keydown',onEscape);
     WIN.removeEventListener('pointerdown',handleOutsidePointerDown,true);settingsRoot?.remove();settingsRoot=null;
     DOC.getElementById('tle-session-shortcuts-style')?.remove();try{DOC.dispatchEvent(new WIN.CustomEvent(CONFIG_EVENT));}catch{}
