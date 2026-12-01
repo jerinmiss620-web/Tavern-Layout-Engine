@@ -2,16 +2,16 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "stable",
-  "latest_version": "0.3.350",
+  "latest_version": "0.3.351",
   "minimum_loader_version": "0.3.7",
   "release": {
-    "version": "0.3.350",
-    "source_path": "releases/v0.3.350/TLE.js",
-    "source_commit": "1e2184826b2415bb0b75f71cab88bfa96f14618f",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1e2184826b2415bb0b75f71cab88bfa96f14618f/releases/v0.3.350/TLE.js",
-    "changelog_path": "releases/v0.3.350/CHANGELOG.md",
-    "sha256": "cfb42ab607ecb091c12744ff6c4f4f8c31f2a31858bb1b83413c594c734d9b21",
+    "version": "0.3.351",
+    "source_path": "releases/v0.3.351/TLE.js",
+    "source_commit": "17864f50ea63849941c4c7919d95f23303d0ff6d",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/17864f50ea63849941c4c7919d95f23303d0ff6d/releases/v0.3.351/TLE.js",
+    "changelog_path": "releases/v0.3.351/CHANGELOG.md",
+    "sha256": "a2334187ffffe591881de41f9d55be8de91d6bf49f5d403b0e26e6ba65937c95",
     "size_bytes": 945306
   },
-  "notes": "Stable Core v0.3.350；正式发布 9 个生产模块，包含 Session Shortcuts 2.4.2 与 Session Mask 1.0.1。Stable API v2 使用固定 Commit、SHA-256 与 UTF-8 字节数校验。Stable Loader Runtime 0.3.7、Bootstrap 1.0.6 不变。"
+  "notes": "Stable Core v0.3.351；包含 Session Shortcuts 2.4.3 按需原生扩展折叠互斥托管。Stable API v2 使用固定 Commit、SHA-256 与 UTF-8 字节数校验。Stable Loader Runtime 0.3.7、Bootstrap 1.0.6 不变。"
 }
