@@ -10,7 +10,7 @@ Updated: 2026-12-02
 - Stable Loader Runtime: `0.3.7` (unchanged).
 - Bootstrap: `1.0.6` (unchanged).
 - Legacy `modules/stable.json`: unchanged for Core v0.3.313 and earlier.
-- Current Test Core: `v0.3.355`; Test Loader: `0.3.8`.
+- Current Test Core: `v0.3.356`; Test Loader: `0.3.8`.
 - Current Test child modules: `session.floor@1.0.5`, `session.mask@1.0.3` (display name: 伪装侠), `session.companion@1.0.4`.
 - Stable Core `v0.3.351`, Stable Loader `0.3.7` and Bootstrap `1.0.6` remain unchanged.
 
@@ -71,3 +71,11 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Test-only `session.mask@1.0.3` is displayed as **伪装侠**. The stable module ID, existing localStorage plan key, avatar IndexedDB store, saved plans and reversible display-layer behavior remain unchanged.
 - Test Core `v0.3.355` carries the Core setting-label rename. Test Loader `0.3.8` remains unchanged. Stable Core `v0.3.351`, Stable Loader `0.3.7`, Bootstrap `1.0.6` and Stable API v2 pins remain unchanged.
 - Next phase: real-data performance optimization using opt-in sampler reports. Priorities: narrow/merge overlapping Core observers; process HD Avatar mutations incrementally; reduce Session Shortcuts DOM triggers; profile Gallery Home observers; then optimize active Disguise Hero and Hidden Floor Guard work on long chats without weakening restoration/protection correctness. The old PR #74 is based on a stale main commit and is not to be merged as-is; recreate only validated changes on a fresh main-based branch.
+
+
+## 2026-12-02 · Performance phase 1
+
+- Test Core `v0.3.356` applies two low-risk observer cleanups: the theme/info observer no longer subscribes to `characterData`; the Advanced Formatting reasoning-disclosure observer disconnects and releases itself after successful initialization.
+- Added `tests/tle-performance-audit.test.mjs` to protect both changes and assert Global Search's observer remains untouched in this patch.
+- The static audit report is anchored to `main@247408df2faaa767f919ac7bfa2e28cca2eb9bb1`.
+- Next performance target: Global Search observer lifecycle/scope, preserving highlight recovery after navigation. Then HD Avatar incremental mutation processing, Session Shortcuts body-observer guards, Gallery popup observer guards. Mask Hero/伪装侠 and Hidden Floor Guard full-scope processing require opt-in sample evidence before higher-risk refactors.
