@@ -34,7 +34,8 @@ assert.equal(manifest.minimum_loader_version, '0.3.0');
 const developmentVersion = development.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
 assert.ok([plan.core, testVersion].includes(developmentVersion), 'development Core must match either the staged Stable release plan or the active Test candidate');
 if (plan.core === stable.latest_version) {
-  if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1') {
+  // Skip historical-format normalization when the published and development Core are byte-identical.
+  if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1' && development !== stableCore) {
     assert.equal(normalizeCoreSource(development, stableCore), normalizeCoreSource(stableCore),
       'Main development Core must preserve the stable implementation apart from explicit module-build formatting');
   }
