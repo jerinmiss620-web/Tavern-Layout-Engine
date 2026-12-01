@@ -195,7 +195,7 @@ assert.equal(legacyNone.bodyRule.enabled, false, 'legacy disabled whole-body rep
 // Integration guards: the module is optional, scoped to the active chat, and reversible.
 assert.match(source, /localStorage\.getItem\(ENABLED_STORAGE_KEY\) === 'true'/);
 assert.match(coreSource, /data-tle-setting="mask-hero-enabled"/);
-assert.match(source, /id: PAGE_ID, label: '打码侠', order: 40, visible: maskHeroEnabled/);
+assert.match(source, /id: PAGE_ID, label: '伪装侠', order: 40, visible: maskHeroEnabled/);
 assert.match(source, /registry\.setVisible\(PAGE_ID, maskHeroEnabled\)/);
 assert.match(source, /data-chat-tools-page="session.mask"/);
 assert.match(source, /if \(!maskHeroEnabled\) \{\s*maskHeroClearEffects\(\)/);
