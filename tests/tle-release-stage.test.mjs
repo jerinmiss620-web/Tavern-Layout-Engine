@@ -19,7 +19,7 @@ const read = (base, path) => readFileSync(join(base, path), 'utf8');
 const plan = JSON.parse(read(root, 'release-plan.json'));
 const originalDevelopment = read(root, 'development/organizer/TLE.js');
 const pinnedTestModuleManifestRoot = "const ROOT = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';";
-const pinnedTestModuleManifestPath = "ROOT + 'd2bd9be79fcc94ee6199d656bdf9fdbc4972aa54/modules/test.json'";
+const pinnedTestModuleManifestPath = "ROOT + '33572ad1b15c562a67ca13485deb02a4303a3392/modules/test.json'";
 const usesCanonicalTestManifest = source => source.includes(pinnedTestModuleManifestRoot)
   && source.includes(pinnedTestModuleManifestPath);
 assert.ok(usesCanonicalTestManifest(originalDevelopment),
