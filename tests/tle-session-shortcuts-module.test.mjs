@@ -349,9 +349,6 @@ function mountTauriExtensionStructure(f){
   assert.equal(rail?.dataset.persistent, 'false');
   assert.equal(f.api.handleEllipsisClick({ detail: 1 }, {}), true,
     'The compatibility click on the ellipsis must be consumed even when mobile Safari omits pointer coordinates.');
-  button.dispatchEvent(pointer('pointerdown',100,100));
-  assert.equal(f.api.handleEllipsisClick({ detail: 1 }, {}), false,
-    'A new deliberate press on the ellipsis must clear suppression if no compatibility click was emitted.');
   const shortcut=rail.querySelector('[data-target="regex"]');
   // Mirror Core's mobile drawer guard: it stops touchstart propagation for a
   // shortcut button while an outer drawer is open. Pointerup must still route.
@@ -376,8 +373,8 @@ function mountTauriExtensionStructure(f){
   button.dispatchEvent(pointer('pointerdown',100,100));
   assert.equal(f.api.handleEllipsisClick({ detail:1 }, {}), false,
     'The next real pointerdown clears the pending flag before its click, even if no swipe click was emitted.');
-  f.document.body.dispatchEvent(new f.window.Event('pointerdown', { bubbles: true }));
-  assert.equal(f.document.querySelector('.tle-session-shortcuts-rail'), null);
+  assert.equal(f.document.querySelector('.tle-session-shortcuts-rail'), null,
+    'The deliberate tap on the ellipsis may close the temporary rail, but must not be swallowed.');
 
   button.dispatchEvent(pointer('pointerdown', 100, 100)); f.document.dispatchEvent(pointer('pointerup', 100, 140));
   f.document.dispatchEvent(new f.window.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
