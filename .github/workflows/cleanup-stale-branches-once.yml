@@ -50,11 +50,14 @@ jobs:
             }
             const openPrs = await github.paginate(github.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 });
             const activeHeads = new Set(openPrs.map(pr => pr.head.ref));
+            const branchList = await github.paginate(github.rest.repos.listBranches, { owner, repo, per_page: 100 });
+            const branchHeads = new Map(branchList.map(branch => [branch.name, branch.commit.sha]));
             const verified = [];
             for (const item of allowlist) {
               if (activeHeads.has(item.name)) throw new Error('Branch is still the head of an open PR: ' + item.name);
-              const { data } = await github.rest.git.getRef({ owner, repo, ref: 'heads/' + item.name });
-              if (data.object.sha !== item.sha) throw new Error('Branch moved; aborting entire cleanup: ' + item.name);
+              const currentSha = branchHeads.get(item.name);
+              if (!currentSha) throw new Error('Branch missing; aborting entire cleanup: ' + item.name);
+              if (currentSha !== item.sha) throw new Error('Branch moved; aborting entire cleanup: ' + item.name);
               verified.push(item);
             }
             const archiveTags = [
@@ -67,18 +70,23 @@ jobs:
               ['release/tle-core-0.3.287', 'archive/release-tle-core-0.3.287'],
               ['release/tle-core-0.3.288', 'archive/release-tle-core-0.3.288']
             ];
+            const existingArchiveRefs = await github.request({
+              method: 'GET',
+              url: `https://api.github.com/repos/${owner}/${repo}/git/matching-refs/tags/archive/`
+            });
+            const archiveRefMap = new Map(existingArchiveRefs.data.map(ref => [ref.ref, ref.object.sha]));
             for (const [branchName, tagName] of archiveTags) {
               const target = verified.find(item => item.name === branchName).sha;
-              try {
-                const existing = await github.rest.git.getRef({ owner, repo, ref: 'tags/' + tagName });
-                if (existing.data.object.sha !== target) throw new Error('Archive tag already points elsewhere: ' + tagName);
-              } catch (error) {
-                if (error.status !== 404) throw error;
-                await github.rest.git.createRef({ owner, repo, ref: 'refs/tags/' + tagName, sha: target });
-              }
+              const tagRef = 'refs/tags/' + tagName;
+              const existingSha = archiveRefMap.get(tagRef);
+              if (existingSha && existingSha !== target) throw new Error('Archive tag already points elsewhere: ' + tagName);
+              if (!existingSha) await github.rest.git.createRef({ owner, repo, ref: tagRef, sha: target });
             }
             for (const item of verified) {
-              await github.rest.git.deleteRef({ owner, repo, ref: 'heads/' + item.name });
+              await github.request({
+                method: 'DELETE',
+                url: `https://api.github.com/repos/${owner}/${repo}/git/refs/heads/${item.name}`
+              });
               core.info('Deleted ' + item.name);
             }
             const path = '.github/workflows/cleanup-stale-branches-once.yml';
