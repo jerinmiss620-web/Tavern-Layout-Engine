@@ -804,18 +804,13 @@ export function normalizeCoreSource(source, referenceSource = null) {
   if (normalized.includes(galleryVersionBadge)) {
     normalized = replaceOnce(normalized, galleryVersionBadge,
       "<span>首页 · 记录预览</span>", 'Test-only Gallery Home runtime version badge');
-    // The two createPanel branches have different indentation; remove only these
-    // Test-only refresh hooks after the Gallery module bridge has been normalized away.
-    const galleryVersionRefreshCalls = [
-      "      updateGalleryHomeVersionLabel();\n",
-      "    updateGalleryHomeVersionLabel();\n",
-    ];
-    for (const call of galleryVersionRefreshCalls) {
-      assert.equal(count(normalized, call), 1,
-        'Expected one Test-only Gallery version refresh hook in createPanel');
-      normalized = replaceOnce(normalized, call, '', 'Test-only Gallery version refresh hook');
-    }
   }
+  // Older Test Core builds called this helper in both createPanel branches.
+  // The inline badge has been removed, so normalize those obsolete refresh hooks
+  // whether or not the old badge markup is present.
+  normalized = normalized.replaceAll("      updateGalleryHomeVersionLabel();\n", '');
+  normalized = normalized.replaceAll("    updateGalleryHomeVersionLabel();\n", '');
+
   // Test Core intentionally uses the Font Awesome 6 message glyph (f27a) for chat return.
   // Normalize only this exact icon substitution in the Stable-equivalence guard.
   normalized = normalized.replace(
