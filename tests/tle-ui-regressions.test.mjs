@@ -9,12 +9,16 @@ const development = read('development/organizer/TLE.js');
 assert.equal(core, development, 'Test release and Development Core must be byte-identical.');
 
 function functionBlock(name) {
-  const lines = core.split('\\n');
-  const start = lines.findIndex(line => new RegExp('^  (?:async )?function ' + name + '\\\\(').test(line));
+  const lines = core.split('\n');
+  const signature = '  function ' + name + '(';
+  const asyncSignature = '  async function ' + name + '(';
+  const start = lines.findIndex(line => line.startsWith(signature) || line.startsWith(asyncSignature));
   assert.notEqual(start, -1, 'Missing Core function: ' + name);
   let end = start + 1;
-  while (end < lines.length && !/^  (?:async )?function [A-Za-z0-9_]+\\(/.test(lines[end])) end++;
-  return lines.slice(start, end).join('\\n');
+  while (end < lines.length
+    && !lines[end].startsWith('  function ')
+    && !lines[end].startsWith('  async function ')) end++;
+  return lines.slice(start, end).join('\n');
 }
 
 const chatShortcut = functionBlock('createChatShortcut');
@@ -24,10 +28,11 @@ assert.doesNotMatch(chatShortcut, /fa-solid fa-message/,
   'Chat return shortcut must not use the solid message glyph.');
 
 const style = functionBlock('createStyle');
-const optionalActions = style.slice(
-  style.indexOf('#${ID.panel} .tle-optional-card .tle-optional-actions {'),
-  style.indexOf('/* TLE-owned button labels never wrap.', style.indexOf('#${ID.panel} .tle-optional-card .tle-optional-actions {'))
-);
+const optionalStart = style.indexOf('#${ID.panel} .tle-optional-card .tle-optional-actions {');
+const optionalEnd = style.indexOf('/* TLE-owned button labels never wrap.', optionalStart);
+assert.ok(optionalStart >= 0 && optionalEnd > optionalStart,
+  'Optional package action layout must be part of the canonical TLE stylesheet.');
+const optionalActions = style.slice(optionalStart, optionalEnd);
 assert.ok(optionalActions.includes('display: flex !important;'),
   'Optional package action controls must use a horizontal flex row.');
 assert.ok(optionalActions.includes('flex-flow: row wrap !important;'),
