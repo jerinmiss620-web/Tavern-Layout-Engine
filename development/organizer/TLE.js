@@ -11319,7 +11319,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   }
   /* TLE_CHAT_FADE_CORE_START */
   /* TLE_CHAT_FADE_ENGINE_START */
-
 // TLE Chat Fade Engine — authoritative source for Core fallback and remote module.
 // Preserves wallpaper mirroring, CSS-only theme backgrounds, observer rebinding and local settings.
 function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
@@ -16202,7 +16201,6 @@ function createTLEHDAvatarEngine(SCRIPT_WIN, WIN, DOC) {
 }
 /* TLE_AVATAR_ENGINE_END */
 /* TLE_GALLERY_HOME_START */
-
 function createTLEGalleryHome(window, document) {
     'use strict';
 
