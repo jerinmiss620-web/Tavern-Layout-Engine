@@ -95,7 +95,7 @@ assert.equal(sessionShortcuts.parent_id, null);
 assert.deepEqual(sessionShortcuts.dependencies, []);
 assert.deepEqual(sessionShortcuts.permissions, ['services:native-navigation', 'host:window', 'host:document']);
 assert.equal(sessionShortcuts.enabled_by_default, true);
-assert.equal(sessionShortcuts.source_commit, 'a22ed4133bb82eb17d4cf5a67631a4ce03b4faa4');
+assert.equal(sessionShortcuts.source_commit, '5b4ea49b8fadd0c3fa0a69d325f59b08421abcce');
 assert.equal(sessionShortcuts.source_path, 'modules/src/session-shortcuts.js');
 assert.equal(sessionShortcuts.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + sessionShortcuts.source_commit + '/' + sessionShortcuts.source_path);
 assert.equal(sessionShortcuts.sha256, createHash('sha256').update(sessionShortcutsSource, 'utf8').digest('hex'));
