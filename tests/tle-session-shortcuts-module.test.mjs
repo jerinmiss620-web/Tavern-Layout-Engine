@@ -93,7 +93,7 @@ const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   assert.notEqual(drawers[0].querySelector('.drawer-icon').className,drawers[1].querySelector('.drawer-icon').className);
   const css=f.document.getElementById('tle-session-shortcuts-style').textContent;
   assert.match(css,/white-space:nowrap/);
-  assert.match(css,/tle-shortcuts-profile\\{margin-top:12px;padding:0;border:0/);
+  assert.match(css,/tle-shortcuts-profile\{margin-top:12px;padding:0;border:0/);
   buttons[1].click(); await wait(0);
   assert.equal(f.calls.extension, 1);
   assert.equal(f.document.querySelector('#regex-content').style.display, 'block');
