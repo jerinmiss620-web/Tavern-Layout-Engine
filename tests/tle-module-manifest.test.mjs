@@ -230,11 +230,55 @@ assert.deepEqual(sessionMask.dependencies, stableSessionMask.dependencies);
 assert.deepEqual(sessionMask.permissions, stableSessionMask.permissions);
 assert.equal(sessionMask.enabled_by_default, stableSessionMask.enabled_by_default);
 assert.equal(stableSessionMask.source_path, 'modules/src/session-mask.js');
-assert.deepEqual(stableV2.modules, [session, sessionCompanion, sessionShortcuts, sessionFloor, stableSessionMask, organizerContent, galleryHome, chatFade, chatScrollBottom],
-  'Stable API v2 must retain its published immutable pins; Test-only module upgrades must not alter Stable.');
+function stablePinFromTest(module, pin) {
+  return {
+    ...module,
+    version: pin.version,
+    source_commit: pin.source_commit,
+    source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/'
+      + pin.source_commit + '/' + module.source_path,
+    sha256: pin.sha256,
+    size_bytes: pin.size_bytes,
+  };
+}
+const stableV2SessionCompanion = stablePinFromTest(sessionCompanion, {
+  version: '1.0.3',
+  source_commit: 'dc8cd0f4af74666a966885ddb71a642241805d90',
+  sha256: '8b9288a153794f2f7148145037d81b16e3ada096c86a22c02897c7922d5c00c2',
+  size_bytes: 109912,
+});
+const stableV2SessionShortcuts = stablePinFromTest(sessionShortcuts, {
+  version: '2.4.6',
+  source_commit: '1f6f897c8643703ffdcf9ec64c099d851cb0dac9',
+  sha256: '19f4b9f54c3e89cf8dc992f4e2df01b89391bddc94479deb1873e2e70fc61ad6',
+  size_bytes: 53236,
+});
+const stableV2SessionFloor = stablePinFromTest(sessionFloor, {
+  version: '1.0.0',
+  source_commit: 'a3af891d67b007ae61fd5739764ab098317c21bb',
+  sha256: '7db028a0e6cfbe84bbf0096697944639f1b3650d77b539db37888f783a068c79',
+  size_bytes: 60855,
+});
+const stableV2SessionMask = stablePinFromTest(sessionMask, {
+  version: '1.0.1',
+  source_commit: '2f40b10602d7c16ed1b7774b96f4767c51ef3803',
+  sha256: 'a0f4f8682963a96b3bac90053cbee62b422e301fc61d1b5f2c54b57ad44b320a',
+  size_bytes: 68595,
+});
+assert.deepEqual(stableV2.modules, [
+  session,
+  stableV2SessionCompanion,
+  stableV2SessionShortcuts,
+  stableV2SessionFloor,
+  stableV2SessionMask,
+  organizerContent,
+  galleryHome,
+  chatFade,
+  chatScrollBottom,
+], 'Stable API v2 must retain its published immutable pins; Test-only module upgrades must not alter Stable.');
 assert.equal(stableV2.modules.some(module => module.id === 'session.shortcuts'), true,
   'Session Shortcuts is an approved production module in Stable API v2.');
-assert.deepEqual(stableV2.modules.find(module => module.id === 'session.shortcuts'), sessionShortcuts);
+assert.deepEqual(stableV2.modules.find(module => module.id === 'session.shortcuts'), stableV2SessionShortcuts);
 
 assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema');
 assert.equal(schema.$defs.module.required.includes('source_commit'), true);
