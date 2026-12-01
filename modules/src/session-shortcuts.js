@@ -6,7 +6,7 @@ export default function createSessionShortcutsModule(context) {
   if (!WIN || !DOC || !signal || signal.aborted || !nav?.openExtensionsPanel || !nav?.openCharacterWorldBook) {
     throw new Error('Session Shortcuts is missing a required Core service.');
   }
-  const VERSION='2.4.3', CONFIG_KEY='tle.sessionShortcuts.config.v2';
+  const VERSION='2.4.4', CONFIG_KEY='tle.sessionShortcuts.config.v2';
   const LEGACY_KEY='tle.chatTools.doubleClickTarget.v1', CONFIG_EVENT='tle-session-shortcuts-config-change';
   // Font Awesome Unicode contract: chat f27a, Session Hero f141, World Book f827,
   // Regex f00b (table-list), Tavern Helper f552 (toolbox). Reserved for a future feature: f3e0 (image-portrait).
@@ -141,6 +141,7 @@ export default function createSessionShortcutsModule(context) {
       const p=config[device],mode=root.querySelector('[data-shortcuts-mode="'+device+'"]');if(mode)mode.value=p.mode;
       const rows=[...root.querySelectorAll('[data-shortcuts-target-row][data-profile="'+device+'"]')];
       rows.forEach((row,i)=>{const select=row.querySelector('[data-shortcuts-target]');if(select)populateTargetSelect(select,p.targets[i]||'');row.hidden=p.mode==='off'||(p.mode==='double'&&i>0);});
+      const swipeHelp=root.querySelector('[data-shortcuts-swipe-help="'+device+'"]');if(swipeHelp)swipeHelp.hidden=p.mode!=='swipe';
     }
     const hint=root.querySelector('[data-shortcuts-hint]');
     const selected=[...config.desktop.targets,...config.mobile.targets].filter(Boolean);
@@ -190,7 +191,8 @@ export default function createSessionShortcutsModule(context) {
       '#tle-control-panel .tle-shortcuts-mode-row>span,#tle-control-panel .tle-shortcuts-target-row>span{min-width:0;white-space:nowrap;font-size:12px;color:var(--SmartThemeEmColor,var(--SmartThemeBodyColor,inherit));}',
       '#tle-control-panel .tle-shortcuts-mode-row>select,#tle-control-panel .tle-shortcuts-target-row>select{width:100%;min-width:0;box-sizing:border-box;}',
       '#tle-control-panel .tle-shortcuts-target-row{margin-top:6px;}',
-      '#tle-control-panel .tle-shortcuts-target-row[hidden]{display:none!important;}',
+      '#tle-control-panel .tle-shortcuts-target-row[hidden],#tle-control-panel .tle-shortcuts-swipe-help[hidden]{display:none!important;}',
+      '#tle-control-panel .tle-shortcuts-swipe-help{font-size:12px;line-height:1.5;margin:5px 0 8px;}',
     ].join('\n');DOC.head?.appendChild(style);
   }
   function createSettings(){
@@ -217,7 +219,7 @@ export default function createSessionShortcutsModule(context) {
     const enabled=DOC.createElement('input');enabled.type='checkbox';enabled.dataset.shortcutsEnabled='true';
     const text=DOC.createElement('span');text.textContent='启用自定义快捷入口';label.append(enabled,text);content.appendChild(label);
     const desc=DOC.createElement('p');desc.className='tle-muted';
-    desc.textContent='默认关闭。PC 与手机分别配置；入口顺序就是图标顺序。直接呈现会在聊天界面右上角「···」左侧显示图标，不会加入酒馆导航栏。滑动模式必须从「···」按钮本身起滑，向左或向下滑动展开收纳栏；不是从屏幕边缘或聊天空白处起滑。';
+    desc.textContent='默认关闭。PC 与手机分别配置；入口顺序就是图标顺序。直接呈现会在聊天界面右上角「···」左侧显示图标，不会加入酒馆导航栏。滑动方式的起点和方向见对应设备的操作说明。';
     content.appendChild(desc);
     for(const device of ['desktop','mobile']){
       const profile=DOC.createElement('div');profile.className='tle-shortcuts-profile';profile.dataset.shortcutsProfile=device;
@@ -225,10 +227,13 @@ export default function createSessionShortcutsModule(context) {
       const modeLabel=DOC.createElement('label');modeLabel.className='tle-shortcuts-mode-row';
       const modeText=DOC.createElement('span');modeText.textContent='呈现方式';
       const mode=DOC.createElement('select');mode.className='tle-section-select';mode.dataset.shortcutsMode=device;
-      for(const [value,labelText] of [['off','关闭'],['direct','直接呈现图标'],['swipe','滑动展开收纳栏'],['double','双击「···」']]){
+      for(const [value,labelText] of [['off','关闭'],['direct','直接呈现图标'],['swipe','从「···」起滑展开'],['double','双击「···」']]){
         const option=DOC.createElement('option');option.value=value;option.textContent=labelText;mode.appendChild(option);
       }
       modeLabel.append(modeText,mode);profile.appendChild(modeLabel);
+      const swipeHelp=DOC.createElement('p');swipeHelp.className='tle-muted tle-shortcuts-swipe-help';swipeHelp.dataset.shortcutsSwipeHelp=device;
+      swipeHelp.textContent='操作：手指或触控笔按住聊天界面右上角「···」按钮，从按钮上向左或向下滑动，松手后展开快捷栏。不是从屏幕边缘或聊天空白处滑动。'+(device==='desktop'?' 普通鼠标拖动不触发。':'');
+      profile.appendChild(swipeHelp);
       for(let i=0;i<4;i++){
         const row=DOC.createElement('label');row.className='tle-shortcuts-target-row';row.dataset.shortcutsTargetRow=String(i);row.dataset.profile=device;
         const rowLabel=DOC.createElement('span');rowLabel.textContent='入口 '+(i+1);
@@ -612,7 +617,7 @@ export default function createSessionShortcutsModule(context) {
   function syncTriggerLabel(button,mode){
     const sessionEnabled=button.dataset.tleChatToolsEnabled!=='false';
     if(!sessionEnabled&&(mode==='double'||mode==='swipe')){
-      const label=mode==='double'?'快捷入口（双击）':'快捷入口（滑动）';button.setAttribute('aria-label',label);button.title=label;
+      const label=mode==='double'?'快捷入口（双击「···」）':'快捷入口（从「···」向左或向下滑动）';button.setAttribute('aria-label',label);button.title=label;
     }else if(sessionEnabled&&button.getAttribute('aria-label')?.startsWith('快捷入口（')){
       button.setAttribute('aria-label','打开会话侠');button.title='会话侠';
     }
