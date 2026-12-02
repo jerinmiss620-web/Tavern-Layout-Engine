@@ -1238,9 +1238,11 @@ function createTLEGalleryHome(window, document) {
             }
         };
 
+        // Native settings dialogs are mounted under document.body. Watching the
+        // entire body subtree wakes this popup-only observer for ordinary chat
+        // message rendering, so observe body-level insertions/removals only.
         state.settingsPopupObserver = new window.MutationObserver(function (records) {
             records.forEach(record => {
-                if (record.target && record.target.nodeType === 1) inspect(record.target);
                 record.addedNodes.forEach(inspect);
                 record.removedNodes.forEach(node => {
                     if (state.settingsPopupDialog && node === state.settingsPopupDialog) {
@@ -1252,7 +1254,7 @@ function createTLEGalleryHome(window, document) {
                 });
             });
         });
-        state.settingsPopupObserver.observe(document.body, { childList: true, subtree: true });
+        state.settingsPopupObserver.observe(document.body, { childList: true });
         document.querySelectorAll('dialog.popup').forEach(attachGallerySettingsToNativePopup);
     }
 
