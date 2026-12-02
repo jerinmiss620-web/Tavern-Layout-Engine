@@ -61,6 +61,18 @@ const immutableTestUpgrades = {
     sha256: 'ee24b0a04c3c7173b1329cffc3cd804dbbdc6372c8ee974a22035a3a5e1fb3e5',
     size_bytes: 148805,
   },
+  'chat.fade': {
+    version: '1.0.0',
+    source_commit: 'a66cb34bd8246d9b1bdc60671148d0f3742d587a',
+    sha256: 'c8b34da8e21d95a9d68629536a4ec36c852f1813c5db0c4347682ee4c11ba407',
+    size_bytes: 35558,
+  },
+  'chat.scroll-bottom': {
+    version: '1.0.0',
+    source_commit: '670d9081eeb76ca2b07e4a1f73dce3162f06cd1f',
+    sha256: '258ac4f40ebda8a70a07ecc70e4bc70831e29c9530bd8d46bf70e4051412276d',
+    size_bytes: 12942,
+  },
 };
 for (const entry of stableModules.modules) {
   const testEntry = testModules.modules.find(module => module.id === entry.id);
