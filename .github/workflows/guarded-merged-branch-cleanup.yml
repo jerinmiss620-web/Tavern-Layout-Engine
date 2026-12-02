@@ -1,0 +1,53 @@
+name: One-time guarded merged branch cleanup
+on:
+  push:
+    branches:
+      - chore/guarded-merged-branch-cleanup-20261203
+permissions:
+  contents: write
+  pull-requests: read
+concurrency:
+  group: one-time-merged-branch-cleanup
+  cancel-in-progress: true
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { owner, repo } = context.repo;
+            const { execFileSync, spawnSync } = require('node:child_process');
+            const candidates = [{"name":"chore/repository-artifact-cleanup-20261201","sha":"3094439916d186aee0460fc4cbf4238ae304ddbd","pr":70,"merge":"de5a16af5577ae467e91651deb80743334dc0d4e"},{"name":"docs/sync-stable-351-and-shortcuts-246-20261201","sha":"41f0a0e92bd95d568f0295f325271b8103fcb3ed","pr":73,"merge":"24dcf0d1efaa9ace56cbce5a3ceacc191fec79aa"},{"name":"fix/avatar-engine-version-label-20261203","sha":"a729f903eef532a50638eda64b86345b9dc65cd6","pr":99,"merge":"eea12b113c64a0c1297a4c2322cba6dbd6e60020"},{"name":"fix/bootstrap-authoritative-manifest-20261203","sha":"7e045f2de9c35e9c0237827c3e8a66851275f63b","pr":100,"merge":"9a309dca11a13cfc90a21d663df213f8c61ebb64"},{"name":"fix/branch-cleanup-freesia-ref-20261201","sha":"66e83555784b2d0d51f48c444f08713ff17eeba5","pr":72,"merge":"4e06c43ba24d98ac0358de494d9af63a3f7afef2"},{"name":"fix/branch-cleanup-ref-path-20261201","sha":"d90c022afa59f4be2aa3e6b617c1436e0a114f04","pr":71,"merge":"ad207857bd4ab96b48e529bc3af07b13a5ebe746"},{"name":"fix/floor-status-disguise-name-20261202","sha":"bb5b270f2adc50e1b5ffd9235e638746117f86e1","pr":80,"merge":"247408df2faaa767f919ac7bfa2e28cca2eb9bb1"},{"name":"fix/performance-generation-backfill-20261202","sha":"b845e3fa9238706c5dacece67dd5c705f1085aa4","pr":91,"merge":"b7a0d78461291db42aa009a345e20cd2c595200c"},{"name":"fix/session-floor-preserve-existing-ui-20261202","sha":"6f7c6d438bf49b441da13b38002d88d39eec5135","pr":79,"merge":"2a55dc0cc87b73e00bf5cf9ef2b5dbd5105440fe"},{"name":"fix/session-spacing-0366","sha":"231f92f3e95560130a2690994655779bf4ced4d1","pr":93,"merge":"705887d5e21b6085387d0ff8146a842ebf1f28cd"},{"name":"fix/stable-manifest-origin-20261203","sha":"142ff9c26bb812a7e3735a21ceb1128b2b45365f","pr":98,"merge":"366268d07d1e85ec62deaeaa81e592b147b752d4"},{"name":"fix/test-module-manifest-cache-bust-20261202","sha":"aa545243e0d0c86fd374aee06e3e961b6619ca50","pr":78,"merge":"d13307e1b7215eeeff3ce8c84c55ef376ef636b6"},{"name":"perf/core-observer-cleanup-20261202","sha":"059e8421346cabceb688115ba202d8c977da0f5e","pr":81,"merge":"2c9280d131ccb4701f877cd5b257d8e3bed1536c"},{"name":"perf/diagnostic-sampler-20261202","sha":"9521e22455023bc8a70271e41833cd85bcd18104","pr":75,"merge":"6ec2c65cd758c0bf7e2b6b3d7ebf18d3ff658fc4"},{"name":"perf/sampler-generation-bounded-20261202","sha":"8de7ed20374502761de00656060618be60777a57","pr":90,"merge":"57b221ac5dd58cccf86854ffa72818dcfcc71240"},{"name":"perf/whole-sample-attribution-20261202","sha":"977d3ee761ab4d74b80bccfaac756a5f40dc8e01","pr":92,"merge":"f06daf1bfecda59396b778b66e5863419302098e"},{"name":"release/stable-core-0.3.368-repository-cleanup-20261203","sha":"607f5ca62ea1e7f2c2bf1121990900adecb696f4","pr":97,"merge":"a9c5768fa514091b9ec25e750feb5f48b2c16223"}];
+            const self = 'chore/guarded-merged-branch-cleanup-20261203';
+            const main = (await github.rest.repos.getBranch({owner,repo,branch:'main'})).data.commit.sha;
+            execFileSync('git',['fetch','origin','main'],{stdio:'inherit'});
+            const active = await github.paginate(github.rest.pulls.list,{owner,repo,state:'open',per_page:100});
+            const blocked = new Set(active.flatMap(p=>[p.head.ref,p.base.ref]));
+            const protectedRefs = new Set(['main','integration/phase-3.6.3-scroll-bottom-20261130','archive/legacy-test-loader-feed-20261201']);
+            const deletable = [];
+            for (const item of candidates) {
+              const {name,sha,pr,merge} = item;
+              if (protectedRefs.has(name) || blocked.has(name)) throw new Error('protected active ref '+name);
+              const ref = (await github.rest.repos.getBranch({owner,repo,branch:name})).data;
+              if(ref.protected || ref.commit.sha !== sha) throw new Error('branch changed or protected: '+name);
+              const p = (await github.rest.pulls.get({owner,repo,pull_number:pr})).data;
+              if (!p.merged || p.head.ref!==name || p.head.sha!==sha || p.base.ref!=='main' || p.merge_commit_sha!==merge) throw new Error('merged PR evidence changed: '+name);
+              execFileSync('git',['merge-base','--is-ancestor',merge,main]);
+              const grep = spawnSync('git',['grep','-F','-q','-e',name,main,'--','channels/','latest.json','loader/','modules/','.github/workflows/']);
+              if(grep.status!==1) throw new Error('active reference or grep error: '+name);
+              deletable.push([name,sha]);
+            }
+            const latestMain = (await github.rest.repos.getBranch({owner,repo,branch:'main'})).data.commit.sha;
+            if(latestMain!==main) throw new Error('main moved during validation');
+            const prs=await github.paginate(github.rest.pulls.list,{owner,repo,state:'open',per_page:100});
+            if(prs.some(p=>[...deletable.map(x=>x[0]),self].some(n=>p.head.ref===n||p.base.ref===n))) throw new Error('new open PR');
+            const selfRef=(await github.rest.repos.getBranch({owner,repo,branch:self})).data;
+            if(selfRef.protected || selfRef.commit.sha!==context.sha) throw new Error('cleanup branch moved');
+            const all=[...deletable,[self,context.sha]];
+            execFileSync('git',['push','--atomic',...all.map(([n,s])=>'--force-with-lease=refs/heads/'+n+':'+s),'origin',...all.map(([n])=>':refs/heads/'+n)],{stdio:'inherit'});
+            core.info('Deleted '+deletable.length+' branches whose PRs are merged and whose runtime references are absent; temporary cleanup branch deleted too.');
