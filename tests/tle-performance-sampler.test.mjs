@@ -92,7 +92,7 @@ resources.push({
 clock += 100;
 longTaskObserver.callback({
   getEntries: () => [
-    { startTime: 12, duration: 52.5, name: 'self', attribution: [{ containerType: 'window' }] },
+    { startTime: 12, duration: 52.5, name: 'self', attribution: [{ containerType: 'window', containerName: 'chat-frame', containerSrc: 'https://example.test/iframe/index.html?token=secret' }] },
     { startTime: 18, duration: 74, name: 'self', attribution: [] },
   ],
 });
@@ -135,6 +135,10 @@ assert.equal(report.runtime.generationTrackingAvailable, true);
 assert.equal(report.runtime.memoryDeltaBytes, 60);
 assert.equal(report.longTasks[0].context, 'self');
 assert.deepEqual(report.longTasks[0].containerTypes, ['window']);
+assert.equal(report.longTasks[0].attribution[0].containerName, 'chat-frame');
+assert.equal(report.longTasks[0].attribution[0].containerSource, '/iframe/index.html');
+assert.ok(!JSON.stringify(report.longTasks[0].attribution).includes('token=secret'));
+assert.deepEqual(report.longTasks[0].generationRunIds, [1]);
 assert.equal(report.longTasks[0].duringGeneration, true);
 assert.ok(report.longTasks[0].tleActivity.some(item => item.label === 'test.observer'));
 assert.ok(report.longTasks[0].tleActivity.some(item => item.label === 'test.sync'));
@@ -148,6 +152,17 @@ assert.equal(report.generation.startedCount, 1);
 assert.equal(report.generation.endedCount, 1);
 assert.equal(report.generation.streamEventCount, 1);
 assert.equal(report.generation.firstStreamEventOffsetMs, 5);
+assert.equal(report.generation.runs.length, 1);
+assert.equal(report.generation.runs[0].id, 1);
+assert.equal(report.generation.runs[0].streamTokenEventCount, 1);
+assert.equal(report.generation.runs[0].streamingEvidence, 'stream-token-events-observed');
+assert.equal(report.generation.runs[0].longTaskCount, 2);
+assert.equal(report.generation.runs[0].longTaskDurationMs, 126.5);
+assert.equal(report.generation.runs[0].longAnimationFrameCount, 1);
+assert.equal(report.generation.runs[0].longTaskDetailIds.length, 2);
+assert.equal(report.generation.runs[0].longAnimationFrameDetailIds.length, 1);
+assert.equal(report.generation.sampleAssessment.singleGenerationSample, true);
+assert.equal(report.generation.sampleAssessment.suitableForSingleRunComparison, true);
 assert.ok(!JSON.stringify(report).includes('PRIVATE_STREAM_TEXT'));
 assert.ok(!JSON.stringify(report).includes('example.test'));
 assert.equal(listeners.get('stream-token-received')?.size, 0);
@@ -198,6 +213,54 @@ assert.equal(fallbackStart.generationTrackingAvailable, false);
 const fallbackReport = fallbackSampler.stop();
 assert.equal(fallbackReport.runtime.longAnimationFrameApiAvailable, false);
 assert.equal(fallbackReport.generation.eventTrackingAvailable, false);
+assert.equal(fallbackReport.generation.sampleAssessment.generationEventsObserved, false);
+assert.equal(fallbackReport.generation.sampleAssessment.suitableForSingleRunComparison, false);
+
+const nonStreamListeners = new Map();
+const nonStreamSource = {
+  on(type, handler) {
+    const set = nonStreamListeners.get(type) || new Set();
+    set.add(handler);
+    nonStreamListeners.set(type, set);
+  },
+  removeListener(type, handler) { nonStreamListeners.get(type)?.delete(handler); },
+  emit(type, ...args) { for (const handler of nonStreamListeners.get(type) || []) handler(...args); },
+};
+let nonStreamClock = 200;
+const nonStreamObservers = [];
+class NonStreamPerformanceObserver {
+  static supportedEntryTypes = ['longtask', 'long-animation-frame'];
+  constructor(callback) { this.callback = callback; this.options = null; nonStreamObservers.push(this); }
+  observe(options) { this.options = options; }
+  takeRecords() { return []; }
+  disconnect() {}
+}
+const nonStreamSampler = createTLEPerformanceSampler({
+  location: { href: 'https://example.test/' },
+  performance: { now: () => nonStreamClock, getEntriesByType: () => [] },
+  PerformanceObserver: NonStreamPerformanceObserver,
+  SillyTavern: {
+    getContext: () => ({
+      eventSource: nonStreamSource,
+      eventTypes: {
+        GENERATION_STARTED: 'generation-started',
+        GENERATION_ENDED: 'generation-ended',
+        GENERATION_STOPPED: 'generation-stopped',
+        STREAM_TOKEN_RECEIVED: 'stream-token-received',
+      },
+    }),
+  },
+});
+nonStreamSampler.start();
+nonStreamSource.emit('generation-started', 'normal', {}, false);
+nonStreamClock += 120;
+nonStreamSource.emit('generation-ended');
+const nonStreamReport = nonStreamSampler.stop();
+assert.equal(nonStreamReport.generation.runs.length, 1);
+assert.equal(nonStreamReport.generation.runs[0].streamTokenEventCount, 0);
+assert.equal(nonStreamReport.generation.runs[0].streamingEvidence, 'no-stream-token-events-observed');
+assert.equal(nonStreamReport.generation.sampleAssessment.singleGenerationSample, true);
+assert.ok(!JSON.stringify(nonStreamReport.generation).includes('confirmed-non-streaming'));
 assert.equal(fallbackObservers.find(observer => observer.options?.type === 'longtask')?.disconnected, true);
 
 console.log('TLE performance sampler tests passed.');

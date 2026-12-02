@@ -12,6 +12,7 @@ export function createTLEPerformanceSampler(hostWindow) {
   const MAX_LONG_ANIMATION_FRAMES = 120;
   const MAX_TLE_ACTIVITY = 3000;
   const MAX_GENERATION_INTERVALS = 200;
+  const MAX_GENERATION_RUNS = 100;
 
   function now() {
     try {
@@ -59,6 +60,25 @@ export function createTLEPerformanceSampler(hostWindow) {
     } catch {
       return '[unavailable-script]';
     }
+  }
+
+  function safeContainerName(value) {
+    const name = String(value || '');
+    return /^[A-Za-z0-9_.:-]{1,80}$/.test(name) ? name : (name ? '[redacted]' : '');
+  }
+
+  function safeContainerSource(value) {
+    if (!value) return '';
+    try {
+      const url = new URL(String(value), win.location?.href);
+      if (url.protocol === 'http:' || url.protocol === 'https:') {
+        const segments = url.pathname.split('/').filter(Boolean)
+          .filter(part => /^[A-Za-z0-9_.-]{1,64}$/.test(part) && !/[a-f0-9]{16,}/i.test(part));
+        return segments.length ? '/' + segments.slice(-3).join('/') : '/';
+      }
+      if (url.protocol === 'about:') return url.href === 'about:blank' ? 'about:blank' : '[about-document]';
+      return '[' + url.protocol.replace(':', '') + '-document]';
+    } catch { return '[unavailable-document]'; }
   }
 
   function safeInvoker(value) {
@@ -145,15 +165,63 @@ export function createTLEPerformanceSampler(hostWindow) {
     return intervals.some(interval => interval.startTime < endTime && interval.endTime > startTime);
   }
 
-  function closeGenerationInterval(endTime) {
+  function getOverlappingGenerationRuns(startTime, endTime) {
+    if (!active?.generationTrackingAvailable || endTime <= startTime) return [];
+    return active.generationRuns.filter(run => {
+      const runEnd = run.endTime === null ? now() : run.endTime;
+      return run.startTime < endTime && runEnd > startTime;
+    });
+  }
+
+  function closeGenerationInterval(endTime, reason = 'ended') {
     if (!active || active.generationStartTime === null) return;
     const startTime = active.generationStartTime;
     const end = Math.max(startTime, Number(endTime) || startTime);
+    const run = active.currentGenerationRun;
+    if (run) {
+      run.endTime = end;
+      run.endReason = reason;
+    }
     active.generationDurationMs += end - startTime;
     active.generationIntervals.push({ startTime, endTime: end });
     if (active.generationIntervals.length > MAX_GENERATION_INTERVALS) active.generationIntervals.shift();
     active.generationStartTime = null;
+    active.currentGenerationRun = null;
     active.generationEndedCount += 1;
+  }
+
+  function startGenerationInterval(type) {
+    const startTime = now();
+    if (active.generationStartTime !== null) closeGenerationInterval(startTime, 'superseded');
+    const run = {
+      id: active.nextGenerationRunId++,
+      generationType: safeGenerationType(type),
+      startTime,
+      endTime: null,
+      endReason: null,
+      streamTokenCount: 0,
+      firstStreamTokenTime: null,
+      lastStreamTokenTime: null,
+      longTaskCount: 0,
+      longTaskDurationMs: 0,
+      longTaskMaxDurationMs: 0,
+      longAnimationFrameCount: 0,
+      longAnimationFrameDurationMs: 0,
+      longAnimationFrameMaxDurationMs: 0,
+    };
+    active.generationRuns.push(run);
+    if (active.generationRuns.length > MAX_GENERATION_RUNS) {
+      active.generationRuns.shift();
+      active.generationRunDetailsDropped += 1;
+    }
+    active.currentGenerationRun = run;
+    active.generationStartTime = startTime;
+    active.generationStartedCount += 1;
+  }
+
+  function safeGenerationType(value) {
+    const type = String(value || 'normal').toLowerCase();
+    return /^(?:normal|swipe|regenerate|continue|quiet|impersonate|retry|redo)$/.test(type) ? type : 'other';
   }
 
   function bindGenerationEvents() {
@@ -181,18 +249,15 @@ export function createTLEPerformanceSampler(hostWindow) {
       if (!active) return;
       const generationType = String(type || '').toLowerCase();
       if (dryRun || generationType === 'quiet' || generationType === 'impersonate') return;
-      if (active.generationStartTime === null) {
-        active.generationStartTime = now();
-        active.generationStartedCount += 1;
-      }
+      startGenerationInterval(generationType);
     });
     const ended = add('GENERATION_ENDED', () => {
       if (!active) return;
-      closeGenerationInterval(now());
+      closeGenerationInterval(now(), 'ended');
     });
     const stopped = add('GENERATION_STOPPED', () => {
       if (!active) return;
-      closeGenerationInterval(now());
+      closeGenerationInterval(now(), 'stopped');
     });
     active.streamEventTrackingAvailable = add('STREAM_TOKEN_RECEIVED', () => {
       if (!active) return;
@@ -201,6 +266,12 @@ export function createTLEPerformanceSampler(hostWindow) {
       active.streamEventCount += 1;
       if (active.firstStreamEventTime === null) active.firstStreamEventTime = time;
       active.lastStreamEventTime = time;
+      const run = active.currentGenerationRun;
+      if (run) {
+        run.streamTokenCount += 1;
+        if (run.firstStreamTokenTime === null) run.firstStreamTokenTime = time;
+        run.lastStreamTokenTime = time;
+      }
     });
     active.generationTrackingAvailable = started && (ended || stopped);
     if (!active.generationTrackingAvailable && !active.streamEventTrackingAvailable) clearGenerationEvents();
@@ -327,11 +398,26 @@ export function createTLEPerformanceSampler(hostWindow) {
           const duringGeneration = isDuringGeneration(startTime, endTime);
           if (duringGeneration === true) active.longTasksDuringGenerationCount += 1;
           else if (duringGeneration === false) active.longTasksOutsideGenerationCount += 1;
+          const overlappingRuns = getOverlappingGenerationRuns(startTime, endTime);
+          for (const run of overlappingRuns) {
+            run.longTaskCount += 1;
+            run.longTaskDurationMs += duration;
+            run.longTaskMaxDurationMs = Math.max(run.longTaskMaxDurationMs, duration);
+          }
+          const id = active.nextLongTaskId++;
+          const attributionDetails = attribution.map(item => ({
+            containerType: safeText(item?.containerType, 32),
+            containerName: safeContainerName(item?.containerName),
+            containerSource: safeContainerSource(item?.containerSrc),
+          }));
           pushBounded(active.longTasks, {
+            id,
             offsetMs: round(startTime - active.startedAtPerformance),
             durationMs: round(duration),
             context: safeText(entry.name || 'unknown', 40),
-            containerTypes: [...new Set(attribution.map(item => safeText(item?.containerType, 32)).filter(Boolean))],
+            containerTypes: [...new Set(attributionDetails.map(item => item.containerType).filter(Boolean))],
+            attribution: attributionDetails,
+            generationRunIds: overlappingRuns.map(run => run.id),
             duringGeneration,
             tleActivity: summarizeOverlappingTLEActivity(startTime, endTime),
           }, MAX_LONG_TASK_DETAILS, 'longTaskDetailsDropped');
@@ -377,9 +463,17 @@ export function createTLEPerformanceSampler(hostWindow) {
           const duringGeneration = isDuringGeneration(startTime, endTime);
           if (duringGeneration === true) active.longAnimationFramesDuringGenerationCount += 1;
           else if (duringGeneration === false) active.longAnimationFramesOutsideGenerationCount += 1;
+          const overlappingRuns = getOverlappingGenerationRuns(startTime, endTime);
+          for (const run of overlappingRuns) {
+            run.longAnimationFrameCount += 1;
+            run.longAnimationFrameDurationMs += duration;
+            run.longAnimationFrameMaxDurationMs = Math.max(run.longAnimationFrameMaxDurationMs, duration);
+          }
+          const id = active.nextLongAnimationFrameId++;
           const renderDurationMs = renderStart > 0 ? round(endTime - renderStart) : 0;
           const styleAndLayoutDurationMs = styleAndLayoutStart > 0 ? round(endTime - styleAndLayoutStart) : 0;
           pushBounded(active.longAnimationFrames, {
+            id,
             offsetMs: round(startTime - active.startedAtPerformance),
             durationMs: round(duration),
             blockingDurationMs: round(entry.blockingDuration),
@@ -389,6 +483,7 @@ export function createTLEPerformanceSampler(hostWindow) {
             scriptDetailsDropped: Math.max(0, rawScripts.length - scripts.length),
             workHint: scripts.length ? 'javascript-attribution-present'
               : (renderDurationMs > 0 ? 'render-phase-without-script-attribution' : 'no-script-attribution'),
+            generationRunIds: overlappingRuns.map(run => run.id),
             duringGeneration,
             scripts,
             tleActivity: summarizeOverlappingTLEActivity(startTime, endTime),
@@ -437,6 +532,12 @@ export function createTLEPerformanceSampler(hostWindow) {
       generationTrackingAvailable: false,
       generationStartTime: null,
       generationIntervals: [],
+      generationRuns: [],
+      generationRunDetailsDropped: 0,
+      currentGenerationRun: null,
+      nextGenerationRunId: 1,
+      nextLongTaskId: 1,
+      nextLongAnimationFrameId: 1,
       generationDurationMs: 0,
       streamEventTrackingAvailable: false,
       streamEventCount: 0,
@@ -465,13 +566,46 @@ export function createTLEPerformanceSampler(hostWindow) {
   }
 
   function summarizeGeneration(session, endTime) {
-    const totalDurationMs = session.generationDurationMs + (session.generationStartTime === null ? 0 : Math.max(0, endTime - session.generationStartTime));
+    const totalDurationMs = session.generationDurationMs;
+    const runs = session.generationRuns.map(run => {
+      const runEnd = run.endTime === null ? endTime : run.endTime;
+      const longTaskIds = session.longTasks
+        .filter(item => item.generationRunIds?.includes(run.id))
+        .map(item => item.id);
+      const longAnimationFrameIds = session.longAnimationFrames
+        .filter(item => item.generationRunIds?.includes(run.id))
+        .map(item => item.id);
+      return {
+        id: run.id,
+        generationType: run.generationType,
+        startOffsetMs: round(run.startTime - session.startedAtPerformance),
+        endOffsetMs: run.endTime === null ? null : round(runEnd - session.startedAtPerformance),
+        durationMs: round(Math.max(0, runEnd - run.startTime)),
+        completed: run.endReason === 'ended' || run.endReason === 'stopped',
+        endReason: run.endReason || 'sample-stopped',
+        streamTokenEventCount: run.streamTokenCount,
+        streamTokenEventsObserved: run.streamTokenCount > 0,
+        streamingEvidence: !session.streamEventTrackingAvailable ? 'unavailable'
+          : (run.streamTokenCount > 0 ? 'stream-token-events-observed' : 'no-stream-token-events-observed'),
+        firstStreamTokenOffsetMs: run.firstStreamTokenTime === null ? null : round(run.firstStreamTokenTime - session.startedAtPerformance),
+        lastStreamTokenOffsetMs: run.lastStreamTokenTime === null ? null : round(run.lastStreamTokenTime - session.startedAtPerformance),
+        longTaskCount: run.longTaskCount,
+        longTaskDurationMs: round(run.longTaskDurationMs),
+        longTaskMaxDurationMs: round(run.longTaskMaxDurationMs),
+        longTaskDetailIds: longTaskIds,
+        longAnimationFrameCount: run.longAnimationFrameCount,
+        longAnimationFrameDurationMs: round(run.longAnimationFrameDurationMs),
+        longAnimationFrameMaxDurationMs: round(run.longAnimationFrameMaxDurationMs),
+        longAnimationFrameDetailIds: longAnimationFrameIds,
+      };
+    });
     const duringLongTasks = session.longTasksDuringGenerationCount;
     const outsideLongTasks = session.longTasksOutsideGenerationCount;
     const duringFrames = session.longAnimationFramesDuringGenerationCount;
     const outsideFrames = session.longAnimationFramesOutsideGenerationCount;
     return {
       eventTrackingAvailable: session.generationTrackingAvailable,
+      generationEventsObserved: session.generationStartedCount > 0,
       startedCount: session.generationStartedCount,
       endedCount: session.generationEndedCount,
       activeDurationMs: round(totalDurationMs),
@@ -485,7 +619,23 @@ export function createTLEPerformanceSampler(hostWindow) {
       longAnimationFramesDuringGeneration: duringFrames,
       longAnimationFramesOutsideGeneration: outsideFrames,
       longAnimationFramesGenerationUnknown: session.longAnimationFrameCount - duringFrames - outsideFrames,
-      classificationNote: '生成期间仅表示时间重叠，不证明生成或流式输出是长任务的原因。',
+      generationRunDetailsDropped: session.generationRunDetailsDropped,
+      runs,
+      sampleAssessment: {
+        generationEventsAvailable: session.generationTrackingAvailable,
+        generationEventsObserved: session.generationStartedCount > 0,
+        generationRunCount: session.generationStartedCount,
+        singleGenerationSample: session.generationStartedCount === 1,
+        streamEventTrackingAvailable: session.streamEventTrackingAvailable,
+        streamingEvidence: runs.length === 1 ? runs[0].streamingEvidence : 'per-generation-in-runs',
+        longTaskApiAvailable: session.longTaskApiAvailable,
+        longAnimationFrameApiAvailable: session.longAnimationFrameApiAvailable,
+        scriptAttributionAvailable: session.longAnimationFrameApiAvailable && session.longAnimationFrameCount > 0,
+        suitableForSingleRunComparison: session.generationTrackingAvailable
+          && session.generationStartedCount === 1
+          && (session.longTaskApiAvailable || session.longAnimationFrameApiAvailable),
+      },
+      classificationNote: '流式证据来自 STREAM_TOKEN_RECEIVED 事件；未观察到事件不等于已证明关闭流式。生成重叠只表示时间关系，不证明因果。',
     };
   }
 
@@ -520,7 +670,8 @@ export function createTLEPerformanceSampler(hostWindow) {
     }
     consumeLongTasks = null;
     consumeLongFrames = null;
-    // An in-progress interval contributes elapsed time, but is not a completed generation.
+    // Close a generation interrupted by stopping the sample, preserving its partial interval.
+    if (session.generationStartTime !== null) closeGenerationInterval(stoppedAtPerformance, 'sample-stopped');
     const generation = summarizeGeneration(session, stoppedAtPerformance);
     clearGenerationEvents();
     try { longTaskObserver?.disconnect(); } catch {}
@@ -539,8 +690,9 @@ export function createTLEPerformanceSampler(hostWindow) {
         collected: [
           '采样期间 TLE 标记的观察器回调次数与耗时',
           '显式测量的 TLE 操作耗时（异步操作同时保留总等待耗时）',
-          '浏览器 Long Task 单次记录、时间位置与可用的容器归因',
+          '浏览器 Long Task 单次记录、时间位置及可用的容器类型/名称/来源路径',
           '浏览器支持时的 Long Animation Frame 脚本来源、函数名称、执行耗时及布局耗时',
+          '每次生成独立的起止时间、流式 token 事件证据及其重叠的长任务/长帧 ID',
           'TLE 同步回调/操作与长任务时间窗的重叠统计',
           '酒馆生成事件时间窗、流式事件次数及首尾时间（不读取事件内容）',
           '浏览器可用时的 JS Heap 前后快照',
@@ -585,7 +737,9 @@ export function createTLEPerformanceSampler(hostWindow) {
         '采样为用户主动开始/停止；未使用 setInterval、持续 requestAnimationFrame 或额外 DOM 轮询。',
         'Long Tasks API 通常只能提供任务耗时和浏览上下文归因，不能单独识别具体 JS 函数。',
         'Long Animation Frames API 仅在浏览器支持时提供脚本级归因；缺少脚本条目不等于没有 JavaScript 工作。',
-        '生成期间标记只表示时间重叠；采样前已开始的生成可能未被记录。流式事件次数不是 token 数、字数或原因证明。',
+        '每份对比报告建议只包含一次目标生成；多次生成会分别列入 generation.runs。',
+        '流式判断只报告是否观察到 STREAM_TOKEN_RECEIVED 事件；零事件不能单独证明关闭流式。',
+        '生成期间标记只表示时间重叠；采样前已开始的生成可能未被记录。流式事件次数不是生成字数或原因证明。',
         'TLE 活动重叠只统计已接入包装器的同步回调/操作，不代表页面全部 JavaScript。',
         '异步 TLE 操作的等待耗时不计入同步活动重叠，避免把 IndexedDB 等待误判为主线程执行。',
         '长任务与长动画帧是不同观测口径，可能重叠，不应将两者耗时相加。',
