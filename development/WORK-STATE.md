@@ -10,7 +10,7 @@ Updated: 2026-12-02
 - Stable Loader Runtime: `0.3.7` (unchanged).
 - Bootstrap: `1.0.6` (unchanged).
 - Legacy `modules/stable.json`: unchanged for Core v0.3.313 and earlier.
-- Current Test Core: `v0.3.359`; Test Loader: `0.3.8`.
+- Current Test Core: `v0.3.360`; Test Loader: `0.3.8`.
 - Current Test modules: `avatar.hd@1.0.1`, `session.floor@1.0.7`, `session.mask@1.0.4` (display name: 伪装侠), `session.companion@1.0.5`, `session.shortcuts@2.4.8`.
 - Stable Core `v0.3.351`, Stable Loader `0.3.7` and Bootstrap `1.0.6` remain unchanged.
 
@@ -96,6 +96,16 @@ HD Avatar and Core Services Smoke remain Test-only.
 - session.floor@1.0.6 reports separate session.floor.verify.indexeddb-read, fingerprints, analysis, indexeddb-write and ui timings. Protection matching, backup and restore behavior are unchanged.
 - Test Core v0.3.358 is pinned to the immutable staged artifact; Test Loader 0.3.8 remains unchanged. Stable Core v0.3.351, Stable Loader v0.3.7 and Bootstrap 1.0.6 remain unchanged.
 - Next user validation: repeat comparable streamed/non-streamed samples on v0.3.358; use the new Floor phase rows before deciding whether IndexedDB latency or synchronous matching needs further optimization. Continue with Chat Shortcut and Session Shortcuts observer scope after collecting a new sample.
+
+
+## 2026-12-02 · Performance phase 4B · Core Chat Shortcut
+
+- Test Core v0.3.360 keeps the same body MutationObserver roots and options, including childList/subtree plus class/style/hidden/aria-hidden attribute detection.
+- The callback now iterates MutationRecord NodeLists directly, removes temporary array spreads, and hoists routine-chat/node filters out of the callback. Native drawer, popup, #form_sheld, #chat, TLE-owned surface and external fullscreen checks retain their previous branches.
+- This is a per-callback allocation/processing optimization; it does not claim to reduce observer callback count. A comparable post-update sample is still required to quantify the runtime change.
+- Full-source regression, Core build parity, Stable-equivalence normalization, Test Core/import metadata, pinned module checks and remote update-chain simulation passed on push run 46841108216.
+- Stable Core v0.3.351, Stable Loader 0.3.7, Test Loader 0.3.8 and Bootstrap 1.0.6 remain unchanged.
+- Next: narrow Gallery Home's native settings-popup observer to actual popup insertion/removal events, then reduce 伪装侠 repeated whole-chat processing using per-message mutation batches.
 
 
 ## 2026-12-02 · Performance phase 4A · HD Avatar incremental processing

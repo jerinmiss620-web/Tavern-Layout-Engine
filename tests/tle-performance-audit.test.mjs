@@ -38,4 +38,18 @@ assert.ok(globalSearchStart >= 0);
 assert.match(core.slice(globalSearchStart, globalSearchStart + 1800), /search\.observer\.observe\(HOST_DOC\.body, \{ childList: true, subtree: true, characterData: true \}\)/,
   'Global Search observer remains a separate follow-up optimization; do not silently change its highlight lifecycle in this patch.');
 
+
+const chatShortcutStart = core.indexOf('  state.chatShortcutObserver = new HOST_WIN.MutationObserver');
+const chatShortcutEnd = core.indexOf('  state.chatShortcutObserver.observe(HOST_DOC.body', chatShortcutStart);
+assert.ok(chatShortcutStart >= 0 && chatShortcutEnd > chatShortcutStart,
+  'Core Chat Shortcut body observer must remain installed.');
+const chatShortcutObserver = core.slice(chatShortcutStart, chatShortcutEnd);
+assert.match(chatShortcutObserver, /for \(const record of records\)/,
+  'Core Chat Shortcut should scan mutation records without materializing a temporary array.');
+assert.match(chatShortcutObserver, /hasRelevantMutationNode/);
+assert.doesNotMatch(chatShortcutObserver, /\[\.\.\.record\.(?:addedNodes|removedNodes)/,
+  'Core Chat Shortcut must not spread MutationRecord NodeLists into temporary arrays.');
+assert.match(chatShortcutObserver, /CHAT_SHORTCUT_OVERLAY_SELECTOR/,
+  'Native drawer and popup detection must remain in the observer callback.');
+
 console.log('TLE low-risk observer cleanup checks passed.');

@@ -1,3 +1,9 @@
+## 2026-12-02 · Performance phase 4B · Test Core v0.3.360
+
+- Core Chat Shortcut body MutationObserver 回调改为直接遍历 MutationRecord 节点列表，移除临时数组展开和重复创建的筛选函数。
+- 保持原有 body/subtree 监听配置、原生抽屉与弹窗选择器、TLE 自有界面排除、聊天区域过滤及外部全屏检测分支不变。
+- 延续 v0.3.359 的 HD Avatar 增量处理与 avatar.hd@1.0.1；本次不修改 Stable。
+
 ## 2026-12-02 · Performance phase 4A · Test Core v0.3.359
 
 - HD Avatar Engine 将普通 DOM 变化改为增量处理：新增头像只扫描新增节点，头像属性变化只处理对应图片；首次启动仍保留完整扫描。

@@ -61,7 +61,7 @@ export function normalizePerformanceSamplerOverlay(source, referenceSource = nul
     ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.global-search.body', records => {", "new HOST_WIN.MutationObserver(records => {", "global search open"],
     ["      }));\n      search.observer.observe(HOST_DOC.body", "      });\n      search.observer.observe(HOST_DOC.body", "global search close"],
     ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.chat-shortcut.body', records => {", "new HOST_WIN.MutationObserver(records => {", "chat shortcut open"],
-    ["  }));\n  state.chatShortcutObserver.observe(HOST_DOC.body", "  });\n  state.chatShortcutObserver.observe(HOST_DOC.body", "chat shortcut close"],
+    ["  }));\n\n  state.chatShortcutObserver.observe(HOST_DOC.body", "  });\n  state.chatShortcutObserver.observe(HOST_DOC.body", "chat shortcut close"],
     ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.layout.body', records => {", "new HOST_WIN.MutationObserver(records => {", "layout open"],
     ["  }));\n  state.observer.observe(HOST_DOC.body", "  });\n  state.observer.observe(HOST_DOC.body", "layout close"],
     ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.preset-folds.body', records => {", "new HOST_WIN.MutationObserver(records => {", "preset folds open"],
@@ -679,6 +679,20 @@ export function normalizeCoreSource(source, referenceSource = null) {
       }
       normalized = replaceFunctionFromReference(normalized, referenceSource, 'openQuickGroupManager');
       normalized = restoreSessionShortcutsForStableComparison(normalized, referenceSource);
+      // Restore the optimized Core Chat Shortcut observer for Stable-equivalence comparison.
+      const currentChatShortcutStartMarker = '  const isRoutineChatNode = node =>';
+      const chatShortcutObserverStartMarker = '  state.chatShortcutObserver = new HOST_WIN.MutationObserver';
+      const chatShortcutObserverEnd = "  HOST_DOC.addEventListener('change', (event) => {";
+      const currentChatShortcutStart = normalized.indexOf(currentChatShortcutStartMarker);
+      const currentChatShortcutEnd = normalized.indexOf(chatShortcutObserverEnd, currentChatShortcutStart);
+      const referenceChatShortcutStart = referenceSource.indexOf(chatShortcutObserverStartMarker);
+      const referenceChatShortcutEnd = referenceSource.indexOf(chatShortcutObserverEnd, referenceChatShortcutStart);
+      assert.ok(currentChatShortcutStart >= 0 && currentChatShortcutEnd > currentChatShortcutStart
+        && referenceChatShortcutStart >= 0 && referenceChatShortcutEnd > referenceChatShortcutStart,
+      'Cannot isolate the Core Chat Shortcut observer during Stable-equivalence normalization');
+      normalized = normalized.slice(0, currentChatShortcutStart)
+        + referenceSource.slice(referenceChatShortcutStart, referenceChatShortcutEnd)
+        + normalized.slice(currentChatShortcutEnd);
       // Restore the pre-audit Core observer block for Stable-equivalence comparison.
       const themeObserverStart = '  state.themeObserver.observe(HOST_DOC.body, {';
       const themeObserverEnd = '  // Refresh only on host UI mutations/events; no timer or continuous DOM polling.';
