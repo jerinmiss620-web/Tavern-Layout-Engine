@@ -123,7 +123,7 @@ export function normalizePerformanceSamplerOverlay(source, referenceSource = nul
 
     // The immutable v0.3.351 Test Core predates the two low-risk audit changes in PR #74.
     // Restore those exact regions from the pinned artifact before comparing the assembled Core.
-    const themeObserverStart = '  state.themeObserver.observe(HOST_DOC.body, {';
+    const themeObserverStart = '  state.themeObserver = new HOST_WIN.MutationObserver';
     const themeObserverEnd = '  // Refresh only on host UI mutations/events; no timer or continuous DOM polling.';
     const currentThemeStart = normalized.indexOf(themeObserverStart);
     const currentThemeEnd = normalized.indexOf(themeObserverEnd, currentThemeStart);
@@ -708,6 +708,15 @@ export function normalizeCoreSource(source, referenceSource = null) {
       }
       normalized = replaceFunctionFromReference(normalized, referenceSource, 'openQuickGroupManager');
       normalized = restoreSessionShortcutsForStableComparison(normalized, referenceSource);
+      // Phase 5 Test-only candidate differences; the actual behavior is covered
+      // separately by tle-phase5-hotspots.test.mjs.
+      for (const name of [
+        'syncFloorZeroClearance', 'isActuallyVisible', 'hasOpenChatOverlay',
+        'isViewportCoveringFixedSurface', 'hasExternalFullscreenSurfaceAtChatToolsButton',
+        'openQuickPicker',
+      ]) {
+        normalized = replaceFunctionFromReference(normalized, referenceSource, name);
+      }
       // Restore the optimized Core Chat Shortcut observer for Stable-equivalence comparison.
       const currentChatShortcutStartMarker = '  const isRoutineChatNode = node =>';
       const chatShortcutObserverStartMarker = '  state.chatShortcutObserver = new HOST_WIN.MutationObserver';
@@ -723,7 +732,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
         + referenceSource.slice(referenceChatShortcutStart, referenceChatShortcutEnd)
         + normalized.slice(currentChatShortcutEnd);
       // Restore the pre-audit Core observer block for Stable-equivalence comparison.
-      const themeObserverStart = '  state.themeObserver.observe(HOST_DOC.body, {';
+      const themeObserverStart = '  state.themeObserver = new HOST_WIN.MutationObserver';
       const themeObserverEnd = '  // Refresh only on host UI mutations/events; no timer or continuous DOM polling.';
       const currentThemeObserverStart = normalized.indexOf(themeObserverStart);
       const currentThemeObserverEnd = normalized.indexOf(themeObserverEnd, currentThemeObserverStart);
