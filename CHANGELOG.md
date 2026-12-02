@@ -1,3 +1,11 @@
+## 2026-12-02 · Performance diagnosis v4 · Test Core 0.3.364
+
+- 在采样期间至少观察到一次真实生成开始事件后，将首轮生成开始前已记录的 Long Task / Long Animation Frame 回溯归类为“生成之外”，不再将它们长期留在“生成阶段未知”。
+- 若整次采样未观察到真实生成事件，仍保留未知分类，避免把监听器注册成功误当成实际生成。
+- 报告明细中的 `duringGeneration` 与汇总计数/时长同步回溯修正；新增 `preGenerationEventsReclassifiedAsOutside`。
+- 回归覆盖生成前、生成中和无生成事件三种情况。
+- Test Loader `0.3.8`、Stable Core `0.3.351`、Stable Loader `0.3.7`、Bootstrap `1.0.6` 与独立模块不变。
+
 ## 2026-12-02 · Performance diagnosis v3 · Test Core v0.3.363
 
 - Long Task / Long Animation Frame 总量继续完整累计；达到明细上限后跳过后续脚本归因与 TLE 活动重叠扫描，限制诊断器自身的额外工作量。
