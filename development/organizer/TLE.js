@@ -8284,15 +8284,23 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     body.append(searchWrap, list, status, footer);
     let entries = [], busy = false, request = 0;
     const collapsed = new Set(quickGroupsFor(readQuickGroups(), id).filter(group => group.collapsed).map(group => group.id));
-    const render = () => {
+    const render = performanceSampler.wrapCallback('core.quick-picker.' + id + '.render', () => {
       if (quickPanel !== current) return;
       const groups = readQuickGroups(), query = search.value.trim().toLocaleLowerCase();
       const sections = [...quickGroupsFor(groups, id), {id:'',name:'未分组'}];
-      list.replaceChildren();
+      const sectionsById = new Map(sections.map(group => [group.id, group]));
+      const entriesByGroup = new Map();
+      for (const entry of entries) {
+        const assignedId = groups.assignments?.[id]?.[entry.key];
+        const group = sectionsById.get(assignedId) || sectionsById.get('');
+        if (query && !`${entry.label} ${entry.detail || ''} ${entry.search || ''} ${entry.section || ''} ${group.name}`.toLocaleLowerCase().includes(query)) continue;
+        if (!entriesByGroup.has(group.id)) entriesByGroup.set(group.id, []);
+        entriesByGroup.get(group.id).push(entry);
+      }
+      const fragment = HOST_DOC.createDocumentFragment();
       let total = 0;
       for (const group of sections) {
-        const matches = entries.filter(entry => quickAssignment(groups,id,entry.key) === group.id &&
-          `${entry.label} ${entry.detail || ''} ${entry.search || ''} ${entry.section || ''} ${group.name}`.toLocaleLowerCase().includes(query));
+        const matches = entriesByGroup.get(group.id) || [];
         if (!matches.length) continue;
         total += matches.length;
         const details = quickNode('details', 'wide100p');
@@ -8313,30 +8321,32 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           row.append(copy);
           button.append(row); details.append(button);
         }
-        list.append(details);
+        fragment.append(details);
       }
+      if (!total && entries.length) fragment.append(quickNode('p','','没有匹配的选项'));
+      list.replaceChildren(fragment);
       status.textContent = entries.length ? `${total} 项${id === 'worldInfo' ? ' · 点击勾选或取消，保留其他世界书' : ''}` : '未读取到可用选项，可刷新或跳转原面板。';
-      if (!total && entries.length) list.append(quickNode('p','','没有匹配的选项'));
-    };
+    });
     async function load() {
       const token = ++request;
       try {
-        const next = await quickCatalog(id, true, current.abort.signal);
+        const next = await performanceSampler.measure('core.quick-picker.' + id + '.catalog', () => quickCatalog(id, true, current.abort.signal));
         if (quickPanel !== current || token !== request) return;
         entries = next; render();
       } catch(error) { if(quickPanel === current) status.textContent = '读取失败：' + error.message; }
     }
     async function choose(entry) {
       if (busy || entry.disabled) return;
-      busy = true; render();
+      busy = true;
+      for (const button of list.querySelectorAll('button[data-quick-key]')) button.disabled = true;
       try {
         // Re-resolve identity/source at activation; never apply a stale model row.
         // A TT theme control may have been parked since this picker opened.
-        const fresh = await quickCatalog(id, id === 'theme', current.abort.signal);
+        const fresh = await performanceSampler.measure('core.quick-picker.' + id + '.catalog-revalidate', () => quickCatalog(id, id === 'theme', current.abort.signal));
         if (quickPanel !== current || state.destroyed) return;
         const choice = fresh.find(item => item.key === entry.key);
         if (!choice || choice.disabled) throw new Error('选项已变化，请刷新后重试。');
-        await applyQuickChoice(id, choice, current.abort.signal);
+        await performanceSampler.measure('core.quick-picker.' + id + '.apply', () => applyQuickChoice(id, choice, current.abort.signal));
         if (quickPanel !== current) return;
         if (choice.multiple || id === 'api') { busy = false; await load(); }
         else closeQuickPanel();
@@ -8355,7 +8365,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           if (quickPanel !== current || !quickSelect(selectId)) return;
           // A parked catalog remains visible until remount; activation always
           // revalidates against the live select before dispatching change.
-          entries = id === 'theme' ? quickThemeItems() : quickReasoningItems();
+          entries = performanceSampler.measure('core.quick-picker.' + id + '.catalog', () => id === 'theme' ? quickThemeItems() : quickReasoningItems());
           render();
         });
       };
@@ -11760,32 +11770,30 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       return;
     }
 
+    // Read all geometry before restoring the measuring attribute. Restoring it
+    // between computed-style reads invalidated style/layout a second time.
+    const residentMessage = chat.querySelector(':scope > .mes');
     const wasMeasuring = body.hasAttribute(FLOOR_ZERO_MEASURING_ATTRIBUTE);
-    body.setAttribute(FLOOR_ZERO_MEASURING_ATTRIBUTE, '');
-    let basePadding = 0;
-    const chatStyle = HOST_WIN.getComputedStyle(chat);
+    if (!wasMeasuring) body.setAttribute(FLOOR_ZERO_MEASURING_ATTRIBUTE, '');
+    let basePadding = 0, messageMargin = 0, rowGap = 0;
     try {
-      const rawPadding = chatStyle.paddingBlockStart || chatStyle.paddingTop || '0';
-      const parsedPadding = Number.parseFloat(rawPadding);
+      const chatStyle = HOST_WIN.getComputedStyle(chat);
+      const parsedPadding = Number.parseFloat(chatStyle.paddingBlockStart || chatStyle.paddingTop || '0');
       basePadding = Number.isFinite(parsedPadding) ? parsedPadding : 0;
+      const display = chatStyle.display || '';
+      const isGrid = display === 'grid' || display === 'inline-grid';
+      const isFlexColumn = display.includes('flex') && chatStyle.flexDirection.startsWith('column');
+      const parsedRowGap = Number.parseFloat(chatStyle.rowGap || chatStyle.gap || '0');
+      rowGap = (isGrid || isFlexColumn) && Number.isFinite(parsedRowGap) ? parsedRowGap : 0;
+      // TT may virtualize floor 0 out of the DOM; use the first resident message.
+      if (residentMessage) {
+        const messageStyle = HOST_WIN.getComputedStyle(residentMessage);
+        const parsedMargin = Number.parseFloat(messageStyle.marginBlockStart || messageStyle.marginTop || '0');
+        messageMargin = Number.isFinite(parsedMargin) ? parsedMargin : 0;
+      }
     } finally {
       if (!wasMeasuring) body.removeAttribute(FLOOR_ZERO_MEASURING_ATTRIBUTE);
     }
-
-    // TT virtualizes floor 0 out of the DOM. Any resident direct .mes has the
-    // active theme's message margin, so this also works when only the tail is mounted.
-    const residentMessage = chat.querySelector(':scope > .mes');
-    const messageStyle = residentMessage ? HOST_WIN.getComputedStyle(residentMessage) : null;
-    const rawMargin = messageStyle
-      ? (messageStyle.marginBlockStart || messageStyle.marginTop || '0')
-      : '0';
-    const parsedMargin = Number.parseFloat(rawMargin);
-    const messageMargin = Number.isFinite(parsedMargin) ? parsedMargin : 0;
-    const display = chatStyle.display || '';
-    const isGrid = display === 'grid' || display === 'inline-grid';
-    const isFlexColumn = display.includes('flex') && chatStyle.flexDirection.startsWith('column');
-    const parsedRowGap = Number.parseFloat(chatStyle.rowGap || chatStyle.gap || '0');
-    const rowGap = (isGrid || isFlexColumn) && Number.isFinite(parsedRowGap) ? parsedRowGap : 0;
 
     for (const [property, value] of [
       [FLOOR_ZERO_PADDING_BASE_VAR, basePadding + 'px'],
@@ -11874,17 +11882,19 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     '[role="dialog"]:not([data-tle-quick-panel]):not([data-tle-chat-tools-panel])',
   ].join(',');
 
-  function isActuallyVisible(element) {
-    if (!element || element.hidden || HOST_WIN.getComputedStyle(element).visibility !== 'visible') return false;
+  function isActuallyVisible(element, elementStyle = null, elementRect = null) {
+    if (!element || element.hidden) return false;
+    const initialStyle = elementStyle || HOST_WIN.getComputedStyle(element);
+    if (initialStyle.visibility !== 'visible') return false;
     let node = element;
     while (node && node !== HOST_DOC) {
-      const style = HOST_WIN.getComputedStyle(node);
+      const style = node === element ? initialStyle : HOST_WIN.getComputedStyle(node);
       if (style.display === 'none' || (style.opacity !== '' && Number(style.opacity) === 0)) {
         return false;
       }
       node = node.parentElement;
     }
-    const rect = element.getBoundingClientRect();
+    const rect = elementRect || element.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0;
   }
 
@@ -11893,9 +11903,12 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     if (HOST_DOC.querySelector('.drawer-content.openDrawer:not([data-tle-quick-panel])')) return true;
 
     // Other modal/popup systems do not necessarily use drawer classes.
-    return [...HOST_DOC.querySelectorAll(
+    for (const candidate of HOST_DOC.querySelectorAll(
       '#completion_prompt_manager_popup, .popup:not([data-tle-chat-tools-panel]), .modal, .modal-overlay, .ui-dialog, .swal2-container, [role="dialog"]:not([data-tle-chat-tools-panel])'
-    )].some(isActuallyVisible);
+    )) {
+      if (isActuallyVisible(candidate)) return true;
+    }
+    return false;
   }
 
   const TLE_OWNED_OVERLAY_SELECTOR = [
@@ -11931,8 +11944,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       style.position !== 'fixed' ||
       style.display === 'none' ||
       style.visibility === 'hidden' ||
-      Number(style.opacity || 1) <= 0.01 ||
-      !isActuallyVisible(element)
+      Number(style.opacity || 1) <= 0.01
     ) return false;
 
     const rect = element.getBoundingClientRect();
@@ -11947,7 +11959,8 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       rect.left <= horizontalTolerance &&
       rect.top <= verticalTolerance &&
       rect.right >= viewportWidth - horizontalTolerance &&
-      rect.bottom >= viewportHeight - verticalTolerance
+      rect.bottom >= viewportHeight - verticalTolerance &&
+      isActuallyVisible(element, style, rect)
     );
   }
 
@@ -12003,14 +12016,33 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     const x = Math.min(viewportWidth - 1, Math.max(0, viewportWidth - right - width / 2));
     const y = Math.min(viewportHeight - 1, Math.max(0, top + height / 2));
 
-    // The TLE button has a higher z-index than some third-party full-screen
-    // shells. Temporarily let hit-testing pass through our own top-right
-    // controls, then restore their exact inline pointer-events declarations.
     const temporarilyDisabled = [
       state.chatTools.button,
       state.chatShortcut,
       state.chatTools.panel,
     ].filter(element => element?.isConnected);
+    const inspectHit = hit => Boolean(hit && (
+      isExternalFullscreenSurface(hit, viewportWidth, viewportHeight) ||
+      hasExternalFullscreenSurfaceInShadowTree(hit.shadowRoot, viewportWidth, viewportHeight)
+    ));
+
+    // Inspect the actual hit stack in paint order, ignoring only the same
+    // three TLE controls as the legacy fallback. Do not look behind an
+    // unrelated host surface or toggle inline styles on every refresh.
+    if (typeof HOST_DOC.elementsFromPoint === 'function') {
+      try {
+        const hits = HOST_DOC.elementsFromPoint(x, y);
+        for (const hit of hits) {
+          if (temporarilyDisabled.some(control => control === hit || control.contains(hit))) continue;
+          return inspectHit(hit);
+        }
+        return false;
+      } catch {
+        // Older or incomplete host implementations retain the legacy path.
+      }
+    }
+
+    // Compatibility fallback: restore the exact original inline declarations.
     const previousPointerEvents = temporarilyDisabled.map(element => ({
       element,
       value: element.style.getPropertyValue('pointer-events'),
@@ -12022,10 +12054,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         element.style.setProperty('pointer-events', 'none', 'important');
       }
 
-      const hit = HOST_DOC.elementFromPoint(x, y);
-      if (!hit) return false;
-      if (isExternalFullscreenSurface(hit, viewportWidth, viewportHeight)) return true;
-      return hasExternalFullscreenSurfaceInShadowTree(hit.shadowRoot, viewportWidth, viewportHeight);
+      return inspectHit(HOST_DOC.elementFromPoint(x, y));
     } catch (error) {
       // Hit-testing is an enhancement; failure must not break chat controls.
       return false;
@@ -12047,18 +12076,25 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       if (state.destroyed) return;
       const hasOverlay = hasOpenChatOverlay();
       const hasExternalSurface = !hasOverlay && hasExternalFullscreenSurfaceAtChatToolsButton();
-      HOST_DOC.body.toggleAttribute('data-tle-external-surface', hasExternalSurface);
-      if (state.chatShortcut) state.chatShortcut.hidden = !hasOverlay;
+      if (HOST_DOC.body.hasAttribute('data-tle-external-surface') !== hasExternalSurface) {
+        HOST_DOC.body.toggleAttribute('data-tle-external-surface', hasExternalSurface);
+      }
+      if (state.chatShortcut && state.chatShortcut.hidden !== !hasOverlay) state.chatShortcut.hidden = !hasOverlay;
       const hasBlockingSurface = hasOverlay || hasExternalSurface;
-      const snapshot = getActiveChatActionContext();
-      const hasChatContext = Boolean(snapshot) && !hasBlockingSurface;
-      let shortcuts = null;
-      try { shortcuts = moduleKernel.getAPI('session.shortcuts'); } catch {}
-      const requiresEllipsis = shortcuts?.requiresEllipsisTrigger?.() === true;
-      if (state.chatTools.button) {
-        state.chatTools.button.dataset.tleChatContextAvailable = String(hasChatContext);
-        state.chatTools.button.dataset.tleChatToolsEnabled = String(chatToolsEnabled);
-        state.chatTools.button.hidden = !hasChatContext || (!chatToolsEnabled && !requiresEllipsis);
+      const snapshot = hasBlockingSurface ? null : getActiveChatActionContext();
+      const hasChatContext = Boolean(snapshot);
+      const button = state.chatTools.button;
+      if (button) {
+        let requiresEllipsis = false;
+        if (hasChatContext && !chatToolsEnabled) {
+          try { requiresEllipsis = moduleKernel.getAPI('session.shortcuts')?.requiresEllipsisTrigger?.() === true; } catch {}
+        }
+        const availableValue = String(hasChatContext);
+        const enabledValue = String(chatToolsEnabled);
+        if (button.dataset.tleChatContextAvailable !== availableValue) button.dataset.tleChatContextAvailable = availableValue;
+        if (button.dataset.tleChatToolsEnabled !== enabledValue) button.dataset.tleChatToolsEnabled = enabledValue;
+        const hidden = !hasChatContext || (!chatToolsEnabled && !requiresEllipsis);
+        if (button.hidden !== hidden) button.hidden = hidden;
       }
       if (!chatToolsEnabled) {
         if (state.chatTools.open) closeChatTools(false);
@@ -20892,7 +20928,12 @@ function createTLEGalleryHome(window, document) {
     const floorZeroStyleChanged = records.some(record => {
       const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
       if (target?.id === 'chat') return true;
-      return Boolean(target?.matches?.('.mes') && target.parentElement?.id === 'chat');
+      if (!target?.matches?.('.mes') || target.parentElement?.id !== 'chat') return false;
+      // Direct message class/style mutations can affect theme geometry.
+      // Plain streamed text changes cannot replace a resident layout element.
+      if (record.type === 'attributes') return true;
+      if (record.type !== 'childList') return false;
+      return [...record.addedNodes, ...record.removedNodes].some(node => node.nodeType === 1);
     });
     if (floorZeroStyleChanged) queueFloorZeroClearanceSync();
     const relevant = records.some(record => {
