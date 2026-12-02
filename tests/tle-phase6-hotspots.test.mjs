@@ -136,4 +136,48 @@ data.promptActive.role = { planId: 'different-plan' };
 overlay.clear(roleOverlay, data);
 assert.equal(writes, 1, 'must not delete another plan record');
 assert.equal(data.promptActive.role.planId, 'different-plan');
+// Repeated reasoning events should not serialize the same preference.
+let storageWrites = 0;
+const reasoning = {
+  HOST_WIN: { localStorage: { setItem(key, value) { assert.equal(key, 'reasoning-cache'); assert.equal(value, 'B'); storageWrites++; } } },
+  REASONING_CACHE_KEY: 'reasoning-cache', lastKnownReasoningFormat: 'A',
+};
+vm.runInNewContext(section(source, '  function rememberReasoningFormat(', '  function getActiveReasoningName(') + '\nglobalThis.remember = rememberReasoningFormat;', reasoning);
+assert.equal(reasoning.remember(' A '), 'A');
+assert.equal(reasoning.remember(''), 'A');
+assert.equal(storageWrites, 0);
+assert.equal(reasoning.remember('B'), 'B');
+assert.equal(reasoning.remember(' B '), 'B');
+assert.equal(storageWrites, 1);
+
+// Auto-application receives the snapshot from the current role callback;
+// a deferred or manual application must still read its own current snapshot.
+let roleCallback, roleReads = 0, applied = 0;
+const autoRole = { key: 'role-b', name: 'Role B' };
+const autoPlan = { id: 'plan-b', name: 'Plan B', roles: ['role-b'] };
+const autoData = { plans: [autoPlan], scheduleTokens: {} };
+const roleSwitch = {
+  HOST_WIN: { clearTimeout() {}, setTimeout(fn) { roleCallback = fn; return 19; } },
+  companionRuntime: { timer: 0, lastRole: 'role-a', lastScheduleToken: '', startupRestorePending: false },
+  signal: { aborted: false }, PAGE_ID: 'session.companion',
+  state: { chatTools: { open: false } },
+  companionCurrentRole: () => autoRole,
+  companionRead() { roleReads++; return autoData; },
+  companionAutoTarget: () => ({ id: autoPlan.id, plan: autoPlan }),
+  companionArmSchedule() {},
+  companionShouldAutoApply: ({ changed }) => changed,
+  companionApply(id, automatic, snapshot) { assert.equal(id, autoPlan.id); assert.equal(automatic, true); assert.equal(snapshot, autoData); applied++; },
+  console: { info() {} },
+};
+vm.runInNewContext(section(companionSource, '  function companionOnChatChanged(', '  function companionQueueStartupRestore(') + '\nglobalThis.switchRole = companionOnChatChanged;', roleSwitch);
+roleSwitch.switchRole();
+assert.equal(roleSwitch.companionRuntime.timer, 19);
+roleCallback();
+assert.equal(roleSwitch.companionRuntime.timer, 0);
+assert.equal(roleReads, 1);
+assert.equal(applied, 1);
+roleSwitch.switchRole();
+roleCallback();
+assert.equal(applied, 1, 'same-role chat change must not auto-apply a role default');
+
 console.log('TLE Phase 6 station no-op writes, hidden reads, frame cleanup and Companion snapshot tests passed.');
