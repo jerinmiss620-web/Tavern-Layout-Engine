@@ -12,6 +12,7 @@ const maintainedCore = read('development/organizer/TLE.js');
 assert.match(manifest.release.version, /^\d+\.\d+\.\d+$/, 'Stable Core version must be valid semantic versioning');
 assert.ok(core.includes(`version: '${manifest.release.version}',`), 'Core API version must match the stable manifest');
 assert.ok(maintainedCore.includes(moduleSource), 'Maintained Core must embed the maintained avatar engine byte-for-byte');
+assert.ok(core.includes(moduleSource), 'Pinned Test Core must embed the current avatar engine byte-for-byte');
 assert.match(core, /fallbackModules:\s*\[\{\s*id: 'avatar\.hd'/);
 assert.match(core, /init\(context\)\s*\{\s*const engine = createTLEHDAvatarEngine\(context\.host\.scriptWindow, context\.host\.window, context\.host\.document\)/);
 assert.match(core, /moduleLoader\.start\(\)/);
