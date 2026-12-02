@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.368：信息站、配套侠 1.0.9 与生命周期优化；诊断 v6 不变。Stable、Loader、Bootstrap 不变。"
+  "notes": "Test Core v0.3.368：信息站、配套侠 1.0.9 与生命周期优化；Stable Loader 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6。"
 }

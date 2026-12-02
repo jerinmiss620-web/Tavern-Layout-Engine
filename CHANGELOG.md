@@ -1,7 +1,15 @@
-## 2026-12-03 · Stable Core v0.3.368 晋升候选
+## 2026-12-03 · Stable Loader Runtime v0.3.9 · 可变清单陈旧 CDN 修复
+
+- 根因：Stable Loader v0.3.7 在 Core 尚未初始化时优先请求 jsDelivr / Fastly 的 `main/latest.json` 分支别名；CDN 缓存可能仍返回历史 v0.3.351 清单，导致已发布的 v0.3.368 被误判为不存在。
+- v0.3.9 对 `main/latest.json` 与 `main/loader/latest.json` 只请求 GitHub Raw，并对该权威来源进行三次有界重试；不再将 CDN 分支缓存作为版本指针。
+- 固定 Commit 的 Core / Loader 源码仍保留 CDN 优先、GitHub Raw 回退；SHA-256、字节数、来源校验与 LKG / Previous 回滚机制不变。
+- 新增真实 v0.3.351 历史清单的陈旧 CDN 回归模拟，覆盖 Core 尚未初始化的启动路径。
+- Stable Core v0.3.368 不重新构建；Test Loader 0.3.8、Bootstrap 1.0.6 不变。Stable Core manifest 的最低 Loader 要求仍为 0.3.7，因为 Core 0.3.368 与该版本兼容。
+
+## 2026-12-03 · Stable Core v0.3.368 正式发布
 
 - 将 PR #95 已通过 main CI 46927645589 的 Core 原始字节与 9 个生产模块晋升正式通道；没有新的运行时代码修改。
-- Stable Loader 0.3.7、Test Loader 0.3.8、Bootstrap 1.0.6 与 legacy manifest 不变。
+- Stable Loader Runtime 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6。
 - 独立 HD Avatar 与 Core Services Smoke 继续仅用于 Test；内置头像 fallback 随 Core 晋升。
 - 正式版候选完整 CI、远程更新链与合并后 main CI 是发布门槛；实机主题覆盖不由自动化替代。
 

@@ -1,6 +1,14 @@
+## 2026-12-03 · Stable Loader v0.3.9 · 修复 0.3.351 被误判为最新版
+
+- GitHub Raw 的 `main/latest.json` 与兼容 Test Feed 均已实测返回 0.3.368；发布文件和不可变 Core 源码版本正确。
+- 根因位于 Stable Loader v0.3.7：首次启动 / Core 尚未注册时，`getActiveInstance()` 为 null，版本清单路由先请求 jsDelivr / Fastly 的 `@main` 分支别名；该缓存可能滞后并返回历史 0.3.351。
+- 新 Stable Loader v0.3.9 将可变 `main/latest.json` 与 `main/loader/latest.json` 改为 GitHub Raw-only、有界重试；不可变源码仍保留 CDN 回退。新增真实 v0.3.351 历史清单回归模拟。
+- Core 保持 0.3.368，最低 Loader 兼容要求仍为 0.3.7；Test Loader 0.3.8、Bootstrap 1.0.6 不变。现有 Bootstrap 1.0.6 会先恢复已缓存 Loader，再从 Raw 检查新 Loader 清单；不应要求用户重新导入 Core。
+- 必须等 PR CI 完成后再确认 ST / TT 实机更新；若两端仍显示 0.3.351，收集版本与更新面板诊断报告，不再让用户重复采样。
+
 ## 2026-12-03 · Stable v0.3.368 published / historical artifact cleanup
 
-- PR #96 merged at `86cd0db12bfe8ff8de3c7a6c683a5555165851fe`. Candidate CI 46929489502, main CI 46929737825 and Test Loader compatibility feed sync 46929737836 all passed, including downloaded-byte update-chain replay. Stable and Test Core are v0.3.368; Loader and Bootstrap unchanged.
+- PR #96 merged at `86cd0db12bfe8ff8de3c7a6c683a5555165851fe`. Candidate CI 46929489502, main CI 46929737825 and Test Loader compatibility feed sync 46929737836 all passed, including downloaded-byte update-chain replay. Stable and Test Core are v0.3.368; Stable Loader 0.3.9 is a manifest-origin hotfix; Test Loader 0.3.8 and Bootstrap 1.0.6 unchanged.
 - Performance phases 1–7 source/promotion complete; no repeat source audit or sampling required. Real-device theme coverage remains separate.
 - Cleanup candidate removes only 30 superseded Test payload files (15 source/disabled-import pairs, 29,426,990 bytes from the current tree), preserving their CHANGELOGs and immutable Git history. Retain Stable 0.3.351 and Test 0.3.367 for convenient rollback, both active 0.3.368 artifacts, all active manifests, pinned source commits, loaders, Bootstrap, and fixtures. Require full cleanup CI before merging. Branch cleanup remains separately guarded; never delete unmerged work or the compatibility feed.
 
@@ -18,13 +26,13 @@ Updated: 2026-12-02
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`.
 - Release branch: `release/stable-core-0.3.350-clean-promotion-20261201`, created from current `main`.
-- Current Stable Core: `v0.3.351`.
-- Stable Loader Runtime: `0.3.7` (unchanged).
+- Current Stable Core: `v0.3.368`.
+- Stable Loader Runtime: `0.3.9`.
 - Bootstrap: `1.0.6` (unchanged).
 - Legacy `modules/stable.json`: unchanged for Core v0.3.313 and earlier.
 - Current published Test Core: `v0.3.366`; staged Phase 5 candidate: `v0.3.367`; Test Loader: `0.3.8`.
 - Staged Test modules: `avatar.hd@1.0.1`, `gallery.home@1.1.21`, `session.floor@1.0.8`, `session.mask@1.0.6` (伪装侠), `session.companion@1.0.8`, `session.shortcuts@2.4.8`, `chat.fade@1.0.1`, `chat.scroll-bottom@1.0.1`.
-- Stable Core `v0.3.351`, Stable Loader `0.3.7` and Bootstrap `1.0.6` remain unchanged.
+- Stable Core `v0.3.368`, Stable Loader `0.3.9` and Bootstrap `1.0.6` are current.
 
 ## Stable API v2 — 9 production modules
 

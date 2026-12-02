@@ -12,6 +12,7 @@ const canonicalUrl = url => String(url).replace(
   'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/$1/');
 
 const plan = JSON.parse(read('release-plan.json'));
+const staleStableManifest = JSON.parse(read('tests/fixtures/stale-stable-manifest-v0.3.351.json'));
 let bootstrap = read(`loader/bootstrap/TLE-Permanent-Bootstrap-${plan.bootstrap}.js`);
 let loaderSource = read(`loader/runtime/v${plan.loader}/TLE-Remote-Loader.js`);
 let coreSource = read(`releases/v${plan.core}/TLE.js`);
@@ -49,6 +50,7 @@ const stableModuleManifest = {
 };
 let db = new IDBFactory(), storage = new Map([['tle.diagnosticMode', 'true']]), dom, host, frame, timers, errors, executed;
 let failWrite = () => false;
+let staleCoreCdnRequests = 0;
 const originalPut = IDBObjectStore.prototype.put;
 IDBObjectStore.prototype.put = function(value, ...args) {
   if (failWrite(this.transaction.db.name, value)) throw new DOMException('simulated storage failure', 'QuotaExceededError');
@@ -130,7 +132,7 @@ function assertSingle() {
   assert.ok(host.document.querySelector('#tle-diagnostic-float'), 'diagnostic button retained');
 }
 async function boot({ empty = false, transient = null, activeCoreVersion = null } = {}) {
-  errors = []; executed = []; timers = new Map();
+  errors = []; executed = []; timers = new Map(); staleCoreCdnRequests = 0;
   const vc = new VirtualConsole();
   vc.on('jsdomError', err => { if (err.type !== 'css-parsing') errors.push(err.message); });
   dom = new JSDOM('<!doctype html><html><head></head><body><div id="top-settings-holder"></div><div id="sheld"><div id="chat"></div><form id="send_form"><textarea id="send_textarea"></textarea></form></div><iframe></iframe></body></html>',
@@ -172,6 +174,11 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null 
   let failedOnce = false;
   let targetedRequests = 0;
   frame.fetch = async (url, options) => {
+    const requestedUrl = String(url);
+    if (/^https:\/\/(?:cdn|fastly)\.jsdelivr\.net\/gh\/jerinmiss620-web\/Tavern-Layout-Engine@main\/latest\.json(?:\?|$)/.test(requestedUrl)) {
+      staleCoreCdnRequests++;
+      return { ok: true, text: async () => JSON.stringify(staleStableManifest) };
+    }
     url = canonicalUrl(url);
     const target = transient?.resource === 'source' ? String(url).includes('/loader/runtime/') : String(url).includes('/main/loader/latest.json');
     if (transient && target) {
@@ -218,6 +225,8 @@ async function boot({ empty = false, transient = null, activeCoreVersion = null 
   frame.eval(bootstrap);
   if (empty) await waitFor(() => host[B] && !host[B].getInfo().busy, 'offline bootstrap');
   else await settled();
+  assert.equal(staleCoreCdnRequests, 0,
+    'Mutable Core manifest must never be accepted from a stale jsDelivr branch alias, including before Core initialization.');
   if (transient) {
     // Loader exposes busy=false briefly between cache restoration and its
     // first remote Core install. Wait for the real Core instance before

@@ -18,7 +18,7 @@ jobs:
       - name: Full-source update simulation, compatibility and publication guards
         run: npm test
       - name: Verify main-branch baseline checks before promotion
-        if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/release/stable-core-'))
+        if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/fix/')))
         run: |
           env -u GITHUB_HEAD_REF GITHUB_REF=refs/heads/main node tests/tle-regression.test.mjs --current
           env -u GITHUB_HEAD_REF GITHUB_REF=refs/heads/main node tests/tle-companion-initialization.test.mjs
@@ -38,14 +38,14 @@ jobs:
           if-no-files-found: error
           retention-days: 1
       - name: Verify Test channel and pinned remote artifacts
-        if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.ref == 'refs/heads/main' && github.event_name != 'pull_request') || (github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/release/stable-core-'))
+        if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.ref == 'refs/heads/main' && github.event_name != 'pull_request') || (github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/fix/')))
         run: node loader/verify-test-channel.mjs --remote
       - name: Verify published manifests and immutable GitHub artifacts
-        if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.ref == 'refs/heads/main' && github.event_name != 'pull_request') || (github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/release/stable-core-'))
+        if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.ref == 'refs/heads/main' && github.event_name != 'pull_request') || (github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/fix/')))
         run: env GITHUB_HEAD_REF="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" npm run verify:remote
       - name: Verify Stable API v2 manifest and all pinned remote modules
-        if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.ref == 'refs/heads/main' && github.event_name != 'pull_request') || (github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/release/stable-core-'))
+        if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.ref == 'refs/heads/main' && github.event_name != 'pull_request') || (github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/fix/')))
         run: env GITHUB_HEAD_REF="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" node loader/verify-stable-release.mjs --remote
       - name: Replay runtime chain with downloaded release bytes
-        if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.ref == 'refs/heads/main' && github.event_name != 'pull_request') || (github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/release/stable-core-'))
+        if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.ref == 'refs/heads/main' && github.event_name != 'pull_request') || (github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/fix/')))
         run: env GITHUB_HEAD_REF="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" node tests/tle-update-chain.test.mjs --remote
