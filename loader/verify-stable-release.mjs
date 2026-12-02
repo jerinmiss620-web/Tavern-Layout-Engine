@@ -55,6 +55,12 @@ const immutableTestUpgrades = {
     sha256: 'a0f4f8682963a96b3bac90053cbee62b422e301fc61d1b5f2c54b57ad44b320a',
     size_bytes: 68595,
   },
+  'gallery.home': {
+    version: '1.1.20',
+    source_commit: 'd79d03c9134d532134dc123793d94a13fb3be41b',
+    sha256: 'ee24b0a04c3c7173b1329cffc3cd804dbbdc6372c8ee974a22035a3a5e1fb3e5',
+    size_bytes: 148805,
+  },
 };
 for (const entry of stableModules.modules) {
   const testEntry = testModules.modules.find(module => module.id === entry.id);
