@@ -154,7 +154,7 @@ const module = createSessionCompanionModule({
   modules: { getAPI() { return null; } },
 });
 
-assert.equal(module.api.version, '1.0.4');
+assert.equal(module.api.version, '1.0.5');
 assert.equal(module.api.getStatus().planCount, 1, 'Existing Companion plans must remain readable');
 assert.ok(pages.has('session.companion'));
 assert.equal(typeof lifecycleHandler, 'function');
@@ -167,6 +167,9 @@ page.dataset.chatToolsPage = 'session.companion';
 panel.append(page);
 const unmount = pages.get('session.companion').definition.mount(page);
 pages.get('session.companion').definition.onActivate();
+assert.equal(page.firstElementChild?.tagName, 'SMALL', 'The explanation must be the first line of the Companion tab.');
+assert.ok(page.firstElementChild?.classList.contains('tle-companion-description'));
+assert.match(page.firstElementChild?.textContent || '', /切换角色时自动应用/);
 assert.ok(page.querySelector('[data-companion-list]'));
 assert.ok(page.querySelector('[data-companion-role]'));
 
