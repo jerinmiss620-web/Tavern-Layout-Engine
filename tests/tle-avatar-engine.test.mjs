@@ -7,10 +7,11 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const manifest = JSON.parse(read('channels/test.json'));
 const moduleSource = read('development/avatar-engine/avatar-engine.js');
 const core = read(manifest.release.source_path);
+const maintainedCore = read('development/organizer/TLE.js');
 
 assert.match(manifest.release.version, /^\d+\.\d+\.\d+$/, 'Stable Core version must be valid semantic versioning');
 assert.ok(core.includes(`version: '${manifest.release.version}',`), 'Core API version must match the stable manifest');
-assert.ok(core.includes(moduleSource), 'Core must embed the maintained avatar engine byte-for-byte');
+assert.ok(maintainedCore.includes(moduleSource), 'Maintained Core must embed the maintained avatar engine byte-for-byte');
 assert.match(core, /fallbackModules:\s*\[\{\s*id: 'avatar\.hd'/);
 assert.match(core, /init\(context\)\s*\{\s*const engine = createTLEHDAvatarEngine\(context\.host\.scriptWindow, context\.host\.window, context\.host\.document\)/);
 assert.match(core, /moduleLoader\.start\(\)/);
@@ -31,6 +32,7 @@ assert.match(moduleSource, /new WIN\.MutationObserver/);
 assert.match(moduleSource, /requestAnimationFrame/);
 new vm.Script(moduleSource, { filename: 'development/avatar-engine/avatar-engine.js' });
 new vm.Script(core, { filename: manifest.release.source_path });
+new vm.Script(maintainedCore, { filename: 'development/organizer/TLE.js' });
 
 function makeDom(body, head = '') {
   const dom = new JSDOM('<!doctype html><html><head>' + head + '</head><body>' + body + '</body></html>', {
