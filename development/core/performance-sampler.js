@@ -54,6 +54,16 @@ export function createTLEPerformanceSampler(hostWindow) {
     }
   }
 
+  function safeInvoker(value) {
+    const text = safeText(value, 120);
+    if (/^(?:https?:|blob:|data:|file:|chrome-extension:|moz-extension:|safari-web-extension:|ms-browser-extension:)/i.test(text)) {
+      return safeScriptSource(text);
+    }
+    return text
+      .replace(/\[[^\]]*src=[^\]]*\]/gi, '[src=<redacted>]')
+      .replace(/#[\w-]+/g, '#<id>');
+  }
+
   function getRow(collection, label) {
     const key = String(label || 'unnamed').slice(0, 100);
     if (!collection[key]) {
@@ -294,12 +304,15 @@ export function createTLEPerformanceSampler(hostWindow) {
           active.longTaskCount += 1;
           active.longTaskDurationMs += duration;
           active.longTaskMaxDurationMs = Math.max(active.longTaskMaxDurationMs, duration);
+          const duringGeneration = isDuringGeneration(startTime, endTime);
+          if (duringGeneration === true) active.longTasksDuringGenerationCount += 1;
+          else if (duringGeneration === false) active.longTasksOutsideGenerationCount += 1;
           pushBounded(active.longTasks, {
             offsetMs: round(startTime - active.startedAtPerformance),
             durationMs: round(duration),
             context: safeText(entry.name || 'unknown', 40),
             containerTypes: [...new Set(attribution.map(item => safeText(item?.containerType, 32)).filter(Boolean))],
-            duringGeneration: isDuringGeneration(startTime, endTime),
+            duringGeneration,
             tleActivity: summarizeOverlappingTLEActivity(startTime, endTime),
           }, MAX_LONG_TASK_DETAILS, 'longTaskDetailsDropped');
         }
@@ -330,7 +343,7 @@ export function createTLEPerformanceSampler(hostWindow) {
             source: safeScriptSource(script?.sourceURL),
             function: safeText(script?.sourceFunctionName || 'anonymous', 120),
             invokerType: safeText(script?.invokerType || 'unknown', 40),
-            invoker: safeText(script?.invoker || '', 100).replace(/#[\w-]+/g, '#<id>'),
+            invoker: safeInvoker(script?.invoker),
             durationMs: round(script?.duration),
             executionOffsetMs: round((Number(script?.executionStart) || 0) - active.startedAtPerformance),
             forcedStyleAndLayoutDurationMs: round(script?.forcedStyleAndLayoutDuration),
@@ -339,14 +352,21 @@ export function createTLEPerformanceSampler(hostWindow) {
           active.longAnimationFrameCount += 1;
           active.longAnimationFrameDurationMs += duration;
           active.longAnimationFrameMaxDurationMs = Math.max(active.longAnimationFrameMaxDurationMs, duration);
+          const duringGeneration = isDuringGeneration(startTime, endTime);
+          if (duringGeneration === true) active.longAnimationFramesDuringGenerationCount += 1;
+          else if (duringGeneration === false) active.longAnimationFramesOutsideGenerationCount += 1;
+          const renderDurationMs = renderStart > 0 ? round(endTime - renderStart) : 0;
+          const styleAndLayoutDurationMs = styleAndLayoutStart > 0 ? round(endTime - styleAndLayoutStart) : 0;
           pushBounded(active.longAnimationFrames, {
             offsetMs: round(startTime - active.startedAtPerformance),
             durationMs: round(duration),
             blockingDurationMs: round(entry.blockingDuration),
-            renderDurationMs: renderStart > 0 ? round(endTime - renderStart) : 0,
-            styleAndLayoutDurationMs: styleAndLayoutStart > 0 ? round(endTime - styleAndLayoutStart) : 0,
+            renderDurationMs,
+            styleAndLayoutDurationMs,
             scriptDurationMs: round(scripts.reduce((sum, script) => sum + script.durationMs, 0)),
-            duringGeneration: isDuringGeneration(startTime, endTime),
+            workHint: scripts.length ? 'javascript-attribution-present'
+              : (renderDurationMs > 0 ? 'render-phase-without-script-attribution' : 'no-script-attribution'),
+            duringGeneration,
             scripts,
             tleActivity: summarizeOverlappingTLEActivity(startTime, endTime),
           }, MAX_LONG_ANIMATION_FRAMES, 'longAnimationFrameDetailsDropped');
@@ -379,12 +399,16 @@ export function createTLEPerformanceSampler(hostWindow) {
       longTaskAttributionAvailable: false,
       longTasks: [],
       longTaskDetailsDropped: 0,
+      longTasksDuringGenerationCount: 0,
+      longTasksOutsideGenerationCount: 0,
       longAnimationFrameApiAvailable: false,
       longAnimationFrameCount: 0,
       longAnimationFrameDurationMs: 0,
       longAnimationFrameMaxDurationMs: 0,
       longAnimationFrames: [],
       longAnimationFrameDetailsDropped: 0,
+      longAnimationFramesDuringGenerationCount: 0,
+      longAnimationFramesOutsideGenerationCount: 0,
       generationTrackingAvailable: false,
       generationStartTime: null,
       generationIntervals: [],
@@ -416,10 +440,10 @@ export function createTLEPerformanceSampler(hostWindow) {
       intervals.push({ startTime: session.generationStartTime, endTime: Math.max(session.generationStartTime, endTime) });
     }
     const totalDurationMs = intervals.reduce((sum, interval) => sum + Math.max(0, interval.endTime - interval.startTime), 0);
-    const duringLongTasks = session.longTasks.filter(item => item.duringGeneration === true).length;
-    const outsideLongTasks = session.longTasks.filter(item => item.duringGeneration === false).length;
-    const duringFrames = session.longAnimationFrames.filter(item => item.duringGeneration === true).length;
-    const outsideFrames = session.longAnimationFrames.filter(item => item.duringGeneration === false).length;
+    const duringLongTasks = session.longTasksDuringGenerationCount;
+    const outsideLongTasks = session.longTasksOutsideGenerationCount;
+    const duringFrames = session.longAnimationFramesDuringGenerationCount;
+    const outsideFrames = session.longAnimationFramesOutsideGenerationCount;
     return {
       eventTrackingAvailable: session.generationTrackingAvailable,
       startedCount: session.generationStartedCount,
