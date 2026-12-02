@@ -41,7 +41,7 @@ assert.match(refresh, /tleChatContextAvailable/);
 assert.match(refresh, /tleChatToolsEnabled/);
 assert.match(refresh, /!chatToolsEnabled && !requiresEllipsis/,
   'The ellipsis must remain available for mobile swipe/double-click shortcuts when Session Hero is disabled.');
-assert.match(refresh, /button\.hidden = !hasChatContext/,
+assert.match(refresh, /const hidden = !hasChatContext \|\| \(!chatToolsEnabled && !requiresEllipsis\);[\s\S]*?if \(button\.hidden !== hidden\) button\.hidden = hidden;/,
   'The native button must still respect chat context and blocking overlays.');
 
 const drawerGuard = functionBlock('protectRailPress');
@@ -52,7 +52,7 @@ assert.match(source, /tle-session-shortcuts-config-change/,
   'Shortcut configuration changes must refresh the shared chat-toolbar visibility state.');
 assert.match(source, /HOST_DOC\.addEventListener\('tle-session-shortcuts-config-change'/);
 assert.match(source, /shortcuts\.handleEllipsisClick/);
-assert.match(source, /state\.chatTools\.button\.dataset\.tleChatContextAvailable/);
-assert.match(source, /state\.chatTools\.button\.dataset\.tleChatToolsEnabled/);
+assert.match(refresh, /if \(button\.dataset\.tleChatContextAvailable !== availableValue\) button\.dataset\.tleChatContextAvailable = availableValue;/);
+assert.match(refresh, /if \(button\.dataset\.tleChatToolsEnabled !== enabledValue\) button\.dataset\.tleChatToolsEnabled = enabledValue;/);
 
 console.log('Session Shortcuts Core integration passed: opt-in delegation, immediate native fallback, independent Session Hero state and drawer-safe shortcut buttons.');

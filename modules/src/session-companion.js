@@ -1158,23 +1158,24 @@ export default function createSessionCompanionModule(context) {
     return true;
   }
 
-  function companionRefreshList() {
+  function companionRefreshList(data = null, role = undefined) {
     const list = state.chatTools.panel?.querySelector('[data-companion-list]');
     const heading = state.chatTools.panel?.querySelector('[data-companion-role]');
     if (!list) return;
-    const role = companionCurrentRole();
-    const data = companionRead();
-    list.replaceChildren();
-    if (heading) heading.textContent = role ? role.name + ' · ' + data.plans.filter(p => p.roles.includes(role.key)).length + ' 套方案' : '当前不是单角色聊天';
+    if (role === undefined) role = companionCurrentRole();
+    data ||= companionRead();
+    const plans = role ? data.plans.filter(p => p.roles.includes(role.key)) : [];
+    const headingText = role ? role.name + ' · ' + plans.length + ' 套方案' : '当前不是单角色聊天';
+    if (heading && heading.textContent !== headingText) heading.textContent = headingText;
     if (!role) {
-      list.append(quickUI.node('p', 'tle-quick-empty', '请先切换到一个角色。群聊暂不关联配套方案。'));
+      list.replaceChildren(quickUI.node('p', 'tle-quick-empty', '请先切换到一个角色。群聊暂不关联配套方案。'));
       return;
     }
-    const plans = data.plans.filter(p => p.roles.includes(role.key));
     if (!plans.length) {
-      list.append(quickUI.node('p', 'tle-quick-empty', '还没有绑定方案。可将当前配置直接保存为第一套方案。'));
+      list.replaceChildren(quickUI.node('p', 'tle-quick-empty', '还没有绑定方案。可将当前配置直接保存为第一套方案。'));
       return;
     }
+    const fragment = HOST_DOC.createDocumentFragment();
     for (const plan of plans) {
       const isDefault = data.defaults[role.key] === plan.id;
       const rule = data.schedules?.[role.key];
@@ -1201,8 +1202,9 @@ export default function createSessionCompanionModule(context) {
       summary.append(headingRow);
       summary.append(companionPlanPreview(plan, role));
       row.append(summary);
-      list.append(row);
+      fragment.append(row);
     }
+    list.replaceChildren(fragment);
   }
   function companionBuildWorldInfoPicker(select, toggle) {
     const wrapper = quickUI.node('div', 'tle-companion-worldbook-picker');
@@ -1857,7 +1859,7 @@ export default function createSessionCompanionModule(context) {
     }
     if (automatic) companionRuntime.pending = null;
     companionRuntime.applying = true;
-    companionRefreshList();
+    if (state.chatTools.open && state.chatTools.page === PAGE_ID) companionRefreshList();
     let finished = 0;
     try {
       const skipped = [];
@@ -1958,7 +1960,7 @@ export default function createSessionCompanionModule(context) {
       }
     } finally {
       companionRuntime.applying = false;
-      companionRefreshList();
+      if (state.chatTools.open && state.chatTools.page === PAGE_ID) companionRefreshList();
       const next = companionRuntime.pending;
       companionRuntime.pending = null;
       if (!signal.aborted && next && companionCurrentRole()?.key === next.roleKey) {
@@ -1979,8 +1981,8 @@ export default function createSessionCompanionModule(context) {
       const key = role?.key || '';
       const changed = key !== companionRuntime.lastRole;
       companionRuntime.lastRole = key;
-      if (state.chatTools.open && state.chatTools.page === PAGE_ID) companionRefreshList();
       const data = companionRead();
+      if (state.chatTools.open && state.chatTools.page === PAGE_ID) companionRefreshList(data, role);
       const choice = companionAutoTarget(data, role);
       companionArmSchedule(choice?.slot);
       if (!key) {
@@ -2215,7 +2217,7 @@ export default function createSessionCompanionModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.7',
+      version: '1.0.8',
       getStatus: () => Object.freeze({
         roleKey: companionRuntime.lastRole || null,
         planCount: companionRead().plans.length,

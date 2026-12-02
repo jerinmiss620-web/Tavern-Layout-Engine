@@ -43,8 +43,8 @@ export default function createChatScrollBottomModule(context) {
   signal.addEventListener('abort', destroy, { once: true });
   return {
     api: Object.freeze({
-      version: '1.0.0', create,
-      getStatus: () => Object.freeze({ version: '1.0.0', activeInstances: instances.size }),
+      version: '1.0.1', create,
+      getStatus: () => Object.freeze({ version: '1.0.1', activeInstances: instances.size }),
     }),
     destroy,
   };

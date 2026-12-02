@@ -42,7 +42,7 @@ const module = createChatScrollBottomModule({
   signal: moduleController.signal,
   host: { window, document: window.document },
 });
-assert.equal(module.api.version, '1.0.0');
+assert.equal(module.api.version, '1.0.1');
 assert.equal(module.api.getStatus().activeInstances, 0);
 
 const hostController = new AbortController();
@@ -64,6 +64,14 @@ assert.ok(button, 'enabling Scroll Bottom must mount the composer-anchored butto
 assert.equal(button.dataset.visible, 'true',
   'the button appears when the user is more than 100px from the bottom');
 assert.ok(window.document.getElementById('tle-chat-scroll-bottom-style'));
+let redundantWrites = 0;
+const buttonObserver = new window.MutationObserver(records => { redundantWrites += records.length; });
+buttonObserver.observe(button, { attributes: true, childList: true, subtree: true });
+instance.refresh();
+await nextFrame();
+await Promise.resolve();
+assert.equal(redundantWrites, 0, 'an unchanged scroll state must not rewrite button attributes or children');
+buttonObserver.disconnect();
 
 button.click();
 assert.deepEqual(scrollCall, { top: 1000, behavior: 'smooth' },

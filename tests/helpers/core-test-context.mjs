@@ -30,8 +30,11 @@ export function normalizePerformanceSamplerOverlay(source, referenceSource = nul
   const replace = (before, after, label) => {
     normalized = replaceOnce(normalized, before, after, 'Performance sampler ' + label);
   };
+  const samplerRegistration = normalized.includes('createTLEPerformanceSampler(HOST_WIN, () => api.version)')
+    ? 'createTLEPerformanceSampler(HOST_WIN, () => api.version)'
+    : 'createTLEPerformanceSampler(HOST_WIN)';
   replace(
-    "  const PERFORMANCE_SAMPLER_KEY = '__TLE_PERFORMANCE_SAMPLER_V1__';\n  const performanceSampler = createTLEPerformanceSampler(HOST_WIN);\n  HOST_WIN[PERFORMANCE_SAMPLER_KEY] = performanceSampler;\n",
+    "  const PERFORMANCE_SAMPLER_KEY = '__TLE_PERFORMANCE_SAMPLER_V1__';\n  const performanceSampler = " + samplerRegistration + ";\n  HOST_WIN[PERFORMANCE_SAMPLER_KEY] = performanceSampler;\n",
     '',
     'global registration',
   );
@@ -120,7 +123,7 @@ export function normalizePerformanceSamplerOverlay(source, referenceSource = nul
 
     // The immutable v0.3.351 Test Core predates the two low-risk audit changes in PR #74.
     // Restore those exact regions from the pinned artifact before comparing the assembled Core.
-    const themeObserverStart = '  state.themeObserver.observe(HOST_DOC.body, {';
+    const themeObserverStart = '  state.themeObserver = new HOST_WIN.MutationObserver';
     const themeObserverEnd = '  // Refresh only on host UI mutations/events; no timer or continuous DOM polling.';
     const currentThemeStart = normalized.indexOf(themeObserverStart);
     const currentThemeEnd = normalized.indexOf(themeObserverEnd, currentThemeStart);
@@ -697,6 +700,17 @@ export function normalizeCoreSource(source, referenceSource = null) {
       if (!referenceSource.includes('TLE_CHAT_SCROLL_BOTTOM_MODULE_BRIDGE_START')) {
         normalized = restoreChatScrollBottomForStableComparison(normalized, referenceSource);
       }
+      // Keep both independently optimized engines on their immutable Stable
+      // fallback source for equivalence only; build tests cover current parity.
+      for (const engine of ['CHAT_FADE_ENGINE', 'CHAT_SCROLL_BOTTOM_ENGINE']) {
+        const start = '  /* TLE_' + engine + '_START */';
+        const end = '  /* TLE_' + engine + '_END */';
+        const a = normalized.indexOf(start), b = normalized.indexOf(end, a);
+        const ra = referenceSource.indexOf(start), rb = referenceSource.indexOf(end, ra);
+        if (a >= 0 && b > a && ra >= 0 && rb > ra) {
+          normalized = normalized.slice(0, a) + referenceSource.slice(ra, rb + end.length) + normalized.slice(b + end.length);
+        }
+      }
       if (!referenceSource.includes('  let moduleLoaderReady = Promise.resolve(false);\n\n')) {
         normalized = replaceOnce(normalized,
           '  let moduleLoaderReady = Promise.resolve(false);\n\n',
@@ -705,6 +719,15 @@ export function normalizeCoreSource(source, referenceSource = null) {
       }
       normalized = replaceFunctionFromReference(normalized, referenceSource, 'openQuickGroupManager');
       normalized = restoreSessionShortcutsForStableComparison(normalized, referenceSource);
+      // Phase 5 Test-only candidate differences; the actual behavior is covered
+      // separately by tle-phase5-hotspots.test.mjs.
+      for (const name of [
+        'syncFloorZeroClearance', 'isActuallyVisible', 'hasOpenChatOverlay',
+        'isViewportCoveringFixedSurface', 'hasExternalFullscreenSurfaceAtChatToolsButton',
+        'openQuickPicker',
+      ]) {
+        normalized = replaceFunctionFromReference(normalized, referenceSource, name);
+      }
       // Restore the optimized Core Chat Shortcut observer for Stable-equivalence comparison.
       const currentChatShortcutStartMarker = '  const isRoutineChatNode = node =>';
       const chatShortcutObserverStartMarker = '  state.chatShortcutObserver = new HOST_WIN.MutationObserver';
@@ -720,7 +743,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
         + referenceSource.slice(referenceChatShortcutStart, referenceChatShortcutEnd)
         + normalized.slice(currentChatShortcutEnd);
       // Restore the pre-audit Core observer block for Stable-equivalence comparison.
-      const themeObserverStart = '  state.themeObserver.observe(HOST_DOC.body, {';
+      const themeObserverStart = '  state.themeObserver = new HOST_WIN.MutationObserver';
       const themeObserverEnd = '  // Refresh only on host UI mutations/events; no timer or continuous DOM polling.';
       const currentThemeObserverStart = normalized.indexOf(themeObserverStart);
       const currentThemeObserverEnd = normalized.indexOf(themeObserverEnd, currentThemeObserverStart);

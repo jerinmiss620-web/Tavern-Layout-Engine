@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.366
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.367
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -1797,7 +1797,7 @@
   })();
   /* TLE_MODULE_LOADER_END */
   /* TLE_PERFORMANCE_SAMPLER_START */
-function createTLEPerformanceSampler(hostWindow) {
+function createTLEPerformanceSampler(hostWindow, getCoreVersion = () => null) {
   const win = hostWindow || {};
   const perf = win.performance || null;
   let active = null;
@@ -1809,7 +1809,7 @@ function createTLEPerformanceSampler(hostWindow) {
   const verifiedModuleSources = new Map();
 
   const MAX_LONG_TASK_DETAILS = 200;
-  const MAX_LONG_ANIMATION_FRAMES = 120;
+  const MAX_LONG_ANIMATION_FRAMES = 200;
   const MAX_TLE_ACTIVITY = 3000;
   const MAX_GENERATION_INTERVALS = 200;
   const MAX_GENERATION_SESSIONS = 100;
@@ -2043,7 +2043,8 @@ function createTLEPerformanceSampler(hostWindow) {
   function recordActivity(kind, label, startTime, duration) {
     if (!active) return;
     const elapsed = Math.max(0, Number(duration) || 0);
-    addRank(active.tleSyncRanks, kind + ':' + String(label || 'unnamed'), { kind, label: String(label || 'unnamed').slice(0, 100) }, elapsed);
+    addRank(active.tleSyncRanks, kind + ':' + String(label || 'unnamed'), { kind, label: String(label || 'unnamed').slice(0, 100) }, elapsed, 0, 0,
+      isDuringGeneration(Number(startTime) || 0, (Number(startTime) || 0) + elapsed));
     if (!elapsed) return;
     const item = {
       kind,
@@ -2660,7 +2661,8 @@ function createTLEPerformanceSampler(hostWindow) {
       : rows;
     const report = {
       reportType: 'Tavern Layout Engine Performance Sample',
-      reportVersion: 5,
+      reportVersion: 6,
+      coreVersion: getCoreVersion() || null,
       startedAt: session.startedAt,
       stoppedAt,
       sampleDurationMs,
@@ -2728,7 +2730,7 @@ function createTLEPerformanceSampler(hostWindow) {
         functions: rankRows(session.functionRanks, generation.eventsObserved),
         invokers: rankRows(session.invokerRanks, generation.eventsObserved),
         longTaskContexts: rankRows(session.taskContextRanks, generation.eventsObserved),
-        tleSynchronousWork: rankRows(session.tleSyncRanks, false),
+        tleSynchronousWork: rankRows(session.tleSyncRanks, generation.eventsObserved),
         worstLongTasks: resolveGenerationDetails(session.worstTasks), worstLongFrames: resolveGenerationDetails(session.worstFrames),
         aggregationProcessingMs: round(session.attributionProcessingMs),
         longTaskObserverProcessingMs: round(session.longTaskObserverProcessingMs),
@@ -2847,7 +2849,7 @@ function createTLEPerformanceSampler(hostWindow) {
   const DIAGNOSTIC_ERROR_LIMIT = 30;
   const DIAGNOSTIC_MODE_KEY = 'tle.diagnosticMode';
   const PERFORMANCE_SAMPLER_KEY = '__TLE_PERFORMANCE_SAMPLER_V1__';
-  const performanceSampler = createTLEPerformanceSampler(HOST_WIN);
+  const performanceSampler = createTLEPerformanceSampler(HOST_WIN, () => api.version);
   HOST_WIN[PERFORMANCE_SAMPLER_KEY] = performanceSampler;
   const COMPAT_LAYER_REPAIR_KEY = 'tle.compatibility.layerRepair';
   const COMPAT_NAV_REPAIR_KEY = 'tle.compatibility.navigationRepair';
@@ -8282,15 +8284,23 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     body.append(searchWrap, list, status, footer);
     let entries = [], busy = false, request = 0;
     const collapsed = new Set(quickGroupsFor(readQuickGroups(), id).filter(group => group.collapsed).map(group => group.id));
-    const render = () => {
+    const render = performanceSampler.wrapCallback('core.quick-picker.' + id + '.render', () => {
       if (quickPanel !== current) return;
       const groups = readQuickGroups(), query = search.value.trim().toLocaleLowerCase();
       const sections = [...quickGroupsFor(groups, id), {id:'',name:'未分组'}];
-      list.replaceChildren();
+      const sectionsById = new Map(sections.map(group => [group.id, group]));
+      const entriesByGroup = new Map();
+      for (const entry of entries) {
+        const assignedId = groups.assignments?.[id]?.[entry.key];
+        const group = sectionsById.get(assignedId) || sectionsById.get('');
+        if (query && !`${entry.label} ${entry.detail || ''} ${entry.search || ''} ${entry.section || ''} ${group.name}`.toLocaleLowerCase().includes(query)) continue;
+        if (!entriesByGroup.has(group.id)) entriesByGroup.set(group.id, []);
+        entriesByGroup.get(group.id).push(entry);
+      }
+      const fragment = HOST_DOC.createDocumentFragment();
       let total = 0;
       for (const group of sections) {
-        const matches = entries.filter(entry => quickAssignment(groups,id,entry.key) === group.id &&
-          `${entry.label} ${entry.detail || ''} ${entry.search || ''} ${entry.section || ''} ${group.name}`.toLocaleLowerCase().includes(query));
+        const matches = entriesByGroup.get(group.id) || [];
         if (!matches.length) continue;
         total += matches.length;
         const details = quickNode('details', 'wide100p');
@@ -8311,30 +8321,32 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           row.append(copy);
           button.append(row); details.append(button);
         }
-        list.append(details);
+        fragment.append(details);
       }
+      if (!total && entries.length) fragment.append(quickNode('p','','没有匹配的选项'));
+      list.replaceChildren(fragment);
       status.textContent = entries.length ? `${total} 项${id === 'worldInfo' ? ' · 点击勾选或取消，保留其他世界书' : ''}` : '未读取到可用选项，可刷新或跳转原面板。';
-      if (!total && entries.length) list.append(quickNode('p','','没有匹配的选项'));
-    };
+    });
     async function load() {
       const token = ++request;
       try {
-        const next = await quickCatalog(id, true, current.abort.signal);
+        const next = await performanceSampler.measure('core.quick-picker.' + id + '.catalog', () => quickCatalog(id, true, current.abort.signal));
         if (quickPanel !== current || token !== request) return;
         entries = next; render();
       } catch(error) { if(quickPanel === current) status.textContent = '读取失败：' + error.message; }
     }
     async function choose(entry) {
       if (busy || entry.disabled) return;
-      busy = true; render();
+      busy = true;
+      for (const button of list.querySelectorAll('button[data-quick-key]')) button.disabled = true;
       try {
         // Re-resolve identity/source at activation; never apply a stale model row.
         // A TT theme control may have been parked since this picker opened.
-        const fresh = await quickCatalog(id, id === 'theme', current.abort.signal);
+        const fresh = await performanceSampler.measure('core.quick-picker.' + id + '.catalog-revalidate', () => quickCatalog(id, id === 'theme', current.abort.signal));
         if (quickPanel !== current || state.destroyed) return;
         const choice = fresh.find(item => item.key === entry.key);
         if (!choice || choice.disabled) throw new Error('选项已变化，请刷新后重试。');
-        await applyQuickChoice(id, choice, current.abort.signal);
+        await performanceSampler.measure('core.quick-picker.' + id + '.apply', () => applyQuickChoice(id, choice, current.abort.signal));
         if (quickPanel !== current) return;
         if (choice.multiple || id === 'api') { busy = false; await load(); }
         else closeQuickPanel();
@@ -8353,7 +8365,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           if (quickPanel !== current || !quickSelect(selectId)) return;
           // A parked catalog remains visible until remount; activation always
           // revalidates against the live select before dispatching change.
-          entries = id === 'theme' ? quickThemeItems() : quickReasoningItems();
+          entries = performanceSampler.measure('core.quick-picker.' + id + '.catalog', () => id === 'theme' ? quickThemeItems() : quickReasoningItems());
           render();
         });
       };
@@ -11029,14 +11041,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.366 · 快捷入口、伪装侠与功能包界面整合</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.367 · 快捷入口、伪装侠与功能包界面整合</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.366</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.367</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -11758,32 +11770,30 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       return;
     }
 
+    // Read all geometry before restoring the measuring attribute. Restoring it
+    // between computed-style reads invalidated style/layout a second time.
+    const residentMessage = chat.querySelector(':scope > .mes');
     const wasMeasuring = body.hasAttribute(FLOOR_ZERO_MEASURING_ATTRIBUTE);
-    body.setAttribute(FLOOR_ZERO_MEASURING_ATTRIBUTE, '');
-    let basePadding = 0;
-    const chatStyle = HOST_WIN.getComputedStyle(chat);
+    if (!wasMeasuring) body.setAttribute(FLOOR_ZERO_MEASURING_ATTRIBUTE, '');
+    let basePadding = 0, messageMargin = 0, rowGap = 0;
     try {
-      const rawPadding = chatStyle.paddingBlockStart || chatStyle.paddingTop || '0';
-      const parsedPadding = Number.parseFloat(rawPadding);
+      const chatStyle = HOST_WIN.getComputedStyle(chat);
+      const parsedPadding = Number.parseFloat(chatStyle.paddingBlockStart || chatStyle.paddingTop || '0');
       basePadding = Number.isFinite(parsedPadding) ? parsedPadding : 0;
+      const display = chatStyle.display || '';
+      const isGrid = display === 'grid' || display === 'inline-grid';
+      const isFlexColumn = display.includes('flex') && chatStyle.flexDirection.startsWith('column');
+      const parsedRowGap = Number.parseFloat(chatStyle.rowGap || chatStyle.gap || '0');
+      rowGap = (isGrid || isFlexColumn) && Number.isFinite(parsedRowGap) ? parsedRowGap : 0;
+      // TT may virtualize floor 0 out of the DOM; use the first resident message.
+      if (residentMessage) {
+        const messageStyle = HOST_WIN.getComputedStyle(residentMessage);
+        const parsedMargin = Number.parseFloat(messageStyle.marginBlockStart || messageStyle.marginTop || '0');
+        messageMargin = Number.isFinite(parsedMargin) ? parsedMargin : 0;
+      }
     } finally {
       if (!wasMeasuring) body.removeAttribute(FLOOR_ZERO_MEASURING_ATTRIBUTE);
     }
-
-    // TT virtualizes floor 0 out of the DOM. Any resident direct .mes has the
-    // active theme's message margin, so this also works when only the tail is mounted.
-    const residentMessage = chat.querySelector(':scope > .mes');
-    const messageStyle = residentMessage ? HOST_WIN.getComputedStyle(residentMessage) : null;
-    const rawMargin = messageStyle
-      ? (messageStyle.marginBlockStart || messageStyle.marginTop || '0')
-      : '0';
-    const parsedMargin = Number.parseFloat(rawMargin);
-    const messageMargin = Number.isFinite(parsedMargin) ? parsedMargin : 0;
-    const display = chatStyle.display || '';
-    const isGrid = display === 'grid' || display === 'inline-grid';
-    const isFlexColumn = display.includes('flex') && chatStyle.flexDirection.startsWith('column');
-    const parsedRowGap = Number.parseFloat(chatStyle.rowGap || chatStyle.gap || '0');
-    const rowGap = (isGrid || isFlexColumn) && Number.isFinite(parsedRowGap) ? parsedRowGap : 0;
 
     for (const [property, value] of [
       [FLOOR_ZERO_PADDING_BASE_VAR, basePadding + 'px'],
@@ -11872,17 +11882,19 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     '[role="dialog"]:not([data-tle-quick-panel]):not([data-tle-chat-tools-panel])',
   ].join(',');
 
-  function isActuallyVisible(element) {
-    if (!element || element.hidden || HOST_WIN.getComputedStyle(element).visibility !== 'visible') return false;
+  function isActuallyVisible(element, elementStyle = null, elementRect = null) {
+    if (!element || element.hidden) return false;
+    const initialStyle = elementStyle || HOST_WIN.getComputedStyle(element);
+    if (initialStyle.visibility !== 'visible') return false;
     let node = element;
     while (node && node !== HOST_DOC) {
-      const style = HOST_WIN.getComputedStyle(node);
+      const style = node === element ? initialStyle : HOST_WIN.getComputedStyle(node);
       if (style.display === 'none' || (style.opacity !== '' && Number(style.opacity) === 0)) {
         return false;
       }
       node = node.parentElement;
     }
-    const rect = element.getBoundingClientRect();
+    const rect = elementRect || element.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0;
   }
 
@@ -11891,9 +11903,12 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     if (HOST_DOC.querySelector('.drawer-content.openDrawer:not([data-tle-quick-panel])')) return true;
 
     // Other modal/popup systems do not necessarily use drawer classes.
-    return [...HOST_DOC.querySelectorAll(
+    for (const candidate of HOST_DOC.querySelectorAll(
       '#completion_prompt_manager_popup, .popup:not([data-tle-chat-tools-panel]), .modal, .modal-overlay, .ui-dialog, .swal2-container, [role="dialog"]:not([data-tle-chat-tools-panel])'
-    )].some(isActuallyVisible);
+    )) {
+      if (isActuallyVisible(candidate)) return true;
+    }
+    return false;
   }
 
   const TLE_OWNED_OVERLAY_SELECTOR = [
@@ -11929,8 +11944,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       style.position !== 'fixed' ||
       style.display === 'none' ||
       style.visibility === 'hidden' ||
-      Number(style.opacity || 1) <= 0.01 ||
-      !isActuallyVisible(element)
+      Number(style.opacity || 1) <= 0.01
     ) return false;
 
     const rect = element.getBoundingClientRect();
@@ -11945,7 +11959,8 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       rect.left <= horizontalTolerance &&
       rect.top <= verticalTolerance &&
       rect.right >= viewportWidth - horizontalTolerance &&
-      rect.bottom >= viewportHeight - verticalTolerance
+      rect.bottom >= viewportHeight - verticalTolerance &&
+      isActuallyVisible(element, style, rect)
     );
   }
 
@@ -12001,14 +12016,33 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     const x = Math.min(viewportWidth - 1, Math.max(0, viewportWidth - right - width / 2));
     const y = Math.min(viewportHeight - 1, Math.max(0, top + height / 2));
 
-    // The TLE button has a higher z-index than some third-party full-screen
-    // shells. Temporarily let hit-testing pass through our own top-right
-    // controls, then restore their exact inline pointer-events declarations.
     const temporarilyDisabled = [
       state.chatTools.button,
       state.chatShortcut,
       state.chatTools.panel,
     ].filter(element => element?.isConnected);
+    const inspectHit = hit => Boolean(hit && (
+      isExternalFullscreenSurface(hit, viewportWidth, viewportHeight) ||
+      hasExternalFullscreenSurfaceInShadowTree(hit.shadowRoot, viewportWidth, viewportHeight)
+    ));
+
+    // Inspect the actual hit stack in paint order, ignoring only the same
+    // three TLE controls as the legacy fallback. Do not look behind an
+    // unrelated host surface or toggle inline styles on every refresh.
+    if (typeof HOST_DOC.elementsFromPoint === 'function') {
+      try {
+        const hits = HOST_DOC.elementsFromPoint(x, y);
+        for (const hit of hits) {
+          if (temporarilyDisabled.some(control => control === hit || control.contains(hit))) continue;
+          return inspectHit(hit);
+        }
+        return false;
+      } catch {
+        // Older or incomplete host implementations retain the legacy path.
+      }
+    }
+
+    // Compatibility fallback: restore the exact original inline declarations.
     const previousPointerEvents = temporarilyDisabled.map(element => ({
       element,
       value: element.style.getPropertyValue('pointer-events'),
@@ -12020,10 +12054,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         element.style.setProperty('pointer-events', 'none', 'important');
       }
 
-      const hit = HOST_DOC.elementFromPoint(x, y);
-      if (!hit) return false;
-      if (isExternalFullscreenSurface(hit, viewportWidth, viewportHeight)) return true;
-      return hasExternalFullscreenSurfaceInShadowTree(hit.shadowRoot, viewportWidth, viewportHeight);
+      return inspectHit(HOST_DOC.elementFromPoint(x, y));
     } catch (error) {
       // Hit-testing is an enhancement; failure must not break chat controls.
       return false;
@@ -12045,18 +12076,25 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       if (state.destroyed) return;
       const hasOverlay = hasOpenChatOverlay();
       const hasExternalSurface = !hasOverlay && hasExternalFullscreenSurfaceAtChatToolsButton();
-      HOST_DOC.body.toggleAttribute('data-tle-external-surface', hasExternalSurface);
-      if (state.chatShortcut) state.chatShortcut.hidden = !hasOverlay;
+      if (HOST_DOC.body.hasAttribute('data-tle-external-surface') !== hasExternalSurface) {
+        HOST_DOC.body.toggleAttribute('data-tle-external-surface', hasExternalSurface);
+      }
+      if (state.chatShortcut && state.chatShortcut.hidden !== !hasOverlay) state.chatShortcut.hidden = !hasOverlay;
       const hasBlockingSurface = hasOverlay || hasExternalSurface;
-      const snapshot = getActiveChatActionContext();
-      const hasChatContext = Boolean(snapshot) && !hasBlockingSurface;
-      let shortcuts = null;
-      try { shortcuts = moduleKernel.getAPI('session.shortcuts'); } catch {}
-      const requiresEllipsis = shortcuts?.requiresEllipsisTrigger?.() === true;
-      if (state.chatTools.button) {
-        state.chatTools.button.dataset.tleChatContextAvailable = String(hasChatContext);
-        state.chatTools.button.dataset.tleChatToolsEnabled = String(chatToolsEnabled);
-        state.chatTools.button.hidden = !hasChatContext || (!chatToolsEnabled && !requiresEllipsis);
+      const snapshot = hasBlockingSurface ? null : getActiveChatActionContext();
+      const hasChatContext = Boolean(snapshot);
+      const button = state.chatTools.button;
+      if (button) {
+        let requiresEllipsis = false;
+        if (hasChatContext && !chatToolsEnabled) {
+          try { requiresEllipsis = moduleKernel.getAPI('session.shortcuts')?.requiresEllipsisTrigger?.() === true; } catch {}
+        }
+        const availableValue = String(hasChatContext);
+        const enabledValue = String(chatToolsEnabled);
+        if (button.dataset.tleChatContextAvailable !== availableValue) button.dataset.tleChatContextAvailable = availableValue;
+        if (button.dataset.tleChatToolsEnabled !== enabledValue) button.dataset.tleChatToolsEnabled = enabledValue;
+        const hidden = !hasChatContext || (!chatToolsEnabled && !requiresEllipsis);
+        if (button.hidden !== hidden) button.hidden = hidden;
       }
       if (!chatToolsEnabled) {
         if (state.chatTools.open) closeChatTools(false);
@@ -12094,7 +12132,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       renderMode: null, backgroundSource: null,
       wallpaperObserver: null, wallpaperParentObserver: null, wallpaperThemeObserver: null,
       wallpaperParent: null, themeSurface: null, resizeObserver: null, resizeChat: null,
-      wallpaperRaf: 0, refreshRaf: 0,
+      wallpaperRaf: 0,
     },
   };
 
@@ -12120,7 +12158,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
 
   function setChatFadeStatus(message) {
     const status = state.panel?.querySelector('[data-tle-fade-status]');
-    if (status) status.textContent = message;
+    if (status && status.textContent !== message) status.textContent = message;
   }
 
   function getChatFadeChat() {
@@ -12231,7 +12269,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
   function clearChatFadeWallpaperVariables(chat) {
     if (!chat) return;
     for (const property of CHAT_FADE_WALLPAPER_VARIABLES) {
-      chat.style.removeProperty(property);
+      if (chat.style.getPropertyValue(property)) chat.style.removeProperty(property);
     }
   }
 
@@ -12240,10 +12278,10 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     const previous = state.chatFade.paddingChat;
     if (previous && previous !== chat) previous.classList.remove(CHAT_FADE_BOTTOM_PADDING_CLASS);
     if (chat) {
-      chat.classList.toggle(
-        CHAT_FADE_BOTTOM_PADDING_CLASS,
-        chatFadeEnabled && chatFadeBottomPaddingEnabled
-      );
+      const enabled = chatFadeEnabled && chatFadeBottomPaddingEnabled;
+      if (chat.classList.contains(CHAT_FADE_BOTTOM_PADDING_CLASS) !== enabled) {
+        chat.classList.toggle(CHAT_FADE_BOTTOM_PADDING_CLASS, enabled);
+      }
     }
     state.chatFade.paddingChat = chat || null;
   }
@@ -12264,7 +12302,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     syncChatFadeBottomPadding();
   }
 
-  function clearChatFadeVisual() {
+  function clearChatFadeVisual(preserveWallpaperVariablesFor = null) {
     const chats = new Set([state.chatFade.chat, getChatFadeChat()]);
     for (const chat of chats) {
       if (!chat) continue;
@@ -12275,7 +12313,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
         CHAT_FADE_FIXED_CLASS,
         CHAT_FADE_BACKGROUND_FALLBACK_CLASS
       );
-      clearChatFadeWallpaperVariables(chat);
+      if (chat !== preserveWallpaperVariablesFor) clearChatFadeWallpaperVariables(chat);
     }
     state.chatFade.active = false;
     state.chatFade.chat = null;
@@ -12593,8 +12631,12 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       const chatHasNativeBackground = !chatFadeIsTransparentColor(chatCss.backgroundColor)
         || (chatCss.backgroundImage && chatCss.backgroundImage !== 'none');
 
-      clearChatFadeVisual();
-      chat.classList.add(CHAT_FADE_CLASS);
+      // A native page-background mask has no wallpaper variables or pseudo
+      // ownership to release. Keep the unchanged active mask mounted.
+      if (state.chatFade.chat !== chat || state.chatFade.backgroundSource !== 'page' || !state.chatFade.active) {
+        clearChatFadeVisual();
+      }
+      if (!chat.classList.contains(CHAT_FADE_CLASS)) chat.classList.add(CHAT_FADE_CLASS);
       state.chatFade.chat = chat;
       state.chatFade.bg1 = bg1 || null;
       state.chatFade.active = true;
@@ -12625,7 +12667,10 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       return false;
     }
 
-    clearChatFadeVisual();
+    // Release our pseudo/background classes to test theme ownership, but retain
+    // private wallpaper values on the same chat until the new mode is decided.
+    // The variable writer below changes only values that actually changed.
+    clearChatFadeVisual(state.chatFade.chat === chat && state.chatFade.backgroundSource === 'wallpaper' ? chat : null);
 
     const beforeFree = chatFadePseudoIsFree(chat, 'before');
     const afterFree = chatFadePseudoIsFree(chat, 'after');
@@ -12685,6 +12730,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       return true;
     }
 
+    clearChatFadeWallpaperVariables(chat);
     chat.classList.add(CHAT_FADE_CLASS);
     state.chatFade.chat = chat;
     state.chatFade.bg1 = bg1;
@@ -12714,12 +12760,8 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
   }
 
   function scheduleChatFadeRefresh() {
-    if (!chatFadeEnabled || state.destroyed || state.chatFade.refreshRaf) return;
-
-    state.chatFade.refreshRaf = HOST_WIN.requestAnimationFrame(() => {
-      state.chatFade.refreshRaf = 0;
-      if (chatFadeEnabled && !state.destroyed) createChatFadeMirror();
-    });
+    // Core refresh and wallpaper/theme/resize notifications share one frame.
+    scheduleChatFadeWallpaperSync();
   }
 
   function setChatFadeEnabled(enabled) {
@@ -12737,8 +12779,6 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     } else {
       clearChatFadeVisual();
       stopChatFadeWallpaperObservers();
-      if (state.chatFade.refreshRaf) HOST_WIN.cancelAnimationFrame(state.chatFade.refreshRaf);
-      state.chatFade.refreshRaf = 0;
       removeStyle();
       setChatFadeStatus('渐隐侠已关闭。聊天区域、壁纸和毛玻璃均恢复主题原样。');
     }
@@ -12763,8 +12803,6 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     clearChatFadeBottomPadding();
     clearChatFadeVisual();
     stopChatFadeWallpaperObservers();
-    if (state.chatFade.refreshRaf) HOST_WIN.cancelAnimationFrame(state.chatFade.refreshRaf);
-    state.chatFade.refreshRaf = 0;
     removeStyle();
     return true;
   }
@@ -12785,7 +12823,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
   }
 
   return Object.freeze({
-    version: '1.0.0',
+    version: '1.0.1',
     start,
     destroy,
     setEnabled: setChatFadeEnabled,
@@ -12887,11 +12925,17 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
         ? '<span class="tle-scroll-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
         : '<i class="fa-solid fa-arrow-down tle-scroll-arrow" aria-hidden="true"></i>';
     }
-    button.dataset.visible = String(visible);
-    button.disabled = !away;
-    button.setAttribute('aria-hidden', String(!visible));
-    button.setAttribute('aria-label', generating ? (away ? 'AI 正在回复，点击回到底部' : 'AI 正在回复') : '回到底部');
-    button.title = generating ? (away ? 'AI 正在回复 · 点击回到底部' : 'AI 正在回复') : '回到底部';
+    // The geometry is read once per frame above. Do not invalidate style or
+    // awaken host observers when the visible/generation state has not changed.
+    const visibleValue = String(visible);
+    const ariaHidden = String(!visible);
+    const ariaLabel = generating ? (away ? 'AI 正在回复，点击回到底部' : 'AI 正在回复') : '回到底部';
+    const title = generating ? (away ? 'AI 正在回复 · 点击回到底部' : 'AI 正在回复') : '回到底部';
+    if (button.dataset.visible !== visibleValue) button.dataset.visible = visibleValue;
+    if (button.disabled !== !away) button.disabled = !away;
+    if (button.getAttribute('aria-hidden') !== ariaHidden) button.setAttribute('aria-hidden', ariaHidden);
+    if (button.getAttribute('aria-label') !== ariaLabel) button.setAttribute('aria-label', ariaLabel);
+    if (button.title !== title) button.title = title;
   }
   function onButtonClick(event) {
     event.preventDefault(); event.stopPropagation();
@@ -12991,7 +13035,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       listenerCount: state.eventListeners.length, chatPresent: Boolean(state.chat?.isConnected),
     });
   }
-  return Object.freeze({ version: '1.0.0', start, destroy, setEnabled, refresh, getStatus });
+  return Object.freeze({ version: '1.0.1', start, destroy, setEnabled, refresh, getStatus });
 }
   /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_END */
 
@@ -17127,7 +17171,7 @@ function createTLEGalleryHome(window, document) {
         }
     }
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.366';
+    const VERSION = '0.3.367';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -20068,7 +20112,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.366',
+    coreVersion: '0.3.367',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -20248,7 +20292,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.366',
+    version: '0.3.367',
     ready: false,
     destroy,
     state,
@@ -20890,7 +20934,12 @@ function createTLEGalleryHome(window, document) {
     const floorZeroStyleChanged = records.some(record => {
       const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
       if (target?.id === 'chat') return true;
-      return Boolean(target?.matches?.('.mes') && target.parentElement?.id === 'chat');
+      if (!target?.matches?.('.mes') || target.parentElement?.id !== 'chat') return false;
+      // Direct message class/style mutations can affect theme geometry.
+      // Plain streamed text changes cannot replace a resident layout element.
+      if (record.type === 'attributes') return true;
+      if (record.type !== 'childList') return false;
+      return [...record.addedNodes, ...record.removedNodes].some(node => node.nodeType === 1);
     });
     if (floorZeroStyleChanged) queueFloorZeroClearanceSync();
     const relevant = records.some(record => {
@@ -21012,5 +21061,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.366 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.367 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();
