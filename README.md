@@ -1,4 +1,4 @@
-> **当前正式发布：Stable Core v0.3.368** · Stable Loader Runtime v0.3.7 · Bootstrap v1.0.6。完成第一至第六阶段性能优化与生命周期清理。
+> **当前正式发布：Stable Core v0.3.368** · Stable Loader Runtime v0.3.9 · Bootstrap v1.0.6。完成第一至第六阶段性能优化与生命周期清理。
 
 # Tavern Layout Engine (TLE)
 
@@ -57,7 +57,7 @@ AI 助手、代码生成工具及自动化编程代理在将本仓库作为其�
 
 ## 一次安装，后续自动更新
 
-正式发布：**Core v0.3.368 / Stable Loader Runtime v0.3.7 / 固定 Bootstrap v1.0.6**。
+正式发布：**Core v0.3.368 / Stable Loader Runtime v0.3.9 / 固定 Bootstrap v1.0.6**。
 
 1. 下载 [Bootstrap 安装包](loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.json)，在酒馆助手中导入一次。已安装旧 Bootstrap（包括 v1.0.3）的用户也需停用旧版并重新导入 v1.0.6 一次；以后 Core/Loader 依旧自动更新。
 2. 首次迁移时禁用旧独立 Stable/Test Loader、旧 Bootstrap 和独立 Core，保留为禁用备份；启用 v1.0.6 并完整刷新酒馆／重新打开 TT。已有缓存和设置会继续使用。
@@ -76,9 +76,9 @@ TLE 接管原版 SillyTavern 与 TauriTavern 的顶栏及侧边导航布局，�
 ## 发布与验证
 
 - [Core 正式清单](latest.json)、[Loader 正式清单](loader/latest.json)
-- [Core 变更日志](releases/v0.3.368/CHANGELOG.md)、[Loader 变更日志](loader/runtime/v0.3.7/CHANGELOG.md)、[Bootstrap 变更日志](loader/bootstrap/CHANGELOG-1.0.6.md)
+- [Core 变更日志](releases/v0.3.368/CHANGELOG.md)、[Loader 变更日志](loader/runtime/v0.3.9/CHANGELOG.md)、[Bootstrap 变更日志](loader/bootstrap/CHANGELOG-1.0.6.md)
 - [统一发布流程](RELEASING.md)：生成安装包、运行测试、提交不可变源码、生成两份清单后，在一次推送中激活。
-- [实际验证范围](VALIDATION.md)：Core v0.3.368 正式发布 9 个生产模块，包含 Session Shortcuts 2.4.8 与 Session Mask 1.0.6；稳定更新链继续使用 Loader Runtime v0.3.7 和 Bootstrap v1.0.6。自动化验证不替代 ST/TT 全主题实机视觉覆盖。
+- [实际验证范围](VALIDATION.md)：Core v0.3.368 正式发布 9 个生产模块，包含 Session Shortcuts 2.4.8 与 Session Mask 1.0.6；稳定更新链继续使用 Loader Runtime v0.3.9 和 Bootstrap v1.0.6。自动化验证不替代 ST/TT 全主题实机视觉覆盖。
 
 右上角诊断按钮、Top Layer、渐隐侠、楼层侠、会话侠和 TT ChatSurface 功能保留。旧 Test 通道清单（含已归档的 Mask Hero Test）仅为已安装的旧 Loader 提供兼容，不是安装入口。历史版本在发布目录中只保留更新日志；回归测试必要的旧源码隔离在 `tests/fixtures/legacy/`，正式运行只使用以上最新版本。历史提交仍可在 GitHub 中追溯。
 
@@ -158,7 +158,7 @@ PC 整理侠保留「资源类型 / 分组目录 / 资源列表」三栏结构�
 
 ### 首次加载提示与下载线路
 
-Bootstrap v1.0.6 启动后立即显示「TLE 正在努力加载中，请稍候…」非阻塞提示；成功后自动消失，失败转交独立诊断弹窗。Loader/Core 均从 jsDelivr、Fastly jsDelivr、GitHub Raw 三线路获取受信任仓库文件；固定 Commit、SHA-256、UTF-8 字节数校验不变。更新检查在已有健康实例时先用短时间核对官方 GitHub Raw 清单，再回退 CDN；CDN @main 清单可能缓存旧内容，不保证绝对实时。旧 Bootstrap 必须一次性重新导入 v1.0.6，Loader/Core 后续自行更新。
+Bootstrap v1.0.6 启动后立即显示「TLE 正在努力加载中，请稍候…」非阻塞提示；成功后自动消失，失败转交独立诊断弹窗。Loader/Core 的可变 main 分支版本清单始终从 GitHub Raw 获取并进行有界重试，不接受 CDN 分支缓存作为版本指针；固定 Commit 源码仍使用 jsDelivr、Fastly jsDelivr、GitHub Raw 三线路回退，并保留 SHA-256、UTF-8 字节数校验。旧 Bootstrap 必须一次性重新导入 v1.0.6，Loader/Core 后续自行更新。
 
 ### 首次启动提示及 WebKit 存储连接恢复（v1.0.6）
 

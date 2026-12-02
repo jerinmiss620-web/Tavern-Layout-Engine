@@ -13,5 +13,5 @@
     "sha256": "6a0be37c0ab394d00f5b3f7d1cc7068df51d2b1638a58a2c34a4be6adb6cb73b",
     "size_bytes": 1008163
   },
-  "notes": "Stable Core v0.3.368：晋升已验证 Test Core 原始字节与 9 个生产模块；Stable Loader Runtime 0.3.7、Bootstrap 1.0.6 不变。"
+  "notes": "Stable Core v0.3.368：晋升已验证 Test Core 原始字节与 9 个生产模块；Stable Loader Runtime v0.3.9 修复可变分支清单的陈旧 CDN 路由，Bootstrap 1.0.6 不变。"
 }

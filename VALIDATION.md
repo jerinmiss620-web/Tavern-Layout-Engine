@@ -1,3 +1,11 @@
+## 2026-12-03 · Stable Loader Runtime v0.3.9 · 陈旧分支清单修复
+
+- 复现并定位 Stable Loader v0.3.7 的启动顺序缺陷：Core 未初始化时，`downloadRoutes()` 先请求 CDN `@main/latest.json`；分支别名缓存可落后于 main，历史 v0.3.351 清单会被当作当前最新版。
+- Loader v0.3.9 对可变 main 分支版本清单只访问 GitHub Raw，并在同一权威来源上进行有界重试；不可变 Commit 源码仍保留 jsDelivr / Fastly / Raw 回退。
+- 增加历史 v0.3.351 清单作为陈旧 CDN 模拟输入，完整更新链测试必须证明首次启动不请求 CDN Core 清单，并成功启动 Core v0.3.368。
+- Core v0.3.368、9 个 Stable 模块、Test Loader 0.3.8 与 Bootstrap 1.0.6 不变。Stable Core 的 `minimum_loader_version` 保持 0.3.7，避免对兼容 Core 版本制造不必要的强制升级门槛。
+- 自动化验证不等于 ST / TT 实机验收；用户需在两端各确认一次更新结果。
+
 ## 2026-12-03 · Stable v0.3.368 published / historical artifact cleanup
 
 - PR #96 merged at `86cd0db12bfe8ff8de3c7a6c683a5555165851fe`. Candidate CI 46929489502, main CI 46929737825 and Test Loader compatibility feed sync 46929737836 all passed, including downloaded-byte update-chain replay. Stable and Test Core are v0.3.368; Loader and Bootstrap unchanged.

@@ -1,13 +1,13 @@
 # TLE 自动更新运行时
 
-当前安装入口是 [固定 Bootstrap 1.0.6](bootstrap/TLE-Permanent-Bootstrap-1.0.6.json)。它通过 [独立清单](latest.json) 加载 Loader Runtime v0.3.7；Loader 通过根目录 latest.json 自动维护 Core v0.3.351。
+当前安装入口是 [固定 Bootstrap 1.0.6](bootstrap/TLE-Permanent-Bootstrap-1.0.6.json)。它通过 [独立清单](latest.json) 加载 Loader Runtime v0.3.9；Loader 通过根目录 latest.json 自动维护 Core v0.3.368。
 
 首次迁移只需最后导入一次 Bootstrap，禁用旧独立 Loader/Core 并保留备份；以后常规更新不再导入 JSON，不需要控制台命令。保留旧数据库、LKG/Previous 和用户设置。两个更新层共用默认开启的自动安装开关。
 
 更新信息和操作全部位于原有 TLE「版本与更新」折叠区域。失败保留或回滚旧版；成功以实际运行版本和可读回的持久缓存为准。
 
 - [安装说明](bootstrap/README.md)
-- [Loader 变更日志](runtime/v0.3.7/CHANGELOG.md)
+- [Loader 变更日志](runtime/v0.3.9/CHANGELOG.md)
 - [统一发布流程](../RELEASING.md)
 - [验证范围与未验证项](../VALIDATION.md)
 
@@ -15,8 +15,8 @@
 
 Bootstrap 1.0.6 对临时网络失败、请求超时、未知来源中断及 HTTP 408/429/5xx 最多尝试三次，销毁/卸载立即取消，来源或 SHA-256 等安全校验失败不重试。失败后沿用独立诊断弹窗，可复制阶段、次数、错误类型、具体原因和设备 User-Agent；已有健康版本不因检查失败而被替换。不能代替尚未执行的酒馆助手脚本本身；如果无布局也无弹窗，请先检查酒馆助手是否执行脚本。
 
-多线路下载：Loader/Core 清单与固定 Commit 源码优先 CDN，备用 GitHub Raw；健康实例会优先短暂核对官方 Raw 清单。下载镜像不改变 Manifest 可信路径与 SHA-256 校验。首次启动立即出现、至少短暂显示约 1.2 秒的非阻塞加载中提示；成功自动消失。
+下载策略：`main/latest.json`、`main/loader/latest.json` 等可变分支清单只从 GitHub Raw 获取，失败时对同一权威源进行有界重试，不回退到可能陈旧的 CDN 分支别名；固定 Commit 的不可变源码仍优先 jsDelivr、Fastly，再回退 GitHub Raw。所有下载继续校验来源、固定 Commit、SHA-256 与 UTF-8 字节数。首次启动立即出现、至少短暂显示约 1.2 秒的非阻塞加载中提示；成功自动消失。
 
 WebKit IndexedDB 连接错误处理：仅在明确连接断开时重建并重试一次；始终读回并校验缓存；普通配额错误不得重试或降级安全措施。
 
-旧版 Core 首次接入 Loader 且没有 LKG 时，Runtime v0.3.7 会对 v0.3.304 / v0.3.313 使用固定历史 Commit 的官方源码建立回滚基线；源码必须通过 SHA-256、UTF-8 字节数及 IndexedDB 读回校验。其他版本或任何校验/存储失败仍不会替换当前实例。
+旧版 Core 首次接入 Loader 且没有 LKG 时，Runtime v0.3.9 会对 v0.3.304 / v0.3.313 使用固定历史 Commit 的官方源码建立回滚基线；源码必须通过 SHA-256、UTF-8 字节数及 IndexedDB 读回校验。其他版本或任何校验/存储失败仍不会替换当前实例。
