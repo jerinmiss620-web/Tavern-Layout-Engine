@@ -30,9 +30,11 @@ CI 对 main 和 PR 运行全部测试与清单守卫；main 还核验 GitHub 远
 - `tests/tle-core-build.test.mjs` 对开发 Core、正式 Core 与组件权威源码进行逐字节核验；发布 stage 还会核对候选发布源码是否由开发 Core 生成。
 - 后续模块化必须把源码构建、模块清单、版本与哈希校验纳入统一流程；不得手工维护两份互不校验的同名实现.
 
-## 固定 Bootstrap 的紧急修复
+## 固定 Bootstrap 1.0.6：不可变安装契约
 
-Bootstrap 不由 Core/Loader 两份更新清单自动替换。修复 Bootstrap 时必须创建新的不可变版本 JS + 完整匹配的酒馆助手导入 JSON，推进 `release-plan.json.bootstrap`、更新 README/CHANGELOG 并进行所有回归。旧版仅以测试样本形式归档，不能覆盖历史固定源码。引导用户停用旧 Bootstrap、重新导入新版本一次。
+Bootstrap 1.0.6 是唯一公开安装入口；已安装用户不需要再次下载、导入、替换或修改脚本。禁止修改其 JS/JSON 原始字节、推进 release-plan.bootstrap、另发 Bootstrap 或提高 Loader 清单的 minimum_bootstrap_version 超过 1.0.6。更新故障应在 Loader Runtime、Core、清单、兼容 Feed 和服务端缓存路径解决。若固定安装器自身存在无法远程消除的限制，记录限制并停止擅自变更安装协议；不得宣称所有 TT 实机已修复。保持固定 Commit、SHA-256、字节数、缓存与回滚校验。
+
+每次发布必须运行固定安装契约回归和原始 1.0.6 → Loader → Core 更新链。CI 模拟通过不等于 TT 实机通过。
 
 ## 分支与 Test Loader 生命周期
 

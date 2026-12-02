@@ -1,10 +1,7 @@
-## 2026-12-03 · Bootstrap 1.0.7 · TT 陈旧 Loader 清单修复候选
+## 2026-12-03 · 固定安装契约恢复
 
-- 根因：Bootstrap 1.0.6 在 `currentRuntime()` 尚未恢复或 GitHub Raw 请求失败时，仍允许 CDN `@main/loader/latest.json` 分支别名作为回退；CDN 旧缓存可将 Loader 0.3.9 误报为 0.3.7。旧状态文字还把所有成功线路统一标记为 GitHub，无法诊断实际请求线路。
-- 候选 Bootstrap 1.0.7：可变清单使用 GitHub Raw → GitHub Contents API → GitHub Raw，不再接受 CDN 分支别名；固定 Commit 源码仍保留 CDN 多线路与 SHA-256/字节数校验。
-- 增加低于当前运行 Loader 的陈旧版本拒绝逻辑；状态记录清单线路与源码线路。
-- 自动化回归新增：验证 `loader/latest.json` 与 `latest.json` 不会调用 jsDelivr/Fastly；不可变 Commit 源码仍按原 CDN 回退顺序。完整 CI 与真实 TT 实机验收待完成。
-- Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8 不变。Bootstrap 是固定安装器，v1.0.6 用户需一次性导入 v1.0.7；保留原 IndexedDB 和设置，不清空缓存。
+- 撤回错误发布的 Bootstrap 1.0.7 安装入口及其专用回归；1.0.6 原始 JS/JSON 不变，Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8 及清单不变。
+- 1.0.6 仍可能在冷启动或 Raw 失败时接受 CDN 陈旧 Loader 清单；0.3.9 解决 Core 清单的 CDN 陈旧回退，但无法修改尚未取得新版 Loader 的固定客户端。TT 实机更新仍待验证。
 
 ## 2026-12-03 · Stable Loader Runtime v0.3.9 · 陈旧分支清单修复
 

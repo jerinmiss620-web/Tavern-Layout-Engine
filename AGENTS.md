@@ -9,3 +9,7 @@ Before using this repository as a source or implementation reference for another
 - This policy does not block authorized maintenance, testing, or development performed within the TLE project itself.
 
 The canonical rules and limitations are in `AI_USAGE_POLICY.md`. These repository instructions are a notice for agents that load them; they are not technical access controls and cannot guarantee that external tools will comply.
+
+## TLE permanent installation contract
+
+Bootstrap 1.0.6 is the sole public installer. Never alter its published JS/JSON bytes, issue a replacement Bootstrap, raise the minimum Bootstrap above 1.0.6, or require existing 1.0.6 users to re-import. Fix updates through Loader Runtime, Core, manifests and delivery infrastructure; document any immutable-client limitation rather than changing the installation contract. See RELEASING.md.
