@@ -1797,7 +1797,7 @@
   })();
   /* TLE_MODULE_LOADER_END */
   /* TLE_PERFORMANCE_SAMPLER_START */
-function createTLEPerformanceSampler(hostWindow) {
+function createTLEPerformanceSampler(hostWindow, getCoreVersion = () => null) {
   const win = hostWindow || {};
   const perf = win.performance || null;
   let active = null;
@@ -1809,7 +1809,7 @@ function createTLEPerformanceSampler(hostWindow) {
   const verifiedModuleSources = new Map();
 
   const MAX_LONG_TASK_DETAILS = 200;
-  const MAX_LONG_ANIMATION_FRAMES = 120;
+  const MAX_LONG_ANIMATION_FRAMES = 200;
   const MAX_TLE_ACTIVITY = 3000;
   const MAX_GENERATION_INTERVALS = 200;
   const MAX_GENERATION_SESSIONS = 100;
@@ -2043,7 +2043,8 @@ function createTLEPerformanceSampler(hostWindow) {
   function recordActivity(kind, label, startTime, duration) {
     if (!active) return;
     const elapsed = Math.max(0, Number(duration) || 0);
-    addRank(active.tleSyncRanks, kind + ':' + String(label || 'unnamed'), { kind, label: String(label || 'unnamed').slice(0, 100) }, elapsed);
+    addRank(active.tleSyncRanks, kind + ':' + String(label || 'unnamed'), { kind, label: String(label || 'unnamed').slice(0, 100) }, elapsed, 0, 0,
+      isDuringGeneration(Number(startTime) || 0, (Number(startTime) || 0) + elapsed));
     if (!elapsed) return;
     const item = {
       kind,
@@ -2660,7 +2661,8 @@ function createTLEPerformanceSampler(hostWindow) {
       : rows;
     const report = {
       reportType: 'Tavern Layout Engine Performance Sample',
-      reportVersion: 5,
+      reportVersion: 6,
+      coreVersion: getCoreVersion() || null,
       startedAt: session.startedAt,
       stoppedAt,
       sampleDurationMs,
@@ -2728,7 +2730,7 @@ function createTLEPerformanceSampler(hostWindow) {
         functions: rankRows(session.functionRanks, generation.eventsObserved),
         invokers: rankRows(session.invokerRanks, generation.eventsObserved),
         longTaskContexts: rankRows(session.taskContextRanks, generation.eventsObserved),
-        tleSynchronousWork: rankRows(session.tleSyncRanks, false),
+        tleSynchronousWork: rankRows(session.tleSyncRanks, generation.eventsObserved),
         worstLongTasks: resolveGenerationDetails(session.worstTasks), worstLongFrames: resolveGenerationDetails(session.worstFrames),
         aggregationProcessingMs: round(session.attributionProcessingMs),
         longTaskObserverProcessingMs: round(session.longTaskObserverProcessingMs),
@@ -2847,7 +2849,7 @@ function createTLEPerformanceSampler(hostWindow) {
   const DIAGNOSTIC_ERROR_LIMIT = 30;
   const DIAGNOSTIC_MODE_KEY = 'tle.diagnosticMode';
   const PERFORMANCE_SAMPLER_KEY = '__TLE_PERFORMANCE_SAMPLER_V1__';
-  const performanceSampler = createTLEPerformanceSampler(HOST_WIN);
+  const performanceSampler = createTLEPerformanceSampler(HOST_WIN, () => api.version);
   HOST_WIN[PERFORMANCE_SAMPLER_KEY] = performanceSampler;
   const COMPAT_LAYER_REPAIR_KEY = 'tle.compatibility.layerRepair';
   const COMPAT_NAV_REPAIR_KEY = 'tle.compatibility.navigationRepair';
