@@ -129,7 +129,7 @@ clock += 10;
 
 const report = sampler.stop();
 assert.equal(report.reportType, 'Tavern Layout Engine Performance Sample');
-assert.equal(report.reportVersion, 4);
+assert.equal(report.reportVersion, 5);
 assert.equal(report.runtime.longTaskApiAvailable, true);
 assert.equal(report.runtime.longTaskAttributionAvailable, true);
 assert.equal(report.runtime.longTaskCount, 207);
@@ -257,7 +257,7 @@ preGenerationFrameObserver.callback({
 clock += 10;
 eventSource.emit('generation-ended');
 const preGenerationReport = preGenerationSampler.stop();
-assert.equal(preGenerationReport.reportVersion, 4);
+assert.equal(preGenerationReport.reportVersion, 5);
 assert.equal(preGenerationReport.generation.preGenerationEventsReclassifiedAsOutside, true);
 assert.equal(preGenerationReport.generation.longTasksOutsideGeneration, 1);
 assert.equal(preGenerationReport.generation.longTaskDurationOutsideGenerationMs, 10);
@@ -284,4 +284,34 @@ assert.equal(silentReport.generation.eventsObserved, false);
 assert.equal(silentReport.generation.streamingEvidence.status, 'no-generation-observed');
 assert.equal(silentReport.generation.longTasksGenerationUnknown, 1);
 
+// A late expensive source must survive detail overflow, with private Blob identity.
+const profiler = createTLEPerformanceSampler(fakeWindow);
+profiler.start();
+const frameObserver = observers.filter(o => o.options?.type === 'long-animation-frame' && !o.disconnected).at(-1);
+const taskObserver = observers.filter(o => o.options?.type === 'longtask' && !o.disconnected).at(-1);
+const frame = (duration, scripts) => ({ startTime: clock, duration, scripts, blockingDuration: duration - 50 });
+const script = (sourceURL, duration, sourceCharPosition) => ({ sourceURL, duration, sourceCharPosition, sourceFunctionName: 'work', invokerType: 'user-callback', invoker: 'TimerHandler:setTimeout', forcedStyleAndLayoutDuration: 2 });
+frameObserver.callback({ getEntries: () => [
+  ...Array.from({length: 130}, () => frame(60, [script('https://example.test/app.js?secret=foo', 10, 1)])),
+  frame(900, [script('blob:https://example.test/PRIVATE_BLOB_A', 400, 24), script('blob:https://example.test/PRIVATE_BLOB_B', 300, 24)]),
+  frame(80, []),
+] });
+taskObserver.callback({ getEntries: () => [...Array.from({length: 210}, () => ({startTime: clock, duration: 60, name: 'self'})), {startTime: clock, duration: 800, name: 'self'}] });
+profiler.measure('test.sync-profile', () => { clock += 5; });
+const profile = profiler.stop();
+assert.equal(profile.attribution.framesProcessed, 132);
+assert.equal(profile.attribution.framesWithScriptEvidence, 131);
+assert.equal(profile.attribution.framesWithoutScriptEvidence, 1);
+assert.equal(profile.attribution.scriptEntries, 132);
+assert.equal(profile.attribution.scriptDurationMs, 2000);
+assert.equal(profile.attribution.worstLongFrames[0].durationMs, 900);
+assert.equal(profile.attribution.worstLongTasks[0].durationMs, 800);
+assert.equal(profile.attribution.longTaskContexts[0].calls, 211);
+assert.equal(profile.attribution.sources.filter(x => x.source === '[blob-script]').length, 2);
+assert.equal(profile.attribution.functions.filter(x => x.sourceCharPosition === 24).length, 2);
+assert.equal(profile.attribution.tleSynchronousWork[0].totalDurationMs, 5);
+assert.equal(profile.longAnimationFrames.length, 120);
+assert.ok(!JSON.stringify(profile).includes('PRIVATE_BLOB'));
+assert.ok(!JSON.stringify(profile).includes('secret=foo'));
+assert.equal(fallbackReport.attribution.status, 'loaf-unavailable');
 console.log('TLE performance sampler tests passed.');
