@@ -680,20 +680,18 @@ export function normalizeCoreSource(source, referenceSource = null) {
       normalized = replaceFunctionFromReference(normalized, referenceSource, 'openQuickGroupManager');
       normalized = restoreSessionShortcutsForStableComparison(normalized, referenceSource);
       // Restore the optimized Core Chat Shortcut observer for Stable-equivalence comparison.
-      const chatShortcutObserverStart = '  state.chatShortcutObserver = new HOST_WIN.MutationObserver';
+      const currentChatShortcutStartMarker = '  const isRoutineChatNode = node =>';
+      const chatShortcutObserverStartMarker = '  state.chatShortcutObserver = new HOST_WIN.MutationObserver';
       const chatShortcutObserverEnd = "  HOST_DOC.addEventListener('change', (event) => {";
-      const stableReference = referenceSource.includes('/* TLE_PERFORMANCE_SAMPLER_START */')
-        ? normalizePerformanceSamplerOverlay(referenceSource)
-        : referenceSource;
-      const currentChatShortcutStart = normalized.indexOf(chatShortcutObserverStart);
+      const currentChatShortcutStart = normalized.indexOf(currentChatShortcutStartMarker);
       const currentChatShortcutEnd = normalized.indexOf(chatShortcutObserverEnd, currentChatShortcutStart);
-      const referenceChatShortcutStart = stableReference.indexOf(chatShortcutObserverStart);
-      const referenceChatShortcutEnd = stableReference.indexOf(chatShortcutObserverEnd, referenceChatShortcutStart);
+      const referenceChatShortcutStart = referenceSource.indexOf(chatShortcutObserverStartMarker);
+      const referenceChatShortcutEnd = referenceSource.indexOf(chatShortcutObserverEnd, referenceChatShortcutStart);
       assert.ok(currentChatShortcutStart >= 0 && currentChatShortcutEnd > currentChatShortcutStart
         && referenceChatShortcutStart >= 0 && referenceChatShortcutEnd > referenceChatShortcutStart,
       'Cannot isolate the Core Chat Shortcut observer during Stable-equivalence normalization');
       normalized = normalized.slice(0, currentChatShortcutStart)
-        + stableReference.slice(referenceChatShortcutStart, referenceChatShortcutEnd)
+        + referenceSource.slice(referenceChatShortcutStart, referenceChatShortcutEnd)
         + normalized.slice(currentChatShortcutEnd);
       // Restore the pre-audit Core observer block for Stable-equivalence comparison.
       const themeObserverStart = '  state.themeObserver.observe(HOST_DOC.body, {';
