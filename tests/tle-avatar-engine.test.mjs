@@ -7,10 +7,12 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const manifest = JSON.parse(read('channels/test.json'));
 const moduleSource = read('development/avatar-engine/avatar-engine.js');
 const core = read(manifest.release.source_path);
+const maintainedCore = read('development/organizer/TLE.js');
 
 assert.match(manifest.release.version, /^\d+\.\d+\.\d+$/, 'Stable Core version must be valid semantic versioning');
 assert.ok(core.includes(`version: '${manifest.release.version}',`), 'Core API version must match the stable manifest');
-assert.ok(core.includes(moduleSource), 'Core must embed the maintained avatar engine byte-for-byte');
+assert.ok(maintainedCore.includes(moduleSource), 'Maintained Core must embed the maintained avatar engine byte-for-byte');
+assert.ok(core.includes(moduleSource), 'Pinned Test Core must embed the current avatar engine byte-for-byte');
 assert.match(core, /fallbackModules:\s*\[\{\s*id: 'avatar\.hd'/);
 assert.match(core, /init\(context\)\s*\{\s*const engine = createTLEHDAvatarEngine\(context\.host\.scriptWindow, context\.host\.window, context\.host\.document\)/);
 assert.match(core, /moduleLoader\.start\(\)/);
@@ -31,6 +33,7 @@ assert.match(moduleSource, /new WIN\.MutationObserver/);
 assert.match(moduleSource, /requestAnimationFrame/);
 new vm.Script(moduleSource, { filename: 'development/avatar-engine/avatar-engine.js' });
 new vm.Script(core, { filename: manifest.release.source_path });
+new vm.Script(maintainedCore, { filename: 'development/organizer/TLE.js' });
 
 function makeDom(body, head = '') {
   const dom = new JSDOM('<!doctype html><html><head>' + head + '</head><body>' + body + '</body></html>', {
@@ -89,6 +92,13 @@ const pathOf = img => new URL(img.getAttribute('src'), 'https://tavern.test/').p
   assert.equal(chatChar.getAttribute('loading'), 'lazy');
   assert.equal(chatChar.getAttribute('decoding'), 'async');
 
+  // A local avatar insertion must not trigger another document-wide querySelectorAll scan.
+  let documentWideScans = 0;
+  const nativeQuerySelectorAll = dom.window.document.querySelectorAll.bind(dom.window.document);
+  dom.window.document.querySelectorAll = selector => {
+    if (selector === '.mesAvatarWrapper img, #right-nav-panel #avatar-and-name-block .expander #avatar_div img, #right-nav-panel #rm_print_characters_block .character_select > .avatar img, #user_avatar_block > .avatar-container > .avatar img, .freesia-gallery-avatar img, .freesia-gallery-avatar-frame img, .freesia-gallery-detail-avatar img') documentWideScans++;
+    return nativeQuerySelectorAll(selector);
+  };
   const added = dom.window.document.createElement('div');
   added.className = 'freesia-gallery-avatar';
   added.innerHTML = '<img id="dynamic-gallery" src="' + thumb('avatar', 'dynamic.png') + '">';
@@ -96,6 +106,7 @@ const pathOf = img => new URL(img.getAttribute('src'), 'https://tavern.test/').p
   await new Promise(resolve => setTimeout(resolve, 35));
   assert.equal(pathOf(dom.window.document.getElementById('dynamic-gallery')), '/characters/dynamic.png',
     'New gallery avatars must be upgraded without polling');
+  assert.equal(documentWideScans, 0, 'Incremental avatar insertion must not rescan the whole document');
 
   const addedFrame = dom.window.document.createElement('div');
   addedFrame.className = 'freesia-gallery-avatar-frame';
