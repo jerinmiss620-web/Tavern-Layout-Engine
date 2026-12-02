@@ -10,7 +10,7 @@ Updated: 2026-12-02
 - Stable Loader Runtime: `0.3.7` (unchanged).
 - Bootstrap: `1.0.6` (unchanged).
 - Legacy `modules/stable.json`: unchanged for Core v0.3.313 and earlier.
-- Current Test Core: `v0.3.361`; Test Loader: `0.3.8`.
+- Current Test Core: `v0.3.362`; Test Loader: `0.3.8`.
 - Current Test modules: `avatar.hd@1.0.1`, `gallery.home@1.1.21`, `session.floor@1.0.7`, `session.mask@1.0.5` (display name: 伪装侠), `session.companion@1.0.5`, `session.shortcuts@2.4.8`.
 - Stable Core `v0.3.351`, Stable Loader `0.3.7` and Bootstrap `1.0.6` remain unchanged.
 
@@ -147,3 +147,10 @@ HD Avatar and Core Services Smoke remain Test-only.
 - `session.companion@1.0.5` and `session.mask@1.0.4` add first-line `<small>` descriptions within their Session tabs. No panel nesting, data keys or feature behavior changed.
 - Test Core v0.3.358 / Test Loader 0.3.8 remain unchanged. Stable Core v0.3.351, Stable Loader 0.3.7, Bootstrap 1.0.6 and Stable Manifest remain unchanged.
 - Next validation: collect another comparable sample after these module updates. Use the three new IndexedDB subphases to identify whether time is spent opening the database, completing the get request or waiting for transaction completion. Do not add a cache or skip durable reads until cross-tab and protection correctness are verified.
+
+
+## 2026-12-02 · Long Task attribution diagnostics
+
+- Test Core v0.3.362: opt-in performance report v2 with bounded Long Task/LoAF details, sanitized script and function attribution, synchronous TLE overlap, generation-event windows and stream-event counts (never event payloads).
+- Generation overlap is temporal evidence, not causal attribution; unsupported browser APIs degrade independently. Async wait time is not treated as synchronous execution.
+- Stable and module pins remain unchanged. New real-world samples are required to identify the dominant page-wide cost.
