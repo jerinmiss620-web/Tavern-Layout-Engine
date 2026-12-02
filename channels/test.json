@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.359",
+  "latest_version": "0.3.360",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.359",
-    "source_path": "test-releases/v0.3.359/TLE.js",
-    "source_commit": "ab6a91a7a8e8664380920ad09f93c3e996eb51fb",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ab6a91a7a8e8664380920ad09f93c3e996eb51fb/test-releases/v0.3.359/TLE.js",
-    "changelog_path": "test-releases/v0.3.359/CHANGELOG.md",
-    "sha256": "19c8a700c5fa02ddfe8352c686bc6e97b77da82bd3b11b4f3fe3b938ad30e132",
-    "size_bytes": 959661
+    "version": "0.3.360",
+    "source_path": "test-releases/v0.3.360/TLE.js",
+    "source_commit": "907fc99e8fd66186a68215ed4da12678b568410c",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/907fc99e8fd66186a68215ed4da12678b568410c/test-releases/v0.3.360/TLE.js",
+    "changelog_path": "test-releases/v0.3.360/CHANGELOG.md",
+    "sha256": "52013cefab1fa0e1e2ed7a8865e8cdcf2a2c881df854d40a82dbef74ba64b6b8",
+    "size_bytes": 960237
   },
-  "status": "TEST Core v0.3.359 · HD Avatar 普通 DOM 变化改为增量处理；首次启动仍执行完整扫描。",
+  "status": "TEST Core v0.3.360 · Core Chat Shortcut 回调减少临时数组分配；保留原生抽屉、弹窗与全屏界面检测。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.359：HD Avatar Engine 对普通 DOM 变化仅处理新增或发生属性变化的头像节点，减少单张头像变化引发的全页面扫描；保留首次完整扫描、TT 原生处理绕过、AvatarDeblur 兼容、失败回退与卸载恢复。Stable Core v0.3.351、Stable Loader 0.3.7、Test Loader 0.3.8、Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.360：优化 Core Chat Shortcut body MutationObserver 回调，直接遍历 MutationRecord 节点列表，减少临时数组与重复筛选函数创建；保留原生抽屉、弹窗、TLE 自有界面与外部全屏检测范围。延续 HD Avatar 增量处理，avatar.hd@1.0.1。Stable Core v0.3.351、Stable Loader 0.3.7、Test Loader 0.3.8、Bootstrap 1.0.6 不变。"
 }
