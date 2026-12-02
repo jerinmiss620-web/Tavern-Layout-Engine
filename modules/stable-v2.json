@@ -25,14 +25,14 @@
     {
       "id": "session.companion",
       "name": "Session Companion",
-      "version": "1.0.3",
+      "version": "1.0.9",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "dc8cd0f4af74666a966885ddb71a642241805d90",
+      "source_commit": "b538390719b8f8160d96c928fc7fe3fa2f4779ff",
       "source_path": "modules/src/session-companion.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/dc8cd0f4af74666a966885ddb71a642241805d90/modules/src/session-companion.js",
-      "sha256": "8b9288a153794f2f7148145037d81b16e3ada096c86a22c02897c7922d5c00c2",
-      "size_bytes": 109912,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b538390719b8f8160d96c928fc7fe3fa2f4779ff/modules/src/session-companion.js",
+      "sha256": "ca6681607a37509bca577388160e0f064292c4c4d618458c2caa430eca74547b",
+      "size_bytes": 113634,
       "parent_id": "session",
       "dependencies": [],
       "permissions": [
@@ -48,14 +48,14 @@
     {
       "id": "session.shortcuts",
       "name": "Session Shortcuts",
-      "version": "2.4.6",
+      "version": "2.4.8",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "1f6f897c8643703ffdcf9ec64c099d851cb0dac9",
+      "source_commit": "253fc8ce3b50674937ab126593f191f9aa8b06a5",
       "source_path": "modules/src/session-shortcuts.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1f6f897c8643703ffdcf9ec64c099d851cb0dac9/modules/src/session-shortcuts.js",
-      "sha256": "19f4b9f54c3e89cf8dc992f4e2df01b89391bddc94479deb1873e2e70fc61ad6",
-      "size_bytes": 53236,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/253fc8ce3b50674937ab126593f191f9aa8b06a5/modules/src/session-shortcuts.js",
+      "sha256": "871f8c9399fe552ff9da6fcbec62ac62fe3d4184e15563e7de54ffa7b9157db2",
+      "size_bytes": 54329,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -68,14 +68,13 @@
     {
       "id": "session.floor",
       "name": "Session Floor",
-      "version": "1.0.0",
+      "version": "1.0.8",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "a3af891d67b007ae61fd5739764ab098317c21bb",
+      "source_commit": "77e04b61cdd41a0d8441083e71c9aea9d40d7eb7",
       "source_path": "modules/src/session-floor.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a3af891d67b007ae61fd5739764ab098317c21bb/modules/src/session-floor.js",
-      "sha256": "7db028a0e6cfbe84bbf0096697944639f1b3650d77b539db37888f783a068c79",
-      "size_bytes": 60855,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/77e04b61cdd41a0d8441083e71c9aea9d40d7eb7/modules/src/session-floor.js",
+      "sha256": "dc9582e647590dfda7a6834596f342f6b42791f5db239c770d4eae21d100928f",
       "parent_id": "session",
       "dependencies": [],
       "permissions": [
@@ -84,19 +83,20 @@
         "host:window",
         "host:document"
       ],
-      "enabled_by_default": true
+      "enabled_by_default": true,
+      "size_bytes": 71147
     },
     {
       "id": "session.mask",
       "name": "Session Mask",
-      "version": "1.0.1",
+      "version": "1.0.6",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "2f40b10602d7c16ed1b7774b96f4767c51ef3803",
+      "source_commit": "77e04b61cdd41a0d8441083e71c9aea9d40d7eb7",
       "source_path": "modules/src/session-mask.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2f40b10602d7c16ed1b7774b96f4767c51ef3803/modules/src/session-mask.js",
-      "sha256": "a0f4f8682963a96b3bac90053cbee62b422e301fc61d1b5f2c54b57ad44b320a",
-      "size_bytes": 68595,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/77e04b61cdd41a0d8441083e71c9aea9d40d7eb7/modules/src/session-mask.js",
+      "sha256": "95a3e82b7b95c6259553eeb94768f61998363586fd53933d290d6acae0ef4a07",
+      "size_bytes": 78146,
       "parent_id": "session",
       "dependencies": [],
       "permissions": [
@@ -129,14 +129,14 @@
     {
       "id": "gallery.home",
       "name": "Gallery Home",
-      "version": "1.1.20",
+      "version": "1.1.21",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "d79d03c9134d532134dc123793d94a13fb3be41b",
+      "source_commit": "39974735075367cbc55314f7f6d11ae0eb28572b",
       "source_path": "modules/src/gallery-home.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d79d03c9134d532134dc123793d94a13fb3be41b/modules/src/gallery-home.js",
-      "sha256": "ee24b0a04c3c7173b1329cffc3cd804dbbdc6372c8ee974a22035a3a5e1fb3e5",
-      "size_bytes": 148805,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/39974735075367cbc55314f7f6d11ae0eb28572b/modules/src/gallery-home.js",
+      "sha256": "84442d7a621f55e85c1387c6443b5ae36d61e64f5743bf9264eed5f9022199ee",
+      "size_bytes": 148938,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -148,14 +148,14 @@
     {
       "id": "chat.fade",
       "name": "Chat Fade Engine",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "a66cb34bd8246d9b1bdc60671148d0f3742d587a",
+      "source_commit": "8caed4536235e1c1de87b66ee26a994b38b04a7d",
       "source_path": "modules/src/chat-fade.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a66cb34bd8246d9b1bdc60671148d0f3742d587a/modules/src/chat-fade.js",
-      "sha256": "c8b34da8e21d95a9d68629536a4ec36c852f1813c5db0c4347682ee4c11ba407",
-      "size_bytes": 35558,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8caed4536235e1c1de87b66ee26a994b38b04a7d/modules/src/chat-fade.js",
+      "sha256": "ef8616274cde51bf690a8c3b93b684cc516c9ec5a9b9ec6880d9ae38dece7b54",
+      "size_bytes": 36074,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -167,14 +167,14 @@
     {
       "id": "chat.scroll-bottom",
       "name": "Chat Scroll Bottom",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "670d9081eeb76ca2b07e4a1f73dce3162f06cd1f",
+      "source_commit": "a593f2e006004f1e0c69ccdd0e8de1779273bca1",
       "source_path": "modules/src/chat-scroll-bottom.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/670d9081eeb76ca2b07e4a1f73dce3162f06cd1f/modules/src/chat-scroll-bottom.js",
-      "sha256": "258ac4f40ebda8a70a07ecc70e4bc70831e29c9530bd8d46bf70e4051412276d",
-      "size_bytes": 12942,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a593f2e006004f1e0c69ccdd0e8de1779273bca1/modules/src/chat-scroll-bottom.js",
+      "sha256": "c14bb45e3b2bb1b557c9ef9b10bf2a728090441f23dd1937b202834aab20e8d1",
+      "size_bytes": 13443,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -184,5 +184,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Stable Core v0.3.351；9 个生产模块。Session Shortcuts v2.4.6 已修复滑动点击抑制与 TauriTavern 独立正则挂载点识别；Session Mask v1.0.1 使用唯一规范源码 modules/src/session-mask.js。HD Avatar 与 Core Services Smoke 继续仅留在 Test；legacy modules/stable.json 保持不变。"
+  "notes": "Stable Core v0.3.368；9 个生产模块使用已验证的不可变版本引用。独立 HD Avatar 与 Core Services Smoke 保持 Test-only；legacy modules/stable.json 不变。"
 }
