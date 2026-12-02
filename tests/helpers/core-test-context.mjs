@@ -31,7 +31,7 @@ export function normalizePerformanceSamplerOverlay(source, referenceSource = nul
     normalized = replaceOnce(normalized, before, after, 'Performance sampler ' + label);
   };
   replace(
-    "  const PERFORMANCE_SAMPLER_KEY = '__TLE_PERFORMANCE_SAMPLER_V1__';\n  const performanceSampler = createTLEPerformanceSampler(HOST_WIN);\n  HOST_WIN[PERFORMANCE_SAMPLER_KEY] = performanceSampler;\n",
+    "  const PERFORMANCE_SAMPLER_KEY = '__TLE_PERFORMANCE_SAMPLER_V1__';\n  const performanceSampler = createTLEPerformanceSampler(HOST_WIN, () => api.version);\n  HOST_WIN[PERFORMANCE_SAMPLER_KEY] = performanceSampler;\n",
     '',
     'global registration',
   );
