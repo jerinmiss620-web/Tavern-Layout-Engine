@@ -227,7 +227,9 @@ const galleryEndIndex = developmentCore.indexOf('/* TLE_GALLERY_HOME_END */');
 const moduleKernelIndex = developmentCore.indexOf('const moduleKernel = TLEModuleKernelBundle.createModuleKernel(');
 assert.ok(galleryEndIndex >= 0 && moduleKernelIndex > galleryEndIndex,
   'Module runtime initialization must remain outside the Gallery Home bundle region');
-assert.ok(stableCore.includes(avatar), 'Stable Core: HD Avatar Engine differs from its authoritative source');
+assert.match(stableCore, /function createTLEHDAvatarEngine\\(/, 'Published Stable Core must retain its own immutable HD Avatar fallback');
+assert.ok(!stableCore.includes(avatar), 'A Test-only avatar optimization must not silently modify the published Stable Core');
+assert.ok(testCore.includes(avatar), 'Pinned Test Core must embed the current authoritative HD Avatar Engine');
 const candidateRef = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF
   || execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim();
 const isNonMainCandidate = Boolean(candidateRef) && candidateRef !== 'main'
