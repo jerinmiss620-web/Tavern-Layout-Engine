@@ -10,7 +10,7 @@ Updated: 2026-12-02
 - Stable Loader Runtime: `0.3.7` (unchanged).
 - Bootstrap: `1.0.6` (unchanged).
 - Legacy `modules/stable.json`: unchanged for Core v0.3.313 and earlier.
-- Current Test Core: `v0.3.364`; Test Loader: `0.3.8`.
+- Current Test Core: `v0.3.365`; Test Loader: `0.3.8`.
 - Current Test modules: `avatar.hd@1.0.1`, `gallery.home@1.1.21`, `session.floor@1.0.7`, `session.mask@1.0.5` (display name: 伪装侠), `session.companion@1.0.6`, `session.shortcuts@2.4.8`.
 - Stable Core `v0.3.351`, Stable Loader `0.3.7` and Bootstrap `1.0.6` remain unchanged.
 
@@ -188,4 +188,6 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Base: main b7a0d784, Test Core 0.3.364. User requires actionable attribution, not another timing-window-only fix; no repeated user sampling prerequisite.
 - Acceptance: aggregate EVERY delivered LoAF script entry independently of detail cap; bounded source/function/entry rankings and explicit overflow; retain worst long tasks/frames; distinguish per-sample opaque Blob identities, unknown sources and path-based ownership evidence; retain browser source character position when exposed; report measured TLE synchronous callbacks separately from async elapsed waits, rendering/layout, and profiler processing overhead. Never add overlapping measurements into a purported CPU share.
 - Preserve privacy, no global monkeypatch or polling, browser fallback; verify overflow, late hot source, anonymous/Blob separation, no attribution, duration accounting and release parity. Browser LoAF cannot expose all task stacks; named ownership of opaque external scripts and full TLE deferred-work instrumentation remain separate evidence/coverage tasks until verified.
-- Status: implementation branch started; not published. Stable, loader, Bootstrap and module pins unchanged. Resume from this branch, not another audit.
+- Status: source, focused mock regression, Core, release artifacts and manifest committed; GitHub full CI and compat feed verification pending; not yet published. Stable, loader, Bootstrap and module pins unchanged. Resume from this branch, not another audit.
+
+- Implemented in branch: all delivered LoAF script entries aggregate independently of detail cap; bounded identity and rank maps with overflow; worst 20 events; verified loader module Blob ID/version mapping, opaque sample-local IDs for unregistered sources; Core deferred-work labels; observer processing overhead and panel top-three source summary. Focused mock tests passed including 132+ frames, late hot source, identity overflow and absence of exposed script details. Full call-stack ownership, complete instrumentation of all TLE functions and phase-specific rankings beyond generation overlap remain limitations, not falsely marked complete. No new user sampling required for source-level progress.
