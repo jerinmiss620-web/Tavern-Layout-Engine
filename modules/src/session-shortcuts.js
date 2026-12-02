@@ -7,7 +7,7 @@ export default function createSessionShortcutsModule(context) {
     throw new Error('Session Shortcuts is missing a required Core service.');
   }
   const performanceSampler = WIN?.__TLE_PERFORMANCE_SAMPLER_V1__ || null;
-  const VERSION='2.4.7', CONFIG_KEY='tle.sessionShortcuts.config.v2';
+  const VERSION='2.4.8', CONFIG_KEY='tle.sessionShortcuts.config.v2';
   const LEGACY_KEY='tle.chatTools.doubleClickTarget.v1', CONFIG_EVENT='tle-session-shortcuts-config-change';
   // Font Awesome Unicode contract: chat f27a, Session Hero f141, World Book f827,
   // Regex f00b (table-list), Tavern Helper f552 (toolbox). Reserved for a future feature: f3e0 (image-portrait).
@@ -725,20 +725,40 @@ export default function createSessionShortcutsModule(context) {
     nativeTargetObserver?.disconnect();nativeTargetObserver=null;
     const holder=DOC.getElementById('top-settings-holder');if(!holder)return;
     removeLegacyNavigationShortcuts();
-    const onNativeTargetMutations = records => {
-      const changed=records.some(record=>[...record.addedNodes,...record.removedNodes].some(node=>{
-        if(node?.nodeType!==1)return false;
-        const drawer=node.matches?.('.drawer')?node:node.closest?.('.drawer')||node.querySelector?.('.drawer');
-        const contextDrawer=record.target?.closest?.('.drawer');
-        return Boolean((drawer||contextDrawer)&&!(drawer||contextDrawer).classList.contains('tle-session-shortcut-drawer')
-          &&(drawer?.parentElement===holder||record.target===holder||contextDrawer?.parentElement===holder));
-      }));
-      if(!changed)return;
+    const drawers=new Set([...holder.children].filter(drawer=>
+      drawer?.classList?.contains('drawer')&&!drawer.classList.contains('tle-session-shortcut-drawer')));
+    const toggles=new Set(),unreadyDrawers=new Set();
+    const onNativeTargetMutations=records=>{
+      if(destroyed||signal.aborted)return;
+      const structureChanged=records.some(record=>
+        record.target===holder||drawers.has(record.target)
+        ||[...unreadyDrawers].some(drawer=>drawer.contains(record.target)));
+      const toggleChanged=records.some(record=>{
+        const target=record.target?.nodeType===1?record.target:record.target?.parentElement;
+        return [...toggles].some(toggle=>toggle===target||toggle.contains(target));
+      });
+      if(!structureChanged&&!toggleChanged)return;
+      if(structureChanged)watchNativeTargets();
       renderSettings();
       if(config.enabled)syncPresentation();
     };
-    nativeTargetObserver=new WIN.MutationObserver(performanceSampler?.wrapObserver('session.shortcuts.native-targets', onNativeTargetMutations) || onNativeTargetMutations);
-    nativeTargetObserver.observe(holder,{childList:true,subtree:true});
+    nativeTargetObserver=new WIN.MutationObserver(
+      performanceSampler?.wrapObserver('session.shortcuts.native-targets',onNativeTargetMutations)||onNativeTargetMutations
+    );
+    nativeTargetObserver.observe(holder,{childList:true});
+    for(const drawer of drawers){
+      const toggle=[...drawer.children].find(child=>child.classList?.contains('drawer-toggle'))
+        ||drawer.querySelector?.('.drawer-toggle');
+      if(toggle){
+        nativeTargetObserver.observe(drawer,{childList:true});
+        nativeTargetObserver.observe(toggle,{childList:true,subtree:true});
+        toggles.add(toggle);
+      }else{
+        // A late-created toggle is observed only until it can be watched directly.
+        nativeTargetObserver.observe(drawer,{childList:true,subtree:true});
+        unreadyDrawers.add(drawer);
+      }
+    }
   }
   function onBodyMutations(records){
     let relevant=false;for(const record of records)for(const node of record.addedNodes){
