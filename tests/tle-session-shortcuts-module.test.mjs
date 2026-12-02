@@ -67,12 +67,22 @@ function createFixture({ mobile = false, world = 'Lorebook', groupId = null, leg
   document.querySelector('#regex-toggle').addEventListener('click', () => { calls.regexToggle++; const content=document.querySelector('#regex-content'); content.style.display=content.style.display==='none'?'block':'none'; });
   if (legacyTarget) window.localStorage.setItem('tle.chatTools.doubleClickTarget.v1', legacyTarget);
   window.toastr = { error: message => calls.errors.push(message) };
+  const observerMetrics = { nativeTargets: 0 };
+  window.__TLE_PERFORMANCE_SAMPLER_V1__ = {
+    wrapObserver(label, callback) {
+      if (label !== 'session.shortcuts.native-targets') return callback;
+      return function (records, ...args) {
+        observerMetrics.nativeTargets++;
+        return callback.call(this, records, ...args);
+      };
+    },
+  };
   const controller = new window.AbortController();
   const api = createSessionShortcutsModule({
     apiVersion: 2, host: { window, document }, signal: controller.signal,
     services: { get: name => name === 'native-navigation' ? nav : null },
   });
-  return { dom, window, document, api, controller, context, calls };
+  return { dom, window, document, api, controller, context, calls, observerMetrics };
 }
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 function mountTauriExtensionStructure(f){
@@ -141,20 +151,42 @@ function mountTauriExtensionStructure(f){
   f.api.destroy(); f.window.close();
 }
 
-// Native top-bar choices are discovered dynamically; nested extension drawers are not top-bar targets.
+// Native top-bar choices are discovered dynamically; content mutations inside drawers are ignored.
 {
   const f=createFixture();
   const select=f.document.querySelector('[data-shortcuts-target][data-profile="desktop"]');
+  const holder=f.document.querySelector('#top-settings-holder');
+  const initialCalls=f.observerMetrics.nativeTargets;
   const extra=f.document.createElement('div');extra.id='new-native-settings-button';extra.className='drawer';
   extra.innerHTML='<div class="drawer-toggle"><div class="drawer-icon fa-solid fa-wand-magic-sparkles" title="Extra Native Settings"></div></div><div class="drawer-content closedDrawer"></div><span class="tle-drawer-label">额外原生设置</span>';
-  f.document.querySelector('#top-settings-holder').appendChild(extra);
+  holder.appendChild(extra);
   await wait(0);
+  assert.ok(f.observerMetrics.nativeTargets>initialCalls,'Adding a direct native drawer must refresh the available targets.');
   assert.equal(select.querySelector('option[value="native:drawer:new-native-settings-button"]')?.textContent,'额外原生设置');
+  const afterAdd=f.observerMetrics.nativeTargets;
+  const contentNode=f.document.createElement('div');contentNode.textContent='dynamic extension content';
+  extra.querySelector('.drawer-content').appendChild(contentNode);
+  await wait(0);
+  assert.equal(f.observerMetrics.nativeTargets,afterAdd,
+    'Native target discovery must not observe arbitrary content mutations inside a drawer.');
   const nested=f.document.createElement('div');nested.id='nested-extension-drawer';nested.className='drawer';
   nested.innerHTML='<div class="drawer-toggle"><div class="drawer-icon fa-solid fa-cube" title="Nested Extension Drawer"></div></div>';
   f.document.querySelector('#extensions-panel').appendChild(nested);
   await wait(0);
+  assert.equal(f.observerMetrics.nativeTargets,afterAdd,
+    'Native target discovery must not observe nested extension drawer content.');
   assert.equal(select.querySelector('option[value="native:drawer:nested-extension-drawer"]'),null);
+  extra.querySelector('.tle-drawer-label').remove();
+  await wait(0);
+  const icon=extra.querySelector('.drawer-icon');
+  const replacement=f.document.createElement('div');
+  replacement.className='drawer-icon fa-solid fa-sun';
+  replacement.title='Updated Native Settings';
+  icon.replaceWith(replacement);
+  await wait(0);
+  assert.equal(select.querySelector('option[value="native:drawer:new-native-settings-button"]')?.textContent,
+    'Updated Native Settings','Replacing a native drawer icon must refresh its discovered label.');
+  assert.ok(f.observerMetrics.nativeTargets>afterAdd,'Native toggle mutations must remain observable.');
   f.api.destroy();f.window.close();
 }
 
@@ -530,4 +562,4 @@ function mountTauriExtensionStructure(f){
   f.api.destroy();f.window.close();
 }
 
-console.log('Session Shortcuts 2.4.7 module tests passed.');
+console.log('Session Shortcuts 2.4.8 module tests passed.');

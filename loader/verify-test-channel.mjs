@@ -128,13 +128,13 @@ const galleryHome = moduleManifest.modules.find(module => module.id === 'gallery
 const chatFade = moduleManifest.modules.find(module => module.id === 'chat.fade');
 const chatScrollBottom = moduleManifest.modules.find(module => module.id === 'chat.scroll-bottom');
 assert.ok(sessionMask && sessionCompanion && organizerContent && galleryHome && chatFade, 'Session Mask, Companion, Organizer Content, Gallery Home and Chat Fade are required.');
-assert.equal(sessionFloor.version, '1.0.6');
-assert.equal(sessionMask.version, '1.0.3');
+assert.equal(sessionFloor.version, '1.0.7');
+assert.equal(sessionMask.version, '1.0.4');
 assert.equal(sessionMask.parent_id, 'session');
 assert.equal(sessionCompanion.parent_id, 'session');
-assert.equal(sessionCompanion.version, '1.0.4');
+assert.equal(sessionCompanion.version, '1.0.5');
 assert.ok(sessionShortcuts, 'Test manifest must include Session Shortcuts');
-assert.equal(sessionShortcuts.version, '2.4.7');
+assert.equal(sessionShortcuts.version, '2.4.8');
 assert.equal(sessionShortcuts.parent_id, null);
 assert.deepEqual(sessionShortcuts.permissions, ['services:native-navigation', 'host:window', 'host:document']);
 assert.equal(organizerContent.parent_id, null);

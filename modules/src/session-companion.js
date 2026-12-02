@@ -1,8 +1,9 @@
 // TLE Session Companion module — extracted without changing the v1 local data schema.
 const PAGE_ID = 'session.companion';
 const STYLE_ID = 'tle-session-companion-style';
-const PAGE_HTML = "<div class=\"tle-companion-toolbar\">\n  <strong data-companion-role>当前角色</strong>\n  <button type=\"button\" class=\"menu_button\" data-companion-action=\"save\">保存当前</button>\n</div>\n<div data-companion-list class=\"tle-companion-list\"></div>\n<div class=\"tle-companion-actions\">\n  <button type=\"button\" class=\"menu_button\" data-companion-action=\"manager\">管理方案</button>\n</div>";
+const PAGE_HTML = "<small class=\"tle-companion-description\">为不同角色保存专属配置；切换角色时自动应用，也可设置默认方案和日夜时段方案。</small>\n<div class=\"tle-companion-toolbar\">\n  <strong data-companion-role>当前角色</strong>\n  <button type=\"button\" class=\"menu_button\" data-companion-action=\"save\">保存当前</button>\n</div>\n<div data-companion-list class=\"tle-companion-list\"></div>\n<div class=\"tle-companion-actions\">\n  <button type=\"button\" class=\"menu_button\" data-companion-action=\"manager\">管理方案</button>\n</div>";
 const STYLE_TEXT = String.raw`[data-chat-tools-page="session.companion"] { flex: 1 1 auto; overflow-y: auto; }
+[data-chat-tools-page="session.companion"] .tle-companion-description { display:block; margin-bottom:8px; font-size:.82em; line-height:1.45; opacity:.78; }
 [data-chat-tools-page="session.companion"] .tle-companion-toolbar,
 .tle-companion-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 [data-chat-tools-page="session.companion"] .tle-companion-toolbar > strong { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
@@ -2180,7 +2181,7 @@ export default function createSessionCompanionModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.4',
+      version: '1.0.5',
       getStatus: () => Object.freeze({
         roleKey: companionRuntime.lastRole || null,
         planCount: companionRead().plans.length,

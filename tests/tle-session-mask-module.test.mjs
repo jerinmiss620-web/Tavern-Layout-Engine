@@ -34,6 +34,7 @@ const module = createSessionMaskModule({
 });
 
 assert.equal(module.api.getStatus().enabled, false);
+assert.equal(module.api.version, '1.0.4');
 assert.equal(module.api.getStatus().planCount, 0);
 assert.ok(registry.core.get('session.mask'));
 assert.equal(registry.core.get('session.mask').label, '伪装侠', 'The Session child tab must use the new Disguise Hero label.');
@@ -48,6 +49,9 @@ assert.ok(page, 'The registry-owned Session Mask page must exist as a direct chi
 assert.equal(page.hidden, false, 'The registry must leave the active Session Mask page visible.');
 assert.equal(page.querySelector('[data-chat-tools-page="mask"]'), null,
   'Session Mask must not create a nested page with an ID the registry cannot activate.');
+assert.equal(page.firstElementChild?.tagName, 'SMALL', 'The explanation must be the first line of the Disguise Hero tab.');
+assert.ok(page.firstElementChild?.classList.contains('tle-mask-hero-description'));
+assert.match(page.firstElementChild?.textContent || '', /卸除后恢复原显示/);
 assert.ok(page.querySelector('[data-mask-hero-root]'));
 assert.ok(page.querySelector('[data-mask-plan-select]'));
 assert.ok(page.querySelector('[data-mask-hero-action="apply"]'));

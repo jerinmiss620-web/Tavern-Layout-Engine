@@ -155,3 +155,39 @@ Two user-provided samples were identified as streamed generation (555.8 s) and n
 Interpretation: Global Search is not the highest-cost observer in these samples. Advanced Formatting and Reasoning Format body observers were unnecessarily exposed to chat-subtree mutations; Test Core v0.3.357 scopes them to the native `#top-settings-holder` when present. `session.floor.verify` included asynchronous IndexedDB wait time, so Test module `session.floor@1.0.6` adds separate phase measurements before any algorithm rewrite.
 
 The next sample should compare the same user workflow and report the new `session.floor.verify.indexeddb-read`, `.fingerprints`, `.analysis`, `.indexeddb-write`, and `.ui` rows. Heap deltas are not treated as leak evidence without controlled repeated samples and GC context.
+
+## Follow-up sample after Test Core v0.3.358 · 2026-12-02
+
+The user supplied a third opt-in sample after updating ST to Test Core v0.3.358. The sample lasted 138.8 s and reported 148 browser-wide Long Tasks / 17.66 s aggregate / 825 ms maximum. These Long Tasks include the host and other scripts; they are not attributed to TLE. The JS Heap snapshot delta was +70.9 MB and is not, by itself, evidence of a leak.
+
+| TLE observer / operation | Calls | Total | Average | Maximum |
+|---|---:|---:|---:|---:|
+| `session.shortcuts.native-targets` | 105 | 226.5 ms | 2.16 ms | 9.5 ms |
+| `core.chat-shortcut.body` | 2,089 | 180.1 ms | 0.09 ms | 41.8 ms |
+| `core.layout.body` | 351 | 48.2 ms | 0.14 ms | 2.4 ms |
+| `core.theme-controls.body` | 952 | 44.1 ms | 0.05 ms | 1.5 ms |
+| `core.advanced-formatting.body` | 119 | 37.9 ms | 0.32 ms | 1.2 ms |
+| `core.reasoning-format.body` | 105 | 7.4 ms | 0.07 ms | 0.5 ms |
+| `core.global-search.body` | 351 | 1.6 ms | 0.00 ms | 0.3 ms |
+
+Advanced Formatting's 37.9 ms / 138.8 s and Reasoning Format's 7.4 ms / 138.8 s are much lower on a time-normalized basis than the earlier streamed sample (2,297.8 ms / 555.8 s and 294.1 ms / 555.8 s respectively). This is encouraging evidence for the v0.3.357 observer-root change, not a controlled A/B benchmark: generation mode, host activity and mutation volume were not held constant.
+
+### Hidden Floor Guard: IndexedDB, not matching
+
+`session.floor.verify` ran 4 times for 951.1 ms total (237.8 ms average; 719.8 ms maximum). Its `indexeddb-read` phase ran 3 times for 948.1 ms total (316.0 ms average; 719.1 ms maximum). Fingerprint/matching analysis totaled about 1.0 ms and UI update about 0.4 ms. Approximately 99.7% of the measured verification time was inside the IndexedDB read phase.
+
+**Do not optimize the fingerprint algorithm based on this report.** The data points to asynchronous storage wait, not CPU-heavy matching. Test-only `session.floor@1.0.7` therefore separates database open, object-store get request and transaction-completion tail into `session.floor.verify.indexeddb-open`, `.indexeddb-get` and `.indexeddb-transaction-tail`. The durable read and transaction-completion contract remain intact; no caching, schema migration or protection-rule change is introduced.
+
+### Session Shortcuts: narrow the target observer
+
+`session.shortcuts.native-targets` was the highest measured TLE observer in this sample (226.5 ms / 105 calls). The callback was observing the entire `#top-settings-holder` subtree, even though target discovery depends on top-level drawers and their toggle/icon structures. Test-only `session.shortcuts@2.4.8` now observes holder direct-child changes, direct drawer structure and each discovered toggle subtree; arbitrary drawer-content mutations are excluded. Regression tests retain late top-level target discovery, icon replacement detection and ignore nested extension drawers/content.
+
+`core.chat-shortcut.body` still records 180.1 ms / 2,089 callbacks. Its average is low, but the 41.8 ms maximum warrants continued observation; do not remove modal/drawer detection paths without a targeted regression fixture. Global Search measured only 1.6 ms in this sample and is not the next optimization target.
+
+### Session tab guidance
+
+Test-only `session.companion@1.0.5` and `session.mask@1.0.4` add a small first-line description to their respective Session tabs. This is explanatory UI only; no extra panel, data schema, saved plan or behavior is introduced.
+
+### Next validation
+
+Collect a new sample after installing the updated Test modules, preferably with the same host and workflow as this sample. Compare the Session Shortcuts observer totals and inspect the three IndexedDB subphases before changing any persistence strategy. Stable Core v0.3.351, Stable Loader 0.3.7, Bootstrap 1.0.6 and the Stable Manifest remain unchanged.

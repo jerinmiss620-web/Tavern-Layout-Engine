@@ -841,34 +841,47 @@ export default function createSessionFloorModule(context) {
     return pending;
   }
 
-  async function hiddenFloorGuardReadRecord(chatKey) {
+  async function hiddenFloorGuardReadRecord(chatKey, measureVerify = false) {
     assertActive();
-    const db=await hiddenFloorGuardOpenDb();
+    const measurePhase=(phase,callback)=>measureVerify
+      ?hiddenFloorGuardMeasureVerifyPhase(phase,callback):callback();
+    const db=await measurePhase('indexeddb-open',()=>hiddenFloorGuardOpenDb());
     assertActive();
-    return new Promise((resolve,reject)=>{
-      let transaction,result=null,settled=false;
-      const finish=(error,value=null)=>{
+    let requestResolve,requestReject,transactionResolve,transactionReject;
+    const requestPromise=new Promise((resolve,reject)=>{requestResolve=resolve;requestReject=reject;});
+    const transactionPromise=new Promise((resolve,reject)=>{transactionResolve=resolve;transactionReject=reject;});
+    // Attach a rejection handler immediately; the request can fail before the
+    // transaction-complete phase is awaited.
+    transactionPromise.catch(()=>{});
+    let transaction,settled=false;
+    const cleanup=()=>signal.removeEventListener('abort',onAbort);
+    const fail=error=>{
+      if(settled)return;
+      settled=true;cleanup();requestReject(error);transactionReject(error);
+    };
+    const onAbort=()=>{
+      try{transaction?.abort();}catch{}
+      fail(new Error('楼层侠已停用，当前数据库读取已取消。'));
+    };
+    try{
+      transaction=db.transaction(HIDDEN_FLOOR_GUARD_STORE,'readonly');
+      signal.addEventListener('abort',onAbort,{once:true});
+      const request=transaction.objectStore(HIDDEN_FLOOR_GUARD_STORE).get(chatKey);
+      request.onsuccess=()=>requestResolve(request.result||null);
+      request.onerror=()=>fail(request.error||new Error('读取隐藏楼层备份失败。'));
+      transaction.oncomplete=()=>{
         if(settled)return;
-        settled=true;
-        signal.removeEventListener('abort',onAbort);
-        if(error)reject(error);else resolve(value);
+        settled=true;cleanup();transactionResolve();
       };
-      const onAbort=()=>{
-        try{transaction?.abort();}catch{}
-        finish(new Error('楼层侠已停用，当前数据库读取已取消。'));
-      };
-      try{
-        transaction=db.transaction(HIDDEN_FLOOR_GUARD_STORE,'readonly');
-        signal.addEventListener('abort',onAbort,{once:true});
-        const request=transaction.objectStore(HIDDEN_FLOOR_GUARD_STORE).get(chatKey);
-        request.onsuccess=()=>{result=request.result||null;};
-        request.onerror=()=>finish(request.error||new Error('读取隐藏楼层备份失败。'));
-        transaction.oncomplete=()=>finish(null,result);
-        transaction.onerror=()=>finish(transaction.error||new Error('读取隐藏楼层备份失败。'));
-        transaction.onabort=()=>finish(new Error(signal.aborted?'楼层侠已停用，当前数据库读取已取消。':(transaction.error?.message||'读取隐藏楼层备份事务已中止。')));
-        if(signal.aborted)onAbort();
-      }catch(error){finish(error);}
-    });
+      transaction.onerror=()=>fail(transaction.error||new Error('读取隐藏楼层备份失败。'));
+      transaction.onabort=()=>fail(new Error(signal.aborted
+        ?'楼层侠已停用，当前数据库读取已取消。'
+        :(transaction.error?.message||'读取隐藏楼层备份事务已中止。')));
+      if(signal.aborted)onAbort();
+    }catch(error){fail(error);}
+    const result=await measurePhase('indexeddb-get',()=>requestPromise);
+    await measurePhase('indexeddb-transaction-tail',()=>transactionPromise);
+    return result;
   }
 
   async function hiddenFloorGuardWriteRecord(record) {
@@ -1003,7 +1016,7 @@ export default function createSessionFloorModule(context) {
     const generation=++guard.generation;
     try{
       assertActive();
-      const saved=await hiddenFloorGuardMeasureVerifyPhase('indexeddb-read',()=>hiddenFloorGuardReadRecord(snapshot.chatKey));
+      const saved=await hiddenFloorGuardMeasureVerifyPhase('indexeddb-read',()=>hiddenFloorGuardReadRecord(snapshot.chatKey, true));
       if(signal.aborted||guard.stopped||guard.generation!==generation)return;
       const latest=chatContext.getActive();
       if(!latest||latest.chatKey!==snapshot.chatKey)return;
@@ -1356,7 +1369,7 @@ export default function createSessionFloorModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.6',
+      version: '1.0.7',
       commandsUsedByTLE: Object.freeze(['/chat-jump', '/hide', '/unhide']),
       actions: Object.freeze(['jump', 'range', 'quick-hide']),
       getStatus: () => Object.freeze({

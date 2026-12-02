@@ -5,6 +5,7 @@ const PLAN_STORAGE_KEY = 'tle.maskHero.plans.v1';
 const ENABLED_STORAGE_KEY = 'tle.maskHero.enabled';
 const STYLE_ID = 'tle-session-mask-style';
 const STYLE_TEXT = `[data-chat-tools-page="session.mask"] { flex: 1 1 auto; overflow-y: auto; }
+[data-chat-tools-page="session.mask"] > .tle-mask-hero-description { display:block; margin-bottom:8px; font-size:.82em; line-height:1.45; opacity:.78; }
 [data-chat-tools-page="session.mask"] .tle-mask-hero-root { display:flex; flex-direction:column; gap:12px; min-width:0; }
 [data-chat-tools-page="session.mask"] .tle-mask-hero-toolbar,
 [data-chat-tools-page="session.mask"] .tle-mask-hero-actions,
@@ -1232,10 +1233,11 @@ export default function createSessionMaskModule(context) {
     const page = container;
     page.classList.add('tle-chat-tools-page');
     page.dataset.chatToolsPage = PAGE_ID;
+    const description = maskHeroCreateNode('small', 'tle-mask-hero-description', '自定义聊天显示层：替换名称与正文、覆盖头像；支持多方案保存，卸除后恢复原显示。');
     const root = HOST_DOC.createElement('div');
     root.className = 'tle-mask-hero-root';
     root.dataset.maskHeroRoot = '';
-    page.replaceChildren(root);
+    page.replaceChildren(description, root);
     let style = HOST_DOC.getElementById(STYLE_ID);
     if (style) style.remove();
     style = HOST_DOC.createElement('style');
@@ -1362,7 +1364,7 @@ export default function createSessionMaskModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.3',
+      version: '1.0.4',
       setEnabled,
       getStatus: () => Object.freeze({
         enabled: maskHeroEnabled,
