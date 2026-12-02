@@ -5,7 +5,7 @@ const PLAN_STORAGE_KEY = 'tle.maskHero.plans.v1';
 const ENABLED_STORAGE_KEY = 'tle.maskHero.enabled';
 const STYLE_ID = 'tle-session-mask-style';
 const STYLE_TEXT = `[data-chat-tools-page="session.mask"] { flex: 1 1 auto; overflow-y: auto; }
-[data-chat-tools-page="session.mask"] > .tle-mask-hero-description { display:block; margin-bottom:8px; font-size:.82em; line-height:1.45; opacity:.78; }
+[data-chat-tools-page="session.mask"] > .tle-mask-hero-description { display:block; margin-top:8px; font-size:.82em; line-height:1.45; opacity:.78; }
 [data-chat-tools-page="session.mask"] .tle-mask-hero-root { display:flex; flex-direction:column; gap:12px; min-width:0; }
 [data-chat-tools-page="session.mask"] .tle-mask-hero-toolbar,
 [data-chat-tools-page="session.mask"] .tle-mask-hero-actions,
@@ -1560,7 +1560,7 @@ export default function createSessionMaskModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.5',
+      version: '1.0.6',
       setEnabled,
       getStatus: () => Object.freeze({
         enabled: maskHeroEnabled,
