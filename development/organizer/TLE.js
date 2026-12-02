@@ -7100,19 +7100,35 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     const wasOpen = target.open;
     if (!wasOpen) target.open = true;
 
-    const finish = () => {
-      if (state.destroyed) return;
-      const select = panel.querySelector('#reasoning_select') || HOST_DOC.querySelector('#reasoning_select');
-      if (select?.value) {
-        rememberReasoningFormat(select.selectedOptions?.[0]?.textContent?.trim() || select.value);
-        markReasoningDisclosureInitialized();
-      }
-      // Restore the user's original collapsed/expanded state after capturing.
-      if (!wasOpen && target.isConnected) target.open = false;
+    let frame = 0;
+    const cleanup = () => {
+      if (frame) HOST_WIN.cancelAnimationFrame(frame);
+      frame = 0;
+      state.abort.signal.removeEventListener('abort', cleanup);
+      // Also restore a parked TT node; it may be mounted again after unload.
+      if (!wasOpen) target.open = false;
       reasoningDisclosureInitPending = false;
+    };
+    const finish = () => {
+      frame = 0;
+      try {
+        if (state.destroyed || state.abort.signal.aborted) return;
+        const select = panel.querySelector('#reasoning_select') || HOST_DOC.querySelector('#reasoning_select');
+        if (select?.value) {
+          rememberReasoningFormat(select.selectedOptions?.[0]?.textContent?.trim() || select.value);
+          markReasoningDisclosureInitialized();
+        }
+      } finally {
+        cleanup();
+      }
       queueInfoRefresh();
     };
-    HOST_WIN.requestAnimationFrame(() => HOST_WIN.requestAnimationFrame(finish));
+    state.abort.signal.addEventListener('abort', cleanup, { once: true });
+    frame = HOST_WIN.requestAnimationFrame(() => {
+      frame = 0;
+      if (state.destroyed || state.abort.signal.aborted) { cleanup(); return; }
+      frame = HOST_WIN.requestAnimationFrame(finish);
+    });
   }
   // Capture change before TT parks/unmounts the settings panel. The delegated
   // listener also works when the select is recreated on every drawer opening.
