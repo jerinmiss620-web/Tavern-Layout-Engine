@@ -237,7 +237,7 @@ const promptFieldIndex = companionFields.indexOf("id: 'promptEntries'");
 assert.ok(presetFieldIndex >= 0 && promptFieldIndex > presetFieldIndex, 'The native preset must be applied before role-specific prompt-entry restoration.');
 const promptBranchIndex = applyFlow.indexOf("if (field.id === 'promptEntries')");
 const ensureIndex = applyFlow.indexOf('await companionEnsurePromptPreset(plan, role, savedPromptState)');
-const preflightIndex = applyFlow.indexOf('await companionPromptPreflight(plan, role)');
+const preflightIndex = applyFlow.indexOf('await companionPromptPreflight(plan, role, presetReady.prepared)');
 assert.ok(promptBranchIndex >= 0 && ensureIndex > promptBranchIndex && preflightIndex > ensureIndex, 'Ensure the prompt snapshot preset before prompt-state preflight.');
 assert.doesNotMatch(applyFlow, /const promptPreflight = await companionPromptPreflight\(plan, role\);\s*for\s*\(/, 'Prompt preflight must not run before the preset field has been applied.');
 
