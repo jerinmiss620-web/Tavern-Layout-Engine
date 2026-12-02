@@ -134,8 +134,25 @@ assert.doesNotMatch(schedule, /if\s*\(!currentBg\)/,
   'the sync scheduler must not stop merely because #bg1 is absent');
 
 assert.match(source, /backgroundSource: state\.chatFade\.backgroundSource/);
+const refreshSource = section(source, '  function scheduleChatFadeRefresh() {', '  function setChatFadeEnabled(');
+let queued = 0, frames = [];
+const wallpaperState = { destroyed: false, chatFade: { wallpaperRaf: 0, bg1: null, wallpaperParent: null } };
+const refreshSandbox = {
+  state: wallpaperState, chatFadeEnabled: true,
+  HOST_WIN: { requestAnimationFrame: fn => { frames.push(fn); return ++queued; } },
+  getChatFadeBg1: () => null,
+  bindChatFadeWallpaperSync: () => {},
+  createChatFadeMirror: () => {},
+};
+vm.runInNewContext(schedule + refreshSource + '\nglobalThis.refresh = scheduleChatFadeRefresh; globalThis.sync = scheduleChatFadeWallpaperSync;', refreshSandbox);
+refreshSandbox.refresh(); refreshSandbox.sync(); refreshSandbox.refresh();
+assert.equal(queued, 1, 'Core refresh and wallpaper notifications must share a single frame');
+frames.shift()();
+refreshSandbox.sync();
+assert.equal(queued, 2, 'a later frame may still refresh normally');
 
-const cleanupSource = section(source, '  function clearChatFadeVisual() {', '  function chatFadePseudoIsFree(');
+
+const cleanupSource = section(source, '  function clearChatFadeVisual(', '  function chatFadePseudoIsFree(');
 const cssClasses = [
   'tle-chat-fade-active',
   'tle-chat-fade-pseudo-before',
@@ -180,6 +197,16 @@ assert.equal(fadeState.chatFade.active, false);
 assert.equal(fadeState.chatFade.backgroundSource, null);
 assert.equal(fadeState.chatFade.renderMode, null);
 assert.equal(fadeState.chatFade.chat, null);
+// A same-chat wallpaper refresh may retain private variable values until the
+// new mode is determined; the previous chat must still be fully cleaned.
+const oldChat = fakeChat(), currentChat = fakeChat();
+fadeState.chatFade.chat = oldChat;
+cleanupSandbox.getChatFadeChat = () => currentChat;
+cleanupSandbox.resetVisual(currentChat);
+assert.equal(oldChat.propertiesCleaned, true);
+assert.equal(currentChat.propertiesCleaned, false);
+assert.equal(currentChat.css.size, 0, 'pseudo ownership must still be released');
+
 assert.match(source, /主题明确设置 CSS 背景图（包括渐变）时优先透出主题背景/);
 assert.doesNotMatch(create + bind + schedule, /setInterval\(/,
   'background recognition must not add polling');
