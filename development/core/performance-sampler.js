@@ -5,6 +5,8 @@ export function createTLEPerformanceSampler(hostWindow) {
   let longTaskObserver = null;
   let longAnimationFrameObserver = null;
   let generationCleanups = [];
+  let consumeLongTasks = null;
+  let consumeLongFrames = null;
 
   const MAX_LONG_TASK_DETAILS = 200;
   const MAX_LONG_ANIMATION_FRAMES = 120;
@@ -310,7 +312,8 @@ export function createTLEPerformanceSampler(hostWindow) {
     try {
       const Observer = win.PerformanceObserver;
       if (typeof Observer !== 'function') return;
-      longTaskObserver = new Observer(list => {
+      if (Array.isArray(Observer.supportedEntryTypes) && !Observer.supportedEntryTypes.includes('longtask')) return;
+      consumeLongTasks = list => {
         if (!active) return;
         for (const entry of list.getEntries()) {
           const duration = Math.max(0, Number(entry.duration) || 0);
@@ -333,7 +336,8 @@ export function createTLEPerformanceSampler(hostWindow) {
             tleActivity: summarizeOverlappingTLEActivity(startTime, endTime),
           }, MAX_LONG_TASK_DETAILS, 'longTaskDetailsDropped');
         }
-      });
+      };
+      longTaskObserver = new Observer(consumeLongTasks);
       longTaskObserver.observe({ type: 'longtask', buffered: false });
       active.longTaskApiAvailable = true;
     } catch {
@@ -348,7 +352,7 @@ export function createTLEPerformanceSampler(hostWindow) {
       if (typeof Observer !== 'function') return;
       const supported = Observer.supportedEntryTypes;
       if (Array.isArray(supported) && !supported.includes('long-animation-frame')) return;
-      longAnimationFrameObserver = new Observer(list => {
+      consumeLongFrames = list => {
         if (!active) return;
         for (const entry of list.getEntries()) {
           const duration = Math.max(0, Number(entry.duration) || 0);
@@ -390,7 +394,8 @@ export function createTLEPerformanceSampler(hostWindow) {
             tleActivity: summarizeOverlappingTLEActivity(startTime, endTime),
           }, MAX_LONG_ANIMATION_FRAMES, 'longAnimationFrameDetailsDropped');
         }
-      });
+      };
+      longAnimationFrameObserver = new Observer(consumeLongFrames);
       longAnimationFrameObserver.observe({ type: 'long-animation-frame', buffered: false });
       active.longAnimationFrameApiAvailable = true;
     } catch {
@@ -460,10 +465,6 @@ export function createTLEPerformanceSampler(hostWindow) {
   }
 
   function summarizeGeneration(session, endTime) {
-    const intervals = session.generationIntervals.slice();
-    if (session.generationStartTime !== null) {
-      intervals.push({ startTime: session.generationStartTime, endTime: Math.max(session.generationStartTime, endTime) });
-    }
     const totalDurationMs = session.generationDurationMs + (session.generationStartTime === null ? 0 : Math.max(0, endTime - session.generationStartTime));
     const duringLongTasks = session.longTasksDuringGenerationCount;
     const outsideLongTasks = session.longTasksOutsideGenerationCount;
@@ -480,8 +481,10 @@ export function createTLEPerformanceSampler(hostWindow) {
       lastStreamEventOffsetMs: session.lastStreamEventTime === null ? null : round(session.lastStreamEventTime - session.startedAtPerformance),
       longTasksDuringGeneration: duringLongTasks,
       longTasksOutsideGeneration: outsideLongTasks,
+      longTasksGenerationUnknown: session.longTaskCount - duringLongTasks - outsideLongTasks,
       longAnimationFramesDuringGeneration: duringFrames,
       longAnimationFramesOutsideGeneration: outsideFrames,
+      longAnimationFramesGenerationUnknown: session.longAnimationFrameCount - duringFrames - outsideFrames,
       classificationNote: '生成期间仅表示时间重叠，不证明生成或流式输出是长任务的原因。',
     };
   }
@@ -496,6 +499,7 @@ export function createTLEPerformanceSampler(hostWindow) {
       longAnimationFrameApiAvailable: active.longAnimationFrameApiAvailable,
       generationTrackingAvailable: active.generationTrackingAvailable,
       longTaskCount: active.longTaskCount,
+      longTaskDurationMs: round(active.longTaskDurationMs),
       longAnimationFrameCount: active.longAnimationFrameCount,
       observerCount: Object.values(active.observers).reduce((sum, row) => sum + row.calls, 0),
       operationCount: Object.values(active.operations).reduce((sum, row) => sum + row.calls, 0),
@@ -507,6 +511,15 @@ export function createTLEPerformanceSampler(hostWindow) {
     const session = active;
     const stoppedAt = new Date().toISOString();
     const stoppedAtPerformance = now();
+    // Drain completed entries queued before stop; do not lose the last long task.
+    for (const [observer, consume] of [[longTaskObserver, consumeLongTasks], [longAnimationFrameObserver, consumeLongFrames]]) {
+      try {
+        const entries = observer?.takeRecords?.() || [];
+        if (entries.length && consume) consume({ getEntries: () => entries });
+      } catch {}
+    }
+    consumeLongTasks = null;
+    consumeLongFrames = null;
     // An in-progress interval contributes elapsed time, but is not a completed generation.
     const generation = summarizeGeneration(session, stoppedAtPerformance);
     clearGenerationEvents();
