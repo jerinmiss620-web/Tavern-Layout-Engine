@@ -1784,7 +1784,7 @@ export default function createSessionCompanionModule(context) {
       if (![...select.options].some(option => option.value)) return '连接配置列表尚未加载或为空';
       return '当前连接配置列表中找不到该配置';
     }
-remove source unavailable reason    if (field.id === 'model') {
+    if (field.id === 'model') {
       const modelSelects = quickUI.modelSelects();
       const hasModelOptions = modelSelects.some(select => [...select.options].some(option => option.value));
       return hasModelOptions
