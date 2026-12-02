@@ -84,11 +84,17 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
         ? '<span class="tle-scroll-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
         : '<i class="fa-solid fa-arrow-down tle-scroll-arrow" aria-hidden="true"></i>';
     }
-    button.dataset.visible = String(visible);
-    button.disabled = !away;
-    button.setAttribute('aria-hidden', String(!visible));
-    button.setAttribute('aria-label', generating ? (away ? 'AI 正在回复，点击回到底部' : 'AI 正在回复') : '回到底部');
-    button.title = generating ? (away ? 'AI 正在回复 · 点击回到底部' : 'AI 正在回复') : '回到底部';
+    // The geometry is read once per frame above. Do not invalidate style or
+    // awaken host observers when the visible/generation state has not changed.
+    const visibleValue = String(visible);
+    const ariaHidden = String(!visible);
+    const ariaLabel = generating ? (away ? 'AI 正在回复，点击回到底部' : 'AI 正在回复') : '回到底部';
+    const title = generating ? (away ? 'AI 正在回复 · 点击回到底部' : 'AI 正在回复') : '回到底部';
+    if (button.dataset.visible !== visibleValue) button.dataset.visible = visibleValue;
+    if (button.disabled !== !away) button.disabled = !away;
+    if (button.getAttribute('aria-hidden') !== ariaHidden) button.setAttribute('aria-hidden', ariaHidden);
+    if (button.getAttribute('aria-label') !== ariaLabel) button.setAttribute('aria-label', ariaLabel);
+    if (button.title !== title) button.title = title;
   }
   function onButtonClick(event) {
     event.preventDefault(); event.stopPropagation();
@@ -188,5 +194,5 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       listenerCount: state.eventListeners.length, chatPresent: Boolean(state.chat?.isConnected),
     });
   }
-  return Object.freeze({ version: '1.0.0', start, destroy, setEnabled, refresh, getStatus });
+  return Object.freeze({ version: '1.0.1', start, destroy, setEnabled, refresh, getStatus });
 }
