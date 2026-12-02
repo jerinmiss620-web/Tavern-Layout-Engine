@@ -23,7 +23,9 @@ assert.match(source, /const enabled = navigationMode === 'info'\s*&& INFO_STATIO
   'navigation mode must be the only information-station master switch');
 assert.match(source, /enabled: navigationMode === 'info'/,
   'diagnostics must report the derived navigation state');
-assert.match(source, /if \(infoRefreshQueued \|\| state\.destroyed \|\| navigationMode !== 'info'\) return;/);
+assert.match(source, /if \(infoRefreshFrame \|\| state\.destroyed \|\| navigationMode !== 'info'\) return;/);
+assert.match(source, /if \(!state\.destroyed && navigationMode === 'info'\) updateInfoStation\(\);/);
+assert.match(source, /if \(infoRefreshFrame\) HOST_WIN\.cancelAnimationFrame\(infoRefreshFrame\);\s*infoRefreshFrame = 0;/);
 assert.ok(source.includes('当前角色世界书仅支持跳转。'));
 assert.ok(source.includes('下方项目可按需取消。') || source.includes('不需要的项目可在下方取消。'));
 
