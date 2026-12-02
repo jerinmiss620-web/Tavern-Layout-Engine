@@ -11,7 +11,7 @@ Updated: 2026-12-02
 - Bootstrap: `1.0.6` (unchanged).
 - Legacy `modules/stable.json`: unchanged for Core v0.3.313 and earlier.
 - Current Test Core: `v0.3.358`; Test Loader: `0.3.8`.
-- Current Test child modules: `session.floor@1.0.6`, `session.mask@1.0.3` (display name: 伪装侠), `session.companion@1.0.4`.
+- Current Test modules: `session.floor@1.0.7`, `session.mask@1.0.4` (display name: 伪装侠), `session.companion@1.0.5`, `session.shortcuts@2.4.8`.
 - Stable Core `v0.3.351`, Stable Loader `0.3.7` and Bootstrap `1.0.6` remain unchanged.
 
 ## Stable API v2 — 9 production modules
@@ -96,3 +96,15 @@ HD Avatar and Core Services Smoke remain Test-only.
 - session.floor@1.0.6 reports separate session.floor.verify.indexeddb-read, fingerprints, analysis, indexeddb-write and ui timings. Protection matching, backup and restore behavior are unchanged.
 - Test Core v0.3.358 is pinned to the immutable staged artifact; Test Loader 0.3.8 remains unchanged. Stable Core v0.3.351, Stable Loader v0.3.7 and Bootstrap 1.0.6 remain unchanged.
 - Next user validation: repeat comparable streamed/non-streamed samples on v0.3.358; use the new Floor phase rows before deciding whether IndexedDB latency or synchronous matching needs further optimization. Continue with Chat Shortcut and Session Shortcuts observer scope after collecting a new sample.
+
+
+## 2026-12-02 · Performance phase 3 · Test module follow-up
+
+- User's post-v0.3.358 sample: 138.8 s; 148 browser-wide Long Tasks / 17.66 s aggregate / 825 ms maximum. These are host-page totals, not TLE attribution. JS Heap increased by 70.9 MB between snapshots; this alone is not leak evidence.
+- Advanced Formatting measured 37.9 ms / 119 calls and Reasoning Format 7.4 ms / 105 calls. Compared with the earlier streamed sample, time-normalized rates are substantially lower, but the workloads were not controlled A/B tests.
+- Hidden Floor Guard verification: 951.1 ms across 4 calls; IndexedDB read accounted for 948.1 ms across 3 calls. Fingerprint/analysis and UI work totaled about 1.4 ms. Do not rewrite fingerprint matching or protection semantics; first split open, get-request and transaction-tail waits.
+- Test-only `session.floor@1.0.7` adds `session.floor.verify.indexeddb-open`, `.indexeddb-get` and `.indexeddb-transaction-tail` timing. No storage schema, backup, matching, restore or protection behavior changed.
+- Test-only `session.shortcuts@2.4.8` observes only `#top-settings-holder` direct children, direct drawer structure and each native toggle subtree; drawer content mutations no longer trigger target discovery. Regression covers late top-level drawers, nested extension content and replaced icons.
+- `session.companion@1.0.5` and `session.mask@1.0.4` add first-line `<small>` descriptions within their Session tabs. No panel nesting, data keys or feature behavior changed.
+- Test Core v0.3.358 / Test Loader 0.3.8 remain unchanged. Stable Core v0.3.351, Stable Loader 0.3.7, Bootstrap 1.0.6 and Stable Manifest remain unchanged.
+- Next validation: collect another comparable sample after these module updates. Use the three new IndexedDB subphases to identify whether time is spent opening the database, completing the get request or waiting for transaction completion. Do not add a cache or skip durable reads until cross-tab and protection correctness are verified.
