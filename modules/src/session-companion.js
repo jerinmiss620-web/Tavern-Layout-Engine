@@ -403,14 +403,14 @@ export default function createSessionCompanionModule(context) {
     }
     return baseline;
   }
-  function companionPromptRestoreBaseline(manager, presetName, fallbackBaseline = null) {
+  function companionPromptRestoreBaseline(manager, presetName, fallbackBaseline = null, snapshot = null) {
     const fail = message => {
       const error = new Error(message);
       error.code = 'TLE_PROMPT_BASELINE_RESTORE_FAILED';
       return error;
     };
     let baseline = null;
-    try { baseline = companionRead().promptBaselines[presetName]; } catch {}
+    try { baseline = (snapshot || companionRead()).promptBaselines[presetName]; } catch {}
     if (!baseline || typeof baseline !== 'object' || !Object.keys(baseline).length) baseline = fallbackBaseline;
     if (!baseline || typeof baseline !== 'object' || !Object.keys(baseline).length) {
       throw fail('找不到预设「' + (presetName || '未知') + '」的原始条目状态。');
@@ -467,11 +467,11 @@ export default function createSessionCompanionModule(context) {
     data.promptActive[overlay.roleKey] = { planId: overlay.planId, presetName: overlay.presetName };
     companionSave(data);
   }
-  function companionPromptClearActive(overlay) {
+  function companionPromptClearActive(overlay, snapshot = null) {
     if (!overlay?.roleKey) return;
-    const data = companionRead();
+    const data = snapshot || companionRead();
     const active = data.promptActive[overlay.roleKey];
-    if (!active || !overlay.planId || active.planId === overlay.planId) {
+    if (active && (!overlay.planId || active.planId === overlay.planId)) {
       delete data.promptActive[overlay.roleKey];
       companionSave(data);
     }
@@ -723,16 +723,20 @@ export default function createSessionCompanionModule(context) {
       const presetName = companionPromptCurrentPresetName(context, manager);
       const strategy = manager.configuration?.promptOrder?.strategy || 'global';
       const overlay = companionRuntime.promptOverlay;
+      if (!overlay || signal.aborted) return { changed: 0 };
+      // Re-read after any asynchronous manager load. Share this fresh snapshot
+      // between baseline validation and active-record cleanup.
+      const data = companionRead();
       let result = { changed: [] };
       if (strategy === 'global' && !presetName) {
         throw new Error('无法识别当前预设名称，不能安全恢复上一角色的原始条目状态。');
       }
       if (strategy === 'global' && presetName === overlay.presetName) {
-        const restored = companionPromptRestoreBaseline(manager, overlay.presetName);
+        const restored = companionPromptRestoreBaseline(manager, overlay.presetName, null, data);
         result = restored.result;
       }
       companionRuntime.promptOverlay = null;
-      companionPromptClearActive(overlay);
+      companionPromptClearActive(overlay, data);
       if (result.changed?.length) manager.render?.(false);
       return { changed: result.changed?.length || 0 };
     } catch (error) {
@@ -1838,10 +1842,10 @@ export default function createSessionCompanionModule(context) {
     return result;
   }
 
-  async function companionApply(id, automatic = false) {
+  async function companionApply(id, automatic = false, snapshot = null) {
     if (signal.aborted) return;
     const role = companionCurrentRole();
-    const plan = companionRead().plans.find(p => p.id === id && role && p.roles.includes(role.key));
+    const plan = (snapshot || companionRead()).plans.find(p => p.id === id && role && p.roles.includes(role.key));
     if (!plan) { if (!automatic) companionNotice('warning', '该方案已失效或不属于当前角色。'); return; }
     if (companionRuntime.applying) {
       // A second role change can arrive while the prior plan is still in flight.
@@ -1976,6 +1980,7 @@ export default function createSessionCompanionModule(context) {
   function companionOnChatChanged(force = false) {
     HOST_WIN.clearTimeout(companionRuntime.timer);
     companionRuntime.timer = HOST_WIN.setTimeout(() => {
+      companionRuntime.timer = 0;
       if (signal.aborted) return;
       const role = companionCurrentRole();
       const key = role?.key || '';
@@ -2026,7 +2031,7 @@ export default function createSessionCompanionModule(context) {
         return;
       }
       console.info('[配套侠] 自动应用角色「' + role.name + '」方案：' + choice.plan.name);
-      void companionApply(choice.id, true);
+      void companionApply(choice.id, true, data);
     }, 350);
   }
   function companionQueueStartupRestore(attempt = 0) {
@@ -2126,6 +2131,7 @@ export default function createSessionCompanionModule(context) {
     HOST_WIN.clearTimeout(companionRuntime.scheduleTimer);
     HOST_WIN.clearTimeout(companionRuntime.generationRetryTimer);
     HOST_WIN.clearTimeout(companionRuntime.startupRetryTimer);
+    companionRuntime.timer = 0;
     companionRuntime.scheduleTimer = 0;
     companionRuntime.generationRetryTimer = 0;
     companionRuntime.startupRetryTimer = 0;
@@ -2217,7 +2223,7 @@ export default function createSessionCompanionModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.8',
+      version: '1.0.9',
       getStatus: () => Object.freeze({
         roleKey: companionRuntime.lastRole || null,
         planCount: companionRead().plans.length,

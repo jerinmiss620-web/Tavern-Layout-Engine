@@ -132,7 +132,7 @@ assert.equal(sessionFloor.version, '1.0.8');
 assert.equal(sessionMask.version, '1.0.6');
 assert.equal(sessionMask.parent_id, 'session');
 assert.equal(sessionCompanion.parent_id, 'session');
-assert.equal(sessionCompanion.version, '1.0.8');
+assert.equal(sessionCompanion.version, '1.0.9');
 assert.ok(sessionShortcuts, 'Test manifest must include Session Shortcuts');
 assert.equal(sessionShortcuts.version, '2.4.8');
 assert.equal(sessionShortcuts.parent_id, null);

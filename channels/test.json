@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.367",
+  "latest_version": "0.3.368",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.367",
-    "source_path": "test-releases/v0.3.367/TLE.js",
-    "source_commit": "33562539627f2f93270d84728d5aba1d78236d03",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/33562539627f2f93270d84728d5aba1d78236d03/test-releases/v0.3.367/TLE.js",
-    "changelog_path": "test-releases/v0.3.367/CHANGELOG.md",
-    "size_bytes": 1006330,
-    "sha256": "103b0d8e999a45f22f42b4998676d302cbe203f7a79bebe8a7944b6d5278d70f"
+    "version": "0.3.368",
+    "source_path": "test-releases/v0.3.368/TLE.js",
+    "source_commit": "7a8228abf905b37ad8c81c9bb19a310f88ffafc7",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7a8228abf905b37ad8c81c9bb19a310f88ffafc7/test-releases/v0.3.368/TLE.js",
+    "changelog_path": "test-releases/v0.3.368/CHANGELOG.md",
+    "size_bytes": 1008163,
+    "sha256": "6a0be37c0ab394d00f5b3f7d1cc7068df51d2b1638a58a2c34a4be6adb6cb73b"
   },
-  "status": "TEST Core v0.3.367 · measured performance hotspot optimization",
+  "status": "TEST Core v0.3.368 · Phase 6 information station and Companion optimization",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.367：诊断 v6、Core 快捷状态/楼层间距/快捷选择器优化、渐隐侠 1.0.1、回底侠 1.0.1、配套侠 1.0.8。Stable、Loader、Bootstrap 不变。"
+  "notes": "Test Core v0.3.368：信息站、配套侠 1.0.9 与生命周期优化；诊断 v6 不变。Stable、Loader、Bootstrap 不变。"
 }
