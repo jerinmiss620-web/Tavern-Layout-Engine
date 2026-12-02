@@ -1,4 +1,4 @@
-> **当前正式发布：Stable Core v0.3.369** · Stable Loader Runtime v0.3.9 · Bootstrap v1.0.6。完成第一至第六阶段性能优化与生命周期清理。
+> **当前正式发布：Stable Core v0.3.369** · Stable Loader Runtime v0.3.9 · Bootstrap v1.0.7。完成第一至第六阶段性能优化与生命周期清理。
 
 # Tavern Layout Engine (TLE)
 
@@ -57,17 +57,17 @@ AI 助手、代码生成工具及自动化编程代理在将本仓库作为其�
 
 ## 一次安装，后续自动更新
 
-正式发布：**Core v0.3.369 / Stable Loader Runtime v0.3.9 / 固定 Bootstrap v1.0.6**。
+正式发布：**Core v0.3.369 / Stable Loader Runtime v0.3.9 / 固定 Bootstrap v1.0.7**。
 
-1. 下载 [Bootstrap 安装包](loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.json)，在酒馆助手中导入一次。已安装旧 Bootstrap（包括 v1.0.3）的用户也需停用旧版并重新导入 v1.0.6 一次；以后 Core/Loader 依旧自动更新。
-2. 首次迁移时禁用旧独立 Stable/Test Loader、旧 Bootstrap 和独立 Core，保留为禁用备份；启用 v1.0.6 并完整刷新酒馆／重新打开 TT。已有缓存和设置会继续使用。
+1. 下载 [Bootstrap 安装包](loader/bootstrap/TLE-Permanent-Bootstrap-1.0.7.json)，在酒馆助手中导入一次。已安装 Bootstrap 1.0.6 的用户需停用旧版并重新导入 v1.0.7 一次；这是修复陈旧 CDN 清单所需的固定启动器升级。此后 Core/Loader 依旧自动更新。
+2. 首次迁移时禁用旧独立 Stable/Test Loader、旧 Bootstrap 和独立 Core，保留为禁用备份；启用 v1.0.7 并完整刷新酒馆／重新打开 TT。已有缓存和设置会继续使用。
 3. 以后保留 Bootstrap 启用。Core 与 Loader 发布新版本只需更新 GitHub，无需重复导入、下载 Core JSON 或执行控制台命令。
 
 更新链：`固定 Bootstrap → loader/latest.json → Loader Runtime → latest.json → Core`。
 
 两个更新层共用默认开启的持久开关；启动、恢复联网和持续运行期间自动检查。关闭后仍显示更新提示，重新开启立即继续更新。TLE 面板的「版本与更新」使用默认收起的原生折叠区，显示实际运行版本、远程版本、绿色提醒、检查/安装按钮和结果。没有第二套 Loader 面板。
 
-下载和缓存源码都验证固定仓库、来源路径、40 位 Commit、SHA-256 与 UTF-8 字节数；新版本启动并持久写入成功才算更新成功，失败自动恢复 Last Known Good / Previous。首次安装需要网络；已有可用缓存时可离线恢复。Bootstrap 自 v1.0.4 起提供有限重试；当前 v1.0.6 对清单和源码请求最多尝试三条线路，失败间隔为 250ms、500ms，仅自身定时器触发才认定超时；主动取消不重试，安全验证失败拒绝执行。首次临时失败恢复后自动继续 Loader/Core 启动，无需发送消息。沿用启动失败独立诊断弹窗，区分旧 Loader 冲突、Loader 未加载与 Core 未加载，并显示请求阶段、尝试次数、错误类型，支持复制诊断和刷新重试。此提示只在 Bootstrap 确实执行、能访问宿主 DOM、且启动失败时出现。浏览器清空站点数据后需要联网重新取得源码，仍不需要重新导入 Bootstrap。
+下载和缓存源码都验证固定仓库、来源路径、40 位 Commit、SHA-256 与 UTF-8 字节数；新版本启动并持久写入成功才算更新成功，失败自动恢复 Last Known Good / Previous。首次安装需要网络；已有可用缓存时可离线恢复。Bootstrap 自 v1.0.4 起提供有限重试；当前 v1.0.7 对权威清单与不可变源码分别使用受限线路和最多三次尝试，失败间隔为 250ms、500ms；可变分支清单不回退 CDN，避免旧缓存误报。主动取消不重试，安全验证失败拒绝执行。首次临时失败恢复后自动继续 Loader/Core 启动，无需发送消息。沿用启动失败独立诊断弹窗，区分旧 Loader 冲突、Loader 未加载与 Core 未加载，并显示请求阶段、尝试次数、错误类型，支持复制诊断和刷新重试。此提示只在 Bootstrap 确实执行、能访问宿主 DOM、且启动失败时出现。浏览器清空站点数据后需要联网重新取得源码，仍不需要重新导入 Bootstrap。
 
 ## 第三方布局插件兼容性
 
@@ -78,7 +78,7 @@ TLE 接管原版 SillyTavern 与 TauriTavern 的顶栏及侧边导航布局，�
 - [Core 正式清单](latest.json)、[Loader 正式清单](loader/latest.json)
 - [Core 变更日志](releases/v0.3.369/CHANGELOG.md)、[Loader 变更日志](loader/runtime/v0.3.9/CHANGELOG.md)、[Bootstrap 变更日志](loader/bootstrap/CHANGELOG-1.0.6.md)
 - [统一发布流程](RELEASING.md)：生成安装包、运行测试、提交不可变源码、生成两份清单后，在一次推送中激活。
-- [实际验证范围](VALIDATION.md)：Core v0.3.369 正式发布 9 个生产模块，包含 Session Shortcuts 2.4.8 与 Session Mask 1.0.6；稳定更新链继续使用 Loader Runtime v0.3.9 和 Bootstrap v1.0.6。自动化验证不替代 ST/TT 全主题实机视觉覆盖。
+- [实际验证范围](VALIDATION.md)：Core v0.3.369 正式发布 9 个生产模块，包含 Session Shortcuts 2.4.8 与 Session Mask 1.0.6；稳定更新链继续使用 Loader Runtime v0.3.9 和 Bootstrap v1.0.7。自动化验证不替代 ST/TT 全主题实机视觉覆盖。
 
 右上角诊断按钮、Top Layer、渐隐侠、楼层侠、会话侠和 TT ChatSurface 功能保留。旧 Test 通道清单（含已归档的 Mask Hero Test）仅为已安装的旧 Loader 提供兼容，不是安装入口。历史版本在发布目录中只保留更新日志；回归测试必要的旧源码隔离在 `tests/fixtures/legacy/`，正式运行只使用以上最新版本。历史提交仍可在 GitHub 中追溯。
 
@@ -88,7 +88,7 @@ TLE 接管原版 SillyTavern 与 TauriTavern 的顶栏及侧边导航布局，�
 
 - 更新 Freesia 覆盖侠 v1.88.7 的正式功能包名称、文件名和展示版本。
 - 同步固定可选功能包清单快照及其文件校验信息。
-- 不改动 TLE 其他功能模块；Loader Runtime v0.3.6 与 Bootstrap v1.0.6 保持不变。
+- 不改动 TLE 其他功能模块；Loader Runtime v0.3.6 与 Bootstrap v1.0.7 保持不变。
 
 ### Core v0.3.303 · 打码侠与隐藏楼层保护正式整合
 
@@ -98,7 +98,7 @@ TLE 接管原版 SillyTavern 与 TauriTavern 的顶栏及侧边导航布局，�
 - 手动恢复前按当前消息身份动态重定位；非连续目标拆分执行，每段恢复后重新核验；不自动重新隐藏，不写回原始聊天文件。
 - 会话侠隐藏楼层范围支持从复制文本粘贴解析单段区间；多段不连续范围不会被错误合并。
 - 修复打码侠正文替换字段的异常高度：移除纵向字段通用的 140px flex 基准，仅在横向字段行保留该基准，textarea 恢复自然两行高度。
-- Loader Runtime v0.3.6、Bootstrap v1.0.6 不变。
+- Loader Runtime v0.3.6、Bootstrap v1.0.7 不变。
 
 ### Core v0.3.294 · 角色专属预设条目方案与全局世界书多选
 
@@ -106,15 +106,15 @@ TLE 接管原版 SillyTavern 与 TauriTavern 的顶栏及侧边导航布局，�
 - 新增条目保持原生状态；删除、锁定或缺失条目会分别识别，可用条目继续独立应用。
 - 共享全局预设时，角色切换和原生保存前先恢复原始条目状态；无法安全恢复时阻止后续应用或保存，避免污染预设。
 - 全局世界书选择器改为折叠式下拉复选清单；缺失世界书仍保留为已选禁用项，不会因编辑方案而意外丢失。
-- Loader Runtime v0.3.6、Bootstrap v1.0.6 不变。
+- Loader Runtime v0.3.6、Bootstrap v1.0.7 不变。
 
 ### Core v0.3.291 · 导航图标可见性与透明度完整修复
 
-修复兼容性规则排除 `.closedIcon` 导致闭合状态图标无法恢复透明度的问题；选择器兼容包装层，并恢复内部 glyph 与 `::before` 贴图的可见性。F12 可在宿主文档 `<head>#tle-core-style</head>` 查看规则，在 `body` 内联样式查看 `--tle-nav-icon-opacity`。Node 24 全量回归与 JSDOM 隐藏状态测试通过。Loader Runtime v0.3.6、Bootstrap v1.0.6 不变。
+修复兼容性规则排除 `.closedIcon` 导致闭合状态图标无法恢复透明度的问题；选择器兼容包装层，并恢复内部 glyph 与 `::before` 贴图的可见性。F12 可在宿主文档 `<head>#tle-core-style</head>` 查看规则，在 `body` 内联样式查看 `--tle-nav-icon-opacity`。Node 24 全量回归与 JSDOM 隐藏状态测试通过。Loader Runtime v0.3.6、Bootstrap v1.0.7 不变。
 
 ### Core v0.3.290 · 导航兼容修复图标居中
 
-修复开启导航兼容性修复后，导航图标被强制改为 block 布局、导致主题原有 Flex 居中失效的问题。图标容器改回 flex，并明确水平与垂直居中；保留原有尺寸、点击区域、可见性和透明度规则。Loader Runtime v0.3.6、Bootstrap v1.0.6 不变。
+修复开启导航兼容性修复后，导航图标被强制改为 block 布局、导致主题原有 Flex 居中失效的问题。图标容器改回 flex，并明确水平与垂直居中；保留原有尺寸、点击区域、可见性和透明度规则。Loader Runtime v0.3.6、Bootstrap v1.0.7 不变。
 
 ### Core v0.3.289 · 记录预览与主样式历史补丁清理
 
@@ -122,7 +122,7 @@ TLE 接管原版 SillyTavern 与 TauriTavern 的顶栏及侧边导航布局，�
 - 合并等价 CSS 规则，清理导航按钮、聊天工具页、预设面板及角色列表中的历史覆盖声明。
 - 移动端记录详情资料区内部间距保持 5px；头像列宽 104px、列间距 8px。
 - 保留记录详情头像统一圆角、桃mini 4.5.14 高清头像引擎、配套侠完整方案与整理侠资源管理功能。
-- Node 24 全量回归及测试通道固定源码核验通过；Loader Runtime v0.3.6、Bootstrap v1.0.6 不变。
+- Node 24 全量回归及测试通道固定源码核验通过；Loader Runtime v0.3.6、Bootstrap v1.0.7 不变。
 
 ### Core v0.3.264 · 配套侠修复与紧凑预览、更新按钮原生化
 
@@ -131,7 +131,7 @@ TLE 接管原版 SillyTavern 与 TauriTavern 的顶栏及侧边导航布局，�
 - 配套方案列表与管理页统一采用无横线、紧凑双列字段预览；保留默认状态标记及长文本换行。
 - 引擎面板五个更新相关操作继承酒馆原生 `.menu_button`，不再使用自定义按钮视觉规则。
 - 保留整理侠移动端标题顺序、查找替换布局及结果列表独立滚动修复。
-- Loader Runtime v0.3.6、Bootstrap v1.0.6 不变。
+- Loader Runtime v0.3.6、Bootstrap v1.0.7 不变。
 
 ### Core v0.3.259 · 整理侠分组管理与更新按钮原生化
 
@@ -139,7 +139,7 @@ TLE 接管原版 SillyTavern 与 TauriTavern 的顶栏及侧边导航布局，�
 
 分组目录采用「创建 → 自动分组 → 管理」顺序。管理模式下勾选一个自定义分组即可重命名，勾选多个即可批量删除；系统目录不可操作。确认和取消分别使用 ✓ 与 ×，管理按钮始终使用文件夹图标。删除分组只把资源归回「未分组」，不删除资源。
 
-版本与更新区域的检查、接管和 Loader 检查按钮改为酒馆原生 `.menu_button`，删除原自定义按钮外观规则；原生折叠面板、自动更新和回滚机制不变。Loader Runtime v0.3.6、Bootstrap v1.0.6 不变。
+版本与更新区域的检查、接管和 Loader 检查按钮改为酒馆原生 `.menu_button`，删除原自定义按钮外观规则；原生折叠面板、自动更新和回滚机制不变。Loader Runtime v0.3.6、Bootstrap v1.0.7 不变。
 
 
 ### Core v0.3.239 · 整理侠三栏分隔线与稳定性修复
@@ -154,13 +154,13 @@ PC 整理侠保留「资源类型 / 分组目录 / 资源列表」三栏结构�
 
 移除占用列表空间的重复说明行，删除范围说明保留在批量删除按钮提示与辅助描述中。资源列表继续占据面板剩余高度并独立滚动；大量分组筛选项只在自身区域横向滚动，不再挤压目标分组控件。移动端允许标题导航自然换行，工具行按窄屏布局堆叠。
 
-原分类、分组统计、全部分组备份、主题分组同步、批量操作、二次确认和数据结构均保留。Bootstrap v1.0.6 与 Loader Runtime v0.3.6 不变。
+原分类、分组统计、全部分组备份、主题分组同步、批量操作、二次确认和数据结构均保留。Bootstrap v1.0.7 与 Loader Runtime v0.3.6 不变。
 
 ### 首次加载提示与下载线路
 
-Bootstrap v1.0.6 启动后立即显示「TLE 正在努力加载中，请稍候…」非阻塞提示；成功后自动消失，失败转交独立诊断弹窗。Loader/Core 的可变 main 分支版本清单始终从 GitHub Raw 获取并进行有界重试，不接受 CDN 分支缓存作为版本指针；固定 Commit 源码仍使用 jsDelivr、Fastly jsDelivr、GitHub Raw 三线路回退，并保留 SHA-256、UTF-8 字节数校验。旧 Bootstrap 必须一次性重新导入 v1.0.6，Loader/Core 后续自行更新。
+Bootstrap v1.0.7 启动后立即显示「TLE 正在努力加载中，请稍候…」非阻塞提示；成功后自动消失，失败转交独立诊断弹窗。Loader/Core 的可变 main 分支版本清单始终从 GitHub Raw 获取并进行有界重试，不接受 CDN 分支缓存作为版本指针；固定 Commit 源码仍使用 jsDelivr、Fastly jsDelivr、GitHub Raw 三线路回退，并保留 SHA-256、UTF-8 字节数校验。旧 Bootstrap 必须一次性重新导入 v1.0.7，Loader/Core 后续自行更新。
 
-### 首次启动提示及 WebKit 存储连接恢复（v1.0.6）
+### 首次启动提示及 WebKit 存储连接恢复（v1.0.7）
 
 Bootstrap 启动即出现「TLE 正在努力加载中，请稍候…」，至少短暂可见约 1.2 秒；提示不影响运行速度，加载成功后自动消失。iOS TT 或 Android 宿主若发生 IndexedDB 连接失效，Bootstrap / Loader 有限重建连接一次，失败明确提示完全重启宿主。不清空或绕过缓存校验、版本保护与回滚。
 
