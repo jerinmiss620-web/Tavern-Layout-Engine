@@ -52,7 +52,7 @@ const fakeWindow = {
     }),
   },
 };
-const sampler = createTLEPerformanceSampler(fakeWindow);
+const sampler = createTLEPerformanceSampler(fakeWindow, () => '0.3.366');
 let calls = 0;
 const observerCallback = sampler.wrapObserver('test.observer', records => { calls += records.length; clock += 2; });
 observerCallback([{ addedNodes: [1], removedNodes: [] }]);
@@ -112,7 +112,7 @@ longAnimationFrameObserver.callback({
         duration: 30, executionStart: 16, forcedStyleAndLayoutDuration: 4, pauseDuration: 0,
       }],
     },
-    ...Array.from({ length: 125 }, (_, index) => ({
+    ...Array.from({ length: 205 }, (_, index) => ({
       startTime: 35 + index / 10, duration: 30, blockingDuration: 10,
       renderStart: 40 + index / 10, styleAndLayoutStart: 45 + index / 10,
       scripts: [{ sourceURL: 'https://example.test/overflow.js', sourceFunctionName: 'overflowWork', duration: 5 }],
@@ -129,7 +129,8 @@ clock += 10;
 
 const report = sampler.stop();
 assert.equal(report.reportType, 'Tavern Layout Engine Performance Sample');
-assert.equal(report.reportVersion, 5);
+assert.equal(report.reportVersion, 6);
+assert.equal(report.coreVersion, '0.3.366');
 assert.equal(report.runtime.longTaskApiAvailable, true);
 assert.equal(report.runtime.longTaskAttributionAvailable, true);
 assert.equal(report.runtime.longTaskCount, 207);
@@ -138,8 +139,8 @@ assert.equal(report.runtime.longTaskMaxDurationMs, 74);
 assert.equal(report.runtime.longTaskDetailsCount, 200);
 assert.equal(report.runtime.longTaskDetailsDropped, 7);
 assert.equal(report.runtime.longAnimationFrameApiAvailable, true);
-assert.equal(report.runtime.longAnimationFrameCount, 126);
-assert.equal(report.runtime.longAnimationFrameDetailsCount, 120);
+assert.equal(report.runtime.longAnimationFrameCount, 206);
+assert.equal(report.runtime.longAnimationFrameDetailsCount, 200);
 assert.equal(report.runtime.longAnimationFrameDetailsDropped, 6);
 assert.equal(report.runtime.generationEventSubscriptionAvailable, true);
 assert.equal(report.runtime.generationEventsObserved, true);
@@ -171,8 +172,8 @@ assert.equal(report.generation.streamingEvidence.noStreamEventsObservedGeneratio
 assert.equal(report.generation.longTasksDuringGeneration, 207);
 assert.equal(report.generation.longTaskDurationDuringGenerationMs, 4226.5);
 assert.ok(report.comparison.generationWindow.longTasksPerMinute > 0);
-assert.equal(report.runtime.samplerDiagnostics.overlapAnalysisCalls, 320);
-assert.ok(report.runtime.samplerDiagnostics.overlapActivityEntriesInspected <= 320 * 3000);
+assert.equal(report.runtime.samplerDiagnostics.overlapAnalysisCalls, 400);
+assert.ok(report.runtime.samplerDiagnostics.overlapActivityEntriesInspected <= 400 * 3000);
 assert.equal(report.runtime.samplerDiagnostics.overlapScansOnlyForRetainedDetails, true);
 assert.ok(!JSON.stringify(report).includes('PRIVATE_STREAM_TEXT'));
 assert.ok(!JSON.stringify(report).includes('example.test'));
@@ -231,6 +232,7 @@ assert.equal(fallbackObservers.find(observer => observer.options?.type === 'long
 
 const preGenerationSampler = createTLEPerformanceSampler(fakeWindow);
 preGenerationSampler.start();
+preGenerationSampler.measure('test.generation-phase', () => { clock += 2; });
 const preGenerationLongTaskObserver = observers.filter(observer => observer.options?.type === 'longtask' && !observer.disconnected).at(-1);
 const preGenerationFrameObserver = observers.filter(observer => observer.options?.type === 'long-animation-frame' && !observer.disconnected).at(-1);
 preGenerationLongTaskObserver.callback({
@@ -244,6 +246,7 @@ preGenerationFrameObserver.callback({
 });
 clock += 10;
 eventSource.emit('generation-started', 'normal', {}, false);
+preGenerationSampler.measure('test.generation-phase', () => { clock += 3; });
 clock += 5;
 preGenerationLongTaskObserver.callback({
   getEntries: () => [{ startTime: clock - 10, duration: 10, name: 'self', attribution: [] }],
@@ -256,8 +259,14 @@ preGenerationFrameObserver.callback({
 });
 clock += 10;
 eventSource.emit('generation-ended');
+preGenerationSampler.measure('test.generation-phase', () => { clock += 4; });
 const preGenerationReport = preGenerationSampler.stop();
-assert.equal(preGenerationReport.reportVersion, 5);
+const phase = preGenerationReport.attribution.tleSynchronousWork.find(row => row.label === 'test.generation-phase');
+assert.equal(phase.totalDurationMs, 9);
+assert.equal(phase.duringGenerationMs, 3);
+assert.equal(phase.outsideGenerationMs, 6);
+assert.equal(phase.unknownGenerationMs, 0);
+assert.equal(preGenerationReport.reportVersion, 6);
 assert.equal(preGenerationReport.generation.preGenerationEventsReclassifiedAsOutside, true);
 assert.equal(preGenerationReport.generation.longTasksOutsideGeneration, 1);
 assert.equal(preGenerationReport.generation.longTaskDurationOutsideGenerationMs, 10);
@@ -278,7 +287,10 @@ assert.equal(silentStart.generationEventSubscriptionAvailable, true);
 assert.equal(silentStart.generationEventsObserved, false);
 const silentLongTaskObserver = observers.filter(observer => observer.options?.type === 'longtask' && !observer.disconnected).at(-1);
 silentLongTaskObserver.callback({ getEntries: () => [{ startTime: 1, duration: 50, name: 'self', attribution: [] }] });
+silentSampler.measure('test.unknown-phase', () => { clock += 5; });
 const silentReport = silentSampler.stop();
+assert.equal(silentReport.attribution.tleSynchronousWork[0].unknownGenerationMs, 5);
+assert.equal(silentReport.attribution.tleSynchronousWork[0].outsideGenerationMs, 0);
 assert.equal(silentReport.generation.eventSubscriptionAvailable, true);
 assert.equal(silentReport.generation.eventsObserved, false);
 assert.equal(silentReport.generation.streamingEvidence.status, 'no-generation-observed');
@@ -293,7 +305,7 @@ const taskObserver = observers.filter(o => o.options?.type === 'longtask' && !o.
 const frame = (duration, scripts) => ({ startTime: clock, duration, scripts, blockingDuration: duration - 50 });
 const script = (sourceURL, duration, sourceCharPosition) => ({ sourceURL, duration, sourceCharPosition, sourceFunctionName: 'work', invokerType: 'user-callback', invoker: 'TimerHandler:setTimeout', forcedStyleAndLayoutDuration: 2 });
 frameObserver.callback({ getEntries: () => [
-  ...Array.from({length: 130}, () => frame(60, [script('https://example.test/app.js?secret=foo', 10, 1)])),
+  ...Array.from({length: 210}, () => frame(60, [script('https://example.test/app.js?secret=foo', 10, 1)])),
   frame(900, [script('blob:https://example.test/PRIVATE_BLOB_A', 400, 24), script('blob:https://example.test/PRIVATE_BLOB_B', 300, 24)]),
   frame(80, []),
   frame(90, [script('blob:https://example.test/PRIVATE_MODULE_C', 25, 30)]),
@@ -301,18 +313,18 @@ frameObserver.callback({ getEntries: () => [
 taskObserver.callback({ getEntries: () => [...Array.from({length: 210}, () => ({startTime: clock, duration: 60, name: 'self'})), {startTime: clock, duration: 800, name: 'self'}] });
 profiler.measure('test.sync-profile', () => { clock += 5; });
 const profile = profiler.stop();
-assert.equal(profile.attribution.framesProcessed, 133);
-assert.equal(profile.attribution.framesWithScriptEvidence, 132);
+assert.equal(profile.attribution.framesProcessed, 213);
+assert.equal(profile.attribution.framesWithScriptEvidence, 212);
 assert.equal(profile.attribution.framesWithoutScriptEvidence, 1);
-assert.equal(profile.attribution.scriptEntries, 133);
-assert.equal(profile.attribution.scriptDurationMs, 2025);
+assert.equal(profile.attribution.scriptEntries, 213);
+assert.equal(profile.attribution.scriptDurationMs, 2825);
 assert.equal(profile.attribution.worstLongFrames[0].durationMs, 900);
 assert.equal(profile.attribution.worstLongTasks[0].durationMs, 800);
 assert.equal(profile.attribution.longTaskContexts[0].calls, 211);
 assert.equal(profile.attribution.sources.filter(x => x.source === '[blob-script]').length, 2);
 assert.equal(profile.attribution.functions.filter(x => x.sourceCharPosition === 24).length, 2);
 assert.equal(profile.attribution.tleSynchronousWork[0].totalDurationMs, 5);
-assert.equal(profile.longAnimationFrames.length, 120);
+assert.equal(profile.longAnimationFrames.length, 200);
 assert.ok(!JSON.stringify(profile).includes('PRIVATE_BLOB'));
 assert.ok(!JSON.stringify(profile).includes('PRIVATE_MODULE_C'));
 assert.equal(profile.attribution.sources.find(x => x.moduleId === 'session.floor').evidence, 'verified-loader-registration');
