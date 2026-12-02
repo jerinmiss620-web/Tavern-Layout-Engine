@@ -136,3 +136,22 @@ The existing Engine Diagnostics report already captures Long Task entry totals w
 ## Conclusion
 
 There are concrete optimization opportunities, especially in Core's overlapping body-wide observers, Global Search's always-attached observer, HD Avatar's full-document scan, and Mask Hero's full-chat processing while active. The right sequence is to remove the clearly redundant background work first, then measure and refactor the larger full-scope algorithms with their existing correctness guarantees intact. No broad rewrite or speculative feature removal is justified by this static audit alone.
+
+
+## User sample analysis · 2026-12-02
+
+Two user-provided samples were identified as streamed generation (555.8 s) and non-streamed generation (154.7 s). The streamed sample reported 2,981 browser-wide Long Tasks / 395.0 s total; the non-streamed sample 188 / 21.8 s. These Long Task totals include the host and other scripts and are not TLE-attributed.
+
+| TLE observer | Streamed calls / ms | Non-streamed calls / ms |
+|---|---:|---:|
+| `core.advanced-formatting.body` | 6,603 / 2,297.8 | 30 / 7.6 |
+| `core.chat-shortcut.body` | 10,001 / 394.2 | 6,630 / 235.0 |
+| `core.reasoning-format.body` | 6,565 / 294.1 | 277 / 14.3 |
+| `core.layout.body` | 6,565 / 89.5 | 277 / 21.4 |
+| `core.theme-controls.body` | 6,668 / 52.2 | 760 / 22.2 |
+| `session.shortcuts.native-targets` | 104 / 48.0 | 129 / 166.9 |
+| `core.global-search.body` | 6,565 / 7.1 | 277 / 0.6 |
+
+Interpretation: Global Search is not the highest-cost observer in these samples. Advanced Formatting and Reasoning Format body observers were unnecessarily exposed to chat-subtree mutations; Test Core v0.3.357 scopes them to the native `#top-settings-holder` when present. `session.floor.verify` included asynchronous IndexedDB wait time, so Test module `session.floor@1.0.6` adds separate phase measurements before any algorithm rewrite.
+
+The next sample should compare the same user workflow and report the new `session.floor.verify.indexeddb-read`, `.fingerprints`, `.analysis`, `.indexeddb-write`, and `.ui` rows. Heap deltas are not treated as leak evidence without controlled repeated samples and GC context.

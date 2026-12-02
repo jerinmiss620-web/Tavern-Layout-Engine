@@ -9,6 +9,21 @@ const themeObserver = core.slice(themeStart, themeEnd);
 assert.doesNotMatch(themeObserver, /characterData:\s*true/,
   'Theme/info observer must not subscribe to streamed chat text mutations.');
 
+const settingsRootDeclaration = "const settingsMutationRoot = HOST_DOC.getElementById('top-settings-holder') || HOST_DOC.body;";
+assert.ok(core.includes(settingsRootDeclaration),
+  'Settings observers must share a narrow native settings root with a safe compatibility fallback.');
+const advancedObserverStart = core.indexOf("const advancedFormattingInitObserver =");
+const advancedObserverEnd = core.indexOf("  HOST_DOC.addEventListener('change', queueInfoRefresh", advancedObserverStart);
+assert.ok(advancedObserverStart >= 0 && advancedObserverEnd > advancedObserverStart,
+  'Advanced Formatting observer block must exist.');
+const advancedObserver = core.slice(advancedObserverStart, advancedObserverEnd);
+assert.match(advancedObserver, /advancedFormattingInitObserver\.observe\(settingsMutationRoot,/,
+  'Advanced Formatting initialization must observe the native settings holder, not the streaming chat subtree.');
+assert.doesNotMatch(advancedObserver, /advancedFormattingInitObserver\.observe\(HOST_DOC\.body/,
+  'Advanced Formatting must not observe the whole body when the native settings holder exists.');
+assert.match(core, /reasoningFormatObserver\.observe\(settingsMutationRoot, \{ childList: true, subtree: true \}\)/,
+  'Reasoning Format mount/unmount tracking must use the same settings-only root.');
+
 const initStart = core.indexOf('  function initializeReasoningDisclosure()');
 const initEnd = core.indexOf('  // Capture change before TT parks/unmounts the settings panel.', initStart);
 assert.ok(initStart >= 0 && initEnd > initStart, 'Reasoning disclosure initializer must exist');

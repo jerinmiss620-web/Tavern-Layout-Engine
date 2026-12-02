@@ -10,8 +10,8 @@ Updated: 2026-12-02
 - Stable Loader Runtime: `0.3.7` (unchanged).
 - Bootstrap: `1.0.6` (unchanged).
 - Legacy `modules/stable.json`: unchanged for Core v0.3.313 and earlier.
-- Current Test Core: `v0.3.356`; Test Loader: `0.3.8`.
-- Current Test child modules: `session.floor@1.0.5`, `session.mask@1.0.3` (display name: 伪装侠), `session.companion@1.0.4`.
+- Current Test Core: `v0.3.358`; Test Loader: `0.3.8`.
+- Current Test child modules: `session.floor@1.0.6`, `session.mask@1.0.3` (display name: 伪装侠), `session.companion@1.0.4`.
 - Stable Core `v0.3.351`, Stable Loader `0.3.7` and Bootstrap `1.0.6` remain unchanged.
 
 ## Stable API v2 — 9 production modules
@@ -79,3 +79,20 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Added `tests/tle-performance-audit.test.mjs` to protect both changes and assert Global Search's observer remains untouched in this patch.
 - The static audit report is anchored to `main@247408df2faaa767f919ac7bfa2e28cca2eb9bb1`.
 - Next performance target: Global Search observer lifecycle/scope, preserving highlight recovery after navigation. Then HD Avatar incremental mutation processing, Session Shortcuts body-observer guards, Gallery popup observer guards. Mask Hero/伪装侠 and Hidden Floor Guard full-scope processing require opt-in sample evidence before higher-risk refactors.
+
+
+## 2026-12-02 · Streamed / non-streamed performance samples
+
+- User supplied two opt-in samples: first is streamed generation (555.8 s, 2,981 browser Long Tasks, 395.0 s aggregate Long Task duration); second is non-streamed (154.7 s, 188 Long Tasks, 21.8 s aggregate duration). Long Tasks are page-wide and must not be attributed solely to TLE.
+- Streamed sample's largest measured TLE observer was `core.advanced-formatting.body` (6,603 calls / 2,297.8 ms), followed by `core.chat-shortcut.body` (10,001 / 394.2 ms) and `core.reasoning-format.body` (6,565 / 294.1 ms). Global Search was only 7.1 ms; do not prioritize it ahead of these findings.
+- Non-streamed sample's largest observer totals were `core.chat-shortcut.body` (235 ms) and `session.shortcuts.native-targets` (166.9 ms). `session.floor.verify` ran 3 times, averaging 831.2 ms with a 2,005.6 ms maximum.
+- Test Core v0.3.357 scopes Advanced Formatting and Reasoning Format observers to `#top-settings-holder` (with `document.body` compatibility fallback). Session Floor v1.0.6 adds nested phase timings for IndexedDB read/write, fingerprint generation, analysis and UI update. No protection algorithm or user-visible action was changed.
+- Next: user recollects comparable streamed/non-streamed samples on v0.3.357. Use the new `session.floor.verify.*` phase rows to determine whether the long verification is IndexedDB latency or synchronous matching work before changing its algorithm.
+
+## 2026-12-02 · Performance phase 2 · Test Core v0.3.358
+
+- Streamed sample showed core.advanced-formatting.body at 6,603 callbacks / 2,297.8 ms; non-streamed sample showed core.chat-shortcut.body at 235 ms and session.shortcuts.native-targets at 166.9 ms.
+- Advanced Formatting and Reasoning Format observers now share the native #top-settings-holder mutation root, with a document.body fallback only when the native root is absent. This removes chat-stream mutations from their observed subtree while preserving settings mount/unmount detection.
+- session.floor@1.0.6 reports separate session.floor.verify.indexeddb-read, fingerprints, analysis, indexeddb-write and ui timings. Protection matching, backup and restore behavior are unchanged.
+- Test Core v0.3.358 is pinned to the immutable staged artifact; Test Loader 0.3.8 remains unchanged. Stable Core v0.3.351, Stable Loader v0.3.7 and Bootstrap 1.0.6 remain unchanged.
+- Next user validation: repeat comparable streamed/non-streamed samples on v0.3.358; use the new Floor phase rows before deciding whether IndexedDB latency or synchronous matching needs further optimization. Continue with Chat Shortcut and Session Shortcuts observer scope after collecting a new sample.

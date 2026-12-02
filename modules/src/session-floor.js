@@ -979,6 +979,13 @@ export default function createSessionFloorModule(context) {
     });
   }
 
+  function hiddenFloorGuardMeasureVerifyPhase(phase, callback) {
+    const measure = performanceSampler?.measure;
+    return typeof measure === 'function'
+      ? measure.call(performanceSampler, 'session.floor.verify.' + phase, callback)
+      : callback();
+  }
+
   async function hiddenFloorGuardVerify(snapshot) {
     const activeSnapshot = snapshot === undefined ? chatContext.getActive() : snapshot;
     const run = () => hiddenFloorGuardVerifyImpl(activeSnapshot);
@@ -996,7 +1003,7 @@ export default function createSessionFloorModule(context) {
     const generation=++guard.generation;
     try{
       assertActive();
-      const saved=await hiddenFloorGuardReadRecord(snapshot.chatKey);
+      const saved=await hiddenFloorGuardMeasureVerifyPhase('indexeddb-read',()=>hiddenFloorGuardReadRecord(snapshot.chatKey));
       if(signal.aborted||guard.stopped||guard.generation!==generation)return;
       const latest=chatContext.getActive();
       if(!latest||latest.chatKey!==snapshot.chatKey)return;
@@ -1006,26 +1013,26 @@ export default function createSessionFloorModule(context) {
         guard.records=existing;guard.status='loading';hiddenFloorGuardUpdateUI();return;
       }
       if(!saved){
-        const records=hiddenFloorGuardCreateFingerprints(chat)
+        const records=hiddenFloorGuardMeasureVerifyPhase('fingerprints',()=>hiddenFloorGuardCreateFingerprints(chat)
           .filter(item=>hiddenFloorGuardIsHidden(chat[item.index]))
-          .map(hiddenFloorGuardCreateRecord);
+          .map(hiddenFloorGuardCreateRecord));
         assertActive();
-        await hiddenFloorGuardWriteRecord({schemaVersion:1,chatKey:snapshot.chatKey,records,updatedAt:Date.now()});
+        await hiddenFloorGuardMeasureVerifyPhase('indexeddb-write',()=>hiddenFloorGuardWriteRecord({schemaVersion:1,chatKey:snapshot.chatKey,records,updatedAt:Date.now()}));
         if(signal.aborted||guard.stopped||guard.generation!==generation)return;
         guard.records=records;guard.pending=null;guard.status='ready';guard.error='';
-        hiddenFloorGuardUpdateUI();return;
+        hiddenFloorGuardMeasureVerifyPhase('ui',()=>hiddenFloorGuardUpdateUI());return;
       }
-      const analysis=hiddenFloorGuardAnalyze(existing,chat);
+      const analysis=hiddenFloorGuardMeasureVerifyPhase('analysis',()=>hiddenFloorGuardAnalyze(existing,chat));
       const additions=analysis.newHidden.map(hiddenFloorGuardCreateRecord);
       const merged=existing.concat(additions);
       if(additions.length){
         assertActive();
-        await hiddenFloorGuardWriteRecord({schemaVersion:1,chatKey:snapshot.chatKey,records:merged,updatedAt:Date.now()});
+        await hiddenFloorGuardMeasureVerifyPhase('indexeddb-write',()=>hiddenFloorGuardWriteRecord({schemaVersion:1,chatKey:snapshot.chatKey,records:merged,updatedAt:Date.now()}));
       }
       if(signal.aborted||guard.stopped||guard.generation!==generation)return;
       guard.records=merged;
       guard.pending=analysis.lost.length||analysis.missing.length?{lost:analysis.lost,missing:analysis.missing,checkedAt:Date.now()}:null;
-      guard.status='ready';guard.error='';hiddenFloorGuardUpdateUI();
+      guard.status='ready';guard.error='';hiddenFloorGuardMeasureVerifyPhase('ui',()=>hiddenFloorGuardUpdateUI());
       if(analysis.lost.length){
         const signature=snapshot.chatKey+'|'+analysis.lost.map(item=>item.recordId||String(item.index)).sort().join(',');
         if(signature!==guard.lastNoticeKey)hiddenFloorGuardNotify('warning',
@@ -1035,7 +1042,7 @@ export default function createSessionFloorModule(context) {
     }catch(error){
       if(signal.aborted||guard.stopped||guard.generation!==generation)return;
       guard.status='error';guard.error=error?.message||String(error);
-      hiddenFloorGuardUpdateUI();
+      hiddenFloorGuardMeasureVerifyPhase('ui',()=>hiddenFloorGuardUpdateUI());
       hiddenFloorGuardNotify('error','隐藏楼层保护初始化或核验失败：'+guard.error);
     }
   }
@@ -1349,7 +1356,7 @@ export default function createSessionFloorModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.5',
+      version: '1.0.6',
       commandsUsedByTLE: Object.freeze(['/chat-jump', '/hide', '/unhide']),
       actions: Object.freeze(['jump', 'range', 'quick-hide']),
       getStatus: () => Object.freeze({
