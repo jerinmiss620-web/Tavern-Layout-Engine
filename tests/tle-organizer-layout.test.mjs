@@ -29,7 +29,7 @@ test('Organizer mobile heading reads title, page tabs, then tools', () => {
 });
 
 test('Companion plan default/apply actions are mounted in the title row', () => {
-    const start = companion.indexOf('  function companionRefreshList() {');
+    const start = companion.indexOf('  function companionRefreshList(');
     const end = companion.indexOf('  function companionBuildWorldInfoPicker(', start);
     assert.ok(start >= 0 && end > start, 'companion plan renderer exists');
     const renderer = companion.slice(start, end);
