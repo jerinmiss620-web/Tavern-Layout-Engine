@@ -129,7 +129,7 @@ clock += 10;
 
 const report = sampler.stop();
 assert.equal(report.reportType, 'Tavern Layout Engine Performance Sample');
-assert.equal(report.reportVersion, 3);
+assert.equal(report.reportVersion, 4);
 assert.equal(report.runtime.longTaskApiAvailable, true);
 assert.equal(report.runtime.longTaskAttributionAvailable, true);
 assert.equal(report.runtime.longTaskCount, 207);
@@ -229,8 +229,48 @@ assert.equal(fallbackReport.generation.eventsObserved, false);
 assert.equal(fallbackReport.generation.streamingEvidence.status, 'tracking-unavailable');
 assert.equal(fallbackObservers.find(observer => observer.options?.type === 'longtask')?.disconnected, true);
 
-console.log('TLE performance sampler tests passed.');
-
+const preGenerationSampler = createTLEPerformanceSampler(fakeWindow);
+preGenerationSampler.start();
+const preGenerationLongTaskObserver = observers.filter(observer => observer.options?.type === 'longtask' && !observer.disconnected).at(-1);
+const preGenerationFrameObserver = observers.filter(observer => observer.options?.type === 'long-animation-frame' && !observer.disconnected).at(-1);
+preGenerationLongTaskObserver.callback({
+  getEntries: () => [{ startTime: clock - 20, duration: 10, name: 'self', attribution: [] }],
+});
+preGenerationFrameObserver.callback({
+  getEntries: () => [{
+    startTime: clock - 20, duration: 10, blockingDuration: 0, renderStart: clock - 10,
+    styleAndLayoutStart: clock - 10, scripts: [],
+  }],
+});
+clock += 10;
+eventSource.emit('generation-started', 'normal', {}, false);
+clock += 5;
+preGenerationLongTaskObserver.callback({
+  getEntries: () => [{ startTime: clock - 10, duration: 10, name: 'self', attribution: [] }],
+});
+preGenerationFrameObserver.callback({
+  getEntries: () => [{
+    startTime: clock - 10, duration: 10, blockingDuration: 0, renderStart: clock - 5,
+    styleAndLayoutStart: clock - 5, scripts: [],
+  }],
+});
+clock += 10;
+eventSource.emit('generation-ended');
+const preGenerationReport = preGenerationSampler.stop();
+assert.equal(preGenerationReport.reportVersion, 4);
+assert.equal(preGenerationReport.generation.preGenerationEventsReclassifiedAsOutside, true);
+assert.equal(preGenerationReport.generation.longTasksOutsideGeneration, 1);
+assert.equal(preGenerationReport.generation.longTaskDurationOutsideGenerationMs, 10);
+assert.equal(preGenerationReport.generation.longTasksGenerationUnknown, 0);
+assert.equal(preGenerationReport.longTasks[0].duringGeneration, false);
+assert.equal(preGenerationReport.generation.longAnimationFramesOutsideGeneration, 1);
+assert.equal(preGenerationReport.generation.longAnimationFrameDurationOutsideGenerationMs, 10);
+assert.equal(preGenerationReport.generation.longAnimationFramesGenerationUnknown, 0);
+assert.equal(preGenerationReport.longAnimationFrames[0].duringGeneration, false);
+assert.equal(preGenerationReport.generation.longTasksDuringGeneration, 1);
+assert.equal(preGenerationReport.generation.longAnimationFramesDuringGeneration, 1);
+assert.equal(preGenerationReport.longTasks[1].duringGeneration, true);
+assert.equal(preGenerationReport.longAnimationFrames[1].duringGeneration, true);
 
 const silentSampler = createTLEPerformanceSampler(fakeWindow);
 const silentStart = silentSampler.start();
@@ -243,3 +283,5 @@ assert.equal(silentReport.generation.eventSubscriptionAvailable, true);
 assert.equal(silentReport.generation.eventsObserved, false);
 assert.equal(silentReport.generation.streamingEvidence.status, 'no-generation-observed');
 assert.equal(silentReport.generation.longTasksGenerationUnknown, 1);
+
+console.log('TLE performance sampler tests passed.');
