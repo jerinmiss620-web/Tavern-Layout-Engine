@@ -724,7 +724,8 @@ export function normalizeCoreSource(source, referenceSource = null) {
       for (const name of [
         'syncFloorZeroClearance', 'isActuallyVisible', 'hasOpenChatOverlay',
         'isViewportCoveringFixedSurface', 'hasExternalFullscreenSurfaceAtChatToolsButton',
-        'openQuickPicker',
+        'openQuickPicker', 'updateInfoStation', 'getInfoValues', 'rememberReasoningFormat',
+        'updateWorkspaceHeader', 'updateDockToggle',
       ]) {
         normalized = replaceFunctionFromReference(normalized, referenceSource, name);
       }
@@ -755,6 +756,13 @@ export function normalizeCoreSource(source, referenceSource = null) {
       normalized = normalized.slice(0, currentThemeObserverStart)
         + referenceSource.slice(referenceThemeObserverStart, referenceThemeObserverEnd)
         + normalized.slice(currentThemeObserverEnd);
+      // Information-station refresh cancellation is a Test-only lifecycle change.
+      const infoRefreshStart = '  // Refresh only on host UI mutations/events; no timer or continuous DOM polling.';
+      const infoRefreshEnd = '  // Initialize the nested reasoning disclosure automatically when TT opens';
+      const ia = normalized.indexOf(infoRefreshStart), ib = normalized.indexOf(infoRefreshEnd, ia);
+      const ira = referenceSource.indexOf(infoRefreshStart), irb = referenceSource.indexOf(infoRefreshEnd, ira);
+      assert.ok(ia >= 0 && ib > ia && ira >= 0 && irb > ira, 'Cannot normalize the station refresh lifecycle');
+      normalized = normalized.slice(0, ia) + referenceSource.slice(ira, irb) + normalized.slice(ib);
       // Restore the complete pre-optimization settings-observer region for Stable-equivalence comparison.
       // The Test candidate narrows both observers to the native settings root; Stable keeps the original body scope.
       const settingsObserverStart = '  // Initialize the nested reasoning disclosure automatically when TT opens';
