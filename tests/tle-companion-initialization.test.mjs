@@ -41,9 +41,11 @@ function section(text, startMarker, endMarker) {
 // Existing schedule and manual-hold semantics remain unchanged. Prompt-entry state is an intentional
 // extension of the catalog/application engine and has dedicated identifier/role-isolation tests.
 const fieldCatalog = section(source, '  const COMPANION_FIELDS = [', '  const companionRuntime = {');
-for (const id of ['profile','source','model','preset','reasoning','worldInfo','theme']) {
+for (const id of ['profile','model','preset','reasoning','worldInfo','theme']) {
   assert.match(fieldCatalog, new RegExp("id: '" + id + "'"));
 }
+assert.doesNotMatch(fieldCatalog, /id: 'source'/,
+  'API source is owned by the native connection profile and must not be a separate Companion field.');
 assert.match(fieldCatalog, /id: 'promptEntries', name: '预设条目开关', type: 'promptEntries'/,
   'the role-specific prompt entry field is an intentional catalog extension');
 assert.equal(

@@ -164,7 +164,6 @@ export default function createSessionCompanionModule(context) {
   const COMPANION_PROMPT_BRIDGE_KEY = '__TLE_COMPANION_PROMPT_SAVE_BRIDGE_V1__';
   const COMPANION_FIELDS = [
     { id: 'profile', name: '连接配置', type: 'api' },
-    { id: 'source', name: '接口来源', type: 'api' },
     { id: 'model', name: '模型', type: 'api' },
     { id: 'preset', name: '预设', type: 'preset' },
     { id: 'promptEntries', name: '预设条目开关', type: 'promptEntries' },
@@ -235,7 +234,6 @@ export default function createSessionCompanionModule(context) {
   }
   function companionEntryId(field, item) {
     if (field.id === 'profile') return item.selectId === 'connection_profiles';
-    if (field.id === 'source') return item.selectId === 'chat_completion_source';
     if (field.id === 'model') return item.section === '模型';
     return true;
   }
@@ -741,11 +739,47 @@ export default function createSessionCompanionModule(context) {
       return { changed: 0, issue: error?.message || String(error) };
     }
   }
-  async function companionPromptPreflight(plan, role) {
+  async function companionEnsurePromptPreset(plan, role, saved) {
+    const targetPreset = String(saved?.presetName || '').trim();
+    if (!targetPreset) throw new Error('角色专属条目没有记录所属预设，无法安全应用。');
+    const explicitPreset = plan?.fields?.preset;
+    if (explicitPreset) {
+      const explicitNames = [explicitPreset.label, explicitPreset.value]
+        .map(value => String(value ?? '').trim()).filter(Boolean);
+      if (!explicitNames.includes(targetPreset)) {
+        throw new Error('方案预设「' + (explicitPreset.label || explicitPreset.value || '未知')
+          + '」与角色专属条目记录的预设「' + targetPreset + '」不一致。为避免恢复到错误预设，已停止该项。');
+      }
+    }
+    let current = await companionPromptManager(true);
+    if (current.presetName === targetPreset) return { changed: false, prepared: current };
+    const catalog = await resourceCatalog.list('preset', { mount: true, signal });
+    if (signal.aborted || companionCurrentRole()?.key !== role.key) throw new Error('角色已切换，停止加载方案预设。');
+    const choice = (Array.isArray(catalog) ? catalog : []).find(item =>
+      item.selectId === 'settings_preset_openai' && !item.disabled
+      && [item.label, item.value].some(value => String(value ?? '').trim() === targetPreset));
+    if (!choice) throw new Error('当前酒馆的对话补全预设列表中找不到「' + targetPreset + '」。请确认该预设仍存在。');
+    await resourceCatalog.applyChoice('preset', choice, signal);
+    if (signal.aborted || companionCurrentRole()?.key !== role.key) throw new Error('角色已切换，停止加载方案预设。');
+    const module = await companionPromptLoadModule();
+    try { await module?.getPresetApplicationPromise?.(); }
+    catch (error) { throw new Error('预设「' + targetPreset + '」切换尚未完成：' + (error?.message || error)); }
+    for (let attempt = 0; attempt < 20 && !signal.aborted; attempt++) {
+      current = await companionPromptManager(true);
+      if (current.presetName === targetPreset) return { changed: true, prepared: current };
+      if (attempt < 19) await new Promise(resolve => HOST_WIN.setTimeout(resolve, 50));
+    }
+    throw new Error('已请求加载预设「' + targetPreset + '」，但酒馆尚未确认该预设及其条目列表加载完成。');
+  }
+
+  async function companionPromptPreflight(plan, role, prepared = null) {
     const saved = plan?.fields?.promptEntries?.byRole?.[role.key];
     if (!saved) return null;
     try {
-      const { manager, presetName, strategy } = await companionPromptManager(true);
+      const resolved = prepared?.manager && prepared.presetName === saved.presetName
+        ? prepared
+        : await companionPromptManager(true);
+      const { manager, presetName, strategy } = resolved;
       if (!saved.presetName || saved.presetName !== presetName) {
         return { skippedReason: '方案记录的预设为「' + (saved.presetName || '未知') + '」，当前加载的是「' + (presetName || '未知') + '」。请先加载方案对应的预设，或重新读取当前条目状态。' };
       }
@@ -1505,7 +1539,7 @@ export default function createSessionCompanionModule(context) {
     nameInput.maxLength = 64;
     nameInput.value = source ? source.name + (duplicate ? ' · 副本' : '') : '新方案';
     nameLabel.append(nameInput);
-    form.append(nameLabel, quickUI.node('p', 'tle-muted', '未勾选的项目保持原样。预设条目只记录标识与开关，正文、名称和排序跟随原生预设；请先在原生提示词管理器调整，再读取当前状态。全局世界书支持多选；壁纸自动跟随 UI 主题。'));
+    form.append(nameLabel, quickUI.node('p', 'tle-muted', '未勾选的项目保持原样。预设条目只记录标识与开关，正文、名称和排序跟随原生预设；应用条目方案时会先自动加载快照所属预设。全局世界书支持多选；壁纸自动跟随 UI 主题。'));
     const rows = COMPANION_FIELDS.map(field => {
       const item = companionEditorRow(field, catalogs, fields[field.id], role, !source || replaceCurrent);
       form.append(item.line);
@@ -1750,12 +1784,6 @@ export default function createSessionCompanionModule(context) {
       if (![...select.options].some(option => option.value)) return '连接配置列表尚未加载或为空';
       return '当前连接配置列表中找不到该配置';
     }
-    if (field.id === 'source') {
-      const select = quickUI.select('chat_completion_source');
-      if (!select) return '接口来源控件尚未加载；原生 API 设置尚未就绪';
-      if (![...select.options].some(option => option.value)) return '接口来源列表尚未加载或为空';
-      return '当前接口来源列表中找不到该来源';
-    }
     if (field.id === 'model') {
       const modelSelects = quickUI.modelSelects();
       const hasModelOptions = modelSelects.some(select => [...select.options].some(option => option.value));
@@ -1838,13 +1866,18 @@ export default function createSessionCompanionModule(context) {
         throw new Error('无法安全恢复上一角色的原始预设条目状态，已停止应用新方案，避免角色状态串用或污染原始预设。' + resetResult.issue);
       }
       if (resetResult.changed) finished++;
-      const promptPreflight = await companionPromptPreflight(plan, role);
+      let presetFieldApplied = false;
       for (const field of COMPANION_FIELDS) {
         const target = plan.fields[field.id];
         if (!target) continue;
         if (signal.aborted || companionCurrentRole()?.key !== role.key) throw new Error('角色已切换，停止应用旧方案。');
         try {
           if (field.id === 'promptEntries') {
+            const savedPromptState = target?.byRole?.[role.key];
+            if (!savedPromptState) continue;
+            const presetReady = await companionEnsurePromptPreset(plan, role, savedPromptState);
+            if (presetReady.changed && !presetFieldApplied) finished++;
+            const promptPreflight = await companionPromptPreflight(plan, role, presetReady.prepared);
             if (promptPreflight?.skippedReason) {
               skipped.push({ name: field.name, target: '角色专属条目', reason: promptPreflight.skippedReason });
               continue;
@@ -1872,8 +1905,8 @@ export default function createSessionCompanionModule(context) {
             }
             continue;
           }
-          // Read each field afresh: changing an API profile/source can rebuild the
-          // model selector, so a cached API catalog would be stale for the next field.
+          // Read each field afresh: changing the API connection profile can rebuild
+          // the model selector, so a cached API catalog would be stale for the next field.
           const catalog = await resourceCatalog.list(field.type, { mount: field.type === 'api' || field.type === 'preset', signal });
           if (signal.aborted || companionCurrentRole()?.key !== role.key) throw new Error('角色已切换，停止应用旧方案。');
           const fresh = (Array.isArray(catalog) ? catalog : [])
@@ -1881,6 +1914,7 @@ export default function createSessionCompanionModule(context) {
           if (!fresh) throw new Error('');
           if (fresh.disabled) throw new Error('该选项当前被宿主控件禁用');
           await resourceCatalog.applyChoice(field.type, fresh, signal);
+          if (field.id === 'preset') presetFieldApplied = true;
           finished++;
         } catch (error) {
           // Role changes and teardown are cancellation, not a missing plan item.
@@ -2181,7 +2215,7 @@ export default function createSessionCompanionModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.5',
+      version: '1.0.6',
       getStatus: () => Object.freeze({
         roleKey: companionRuntime.lastRole || null,
         planCount: companionRead().plans.length,
