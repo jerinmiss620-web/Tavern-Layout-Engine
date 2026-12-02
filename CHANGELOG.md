@@ -1,3 +1,9 @@
+## 2026-12-02 · Performance phase 4C · Test Core v0.3.361
+
+- Gallery Home 原生设置弹窗观察器从 document.body 全子树监听收窄为 body 直接子节点 childList 监听，避免聊天楼层和普通子树变化触发弹窗观察器。
+- 初始化仍扫描现有 dialog.popup；新增 body 节点仍检查自身及新包装容器内的弹窗；移除弹窗或包装容器仍执行清理。
+- Test Gallery Home 模块升级至 1.1.21；Stable API v2 仍固定使用 1.1.20，Stable Core 与 Stable Manifest 不变。
+
 ## 2026-12-02 · Performance phase 4B · Test Core v0.3.360
 
 - Core Chat Shortcut body MutationObserver 回调改为直接遍历 MutationRecord 节点列表，移除临时数组展开和重复创建的筛选函数。
