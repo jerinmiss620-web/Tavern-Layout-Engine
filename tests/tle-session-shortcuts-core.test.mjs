@@ -41,7 +41,7 @@ assert.match(refresh, /tleChatContextAvailable/);
 assert.match(refresh, /tleChatToolsEnabled/);
 assert.match(refresh, /!chatToolsEnabled && !requiresEllipsis/,
   'The ellipsis must remain available for mobile swipe/double-click shortcuts when Session Hero is disabled.');
-assert.match(refresh, /button\.hidden = !hasChatContext/,
+assert.match(refresh, /const hidden = !hasChatContext \|\| \(!chatToolsEnabled && !requiresEllipsis\);[\s\S]*?if \(button\.hidden !== hidden\) button\.hidden = hidden;/,
   'The native button must still respect chat context and blocking overlays.');
 
 const drawerGuard = functionBlock('protectRailPress');
