@@ -1,3 +1,10 @@
+## 2026-12-03 · Stable Core v0.3.368 晋升候选
+
+- 将 PR #95 已通过 main CI 46927645589 的 Core 原始字节与 9 个生产模块晋升正式通道；没有新的运行时代码修改。
+- Stable Loader 0.3.7、Test Loader 0.3.8、Bootstrap 1.0.6 与 legacy manifest 不变。
+- 独立 HD Avatar 与 Core Services Smoke 继续仅用于 Test；内置头像 fallback 随 Core 晋升。
+- 正式版候选完整 CI、远程更新链与合并后 main CI 是发布门槛；实机主题覆盖不由自动化替代。
+
 ## 2026-12-01 · Repository artifact and branch cleanup
 
 - PR #70 removed superseded historical Core/Test release payloads while retaining CHANGELOGs and immutable Git history; the tested Stable Loader Runtime 0.3.6 source was moved byte-for-byte into `tests/fixtures/legacy/` and its regression test updated.
