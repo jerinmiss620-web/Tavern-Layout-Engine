@@ -1,3 +1,10 @@
+## 2026-12-02 · Performance phase 4A · Test Core v0.3.359
+
+- HD Avatar Engine 将普通 DOM 变化改为增量处理：新增头像只扫描新增节点，头像属性变化只处理对应图片；首次启动仍保留完整扫描。
+- Test-only avatar.hd@1.0.1 与 Core fallback 同步，保留 TT 原生头像绕过、AvatarDeblur 兼容、临时身份头像排除、失败回退与卸载恢复。
+- 新增回归检查，确保动态头像正常加载，且增量插入不会触发 document-wide avatar querySelectorAll。
+- Stable Core v0.3.351、Stable Loader 0.3.7、Test Loader 0.3.8、Bootstrap 1.0.6 不变。
+
 ## 2026-12-02 · Test modules · Session tab guidance and measured performance follow-up
 
 - 配套侠新增首行 `small` 说明，解释角色专属方案、切换自动应用与日夜时段方案；伪装侠新增首行 `small` 说明，解释名称/正文替换、头像覆盖、多方案保存及卸除恢复。
