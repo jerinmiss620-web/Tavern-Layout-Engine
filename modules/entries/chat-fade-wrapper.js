@@ -57,9 +57,9 @@ export default function createChatFadeModule(context) {
   signal.addEventListener('abort', destroy, { once: true });
   return {
     api: Object.freeze({
-      version: '1.0.0',
+      version: '1.0.1',
       create,
-      getStatus: () => Object.freeze({ version: '1.0.0', activeInstances: instances.size }),
+      getStatus: () => Object.freeze({ version: '1.0.1', activeInstances: instances.size }),
     }),
     destroy,
   };
