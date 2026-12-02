@@ -7,6 +7,7 @@ export function createTLEPerformanceSampler(hostWindow) {
   let generationCleanups = [];
   let consumeLongTasks = null;
   let consumeLongFrames = null;
+  const verifiedModuleSources = new Map();
 
   const MAX_LONG_TASK_DETAILS = 200;
   const MAX_LONG_ANIMATION_FRAMES = 120;
@@ -77,17 +78,31 @@ export function createTLEPerformanceSampler(hostWindow) {
     return /^[A-Za-z_$][A-Za-z0-9_$.]{0,100}$/.test(name) ? name : '[anonymous-or-redacted]';
   }
 
+  // Only the verified TLE module loader registers its own Blob sources.
+  function registerVerifiedModuleSource(url, id, version) {
+    if (typeof url !== 'string' || !url.startsWith('blob:') || url.length > 2048 || !/^[a-z0-9][a-z0-9._-]{0,99}$/i.test(id) || !/^\d+\.\d+\.\d+$/.test(version)) return;
+    if (verifiedModuleSources.size >= 256 && !verifiedModuleSources.has(url)) verifiedModuleSources.delete(verifiedModuleSources.keys().next().value);
+    verifiedModuleSources.set(url, { moduleId: id, moduleVersion: version });
+  }
+
   // Raw identifiers are private, bounded, sample-local and never serialized.
   function identifySource(value) {
     const raw = String(value || '');
     if (!raw) return { id: 'unavailable', source: '', owner: 'unknown', evidence: 'source-not-exposed' };
-    let key = raw.slice(0, 2048), source = safeScriptSource(raw);
+    const key = (/^https?:/i.test(raw) ? raw.split(/[?#]/, 1)[0] : raw).slice(0, 2048);
+    const known = active.sourceIdentities.get(key);
+    if (known) return known;
+    if (active.sourceIdentities.size >= MAX_SOURCE_IDENTITIES) {
+      active.sourceIdentityOverflow += 1;
+      return { id: 'overflow', source: '[source-limit]', owner: 'unknown', evidence: 'identity-limit' };
+    }
+    const verified = verifiedModuleSources.get(raw);
+    let source = safeScriptSource(raw);
     let owner = 'unknown', evidence = 'unresolved';
     try {
       const url = new URL(raw, win.location?.href);
       const path = url.pathname || '';
       if (url.protocol === 'http:' || url.protocol === 'https:') {
-        key = raw.split(/[?#]/, 1)[0].slice(0, 2048);
         const sameOrigin = Boolean(url.origin && url.origin === new URL(win.location?.href).origin);
         if (/(?:^|\/)jerinmiss620-web\/Tavern-Layout-Engine(?:@[^/]+)?\//i.test(path) &&
             /^(?:raw\.githubusercontent\.com|cdn\.jsdelivr\.net|github\.com)$/i.test(url.hostname || '')) {
@@ -102,13 +117,8 @@ export function createTLEPerformanceSampler(hostWindow) {
       } else if (url.protocol === 'blob:') { evidence = 'opaque-blob-identity'; }
       else if (/extension:$/.test(url.protocol)) { owner = 'browser-extension'; evidence = 'extension-protocol'; }
     } catch {}
-    const known = active.sourceIdentities.get(key);
-    if (known) return known;
-    if (active.sourceIdentities.size >= MAX_SOURCE_IDENTITIES) {
-      active.sourceIdentityOverflow += 1;
-      return { id: 'overflow', source: '[source-limit]', owner: 'unknown', evidence: 'identity-limit' };
-    }
-    const identity = { id: 's' + (active.sourceIdentities.size + 1), source, owner, evidence };
+    if (verified) { source = '[TLE module] ' + verified.moduleId; owner = 'tle-module'; evidence = 'verified-loader-registration'; }
+    const identity = { id: 's' + (active.sourceIdentities.size + 1), source, owner, evidence, ...(verified || {}) };
     active.sourceIdentities.set(key, identity);
     return identity;
   }
@@ -176,7 +186,7 @@ export function createTLEPerformanceSampler(hostWindow) {
       const duration = Math.max(0, Number(script?.duration) || 0);
       const forced = Math.max(0, Number(script?.forcedStyleAndLayoutDuration) || 0);
       const pause = Math.max(0, Number(script?.pauseDuration) || 0);
-      const meta = { sourceId: identity.id, source: identity.source, owner: identity.owner, evidence: identity.evidence };
+      const meta = { sourceId: identity.id, source: identity.source, owner: identity.owner, evidence: identity.evidence, ...(identity.moduleId ? { moduleId: identity.moduleId, moduleVersion: identity.moduleVersion } : {}) };
       const functionMeta = { ...meta, function: fn, sourceCharPosition: position, sourceLineNumber: line, sourceColumnNumber: column };
       const functionKey = JSON.stringify([identity.id, fn, position, line, column]);
       addRank(active.sourceRanks, identity.id, meta, duration, forced, pause, during);
@@ -946,8 +956,9 @@ export function createTLEPerformanceSampler(hostWindow) {
     longAnimationFrameObserver = null;
     clearGenerationEvents();
     active = null;
+    verifiedModuleSources.clear();
     return report;
   }
 
-  return Object.freeze({ start, stop, snapshot, wrapObserver, measure, destroy, isActive: () => Boolean(active) });
+  return Object.freeze({ start, stop, snapshot, wrapObserver, measure, registerVerifiedModuleSource, destroy, isActive: () => Boolean(active) });
 }
