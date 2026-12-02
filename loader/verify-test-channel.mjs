@@ -129,7 +129,7 @@ const chatFade = moduleManifest.modules.find(module => module.id === 'chat.fade'
 const chatScrollBottom = moduleManifest.modules.find(module => module.id === 'chat.scroll-bottom');
 assert.ok(sessionMask && sessionCompanion && organizerContent && galleryHome && chatFade, 'Session Mask, Companion, Organizer Content, Gallery Home and Chat Fade are required.');
 assert.equal(sessionFloor.version, '1.0.7');
-assert.equal(sessionMask.version, '1.0.4');
+assert.equal(sessionMask.version, '1.0.5');
 assert.equal(sessionMask.parent_id, 'session');
 assert.equal(sessionCompanion.parent_id, 'session');
 assert.equal(sessionCompanion.version, '1.0.5');
