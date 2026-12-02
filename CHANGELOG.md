@@ -1,3 +1,11 @@
+## 2026-12-02 · Performance diagnosis v3 · Test Core v0.3.363
+
+- Long Task / Long Animation Frame 总量继续完整累计；达到明细上限后跳过后续脚本归因与 TLE 活动重叠扫描，限制诊断器自身的额外工作量。
+- 生成事件按每轮独立记录；区分监听器注册成功与真实生成事件到达。没有生成事件时，长任务分类为未知，不再错误归为生成外。
+- 每轮生成单独记录流式事件证据；没有观察到流式事件不再被解释为确定的非流式状态。
+- 报告新增 sampleWindow / generationWindow 每分钟归一化指标，避免不同采样时长直接比较原始计数。
+- Test Core v0.3.363；Test Loader 0.3.8、Stable Core v0.3.351、Stable Loader 0.3.7、Bootstrap 1.0.6 与独立模块不变。
+
 ## 2026-12-02 · Performance diagnosis · Test Core v0.3.362
 
 ## 2026-12-02 · Test-only 配套侠 1.0.6 · 预设恢复回归修复
