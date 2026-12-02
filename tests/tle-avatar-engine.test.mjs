@@ -89,6 +89,13 @@ const pathOf = img => new URL(img.getAttribute('src'), 'https://tavern.test/').p
   assert.equal(chatChar.getAttribute('loading'), 'lazy');
   assert.equal(chatChar.getAttribute('decoding'), 'async');
 
+  // A local avatar insertion must not trigger another document-wide querySelectorAll scan.
+  let documentWideScans = 0;
+  const nativeQuerySelectorAll = dom.window.document.querySelectorAll.bind(dom.window.document);
+  dom.window.document.querySelectorAll = selector => {
+    if (selector === '.mesAvatarWrapper img, #right-nav-panel #avatar-and-name-block .expander #avatar_div img, #right-nav-panel #rm_print_characters_block .character_select > .avatar img, #user_avatar_block > .avatar-container > .avatar img, .freesia-gallery-avatar img, .freesia-gallery-avatar-frame img, .freesia-gallery-detail-avatar img') documentWideScans++;
+    return nativeQuerySelectorAll(selector);
+  };
   const added = dom.window.document.createElement('div');
   added.className = 'freesia-gallery-avatar';
   added.innerHTML = '<img id="dynamic-gallery" src="' + thumb('avatar', 'dynamic.png') + '">';
@@ -96,6 +103,7 @@ const pathOf = img => new URL(img.getAttribute('src'), 'https://tavern.test/').p
   await new Promise(resolve => setTimeout(resolve, 35));
   assert.equal(pathOf(dom.window.document.getElementById('dynamic-gallery')), '/characters/dynamic.png',
     'New gallery avatars must be upgraded without polling');
+  assert.equal(documentWideScans, 0, 'Incremental avatar insertion must not rescan the whole document');
 
   const addedFrame = dom.window.document.createElement('div');
   addedFrame.className = 'freesia-gallery-avatar-frame';
