@@ -2,16 +2,16 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "stable",
-  "latest_version": "0.3.368",
+  "latest_version": "0.3.369",
   "minimum_loader_version": "0.3.7",
   "release": {
-    "version": "0.3.368",
-    "source_path": "releases/v0.3.368/TLE.js",
-    "source_commit": "06f267c8d980f85bef07fd9b600b7711794c347d",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/06f267c8d980f85bef07fd9b600b7711794c347d/releases/v0.3.368/TLE.js",
-    "changelog_path": "releases/v0.3.368/CHANGELOG.md",
-    "sha256": "6a0be37c0ab394d00f5b3f7d1cc7068df51d2b1638a58a2c34a4be6adb6cb73b",
-    "size_bytes": 1008163
+    "version": "0.3.369",
+    "source_path": "releases/v0.3.369/TLE.js",
+    "source_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/13cba196d752a6b28ceda41b8c86c82a9c46dc9b/releases/v0.3.369/TLE.js",
+    "changelog_path": "releases/v0.3.369/CHANGELOG.md",
+    "sha256": "2509d213d85d27d12c6a14367b4f00fc10aa93ea5b15dbd6fcc4cb3eaec070e3",
+    "size_bytes": 1008594
   },
-  "notes": "Stable Core v0.3.368：晋升已验证 Test Core 原始字节与 9 个生产模块；Stable Loader Runtime v0.3.9 修复可变分支清单的陈旧 CDN 路由，Bootstrap 1.0.6 不变。"
+  "notes": "Stable Core v0.3.369：模块内部版本列表准确显示内置桃mini 4.5.14；头像运行逻辑与 9 个生产模块固定引用不变。Stable Loader 0.3.9、Bootstrap 1.0.6 不变。"
 }

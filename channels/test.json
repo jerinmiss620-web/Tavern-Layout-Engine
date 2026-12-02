@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.368",
+  "latest_version": "0.3.369",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.368",
-    "source_path": "test-releases/v0.3.368/TLE.js",
-    "source_commit": "7a8228abf905b37ad8c81c9bb19a310f88ffafc7",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7a8228abf905b37ad8c81c9bb19a310f88ffafc7/test-releases/v0.3.368/TLE.js",
-    "changelog_path": "test-releases/v0.3.368/CHANGELOG.md",
-    "size_bytes": 1008163,
-    "sha256": "6a0be37c0ab394d00f5b3f7d1cc7068df51d2b1638a58a2c34a4be6adb6cb73b"
+    "version": "0.3.369",
+    "source_path": "test-releases/v0.3.369/TLE.js",
+    "source_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/13cba196d752a6b28ceda41b8c86c82a9c46dc9b/test-releases/v0.3.369/TLE.js",
+    "changelog_path": "test-releases/v0.3.369/CHANGELOG.md",
+    "size_bytes": 1008594,
+    "sha256": "2509d213d85d27d12c6a14367b4f00fc10aa93ea5b15dbd6fcc4cb3eaec070e3"
   },
-  "status": "TEST Core v0.3.368 · Phase 6 information station and Companion optimization",
+  "status": "TEST Core v0.3.369 · 高清头像引擎内置版显示修正",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.368：信息站、配套侠 1.0.9 与生命周期优化；Stable Loader 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6。"
+  "notes": "Test Core v0.3.369：模块内部版本列表按实际运行 API 显示内置桃mini版本；独立 Test avatar.hd 仍保留独立模块版本。Test Loader 0.3.8、Stable Loader 0.3.9、Bootstrap 1.0.6 不变。"
 }
