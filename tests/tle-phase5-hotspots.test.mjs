@@ -176,4 +176,32 @@ assert.ok(labels.includes('core.quick-picker.character.catalog-revalidate'));
 assert.ok(labels.includes('core.quick-picker.character.apply'));
 dom.window.close();
 
-console.log('TLE Phase 5 Core geometry, shortcut hit tests, and quick picker regressions passed.');
+// Role change reads one snapshot for both the visible list and auto-selection.
+const companionSource = readFileSync(new URL('../modules/src/session-companion.js', import.meta.url), 'utf8');
+const changeStart = companionSource.indexOf('  function companionOnChatChanged(');
+const changeEnd = companionSource.indexOf('  function companionQueueStartupRestore(', changeStart);
+assert.ok(changeStart >= 0 && changeEnd > changeStart);
+let pendingRoleChange, reads = 0, reset = 0;
+const role = { key: 'new-role', name: 'New role' }, data = { plans: [], scheduleTokens: {} };
+const companion = {
+  HOST_WIN: { clearTimeout() {}, setTimeout(fn) { pendingRoleChange = fn; return 1; } },
+  companionRuntime: { timer: 0, lastRole: 'old-role', lastScheduleToken: '', startupRestorePending: false },
+  signal: { aborted: false }, PAGE_ID: 'session.companion',
+  state: { chatTools: { open: true, page: 'session.companion' } },
+  companionCurrentRole: () => role,
+  companionRead: () => { reads++; return data; },
+  companionRefreshList: (snapshot, current) => { assert.equal(snapshot, data); assert.equal(current, role); },
+  companionAutoTarget: (snapshot, current) => { assert.equal(snapshot, data); assert.equal(current, role); return null; },
+  companionArmSchedule() {},
+  companionShouldAutoApply: () => false,
+  chatContext: { isGenerating: () => false },
+  companionPromptResetOverlay: () => { reset++; },
+};
+vm.runInNewContext(companionSource.slice(changeStart, changeEnd) + '\nglobalThis.onChange = companionOnChatChanged;', companion);
+companion.onChange();
+pendingRoleChange();
+assert.equal(reads, 1);
+assert.equal(reset, 1, 'a real role change must still restore the prior overlay');
+assert.equal(companion.companionRuntime.lastRole, role.key);
+
+console.log('TLE Phase 5 Core geometry, shortcut hit tests, quick picker and Companion regressions passed.');
