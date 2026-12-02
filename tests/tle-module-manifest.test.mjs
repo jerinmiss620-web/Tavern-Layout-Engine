@@ -40,7 +40,7 @@ assert.equal(test.modules.length, 11, 'Test manifest must contain the existing t
 const pilot = test.modules.find(module => module.id === 'avatar.hd');
 const smoke = test.modules.find(module => module.id === 'core.services-smoke');
 assert.equal(pilot.id, 'avatar.hd');
-assert.equal(pilot.version, '1.0.0');
+assert.equal(pilot.version, '1.0.1');
 assert.equal(pilot.api_version, 1);
 assert.equal(pilot.settings_schema_version, 1);
 assert.match(pilot.source_commit, /^[a-f0-9]{40}$/);
