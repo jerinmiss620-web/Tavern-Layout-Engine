@@ -286,6 +286,7 @@ assert.equal(silentReport.generation.longTasksGenerationUnknown, 1);
 
 // A late expensive source must survive detail overflow, with private Blob identity.
 const profiler = createTLEPerformanceSampler(fakeWindow);
+profiler.registerVerifiedModuleSource('blob:https://example.test/PRIVATE_MODULE_C', 'session.floor', '1.0.7');
 profiler.start();
 const frameObserver = observers.filter(o => o.options?.type === 'long-animation-frame' && !o.disconnected).at(-1);
 const taskObserver = observers.filter(o => o.options?.type === 'longtask' && !o.disconnected).at(-1);
@@ -295,15 +296,16 @@ frameObserver.callback({ getEntries: () => [
   ...Array.from({length: 130}, () => frame(60, [script('https://example.test/app.js?secret=foo', 10, 1)])),
   frame(900, [script('blob:https://example.test/PRIVATE_BLOB_A', 400, 24), script('blob:https://example.test/PRIVATE_BLOB_B', 300, 24)]),
   frame(80, []),
+  frame(90, [script('blob:https://example.test/PRIVATE_MODULE_C', 25, 30)]),
 ] });
 taskObserver.callback({ getEntries: () => [...Array.from({length: 210}, () => ({startTime: clock, duration: 60, name: 'self'})), {startTime: clock, duration: 800, name: 'self'}] });
 profiler.measure('test.sync-profile', () => { clock += 5; });
 const profile = profiler.stop();
-assert.equal(profile.attribution.framesProcessed, 132);
-assert.equal(profile.attribution.framesWithScriptEvidence, 131);
+assert.equal(profile.attribution.framesProcessed, 133);
+assert.equal(profile.attribution.framesWithScriptEvidence, 132);
 assert.equal(profile.attribution.framesWithoutScriptEvidence, 1);
-assert.equal(profile.attribution.scriptEntries, 132);
-assert.equal(profile.attribution.scriptDurationMs, 2000);
+assert.equal(profile.attribution.scriptEntries, 133);
+assert.equal(profile.attribution.scriptDurationMs, 2025);
 assert.equal(profile.attribution.worstLongFrames[0].durationMs, 900);
 assert.equal(profile.attribution.worstLongTasks[0].durationMs, 800);
 assert.equal(profile.attribution.longTaskContexts[0].calls, 211);
@@ -312,6 +314,20 @@ assert.equal(profile.attribution.functions.filter(x => x.sourceCharPosition === 
 assert.equal(profile.attribution.tleSynchronousWork[0].totalDurationMs, 5);
 assert.equal(profile.longAnimationFrames.length, 120);
 assert.ok(!JSON.stringify(profile).includes('PRIVATE_BLOB'));
+assert.ok(!JSON.stringify(profile).includes('PRIVATE_MODULE_C'));
+assert.equal(profile.attribution.sources.find(x => x.moduleId === 'session.floor').evidence, 'verified-loader-registration');
+assert.equal(profile.attribution.sources.find(x => x.moduleId === 'session.floor').totalDurationMs, 25);
 assert.ok(!JSON.stringify(profile).includes('secret=foo'));
 assert.equal(fallbackReport.attribution.status, 'loaf-unavailable');
+const cappedProfiler = createTLEPerformanceSampler(fakeWindow);
+cappedProfiler.start();
+const cappedFrameObserver = observers.filter(o => o.options?.type === 'long-animation-frame' && !o.disconnected).at(-1);
+cappedFrameObserver.callback({getEntries: () => [frame(1000, Array.from({length: 650}, (_, i) => script('blob:https://example.test/PRIVATE_' + i, 2, i)))]});
+const cappedProfile = cappedProfiler.stop();
+assert.equal(cappedProfile.attribution.scriptEntries, 650);
+assert.equal(cappedProfile.attribution.scriptDurationMs, 1300);
+assert.equal(cappedProfile.attribution.sourceIdentityOverflowEntries, 394);
+assert.equal(cappedProfile.attribution.sources.reduce((sum, row) => sum + row.totalDurationMs, 0), 1300);
+assert.equal(cappedProfile.attribution.functions.reduce((sum, row) => sum + row.totalDurationMs, 0), 1300);
+assert.ok(cappedProfile.attribution.functions.some(row => row.evidence === 'rank-limit'));
 console.log('TLE performance sampler tests passed.');
