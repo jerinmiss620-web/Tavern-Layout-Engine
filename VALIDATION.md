@@ -1,3 +1,9 @@
+## 2026-12-03 · Stable v0.3.368 published / historical artifact cleanup
+
+- PR #96 merged at `86cd0db12bfe8ff8de3c7a6c683a5555165851fe`. Candidate CI 46929489502, main CI 46929737825 and Test Loader compatibility feed sync 46929737836 all passed, including downloaded-byte update-chain replay. Stable and Test Core are v0.3.368; Loader and Bootstrap unchanged.
+- Performance phases 1–7 source/promotion complete; no repeat source audit or sampling required. Real-device theme coverage remains separate.
+- Cleanup candidate removes only 30 superseded Test payload files (15 source/disabled-import pairs, 29,426,990 bytes from the current tree), preserving their CHANGELOGs and immutable Git history. Retain Stable 0.3.351 and Test 0.3.367 for convenient rollback, both active 0.3.368 artifacts, all active manifests, pinned source commits, loaders, Bootstrap, and fixtures. Require full cleanup CI before merging. Branch cleanup remains separately guarded; never delete unmerged work or the compatibility feed.
+
 ## 2026-12-03 · Stable Core v0.3.368 晋升候选
 
 - 将 PR #95 已通过 main CI 46927645589 的 Core 原始字节与 9 个生产模块晋升正式通道；没有新的运行时代码修改。
