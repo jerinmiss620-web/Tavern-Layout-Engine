@@ -10,7 +10,7 @@ Updated: 2026-12-02
 - Stable Loader Runtime: `0.3.7` (unchanged).
 - Bootstrap: `1.0.6` (unchanged).
 - Legacy `modules/stable.json`: unchanged for Core v0.3.313 and earlier.
-- Current Test Core: `v0.3.365`; Test Loader: `0.3.8`.
+- Current Test Core: `v0.3.366`; Test Loader: `0.3.8`.
 - Current Test modules: `avatar.hd@1.0.1`, `gallery.home@1.1.21`, `session.floor@1.0.7`, `session.mask@1.0.5` (display name: 伪装侠), `session.companion@1.0.6`, `session.shortcuts@2.4.8`.
 - Stable Core `v0.3.351`, Stable Loader `0.3.7` and Bootstrap `1.0.6` remain unchanged.
 
@@ -191,3 +191,11 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Status: source, focused mock regression, Core, release artifacts and manifest committed; GitHub full CI and compat feed verification pending; not yet published. Stable, loader, Bootstrap and module pins unchanged. Resume from this branch, not another audit.
 
 - Implemented in branch: all delivered LoAF script entries aggregate independently of detail cap; bounded identity and rank maps with overflow; worst 20 events; verified loader module Blob ID/version mapping, opaque sample-local IDs for unregistered sources; Core deferred-work labels; observer processing overhead and panel top-three source summary. Focused mock tests passed including 132+ frames, late hot source, identity overflow and absence of exposed script details. Full call-stack ownership, complete instrumentation of all TLE functions and phase-specific rankings beyond generation overlap remain limitations, not falsely marked complete. No new user sampling required for source-level progress.
+
+
+## 2026-12-02 · Phase 5 measured-hotspot continuation (development only)
+
+- Baseline main `705887d` / Test v0.3.366, report v5: 120.9 s, 124 Long Tasks (17.89 s), 161 LoAF (29.14 s); second generation observed 4,705 stream events. User supplied the previous analysis; no additional baseline resampling is required.
+- Reported hotspots: Core chat-shortcut refresh 2,302 ms / 149 calls; floor-zero 915 ms; quick-picker click 1,034 ms; Companion role switch 502.7 ms; Fade 660 ms; Scroll Bottom 415 ms. These are attributed elapsed observations, not disjoint CPU shares.
+- This development checkpoint fixes sync generation classification, increases LoAF details to 200, and records actual Core version. Includes focused regression cases; full CI not yet verified. No channel promotion, release pin, Loader or Stable changes.
+- Next: instrument quick-picker catalog/render/apply; optimize Core chat-shortcut refresh and floor-zero first; then Fade, Scroll Bottom, Companion and quick-picker based on evidence. Treat IndexedDB elapsed waits separately. Preserve functionality and clean authoritative sources; verify full regression before publishing Test; one final comparable runtime sample after implementation.
