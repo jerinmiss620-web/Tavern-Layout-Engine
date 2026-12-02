@@ -63,7 +63,8 @@ const started = sampler.start();
 assert.equal(started.active, true);
 assert.equal(started.longTaskApiAvailable, true);
 assert.equal(started.longAnimationFrameApiAvailable, true);
-assert.equal(started.generationTrackingAvailable, true);
+assert.equal(started.generationEventSubscriptionAvailable, true);
+assert.equal(started.generationEventsObserved, false);
 const longTaskObserver = observers.find(observer => observer.options?.type === 'longtask');
 const longAnimationFrameObserver = observers.find(observer => observer.options?.type === 'long-animation-frame');
 assert.ok(longTaskObserver);
@@ -94,44 +95,54 @@ longTaskObserver.callback({
   getEntries: () => [
     { startTime: 12, duration: 52.5, name: 'self', attribution: [{ containerType: 'window' }] },
     { startTime: 18, duration: 74, name: 'self', attribution: [] },
+    ...Array.from({ length: 205 }, (_, index) => ({
+      startTime: 25 + index / 10, duration: 20, name: 'self', attribution: [],
+    })),
   ],
 });
 longAnimationFrameObserver.callback({
-  getEntries: () => [{
-    startTime: 14,
-    duration: 74,
-    blockingDuration: 44,
-    renderStart: 50,
-    styleAndLayoutStart: 60,
-    scripts: [{
-      sourceURL: 'https://example.test/app.js?token=secret#fragment',
-      sourceFunctionName: 'renderStream',
-      invoker: 'https://example.test/invoke.js?secret=1#hash',
-      invokerType: 'user-callback',
-      duration: 30,
-      executionStart: 16,
-      forcedStyleAndLayoutDuration: 4,
-      pauseDuration: 0,
-    }],
-  }],
+  getEntries: () => [
+    {
+      startTime: 14, duration: 74, blockingDuration: 44, renderStart: 50, styleAndLayoutStart: 60,
+      scripts: [{
+        sourceURL: 'https://example.test/app.js?token=secret#fragment',
+        sourceFunctionName: 'renderStream',
+        invoker: 'https://example.test/invoke.js?secret=1#hash',
+        invokerType: 'user-callback',
+        duration: 30, executionStart: 16, forcedStyleAndLayoutDuration: 4, pauseDuration: 0,
+      }],
+    },
+    ...Array.from({ length: 125 }, (_, index) => ({
+      startTime: 35 + index / 10, duration: 30, blockingDuration: 10,
+      renderStart: 40 + index / 10, styleAndLayoutStart: 45 + index / 10,
+      scripts: [{ sourceURL: 'https://example.test/overflow.js', sourceFunctionName: 'overflowWork', duration: 5 }],
+    })),
+  ],
 });
 clock += 10;
 eventSource.emit('generation-ended');
 clock += 10;
+eventSource.emit('generation-started', 'normal', {}, false);
+clock += 15;
+eventSource.emit('generation-stopped');
+clock += 10;
 
 const report = sampler.stop();
 assert.equal(report.reportType, 'Tavern Layout Engine Performance Sample');
-assert.equal(report.reportVersion, 2);
+assert.equal(report.reportVersion, 3);
 assert.equal(report.runtime.longTaskApiAvailable, true);
 assert.equal(report.runtime.longTaskAttributionAvailable, true);
-assert.equal(report.runtime.longTaskCount, 2);
-assert.equal(report.runtime.longTaskDurationMs, 126.5);
+assert.equal(report.runtime.longTaskCount, 207);
+assert.equal(report.runtime.longTaskDurationMs, 4226.5);
 assert.equal(report.runtime.longTaskMaxDurationMs, 74);
-assert.equal(report.runtime.longTaskDetailsCount, 2);
+assert.equal(report.runtime.longTaskDetailsCount, 200);
+assert.equal(report.runtime.longTaskDetailsDropped, 7);
 assert.equal(report.runtime.longAnimationFrameApiAvailable, true);
-assert.equal(report.runtime.longAnimationFrameCount, 1);
-assert.equal(report.runtime.longAnimationFrameDetailsCount, 1);
-assert.equal(report.runtime.generationTrackingAvailable, true);
+assert.equal(report.runtime.longAnimationFrameCount, 126);
+assert.equal(report.runtime.longAnimationFrameDetailsCount, 120);
+assert.equal(report.runtime.longAnimationFrameDetailsDropped, 6);
+assert.equal(report.runtime.generationEventSubscriptionAvailable, true);
+assert.equal(report.runtime.generationEventsObserved, true);
 assert.equal(report.runtime.memoryDeltaBytes, 60);
 assert.equal(report.longTasks[0].context, 'self');
 assert.deepEqual(report.longTasks[0].containerTypes, ['window']);
@@ -144,10 +155,25 @@ assert.equal(report.longAnimationFrames[0].scripts[0].function, 'renderStream');
 assert.equal(report.longAnimationFrames[0].scripts[0].source, '/app.js');
 assert.equal(report.longAnimationFrames[0].scripts[0].invoker, '/invoke.js');
 assert.equal(report.longAnimationFrames[0].scripts[0].forcedStyleAndLayoutDurationMs, 4);
-assert.equal(report.generation.startedCount, 1);
+assert.equal(report.generation.startedCount, 2);
 assert.equal(report.generation.endedCount, 1);
+assert.equal(report.generation.stoppedCount, 1);
+assert.equal(report.generation.eventsObserved, true);
 assert.equal(report.generation.streamEventCount, 1);
 assert.equal(report.generation.firstStreamEventOffsetMs, 5);
+assert.equal(report.generation.sessions.length, 2);
+assert.equal(report.generation.sessions[0].streamEvidence, 'stream-events-observed');
+assert.equal(report.generation.sessions[0].streamEventCount, 1);
+assert.equal(report.generation.sessions[1].streamEvidence, 'no-stream-events-observed');
+assert.equal(report.generation.sessions[1].streamEventCount, 0);
+assert.equal(report.generation.streamingEvidence.status, 'stream-events-observed');
+assert.equal(report.generation.streamingEvidence.noStreamEventsObservedGenerationCount, 1);
+assert.equal(report.generation.longTasksDuringGeneration, 207);
+assert.equal(report.generation.longTaskDurationDuringGenerationMs, 4226.5);
+assert.ok(report.comparison.generationWindow.longTasksPerMinute > 0);
+assert.equal(report.runtime.samplerDiagnostics.overlapAnalysisCalls, 320);
+assert.ok(report.runtime.samplerDiagnostics.overlapActivityEntriesInspected <= 320 * 3000);
+assert.equal(report.runtime.samplerDiagnostics.overlapScansOnlyForRetainedDetails, true);
 assert.ok(!JSON.stringify(report).includes('PRIVATE_STREAM_TEXT'));
 assert.ok(!JSON.stringify(report).includes('example.test'));
 assert.equal(listeners.get('stream-token-received')?.size, 0);
@@ -194,10 +220,26 @@ const fallbackSampler = createTLEPerformanceSampler({
 const fallbackStart = fallbackSampler.start();
 assert.equal(fallbackStart.longTaskApiAvailable, true);
 assert.equal(fallbackStart.longAnimationFrameApiAvailable, false);
-assert.equal(fallbackStart.generationTrackingAvailable, false);
+assert.equal(fallbackStart.generationEventSubscriptionAvailable, false);
+assert.equal(fallbackStart.generationEventsObserved, false);
 const fallbackReport = fallbackSampler.stop();
 assert.equal(fallbackReport.runtime.longAnimationFrameApiAvailable, false);
-assert.equal(fallbackReport.generation.eventTrackingAvailable, false);
+assert.equal(fallbackReport.generation.eventSubscriptionAvailable, false);
+assert.equal(fallbackReport.generation.eventsObserved, false);
+assert.equal(fallbackReport.generation.streamingEvidence.status, 'tracking-unavailable');
 assert.equal(fallbackObservers.find(observer => observer.options?.type === 'longtask')?.disconnected, true);
 
 console.log('TLE performance sampler tests passed.');
+
+
+const silentSampler = createTLEPerformanceSampler(fakeWindow);
+const silentStart = silentSampler.start();
+assert.equal(silentStart.generationEventSubscriptionAvailable, true);
+assert.equal(silentStart.generationEventsObserved, false);
+const silentLongTaskObserver = observers.filter(observer => observer.options?.type === 'longtask' && !observer.disconnected).at(-1);
+silentLongTaskObserver.callback({ getEntries: () => [{ startTime: 1, duration: 50, name: 'self', attribution: [] }] });
+const silentReport = silentSampler.stop();
+assert.equal(silentReport.generation.eventSubscriptionAvailable, true);
+assert.equal(silentReport.generation.eventsObserved, false);
+assert.equal(silentReport.generation.streamingEvidence.status, 'no-generation-observed');
+assert.equal(silentReport.generation.longTasksGenerationUnknown, 1);
