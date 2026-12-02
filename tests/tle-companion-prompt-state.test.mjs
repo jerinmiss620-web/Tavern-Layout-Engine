@@ -226,3 +226,67 @@ assert.match(settingsHandler, /if \(!manager\) \{\s*if \(!companionRuntime\.prom
   'settings updates must not import the native prompt manager when no role overlay is active');
 
 console.log('TLE companion prompt-entry identifier mapping, role isolation, indexed restore, prepared-context reuse and lazy manager initialization passed.');
+
+const companionFields = section(source, '  const COMPANION_FIELDS = [', '  const companionRuntime = {');
+assert.doesNotMatch(companionFields, /id: 'source'/, 'Companion must not expose a separate API source selector; the connection profile owns it.');
+assert.doesNotMatch(source, /chat_completion_source/, 'Companion must not read or apply the API source selector independently.');
+
+const applyFlow = section(source, '  async function companionApply(', '  function companionOnChatChanged(');
+const presetFieldIndex = companionFields.indexOf("id: 'preset'");
+const promptFieldIndex = companionFields.indexOf("id: 'promptEntries'");
+assert.ok(presetFieldIndex >= 0 && promptFieldIndex > presetFieldIndex, 'The native preset must be applied before role-specific prompt-entry restoration.');
+const promptBranchIndex = applyFlow.indexOf("if (field.id === 'promptEntries')");
+const ensureIndex = applyFlow.indexOf('await companionEnsurePromptPreset(plan, role, savedPromptState)');
+const preflightIndex = applyFlow.indexOf('await companionPromptPreflight(plan, role)');
+assert.ok(promptBranchIndex >= 0 && ensureIndex > promptBranchIndex && preflightIndex > ensureIndex, 'Ensure the prompt snapshot preset before prompt-state preflight.');
+assert.doesNotMatch(applyFlow, /const promptPreflight = await companionPromptPreflight\(plan, role\);\s*for\s*\(/, 'Prompt preflight must not run before the preset field has been applied.');
+
+const ensurePresetSource = section(source, '  async function companionEnsurePromptPreset(', '  async function companionPromptPreflight(');
+const presetHarness = {
+  currentPreset: '生生图',
+  calls: [],
+  signal: { aborted: false },
+  HOST_WIN: { setTimeout(callback) { callback(); return 0; } },
+  companionCurrentRole: () => ({ key: 'role.png' }),
+  companionPromptManager: async () => ({ presetName: presetHarness.currentPreset }),
+  companionPromptLoadModule: async () => ({ async getPresetApplicationPromise() { presetHarness.calls.push('application-complete'); } }),
+  resourceCatalog: {
+    async list(type, options) {
+      presetHarness.calls.push('list:' + type + ':' + String(options.mount));
+      return [{ selectId: 'settings_preset_openai', value: 'mobius-id', label: '【Mobius】11.29', disabled: false }];
+    },
+    async applyChoice(type, choice) {
+      presetHarness.calls.push('apply:' + type + ':' + choice.label);
+      presetHarness.currentPreset = choice.label;
+    },
+  },
+};
+const presetSandbox = { harness: presetHarness };
+vm.runInNewContext([
+  'const { signal, HOST_WIN, companionCurrentRole, companionPromptManager, companionPromptLoadModule, resourceCatalog } = harness;',
+  ensurePresetSource,
+  'globalThis.ensurePromptPreset = companionEnsurePromptPreset;',
+].join('\n'), presetSandbox);
+assert.equal(await presetSandbox.ensurePromptPreset({ fields: {} }, { key: 'role.png' }, { presetName: '【Mobius】11.29' }), true, 'A prompt-only plan must load the preset recorded in its snapshot.');
+assert.equal(presetHarness.currentPreset, '【Mobius】11.29');
+assert.deepEqual(presetHarness.calls, ['list:preset:true', 'apply:preset:【Mobius】11.29', 'application-complete']);
+
+const mismatchHarness = {
+  currentPreset: '生生图',
+  calls: [],
+  signal: { aborted: false },
+  HOST_WIN: { setTimeout(callback) { callback(); return 0; } },
+  companionCurrentRole: () => ({ key: 'role.png' }),
+  companionPromptManager: async () => ({ presetName: '生生图' }),
+  companionPromptLoadModule: async () => ({ async getPresetApplicationPromise() {} }),
+  resourceCatalog: { async list() { mismatchHarness.calls.push('list'); return []; }, async applyChoice() { mismatchHarness.calls.push('apply'); } },
+};
+const mismatchSandbox = { harness: mismatchHarness };
+vm.runInNewContext([
+  'const { signal, HOST_WIN, companionCurrentRole, companionPromptManager, companionPromptLoadModule, resourceCatalog } = harness;',
+  ensurePresetSource,
+  'globalThis.ensurePromptPreset = companionEnsurePromptPreset;',
+].join('\n'), mismatchSandbox);
+await assert.rejects(mismatchSandbox.ensurePromptPreset({ fields: { preset: { label: 'Other Preset', value: 'other-id' } } }, { key: 'role.png' }, { presetName: '【Mobius】11.29' }), /与角色专属条目记录的预设/, 'An explicit conflicting preset must not be silently overwritten.');
+assert.deepEqual(mismatchHarness.calls, [], 'A conflicting plan must stop before changing the native preset.');
+console.log('TLE Companion preset-first apply order, implicit preset restoration and API source-field removal passed.');
