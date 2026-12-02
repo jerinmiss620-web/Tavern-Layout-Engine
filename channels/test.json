@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.364",
+  "latest_version": "0.3.365",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.364",
-    "source_path": "test-releases/v0.3.364/TLE.js",
-    "source_commit": "0b0fe07cae4eb3bafbadfc6cfaeab5db4b209a93",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0b0fe07cae4eb3bafbadfc6cfaeab5db4b209a93/test-releases/v0.3.364/TLE.js",
-    "changelog_path": "test-releases/v0.3.364/CHANGELOG.md",
-    "sha256": "37804e34e2e5447835dc71063c68950fcdb508914d19bea483ffb129ec18fd1d",
-    "size_bytes": 989297
+    "version": "0.3.365",
+    "source_path": "test-releases/v0.3.365/TLE.js",
+    "source_commit": "08a093eeb11596f2ad0a7e15ea5a15c7405a3d5d",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/08a093eeb11596f2ad0a7e15ea5a15c7405a3d5d/test-releases/v0.3.365/TLE.js",
+    "changelog_path": "test-releases/v0.3.365/CHANGELOG.md",
+    "sha256": "e949df7370b5733da7bada117ef1fcd4880fc06781e2aac370d0322f52cda465",
+    "size_bytes": 1002556
   },
-  "status": "TEST Core v0.3.364 · corrected pre-generation Long Task/LoAF classification.",
+  "status": "TEST Core v0.3.365 · whole-window long-frame attribution profiler.",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.364：性能报告 v4；首轮生成开始前的长任务/长帧在观察到真实生成后回溯归为生成之外；无生成事件仍保留未知。Stable、Loader、Bootstrap 与独立模块均不变。"
+  "notes": "Test Core v0.3.365：报告 v5，全周期归因、已验证模块 Blob 映射、热点排名与最严重明细；Stable、Loader、Bootstrap、模块版本不变。"
 }

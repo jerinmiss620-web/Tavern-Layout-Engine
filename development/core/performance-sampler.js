@@ -7,12 +7,16 @@ export function createTLEPerformanceSampler(hostWindow) {
   let generationCleanups = [];
   let consumeLongTasks = null;
   let consumeLongFrames = null;
+  const verifiedModuleSources = new Map();
 
   const MAX_LONG_TASK_DETAILS = 200;
   const MAX_LONG_ANIMATION_FRAMES = 120;
   const MAX_TLE_ACTIVITY = 3000;
   const MAX_GENERATION_INTERVALS = 200;
   const MAX_GENERATION_SESSIONS = 100;
+  const MAX_SOURCE_IDENTITIES = 256;
+  const MAX_RANK_ROWS = 512;
+  const MAX_WORST_DETAILS = 20;
 
   function now() {
     try {
@@ -74,6 +78,149 @@ export function createTLEPerformanceSampler(hostWindow) {
     return /^[A-Za-z_$][A-Za-z0-9_$.]{0,100}$/.test(name) ? name : '[anonymous-or-redacted]';
   }
 
+  // Only the verified TLE module loader registers its own Blob sources.
+  function registerVerifiedModuleSource(url, id, version) {
+    if (typeof url !== 'string' || !url.startsWith('blob:') || url.length > 2048 || !/^[a-z0-9][a-z0-9._-]{0,99}$/i.test(id) || !/^\d+\.\d+\.\d+$/.test(version)) return;
+    if (verifiedModuleSources.size >= 256 && !verifiedModuleSources.has(url)) verifiedModuleSources.delete(verifiedModuleSources.keys().next().value);
+    verifiedModuleSources.set(url, { moduleId: id, moduleVersion: version });
+  }
+
+  // Raw identifiers are private, bounded, sample-local and never serialized.
+  function identifySource(value) {
+    const raw = String(value || '');
+    if (!raw) return { id: 'unavailable', source: '', owner: 'unknown', evidence: 'source-not-exposed' };
+    const key = (/^https?:/i.test(raw) ? raw.split(/[?#]/, 1)[0] : raw).slice(0, 2048);
+    const known = active.sourceIdentities.get(key);
+    if (known) return known;
+    if (active.sourceIdentities.size >= MAX_SOURCE_IDENTITIES) {
+      active.sourceIdentityOverflow += 1;
+      return { id: 'overflow', source: '[source-limit]', owner: 'unknown', evidence: 'identity-limit' };
+    }
+    const verified = verifiedModuleSources.get(raw);
+    let source = safeScriptSource(raw);
+    let owner = 'unknown', evidence = 'unresolved';
+    try {
+      const url = new URL(raw, win.location?.href);
+      const path = url.pathname || '';
+      if (url.protocol === 'http:' || url.protocol === 'https:') {
+        const sameOrigin = Boolean(url.origin && url.origin === new URL(win.location?.href).origin);
+        if (/(?:^|\/)jerinmiss620-web\/Tavern-Layout-Engine(?:@[^/]+)?\//i.test(path) &&
+            /^(?:raw\.githubusercontent\.com|cdn\.jsdelivr\.net|github\.com)$/i.test(url.hostname || '')) {
+          owner = 'tle-repository'; evidence = 'repository-path';
+        } else if (sameOrigin && /\/third-party\/JS-Slash-Runner\//i.test(path)) {
+          owner = 'tavern-helper'; evidence = 'same-origin-helper-path';
+        } else if (sameOrigin && /\/(?:extensions\/third-party|third-party|lighttavern\/modules)\//i.test(path)) {
+          owner = 'extension'; evidence = 'same-origin-extension-path';
+        } else if (sameOrigin && /^(?:\/scripts\/|\/lib\/|\/script\.js$|\/lib\.js$)/i.test(path)) {
+          owner = 'host-or-library'; evidence = 'same-origin-host-path';
+        } else { owner = 'web-script'; evidence = 'url-path-only'; }
+      } else if (url.protocol === 'blob:') { evidence = 'opaque-blob-identity'; }
+      else if (/extension:$/.test(url.protocol)) { owner = 'browser-extension'; evidence = 'extension-protocol'; }
+    } catch {}
+    if (verified) { source = '[TLE module] ' + verified.moduleId; owner = 'tle-module'; evidence = 'verified-loader-registration'; }
+    const identity = { id: 's' + (active.sourceIdentities.size + 1), source, owner, evidence, ...(verified || {}) };
+    active.sourceIdentities.set(key, identity);
+    return identity;
+  }
+
+  function sourcePosition(script, key) {
+    const value = script?.[key];
+    return Number.isInteger(value) && value >= 0 ? value : null;
+  }
+
+  function addRank(map, key, meta, duration, forced = 0, pause = 0, during = null) {
+    let row = map.get(key);
+    if (!row) {
+      if (map.size >= MAX_RANK_ROWS) {
+        key = '[overflow]';
+        row = map.get(key);
+        meta = { label: '[overflow]', evidence: 'rank-limit' };
+      }
+      if (!row) {
+        row = { ...meta, calls: 0, totalDurationMs: 0, maxDurationMs: 0, forcedStyleAndLayoutMs: 0, pauseMs: 0,
+          duringGenerationMs: 0, outsideGenerationMs: 0, unknownGenerationMs: 0 };
+        map.set(key, row);
+      }
+    }
+    row.calls += 1;
+    row.totalDurationMs += duration;
+    row.maxDurationMs = Math.max(row.maxDurationMs, duration);
+    row.forcedStyleAndLayoutMs += forced;
+    row.pauseMs += pause;
+    row[during === true ? 'duringGenerationMs' : during === false ? 'outsideGenerationMs' : 'unknownGenerationMs'] += duration;
+  }
+
+  function rankRows(map, resolved) {
+    return Array.from(map.values(), row => ({
+      ...row,
+      totalDurationMs: round(row.totalDurationMs), maxDurationMs: round(row.maxDurationMs),
+      forcedStyleAndLayoutMs: round(row.forcedStyleAndLayoutMs), pauseMs: round(row.pauseMs),
+      duringGenerationMs: round(row.duringGenerationMs),
+      outsideGenerationMs: round(row.outsideGenerationMs + (resolved ? row.unknownGenerationMs : 0)),
+      unknownGenerationMs: round(resolved ? 0 : row.unknownGenerationMs),
+    })).sort((a, b) => b.totalDurationMs - a.totalDurationMs);
+  }
+
+  function worstCandidate(rows, duration) {
+    return rows.length < MAX_WORST_DETAILS || duration > rows[rows.length - 1].durationMs;
+  }
+
+  function retainWorst(rows, item) {
+    rows.push(item);
+    rows.sort((a, b) => b.durationMs - a.durationMs);
+    if (rows.length > MAX_WORST_DETAILS) rows.pop();
+  }
+
+  function aggregateFrame(entry, during, keepScripts) {
+    const started = now();
+    const scripts = [];
+    let attributed = 0, count = 0;
+    for (const script of entry.scripts || []) {
+      const identity = identifySource(script?.sourceURL);
+      const fn = safeFunctionName(script?.sourceFunctionName);
+      const position = sourcePosition(script, 'sourceCharPosition');
+      const line = sourcePosition(script, 'sourceLineNumber');
+      const column = sourcePosition(script, 'sourceColumnNumber');
+      const invokerType = safeText(script?.invokerType || 'unknown', 40);
+      const invoker = safeInvoker(script?.invoker);
+      const duration = Math.max(0, Number(script?.duration) || 0);
+      const forced = Math.max(0, Number(script?.forcedStyleAndLayoutDuration) || 0);
+      const pause = Math.max(0, Number(script?.pauseDuration) || 0);
+      const meta = { sourceId: identity.id, source: identity.source, owner: identity.owner, evidence: identity.evidence, ...(identity.moduleId ? { moduleId: identity.moduleId, moduleVersion: identity.moduleVersion } : {}) };
+      const functionMeta = { ...meta, function: fn, sourceCharPosition: position, sourceLineNumber: line, sourceColumnNumber: column };
+      const functionKey = JSON.stringify([identity.id, fn, position, line, column]);
+      addRank(active.sourceRanks, identity.id, meta, duration, forced, pause, during);
+      addRank(active.ownerRanks, identity.owner, { owner: identity.owner }, duration, forced, pause, during);
+      addRank(active.functionRanks, functionKey, functionMeta, duration, forced, pause, during);
+      addRank(active.invokerRanks, JSON.stringify([identity.id, invokerType, invoker]), { ...meta, invokerType, invoker }, duration, forced, pause, during);
+      attributed += duration; count += 1;
+      active.attributionScriptCount += 1;
+      active.attributionForcedLayoutMs += forced;
+      active.attributionPauseMs += pause;
+      if (keepScripts && (scripts.length < 8 || duration > scripts[scripts.length - 1].durationMs)) {
+        scripts.push({ ...functionMeta, invokerType, invoker, durationMs: round(duration),
+          executionOffsetMs: round((Number(script?.executionStart) || 0) - active.startedAtPerformance),
+          forcedStyleAndLayoutDurationMs: round(forced), pauseDurationMs: round(pause) });
+        scripts.sort((a, b) => b.durationMs - a.durationMs);
+        if (scripts.length > 8) scripts.pop();
+      }
+    }
+    active.attributionFramesProcessed += 1;
+    if (count) active.attributionFramesWithScripts += 1;
+    else active.attributionFramesWithoutScripts += 1;
+    active.attributionScriptDurationMs += attributed;
+    const renderStart = Number(entry.renderStart) || 0;
+    const layoutStart = Number(entry.styleAndLayoutStart) || 0;
+    const end = (Number(entry.startTime) || 0) + Math.max(0, Number(entry.duration) || 0);
+    const render = renderStart > 0 ? Math.max(0, end - renderStart) : 0;
+    const layout = layoutStart > 0 ? Math.max(0, end - layoutStart) : 0;
+    active.attributionRenderMs += render;
+    active.attributionLayoutMs += layout;
+    active.attributionBlockingMs += Math.max(0, Number(entry.blockingDuration) || 0);
+    active.attributionProcessingMs += Math.max(0, now() - started);
+    return { scripts, count, attributed, render, layout };
+  }
+
   function getRow(collection, label) {
     const key = String(label || 'unnamed').slice(0, 100);
     if (!collection[key]) {
@@ -97,6 +244,7 @@ export function createTLEPerformanceSampler(hostWindow) {
   function recordActivity(kind, label, startTime, duration) {
     if (!active) return;
     const elapsed = Math.max(0, Number(duration) || 0);
+    addRank(active.tleSyncRanks, kind + ':' + String(label || 'unnamed'), { kind, label: String(label || 'unnamed').slice(0, 100) }, elapsed);
     if (!elapsed) return;
     const item = {
       kind,
@@ -285,6 +433,13 @@ export function createTLEPerformanceSampler(hostWindow) {
     };
   }
 
+  function wrapCallback(label, callback) {
+    return function tleMeasuredCallback(...args) {
+      if (!active) return callback.apply(this, args);
+      return measure(label, () => callback.apply(this, args));
+    };
+  }
+
   function measure(label, callback) {
     if (typeof callback !== 'function') throw new TypeError('Performance measure requires a callback.');
     if (!active) return callback();
@@ -360,6 +515,8 @@ export function createTLEPerformanceSampler(hostWindow) {
       if (Array.isArray(Observer.supportedEntryTypes) && !Observer.supportedEntryTypes.includes('longtask')) return;
       consumeLongTasks = list => {
         if (!active) return;
+        const processingSession = active, processingStart = now();
+        try {
         for (const entry of list.getEntries()) {
           const duration = Math.max(0, Number(entry.duration) || 0);
           const startTime = Number(entry.startTime) || 0;
@@ -377,6 +534,10 @@ export function createTLEPerformanceSampler(hostWindow) {
             active.longTaskDurationOutsideGenerationMs += duration;
           }
 
+          const taskContext = safeText(entry.name || 'unknown', 40);
+          addRank(active.taskContextRanks, taskContext, { context: taskContext }, duration, 0, 0, duringGeneration);
+          if (worstCandidate(active.worstTasks, duration)) retainWorst(active.worstTasks, { offsetMs: round(startTime - active.startedAtPerformance), durationMs: round(duration), context: taskContext, duringGeneration });
+
           // Detail generation and its O(activity-count) overlap scan stop at the
           // report cap. Aggregate counts/durations continue for every entry.
           if (active.longTasks.length >= MAX_LONG_TASK_DETAILS) {
@@ -393,6 +554,7 @@ export function createTLEPerformanceSampler(hostWindow) {
             tleActivity: summarizeOverlappingTLEActivity(startTime, endTime),
           }, MAX_LONG_TASK_DETAILS, 'longTaskDetailsDropped');
         }
+        } finally { processingSession.longTaskObserverProcessingMs += Math.max(0, now() - processingStart); }
       };
       longTaskObserver = new Observer(consumeLongTasks);
       longTaskObserver.observe({ type: 'longtask', buffered: false });
@@ -411,6 +573,8 @@ export function createTLEPerformanceSampler(hostWindow) {
       if (Array.isArray(supported) && !supported.includes('long-animation-frame')) return;
       consumeLongFrames = list => {
         if (!active) return;
+        const processingSession = active, processingStart = now();
+        try {
         for (const entry of list.getEntries()) {
           const duration = Math.max(0, Number(entry.duration) || 0);
           const startTime = Number(entry.startTime) || 0;
@@ -427,42 +591,34 @@ export function createTLEPerformanceSampler(hostWindow) {
             active.longAnimationFrameDurationOutsideGenerationMs += duration;
           }
 
-          // Do not materialize/sort script attribution or scan TLE activity once
-          // the bounded detail list is full.
-          if (active.longAnimationFrames.length >= MAX_LONG_ANIMATION_FRAMES) {
-            active.longAnimationFrameDetailsDropped += 1;
-            continue;
-          }
-          const renderStart = Number(entry.renderStart) || 0;
-          const styleAndLayoutStart = Number(entry.styleAndLayoutStart) || 0;
-          const rawScripts = Array.from(entry.scripts || []);
-          const scripts = rawScripts.map(script => ({
-            source: safeScriptSource(script?.sourceURL),
-            function: safeFunctionName(script?.sourceFunctionName),
-            invokerType: safeText(script?.invokerType || 'unknown', 40),
-            invoker: safeInvoker(script?.invoker),
-            durationMs: round(script?.duration),
-            executionOffsetMs: round((Number(script?.executionStart) || 0) - active.startedAtPerformance),
-            forcedStyleAndLayoutDurationMs: round(script?.forcedStyleAndLayoutDuration),
-            pauseDurationMs: round(script?.pauseDuration),
-          })).sort((a, b) => b.durationMs - a.durationMs).slice(0, 8);
-          const renderDurationMs = renderStart > 0 ? round(endTime - renderStart) : 0;
-          const styleAndLayoutDurationMs = styleAndLayoutStart > 0 ? round(endTime - styleAndLayoutStart) : 0;
-          pushBounded(active.longAnimationFrames, {
+          // All delivered frames contribute to bounded aggregate rankings, even
+          // after the detailed trace reaches its cap. Expensive overlap scans
+          // remain limited to the original detail budget.
+          const retainDetail = active.longAnimationFrames.length < MAX_LONG_ANIMATION_FRAMES;
+          const retainWorstDetail = worstCandidate(active.worstFrames, duration);
+          const data = aggregateFrame(entry, duringGeneration, retainDetail || retainWorstDetail);
+          if (!retainDetail) active.longAnimationFrameDetailsDropped += 1;
+          if (!retainDetail && !retainWorstDetail) continue;
+          const detail = {
             offsetMs: round(startTime - active.startedAtPerformance),
             durationMs: round(duration),
             blockingDurationMs: round(entry.blockingDuration),
-            renderDurationMs,
-            styleAndLayoutDurationMs,
-            attributedScriptDurationMs: round(rawScripts.reduce((sum, script) => sum + (Math.max(0, Number(script?.duration) || 0)), 0)),
-            scriptDetailsDropped: Math.max(0, rawScripts.length - scripts.length),
-            workHint: scripts.length ? 'javascript-attribution-present'
-              : (renderDurationMs > 0 ? 'render-phase-without-script-attribution' : 'no-script-attribution'),
+            renderDurationMs: round(data.render),
+            styleAndLayoutDurationMs: round(data.layout),
+            attributedScriptDurationMs: round(data.attributed),
+            scriptDetailsDropped: Math.max(0, data.count - data.scripts.length),
+            workHint: data.count ? 'javascript-attribution-present'
+              : (data.render > 0 ? 'render-phase-without-script-attribution' : 'no-script-attribution'),
             duringGeneration,
-            scripts,
+            scripts: data.scripts,
+          };
+          if (retainWorstDetail) retainWorst(active.worstFrames, detail);
+          if (retainDetail) active.longAnimationFrames.push({
+            ...detail,
             tleActivity: summarizeOverlappingTLEActivity(startTime, endTime),
-          }, MAX_LONG_ANIMATION_FRAMES, 'longAnimationFrameDetailsDropped');
+          });
         }
+        } finally { processingSession.longFrameObserverProcessingMs += Math.max(0, now() - processingStart); }
       };
       longAnimationFrameObserver = new Observer(consumeLongFrames);
       longAnimationFrameObserver.observe({ type: 'long-animation-frame', buffered: false });
@@ -483,6 +639,13 @@ export function createTLEPerformanceSampler(hostWindow) {
       memoryBefore: readMemory(),
       observers: Object.create(null),
       operations: Object.create(null),
+      sourceIdentities: new Map(), sourceIdentityOverflow: 0,
+      sourceRanks: new Map(), ownerRanks: new Map(), functionRanks: new Map(), invokerRanks: new Map(),
+      taskContextRanks: new Map(), tleSyncRanks: new Map(), worstTasks: [], worstFrames: [],
+      attributionFramesProcessed: 0, attributionFramesWithScripts: 0, attributionFramesWithoutScripts: 0,
+      attributionScriptCount: 0, attributionScriptDurationMs: 0, attributionForcedLayoutMs: 0,
+      attributionPauseMs: 0, attributionRenderMs: 0, attributionLayoutMs: 0, attributionBlockingMs: 0, attributionProcessingMs: 0,
+      longTaskObserverProcessingMs: 0, longFrameObserverProcessingMs: 0,
       tleActivity: [],
       tleActivityCursor: 0,
       tleActivityDroppedCount: 0,
@@ -698,7 +861,7 @@ export function createTLEPerformanceSampler(hostWindow) {
       : rows;
     const report = {
       reportType: 'Tavern Layout Engine Performance Sample',
-      reportVersion: 4,
+      reportVersion: 5,
       startedAt: session.startedAt,
       stoppedAt,
       sampleDurationMs,
@@ -707,7 +870,7 @@ export function createTLEPerformanceSampler(hostWindow) {
           '采样期间 TLE 标记的观察器回调次数与耗时',
           '显式测量的 TLE 操作耗时（异步操作同时保留总等待耗时）',
           '浏览器 Long Task 单次记录、时间位置与可用的容器归因',
-          '浏览器支持时的 Long Animation Frame 脚本来源、函数名称、执行耗时及布局耗时',
+          '浏览器支持时的 Long Animation Frame 脚本来源、函数名称、源码位置、执行耗时及布局耗时；全周期聚合与本次采样匿名来源 ID',
           'TLE 同步回调/操作与长任务时间窗的重叠统计',
           '每次生成独立的开始/结束时间窗及流式事件证据（不读取事件内容）',
           '按采样窗口和生成窗口归一化的长任务、长帧与 TLE 观察器指标',
@@ -753,6 +916,27 @@ export function createTLEPerformanceSampler(hostWindow) {
       },
       generation,
       comparison,
+      attribution: {
+        status: !session.longAnimationFrameApiAvailable ? 'loaf-unavailable' : !session.attributionFramesProcessed ? 'no-frames-observed' : !session.attributionFramesWithScripts ? 'no-script-evidence' : 'partial-browser-script-evidence',
+        framesProcessed: session.attributionFramesProcessed, framesWithScriptEvidence: session.attributionFramesWithScripts, framesWithoutScriptEvidence: session.attributionFramesWithoutScripts,
+        scriptEvidenceFramePercent: session.attributionFramesProcessed ? round(100 * session.attributionFramesWithScripts / session.attributionFramesProcessed) : null,
+        scriptEntries: session.attributionScriptCount, scriptDurationMs: round(session.attributionScriptDurationMs),
+        forcedStyleAndLayoutMs: round(session.attributionForcedLayoutMs), scriptPauseMs: round(session.attributionPauseMs),
+        renderPhaseMs: round(session.attributionRenderMs), styleAndLayoutPhaseMs: round(session.attributionLayoutMs), blockingDurationMs: round(session.attributionBlockingMs),
+        sourceIdentityLimit: MAX_SOURCE_IDENTITIES, sourceIdentityOverflowEntries: session.sourceIdentityOverflow, rankRowLimit: MAX_RANK_ROWS,
+        owners: rankRows(session.ownerRanks, generation.eventsObserved),
+        sources: rankRows(session.sourceRanks, generation.eventsObserved),
+        functions: rankRows(session.functionRanks, generation.eventsObserved),
+        invokers: rankRows(session.invokerRanks, generation.eventsObserved),
+        longTaskContexts: rankRows(session.taskContextRanks, generation.eventsObserved),
+        tleSynchronousWork: rankRows(session.tleSyncRanks, false),
+        worstLongTasks: resolveGenerationDetails(session.worstTasks), worstLongFrames: resolveGenerationDetails(session.worstFrames),
+        aggregationProcessingMs: round(session.attributionProcessingMs),
+        longTaskObserverProcessingMs: round(session.longTaskObserverProcessingMs),
+        longFrameObserverProcessingMs: round(session.longFrameObserverProcessingMs),
+        overheadNote: '观察器处理耗时包含各自明细及聚合处理；aggregationProcessingMs 是长帧处理的子项，不得相加。不含全部埋点开销或导出序列化时间。',
+        note: '来源排名仅统计浏览器提供的脚本证据；不同口径可能重叠，不代表 CPU 占比。Blob ID 仅在本次采样有效，不能证明脚本归属。路径归类是证据提示而非调用者证明；未暴露脚本保持未知。TLE 同步埋点可能嵌套，不能与 LoAF 或异步等待相加。',
+      },
       longTasks: resolveGenerationDetails(session.longTasks),
       longAnimationFrames: resolveGenerationDetails(session.longAnimationFrames),
       observers: observerRows,
@@ -767,7 +951,7 @@ export function createTLEPerformanceSampler(hostWindow) {
         '一旦观察到首轮真实生成事件，首轮生成开始前的长任务/长帧会回溯归类为生成之外。',
         '每次生成独立记录；观察到流式事件是正向证据，未观察到事件不能证明关闭了流式输出。',
         '流式事件次数不是 token 数、字数或原因证明；生成时间重叠不证明生成或流式输出是长任务的原因。',
-        'Long Task/LoAF 的详细归因与 TLE 活动重叠分析只对保留的有限明细执行；超过上限后仍累计总量，但跳过额外明细计算。',
+        'LoAF 脚本归因覆盖所有已交付长帧，明细与重叠扫描仍有上限；另保留最严重长任务和长帧。排名有界，超限归入显式 overflow。',
         'comparison.generationWindow 按实际生成时间归一化；sampleWindow 包含采样期间的闲置和其他操作。',
         'TLE 活动重叠只统计已接入包装器的同步回调/操作，不代表页面全部 JavaScript。',
         '异步 TLE 操作的等待耗时不计入同步活动重叠，避免把 IndexedDB 等待误判为主线程执行。',
@@ -789,8 +973,9 @@ export function createTLEPerformanceSampler(hostWindow) {
     longAnimationFrameObserver = null;
     clearGenerationEvents();
     active = null;
+    verifiedModuleSources.clear();
     return report;
   }
 
-  return Object.freeze({ start, stop, snapshot, wrapObserver, measure, destroy, isActive: () => Boolean(active) });
+  return Object.freeze({ start, stop, snapshot, wrapObserver, wrapCallback, measure, registerVerifiedModuleSource, destroy, isActive: () => Boolean(active) });
 }

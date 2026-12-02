@@ -511,7 +511,7 @@ export function createModuleLoader(options = {}) {
     }
   }
 
-  async function importSource(source) {
+  async function importSource(source, entry) {
     assertAlive();
     if (typeof options.importModule === 'function') return options.importModule(source);
     if (!BlobCtor || !URLCtor?.createObjectURL || !URLCtor?.revokeObjectURL) {
@@ -520,6 +520,8 @@ export function createModuleLoader(options = {}) {
     const blob = new BlobCtor([source], { type: 'text/javascript' });
     const objectUrl = URLCtor.createObjectURL(blob);
     try {
+      // Only locally verified, manifest-pinned modules get an attribution identity.
+      try { options.onVerifiedModuleSource?.(objectUrl, entry.id, entry.version); } catch {}
       return await import(objectUrl);
     } finally {
       URLCtor.revokeObjectURL(objectUrl);
@@ -546,7 +548,7 @@ export function createModuleLoader(options = {}) {
 
   async function activate(entry, source) {
     assertAlive();
-    const namespace = await importSource(source);
+    const namespace = await importSource(source, entry);
     const factory = namespace?.default || namespace?.createTLEModule;
     const definition = makeDefinition(entry, factory);
     const current = kernel.get(entry.id);

@@ -35,8 +35,9 @@ export function normalizePerformanceSamplerOverlay(source, referenceSource = nul
     '',
     'global registration',
   );
+  const profilerV5 = normalized.includes("performanceSampler.wrapCallback('core.layout.frame'");
   replace(
-    '            <div class="tle-action-group">\n              <button class="tle-action" type="button" data-tle-action="start-performance-sample">开始性能采样</button>\n              <button class="tle-action" type="button" data-tle-action="stop-performance-sample" disabled>停止并导出性能报告</button>\n            </div>\n            <p class="tle-muted" data-tle-performance-status aria-live="polite">性能采样默认关闭；开始后记录已接入的 TLE 观察器、操作耗时与浏览器 Long Task，不读取聊天内容。</p>\n',
+    '            <div class="tle-action-group">\n              <button class="tle-action" type="button" data-tle-action="start-performance-sample">开始性能采样</button>\n              <button class="tle-action" type="button" data-tle-action="stop-performance-sample" disabled>停止并导出性能报告</button>\n            </div>\n            <p class="tle-muted" data-tle-performance-status aria-live="polite">' + (profilerV5 ? '性能采样默认关闭；开启后统计全部已交付长帧的脚本来源、函数、执行入口和布局耗时，以及 TLE 已埋点同步工作。浏览器未提供归因时保留未知；不读取聊天内容。' : '性能采样默认关闭；开始后记录已接入的 TLE 观察器、操作耗时与浏览器 Long Task，不读取聊天内容。') + '</p>\n',
     '',
     'panel controls',
   );
@@ -57,6 +58,31 @@ export function normalizePerformanceSamplerOverlay(source, referenceSource = nul
     '  moduleLoaderReady = moduleLoader.start()',
     'module-loader timing',
   );
+  if (profilerV5) {
+    // Restore only the five explicitly instrumented rAF wrappers. Preserve their
+    // original bodies so any functional changes still fail Stable equivalence.
+    for (const [target, label] of [
+      ['state.layoutFrame', 'core.layout.frame'],
+      ['state.chatShortcutFrame', 'core.chat-shortcut.frame'],
+      ['presetFoldFrame', 'core.preset-folds.frame'],
+      ['state.floorZeroClearanceFrame', 'core.floor-zero.frame'],
+      ['state.diagnosticButtonRepairFrame', 'core.diagnostic-button.frame'],
+    ]) {
+      const open = target + " = HOST_WIN.requestAnimationFrame(performanceSampler.wrapCallback('" + label + "', () => {";
+      assert.equal(count(normalized, open), 1, 'Expected one deferred profiler wrapper: ' + label);
+      const index = normalized.indexOf(open);
+      const lineStart = normalized.lastIndexOf('\n', index) + 1;
+      const indentation = normalized.slice(lineStart, index);
+      assert.match(indentation, /^\s*$/);
+      const close = '\n' + indentation + '}));';
+      const end = normalized.indexOf(close, index);
+      assert.ok(end > index, 'Missing deferred profiler wrapper close: ' + label);
+      normalized = normalized.slice(0, index) + target + ' = HOST_WIN.requestAnimationFrame(() => {'
+        + normalized.slice(index + open.length, end) + '\n' + indentation + '});'
+        + normalized.slice(end + close.length);
+    }
+    replace("    onVerifiedModuleSource: (url, id, version) => performanceSampler.registerVerifiedModuleSource(url, id, version),\n", '', 'verified module identity callback');
+  }
   const observerWrappers = [
     ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.global-search.body', records => {", "new HOST_WIN.MutationObserver(records => {", "global search open"],
     ["      }));\n      search.observer.observe(HOST_DOC.body", "      });\n      search.observer.observe(HOST_DOC.body", "global search close"],
