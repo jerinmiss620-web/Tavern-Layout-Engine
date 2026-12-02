@@ -1,6 +1,6 @@
 # TLE 自动更新运行时
 
-当前安装入口是 [固定 Bootstrap 1.0.7](bootstrap/TLE-Permanent-Bootstrap-1.0.7.json)。它通过 [独立清单](latest.json) 加载 Loader Runtime v0.3.9；Loader 通过根目录 latest.json 自动维护 Core v0.3.368。
+当前安装入口是 [固定 Bootstrap 1.0.7](bootstrap/TLE-Permanent-Bootstrap-1.0.7.json)。它通过 [独立清单](latest.json) 加载 Loader Runtime v0.3.9；Loader 通过根目录 latest.json 自动维护 Core v0.3.369。
 
 首次迁移只需最后导入一次 Bootstrap，禁用旧独立 Loader/Core 并保留备份；以后常规更新不再导入 JSON，不需要控制台命令。保留旧数据库、LKG/Previous 和用户设置。两个更新层共用默认开启的自动安装开关。
 
@@ -15,7 +15,7 @@
 
 Bootstrap 1.0.7 对临时网络失败、请求超时、未知来源中断及 HTTP 408/429/5xx 最多尝试三次，销毁/卸载立即取消，来源或 SHA-256 等安全校验失败不重试。失败后沿用独立诊断弹窗，可复制阶段、次数、错误类型、具体原因和设备 User-Agent；已有健康版本不因检查失败而被替换。不能代替尚未执行的酒馆助手脚本本身；如果无布局也无弹窗，请先检查酒馆助手是否执行脚本。
 
-下载策略：`main/latest.json`、`main/loader/latest.json` 等可变分支清单只从 GitHub Raw 获取，失败时对同一权威源进行有界重试，不回退到可能陈旧的 CDN 分支别名；固定 Commit 的不可变源码仍优先 jsDelivr、Fastly，再回退 GitHub Raw。所有下载继续校验来源、固定 Commit、SHA-256 与 UTF-8 字节数。首次启动立即出现、至少短暂显示约 1.2 秒的非阻塞加载中提示；成功自动消失。
+下载策略：`main/latest.json`、`main/loader/latest.json` 等可变分支清单使用 GitHub Raw → GitHub Contents API → GitHub Raw 有界重试，不回退到可能陈旧的 CDN 分支别名；固定 Commit 的不可变源码仍优先 jsDelivr、Fastly，再回退 GitHub Raw。所有下载继续校验来源、固定 Commit、SHA-256 与 UTF-8 字节数。首次启动立即出现、至少短暂显示约 1.2 秒的非阻塞加载中提示；成功自动消失。
 
 WebKit IndexedDB 连接错误处理：仅在明确连接断开时重建并重试一次；始终读回并校验缓存；普通配额错误不得重试或降级安全措施。
 

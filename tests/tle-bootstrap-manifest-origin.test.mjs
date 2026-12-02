@@ -26,9 +26,9 @@ const downloadRoutes = vm.runInNewContext(source.slice(start, end) + '\\ndownloa
 const root = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
 for (const path of ['loader/latest.json', 'latest.json']) {
   const routes = downloadRoutes(root + 'main/' + path + '?_tle=123');
-  assert.deepEqual(routes.map(route => route.label), ['GitHub Raw', 'GitHub API', 'GitHub Raw'],
+  assert.deepEqual(Array.from(routes, route => route.label), ['GitHub Raw', 'GitHub API', 'GitHub Raw'],
     path + ' must never use a CDN branch alias');
-  assert.deepEqual(routes.map(route => route.timeout), [5000, 8000, 12000]);
+  assert.deepEqual(Array.from(routes, route => route.timeout), [5000, 8000, 12000]);
   assert.ok(routes.every(route => !route.url.includes('jsdelivr.net')));
   assert.ok(routes[1].url.startsWith('https://api.github.com/repos/jerinmiss620-web/Tavern-Layout-Engine/contents/'));
   assert.equal(routes[1].headers.Accept, 'application/vnd.github.raw+json');
@@ -36,7 +36,7 @@ for (const path of ['loader/latest.json', 'latest.json']) {
 }
 const pinned = root + 'd486a828a27d5b882b6470a85ec5db7fd96bfabc/loader/runtime/v0.3.9/TLE-Remote-Loader.js';
 const immutableRoutes = downloadRoutes(pinned);
-assert.deepEqual(immutableRoutes.map(route => route.label), ['jsDelivr', 'Fastly', 'GitHub Raw'],
+assert.deepEqual(Array.from(immutableRoutes, route => route.label), ['jsDelivr', 'Fastly', 'GitHub Raw'],
   'immutable commit-pinned source keeps CDN fallback');
 assert.ok(immutableRoutes.every(route => route.url.includes('d486a828a27d5b882b6470a85ec5db7fd96bfabc')));
 

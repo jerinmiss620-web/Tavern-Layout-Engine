@@ -76,7 +76,7 @@ TLE 接管原版 SillyTavern 与 TauriTavern 的顶栏及侧边导航布局，�
 ## 发布与验证
 
 - [Core 正式清单](latest.json)、[Loader 正式清单](loader/latest.json)
-- [Core 变更日志](releases/v0.3.369/CHANGELOG.md)、[Loader 变更日志](loader/runtime/v0.3.9/CHANGELOG.md)、[Bootstrap 变更日志](loader/bootstrap/CHANGELOG-1.0.6.md)
+- [Core 变更日志](releases/v0.3.369/CHANGELOG.md)、[Loader 变更日志](loader/runtime/v0.3.9/CHANGELOG.md)、[Bootstrap 变更日志](loader/bootstrap/CHANGELOG-1.0.7.md)
 - [统一发布流程](RELEASING.md)：生成安装包、运行测试、提交不可变源码、生成两份清单后，在一次推送中激活。
 - [实际验证范围](VALIDATION.md)：Core v0.3.369 正式发布 9 个生产模块，包含 Session Shortcuts 2.4.8 与 Session Mask 1.0.6；稳定更新链继续使用 Loader Runtime v0.3.9 和 Bootstrap v1.0.7。自动化验证不替代 ST/TT 全主题实机视觉覆盖。
 

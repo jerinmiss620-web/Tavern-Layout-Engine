@@ -12,7 +12,7 @@ Bootstrap 正常启动会短暂显示非阻塞的加载中通知，但不增加�
 
 [验证报告](../../VALIDATION.md)：完整源码运行模拟已覆盖实际版本升级与离线刷新；PC ST、Android Pad ST、iPhone TT 有实机成功启动反馈，但真实断连后的自动重建仍只经过模拟验证。
 
-**从 1.0.3 或更早版本升级：** 由于 Bootstrap 自身是固定安装器，不能通过远程 Core/Loader 更新替换。请停用旧版 Bootstrap（旧 Loader/Core 也应保持停用），导入并启用 1.0.7，完整刷新酒馆宿主页面（TT 可完全退出应用后重新打开）；不要清空缓存或聊天。
+**从 Bootstrap 1.0.6 升级：** 本次修复涉及固定安装器本身，不能通过远程 Core/Loader 更新替换。请停用旧 Bootstrap 1.0.6，导入并启用 1.0.7，完整刷新酒馆宿主页面（TT 可完全退出应用后重新打开）；原有 Loader/Core 缓存、localStorage 和设置保留，不要清空缓存或聊天。旧独立 Loader/Core 继续保持禁用。
 
 ## 网络恢复与诊断
 
@@ -26,6 +26,10 @@ Bootstrap 正常启动会短暂显示非阻塞的加载中通知，但不增加�
 
 首次启用时会立即出现「TLE 正在努力加载中，请稍候…」非阻塞通知。进入 Core 后自动清除；失败则由独立诊断弹窗显示原因。可变 `main` 版本清单只走 GitHub Raw → GitHub Contents API → GitHub Raw，不回退 CDN 分支别名；若权威源不可达，明确报告失败而不是接受旧版本。固定 Commit 源码仍优先 jsDelivr、Fastly，再回退 GitHub Raw，并保留 SHA-256 与字节数校验。
 
-## v1.0.7：立即显示启动反馈
+## v1.0.7：权威版本清单与 TT 冷启动修复
+
+可变分支清单只请求 GitHub Raw、GitHub Contents API，再重试 GitHub Raw；不接受 jsDelivr/Fastly 分支别名。新增陈旧版本指针保护，成功状态明确报告清单和源码线路。固定 Commit 源码的 CDN 回退与完整性校验保持不变。
+
+## v1.0.6：立即显示启动反馈
 
 不再延迟 500ms，Bootstrap 启动立即显示非阻塞「TLE 正在努力加载中，请稍候…」，至少保留约 1.2 秒，加载成功自动消失；失败由已有独立诊断弹窗接管。遇到 WebKit IndexedDB 连接丢失时，有限重建一次并重新执行原操作，仍失败提示用户完全退出重启 TT。缓存完整性、回滚与版本校验不变。
