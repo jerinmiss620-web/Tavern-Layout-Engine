@@ -10,7 +10,7 @@ Updated: 2026-12-02
 - Stable Loader Runtime: `0.3.7` (unchanged).
 - Bootstrap: `1.0.6` (unchanged).
 - Legacy `modules/stable.json`: unchanged for Core v0.3.313 and earlier.
-- Current Test Core: `v0.3.362`; Test Loader: `0.3.8`.
+- Current Test Core: `v0.3.363`; Test Loader: `0.3.8`.
 - Current Test modules: `avatar.hd@1.0.1`, `gallery.home@1.1.21`, `session.floor@1.0.7`, `session.mask@1.0.5` (display name: 伪装侠), `session.companion@1.0.6`, `session.shortcuts@2.4.8`.
 - Stable Core `v0.3.351`, Stable Loader `0.3.7` and Bootstrap `1.0.6` remain unchanged.
 
@@ -162,3 +162,13 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Reject inconsistent explicit preset selection vs. prompt snapshot instead of silently applying state to the wrong preset. Wait for native preset application and verify the loaded preset before restoring role-specific switches.
 - Remove the redundant API source selector from Companion. The native connection profile remains the single source of truth for API source; model choices are read after profile application.
 - Stable Companion `1.0.3`, Stable Core `0.3.351`, Stable Loader `0.3.7`, Test Core `0.3.362`, Test Loader `0.3.8` and Bootstrap `1.0.6` remain unchanged.
+
+
+## 2026-12-02 · Performance sampler v3 correction
+
+- Test Core `v0.3.363`: cap expensive Long Task/LoAF detail generation and TLE overlap scans at retained detail limits while preserving full aggregate counts and durations.
+- Record each generation interval independently with its own stream-event count and timing; distinguish successful listener registration from actual event receipt.
+- Treat generation attribution as unknown until a real generation-start event is observed; absence of stream events is explicitly not proof of non-streaming.
+- Add sample-window and generation-window per-minute normalization to make differently sized samples more comparable.
+- Regression coverage exercises detail overflow, per-generation stream evidence, no-event fallback and normalized metrics.
+- Test Loader `0.3.8`, Stable Core `0.3.351`, Stable Loader `0.3.7`, Bootstrap `1.0.6` and independent module pins remain unchanged.
