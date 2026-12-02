@@ -121,7 +121,7 @@ assert.doesNotMatch(organizerContentSource, /^\s*import\s/m,
 
 const galleryHome = test.modules.find(module => module.id === 'gallery.home');
 assert.ok(galleryHome);
-assert.equal(galleryHome.version, '1.1.20');
+assert.equal(galleryHome.version, '1.1.21');
 assert.equal(galleryHome.api_version, 2);
 assert.equal(galleryHome.parent_id, null);
 assert.deepEqual(galleryHome.dependencies, []);
@@ -241,6 +241,12 @@ function stablePinFromTest(module, pin) {
     size_bytes: pin.size_bytes,
   };
 }
+const stableV2GalleryHome = stablePinFromTest(galleryHome, {
+  version: '1.1.20',
+  source_commit: 'd79d03c9134d532134dc123793d94a13fb3be41b',
+  sha256: 'ee24b0a04c3c7173b1329cffc3cd804dbbdc6372c8ee974a22035a3a5e1fb3e5',
+  size_bytes: 148805,
+});
 const stableV2SessionCompanion = stablePinFromTest(sessionCompanion, {
   version: '1.0.3',
   source_commit: 'dc8cd0f4af74666a966885ddb71a642241805d90',
@@ -272,7 +278,7 @@ assert.deepEqual(stableV2.modules, [
   stableV2SessionFloor,
   stableV2SessionMask,
   organizerContent,
-  galleryHome,
+  stableV2GalleryHome,
   chatFade,
   chatScrollBottom,
 ], 'Stable API v2 must retain its published immutable pins; Test-only module upgrades must not alter Stable.');

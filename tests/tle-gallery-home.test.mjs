@@ -309,6 +309,18 @@ assert.match(moduleSource, /setPage\('files'\);\s*renderFiles\(\)/);
 assert.doesNotMatch(moduleSource, /detailManageButton|freesia-gallery-manage|freesia-gallery-description-header|freesia-gallery-description-label|const filesButton/, "Remove redundant action buttons and description title row");
 
 
+const popupObserverStart = moduleSource.indexOf('function observeNativeSettingsPopups()');
+const popupObserverEnd = moduleSource.indexOf('function findCharacter(', popupObserverStart);
+assert.ok(popupObserverStart >= 0 && popupObserverEnd > popupObserverStart,
+  'Gallery Home native popup observer must remain available.');
+const popupObserver = moduleSource.slice(popupObserverStart, popupObserverEnd);
+assert.match(popupObserver, /observe\(document\.body, \{ childList: true \}\)/,
+  'Gallery Home should observe only body-level native popup insertion/removal.');
+assert.doesNotMatch(popupObserver, /subtree:\s*true/,
+  'Gallery Home popup observer must not wake for ordinary chat subtree mutations.');
+assert.doesNotMatch(popupObserver, /inspect\(record\.target\)/,
+  'Gallery Home should not rescan a mutation target for every popup observer callback.');
+
 assert.doesNotMatch(moduleSource, /freesia-gallery-version/);
 assert.doesNotMatch(moduleSource, /setHeader\('角色画廊'/);
 assert.match(core, /getStoredBool\(RECORD_PREVIEW_ENABLED_KEY, true\)/);

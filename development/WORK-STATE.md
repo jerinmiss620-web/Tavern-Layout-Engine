@@ -10,8 +10,8 @@ Updated: 2026-12-02
 - Stable Loader Runtime: `0.3.7` (unchanged).
 - Bootstrap: `1.0.6` (unchanged).
 - Legacy `modules/stable.json`: unchanged for Core v0.3.313 and earlier.
-- Current Test Core: `v0.3.360`; Test Loader: `0.3.8`.
-- Current Test modules: `avatar.hd@1.0.1`, `session.floor@1.0.7`, `session.mask@1.0.4` (display name: 伪装侠), `session.companion@1.0.5`, `session.shortcuts@2.4.8`.
+- Current Test Core: `v0.3.361`; Test Loader: `0.3.8`.
+- Current Test modules: `avatar.hd@1.0.1`, `gallery.home@1.1.21`, `session.floor@1.0.7`, `session.mask@1.0.4` (display name: 伪装侠), `session.companion@1.0.5`, `session.shortcuts@2.4.8`.
 - Stable Core `v0.3.351`, Stable Loader `0.3.7` and Bootstrap `1.0.6` remain unchanged.
 
 ## Stable API v2 — 9 production modules
@@ -96,6 +96,16 @@ HD Avatar and Core Services Smoke remain Test-only.
 - session.floor@1.0.6 reports separate session.floor.verify.indexeddb-read, fingerprints, analysis, indexeddb-write and ui timings. Protection matching, backup and restore behavior are unchanged.
 - Test Core v0.3.358 is pinned to the immutable staged artifact; Test Loader 0.3.8 remains unchanged. Stable Core v0.3.351, Stable Loader v0.3.7 and Bootstrap 1.0.6 remain unchanged.
 - Next user validation: repeat comparable streamed/non-streamed samples on v0.3.358; use the new Floor phase rows before deciding whether IndexedDB latency or synchronous matching needs further optimization. Continue with Chat Shortcut and Session Shortcuts observer scope after collecting a new sample.
+
+
+## 2026-12-02 · Performance phase 4C · Gallery Home popup observer
+
+- Test Core v0.3.361 and Test Gallery Home module 1.1.21 narrow the native settings-popup observer from body-wide subtree observation to direct document.body childList changes.
+- Existing dialogs are still scanned once at initialization. Newly added body nodes are inspected for a dialog.popup themselves or inside a newly added wrapper; removed dialogs/wrappers still run cleanup. The callback no longer inspects record.target or scans the body on every mutation.
+- Stable Gallery Home remains pinned at 1.1.20 in Stable API v2; the Test manifest alone advances to 1.1.21. The Stable pin is explicitly protected in the module-manifest and Stable-release verifiers.
+- Full-source regression, dynamic popup attachment, module build/source parity, Test manifest hashes, immutable Stable pins and remote update-chain checks passed on push run 46843094161.
+- Stable Core v0.3.351, Stable Loader 0.3.7, Test Loader 0.3.8 and Bootstrap 1.0.6 remain unchanged.
+- Next: optimize 伪装侠 so ordinary message mutations reprocess only affected message nodes, with correct latest-scope boundary transitions and removed-message cleanup.
 
 
 ## 2026-12-02 · Performance phase 4B · Core Chat Shortcut

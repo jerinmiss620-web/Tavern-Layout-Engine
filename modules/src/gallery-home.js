@@ -151,7 +151,7 @@ function createTLEGalleryHome(window, document) {
         }
     }
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '1.1.20';
+    const VERSION = '1.1.21';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -1238,9 +1238,11 @@ function createTLEGalleryHome(window, document) {
             }
         };
 
+        // Native settings dialogs are mounted under document.body. Watching the
+        // entire body subtree wakes this popup-only observer for ordinary chat
+        // message rendering, so observe body-level insertions/removals only.
         state.settingsPopupObserver = new window.MutationObserver(function (records) {
             records.forEach(record => {
-                if (record.target && record.target.nodeType === 1) inspect(record.target);
                 record.addedNodes.forEach(inspect);
                 record.removedNodes.forEach(node => {
                     if (state.settingsPopupDialog && node === state.settingsPopupDialog) {
@@ -1252,7 +1254,7 @@ function createTLEGalleryHome(window, document) {
                 });
             });
         });
-        state.settingsPopupObserver.observe(document.body, { childList: true, subtree: true });
+        state.settingsPopupObserver.observe(document.body, { childList: true });
         document.querySelectorAll('dialog.popup').forEach(attachGallerySettingsToNativePopup);
     }
 
@@ -2631,9 +2633,9 @@ export default function createGalleryHomeModule(context) {
   signal.addEventListener('abort', destroy, { once: true });
   return {
     api: Object.freeze({
-      version: '1.1.20',
+      version: '1.1.21',
       create,
-      getStatus: () => Object.freeze({ version: '1.1.20', activeInstances: instances.size }),
+      getStatus: () => Object.freeze({ version: '1.1.21', activeInstances: instances.size }),
     }),
     destroy,
   };

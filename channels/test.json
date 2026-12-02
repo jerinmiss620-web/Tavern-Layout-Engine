@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.360",
+  "latest_version": "0.3.361",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.360",
-    "source_path": "test-releases/v0.3.360/TLE.js",
-    "source_commit": "907fc99e8fd66186a68215ed4da12678b568410c",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/907fc99e8fd66186a68215ed4da12678b568410c/test-releases/v0.3.360/TLE.js",
-    "changelog_path": "test-releases/v0.3.360/CHANGELOG.md",
-    "sha256": "52013cefab1fa0e1e2ed7a8865e8cdcf2a2c881df854d40a82dbef74ba64b6b8",
-    "size_bytes": 960237
+    "version": "0.3.361",
+    "source_path": "test-releases/v0.3.361/TLE.js",
+    "source_commit": "42def3aaa2091db8d928512bf8ce8b5555b74bf1",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/42def3aaa2091db8d928512bf8ce8b5555b74bf1/test-releases/v0.3.361/TLE.js",
+    "changelog_path": "test-releases/v0.3.361/CHANGELOG.md",
+    "sha256": "cafd00e0af99fc05bdb64304d0bc5673e5f96bdfc0419ffa9f8789650e389cbf",
+    "size_bytes": 960370
   },
-  "status": "TEST Core v0.3.360 · Core Chat Shortcut 回调减少临时数组分配；保留原生抽屉、弹窗与全屏界面检测。",
+  "status": "TEST Core v0.3.361 · Gallery Home popup observer narrowed to body-level insertions/removals; gallery.home@1.1.21.",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.360：优化 Core Chat Shortcut body MutationObserver 回调，直接遍历 MutationRecord 节点列表，减少临时数组与重复筛选函数创建；保留原生抽屉、弹窗、TLE 自有界面与外部全屏检测范围。延续 HD Avatar 增量处理，avatar.hd@1.0.1。Stable Core v0.3.351、Stable Loader 0.3.7、Test Loader 0.3.8、Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.361：Gallery Home 原生设置弹窗观察器改为 body 直接子节点监听，避免普通聊天 DOM 变化触发；仍保留初始弹窗扫描、新建包装容器内弹窗发现和移除清理。Gallery Home 独立模块 1.1.21。延续 Core Chat Shortcut 回调优化与 HD Avatar 增量处理。Stable Core v0.3.351、Stable Loader 0.3.7、Test Loader 0.3.8、Bootstrap 1.0.6 不变。"
 }
