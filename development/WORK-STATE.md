@@ -181,3 +181,11 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Backfill both summary counts/durations and retained detail `duringGeneration` fields; expose `preGenerationEventsReclassifiedAsOutside`.
 - Regression tests cover pre-generation entries, in-generation entries and a silent sample with no generation events.
 - Test Loader `0.3.8`, Stable Core `0.3.351`, Stable Loader `0.3.7`, Bootstrap `1.0.6` and independent module pins remain unchanged.
+
+
+## Active checkpoint · Performance attribution v5 (2026-12-02)
+
+- Base: main b7a0d784, Test Core 0.3.364. User requires actionable attribution, not another timing-window-only fix; no repeated user sampling prerequisite.
+- Acceptance: aggregate EVERY delivered LoAF script entry independently of detail cap; bounded source/function/entry rankings and explicit overflow; retain worst long tasks/frames; distinguish per-sample opaque Blob identities, unknown sources and path-based ownership evidence; retain browser source character position when exposed; report measured TLE synchronous callbacks separately from async elapsed waits, rendering/layout, and profiler processing overhead. Never add overlapping measurements into a purported CPU share.
+- Preserve privacy, no global monkeypatch or polling, browser fallback; verify overflow, late hot source, anonymous/Blob separation, no attribution, duration accounting and release parity. Browser LoAF cannot expose all task stacks; named ownership of opaque external scripts and full TLE deferred-work instrumentation remain separate evidence/coverage tasks until verified.
+- Status: implementation branch started; not published. Stable, loader, Bootstrap and module pins unchanged. Resume from this branch, not another audit.
