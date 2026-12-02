@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.362",
+  "latest_version": "0.3.363",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.362",
-    "source_path": "test-releases/v0.3.362/TLE.js",
-    "source_commit": "ffb54c7641f30bdce57ef95730667bc9f0a4e3f6",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ffb54c7641f30bdce57ef95730667bc9f0a4e3f6/test-releases/v0.3.362/TLE.js",
-    "changelog_path": "test-releases/v0.3.362/CHANGELOG.md",
+    "version": "0.3.363",
+    "source_path": "test-releases/v0.3.363/TLE.js",
+    "source_commit": "410e5c1bf332a90374b2812ba55b2b02e49babc1",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/410e5c1bf332a90374b2812ba55b2b02e49babc1/test-releases/v0.3.363/TLE.js",
+    "changelog_path": "test-releases/v0.3.363/CHANGELOG.md",
     "sha256": "39bfb3b426d9876872af1b5a4cde1222ea621f398882dc9297768c3972069010",
     "size_bytes": 978411
   },
-  "status": "TEST Core v0.3.362 · Long Task / LoAF attribution and generation-event correlation.",
+  "status": "TEST Core v0.3.363 · 每次生成独立归因与流式事件证据；修正性能采样报告口径。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.362：性能报告 v2，增加长任务与长帧归因、生成时间关联和流式事件计数；不读取聊天正文，兼容浏览器 API 缺失。Stable 与 Loader、独立模块均不变。"
+  "notes": "Test Core v0.3.363：每次生成单独关联 Long Task/LoAF、脚本归因与 STREAM_TOKEN_RECEIVED 事件；报告明确区分“观察到流式事件”和“未观察到事件”，不将后者误判为关闭流式。采样对比每份报告只需一次目标生成。Stable、Loader、Bootstrap 与独立模块不变。"
 }
