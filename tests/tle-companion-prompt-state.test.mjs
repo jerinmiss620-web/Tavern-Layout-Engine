@@ -267,7 +267,9 @@ vm.runInNewContext([
   ensurePresetSource,
   'globalThis.ensurePromptPreset = companionEnsurePromptPreset;',
 ].join('\n'), presetSandbox);
-assert.equal(await presetSandbox.ensurePromptPreset({ fields: {} }, { key: 'role.png' }, { presetName: '【Mobius】11.29' }), true, 'A prompt-only plan must load the preset recorded in its snapshot.');
+const presetReady = await presetSandbox.ensurePromptPreset({ fields: {} }, { key: 'role.png' }, { presetName: '【Mobius】11.29' });
+assert.equal(presetReady.changed, true, 'A prompt-only plan must load the preset recorded in its snapshot.');
+assert.equal(presetReady.prepared.presetName, '【Mobius】11.29', 'The ready manager must be returned for reuse by prompt preflight.');
 assert.equal(presetHarness.currentPreset, '【Mobius】11.29');
 assert.deepEqual(presetHarness.calls, ['list:preset:true', 'apply:preset:【Mobius】11.29', 'application-complete']);
 
