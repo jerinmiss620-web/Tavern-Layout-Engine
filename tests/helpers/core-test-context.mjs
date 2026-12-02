@@ -293,7 +293,7 @@ function restoreAvatarEngineForStableComparison(source, reference) {
     assert.equal(count(value, startMarker), 1, label + ': expected one HD Avatar start marker');
     assert.equal(count(value, endMarker), 1, label + ': expected one HD Avatar end marker');
     const markerStart = value.indexOf(startMarker);
-    const contentStart = value.indexOf('\\n', markerStart) + 1;
+    const contentStart = value.indexOf('\n', markerStart) + 1;
     const end = value.indexOf(endMarker, contentStart);
     assert.ok(contentStart > markerStart && end > contentStart, label + ': invalid HD Avatar boundaries');
     return { start: contentStart, end, content: value.slice(contentStart, end) };
