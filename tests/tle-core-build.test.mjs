@@ -220,7 +220,8 @@ if (testCore.includes('main/modules/stable.json') && !testCore.includes('main/mo
 assert.ok(developmentCore.includes('createTLEPerformanceSampler'), 'Development Core must carry the opt-in performance sampler.');
 assert.ok(testCore.includes('createTLEPerformanceSampler'), 'Pinned Test Core artifact must carry the opt-in performance sampler.');
 assert.ok(testCore.includes('data-tle-action="start-performance-sample"'), 'Pinned Test Core must expose the explicit sampling control.');
-assert.ok(!stableCore.includes('createTLEPerformanceSampler'), 'Published Stable Core must remain unchanged by the diagnostic-only candidate.');
+assert.ok(stableCore.includes('createTLEPerformanceSampler'), 'Promoted Stable Core must retain the opt-in performance sampler.');
+assert.ok(stableCore.includes('data-tle-action="start-performance-sample"'), 'Stable Core must expose the explicit sampling control.');
 assert.equal(testCore, expectedTestCore,
   'The immutable Test candidate must match the assembled Core after normalizing release versions, its channel-specific Stable Manifest path and the separately verified Module Loader bundle.');
 const galleryEndIndex = developmentCore.indexOf('/* TLE_GALLERY_HOME_END */');
@@ -228,7 +229,9 @@ const moduleKernelIndex = developmentCore.indexOf('const moduleKernel = TLEModul
 assert.ok(galleryEndIndex >= 0 && moduleKernelIndex > galleryEndIndex,
   'Module runtime initialization must remain outside the Gallery Home bundle region');
 assert.ok(stableCore.includes('function createTLEHDAvatarEngine('), 'Published Stable Core must retain its own immutable HD Avatar fallback');
-assert.ok(!stableCore.includes(avatar), 'A Test-only avatar optimization must not silently modify the published Stable Core');
+if (developmentVersion === stable.release.version) {
+  assert.ok(stableCore.includes(avatar), 'Promoted Stable Core must embed the verified authoritative HD Avatar fallback');
+}
 assert.ok(testCore.includes(avatar), 'Pinned Test Core must embed the current authoritative HD Avatar Engine');
 const candidateRef = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF
   || execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim();

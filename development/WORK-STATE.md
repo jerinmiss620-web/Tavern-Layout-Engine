@@ -1,3 +1,9 @@
+## 2026-12-03 · Phase 7 active checkpoint — Stable v0.3.368
+
+- Phase 6 PR #95 merged at `fe0988afdcfe72be40cb067d5266893240044dc4`; full main CI 46927645589 and compatibility sync 46927645506 passed. Test v0.3.368 published.
+- Stable promotion branch `release/stable-core-0.3.368-clean-promotion-20261203` starts at that exact main. No runtime changes, no performance re-audit, no new sampling. Stable artifact source commit `06f267c8d980f85bef07fd9b600b7711794c347d` holds byte-identical tested Core (SHA-256 6a0be37c0ab394d00f5b3f7d1cc7068df51d2b1638a58a2c34a4be6adb6cb73b). Nine production module pins match verified Test; two Test-only modules excluded.
+- Stable 0.3.368 candidate manifests, installer, release-plan and fixed-pin regression expectations staged; all prior immutable artifacts retained for now. Loader/Bootstrap/legacy manifest unchanged. Do not merge until candidate CI passes; verify post-merge main CI and compatibility feed, then clean stale payloads/branches with exact references and open-PR guards. Real-device coverage remains separate.
+
 # TLE Development Work State
 
 Updated: 2026-12-02

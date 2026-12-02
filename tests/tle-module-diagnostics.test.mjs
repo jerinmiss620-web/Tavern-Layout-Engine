@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { isNonMainBranch } from './helpers/core-test-context.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const core = read('development/organizer/TLE.js');
@@ -14,14 +13,14 @@ assert.match(developmentVersion, /^\d+\.\d+\.\d+$/);
 assert.equal(testManifest.latest_version, testManifest.release.version);
 assert.equal(stableManifest.latest_version, stableManifest.release.version);
 assert.equal(developmentVersion, testManifest.release.version, 'Development Core must match the pinned Test Core candidate.');
-if (isNonMainBranch()) {
-  assert.notEqual(stableCore, core,
-    'An in-progress Test candidate must not overwrite the immutable Stable artifact before promotion.');
-} else if (developmentVersion === stableManifest.release.version) {
-  assert.equal(stableCore, core, 'When no newer Test candidate is staged, Stable and Development Core must be byte-identical.');
+if (developmentVersion === stableManifest.release.version) {
+  assert.equal(stableCore, core, 'A promoted Stable candidate must match Development Core byte-for-byte, including on its release branch.');
+  assert.equal(stableManifest.release.sha256, testManifest.release.sha256,
+    'Same-version promotion must preserve the verified Test Core hash.');
+  assert.equal(stableManifest.release.size_bytes, testManifest.release.size_bytes);
 } else {
   assert.equal(developmentVersion, testManifest.release.version,
-    'A newer main-branch Development Core must be the staged Test candidate.');
+    'A newer Development Core must be the staged Test candidate.');
   assert.notEqual(stableCore, core,
     'A Test-only candidate must not overwrite the immutable Stable artifact.');
 }
