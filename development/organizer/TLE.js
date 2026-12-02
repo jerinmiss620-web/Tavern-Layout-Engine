@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.362
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.363
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -1809,6 +1809,7 @@ function createTLEPerformanceSampler(hostWindow) {
   const MAX_LONG_ANIMATION_FRAMES = 120;
   const MAX_TLE_ACTIVITY = 3000;
   const MAX_GENERATION_INTERVALS = 200;
+  const MAX_GENERATION_SESSIONS = 100;
 
   function now() {
     try {
@@ -1910,8 +1911,10 @@ function createTLEPerformanceSampler(hostWindow) {
 
   function summarizeOverlappingTLEActivity(startTime, endTime) {
     if (!active || endTime <= startTime) return [];
+    active.overlapAnalysisCalls += 1;
     const groups = Object.create(null);
     for (const item of active.tleActivity) {
+      active.overlapActivityEntriesInspected += 1;
       const overlap = Math.max(0, Math.min(endTime, item.startTime + item.duration) - Math.max(startTime, item.startTime));
       if (!overlap) continue;
       const key = item.kind + ':' + item.label;
@@ -1934,23 +1937,64 @@ function createTLEPerformanceSampler(hostWindow) {
   }
 
   function isDuringGeneration(startTime, endTime) {
-    if (!active?.generationTrackingAvailable) return null;
-    const intervals = active.generationIntervals.slice();
-    if (active.generationStartTime !== null) {
-      intervals.push({ startTime: active.generationStartTime, endTime: now() });
+    // A successful listener subscription is not proof that a generation event
+    // was actually received. Until the first real start event, classify as unknown.
+    if (!active?.generationEventSubscriptionAvailable || active.generationStartedCount === 0) return null;
+    for (const interval of active.generationIntervals) {
+      if (interval.startTime < endTime && interval.endTime > startTime) return true;
     }
-    return intervals.some(interval => interval.startTime < endTime && interval.endTime > startTime);
+    if (active.generationStartTime !== null) {
+      return active.generationStartTime < endTime && now() > startTime;
+    }
+    return false;
   }
 
-  function closeGenerationInterval(endTime) {
+  function closeGenerationInterval(endTime, completion = 'ended') {
     if (!active || active.generationStartTime === null) return;
     const startTime = active.generationStartTime;
     const end = Math.max(startTime, Number(endTime) || startTime);
     active.generationDurationMs += end - startTime;
     active.generationIntervals.push({ startTime, endTime: end });
     if (active.generationIntervals.length > MAX_GENERATION_INTERVALS) active.generationIntervals.shift();
+
+    const current = active.currentGenerationSession;
+    if (current) {
+      current.endOffsetMs = round(end - active.startedAtPerformance);
+      current.durationMs = round(end - startTime);
+      current.completion = completion;
+      active.generationSessions.push(current);
+      if (active.generationSessions.length > MAX_GENERATION_SESSIONS) {
+        active.generationSessions.shift();
+        active.generationSessionsDropped += 1;
+      }
+    }
+
     active.generationStartTime = null;
-    active.generationEndedCount += 1;
+    active.currentGenerationSession = null;
+    if (completion === 'ended') active.generationEndedCount += 1;
+    else if (completion === 'stopped') active.generationStoppedCount += 1;
+    else active.generationInterruptedCount += 1;
+  }
+
+  function startGenerationInterval(type, dryRun) {
+    if (!active) return;
+    const generationType = String(type || 'unknown').toLowerCase();
+    if (dryRun || generationType === 'quiet' || generationType === 'impersonate') return;
+    const startTime = now();
+    if (active.generationStartTime !== null) closeGenerationInterval(startTime, 'superseded');
+    active.generationStartTime = startTime;
+    active.generationStartedCount += 1;
+    active.currentGenerationSession = {
+      index: active.generationStartedCount,
+      generationType: safeText(generationType, 32),
+      startOffsetMs: round(startTime - active.startedAtPerformance),
+      endOffsetMs: null,
+      durationMs: null,
+      streamEventCount: 0,
+      firstStreamEventOffsetMs: null,
+      lastStreamEventOffsetMs: null,
+      completion: 'in-progress',
+    };
   }
 
   function bindGenerationEvents() {
@@ -1975,21 +2019,13 @@ function createTLEPerformanceSampler(hostWindow) {
     };
 
     const started = add('GENERATION_STARTED', (type, _details, dryRun) => {
-      if (!active) return;
-      const generationType = String(type || '').toLowerCase();
-      if (dryRun || generationType === 'quiet' || generationType === 'impersonate') return;
-      if (active.generationStartTime === null) {
-        active.generationStartTime = now();
-        active.generationStartedCount += 1;
-      }
+      startGenerationInterval(type, dryRun);
     });
     const ended = add('GENERATION_ENDED', () => {
-      if (!active) return;
-      closeGenerationInterval(now());
+      if (active) closeGenerationInterval(now(), 'ended');
     });
     const stopped = add('GENERATION_STOPPED', () => {
-      if (!active) return;
-      closeGenerationInterval(now());
+      if (active) closeGenerationInterval(now(), 'stopped');
     });
     active.streamEventTrackingAvailable = add('STREAM_TOKEN_RECEIVED', () => {
       if (!active) return;
@@ -1998,10 +2034,19 @@ function createTLEPerformanceSampler(hostWindow) {
       active.streamEventCount += 1;
       if (active.firstStreamEventTime === null) active.firstStreamEventTime = time;
       active.lastStreamEventTime = time;
+      const current = active.currentGenerationSession;
+      if (current) {
+        current.streamEventCount += 1;
+        if (current.firstStreamEventOffsetMs === null) current.firstStreamEventOffsetMs = round(time - active.startedAtPerformance);
+        current.lastStreamEventOffsetMs = round(time - active.startedAtPerformance);
+      } else {
+        active.streamEventsOutsideGenerationCount += 1;
+      }
     });
-    active.generationTrackingAvailable = started && (ended || stopped);
-    if (!active.generationTrackingAvailable && !active.streamEventTrackingAvailable) clearGenerationEvents();
-    return active.generationTrackingAvailable;
+    active.generationEventSubscriptionAvailable = started && (ended || stopped);
+    active.generationTrackingAvailable = active.generationEventSubscriptionAvailable;
+    if (!active.generationEventSubscriptionAvailable && !active.streamEventTrackingAvailable) clearGenerationEvents();
+    return active.generationEventSubscriptionAvailable;
   }
 
   function clearGenerationEvents() {
@@ -2116,14 +2161,26 @@ function createTLEPerformanceSampler(hostWindow) {
           const duration = Math.max(0, Number(entry.duration) || 0);
           const startTime = Number(entry.startTime) || 0;
           const endTime = startTime + duration;
-          const attribution = Array.from(entry.attribution || []);
-          if (attribution.length) active.longTaskAttributionAvailable = true;
+          if (entry.attribution?.length) active.longTaskAttributionAvailable = true;
           active.longTaskCount += 1;
           active.longTaskDurationMs += duration;
           active.longTaskMaxDurationMs = Math.max(active.longTaskMaxDurationMs, duration);
           const duringGeneration = isDuringGeneration(startTime, endTime);
-          if (duringGeneration === true) active.longTasksDuringGenerationCount += 1;
-          else if (duringGeneration === false) active.longTasksOutsideGenerationCount += 1;
+          if (duringGeneration === true) {
+            active.longTasksDuringGenerationCount += 1;
+            active.longTaskDurationDuringGenerationMs += duration;
+          } else if (duringGeneration === false) {
+            active.longTasksOutsideGenerationCount += 1;
+            active.longTaskDurationOutsideGenerationMs += duration;
+          }
+
+          // Detail generation and its O(activity-count) overlap scan stop at the
+          // report cap. Aggregate counts/durations continue for every entry.
+          if (active.longTasks.length >= MAX_LONG_TASK_DETAILS) {
+            active.longTaskDetailsDropped += 1;
+            continue;
+          }
+          const attribution = Array.from(entry.attribution || []);
           pushBounded(active.longTasks, {
             offsetMs: round(startTime - active.startedAtPerformance),
             durationMs: round(duration),
@@ -2155,6 +2212,24 @@ function createTLEPerformanceSampler(hostWindow) {
           const duration = Math.max(0, Number(entry.duration) || 0);
           const startTime = Number(entry.startTime) || 0;
           const endTime = startTime + duration;
+          active.longAnimationFrameCount += 1;
+          active.longAnimationFrameDurationMs += duration;
+          active.longAnimationFrameMaxDurationMs = Math.max(active.longAnimationFrameMaxDurationMs, duration);
+          const duringGeneration = isDuringGeneration(startTime, endTime);
+          if (duringGeneration === true) {
+            active.longAnimationFramesDuringGenerationCount += 1;
+            active.longAnimationFrameDurationDuringGenerationMs += duration;
+          } else if (duringGeneration === false) {
+            active.longAnimationFramesOutsideGenerationCount += 1;
+            active.longAnimationFrameDurationOutsideGenerationMs += duration;
+          }
+
+          // Do not materialize/sort script attribution or scan TLE activity once
+          // the bounded detail list is full.
+          if (active.longAnimationFrames.length >= MAX_LONG_ANIMATION_FRAMES) {
+            active.longAnimationFrameDetailsDropped += 1;
+            continue;
+          }
           const renderStart = Number(entry.renderStart) || 0;
           const styleAndLayoutStart = Number(entry.styleAndLayoutStart) || 0;
           const rawScripts = Array.from(entry.scripts || []);
@@ -2168,12 +2243,6 @@ function createTLEPerformanceSampler(hostWindow) {
             forcedStyleAndLayoutDurationMs: round(script?.forcedStyleAndLayoutDuration),
             pauseDurationMs: round(script?.pauseDuration),
           })).sort((a, b) => b.durationMs - a.durationMs).slice(0, 8);
-          active.longAnimationFrameCount += 1;
-          active.longAnimationFrameDurationMs += duration;
-          active.longAnimationFrameMaxDurationMs = Math.max(active.longAnimationFrameMaxDurationMs, duration);
-          const duringGeneration = isDuringGeneration(startTime, endTime);
-          if (duringGeneration === true) active.longAnimationFramesDuringGenerationCount += 1;
-          else if (duringGeneration === false) active.longAnimationFramesOutsideGenerationCount += 1;
           const renderDurationMs = renderStart > 0 ? round(endTime - renderStart) : 0;
           const styleAndLayoutDurationMs = styleAndLayoutStart > 0 ? round(endTime - styleAndLayoutStart) : 0;
           pushBounded(active.longAnimationFrames, {
@@ -2214,9 +2283,13 @@ function createTLEPerformanceSampler(hostWindow) {
       tleActivity: [],
       tleActivityCursor: 0,
       tleActivityDroppedCount: 0,
+      overlapAnalysisCalls: 0,
+      overlapActivityEntriesInspected: 0,
       longTaskCount: 0,
       longTaskDurationMs: 0,
       longTaskMaxDurationMs: 0,
+      longTaskDurationDuringGenerationMs: 0,
+      longTaskDurationOutsideGenerationMs: 0,
       longTaskApiAvailable: false,
       longTaskAttributionAvailable: false,
       longTasks: [],
@@ -2227,14 +2300,23 @@ function createTLEPerformanceSampler(hostWindow) {
       longAnimationFrameCount: 0,
       longAnimationFrameDurationMs: 0,
       longAnimationFrameMaxDurationMs: 0,
+      longAnimationFrameDurationDuringGenerationMs: 0,
+      longAnimationFrameDurationOutsideGenerationMs: 0,
       longAnimationFrames: [],
       longAnimationFrameDetailsDropped: 0,
       longAnimationFramesDuringGenerationCount: 0,
       longAnimationFramesOutsideGenerationCount: 0,
       generationTrackingAvailable: false,
+      generationEventSubscriptionAvailable: false,
       generationStartTime: null,
+      currentGenerationSession: null,
       generationIntervals: [],
+      generationSessions: [],
+      generationSessionsDropped: 0,
       generationDurationMs: 0,
+      generationStoppedCount: 0,
+      generationInterruptedCount: 0,
+      streamEventsOutsideGenerationCount: 0,
       streamEventTrackingAvailable: false,
       streamEventCount: 0,
       firstStreamEventTime: null,
@@ -2261,29 +2343,62 @@ function createTLEPerformanceSampler(hostWindow) {
     })).sort((a, b) => b.totalDurationMs - a.totalDurationMs);
   }
 
-  function summarizeGeneration(session, endTime) {
-    const totalDurationMs = session.generationDurationMs + (session.generationStartTime === null ? 0 : Math.max(0, endTime - session.generationStartTime));
+  function summarizeGeneration(session) {
+    const totalDurationMs = session.generationDurationMs;
     const duringLongTasks = session.longTasksDuringGenerationCount;
     const outsideLongTasks = session.longTasksOutsideGenerationCount;
     const duringFrames = session.longAnimationFramesDuringGenerationCount;
     const outsideFrames = session.longAnimationFramesOutsideGenerationCount;
+    const sessions = session.generationSessions.map(item => ({
+      ...item,
+      streamEvidence: item.streamEventCount > 0 ? 'stream-events-observed'
+        : (session.streamEventTrackingAvailable ? 'no-stream-events-observed' : 'tracking-unavailable'),
+    }));
+    const streamingObserved = sessions.filter(item => item.streamEventCount > 0).length;
+    const noStreamObserved = sessions.filter(item => item.streamEventCount === 0 && session.streamEventTrackingAvailable).length;
+    const streamUnknown = sessions.filter(item => !session.streamEventTrackingAvailable).length;
+    const streamingStatus = !session.streamEventTrackingAvailable ? 'tracking-unavailable'
+      : !sessions.length ? 'no-generation-observed'
+      : streamingObserved > 0 ? 'stream-events-observed'
+      : 'no-stream-events-observed';
     return {
-      eventTrackingAvailable: session.generationTrackingAvailable,
+      eventSubscriptionAvailable: session.generationEventSubscriptionAvailable,
+      eventsObserved: session.generationStartedCount > 0,
       startedCount: session.generationStartedCount,
       endedCount: session.generationEndedCount,
+      stoppedCount: session.generationStoppedCount,
+      interruptedCount: session.generationInterruptedCount,
       activeDurationMs: round(totalDurationMs),
+      sessions,
+      sessionsDropped: session.generationSessionsDropped,
       streamEventTrackingAvailable: session.streamEventTrackingAvailable,
       streamEventCount: session.streamEventCount,
+      streamEventsOutsideGenerationCount: session.streamEventsOutsideGenerationCount,
       firstStreamEventOffsetMs: session.firstStreamEventTime === null ? null : round(session.firstStreamEventTime - session.startedAtPerformance),
       lastStreamEventOffsetMs: session.lastStreamEventTime === null ? null : round(session.lastStreamEventTime - session.startedAtPerformance),
+      streamingEvidence: {
+        status: streamingStatus,
+        streamingObservedGenerationCount: streamingObserved,
+        noStreamEventsObservedGenerationCount: noStreamObserved,
+        trackingUnknownGenerationCount: streamUnknown,
+        note: '观察到 STREAM_TOKEN_RECEIVED 是流式事件的正向证据；未观察到事件不等于已证明关闭流式输出。',
+      },
       longTasksDuringGeneration: duringLongTasks,
+      longTaskDurationDuringGenerationMs: round(session.longTaskDurationDuringGenerationMs),
       longTasksOutsideGeneration: outsideLongTasks,
+      longTaskDurationOutsideGenerationMs: round(session.longTaskDurationOutsideGenerationMs),
       longTasksGenerationUnknown: session.longTaskCount - duringLongTasks - outsideLongTasks,
       longAnimationFramesDuringGeneration: duringFrames,
+      longAnimationFrameDurationDuringGenerationMs: round(session.longAnimationFrameDurationDuringGenerationMs),
       longAnimationFramesOutsideGeneration: outsideFrames,
+      longAnimationFrameDurationOutsideGenerationMs: round(session.longAnimationFrameDurationOutsideGenerationMs),
       longAnimationFramesGenerationUnknown: session.longAnimationFrameCount - duringFrames - outsideFrames,
       classificationNote: '生成期间仅表示时间重叠，不证明生成或流式输出是长任务的原因。',
     };
+  }
+
+  function perMinute(value, durationMs) {
+    return durationMs > 0 ? round((Number(value) || 0) * 60000 / durationMs) : null;
   }
 
   function snapshot() {
@@ -2294,7 +2409,8 @@ function createTLEPerformanceSampler(hostWindow) {
       elapsedMs: Math.round(Math.max(0, now() - active.startedAtPerformance)),
       longTaskApiAvailable: active.longTaskApiAvailable,
       longAnimationFrameApiAvailable: active.longAnimationFrameApiAvailable,
-      generationTrackingAvailable: active.generationTrackingAvailable,
+      generationEventSubscriptionAvailable: active.generationEventSubscriptionAvailable,
+      generationEventsObserved: active.generationStartedCount > 0,
       longTaskCount: active.longTaskCount,
       longTaskDurationMs: round(active.longTaskDurationMs),
       longAnimationFrameCount: active.longAnimationFrameCount,
@@ -2318,7 +2434,8 @@ function createTLEPerformanceSampler(hostWindow) {
     consumeLongTasks = null;
     consumeLongFrames = null;
     // An in-progress interval contributes elapsed time, but is not a completed generation.
-    const generation = summarizeGeneration(session, stoppedAtPerformance);
+    if (session.generationStartTime !== null) closeGenerationInterval(stoppedAtPerformance, 'sample-stopped');
+    const generation = summarizeGeneration(session);
     clearGenerationEvents();
     try { longTaskObserver?.disconnect(); } catch {}
     try { longAnimationFrameObserver?.disconnect(); } catch {}
@@ -2326,12 +2443,37 @@ function createTLEPerformanceSampler(hostWindow) {
     longAnimationFrameObserver = null;
     const memoryAfter = readMemory();
     const resources = getResources(session.startedAtPerformance);
+    const sampleDurationMs = round(Math.max(0, stoppedAtPerformance - session.startedAtPerformance));
+    const observerRows = summarize(session.observers);
+    const operationRows = summarize(session.operations);
+    const observerTotalDurationMs = observerRows.reduce((sum, item) => sum + item.totalDurationMs, 0);
+    const operationTotalDurationMs = operationRows.reduce((sum, item) => sum + item.totalDurationMs, 0);
+    const comparison = {
+      sampleDurationMs,
+      generationDurationMs: generation.activeDurationMs,
+      sampleWindow: {
+        longTasksPerMinute: perMinute(session.longTaskCount, sampleDurationMs),
+        longTaskDurationMsPerMinute: perMinute(session.longTaskDurationMs, sampleDurationMs),
+        longAnimationFramesPerMinute: perMinute(session.longAnimationFrameCount, sampleDurationMs),
+        longAnimationFrameDurationMsPerMinute: perMinute(session.longAnimationFrameDurationMs, sampleDurationMs),
+        observerCallbacksPerMinute: perMinute(observerRows.reduce((sum, item) => sum + item.calls, 0), sampleDurationMs),
+        observerCallbackDurationMsPerMinute: perMinute(observerTotalDurationMs, sampleDurationMs),
+        operationWaitDurationMsPerMinute: perMinute(operationTotalDurationMs, sampleDurationMs),
+      },
+      generationWindow: {
+        longTasksPerMinute: perMinute(generation.longTasksDuringGeneration, generation.activeDurationMs),
+        longTaskDurationMsPerMinute: perMinute(generation.longTaskDurationDuringGenerationMs, generation.activeDurationMs),
+        longAnimationFramesPerMinute: perMinute(generation.longAnimationFramesDuringGeneration, generation.activeDurationMs),
+        longAnimationFrameDurationMsPerMinute: perMinute(generation.longAnimationFrameDurationDuringGenerationMs, generation.activeDurationMs),
+      },
+      note: '优先比较 generationWindow；sampleWindow 还包含采样期间的闲置及其他操作。',
+    };
     const report = {
       reportType: 'Tavern Layout Engine Performance Sample',
-      reportVersion: 2,
+      reportVersion: 3,
       startedAt: session.startedAt,
       stoppedAt,
-      sampleDurationMs: round(Math.max(0, stoppedAtPerformance - session.startedAtPerformance)),
+      sampleDurationMs,
       privacy: {
         collected: [
           '采样期间 TLE 标记的观察器回调次数与耗时',
@@ -2339,7 +2481,8 @@ function createTLEPerformanceSampler(hostWindow) {
           '浏览器 Long Task 单次记录、时间位置与可用的容器归因',
           '浏览器支持时的 Long Animation Frame 脚本来源、函数名称、执行耗时及布局耗时',
           'TLE 同步回调/操作与长任务时间窗的重叠统计',
-          '酒馆生成事件时间窗、流式事件次数及首尾时间（不读取事件内容）',
+          '每次生成独立的开始/结束时间窗及流式事件证据（不读取事件内容）',
+          '按采样窗口和生成窗口归一化的长任务、长帧与 TLE 观察器指标',
           '浏览器可用时的 JS Heap 前后快照',
           'TLE 相关资源的路径、加载耗时与字节数',
         ],
@@ -2364,25 +2507,39 @@ function createTLEPerformanceSampler(hostWindow) {
         longAnimationFrameMaxDurationMs: round(session.longAnimationFrameMaxDurationMs),
         longAnimationFrameDetailsCount: session.longAnimationFrames.length,
         longAnimationFrameDetailsDropped: session.longAnimationFrameDetailsDropped,
-        generationTrackingAvailable: session.generationTrackingAvailable,
+        generationEventSubscriptionAvailable: session.generationEventSubscriptionAvailable,
+        generationEventsObserved: session.generationStartedCount > 0,
         tleActivityDetailsDropped: session.tleActivityDroppedCount,
+        samplerDiagnostics: {
+          longTaskDetailLimit: MAX_LONG_TASK_DETAILS,
+          longAnimationFrameDetailLimit: MAX_LONG_ANIMATION_FRAMES,
+          generationSessionDetailLimit: MAX_GENERATION_SESSIONS,
+          overlapAnalysisCalls: session.overlapAnalysisCalls,
+          overlapActivityEntriesInspected: session.overlapActivityEntriesInspected,
+          overlapScansOnlyForRetainedDetails: true,
+        },
         memoryBefore: session.memoryBefore,
         memoryAfter,
         memoryDeltaBytes: session.memoryBefore && memoryAfter
           ? memoryAfter.usedJSHeapSize - session.memoryBefore.usedJSHeapSize : null,
       },
       generation,
+      comparison,
       longTasks: session.longTasks,
       longAnimationFrames: session.longAnimationFrames,
-      observers: summarize(session.observers),
-      operations: summarize(session.operations),
+      observers: observerRows,
+      operations: operationRows,
       resources,
       navigation: navigationTiming(),
       notes: [
         '采样为用户主动开始/停止；未使用 setInterval、持续 requestAnimationFrame 或额外 DOM 轮询。',
         'Long Tasks API 通常只能提供任务耗时和浏览上下文归因，不能单独识别具体 JS 函数。',
         'Long Animation Frames API 仅在浏览器支持时提供脚本级归因；缺少脚本条目不等于没有 JavaScript 工作。',
-        '生成期间标记只表示时间重叠；采样前已开始的生成可能未被记录。流式事件次数不是 token 数、字数或原因证明。',
+        '生成事件监听注册成功不等于实际收到事件；没有生成事件时，相关长任务归为未知而不是生成外。',
+        '每次生成独立记录；观察到流式事件是正向证据，未观察到事件不能证明关闭了流式输出。',
+        '流式事件次数不是 token 数、字数或原因证明；生成时间重叠不证明生成或流式输出是长任务的原因。',
+        'Long Task/LoAF 的详细归因与 TLE 活动重叠分析只对保留的有限明细执行；超过上限后仍累计总量，但跳过额外明细计算。',
+        'comparison.generationWindow 按实际生成时间归一化；sampleWindow 包含采样期间的闲置和其他操作。',
         'TLE 活动重叠只统计已接入包装器的同步回调/操作，不代表页面全部 JavaScript。',
         '异步 TLE 操作的等待耗时不计入同步活动重叠，避免把 IndexedDB 等待误判为主线程执行。',
         '长任务与长动画帧是不同观测口径，可能重叠，不应将两者耗时相加。',
@@ -2408,6 +2565,7 @@ function createTLEPerformanceSampler(hostWindow) {
 
   return Object.freeze({ start, stop, snapshot, wrapObserver, measure, destroy, isActive: () => Boolean(active) });
 }
+
   /* TLE_PERFORMANCE_SAMPLER_END */
 
   const INSTANCE_KEY = '__TAVERN_LAYOUT_ENGINE_V02__';
@@ -10659,14 +10817,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.362 · 快捷入口、伪装侠与功能包界面整合</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.363 · 快捷入口、伪装侠与功能包界面整合</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.362</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.363</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -16754,7 +16912,7 @@ function createTLEGalleryHome(window, document) {
         }
     }
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.362';
+    const VERSION = '0.3.363';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -19695,7 +19853,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.362',
+    coreVersion: '0.3.363',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -19874,7 +20032,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.362',
+    version: '0.3.363',
     ready: false,
     destroy,
     state,
@@ -20638,5 +20796,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.362 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.363 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();
