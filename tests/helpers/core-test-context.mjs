@@ -682,7 +682,9 @@ export function normalizeCoreSource(source, referenceSource = null) {
       // Restore the optimized Core Chat Shortcut observer for Stable-equivalence comparison.
       const chatShortcutObserverStart = '  state.chatShortcutObserver = new HOST_WIN.MutationObserver';
       const chatShortcutObserverEnd = "  HOST_DOC.addEventListener('change', (event) => {";
-      const stableReference = normalizePerformanceSamplerOverlay(referenceSource);
+      const stableReference = referenceSource.includes('/* TLE_PERFORMANCE_SAMPLER_START */')
+        ? normalizePerformanceSamplerOverlay(referenceSource)
+        : referenceSource;
       const currentChatShortcutStart = normalized.indexOf(chatShortcutObserverStart);
       const currentChatShortcutEnd = normalized.indexOf(chatShortcutObserverEnd, currentChatShortcutStart);
       const referenceChatShortcutStart = stableReference.indexOf(chatShortcutObserverStart);
