@@ -75,7 +75,7 @@ assert.equal(smoke.enabled_by_default, true);
 const session = test.modules.find(module => module.id === 'session');
 const sessionCompanion = test.modules.find(module => module.id === 'session.companion');
 assert.ok(sessionCompanion);
-assert.equal(sessionCompanion.version, '1.0.8');
+assert.equal(sessionCompanion.version, '1.0.9');
 assert.equal(sessionCompanion.api_version, 2);
 assert.equal(sessionCompanion.parent_id, 'session');
 assert.deepEqual(sessionCompanion.dependencies, []);
