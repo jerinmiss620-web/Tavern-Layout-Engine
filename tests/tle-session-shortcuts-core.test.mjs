@@ -52,7 +52,7 @@ assert.match(source, /tle-session-shortcuts-config-change/,
   'Shortcut configuration changes must refresh the shared chat-toolbar visibility state.');
 assert.match(source, /HOST_DOC\.addEventListener\('tle-session-shortcuts-config-change'/);
 assert.match(source, /shortcuts\.handleEllipsisClick/);
-assert.match(source, /state\.chatTools\.button\.dataset\.tleChatContextAvailable/);
-assert.match(source, /state\.chatTools\.button\.dataset\.tleChatToolsEnabled/);
+assert.match(refresh, /if \(button\.dataset\.tleChatContextAvailable !== availableValue\) button\.dataset\.tleChatContextAvailable = availableValue;/);
+assert.match(refresh, /if \(button\.dataset\.tleChatToolsEnabled !== enabledValue\) button\.dataset\.tleChatToolsEnabled = enabledValue;/);
 
 console.log('Session Shortcuts Core integration passed: opt-in delegation, immediate native fallback, independent Session Hero state and drawer-safe shortcut buttons.');
