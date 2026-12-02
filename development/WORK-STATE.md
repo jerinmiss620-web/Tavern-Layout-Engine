@@ -10,7 +10,7 @@ Updated: 2026-12-02
 - Stable Loader Runtime: `0.3.7` (unchanged).
 - Bootstrap: `1.0.6` (unchanged).
 - Legacy `modules/stable.json`: unchanged for Core v0.3.313 and earlier.
-- Current Test Core: `v0.3.363`; Test Loader: `0.3.8`.
+- Current Test Core: `v0.3.364`; Test Loader: `0.3.8`.
 - Current Test modules: `avatar.hd@1.0.1`, `gallery.home@1.1.21`, `session.floor@1.0.7`, `session.mask@1.0.5` (display name: 伪装侠), `session.companion@1.0.6`, `session.shortcuts@2.4.8`.
 - Stable Core `v0.3.351`, Stable Loader `0.3.7` and Bootstrap `1.0.6` remain unchanged.
 
@@ -171,4 +171,13 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Treat generation attribution as unknown until a real generation-start event is observed; absence of stream events is explicitly not proof of non-streaming.
 - Add sample-window and generation-window per-minute normalization to make differently sized samples more comparable.
 - Regression coverage exercises detail overflow, per-generation stream evidence, no-event fallback and normalized metrics.
+- Test Loader `0.3.8`, Stable Core `0.3.351`, Stable Loader `0.3.7`, Bootstrap `1.0.6` and independent module pins remain unchanged.
+
+
+## 2026-12-02 · Performance sampler v4 follow-up
+
+- Test Core `0.3.364`: resolve pre-first-generation Long Task / LoAF entries as generation-outside after the first real generation-start event is observed.
+- Keep generation-unknown classification when no generation-start event is observed for the entire sample.
+- Backfill both summary counts/durations and retained detail `duringGeneration` fields; expose `preGenerationEventsReclassifiedAsOutside`.
+- Regression tests cover pre-generation entries, in-generation entries and a silent sample with no generation events.
 - Test Loader `0.3.8`, Stable Core `0.3.351`, Stable Loader `0.3.7`, Bootstrap `1.0.6` and independent module pins remain unchanged.
