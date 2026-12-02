@@ -180,4 +180,49 @@ roleSwitch.switchRole();
 roleCallback();
 assert.equal(applied, 1, 'same-role chat change must not auto-apply a role default');
 
+// A TT reasoning disclosure can be temporarily opened across two frames.
+// Unloading at either frame must cancel the work and restore the original
+// state even if TT has parked the disclosure outside the live document.
+for (const mode of ['abort-before-first', 'abort-before-second', 'normal', 'already-open']) {
+  const lifecycle = new AbortController();
+  const queue = new Map();
+  let id = 0, reads = 0, refreshes = 0, initialized = 0;
+  const detail = { open: mode === 'already-open', isConnected: false, querySelector: () => ({ textContent: 'Reasoning Format' }) };
+  const panel = { querySelector: () => reads++ ? { value: 'reasoning', selectedOptions: [] } : null, querySelectorAll: () => [detail] };
+  const initial = {
+    HOST_DOC: { querySelector: selector => selector.includes('openDrawer') ? panel : null },
+    HOST_WIN: {
+      requestAnimationFrame(fn) { queue.set(++id, fn); return id; },
+      cancelAnimationFrame(frame) { queue.delete(frame); },
+    },
+    state: { destroyed: false, abort: lifecycle },
+    reasoningDisclosureInitPending: false, reasoningDisclosureInitDone: false,
+    rememberReasoningFormat() {},
+    markReasoningDisclosureInitialized() { initialized++; },
+    queueInfoRefresh() { refreshes++; },
+  };
+  vm.runInNewContext(section(source, '  function initializeReasoningDisclosure()', '  // Capture change before TT parks/unmounts') + '\nglobalThis.initialize = initializeReasoningDisclosure;', initial);
+  initial.initialize();
+  assert.equal(detail.open, true);
+  assert.equal(queue.size, 1);
+  if (mode !== 'abort-before-first') {
+    const [frame, callback] = queue.entries().next().value;
+    queue.delete(frame); callback();
+  }
+  if (mode.startsWith('abort')) {
+    initial.state.destroyed = true;
+    lifecycle.abort();
+    assert.equal(initialized, 0);
+    assert.equal(refreshes, 0);
+  } else {
+    const [frame, callback] = queue.entries().next().value;
+    queue.delete(frame); callback();
+    assert.equal(initialized, 1);
+    assert.equal(refreshes, 1);
+  }
+  assert.equal(queue.size, 0);
+  assert.equal(initial.reasoningDisclosureInitPending, false);
+  assert.equal(detail.open, mode === 'already-open');
+}
+
 console.log('TLE Phase 6 station no-op writes, hidden reads, frame cleanup and Companion snapshot tests passed.');
