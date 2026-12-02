@@ -63,7 +63,15 @@ When a mask plan is applied, the module observes `#chat` with subtree child-list
 
 This is conditional: the observer is removed when mask effects are cleared. It is not a constant idle cost. However, during generation or repeated DOM updates in a long chat, the full-chat pass can run once per animation frame.
 
-**Recommended treatment:** process the affected message for text/attribute mutations; reserve full-chat processing for operations that change message ordering, floor scope, global scope, or the active chat. Keep the current reversible node records and restore semantics. This is a higher-risk refactor than the Core observer cleanup because scope/range rules depend on message order.
+**Implemented in Test-only `session.mask@1.0.5`:**
+
+- Initial application, explicit full invalidation and oversized structural batches retain a full scan as a safe fallback.
+- Ordinary text and avatar-attribute mutations are collected from MutationRecords and process only the affected message.
+- Latest-N scope uses a cached ordered message list and index map. Insertions, removals and moves update that cache from the changed subtrees; a cached scope-membership set identifies only the floors entering or leaving the window.
+- Unchanged in-scope messages are not reprocessed. Removed messages restore reversible name/body/avatar state before detached references are released. Disable, chat switch and module destruction clear the observer, pending frame, caches and object URLs.
+- DOM regression tests cover streamed text, latest-N append/delete transitions, no full-chat query during incremental work, unchanged-floor isolation, removed-message restoration and existing global/range/floor precedence.
+
+The candidate is Test-only; Stable `session.mask@1.0.1` is unchanged. This verifies the intended DOM-work reduction structurally, but a new opt-in runtime sample is still required before reporting a numerical speedup.
 
 ### P2 — Session Shortcuts watches the whole body even when shortcuts are off
 

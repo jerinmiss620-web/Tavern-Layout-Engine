@@ -200,7 +200,7 @@ assert.equal(sessionFloor.sha256, createHash('sha256').update(sessionFloorSource
 assert.equal(sessionFloor.size_bytes, Buffer.byteLength(sessionFloorSource, 'utf8'));
 const sessionMask = test.modules.find(module => module.id === 'session.mask');
 assert.ok(sessionMask);
-assert.equal(sessionMask.version, '1.0.4');
+assert.equal(sessionMask.version, '1.0.5');
 assert.equal(sessionMask.api_version, 2);
 assert.equal(sessionMask.parent_id, 'session');
 assert.deepEqual(sessionMask.dependencies, []);
@@ -223,7 +223,7 @@ assert.equal(stableSessionFloor.version, '1.0.0',
 const stableSessionMask = stableV2.modules.find(module => module.id === 'session.mask');
 assert.ok(stableSessionMask);
 assert.equal(stableSessionMask.version, '1.0.1', 'The published Stable mask pin must remain unchanged.');
-assert.equal(sessionMask.version, '1.0.4', 'The Test channel may carry the newer Disguise candidate independently.');
+assert.equal(sessionMask.version, '1.0.5', 'The Test channel may carry the newer Disguise candidate independently.');
 assert.equal(sessionMask.api_version, stableSessionMask.api_version);
 assert.equal(sessionMask.parent_id, stableSessionMask.parent_id);
 assert.deepEqual(sessionMask.dependencies, stableSessionMask.dependencies);

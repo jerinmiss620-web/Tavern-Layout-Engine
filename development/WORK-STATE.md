@@ -11,7 +11,7 @@ Updated: 2026-12-02
 - Bootstrap: `1.0.6` (unchanged).
 - Legacy `modules/stable.json`: unchanged for Core v0.3.313 and earlier.
 - Current Test Core: `v0.3.361`; Test Loader: `0.3.8`.
-- Current Test modules: `avatar.hd@1.0.1`, `gallery.home@1.1.21`, `session.floor@1.0.7`, `session.mask@1.0.4` (display name: 伪装侠), `session.companion@1.0.5`, `session.shortcuts@2.4.8`.
+- Current Test modules: `avatar.hd@1.0.1`, `gallery.home@1.1.21`, `session.floor@1.0.7`, `session.mask@1.0.5` (display name: 伪装侠), `session.companion@1.0.5`, `session.shortcuts@2.4.8`.
 - Stable Core `v0.3.351`, Stable Loader `0.3.7` and Bootstrap `1.0.6` remain unchanged.
 
 ## Stable API v2 — 9 production modules
@@ -96,6 +96,15 @@ HD Avatar and Core Services Smoke remain Test-only.
 - session.floor@1.0.6 reports separate session.floor.verify.indexeddb-read, fingerprints, analysis, indexeddb-write and ui timings. Protection matching, backup and restore behavior are unchanged.
 - Test Core v0.3.358 is pinned to the immutable staged artifact; Test Loader 0.3.8 remains unchanged. Stable Core v0.3.351, Stable Loader v0.3.7 and Bootstrap 1.0.6 remain unchanged.
 - Next user validation: repeat comparable streamed/non-streamed samples on v0.3.358; use the new Floor phase rows before deciding whether IndexedDB latency or synchronous matching needs further optimization. Continue with Chat Shortcut and Session Shortcuts observer scope after collecting a new sample.
+
+
+## 2026-12-02 · Performance phase 4D · Disguise Hero incremental processing
+
+- Test-only `session.mask@1.0.5` replaces per-mutation full-chat `.mes` scans with message-level mutation batches. Initial apply and explicit full invalidation retain a full scan; ordinary text/attribute mutations process only the affected message.
+- Latest-N scope uses a cached ordered message array, index map and scope-membership set. Added, removed and moved messages update the cache from MutationRecords; processing is limited to directly changed messages and the exact floors entering or leaving the latest-N window. Unchanged in-scope messages are not reprocessed.
+- Removed messages restore reversible name, body and avatar overlays before detached references are released. Disable, chat switch and module destroy clear pending frames, observers, listeners, message-order/scope caches and object URLs.
+- Regression coverage includes streamed text, no full-chat query during latest-N updates, append/delete boundary transitions, unchanged in-scope floor isolation, removed-message restoration, existing global/range/floor rules and reversible avatar/name/body handling. Test Manifest pins the immutable source Commit, SHA-256 and UTF-8 byte size.
+- Test Core `v0.3.361`, Test Loader `0.3.8`, Stable Core `v0.3.351`, Stable Loader `0.3.7` and Bootstrap `1.0.6` remain unchanged. This is a Test-only module update. Real-device performance sampling is still required before claiming a numerical speedup.
 
 
 ## 2026-12-02 · Performance phase 4C · Gallery Home popup observer

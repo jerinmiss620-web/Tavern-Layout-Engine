@@ -1,3 +1,11 @@
+## 2026-12-02 · Performance phase 4D · Test-only 伪装侠 1.0.5
+
+- 伪装侠改为按 MutationRecord 增量处理：普通正文、名称和头像变化只处理受影响的楼层，不再每次重新查询整份聊天记录。
+- 「最新 N 层」使用缓存的楼层顺序、索引与范围成员集合；新增、删除或移动楼层时只处理真正进入或退出范围的楼层，未变化的范围内楼层不重复处理。
+- 删除楼层前恢复其原始名称、正文和头像；关闭功能、切换聊天及模块销毁时清理监听器、待执行帧、缓存与对象 URL。
+- 新增回归覆盖流式文本、最新 N 层新增/删除、无整聊天 DOM 查询、未变化楼层隔离、删除恢复，以及原有全局范围、区间范围、单楼层规则和头像覆盖。
+- 仅更新 Test Manifest 中的 `session.mask@1.0.5` 不可变源码 Commit、SHA-256 与 UTF-8 字节数；Test Core v0.3.361、Test Loader 0.3.8、Stable Core v0.3.351、Stable Loader 0.3.7、Bootstrap 1.0.6 均不变。真实运行收益仍待新的性能采样报告量化。
+
 ## 2026-12-02 · Performance phase 4C · Test Core v0.3.361
 
 - Gallery Home 原生设置弹窗观察器从 document.body 全子树监听收窄为 body 直接子节点 childList 监听，避免聊天楼层和普通子树变化触发弹窗观察器。

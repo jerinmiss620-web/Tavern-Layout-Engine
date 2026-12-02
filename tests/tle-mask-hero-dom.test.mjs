@@ -11,11 +11,18 @@ function section(startMarker, endMarker) {
   return source.slice(start, end);
 }
 
-const dom = new JSDOM('<div id="chat"><div class="mes" mesid="0" is_user="true"><div class="mes_block"><div class="ch_name"><div class="flex-container"><div class="flex-container"><span class="name_text">Original name</span></div></div></div></div><div class="mes_text"></div><div class="mesAvatarWrapper"><img id="avatar" src="original.png" srcset="original@2x.png 2x" sizes="40px" alt="original"></div></div></div>');
+const dom = new JSDOM('<div id="chat"><div class="mes" mesid="0" is_user="true"><div class="mes_block"><div class="ch_name"><div class="flex-container"><div class="flex-container"><span class="name_text">Original name</span></div></div></div></div><div class="mes_text"></div><div class="mesAvatarWrapper"><img id="avatar" src="original.png" srcset="original@2x.png 2x" sizes="40px" alt="original"></div></div></div>', { pretendToBeVisual: true });
 const { window } = dom;
 const runtime = {
   observer: null,
   frame: 0,
+  pendingMessages: new Set(),
+  pendingScopeChangeCount: 0,
+  pendingFullScan: false,
+  orderedChat: null,
+  orderedMessages: [],
+  messageIndexes: new Map(),
+  latestScopeMessages: new Set(),
   textNodes: new Map(),
   nameElements: new Map(),
   floorElements: new Map(),
@@ -29,7 +36,11 @@ const runtime = {
 const sandbox = {
   HOST_DOC: window.document,
   HOST_WIN: window,
-  state: { chatTools: { maskHero: runtime } },
+  state: { destroyed: false, chatTools: { maskHero: runtime } },
+  Set,
+  Map,
+  signal: { aborted: false },
+  chatContext: { subscribeLifecycle: () => () => {}, getActive: () => ({ chatKey: 'test-chat' }) },
   maskHeroEnabled: true,
   getActiveChatActionContext: () => ({ chatKey: 'test-chat' }),
   maskHeroSetStatus: () => {},
@@ -42,7 +53,9 @@ const functions = [
   section('  function maskHeroApplyImage(', '  function maskHeroApplyFloorReplacement('),
   section('  function maskHeroApplyFloorReplacement(', '  function maskHeroProcessChat('),
   section('  function maskHeroClearEffects(', '  async function maskHeroApplyDraft('),
-  section('  function maskHeroProcessChat(', '  function maskHeroScheduleProcess('),
+  section('  function maskHeroProcessChat(', '  function maskHeroBindChatEvents('),
+  section('  function maskHeroBindChatEvents(', '  function maskHeroObserveChat('),
+  section('  function maskHeroObserveChat(', '  async function maskHeroApplyDraft('),
 ].join('\n');
 vm.runInNewContext(helpers + '\n' + functions + `
 globalThis.maskHeroDom = {
@@ -54,6 +67,9 @@ globalThis.maskHeroDom = {
   maskHeroApplyImage,
   maskHeroApplyFloorReplacement,
   maskHeroProcessChat,
+  maskHeroScheduleProcess,
+  maskHeroObserveChat,
+  maskHeroRestoreMessage,
   maskHeroClearEffects,
 };
 `, sandbox);
@@ -210,22 +226,101 @@ assert.equal(chatMessages[1].avatar.getAttribute('src'), 'original-1.png');
 assert.equal(chatMessages[2].avatar.getAttribute('src'), 'blob:masked-user');
 assert.equal(chatMessages[3].avatar.getAttribute('src'), 'blob:masked-char');
 
+api.maskHeroObserveChat();
+let latestFullChatQueries = 0;
+const nativeLatestChatQuerySelectorAll = chat.querySelectorAll.bind(chat);
+chat.querySelectorAll = selector => {
+  if (selector === '.mes') latestFullChatQueries++;
+  return nativeLatestChatQuerySelectorAll(selector);
+};
+
+// A streamed text mutation in latest-N mode must reuse the cached message order.
+chatMessages[3].body.firstChild.nodeValue = 'body 3 streamed secret';
+await new Promise(resolve => window.setTimeout(resolve, 80));
+assert.equal(chatMessages[3].body.textContent, 'body 3 streamed [局部已替换]');
+assert.equal(latestFullChatQueries, 0, 'latest-N text updates must not query the full chat message list');
+let unchangedLatestMessageTouches = 0;
+const nativeStableMessageQuery = chatMessages[3].message.querySelector.bind(chatMessages[3].message);
+const nativeStableMessageQueryAll = chatMessages[3].message.querySelectorAll.bind(chatMessages[3].message);
+chatMessages[3].message.querySelector = (...args) => {
+  unchangedLatestMessageTouches++;
+  return nativeStableMessageQuery(...args);
+};
+chatMessages[3].message.querySelectorAll = (...args) => {
+  unchangedLatestMessageTouches++;
+  return nativeStableMessageQueryAll(...args);
+};
+
 const fifthMessage = addChatMessage(4, 'body 4 secret', 'user');
-api.maskHeroProcessChat();
-assert.equal(chatMessages[2].body.textContent, 'body 2 secret', 'a message leaving the latest-N window restores its original body');
-assert.equal(chatMessages[2].name.textContent, 'Original 2', 'a message leaving the latest-N window restores its original name');
-assert.equal(chatMessages[2].avatar.getAttribute('src'), 'original-2.png', 'a message leaving the latest-N window restores its original avatar');
-assert.equal(chatMessages[3].body.textContent, 'body 3 [局部已替换]');
+await new Promise(resolve => window.setTimeout(resolve, 80));
+assert.equal(chatMessages[2].body.textContent, 'body 2 secret', 'appending a message restores the message leaving the latest-N window');
+assert.equal(chatMessages[2].name.textContent, 'Original 2');
+assert.equal(chatMessages[2].avatar.getAttribute('src'), 'original-2.png');
+assert.equal(chatMessages[3].body.textContent, 'body 3 streamed [局部已替换]');
 assert.equal(fifthMessage.body.textContent, 'body 4 [局部已替换]');
 assert.equal(fifthMessage.name.textContent, '匿名用户');
 assert.equal(fifthMessage.avatar.getAttribute('src'), 'blob:masked-user');
+assert.equal(latestFullChatQueries, 0, 'latest-N append handling must use the incrementally updated message order');
+assert.equal(unchangedLatestMessageTouches, 0, 'appending a message must not reprocess an unchanged in-scope message');
 
+fifthMessage.message.remove();
+await new Promise(resolve => window.setTimeout(resolve, 80));
+assert.equal(fifthMessage.body.textContent, 'body 4 secret', 'a removed latest-N message restores its original body');
+assert.equal(fifthMessage.name.textContent, 'Original 4', 'a removed latest-N message restores its original name');
+assert.equal(fifthMessage.avatar.getAttribute('src'), 'original-4.png', 'a removed latest-N message restores its original avatar');
+assert.equal(chatMessages[2].body.textContent, 'body 2 [局部已替换]', 'deleting the newest message promotes the previous message into latest-N scope');
+assert.equal(chatMessages[2].name.textContent, '匿名用户');
+assert.equal(chatMessages[2].avatar.getAttribute('src'), 'blob:masked-user');
+assert.equal(latestFullChatQueries, 0, 'latest-N deletion handling must not query the full chat message list');
+assert.equal(unchangedLatestMessageTouches, 0, 'deleting a message must not reprocess an unchanged in-scope message');
+
+chatMessages[3].message.querySelector = nativeStableMessageQuery;
+chatMessages[3].message.querySelectorAll = nativeStableMessageQueryAll;
+chat.querySelectorAll = nativeLatestChatQuerySelectorAll;
 api.maskHeroClearEffects();
 assert.deepEqual(
   [...chat.querySelectorAll('.mes_text')].map(node => node.textContent),
-  ['body 0 secret', 'body 1 secret', 'body 2 secret', 'body 3 secret', 'system body secret', 'body 4 secret'],
-  'clear restores all local text overlays',
+  ['body 0 secret', 'body 1 secret', 'body 2 secret', 'body 3 streamed secret', 'system body secret'],
+  'clear restores overlays and retains the host-updated original text after latest-N changes',
 );
+
+// Ordinary mutations reprocess only the changed message; no whole-chat .mes query is needed.
+runtime.appliedConfig = {
+  globalScope: { mode: 'all' },
+  userName: '',
+  charName: '',
+  bodyRule: { enabled: false, replace: '[不应执行整体替换]' },
+  floorRules: [],
+  textRules: [{ find: 'secret', replace: '[局部已替换]', regex: false }],
+};
+runtime.appliedChatKey = 'test-chat';
+api.maskHeroProcessChat();
+api.maskHeroObserveChat();
+let treeWalkerCalls = 0;
+const nativeCreateTreeWalker = window.document.createTreeWalker.bind(window.document);
+window.document.createTreeWalker = (...args) => {
+  treeWalkerCalls++;
+  return nativeCreateTreeWalker(...args);
+};
+let wholeChatMesQueries = 0;
+const nativeChatQuerySelectorAll = chat.querySelectorAll.bind(chat);
+chat.querySelectorAll = selector => {
+  if (selector === '.mes') wholeChatMesQueries++;
+  return nativeChatQuerySelectorAll(selector);
+};
+chatMessages[1].body.firstChild.nodeValue = 'updated body 1 secret';
+await new Promise(resolve => window.setTimeout(resolve, 80));
+assert.equal(chatMessages[1].body.textContent, 'updated body 1 [局部已替换]');
+assert.equal(wholeChatMesQueries, 0, 'incremental all-scope processing must not query every chat message');
+assert.ok(treeWalkerCalls <= 2 && treeWalkerCalls < chatMessages.length,
+  'one changed message is processed incrementally rather than rewalking every message');
+const removedMessage = chatMessages[0];
+removedMessage.message.remove();
+await new Promise(resolve => window.setTimeout(resolve, 50));
+assert.equal(removedMessage.body.textContent, 'body 0 secret', 'removed messages restore their original text before detachment is released');
+assert.equal(removedMessage.name.textContent, 'Original 0', 'removed messages restore their original name');
+assert.equal(removedMessage.avatar.getAttribute('src'), 'original-0.png', 'removed messages restore their original avatar');
+api.maskHeroClearEffects();
 
 runtime.appliedConfig = {
   globalScope: { mode: 'range', start: 1, end: 2 },
@@ -242,11 +337,11 @@ runtime.appliedChatKey = 'test-chat';
 api.maskHeroProcessChat();
 assert.equal(chatMessages[0].body.textContent, 'body 0 secret', 'single-floor rules cannot bypass the global range');
 assert.equal(chatMessages[0].name.textContent, 'Original 0');
-assert.equal(chatMessages[1].body.textContent, 'body 1 [局部已替换]');
+assert.equal(chatMessages[1].body.textContent, 'updated body 1 [局部已替换]');
 assert.equal(chatMessages[1].name.textContent, '匿名角色');
 assert.equal(chatMessages[2].body.textContent, '[指定楼层]', 'an in-scope single-floor rule takes precedence over partial text rules');
 assert.equal(chatMessages[2].name.textContent, '匿名用户');
-assert.equal(chatMessages[3].body.textContent, 'body 3 secret', 'messages outside the global range remain unchanged');
+assert.equal(chatMessages[3].body.textContent, 'body 3 streamed secret', 'messages outside the global range remain unchanged');
 assert.equal(chatMessages[3].name.textContent, 'Original 3');
 assert.equal(systemMessageForBatch.body.textContent, 'system body secret');
 
@@ -267,13 +362,13 @@ api.maskHeroProcessChat();
 assert.equal(chatMessages[0].body.textContent, 'body 0 secret', 'whole-body and floor rules both respect the global range');
 assert.equal(chatMessages[1].body.textContent, '[批量替换]');
 assert.equal(chatMessages[2].body.textContent, '[指定楼层]', 'an in-scope single-floor rule overrides the batch replacement');
-assert.equal(chatMessages[3].body.textContent, 'body 3 secret');
+assert.equal(chatMessages[3].body.textContent, 'body 3 streamed secret');
 assert.equal(systemMessageForBatch.body.textContent, 'system body secret');
 api.maskHeroClearEffects();
 assert.deepEqual(
   [...chat.querySelectorAll('.mes_text')].map(node => node.textContent),
-  ['body 0 secret', 'body 1 secret', 'body 2 secret', 'body 3 secret', 'system body secret', 'body 4 secret'],
-  'all overlays restore the original message DOM',
+  ['updated body 1 secret', 'body 2 secret', 'body 3 streamed secret', 'system body secret'],
+  'all overlays restore the original message DOM after host text updates and message deletion',
 );
 assert.equal(chatMessages[0].name.textContent, 'Original 0', 'native name node is restored with its original value');
-console.log('TLE Mask Hero DOM tests passed: nested native name selector, global latest-N/range scope, dynamic restoration, independent feature toggles, single-floor scope enforcement and avatar restoration.');
+console.log('TLE Disguise Hero DOM tests passed: cached latest-N order, streamed-message incremental processing, append/delete boundary transitions, removed-message restoration, range/floor precedence and reversible avatar/name/body overlays.');
