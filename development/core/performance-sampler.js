@@ -433,6 +433,13 @@ export function createTLEPerformanceSampler(hostWindow) {
     };
   }
 
+  function wrapCallback(label, callback) {
+    return function tleMeasuredCallback(...args) {
+      if (!active) return callback.apply(this, args);
+      return measure(label, () => callback.apply(this, args));
+    };
+  }
+
   function measure(label, callback) {
     if (typeof callback !== 'function') throw new TypeError('Performance measure requires a callback.');
     if (!active) return callback();
@@ -508,6 +515,8 @@ export function createTLEPerformanceSampler(hostWindow) {
       if (Array.isArray(Observer.supportedEntryTypes) && !Observer.supportedEntryTypes.includes('longtask')) return;
       consumeLongTasks = list => {
         if (!active) return;
+        const processingSession = active, processingStart = now();
+        try {
         for (const entry of list.getEntries()) {
           const duration = Math.max(0, Number(entry.duration) || 0);
           const startTime = Number(entry.startTime) || 0;
@@ -545,6 +554,7 @@ export function createTLEPerformanceSampler(hostWindow) {
             tleActivity: summarizeOverlappingTLEActivity(startTime, endTime),
           }, MAX_LONG_TASK_DETAILS, 'longTaskDetailsDropped');
         }
+        } finally { processingSession.longTaskObserverProcessingMs += Math.max(0, now() - processingStart); }
       };
       longTaskObserver = new Observer(consumeLongTasks);
       longTaskObserver.observe({ type: 'longtask', buffered: false });
@@ -563,6 +573,8 @@ export function createTLEPerformanceSampler(hostWindow) {
       if (Array.isArray(supported) && !supported.includes('long-animation-frame')) return;
       consumeLongFrames = list => {
         if (!active) return;
+        const processingSession = active, processingStart = now();
+        try {
         for (const entry of list.getEntries()) {
           const duration = Math.max(0, Number(entry.duration) || 0);
           const startTime = Number(entry.startTime) || 0;
@@ -606,6 +618,7 @@ export function createTLEPerformanceSampler(hostWindow) {
             tleActivity: summarizeOverlappingTLEActivity(startTime, endTime),
           });
         }
+        } finally { processingSession.longFrameObserverProcessingMs += Math.max(0, now() - processingStart); }
       };
       longAnimationFrameObserver = new Observer(consumeLongFrames);
       longAnimationFrameObserver.observe({ type: 'long-animation-frame', buffered: false });
@@ -632,6 +645,7 @@ export function createTLEPerformanceSampler(hostWindow) {
       attributionFramesProcessed: 0, attributionFramesWithScripts: 0, attributionFramesWithoutScripts: 0,
       attributionScriptCount: 0, attributionScriptDurationMs: 0, attributionForcedLayoutMs: 0,
       attributionPauseMs: 0, attributionRenderMs: 0, attributionLayoutMs: 0, attributionBlockingMs: 0, attributionProcessingMs: 0,
+      longTaskObserverProcessingMs: 0, longFrameObserverProcessingMs: 0,
       tleActivity: [],
       tleActivityCursor: 0,
       tleActivityDroppedCount: 0,
@@ -918,6 +932,9 @@ export function createTLEPerformanceSampler(hostWindow) {
         tleSynchronousWork: rankRows(session.tleSyncRanks, false),
         worstLongTasks: resolveGenerationDetails(session.worstTasks), worstLongFrames: resolveGenerationDetails(session.worstFrames),
         aggregationProcessingMs: round(session.attributionProcessingMs),
+        longTaskObserverProcessingMs: round(session.longTaskObserverProcessingMs),
+        longFrameObserverProcessingMs: round(session.longFrameObserverProcessingMs),
+        overheadNote: '观察器处理耗时包含各自明细及聚合处理；aggregationProcessingMs 是长帧处理的子项，不得相加。不含全部埋点开销或导出序列化时间。',
         note: '来源排名仅统计浏览器提供的脚本证据；不同口径可能重叠，不代表 CPU 占比。Blob ID 仅在本次采样有效，不能证明脚本归属。路径归类是证据提示而非调用者证明；未暴露脚本保持未知。TLE 同步埋点可能嵌套，不能与 LoAF 或异步等待相加。',
       },
       longTasks: resolveGenerationDetails(session.longTasks),
@@ -960,5 +977,5 @@ export function createTLEPerformanceSampler(hostWindow) {
     return report;
   }
 
-  return Object.freeze({ start, stop, snapshot, wrapObserver, measure, registerVerifiedModuleSource, destroy, isActive: () => Boolean(active) });
+  return Object.freeze({ start, stop, snapshot, wrapObserver, wrapCallback, measure, registerVerifiedModuleSource, destroy, isActive: () => Boolean(active) });
 }
