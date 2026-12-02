@@ -47,6 +47,7 @@ const fakeWindow = {
         GENERATION_STARTED: 'generation-started',
         GENERATION_ENDED: 'generation-ended',
         GENERATION_STOPPED: 'generation-stopped',
+        STREAM_TOKEN_RECEIVED: 'stream-token-received',
       },
     }),
   },
@@ -75,6 +76,7 @@ assert.equal(listeners.get('generation-stopped')?.size, 1);
 
 eventSource.emit('generation-started', 'normal', {}, false);
 clock += 5;
+eventSource.emit('stream-token-received', 'PRIVATE_STREAM_TEXT');
 observerCallback([
   { addedNodes: [1, 2], removedNodes: [1] },
   { addedNodes: [], removedNodes: [] },
@@ -138,11 +140,16 @@ assert.ok(report.longTasks[0].tleActivity.some(item => item.label === 'test.sync
 assert.ok(report.longTasks[0].tleActivity.some(item => item.label === 'test.async'));
 assert.equal(report.longAnimationFrames[0].duringGeneration, true);
 assert.equal(report.longAnimationFrames[0].scripts[0].function, 'renderStream');
-assert.equal(report.longAnimationFrames[0].scripts[0].source, 'https://example.test/app.js');
-assert.equal(report.longAnimationFrames[0].scripts[0].invoker, 'https://example.test/invoke.js');
+assert.equal(report.longAnimationFrames[0].scripts[0].source, '/app.js');
+assert.equal(report.longAnimationFrames[0].scripts[0].invoker, '/invoke.js');
 assert.equal(report.longAnimationFrames[0].scripts[0].forcedStyleAndLayoutDurationMs, 4);
 assert.equal(report.generation.startedCount, 1);
 assert.equal(report.generation.endedCount, 1);
+assert.equal(report.generation.streamEventCount, 1);
+assert.equal(report.generation.firstStreamEventOffsetMs, 5);
+assert.ok(!JSON.stringify(report).includes('PRIVATE_STREAM_TEXT'));
+assert.ok(!JSON.stringify(report).includes('example.test'));
+assert.equal(listeners.get('stream-token-received')?.size, 0);
 assert.ok(report.generation.activeDurationMs > 0);
 assert.match(report.generation.classificationNote, /不证明/);
 assert.equal(report.observers[0].label, 'test.observer');
