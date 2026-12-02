@@ -7041,7 +7041,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   let lastKnownReasoningFormat = readReasoningFormatCache();
   function rememberReasoningFormat(value) {
     const normalized = String(value || '').trim();
-    if (!normalized) return lastKnownReasoningFormat;
+    if (!normalized || normalized === lastKnownReasoningFormat) return lastKnownReasoningFormat;
     lastKnownReasoningFormat = normalized;
     try { HOST_WIN.localStorage.setItem(REASONING_CACHE_KEY, normalized); } catch {}
     return lastKnownReasoningFormat;
@@ -7126,15 +7126,15 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
 
   function getInfoValues() {
     const theme = infoSettings.theme.visible ? getCurrentThemeInfo() || '主题列表加载中…' : '';
-    const preset = selectedText('#settings_preset_openai') || '未读取到预设';
+    const preset = infoSettings.preset.visible ? selectedText('#settings_preset_openai') || '未读取到预设' : '';
     return {
       preset,
-      api: getApiInfo(),
+      api: infoSettings.api.visible ? getApiInfo() : '',
       reasoning: infoSettings.reasoning.visible ? getReasoningFormat() : '',
-      worldInfo: getWorldInfo(),
+      worldInfo: infoSettings.worldInfo.visible ? getWorldInfo() : '',
       theme,
-      character: getCurrentCharacterInfo(),
-      characterWorldBook: getCurrentCharacterWorldBookInfo(),
+      character: infoSettings.character.visible ? getCurrentCharacterInfo() : '',
+      characterWorldBook: infoSettings.characterWorldBook.visible ? getCurrentCharacterWorldBookInfo() : '',
     };
   }
 
@@ -7180,67 +7180,65 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     const list = station?.querySelector('[data-tle-info-list]');
     if (!list) return;
 
-    // Legacy chat controls belonged to the information station in older builds.
-    // Remove them even when the station is disabled or its rows are not rendered.
+    // Remove legacy controls, including when the station is disabled.
     station.querySelectorAll('.tle-chat-actions, [data-tle-chat-actions], [data-chat-action-row]').forEach(node => node.remove());
-
     const enabled = navigationMode === 'info'
       && INFO_STATION_MODULES.some(item => infoSettings[item.id].visible);
-    if (!enabled) { station.hidden = true; return; }
+    if (!enabled) { if (!station.hidden) station.hidden = true; return; }
+    // Read the selected host values before changing station DOM.
     const values = getInfoValues();
-
-    list.querySelector('[data-info-item="persona"]')?.remove();
+    const currentRows = [...list.querySelectorAll(':scope > [data-info-item]')];
+    const existing = new Map();
+    for (const row of currentRows) {
+      if (existing.has(row.dataset.infoItem)) row.remove();
+      else existing.set(row.dataset.infoItem, row);
+    }
+    existing.get('persona')?.remove();
+    const orderedRows = [];
     for (const item of INFO_STATION_MODULES) {
       const setting = infoSettings[item.id];
-      let row = list.querySelector(`[data-info-item="${item.id}"]`);
-
-      // A role/persona is contextual. Do not leave an empty placeholder on the welcome screen.
       const value = values[item.id];
-      const shouldShow = setting.visible && Boolean(value);
-
-      if (!shouldShow) {
-        row?.remove();
-        continue;
-      }
-
+      let row = existing.get(item.id);
+      if (!setting.visible || !value) { row?.remove(); continue; }
       if (!row) {
         row = HOST_DOC.createElement('div');
         row.className = 'tle-info-item';
         row.dataset.infoItem = item.id;
         row.innerHTML = '<button type="button" class="tle-info-copy"><span class="tle-info-title"></span><span class="tle-info-value"></span></button><button type="button" class="tle-info-arrow fa-solid fa-chevron-right" data-info-jump aria-label="跳转"></button>';
-        list.appendChild(row);
       }
-      row.dataset.jump = String(setting.jump);
-      row.dataset.quick = String(setting.quick);
+      orderedRows.push(row);
+      const jump = String(setting.jump), quick = String(setting.quick);
+      if (row.dataset.jump !== jump) row.dataset.jump = jump;
+      if (row.dataset.quick !== quick) row.dataset.quick = quick;
       const main = row.querySelector('.tle-info-copy');
-      main.disabled = !setting.quick && !setting.jump;
-      main.setAttribute('aria-haspopup', setting.quick ? 'dialog' : 'false');
-      main.setAttribute('aria-expanded', String(quickPanel?.module === item.id));
+      const disabled = !setting.quick && !setting.jump;
+      if (main.disabled !== disabled) main.disabled = disabled;
+      const hasPopup = setting.quick ? 'dialog' : 'false';
+      const expanded = String(quickPanel?.module === item.id);
+      if (main.getAttribute('aria-haspopup') !== hasPopup) main.setAttribute('aria-haspopup', hasPopup);
+      if (main.getAttribute('aria-expanded') !== expanded) main.setAttribute('aria-expanded', expanded);
       const jumpButton = row.querySelector('[data-info-jump]');
-      jumpButton.hidden = !setting.jump;
-      jumpButton.title = '跳转到' + item.title.replace('当前', '');
+      if (jumpButton.hidden !== !setting.jump) jumpButton.hidden = !setting.jump;
+      const jumpTitle = '跳转到' + item.title.replace('当前', '');
+      if (jumpButton.title !== jumpTitle) jumpButton.title = jumpTitle;
       const titleNode = row.querySelector('.tle-info-title');
       const displayTitle = item.id === 'api' ? '当前模型' : item.title;
       if (titleNode.textContent !== displayTitle) titleNode.textContent = displayTitle;
       const valueNode = row.querySelector('.tle-info-value');
-      if (item.id === 'api' && value && typeof value === 'object') {
-        const modelName = String(value.model || '');
-        if (valueNode.textContent !== modelName) valueNode.textContent = modelName;
-        row.title = modelName;
-      } else {
-        if (valueNode.textContent !== value) valueNode.textContent = value;
-        row.title = String(value);
-      }
+      const valueText = item.id === 'api' && typeof value === 'object' ? String(value.model || '') : String(value);
+      if (valueNode.textContent !== valueText) valueNode.textContent = valueText;
+      if (row.title !== valueText) row.title = valueText;
     }
-
-    const orderedRows = INFO_STATION_MODULES
-      .map(item => list.querySelector(`[data-info-item="${item.id}"]`))
-      .filter(Boolean);
-    const currentRows = [...list.querySelectorAll(':scope > [data-info-item]')];
-    if (orderedRows.some((row, index) => row !== currentRows[index])) {
-      for (const row of orderedRows) list.appendChild(row);
+    // Preserve the identity/focus of unchanged rows. Move only rows that are
+    // actually out of order; new rows remain detached until their first mount.
+    for (let i = 0; i < orderedRows.length; i++) {
+      const row = orderedRows[i];
+      const previous = i ? orderedRows[i - 1] : null;
+      const next = previous ? previous.nextElementSibling : list.firstElementChild;
+      if (next !== row) list.insertBefore(row, next);
     }
-    station.hidden = orderedRows.length === 0;
+    const hidden = orderedRows.length === 0;
+    if (station.hidden !== hidden) station.hidden = hidden;
   }
 
   function openCharacterWorldBook() {
@@ -11346,11 +11344,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     const button = state.mobileNav.dockToggle;
     if (!button) return;
     const docked = Boolean(state.mobileNav.docked);
-    button.hidden = !(supportsHamburgerNavigation() || docked);
-    button.setAttribute('aria-pressed', String(docked));
-    button.setAttribute('aria-label', docked ? '取消停靠侧边导航栏' : '停靠侧边导航栏');
-    button.title = docked ? '停靠侠：已停靠，点击取消停靠' : '停靠侠：固定侧边导航栏';
-    button.classList.toggle('active', docked);
+    const hidden = !(supportsHamburgerNavigation() || docked);
+    const pressed = String(docked), label = docked ? '取消停靠侧边导航栏' : '停靠侧边导航栏';
+    const title = docked ? '停靠侠：已停靠，点击取消停靠' : '停靠侠：固定侧边导航栏';
+    if (button.hidden !== hidden) button.hidden = hidden;
+    if (button.getAttribute('aria-pressed') !== pressed) button.setAttribute('aria-pressed', pressed);
+    if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
+    if (button.title !== title) button.title = title;
+    if (button.classList.contains('active') !== docked) button.classList.toggle('active', docked);
   }
 
   function setNavigationDocked(docked) {
@@ -11386,7 +11387,8 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     if (!header) return;
     const name = String(getCurrentPersonaInfo() || '').trim() || 'User';
     const greeting = header.querySelector('[data-tle-greeting-text]');
-    if (greeting) greeting.textContent = `Hello, ${name}.`;
+    const greetingText = `Hello, ${name}.`;
+    if (greeting && greeting.textContent !== greetingText) greeting.textContent = greetingText;
     updateDockToggle();
   }
 
@@ -20968,15 +20970,18 @@ function createTLEGalleryHome(window, document) {
   });
 
   // Refresh only on host UI mutations/events; no timer or continuous DOM polling.
-  let infoRefreshQueued = false;
+  let infoRefreshFrame = 0;
   const queueInfoRefresh = () => {
-    if (infoRefreshQueued || state.destroyed || navigationMode !== 'info') return;
-    infoRefreshQueued = true;
-    HOST_WIN.requestAnimationFrame(() => {
-      infoRefreshQueued = false;
-      if (!state.destroyed) updateInfoStation();
+    if (infoRefreshFrame || state.destroyed || navigationMode !== 'info') return;
+    infoRefreshFrame = HOST_WIN.requestAnimationFrame(() => {
+      infoRefreshFrame = 0;
+      if (!state.destroyed && navigationMode === 'info') updateInfoStation();
     });
   };
+  state.abort.signal.addEventListener('abort', () => {
+    if (infoRefreshFrame) HOST_WIN.cancelAnimationFrame(infoRefreshFrame);
+    infoRefreshFrame = 0;
+  }, { once: true });
   // Initialize the nested reasoning disclosure automatically when TT opens
   // Advanced Formatting. Also retry if TT inserts the parked panel contents later.
   // The reasoning controls live inside the native settings holder. Keep these
