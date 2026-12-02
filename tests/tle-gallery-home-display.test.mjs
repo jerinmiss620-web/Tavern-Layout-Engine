@@ -254,6 +254,18 @@ assert.equal(initialLayout.rows, 2, 'Legacy row setting is preserved');
 assert.equal(initialLayout.displayMode, 'chatted', 'Legacy layout settings migrate to the default chatted-only display mode');
 assert.equal(dom.window.document.getElementById('freesiaGalleryDisplayMode').value, 'chatted',
   'The native home settings popup exposes the default display scope');
+
+// A newly mounted native popup is still discovered by the narrowed body-level observer.
+const dynamicPopup = dom.window.document.createElement('dialog');
+dynamicPopup.className = 'popup';
+dynamicPopup.innerHTML = '<div class="popup-body"><div class="popup-inputs"><input id="maxRecentChats"><input id="collapsedRecentChats"></div><div class="popup-controls"></div></div>';
+const dynamicPopupWrapper = dom.window.document.createElement('div');
+dynamicPopupWrapper.appendChild(dynamicPopup);
+dom.window.document.body.appendChild(dynamicPopupWrapper);
+await wait();
+assert.ok(dynamicPopup.querySelector('#freesiaGalleryDisplayMode'),
+  'A dialog inserted inside a newly mounted body wrapper receives Gallery Home settings controls');
+
 assert.deepEqual(cardNames(), ['Beta', 'Alpha'],
   'Chatted-only mode excludes characters with no chat and sorts by latest chat first');
 
