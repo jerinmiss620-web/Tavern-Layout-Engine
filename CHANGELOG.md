@@ -1,3 +1,8 @@
+## 2026-12-02 · Performance diagnosis · Test Core v0.3.362
+
+- 性能采样报告 v2：Long Task 明细、LoAF 脚本归因、TLE 同步活动重叠、生成事件关联与流式事件计数。
+- 明细有上限，按需启用，停止或销毁时释放监听；不读取流式正文。Stable、Loader、Bootstrap 及独立模块均不变。
+
 ## 2026-12-02 · Performance phase 4D · Test-only 伪装侠 1.0.5
 
 - 伪装侠改为按 MutationRecord 增量处理：普通正文、名称和头像变化只处理受影响的楼层，不再每次重新查询整份聊天记录。
