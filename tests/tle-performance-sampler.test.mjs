@@ -54,7 +54,7 @@ const fakeWindow = {
 };
 const sampler = createTLEPerformanceSampler(fakeWindow);
 let calls = 0;
-const observerCallback = sampler.wrapObserver('test.observer', records => { calls += records.length; });
+const observerCallback = sampler.wrapObserver('test.observer', records => { calls += records.length; clock += 2; });
 observerCallback([{ addedNodes: [1], removedNodes: [] }]);
 assert.equal(calls, 1);
 assert.deepEqual(sampler.snapshot(), { active: false });
@@ -89,6 +89,7 @@ resources.push({
   startTime: 20, duration: 31, transferSize: 4000, decodedBodySize: 8000,
 });
 
+clock += 100;
 longTaskObserver.callback({
   getEntries: () => [
     { startTime: 12, duration: 52.5, name: 'self', attribution: [{ containerType: 'window' }] },
