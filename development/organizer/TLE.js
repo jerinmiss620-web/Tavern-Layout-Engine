@@ -12132,7 +12132,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       renderMode: null, backgroundSource: null,
       wallpaperObserver: null, wallpaperParentObserver: null, wallpaperThemeObserver: null,
       wallpaperParent: null, themeSurface: null, resizeObserver: null, resizeChat: null,
-      wallpaperRaf: 0, refreshRaf: 0,
+      wallpaperRaf: 0,
     },
   };
 
@@ -12158,7 +12158,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
 
   function setChatFadeStatus(message) {
     const status = state.panel?.querySelector('[data-tle-fade-status]');
-    if (status) status.textContent = message;
+    if (status && status.textContent !== message) status.textContent = message;
   }
 
   function getChatFadeChat() {
@@ -12269,7 +12269,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
   function clearChatFadeWallpaperVariables(chat) {
     if (!chat) return;
     for (const property of CHAT_FADE_WALLPAPER_VARIABLES) {
-      chat.style.removeProperty(property);
+      if (chat.style.getPropertyValue(property)) chat.style.removeProperty(property);
     }
   }
 
@@ -12278,10 +12278,10 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     const previous = state.chatFade.paddingChat;
     if (previous && previous !== chat) previous.classList.remove(CHAT_FADE_BOTTOM_PADDING_CLASS);
     if (chat) {
-      chat.classList.toggle(
-        CHAT_FADE_BOTTOM_PADDING_CLASS,
-        chatFadeEnabled && chatFadeBottomPaddingEnabled
-      );
+      const enabled = chatFadeEnabled && chatFadeBottomPaddingEnabled;
+      if (chat.classList.contains(CHAT_FADE_BOTTOM_PADDING_CLASS) !== enabled) {
+        chat.classList.toggle(CHAT_FADE_BOTTOM_PADDING_CLASS, enabled);
+      }
     }
     state.chatFade.paddingChat = chat || null;
   }
@@ -12302,7 +12302,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     syncChatFadeBottomPadding();
   }
 
-  function clearChatFadeVisual() {
+  function clearChatFadeVisual(preserveWallpaperVariablesFor = null) {
     const chats = new Set([state.chatFade.chat, getChatFadeChat()]);
     for (const chat of chats) {
       if (!chat) continue;
@@ -12313,7 +12313,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
         CHAT_FADE_FIXED_CLASS,
         CHAT_FADE_BACKGROUND_FALLBACK_CLASS
       );
-      clearChatFadeWallpaperVariables(chat);
+      if (chat !== preserveWallpaperVariablesFor) clearChatFadeWallpaperVariables(chat);
     }
     state.chatFade.active = false;
     state.chatFade.chat = null;
@@ -12631,8 +12631,12 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       const chatHasNativeBackground = !chatFadeIsTransparentColor(chatCss.backgroundColor)
         || (chatCss.backgroundImage && chatCss.backgroundImage !== 'none');
 
-      clearChatFadeVisual();
-      chat.classList.add(CHAT_FADE_CLASS);
+      // A native page-background mask has no wallpaper variables or pseudo
+      // ownership to release. Keep the unchanged active mask mounted.
+      if (state.chatFade.chat !== chat || state.chatFade.backgroundSource !== 'page' || !state.chatFade.active) {
+        clearChatFadeVisual();
+      }
+      if (!chat.classList.contains(CHAT_FADE_CLASS)) chat.classList.add(CHAT_FADE_CLASS);
       state.chatFade.chat = chat;
       state.chatFade.bg1 = bg1 || null;
       state.chatFade.active = true;
@@ -12663,7 +12667,10 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       return false;
     }
 
-    clearChatFadeVisual();
+    // Release our pseudo/background classes to test theme ownership, but retain
+    // private wallpaper values on the same chat until the new mode is decided.
+    // The variable writer below changes only values that actually changed.
+    clearChatFadeVisual(state.chatFade.chat === chat && state.chatFade.backgroundSource === 'wallpaper' ? chat : null);
 
     const beforeFree = chatFadePseudoIsFree(chat, 'before');
     const afterFree = chatFadePseudoIsFree(chat, 'after');
@@ -12723,6 +12730,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
       return true;
     }
 
+    clearChatFadeWallpaperVariables(chat);
     chat.classList.add(CHAT_FADE_CLASS);
     state.chatFade.chat = chat;
     state.chatFade.bg1 = bg1;
@@ -12752,12 +12760,8 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
   }
 
   function scheduleChatFadeRefresh() {
-    if (!chatFadeEnabled || state.destroyed || state.chatFade.refreshRaf) return;
-
-    state.chatFade.refreshRaf = HOST_WIN.requestAnimationFrame(() => {
-      state.chatFade.refreshRaf = 0;
-      if (chatFadeEnabled && !state.destroyed) createChatFadeMirror();
-    });
+    // Core refresh and wallpaper/theme/resize notifications share one frame.
+    scheduleChatFadeWallpaperSync();
   }
 
   function setChatFadeEnabled(enabled) {
@@ -12775,8 +12779,6 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     } else {
       clearChatFadeVisual();
       stopChatFadeWallpaperObservers();
-      if (state.chatFade.refreshRaf) HOST_WIN.cancelAnimationFrame(state.chatFade.refreshRaf);
-      state.chatFade.refreshRaf = 0;
       removeStyle();
       setChatFadeStatus('渐隐侠已关闭。聊天区域、壁纸和毛玻璃均恢复主题原样。');
     }
@@ -12801,8 +12803,6 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
     clearChatFadeBottomPadding();
     clearChatFadeVisual();
     stopChatFadeWallpaperObservers();
-    if (state.chatFade.refreshRaf) HOST_WIN.cancelAnimationFrame(state.chatFade.refreshRaf);
-    state.chatFade.refreshRaf = 0;
     removeStyle();
     return true;
   }
@@ -12823,7 +12823,7 @@ function createTLEChatFadeEngine(HOST_WIN, HOST_DOC, options = {}) {
   }
 
   return Object.freeze({
-    version: '1.0.0',
+    version: '1.0.1',
     start,
     destroy,
     setEnabled: setChatFadeEnabled,
@@ -12925,11 +12925,17 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
         ? '<span class="tle-scroll-dots" aria-hidden="true"><i></i><i></i><i></i></span>'
         : '<i class="fa-solid fa-arrow-down tle-scroll-arrow" aria-hidden="true"></i>';
     }
-    button.dataset.visible = String(visible);
-    button.disabled = !away;
-    button.setAttribute('aria-hidden', String(!visible));
-    button.setAttribute('aria-label', generating ? (away ? 'AI 正在回复，点击回到底部' : 'AI 正在回复') : '回到底部');
-    button.title = generating ? (away ? 'AI 正在回复 · 点击回到底部' : 'AI 正在回复') : '回到底部';
+    // The geometry is read once per frame above. Do not invalidate style or
+    // awaken host observers when the visible/generation state has not changed.
+    const visibleValue = String(visible);
+    const ariaHidden = String(!visible);
+    const ariaLabel = generating ? (away ? 'AI 正在回复，点击回到底部' : 'AI 正在回复') : '回到底部';
+    const title = generating ? (away ? 'AI 正在回复 · 点击回到底部' : 'AI 正在回复') : '回到底部';
+    if (button.dataset.visible !== visibleValue) button.dataset.visible = visibleValue;
+    if (button.disabled !== !away) button.disabled = !away;
+    if (button.getAttribute('aria-hidden') !== ariaHidden) button.setAttribute('aria-hidden', ariaHidden);
+    if (button.getAttribute('aria-label') !== ariaLabel) button.setAttribute('aria-label', ariaLabel);
+    if (button.title !== title) button.title = title;
   }
   function onButtonClick(event) {
     event.preventDefault(); event.stopPropagation();
@@ -13029,7 +13035,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       listenerCount: state.eventListeners.length, chatPresent: Boolean(state.chat?.isConnected),
     });
   }
-  return Object.freeze({ version: '1.0.0', start, destroy, setEnabled, refresh, getStatus });
+  return Object.freeze({ version: '1.0.1', start, destroy, setEnabled, refresh, getStatus });
 }
   /* TLE_CHAT_SCROLL_BOTTOM_ENGINE_END */
 
