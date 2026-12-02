@@ -19530,56 +19530,72 @@ function createTLEGalleryHome(window, document) {
   HOST_WIN.addEventListener('click', recordNavigationClickCapture, { capture: true, passive: true, signal: state.abort.signal });
   HOST_DOC.addEventListener('click', recordNavigationClickDocumentBubble, { passive: true, signal: state.abort.signal });
   HOST_WIN.addEventListener('click', recordNavigationClickWindowBubble, { passive: true, signal: state.abort.signal });
+  const isRoutineChatNode = node =>
+    node?.nodeType === 1 &&
+    (node.matches?.('.mes, #show_more_messages, #tle-scroll-bottom') ||
+     node.closest?.('.mes'));
+  const hasElementMatching = (nodes, predicate) => {
+    if (!nodes) return false;
+    for (let index = 0; index < nodes.length; index++) {
+      const node = nodes[index];
+      if (node?.nodeType === 1 && predicate(node)) return true;
+    }
+    return false;
+  };
+  const hasRelevantMutationNode = (record, predicate) =>
+    hasElementMatching(record.addedNodes, predicate) ||
+    hasElementMatching(record.removedNodes, predicate);
+  const isRelevantChatMutationNode = node =>
+    !isRoutineChatNode(node) && !isTleOwnedOverlayElement(node);
+  const isRelevantBodyMutationNode = node => !isTleOwnedOverlayElement(node);
+
   state.chatShortcutObserver = new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.chat-shortcut.body', records => {
     if (state.destroyed) return;
 
-    const isRoutineChatNode = node =>
-      node?.nodeType === 1 &&
-      (node.matches?.('.mes, #show_more_messages, #tle-scroll-bottom') ||
-       node.closest?.('.mes'));
-
-    const relevant = records.some(record => {
+    let relevant = false;
+    for (const record of records) {
       const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
 
       // Keep all existing Tavern modal/drawer detection paths intact.
       if (target?.matches?.(CHAT_SHORTCUT_OVERLAY_SELECTOR) ||
-          target?.closest?.(CHAT_SHORTCUT_OVERLAY_SELECTOR)) return true;
+          target?.closest?.(CHAT_SHORTCUT_OVERLAY_SELECTOR)) {
+        relevant = true;
+        break;
+      }
 
       // Ignore TLE-owned surfaces and their internal state changes.
-      if (target && isTleOwnedOverlayElement(target)) return false;
+      if (target && isTleOwnedOverlayElement(target)) continue;
 
       // Ordinary chat message rendering is frequent and cannot create the
       // body-level full-screen app shell this detector is looking for.
-      if (target?.closest?.('#form_sheld')) return false;
+      if (target?.closest?.('#form_sheld')) continue;
       if (target?.closest?.('#chat')) {
-        if (record.type === 'attributes' || target.closest?.('.mes')) return false;
-
-        const changedNodes = [...record.addedNodes, ...record.removedNodes]
-          .filter(node => node.nodeType === 1);
-        return changedNodes.some(node =>
-          !isRoutineChatNode(node) && !isTleOwnedOverlayElement(node)
-        );
+        if (record.type === 'attributes' || target.closest?.('.mes')) continue;
+        if (hasRelevantMutationNode(record, isRelevantChatMutationNode)) {
+          relevant = true;
+          break;
+        }
+        continue;
       }
 
-      if (record.type === 'attributes') return Boolean(target);
-
-      if (record.type === 'childList') {
-        return [...record.addedNodes, ...record.removedNodes].some(node =>
-          node.nodeType === 1 && !isTleOwnedOverlayElement(node)
-        );
+      if (record.type === 'attributes') {
+        if (target) {
+          relevant = true;
+          break;
+        }
+        continue;
       }
 
-      return false;
-    });
+      if (record.type === 'childList' &&
+          hasRelevantMutationNode(record, isRelevantBodyMutationNode)) {
+        relevant = true;
+        break;
+      }
+    }
 
     if (relevant) queueChatShortcutRefresh();
   }));
-  state.chatShortcutObserver.observe(HOST_DOC.body, {
-    childList: true,
-    subtree: true,
-    attributes: true,
-    attributeFilter: ['class', 'style', 'hidden', 'aria-hidden'],
-  });
+
   HOST_DOC.addEventListener('change', (event) => {
     if (event.target?.matches?.('#themes') && compatibilityStructureRepair) {
       setCompatibilityStructureRepair(false);
