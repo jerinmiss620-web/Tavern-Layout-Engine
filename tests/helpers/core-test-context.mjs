@@ -700,6 +700,17 @@ export function normalizeCoreSource(source, referenceSource = null) {
       if (!referenceSource.includes('TLE_CHAT_SCROLL_BOTTOM_MODULE_BRIDGE_START')) {
         normalized = restoreChatScrollBottomForStableComparison(normalized, referenceSource);
       }
+      // Keep both independently optimized engines on their immutable Stable
+      // fallback source for equivalence only; build tests cover current parity.
+      for (const engine of ['CHAT_FADE_ENGINE', 'CHAT_SCROLL_BOTTOM_ENGINE']) {
+        const start = '  /* TLE_' + engine + '_START */';
+        const end = '  /* TLE_' + engine + '_END */';
+        const a = normalized.indexOf(start), b = normalized.indexOf(end, a);
+        const ra = referenceSource.indexOf(start), rb = referenceSource.indexOf(end, ra);
+        if (a >= 0 && b > a && ra >= 0 && rb > ra) {
+          normalized = normalized.slice(0, a) + referenceSource.slice(ra, rb + end.length) + normalized.slice(b + end.length);
+        }
+      }
       if (!referenceSource.includes('  let moduleLoaderReady = Promise.resolve(false);\n\n')) {
         normalized = replaceOnce(normalized,
           '  let moduleLoaderReady = Promise.resolve(false);\n\n',
