@@ -64,14 +64,14 @@
     {
       "id": "session.companion",
       "name": "Session Companion",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "34e83f6ea31f5f754d3033abcb078e0616894a0b",
+      "source_commit": "77e04b61cdd41a0d8441083e71c9aea9d40d7eb7",
       "source_path": "modules/src/session-companion.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/34e83f6ea31f5f754d3033abcb078e0616894a0b/modules/src/session-companion.js",
-      "sha256": "04f398ce4ff2e2d5ae0962d945a7158864cdc8c2c61dd113aba52d19587063cc",
-      "size_bytes": 112908,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/77e04b61cdd41a0d8441083e71c9aea9d40d7eb7/modules/src/session-companion.js",
+      "sha256": "179891b1b2f477f845a7d1ae7e38e9fe1e163e565406f1c66dd6b5c141b403df",
+      "size_bytes": 112905,
       "parent_id": "session",
       "dependencies": [],
       "permissions": [
@@ -107,13 +107,13 @@
     {
       "id": "session.floor",
       "name": "Session Floor",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "5062bab4bb121d10dd29dbd76734ba9a1350dd60",
+      "source_commit": "77e04b61cdd41a0d8441083e71c9aea9d40d7eb7",
       "source_path": "modules/src/session-floor.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/5062bab4bb121d10dd29dbd76734ba9a1350dd60/modules/src/session-floor.js",
-      "sha256": "befa241a94cb1d90a1ee4126a34723ad763b0c8d201a5c838668a3a71f1fabc8",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/77e04b61cdd41a0d8441083e71c9aea9d40d7eb7/modules/src/session-floor.js",
+      "sha256": "dc9582e647590dfda7a6834596f342f6b42791f5db239c770d4eae21d100928f",
       "parent_id": "session",
       "dependencies": [],
       "permissions": [
@@ -123,19 +123,19 @@
         "host:document"
       ],
       "enabled_by_default": true,
-      "size_bytes": 71145
+      "size_bytes": 71147
     },
     {
       "id": "session.mask",
       "name": "Session Mask",
-      "version": "1.0.5",
+      "version": "1.0.6",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "2ca6ffe52460c2197e98daf9c1bacd7041782589",
+      "source_commit": "77e04b61cdd41a0d8441083e71c9aea9d40d7eb7",
       "source_path": "modules/src/session-mask.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2ca6ffe52460c2197e98daf9c1bacd7041782589/modules/src/session-mask.js",
-      "sha256": "9c5d309e20407c89200d8956b971a68ae07fc531afb92e09e6be5458e20ac874",
-      "size_bytes": 78149,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/77e04b61cdd41a0d8441083e71c9aea9d40d7eb7/modules/src/session-mask.js",
+      "sha256": "95a3e82b7b95c6259553eeb94768f61998363586fd53933d290d6acae0ef4a07",
+      "size_bytes": 78146,
       "parent_id": "session",
       "dependencies": [],
       "permissions": [
@@ -223,5 +223,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "11 个模块：9 个生产模块与 2 个 Test-only 模块（HD Avatar、Core Services Smoke）。Stable API v2 与 Test 共享完全相同的生产模块 Commit、SHA-256 和字节数；Test Loader 0.3.8 继续使用独立测试通道。"
+  "notes": "11 个模块：9 个生产模块与 2 个 Test-only 模块（HD Avatar、Core Services Smoke）。Test 候选模块可独立于 Stable API v2 固定版本升级。Test Loader 0.3.8 使用独立测试通道。"
 }
