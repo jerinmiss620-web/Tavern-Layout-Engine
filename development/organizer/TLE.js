@@ -19596,6 +19596,12 @@ function createTLEGalleryHome(window, document) {
     if (relevant) queueChatShortcutRefresh();
   }));
 
+  state.chatShortcutObserver.observe(HOST_DOC.body, {
+    childList: true,
+    subtree: true,
+    attributes: true,
+    attributeFilter: ['class', 'style', 'hidden', 'aria-hidden'],
+  });
   HOST_DOC.addEventListener('change', (event) => {
     if (event.target?.matches?.('#themes') && compatibilityStructureRepair) {
       setCompatibilityStructureRepair(false);
