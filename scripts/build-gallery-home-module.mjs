@@ -4,10 +4,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 const read = path => readFileSync(path, 'utf8');
 const source = read('development/gallery-home/gallery-home.js').trimEnd();
 const wrapper = read('modules/entries/gallery-home-wrapper.js').trim();
-const versionAnchor = "const VERSION = '1.1.20';";
+const versionAnchor = "const VERSION = '1.1.21';";
 assert.equal(source.split(versionAnchor).length - 1, 1,
   'Gallery source must contain exactly one known component version anchor.');
-const component = source.replace(versionAnchor, "const VERSION = '1.1.20';");
+const component = source.replace(versionAnchor, "const VERSION = '1.1.21';");
 const generated = component + '\n\nexport { createTLEGalleryHome };\n\n' + wrapper + '\n';
 const target = 'modules/src/gallery-home.js';
 
