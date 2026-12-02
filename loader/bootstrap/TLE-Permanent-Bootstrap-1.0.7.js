@@ -547,7 +547,7 @@
           try {
             const envelope = JSON.parse(text);
             if (envelope?.encoding === 'base64' && typeof envelope.content === 'string') {
-              const binary = SCRIPT_WIN.atob(envelope.content.replace(/\\s/g, ''));
+              const binary = SCRIPT_WIN.atob(envelope.content.replace(/\s/g, ''));
               const bytes = new Uint8Array(binary.length);
               for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
               text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);

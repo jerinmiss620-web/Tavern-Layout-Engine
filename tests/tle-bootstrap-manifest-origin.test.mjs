@@ -9,6 +9,7 @@ new vm.Script(source);
 assert.equal(pack.content, source, 'import package must contain the exact Bootstrap source');
 assert.equal(pack.name, 'TLE Permanent Bootstrap 1.0.7');
 assert.equal(pack.id, '6d42a18f-3c7e-4b91-a5d2-8f0c7e6b1a43');
+assert.ok(pack.info.includes('\\n\\n') === false, 'package info must use actual line breaks, not literal slash-n text');
 assert.match(source, /const VERSION = '1\.0\.7'/);
 assert.match(source, /const MAX_ATTEMPTS = 3/);
 assert.match(source, /headers: route\.headers/);
@@ -22,7 +23,7 @@ assert.doesNotMatch(source, /Boolean\(currentRuntime\(\)\)/,
 const start = source.indexOf('  function downloadRoutes(');
 const end = source.indexOf('  async function fetchText(', start);
 assert.ok(start >= 0 && end > start, 'downloadRoutes function must be present');
-const downloadRoutes = vm.runInNewContext(source.slice(start, end) + '\\ndownloadRoutes');
+const downloadRoutes = vm.runInNewContext(source.slice(start, end) + '\ndownloadRoutes');
 const root = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
 for (const path of ['loader/latest.json', 'latest.json']) {
   const routes = downloadRoutes(root + 'main/' + path + '?_tle=123');
