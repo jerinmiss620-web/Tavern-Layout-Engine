@@ -7,11 +7,11 @@
   "release": {
     "version": "0.3.368",
     "source_path": "test-releases/v0.3.368/TLE.js",
-    "source_commit": "2694371d3573c5d81ec1450fe03040d9e9a2eeca",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2694371d3573c5d81ec1450fe03040d9e9a2eeca/test-releases/v0.3.368/TLE.js",
+    "source_commit": "7a8228abf905b37ad8c81c9bb19a310f88ffafc7",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/7a8228abf905b37ad8c81c9bb19a310f88ffafc7/test-releases/v0.3.368/TLE.js",
     "changelog_path": "test-releases/v0.3.368/CHANGELOG.md",
-    "size_bytes": 1007677,
-    "sha256": "2d7a8d298da54c0e8b968ecd24f464000a5c5fc992ec24cf1e3fda3ca31307cd"
+    "size_bytes": 1008163,
+    "sha256": "6a0be37c0ab394d00f5b3f7d1cc7068df51d2b1638a58a2c34a4be6adb6cb73b"
   },
   "status": "TEST Core v0.3.368 · Phase 6 information station and Companion optimization",
   "recommended_loader_version": "0.3.8",
