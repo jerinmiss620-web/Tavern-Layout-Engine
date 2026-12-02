@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.361
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.362
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -1802,10 +1802,13 @@ function createTLEPerformanceSampler(hostWindow) {
   let longTaskObserver = null;
   let longAnimationFrameObserver = null;
   let generationCleanups = [];
+  let consumeLongTasks = null;
+  let consumeLongFrames = null;
 
   const MAX_LONG_TASK_DETAILS = 200;
   const MAX_LONG_ANIMATION_FRAMES = 120;
   const MAX_TLE_ACTIVITY = 3000;
+  const MAX_GENERATION_INTERVALS = 200;
 
   function now() {
     try {
@@ -1843,22 +1846,28 @@ function createTLEPerformanceSampler(hostWindow) {
       if (url.protocol === 'data:') return '[inline-script]';
       if (url.protocol === 'file:') return '[local-file-script]';
       if (url.protocol === 'http:' || url.protocol === 'https:') {
-        return (url.origin + url.pathname).slice(-240);
+        const segments = url.pathname.split('/').filter(Boolean);
+        const filename = segments.pop() || '';
+        if (!/^[A-Za-z0-9_.-]{1,100}\.(?:js|mjs|cjs)$/i.test(filename)) return '[web-script]';
+        const path = segments.slice(-3).filter(part => /^[A-Za-z0-9_.-]{1,64}$/.test(part) && !/[a-f0-9]{16,}/i.test(part));
+        return '/' + [...path, filename].join('/');
       }
       return '[' + url.protocol.replace(':', '') + '-script]';
     } catch {
-      return String(value).split(/[?#]/, 1)[0].slice(-180);
+      return '[unavailable-script]';
     }
   }
 
   function safeInvoker(value) {
-    const text = safeText(value, 120);
-    if (/^(?:https?:|blob:|data:|file:|chrome-extension:|moz-extension:|safari-web-extension:|ms-browser-extension:)/i.test(text)) {
-      return safeScriptSource(text);
-    }
-    return text
-      .replace(/\[[^\]]*src=[^\]]*\]/gi, '[src=<redacted>]')
-      .replace(/#[\w-]+/g, '#<id>');
+    const text = String(value || '');
+    if (/^(?:https?:|blob:|data:|file:|chrome-extension:|moz-extension:|safari-web-extension:|ms-browser-extension:)/i.test(text)) return safeScriptSource(text);
+    // Event target descriptors may include arbitrary element attributes. Never export them.
+    return /^[A-Za-z_$][A-Za-z0-9_$.:-]{0,80}$/.test(text) ? text : '[redacted-invoker]';
+  }
+
+  function safeFunctionName(value) {
+    const name = String(value || '');
+    return /^[A-Za-z_$][A-Za-z0-9_$.]{0,100}$/.test(name) ? name : '[anonymous-or-redacted]';
   }
 
   function getRow(collection, label) {
@@ -1885,14 +1894,16 @@ function createTLEPerformanceSampler(hostWindow) {
     if (!active) return;
     const elapsed = Math.max(0, Number(duration) || 0);
     if (!elapsed) return;
-    active.tleActivity.push({
+    const item = {
       kind,
       label: String(label || 'unnamed').slice(0, 100),
       startTime: Number(startTime) || 0,
       duration: elapsed,
-    });
-    if (active.tleActivity.length > MAX_TLE_ACTIVITY) {
-      active.tleActivity.shift();
+    };
+    if (active.tleActivity.length < MAX_TLE_ACTIVITY) active.tleActivity.push(item);
+    else {
+      active.tleActivity[active.tleActivityCursor] = item;
+      active.tleActivityCursor = (active.tleActivityCursor + 1) % MAX_TLE_ACTIVITY;
       active.tleActivityDroppedCount += 1;
     }
   }
@@ -1934,11 +1945,12 @@ function createTLEPerformanceSampler(hostWindow) {
   function closeGenerationInterval(endTime) {
     if (!active || active.generationStartTime === null) return;
     const startTime = active.generationStartTime;
-    active.generationIntervals.push({
-      startTime,
-      endTime: Math.max(startTime, Number(endTime) || startTime),
-    });
+    const end = Math.max(startTime, Number(endTime) || startTime);
+    active.generationDurationMs += end - startTime;
+    active.generationIntervals.push({ startTime, endTime: end });
+    if (active.generationIntervals.length > MAX_GENERATION_INTERVALS) active.generationIntervals.shift();
     active.generationStartTime = null;
+    active.generationEndedCount += 1;
   }
 
   function bindGenerationEvents() {
@@ -1974,15 +1986,21 @@ function createTLEPerformanceSampler(hostWindow) {
     const ended = add('GENERATION_ENDED', () => {
       if (!active) return;
       closeGenerationInterval(now());
-      active.generationEndedCount += 1;
     });
     const stopped = add('GENERATION_STOPPED', () => {
       if (!active) return;
       closeGenerationInterval(now());
-      active.generationEndedCount += 1;
+    });
+    active.streamEventTrackingAvailable = add('STREAM_TOKEN_RECEIVED', () => {
+      if (!active) return;
+      // Deliberately ignore the event payload (it can contain generated text).
+      const time = now();
+      active.streamEventCount += 1;
+      if (active.firstStreamEventTime === null) active.firstStreamEventTime = time;
+      active.lastStreamEventTime = time;
     });
     active.generationTrackingAvailable = started && (ended || stopped);
-    if (!active.generationTrackingAvailable) clearGenerationEvents();
+    if (!active.generationTrackingAvailable && !active.streamEventTrackingAvailable) clearGenerationEvents();
     return active.generationTrackingAvailable;
   }
 
@@ -2022,6 +2040,7 @@ function createTLEPerformanceSampler(hostWindow) {
   function measure(label, callback) {
     if (typeof callback !== 'function') throw new TypeError('Performance measure requires a callback.');
     if (!active) return callback();
+    const session = active;
     const started = now();
     let result;
     try {
@@ -2034,7 +2053,7 @@ function createTLEPerformanceSampler(hostWindow) {
     }
     const synchronousDuration = Math.max(0, now() - started);
     recordActivity('operation', label, started, synchronousDuration);
-    const finish = () => record('operations', label, now() - started);
+    const finish = () => { if (active === session) record('operations', label, now() - started); };
     if (result && typeof result.then === 'function') return result.then(
       value => { finish(); return value; },
       error => { finish(); throw error; },
@@ -2090,7 +2109,8 @@ function createTLEPerformanceSampler(hostWindow) {
     try {
       const Observer = win.PerformanceObserver;
       if (typeof Observer !== 'function') return;
-      longTaskObserver = new Observer(list => {
+      if (Array.isArray(Observer.supportedEntryTypes) && !Observer.supportedEntryTypes.includes('longtask')) return;
+      consumeLongTasks = list => {
         if (!active) return;
         for (const entry of list.getEntries()) {
           const duration = Math.max(0, Number(entry.duration) || 0);
@@ -2113,7 +2133,8 @@ function createTLEPerformanceSampler(hostWindow) {
             tleActivity: summarizeOverlappingTLEActivity(startTime, endTime),
           }, MAX_LONG_TASK_DETAILS, 'longTaskDetailsDropped');
         }
-      });
+      };
+      longTaskObserver = new Observer(consumeLongTasks);
       longTaskObserver.observe({ type: 'longtask', buffered: false });
       active.longTaskApiAvailable = true;
     } catch {
@@ -2128,7 +2149,7 @@ function createTLEPerformanceSampler(hostWindow) {
       if (typeof Observer !== 'function') return;
       const supported = Observer.supportedEntryTypes;
       if (Array.isArray(supported) && !supported.includes('long-animation-frame')) return;
-      longAnimationFrameObserver = new Observer(list => {
+      consumeLongFrames = list => {
         if (!active) return;
         for (const entry of list.getEntries()) {
           const duration = Math.max(0, Number(entry.duration) || 0);
@@ -2136,9 +2157,10 @@ function createTLEPerformanceSampler(hostWindow) {
           const endTime = startTime + duration;
           const renderStart = Number(entry.renderStart) || 0;
           const styleAndLayoutStart = Number(entry.styleAndLayoutStart) || 0;
-          const scripts = Array.from(entry.scripts || []).map(script => ({
+          const rawScripts = Array.from(entry.scripts || []);
+          const scripts = rawScripts.map(script => ({
             source: safeScriptSource(script?.sourceURL),
-            function: safeText(script?.sourceFunctionName || 'anonymous', 120),
+            function: safeFunctionName(script?.sourceFunctionName),
             invokerType: safeText(script?.invokerType || 'unknown', 40),
             invoker: safeInvoker(script?.invoker),
             durationMs: round(script?.duration),
@@ -2160,7 +2182,8 @@ function createTLEPerformanceSampler(hostWindow) {
             blockingDurationMs: round(entry.blockingDuration),
             renderDurationMs,
             styleAndLayoutDurationMs,
-            scriptDurationMs: round(scripts.reduce((sum, script) => sum + script.durationMs, 0)),
+            attributedScriptDurationMs: round(rawScripts.reduce((sum, script) => sum + (Math.max(0, Number(script?.duration) || 0)), 0)),
+            scriptDetailsDropped: Math.max(0, rawScripts.length - scripts.length),
             workHint: scripts.length ? 'javascript-attribution-present'
               : (renderDurationMs > 0 ? 'render-phase-without-script-attribution' : 'no-script-attribution'),
             duringGeneration,
@@ -2168,7 +2191,8 @@ function createTLEPerformanceSampler(hostWindow) {
             tleActivity: summarizeOverlappingTLEActivity(startTime, endTime),
           }, MAX_LONG_ANIMATION_FRAMES, 'longAnimationFrameDetailsDropped');
         }
-      });
+      };
+      longAnimationFrameObserver = new Observer(consumeLongFrames);
       longAnimationFrameObserver.observe({ type: 'long-animation-frame', buffered: false });
       active.longAnimationFrameApiAvailable = true;
     } catch {
@@ -2188,6 +2212,7 @@ function createTLEPerformanceSampler(hostWindow) {
       observers: Object.create(null),
       operations: Object.create(null),
       tleActivity: [],
+      tleActivityCursor: 0,
       tleActivityDroppedCount: 0,
       longTaskCount: 0,
       longTaskDurationMs: 0,
@@ -2209,6 +2234,11 @@ function createTLEPerformanceSampler(hostWindow) {
       generationTrackingAvailable: false,
       generationStartTime: null,
       generationIntervals: [],
+      generationDurationMs: 0,
+      streamEventTrackingAvailable: false,
+      streamEventCount: 0,
+      firstStreamEventTime: null,
+      lastStreamEventTime: null,
       generationStartedCount: 0,
       generationEndedCount: 0,
     };
@@ -2232,11 +2262,7 @@ function createTLEPerformanceSampler(hostWindow) {
   }
 
   function summarizeGeneration(session, endTime) {
-    const intervals = session.generationIntervals.slice();
-    if (session.generationStartTime !== null) {
-      intervals.push({ startTime: session.generationStartTime, endTime: Math.max(session.generationStartTime, endTime) });
-    }
-    const totalDurationMs = intervals.reduce((sum, interval) => sum + Math.max(0, interval.endTime - interval.startTime), 0);
+    const totalDurationMs = session.generationDurationMs + (session.generationStartTime === null ? 0 : Math.max(0, endTime - session.generationStartTime));
     const duringLongTasks = session.longTasksDuringGenerationCount;
     const outsideLongTasks = session.longTasksOutsideGenerationCount;
     const duringFrames = session.longAnimationFramesDuringGenerationCount;
@@ -2246,10 +2272,16 @@ function createTLEPerformanceSampler(hostWindow) {
       startedCount: session.generationStartedCount,
       endedCount: session.generationEndedCount,
       activeDurationMs: round(totalDurationMs),
+      streamEventTrackingAvailable: session.streamEventTrackingAvailable,
+      streamEventCount: session.streamEventCount,
+      firstStreamEventOffsetMs: session.firstStreamEventTime === null ? null : round(session.firstStreamEventTime - session.startedAtPerformance),
+      lastStreamEventOffsetMs: session.lastStreamEventTime === null ? null : round(session.lastStreamEventTime - session.startedAtPerformance),
       longTasksDuringGeneration: duringLongTasks,
       longTasksOutsideGeneration: outsideLongTasks,
+      longTasksGenerationUnknown: session.longTaskCount - duringLongTasks - outsideLongTasks,
       longAnimationFramesDuringGeneration: duringFrames,
       longAnimationFramesOutsideGeneration: outsideFrames,
+      longAnimationFramesGenerationUnknown: session.longAnimationFrameCount - duringFrames - outsideFrames,
       classificationNote: '生成期间仅表示时间重叠，不证明生成或流式输出是长任务的原因。',
     };
   }
@@ -2264,6 +2296,7 @@ function createTLEPerformanceSampler(hostWindow) {
       longAnimationFrameApiAvailable: active.longAnimationFrameApiAvailable,
       generationTrackingAvailable: active.generationTrackingAvailable,
       longTaskCount: active.longTaskCount,
+      longTaskDurationMs: round(active.longTaskDurationMs),
       longAnimationFrameCount: active.longAnimationFrameCount,
       observerCount: Object.values(active.observers).reduce((sum, row) => sum + row.calls, 0),
       operationCount: Object.values(active.operations).reduce((sum, row) => sum + row.calls, 0),
@@ -2275,7 +2308,17 @@ function createTLEPerformanceSampler(hostWindow) {
     const session = active;
     const stoppedAt = new Date().toISOString();
     const stoppedAtPerformance = now();
-    closeGenerationInterval(stoppedAtPerformance);
+    // Drain completed entries queued before stop; do not lose the last long task.
+    for (const [observer, consume] of [[longTaskObserver, consumeLongTasks], [longAnimationFrameObserver, consumeLongFrames]]) {
+      try {
+        const entries = observer?.takeRecords?.() || [];
+        if (entries.length && consume) consume({ getEntries: () => entries });
+      } catch {}
+    }
+    consumeLongTasks = null;
+    consumeLongFrames = null;
+    // An in-progress interval contributes elapsed time, but is not a completed generation.
+    const generation = summarizeGeneration(session, stoppedAtPerformance);
     clearGenerationEvents();
     try { longTaskObserver?.disconnect(); } catch {}
     try { longAnimationFrameObserver?.disconnect(); } catch {}
@@ -2296,7 +2339,7 @@ function createTLEPerformanceSampler(hostWindow) {
           '浏览器 Long Task 单次记录、时间位置与可用的容器归因',
           '浏览器支持时的 Long Animation Frame 脚本来源、函数名称、执行耗时及布局耗时',
           'TLE 同步回调/操作与长任务时间窗的重叠统计',
-          '酒馆生成事件的开始/结束时间窗，仅用于时间相关性分析',
+          '酒馆生成事件时间窗、流式事件次数及首尾时间（不读取事件内容）',
           '浏览器可用时的 JS Heap 前后快照',
           'TLE 相关资源的路径、加载耗时与字节数',
         ],
@@ -2328,7 +2371,7 @@ function createTLEPerformanceSampler(hostWindow) {
         memoryDeltaBytes: session.memoryBefore && memoryAfter
           ? memoryAfter.usedJSHeapSize - session.memoryBefore.usedJSHeapSize : null,
       },
-      generation: summarizeGeneration(session, stoppedAtPerformance),
+      generation,
       longTasks: session.longTasks,
       longAnimationFrames: session.longAnimationFrames,
       observers: summarize(session.observers),
@@ -2339,11 +2382,11 @@ function createTLEPerformanceSampler(hostWindow) {
         '采样为用户主动开始/停止；未使用 setInterval、持续 requestAnimationFrame 或额外 DOM 轮询。',
         'Long Tasks API 通常只能提供任务耗时和浏览上下文归因，不能单独识别具体 JS 函数。',
         'Long Animation Frames API 仅在浏览器支持时提供脚本级归因；缺少脚本条目不等于没有 JavaScript 工作。',
-        '生成期间标记只表示长任务与酒馆生成事件时间重叠，不证明流式输出或 API 是原因。',
+        '生成期间标记只表示时间重叠；采样前已开始的生成可能未被记录。流式事件次数不是 token 数、字数或原因证明。',
         'TLE 活动重叠只统计已接入包装器的同步回调/操作，不代表页面全部 JavaScript。',
         '异步 TLE 操作的等待耗时不计入同步活动重叠，避免把 IndexedDB 等待误判为主线程执行。',
         '长任务与长动画帧是不同观测口径，可能重叠，不应将两者耗时相加。',
-        '脚本来源只保留去除查询参数与片段后的路径；扩展 ID 和本地文件路径不导出。',
+        '脚本来源仅保留有限的 JS 文件路径，不含域名、查询参数、片段、扩展 ID、本地文件完整路径或原始 DOM 调用入口。',
         'Long Task、Long Animation Frame、生成事件和 JS Heap 的可用性取决于浏览器及宿主。',
         '资源列表仅保留 TLE 相关路径，不包含 URL 查询参数。',
       ],
@@ -2365,7 +2408,6 @@ function createTLEPerformanceSampler(hostWindow) {
 
   return Object.freeze({ start, stop, snapshot, wrapObserver, measure, destroy, isActive: () => Boolean(active) });
 }
-
   /* TLE_PERFORMANCE_SAMPLER_END */
 
   const INSTANCE_KEY = '__TAVERN_LAYOUT_ENGINE_V02__';
@@ -10617,14 +10659,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.361 · 快捷入口、伪装侠与功能包界面整合</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.362 · 快捷入口、伪装侠与功能包界面整合</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.361</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.362</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -16712,7 +16754,7 @@ function createTLEGalleryHome(window, document) {
         }
     }
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.361';
+    const VERSION = '0.3.362';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -19653,7 +19695,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.361',
+    coreVersion: '0.3.362',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -19832,7 +19874,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.361',
+    version: '0.3.362',
     ready: false,
     destroy,
     state,
@@ -20596,5 +20638,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.361 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.362 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();
