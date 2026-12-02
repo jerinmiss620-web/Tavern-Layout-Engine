@@ -68,8 +68,9 @@ export default function createSessionMaskModule(context) {
     assetHistory: [], assetHistoryUrls: new Map(), assetHistoryRequest: 0,
   };
   const runtime = {
-    observer: null, frame: 0, textNodes: new Map(), nameElements: new Map(),
-    floorElements: new Map(), imageElements: new Map(), objectUrls: new Map(),
+    observer: null, frame: 0, pendingMessages: new Set(), pendingScopeChangeCount: 0, pendingFullScan: false,
+    orderedChat: null, orderedMessages: [], messageIndexes: new Map(), latestScopeMessages: new Set(),
+    textNodes: new Map(), nameElements: new Map(), floorElements: new Map(), imageElements: new Map(), objectUrls: new Map(),
     assetHistory: [], assetHistoryUrls: new Map(), assetHistoryRequest: 0,
     listeners: [], applyGeneration: 0, appliedConfig: null, appliedChatKey: '',
   };
@@ -980,12 +981,26 @@ export default function createSessionMaskModule(context) {
     records.delete(body);
   }
 
-  function maskHeroProcessChat() {
-    const run = () => maskHeroProcessChatImpl();
-    return performanceSampler?.measure ? performanceSampler.measure('session.mask.full-chat-scan', run) : run();
+  function maskHeroRestoreMessage(message) {
+    if (!message) return;
+    const name = message.querySelector('.mes_block > .ch_name .name_text');
+    if (name) maskHeroRestoreNameReplacement(name);
+    const body = message.querySelector('.mes_text');
+    if (body) {
+      if (body.hasAttribute('data-tle-mask-floor')) maskHeroRestoreFloorReplacement(body);
+      maskHeroRestoreTextNodes(body);
+    }
+    for (const img of message.querySelectorAll('.mesAvatarWrapper img, .avatar img')) maskHeroRestoreImage(img);
   }
 
-  function maskHeroProcessChatImpl() {
+  function maskHeroProcessChat(targetMessages = null, scopeChangeCount = 0) {
+    const incremental = targetMessages instanceof Set && targetMessages.size <= 64 && scopeChangeCount <= 32;
+    const run = () => maskHeroProcessChatImpl(targetMessages, scopeChangeCount);
+    const label = incremental ? 'session.mask.incremental' : 'session.mask.full-chat-scan';
+    return performanceSampler?.measure ? performanceSampler.measure(label, run) : run();
+  }
+
+  function maskHeroProcessChatImpl(targetMessages = null, scopeChangeCount = 0) {
     const runtime = state.chatTools.maskHero;
     const config = runtime.appliedConfig;
     if (!maskHeroEnabled || !config) return;
@@ -997,15 +1012,68 @@ export default function createSessionMaskModule(context) {
     }
     const chat = HOST_DOC.getElementById('chat');
     if (!chat) return;
-    const messages = [...chat.querySelectorAll('.mes')].filter(message => maskHeroMessageKind(message));
+
     const globalScope = config.globalScope || { mode: 'all' };
     const bodyRule = config.bodyRule || { enabled: false, replace: '[正文已隐藏]' };
     const floorRules = Array.isArray(config.floorRules) ? config.floorRules : [];
     const textRules = Array.isArray(config.textRules) ? config.textRules : [];
+    let pending = targetMessages instanceof Set ? new Set(targetMessages) : null;
+    if (pending && (pending.size > 64 || scopeChangeCount > 32)) pending = null;
+
+    const latestMode = globalScope.mode === 'latest';
+    let allMessages = null;
+    let messages;
+    let indexByMessage = null;
+
+    if (pending === null) {
+      allMessages = maskHeroRebuildMessageOrder(chat);
+      messages = allMessages;
+      if (latestMode) {
+        const count = Math.max(1, Number(globalScope.count) || 5);
+        runtime.latestScopeMessages = new Set(allMessages.slice(Math.max(0, allMessages.length - count)));
+      } else {
+        runtime.latestScopeMessages.clear();
+      }
+    } else if (latestMode) {
+      const hadCachedOrder = runtime.orderedChat === chat &&
+        Array.isArray(runtime.orderedMessages) && runtime.messageIndexes;
+      allMessages = maskHeroGetMessageOrder(chat);
+      if (!hadCachedOrder) {
+        messages = allMessages;
+        const count = Math.max(1, Number(globalScope.count) || 5);
+        runtime.latestScopeMessages = new Set(allMessages.slice(Math.max(0, allMessages.length - count)));
+      } else {
+        indexByMessage = runtime.messageIndexes;
+        const selected = new Set([...pending].filter(message => indexByMessage.has(message)));
+        if (scopeChangeCount > 0) {
+          const count = Math.max(1, Number(globalScope.count) || 5);
+          const scopeStart = Math.max(0, allMessages.length - count);
+          const nextScopeMessages = new Set(allMessages.slice(scopeStart));
+          for (const message of runtime.latestScopeMessages) {
+            if (!nextScopeMessages.has(message)) selected.add(message);
+          }
+          for (const message of nextScopeMessages) {
+            if (!runtime.latestScopeMessages.has(message)) selected.add(message);
+          }
+          runtime.latestScopeMessages = nextScopeMessages;
+        }
+        messages = [...selected];
+      }
+    } else {
+      runtime.latestScopeMessages.clear();
+      messages = [...pending].filter(message => chat.contains(message) && maskHeroMessageKind(message));
+    }
+
+    const totalMessages = latestMode ? (allMessages?.length || 0) : 0;
     for (let messageIndex = 0; messageIndex < messages.length; messageIndex++) {
       const message = messages[messageIndex];
       const kind = maskHeroMessageKind(message);
-      const inScope = maskHeroIsWithinScope(globalScope, message, messageIndex, messages.length);
+      if (!kind) continue;
+      const currentIndex = latestMode
+        ? (indexByMessage ? indexByMessage.get(message) : messageIndex)
+        : 0;
+      if (latestMode && currentIndex === undefined) continue;
+      const inScope = maskHeroIsWithinScope(globalScope, message, currentIndex, totalMessages);
       const nameReplacement = kind === 'user' ? config.userName : config.charName;
       const name = message.querySelector('.mes_block > .ch_name .name_text');
       if (name) {
@@ -1046,12 +1114,84 @@ export default function createSessionMaskModule(context) {
     }
   }
 
-  function maskHeroScheduleProcess() {
+  function maskHeroRebuildMessageOrder(chat) {
     const runtime = state.chatTools.maskHero;
-    if (!runtime.appliedConfig || runtime.frame || state.destroyed) return;
+    const messages = [...chat.querySelectorAll('.mes')].filter(message => maskHeroMessageKind(message));
+    runtime.orderedChat = chat;
+    runtime.orderedMessages = messages;
+    runtime.messageIndexes = new Map(messages.map((message, index) => [message, index]));
+    return messages;
+  }
+
+  function maskHeroGetMessageOrder(chat) {
+    const runtime = state.chatTools.maskHero;
+    if (runtime.orderedChat !== chat || !Array.isArray(runtime.orderedMessages) || !runtime.messageIndexes) {
+      return maskHeroRebuildMessageOrder(chat);
+    }
+    return runtime.orderedMessages;
+  }
+
+  function maskHeroRemoveOrderedMessage(message) {
+    const runtime = state.chatTools.maskHero;
+    const index = runtime.messageIndexes.get(message);
+    if (index === undefined) return;
+    runtime.orderedMessages.splice(index, 1);
+    runtime.messageIndexes.delete(message);
+    for (let current = index; current < runtime.orderedMessages.length; current++) {
+      runtime.messageIndexes.set(runtime.orderedMessages[current], current);
+    }
+  }
+
+  function maskHeroInsertOrderedMessage(message, chat) {
+    const runtime = state.chatTools.maskHero;
+    if (!message || !chat.contains(message) || !maskHeroMessageKind(message)) return;
+    if (runtime.messageIndexes.has(message)) maskHeroRemoveOrderedMessage(message);
+    const ordered = runtime.orderedMessages;
+    let low = 0;
+    let high = ordered.length;
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      const relation = ordered[middle].compareDocumentPosition(message);
+      if (relation & HOST_WIN.Node.DOCUMENT_POSITION_FOLLOWING) low = middle + 1;
+      else high = middle;
+    }
+    ordered.splice(low, 0, message);
+    for (let current = low; current < ordered.length; current++) {
+      runtime.messageIndexes.set(ordered[current], current);
+    }
+  }
+
+  function maskHeroUpdateMessageOrder(chat, addedMessages, removedMessages) {
+    const runtime = state.chatTools.maskHero;
+    if (runtime.orderedChat !== chat || !Array.isArray(runtime.orderedMessages) || !runtime.messageIndexes) return;
+    for (const message of removedMessages) maskHeroRemoveOrderedMessage(message);
+    const candidates = new Set();
+    for (const message of addedMessages) if (chat.contains(message)) candidates.add(message);
+    for (const message of removedMessages) if (chat.contains(message)) candidates.add(message);
+    const sorted = [...candidates].sort((left, right) => {
+      if (left === right) return 0;
+      return left.compareDocumentPosition(right) & HOST_WIN.Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+    });
+    for (const message of sorted) maskHeroInsertOrderedMessage(message, chat);
+  }
+
+  function maskHeroScheduleProcess(messages = null, scopeChangeCount = 0) {
+    const runtime = state.chatTools.maskHero;
+    if (!runtime.appliedConfig || state.destroyed) return;
+    if (messages === null) runtime.pendingFullScan = true;
+    else for (const message of messages) runtime.pendingMessages.add(message);
+    runtime.pendingScopeChangeCount += Math.max(0, Number(scopeChangeCount) || 0);
+    if (runtime.frame) return;
     runtime.frame = HOST_WIN.requestAnimationFrame(() => {
       runtime.frame = 0;
-      maskHeroProcessChat();
+      const fullScan = runtime.pendingFullScan ||
+        runtime.pendingMessages.size > 64 || runtime.pendingScopeChangeCount > 32;
+      const pending = fullScan ? null : new Set(runtime.pendingMessages);
+      const pendingScopeChangeCount = runtime.pendingScopeChangeCount;
+      runtime.pendingMessages.clear();
+      runtime.pendingScopeChangeCount = 0;
+      runtime.pendingFullScan = false;
+      maskHeroProcessChat(pending, pendingScopeChangeCount);
     });
   }
 
@@ -1078,8 +1218,57 @@ export default function createSessionMaskModule(context) {
     maskHeroBindChatEvents();
     const chat = HOST_DOC.getElementById('chat');
     if (!chat) return;
-    const onMaskChatMutations = () => maskHeroScheduleProcess();
-    runtime.observer = new HOST_WIN.MutationObserver(performanceSampler?.wrapObserver('session.mask.chat', onMaskChatMutations) || onMaskChatMutations);
+
+    const collectMessages = (node, target) => {
+      if (!node || node.nodeType !== 1) return 0;
+      let count = 0;
+      const addMessage = message => {
+        if (!maskHeroMessageKind(message)) return;
+        if (!target.has(message)) {
+          target.add(message);
+          count++;
+        }
+      };
+      if (node.matches?.('.mes')) addMessage(node);
+      node.querySelectorAll?.('.mes').forEach(addMessage);
+      return count;
+    };
+
+    const onMaskChatMutations = records => {
+      if (!runtime.appliedConfig || state.destroyed) return;
+      const changedMessages = new Set();
+      const addedMessages = new Set();
+      const removedMessages = new Set();
+      let scopeChangeCount = 0;
+      for (const record of records) {
+        const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+        const message = target?.closest?.('.mes');
+        if (message && maskHeroMessageKind(message)) changedMessages.add(message);
+        if (record.type !== 'childList') continue;
+        for (const node of record.addedNodes) scopeChangeCount += collectMessages(node, addedMessages);
+        for (const node of record.removedNodes) scopeChangeCount += collectMessages(node, removedMessages);
+      }
+
+      for (const message of addedMessages) changedMessages.add(message);
+      maskHeroUpdateMessageOrder(chat, addedMessages, removedMessages);
+
+      for (const message of removedMessages) {
+        if (!chat.contains(message)) {
+          maskHeroRestoreMessage(message);
+          changedMessages.delete(message);
+        } else {
+          changedMessages.add(message);
+        }
+      }
+
+      if (changedMessages.size || scopeChangeCount) {
+        maskHeroScheduleProcess(changedMessages, scopeChangeCount);
+      }
+    };
+
+    runtime.observer = new HOST_WIN.MutationObserver(
+      performanceSampler?.wrapObserver('session.mask.chat', onMaskChatMutations) || onMaskChatMutations
+    );
     runtime.observer.observe(chat, {
       subtree: true, childList: true, characterData: true, attributes: true,
       attributeFilter: ['src', 'srcset'],
@@ -1091,6 +1280,15 @@ export default function createSessionMaskModule(context) {
     runtime.applyGeneration += 1;
     runtime.observer?.disconnect();
     runtime.observer = null;
+    if (runtime.frame) HOST_WIN.cancelAnimationFrame(runtime.frame);
+    runtime.frame = 0;
+    runtime.pendingMessages?.clear();
+    runtime.pendingScopeChangeCount = 0;
+    runtime.pendingFullScan = false;
+    runtime.orderedChat = null;
+    runtime.orderedMessages.length = 0;
+    runtime.messageIndexes.clear();
+    runtime.latestScopeMessages.clear();
     for (const listener of runtime.listeners.splice(0)) {
       try {
         if (typeof listener.unsubscribe === 'function') listener.unsubscribe();
@@ -1098,8 +1296,6 @@ export default function createSessionMaskModule(context) {
         else listener.source?.off?.(listener.type, listener.handler);
       } catch {}
     }
-    if (runtime.frame) HOST_WIN.cancelAnimationFrame(runtime.frame);
-    runtime.frame = 0;
     for (const [node, record] of runtime.textNodes) {
       if (node && node.nodeValue === record.applied) node.nodeValue = record.original;
     }
@@ -1364,7 +1560,7 @@ export default function createSessionMaskModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.4',
+      version: '1.0.5',
       setEnabled,
       getStatus: () => Object.freeze({
         enabled: maskHeroEnabled,

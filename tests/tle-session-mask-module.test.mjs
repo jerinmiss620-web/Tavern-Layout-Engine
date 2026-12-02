@@ -34,7 +34,7 @@ const module = createSessionMaskModule({
 });
 
 assert.equal(module.api.getStatus().enabled, false);
-assert.equal(module.api.version, '1.0.4');
+assert.equal(module.api.version, '1.0.5');
 assert.equal(module.api.getStatus().planCount, 0);
 assert.ok(registry.core.get('session.mask'));
 assert.equal(registry.core.get('session.mask').label, '伪装侠', 'The Session child tab must use the new Disguise Hero label.');
