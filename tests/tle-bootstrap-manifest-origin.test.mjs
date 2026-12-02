@@ -34,6 +34,8 @@ for (const path of ['loader/latest.json', 'latest.json']) {
   assert.ok(routes[1].url.startsWith('https://api.github.com/repos/jerinmiss620-web/Tavern-Layout-Engine/contents/'));
   assert.equal(routes[1].headers.Accept, 'application/vnd.github.raw+json');
   assert.equal(routes[1].decodeContentsJson, true);
+  assert.equal(routes[0].retryOnForbidden, true);
+  assert.equal(routes[2].retryOnForbidden, true);
 }
 const pinned = root + 'd486a828a27d5b882b6470a85ec5db7fd96bfabc/loader/runtime/v0.3.9/TLE-Remote-Loader.js';
 const immutableRoutes = downloadRoutes(pinned);

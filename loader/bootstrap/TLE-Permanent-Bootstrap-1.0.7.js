@@ -508,9 +508,9 @@
         decodeContentsJson: true,
       };
       return [
-        { ...official, timeout: 5000 },
+        { ...official, timeout: 5000, retryOnForbidden: true },
         api,
-        { ...official, timeout: 12000 },
+        { ...official, timeout: 12000, retryOnForbidden: true },
       ];
     }
     return [cdn, fastly, official];
@@ -541,7 +541,7 @@
         assertActive();
         if (!result.ok) throw requestError('http', 'HTTP ' + result.status,
           result.status === 408 || result.status === 429 || result.status >= 500 && result.status <= 599 ||
-          route.label !== 'GitHub Raw' && (result.status === 403 || result.status === 404));
+          (route.label !== 'GitHub Raw' || route.retryOnForbidden) && (result.status === 403 || result.status === 404));
         let text = await result.text();
         if (route.decodeContentsJson) {
           try {
