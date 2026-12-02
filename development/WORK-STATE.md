@@ -11,7 +11,7 @@ Updated: 2026-12-02
 - Bootstrap: `1.0.6` (unchanged).
 - Legacy `modules/stable.json`: unchanged for Core v0.3.313 and earlier.
 - Current Test Core: `v0.3.362`; Test Loader: `0.3.8`.
-- Current Test modules: `avatar.hd@1.0.1`, `gallery.home@1.1.21`, `session.floor@1.0.7`, `session.mask@1.0.5` (display name: 伪装侠), `session.companion@1.0.5`, `session.shortcuts@2.4.8`.
+- Current Test modules: `avatar.hd@1.0.1`, `gallery.home@1.1.21`, `session.floor@1.0.7`, `session.mask@1.0.5` (display name: 伪装侠), `session.companion@1.0.6`, `session.shortcuts@2.4.8`.
 - Stable Core `v0.3.351`, Stable Loader `0.3.7` and Bootstrap `1.0.6` remain unchanged.
 
 ## Stable API v2 — 9 production modules
@@ -154,3 +154,11 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Test Core v0.3.362: opt-in performance report v2 with bounded Long Task/LoAF details, sanitized script and function attribution, synchronous TLE overlap, generation-event windows and stream-event counts (never event payloads).
 - Generation overlap is temporal evidence, not causal attribution; unsupported browser APIs degrade independently. Async wait time is not treated as synchronous execution.
 - Stable and module pins remain unchanged. New real-world samples are required to identify the dominant page-wide cost.
+
+
+## 2026-12-02 · Session Companion preset restoration regression
+
+- Test-only `session.companion@1.0.6`: defer prompt-state preflight until after the plan's native preset field is applied; when a plan stores only role-specific prompt state, automatically load the preset named by that snapshot before restoring identifiers.
+- Reject inconsistent explicit preset selection vs. prompt snapshot instead of silently applying state to the wrong preset. Wait for native preset application and verify the loaded preset before restoring role-specific switches.
+- Remove the redundant API source selector from Companion. The native connection profile remains the single source of truth for API source; model choices are read after profile application.
+- Stable Companion `1.0.3`, Stable Core `0.3.351`, Stable Loader `0.3.7`, Test Core `0.3.362`, Test Loader `0.3.8` and Bootstrap `1.0.6` remain unchanged.
