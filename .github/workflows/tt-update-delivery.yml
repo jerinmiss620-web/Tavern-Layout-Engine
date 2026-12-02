@@ -1,0 +1,75 @@
+name: TT update delivery
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'loader/latest.json'
+      - 'latest.json'
+      - 'channels/test.json'
+      - '.github/workflows/tt-update-delivery.yml'
+permissions:
+  contents: read
+concurrency:
+  group: tt-update-delivery
+  cancel-in-progress: true
+jobs:
+  verify-delivery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify and refresh legacy manifest distribution
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import concurrent.futures, json, pathlib, time, urllib.request, urllib.error
+          repo = "jerinmiss620-web/Tavern-Layout-Engine"
+          compat = "integration/phase-3.6.3-scroll-bottom-20261130"
+          def get(url):
+              req = urllib.request.Request(url, headers={"Cache-Control": "no-cache", "User-Agent": "TLE-Release-Verification/1"})
+              with urllib.request.urlopen(req, timeout=12) as response:
+                  return json.load(response)
+          def identity(doc):
+              return (doc["channel"], doc["latest_version"], doc["release"]["source_commit"], doc["release"]["sha256"], doc["release"]["size_bytes"])
+          def verify(branch, path, hosts):
+              expected = json.loads(pathlib.Path(path).read_text())
+              expected_id = identity(expected)
+              results = []
+              suffix = repo + "@" + branch + "/" + path
+              for host in hosts:
+                  url = ("https://raw.githubusercontent.com/" + repo + "/" + branch + "/" + path) if host == "raw" else ("https://" + host + "/gh/" + suffix)
+                  try:
+                      actual = get(url + "?_tle=" + str(int(time.time()*1000)))
+                      current = identity(actual) == expected_id
+                      print(f"{host} {branch}/{path}: {actual['latest_version']} (expected {expected['latest_version']})", flush=True)
+                      if current:
+                          results.append(True)
+                          continue
+                  except Exception as exc:
+                      print(f"{host} {branch}/{path}: {exc}", flush=True)
+                  if host != "raw":
+                      try:
+                          result = get("https://purge.jsdelivr.net/gh/" + suffix)
+                          print(f"CDN purge {suffix}: {json.dumps(result)}", flush=True)
+                      except Exception as exc:
+                          print(f"CDN purge unavailable {suffix}: {exc}", flush=True)
+                  try:
+                      actual = get(url + "?_tle=" + str(int(time.time()*1000)))
+                      current = identity(actual) == expected_id
+                      print(f"Recheck {host} {branch}/{path}: {actual['latest_version']} match={current}", flush=True)
+                      results.append(current)
+                  except Exception as exc:
+                      print(f"Recheck failed {host} {branch}/{path}: {exc}", flush=True)
+                      results.append(False)
+              return all(results)
+          tasks = [
+              ("main", "loader/latest.json", ["raw", "cdn.jsdelivr.net", "fastly.jsdelivr.net"]),
+              ("main", "latest.json", ["raw", "cdn.jsdelivr.net", "fastly.jsdelivr.net"]),
+              (compat, "channels/test.json", ["raw"]),
+          ]
+          with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
+              results = list(pool.map(lambda task: verify(*task), tasks))
+          if not all(results):
+              raise SystemExit("Delivery not converged; do not report TT update as fixed.")
+          PY
