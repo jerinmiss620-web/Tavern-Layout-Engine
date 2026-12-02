@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.369
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.370
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -820,6 +820,8 @@
     const BlobCtor = options.Blob || (typeof Blob === 'function' ? Blob : null);
     const AbortControllerCtor = options.AbortController || (typeof AbortController === 'function' ? AbortController : null);
     const TextEncoderCtor = options.TextEncoder || (typeof TextEncoder === 'function' ? TextEncoder : null);
+    const TextDecoderCtor = options.TextDecoder || (typeof TextDecoder === 'function' ? TextDecoder : null);
+    const atobFn = options.atob || (typeof atob === 'function' ? atob.bind(globalThis) : null);
     const cryptoProvider = options.crypto || (typeof crypto !== 'undefined' ? crypto : null);
     const indexedDBProvider = options.indexedDB || (typeof indexedDB !== 'undefined' ? indexedDB : null);
     const fetcher = options.fetch || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
@@ -845,6 +847,7 @@
     let operationQueue = Promise.resolve();
     let currentManifest = null;
     let lastError = null;
+    let lastManifestSource = null;
   
     const manifestUrl = String(options.manifestUrl || (
       channel === 'test'
@@ -1176,31 +1179,39 @@
   
     function downloadRoutes(url) {
       const originalUrl = String(url || '');
-      if (!originalUrl.startsWith(ROOT)) throw new Error('下载来源仓库不受信任。');
+      if (!originalUrl.startsWith(ROOT)) throw new Error('下载来源不受信任。');
       const remainder = originalUrl.slice(ROOT.length);
       const queryIndex = remainder.indexOf('?');
       const pathname = queryIndex < 0 ? remainder : remainder.slice(0, queryIndex);
       const query = queryIndex < 0 ? '' : remainder.slice(queryIndex);
       const match = /^(main|[a-f0-9]{40})\/(.+)$/.exec(pathname);
       const official = { url: originalUrl, label: 'GitHub Raw', timeout: timeoutMs };
-      // Branch names containing slashes (the historical Test channel) remain on
-      // their canonical Raw URL. Stable manifests and immutable module commits
-      // use CDN mirrors first, with the original pinned Raw URL as the final route.
       if (!match) return [official];
       const [, ref, path] = match;
-      if (!/^(?:modules\/(?:stable|test)\.json|modules\/src\/[A-Za-z0-9._-]+\.js)$/.test(path)) {
-        return [official];
+      const mutableManifest = ref === 'main' &&
+        /^modules\/(?:stable|stable-v2|test)\.json$/.test(path);
+      if (mutableManifest) {
+        // Mutable manifests are control-plane data. Never accept a CDN branch alias
+        // or let a stale cached manifest mask the current Stable API v2 module set.
+        return [
+          { ...official, timeout: Math.min(timeoutMs, 5000) },
+          {
+            url: 'https://api.github.com/repos/jerinmiss620-web/Tavern-Layout-Engine/contents/' +
+              path + '?ref=main',
+            label: 'GitHub API',
+            timeout: Math.min(timeoutMs, 8000),
+            headers: { Accept: 'application/vnd.github.raw+json' },
+            decodeContentsJson: true,
+          },
+          { ...official, timeout: timeoutMs },
+        ];
       }
+      if (!/^modules\/src\/[A-Za-z0-9._-]+\.js$/.test(path)) return [official];
       const cdnPath = 'jerinmiss620-web/Tavern-Layout-Engine@' + ref + '/' + path + query;
       const cdnRoutes = [
         { url: 'https://cdn.jsdelivr.net/gh/' + cdnPath, label: 'jsDelivr', timeout: Math.min(timeoutMs, 8000) },
         { url: 'https://fastly.jsdelivr.net/gh/' + cdnPath, label: 'Fastly', timeout: Math.min(timeoutMs, 8000) },
       ];
-      // A mutable main-branch manifest must not be accepted from a stale CDN edge.
-      // Use cache-busted GitHub Raw first; immutable module sources still prefer CDN mirrors.
-      if (ref === 'main' && /^modules\/(?:stable|stable-v2|test)\.json$/.test(path)) {
-        return [official, ...cdnRoutes];
-      }
       return [...cdnRoutes, official];
     }
   
@@ -1222,13 +1233,25 @@
           const response = await fetcher(route.url, {
             method: 'GET', cache: 'no-store', credentials: 'omit',
             redirect: 'follow', signal: requestController.signal,
+            ...(route.headers ? { headers: route.headers } : {}),
           });
           if (!response?.ok) throw new Error('HTTP ' + (response?.status || 'network error'));
-          const body = await response.text();
+          let body = await response.text();
+          if (route.decodeContentsJson) {
+            const envelope = JSON.parse(body);
+            if (envelope?.encoding === 'base64' && typeof envelope.content === 'string') {
+              if (!atobFn || !TextDecoderCtor) throw new Error('当前宿主缺少 GitHub API Base64 解码能力。');
+              const binary = atobFn(envelope.content.replace(/\s/g, ''));
+              const bytes = new Uint8Array(binary.length);
+              for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+              body = new TextDecoderCtor('utf-8', { fatal: true }).decode(bytes);
+            }
+          }
           assertAlive();
           if (timedOut) throw new Error('模块下载超时。');
           const size = encodeUtf8(body).byteLength;
           if (size > maxBytes) throw new Error('下载内容超过大小限制：' + size);
+          if (maxBytes === MAX_MANIFEST_BYTES) lastManifestSource = route.label;
           return body;
         } catch (error) {
           if (destroyed || controller.signal.aborted) throw error;
@@ -1433,6 +1456,7 @@
         try {
           const parsed = validateManifest(cached.raw);
           currentManifest = parsed;
+          lastManifestSource = 'IndexedDB cache';
           return parsed;
         } catch (error) {
           report(error, { type: 'manifest-cache-invalid' });
@@ -1714,6 +1738,7 @@
         persistentCache,
         manifestLoaded: Boolean(currentManifest),
         moduleCount: currentManifest?.entries.length || 0,
+        manifestSource: lastManifestSource,
         lastError,
       };
     }
@@ -11055,14 +11080,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.369 · 快捷入口、伪装侠与功能包界面整合</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.370 · 快捷入口、伪装侠与功能包界面整合</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.369</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.370</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -17195,7 +17220,7 @@ function createTLEGalleryHome(window, document) {
         }
     }
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.369';
+    const VERSION = '0.3.370';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -20136,7 +20161,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.369',
+    coreVersion: '0.3.370',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -20163,6 +20188,8 @@ function createTLEGalleryHome(window, document) {
     Blob: HOST_WIN.Blob,
     AbortController: HOST_WIN.AbortController,
     TextEncoder: HOST_WIN.TextEncoder,
+    TextDecoder: HOST_WIN.TextDecoder,
+    atob: HOST_WIN.atob?.bind(HOST_WIN),
     setTimeout: HOST_WIN.setTimeout.bind(HOST_WIN),
     clearTimeout: HOST_WIN.clearTimeout.bind(HOST_WIN),
     onError(error, details = {}) {
@@ -20316,7 +20343,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.369',
+    version: '0.3.370',
     ready: false,
     destroy,
     state,
@@ -21088,5 +21115,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.369 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.370 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();

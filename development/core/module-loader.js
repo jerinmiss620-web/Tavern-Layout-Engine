@@ -15,6 +15,8 @@ export function createModuleLoader(options = {}) {
   const BlobCtor = options.Blob || (typeof Blob === 'function' ? Blob : null);
   const AbortControllerCtor = options.AbortController || (typeof AbortController === 'function' ? AbortController : null);
   const TextEncoderCtor = options.TextEncoder || (typeof TextEncoder === 'function' ? TextEncoder : null);
+  const TextDecoderCtor = options.TextDecoder || (typeof TextDecoder === 'function' ? TextDecoder : null);
+  const atobFn = options.atob || (typeof atob === 'function' ? atob.bind(globalThis) : null);
   const cryptoProvider = options.crypto || (typeof crypto !== 'undefined' ? crypto : null);
   const indexedDBProvider = options.indexedDB || (typeof indexedDB !== 'undefined' ? indexedDB : null);
   const fetcher = options.fetch || (typeof fetch === 'function' ? fetch.bind(globalThis) : null);
@@ -40,6 +42,7 @@ export function createModuleLoader(options = {}) {
   let operationQueue = Promise.resolve();
   let currentManifest = null;
   let lastError = null;
+  let lastManifestSource = null;
 
   const manifestUrl = String(options.manifestUrl || (
     channel === 'test'
@@ -371,31 +374,39 @@ export function createModuleLoader(options = {}) {
 
   function downloadRoutes(url) {
     const originalUrl = String(url || '');
-    if (!originalUrl.startsWith(ROOT)) throw new Error('下载来源仓库不受信任。');
+    if (!originalUrl.startsWith(ROOT)) throw new Error('下载来源不受信任。');
     const remainder = originalUrl.slice(ROOT.length);
     const queryIndex = remainder.indexOf('?');
     const pathname = queryIndex < 0 ? remainder : remainder.slice(0, queryIndex);
     const query = queryIndex < 0 ? '' : remainder.slice(queryIndex);
     const match = /^(main|[a-f0-9]{40})\/(.+)$/.exec(pathname);
     const official = { url: originalUrl, label: 'GitHub Raw', timeout: timeoutMs };
-    // Branch names containing slashes (the historical Test channel) remain on
-    // their canonical Raw URL. Stable manifests and immutable module commits
-    // use CDN mirrors first, with the original pinned Raw URL as the final route.
     if (!match) return [official];
     const [, ref, path] = match;
-    if (!/^(?:modules\/(?:stable|test)\.json|modules\/src\/[A-Za-z0-9._-]+\.js)$/.test(path)) {
-      return [official];
+    const mutableManifest = ref === 'main' &&
+      /^modules\/(?:stable|stable-v2|test)\.json$/.test(path);
+    if (mutableManifest) {
+      // Mutable manifests are control-plane data. Never accept a CDN branch alias
+      // or let a stale cached manifest mask the current Stable API v2 module set.
+      return [
+        { ...official, timeout: Math.min(timeoutMs, 5000) },
+        {
+          url: 'https://api.github.com/repos/jerinmiss620-web/Tavern-Layout-Engine/contents/' +
+            path + '?ref=main',
+          label: 'GitHub API',
+          timeout: Math.min(timeoutMs, 8000),
+          headers: { Accept: 'application/vnd.github.raw+json' },
+          decodeContentsJson: true,
+        },
+        { ...official, timeout: timeoutMs },
+      ];
     }
+    if (!/^modules\/src\/[A-Za-z0-9._-]+\.js$/.test(path)) return [official];
     const cdnPath = 'jerinmiss620-web/Tavern-Layout-Engine@' + ref + '/' + path + query;
     const cdnRoutes = [
       { url: 'https://cdn.jsdelivr.net/gh/' + cdnPath, label: 'jsDelivr', timeout: Math.min(timeoutMs, 8000) },
       { url: 'https://fastly.jsdelivr.net/gh/' + cdnPath, label: 'Fastly', timeout: Math.min(timeoutMs, 8000) },
     ];
-    // A mutable main-branch manifest must not be accepted from a stale CDN edge.
-    // Use cache-busted GitHub Raw first; immutable module sources still prefer CDN mirrors.
-    if (ref === 'main' && /^modules\/(?:stable|stable-v2|test)\.json$/.test(path)) {
-      return [official, ...cdnRoutes];
-    }
     return [...cdnRoutes, official];
   }
 
@@ -417,13 +428,25 @@ export function createModuleLoader(options = {}) {
         const response = await fetcher(route.url, {
           method: 'GET', cache: 'no-store', credentials: 'omit',
           redirect: 'follow', signal: requestController.signal,
+          ...(route.headers ? { headers: route.headers } : {}),
         });
         if (!response?.ok) throw new Error('HTTP ' + (response?.status || 'network error'));
-        const body = await response.text();
+        let body = await response.text();
+        if (route.decodeContentsJson) {
+          const envelope = JSON.parse(body);
+          if (envelope?.encoding === 'base64' && typeof envelope.content === 'string') {
+            if (!atobFn || !TextDecoderCtor) throw new Error('当前宿主缺少 GitHub API Base64 解码能力。');
+            const binary = atobFn(envelope.content.replace(/\s/g, ''));
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+            body = new TextDecoderCtor('utf-8', { fatal: true }).decode(bytes);
+          }
+        }
         assertAlive();
         if (timedOut) throw new Error('模块下载超时。');
         const size = encodeUtf8(body).byteLength;
         if (size > maxBytes) throw new Error('下载内容超过大小限制：' + size);
+        if (maxBytes === MAX_MANIFEST_BYTES) lastManifestSource = route.label;
         return body;
       } catch (error) {
         if (destroyed || controller.signal.aborted) throw error;
@@ -628,6 +651,7 @@ export function createModuleLoader(options = {}) {
       try {
         const parsed = validateManifest(cached.raw);
         currentManifest = parsed;
+        lastManifestSource = 'IndexedDB cache';
         return parsed;
       } catch (error) {
         report(error, { type: 'manifest-cache-invalid' });
@@ -909,6 +933,7 @@ export function createModuleLoader(options = {}) {
       persistentCache,
       manifestLoaded: Boolean(currentManifest),
       moduleCount: currentManifest?.entries.length || 0,
+      manifestSource: lastManifestSource,
       lastError,
     };
   }

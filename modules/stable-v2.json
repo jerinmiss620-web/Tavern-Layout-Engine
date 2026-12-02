@@ -184,5 +184,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "Stable Core v0.3.368；9 个生产模块使用已验证的不可变版本引用。独立 HD Avatar 与 Core Services Smoke 保持 Test-only；legacy modules/stable.json 不变。"
+  "notes": "Stable Core v0.3.370；9 个生产模块使用已验证的不可变版本引用。独立 HD Avatar 与 Core Services Smoke 保持 Test-only；legacy modules/stable.json 不变。"
 }

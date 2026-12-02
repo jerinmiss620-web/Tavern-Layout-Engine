@@ -1,3 +1,11 @@
+## 2026-12-03 · Stable Core v0.3.370 · Stable API v2 清单权威回退
+
+- TT 当前截图显示 Core v0.3.369 已运行，但模块仍停留在配套侠 1.0.3、快捷入口 2.4.6、楼层侠 1.0.0、伪装侠 1.0.1、记录预览 1.1.20 等旧版本。
+- 根因：Module Loader 对 `main/modules/stable-v2.json` 仅请求 GitHub Raw；Raw 不可达时回退 IndexedDB 中的旧 Manifest，无法取得当前 Stable API v2 的九个正式模块版本。
+- Core v0.3.370 将可变模块清单改为 GitHub Raw → GitHub Contents API → GitHub Raw；不接受 CDN 分支别名。API 的 raw media type 与 JSON/base64 响应均可处理。
+- 固定 Commit 模块源码仍使用 jsDelivr、Fastly、GitHub Raw 回退；模块 SHA-256、UTF-8 字节数、LKG/Previous 与模块启停状态结构不变。
+- Stable API v2 九个模块版本不重新构建；本次只修复清单获取链。Stable Loader 0.3.9、Bootstrap 1.0.7 不变。
+
 ## 2026-12-03 · Permanent Bootstrap v1.0.7 · 修复 TT 陈旧 Loader 清单
 
 - Bootstrap 1.0.6 的可变 `main/loader/latest.json` 在 Raw 请求失败时仍会回退 jsDelivr / Fastly 分支别名；TT 冷启动可能接受旧缓存，将 Stable Loader 0.3.9 误报为 0.3.7。

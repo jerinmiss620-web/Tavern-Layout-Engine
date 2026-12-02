@@ -1,9 +1,17 @@
-## 2026-12-03 · Bootstrap 1.0.7 · TT 陈旧 Loader 清单修复候选
+## 2026-12-03 · Stable Core v0.3.370 · 模块清单 API 回退修复候选
+
+- TT 截图中的 Core v0.3.369 已更新，但九个 Stable 模块版本仍对应旧清单；正式 `modules/stable-v2.json` 当前版本为配套侠 1.0.9、快捷入口 2.4.8、楼层侠 1.0.8、伪装侠 1.0.6、记录预览 1.1.21、渐隐侠 1.0.1、回底侠 1.0.1。
+- Core v0.3.369 的 Module Loader 对 `stable-v2.json` 实际只请求 GitHub Raw；Raw 失败后 `loadManifest()` 使用 IndexedDB 旧 Manifest，因此旧模块版本仍会运行。
+- 候选 Core v0.3.370：Stable `main/modules/stable-v2.json` 使用 GitHub Raw → GitHub Contents API → GitHub Raw；固定 Commit 模块源码继续使用 CDN 多线路。增加 API base64 解码和 manifestSource 诊断。
+- 回归新增 Raw 不可达、API 返回当前 Manifest、CDN 返回旧 Manifest 的场景；必须证明 API 清单覆盖旧缓存并激活当前模块版本。完整 CI、远程下载字节回放与 TT 实机验收待完成。
+- Bootstrap 1.0.7（PR #100）和 Stable Loader 0.3.9 不变；本轮不重做第五、第六阶段性能工作。
+
+## 2026-12-03 · Bootstrap 1.0.7 · TT 陈旧 Loader 清单修复已发布
 
 - 根因：Bootstrap 1.0.6 在 `currentRuntime()` 尚未恢复或 GitHub Raw 请求失败时，仍允许 CDN `@main/loader/latest.json` 分支别名作为回退；CDN 旧缓存可将 Loader 0.3.9 误报为 0.3.7。旧状态文字还把所有成功线路统一标记为 GitHub，无法诊断实际请求线路。
-- 候选 Bootstrap 1.0.7：可变清单使用 GitHub Raw → GitHub Contents API → GitHub Raw，不再接受 CDN 分支别名；固定 Commit 源码仍保留 CDN 多线路与 SHA-256/字节数校验。
+- Bootstrap 1.0.7 已通过 PR #100 合并；CI 46941158233 与 main CI 46941582311 均通过。可变清单使用 GitHub Raw → GitHub Contents API → GitHub Raw，不再接受 CDN 分支别名。
 - 增加低于当前运行 Loader 的陈旧版本拒绝逻辑；状态记录清单线路与源码线路。
-- 自动化回归新增：验证 `loader/latest.json` 与 `latest.json` 不会调用 jsDelivr/Fastly；不可变 Commit 源码仍按原 CDN 回退顺序。完整 CI 与真实 TT 实机验收待完成。
+- 自动化回归验证 `loader/latest.json` 与 `latest.json` 不会调用 jsDelivr/Fastly；不可变 Commit 源码仍按原 CDN 回退顺序。真实 TT 实机验收待完成。
 - Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8 不变。Bootstrap 是固定安装器，v1.0.6 用户需一次性导入 v1.0.7；保留原 IndexedDB 和设置，不清空缓存。
 
 ## 2026-12-03 · Stable Loader Runtime v0.3.9 · 陈旧分支清单修复

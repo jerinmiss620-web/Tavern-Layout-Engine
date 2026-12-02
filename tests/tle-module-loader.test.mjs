@@ -37,12 +37,12 @@ function makeEntry(id, version, source, commit = 'a'.repeat(40), overrides = {})
   };
 }
 
-function makeManifest(entries, channel = 'test') {
+function makeManifest(entries, channel = 'test', coreApiVersion = 1) {
   return JSON.stringify({
     schema_version: 1,
     project: 'Tavern Layout Engine',
     channel,
-    core_api_version: 1,
+    core_api_version: coreApiVersion,
     modules: entries,
   });
 }
@@ -175,6 +175,67 @@ test('mutable main manifests bypass stale CDN caches', async () => {
     'A successful GitHub Raw manifest fetch must not be shadowed by a stale CDN response');
   assert.equal(kernel.get('module.a')?.version, '1.1.0',
     'The module loader must activate the version from the fresh main-branch manifest');
+
+  loader.destroy();
+  kernel.destroy();
+});
+
+test('Stable API v2 manifest uses GitHub Contents API when Raw is unavailable and never accepts stale CDN branches', async () => {
+  const manifestUrl = ROOT + 'main/modules/stable-v2.json';
+  const requests = [];
+  const currentSource = moduleSource('1.1.0');
+  const currentEntry = makeEntry('module.a', '1.1.0', currentSource, 'a'.repeat(40), { api_version: 2 });
+  const staleSource = moduleSource('1.0.0');
+  const staleEntry = makeEntry('module.a', '1.0.0', staleSource, 'b'.repeat(40), { api_version: 2 });
+  const currentManifest = makeManifest([currentEntry], 'stable', 2);
+  const staleManifest = makeManifest([staleEntry], 'stable', 2);
+  const kernel = createModuleKernel({ coreVersion: '0.3.370' });
+  const loader = createModuleLoader({
+    kernel,
+    channel: 'stable',
+    manifestUrl,
+    fetch: async (url, options = {}) => {
+      requests.push({ url, headers: options.headers || null });
+      if (url.startsWith(manifestUrl + '?_tle=')) throw new Error('raw-unavailable');
+      if (url.startsWith('https://api.github.com/repos/jerinmiss620-web/Tavern-Layout-Engine/contents/modules/stable-v2.json')) {
+        return {
+          ok: true,
+          status: 200,
+          text: async () => JSON.stringify({
+            name: 'stable-v2.json',
+            encoding: 'base64',
+            content: Buffer.from(currentManifest, 'utf8').toString('base64'),
+          }),
+        };
+      }
+      if (url.startsWith('https://cdn.jsdelivr.net/') || url.startsWith('https://fastly.jsdelivr.net/')) {
+        return { ok: true, status: 200, text: async () => staleManifest };
+      }
+      const canonical = rawUrlForMirror(url)?.split('?')[0];
+      if (canonical === currentEntry.source_url) {
+        return { ok: true, status: 200, text: async () => currentSource };
+      }
+      return { ok: false, status: 404, text: async () => '' };
+    },
+    indexedDB,
+    dbName: 'tle-module-stable-api-fallback-' + (++databaseSequence),
+    importModule(source) {
+      return import('data:text/javascript;charset=utf-8,' + encodeURIComponent(source));
+    },
+    crypto: {},
+    timeoutMs: 3000,
+  });
+
+  await loader.start();
+  assert.equal(requests[0].url.startsWith(manifestUrl + '?_tle='), true);
+  assert.ok(requests[1].url.startsWith('https://api.github.com/'),
+    'If Raw is unavailable, the module loader must use the authoritative GitHub Contents API');
+  assert.equal(requests[1].headers.Accept, 'application/vnd.github.raw+json');
+  assert.equal(requests.some(item => /@main\/modules\/stable-v2\.json/.test(item.url)), false,
+    'Mutable module manifests must never fall back to stale CDN branch aliases');
+  assert.equal(loader.getStatus().manifestSource, 'GitHub API');
+  assert.equal(kernel.get('module.a')?.version, '1.1.0',
+    'The fresh Stable API v2 manifest must replace the older module version set');
 
   loader.destroy();
   kernel.destroy();

@@ -1,6 +1,6 @@
 # TLE 模块系统 · 当前架构与维护指南
 
-> 文档基准：2026-12-03。本文描述 Stable Core v0.3.369 发布后的实际架构；模块版本、不可变源码 Commit、SHA-256 与字节数以对应 Manifest 为准，不在本文重复维护。
+> 文档基准：2026-12-03。本文描述 Stable Core v0.3.370 发布后的实际架构；模块版本、不可变源码 Commit、SHA-256 与字节数以对应 Manifest 为准，不在本文重复维护。
 
 ## 1. 当前正式状态
 
@@ -201,7 +201,7 @@ Core v0.3.350+ 的 Stable Manifest 必须更新 `modules/stable-v2.json`，不�
 
 ## 8. 验证记录
 
-模块化收尾与正式发布证据统一记录在根目录 [`VALIDATION.md`](../VALIDATION.md)。其中包含 Stable Core v0.3.369、Stable API v2 九个模块的远程 Commit / SHA-256 / 字节数验证，以及完整更新链重放结果。
+模块化收尾与正式发布证据统一记录在根目录 [`VALIDATION.md`](../VALIDATION.md)。其中包含 Stable Core v0.3.370、Stable API v2 九个模块的远程 Commit / SHA-256 / 字节数验证，以及完整更新链重放结果。
 
 自动化 CI 通过不等于所有主题、设备与宿主组合都已完成实机视觉验收；涉及界面呈现、主题覆盖、ST/TT 差异或移动端交互的改动，仍应根据风险安排对应实机验证。
 
