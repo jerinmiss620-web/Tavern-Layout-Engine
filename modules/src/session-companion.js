@@ -752,7 +752,7 @@ export default function createSessionCompanionModule(context) {
       }
     }
     let current = await companionPromptManager(true);
-    if (current.presetName === targetPreset) return false;
+    if (current.presetName === targetPreset) return { changed: false, prepared: current };
     const catalog = await resourceCatalog.list('preset', { mount: true, signal });
     if (signal.aborted || companionCurrentRole()?.key !== role.key) throw new Error('角色已切换，停止加载方案预设。');
     const choice = (Array.isArray(catalog) ? catalog : []).find(item =>
@@ -766,17 +766,20 @@ export default function createSessionCompanionModule(context) {
     catch (error) { throw new Error('预设「' + targetPreset + '」切换尚未完成：' + (error?.message || error)); }
     for (let attempt = 0; attempt < 20 && !signal.aborted; attempt++) {
       current = await companionPromptManager(true);
-      if (current.presetName === targetPreset) return true;
+      if (current.presetName === targetPreset) return { changed: true, prepared: current };
       if (attempt < 19) await new Promise(resolve => HOST_WIN.setTimeout(resolve, 50));
     }
     throw new Error('已请求加载预设「' + targetPreset + '」，但酒馆尚未确认该预设及其条目列表加载完成。');
   }
 
-  async function companionPromptPreflight(plan, role) {
+  async function companionPromptPreflight(plan, role, prepared = null) {
     const saved = plan?.fields?.promptEntries?.byRole?.[role.key];
     if (!saved) return null;
     try {
-      const { manager, presetName, strategy } = await companionPromptManager(true);
+      const resolved = prepared?.manager && prepared.presetName === saved.presetName
+        ? prepared
+        : await companionPromptManager(true);
+      const { manager, presetName, strategy } = resolved;
       if (!saved.presetName || saved.presetName !== presetName) {
         return { skippedReason: '方案记录的预设为「' + (saved.presetName || '未知') + '」，当前加载的是「' + (presetName || '未知') + '」。请先加载方案对应的预设，或重新读取当前条目状态。' };
       }
@@ -1872,9 +1875,9 @@ remove source unavailable reason    if (field.id === 'model') {
           if (field.id === 'promptEntries') {
             const savedPromptState = target?.byRole?.[role.key];
             if (!savedPromptState) continue;
-            const switchedPreset = await companionEnsurePromptPreset(plan, role, savedPromptState);
-            if (switchedPreset && !presetFieldApplied) finished++;
-            const promptPreflight = await companionPromptPreflight(plan, role);
+            const presetReady = await companionEnsurePromptPreset(plan, role, savedPromptState);
+            if (presetReady.changed && !presetFieldApplied) finished++;
+            const promptPreflight = await companionPromptPreflight(plan, role, presetReady.prepared);
             if (promptPreflight?.skippedReason) {
               skipped.push({ name: field.name, target: '角色专属条目', reason: promptPreflight.skippedReason });
               continue;
