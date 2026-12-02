@@ -2232,6 +2232,13 @@ function createTLEPerformanceSampler(hostWindow) {
     };
   }
 
+  function wrapCallback(label, callback) {
+    return function tleMeasuredCallback(...args) {
+      if (!active) return callback.apply(this, args);
+      return measure(label, () => callback.apply(this, args));
+    };
+  }
+
   function measure(label, callback) {
     if (typeof callback !== 'function') throw new TypeError('Performance measure requires a callback.');
     if (!active) return callback();
@@ -2307,6 +2314,8 @@ function createTLEPerformanceSampler(hostWindow) {
       if (Array.isArray(Observer.supportedEntryTypes) && !Observer.supportedEntryTypes.includes('longtask')) return;
       consumeLongTasks = list => {
         if (!active) return;
+        const processingSession = active, processingStart = now();
+        try {
         for (const entry of list.getEntries()) {
           const duration = Math.max(0, Number(entry.duration) || 0);
           const startTime = Number(entry.startTime) || 0;
@@ -2344,6 +2353,7 @@ function createTLEPerformanceSampler(hostWindow) {
             tleActivity: summarizeOverlappingTLEActivity(startTime, endTime),
           }, MAX_LONG_TASK_DETAILS, 'longTaskDetailsDropped');
         }
+        } finally { processingSession.longTaskObserverProcessingMs += Math.max(0, now() - processingStart); }
       };
       longTaskObserver = new Observer(consumeLongTasks);
       longTaskObserver.observe({ type: 'longtask', buffered: false });
@@ -2362,6 +2372,8 @@ function createTLEPerformanceSampler(hostWindow) {
       if (Array.isArray(supported) && !supported.includes('long-animation-frame')) return;
       consumeLongFrames = list => {
         if (!active) return;
+        const processingSession = active, processingStart = now();
+        try {
         for (const entry of list.getEntries()) {
           const duration = Math.max(0, Number(entry.duration) || 0);
           const startTime = Number(entry.startTime) || 0;
@@ -2405,6 +2417,7 @@ function createTLEPerformanceSampler(hostWindow) {
             tleActivity: summarizeOverlappingTLEActivity(startTime, endTime),
           });
         }
+        } finally { processingSession.longFrameObserverProcessingMs += Math.max(0, now() - processingStart); }
       };
       longAnimationFrameObserver = new Observer(consumeLongFrames);
       longAnimationFrameObserver.observe({ type: 'long-animation-frame', buffered: false });
@@ -2431,6 +2444,7 @@ function createTLEPerformanceSampler(hostWindow) {
       attributionFramesProcessed: 0, attributionFramesWithScripts: 0, attributionFramesWithoutScripts: 0,
       attributionScriptCount: 0, attributionScriptDurationMs: 0, attributionForcedLayoutMs: 0,
       attributionPauseMs: 0, attributionRenderMs: 0, attributionLayoutMs: 0, attributionBlockingMs: 0, attributionProcessingMs: 0,
+      longTaskObserverProcessingMs: 0, longFrameObserverProcessingMs: 0,
       tleActivity: [],
       tleActivityCursor: 0,
       tleActivityDroppedCount: 0,
@@ -2717,6 +2731,9 @@ function createTLEPerformanceSampler(hostWindow) {
         tleSynchronousWork: rankRows(session.tleSyncRanks, false),
         worstLongTasks: resolveGenerationDetails(session.worstTasks), worstLongFrames: resolveGenerationDetails(session.worstFrames),
         aggregationProcessingMs: round(session.attributionProcessingMs),
+        longTaskObserverProcessingMs: round(session.longTaskObserverProcessingMs),
+        longFrameObserverProcessingMs: round(session.longFrameObserverProcessingMs),
+        overheadNote: '观察器处理耗时包含各自明细及聚合处理；aggregationProcessingMs 是长帧处理的子项，不得相加。不含全部埋点开销或导出序列化时间。',
         note: '来源排名仅统计浏览器提供的脚本证据；不同口径可能重叠，不代表 CPU 占比。Blob ID 仅在本次采样有效，不能证明脚本归属。路径归类是证据提示而非调用者证明；未暴露脚本保持未知。TLE 同步埋点可能嵌套，不能与 LoAF 或异步等待相加。',
       },
       longTasks: resolveGenerationDetails(session.longTasks),
@@ -2759,7 +2776,7 @@ function createTLEPerformanceSampler(hostWindow) {
     return report;
   }
 
-  return Object.freeze({ start, stop, snapshot, wrapObserver, measure, registerVerifiedModuleSource, destroy, isActive: () => Boolean(active) });
+  return Object.freeze({ start, stop, snapshot, wrapObserver, wrapCallback, measure, registerVerifiedModuleSource, destroy, isActive: () => Boolean(active) });
 }
   /* TLE_PERFORMANCE_SAMPLER_END */
 
@@ -11782,10 +11799,10 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
 
   function queueFloorZeroClearanceSync() {
     if (state.destroyed || state.floorZeroClearanceFrame) return;
-    state.floorZeroClearanceFrame = HOST_WIN.requestAnimationFrame(() => {
+    state.floorZeroClearanceFrame = HOST_WIN.requestAnimationFrame(performanceSampler.wrapCallback('core.floor-zero.frame', () => {
       state.floorZeroClearanceFrame = 0;
       syncFloorZeroClearance();
-    });
+    }));
   }
 
   function syncRail() {
@@ -12023,7 +12040,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
 
   function queueChatShortcutRefresh() {
     if (state.destroyed || state.chatShortcutFrame) return;
-    state.chatShortcutFrame = HOST_WIN.requestAnimationFrame(() => {
+    state.chatShortcutFrame = HOST_WIN.requestAnimationFrame(performanceSampler.wrapCallback('core.chat-shortcut.frame', () => {
       state.chatShortcutFrame = 0;
       if (state.destroyed) return;
       const hasOverlay = hasOpenChatOverlay();
@@ -12052,7 +12069,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         if (state.chatTools.chatKey && state.chatTools.chatKey !== snapshot.chatKey) closeChatTools(false);
         else state.chatTools.chatKey = snapshot.chatKey;
       }
-    });
+    }));
   }
   /* TLE_CHAT_FADE_CORE_START */
   /* TLE_CHAT_FADE_ENGINE_START */
@@ -13915,12 +13932,12 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
         )
       );
       if (!removedCurrentButton || state.diagnosticButtonRepairFrame) return;
-      state.diagnosticButtonRepairFrame = HOST_WIN.requestAnimationFrame(() => {
+      state.diagnosticButtonRepairFrame = HOST_WIN.requestAnimationFrame(performanceSampler.wrapCallback('core.diagnostic-button.frame', () => {
         state.diagnosticButtonRepairFrame = 0;
         if (state.destroyed || !diagnosticMode || state.diagnosticButton?.isConnected) return;
         state.diagnosticButton = null;
         createDiagnosticButton();
-      });
+      }));
     });
     if (HOST_DOC.body) observer.observe(HOST_DOC.body, { childList: true });
     if (HOST_DOC.documentElement) observer.observe(HOST_DOC.documentElement, { childList: true });
@@ -16517,9 +16534,12 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       if (target) { target.textContent = output; target.style.userSelect = 'text'; target.style.webkitUserSelect = 'text'; }
     }
     const kb = Math.max(1, Math.round(output.length / 1024));
-    updatePerformanceSampleUI(copied
-      ? '性能报告已复制（' + kb + ' KB）。请将报告发回用于分析。'
-      : '浏览器未允许自动复制；完整报告已放入调试台，可长按/选择后复制（' + kb + ' KB）。');
+    const evidence = report.attribution;
+    const top = evidence.sources.slice(0, 3).map(row => (row.source || '未暴露来源') + ' ' + row.totalDurationMs + 'ms').join('；');
+    const summary = ' 长帧脚本证据 ' + evidence.framesWithScriptEvidence + '/' + evidence.framesProcessed + '。' + (top ? ' 来源耗时前三（非 CPU 占比）：' + top + '。' : ' 暂无脚本级证据。');
+    updatePerformanceSampleUI((copied
+      ? '性能报告已复制（' + kb + ' KB）。'
+      : '浏览器未允许自动复制；完整报告已放入调试台，可长按/选择后复制（' + kb + ' KB）。') + summary);
     try { HOST_WIN.toastr?.success?.('TLE 性能采样完成', 'TLE'); } catch {}
   }
 
@@ -20827,7 +20847,7 @@ function createTLEGalleryHome(window, document) {
     );
     if (!structuralChanged) return;
 
-    state.layoutFrame = HOST_WIN.requestAnimationFrame(() => {
+    state.layoutFrame = HOST_WIN.requestAnimationFrame(performanceSampler.wrapCallback('core.layout.frame', () => {
       state.layoutFrame = 0;
       syncRail();
       scan();
@@ -20837,7 +20857,7 @@ function createTLEGalleryHome(window, document) {
         emitChatContextLifecycle('chat-root-changed');
       }
       if (chatRootChanged && chatFadeEnabled) scheduleChatFadeRefresh();
-    });
+    }));
   }));
   state.observer.observe(HOST_DOC.body, { childList: true, subtree: true });
 
@@ -20851,10 +20871,10 @@ function createTLEGalleryHome(window, document) {
       [...record.addedNodes, ...record.removedNodes].some(node => node.nodeType === 1 &&
         (node.matches('#openai_settings') || node.querySelector('#openai_settings'))));
     if (!relevant) return;
-    presetFoldFrame = HOST_WIN.requestAnimationFrame(() => {
+    presetFoldFrame = HOST_WIN.requestAnimationFrame(performanceSampler.wrapCallback('core.preset-folds.frame', () => {
       presetFoldFrame = 0;
       applyOptionalFolds();
-    });
+    }));
   }));
   presetFoldObserver.observe(HOST_DOC.body, { childList: true, subtree: true });
   state.presetFoldObserver = presetFoldObserver;
