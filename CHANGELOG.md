@@ -1,3 +1,10 @@
+## 2026-12-02 · Test modules · Session tab guidance and measured performance follow-up
+
+- 配套侠新增首行 `small` 说明，解释角色专属方案、切换自动应用与日夜时段方案；伪装侠新增首行 `small` 说明，解释名称/正文替换、头像覆盖、多方案保存及卸除恢复。
+- `session.shortcuts@2.4.8` 将原生顶栏目标观察范围缩小到顶栏直接子项、抽屉结构和图标区域；不再因抽屉正文内容变化反复触发目标扫描，并保留动态顶栏图标发现。
+- `session.floor@1.0.7` 将保护验证中的 IndexedDB 打开、get 请求和事务完成等待分别计时；未改变备份数据结构、身份匹配、恢复或保护规则。
+- Test Manifest 更新 `session.companion@1.0.5`、`session.mask@1.0.4`、`session.shortcuts@2.4.8`、`session.floor@1.0.7` 的不可变源码 Commit、SHA-256 与 UTF-8 字节数。
+- 继续使用 Test Core v0.3.358、Test Loader 0.3.8；Stable Core v0.3.351、Stable Loader Runtime 0.3.7、Bootstrap 1.0.6 与 Stable Manifest 不变。
 ## 2026-12-01 · Stable module refresh · Session Shortcuts 2.4.6
 
 - 修复移动端快捷入口需要连续点击两次的问题：在快捷图标的首次 `pointerup` 直接执行导航，不再等待浏览器合成 `click`。
