@@ -75,7 +75,7 @@ assert.equal(smoke.enabled_by_default, true);
 const session = test.modules.find(module => module.id === 'session');
 const sessionCompanion = test.modules.find(module => module.id === 'session.companion');
 assert.ok(sessionCompanion);
-assert.equal(sessionCompanion.version, '1.0.7');
+assert.equal(sessionCompanion.version, '1.0.8');
 assert.equal(sessionCompanion.api_version, 2);
 assert.equal(sessionCompanion.parent_id, 'session');
 assert.deepEqual(sessionCompanion.dependencies, []);
@@ -137,13 +137,13 @@ assert.doesNotMatch(galleryHomeSource, /^\s*import\s/m,
 
 const chatFade = test.modules.find(module => module.id === 'chat.fade');
 assert.ok(chatFade);
-assert.equal(chatFade.version, '1.0.0');
+assert.equal(chatFade.version, '1.0.1');
 assert.equal(chatFade.api_version, 2);
 assert.equal(chatFade.parent_id, null);
 assert.deepEqual(chatFade.dependencies, []);
 assert.deepEqual(chatFade.permissions, ['host:window', 'host:document']);
 assert.equal(chatFade.enabled_by_default, true);
-assert.equal(chatFade.source_commit, 'a66cb34bd8246d9b1bdc60671148d0f3742d587a');
+assert.equal(chatFade.source_commit, '8caed4536235e1c1de87b66ee26a994b38b04a7d');
 assert.equal(chatFade.source_path, 'modules/src/chat-fade.js');
 assert.equal(chatFade.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + chatFade.source_commit + '/' + chatFade.source_path);
 assert.equal(chatFade.sha256, createHash('sha256').update(chatFadeSource, 'utf8').digest('hex'));
@@ -153,13 +153,13 @@ assert.doesNotMatch(chatFadeSource, /^\s*import\s/m,
 
 const chatScrollBottom = test.modules.find(module => module.id === 'chat.scroll-bottom');
 assert.ok(chatScrollBottom);
-assert.equal(chatScrollBottom.version, '1.0.0');
+assert.equal(chatScrollBottom.version, '1.0.1');
 assert.equal(chatScrollBottom.api_version, 2);
 assert.equal(chatScrollBottom.parent_id, null);
 assert.deepEqual(chatScrollBottom.dependencies, []);
 assert.deepEqual(chatScrollBottom.permissions, ['host:window', 'host:document']);
 assert.equal(chatScrollBottom.enabled_by_default, true);
-assert.equal(chatScrollBottom.source_commit, '670d9081eeb76ca2b07e4a1f73dce3162f06cd1f');
+assert.equal(chatScrollBottom.source_commit, 'a593f2e006004f1e0c69ccdd0e8de1779273bca1');
 assert.equal(chatScrollBottom.source_path, 'modules/src/chat-scroll-bottom.js');
 assert.equal(chatScrollBottom.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + chatScrollBottom.source_commit + '/' + chatScrollBottom.source_path);
 assert.equal(chatScrollBottom.sha256, createHash('sha256').update(chatScrollBottomSource, 'utf8').digest('hex'));
@@ -271,6 +271,18 @@ const stableV2SessionMask = stablePinFromTest(sessionMask, {
   sha256: 'a0f4f8682963a96b3bac90053cbee62b422e301fc61d1b5f2c54b57ad44b320a',
   size_bytes: 68595,
 });
+const stableV2ChatFade = stablePinFromTest(chatFade, {
+  version: '1.0.0',
+  source_commit: 'a66cb34bd8246d9b1bdc60671148d0f3742d587a',
+  sha256: 'c8b34da8e21d95a9d68629536a4ec36c852f1813c5db0c4347682ee4c11ba407',
+  size_bytes: 35558,
+});
+const stableV2ChatScrollBottom = stablePinFromTest(chatScrollBottom, {
+  version: '1.0.0',
+  source_commit: '670d9081eeb76ca2b07e4a1f73dce3162f06cd1f',
+  sha256: '258ac4f40ebda8a70a07ecc70e4bc70831e29c9530bd8d46bf70e4051412276d',
+  size_bytes: 12942,
+});
 assert.deepEqual(stableV2.modules, [
   session,
   stableV2SessionCompanion,
@@ -279,8 +291,8 @@ assert.deepEqual(stableV2.modules, [
   stableV2SessionMask,
   organizerContent,
   stableV2GalleryHome,
-  chatFade,
-  chatScrollBottom,
+  stableV2ChatFade,
+  stableV2ChatScrollBottom,
 ], 'Stable API v2 must retain its published immutable pins; Test-only module upgrades must not alter Stable.');
 assert.equal(stableV2.modules.some(module => module.id === 'session.shortcuts'), true,
   'Session Shortcuts is an approved production module in Stable API v2.');
