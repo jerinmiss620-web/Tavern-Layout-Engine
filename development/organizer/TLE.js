@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.363
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.364
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -2346,9 +2346,30 @@ function createTLEPerformanceSampler(hostWindow) {
   function summarizeGeneration(session) {
     const totalDurationMs = session.generationDurationMs;
     const duringLongTasks = session.longTasksDuringGenerationCount;
-    const outsideLongTasks = session.longTasksOutsideGenerationCount;
+    const rawOutsideLongTasks = session.longTasksOutsideGenerationCount;
+    const rawUnknownLongTasks = Math.max(0, session.longTaskCount - duringLongTasks - rawOutsideLongTasks);
     const duringFrames = session.longAnimationFramesDuringGenerationCount;
-    const outsideFrames = session.longAnimationFramesOutsideGenerationCount;
+    const rawOutsideFrames = session.longAnimationFramesOutsideGenerationCount;
+    const rawUnknownFrames = Math.max(0, session.longAnimationFrameCount - duringFrames - rawOutsideFrames);
+
+    // Before the first real GENERATION_STARTED event, entries are temporarily
+    // unknown. Once a generation is observed, those earlier completed entries
+    // are known to be outside generation and can be resolved retroactively.
+    // If no generation event is ever observed, keep them unknown.
+    const preGenerationResolved = session.generationStartedCount > 0;
+    const outsideLongTasks = rawOutsideLongTasks + (preGenerationResolved ? rawUnknownLongTasks : 0);
+    const unknownLongTasks = preGenerationResolved ? 0 : rawUnknownLongTasks;
+    const unknownLongTaskDurationMs = Math.max(0,
+      session.longTaskDurationMs - session.longTaskDurationDuringGenerationMs - session.longTaskDurationOutsideGenerationMs);
+    const outsideLongTaskDurationMs = session.longTaskDurationOutsideGenerationMs
+      + (preGenerationResolved ? unknownLongTaskDurationMs : 0);
+    const outsideFrames = rawOutsideFrames + (preGenerationResolved ? rawUnknownFrames : 0);
+    const unknownFrames = preGenerationResolved ? 0 : rawUnknownFrames;
+    const unknownFrameDurationMs = Math.max(0,
+      session.longAnimationFrameDurationMs - session.longAnimationFrameDurationDuringGenerationMs - session.longAnimationFrameDurationOutsideGenerationMs);
+    const outsideFrameDurationMs = session.longAnimationFrameDurationOutsideGenerationMs
+      + (preGenerationResolved ? unknownFrameDurationMs : 0);
+
     const sessions = session.generationSessions.map(item => ({
       ...item,
       streamEvidence: item.streamEventCount > 0 ? 'stream-events-observed'
@@ -2363,7 +2384,8 @@ function createTLEPerformanceSampler(hostWindow) {
       : 'no-stream-events-observed';
     return {
       eventSubscriptionAvailable: session.generationEventSubscriptionAvailable,
-      eventsObserved: session.generationStartedCount > 0,
+      eventsObserved: preGenerationResolved,
+      preGenerationEventsReclassifiedAsOutside: preGenerationResolved,
       startedCount: session.generationStartedCount,
       endedCount: session.generationEndedCount,
       stoppedCount: session.generationStoppedCount,
@@ -2386,14 +2408,14 @@ function createTLEPerformanceSampler(hostWindow) {
       longTasksDuringGeneration: duringLongTasks,
       longTaskDurationDuringGenerationMs: round(session.longTaskDurationDuringGenerationMs),
       longTasksOutsideGeneration: outsideLongTasks,
-      longTaskDurationOutsideGenerationMs: round(session.longTaskDurationOutsideGenerationMs),
-      longTasksGenerationUnknown: session.longTaskCount - duringLongTasks - outsideLongTasks,
+      longTaskDurationOutsideGenerationMs: round(outsideLongTaskDurationMs),
+      longTasksGenerationUnknown: unknownLongTasks,
       longAnimationFramesDuringGeneration: duringFrames,
       longAnimationFrameDurationDuringGenerationMs: round(session.longAnimationFrameDurationDuringGenerationMs),
       longAnimationFramesOutsideGeneration: outsideFrames,
-      longAnimationFrameDurationOutsideGenerationMs: round(session.longAnimationFrameDurationOutsideGenerationMs),
-      longAnimationFramesGenerationUnknown: session.longAnimationFrameCount - duringFrames - outsideFrames,
-      classificationNote: '生成期间仅表示时间重叠，不证明生成或流式输出是长任务的原因。',
+      longAnimationFrameDurationOutsideGenerationMs: round(outsideFrameDurationMs),
+      longAnimationFramesGenerationUnknown: unknownFrames,
+      classificationNote: '观察到首轮真实生成事件后，首轮生成开始前的长任务/长帧回溯归类为生成之外；若整次采样未观察到生成事件则保留未知。生成期间仅表示时间重叠，不证明生成或流式输出是长任务的原因。',
     };
   }
 
@@ -2468,9 +2490,12 @@ function createTLEPerformanceSampler(hostWindow) {
       },
       note: '优先比较 generationWindow；sampleWindow 还包含采样期间的闲置及其他操作。',
     };
+    const resolveGenerationDetails = rows => generation.preGenerationEventsReclassifiedAsOutside
+      ? rows.map(item => item.duringGeneration === null ? { ...item, duringGeneration: false } : item)
+      : rows;
     const report = {
       reportType: 'Tavern Layout Engine Performance Sample',
-      reportVersion: 3,
+      reportVersion: 4,
       startedAt: session.startedAt,
       stoppedAt,
       sampleDurationMs,
@@ -2525,8 +2550,8 @@ function createTLEPerformanceSampler(hostWindow) {
       },
       generation,
       comparison,
-      longTasks: session.longTasks,
-      longAnimationFrames: session.longAnimationFrames,
+      longTasks: resolveGenerationDetails(session.longTasks),
+      longAnimationFrames: resolveGenerationDetails(session.longAnimationFrames),
       observers: observerRows,
       operations: operationRows,
       resources,
@@ -2535,7 +2560,8 @@ function createTLEPerformanceSampler(hostWindow) {
         '采样为用户主动开始/停止；未使用 setInterval、持续 requestAnimationFrame 或额外 DOM 轮询。',
         'Long Tasks API 通常只能提供任务耗时和浏览上下文归因，不能单独识别具体 JS 函数。',
         'Long Animation Frames API 仅在浏览器支持时提供脚本级归因；缺少脚本条目不等于没有 JavaScript 工作。',
-        '生成事件监听注册成功不等于实际收到事件；没有生成事件时，相关长任务归为未知而不是生成外。',
+        '生成事件监听注册成功不等于实际收到事件；整次采样未观察到生成事件时，相关长任务归为未知。',
+        '一旦观察到首轮真实生成事件，首轮生成开始前的长任务/长帧会回溯归类为生成之外。',
         '每次生成独立记录；观察到流式事件是正向证据，未观察到事件不能证明关闭了流式输出。',
         '流式事件次数不是 token 数、字数或原因证明；生成时间重叠不证明生成或流式输出是长任务的原因。',
         'Long Task/LoAF 的详细归因与 TLE 活动重叠分析只对保留的有限明细执行；超过上限后仍累计总量，但跳过额外明细计算。',
@@ -10816,14 +10842,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.363 · 快捷入口、伪装侠与功能包界面整合</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.364 · 快捷入口、伪装侠与功能包界面整合</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.363</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.364</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -16911,7 +16937,7 @@ function createTLEGalleryHome(window, document) {
         }
     }
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.363';
+    const VERSION = '0.3.364';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -19852,7 +19878,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.363',
+    coreVersion: '0.3.364',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -20031,7 +20057,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.363',
+    version: '0.3.364',
     ready: false,
     destroy,
     state,
@@ -20795,5 +20821,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.363 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.364 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();
