@@ -1,3 +1,10 @@
+## 2026-12-03 · Permanent Bootstrap v1.0.7 · 修复 TT 陈旧 Loader 清单
+
+- Bootstrap 1.0.6 的可变 `main/loader/latest.json` 在 Raw 请求失败时仍会回退 jsDelivr / Fastly 分支别名；TT 冷启动可能接受旧缓存，将 Stable Loader 0.3.9 误报为 0.3.7。
+- Bootstrap 1.0.7 对可变版本清单改为 GitHub Raw → GitHub Contents API → GitHub Raw；CDN 只负责不可变 Commit 源码传输。
+- 增加低于当前运行 Loader 的陈旧版本清单保护，并在状态中显示实际清单与源码线路。
+- 原有 Core 0.3.369、Loader Runtime 0.3.9、缓存数据库、自动更新开关和回滚数据结构不变。Bootstrap 1.0.6 用户需一次性替换固定安装器；之后仍自动更新。
+
 # v0.3.369 · 高清头像引擎内置版显示修正
 
 - 模块内部版本列表中，Stable Core 内置的高清头像 fallback 不再向用户显示内部占位版本 `0.0.0`。

@@ -1,3 +1,11 @@
+## 2026-12-03 · Bootstrap 1.0.7 · TT 陈旧 Loader 清单修复候选
+
+- 根因：Bootstrap 1.0.6 在 `currentRuntime()` 尚未恢复或 GitHub Raw 请求失败时，仍允许 CDN `@main/loader/latest.json` 分支别名作为回退；CDN 旧缓存可将 Loader 0.3.9 误报为 0.3.7。旧状态文字还把所有成功线路统一标记为 GitHub，无法诊断实际请求线路。
+- 候选 Bootstrap 1.0.7：可变清单使用 GitHub Raw → GitHub Contents API → GitHub Raw，不再接受 CDN 分支别名；固定 Commit 源码仍保留 CDN 多线路与 SHA-256/字节数校验。
+- 增加低于当前运行 Loader 的陈旧版本拒绝逻辑；状态记录清单线路与源码线路。
+- 自动化回归新增：验证 `loader/latest.json` 与 `latest.json` 不会调用 jsDelivr/Fastly；不可变 Commit 源码仍按原 CDN 回退顺序。完整 CI 与真实 TT 实机验收待完成。
+- Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8 不变。Bootstrap 是固定安装器，v1.0.6 用户需一次性导入 v1.0.7；保留原 IndexedDB 和设置，不清空缓存。
+
 ## 2026-12-03 · Stable Loader Runtime v0.3.9 · 陈旧分支清单修复
 
 - 复现并定位 Stable Loader v0.3.7 的启动顺序缺陷：Core 未初始化时，`downloadRoutes()` 先请求 CDN `@main/latest.json`；分支别名缓存可落后于 main，历史 v0.3.351 清单会被当作当前最新版。
