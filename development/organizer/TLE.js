@@ -15945,6 +15945,7 @@ function createTLEHDAvatarEngine(SCRIPT_WIN, WIN, DOC) {
   }
   const state = {
     cleaned: false, queued: false, frame: null, observer: null,
+    pendingImages: new Set(), pendingFullScan: false,
     records: new WeakMap(), versions: new Map(), off: [],
     generation: { avatar: 0, persona: 0 },
     session: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
@@ -16063,45 +16064,60 @@ function createTLEHDAvatarEngine(SCRIPT_WIN, WIN, DOC) {
     rec.applied = `${url.href}&file=${encodeURIComponent(rec.info.file)}`;
     setAttr(img, 'src', rec.applied);
   }
-  function scan() {
+  function scan(images = null) {
     if (state.cleaned) return;
-    DOC.querySelectorAll(SELECTOR).forEach(apply);
+    if (images === null) DOC.querySelectorAll(SELECTOR).forEach(apply);
+    else images.forEach(apply);
   }
-  function queueScan() {
-    if (state.cleaned || state.queued) return;
+  function collectAvatarImages(node, target) {
+    if (!node || node.nodeType !== 1) return;
+    if (isAvatar(node)) target.add(node);
+    node.querySelectorAll?.(SELECTOR).forEach(img => {
+      if (isAvatar(img)) target.add(img);
+    });
+  }
+  function queueScan(images = null) {
+    if (state.cleaned) return;
+    if (images === null) state.pendingFullScan = true;
+    else images.forEach(img => state.pendingImages.add(img));
+    if (state.queued) return;
     state.queued = true;
     state.frame = WIN.requestAnimationFrame(() => {
       state.queued = false;
       state.frame = null;
-      scan();
+      const fullScan = state.pendingFullScan;
+      const pending = state.pendingImages;
+      state.pendingFullScan = false;
+      state.pendingImages = new Set();
+      scan(fullScan ? null : pending);
     });
   }
 
   function onMutations(mutations) {
     if (state.cleaned) return;
-    let relevant = false;
+    const relevantImages = new Set();
     const changed = new Set();
     for (const mutation of mutations) {
       const img = mutation.target;
       if (mutation.type === 'childList') {
-        if ([...mutation.addedNodes].some(node => node.nodeType === 1 &&
-          (isAvatar(node) || node.querySelector?.(SELECTOR)))) relevant = true;
+        mutation.addedNodes.forEach(node => collectAvatarImages(node, relevantImages));
         continue;
       }
       if (!isAvatar(img) || temporary(img)) continue;
-      relevant = true;
       const rec = state.records.get(img);
-      if (mutation.attributeName !== 'src' || !rec) continue;
-      const current = img.getAttribute('src');
-      // Ignore our own src assignment and error fallback. Detect native reloads,
-      // including assigning an unchanged src after a same-name avatar upload.
-      if (current === rec.applied && mutation.oldValue !== current) continue;
-      if (current === rec.source && rec.failed === token(rec.info) && mutation.oldValue === rec.applied) continue;
-      const info = current === rec.applied ? rec.info : parseSource(current);
-      if (info) changed.add(info.key);
+      if (mutation.attributeName === 'src' && rec) {
+        const current = img.getAttribute('src');
+        // Ignore our own src assignment and error fallback. Detect native reloads,
+        // including assigning an unchanged src after a same-name avatar upload.
+        if (current === rec.applied && mutation.oldValue !== current) continue;
+        if (current === rec.source && rec.failed === token(rec.info) && mutation.oldValue === rec.applied) continue;
+        const info = current === rec.applied ? rec.info : parseSource(current);
+        if (info) changed.add(info.key);
+      }
+      relevantImages.add(img);
     }
     changed.forEach(invalidate);
-    if (relevant) queueScan();
+    if (relevantImages.size) queueScan(relevantImages);
   }
 
   function onError(event) {
