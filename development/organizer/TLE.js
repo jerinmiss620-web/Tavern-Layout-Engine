@@ -2565,7 +2565,6 @@ function createTLEPerformanceSampler(hostWindow) {
 
   return Object.freeze({ start, stop, snapshot, wrapObserver, measure, destroy, isActive: () => Boolean(active) });
 }
-
   /* TLE_PERFORMANCE_SAMPLER_END */
 
   const INSTANCE_KEY = '__TAVERN_LAYOUT_ENGINE_V02__';
