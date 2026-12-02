@@ -69,9 +69,9 @@ export function normalizePerformanceSamplerOverlay(source, referenceSource = nul
     ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.theme-controls.body', (records) => {", "new HOST_WIN.MutationObserver((records) => {", "theme controls open"],
     ["  }));\n  state.themeObserver.observe(HOST_DOC.body", "  });\n  state.themeObserver.observe(HOST_DOC.body", "theme controls close"],
     ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.advanced-formatting.body', records => {", "new HOST_WIN.MutationObserver(records => {", "advanced formatting open"],
-    ["  }));\n  advancedFormattingInitObserver.observe(HOST_DOC.body", "  });\n  advancedFormattingInitObserver.observe(HOST_DOC.body", "advanced formatting close"],
+    ["  }));\n  advancedFormattingInitObserver.observe(settingsMutationRoot", "  });\n  advancedFormattingInitObserver.observe(settingsMutationRoot", "advanced formatting close"],
     ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.reasoning-format.body', records => {", "new HOST_WIN.MutationObserver(records => {", "reasoning format open"],
-    ["  }));\n  reasoningFormatObserver.observe(HOST_DOC.body", "  });\n  reasoningFormatObserver.observe(HOST_DOC.body", "reasoning format close"],
+    ["  }));\n  reasoningFormatObserver.observe(settingsMutationRoot", "  });\n  reasoningFormatObserver.observe(settingsMutationRoot", "reasoning format close"],
   ];
   for (const [before, after, label] of observerWrappers) replace(before, after, label);
   replace(
@@ -671,6 +671,20 @@ export function normalizeCoreSource(source, referenceSource = null) {
       normalized = normalized.slice(0, currentThemeObserverStart)
         + referenceSource.slice(referenceThemeObserverStart, referenceThemeObserverEnd)
         + normalized.slice(currentThemeObserverEnd);
+      // Restore the complete pre-optimization settings-observer region for Stable-equivalence comparison.
+      // The Test candidate narrows both observers to the native settings root; Stable keeps the original body scope.
+      const settingsObserverStart = '  // Initialize the nested reasoning disclosure automatically when TT opens';
+      const settingsObserverEnd = "  HOST_WIN.addEventListener('chat_changed', queueInfoRefresh, { signal: state.abort.signal });";
+      const currentSettingsObserverStart = normalized.indexOf(settingsObserverStart);
+      const currentSettingsObserverEnd = normalized.indexOf(settingsObserverEnd, currentSettingsObserverStart);
+      const referenceSettingsObserverStart = referenceSource.indexOf('  // Initialize the nested reasoning disclosure automatically when TT opens');
+      const referenceSettingsObserverEnd = referenceSource.indexOf(settingsObserverEnd, referenceSettingsObserverStart);
+      assert.ok(currentSettingsObserverStart >= 0 && currentSettingsObserverEnd > currentSettingsObserverStart
+        && referenceSettingsObserverStart >= 0 && referenceSettingsObserverEnd > referenceSettingsObserverStart,
+      'Cannot isolate the settings-observer region during Stable-equivalence normalization');
+      normalized = normalized.slice(0, currentSettingsObserverStart)
+        + referenceSource.slice(referenceSettingsObserverStart, referenceSettingsObserverEnd)
+        + normalized.slice(currentSettingsObserverEnd);
       normalized = replaceFunctionFromReference(normalized, referenceSource, 'initializeReasoningDisclosure');
       if (/^  function markReasoningDisclosureInitialized\(/m.test(normalized)
         && !/^  function markReasoningDisclosureInitialized\(/m.test(referenceSource)) {
