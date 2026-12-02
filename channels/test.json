@@ -7,11 +7,11 @@
   "release": {
     "version": "0.3.363",
     "source_path": "test-releases/v0.3.363/TLE.js",
-    "source_commit": "ec9453cf27b743fb35ea38c6bf04b5cde9087169",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ec9453cf27b743fb35ea38c6bf04b5cde9087169/test-releases/v0.3.363/TLE.js",
+    "source_commit": "cc39b8245862f64d023cc5e6743cf25aceaf8b8f",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/cc39b8245862f64d023cc5e6743cf25aceaf8b8f/test-releases/v0.3.363/TLE.js",
     "changelog_path": "test-releases/v0.3.363/CHANGELOG.md",
-    "sha256": "d1a1f3e416238d7d8e4f074bf610dd571401c2f44888c5f8210e05dec564c2fa",
-    "size_bytes": 987202
+    "sha256": "d60e6384ab06b88b6eb67ec0851b39b41e01da9a5e2114a790e51ec56ab24a37",
+    "size_bytes": 987201
   },
   "status": "TEST Core v0.3.363 · bounded performance sampling, per-generation evidence and normalized comparisons.",
   "recommended_loader_version": "0.3.8",
