@@ -452,8 +452,7 @@ export default function createSessionFloorModule(context) {
       try { latest = chatContext.getActive(); } catch {}
       const nextKeepCount = quickHideKeepCount;
       if (latest && latest.chatKey === pendingChatKey
-        && Number.isSafeInteger(nextKeepCount) && nextKeepCount > 0
-        && getQuickHideRange(latest, nextKeepCount)) {
+        && Number.isSafeInteger(nextKeepCount) && nextKeepCount > 0) {
         queueAutoQuickHide(latest, nextKeepCount);
       }
     });
@@ -494,7 +493,7 @@ export default function createSessionFloorModule(context) {
       if (!message || message.is_user || message.is_system) return;
 
       const keepCount = quickHideKeepCount;
-      if (!Number.isSafeInteger(keepCount) || keepCount < 1 || !getQuickHideRange(activeSnapshot, keepCount)) return;
+      if (!Number.isSafeInteger(keepCount) || keepCount < 1) return;
       queueAutoQuickHide(activeSnapshot, keepCount);
     };
 
@@ -778,6 +777,56 @@ export default function createSessionFloorModule(context) {
     }
   }
 
+  async function restoreLatestQuickHideWindow(keepCount, expectedChatKey) {
+    const snapshot = chatContext.getActive();
+    if (!snapshot || snapshot.chatKey !== expectedChatKey) {
+      throw new Error('聊天已切换，已取消恢复最新楼层。');
+    }
+
+    const chat = Array.isArray(snapshot.chat) ? snapshot.chat : [];
+    const lastMessageId = Number(snapshot.lastMessageId);
+    if (!chat.length || !Number.isSafeInteger(lastMessageId) || lastMessageId !== chat.length - 1) {
+      throw new Error('无法确认最新楼层范围，已取消恢复操作。');
+    }
+
+    const windowStart = Math.max(0, lastMessageId - keepCount + 1);
+    const hiddenTargets = hiddenFloorGuardCreateFingerprints(chat).filter(item =>
+      item.index >= windowStart
+      && item.index <= lastMessageId
+      && hiddenFloorGuardIsHidden(chat[item.index]));
+    if (!hiddenTargets.length) return 0;
+
+    const unhideStart = hiddenTargets[0].index;
+    const unhideEnd = hiddenTargets[hiddenTargets.length - 1].index;
+    const result = await chatContext.executeSlashCommand('/unhide ' + unhideStart + '-' + unhideEnd, expectedChatKey);
+    assertActive();
+    if (result?.isError) throw new Error(result.errorMessage || '酒馆执行恢复隐藏命令失败。');
+    if (result?.isAborted || result?.isQuietlyAborted) {
+      throw new Error(result.abortReason || '恢复最新楼层已中止。');
+    }
+
+    try {
+      await hiddenFloorGuardCommitNativeAction('unhide', hiddenTargets, expectedChatKey);
+    } catch (backupError) {
+      assertActive();
+      guardState.status = 'error';
+      guardState.error = '最新楼层已恢复显示，但保护备份未能同步：' + (backupError?.message || backupError);
+      hiddenFloorGuardUpdateUI();
+      hiddenFloorGuardNotify('error', guardState.error);
+    }
+
+    assertActive();
+    const latest = chatContext.getActive();
+    if (!latest || latest.chatKey !== expectedChatKey) {
+      throw new Error('恢复命令执行后聊天已切换，请核验最新楼层。');
+    }
+    const latestChat = Array.isArray(latest.chat) ? latest.chat : [];
+    if (latestChat.slice(unhideStart, unhideEnd + 1).some(hiddenFloorGuardIsHidden)) {
+      throw new Error('最近 ' + keepCount + ' 层中仍有隐藏楼层，恢复核验未通过。');
+    }
+    return hiddenTargets.length;
+  }
+
   async function runQuickHide(input, button, options = {}) {
     const automatic = options.automatic === true;
     assertActive();
@@ -808,16 +857,23 @@ export default function createSessionFloorModule(context) {
     }
 
     const range = getQuickHideRange(snapshot, keepCount);
-    if (!range) {
-      if (!automatic) {
-        const total = Array.isArray(snapshot.chat) ? snapshot.chat.length : 0;
-        notify('info', total ? ('当前共 ' + total + ' 层；保留数量必须小于总楼层数。') : '当前聊天还没有消息。');
-        input?.focus();
-      }
+    const chat = Array.isArray(snapshot.chat) ? snapshot.chat : [];
+    const lastMessageId = Number(snapshot.lastMessageId);
+    const hasValidWindow = chat.length > 0
+      && Number.isSafeInteger(lastMessageId)
+      && lastMessageId === chat.length - 1;
+    const visibleWindowStart = hasValidWindow ? Math.max(0, lastMessageId - keepCount + 1) : 0;
+    const hasHiddenLatest = hasValidWindow
+      && chat.slice(visibleWindowStart, lastMessageId + 1).some(hiddenFloorGuardIsHidden);
+
+    if (!range && !automatic) {
+      const total = chat.length;
+      notify('info', total ? ('当前共 ' + total + ' 层；保留数量必须小于总楼层数。') : '当前聊天还没有消息。');
+      input?.focus();
       return false;
     }
+    if (!range && !hasHiddenLatest) return false;
 
-    const command = '/hide ' + range.start + '-' + range.end;
     guardState.quickHideBusy = true;
     guardState.suppress = true;
     if (button) button.dataset.busy = 'true';
@@ -828,29 +884,37 @@ export default function createSessionFloorModule(context) {
       const before = chatContext.getActive();
       if (!before || before.chatKey !== snapshot.chatKey) throw new Error('聊天已切换，已取消快速隐藏。');
 
-      const result = await chatContext.executeSlashCommand(command, snapshot.chatKey);
-      assertActive();
-      if (result?.isError) throw new Error(result.errorMessage || '酒馆执行隐藏命令失败。');
-      if (result?.isAborted || result?.isQuietlyAborted) throw new Error(result.abortReason || '隐藏命令已中止。');
-
-      const latest = chatContext.getActive();
-      if (!latest || latest.chatKey !== snapshot.chatKey) {
-        notify('warning', '隐藏命令已提交，但聊天已切换；保护记录尚未同步，请返回原聊天核验。');
-        return false;
-      }
-
-      try {
-        await hiddenFloorGuardCommitNativeAction('hide', [], snapshot.chatKey);
-      } catch (backupError) {
+      if (range) {
+        const command = '/hide ' + range.start + '-' + range.end;
+        const result = await chatContext.executeSlashCommand(command, snapshot.chatKey);
         assertActive();
-        guardState.status = 'error';
-        guardState.error = '快速隐藏已完成，但保护备份未能同步：' + (backupError?.message || backupError);
-        hiddenFloorGuardUpdateUI();
-        hiddenFloorGuardNotify('error', guardState.error);
+        if (result?.isError) throw new Error(result.errorMessage || '酒馆执行隐藏命令失败。');
+        if (result?.isAborted || result?.isQuietlyAborted) {
+          throw new Error(result.abortReason || '隐藏命令已中止。');
+        }
+
+        const latest = chatContext.getActive();
+        if (!latest || latest.chatKey !== snapshot.chatKey) {
+          notify('warning', '隐藏命令已提交，但聊天已切换；保护记录尚未同步，请返回原聊天核验。');
+          return false;
+        }
+
+        try {
+          await hiddenFloorGuardCommitNativeAction('hide', [], snapshot.chatKey);
+        } catch (backupError) {
+          assertActive();
+          guardState.status = 'error';
+          guardState.error = '快速隐藏已完成，但保护备份未能同步：' + (backupError?.message || backupError);
+          hiddenFloorGuardUpdateUI();
+          hiddenFloorGuardNotify('error', guardState.error);
+        }
       }
 
       assertActive();
-      if (!automatic) notify('success', '已隐藏 ' + range.start + '–' + range.end + ' 楼，保留最新 ' + keepCount + ' 层。');
+      await restoreLatestQuickHideWindow(keepCount, snapshot.chatKey);
+
+      assertActive();
+      if (!automatic) notify('success', '已隐藏较早楼层，并确认最近 ' + keepCount + ' 层均为可见状态。');
       return true;
     } catch (error) {
       if (!signal.aborted && !guardState.stopped) {
@@ -1568,7 +1632,7 @@ export default function createSessionFloorModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.9',
+      version: '1.0.10',
       commandsUsedByTLE: Object.freeze(['/chat-jump', '/hide', '/unhide']),
       actions: Object.freeze(['jump', 'range', 'quick-hide']),
       getStatus: () => Object.freeze({

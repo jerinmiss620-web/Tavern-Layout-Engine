@@ -107,13 +107,13 @@
     {
       "id": "session.floor",
       "name": "Session Floor",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "5437516194149e98ffbae48c36a5860bd5475d62",
+      "source_commit": "34c9fbe48b76b0c5fb2ab4f3bd9ea5b3a61e98de",
       "source_path": "modules/src/session-floor.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/5437516194149e98ffbae48c36a5860bd5475d62/modules/src/session-floor.js",
-      "sha256": "c53d404579760a1a7c73f23f9823c8262c695ba408a94b95dae0aabd0ecaf62c",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/34c9fbe48b76b0c5fb2ab4f3bd9ea5b3a61e98de/modules/src/session-floor.js",
+      "sha256": "5aa0d688a83a9db02b270033b01b8bd4f7ab3fda7e475dd259e8620a365237b1",
       "parent_id": "session",
       "dependencies": [],
       "permissions": [
@@ -123,7 +123,7 @@
         "host:document"
       ],
       "enabled_by_default": true,
-      "size_bytes": 79538
+      "size_bytes": 82419
     },
     {
       "id": "session.mask",
@@ -223,5 +223,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "11 个模块：9 个生产模块与 2 个 Test-only 模块（HD Avatar、Core Services Smoke）。Test 候选模块可独立于 Stable API v2 固定版本升级。Test Loader 0.3.8 使用独立测试通道。 Session Floor 1.0.9 adds optional MESSAGE_RECEIVED-driven automatic Quick Hide; Stable remains unchanged."
+  "notes": "11 个模块：9 个生产模块与 2 个 Test-only 模块（HD Avatar、Core Services Smoke）。Test 候选模块可独立于 Stable API v2 固定版本升级。Test Loader 0.3.8 使用独立测试通道。 Session Floor 1.0.10 restores any previously hidden messages within the latest retained X after Quick Hide; Test-only, Stable remains unchanged."
 }
