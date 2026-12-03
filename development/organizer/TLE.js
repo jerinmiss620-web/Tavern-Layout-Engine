@@ -7257,7 +7257,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     }
     for (const input of HOST_DOC.querySelectorAll('[data-tle-stream-toggle]')) {
       if (state.enabled !== null && input.checked !== state.enabled) input.checked = state.enabled;
-      if (input.disabled === state.writable) input.disabled = !state.writable;
+      if (input.disabled !== !state.writable) input.disabled = !state.writable;
       const label = input.closest('label');
       if (label) {
         label.title = state.writable ? '与酒馆原生预设流式输出设置同步' : '未找到可用的酒馆原生流式输出设置';
