@@ -55,5 +55,9 @@ assert.ok(style.includes('tle-info-item[data-info-item="preset"]'));
 assert.ok(style.includes('grid-template-columns: minmax(0, 1fr) auto 22px'));
 assert.ok(style.includes('.tle-quick-picker-surface .tle-quick-stream-toggle'));
 assert.ok(source.includes("event.target?.id === 'stream_toggle'"));
+assert.ok(source.includes("nativeStreamingDocument.on('input.tleNativeStreamingSync', '#stream_toggle', syncNativeStreamingToggleViews)"),
+  'OpenAI preset application emits a jQuery input event; synchronize after that native preset field is applied.');
+assert.ok(source.includes("nativeStreamingDocument.off('.tleNativeStreamingSync')"),
+  'The delegated preset-load listener must be removed with the Core lifecycle.');
 
 console.log('TLE preset streaming controls: native state sync, info-station row, preset picker header and event-only lifecycle passed.');
