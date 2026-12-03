@@ -224,6 +224,9 @@ function resumeManifestAfterArtifactCommit() {
   if (!existsSync(checkpointPath)) return;
   const checkpoint = JSON.parse(readFileSync(checkpointPath, 'utf8'));
   if (!isArtifactReleaseCheckpoint(checkpoint)) return;
+  assert.equal(checkpoint.branch, git('branch', '--show-current'),
+    'Interrupted Test release checkpoint belongs to a different branch. Refusing to resume it here.');
+  git('merge-base', '--is-ancestor', checkpoint.recorded_at_commit, 'HEAD');
   const version = checkpoint.task_id.slice('test-release-v'.length);
   const sourcePath = 'test-releases/v' + version + '/TLE.js';
   const changelogPath = 'test-releases/v' + version + '/CHANGELOG.md';
@@ -257,7 +260,8 @@ async function syncExistingCandidate() {
   const priorCheckpoint = existsSync(join(ROOT, 'development/WORK-STATE.json'))
     ? JSON.parse(read('development/WORK-STATE.json'))
     : null;
-  if (priorCheckpoint?.status === 'complete' && priorCheckpoint.phase === 'remote-verified'
+  if (priorCheckpoint?.task_id?.startsWith('test-release-v')
+    && priorCheckpoint.status === 'complete' && priorCheckpoint.phase === 'remote-verified'
     && priorCheckpoint.branch === git('branch', '--show-current')) {
     console.log('Test release v' + priorCheckpoint.task_id.slice('test-release-v'.length) + ' is already complete and remotely verified.');
     return;
