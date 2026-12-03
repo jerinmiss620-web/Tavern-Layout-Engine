@@ -36,6 +36,15 @@ Bootstrap 1.0.6 是唯一公开安装入口；已安装用户不需要再次下�
 
 每次发布必须运行固定安装契约回归和原始 1.0.6 → Loader → Core 更新链。CI 模拟通过不等于 TT 实机通过。
 
+## Test Core 一键候选发布
+
+- 在已提交的功能分支上执行 `npm run release:test -- X.Y.Z notes.md`。命令拒绝在 `main` 上发布、拒绝脏工作树、拒绝复用版本目录，并要求候选版本高于 main 与 Test Loader 0.3.8 兼容 Feed 中较新的版本。
+- 命令通过唯一 Core 构建器生成候选，生成不可变 Test Core、CHANGELOG 与禁用状态备用导入包；先提交产物并取得真实 artifact Commit，再更新 `channels/test.json` 指向该 Commit，避免清单自引用。
+- 自动运行完整 `npm test` 与 Test channel 本地验证；通过后推送功能分支，并只把 Test Manifest 同步到 Test Loader 0.3.8 兼容 Feed。Stable `latest.json`、Stable Loader、Stable API v2、release-plan 与 Bootstrap 1.0.6 均不改动。
+- 若推送后 Feed 同步中断，执行 `npm run release:test -- sync` 从已提交的候选恢复，不重建产物、不重复推进版本。
+- 兼容 Feed 分支不再是 main 的纯快进镜像。每次 main 更新时，工作流将 main 合并进兼容分支；合并 main 时保留版本号较新的 Test Manifest。同版本不同字节时必须失败并人工调查，禁止静默覆盖。
+- Test Loader 0.3.8 的固定 Manifest URL 不变。兼容分支仍是运行时依赖，不能删除，直到新 Test Loader 不再引用该地址。
+
 ## 分支与 Test Loader 生命周期
 
 - 每项新开发从最新 `main` 建立独立分支；不要从已合并的旧功能分支继续开发。
@@ -43,5 +52,5 @@ Bootstrap 1.0.6 是唯一公开安装入口；已安装用户不需要再次下�
 - 已合并代码、PR 讨论和提交记录仍保留在 GitHub 历史中；不需要为了保留 PR 记录而长期保留已合并分支。
 - `loader/` 根目录只保留与 `channels/test.json` 当前 `loader_release.version` 对应的一组 Test Loader JS + JSON 导入文件。旧版本 CHANGELOG 可以保留；旧导入包不得继续堆积。
 - 任何 Test Loader 使用分支路径读取 Test Manifest 时，该分支属于运行时依赖，不能仅因其 PR 已合并就删除。必须先迁移 Loader 的 Manifest URL、验证新的远程清单与完整更新链，再清理旧分支。
-- Test Loader 0.3.8 的固定 Manifest URL 仍指向 `integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json`；该兼容分支由 `.github/workflows/sync-test-feed-compat.yml` 在每次 main push 后自动快进至最新 main。不要手工改动此分支，也不要删除同步工作流，直到新 Test Loader 不再引用它。
+- Test Loader 0.3.8 的固定 Manifest URL 仍指向 `integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json`；该兼容分支由 `.github/workflows/sync-test-feed-compat.yml` 在每次 main push 后自动合并 main，并保留版本号较新的 Test Manifest。不要删除此运行时分支或同步工作流，直到新 Test Loader 不再引用它。
 - 清理分支使用一次性、显式 allowlist 的工作流；必须保护 `main`、所有开放 PR 的 head 分支、当前 Test feed 依赖分支及明确保留的历史工作分支。每条待删分支都要核对预期 SHA；任一分支已移动时整批中止。工作流成功后自动移除自身。
