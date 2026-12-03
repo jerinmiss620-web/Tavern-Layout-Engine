@@ -4246,8 +4246,15 @@ body.tle-global-search-open { overflow: hidden !important; }
 }
 #tle-organizer-panel.drawer-content > .tle-organizer-resources { gap: 5px; }
 #tle-organizer-panel .tle-organizer-resource-page,
-#tle-organizer-panel .tle-organizer-findreplace-page,
 #tle-organizer-panel .tle-organizer-chat-files-page {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+#tle-organizer-panel .tle-organizer-findreplace-page {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
