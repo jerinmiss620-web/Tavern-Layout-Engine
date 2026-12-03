@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-04T06:02:00+08:00",
+  "updated_at": "2026-12-04T06:04:00+08:00",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "pr107-process-acceptance-20261204",
   "task": "Complete the first engineering-process acceptance using the streaming-toggle task originally tracked by PR #107 and cleanly delivered in PR #108",
   "branch": "feat/pr107-process-acceptance-20261204",
   "base_commit": "cb0872ca5f9a0c16280561b1a4a776f25e48c794",
-  "recorded_at_commit": "cb0872ca5f9a0c16280561b1a4a776f25e48c794",
-  "phase": "audit-release-ci-gate",
-  "status": "in-progress",
+  "recorded_at_commit": "1d4cd2ff97400a4f09a502d4462c9a62fae5b51a",
+  "phase": "exact-ci-gate-implemented-ci-pending",
+  "status": "ci-pending",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/108",
-  "ci": "PR #108 merged with full CI run 47172447088 passed. PR #109 release automation and PR #111 durable checkpoints are merged. Main post-merge runs 47213083468 and 47213083403 passed full regression, Test artifact verification, Stable API v2 verification and runtime-chain replay. Release gate audit found that release:test currently runs local tests and syncs the Test compatibility feed without requiring GitHub Actions success for the exact candidate commit.",
+  "ci": "Implemented the mandatory exact-commit GitHub Actions gate in scripts/release-test.mjs. Both fresh publish and sync/resume now wait for the TLE release regression push run on the current candidate HEAD; missing, pending, failed, wrong-SHA and PR-only runs cannot advance the Test feed. Added unit tests for all gate states. Source commit 1d4cd2ff97400a4f09a502d4462c9a62fae5b51a has push CI run 47215230972 queued. A checkpoint commit will trigger the same full regression against the exact committed state.",
   "completed": [
     "Original PR #107 was replaced by clean PR #108; PR #108 merged at 06f64d9ad05d569c5b62faa88467b5c8cb0ee634",
     "Streaming controls and jsdom runtime test are present in the current Development Core and Test candidate v0.3.372",
@@ -18,16 +18,18 @@
     "PR #111 merged: npm run checkpoint save/show/resume/push stores task/branch/base SHA/source SHA/phase/CI/next step in development/WORK-STATE.json",
     "PR #108 full CI run 47172447088 passed",
     "Post-merge main CI runs 47213083468 and 47213083403 passed",
-    "Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.8 and Permanent Bootstrap 1.0.6 remain unchanged"
+    "Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.8 and Permanent Bootstrap 1.0.6 remain unchanged",
+    "Added exact-commit GitHub Actions push-run gate before Test compatibility-feed sync in both publish and sync/resume paths",
+    "Added regression tests proving PR-only, wrong-SHA, missing, pending and failed runs cannot unlock the Test feed",
+    "Updated RELEASING.md with the mandatory CI-before-feed contract"
   ],
   "pending": [
-    "Add a mandatory exact-candidate-commit GitHub Actions success gate before Test compatibility-feed synchronization; local npm test alone must not publish the feed",
-    "Add regression coverage proving failed or pending CI cannot advance the Test compatibility feed",
+    "Pass full npm test CI on the source and checkpoint commits",
     "Add Playwright/Chromium interaction tests for the actual streaming controls and wire them into CI",
     "Complete separate real-device ST and TT 2.4 acceptance for both switches, async preset changes and TT parked native settings behavior",
     "After PR108 process acceptance, resume Organizer Phase 2 from feat/organizer-resources-phase2-workspace at 3374ec6338da00390f232b83c11cc5bfc0c75256"
   ],
-  "next_step": "Inspect scripts/release-test.mjs and .github/workflows/tle-regression.yml; make Test feed synchronization conditional on a successful GitHub Actions run for the exact immutable candidate commit, then add a regression test for pending/failed CI.",
+  "next_step": "Wait for the GitHub Actions push run on this checkpoint commit. Confirm npm test and all release guards pass; if successful, implement the Playwright/Chromium click-and-sync test as the next isolated unit.",
   "guardrails": [
     "Do not repeat completed PR108/109/111 work or rebuild the streaming feature from scratch",
     "Do not use the obsolete 49-commit PR #107 branch as a merge candidate; PR #108 is the clean merged delivery",
