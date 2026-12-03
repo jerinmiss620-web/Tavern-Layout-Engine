@@ -80,7 +80,7 @@ export function buildTestManifest(base, version, source, sourceCommit, notes, st
 export function isArtifactReleaseCheckpoint(checkpoint) {
   return Boolean(checkpoint
     && typeof checkpoint.task_id === 'string'
-    && /^test-release-v\\d+\\.\\d+\\.\\d+$/.test(checkpoint.task_id)
+    && /^test-release-v\d+\.\d+\.\d+$/.test(checkpoint.task_id)
     && checkpoint.phase === 'artifacts-pushed'
     && /^[a-f0-9]{40}$/i.test(checkpoint.recorded_at_commit || ''));
 }
@@ -126,7 +126,7 @@ function stageCandidate(version, notesPath, baseline) {
   assert.match(version || '', versionRE, 'Usage: npm run release:test -- X.Y.Z notes.md');
   const stable = json('latest.json');
   const developmentVersion = read('development/organizer/TLE.js')
-    .match(/Host Diagnostics 2\\.0 · v(\\d+\\.\\d+\\.\\d+)/)?.[1];
+    .match(/Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
   assert.ok(developmentVersion, 'Cannot determine the current Development Core version.');
   assertCandidateVersion(version, baseline.latest_version, stable.latest_version, developmentVersion);
   const directory = 'test-releases/v' + version;
@@ -238,7 +238,7 @@ function resumeManifestAfterArtifactCommit() {
     const baseline = chooseTestManifest(manifest, compatibility);
     const stableVersion = json('latest.json').latest_version;
     const developmentVersion = read('development/organizer/TLE.js')
-      .match(/Host Diagnostics 2\\.0 · v(\\d+\\.\\d+\\.\\d+)/)?.[1];
+      .match(/Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
     assert.ok(developmentVersion, 'Cannot determine the Development Core version while resuming.');
     assertCandidateVersion(version, baseline.latest_version, stableVersion, developmentVersion);
     manifest = commitCandidateManifest(baseline, version, source, checkpoint.recorded_at_commit, notes);
