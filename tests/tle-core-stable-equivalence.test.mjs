@@ -27,32 +27,6 @@ function removeStreamingHelperRegion(candidate) {
   return candidate.slice(0, start) + candidate.slice(end);
 }
 
-function restoreStreamingEventBindings(candidate, stable) {
-  const jqueryStart = candidate.indexOf('  const nativeStreamingJQuery = HOST_WIN.jQuery || HOST_WIN.$;');
-  const jqueryEnd = candidate.indexOf("  HOST_DOC.addEventListener('change', event => {", jqueryStart);
-  assert.ok(jqueryStart >= 0 && jqueryEnd > jqueryStart, 'Streaming jQuery bridge must be present.');
-  candidate = candidate.slice(0, jqueryStart) + candidate.slice(jqueryEnd);
-  const candidateEvents = `  HOST_DOC.addEventListener('change', event => {
-    if (event.target?.id === 'stream_toggle') syncNativeStreamingToggleViews();
-    queueInfoRefresh();
-  }, { signal: state.abort.signal });
-  HOST_DOC.addEventListener('input', event => {
-    if (event.target?.id === 'stream_toggle') syncNativeStreamingToggleViews();
-    queueInfoRefresh();
-  }, { signal: state.abort.signal });`;
-  const stableEvents = `  HOST_DOC.addEventListener('change', queueInfoRefresh, { signal: state.abort.signal });
-  HOST_DOC.addEventListener('input', queueInfoRefresh, { signal: state.abort.signal });`;
-  assert.equal(candidate.split(candidateEvents).length - 1, 1, 'Streaming DOM event wrappers must occur once.');
-  candidate = candidate.replace(candidateEvents, stableEvents);
-  const candidatePreset = `  HOST_WIN.addEventListener('preset_changed', () => {
-    syncNativeStreamingToggleViews();
-    queueInfoRefresh();
-  }, { signal: state.abort.signal });`;
-  const stablePreset = `  HOST_WIN.addEventListener('preset_changed', queueInfoRefresh, { signal: state.abort.signal });`;
-  assert.equal(candidate.split(candidatePreset).length - 1, 1, 'Streaming preset event wrapper must occur once.');
-  return candidate.replace(candidatePreset, stablePreset);
-}
-
 function normalizeExpectedUiCandidate(candidate, stable) {
   // createStyle and createPanel are already restored to Stable by normalizeCoreSource.
   // These two standalone renderers are the only remaining intentional UI differences.
@@ -62,7 +36,6 @@ function normalizeExpectedUiCandidate(candidate, stable) {
   candidate = replaceFunctionWithBaseline(candidate, stable, 'makeQuickPanel');
   candidate = replaceFunctionWithBaseline(candidate, stable, 'onClickCapture');
   candidate = removeStreamingHelperRegion(candidate);
-  candidate = restoreStreamingEventBindings(candidate, stable);
   return candidate;
 }
 
