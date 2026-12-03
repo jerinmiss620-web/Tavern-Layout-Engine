@@ -9665,6 +9665,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       let success = 0;
       let skipped = 0;
       const failures = [];
+      const pointerWarnings = [];
       try {
         const context = HOST_WIN.SillyTavern?.getContext?.() || {};
         const scriptModule = await quickImport('/script.js');
@@ -9710,7 +9711,8 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
                 const remaining = await service.listCharacterChats(entry.avatar);
                 const nextName = remaining[0]?.chatName ||
                   String(character?.name || '新聊天') + ' - ' + new Date().toLocaleString();
-                await service.updateCharacterChatPointer(entry.avatar, nextName);
+                try { await service.updateCharacterChatPointer(entry.avatar, nextName); }
+                catch (error) { pointerWarnings.push(entry.characterName + '：' + (error?.message || error)); }
                 character.chat = nextName;
               }
               try { await service.emitChatDeleted(entry.chatName, scriptModule); } catch {}
@@ -9741,7 +9743,9 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       chatFilesActionMessage = '批量删除完成：成功 ' + success + ' 项' +
         (failures.length ? '，失败 ' + failures.length + ' 项' : '') +
         (skipped ? '，跳过或已不存在 ' + skipped + ' 项' : '') +
-        (failures.length ? '；失败项：' + failures.slice(0, 4).map(item => item.label + '（' + item.message + '）').join('；') : '');
+        (pointerWarnings.length ? '，默认聊天指针保存失败 ' + pointerWarnings.length + ' 项' : '') +
+        (failures.length ? '；失败项：' + failures.slice(0, 4).map(item => item.label + '（' + item.message + '）').join('；') : '') +
+        (pointerWarnings.length ? '；指针警告：' + pointerWarnings.slice(0, 3).join('；') : '');
       renderChatFiles();
     }
 
