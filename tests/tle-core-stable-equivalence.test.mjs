@@ -37,6 +37,18 @@ function normalizeExpectedUiCandidate(candidate, stable) {
   candidate = replaceFunctionWithBaseline(candidate, stable, 'updateInfoStation');
   candidate = replaceFunctionWithBaseline(candidate, stable, 'makeQuickPanel');
   candidate = replaceFunctionWithBaseline(candidate, stable, 'onClickCapture');
+  // The profiler wrapper is diagnostic-only; Stable-equivalence compares the
+  // observer callback itself, not the opt-in instrumentation adapter.
+  const observerOpen = "new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.chat-shortcut.body', records => {";
+  const observerOpenCount = candidate.split(observerOpen).length - 1;
+  if (observerOpenCount) {
+    assert.equal(observerOpenCount, 1, 'Expected one instrumented Core Chat Shortcut observer.');
+    const observerClose = "  }));\n\n  state.chatShortcutObserver.observe(HOST_DOC.body";
+    assert.equal(candidate.split(observerClose).length - 1, 1,
+      'Expected the matching instrumented Core Chat Shortcut observer close.');
+    candidate = candidate.replace(observerOpen, 'new HOST_WIN.MutationObserver(records => {');
+    candidate = candidate.replace(observerClose, '  });\n  state.chatShortcutObserver.observe(HOST_DOC.body');
+  }
   candidate = removeStreamingHelperRegion(candidate);
   return candidate;
 }
