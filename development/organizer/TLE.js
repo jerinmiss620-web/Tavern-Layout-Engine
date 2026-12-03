@@ -15717,10 +15717,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       setPanelOpen(!state.panel?.classList.contains('openDrawer'));
       return;
     }
-    if (target.closest('.tle-info-stream-toggle')) {
-      event.stopPropagation();
-      return;
-    }
+    if (target.closest('.tle-info-stream-toggle')) return;
     const label = target.closest(NAV_LABEL_SELECTOR);
     const info = target.closest('.tle-sidebar-info [data-info-item]');
     if (label || info) {
