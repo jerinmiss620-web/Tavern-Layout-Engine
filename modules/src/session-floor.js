@@ -468,7 +468,10 @@ export default function createSessionFloorModule(context) {
     const source = hostContext?.eventSource;
     const types = hostContext?.eventTypes || hostContext?.event_types;
     const messageReceivedType = types?.MESSAGE_RECEIVED;
-    if (!source || typeof source.on !== 'function' || typeof messageReceivedType !== 'string' || !messageReceivedType) {
+    const messageDeletedType = types?.MESSAGE_DELETED;
+    if (!source || typeof source.on !== 'function'
+      || typeof messageReceivedType !== 'string' || !messageReceivedType
+      || typeof messageDeletedType !== 'string' || !messageDeletedType) {
       return false;
     }
 
@@ -497,14 +500,42 @@ export default function createSessionFloorModule(context) {
       queueAutoQuickHide(activeSnapshot, keepCount);
     };
 
+    const onMessageDeleted = () => {
+      if (signal.aborted || guardState.stopped || !quickHideAutoEnabled) return;
+      let activeSnapshot = null;
+      try { activeSnapshot = chatContext.getActive(); } catch {}
+      if (!activeSnapshot) return;
+
+      // Native deletion events fire after the chat array and message DOM have
+      // been updated. Rebase the receive-event cursor before the next reply.
+      lastAutoHideMessageId = getAutoHideLastMessageId(activeSnapshot);
+      const keepCount = quickHideKeepCount;
+      if (!Number.isSafeInteger(keepCount) || keepCount < 1) return;
+      queueAutoQuickHide(activeSnapshot, keepCount);
+    };
+
+    const listeners = [
+      { type: messageReceivedType, handler: onMessageReceived },
+      { type: messageDeletedType, handler: onMessageDeleted },
+    ];
+    const registered = [];
     try {
-      source.on(messageReceivedType, onMessageReceived);
+      for (const item of listeners) {
+        source.on(item.type, item.handler);
+        registered.push(item);
+      }
     } catch {
+      const remove = source.removeListener || source.off;
+      if (typeof remove === 'function') {
+        for (const item of registered) {
+          try { remove.call(source, item.type, item.handler); } catch {}
+        }
+      }
       return false;
     }
 
     guardState.autoHideEventSource = source;
-    guardState.autoHideEventListeners = [{ type: messageReceivedType, handler: onMessageReceived }];
+    guardState.autoHideEventListeners = registered;
     return true;
   }
 
@@ -523,20 +554,37 @@ export default function createSessionFloorModule(context) {
   }
 
   function setQuickHideAutoEnabled(enabled, checkbox) {
-    quickHideAutoEnabled = Boolean(enabled);
-    persistQuickHideAutoEnabled();
-
-    if (!quickHideAutoEnabled) {
+    if (!enabled) {
+      quickHideAutoEnabled = false;
+      persistQuickHideAutoEnabled();
       unbindAutoQuickHideEvents();
       return;
     }
 
+    const keepCount = quickHideKeepCount;
+    if (!Number.isSafeInteger(keepCount) || keepCount < 1) {
+      quickHideAutoEnabled = false;
+      persistQuickHideAutoEnabled();
+      if (checkbox) checkbox.checked = false;
+      notify('info', '请先设置需要保留的最新楼层数量，再开启自动隐藏。');
+      return;
+    }
+
+    quickHideAutoEnabled = true;
+    persistQuickHideAutoEnabled();
     if (!bindAutoQuickHideEvents()) {
       quickHideAutoEnabled = false;
       persistQuickHideAutoEnabled();
       if (checkbox) checkbox.checked = false;
-      notify('warning', '当前酒馆环境无法监听 AI 消息接收事件，自动隐藏未启用。');
+      notify('warning', '当前酒馆环境未提供完整的消息接收/删除事件，自动隐藏未启用。');
+      return;
     }
+
+    // Enabling the option is an immediate action, not merely a future-event
+    // subscription. Bring the currently open chat into the configured state.
+    let snapshot = null;
+    try { snapshot = chatContext.getActive(); } catch {}
+    if (snapshot) queueAutoQuickHide(snapshot, keepCount);
   }
 
   function hiddenFloorGuardBindEvents() {
@@ -545,11 +593,17 @@ export default function createSessionFloorModule(context) {
       if (signal.aborted || guardState.stopped) return;
       const type = event?.type || 'chat-changed';
       if (type === 'chat-changed' || type === 'chat-loaded' || type === 'chat-root-changed') {
-        lastAutoHideMessageId = getAutoHideLastMessageId(chatContext.getActive());
+        const snapshot = chatContext.getActive();
+        lastAutoHideMessageId = getAutoHideLastMessageId(snapshot);
         pendingAutoQuickHideChatKey = null;
         hiddenFloorGuardAttachObserver();
         hiddenFloorGuardScheduleVerify();
         updatePageUI();
+        const keepCount = quickHideKeepCount;
+        if (quickHideAutoEnabled && snapshot
+          && Number.isSafeInteger(keepCount) && keepCount > 0) {
+          queueAutoQuickHide(snapshot, keepCount);
+        }
       }
     });
   }
@@ -560,9 +614,15 @@ export default function createSessionFloorModule(context) {
     guardState.status = 'loading';
     guardState.error = '';
     hiddenFloorGuardBindEvents();
-    if (quickHideAutoEnabled && !bindAutoQuickHideEvents()) {
-      quickHideAutoEnabled = false;
-      persistQuickHideAutoEnabled();
+    if (quickHideAutoEnabled) {
+      const keepCount = quickHideKeepCount;
+      if (!Number.isSafeInteger(keepCount) || keepCount < 1 || !bindAutoQuickHideEvents()) {
+        quickHideAutoEnabled = false;
+        persistQuickHideAutoEnabled();
+      } else {
+        const snapshot = chatContext.getActive();
+        if (snapshot) queueAutoQuickHide(snapshot, keepCount);
+      }
     }
     hiddenFloorGuardAttachObserver();
     hiddenFloorGuardScheduleVerify();
@@ -865,6 +925,8 @@ export default function createSessionFloorModule(context) {
     const visibleWindowStart = hasValidWindow ? Math.max(0, lastMessageId - keepCount + 1) : 0;
     const hasHiddenLatest = hasValidWindow
       && chat.slice(visibleWindowStart, lastMessageId + 1).some(hiddenFloorGuardIsHidden);
+    const needsHideRange = Boolean(range
+      && chat.slice(range.start, range.end + 1).some(message => !hiddenFloorGuardIsHidden(message)));
 
     if (!range && !automatic) {
       const total = chat.length;
@@ -872,7 +934,7 @@ export default function createSessionFloorModule(context) {
       input?.focus();
       return false;
     }
-    if (!range && !hasHiddenLatest) return false;
+    if (!needsHideRange && !hasHiddenLatest) return false;
 
     guardState.quickHideBusy = true;
     guardState.suppress = true;
@@ -884,7 +946,7 @@ export default function createSessionFloorModule(context) {
       const before = chatContext.getActive();
       if (!before || before.chatKey !== snapshot.chatKey) throw new Error('聊天已切换，已取消快速隐藏。');
 
-      if (range) {
+      if (needsHideRange) {
         const command = '/hide ' + range.start + '-' + range.end;
         const result = await chatContext.executeSlashCommand(command, snapshot.chatKey);
         assertActive();
@@ -914,7 +976,7 @@ export default function createSessionFloorModule(context) {
       await restoreLatestQuickHideWindow(keepCount, snapshot.chatKey);
 
       assertActive();
-      if (!automatic) notify('success', '已隐藏较早楼层，并确认最近 ' + keepCount + ' 层均为可见状态。');
+      if (!automatic) notify('success', '已完成楼层整理，并确认最近 ' + keepCount + ' 层均为可见状态。');
       return true;
     } catch (error) {
       if (!signal.aborted && !guardState.stopped) {
@@ -1632,7 +1694,7 @@ export default function createSessionFloorModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.10',
+      version: '1.0.11',
       commandsUsedByTLE: Object.freeze(['/chat-jump', '/hide', '/unhide']),
       actions: Object.freeze(['jump', 'range', 'quick-hide']),
       getStatus: () => Object.freeze({
