@@ -1,34 +1,35 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-04T05:45:00+08:00",
+  "updated_at": "2026-12-04T05:53:00+08:00",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "organizer-resources-20261204",
   "task": "Complete Organizer Resources migration: group persistence, resource workspace and Organizer parent module",
   "branch": "feat/organizer-resources-phase2-20261204",
   "base_commit": "ee74e3afb202a09719431921a800a63992476d22",
-  "recorded_at_commit": "ee74e3afb202a09719431921a800a63992476d22",
-  "phase": "repair-main-test-candidate-validation",
-  "status": "in-progress",
-  "pr": null,
-  "ci": "PR #112 merged; PR CI run 47208679507 passed full regression, pinned-source verification and runtime-chain replay. Main push run 47209144036 failed because tests compare the active Test Core v0.3.372 against Stable Core v0.3.369. Fix this validation gate before Phase 2.",
+  "recorded_at_commit": "36f27521a02d243d26779ed4e89d10842b3cb7b3",
+  "phase": "main-test-candidate-validation-pr-open",
+  "status": "ci-pending",
+  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/113",
+  "ci": "PR #112 CI run 47208679507 passed full regression, immutable module verification and runtime-chain replay. Post-merge main npm test run 47209144036 exposed a Stable-only Core comparison against active Test Core v0.3.372. PR #113 adds Test-candidate-aware assertions and runs those assertions with main-branch environment semantics; CI pending.",
   "completed": [
     "Merged PR #111: durable work checkpoints and resumable Test Core release workflow",
     "Merged PR #112: background and chat-file implementation moved to Test-only organizer.resources@1.0.0",
     "Test Core v0.3.372 pinned in channels/test.json and modules/test.json",
-    "Test compatibility feed synchronized to the same v0.3.372 source SHA",
+    "Test compatibility feed synchronized to the same v0.3.372 artifact",
     "Background protection covers global active and chat-locked backgrounds",
     "Chat-file management excludes group chats, protects the open chat, repairs default pointers, emits native deletion event and clears Gallery pins",
-    "Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.8 and Permanent Bootstrap 1.0.6 unchanged"
+    "Created a phase-2 branch from main and persisted this checkpoint",
+    "PR #113 updates main-branch regression checks to distinguish Stable and Test Core baselines"
   ],
   "pending": [
-    "Repair main-branch regression tests so active Test Core candidates are compared with the Test artifact rather than Stable Core",
-    "Run full npm test and verify main/feature candidate CI is green",
+    "Pass PR #113 full regression and targeted main-environment checks",
+    "Merge PR #113 and verify post-merge main CI",
     "Extend Resource Catalog with safe group read/write and backup/import/export APIs",
     "Move the three-pane Organizer resource workspace into organizer.resources",
     "Introduce an Organizer parent module coordinating organizer.resources and organizer.content",
-    "Verify Test release artifacts, compatibility feed and ST/TT acceptance before any Stable promotion"
+    "Verify the next Test release and ST/TT acceptance before any Stable promotion"
   ],
-  "next_step": "Fix tests/tle-companion-initialization.test.mjs and tests/tle-core-stable-equivalence.test.mjs to validate the active Test Core v0.3.372 against channels/test.json while retaining strict Stable checks when Development Core equals release-plan.core; then run npm test.",
+  "next_step": "Wait for PR #113 CI; inspect both the full npm test result and the targeted main-environment checks. If green, merge the test-only validation fix, sync the phase-2 branch with the new main head, then inspect Resource Catalog group APIs before changing UI ownership.",
   "guardrails": [
     "Stable Core 0.3.369 remains unchanged",
     "Stable Loader 0.3.9 remains unchanged",
