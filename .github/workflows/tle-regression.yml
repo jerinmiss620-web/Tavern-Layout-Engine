@@ -1,6 +1,8 @@
 name: TLE release regression checks
 on:
   push:
+    branches-ignore:
+      - 'integration/**'
   pull_request:
   workflow_dispatch:
 permissions:
