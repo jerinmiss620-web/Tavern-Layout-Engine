@@ -110,7 +110,7 @@ assert.doesNotMatch(organizerResourcesSource, /context\.modules\.getAPI\('organi
   'Organizer Resources must not hard-depend on the optional Organizer Content module');
 assert.deepEqual(organizerResourcesManifest?.dependencies, [],
   'Organizer Resources must remain independently loadable when Organizer Content is disabled');
-assert.match(coreManager, /moduleKernel\.getAPI\('organizer\.content'\)/,
+assert.match(developmentCore, /moduleKernel\.getAPI\('organizer\.content'\)/,
   'Core should pass the optional Organizer Content API when it is available');
 assert.ok(organizerResourcesManifest?.permissions?.includes('services:resource-catalog') && organizerResourcesManifest?.permissions?.includes('services:quick-ui'),
   'Organizer Resources must declare the Core services used by its workspace');
