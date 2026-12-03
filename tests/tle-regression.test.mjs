@@ -185,9 +185,12 @@ if (process.argv.includes('--current')) {
   assert.ok([manifest.release.version, stableManifest.latest_version].includes(developmentVersion), 'Development Core must match either the Test candidate or the current Stable release');
   assert.equal(stableCoreSource, read('releases/v' + stableManifest.latest_version + '/TLE.js'),
     'The Stable Core pointer must remain on its immutable source');
-  // Exact source equivalence is stronger than any legacy normalization pass.
-  // Older comparison helpers only apply when comparing genuinely different Core sources.
-  if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1'
+  // Main Development Core follows the active Test manifest while a Test candidate is staged.
+  // Stable equivalence remains strict when Development Core matches the Stable release plan.
+  if (developmentVersion === manifest.release.version) {
+    assert.equal(developmentSource, pinnedTle,
+      'Development Core must match the immutable active Test candidate byte-for-byte');
+  } else if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1'
     && developmentSource !== stableCoreSource) {
     const normalizedDevelopment = normalizeCoreSource(developmentSource, stableCoreSource);
     const normalizedStable = normalizeCoreSource(stableCoreSource);
