@@ -8,7 +8,7 @@ const testManifest = JSON.parse(read('channels/test.json'));
 const stableCore = read(stableManifest.release.source_path);
 const testCore = read(testManifest.release.source_path);
 const developmentCore = read('development/organizer/TLE.js');
-const developmentVersion = developmentCore.match(/Host Diagnostics 2\\.0 · v(\\d+\\.\\d+\\.\\d+)/)?.[1];
+const developmentVersion = developmentCore.match(/Host Diagnostics 2[.]0 · v([0-9]+[.][0-9]+[.][0-9]+)/)?.[1];
 const candidateRef = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF || '';
 const isNonMainCandidate = Boolean(candidateRef) && candidateRef !== 'main' && candidateRef !== 'refs/heads/main';
 
