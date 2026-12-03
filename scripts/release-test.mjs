@@ -20,7 +20,7 @@ const writeJson = (path, value) => writeFileSync(join(ROOT, path), JSON.stringif
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
 const gitAt = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 const run = (command, args, cwd = ROOT) => execFileSync(command, args, { cwd, stdio: 'inherit' });
-const versionRE = /^\d+\.\d+\.\d+$/;
+const versionRE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 export function buildTestManifest(base, version, source, sourceCommit, notes, stableVersion) {
   assert.match(version || '', versionRE);
