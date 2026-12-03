@@ -15,6 +15,6 @@ assert.match(moduleSource, /listBackgrounds/);
 assert.match(moduleSource, /deleteBackgrounds/);
 assert.match(moduleSource, /createChatFilesPage/);
 assert.match(moduleSource, /AbortSignal/);
-assert.match(moduleSource, /current-chat/);
+assert.match(moduleSource, /getCurrentChatId/);
 
 console.log('Organizer resource module boundary: background and chat-file implementations are outside Core.');
