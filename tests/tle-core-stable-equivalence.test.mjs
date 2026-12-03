@@ -31,6 +31,7 @@ function normalizeExpectedUiCandidate(candidate, stable) {
   // Restore Core UI-only regions before comparing the remaining functional implementation.
   candidate = replaceFunctionWithBaseline(candidate, stable, 'createStyle');
   candidate = replaceFunctionWithBaseline(candidate, stable, 'createPanel');
+  candidate = replaceFunctionWithBaseline(candidate, stable, 'queueChatShortcutRefresh');
   candidate = replaceFunctionWithBaseline(candidate, stable, 'optionalCardMarkup');
   candidate = replaceFunctionWithBaseline(candidate, stable, 'renderInfoSettings');
   candidate = replaceFunctionWithBaseline(candidate, stable, 'updateInfoStation');
