@@ -44,10 +44,10 @@ const immutableTestUpgrades = {
     size_bytes: 54329,
   },
   'session.floor': {
-    version: '1.0.8',
-    source_commit: '77e04b61cdd41a0d8441083e71c9aea9d40d7eb7',
-    sha256: 'dc9582e647590dfda7a6834596f342f6b42791f5db239c770d4eae21d100928f',
-    size_bytes: 71147,
+    version: '1.0.11',
+    source_commit: '50943f3a61365d0078d6950f4d2cc172fd5b7e33',
+    sha256: '0f8e3e8916d0bdbdc35fe6fdb84143e77a5a12c3a2cba0bc9b666b36abc39786',
+    size_bytes: 85007,
   },
   'session.mask': {
     version: '1.0.6',

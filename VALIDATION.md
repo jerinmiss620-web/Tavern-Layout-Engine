@@ -1,3 +1,10 @@
+## 2026-12-03 · Stable Module · 楼层侠 1.0.11
+
+- Stable API v2 的 `session.floor` 固定引用升级至 1.0.11；来源 Commit、85,007 UTF-8 bytes 与 SHA-256 必须与 Test Manifest 完全一致。
+- 1.0.11 的自动隐藏、原生删除事件、最新 X 层恢复、删除后新消息游标回退均已纳入回归测试；用户已确认更新后的功能有效。
+- 性能边界：自动模式关闭时无自动隐藏监听器；开启时仅两个原生事件监听器。没有新增轮询、常驻定时器或 MutationObserver；消息删除时按需触发一次串行整理。原有隐藏楼层保护观察器仍只观察 `is_system` 属性变化。
+- 只更新 Stable API v2 的楼层侠固定引用；Stable Core 保持 v0.3.369，Stable Loader v0.3.9、Test Loader v0.3.8、Bootstrap 1.0.6 不变。legacy `modules/stable.json` 保持原样，以兼容旧 Core。
+
 ## 2026-12-03 · 固定安装契约恢复
 
 - 撤回错误发布的 Bootstrap 1.0.7 安装入口及其专用回归；1.0.6 原始 JS/JSON 不变，Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8 及清单不变。

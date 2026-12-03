@@ -1,0 +1,173 @@
+name: One-time TLE branch cleanup
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/cleanup-stale-branches-once.yml"
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  prune:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Delete only merged or identical obsolete refs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          REF: ${{ github.ref }}
+        run: |
+          node <<'NODE'
+          (async () => {
+            const [owner, repo] = process.env.REPOSITORY.split("/");
+            if (process.env.REF !== "refs/heads/main") {
+              throw new Error("Refusing to run outside main.");
+            }
+
+            const targets = [
+              { name: "feat/session-floor-auto-quick-hide-20261203", sha: "e5fa5c067d60a7de1e1f06e923d8c11be5c8f8ba", mergedPr: 101 },
+              { name: "fix/session-floor-quick-hide-restore-latest-20261203", sha: "4304f631a09ccb2db23be33bbbdf28f61f53ebc4", mergedPr: 102 },
+              { name: "fix/session-floor-auto-delete-maintenance-20261203", sha: "9b60f999e8f86af9990e1282cd8e600cc70fdfd5", mergedPr: 103 },
+              { name: "release/session-floor-1.0.11-stable-20261203", sha: "0b7e4be09469821f91940311dbebe5783fd57954", mergedPr: 104 },
+              { name: "integration/phase-3.6.3-scroll-bottom-20261130", sha: "639d14584dcdb25165d5af0d4bd2169abfbe1a07", ancestorOfMain: true }
+            ];
+
+            const protectedRefs = new Set([
+              "main",
+              "archive/legacy-test-loader-feed-20261201",
+              "audit/performance-profile-20261202",
+              "diagnostics/performance-baseline-20261202",
+              "feature/companion-profiles-20261123",
+              "feature/freesia-override-scrollbar-v1.88.7-20261128",
+              "feature/nav-compat-gesture-v0.3.214",
+              "fix/companion-manager-width-v0.3.215",
+              "fix/module-manifest-api-fallback-20261203",
+              "fix/performance-sampler-per-generation-20261202",
+              "test/tt-chatsurface-compat-0.3.195"
+            ]);
+            if (targets.some(item => protectedRefs.has(item.name))) {
+              throw new Error("Safety guard: deletion list overlaps protected refs.");
+            }
+
+            const baseUrl = `https://api.github.com/repos/${owner}/${repo}`;
+            const headers = {
+              Authorization: `Bearer ${process.env.GH_TOKEN}`,
+              Accept: "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28"
+            };
+            async function request(path, options = {}) {
+              return fetch(baseUrl + path, { ...options, headers: { ...headers, ...(options.headers || {}) } });
+            }
+
+            const openResponse = await request("/pulls?state=open&per_page=100");
+            if (!openResponse.ok) throw new Error(`Cannot inspect open PRs: ${openResponse.status}`);
+            const openPRs = await openResponse.json();
+            const openTargets = openPRs.filter(pr => targets.some(item => item.name === pr.head.ref));
+            if (openTargets.length) {
+              throw new Error("Refusing cleanup: one or more target branches still have open PRs: "
+                + openTargets.map(pr => `#${pr.number} ${pr.head.ref}`).join(", "));
+            }
+
+            const rows = [];
+            for (const item of targets) {
+              if (item.mergedPr) {
+                const prResponse = await request(`/pulls/${item.mergedPr}`);
+                if (!prResponse.ok) throw new Error(`Cannot verify merged PR #${item.mergedPr}`);
+                const pr = await prResponse.json();
+                if (!pr.merged_at || pr.head.ref !== item.name || pr.head.sha !== item.sha) {
+                  throw new Error(`Refusing ${item.name}: PR #${item.mergedPr} is not the exact merged source.`);
+                }
+              } else if (item.ancestorOfMain) {
+                const comparison = await request(`/compare/${item.sha}...main`);
+                if (!comparison.ok) throw new Error(`Cannot verify ancestry for ${item.name}`);
+                const result = await comparison.json();
+                if (result.merge_base?.sha !== item.sha || result.behind_by !== 0) {
+                  throw new Error(`Refusing ${item.name}: it is not an unchanged ancestor of main.`);
+                }
+              }
+
+              const refPath = item.name.split("/").map(encodeURIComponent).join("/");
+              const current = await request(`/git/ref/heads/${refPath}`);
+              if (current.status === 404) {
+                rows.push([item.name, "already absent"]);
+                continue;
+              }
+              if (!current.ok) throw new Error(`Cannot inspect ${item.name}: HTTP ${current.status}`);
+              const actualSha = current.object?.sha;
+              if (actualSha !== item.sha) {
+                throw new Error(`Refusing ${item.name}: expected ${item.sha}, found ${actualSha}`);
+              }
+
+              const deleted = await request(`/git/refs/heads/${refPath}`, { method: "DELETE" });
+              if (deleted.status !== 204) {
+                throw new Error(`Could not delete ${item.name}: HTTP ${deleted.status} ${(await deleted.text()).slice(0, 250)}`);
+              }
+              rows.push([item.name, "deleted"]);
+            }
+
+            const report = [
+              "## TLE branch cleanup",
+              "",
+              "| Branch | Result |",
+              "|---|---|",
+              ...rows.map(([name, result]) => `| ${name} | ${result} |`),
+              "",
+              `Deleted: ${rows.filter(([, result]) => result === "deleted").length}; already absent: ${rows.filter(([, result]) => result === "already absent").length}.`,
+              "",
+              "Unmerged, archived, compatibility, performance-audit and active candidate refs were deliberately preserved.",
+              ""
+            ].join("\n");
+            require("node:fs").appendFileSync(process.env.GITHUB_STEP_SUMMARY, report);
+            console.log(report);
+          })().catch(error => {
+            console.error(error);
+            process.exitCode = 1;
+          });
+          NODE
+
+      - name: Remove the one-time workflow from main
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          node <<'NODE'
+          (async () => {
+            const [owner, repo] = process.env.REPOSITORY.split("/");
+            const path = ".github/workflows/cleanup-stale-branches-once.yml";
+            const encodedPath = path.split("/").map(encodeURIComponent).join("/");
+            const url = `https://api.github.com/repos/${owner}/${repo}/contents/${encodedPath}?ref=main`;
+            const headers = {
+              Authorization: `Bearer ${process.env.GH_TOKEN}`,
+              Accept: "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28"
+            };
+            const current = await fetch(url, { headers });
+            if (current.status === 404) {
+              console.log("Temporary workflow is already absent.");
+              return;
+            }
+            if (!current.ok) throw new Error(`Cannot read temporary workflow: HTTP ${current.status}`);
+            const file = await current.json();
+            const deleted = await fetch(url, {
+              method: "DELETE",
+              headers: { ...headers, "Content-Type": "application/json" },
+              body: JSON.stringify({
+                message: "chore: remove one-time branch cleanup workflow",
+                sha: file.sha,
+                branch: "main"
+              })
+            });
+            if (!deleted.ok) {
+              throw new Error(`Cannot remove temporary workflow: HTTP ${deleted.status} ${(await deleted.text()).slice(0, 250)}`);
+            }
+            console.log("Temporary branch-cleanup workflow removed from main.");
+          })().catch(error => {
+            console.error(error);
+            process.exitCode = 1;
+          });
+          NODE
