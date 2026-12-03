@@ -40,8 +40,8 @@ Bootstrap 1.0.6 是唯一公开安装入口；已安装用户不需要再次下�
 
 - 在已提交的功能分支上执行 `npm run release:test -- X.Y.Z notes.md`。命令拒绝在 `main` 上发布、拒绝脏工作树、拒绝复用版本目录，并要求候选版本高于 main 与 Test Loader 0.3.8 兼容 Feed 中较新的版本。
 - 命令通过唯一 Core 构建器生成候选，生成不可变 Test Core、CHANGELOG 与禁用状态备用导入包；先提交产物并取得真实 artifact Commit，再更新 `channels/test.json` 指向该 Commit，避免清单自引用。
-- 自动运行完整 `npm test` 与 Test channel 本地验证；通过后推送功能分支，并只把 Test Manifest 同步到 Test Loader 0.3.8 兼容 Feed。Stable `latest.json`、Stable Loader、Stable API v2、release-plan 与 Bootstrap 1.0.6 均不改动。
-- 若推送后 Feed 同步中断，执行 `npm run release:test -- sync` 从已提交的候选恢复，不重建产物、不重复推进版本。
+- 自动运行完整 `npm test` 与 Test channel 本地验证；随后等待 GitHub Actions 的 `TLE release regression checks` 对**当前确切候选提交 SHA** 的 push 检查完成且成功。没有对应运行、仍在排队/执行或结论失败时，一律停止，不得同步兼容 Feed。只有该精确提交 CI 成功后，才把 Test Manifest 同步到 Test Loader 0.3.8 兼容 Feed。Stable `latest.json`、Stable Loader、Stable API v2、release-plan 与 Bootstrap 1.0.6 均不改动。
+- 若推送后 Feed 同步中断，执行 `npm run release:test -- sync` 从已提交的候选恢复，不重建产物、不重复推进版本。恢复命令会重新核验候选分支当前 HEAD 的 push CI；只有对应 SHA 的 GitHub Actions 全量回归成功后才继续同步。旧提交的成功记录、PR 事件的成功记录、其他分支的成功记录均不能解锁当前候选。
 - 兼容 Feed 分支不再是 main 的纯快进镜像。每次 main 更新时，工作流将 main 合并进兼容分支；合并 main 时保留版本号较新的 Test Manifest。同版本不同字节时必须失败并人工调查，禁止静默覆盖。
 - Test Loader 0.3.8 的固定 Manifest URL 不变。兼容分支仍是运行时依赖，不能删除，直到新 Test Loader 不再引用该地址。
 
