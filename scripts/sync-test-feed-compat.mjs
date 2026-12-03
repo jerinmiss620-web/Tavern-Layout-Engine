@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
 export const COMPAT_BRANCH = 'integration/phase-3.6.3-scroll-bottom-20261130';
-const VERSION_RE = /^\\d+\\.\\d+\\.\\d+$/;
+const VERSION_RE = /^\d+\.\d+\.\d+$/;
 const REPO_RAW = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
 
 function git(cwd, ...args) {
@@ -68,16 +68,16 @@ export function syncTestFeedCompat({ cwd = process.cwd(), mainRef = 'origin/main
     });
   } catch (error) {
     const conflicts = git(cwd, 'diff', '--name-only', '--diff-filter=U')
-      .split('\\n').map(value => value.trim()).filter(Boolean);
+      .split('\n').map(value => value.trim()).filter(Boolean);
     if (conflicts.length !== 1 || conflicts[0] !== 'channels/test.json') throw error;
-    writeFileSync(manifestPath, JSON.stringify(selected, null, 2) + '\\n');
+    writeFileSync(manifestPath, JSON.stringify(selected, null, 2) + '\n');
     git(cwd, 'add', 'channels/test.json');
     git(cwd, 'commit', '--no-edit');
   }
 
   const afterMerge = JSON.parse(readFileSync(manifestPath, 'utf8'));
   if (JSON.stringify(afterMerge) !== JSON.stringify(selected)) {
-    writeFileSync(manifestPath, JSON.stringify(selected, null, 2) + '\\n');
+    writeFileSync(manifestPath, JSON.stringify(selected, null, 2) + '\n');
     git(cwd, 'add', 'channels/test.json');
     git(cwd, 'commit', '-m', 'sync: preserve the newest Test feed manifest');
   }

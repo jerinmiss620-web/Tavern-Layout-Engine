@@ -18,14 +18,14 @@ const branch = 'integration/phase-3.6.3-scroll-bottom-20261130';
 assert.match(loader, /const MANIFEST_URL = 'https:\/\/raw\.githubusercontent\.com\/jerinmiss620-web\/Tavern-Layout-Engine\/integration\/phase-3\.6\.3-scroll-bottom-20261130\/channels\/test\.json';/,
   'The installed Test Loader 0.3.8 manifest URL must remain unchanged.');
 assert.equal(manifest.latest_version, manifest.release.version);
-assert.match(manifest.latest_version, /^\\d+\\.\\d+\\.\\d+$/);
-assert.ok(workflow.includes('branches:\\n      - main'));
+assert.match(manifest.latest_version, /^\d+\.\d+\.\d+$/);
+assert.ok(workflow.includes('branches:\n      - main'));
 assert.ok(workflow.includes('workflow_dispatch:'));
 assert.ok(workflow.includes('ref: ' + branch));
 assert.ok(workflow.includes('fetch-depth: 0'));
 assert.ok(workflow.includes('node scripts/sync-test-feed-compat.mjs'));
 assert.ok(workflow.includes('git push origin HEAD:refs/heads/' + branch));
-assert.doesNotMatch(workflow, /updateRef|force:\\s*false/,
+assert.doesNotMatch(workflow, /updateRef|force:\s*false/,
   'The feed must merge main; it is no longer a pure fast-forward mirror.');
 assert.match(readme, /自动合并 main，并保留版本号较新的 Test Manifest/);
 assert.match(releaseGuide, /npm run release:test/);
@@ -73,18 +73,18 @@ function integrationScenario(compatVersion, mainVersion, expectedVersion) {
     git(temp, 'config', 'user.email', 'tle-test@example.invalid');
     mkdirSync(join(temp, 'channels'), { recursive: true });
     const baseManifest = makeManifest('0.3.369');
-    writeFileSync(join(temp, 'channels/test.json'), JSON.stringify(baseManifest, null, 2) + '\\n');
-    writeFileSync(join(temp, 'README.md'), 'base\\n');
+    writeFileSync(join(temp, 'channels/test.json'), JSON.stringify(baseManifest, null, 2) + '\n');
+    writeFileSync(join(temp, 'README.md'), 'base\n');
     git(temp, 'add', '.');
     git(temp, 'commit', '-m', 'base');
     git(temp, 'branch', 'compat');
     git(temp, 'checkout', 'compat');
-    writeFileSync(join(temp, 'channels/test.json'), JSON.stringify(makeManifest(compatVersion, 'c'.repeat(64), 'c'), null, 2) + '\\n');
+    writeFileSync(join(temp, 'channels/test.json'), JSON.stringify(makeManifest(compatVersion, 'c'.repeat(64), 'c'), null, 2) + '\n');
     git(temp, 'add', 'channels/test.json');
     git(temp, 'commit', '-m', 'advance compatibility feed');
     git(temp, 'checkout', 'main');
-    writeFileSync(join(temp, 'channels/test.json'), JSON.stringify(makeManifest(mainVersion, 'd'.repeat(64), 'd'), null, 2) + '\\n');
-    writeFileSync(join(temp, 'README.md'), 'main update\\n');
+    writeFileSync(join(temp, 'channels/test.json'), JSON.stringify(makeManifest(mainVersion, 'd'.repeat(64), 'd'), null, 2) + '\n');
+    writeFileSync(join(temp, 'README.md'), 'main update\n');
     git(temp, 'add', '.');
     git(temp, 'commit', '-m', 'advance main');
     git(temp, 'checkout', 'compat');
@@ -93,7 +93,7 @@ function integrationScenario(compatVersion, mainVersion, expectedVersion) {
     const actual = JSON.parse(readFileSync(join(temp, 'channels/test.json'), 'utf8'));
     assert.equal(actual.latest_version, expectedVersion);
     assert.equal(selected.latest_version, expectedVersion);
-    assert.equal(readFileSync(join(temp, 'README.md'), 'utf8'), 'main update\\n',
+    assert.equal(readFileSync(join(temp, 'README.md'), 'utf8'), 'main update\n',
       'The compatibility branch must also receive unrelated main changes.');
     git(temp, 'merge-base', '--is-ancestor', 'main', 'HEAD');
     assert.equal(git(temp, 'status', '--porcelain'), '');

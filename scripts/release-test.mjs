@@ -16,17 +16,17 @@ const REPO = 'jerinmiss620-web/Tavern-Layout-Engine';
 const RAW = 'https://raw.githubusercontent.com/' + REPO + '/';
 const read = path => readFileSync(join(ROOT, path), 'utf8');
 const json = path => JSON.parse(read(path));
-const writeJson = (path, value) => writeFileSync(join(ROOT, path), JSON.stringify(value, null, 2) + '\\n');
+const writeJson = (path, value) => writeFileSync(join(ROOT, path), JSON.stringify(value, null, 2) + '\n');
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
 const gitAt = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 const run = (command, args, cwd = ROOT) => execFileSync(command, args, { cwd, stdio: 'inherit' });
-const versionRE = /^\\d+\\.\\d+\\.\\d+$/;
+const versionRE = /^\d+\.\d+\.\d+$/;
 
 export function buildTestManifest(base, version, source, sourceCommit, notes, stableVersion) {
   assert.match(version || '', versionRE);
   assert.match(sourceCommit || '', /^[a-f0-9]{40}$/);
   const sourcePath = 'test-releases/v' + version + '/TLE.js';
-  const summary = String(notes || '').trim().replace(/\\s+/g, ' ').slice(0, 420);
+  const summary = String(notes || '').trim().replace(/\s+/g, ' ').slice(0, 420);
   const release = {
     version,
     source_path: sourcePath,
@@ -47,15 +47,15 @@ export function buildTestManifest(base, version, source, sourceCommit, notes, st
 }
 
 export function createTestInstallerInfo(version, notes, stableVersion) {
-  const summary = String(notes || '').trim().replace(/\\s+/g, ' ').slice(0, 420);
+  const summary = String(notes || '').trim().replace(/\s+/g, ' ').slice(0, 420);
   const name = 'TLE ' + version + ' Test Core';
   return {
     name,
     info: '**简介：** TLE Test Core v' + version + '。' + summary
-      + '\\n\\n**使用方式：** 正常安装与更新仍由 Bootstrap 管理；本文件仅作为禁用状态的独立备份，不要额外启用。'
-      + '\\n\\n**注意事项：** Test Loader 0.3.8；Stable Core ' + stableVersion
+      + '\n\n**使用方式：** 正常安装与更新仍由 Bootstrap 管理；本文件仅作为禁用状态的独立备份，不要额外启用。'
+      + '\n\n**注意事项：** Test Loader 0.3.8；Stable Core ' + stableVersion
       + '、Stable Loader 0.3.9 与 Bootstrap 1.0.6 不变；不要同时启用多个 Core。'
-      + '\\n\\n**作者：** 小松鼠 & ChatGPT（小松7）。',
+      + '\n\n**作者：** 小松鼠 & ChatGPT（小松7）。',
   };
 }
 
@@ -68,7 +68,7 @@ function fetchRefs() {
 function assertFeatureBranch() {
   const branch = git('branch', '--show-current');
   assert.ok(branch && branch !== 'main', 'Test releases must be published from a feature branch, never main.');
-  assert.equal(git('remote', 'get-url', 'origin').replace(/\\.git$/, ''),
+  assert.equal(git('remote', 'get-url', 'origin').replace(/\.git$/, ''),
     'https://github.com/' + REPO, 'Unexpected origin repository.');
   assert.equal(git('status', '--porcelain'), '', 'Commit feature changes before creating a Test release.');
   return branch;
@@ -99,7 +99,7 @@ function stageCandidate(version, notesPath, baseline) {
     'Unified Core builder did not advance the development version.');
   mkdirSync(join(ROOT, directory), { recursive: true });
   writeFileSync(join(ROOT, directory, 'TLE.js'), source);
-  writeFileSync(join(ROOT, directory, 'CHANGELOG.md'), '# v' + version + '\\n\\n' + notes.trim() + '\\n');
+  writeFileSync(join(ROOT, directory, 'CHANGELOG.md'), '# v' + version + '\n\n' + notes.trim() + '\n');
 
   const stable = json('latest.json');
   const templatePath = 'releases/v' + stable.latest_version + '/TLE-' + stable.latest_version + '-import.json';
@@ -144,7 +144,7 @@ function syncCompatibilityFeed(manifest) {
     assert.equal(selected.release.sha256, manifest.release.sha256,
       'Compatibility feed already has a different Test release; refusing to overwrite it.');
     if (compareVersions(manifest.latest_version, current.latest_version) > 0) {
-      writeFileSync(path, JSON.stringify(manifest, null, 2) + '\\n');
+      writeFileSync(path, JSON.stringify(manifest, null, 2) + '\n');
       gitAt(worktree, 'add', 'channels/test.json');
       gitAt(worktree, 'commit', '-m', 'release(test): publish Core v' + manifest.latest_version + ' compatibility feed');
     }
