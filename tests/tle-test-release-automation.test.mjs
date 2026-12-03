@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { assertCandidateVersion, buildTestManifest, createTestInstallerInfo, isArtifactReleaseCheckpoint, parseArtifactCommitMessage, evaluateCandidateWorkflowRuns } from '../scripts/release-test.mjs';
+import { assertCandidateVersion, buildTestManifest, createTestInstallerInfo, isArtifactReleaseCheckpoint, parseArtifactCommitMessage, evaluateCandidateWorkflowRuns, waitForSuccessfulCandidateWorkflow } from '../scripts/release-test.mjs';
 import { chooseTestManifest, compareVersions } from '../scripts/sync-test-feed-compat.mjs';
 
 const base = {
@@ -72,6 +72,47 @@ assert.equal(evaluateCandidateWorkflowRuns([
   makeRun({ id: 102, run_attempt: 2, run_number: 42, status: 'in_progress', conclusion: null }),
 ], ciSha).status, 'pending', 'A newer rerun must supersede an older successful attempt.');
 assert.throws(() => evaluateCandidateWorkflowRuns([], 'not-a-commit'), /full commit SHA/);
+
+const successfulFetcher = async (url, init) => {
+  assert.ok(url.includes('head_sha=' + ciSha));
+  assert.equal(init.cache, 'no-store');
+  return { ok: true, status: 200, json: async () => ({ workflow_runs: [makeRun()] }) };
+};
+const successfulGate = await waitForSuccessfulCandidateWorkflow(ciSha, {
+  fetcher: successfulFetcher,
+  timeoutMs: 0,
+});
+assert.equal(successfulGate.status, 'passed');
+assert.equal(successfulGate.runId, 101);
+
+const failedFetcher = async () => ({
+  ok: true,
+  status: 200,
+  json: async () => ({ workflow_runs: [makeRun({ conclusion: 'failure' })] }),
+});
+await assert.rejects(
+  waitForSuccessfulCandidateWorkflow(ciSha, { fetcher: failedFetcher, timeoutMs: 0 }),
+  /Test compatibility feed was not updated/,
+);
+const pendingFetcher = async () => ({
+  ok: true,
+  status: 200,
+  json: async () => ({ workflow_runs: [makeRun({ status: 'queued', conclusion: null })] }),
+});
+await assert.rejects(
+  waitForSuccessfulCandidateWorkflow(ciSha, { fetcher: pendingFetcher, timeoutMs: 0 }),
+  /still pending|is pending|Test compatibility feed was not updated/,
+);
+
+const releaseSource = readFileSync(new URL('../scripts/release-test.mjs', import.meta.url), 'utf8');
+for (const functionName of ['async function syncExistingCandidate()', 'async function publish(version, notesPath)']) {
+  const start = releaseSource.indexOf(functionName);
+  assert.ok(start >= 0, 'Missing release function: ' + functionName);
+  const gate = releaseSource.indexOf('await waitForSuccessfulCandidateWorkflow(candidateCommit)', start);
+  const feedSync = releaseSource.indexOf('syncCompatibilityFeed(manifest)', start);
+  assert.ok(gate > start && feedSync > gate,
+    functionName + ' must pass the exact-commit GitHub Actions gate before Test feed synchronization.');
+}
 
 const installer = createTestInstallerInfo('0.3.372', notes, '0.3.369');
 assert.equal(installer.name, 'TLE 0.3.372 Test Core');
