@@ -910,8 +910,10 @@ function matchesWorldInfoFilter(entry, filter, unloadedCount = 0) {
     groupEditor.append(createRow, groupSelection);
 
     const search = state.organizerPanel.querySelector('.tle-search-field');
-    if (!search) return;
+    if (!search?.parentElement) return;
     current.searchWrap = search.parentElement;
+    const originalSearchPlaceholder = search.placeholder;
+    const originalSearchLabel = search.getAttribute('aria-label');
     const resourceSearchRow = quickNode('div', 'tle-organizer-resource-search-row');
     resourceSearchRow.append(current.searchWrap);
     search.placeholder = '筛选当前分类资源名称、备注或标签…';
@@ -2375,6 +2377,17 @@ function matchesWorldInfoFilter(entry, filter, unloadedCount = 0) {
         disposed = true;
         try { chatFilesController?.destroy?.(); } catch {}
         try { content?.destroy?.(); } catch {}
+        // The native Organizer search wrapper is temporarily moved into this
+        // workspace. Restore it before removing the page so the drawer can be
+        // opened again and Core can still close the panel using current.searchWrap.
+        if (current.searchWrap && current.node && current.body?.parentNode === current.node) {
+          current.node.insertBefore(current.searchWrap, current.body);
+        }
+        if (search) {
+          search.placeholder = originalSearchPlaceholder;
+          if (originalSearchLabel == null) search.removeAttribute('aria-label');
+          else search.setAttribute('aria-label', originalSearchLabel);
+        }
         resourcePage?.remove();
         chatFilesPage?.remove();
         findReplacePage?.remove();
@@ -2403,12 +2416,12 @@ function matchesWorldInfoFilter(entry, filter, unloadedCount = 0) {
 
   moduleSignal.addEventListener('abort', destroy, { once: true });
   moduleApi = Object.freeze({
-    version: '1.1.2',
+    version: '1.1.3',
     listBackgrounds,
     deleteBackgrounds,
     createChatFilesPage,
     createResourceWorkspace,
-    getStatus: () => Object.freeze({ version: '1.1.2', activeInstances: instances.size }),
+    getStatus: () => Object.freeze({ version: '1.1.3', activeInstances: instances.size }),
   });
   return { api: moduleApi, destroy };
 }

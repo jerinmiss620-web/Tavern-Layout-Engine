@@ -18,6 +18,8 @@ const moduleController = new window.AbortController();
 const panelController = new window.AbortController();
 const panel = document.querySelector('#organizer');
 const body = panel.querySelector('.tle-organizer-resources');
+const searchInput = panel.querySelector('.tle-search-field');
+const searchWrap = searchInput?.parentElement;
 const current = {
   node: panel,
   body,
@@ -153,7 +155,7 @@ const currentContext = {
 window.SillyTavern = { getContext: () => currentContext };
 
 const module = createOrganizerResourcesModule(context);
-assert.equal(module.api.version, '1.1.2');
+assert.equal(module.api.version, '1.1.3');
 const workspace = module.api.createResourceWorkspace({
   organizerPanel: panel,
   body,
@@ -183,6 +185,10 @@ assert.equal(module.api.getStatus().activeInstances, 2,
 
 workspace.destroy();
 assert.equal(body.querySelector('.tle-organizer-workspace'), null);
+assert.equal(searchWrap.parentElement, panel,
+  'Destroying the workspace must restore the native search wrapper to the Organizer panel');
+assert.equal(panel.querySelector('.tle-search-field'), searchInput,
+  'The same native search input must remain available for the next workspace mount');
 assert.equal(module.api.getStatus().activeInstances, 0,
   'Destroying the workspace must release the workspace and embedded page leases');
 
@@ -197,13 +203,6 @@ const resourcesOnlyWorkspace = module.api.createResourceWorkspace({
 });
 await new Promise(resolve => window.setTimeout(resolve, 0));
 await new Promise(resolve => window.setTimeout(resolve, 0));
-console.log('[Organizer Resources optional Content diagnostic]', JSON.stringify({
-  aborted: panelController.signal.aborted,
-  activeInstances: module.api.getStatus().activeInstances,
-  returnedResourcePage: resourcesOnlyWorkspace.resourcePage?.outerHTML?.slice(0, 600),
-  bodyHTML: body.innerHTML.slice(0, 2400),
-  panelHTML: panel.innerHTML.slice(0, 3200),
-}));
 assert.ok(body.querySelector('.tle-organizer-workspace'),
   'The resource workspace must still mount without Organizer Content');
 assert.equal(panel.querySelector('[data-organizer-view="findreplace"]').disabled, true,

@@ -122,7 +122,7 @@ assert.doesNotMatch(organizerContentSource, /^\s*import\s/m,
 
 const organizerResources = test.modules.find(module => module.id === 'organizer.resources');
 assert.ok(organizerResources);
-assert.equal(organizerResources.version, '1.1.2');
+assert.equal(organizerResources.version, '1.1.3');
 assert.equal(organizerResources.api_version, 2);
 assert.equal(organizerResources.parent_id, null);
 assert.deepEqual(organizerResources.dependencies, []);
