@@ -153,7 +153,7 @@ const currentContext = {
 window.SillyTavern = { getContext: () => currentContext };
 
 const module = createOrganizerResourcesModule(context);
-assert.equal(module.api.version, '1.1.0');
+assert.equal(module.api.version, '1.1.1');
 const workspace = module.api.createResourceWorkspace({
   organizerPanel: panel,
   body,
