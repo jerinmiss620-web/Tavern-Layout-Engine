@@ -22,6 +22,18 @@ const gitAt = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8
 const run = (command, args, cwd = ROOT) => execFileSync(command, args, { cwd, stdio: 'inherit' });
 const versionRE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
+export function assertCandidateVersion(version, testVersion, stableVersion, developmentVersion) {
+  assert.match(version || '', versionRE);
+  for (const [label, baseline] of [
+    ['Test feed', testVersion],
+    ['Stable Core', stableVersion],
+    ['Development Core', developmentVersion],
+  ]) {
+    assert.ok(compareVersions(version, baseline) > 0,
+      'Test candidate must be higher than ' + label + ' v' + baseline + '.');
+  }
+}
+
 export function buildTestManifest(base, version, source, sourceCommit, notes, stableVersion) {
   assert.match(version || '', versionRE);
   assert.match(sourceCommit || '', /^[a-f0-9]{40}$/);
@@ -85,8 +97,11 @@ function verifyCandidateCommit(manifest) {
 
 function stageCandidate(version, notesPath, baseline) {
   assert.match(version || '', versionRE, 'Usage: npm run release:test -- X.Y.Z notes.md');
-  assert.ok(compareVersions(version, baseline.latest_version) > 0,
-    'Test version must be higher than both main and the Test Loader 0.3.8 compatibility feed.');
+  const stable = json('latest.json');
+  const developmentVersion = read('development/organizer/TLE.js')
+    .match(/Host Diagnostics 2\\.0 · v(\\d+\\.\\d+\\.\\d+)/)?.[1];
+  assert.ok(developmentVersion, 'Cannot determine the current Development Core version.');
+  assertCandidateVersion(version, baseline.latest_version, stable.latest_version, developmentVersion);
   const directory = 'test-releases/v' + version;
   assert.equal(existsSync(join(ROOT, directory)), false,
     'Never overwrite or reuse an existing Test release directory.');
@@ -101,7 +116,6 @@ function stageCandidate(version, notesPath, baseline) {
   writeFileSync(join(ROOT, directory, 'TLE.js'), source);
   writeFileSync(join(ROOT, directory, 'CHANGELOG.md'), '# v' + version + '\n\n' + notes.trim() + '\n');
 
-  const stable = json('latest.json');
   const templatePath = 'releases/v' + stable.latest_version + '/TLE-' + stable.latest_version + '-import.json';
   const template = json(templatePath);
   const installerInfo = createTestInstallerInfo(version, notes, stable.latest_version);

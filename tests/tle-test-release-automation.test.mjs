@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
-import { buildTestManifest, createTestInstallerInfo } from '../scripts/release-test.mjs';
+import { assertCandidateVersion, buildTestManifest, createTestInstallerInfo } from '../scripts/release-test.mjs';
 import { chooseTestManifest, compareVersions } from '../scripts/sync-test-feed-compat.mjs';
 
 const base = {
@@ -13,7 +13,12 @@ const base = {
   loader_release: { version: '0.3.8', source_commit: 'a'.repeat(40) },
   release: { version: '0.3.371' },
 };
-const source = '(() => { /* Test candidate */ })();';
+assertCandidateVersion('0.3.372', '0.3.371', '0.3.369', '0.3.371');
+assert.throws(() => assertCandidateVersion('0.3.370', '0.3.371', '0.3.369', '0.3.371'), /higher than Test feed/);
+assert.throws(() => assertCandidateVersion('0.3.372', '0.3.371', '0.3.372', '0.3.371'), /higher than Stable Core/);
+assert.throws(() => assertCandidateVersion('0.3.372', '0.3.371', '0.3.369', '0.3.373'), /higher than Development Core/);
+
+const source = '(() => { /* Test candidate */ })();'
 const notes = 'Add the next verified feature and preserve the Stable update channel.';
 const next = buildTestManifest(base, '0.3.372', source, 'b'.repeat(40), notes, '0.3.369');
 assert.equal(next.latest_version, '0.3.372');
