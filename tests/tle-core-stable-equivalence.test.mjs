@@ -4,8 +4,11 @@ import { normalizeCoreSource } from './helpers/core-test-context.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const stableManifest = JSON.parse(read('latest.json'));
+const testManifest = JSON.parse(read('channels/test.json'));
 const stableCore = read(stableManifest.release.source_path);
+const testCore = read(testManifest.release.source_path);
 const developmentCore = read('development/organizer/TLE.js');
+const developmentVersion = developmentCore.match(/Host Diagnostics 2[.]0 · v([0-9]+[.][0-9]+[.][0-9]+)/)?.[1];
 const candidateRef = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF || '';
 const isNonMainCandidate = Boolean(candidateRef) && candidateRef !== 'main' && candidateRef !== 'refs/heads/main';
 
@@ -13,6 +16,10 @@ if (isNonMainCandidate) {
   // Feature branches may intentionally modify Core while the published Stable
   // artifact remains immutable. Main retains the strict equivalence gate.
   console.log('TLE feature branch keeps the published Stable Core immutable; Core changes are validated by the branch regression suite.');
+} else if (developmentVersion === testManifest.release.version) {
+  assert.equal(developmentCore, testCore,
+    'Main Development Core must match the active immutable Test candidate when its version is the Test manifest version.');
+  console.log('TLE Development Core is byte-for-byte identical to the active Test candidate.');
 } else if (developmentCore === stableCore) {
   // Once the release candidate has been staged, the immutable Stable artifact
   // is the exact assembled Development Core. Do not run pre-migration
