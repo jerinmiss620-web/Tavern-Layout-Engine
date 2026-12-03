@@ -9698,38 +9698,13 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
             if (!Number.isInteger(characterId) || characterId < 0) {
               throw new Error('找不到对应角色卡，已跳过该聊天文件。');
             }
-            const character = context.characters[characterId];
             if (typeof scriptModule?.unshallowCharacter === 'function') {
               await scriptModule.unshallowCharacter(characterId);
-            }
-            if (character?.shallow === true && typeof scriptModule?.deleteCharacterChatByName !== 'function') {
-              throw new Error('当前酒馆无法读取该角色的默认聊天信息，未执行删除。');
-            }
-            const defaultChat = String(character?.chat || '').replace(/\.jsonl$/i, '');
-            if (typeof scriptModule?.unshallowCharacter === 'function' && character?.shallow === true) {
-              throw new Error('角色聊天信息尚未加载完成，未执行删除。');
-            }
-
-            if (typeof scriptModule?.deleteCharacterChatByName === 'function') {
-              // Use the host's native path when available; it loads shallow cards,
-              // updates default-chat metadata and emits CHAT_DELETED.
-              await scriptModule.deleteCharacterChatByName(characterId, entry.chatName);
-              const remaining = await service.listCharacterChats(entry.avatar);
-              if (remaining.some(chat => chat.chatName === entry.chatName)) {
-                throw new Error('酒馆未确认删除，文件仍存在。');
+              const character = context.characters[characterId];
+              if (character?.shallow === true) {
+                throw new Error('角色聊天信息尚未加载完成，未执行删除。');
               }
-              // The native helper updates the in-memory pointer before saving it.
-              // Verify the persisted pointer for the case where the host logs a save failure.
-              if (defaultChat === entry.chatName) {
-                const currentDefault = String(character?.chat || '').replace(/\.jsonl$/i, '');
-                const nextName = remaining[0]?.chatName ||
-                  String(character?.name || '新聊天') + ' - ' + new Date().toLocaleString();
-                if (currentDefault !== nextName) character.chat = nextName;
-                await service.updateCharacterChatPointer(entry.avatar, nextName);
-                character.chat = nextName;
-              }
-            } else {
-              // Compatibility fallback for older TT builds without the native helper.
+              const defaultChat = String(character?.chat || '').replace(/\.jsonl$/i, '');
               await service.deleteCharacterChat(entry.avatar, entry.chatName);
               if (defaultChat === entry.chatName) {
                 const remaining = await service.listCharacterChats(entry.avatar);
@@ -9739,6 +9714,16 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
                 character.chat = nextName;
               }
               try { await service.emitChatDeleted(entry.chatName, scriptModule); } catch {}
+            } else if (typeof scriptModule?.deleteCharacterChatByName === 'function') {
+              // Older TT builds may expose only the native deletion helper.
+              // It performs lazy loading, default-chat replacement and event emission.
+              await scriptModule.deleteCharacterChatByName(characterId, entry.chatName);
+              const remaining = await service.listCharacterChats(entry.avatar);
+              if (remaining.some(chat => chat.chatName === entry.chatName)) {
+                throw new Error('酒馆未确认删除，文件仍存在。');
+              }
+            } else {
+              throw new Error('当前酒馆未提供安全删除聊天文件所需的原生接口。');
             }
             success++;
             selectedChatFiles.delete(entry.key);
