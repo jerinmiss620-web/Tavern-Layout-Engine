@@ -8,7 +8,9 @@
 - Test Core candidate: v0.3.371; Test Loader 0.3.8, Stable Core 0.3.369, Stable Loader 0.3.9, Bootstrap 1.0.6 unchanged.
 - v0.3.370 was superseded before feed promotion after the asynchronous preset-application event path was verified; its staged artifact remains historical and immutable.
 - Regenerated Test artifact SHA-256: `9d47dca39c5e559fc1e1d9d44dd6a5773e446a93b7082742b500e7e44a578d08`; UTF-8 bytes: 1015744; immutable artifact source Commit: `0e93130d9f1d555ed3276ccc5c76bc2e3d15de19`. The installer JSON embeds the same regenerated Core.
-- Initial CI identified a stale v0.3.371 artifact (the parked-panel TT fallback was in development Core but not the immutable release file). The artifact and backup installer have now been regenerated from the exact assembled Core. Re-run full CI before updating the Test Loader compatibility feed; ST / TT device verification remains pending.
+- Initial CI identified a stale v0.3.371 artifact (the parked-panel TT fallback was in development Core but not the immutable release file). The artifact and backup installer were regenerated from the exact assembled Core. A second issue in the Stable-equivalence test helper was fixed: normalize the Stable profiler overlay before restoring baseline observer regions, preventing raw profiler wrappers from being reintroduced during comparison.
+- Full-source push and PR validation both passed on `64524d1e8f235bc8304f8e13acef2068e855857c`. The Test Loader 0.3.8 compatibility feed `integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json` now points to Test Core v0.3.371, with the verified immutable artifact SHA-256 and byte length. Test Loader 0.3.8, Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged.
+- Remaining acceptance: real-device ST / TT 2.4 validation of both controls, preset-change synchronization and TT's parked native settings panel. Keep PR draft and do not promote Stable until device validation passes.
 
 ## 2026-12-03 · Stable module promotion and repository cleanup — Session Floor 1.0.11
 
