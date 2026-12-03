@@ -143,7 +143,9 @@ function syncCompatibilityFeed(manifest) {
     const selected = chooseTestManifest(current, manifest);
     assert.equal(selected.release.sha256, manifest.release.sha256,
       'Compatibility feed already has a different Test release; refusing to overwrite it.');
-    if (compareVersions(manifest.latest_version, current.latest_version) > 0) {
+    const versionOrder = compareVersions(manifest.latest_version, current.latest_version);
+    const needsRepin = versionOrder === 0 && manifest.release.source_commit !== current.release.source_commit;
+    if (versionOrder > 0 || needsRepin) {
       writeFileSync(path, JSON.stringify(manifest, null, 2) + '\n');
       gitAt(worktree, 'add', 'channels/test.json');
       gitAt(worktree, 'commit', '-m', 'release(test): publish Core v' + manifest.latest_version + ' compatibility feed');
