@@ -77,6 +77,10 @@ export function buildTestManifest(base, version, source, sourceCommit, notes, st
   };
 }
 
+export function parseArtifactCommitMessage(message) {
+  return String(message || '').match(/^release\\(test\\): stage Core v(\\d+\\.\\d+\\.\\d+) artifacts$/)?.[1] || null;
+}
+
 export function isArtifactReleaseCheckpoint(checkpoint) {
   return Boolean(checkpoint
     && typeof checkpoint.task_id === 'string'
@@ -219,6 +223,24 @@ async function verifyRemoteFeed(manifest) {
   assert.equal(createHash('sha256').update(remoteSource, 'utf8').digest('hex'), remoteManifest.release.sha256);
 }
 
+function recoverUncheckpointedArtifactCommit() {
+  const version = parseArtifactCommitMessage(git('show', '-s', '--format=%s', 'HEAD'));
+  if (!version) return;
+  const checkpointPath = join(ROOT, 'development/WORK-STATE.json');
+  const existing = existsSync(checkpointPath) ? JSON.parse(readFileSync(checkpointPath, 'utf8')) : null;
+  if (existing?.task_id === 'test-release-v' + version && isArtifactReleaseCheckpoint(existing)) return;
+  const sourcePath = 'test-releases/v' + version + '/TLE.js';
+  const changelogPath = 'test-releases/v' + version + '/CHANGELOG.md';
+  assert.ok(existsSync(join(ROOT, sourcePath)), 'Artifact commit message found but its Core source is missing.');
+  assert.ok(existsSync(join(ROOT, changelogPath)), 'Artifact commit message found but its changelog is missing.');
+  const artifactCommit = git('rev-parse', 'HEAD');
+  git('push', '-u', 'origin', 'HEAD');
+  checkpointRelease(version, 'artifacts-pushed', 'in-progress',
+    ['Core source built', 'Immutable Test source, installer and changelog committed and pushed'],
+    ['Pinned Test manifest', 'Full regression', 'Compatibility feed', 'Remote byte verification'],
+    'Create and push the Test manifest pinned to the immutable artifact commit ' + artifactCommit + '.');
+}
+
 function resumeManifestAfterArtifactCommit() {
   const checkpointPath = join(ROOT, 'development/WORK-STATE.json');
   if (!existsSync(checkpointPath)) return;
@@ -266,6 +288,7 @@ async function syncExistingCandidate() {
     console.log('Test release v' + priorCheckpoint.task_id.slice('test-release-v'.length) + ' is already complete and remotely verified.');
     return;
   }
+  recoverUncheckpointedArtifactCommit();
   resumeManifestAfterArtifactCommit();
   const manifest = json('channels/test.json');
   verifyCandidateCommit(manifest);
