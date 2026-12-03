@@ -43,9 +43,12 @@ assert.ok(picker.includes("createNativeStreamingToggle('tle-quick-stream-toggle'
 assert.ok(picker.includes('heading.append(headingTitle)'));
 assert.ok(picker.includes('heading.append(headingActions, closeButton)'));
 const navigationClick = functionBlock('onClickCapture');
-assert.ok(navigationClick.includes("if (target.closest('.tle-info-stream-toggle')) return;"));
-assert.ok(!navigationClick.includes("if (target.closest('.tle-info-stream-toggle')) {\\n      event.stopPropagation()"),
-  'The info-station switch must receive its native checkbox click/default action.');
+const streamGuardStart = navigationClick.indexOf("if (target.closest('.tle-info-stream-toggle'))");
+assert.notEqual(streamGuardStart, -1, 'Info-station checkbox clicks must bypass row navigation.');
+const streamGuardEnd = navigationClick.indexOf(newline, streamGuardStart);
+assert.equal(navigationClick.slice(streamGuardStart, streamGuardEnd).trim(),
+  "if (target.closest('.tle-info-stream-toggle')) return;",
+  'The native checkbox click/default action must not be stopped in capture phase.');
 
 const style = functionBlock('createStyle');
 assert.ok(style.includes('tle-info-item[data-info-item="preset"]'));
