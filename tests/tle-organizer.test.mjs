@@ -70,6 +70,16 @@ assert.match(source, /const QUICK_RESOURCE_MODULES = ORGANIZER_GROUP_MODULES\.fi
 assert.match(source, /for \(const item of ORGANIZER_GROUP_MODULES\) groupsByModule\[item\.id\]/);
 assert.match(source, /backgrounds: true/);
 assert.match(source, /moduleKernel\.getAPI\('organizer\.resources'\)/);
+assert.match(source, /function normalizeQuickGroupModuleState\(/);
+assert.match(source, /function readQuickGroupsForWrite\(/);
+assert.match(source, /function writeQuickGroupsVerified\(/);
+assert.match(source, /readGroups\(id, suppliedSignal\)/);
+assert.match(source, /writeGroups\(id, groups, assignments, suppliedSignal\)/);
+assert.match(source, /readBackup\(suppliedSignal\)/);
+assert.match(source, /replaceBackup\(raw, suppliedSignal\)/);
+assert.match(source, /groupModules\(suppliedSignal\)/);
+assert.match(source, /Resource Catalog 模块服务引用已失效/);
+
 assert.match(source, /resources\.listBackgrounds\(\{ signal \}\)/);
 assert.match(source, /resources\.deleteBackgrounds\(freshDeletable, \{ signal: current\.abort\.signal \}\)/);
 assert.match(resourcesModule, /quickImport|function importScript/);
