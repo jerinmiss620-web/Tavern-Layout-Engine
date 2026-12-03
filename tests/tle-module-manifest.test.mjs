@@ -128,12 +128,12 @@ assert.equal(organizerResources.parent_id, null);
 assert.deepEqual(organizerResources.dependencies, []);
 assert.deepEqual(organizerResources.permissions, ['host:document', 'host:window', 'services:quick-ui', 'services:resource-catalog']);
 assert.equal(organizerResources.enabled_by_default, true);
-assert.equal(organizerResources.source_commit, '0c95c37e298ec35856c08259c50ad7b835f4df5d');
+assert.equal(organizerResources.source_commit, '31fb99cea4e2d568abac8d2f55f5dbb41b56685b');
 assert.equal(organizerResources.source_path, 'modules/src/organizer-resources.js');
 assert.equal(organizerResources.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + organizerResources.source_commit + '/' + organizerResources.source_path);
-assert.equal(organizerResources.sha256, '6e225e4bef494a00019adb189002b6e0f033b2c205b3ba37e0a39aa528a4025a');
+assert.equal(organizerResources.sha256, '181f0ce667b1a70b28a86c459659eb45964668b44211f32de1956d15ad951e99');
 assert.equal(organizerResources.sha256, createHash('sha256').update(organizerResourcesSource, 'utf8').digest('hex'));
-assert.equal(organizerResources.size_bytes, 118841);
+assert.equal(organizerResources.size_bytes, 118792);
 assert.equal(organizerResources.size_bytes, Buffer.byteLength(organizerResourcesSource, 'utf8'));
 assert.doesNotMatch(organizerResourcesSource, /^\\s*import\\s/m,
   'The verified remote Organizer Resources module must be self-contained.');
