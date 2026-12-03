@@ -181,6 +181,8 @@ async function syncExistingCandidate() {
   git('merge-base', '--is-ancestor', 'origin/main', 'HEAD');
   const manifest = json('channels/test.json');
   verifyCandidateCommit(manifest);
+  run(process.execPath, ['scripts/test.mjs']);
+  run(process.execPath, ['loader/verify-test-channel.mjs']);
   git('push', '-u', 'origin', 'HEAD');
   syncCompatibilityFeed(manifest);
   await verifyRemoteFeed(manifest);
