@@ -1,12 +1,13 @@
-## 2026-12-03 · Test Core v0.3.370 candidate — preset streaming quick controls
+## 2026-12-03 · Test Core v0.3.371 candidate — preset streaming quick controls
 
 - Feature branch: `feat/preset-stream-toggle-quick-switch-20261203`, based on current `main`.
-- Added one native-state bridge for the OpenAI preset streaming field: reads `#stream_toggle`, writes through its native `change` event, and follows preset application through the native checkbox `input` event.
 - Information Station: compact `流式` checkbox beside the current preset name. Preset quick picker: `流式输出` checkbox in the heading row, shown only for the preset picker.
-- Both controls are views of the same native control; no duplicate setting, localStorage key, timer, polling, or new observer. Missing/disabled native control leaves both switches disabled rather than inventing state.
-- Added `tests/tle-stream-toggle.test.mjs` for native event wiring, both entry points, layout, and click propagation.
-- Test Core candidate: v0.3.370; Test Loader 0.3.8, Stable Core 0.3.369, Stable Loader 0.3.9, Bootstrap 1.0.6 unchanged.
-- Test feed artifact SHA-256: `7025c0bf2bcdffef30980fd3af497a1839eaf61a65848873d9098197390d7c38`; UTF-8 bytes: 1014075; immutable source Commit: `8db2b909d37f3693c716b6389e4dc38460df3cf3`.
+- The single state source is SillyTavern's native `#stream_toggle` / `stream_openai` preset field. TLE changes it through the native `change` event; preset application is asynchronous and uses jQuery `input`, so a namespaced delegated jQuery listener synchronizes both views and is removed on Core teardown.
+- No duplicate setting, localStorage key, timer, polling, or new MutationObserver. Missing/disabled native control leaves both switches disabled rather than inventing state.
+- Added `tests/tle-stream-toggle.test.mjs`; extended Stable-equivalence normalization for this Test-only UI feature.
+- Test Core candidate: v0.3.371; Test Loader 0.3.8, Stable Core 0.3.369, Stable Loader 0.3.9, Bootstrap 1.0.6 unchanged.
+- v0.3.370 was superseded before feed promotion after the asynchronous preset-application event path was verified; its staged artifact remains historical and immutable.
+- Active Test feed artifact SHA-256: `31e6a74f9c3e8efb570f20259d439ba48557f69eef621bd5bf35fe515c3028ce`; UTF-8 bytes: 1014521; immutable source Commit: `bcc2647601932fd9e33a8a69bda44c4b0401eb8a`.
 - ST / TT device verification and Test Loader compatibility-feed synchronization remain pending CI review.
 
 ## 2026-12-03 · Stable module promotion and repository cleanup — Session Floor 1.0.11
