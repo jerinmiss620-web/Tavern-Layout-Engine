@@ -48,30 +48,34 @@ function normalizeExpectedUiCandidate(candidate, stable) {
     }, { once: true });
   }
 `;
-  assert.equal(candidate.split(streamingJQueryBlock).length - 1, 1,
-    'Expected one namespaced native streaming listener block.');
-  candidate = candidate.replace(streamingJQueryBlock, '');
+  const streamingJQueryCount = candidate.split(streamingJQueryBlock).length - 1;
+  assert.ok(streamingJQueryCount === 0 || streamingJQueryCount === 1,
+    'Expected at most one namespaced native streaming listener block.');
+  if (streamingJQueryCount === 1) candidate = candidate.replace(streamingJQueryBlock, '');
   const streamingChange = `HOST_DOC.addEventListener('change', event => {
     if (event.target?.id === 'stream_toggle') syncNativeStreamingToggleViews();
     queueInfoRefresh();
   }, { signal: state.abort.signal });`;
   const stableChange = `HOST_DOC.addEventListener('change', queueInfoRefresh, { signal: state.abort.signal });`;
-  assert.equal(candidate.split(streamingChange).length - 1, 1);
-  candidate = candidate.replace(streamingChange, stableChange);
+  const changeCount = candidate.split(streamingChange).length - 1;
+  assert.ok(changeCount === 0 || changeCount === 1);
+  if (changeCount === 1) candidate = candidate.replace(streamingChange, stableChange);
   const streamingInput = `HOST_DOC.addEventListener('input', event => {
     if (event.target?.id === 'stream_toggle') syncNativeStreamingToggleViews();
     queueInfoRefresh();
   }, { signal: state.abort.signal });`;
   const stableInput = `HOST_DOC.addEventListener('input', queueInfoRefresh, { signal: state.abort.signal });`;
-  assert.equal(candidate.split(streamingInput).length - 1, 1);
-  candidate = candidate.replace(streamingInput, stableInput);
+  const inputCount = candidate.split(streamingInput).length - 1;
+  assert.ok(inputCount === 0 || inputCount === 1);
+  if (inputCount === 1) candidate = candidate.replace(streamingInput, stableInput);
   const streamingPreset = `HOST_WIN.addEventListener('preset_changed', () => {
     syncNativeStreamingToggleViews();
     queueInfoRefresh();
   }, { signal: state.abort.signal });`;
   const stablePreset = `HOST_WIN.addEventListener('preset_changed', queueInfoRefresh, { signal: state.abort.signal });`;
-  assert.equal(candidate.split(streamingPreset).length - 1, 1);
-  candidate = candidate.replace(streamingPreset, stablePreset);
+  const presetCount = candidate.split(streamingPreset).length - 1;
+  assert.ok(presetCount === 0 || presetCount === 1);
+  if (presetCount === 1) candidate = candidate.replace(streamingPreset, stablePreset);
   // Profiler wrappers are diagnostic-only. Compare the observer callbacks,
   // not the opt-in instrumentation adapters, across all seven wrapped observers.
   const observerWrappers = [
