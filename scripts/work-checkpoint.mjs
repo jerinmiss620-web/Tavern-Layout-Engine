@@ -225,6 +225,9 @@ function resume() {
   });
   const upstream = gitTry('rev-parse', '--abbrev-ref', '--symbolic-full-name', '@{upstream}');
   const ahead = upstream ? Number(git('rev-list', '--count', upstream + '..HEAD')) : 1;
+  const behind = upstream ? Number(git('rev-list', '--count', 'HEAD..' + upstream)) : 0;
+  assert.equal(behind, 0,
+    'Local branch is behind its upstream. Fetch and reconcile the branch before resuming; refusing to continue from stale code.');
   process.stdout.write(JSON.stringify(formatResume(checkpoint, head, ahead > 0), null, 2) + '\n');
 }
 
