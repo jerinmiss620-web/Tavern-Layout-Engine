@@ -1396,7 +1396,7 @@ function matchesWorldInfoFilter(entry, filter, unloadedCount = 0) {
           ungroupButton.disabled = selected.size === 0;
           clearSelectionButton.disabled = selected.size === 0;
           refreshTargetSelect();
-          content?.syncScope();
+          content?.syncScope?.();
           status.textContent = `${getVisibleEntries().length} / ${entries.length} 项 · 已选 ${selected.size} 项${viewGroup === '*' ? '' : ' · 已按分组筛选'}`;
         });
         row.append(checkbox);
@@ -1464,7 +1464,7 @@ function matchesWorldInfoFilter(entry, filter, unloadedCount = 0) {
       refreshTargetSelect(data);
 
       refreshGroupManagement(data);
-      content?.syncScope();
+      content?.syncScope?.();
       renderList(data);
       if (activeView === 'findreplace') content?.renderList();
     }
@@ -2403,12 +2403,12 @@ function matchesWorldInfoFilter(entry, filter, unloadedCount = 0) {
 
   moduleSignal.addEventListener('abort', destroy, { once: true });
   moduleApi = Object.freeze({
-    version: '1.1.1',
+    version: '1.1.2',
     listBackgrounds,
     deleteBackgrounds,
     createChatFilesPage,
     createResourceWorkspace,
-    getStatus: () => Object.freeze({ version: '1.1.1', activeInstances: instances.size }),
+    getStatus: () => Object.freeze({ version: '1.1.2', activeInstances: instances.size }),
   });
   return { api: moduleApi, destroy };
 }
