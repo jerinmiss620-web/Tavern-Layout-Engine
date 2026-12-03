@@ -12,6 +12,7 @@ const sourcePath = hasWorkingSource
 const source = readFileSync(sourcePath, 'utf8');
 const readme = readFileSync('README.md', 'utf8');
 const contentModule = readFileSync('modules/src/organizer-content.js', 'utf8');
+const resourcesModule = readFileSync('modules/src/organizer-resources.js', 'utf8');
 const coreApiStart = source.indexOf('  const api = {\n    modules: moduleKernel,');
 const coreApiEnd = source.indexOf('\n  };', coreApiStart);
 assert.ok(coreApiStart >= 0 && coreApiEnd > coreApiStart, 'Core API object must expose the Module Kernel');
@@ -68,10 +69,14 @@ assert.match(source, /const ORGANIZER_GROUP_MODULES = \[\.\.\.QUICK_MODULES, \{ 
 assert.match(source, /const QUICK_RESOURCE_MODULES = ORGANIZER_GROUP_MODULES\.filter\(item => QUICK_DELETE_MODULES\[item\.id\] === true\)/);
 assert.match(source, /for \(const item of ORGANIZER_GROUP_MODULES\) groupsByModule\[item\.id\]/);
 assert.match(source, /backgrounds: true/);
-assert.match(source, /if \(id === 'backgrounds'\) return quickBackgroundCatalog\(signal\)/);
-assert.match(source, /quickImport\('\/scripts\/backgrounds\.js'\)/);
-assert.match(source, /\/api\/backgrounds\/all/);
-assert.match(source, /\/api\/backgrounds\/delete/);
+assert.match(source, /moduleKernel\.getAPI\('organizer\.resources'\)/);
+assert.match(source, /resources\.listBackgrounds\(\{ signal \}\)/);
+assert.match(source, /resources\.deleteBackgrounds\(freshDeletable, \{ signal: current\.abort\.signal \}\)/);
+assert.match(resourcesModule, /quickImport|function importScript/);
+assert.match(resourcesModule, /\/api\/backgrounds\/all/);
+assert.match(resourcesModule, /\/api\/backgrounds\/delete/);
+assert.match(resourcesModule, /activeChatBackgroundUrl/);
+assert.match(resourcesModule, /当前聊天使用/);
 assert.match(source, /entry\.disabled === true/);
 assert.match(source, /当前正在使用的背景图片受保护/);
 assert.match(source, /整理侠分组备份/);
@@ -176,19 +181,20 @@ assert.match(source, /resourcePage\.append\(workspace\)/);
 assert.match(source, /body\.append\(resourcePage, chatFilesPage, findReplacePage\)/,
   'The resource, chat-file, and find/replace pages must remain sibling tabs inside Organizer');
 assert.match(source, /viewTabs\.append\(resourceTab, chatFilesTab, findReplaceTab\)/);
-assert.match(source, /async function loadChatFiles\(\)/);
-assert.match(source, /async function deleteSelectedChatFiles\(\)/);
-assert.match(source, /\/api\/chats\/search/);
-assert.match(source, /\/api\/chats\/delete/);
-assert.match(source, /isCurrentOrganizerChat\(entry, activeAvatar, activeChatId\)/);
-assert.match(source, /当前打开的聊天受保护/);
-assert.match(source, /scriptModule\.deleteCharacterChatByName\(characterId, entry\.chatName\)/);
-assert.match(source, /scriptModule\.unshallowCharacter\(characterId\)/);
-assert.match(source, /context\.chatMetadata\?\.custom_background/);
-assert.match(source, /native\.getBackgroundPath/);
-assert.match(source, /activeChatBackgroundUrl/);
-assert.match(source, /updateCharacterChatPointer\(entry\.avatar, nextName\)/);
-assert.match(source, /removeOrganizerGalleryChatPin\(context, entry\.avatar, entry\.chatName\)/);
+assert.match(source, /createChatFilesPage\?\.\(\{/);
+assert.match(source, /chatFilesController\?\.load\?\.\(\)/);
+assert.match(resourcesModule, /async function load\(\)/);
+assert.match(resourcesModule, /async function removeSelected\(\)/);
+assert.match(resourcesModule, /\/api\/chats\/search/);
+assert.match(resourcesModule, /\/api\/chats\/delete/);
+assert.match(resourcesModule, /isCurrentChat\(entry, activeAvatar, activeChatId\)/);
+assert.match(resourcesModule, /当前打开的聊天受保护/);
+assert.match(resourcesModule, /scriptModule\?\.deleteCharacterChatByName\(characterId, entry\.chatName\)/);
+assert.match(resourcesModule, /scriptModule\?\.unshallowCharacter\(characterId\)/);
+assert.match(resourcesModule, /chatMetadata\?\.custom_background/);
+assert.match(resourcesModule, /getBackgroundPath/);
+assert.match(resourcesModule, /updateDefaultChatPointer\(entry\.avatar, nextName, pageSignal\)/);
+assert.match(resourcesModule, /removeGalleryChatPin\(current, entry\.avatar, entry\.chatName\)/);
 assert.match(source, /grid-template-columns: minmax\(138px, \.78fr\) minmax\(168px, \.92fr\) minmax\(360px, 2\.3fr\)/);
 assert.match(source, /\.tle-quick-manager \.tle-quick-filter-item\s*\{[^}]*width:\s*100%/s);
 assert.match(source, /\.tle-quick-manager \.tle-quick-filter-select\s*\{[^}]*flex:\s*0 0 28px/s);
@@ -202,4 +208,6 @@ assert.doesNotMatch(source, /tle-organizer-divider|writing-mode:\s*vertical-rl/)
 assert.match(readme, /第三方布局插件兼容性/);
 assert.match(readme, /不保证与第三方布局管理插件同时启用时的兼容性/);
 
-console.log(`TLE Organizer ${actualVersion}: separate global search, native Organizer drawer, divider-free three-pane layout, resource grouping, background image protection, and bulk chat-file deletion tests passed.`);
+assert.doesNotMatch(source, /function createOrganizerBackgroundTools|function createOrganizerChatFileTools|async function quickBackgroundCatalog|async function loadChatFiles|async function deleteSelectedChatFiles/,
+  'Background and chat-file implementation details must not remain embedded in Core.');
+console.log(`TLE Organizer ${actualVersion}: native Organizer drawer, three-pane layout, resource grouping, independent background/chat-file module delegation and content module integration passed.`);
