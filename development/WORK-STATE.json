@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-04T06:00:00+08:00",
+  "updated_at": "2026-12-04T06:02:00+08:00",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "organizer-resources-20261204",
   "task": "Complete Organizer Resources migration: group persistence, resource workspace and Organizer parent module",
   "branch": "fix/test-candidate-mask-validation-20261204",
   "base_commit": "90676709c71a96cc991a9f33b835febb84cd9caa",
-  "recorded_at_commit": "0e02b83660c932efedb2d1389f1ea310bb98e237",
-  "phase": "mask-test-candidate-validation-pr-open",
+  "recorded_at_commit": "51399a823ccf573a086a6130f56bdfd930d1532a",
+  "phase": "main-regression-test-candidate-validation-pr-open",
   "status": "ci-pending",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/114",
-  "ci": "PR #113 merged. Its full regression and targeted main-mode companion/stable-equivalence checks passed, but post-merge main run 47211952466 exposed the remaining Stable-only comparison in tests/tle-mask-hero-loader.test.mjs. PR #114 makes that test Test-candidate-aware and adds it to the main-mode PR guard; CI pending.",
+  "ci": "PR #113 merged. Post-merge main run 47211952466 exposed a Stable-only comparison in Mask Hero; a subsequent fix-branch main-mode run 47212250922 exposed the same stale comparison in tle-regression.test.mjs --current. PR #114 now updates both tests and runs tle-regression, companion initialization, Core stable-equivalence and Mask Hero checks with main-branch semantics. CI pending.",
   "completed": [
     "Merged PR #111: durable work checkpoints and resumable Test Core release workflow",
     "Merged PR #112: background and chat-file implementation moved to Test-only organizer.resources@1.0.0",
@@ -18,17 +18,17 @@
     "Test compatibility feed synchronized to the same v0.3.372 artifact",
     "Merged PR #113: companion initialization and Core stable-equivalence tests validate active Test Core on main",
     "PR #113 full regression, targeted main-mode checks, Test artifact verification, Stable API v2 verification and runtime-chain replay passed",
-    "PR #114 updates the remaining Mask Hero loader regression to validate the active Test Core candidate"
+    "PR #114 updates Mask Hero and main regression tests to validate the active Test candidate and extends main-mode CI coverage"
   ],
   "pending": [
-    "Pass PR #114 full regression and all three targeted main-mode candidate checks",
+    "Pass PR #114 full regression and all four targeted main-mode candidate checks",
     "Merge PR #114 and verify post-merge main CI",
     "Extend Resource Catalog with safe group read/write and backup/import/export APIs",
     "Move the three-pane Organizer resource workspace into organizer.resources",
     "Introduce an Organizer parent module coordinating organizer.resources and organizer.content",
     "Verify the next Test release and ST/TT acceptance before any Stable promotion"
   ],
-  "next_step": "Wait for PR #114 CI; confirm full npm test, the companion/stable-equivalence/Mask Hero main-mode checks, remote Test artifact and Stable module verification. Merge only after all checks pass.",
+  "next_step": "Wait for PR #114 CI; confirm full npm test and main-mode tle-regression, companion initialization, Core stable-equivalence and Mask Hero checks. Merge only after all pass, then verify post-merge main CI.",
   "guardrails": [
     "Stable Core 0.3.369 remains unchanged",
     "Stable Loader 0.3.9 remains unchanged",
