@@ -99,6 +99,30 @@ jobs:
               rows.push([item.name, "deleted"]);
             }
 
+            // Delete this one-time maintenance branch only after its own PR is merged
+            // and its current ref still matches the exact PR head SHA.
+            const cleanupPrResponse = await request("/pulls/105");
+            if (!cleanupPrResponse.ok) throw new Error("Cannot verify merged cleanup PR #105.");
+            const cleanupPr = await cleanupPrResponse.json();
+            const cleanupBranch = "maintenance/prune-merged-session-floor-branches-20261203";
+            if (!cleanupPr.merged_at || cleanupPr.head.ref !== cleanupBranch) {
+              throw new Error("Refusing to remove the cleanup branch before PR #105 is merged.");
+            }
+            const cleanupRefPath = cleanupBranch.split("/").map(encodeURIComponent).join("/");
+            const cleanupRefResponse = await request(`/git/ref/heads/${cleanupRefPath}`);
+            if (cleanupRefResponse.status !== 404) {
+              if (!cleanupRefResponse.ok) throw new Error("Cannot inspect the cleanup branch ref.");
+              const cleanupRef = await cleanupRefResponse.json();
+              if (cleanupRef.object?.sha !== cleanupPr.head.sha) {
+                throw new Error("Refusing to remove cleanup branch: its ref no longer matches PR #105 head.");
+              }
+              const cleanupDeleted = await request(`/git/refs/heads/${cleanupRefPath}`, { method: "DELETE" });
+              if (cleanupDeleted.status !== 204) throw new Error(`Cannot remove cleanup branch: HTTP ${cleanupDeleted.status}`);
+              rows.push([cleanupBranch, "deleted"]);
+            } else {
+              rows.push([cleanupBranch, "already absent"]);
+            }
+
             const report = [
               "## TLE merged branch cleanup",
               "",
