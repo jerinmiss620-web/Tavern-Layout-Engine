@@ -726,6 +726,13 @@ function normalizePresetStreamingFeature(source, reference) {
 }
 
 export function normalizeCoreSource(source, referenceSource = null) {
+  // Normalize profiler adapters in the Stable reference before any baseline
+  // regions are restored into the Test candidate. Otherwise later restoration
+  // can reintroduce profiler wrappers after the candidate has stripped them.
+  if (referenceSource && source !== referenceSource
+    && referenceSource.includes('TLE_PERFORMANCE_SAMPLER_START')) {
+    referenceSource = normalizePerformanceSamplerOverlay(referenceSource);
+  }
   let normalized = source;
   if (normalized.includes('TLE_PERFORMANCE_SAMPLER_START')) {
     normalized = normalizePerformanceSamplerOverlay(normalized);
@@ -789,19 +796,13 @@ export function normalizeCoreSource(source, referenceSource = null) {
       const chatShortcutObserverEnd = "  HOST_DOC.addEventListener('change', (event) => {";
       const currentChatShortcutStart = normalized.indexOf(chatShortcutObserverStartMarker);
       const currentChatShortcutEnd = normalized.indexOf(chatShortcutObserverEnd, currentChatShortcutStart);
-      // The Stable baseline itself contains the opt-in profiler wrappers. Strip
-      // those adapters before restoring this observer block, otherwise the
-      // normalization step would reintroduce the very wrappers removed above.
-      const referenceWithoutProfiler = referenceSource.includes('TLE_PERFORMANCE_SAMPLER_START')
-        ? normalizePerformanceSamplerOverlay(referenceSource)
-        : referenceSource;
-      const referenceChatShortcutStart = referenceWithoutProfiler.indexOf(chatShortcutObserverStartMarker);
-      const referenceChatShortcutEnd = referenceWithoutProfiler.indexOf(chatShortcutObserverEnd, referenceChatShortcutStart);
+      const referenceChatShortcutStart = referenceSource.indexOf(chatShortcutObserverStartMarker);
+      const referenceChatShortcutEnd = referenceSource.indexOf(chatShortcutObserverEnd, referenceChatShortcutStart);
       assert.ok(currentChatShortcutStart >= 0 && currentChatShortcutEnd > currentChatShortcutStart
         && referenceChatShortcutStart >= 0 && referenceChatShortcutEnd > referenceChatShortcutStart,
       'Cannot isolate the Core Chat Shortcut observer during Stable-equivalence normalization');
       normalized = normalized.slice(0, currentChatShortcutStart)
-        + referenceWithoutProfiler.slice(referenceChatShortcutStart, referenceChatShortcutEnd)
+        + referenceSource.slice(referenceChatShortcutStart, referenceChatShortcutEnd)
         + normalized.slice(currentChatShortcutEnd);
       // Restore the pre-audit Core observer block for Stable-equivalence comparison.
       const themeObserverStart = '  state.themeObserver = new HOST_WIN.MutationObserver';
