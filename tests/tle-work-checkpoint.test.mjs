@@ -93,7 +93,7 @@ try {
   git(repositoryPath, 'add', 'scripts/work-checkpoint.mjs');
   git(repositoryPath, 'commit', '-m', 'test: install checkpoint command');
 
-  const command = fileURLToPath(new URL('../scripts/work-checkpoint.mjs', import.meta.url));
+  const command = join(repositoryPath, 'scripts', 'work-checkpoint.mjs');
   const invoke = (...args) => spawnSync(process.execPath, [command, ...args], {
     cwd: repositoryPath, encoding: 'utf8',
   });
