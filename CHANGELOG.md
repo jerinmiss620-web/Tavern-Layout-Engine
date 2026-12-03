@@ -6,6 +6,12 @@
 - 仅调整模块状态展示和诊断快照的只读版本字段；不改变头像处理逻辑、生命周期、模块清单、模块版本或 SHA-256 固定引用。
 - Stable Core v0.3.369；Stable Loader 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6 与 9 个 Stable 模块固定引用不变。
 
+## 2026-12-03 · 楼层侠 1.0.9 · 可选自动快速隐藏（Test 模块候选）
+
+- 「快速隐藏」标题右侧新增默认关闭的「自动隐藏」复选框；复用现有「保留最新 X 层」数量，AI 正常响应结束或停止后，仅在聊天新增消息时执行一次快速隐藏。
+- 排除 quiet、impersonate 与 dry-run 生成；手动快速隐藏逻辑保持不变。自动模式关闭或模块卸载时解除事件监听，不使用轮询或新增 MutationObserver。
+- 仅升级 Test Manifest 中的 session.floor 1.0.9；Stable Manifest 保持 1.0.8，Core、Loader 与 Bootstrap 均不变。
+
 ## 2026-12-03 · Stable Loader Runtime v0.3.9 · 可变清单陈旧 CDN 修复
 
 - 根因：Stable Loader v0.3.7 在 Core 尚未初始化时优先请求 jsDelivr / Fastly 的 `main/latest.json` 分支别名；CDN 缓存可能仍返回历史 v0.3.351 清单，导致已发布的 v0.3.368 被误判为不存在。
