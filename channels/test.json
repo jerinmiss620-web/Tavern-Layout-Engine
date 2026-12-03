@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.369",
+  "latest_version": "0.3.371",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.369",
-    "source_path": "test-releases/v0.3.369/TLE.js",
-    "source_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/13cba196d752a6b28ceda41b8c86c82a9c46dc9b/test-releases/v0.3.369/TLE.js",
-    "changelog_path": "test-releases/v0.3.369/CHANGELOG.md",
-    "size_bytes": 1008594,
-    "sha256": "2509d213d85d27d12c6a14367b4f00fc10aa93ea5b15dbd6fcc4cb3eaec070e3"
+    "version": "0.3.371",
+    "source_path": "test-releases/v0.3.371/TLE.js",
+    "source_commit": "0e93130d9f1d555ed3276ccc5c76bc2e3d15de19",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0e93130d9f1d555ed3276ccc5c76bc2e3d15de19/test-releases/v0.3.371/TLE.js",
+    "changelog_path": "test-releases/v0.3.371/CHANGELOG.md",
+    "size_bytes": 1015744,
+    "sha256": "9d47dca39c5e559fc1e1d9d44dd6a5773e446a93b7082742b500e7e44a578d08"
   },
-  "status": "TEST Core v0.3.369 · 高清头像引擎内置版显示修正",
+  "status": "TEST Core v0.3.371 · 信息站与预设快切同步控制流式输出",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.369：模块内部版本列表按实际运行 API 显示内置桃mini版本；独立 Test avatar.hd 仍保留独立模块版本。Test Loader 0.3.8、Stable Loader 0.3.9、Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.371：信息站当前预设行与预设快切弹窗标题栏新增原生流式输出同步开关；预设异步加载后两处自动同步。TT 原生设置面板被收起时，读取 chatCompletionSettings 并通过 saveSettingsDebounced 保存。Test Loader 0.3.8、Stable Core 0.3.369、Stable Loader 0.3.9、Bootstrap 1.0.6 不变。"
 }
