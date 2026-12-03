@@ -6,29 +6,29 @@
   "task": "Implement durable TLE development checkpoints and resumable Test Core release stages",
   "branch": "feat/work-checkpoints-20261204",
   "base_commit": "06f64d9ad05d569c5b62faa88467b5c8cb0ee634",
-  "recorded_at_commit": "5fbb7542ccd904c340aeccccb9c192b4fb0c9a6b",
-  "phase": "full-regression-and-persisted-checkpoint-test",
-  "status": "ci-passed",
-  "pr": null,
-  "ci": "GitHub Actions run 47202268409 passed full npm test and Core build on source commit 44295f0f97dadecb2e0857afa333ac38a7c2a3a0",
+  "recorded_at_commit": "b646ef2818460e426c2b01cec2880d4bbb3c9484",
+  "phase": "pr-111-open-final-ci",
+  "status": "ci-running",
+  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/111",
+  "ci": "Full npm test passed on 44295f0f (run 47202268409); latest push run 47203099499 and PR run 47203109660 are in progress.",
   "completed": [
     "Added npm run checkpoint save/show/resume/push commands",
     "Checkpoint schema records branch, base SHA, source SHA, phase, CI, completed and pending work, guardrails and one next step",
-    "Resume rejects branch mismatch and non-ancestor commit history",
+    "Resume rejects branch mismatch, non-ancestor history and branches that do not include origin/main",
     "Failed checkpoint pushes remain committed locally and can be retried without recreating the checkpoint",
     "Test release automation pushes immutable artifacts and manifests separately",
     "Test release automation checkpoints each publication stage and resumes after an artifact-only commit",
     "Resume recovers an artifact commit even if interruption occurs before its checkpoint write",
     "Added unit tests plus a real temporary-Git integration test for failed push, retry, resume and wrong-branch refusal",
     "Persisted WORK-STATE.json is validated by the regression suite",
-    "GitHub Actions full regression and Core build passed"
+    "Full npm test and Core build passed on commit 44295f0f; final PR validation is running"
   ],
   "pending": [
-    "Open and pass PR checks for the checkpoint mechanism",
-    "Merge the checkpoint mechanism into main",
-    "Resume Organizer Resources module extraction from its latest successful commit and persist its state with the new checkpoint tool"
+    "Pass final push and PR CI for latest checkpoint implementation",
+    "Mark PR #111 ready and merge after all checks pass",
+    "Resume Organizer Resources module extraction from its latest successful commit and persist its state with the checkpoint tool"
   ],
-  "next_step": "Open a draft PR from feat/work-checkpoints-20261204 to main, wait for its PR CI, then merge only after all checks pass.",
+  "next_step": "Wait for the latest push/PR CI; if both pass, mark PR #111 ready, merge it, then resume Organizer Resources module work from its last successful CI checkpoint.",
   "guardrails": [
     "Stable Core 0.3.369 remains unchanged",
     "Stable Loader 0.3.9 remains unchanged",
