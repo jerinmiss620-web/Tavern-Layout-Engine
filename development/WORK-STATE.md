@@ -5,13 +5,15 @@
 - PR #108 CI run `47172447088` passed. Main post-merge runs `47213083468` and `47213083403` passed full regression, Test artifact verification, Stable API v2 verification and update-chain replay.
 - PR #109 merged the Test release workflow; PR #111 merged durable checkpoints. `npm run checkpoint -- save|show|resume|push` records branch/base/source SHA, phase, CI, completed/pending work and one exact next step.
 - **Release-gate defect found and fixed in this branch:** both fresh Test publication and `npm run release:test -- sync` now wait for the `TLE release regression checks` push run on the exact current candidate HEAD. A missing run, pending run, failed run, wrong SHA or PR-only success fails closed and cannot advance the Test compatibility feed.
-- Added unit coverage for missing, pending, failed, wrong-commit, PR-only and rerun-attempt status selection. Updated `RELEASING.md` with the CI-before-feed contract.
-- Source/test/doc commit: `1d4cd2ff97400a4f09a502d4462c9a62fae5b51a`. Push CI run `47215230972` was queued when this checkpoint was written. The checkpoint commit itself also triggers the full CI suite.
+- Added unit tests for missing, pending, failed, wrong-commit, PR-only and rerun-attempt status selection; mocked-fetch tests for the wait helper; and structural assertions that both publish/sync gate before feed synchronization. Updated `RELEASING.md` with the CI-before-feed contract.
+- Source/doc commit `1d4cd2ff97400a4f09a502d4462c9a62fae5b51a` passed push CI run `47215379852`. Expanded test commit `b78cd9cdd3f4b6bb20ad2479bebc906c68853f8c` is awaiting push CI; this checkpoint commit triggers a fresh full regression.
 - **Still pending:** Playwright/Chromium browser interaction tests; separate ST and TT 2.4 real-device acceptance. Neither jsdom nor CI may be reported as device acceptance.
 - Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.8 and Permanent Bootstrap 1.0.6 remain unchanged.
 - **Parked, not discarded:** Organizer Phase 2 remains on `feat/organizer-resources-phase2-workspace` at `3374ec6338da00390f232b83c11cc5bfc0c75256`; push CI run `47213208020` passed. Next: Resource Catalog group-state read/write/backup APIs, then workspace migration and the Organizer parent module.
 
-**Single next step:** wait for this checkpoint commit's exact push CI to pass; then add the Playwright/Chromium interaction test.
+**Single next step:** verify this checkpoint's exact push CI, then open the focused PR for the CI-before-feed gate.
+
+---
 
 ---
 
