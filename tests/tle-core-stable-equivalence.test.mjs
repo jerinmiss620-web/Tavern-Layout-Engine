@@ -37,6 +37,41 @@ function normalizeExpectedUiCandidate(candidate, stable) {
   candidate = replaceFunctionWithBaseline(candidate, stable, 'updateInfoStation');
   candidate = replaceFunctionWithBaseline(candidate, stable, 'makeQuickPanel');
   candidate = replaceFunctionWithBaseline(candidate, stable, 'onClickCapture');
+  // The preset-stream controls are Test-only. Their event wiring is covered
+  // by tle-stream-toggle.test.mjs; restore the Stable host event listeners here.
+  const streamingJQueryBlock = `const nativeStreamingJQuery = HOST_WIN.jQuery || HOST_WIN.$;
+  if (typeof nativeStreamingJQuery === 'function') {
+    const nativeStreamingDocument = nativeStreamingJQuery(HOST_DOC);
+    nativeStreamingDocument.on('input.tleNativeStreamingSync', '#stream_toggle', syncNativeStreamingToggleViews);
+    state.abort.signal.addEventListener('abort', () => {
+      nativeStreamingDocument.off('.tleNativeStreamingSync');
+    }, { once: true });
+  }
+`;
+  assert.equal(candidate.split(streamingJQueryBlock).length - 1, 1,
+    'Expected one namespaced native streaming listener block.');
+  candidate = candidate.replace(streamingJQueryBlock, '');
+  const streamingChange = `HOST_DOC.addEventListener('change', event => {
+    if (event.target?.id === 'stream_toggle') syncNativeStreamingToggleViews();
+    queueInfoRefresh();
+  }, { signal: state.abort.signal });`;
+  const stableChange = `HOST_DOC.addEventListener('change', queueInfoRefresh, { signal: state.abort.signal });`;
+  assert.equal(candidate.split(streamingChange).length - 1, 1);
+  candidate = candidate.replace(streamingChange, stableChange);
+  const streamingInput = `HOST_DOC.addEventListener('input', event => {
+    if (event.target?.id === 'stream_toggle') syncNativeStreamingToggleViews();
+    queueInfoRefresh();
+  }, { signal: state.abort.signal });`;
+  const stableInput = `HOST_DOC.addEventListener('input', queueInfoRefresh, { signal: state.abort.signal });`;
+  assert.equal(candidate.split(streamingInput).length - 1, 1);
+  candidate = candidate.replace(streamingInput, stableInput);
+  const streamingPreset = `HOST_WIN.addEventListener('preset_changed', () => {
+    syncNativeStreamingToggleViews();
+    queueInfoRefresh();
+  }, { signal: state.abort.signal });`;
+  const stablePreset = `HOST_WIN.addEventListener('preset_changed', queueInfoRefresh, { signal: state.abort.signal });`;
+  assert.equal(candidate.split(streamingPreset).length - 1, 1);
+  candidate = candidate.replace(streamingPreset, stablePreset);
   // Profiler wrappers are diagnostic-only. Compare the observer callbacks,
   // not the opt-in instrumentation adapters, across all seven wrapped observers.
   const observerWrappers = [
