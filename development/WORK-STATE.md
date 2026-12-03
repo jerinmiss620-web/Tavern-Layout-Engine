@@ -307,3 +307,12 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Added reasoning disclosure abort/restore on both frames and regression coverage (abort before each frame, normal finish, originally-open state), reasoning-cache no-op writes, actual-role auto-apply snapshot and same-role non-application tests.
 - Bounded lifecycle review: existing Core destroys layout/shortcut/floor/diagnostic RAFs, search observers and timers, native fold/workspace state and module resources; global-search observer remains deliberately unchanged (10.3 ms over the latest entire sample; retains highlight recovery). No unknown-timer attribution work.
 - CI blocker: GitHub API returned no pull_request/push workflow runs for earlier candidate heads, including PR merge ref, and local git access fails DNS. Full CI is not verified; do not merge or promote Stable until the new candidate passes. Resume from latest PR #95 head; no repeated source audit or user resampling.
+
+## 2026-12-04 · Organizer Resources Phase 2 workspace continuation
+
+- 当前唯一开发分支：`feat/organizer-resources-phase2-workspace-20261204`，基于已合并 PR #112–#114 的 main 后续基线；不要切回旧的 `feat/organizer-resources-module-20261204` 或混用其它 Organizer 试验分支。
+- Resource Catalog 已提供分组目录、归属、备份读取/替换、格式校验与失败回滚；Organizer Resources v1.1.0 已把三栏工作区迁入独立模块。
+- `organizer.resources` 不依赖 `organizer.content`。Core 只在 Content 模块可用时注入 API；缺失时保留资源/聊天文件管理并禁用查找替换。
+- Test Core v0.3.375 已固定不可变源码、禁用备份导入包和 changelog；`channels/test.json` 指向该 artifact。Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Permanent Bootstrap 1.0.6 未改。
+- 已补齐资源模块 1.1.0 的 manifest/verification 断言，并修复 Core build 测试中的未定义变量引用。当前 GitHub Actions 尚待最新分支提交的完整回归结果；失败项必须按日志逐项修复，不放宽不可变字节一致性检查。
+- **仍未完成 Organizer 全量拆分：**原生入口、父级抽屉与父子模块协调仍由 Core 承担。下一步是设计并实现独立 `organizer` 父模块；随后完成 PR/远程 Test 通道同步，再做 ST/TT 实机验收。不得晋升 Stable。

@@ -164,6 +164,15 @@ organizer                       整理侠父模块 / 原生抽屉
 
 其中 `organizer.content` 是较好的候选：现有 `OrganizerContent` 已采用宿主注入接口，控制器与 Batch Engine / Adapter / Storage / TT Runtime 分文件维护。迁移时必须继续复用整理侠原生搜索框、资源列表、分组筛选和选择状态，不得另建第二套资源管理界面。
 
+
+#### 2026-12-04 · Organizer Resources Phase 2 workspace extraction（Test-only）
+
+- 将 `organizer.resources` 从 1.0.0 升级到 1.1.0；独立模块现在拥有三栏资源工作区、背景图片管理、角色聊天文件批量管理，以及与资源整理并列的聊天文件/查找替换页面。
+- 分组目录、归属、备份导入/导出和校验继续通过 Core `resource-catalog` 服务访问；模块不复制一套分组存储。
+- `organizer.content` 改为可选能力：Core 仅在模块已加载时传入 API；Resources Manifest 不声明硬依赖。Content 未加载时，资源整理和聊天文件管理仍可用，只禁用查找替换入口。
+- 增加三栏工作区提取、模块生命周期和 Content 缺失场景测试；Test Core v0.3.375 是本阶段候选，Stable Core/Loader 与 Bootstrap 均不变。
+- **Organizer 仍未全量拆分。**原生入口、父级抽屉与模块协调仍由 Core 提供；下一步建立 `organizer` 父模块并验证独立生命周期。Test feed 仅在候选合并到 main 后由兼容通道同步；ST/TT 实机验收仍待进行。
+
 ### D. 其它独立候选
 
 | 候选模块 | 当前范围 | 可拆程度 | 处理建议 |
