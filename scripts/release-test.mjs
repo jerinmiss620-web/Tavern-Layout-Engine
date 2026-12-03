@@ -20,6 +20,25 @@ const writeJson = (path, value) => writeFileSync(join(ROOT, path), JSON.stringif
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
 const gitAt = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 const run = (command, args, cwd = ROOT) => execFileSync(command, args, { cwd, stdio: 'inherit' });
+
+function checkpointRelease(version, phase, status, completed, pending, nextStep) {
+  const args = [
+    'scripts/work-checkpoint.mjs', 'save',
+    '--task-id', 'test-release-v' + version,
+    '--task', 'Test Core v' + version + ' release',
+    '--phase', phase,
+    '--status', status,
+    '--completed', completed.join('|'),
+    '--pending', pending.join('|'),
+    '--next-step', nextStep,
+    '--guardrails', 'Stable Core unchanged|Stable Loader unchanged|Permanent Bootstrap 1.0.6 unchanged',
+    '--replace',
+  ];
+  if (process.env.TLE_PR_URL) args.push('--pr', process.env.TLE_PR_URL);
+  if (process.env.GITHUB_RUN_ID) args.push('--ci', 'GitHub Actions run ' + process.env.GITHUB_RUN_ID);
+  run(process.execPath, args);
+}
+
 const versionRE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 
 export function assertCandidateVersion(version, testVersion, stableVersion, developmentVersion) {
@@ -56,6 +75,18 @@ export function buildTestManifest(base, version, source, sourceCommit, notes, st
     notes: 'Test Core v' + version + '：' + summary
       + ' Stable Core ' + stableVersion + '、Stable Loader 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6 不变。',
   };
+}
+
+export function parseArtifactCommitMessage(message) {
+  return String(message || '').match(/^release\(test\): stage Core v(\d+\.\d+\.\d+) artifacts$/)?.[1] || null;
+}
+
+export function isArtifactReleaseCheckpoint(checkpoint) {
+  return Boolean(checkpoint
+    && typeof checkpoint.task_id === 'string'
+    && /^test-release-v\d+\.\d+\.\d+$/.test(checkpoint.task_id)
+    && checkpoint.phase === 'artifacts-pushed'
+    && /^[a-f0-9]{40}$/i.test(checkpoint.recorded_at_commit || ''));
 }
 
 export function createTestInstallerInfo(version, notes, stableVersion) {
@@ -99,7 +130,7 @@ function stageCandidate(version, notesPath, baseline) {
   assert.match(version || '', versionRE, 'Usage: npm run release:test -- X.Y.Z notes.md');
   const stable = json('latest.json');
   const developmentVersion = read('development/organizer/TLE.js')
-    .match(/Host Diagnostics 2\\.0 · v(\\d+\\.\\d+\\.\\d+)/)?.[1];
+    .match(/Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
   assert.ok(developmentVersion, 'Cannot determine the current Development Core version.');
   assertCandidateVersion(version, baseline.latest_version, stable.latest_version, developmentVersion);
   const directory = 'test-releases/v' + version;
@@ -134,7 +165,9 @@ function stageCandidate(version, notesPath, baseline) {
 function commitCandidateArtifacts(version) {
   git('add', 'development/organizer/TLE.js', 'test-releases/v' + version);
   git('commit', '-m', 'release(test): stage Core v' + version + ' artifacts');
-  return git('rev-parse', 'HEAD');
+  const commit = git('rev-parse', 'HEAD');
+  git('push', '-u', 'origin', 'HEAD');
+  return commit;
 }
 
 function commitCandidateManifest(base, version, source, sourceCommit, notes) {
@@ -143,6 +176,7 @@ function commitCandidateManifest(base, version, source, sourceCommit, notes) {
   writeJson('channels/test.json', manifest);
   git('add', 'channels/test.json');
   git('commit', '-m', 'release(test): pin Core v' + version + ' manifest');
+  git('push', '-u', 'origin', 'HEAD');
   return manifest;
 }
 
@@ -189,18 +223,93 @@ async function verifyRemoteFeed(manifest) {
   assert.equal(createHash('sha256').update(remoteSource, 'utf8').digest('hex'), remoteManifest.release.sha256);
 }
 
+function recoverUncheckpointedArtifactCommit() {
+  const version = parseArtifactCommitMessage(git('show', '-s', '--format=%s', 'HEAD'));
+  if (!version) return;
+  const checkpointPath = join(ROOT, 'development/WORK-STATE.json');
+  const existing = existsSync(checkpointPath) ? JSON.parse(readFileSync(checkpointPath, 'utf8')) : null;
+  if (existing?.task_id === 'test-release-v' + version && isArtifactReleaseCheckpoint(existing)) return;
+  const sourcePath = 'test-releases/v' + version + '/TLE.js';
+  const changelogPath = 'test-releases/v' + version + '/CHANGELOG.md';
+  assert.ok(existsSync(join(ROOT, sourcePath)), 'Artifact commit message found but its Core source is missing.');
+  assert.ok(existsSync(join(ROOT, changelogPath)), 'Artifact commit message found but its changelog is missing.');
+  const artifactCommit = git('rev-parse', 'HEAD');
+  git('push', '-u', 'origin', 'HEAD');
+  checkpointRelease(version, 'artifacts-pushed', 'in-progress',
+    ['Core source built', 'Immutable Test source, installer and changelog committed and pushed'],
+    ['Pinned Test manifest', 'Full regression', 'Compatibility feed', 'Remote byte verification'],
+    'Create and push the Test manifest pinned to the immutable artifact commit ' + artifactCommit + '.');
+}
+
+function resumeManifestAfterArtifactCommit() {
+  const checkpointPath = join(ROOT, 'development/WORK-STATE.json');
+  if (!existsSync(checkpointPath)) return;
+  const checkpoint = JSON.parse(readFileSync(checkpointPath, 'utf8'));
+  if (!isArtifactReleaseCheckpoint(checkpoint)) return;
+  assert.equal(checkpoint.branch, git('branch', '--show-current'),
+    'Interrupted Test release checkpoint belongs to a different branch. Refusing to resume it here.');
+  git('merge-base', '--is-ancestor', checkpoint.recorded_at_commit, 'HEAD');
+  const version = checkpoint.task_id.slice('test-release-v'.length);
+  const sourcePath = 'test-releases/v' + version + '/TLE.js';
+  const changelogPath = 'test-releases/v' + version + '/CHANGELOG.md';
+  assert.ok(existsSync(join(ROOT, sourcePath)), 'Artifact checkpoint exists but the immutable Core source is missing.');
+  assert.ok(existsSync(join(ROOT, changelogPath)), 'Artifact checkpoint exists but its changelog is missing.');
+  const source = read(sourcePath);
+  const notes = read(changelogPath).replace(/^# v[^\n]*\n*/, '').trim();
+  assert.ok(notes, 'Cannot resume Test release without its original changelog notes.');
+  let manifest = json('channels/test.json');
+  if (manifest.latest_version !== version) {
+    const compatibility = JSON.parse(git('show', 'origin/' + COMPAT_BRANCH + ':channels/test.json'));
+    const baseline = chooseTestManifest(manifest, compatibility);
+    const stableVersion = json('latest.json').latest_version;
+    const developmentVersion = read('development/organizer/TLE.js')
+      .match(/Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
+    assert.ok(developmentVersion, 'Cannot determine the Development Core version while resuming.');
+    assertCandidateVersion(version, baseline.latest_version, stableVersion, developmentVersion);
+    manifest = commitCandidateManifest(baseline, version, source, checkpoint.recorded_at_commit, notes);
+  }
+  verifyCandidateCommit(manifest);
+  checkpointRelease(version, 'manifest-pushed', 'in-progress',
+    ['Core source built', 'Immutable Test artifacts committed and pushed', 'Pinned Test manifest committed and pushed'],
+    ['Full regression', 'Compatibility feed', 'Remote byte verification'],
+    'Run the full regression suite and local Test channel verifier.');
+}
+
 async function syncExistingCandidate() {
   assertFeatureBranch();
   fetchRefs();
   git('merge-base', '--is-ancestor', 'origin/main', 'HEAD');
+  const priorCheckpoint = existsSync(join(ROOT, 'development/WORK-STATE.json'))
+    ? JSON.parse(read('development/WORK-STATE.json'))
+    : null;
+  if (priorCheckpoint?.task_id?.startsWith('test-release-v')
+    && priorCheckpoint.status === 'complete' && priorCheckpoint.phase === 'remote-verified'
+    && priorCheckpoint.branch === git('branch', '--show-current')) {
+    console.log('Test release v' + priorCheckpoint.task_id.slice('test-release-v'.length) + ' is already complete and remotely verified.');
+    return;
+  }
+  recoverUncheckpointedArtifactCommit();
+  resumeManifestAfterArtifactCommit();
   const manifest = json('channels/test.json');
   verifyCandidateCommit(manifest);
   run(process.execPath, ['scripts/test.mjs']);
   run(process.execPath, ['loader/verify-test-channel.mjs']);
+  checkpointRelease(manifest.latest_version, 'local-regression-passed', 'in-progress',
+    ['Candidate source and immutable artifact commit verified', 'Full npm test passed', 'Local Test channel verification passed'],
+    ['Compatibility feed synchronization', 'Remote byte verification', 'Remote Loader verification'],
+    'Synchronize the Test Loader 0.3.8 compatibility feed and verify the immutable remote source bytes.');
   git('push', '-u', 'origin', 'HEAD');
   syncCompatibilityFeed(manifest);
+  checkpointRelease(manifest.latest_version, 'compatibility-feed-pushed', 'in-progress',
+    ['Candidate source and immutable artifact commit verified', 'Full npm test passed', 'Local Test channel verification passed', 'Compatibility feed pushed'],
+    ['Remote byte verification', 'Remote Loader verification'],
+    'Verify the remote Test manifest, SHA-256, UTF-8 byte length and Loader channel.');
   await verifyRemoteFeed(manifest);
   run(process.execPath, ['loader/verify-test-channel.mjs', '--remote']);
+  checkpointRelease(manifest.latest_version, 'remote-verified', 'complete',
+    ['Candidate source and immutable artifact commit verified', 'Full npm test passed', 'Local Test channel verification passed', 'Compatibility feed pushed', 'Remote SHA-256 and byte length verified', 'Remote Loader verification passed'],
+    [],
+    'Open or update the feature PR; do not promote Stable until required host acceptance is complete.');
   console.log('Test Core v' + manifest.latest_version + ' is pinned, remotely verified and available through Test Loader 0.3.8.');
 }
 
@@ -213,22 +322,40 @@ async function publish(version, notesPath) {
   const baseline = chooseTestManifest(local, compatibility);
   const { source, notes } = stageCandidate(version, notesPath, baseline);
   const artifactCommit = commitCandidateArtifacts(version);
+  checkpointRelease(version, 'artifacts-pushed', 'in-progress',
+    ['Core source built', 'Immutable Test source, installer and changelog committed and pushed'],
+    ['Pinned Test manifest', 'Full regression', 'Compatibility feed', 'Remote byte verification'],
+    'Create and push the Test manifest pinned to the immutable artifact commit ' + artifactCommit + '.');
   const manifest = commitCandidateManifest(baseline, version, source, artifactCommit, notes);
   verifyCandidateCommit(manifest);
-
+  checkpointRelease(version, 'manifest-pushed', 'in-progress',
+    ['Core source built', 'Immutable Test artifacts committed and pushed', 'Manifest pinned to the immutable source commit and pushed'],
+    ['Full regression', 'Compatibility feed', 'Remote byte verification'],
+    'Run the full regression suite and local Test channel verifier.');
   run(process.execPath, ['scripts/test.mjs']);
   run(process.execPath, ['loader/verify-test-channel.mjs']);
-  git('push', '-u', 'origin', 'HEAD');
+  checkpointRelease(version, 'local-regression-passed', 'in-progress',
+    ['Core source built', 'Immutable Test artifacts committed and pushed', 'Pinned Test manifest committed and pushed', 'Full npm test passed', 'Local Test channel verification passed'],
+    ['Compatibility feed', 'Remote byte verification', 'Remote Loader verification'],
+    'Synchronize the Test Loader 0.3.8 compatibility feed.');
   syncCompatibilityFeed(manifest);
+  checkpointRelease(version, 'compatibility-feed-pushed', 'in-progress',
+    ['Core source built', 'Immutable Test artifacts committed and pushed', 'Pinned Test manifest committed and pushed', 'Full npm test passed', 'Local Test channel verification passed', 'Compatibility feed pushed'],
+    ['Remote byte verification', 'Remote Loader verification'],
+    'Verify the remote Test manifest, SHA-256, UTF-8 byte length and Loader channel.');
   await verifyRemoteFeed(manifest);
   run(process.execPath, ['loader/verify-test-channel.mjs', '--remote']);
+  checkpointRelease(version, 'remote-verified', 'complete',
+    ['Core source built', 'Immutable Test artifacts committed and pushed', 'Pinned Test manifest committed and pushed', 'Full npm test passed', 'Local Test channel verification passed', 'Compatibility feed pushed', 'Remote SHA-256 and byte length verified', 'Remote Loader verification passed'],
+    [],
+    'Open or update the feature PR; do not promote Stable until required host acceptance is complete.');
   console.log('Published Test Core v' + version + ' to the Test Loader 0.3.8 compatibility feed. Stable and Bootstrap were not changed.');
 }
 
 async function main() {
   const [first, second] = process.argv.slice(2);
-  if (first === 'sync') return syncExistingCandidate();
-  assert.ok(first && second, 'Usage: npm run release:test -- X.Y.Z notes.md  |  npm run release:test -- sync');
+  if (first === 'sync' || first === 'resume') return syncExistingCandidate();
+  assert.ok(first && second, 'Usage: npm run release:test -- X.Y.Z notes.md  |  npm run release:test -- resume');
   return publish(first, second);
 }
 

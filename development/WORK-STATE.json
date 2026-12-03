@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-04T04:43:00+08:00",
+  "repository": "jerinmiss620-web/Tavern-Layout-Engine",
+  "task_id": "organizer-resources-20261204",
+  "task": "Organizer Resources module extraction, followed by complete Organizer Core separation",
+  "branch": "feat/organizer-resources-module-20261204",
+  "base_commit": "bded9c720e666f3ef264401198ebaabd463e550a",
+  "recorded_at_commit": "c2a73f9cc6ad576d06244fa220700b90bcb73b07",
+  "phase": "phase1-module-extraction-ci-passed",
+  "status": "in-progress",
+  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/112",
+  "ci": "Push CI run 47197243619 passed full regression and Core build. PR #112 CI pending; remote immutable module hash verification is gated on merge.",
+  "completed": [
+    "Background catalog and deletion moved to Test-only organizer.resources module",
+    "Character chat-file search and bulk deletion moved to Test-only organizer.resources module",
+    "Active global/chat-locked backgrounds and current chat protected",
+    "Group chats excluded; default chat pointer repair, native CHAT_DELETED event and Gallery pin cleanup covered",
+    "Module lifecycle uses AbortSignal leases and teardown",
+    "Module jsdom tests and Core boundary guard added",
+    "Test Core v0.3.372 and organizer.resources@1.0.0 pinned on feature branch",
+    "Push CI run 47197243619 passed"
+  ],
+  "pending": [
+    "Pass PR #112 full validation after main integration",
+    "Merge the Test-only module pin to main, then verify remote immutable module hash and synchronize Test compatibility feed",
+    "Extend resource-catalog with safe group read/write/backup operations",
+    "Move the three-pane Organizer resource workspace into organizer.resources",
+    "Introduce organizer parent module coordinating organizer.resources and organizer.content",
+    "Keep Stable channel and Bootstrap unchanged"
+  ],
+  "next_step": "Run PR #112 CI on the merged branch head. After it passes, merge the candidate, verify module source SHA/UTF-8 bytes remotely, and only then synchronize the Test Loader compatibility feed.",
+  "guardrails": [
+    "Stable Core 0.3.369 remains unchanged",
+    "Stable Loader 0.3.9 remains unchanged",
+    "Test Loader 0.3.8 remains unchanged until remote pin verification passes",
+    "Permanent Bootstrap 1.0.6 remains unchanged",
+    "Background images stay out of Information Station quick-switch",
+    "Do not claim the full Organizer split is complete until group storage, workspace and parent module are migrated"
+  ]
+}
