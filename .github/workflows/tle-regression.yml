@@ -17,6 +17,11 @@ jobs:
       - run: npm ci
       - name: Full-source update simulation, compatibility and publication guards
         run: npm test
+      - name: Verify main Test-candidate baseline guards on PR
+        if: github.event_name == 'pull_request' && github.base_ref == 'main'
+        run: |
+          env -u GITHUB_HEAD_REF GITHUB_REF=refs/heads/main node tests/tle-companion-initialization.test.mjs
+          env -u GITHUB_HEAD_REF GITHUB_REF=refs/heads/main node tests/tle-core-stable-equivalence.test.mjs
       - name: Verify main-branch baseline checks before promotion
         if: github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/fix/'))
         run: |
