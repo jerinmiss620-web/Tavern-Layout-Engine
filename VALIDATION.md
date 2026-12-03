@@ -5,6 +5,14 @@
 - 性能边界：自动模式关闭时无自动隐藏监听器；开启时仅两个原生事件监听器。没有新增轮询、常驻定时器或 MutationObserver；消息删除时按需触发一次串行整理。原有隐藏楼层保护观察器仍只观察 `is_system` 属性变化。
 - 只更新 Stable API v2 的楼层侠固定引用；Stable Core 保持 v0.3.369，Stable Loader v0.3.9、Test Loader v0.3.8、Bootstrap 1.0.6 不变。legacy `modules/stable.json` 保持原样，以兼容旧 Core。
 
+## 2026-12-03 · Stable 楼层侠发布与仓库分支清理完成
+
+- PR #104 将楼层侠 1.0.11 晋升至 Stable API v2，合并 Commit `3f9d2815b4b3684757d7eb76bed25921ddb9ae95`；候选 CI `47087293042`、合并后 main CI `47087574083`、Test Loader 0.3.8 feed sync `47087573929` 全部通过。
+- PR #105 仅清理已合并的楼层侠开发分支，合并 Commit `3f54b8aab39dd1041ce0a447c1c0ad7944eefd97`；候选 CI `47088252058`、合并后 main CI `47088477669`、Test Loader feed sync `47088477739` 全部通过。
+- 一次性精确 SHA / 已合并 PR / 无开放 PR 检查的分支清理运行 `47088477640` 成功，删除 5 个已合并分支（#101–#105）；临时清理工作流自删除。
+- 保留 `integration/phase-3.6.3-scroll-bottom-20261130`，它是 Test Loader 0.3.8 的兼容更新 feed；同时保留历史归档、旧 TT ChatSurface 兼容分支及所有仍有未合并工作的性能、诊断和功能候选分支。
+- 最终 Stable API v2 仅更新 `session.floor@1.0.11`。Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6 与 legacy manifest 保持不变。
+
 ## 2026-12-03 · 固定安装契约恢复
 
 - 撤回错误发布的 Bootstrap 1.0.7 安装入口及其专用回归；1.0.6 原始 JS/JSON 不变，Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8 及清单不变。
