@@ -6,14 +6,13 @@
 - PR #109 merged the Test release workflow; PR #111 merged durable checkpoints. `npm run checkpoint -- save|show|resume|push` records branch/base/source SHA, phase, CI, completed/pending work and one exact next step.
 - **Release-gate defect found and fixed in draft PR #115:** both fresh Test publication and `npm run release:test -- sync` now wait for the `TLE release regression checks` push run on the exact current candidate HEAD. A missing run, pending run, failed run, wrong SHA or PR-only success fails closed and cannot advance the Test compatibility feed.
 - Added unit tests for missing, pending, failed, wrong-commit, PR-only and rerun-attempt status selection; mocked-fetch tests for the wait helper; and structural assertions that both publish/sync gate before feed synchronization. Updated `RELEASING.md` with the CI-before-feed contract.
-- Added `tests/tle-stream-toggle-browser.test.mjs` using Playwright/Chromium to execute the real Core streaming helpers, click the two checkboxes, verify native state/save, asynchronous preset input, teardown and TT parked-panel fallback. Added `npm run test:browser` and required Chromium install/browser-test steps to GitHub Actions.
-- The first Playwright CI attempt exposed that the generic `npm test` discovery loop also picked up the browser-only test before Chromium installation. The runner now excludes that dedicated file; CI installs Chromium and runs it separately. No Test Feed update occurred.
-- Source commit `1d4cd2ff97400a4f09a502d4462c9a62fae5b51a` passed push CI `47215379852`; release-gate tests passed `47215944462` and `47216047666`. Playwright runner fix commit `d5b8c7622b86dbda7a4d66d322abbc8c361dbec3` is awaiting fresh CI.
-- **Still pending:** separate ST and TT 2.4 real-device acceptance. Neither jsdom nor Chromium may be reported as device acceptance.
+- Added `tests/tle-stream-toggle-browser.test.mjs` using Playwright/Chromium to execute the real Core streaming helpers, click the two controls, verify native state/save, asynchronous preset input, teardown and TT parked-panel fallback. Added `npm run test:browser` and required Chromium install/browser-test steps to GitHub Actions.
+- First Playwright CI attempt revealed the generic `npm test` discovery loop also picked up the browser-only test before Chromium installation; the runner now excludes it. Chromium installation then succeeded, but the first browser run used ID selectors while the actual helper sets CSS classes. Corrected selectors in `1f38ec0a8d788f8ea35fd60d7344ae5d86b84dc4`; no Test Feed update occurred.
+- **Still pending:** Playwright rerun and separate ST / TT 2.4 real-device acceptance. Neither jsdom nor Chromium may be reported as device acceptance.
 - Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.8 and Permanent Bootstrap 1.0.6 remain unchanged.
 - **Parked, not discarded:** Organizer Phase 2 remains on `feat/organizer-resources-phase2-workspace` at `3374ec6338da00390f232b83c11cc5bfc0c75256`; push CI run `47213208020` passed. Next: Resource Catalog group-state read/write/backup APIs, then workspace migration and the Organizer parent module.
 
-**Single next step:** verify this checkpoint's full push CI, including the standalone Playwright/Chromium run.
+**Single next step:** verify the corrected Playwright browser test on the new exact push CI commit.
 
 ---
 
