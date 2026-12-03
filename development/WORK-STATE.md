@@ -1,3 +1,20 @@
+## 2026-12-04 · First engineering-process acceptance — streaming controls (original PR #107, clean PR #108)
+
+- Original PR #107 is a stale 49-commit Draft. It was replaced by clean PR #108, which is merged at `06f64d9ad05d569c5b62faa88467b5c8cb0ee634`; do not use the old #107 branch as a merge candidate.
+- The streaming controls and the jsdom runtime test are already in current Development Core / Test candidate v0.3.372. Do not rebuild or re-audit the completed feature implementation.
+- PR #108 CI run `47172447088` passed. Main post-merge runs `47213083468` and `47213083403` passed full regression, Test artifact verification, Stable API v2 verification and update-chain replay.
+- PR #109 merged the Test release workflow: immutable artifacts, pinned manifest, `npm run release:test -- sync` recovery, remote SHA-256 and UTF-8 byte verification.
+- PR #111 merged durable checkpoints: `npm run checkpoint -- save|show|resume|push`, with branch/ancestry checks and immediate push of the checkpoint commit.
+- **Remaining P0 defect:** `scripts/release-test.mjs` currently performs local tests and then synchronizes the Test compatibility feed without requiring GitHub Actions success for the exact candidate source commit. This violates the intended CI-before-feed gate. Fix this before claiming the release workflow is complete.
+- **Remaining P0 verification:** add Playwright/Chromium interaction tests for actual checkbox clicks and cross-view synchronization, and make them required in CI. Existing jsdom tests are useful but are not a real browser interaction test.
+- **Device acceptance remains separate:** ST and TT 2.4 must each verify both switches, asynchronous preset changes and TT parked native settings persistence. CI must never mark device acceptance as passed.
+- Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.8 and Permanent Bootstrap 1.0.6 remain unchanged.
+- **Parked, not discarded:** Organizer Phase 2 remains on `feat/organizer-resources-phase2-workspace` at `3374ec6338da00390f232b83c11cc5bfc0c75256`; push CI run `47213208020` passed. Its next task is Resource Catalog group-state read/write/backup APIs, then workspace migration and the Organizer parent module.
+
+**Single next step:** gate Test compatibility-feed synchronization on a successful GitHub Actions run for the exact immutable candidate commit, and add a regression test proving pending/failed CI cannot publish the feed.
+
+---
+
 # Durable development checkpoints · 2026-12-04
 
 The machine-readable active task record is `development/WORK-STATE.json`. The historical notes below remain useful context, but the JSON checkpoint is the authoritative source for the current branch, base SHA, recorded source SHA, phase, CI, completed work, pending work and the one next step.
