@@ -8,8 +8,8 @@
 
 ## 2026-12-03 · 楼层侠 1.0.9 · 可选自动快速隐藏（Test 模块候选）
 
-- 「快速隐藏」标题右侧新增默认关闭的「自动隐藏」复选框；复用现有「保留最新 X 层」数量，AI 正常响应结束或停止后，仅在聊天新增消息时执行一次快速隐藏。
-- 排除 quiet、impersonate 与 dry-run 生成；手动快速隐藏逻辑保持不变。自动模式关闭或模块卸载时解除事件监听，不使用轮询或新增 MutationObserver。
+- 「快速隐藏」标题右侧新增默认关闭的「自动隐藏」复选框；复用现有「保留最新 X 层」数量。酒馆记录到新的 AI 消息（MESSAGE_RECEIVED）后，自动执行一次快速隐藏，始终维持最近 X 层可见。
+- 仅监听 MESSAGE_RECEIVED；同一楼层的重复事件不会重复隐藏。自动模式关闭或模块卸载时解除监听；手动快速隐藏保持不变，不使用轮询或新增 MutationObserver。
 - 仅升级 Test Manifest 中的 session.floor 1.0.9；Stable Manifest 保持 1.0.8，Core、Loader 与 Bootstrap 均不变。
 
 ## 2026-12-03 · Stable Loader Runtime v0.3.9 · 可变清单陈旧 CDN 修复
