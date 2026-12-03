@@ -244,5 +244,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "12 个模块：9 个生产模块与 3 个 Test-only 模块（HD Avatar、Core Services Smoke、Organizer Resources）。Organizer Resources 1.0.0 将背景图片管理和角色聊天文件批量管理移出 Core；Stable API v2 不变。Test Loader 0.3.8 使用独立测试通道。"
+  "notes": "12 个模块：9 个生产模块与 3 个 Test-only 模块（HD Avatar、Core Services Smoke、Organizer Resources）。Organizer Resources 1.1.0 将背景图片管理、角色聊天文件批量管理及三栏资源工作区移出 Core；Organizer Content 是可选功能模块，不形成硬依赖。Stable API v2 不变。Test Loader 0.3.8 使用独立测试通道。"
 }

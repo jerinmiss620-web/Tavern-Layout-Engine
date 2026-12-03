@@ -185,6 +185,28 @@ workspace.destroy();
 assert.equal(body.querySelector('.tle-organizer-workspace'), null);
 assert.equal(module.api.getStatus().activeInstances, 0,
   'Destroying the workspace must release the workspace and embedded page leases');
+
+// Organizer Content is optional: disabling it must not disable resource management.
+const contentCreateCount = calls.filter(call => call[0] === 'contentCreate').length;
+const resourcesOnlyWorkspace = module.api.createResourceWorkspace({
+  organizerPanel: panel,
+  body,
+  current,
+  isCurrentPanel: () => !panelController.signal.aborted,
+  contentAPI: null,
+});
+await new Promise(resolve => window.setTimeout(resolve, 0));
+await new Promise(resolve => window.setTimeout(resolve, 0));
+assert.ok(body.querySelector('.tle-organizer-workspace'),
+  'The resource workspace must still mount without Organizer Content');
+assert.equal(panel.querySelector('[data-organizer-view="findreplace"]').disabled, true,
+  'Only the find/replace tab should be disabled when Organizer Content is unavailable');
+assert.match(body.querySelector('.tle-organizer-findreplace-page').textContent,
+  /内容查找模块未能加载；资源整理功能仍可使用/);
+assert.equal(calls.filter(call => call[0] === 'contentCreate').length, contentCreateCount,
+  'The optional Content API must not be invoked when unavailable');
+resourcesOnlyWorkspace.destroy();
+assert.equal(module.api.getStatus().activeInstances, 0);
 panelController.abort();
 module.destroy();
 moduleController.abort();
