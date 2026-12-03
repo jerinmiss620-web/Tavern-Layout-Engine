@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.374",
+  "latest_version": "0.3.375",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.374",
-    "source_path": "test-releases/v0.3.374/TLE.js",
-    "source_commit": "6e840cc11c065527036b046395567410bd9f45a2",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6e840cc11c065527036b046395567410bd9f45a2/test-releases/v0.3.374/TLE.js",
-    "changelog_path": "test-releases/v0.3.374/CHANGELOG.md",
-    "sha256": "5d92a263d90a29e1bb8034dd4eb757b6d09e5105bb95ace2bb0d0c1e02ae2852",
-    "size_bytes": 947647
+    "version": "0.3.375",
+    "source_path": "test-releases/v0.3.375/TLE.js",
+    "source_commit": "8de30e43d25fc8d12eb70424a0ec3584d694902f",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8de30e43d25fc8d12eb70424a0ec3584d694902f/test-releases/v0.3.375/TLE.js",
+    "changelog_path": "test-releases/v0.3.375/CHANGELOG.md",
+    "sha256": "08fa16b282558bfe4f6c74bc1186ce08b986d7fd0cfb51064996535782a690dd",
+    "size_bytes": 947774
   },
-  "status": "TEST Core v0.3.374 · Organizer workspace module v1.1.0",
+  "status": "TEST Core v0.3.375 · Organizer Resources v1.1.0 · Content optional",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.374：Organizer 三栏资源工作区迁移至 organizer.resources v1.1.0；Core 改为薄桥接，分组与备份通过 Resource Catalog，内容页依赖 organizer.content，新增工作区生命周期测试。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Permanent Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.375：Core 将可用的 Organizer Content API 作为可选能力传入 Organizer Resources；内容模块缺失时，三栏资源整理与聊天文件管理仍可使用，仅禁用查找替换入口。Organizer Resources v1.1.0 独立拥有三栏工作区，分组与备份通过 Resource Catalog 服务。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Permanent Bootstrap 1.0.6 不变。"
 }
