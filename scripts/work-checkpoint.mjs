@@ -169,6 +169,9 @@ function save(options) {
   const { branch, baseCommit } = assertProjectBranch();
   const old = existsSync(join(ROOT, CHECKPOINT_PATH)) ? readCheckpoint() : null;
   const taskId = nonEmpty(options.taskId, '--task-id');
+  if (old && old.branch !== branch && !options.replace) {
+    throw new Error('An unfinished checkpoint belongs to branch "' + old.branch + '". Resume it there or pass --replace after deliberately switching branches.');
+  }
   if (old && old.task_id !== taskId && old.status !== 'complete' && !options.replace) {
     throw new Error('An unfinished checkpoint "' + old.task_id + '" exists. Resume it or pass --replace after deliberately switching tasks.');
   }
@@ -209,7 +212,7 @@ function save(options) {
 function resume() {
   assertCleanTree();
   const checkpoint = readCheckpoint();
-  const branch = git('branch', '--show-current');
+  const { branch } = assertProjectBranch();
   const head = git('rev-parse', 'HEAD');
   assertResumeCompatible(checkpoint, { branch, head }, (ancestor, descendant) => {
     try {
@@ -227,7 +230,7 @@ function resume() {
 function pushCheckpoint() {
   assertCleanTree();
   const checkpoint = readCheckpoint();
-  const branch = git('branch', '--show-current');
+  const { branch } = assertProjectBranch();
   assert.equal(branch, checkpoint.branch,
     'Current branch differs from the saved checkpoint. Refusing to push another branch.');
   git('push', '-u', 'origin', 'HEAD');
