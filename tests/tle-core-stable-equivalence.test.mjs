@@ -37,17 +37,25 @@ function normalizeExpectedUiCandidate(candidate, stable) {
   candidate = replaceFunctionWithBaseline(candidate, stable, 'updateInfoStation');
   candidate = replaceFunctionWithBaseline(candidate, stable, 'makeQuickPanel');
   candidate = replaceFunctionWithBaseline(candidate, stable, 'onClickCapture');
-  // The profiler wrapper is diagnostic-only; Stable-equivalence compares the
-  // observer callback itself, not the opt-in instrumentation adapter.
-  const observerOpen = "new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.chat-shortcut.body', records => {";
-  const observerOpenCount = candidate.split(observerOpen).length - 1;
-  if (observerOpenCount) {
-    assert.equal(observerOpenCount, 1, 'Expected one instrumented Core Chat Shortcut observer.');
-    const observerClose = "  }));\n\n  state.chatShortcutObserver.observe(HOST_DOC.body";
-    assert.equal(candidate.split(observerClose).length - 1, 1,
-      'Expected the matching instrumented Core Chat Shortcut observer close.');
-    candidate = candidate.replace(observerOpen, 'new HOST_WIN.MutationObserver(records => {');
-    candidate = candidate.replace(observerClose, '  });\n  state.chatShortcutObserver.observe(HOST_DOC.body');
+  // Profiler wrappers are diagnostic-only. Compare the observer callbacks,
+  // not the opt-in instrumentation adapters, across all seven wrapped observers.
+  const observerWrappers = [
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.global-search.body', records => {", "new HOST_WIN.MutationObserver(records => {", "      }));\n      search.observer.observe(HOST_DOC.body", "      });\n      search.observer.observe(HOST_DOC.body", "global search"],
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.chat-shortcut.body', records => {", "new HOST_WIN.MutationObserver(records => {", "  }));\n\n  state.chatShortcutObserver.observe(HOST_DOC.body", "  });\n  state.chatShortcutObserver.observe(HOST_DOC.body", "chat shortcut"],
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.layout.body', records => {", "new HOST_WIN.MutationObserver(records => {", "  }));\n  state.observer.observe(HOST_DOC.body", "  });\n  state.observer.observe(HOST_DOC.body", "layout"],
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.preset-folds.body', records => {", "new HOST_WIN.MutationObserver(records => {", "  }));\n  presetFoldObserver.observe(HOST_DOC.body", "  });\n  presetFoldObserver.observe(HOST_DOC.body", "preset folds"],
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.theme-controls.body', (records) => {", "new HOST_WIN.MutationObserver((records) => {", "  }));\n  state.themeObserver.observe(HOST_DOC.body", "  });\n  state.themeObserver.observe(HOST_DOC.body", "theme controls"],
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.advanced-formatting.body', records => {", "new HOST_WIN.MutationObserver(records => {", "  }));\n  advancedFormattingInitObserver.observe(settingsMutationRoot", "  });\n  advancedFormattingInitObserver.observe(settingsMutationRoot", "advanced formatting"],
+    ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.reasoning-format.body', records => {", "new HOST_WIN.MutationObserver(records => {", "  }));\n  reasoningFormatObserver.observe(settingsMutationRoot", "  });\n  reasoningFormatObserver.observe(settingsMutationRoot", "reasoning format"],
+  ];
+  for (const [open, openReplacement, close, closeReplacement, label] of observerWrappers) {
+    const openCount = candidate.split(open).length - 1;
+    const closeCount = candidate.split(close).length - 1;
+    assert.equal(openCount, closeCount, 'Profiler observer wrapper boundaries must stay paired: ' + label);
+    if (openCount === 1) {
+      candidate = candidate.replace(open, openReplacement);
+      candidate = candidate.replace(close, closeReplacement);
+    }
   }
   candidate = removeStreamingHelperRegion(candidate);
   return candidate;
