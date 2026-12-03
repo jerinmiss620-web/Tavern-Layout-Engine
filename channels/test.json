@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.372",
+  "latest_version": "0.3.373",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.372",
-    "source_path": "test-releases/v0.3.372/TLE.js",
-    "source_commit": "a1b724dc6ae9af78a3d45d746c7f4e2e564c413f",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a1b724dc6ae9af78a3d45d746c7f4e2e564c413f/test-releases/v0.3.372/TLE.js",
-    "changelog_path": "test-releases/v0.3.372/CHANGELOG.md",
-    "size_bytes": 1020182,
-    "sha256": "67a4275a631f4471f2b31ccc19bc002263d4c7c898f30574e5d1438ec6a5f5a1"
+    "version": "0.3.373",
+    "source_path": "test-releases/v0.3.373/TLE.js",
+    "source_commit": "016a682e7a4be25b9a63264f9f919ac68a463e59",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/016a682e7a4be25b9a63264f9f919ac68a463e59/test-releases/v0.3.373/TLE.js",
+    "changelog_path": "test-releases/v0.3.373/CHANGELOG.md",
+    "sha256": "02f63001ca3f7408acd9bae48dad7e6561ab7f520d29ed36bc018c988b5cce9d",
+    "size_bytes": 1026806
   },
-  "status": "TEST Core v0.3.372 · Organizer Resources 独立模块接线；背景图片与聊天文件管理移出 Core。",
+  "status": "TEST Core v0.3.373 · Resource Catalog group-state API",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.372：Organizer Resources 1.0.0 Test-only，独立负责背景图片目录/删除与角色聊天文件管理；Core 仅保留模块接线和共享 Resource Catalog / Quick Picker。整理侠分组 UI、分组存储与父级抽屉仍在 Core，尚未完成全量 Organizer 拆分。Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Permanent Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.373：Resource Catalog 增加按分类读取/写入整理分组、完整备份读取/替换、严格校验、回读验证和失败回滚。Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Permanent Bootstrap 1.0.6 不变。"
 }
