@@ -42,7 +42,10 @@ assert.ok(picker.includes("module === 'preset'"));
 assert.ok(picker.includes("createNativeStreamingToggle('tle-quick-stream-toggle', '流式输出')"));
 assert.ok(picker.includes('heading.append(headingTitle)'));
 assert.ok(picker.includes('heading.append(headingActions, closeButton)'));
-assert.ok(source.includes("if (target.closest('.tle-info-stream-toggle'))"));
+const navigationClick = functionBlock('onClickCapture');
+assert.ok(navigationClick.includes("if (target.closest('.tle-info-stream-toggle')) return;"));
+assert.ok(!navigationClick.includes("if (target.closest('.tle-info-stream-toggle')) {\\n      event.stopPropagation()"),
+  'The info-station switch must receive its native checkbox click/default action.');
 
 const style = functionBlock('createStyle');
 assert.ok(style.includes('tle-info-item[data-info-item="preset"]'));
