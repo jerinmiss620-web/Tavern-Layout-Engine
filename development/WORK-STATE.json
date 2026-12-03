@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-04T06:05:00+08:00",
+  "updated_at": "2026-12-04T06:06:00+08:00",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "pr107-process-acceptance-20261204",
   "task": "Complete the first engineering-process acceptance using the streaming-toggle task originally tracked by PR #107 and cleanly delivered in PR #108",
   "branch": "feat/pr107-process-acceptance-20261204",
   "base_commit": "cb0872ca5f9a0c16280561b1a4a776f25e48c794",
-  "recorded_at_commit": "b78cd9cdd3f4b6bb20ad2479bebc906c68853f8c",
-  "phase": "exact-ci-gate-regression-tests-ci-pending",
+  "recorded_at_commit": "0e30b7340789899d812bf9bea74e51d40612fcee",
+  "phase": "ci-gate-test-import-fixed-ci-pending",
   "status": "ci-pending",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/108",
-  "ci": "Source commit 1d4cd2ff97400a4f09a502d4462c9a62fae5b51a passed full push CI run 47215379852. Added direct tests for waitForSuccessfulCandidateWorkflow success/failure/pending behavior and structural ordering assertions proving both publish and sync call the exact-commit gate before feed synchronization. Test commit b78cd9cdd3f4b6bb20ad2479bebc906c68853f8c is awaiting push CI; checkpoint commit will trigger a fresh full regression.",
+  "ci": "Exact-commit gate source passed push CI run 47215379852. Expanded tests commit b78cd9cdd3f4b6bb20ad2479bebc906c68853f8c failed run 47215680142 because the new structural assertion used readFileSync without importing it. Fixed the missing import in source commit 0e30b7340789899d812bf9bea74e51d40612fcee. No Test compatibility feed synchronization occurred. The checkpoint commit triggers a fresh full regression.",
   "completed": [
     "Original PR #107 was replaced by clean PR #108; PR #108 merged at 06f64d9ad05d569c5b62faa88467b5c8cb0ee634",
     "Streaming controls and jsdom runtime test are present in the current Development Core and Test candidate v0.3.372",
@@ -24,16 +24,17 @@
     "Updated RELEASING.md with the mandatory CI-before-feed contract",
     "Exact-commit CI gate source change passed full push CI run 47215379852",
     "Added mocked-fetch tests for waitForSuccessfulCandidateWorkflow success, failure and pending outcomes",
-    "Added structural regression checks that both publish and sync wait for CI before compatibility-feed synchronization"
+    "Added structural regression checks that both publish and sync wait for CI before compatibility-feed synchronization",
+    "Fixed CI-detected missing readFileSync import in the new release gate test; feed remained unchanged"
   ],
   "pending": [
-    "Pass full npm test CI on the expanded test commit and its checkpoint commit",
+    "Pass full npm test CI on the fixed test commit and its checkpoint commit",
     "Open a focused draft PR for the exact-commit Test feed CI gate",
     "Add Playwright/Chromium interaction tests for the actual streaming controls and wire them into CI",
     "Complete separate real-device ST and TT 2.4 acceptance for both switches, async preset changes and TT parked native settings behavior",
     "After PR108 process acceptance, resume Organizer Phase 2 from feat/organizer-resources-phase2-workspace at 3374ec6338da00390f232b83c11cc5bfc0c75256"
   ],
-  "next_step": "Wait for full push CI on the expanded test commit/checkpoint. If green, open a focused draft PR for the exact-commit feed gate; keep Playwright and device acceptance as explicit remaining gates.",
+  "next_step": "Wait for the full push CI run on this checkpoint commit. Confirm the new release automation tests pass; if green, open a focused draft PR for the CI-before-feed gate.",
   "guardrails": [
     "Do not repeat completed PR108/109/111 work or rebuild the streaming feature from scratch",
     "Do not use the obsolete 49-commit PR #107 branch as a merge candidate; PR #108 is the clean merged delivery",
