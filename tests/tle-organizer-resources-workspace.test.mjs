@@ -197,6 +197,13 @@ const resourcesOnlyWorkspace = module.api.createResourceWorkspace({
 });
 await new Promise(resolve => window.setTimeout(resolve, 0));
 await new Promise(resolve => window.setTimeout(resolve, 0));
+console.log('[Organizer Resources optional Content diagnostic]', JSON.stringify({
+  aborted: panelController.signal.aborted,
+  activeInstances: module.api.getStatus().activeInstances,
+  returnedResourcePage: resourcesOnlyWorkspace.resourcePage?.outerHTML?.slice(0, 600),
+  bodyHTML: body.innerHTML.slice(0, 2400),
+  panelHTML: panel.innerHTML.slice(0, 3200),
+}));
 assert.ok(body.querySelector('.tle-organizer-workspace'),
   'The resource workspace must still mount without Organizer Content');
 assert.equal(panel.querySelector('[data-organizer-view="findreplace"]').disabled, true,
