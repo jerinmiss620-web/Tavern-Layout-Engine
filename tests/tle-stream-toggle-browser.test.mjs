@@ -70,8 +70,8 @@ try {
     }, { once: true });
   });
 
-  const info = page.locator('#tle-info-stream-toggle input');
-  const picker = page.locator('#tle-quick-stream-toggle input');
+  const info = page.locator('.tle-info-stream-toggle input');
+  const picker = page.locator('.tle-quick-stream-toggle input');
   assert.equal(await info.isChecked(), true);
   assert.equal(await picker.isChecked(), true);
   assert.equal(await info.isDisabled(), false);
@@ -117,7 +117,7 @@ try {
     const parked = window.streamingHelpers.createNativeStreamingToggle('tle-parked-stream-toggle', '流式输出');
     document.body.append(parked);
   });
-  const parked = page.locator('#tle-parked-stream-toggle input');
+  const parked = page.locator('.tle-parked-stream-toggle input');
   assert.equal(await parked.isChecked(), false);
   await parked.check();
   assert.equal(await page.evaluate(() => window.__context.chatCompletionSettings.stream_openai), true);
@@ -130,7 +130,7 @@ try {
     const unavailable = window.streamingHelpers.createNativeStreamingToggle('tle-unavailable-stream-toggle', '流式输出');
     document.body.append(unavailable);
   });
-  assert.equal(await page.locator('#tle-unavailable-stream-toggle input').isDisabled(), true);
+  assert.equal(await page.locator('.tle-unavailable-stream-toggle input').isDisabled(), true);
   console.log('TLE Playwright browser interaction: real clicks, native state/save, async preset input, dual-view sync, teardown and TT parked-panel fallback passed.');
 } finally {
   await browser.close();
