@@ -190,7 +190,7 @@ assert.match(resourcesModule, /\/api\/chats\/delete/);
 assert.match(resourcesModule, /isCurrentChat\(entry, activeAvatar, activeChatId\)/);
 assert.match(resourcesModule, /当前打开的聊天受保护/);
 assert.match(resourcesModule, /scriptModule\.deleteCharacterChatByName\(characterId, entry\.chatName\)/);
-assert.match(resourcesModule, /scriptModule\?\.unshallowCharacter\(characterId\)/);
+assert.match(resourcesModule, /scriptModule\.unshallowCharacter\(characterId\)/);
 assert.match(resourcesModule, /chatMetadata\?\.custom_background/);
 assert.match(resourcesModule, /getBackgroundPath/);
 assert.match(resourcesModule, /updateDefaultChatPointer\(entry\.avatar, nextName, pageSignal\)/);
