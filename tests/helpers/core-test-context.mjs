@@ -102,15 +102,7 @@ export function normalizePerformanceSamplerOverlay(source, referenceSource = nul
     ["new HOST_WIN.MutationObserver(performanceSampler.wrapObserver('core.reasoning-format.body', records => {", "new HOST_WIN.MutationObserver(records => {", "reasoning format open"],
     ["  }));\n  reasoningFormatObserver.observe(settingsMutationRoot", "  });\n  reasoningFormatObserver.observe(settingsMutationRoot", "reasoning format close"],
   ];
-  for (const [open, openReplacement, close, closeReplacement, label] of observerWrappers) {
-    const openCount = count(normalized, open);
-    const closeCount = count(normalized, close);
-    assert.equal(openCount, closeCount, 'Profiler observer wrapper boundaries must stay paired: ' + label);
-    if (openCount === 1) {
-      replace(open, openReplacement, label + ' open');
-      replace(close, closeReplacement, label + ' close');
-    }
-  }
+  for (const [before, after, label] of observerWrappers) replace(before, after, label);
   replace(
     "  function scan() {\n    return performanceSampler.measure('core.layout.scan', scanImpl);\n  }\n\n  function scanImpl() {",
     '  function scan() {',
