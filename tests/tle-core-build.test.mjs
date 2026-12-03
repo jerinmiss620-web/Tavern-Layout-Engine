@@ -114,7 +114,7 @@ assert.match(developmentCore, /moduleKernel\.getAPI\('organizer\.content'\)/,
   'Core should pass the optional Organizer Content API when it is available');
 assert.ok(organizerResourcesManifest?.permissions?.includes('services:resource-catalog') && organizerResourcesManifest?.permissions?.includes('services:quick-ui'),
   'Organizer Resources must declare the Core services used by its workspace');
-assert.equal(organizerResourcesManifest.version, '1.1.2');
+assert.equal(organizerResourcesManifest.version, '1.1.3');
 assert.match(developmentCore, /resources\.createResourceWorkspace/,
   'Core must delegate the three-pane resource workspace to Organizer Resources');
 assert.doesNotMatch(developmentCore, /const workspace = quickNode\('div', 'tle-organizer-workspace'\)/,
