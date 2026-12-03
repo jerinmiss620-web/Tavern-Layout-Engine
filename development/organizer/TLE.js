@@ -7260,6 +7260,11 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     input.type = 'checkbox';
     input.dataset.tleStreamToggle = 'true';
     input.setAttribute('aria-label', '流式输出');
+    const native = getNativeStreamingControl();
+    input.checked = Boolean(native?.checked);
+    input.disabled = !native || Boolean(native.disabled);
+    label.title = native ? '与酒馆原生预设流式输出设置同步' : '未找到酒馆原生流式输出控件';
+    label.setAttribute('aria-disabled', String(input.disabled));
     const text = HOST_DOC.createElement('small');
     text.textContent = labelText;
     input.addEventListener('change', () => {
