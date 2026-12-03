@@ -154,6 +154,14 @@ organizer                       整理侠父模块 / 原生抽屉
 
 **先建立 Core Resource Catalog / Quick Picker 服务契约，再迁移 Organizer。**
 
+#### 2026-12-04 · Organizer Resources 第一轮提取（Test-only）
+
+- 新增独立模块 `organizer.resources@1.0.0`，权威源码为 `modules/src/organizer-resources.js`，当前只进入 Test Manifest，不进入 Stable API v2。
+- 背景图片目录读取、全局当前背景/当前聊天锁定背景保护、原生背景删除，以及跨角色角色聊天文件读取/批量删除，均由该模块负责。
+- 聊天文件页面由模块创建和销毁；当前聊天受保护、群聊不纳入列表、删除默认聊天前先加载角色元数据、更新默认聊天指针，并清理记录预览的聊天收藏引用。
+- Core 只保留调用模块 API 的薄桥接；不再内嵌背景与聊天文件的请求、删除和页面实现。没有新增后台轮询或常驻扫描。
+- **本轮不是 Organizer 全量拆分。** 资源分组、分组存储/导入导出、三栏工作区和 Organizer 父抽屉仍在 Core。下一步先扩展 Resource Catalog 的分组 API，再把工作区迁入资源模块，最后建立 Organizer 父模块并将 `organizer.content` 纳入其子模块生命周期。
+
 其中 `organizer.content` 是较好的候选：现有 `OrganizerContent` 已采用宿主注入接口，控制器与 Batch Engine / Adapter / Storage / TT Runtime 分文件维护。迁移时必须继续复用整理侠原生搜索框、资源列表、分组筛选和选择状态，不得另建第二套资源管理界面。
 
 ### D. 其它独立候选

@@ -30,6 +30,15 @@ This mechanism does not prevent GitHub, network or chat sessions from disconnect
 
 ---
 
+## 2026-12-04 · Organizer Resources extraction — Test candidate
+
+- Clean working branch: `feat/organizer-resources-module-20261204`, based on current `main` (`bded9c720e666f3ef264401198ebaabd463e550a`), merged into the feature branch with a two-parent commit.
+- Test Core candidate: `v0.3.372`; Core now contains only a bridge to `organizer.resources` for background catalog/deletion and the chat-files page. The background/chat-file request, deletion, page rendering and lifecycle implementation live in `modules/src/organizer-resources.js`.
+- Test-only module: `organizer.resources@1.0.0`, pinned in `modules/test.json` to immutable source Commit `f9f28b0fc9ba944ec907d69282275a52e315e521` (28,125 UTF-8 bytes; SHA-256 `6de6b440c58535f0f5ccbe9fca66968223bd3cfa7474d306fc2fb8a876f6b4e5`). It is not in Stable API v2.
+- Background module protects both the global active background and the current chat-locked background. Chat-file module excludes group chats, protects the currently open chat, revalidates before deletion, loads shallow character metadata before checking default-chat pointers, repairs the default pointer, emits `CHAT_DELETED`, and removes Gallery pinned-chat references.
+- Added module-level jsdom regression coverage and a Core boundary guard. Push CI run `47197243619` passed the full regression and Core build; PR #112 validation and remote immutable module hash verification remain pending. Do not repoint the Test Loader compatibility feed until the candidate PR is merged and the module pin is available on `main/modules/test.json`.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.8`, and Permanent Bootstrap `1.0.6` remain unchanged.
+- **Remaining Core separation:** Resource grouping, group assignment persistence/import/export, three-pane Organizer workspace and the Organizer parent drawer are still Core-owned. Next phase: extend `resource-catalog` with safe group read/write/backup operations, migrate the three-pane resource manager to `organizer.resources`, then introduce an `organizer` parent module to coordinate `organizer.resources` and `organizer.content`. Do not claim the full Organizer split is complete.
 ## 2026-12-04 · Clean Test candidate PR — preset streaming quick controls
 
 - Clean branch: `feat/preset-stream-toggle-clean-20261204`, created directly from current `main` at `39512fb7ce71aef24e835e41b5a3aa124b1943b7`.

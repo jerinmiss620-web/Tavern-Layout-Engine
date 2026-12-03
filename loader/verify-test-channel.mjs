@@ -112,7 +112,7 @@ assert.deepEqual(servicesSmoke.permissions, ['services:chat-context', 'services:
 const servicesSmokeSource = readText(servicesSmoke.source_path);
 assert.equal(createHash('sha256').update(servicesSmokeSource, 'utf8').digest('hex'), servicesSmoke.sha256);
 assert.equal(Buffer.byteLength(servicesSmokeSource, 'utf8'), servicesSmoke.size_bytes);
-assert.equal(moduleManifest.modules.length, 11, 'Test manifest must contain Avatar, Services Smoke, Session parent, Floor, Mask, Companion, Session Shortcuts, Organizer Content, Gallery Home, Chat Fade and Chat Scroll Bottom modules.');
+assert.equal(moduleManifest.modules.length, 12, 'Test manifest must contain the existing eleven modules plus Organizer Resources.');
 const sessionParent = moduleManifest.modules.find(module => module.id === 'session');
 const sessionFloor = moduleManifest.modules.find(module => module.id === 'session.floor');
 assert.ok(sessionParent && sessionFloor, 'Session parent and Floor child are required.');
@@ -124,6 +124,7 @@ const sessionMask = moduleManifest.modules.find(module => module.id === 'session
 const sessionCompanion = moduleManifest.modules.find(module => module.id === 'session.companion');
 const sessionShortcuts = moduleManifest.modules.find(module => module.id === 'session.shortcuts');
 const organizerContent = moduleManifest.modules.find(module => module.id === 'organizer.content');
+const organizerResources = moduleManifest.modules.find(module => module.id === 'organizer.resources');
 const galleryHome = moduleManifest.modules.find(module => module.id === 'gallery.home');
 const chatFade = moduleManifest.modules.find(module => module.id === 'chat.fade');
 const chatScrollBottom = moduleManifest.modules.find(module => module.id === 'chat.scroll-bottom');
@@ -140,6 +141,13 @@ assert.deepEqual(sessionShortcuts.permissions, ['services:native-navigation', 'h
 assert.equal(organizerContent.parent_id, null);
 assert.equal(organizerContent.version, '1.0.0');
 assert.deepEqual(organizerContent.permissions, ['host:window', 'host:document']);
+assert.ok(organizerResources, 'Test manifest must include Organizer Resources');
+assert.equal(organizerResources.version, '1.0.0');
+assert.equal(organizerResources.api_version, 2);
+assert.equal(organizerResources.parent_id, null);
+assert.deepEqual(organizerResources.dependencies, []);
+assert.deepEqual(organizerResources.permissions, ['host:window', 'host:document']);
+assert.equal(organizerResources.enabled_by_default, true);
 assert.equal(galleryHome.parent_id, null);
 assert.equal(galleryHome.version, '1.1.21');
 assert.deepEqual(galleryHome.permissions, ['host:window', 'host:document']);
