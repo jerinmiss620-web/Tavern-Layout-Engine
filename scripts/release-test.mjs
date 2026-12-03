@@ -76,11 +76,11 @@ function assertFeatureBranch() {
 
 function verifyCandidateCommit(manifest) {
   const release = manifest.release;
-  assert.equal(
-    git('show', release.source_commit + ':' + release.source_path),
-    read(release.source_path),
-    'Pinned Test artifact commit must contain the exact candidate bytes.',
-  );
+  const pinnedSource = execFileSync('git', ['show', release.source_commit + ':' + release.source_path], {
+    cwd: ROOT, encoding: 'utf8',
+  });
+  assert.equal(pinnedSource, read(release.source_path),
+    'Pinned Test artifact commit must contain the exact candidate bytes.');
 }
 
 function stageCandidate(version, notesPath, baseline) {
