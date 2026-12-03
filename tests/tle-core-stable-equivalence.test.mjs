@@ -28,8 +28,9 @@ function removeStreamingHelperRegion(candidate) {
 }
 
 function normalizeExpectedUiCandidate(candidate, stable) {
-  // createStyle and createPanel are already restored to Stable by normalizeCoreSource.
-  // These two standalone renderers are the only remaining intentional UI differences.
+  // Restore Core UI-only regions before comparing the remaining functional implementation.
+  candidate = replaceFunctionWithBaseline(candidate, stable, 'createStyle');
+  candidate = replaceFunctionWithBaseline(candidate, stable, 'createPanel');
   candidate = replaceFunctionWithBaseline(candidate, stable, 'optionalCardMarkup');
   candidate = replaceFunctionWithBaseline(candidate, stable, 'renderInfoSettings');
   candidate = replaceFunctionWithBaseline(candidate, stable, 'updateInfoStation');
