@@ -2,8 +2,10 @@ const HIDDEN_FLOOR_GUARD_DB = 'TLEHiddenFloorGuard';
 const HIDDEN_FLOOR_GUARD_STORE = 'chats';
 const PAGE_ID = 'session.floor';
 const STYLE_ID = 'tle-session-floor-style';
-const PAGE_HTML = "<div class=\"tle-chat-tools-chat-meta\" data-tle-chat-tools-chat-meta aria-live=\"polite\">正在读取当前聊天…</div>\n<div class=\"tle-chat-tools-actions\" data-tle-chat-tools-actions></div>\n<section class=\"tle-chat-tools-quick-hide\" data-tle-quick-hide>\n  <div class=\"tle-chat-tools-protection-heading tle-chat-tools-quick-hide-heading\">\n    <strong>快速隐藏</strong>\n  </div>\n  <div class=\"tle-chat-tools-action tle-chat-tools-quick-hide-action\">\n    <label for=\"tle-chat-tools-quick-hide-count\">保留最新</label>\n    <div class=\"tle-chat-tools-control\">\n      <div class=\"tle-chat-tools-quick-hide-input\">\n        <div class=\"tle-chat-tools-input-wrap\">\n          <input id=\"tle-chat-tools-quick-hide-count\" class=\"text_pole\" type=\"number\" min=\"1\" step=\"1\" inputmode=\"numeric\" autocomplete=\"off\" placeholder=\"数量\" data-quick-hide-count aria-label=\"保留最新楼层数量\">\n        </div>\n        <span class=\"tle-chat-tools-quick-hide-unit\">层</span>\n      </div>\n      <div class=\"tle-chat-tools-submit-group\">\n        <button type=\"button\" class=\"menu_button\" data-quick-hide-submit disabled>隐藏其余楼层</button>\n      </div>\n    </div>\n  </div>\n</section>\n<section class=\"tle-chat-tools-range\">\n  <div class=\"tle-chat-tools-range-heading\">\n    <div>\n      <strong>已隐藏楼层范围</strong>\n      <div class=\"tle-chat-tools-range-meta\" data-tle-hidden-meta>读取中…</div>\n    </div>\n    <button type=\"button\" class=\"menu_button\" data-chat-tools-copy disabled>\n      <i class=\"fa-regular fa-copy\" aria-hidden=\"true\"></i>\n      <span>复制范围</span>\n    </button>\n  </div>\n  <div class=\"tle-chat-tools-range-value\" data-tle-hidden-range aria-live=\"polite\">读取中…</div>\n</section>\n<section class=\"tle-chat-tools-protection\" data-tle-hidden-protection>\n  <div class=\"tle-chat-tools-protection-heading\">\n    <strong>隐藏楼层保护</strong>\n    <small data-tle-hidden-protection-status>正在连接本机保护存储…</small>\n  </div>\n  <p class=\"tle-chat-tools-protection-alert\" data-tle-hidden-protection-alert role=\"status\" hidden></p>\n  <div class=\"tle-chat-tools-protection-actions\" data-tle-hidden-protection-actions hidden>\n    <button type=\"button\" class=\"menu_button\" data-hidden-guard-action=\"restore\">恢复隐藏</button>\n    <button type=\"button\" class=\"menu_button\" data-hidden-guard-action=\"accept\">接受当前状态</button>\n  </div>\n</section>";
-const STYLE_TEXT = "[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-chat-meta { display:block; min-width:0; margin:8px 0 2px; font-size:.8em; line-height:1.4; opacity:.78; overflow-wrap:anywhere; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-protection { display:flex; flex-direction:column; gap:5px; min-width:0; padding-top:8px; border-top:1px solid var(--SmartThemeBorderColor,currentColor); }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-protection-heading { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:3px 8px; min-width:0; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-protection-heading small { font-size:.8em; opacity:.78; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-protection-alert { margin:0; font-size:.82em; line-height:1.45; color:var(--SmartThemeQuoteColor,inherit); }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-protection-actions { display:flex; flex-wrap:wrap; gap:6px; min-width:0; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-protection [hidden] { display:none !important; }\n\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide { display:grid; gap:6px; min-width:0; padding-bottom:8px; border-bottom:1px solid var(--SmartThemeBorderColor,currentColor); }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide-input { display:flex; align-items:center; gap:6px; min-width:0; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide-input .tle-chat-tools-input-wrap { flex:1 1 auto; width:auto; }\n[data-chat-tools-page=\"session.floor\"] [data-quick-hide-count] { display:block; width:100%; min-width:0; max-width:none; box-sizing:border-box; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide-unit { flex:0 0 auto; white-space:nowrap; }\n[data-chat-tools-page=\"session.floor\"] [data-quick-hide-submit] { min-width:3.2em; box-sizing:border-box; text-align:center; white-space:nowrap; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide [hidden] { display:none !important; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-actions {\n  display: grid;\n  gap: 10px;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-action {\n  display: grid;\n  grid-template-columns: max-content minmax(0, 1fr);\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-action > label {\n  width: max-content;\n  max-width: 100%;\n  min-width: 0;\n  margin: 0;\n  white-space: nowrap;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-control {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;\n  align-items: center;\n  gap: 6px;\n  width: 100%;\n  min-width: 0;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-input-wrap {\n  position: relative;\n  width: 100%;\n  min-width: 0;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-range-inputs {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr);\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n  width: 100%;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-range-separator {\n  text-align: center;\n  white-space: nowrap;\n  user-select: none;\n  pointer-events: none;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-range-help {\n  grid-column: 1 / -1;\n  min-width: 0;\n  font-size: .78em;\n  line-height: 1.35;\n  opacity: .75;\n}\n[data-chat-tools-page=\"session.floor\"] [data-chat-action-input] {\n  display: block;\n  width: 100%;\n  min-width: 0;\n  max-width: none;\n  padding-inline-end: 2.5em;\n  box-sizing: border-box;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-clear {\n  position: absolute;\n  inset-inline-end: 3px;\n  top: 50%;\n  display: grid;\n  place-items: center;\n  width: 26px;\n  min-width: 26px;\n  height: 26px;\n  min-height: 26px;\n  margin: 0;\n  padding: 0;\n  border: 0;\n  background: transparent;\n  box-shadow: none;\n  transform: translateY(-50%);\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-clear[hidden] { display: none !important; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-submit-group {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n}\n[data-chat-tools-page=\"session.floor\"] [data-chat-action-submit] {\n  min-width: 3.2em;\n  box-sizing: border-box;\n  text-align: center;\n  white-space: nowrap;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-range {\n  display: grid;\n  gap: 7px;\n  min-width: 0;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-range-heading {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  min-width: 0;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-range-value {\n  max-height: 150px;\n  min-width: 0;\n  overflow: auto;\n  overflow-wrap: anywhere;\n  white-space: normal;\n  user-select: text;\n}\n\n@media screen and (max-width: 600px) {\n  [data-chat-tools-page=\"session.floor\"] .tle-chat-tools-range-value { max-height: 22dvh; }\n  [data-chat-tools-page=\"session.floor\"] .tle-chat-tools-control { gap: 4px; }\n  [data-chat-tools-page=\"session.floor\"] .tle-chat-tools-submit-group { gap: 3px; }\n  [data-chat-tools-page=\"session.floor\"] [data-chat-action-submit] { min-width: 2.9em; padding-inline: 5px; }\n  [data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide-action .tle-chat-tools-control { gap: 4px; }\n  [data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide-action .tle-chat-tools-submit-group { gap: 3px; }\n  [data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide-action [data-quick-hide-submit] { min-width: 2.9em; padding-inline: 5px; }\n}";
+const QUICK_HIDE_AUTO_STORAGE_KEY = 'tle.sessionFloor.autoQuickHide.v1';
+const QUICK_HIDE_COUNT_STORAGE_KEY = 'tle.sessionFloor.quickHideCount.v1';
+const PAGE_HTML = "<div class=\"tle-chat-tools-chat-meta\" data-tle-chat-tools-chat-meta aria-live=\"polite\">正在读取当前聊天…</div>\n<div class=\"tle-chat-tools-actions\" data-tle-chat-tools-actions></div>\n<section class=\"tle-chat-tools-quick-hide\" data-tle-quick-hide>\n  <div class=\"tle-chat-tools-protection-heading tle-chat-tools-quick-hide-heading\">\n    <strong>快速隐藏</strong>\n    <label class=\"tle-chat-tools-quick-hide-auto\" for=\"tle-chat-tools-quick-hide-auto\">\n      <input id=\"tle-chat-tools-quick-hide-auto\" type=\"checkbox\" data-quick-hide-auto>\n      <span>自动隐藏</span>\n      <small>AI 响应完成后执行</small>\n    </label>\n  </div>\n  <div class=\"tle-chat-tools-action tle-chat-tools-quick-hide-action\">\n    <label for=\"tle-chat-tools-quick-hide-count\">保留最新</label>\n    <div class=\"tle-chat-tools-control\">\n      <div class=\"tle-chat-tools-quick-hide-input\">\n        <div class=\"tle-chat-tools-input-wrap\">\n          <input id=\"tle-chat-tools-quick-hide-count\" class=\"text_pole\" type=\"number\" min=\"1\" step=\"1\" inputmode=\"numeric\" autocomplete=\"off\" placeholder=\"数量\" data-quick-hide-count aria-label=\"保留最新楼层数量\">\n        </div>\n        <span class=\"tle-chat-tools-quick-hide-unit\">层</span>\n      </div>\n      <div class=\"tle-chat-tools-submit-group\">\n        <button type=\"button\" class=\"menu_button\" data-quick-hide-submit disabled>隐藏其余楼层</button>\n      </div>\n    </div>\n  </div>\n</section>\n<section class=\"tle-chat-tools-range\">\n  <div class=\"tle-chat-tools-range-heading\">\n    <div>\n      <strong>已隐藏楼层范围</strong>\n      <div class=\"tle-chat-tools-range-meta\" data-tle-hidden-meta>读取中…</div>\n    </div>\n    <button type=\"button\" class=\"menu_button\" data-chat-tools-copy disabled>\n      <i class=\"fa-regular fa-copy\" aria-hidden=\"true\"></i>\n      <span>复制范围</span>\n    </button>\n  </div>\n  <div class=\"tle-chat-tools-range-value\" data-tle-hidden-range aria-live=\"polite\">读取中…</div>\n</section>\n<section class=\"tle-chat-tools-protection\" data-tle-hidden-protection>\n  <div class=\"tle-chat-tools-protection-heading\">\n    <strong>隐藏楼层保护</strong>\n    <small data-tle-hidden-protection-status>正在连接本机保护存储…</small>\n  </div>\n  <p class=\"tle-chat-tools-protection-alert\" data-tle-hidden-protection-alert role=\"status\" hidden></p>\n  <div class=\"tle-chat-tools-protection-actions\" data-tle-hidden-protection-actions hidden>\n    <button type=\"button\" class=\"menu_button\" data-hidden-guard-action=\"restore\">恢复隐藏</button>\n    <button type=\"button\" class=\"menu_button\" data-hidden-guard-action=\"accept\">接受当前状态</button>\n  </div>\n</section>";
+const STYLE_TEXT = "[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-chat-meta { display:block; min-width:0; margin:8px 0 2px; font-size:.8em; line-height:1.4; opacity:.78; overflow-wrap:anywhere; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-protection { display:flex; flex-direction:column; gap:5px; min-width:0; padding-top:8px; border-top:1px solid var(--SmartThemeBorderColor,currentColor); }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-protection-heading { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:3px 8px; min-width:0; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-protection-heading small { font-size:.8em; opacity:.78; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-protection-alert { margin:0; font-size:.82em; line-height:1.45; color:var(--SmartThemeQuoteColor,inherit); }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-protection-actions { display:flex; flex-wrap:wrap; gap:6px; min-width:0; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-protection [hidden] { display:none !important; }\n\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide { display:grid; gap:6px; min-width:0; padding-bottom:8px; border-bottom:1px solid var(--SmartThemeBorderColor,currentColor); }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide-heading { align-items:center; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide-auto { display:inline-flex; align-items:center; justify-content:flex-end; gap:4px; margin:0; font-size:.78em; line-height:1.2; white-space:nowrap; cursor:pointer; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide-auto input { flex:0 0 auto; width:14px; height:14px; margin:0; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide-auto small { font-size:inherit; opacity:.72; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide-input { display:flex; align-items:center; gap:6px; min-width:0; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide-input .tle-chat-tools-input-wrap { flex:1 1 auto; width:auto; }\n[data-chat-tools-page=\"session.floor\"] [data-quick-hide-count] { display:block; width:100%; min-width:0; max-width:none; box-sizing:border-box; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide-unit { flex:0 0 auto; white-space:nowrap; }\n[data-chat-tools-page=\"session.floor\"] [data-quick-hide-submit] { min-width:3.2em; box-sizing:border-box; text-align:center; white-space:nowrap; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide [hidden] { display:none !important; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-actions {\n  display: grid;\n  gap: 10px;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-action {\n  display: grid;\n  grid-template-columns: max-content minmax(0, 1fr);\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-action > label {\n  width: max-content;\n  max-width: 100%;\n  min-width: 0;\n  margin: 0;\n  white-space: nowrap;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-control {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) auto;\n  align-items: center;\n  gap: 6px;\n  width: 100%;\n  min-width: 0;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-input-wrap {\n  position: relative;\n  width: 100%;\n  min-width: 0;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-range-inputs {\n  display: grid;\n  grid-template-columns: minmax(0, 1fr) 12px minmax(0, 1fr);\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n  width: 100%;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-range-separator {\n  text-align: center;\n  white-space: nowrap;\n  user-select: none;\n  pointer-events: none;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-range-help {\n  grid-column: 1 / -1;\n  min-width: 0;\n  font-size: .78em;\n  line-height: 1.35;\n  opacity: .75;\n}\n[data-chat-tools-page=\"session.floor\"] [data-chat-action-input] {\n  display: block;\n  width: 100%;\n  min-width: 0;\n  max-width: none;\n  padding-inline-end: 2.5em;\n  box-sizing: border-box;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-clear {\n  position: absolute;\n  inset-inline-end: 3px;\n  top: 50%;\n  display: grid;\n  place-items: center;\n  width: 26px;\n  min-width: 26px;\n  height: 26px;\n  min-height: 26px;\n  margin: 0;\n  padding: 0;\n  border: 0;\n  background: transparent;\n  box-shadow: none;\n  transform: translateY(-50%);\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-clear[hidden] { display: none !important; }\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-submit-group {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n}\n[data-chat-tools-page=\"session.floor\"] [data-chat-action-submit] {\n  min-width: 3.2em;\n  box-sizing: border-box;\n  text-align: center;\n  white-space: nowrap;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-range {\n  display: grid;\n  gap: 7px;\n  min-width: 0;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-range-heading {\n  display: flex;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  min-width: 0;\n}\n[data-chat-tools-page=\"session.floor\"] .tle-chat-tools-range-value {\n  max-height: 150px;\n  min-width: 0;\n  overflow: auto;\n  overflow-wrap: anywhere;\n  white-space: normal;\n  user-select: text;\n}\n\n@media screen and (max-width: 600px) {\n  [data-chat-tools-page=\"session.floor\"] .tle-chat-tools-range-value { max-height: 22dvh; }\n  [data-chat-tools-page=\"session.floor\"] .tle-chat-tools-control { gap: 4px; }\n  [data-chat-tools-page=\"session.floor\"] .tle-chat-tools-submit-group { gap: 3px; }\n  [data-chat-tools-page=\"session.floor\"] [data-chat-action-submit] { min-width: 2.9em; padding-inline: 5px; }\n  [data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide-action .tle-chat-tools-control { gap: 4px; }\n  [data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide-action .tle-chat-tools-submit-group { gap: 3px; }\n  [data-chat-tools-page=\"session.floor\"] .tle-chat-tools-quick-hide-action [data-quick-hide-submit] { min-width: 2.9em; padding-inline: 5px; }\n}";
 
 
 export const CHAT_ACTIONS = Object.freeze([
@@ -362,6 +364,8 @@ export default function createSessionFloorModule(context) {
     generation: 0,
     busy: false,
     quickHideBusy: false,
+    autoHideEventSource: null,
+    autoHideEventListeners: [],
     suppress: false,
     status: 'idle',
     error: '',
@@ -379,6 +383,33 @@ export default function createSessionFloorModule(context) {
   let pageStyle = null;
   let disposed = false;
   let unregisterPage = null;
+  let quickHideAutoEnabled = false;
+  let quickHideKeepCount = null;
+  let pendingAutoHideGeneration = null;
+
+  try {
+    quickHideAutoEnabled = hostWindow.localStorage.getItem(QUICK_HIDE_AUTO_STORAGE_KEY) === 'true';
+  } catch {}
+  try {
+    const storedCount = String(hostWindow.localStorage.getItem(QUICK_HIDE_COUNT_STORAGE_KEY) || '').trim();
+    const parsedCount = Number(storedCount);
+    quickHideKeepCount = /^\d+$/.test(storedCount) && Number.isSafeInteger(parsedCount) && parsedCount > 0
+      ? parsedCount : null;
+  } catch {}
+
+  function persistQuickHideAutoEnabled() {
+    try { hostWindow.localStorage.setItem(QUICK_HIDE_AUTO_STORAGE_KEY, quickHideAutoEnabled ? 'true' : 'false'); } catch {}
+  }
+
+  function persistQuickHideKeepCount() {
+    try {
+      if (Number.isSafeInteger(quickHideKeepCount) && quickHideKeepCount > 0) {
+        hostWindow.localStorage.setItem(QUICK_HIDE_COUNT_STORAGE_KEY, String(quickHideKeepCount));
+      } else {
+        hostWindow.localStorage.removeItem(QUICK_HIDE_COUNT_STORAGE_KEY);
+      }
+    } catch {}
+  }
 
   function notify(kind, message) {
     const text = String(message || '');
@@ -392,6 +423,125 @@ export default function createSessionFloorModule(context) {
 
   function assertActive() {
     if (signal.aborted || guardState.stopped) throw new Error('楼层侠已停用，当前操作已取消。');
+  }
+
+  function bindAutoQuickHideEvents() {
+    if (!quickHideAutoEnabled || guardState.autoHideEventSource || signal.aborted || guardState.stopped) {
+      return Boolean(guardState.autoHideEventSource);
+    }
+
+    let hostContext = null;
+    try { hostContext = hostWindow.SillyTavern?.getContext?.() || null; } catch {}
+    const source = hostContext?.eventSource;
+    const types = hostContext?.eventTypes || hostContext?.event_types;
+    if (!source || typeof source.on !== 'function' || !types) return false;
+
+    const listeners = [];
+    const add = (key, handler) => {
+      const type = types[key];
+      if (typeof type !== 'string' || !type) return false;
+      try {
+        source.on(type, handler);
+        listeners.push({ type, handler });
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    const onGenerationStarted = (type, _details, dryRun) => {
+      if (signal.aborted || guardState.stopped || !quickHideAutoEnabled) return;
+      const generationType = String(type || '').toLowerCase();
+      if (dryRun || generationType === 'quiet' || generationType === 'impersonate') {
+        pendingAutoHideGeneration = null;
+        return;
+      }
+
+      let snapshot = null;
+      try { snapshot = chatContext.getActive(); } catch {}
+      if (!snapshot) {
+        pendingAutoHideGeneration = null;
+        return;
+      }
+
+      const chat = Array.isArray(snapshot.chat) ? snapshot.chat : [];
+      const lastMessageId = Number(snapshot.lastMessageId);
+      pendingAutoHideGeneration = {
+        chatKey: snapshot.chatKey,
+        messageCount: chat.length,
+        lastMessageId: Number.isSafeInteger(lastMessageId) ? lastMessageId : chat.length - 1,
+      };
+    };
+
+    const onGenerationFinished = () => {
+      const pending = pendingAutoHideGeneration;
+      pendingAutoHideGeneration = null;
+      if (!pending || !quickHideAutoEnabled || signal.aborted || guardState.stopped) return;
+
+      let snapshot = null;
+      try { snapshot = chatContext.getActive(); } catch {}
+      if (!snapshot || snapshot.chatKey !== pending.chatKey) return;
+
+      const chat = Array.isArray(snapshot.chat) ? snapshot.chat : [];
+      const lastMessageId = Number(snapshot.lastMessageId);
+      const currentLastMessageId = Number.isSafeInteger(lastMessageId) ? lastMessageId : chat.length - 1;
+      if (chat.length <= pending.messageCount && currentLastMessageId <= pending.lastMessageId) return;
+
+      const keepCount = quickHideKeepCount;
+      if (!Number.isSafeInteger(keepCount) || keepCount < 1 || !getQuickHideRange(snapshot, keepCount)) return;
+      void runQuickHide(null, null, {
+        automatic: true,
+        keepCount,
+        expectedChatKey: pending.chatKey,
+      });
+    };
+
+    const started = add('GENERATION_STARTED', onGenerationStarted);
+    const ended = add('GENERATION_ENDED', onGenerationFinished);
+    const stopped = add('GENERATION_STOPPED', onGenerationFinished);
+    if (!started || (!ended && !stopped)) {
+      const remove = source.removeListener || source.off;
+      if (typeof remove === 'function') {
+        for (const item of listeners) {
+          try { remove.call(source, item.type, item.handler); } catch {}
+        }
+      }
+      return false;
+    }
+
+    guardState.autoHideEventSource = source;
+    guardState.autoHideEventListeners = listeners;
+    return true;
+  }
+
+  function unbindAutoQuickHideEvents() {
+    const source = guardState.autoHideEventSource;
+    const remove = source?.removeListener || source?.off;
+    if (typeof remove === 'function') {
+      for (const item of guardState.autoHideEventListeners) {
+        try { remove.call(source, item.type, item.handler); } catch {}
+      }
+    }
+    guardState.autoHideEventSource = null;
+    guardState.autoHideEventListeners = [];
+    pendingAutoHideGeneration = null;
+  }
+
+  function setQuickHideAutoEnabled(enabled, checkbox) {
+    quickHideAutoEnabled = Boolean(enabled);
+    persistQuickHideAutoEnabled();
+
+    if (!quickHideAutoEnabled) {
+      unbindAutoQuickHideEvents();
+      return;
+    }
+
+    if (!bindAutoQuickHideEvents()) {
+      quickHideAutoEnabled = false;
+      persistQuickHideAutoEnabled();
+      if (checkbox) checkbox.checked = false;
+      notify('warning', '当前酒馆环境无法监听 AI 响应完成事件，自动隐藏未启用。');
+    }
   }
 
   function hiddenFloorGuardBindEvents() {
@@ -413,6 +563,10 @@ export default function createSessionFloorModule(context) {
     guardState.status = 'loading';
     guardState.error = '';
     hiddenFloorGuardBindEvents();
+    if (quickHideAutoEnabled && !bindAutoQuickHideEvents()) {
+      quickHideAutoEnabled = false;
+      persistQuickHideAutoEnabled();
+    }
     hiddenFloorGuardAttachObserver();
     hiddenFloorGuardScheduleVerify();
     hiddenFloorGuardUpdateUI();
@@ -421,6 +575,7 @@ export default function createSessionFloorModule(context) {
   function hiddenFloorGuardStop() {
     if (guardState.stopped) return;
     guardState.stopped = true;
+    unbindAutoQuickHideEvents();
     guardState.generation += 1;
     guardState.observer?.disconnect();
     guardState.observer = null;
@@ -625,63 +780,96 @@ export default function createSessionFloorModule(context) {
     }
   }
 
-  async function runQuickHide(input,button) {
+  async function runQuickHide(input, button, options = {}) {
+    const automatic = options.automatic === true;
     assertActive();
-    if(!input||!button||button.disabled||guardState.quickHideBusy)return;
-    const raw=String(input.value||'').trim();
-    if(!/^\d+$/.test(raw)){notify('error','请输入需要保留的最新楼层数量（正整数）。');input.focus();return;}
-    const keepCount=Number(raw);
-    if(!Number.isSafeInteger(keepCount)||keepCount<1){notify('error','保留数量必须是正整数。');input.focus();return;}
-    const snapshot=chatContext.getActive();
-    if(!snapshot){notify('error','请先进入一个角色或群聊。');return;}
-    const range=getQuickHideRange(snapshot,keepCount);
-    if(!range){
-      const total=Array.isArray(snapshot.chat)?snapshot.chat.length:0;
-      notify('info',total?('当前共 '+total+' 层；保留数量必须小于总楼层数。'):'当前聊天还没有消息。');
-      input.focus();
-      return;
+    if ((!automatic && (!input || !button || button.disabled)) || guardState.quickHideBusy) return false;
+
+    const raw = String(automatic ? (options.keepCount ?? quickHideKeepCount ?? '') : (input?.value || '')).trim();
+    if (!/^\d+$/.test(raw)) {
+      if (!automatic) {
+        notify('error', '请输入需要保留的最新楼层数量（正整数）。');
+        input?.focus();
+      }
+      return false;
     }
-    const command='/hide '+range.start+'-'+range.end;
-    guardState.quickHideBusy=true;
-    guardState.suppress=true;
-    button.dataset.busy='true';
+
+    const keepCount = Number(raw);
+    if (!Number.isSafeInteger(keepCount) || keepCount < 1) {
+      if (!automatic) {
+        notify('error', '保留数量必须是正整数。');
+        input?.focus();
+      }
+      return false;
+    }
+
+    const snapshot = chatContext.getActive();
+    if (!snapshot || (options.expectedChatKey && snapshot.chatKey !== options.expectedChatKey)) {
+      if (!automatic) notify('error', '请先进入一个角色或群聊。');
+      return false;
+    }
+
+    const range = getQuickHideRange(snapshot, keepCount);
+    if (!range) {
+      if (!automatic) {
+        const total = Array.isArray(snapshot.chat) ? snapshot.chat.length : 0;
+        notify('info', total ? ('当前共 ' + total + ' 层；保留数量必须小于总楼层数。') : '当前聊天还没有消息。');
+        input?.focus();
+      }
+      return false;
+    }
+
+    const command = '/hide ' + range.start + '-' + range.end;
+    guardState.quickHideBusy = true;
+    guardState.suppress = true;
+    if (button) button.dataset.busy = 'true';
     updateQuickHideUI(snapshot);
-    try{
+
+    try {
       assertActive();
-      const before=chatContext.getActive();
-      if(!before||before.chatKey!==snapshot.chatKey)throw new Error('聊天已切换，已取消快速隐藏。');
-      const result=await chatContext.executeSlashCommand(command,snapshot.chatKey);
+      const before = chatContext.getActive();
+      if (!before || before.chatKey !== snapshot.chatKey) throw new Error('聊天已切换，已取消快速隐藏。');
+
+      const result = await chatContext.executeSlashCommand(command, snapshot.chatKey);
       assertActive();
-      if(result?.isError)throw new Error(result.errorMessage||'酒馆执行隐藏命令失败。');
-      if(result?.isAborted||result?.isQuietlyAborted)throw new Error(result.abortReason||'隐藏命令已中止。');
-      const latest=chatContext.getActive();
-      if(!latest||latest.chatKey!==snapshot.chatKey){
-        notify('warning','隐藏命令已提交，但聊天已切换；保护记录尚未同步，请返回原聊天核验。');
-        return;
+      if (result?.isError) throw new Error(result.errorMessage || '酒馆执行隐藏命令失败。');
+      if (result?.isAborted || result?.isQuietlyAborted) throw new Error(result.abortReason || '隐藏命令已中止。');
+
+      const latest = chatContext.getActive();
+      if (!latest || latest.chatKey !== snapshot.chatKey) {
+        notify('warning', '隐藏命令已提交，但聊天已切换；保护记录尚未同步，请返回原聊天核验。');
+        return false;
       }
-      try{
-        await hiddenFloorGuardCommitNativeAction('hide',[],snapshot.chatKey);
-      }catch(backupError){
+
+      try {
+        await hiddenFloorGuardCommitNativeAction('hide', [], snapshot.chatKey);
+      } catch (backupError) {
         assertActive();
-        guardState.status='error';
-        guardState.error='快速隐藏已完成，但保护备份未能同步：'+(backupError?.message||backupError);
+        guardState.status = 'error';
+        guardState.error = '快速隐藏已完成，但保护备份未能同步：' + (backupError?.message || backupError);
         hiddenFloorGuardUpdateUI();
-        hiddenFloorGuardNotify('error',guardState.error);
+        hiddenFloorGuardNotify('error', guardState.error);
       }
+
       assertActive();
-      notify('success','已隐藏 '+range.start+'–'+range.end+' 楼，保留最新 '+keepCount+' 层。');
-    }catch(error){
-      if(!signal.aborted&&!guardState.stopped)notify('error',error?.message||'快速隐藏失败。');
-    }finally{
-      guardState.suppress=false;
-      guardState.quickHideBusy=false;
-      if(!signal.aborted&&!guardState.stopped){
-        delete button.dataset.busy;
+      if (!automatic) notify('success', '已隐藏 ' + range.start + '–' + range.end + ' 楼，保留最新 ' + keepCount + ' 层。');
+      return true;
+    } catch (error) {
+      if (!signal.aborted && !guardState.stopped) {
+        notify('error', (automatic ? '自动隐藏失败：' : '') + (error?.message || '快速隐藏失败。'));
+      }
+      return false;
+    } finally {
+      guardState.suppress = false;
+      guardState.quickHideBusy = false;
+      if (!signal.aborted && !guardState.stopped) {
+        if (button) delete button.dataset.busy;
         hiddenFloorGuardScheduleVerify();
         updatePageUI();
       }
     }
   }
+
 
   async function copyHiddenMessageRanges() {
     assertActive();
@@ -1324,18 +1512,31 @@ export default function createSessionFloorModule(context) {
       }
     };
     container.addEventListener('click', onClick);
-    const quickHideInput=container.querySelector('[data-quick-hide-count]');
-    const onQuickHideInput=()=>updateQuickHideUI(chatContext.getActive());
-    quickHideInput?.addEventListener('input',onQuickHideInput);
-    quickHideInput?.addEventListener('focus',onQuickHideInput);
+    const quickHideInput = container.querySelector('[data-quick-hide-count]');
+    const quickHideAuto = container.querySelector('[data-quick-hide-auto]');
+    if (quickHideInput && quickHideKeepCount !== null) quickHideInput.value = String(quickHideKeepCount);
+    if (quickHideAuto) quickHideAuto.checked = quickHideAutoEnabled;
+    const onQuickHideInput = () => {
+      const raw = String(quickHideInput?.value || '').trim();
+      const parsed = Number(raw);
+      quickHideKeepCount = /^\d+$/.test(raw) && Number.isSafeInteger(parsed) && parsed > 0 ? parsed : null;
+      persistQuickHideKeepCount();
+      updateQuickHideUI(chatContext.getActive());
+    };
+    const onQuickHideFocus = () => updateQuickHideUI(chatContext.getActive());
+    const onQuickHideAutoChange = () => setQuickHideAutoEnabled(quickHideAuto?.checked, quickHideAuto);
+    quickHideInput?.addEventListener('input', onQuickHideInput);
+    quickHideInput?.addEventListener('focus', onQuickHideFocus);
+    quickHideAuto?.addEventListener('change', onQuickHideAutoChange);
 
     updatePageUI();
     hiddenFloorGuardUpdateUI();
 
     return () => {
       container.removeEventListener('click', onClick);
-      quickHideInput?.removeEventListener('input',onQuickHideInput);
-      quickHideInput?.removeEventListener('focus',onQuickHideInput);
+      quickHideInput?.removeEventListener('input', onQuickHideInput);
+      quickHideInput?.removeEventListener('focus', onQuickHideFocus);
+      quickHideAuto?.removeEventListener('change', onQuickHideAutoChange);
       if (pageStyle?.parentNode) pageStyle.remove();
       pageStyle = null;
       if (pageRoot === container) pageRoot = null;
@@ -1369,7 +1570,7 @@ export default function createSessionFloorModule(context) {
 
   return {
     api: Object.freeze({
-      version: '1.0.8',
+      version: '1.0.9',
       commandsUsedByTLE: Object.freeze(['/chat-jump', '/hide', '/unhide']),
       actions: Object.freeze(['jump', 'range', 'quick-hide']),
       getStatus: () => Object.freeze({
