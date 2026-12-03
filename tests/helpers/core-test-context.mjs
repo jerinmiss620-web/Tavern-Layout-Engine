@@ -670,7 +670,69 @@ function restoreSessionShortcutsForStableComparison(source, reference) {
   }
   return normalized;
 }
+function normalizePresetStreamingFeature(source, reference) {
+  let normalized = source;
+  // These are the exact Core UI regions changed only to host the Test-only
+  // streaming controls. Their dedicated regression test covers the new UI.
+  for (const name of [
+    'createStyle',
+    'createPanel',
+    'queueChatShortcutRefresh',
+    'optionalCardMarkup',
+    'renderInfoSettings',
+    'updateInfoStation',
+    'makeQuickPanel',
+    'onClickCapture',
+  ]) {
+    const signature = new RegExp('^  function ' + name + '\\(', 'm');
+    if (signature.test(normalized) && signature.test(reference)) {
+      normalized = replaceFunctionFromReference(normalized, reference, name);
+    }
+  }
+
+  // Restore the Stable document listeners after removing the delegated jQuery
+  // handler and the two event-aware wrappers added for the streaming control.
+  const clickListener = "  HOST_DOC.addEventListener('click', queueInfoRefresh, { signal: state.abort.signal });";
+  const currentEventStart = normalized.indexOf('  const nativeStreamingJQuery = HOST_WIN.jQuery || HOST_WIN.$;');
+  if (currentEventStart >= 0) {
+    const currentEventEndIndex = normalized.indexOf(clickListener, currentEventStart);
+    const referenceEventStart = reference.indexOf("  HOST_DOC.addEventListener('change', queueInfoRefresh, { signal: state.abort.signal });");
+    const referenceEventEndIndex = reference.indexOf(clickListener, referenceEventStart);
+    assert.ok(currentEventEndIndex > currentEventStart && referenceEventEndIndex > referenceEventStart,
+      'Cannot normalize the Test-only streaming event listener region.');
+    normalized = normalized.slice(0, currentEventStart)
+      + reference.slice(referenceEventStart, referenceEventEndIndex + clickListener.length)
+      + normalized.slice(currentEventEndIndex + clickListener.length);
+  }
+
+  const currentPresetListener = `  HOST_WIN.addEventListener('preset_changed', () => {
+    syncNativeStreamingToggleViews();
+    queueInfoRefresh();
+  }, { signal: state.abort.signal });`;
+  const stablePresetListener = `  HOST_WIN.addEventListener('preset_changed', queueInfoRefresh, { signal: state.abort.signal });`;
+  if (normalized.includes(currentPresetListener)) {
+    normalized = normalized.replace(currentPresetListener, stablePresetListener);
+  }
+
+  // The new helpers exist only to render/control the Test-only UI.
+  const helperStart = normalized.indexOf('  function getNativeStreamingControl() {');
+  const helperEnd = normalized.indexOf('  function getActiveChatActionContext() {', helperStart);
+  if (helperStart >= 0 || helperEnd >= 0) {
+    assert.ok(helperStart >= 0 && helperEnd > helperStart,
+      'Native streaming helper region boundaries must stay paired.');
+    normalized = normalized.slice(0, helperStart) + normalized.slice(helperEnd);
+  }
+  return normalized;
+}
+
 export function normalizeCoreSource(source, referenceSource = null) {
+  // Normalize profiler adapters in the Stable reference before any baseline
+  // regions are restored into the Test candidate. Otherwise later restoration
+  // can reintroduce profiler wrappers after the candidate has stripped them.
+  if (referenceSource && source !== referenceSource
+    && referenceSource.includes('TLE_PERFORMANCE_SAMPLER_START')) {
+    referenceSource = normalizePerformanceSamplerOverlay(referenceSource);
+  }
   let normalized = source;
   if (normalized.includes('TLE_PERFORMANCE_SAMPLER_START')) {
     normalized = normalizePerformanceSamplerOverlay(normalized);
@@ -730,12 +792,12 @@ export function normalizeCoreSource(source, referenceSource = null) {
         normalized = replaceFunctionFromReference(normalized, referenceSource, name);
       }
       // Restore the optimized Core Chat Shortcut observer for Stable-equivalence comparison.
-      const currentChatShortcutStartMarker = '  const isRoutineChatNode = node =>';
       const chatShortcutObserverStartMarker = '  state.chatShortcutObserver = new HOST_WIN.MutationObserver';
+      const stableChatShortcutStartMarker = chatShortcutObserverStartMarker;
       const chatShortcutObserverEnd = "  HOST_DOC.addEventListener('change', (event) => {";
-      const currentChatShortcutStart = normalized.indexOf(currentChatShortcutStartMarker);
+      const currentChatShortcutStart = normalized.indexOf(chatShortcutObserverStartMarker);
       const currentChatShortcutEnd = normalized.indexOf(chatShortcutObserverEnd, currentChatShortcutStart);
-      const referenceChatShortcutStart = referenceSource.indexOf(chatShortcutObserverStartMarker);
+      const referenceChatShortcutStart = referenceSource.indexOf(stableChatShortcutStartMarker);
       const referenceChatShortcutEnd = referenceSource.indexOf(chatShortcutObserverEnd, referenceChatShortcutStart);
       assert.ok(currentChatShortcutStart >= 0 && currentChatShortcutEnd > currentChatShortcutStart
         && referenceChatShortcutStart >= 0 && referenceChatShortcutEnd > referenceChatShortcutStart,
@@ -1027,5 +1089,13 @@ export function normalizeCoreSource(source, referenceSource = null) {
   normalized = normalized.replace(/([=!]==?)[ \t]*void 0/g, '$1 undefined');
   normalized = normalized.replace(/\n{2,}/g, '\n\n');
   normalized = normalized.replace(/(  galleryHome\.start\(\);\n)[ \t]*\n([ \t]*createStyle\(\);)/, '$1$2');
+  if (referenceSource && source !== referenceSource) {
+    // normalizeCoreSource(development, stable) compares normalized sources.
+    // The streaming-only UI restoration must therefore use the normalized
+    // Stable baseline too; inserting raw Stable functions reintroduces module
+    // fallbacks and creates a false Stable-equivalence failure.
+    const normalizedReference = normalizeCoreSource(referenceSource);
+    normalized = normalizePresetStreamingFeature(normalized, normalizedReference);
+  }
   return normalized;
 }

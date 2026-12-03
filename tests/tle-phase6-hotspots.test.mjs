@@ -15,7 +15,7 @@ const { window } = dom, doc = window.document;
 const station = doc.querySelector('.tle-sidebar-info'), list = station.firstElementChild;
 const dock = doc.getElementById('dock'), header = doc.getElementById('header');
 const sandbox = {
-  HOST_DOC: doc, navigationMode: 'info', quickPanel: null,
+  HOST_DOC: doc, HOST_WIN: window, navigationMode: 'info', quickPanel: null,
   INFO_STATION_MODULES: [{ id: 'api', title: '当前模型' }, { id: 'character', title: '当前角色' }],
   infoSettings: { api: { visible: true, jump: true, quick: true }, character: { visible: true, jump: true, quick: false } },
   state: { workspaceHeader: header, mobileNav: { dockToggle: dock, docked: false } },
@@ -26,6 +26,7 @@ const sandbox = {
 vm.runInNewContext(
   section(source, '  function updateDockToggle()', '  function setNavigationDocked(') +
   section(source, '  function updateWorkspaceHeader()', '\n  function ') +
+  section(source, '  function getNativeStreamingControl()', '  function getActiveChatActionContext()') +
   section(source, '  function updateInfoStation()', '  function openCharacterWorldBook()') +
   '\nglobalThis.refresh = updateInfoStation;', sandbox);
 sandbox.refresh();

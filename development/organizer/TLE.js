@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.369
+  // Tavern Layout Engine · Host Diagnostics 2.0 · v0.3.371
   // Created collaboratively by 小松鼠 & ChatGPT（小松7）.
   const SCRIPT_WIN = window;
   let HOST_WIN;
@@ -4600,6 +4600,36 @@ body.tle-global-search-open { overflow: hidden !important; }
         white-space: nowrap;
         text-overflow: ellipsis;
       }
+      #top-settings-holder > .tle-sidebar-info .tle-info-item[data-info-item="preset"] {
+        grid-template-columns: minmax(0, 1fr) auto 22px;
+        gap: 4px;
+      }
+      #top-settings-holder > .tle-sidebar-info .tle-info-stream-toggle {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 3px;
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        color: inherit;
+        font-size: .72em;
+        line-height: 1;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      #top-settings-holder > .tle-sidebar-info .tle-info-stream-toggle input {
+        flex: 0 0 auto;
+        margin: 0;
+      }
+      #top-settings-holder > .tle-sidebar-info .tle-info-stream-toggle small {
+        font-size: 1em;
+        opacity: .75;
+      }
+      #top-settings-holder > .tle-sidebar-info .tle-info-stream-toggle[aria-disabled="true"] {
+        opacity: .48;
+        cursor: not-allowed;
+      }
 
       #top-settings-holder > .tle-sidebar-info button.tle-info-arrow {
         display: grid;
@@ -5575,9 +5605,37 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   border-bottom: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 22%));
 }
 .tle-quick-picker-surface .tle-quick-title {
+  flex: 1 1 auto;
   min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 1.08em;
   font-weight: 700;
+}
+.tle-quick-picker-surface .tle-quick-stream-toggle {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: inherit;
+  font-size: .82em;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.tle-quick-picker-surface .tle-quick-stream-toggle input {
+  flex: 0 0 auto;
+  margin: 0;
+}
+.tle-quick-picker-surface .tle-quick-stream-toggle small {
+  font-size: 1em;
+  opacity: .82;
+}
+.tle-quick-picker-surface .tle-quick-stream-toggle[aria-disabled="true"] {
+  opacity: .48;
+  cursor: not-allowed;
 }
 .tle-quick-picker-surface .tle-quick-close {
   display: grid;
@@ -7154,6 +7212,107 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     };
   }
 
+  function getNativeStreamingControl() {
+    const controls = [...HOST_DOC.querySelectorAll('#stream_toggle')]
+      .filter(control => control?.tagName === 'INPUT' && control.type === 'checkbox' && control.isConnected);
+    if (!controls.length) return null;
+    const visible = controls.find(control => {
+      const rect = control.getBoundingClientRect();
+      const style = HOST_WIN.getComputedStyle(control);
+      return control.getClientRects().length && rect.width > 0 && rect.height > 0
+        && style.display !== 'none' && style.visibility !== 'hidden';
+    });
+    return visible || controls[0];
+  }
+
+  function getNativeStreamingContext() {
+    try {
+      const context = HOST_WIN.SillyTavern?.getContext?.();
+      const settings = context?.chatCompletionSettings;
+      return settings && typeof settings === 'object' ? { context, settings } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function getNativeStreamingState() {
+    const control = getNativeStreamingControl();
+    const nativeContext = getNativeStreamingContext();
+    const enabled = typeof nativeContext?.settings?.stream_openai === 'boolean'
+      ? nativeContext.settings.stream_openai
+      : control ? Boolean(control.checked) : null;
+    const canSaveFromContext = typeof nativeContext?.context?.saveSettingsDebounced === 'function';
+    return {
+      control,
+      nativeContext,
+      enabled,
+      writable: Boolean((control && !control.disabled) || canSaveFromContext),
+    };
+  }
+
+  function syncNativeStreamingToggleViews() {
+    const state = getNativeStreamingState();
+    if (state.control && state.enabled !== null && state.control.checked !== state.enabled) {
+      state.control.checked = state.enabled;
+    }
+    for (const input of HOST_DOC.querySelectorAll('[data-tle-stream-toggle]')) {
+      if (state.enabled !== null && input.checked !== state.enabled) input.checked = state.enabled;
+      if (input.disabled !== !state.writable) input.disabled = !state.writable;
+      const label = input.closest('label');
+      if (label) {
+        label.title = state.writable ? '与酒馆原生预设流式输出设置同步' : '未找到可用的酒馆原生流式输出设置';
+        label.setAttribute('aria-disabled', String(!state.writable));
+      }
+    }
+    return state.enabled;
+  }
+
+  function setNativeStreamingEnabled(enabled) {
+    const state = getNativeStreamingState();
+    if (!state.writable) throw new Error('未找到可用的酒馆原生流式输出设置。');
+    const next = Boolean(enabled);
+    if (state.nativeContext) state.nativeContext.settings.stream_openai = next;
+    if (state.control && !state.control.disabled) {
+      if (Boolean(state.control.checked) !== next) {
+        state.control.checked = next;
+        state.control.dispatchEvent(new HOST_WIN.Event('change', { bubbles: true }));
+      } else if (state.nativeContext) {
+        state.nativeContext.context.saveSettingsDebounced();
+      }
+    } else if (state.nativeContext) {
+      state.nativeContext.context.saveSettingsDebounced();
+    }
+    syncNativeStreamingToggleViews();
+    return next;
+  }
+
+  function createNativeStreamingToggle(className, labelText) {
+    const label = HOST_DOC.createElement('label');
+    label.className = className;
+    const input = HOST_DOC.createElement('input');
+    input.type = 'checkbox';
+    input.dataset.tleStreamToggle = 'true';
+    input.setAttribute('aria-label', '流式输出');
+    const state = getNativeStreamingState();
+    input.checked = Boolean(state.enabled);
+    input.disabled = !state.writable;
+    label.title = state.writable ? '与酒馆原生预设流式输出设置同步' : '未找到可用的酒馆原生流式输出设置';
+    label.setAttribute('aria-disabled', String(input.disabled));
+    const text = HOST_DOC.createElement('small');
+    text.textContent = labelText;
+    input.addEventListener('change', () => {
+      try {
+        setNativeStreamingEnabled(input.checked);
+      } catch (error) {
+        syncNativeStreamingToggleViews();
+        HOST_WIN.toastr?.error?.(error.message, 'TLE');
+      }
+    });
+    label.append(input, text);
+    syncNativeStreamingToggleViews();
+    return label;
+  }
+
   function getActiveChatActionContext() {
     try {
       const context = HOST_WIN.SillyTavern?.getContext?.();
@@ -7195,6 +7354,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     const station = HOST_DOC.querySelector('#top-settings-holder > .tle-sidebar-info');
     const list = station?.querySelector('[data-tle-info-list]');
     if (!list) return;
+    syncNativeStreamingToggleViews();
 
     // Remove legacy controls, including when the station is disabled.
     station.querySelectorAll('.tle-chat-actions, [data-tle-chat-actions], [data-chat-action-row]').forEach(node => node.remove());
@@ -7234,6 +7394,13 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       if (main.getAttribute('aria-haspopup') !== hasPopup) main.setAttribute('aria-haspopup', hasPopup);
       if (main.getAttribute('aria-expanded') !== expanded) main.setAttribute('aria-expanded', expanded);
       const jumpButton = row.querySelector('[data-info-jump]');
+      if (item.id === 'preset') {
+        let streamToggle = row.querySelector(':scope > .tle-info-stream-toggle');
+        if (!streamToggle) {
+          streamToggle = createNativeStreamingToggle('tle-info-stream-toggle', '流式');
+          row.insertBefore(streamToggle, jumpButton);
+        }
+      }
       if (jumpButton.hidden !== !setting.jump) jumpButton.hidden = !setting.jump;
       const jumpTitle = '跳转到' + item.title.replace('当前', '');
       if (jumpButton.title !== jumpTitle) jumpButton.title = jumpTitle;
@@ -7245,6 +7412,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       if (valueNode.textContent !== valueText) valueNode.textContent = valueText;
       if (row.title !== valueText) row.title = valueText;
     }
+    syncNativeStreamingToggleViews();
     // Preserve the identity/focus of unchanged rows. Move only rows that are
     // actually out of order; new rows remain detached until their first mount.
     for (let i = 0; i < orderedRows.length; i++) {
@@ -8238,11 +8406,16 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
 
     const heading = quickNode('div', 'flex-container alignItemsCenter justifySpaceBetween tle-quick-heading');
     const headingTitle = quickNode('b', 'tle-quick-title', title);
+    const streamToggle = module === 'preset'
+      ? createNativeStreamingToggle('tle-quick-stream-toggle', '流式输出')
+      : null;
     const headingActions = quickNode('div', 'tle-quick-heading-actions');
     headingActions.hidden = true;
     const closeButton = quickButton('×', () => closeQuickPanel(), 'tle-quick-close');
     closeButton.setAttribute('aria-label', '关闭');
-    heading.append(headingTitle, headingActions, closeButton);
+    heading.append(headingTitle);
+    if (streamToggle) heading.append(streamToggle);
+    heading.append(headingActions, closeButton);
     current.headingActions = headingActions;
     body.append(heading);
 
@@ -11055,14 +11228,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           <div class="inline-drawer-toggle inline-drawer-header interactable" tabindex="0" role="button" aria-expanded="false">
             <span class="tle-update-heading">
               <b>版本与更新</b>
-              <span class="tle-update-summary" data-tle-update-summary>v0.3.369 · 快捷入口、伪装侠与功能包界面整合</span>
+              <span class="tle-update-summary" data-tle-update-summary>v0.3.371 · 快捷入口、伪装侠与功能包界面整合</span>
               <span class="tle-update-alert" data-tle-update-alert hidden>可更新</span>
             </span>
             <div class="fa-solid fa-circle-chevron-down inline-drawer-icon down interactable" aria-hidden="true"></div>
           </div>
           <div class="inline-drawer-content" style="display:none;">
             <div class="tle-update-content">
-          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.369</strong></div>
+          <div class="tle-row"><span>当前版本</span><strong data-tle-runtime-version>v0.3.371</strong></div>
           <div class="tle-row"><span>远程版本</span><span data-tle-available-version>等待检查</span></div>
           <div class="tle-row"><span>更新通道</span><span data-tle-update-channel>正在连接 Loader</span></div>
           <div class="tle-row"><span>Loader 最新版本</span><span data-tle-loader-available-version>等待检查</span></div>
@@ -15577,6 +15750,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       setPanelOpen(!state.panel?.classList.contains('openDrawer'));
       return;
     }
+    if (target.closest('.tle-info-stream-toggle')) return;
     const label = target.closest(NAV_LABEL_SELECTOR);
     const info = target.closest('.tle-sidebar-info [data-info-item]');
     if (label || info) {
@@ -17195,7 +17369,7 @@ function createTLEGalleryHome(window, document) {
         }
     }
     const GLOBAL_NAME = 'FreesiaGalleryHome';
-    const VERSION = '0.3.369';
+    const VERSION = '0.3.371';
     const STYLE_ID = 'freesia-gallery-home-style';
     const ACTIVE_CLASS = 'freesia-gallery-active';
     const NATIVE_CLASS = 'freesia-gallery-native';
@@ -20136,7 +20310,7 @@ function createTLEGalleryHome(window, document) {
   });
 
   const moduleKernel = TLEModuleKernelBundle.createModuleKernel({
-    coreVersion: '0.3.369',
+    coreVersion: '0.3.371',
     AbortController: HOST_WIN.AbortController,
     host: { scriptWindow: SCRIPT_WIN, window: HOST_WIN, document: HOST_DOC },
     services: coreModuleServices,
@@ -20316,7 +20490,7 @@ function createTLEGalleryHome(window, document) {
     modules: moduleKernel,
     moduleLoader,
     moduleApiVersion: moduleKernel.apiVersion,
-    version: '0.3.369',
+    version: '0.3.371',
     ready: false,
     destroy,
     state,
@@ -21031,8 +21205,22 @@ function createTLEGalleryHome(window, document) {
   state.advancedFormattingInitObserver = advancedFormattingInitObserver;
   // Handle the case where the drawer was already open when TLE initialized.
   initializeReasoningDisclosure();
-  HOST_DOC.addEventListener('change', queueInfoRefresh, { signal: state.abort.signal });
-  HOST_DOC.addEventListener('input', queueInfoRefresh, { signal: state.abort.signal });
+  const nativeStreamingJQuery = HOST_WIN.jQuery || HOST_WIN.$;
+  if (typeof nativeStreamingJQuery === 'function') {
+    const nativeStreamingDocument = nativeStreamingJQuery(HOST_DOC);
+    nativeStreamingDocument.on('input.tleNativeStreamingSync', '#stream_toggle', syncNativeStreamingToggleViews);
+    state.abort.signal.addEventListener('abort', () => {
+      nativeStreamingDocument.off('.tleNativeStreamingSync');
+    }, { once: true });
+  }
+  HOST_DOC.addEventListener('change', event => {
+    if (event.target?.id === 'stream_toggle') syncNativeStreamingToggleViews();
+    queueInfoRefresh();
+  }, { signal: state.abort.signal });
+  HOST_DOC.addEventListener('input', event => {
+    if (event.target?.id === 'stream_toggle') syncNativeStreamingToggleViews();
+    queueInfoRefresh();
+  }, { signal: state.abort.signal });
   HOST_DOC.addEventListener('click', queueInfoRefresh, { signal: state.abort.signal });
   // Watch TT's parked-panel lifecycle: controls may be inserted/removed without
   // emitting a change event. Cache a mounted select and refresh the station on
@@ -21080,7 +21268,10 @@ function createTLEGalleryHome(window, document) {
       scheduleChatFadeWallpaperSync();
     }
   }, { capture: true, signal: state.abort.signal });
-  HOST_WIN.addEventListener('preset_changed', queueInfoRefresh, { signal: state.abort.signal });
+  HOST_WIN.addEventListener('preset_changed', () => {
+    syncNativeStreamingToggleViews();
+    queueInfoRefresh();
+  }, { signal: state.abort.signal });
   HOST_WIN.addEventListener('resize', queueFloorZeroClearanceSync, { passive: true, signal: state.abort.signal });
 
   queueInfoRefresh();
@@ -21088,5 +21279,5 @@ function createTLEGalleryHome(window, document) {
   SCRIPT_WIN.addEventListener('beforeunload', destroy, { once: true, signal: state.abort.signal });
 
   api.ready = true;
-  console.info('[Tavern Layout Engine] Core v0.3.369 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
+  console.info('[Tavern Layout Engine] Core v0.3.371 · Host Diagnostics 2.0 已启动 · 作者：小松鼠 & ChatGPT（小松7）。');
 })();
