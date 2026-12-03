@@ -10,7 +10,8 @@
     "build:module:organizer-content": "node scripts/build-organizer-content-module.mjs",
     "build:module:gallery-home": "node scripts/build-gallery-home-module.mjs",
     "build:module:chat-fade": "node scripts/build-chat-fade-module.mjs",
-    "build:module:chat-scroll-bottom": "node scripts/build-chat-scroll-bottom-module.mjs"
+    "build:module:chat-scroll-bottom": "node scripts/build-chat-scroll-bottom-module.mjs",
+    "release:test": "node scripts/release-test.mjs"
   },
   "devDependencies": {
     "archiver": "^7.0.1",
