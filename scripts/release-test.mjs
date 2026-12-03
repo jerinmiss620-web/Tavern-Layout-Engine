@@ -77,6 +77,14 @@ export function buildTestManifest(base, version, source, sourceCommit, notes, st
   };
 }
 
+export function isArtifactReleaseCheckpoint(checkpoint) {
+  return Boolean(checkpoint
+    && typeof checkpoint.task_id === 'string'
+    && /^test-release-v\\d+\\.\\d+\\.\\d+$/.test(checkpoint.task_id)
+    && checkpoint.phase === 'artifacts-pushed'
+    && /^[a-f0-9]{40}$/i.test(checkpoint.recorded_at_commit || ''));
+}
+
 export function createTestInstallerInfo(version, notes, stableVersion) {
   const summary = String(notes || '').trim().replace(/\s+/g, ' ').slice(0, 420);
   const name = 'TLE ' + version + ' Test Core';
@@ -211,10 +219,50 @@ async function verifyRemoteFeed(manifest) {
   assert.equal(createHash('sha256').update(remoteSource, 'utf8').digest('hex'), remoteManifest.release.sha256);
 }
 
+function resumeManifestAfterArtifactCommit() {
+  const checkpointPath = join(ROOT, 'development/WORK-STATE.json');
+  if (!existsSync(checkpointPath)) return;
+  const checkpoint = JSON.parse(readFileSync(checkpointPath, 'utf8'));
+  if (!isArtifactReleaseCheckpoint(checkpoint)) return;
+  const version = checkpoint.task_id.slice('test-release-v'.length);
+  const sourcePath = 'test-releases/v' + version + '/TLE.js';
+  const changelogPath = 'test-releases/v' + version + '/CHANGELOG.md';
+  assert.ok(existsSync(join(ROOT, sourcePath)), 'Artifact checkpoint exists but the immutable Core source is missing.');
+  assert.ok(existsSync(join(ROOT, changelogPath)), 'Artifact checkpoint exists but its changelog is missing.');
+  const source = read(sourcePath);
+  const notes = read(changelogPath).replace(/^# v[^\n]*\n*/, '').trim();
+  assert.ok(notes, 'Cannot resume Test release without its original changelog notes.');
+  let manifest = json('channels/test.json');
+  if (manifest.latest_version !== version) {
+    const compatibility = JSON.parse(git('show', 'origin/' + COMPAT_BRANCH + ':channels/test.json'));
+    const baseline = chooseTestManifest(manifest, compatibility);
+    const stableVersion = json('latest.json').latest_version;
+    const developmentVersion = read('development/organizer/TLE.js')
+      .match(/Host Diagnostics 2\\.0 · v(\\d+\\.\\d+\\.\\d+)/)?.[1];
+    assert.ok(developmentVersion, 'Cannot determine the Development Core version while resuming.');
+    assertCandidateVersion(version, baseline.latest_version, stableVersion, developmentVersion);
+    manifest = commitCandidateManifest(baseline, version, source, checkpoint.recorded_at_commit, notes);
+  }
+  verifyCandidateCommit(manifest);
+  checkpointRelease(version, 'manifest-pushed', 'in-progress',
+    ['Core source built', 'Immutable Test artifacts committed and pushed', 'Pinned Test manifest committed and pushed'],
+    ['Full regression', 'Compatibility feed', 'Remote byte verification'],
+    'Run the full regression suite and local Test channel verifier.');
+}
+
 async function syncExistingCandidate() {
   assertFeatureBranch();
   fetchRefs();
   git('merge-base', '--is-ancestor', 'origin/main', 'HEAD');
+  const priorCheckpoint = existsSync(join(ROOT, 'development/WORK-STATE.json'))
+    ? JSON.parse(read('development/WORK-STATE.json'))
+    : null;
+  if (priorCheckpoint?.status === 'complete' && priorCheckpoint.phase === 'remote-verified'
+    && priorCheckpoint.branch === git('branch', '--show-current')) {
+    console.log('Test release v' + priorCheckpoint.task_id.slice('test-release-v'.length) + ' is already complete and remotely verified.');
+    return;
+  }
+  resumeManifestAfterArtifactCommit();
   const manifest = json('channels/test.json');
   verifyCandidateCommit(manifest);
   run(process.execPath, ['scripts/test.mjs']);
@@ -279,8 +327,8 @@ async function publish(version, notesPath) {
 
 async function main() {
   const [first, second] = process.argv.slice(2);
-  if (first === 'sync') return syncExistingCandidate();
-  assert.ok(first && second, 'Usage: npm run release:test -- X.Y.Z notes.md  |  npm run release:test -- sync');
+  if (first === 'sync' || first === 'resume') return syncExistingCandidate();
+  assert.ok(first && second, 'Usage: npm run release:test -- X.Y.Z notes.md  |  npm run release:test -- resume');
   return publish(first, second);
 }
 
