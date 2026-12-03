@@ -7225,29 +7225,62 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     return visible || controls[0];
   }
 
+  function getNativeStreamingContext() {
+    try {
+      const context = HOST_WIN.SillyTavern?.getContext?.();
+      const settings = context?.chatCompletionSettings;
+      return settings && typeof settings === 'object' ? { context, settings } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function getNativeStreamingState() {
+    const control = getNativeStreamingControl();
+    const nativeContext = getNativeStreamingContext();
+    const enabled = typeof nativeContext?.settings?.stream_openai === 'boolean'
+      ? nativeContext.settings.stream_openai
+      : control ? Boolean(control.checked) : null;
+    const canSaveFromContext = typeof nativeContext?.context?.saveSettingsDebounced === 'function';
+    return {
+      control,
+      nativeContext,
+      enabled,
+      writable: Boolean((control && !control.disabled) || canSaveFromContext),
+    };
+  }
+
   function syncNativeStreamingToggleViews() {
-    const native = getNativeStreamingControl();
+    const state = getNativeStreamingState();
+    if (state.control && state.enabled !== null && state.control.checked !== state.enabled) {
+      state.control.checked = state.enabled;
+    }
     for (const input of HOST_DOC.querySelectorAll('[data-tle-stream-toggle]')) {
-      if (native && input.checked !== Boolean(native.checked)) input.checked = Boolean(native.checked);
-      const disabled = !native || Boolean(native.disabled);
-      if (input.disabled !== disabled) input.disabled = disabled;
+      if (state.enabled !== null && input.checked !== state.enabled) input.checked = state.enabled;
+      if (input.disabled === state.writable) input.disabled = !state.writable;
       const label = input.closest('label');
       if (label) {
-        label.title = native ? '与酒馆原生预设流式输出设置同步' : '未找到酒馆原生流式输出控件';
-        label.setAttribute('aria-disabled', String(disabled));
+        label.title = state.writable ? '与酒馆原生预设流式输出设置同步' : '未找到可用的酒馆原生流式输出设置';
+        label.setAttribute('aria-disabled', String(!state.writable));
       }
     }
-    return native ? Boolean(native.checked) : null;
+    return state.enabled;
   }
 
   function setNativeStreamingEnabled(enabled) {
-    const native = getNativeStreamingControl();
-    if (!native) throw new Error('未找到酒馆原生流式输出开关 #stream_toggle。');
-    if (native.disabled) throw new Error('酒馆原生流式输出开关当前不可用。');
+    const state = getNativeStreamingState();
+    if (!state.writable) throw new Error('未找到可用的酒馆原生流式输出设置。');
     const next = Boolean(enabled);
-    if (Boolean(native.checked) !== next) {
-      native.checked = next;
-      native.dispatchEvent(new HOST_WIN.Event('change', { bubbles: true }));
+    if (state.nativeContext) state.nativeContext.settings.stream_openai = next;
+    if (state.control && !state.control.disabled) {
+      if (Boolean(state.control.checked) !== next) {
+        state.control.checked = next;
+        state.control.dispatchEvent(new HOST_WIN.Event('change', { bubbles: true }));
+      } else if (state.nativeContext) {
+        state.nativeContext.context.saveSettingsDebounced();
+      }
+    } else if (state.nativeContext) {
+      state.nativeContext.context.saveSettingsDebounced();
     }
     syncNativeStreamingToggleViews();
     return next;
@@ -7260,10 +7293,10 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     input.type = 'checkbox';
     input.dataset.tleStreamToggle = 'true';
     input.setAttribute('aria-label', '流式输出');
-    const native = getNativeStreamingControl();
-    input.checked = Boolean(native?.checked);
-    input.disabled = !native || Boolean(native.disabled);
-    label.title = native ? '与酒馆原生预设流式输出设置同步' : '未找到酒馆原生流式输出控件';
+    const state = getNativeStreamingState();
+    input.checked = Boolean(state.enabled);
+    input.disabled = !state.writable;
+    label.title = state.writable ? '与酒馆原生预设流式输出设置同步' : '未找到可用的酒馆原生流式输出设置';
     label.setAttribute('aria-disabled', String(input.disabled));
     const text = HOST_DOC.createElement('small');
     text.textContent = labelText;
