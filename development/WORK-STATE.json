@@ -6,22 +6,21 @@
   "task": "Complete Organizer Resources Phase 2: Resource Catalog group APIs, extracted workspace and Organizer parent module",
   "branch": "feat/organizer-resources-phase2-workspace-20261204",
   "base_commit": "cb0872ca5f9a0c16280561b1a4a776f25e48c794",
-  "recorded_at_commit": "456b9275f95176cacb6768d5669200dab45295f0",
+  "recorded_at_commit": "21419ca39a5c101b185b030474355827730a71e1",
   "phase": "phase2-workspace-module",
   "status": "in-progress",
   "pr": null,
-  "ci": "Test Core v0.3.375 and Organizer Resources v1.1.1 candidate are pinned on this branch. Latest push CI run 47227881679 is running; earlier failures were traced to stale module-version assertions, an undefined test variable, and the missing syncScope no-op in the optional Content fallback. Do not relax immutable source or artifact checks.",
+  "ci": "Test Core v0.3.375 and Organizer Resources v1.1.2 are pinned on this branch. Earlier CI failures were traced to stale module-version assertions, an undefined test variable, and an older Organizer Content API mock without syncScope. Resources now calls syncScope with optional chaining; latest push CI is pending. Do not relax immutable source or artifact checks.",
   "completed": [
     "PR #112: background and chat-file implementation moved to Test-only organizer.resources@1.0.0",
     "PR #113 and #114: main Test-candidate baseline guards and related regression checks merged",
     "Resource Catalog group directory, assignment persistence, backup read/replace, validation and rollback APIs implemented",
-    "Three-pane Organizer resource workspace moved into organizer.resources v1.1.1; chat files and find/replace remain sibling pages",
     "Organizer Content is optional: Resources manifest has no hard dependency; Core injects Content API only when available",
     "Content-unavailable fallback now supplies syncScope() and keeps resource/chat-file management operational while disabling find/replace",
     "Test Core v0.3.375 immutable source, disabled importer backup, changelog and pinned channels/test.json manifest staged",
-    "Organizer Resources v1.1.1 immutable source pinned to 7bf8933d3842a01d54c2463a69eca0e0439b493f with SHA-256 and byte size verified",
-    "Module manifest, Test-channel verifier, workspace/module tests and architecture docs aligned to Resources v1.1.1",
-    "Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.8 and Permanent Bootstrap 1.0.6 unchanged"
+    "Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.8 and Permanent Bootstrap 1.0.6 unchanged",
+    "Organizer Resources v1.1.2 pinned to immutable source Commit 21419ca39a5c101b185b030474355827730a71e1 with SHA-256 23e018510dfbf6886da9bf764f09051c78f59abb403313ddef8603328cc314f3 and 118,820 UTF-8 bytes",
+    "Content API syncScope calls use optional chaining, preserving compatibility with older/partial Content API implementations"
   ],
   "pending": [
     "Confirm latest full npm test run 47227881679 passes; fix any further real failures at source",
@@ -31,7 +30,7 @@
     "Perform ST and TT acceptance on the new Test channel",
     "Do not promote Stable before real-device acceptance"
   ],
-  "next_step": "Wait for and inspect CI run 47227881679. If green, review the remaining Core-owned Organizer entry/drawer boundary and implement the dedicated organizer parent module without moving shared Core Resource Catalog or Quick Picker services. Then open a draft PR and verify remote artifacts.",
+  "next_step": "Wait for the latest full npm test run on the v1.1.2 module pin. If green, review remaining Core-owned Organizer entry/drawer boundary and implement the dedicated organizer parent module without moving shared Core Resource Catalog or Quick Picker services.",
   "guardrails": [
     "Stable Core 0.3.369 remains unchanged",
     "Stable Loader 0.3.9 remains unchanged",

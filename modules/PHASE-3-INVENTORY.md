@@ -167,10 +167,10 @@ organizer                       整理侠父模块 / 原生抽屉
 
 #### 2026-12-04 · Organizer Resources Phase 2 workspace extraction（Test-only）
 
-- 将 `organizer.resources` 从 1.0.0 升级到 1.1.1；独立模块现在拥有三栏资源工作区、背景图片管理、角色聊天文件批量管理，以及与资源整理并列的聊天文件/查找替换页面。
+- 将 `organizer.resources` 从 1.0.0 升级到 1.1.2；独立模块现在拥有三栏资源工作区、背景图片管理、角色聊天文件批量管理，以及与资源整理并列的聊天文件/查找替换页面。
 - 分组目录、归属、备份导入/导出和校验继续通过 Core `resource-catalog` 服务访问；模块不复制一套分组存储。
 - `organizer.content` 改为可选能力：Core 仅在模块已加载时传入 API；Resources Manifest 不声明硬依赖。Content 未加载时，资源整理和聊天文件管理仍可用，只禁用查找替换入口。
-- 增加三栏工作区提取、模块生命周期和 Content 缺失场景测试；v1.1.1 补齐 Content 缺失时的 `syncScope()` 空适配器，避免资源列表渲染抛错；Test Core v0.3.375 是本阶段候选，Stable Core/Loader 与 Bootstrap 均不变。
+- 增加三栏工作区提取、模块生命周期和 Content 缺失场景测试；v1.1.1 补齐 Content 缺失时的 `syncScope()` 空适配器；v1.1.2 对 `syncScope` 方法调用增加可选链，兼容旧版 Content API；Test Core v0.3.375 是本阶段候选，Stable Core/Loader 与 Bootstrap 均不变。
 - **Organizer 仍未全量拆分。**原生入口、父级抽屉与模块协调仍由 Core 提供；下一步建立 `organizer` 父模块并验证独立生命周期。Test feed 仅在候选合并到 main 后由兼容通道同步；ST/TT 实机验收仍待进行。
 
 ### D. 其它独立候选

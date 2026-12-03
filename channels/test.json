@@ -13,7 +13,7 @@
     "sha256": "08fa16b282558bfe4f6c74bc1186ce08b986d7fd0cfb51064996535782a690dd",
     "size_bytes": 947774
   },
-  "status": "TEST Core v0.3.375 · Organizer Resources v1.1.1 · Content optional",
+  "status": "TEST Core v0.3.375 · Organizer Resources v1.1.2 · Content optional",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.375：Organizer Resources v1.1.1 拥有三栏资源工作区、背景管理与角色聊天文件批量管理；Organizer Content 为可选能力，缺失时资源整理仍可用。Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Permanent Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.375：Organizer Resources v1.1.2 拥有三栏资源工作区、背景管理与角色聊天文件批量管理；Organizer Content 为可选能力，旧版/缺失 API 不会阻断资源整理。Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Permanent Bootstrap 1.0.6 不变。"
 }

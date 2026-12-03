@@ -40,7 +40,7 @@ Stable API v2 当前发布 **9 个模块**：
 
 - `avatar.hd`：HD Avatar 独立试点；正式版仍保留 Core 内置实现，不代表它已进入 Stable。
 - `core.services-smoke`：Core Services API 的无 UI 自动化冒烟测试模块，不进入 Stable。
-- `organizer.resources`：Organizer Resources 1.1.1，独立承载背景图片管理、角色聊天文件批量管理与三栏资源工作区；Content 模块为可选能力，不形成硬依赖。当前仅为 Test 候选，尚未晋升 Stable。
+- `organizer.resources`：Organizer Resources 1.1.2，独立承载背景图片管理、角色聊天文件批量管理与三栏资源工作区；Content 模块为可选能力，不形成硬依赖。当前仅为 Test 候选，尚未晋升 Stable。
 
 Test 清单：[`modules/test.json`](./test.json)。
 
