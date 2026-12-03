@@ -1,3 +1,35 @@
+# Durable development checkpoints · 2026-12-04
+
+The machine-readable active task record is `development/WORK-STATE.json`. The historical notes below remain useful context, but the JSON checkpoint is the authoritative source for the current branch, base SHA, recorded source SHA, phase, CI, completed work, pending work and the one next step.
+
+## Required workflow
+
+- Work only on a named feature branch created from the current `main`; never write checkpoints to `main`.
+- Finish and commit one meaningful source/test unit at a time.
+- After each meaningful unit, run `npm test` or the focused test, then save a checkpoint. The checkpoint command commits only the state file and pushes immediately.
+- Use `npm run checkpoint -- resume` before continuing after a context switch. It verifies the exact branch and Git ancestry; it refuses to guess when the branch or commit history differs.
+- If the checkpoint commit was created locally but the network push failed, use `npm run checkpoint -- push`. Do not discard the local commit.
+- A new task cannot silently overwrite an unfinished checkpoint. Pass `--replace` only after deliberately switching tasks.
+- Every checkpoint records a single concrete next step. Do not repeat completed audits, edits, builds or tests.
+
+## Commands
+
+```bash
+npm run checkpoint -- save --task-id organizer-resources-20261204 --task "Organizer Resources" --phase "module-ci" --status "ci-passed" --completed "background catalog|chat-file deletion|jsdom tests" --pending "group persistence|parent module" --next-step "Extend resource-catalog with safe group read/write and backup operations." --pr "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/..." --ci "GitHub Actions run ..."
+npm run checkpoint -- resume
+npm run checkpoint -- show
+npm run checkpoint -- push
+
+# Resume a Test Core release after a context switch or interrupted command:
+npm run release:test -- resume
+```
+
+The Test release command pushes the immutable artifact, pinned manifest and each checkpoint as separate commits. If a process stops after the artifact commit but before the checkpoint, resume detects that exact commit message and reconstructs the manifest from the already committed artifact. If a checkpoint push itself fails, retry it with `npm run checkpoint -- push`, then run `npm run release:test -- resume`.
+
+This mechanism does not prevent GitHub, network or chat sessions from disconnecting. It prevents committed work and its exact continuation point from being lost, and makes unsafe or ambiguous resumes fail closed.
+
+---
+
 ## 2026-12-04 · Clean Test candidate PR — preset streaming quick controls
 
 - Clean branch: `feat/preset-stream-toggle-clean-20261204`, created directly from current `main` at `39512fb7ce71aef24e835e41b5a3aa124b1943b7`.

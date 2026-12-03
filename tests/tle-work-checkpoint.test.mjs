@@ -1,0 +1,144 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  assertResumeCompatible,
+  buildWorkCheckpoint,
+  parseCheckpointList,
+  validateWorkCheckpoint,
+} from '../scripts/work-checkpoint.mjs';
+
+const baseCommit = 'a'.repeat(40);
+const sourceCommit = 'b'.repeat(40);
+const headCommit = 'c'.repeat(40);
+const checkpoint = buildWorkCheckpoint({
+  taskId: 'organizer-resources-20261204',
+  task: 'Organizer Resources extraction',
+  branch: 'feat/organizer-resources-module-20261204',
+  baseCommit,
+  recordedAtCommit: sourceCommit,
+  phase: 'module-ci',
+  status: 'ci-passed',
+  pr: 'pending',
+  ci: '47197243619',
+  completed: 'background catalog|chat-file deletion|module jsdom tests',
+  pending: ['resource group persistence', 'parent Organizer module'],
+  nextStep: 'Extend resource-catalog with safe group read/write and backup operations.',
+  guardrails: 'Do not change Stable Core|Do not change Stable Loader|Keep Permanent Bootstrap 1.0.6 unchanged',
+  updatedAt: '2026-12-04T04:43:00+08:00',
+});
+
+assert.equal(checkpoint.schema_version, 1);
+assert.equal(checkpoint.repository, 'jerinmiss620-web/Tavern-Layout-Engine');
+assert.deepEqual(checkpoint.completed, [
+  'background catalog', 'chat-file deletion', 'module jsdom tests',
+]);
+assert.deepEqual(checkpoint.pending, ['resource group persistence', 'parent Organizer module']);
+assert.deepEqual(parseCheckpointList('one||two|  |three'), ['one', 'two', 'three']);
+assert.deepEqual(parseCheckpointList(['one', '', 'two']), ['one', 'two']);
+assert.equal(validateWorkCheckpoint(checkpoint), checkpoint);
+
+assert.equal(assertResumeCompatible(
+  checkpoint,
+  { branch: checkpoint.branch, head: headCommit },
+  (ancestor, descendant) => ancestor === baseCommit || ancestor === sourceCommit,
+), true);
+
+assert.throws(() => assertResumeCompatible(
+  checkpoint,
+  { branch: 'main', head: headCommit },
+  () => true,
+), /belongs to branch/);
+assert.throws(() => assertResumeCompatible(
+  checkpoint,
+  { branch: checkpoint.branch, head: headCommit },
+  ancestor => ancestor === baseCommit,
+), /source commit is not an ancestor/);
+assert.throws(() => buildWorkCheckpoint({
+  taskId: 'bad', task: 'bad', branch: 'main',
+  baseCommit, recordedAtCommit: sourceCommit,
+  phase: 'x', status: 'x', nextStep: 'x',
+}), /never be written to main/);
+assert.throws(() => validateWorkCheckpoint({ ...checkpoint, recorded_at_commit: 'abc' }), /full Git commit SHA/);
+assert.throws(() => validateWorkCheckpoint({ ...checkpoint, repository: 'other/repo' }), /does not match/);
+
+
+function git(cwd, ...args) {
+  return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+}
+
+const temporaryRoot = mkdtempSync(join(tmpdir(), 'tle-checkpoint-integration-'));
+const repositoryPath = join(temporaryRoot, 'working');
+const barePath = join(temporaryRoot, 'origin.git');
+try {
+  git(temporaryRoot, 'init', '--bare', barePath);
+  git(temporaryRoot, 'init', '--initial-branch=main', repositoryPath);
+  git(repositoryPath, 'config', 'user.name', 'TLE Checkpoint Test');
+  git(repositoryPath, 'config', 'user.email', 'checkpoint-test@example.invalid');
+  writeFileSync(join(repositoryPath, 'baseline.txt'), 'main baseline\n');
+  git(repositoryPath, 'add', 'baseline.txt');
+  git(repositoryPath, 'commit', '-m', 'test: create main baseline');
+  git(repositoryPath, 'remote', 'add', 'origin', 'https://github.com/jerinmiss620-web/Tavern-Layout-Engine.git');
+  git(repositoryPath, 'remote', 'set-url', '--push', 'origin', 'file://' + barePath);
+  git(repositoryPath, 'push', '-u', 'origin', 'main');
+  git(repositoryPath, 'update-ref', 'refs/remotes/origin/main', git(repositoryPath, 'rev-parse', 'HEAD'));
+  git(repositoryPath, 'checkout', '-b', 'feature/checkpoint-test');
+
+  mkdirSync(join(repositoryPath, 'scripts'), { recursive: true });
+  const checkpointScript = readFileSync(fileURLToPath(new URL('../scripts/work-checkpoint.mjs', import.meta.url)), 'utf8');
+  writeFileSync(join(repositoryPath, 'scripts/work-checkpoint.mjs'), checkpointScript);
+  git(repositoryPath, 'add', 'scripts/work-checkpoint.mjs');
+  git(repositoryPath, 'commit', '-m', 'test: install checkpoint command');
+
+  const command = join(repositoryPath, 'scripts', 'work-checkpoint.mjs');
+  const invoke = (...args) => spawnSync(process.execPath, [command, ...args], {
+    cwd: repositoryPath, encoding: 'utf8',
+  });
+
+  git(repositoryPath, 'remote', 'set-url', '--push', 'origin', 'file://' + join(temporaryRoot, 'missing-origin.git'));
+  const failedPush = invoke(
+    'save',
+    '--task-id', 'checkpoint-integration',
+    '--task', 'Checkpoint integration test',
+    '--phase', 'push-retry',
+    '--status', 'in-progress',
+    '--completed', 'source committed|checkpoint generated',
+    '--pending', 'remote push|resume verification',
+    '--next-step', 'Retry the saved checkpoint push.',
+  );
+  assert.notEqual(failedPush.status, 0, 'The simulated remote failure must be reported.');
+  assert.match(failedPush.stderr, /saved locally but push failed/);
+  assert.ok(readFileSync(join(repositoryPath, 'development/WORK-STATE.json'), 'utf8').includes('checkpoint-integration'));
+
+  const interrupted = invoke('resume');
+  assert.equal(interrupted.status, 0, interrupted.stderr);
+  const interruptedState = JSON.parse(interrupted.stdout);
+  assert.equal(interruptedState.pending_push, true);
+  assert.equal(interruptedState.next_step, 'Retry the saved checkpoint push.');
+
+  git(repositoryPath, 'remote', 'set-url', '--push', 'origin', 'file://' + barePath);
+  const retry = invoke('push');
+  assert.equal(retry.status, 0, retry.stderr);
+  const resumed = invoke('resume');
+  assert.equal(resumed.status, 0, resumed.stderr);
+  const resumedState = JSON.parse(resumed.stdout);
+  assert.equal(resumedState.pending_push, false);
+  assert.equal(resumedState.branch, 'feature/checkpoint-test');
+  assert.equal(git(temporaryRoot, '--git-dir=' + barePath, 'rev-parse', 'refs/heads/feature/checkpoint-test'),
+    git(repositoryPath, 'rev-parse', 'HEAD'));
+
+  git(repositoryPath, 'checkout', '-b', 'other/branch');
+  const wrongBranch = invoke('resume');
+  assert.notEqual(wrongBranch.status, 0);
+  assert.match(wrongBranch.stderr, /belongs to branch/);
+} finally {
+  rmSync(temporaryRoot, { recursive: true, force: true });
+}
+
+const persistedCheckpoint = JSON.parse(readFileSync(fileURLToPath(new URL('../development/WORK-STATE.json', import.meta.url)), 'utf8'));
+assert.equal(validateWorkCheckpoint(persistedCheckpoint), persistedCheckpoint);
+
+console.log('TLE durable work checkpoints: schema validation, exact-branch resume, Git ancestry, failed-push recovery and real Git integration passed.');
