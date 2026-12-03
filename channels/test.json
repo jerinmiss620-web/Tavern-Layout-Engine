@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.373",
+  "latest_version": "0.3.374",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.373",
-    "source_path": "test-releases/v0.3.373/TLE.js",
-    "source_commit": "016a682e7a4be25b9a63264f9f919ac68a463e59",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/016a682e7a4be25b9a63264f9f919ac68a463e59/test-releases/v0.3.373/TLE.js",
-    "changelog_path": "test-releases/v0.3.373/CHANGELOG.md",
-    "sha256": "02f63001ca3f7408acd9bae48dad7e6561ab7f520d29ed36bc018c988b5cce9d",
-    "size_bytes": 1026806
+    "version": "0.3.374",
+    "source_path": "test-releases/v0.3.374/TLE.js",
+    "source_commit": "6e840cc11c065527036b046395567410bd9f45a2",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6e840cc11c065527036b046395567410bd9f45a2/test-releases/v0.3.374/TLE.js",
+    "changelog_path": "test-releases/v0.3.374/CHANGELOG.md",
+    "sha256": "5d92a263d90a29e1bb8034dd4eb757b6d09e5105bb95ace2bb0d0c1e02ae2852",
+    "size_bytes": 947647
   },
-  "status": "TEST Core v0.3.373 · Resource Catalog group-state API",
+  "status": "TEST Core v0.3.374 · Organizer workspace module v1.1.0",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.373：Resource Catalog 增加按分类读取/写入整理分组、完整备份读取/替换、严格校验、回读验证和失败回滚。Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Permanent Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.374：Organizer 三栏资源工作区迁移至 organizer.resources v1.1.0；Core 改为薄桥接，分组与备份通过 Resource Catalog，内容页依赖 organizer.content，新增工作区生命周期测试。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Permanent Bootstrap 1.0.6 不变。"
 }
