@@ -8324,12 +8324,13 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         const data = await response.json();
         if (!Array.isArray(data?.images)) throw new Error('背景图片接口返回的数据格式不正确。');
         return data.images.map(image => {
-          const filename = String(image?.filename || '').trim();
+          const filename = (typeof image === 'string' ? image : String(image?.filename || '')).trim();
+          const isAnimated = typeof image === 'object' && image?.isAnimated === true;
           const active = Boolean(filename && filename === String(activeName || ''));
           return {
             key: JSON.stringify(['background', filename]), value: filename, label: filename,
-            detail: image?.isAnimated ? '动画背景' : '背景图片',
-            search: filename + (image?.isAnimated ? ' 动画' : ''),
+            detail: isAnimated ? '动画背景' : '背景图片',
+            search: filename + (isAnimated ? ' 动画' : ''),
             active, disabled: active, statusLabel: active ? '当前使用' : '', statusTone: 'neutral',
           };
         }).filter(entry => entry.value);
@@ -8346,7 +8347,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
   }
 
   function isCurrentOrganizerChat(entry, activeAvatar, activeChatId) {
-    const chatId = String(activeChatId || '').replace(/\\.jsonl$/i, '');
+    const chatId = String(activeChatId || '').replace(/\.jsonl$/i, '');
     return Boolean(entry && activeAvatar && String(entry.avatar || '') === String(activeAvatar)
       && chatId && String(entry.chatName || '') === chatId);
   }
@@ -8367,7 +8368,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         const data = await response.json();
         if (!Array.isArray(data)) throw new Error('聊天文件接口返回的数据格式不正确。');
         return data.map(item => {
-          const chatName = String(item?.file_name || item?.file_id || '').replace(/\\.jsonl$/i, '').trim();
+          const chatName = String(item?.file_name || item?.file_id || '').replace(/\.jsonl$/i, '').trim();
           return {
             chatName, fileName: chatName ? chatName + '.jsonl' : '',
             fileSize: String(item?.file_size || ''),
@@ -8380,7 +8381,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       async deleteCharacterChat(avatar, fileName) {
         const name = String(fileName || '').trim();
         if (!name) throw new Error('聊天文件名无效。');
-        const chatfile = /\\.jsonl$/i.test(name) ? name : name + '.jsonl';
+        const chatfile = /\.jsonl$/i.test(name) ? name : name + '.jsonl';
         const response = await request('/api/chats/delete', { chatfile, avatar_url: String(avatar) });
         if (!response.ok) throw new Error('删除聊天文件失败（HTTP ' + response.status + '）：' + chatfile);
         return true;
@@ -8408,7 +8409,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     const context = HOST_WIN.SillyTavern?.getContext?.() || {};
     const native = await quickImport('/scripts/backgrounds.js');
     if (state.destroyed || signal?.aborted) return [];
-    if (!native?.background_settings || typeof native.getBackgrounds !== 'function') {
+    if (!native?.background_settings) {
       throw new Error('当前酒馆未提供可核对使用状态的原生背景管理器，未读取背景图片。');
     }
     return createOrganizerBackgroundTools({ context }).list(String(native.background_settings.name || ''));
@@ -9013,14 +9014,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
 
     const backupRow = quickNode('div', 'tle-quick-backup-row');
     const importBackupButton = quickButton('', () => backupFile.click(), 'menu_button tle-quick-icon-action');
-    importBackupButton.title = '导入方案文件（全部快切分类）';
-    importBackupButton.setAttribute('aria-label', '导入全部分组方案文件');
+    importBackupButton.title = '导入方案文件（全部整理分类）';
+    importBackupButton.setAttribute('aria-label', '导入全部整理分组方案文件');
     const importIcon = quickNode('i', 'fa-solid fa-file-import');
     importIcon.setAttribute('aria-hidden', 'true');
     importBackupButton.append(importIcon);
     const exportBackupButton = quickButton('', () => exportQuickGroupBackup(), 'menu_button tle-quick-icon-action');
     exportBackupButton.title = '导出全部分组';
-    exportBackupButton.setAttribute('aria-label', '导出全部快切分类的分组方案');
+    exportBackupButton.setAttribute('aria-label', '导出全部整理分类的分组方案');
     const exportIcon = quickNode('i', 'fa-solid fa-file-export');
     exportIcon.setAttribute('aria-hidden', 'true');
     exportBackupButton.append(exportIcon);
@@ -9519,10 +9520,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           renderChatFiles();
         });
         row.append(checkbox);
-        row.append(quickAvatarNode({
-          avatarKind: 'character',
-          avatarUrl: quickThumbnailUrl('avatar', entry.avatar, HOST_WIN.SillyTavern?.getContext?.() || {}),
-        }));
         const titleRow = quickNode('div', 'tle-quick-item-title-row');
         titleRow.append(title);
         if (entry.isCurrent) {
@@ -9926,7 +9923,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         } else if (module === 'backgrounds') {
           const context = HOST_WIN.SillyTavern?.getContext?.() || {};
           const native = await quickImport('/scripts/backgrounds.js');
-          if (!native?.background_settings || typeof native.getBackgrounds !== 'function') {
+          if (!native?.background_settings) {
             throw new Error('无法确认当前使用的背景图片，未执行删除。');
           }
           const activeName = String(native.background_settings.name || '');
@@ -9935,7 +9932,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
             try { await service.remove(entry.value, activeName); successfulKeys.add(entry.key); }
             catch { failed++; }
           }
-          if (successfulKeys.size && HOST_DOC.getElementById('bg_menu_content')) {
+          if (successfulKeys.size && HOST_DOC.getElementById('bg_menu_content') && typeof native.getBackgrounds === 'function') {
             try { await native.getBackgrounds(); }
             catch { statusMessage = '资源已删除，但原生背景列表刷新失败；重新打开背景面板即可同步。'; }
           }
@@ -10459,7 +10456,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         const url = HOST_WIN.URL.createObjectURL(blob);
         const anchor = HOST_DOC.createElement('a');
         anchor.href = url;
-        anchor.download = `TLE-快速切换分组备份-${new Date().toISOString().slice(0, 10)}.json`;
+        anchor.download = `TLE-整理侠分组备份-${new Date().toISOString().slice(0, 10)}.json`;
         HOST_DOC.body.append(anchor);
         anchor.click();
         anchor.remove();
@@ -10487,8 +10484,8 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           const current = readQuickGroups();
           const currentCount = Object.values(current.groupsByModule).reduce((sum, groups) => sum + groups.length, 0);
           const message = [
-            `备份包含 ${groupCount} 个分组、${assignmentCount} 条项目归属，覆盖范围为全部快切分类。`,
-            `导入将替换 TLE 当前全部分类的 ${currentCount} 个分组及归属；未包含在备份中的分类将清空。`,
+            `备份包含 ${groupCount} 个分组、${assignmentCount} 条项目归属，覆盖范围为全部整理分类。`,
+            `导入将替换 TLE 当前全部整理分类的 ${currentCount} 个分组及归属；未包含在备份中的分类将清空。`,
             '建议先导出当前方案作为备份。'
           ].join('\\n');
           if (!await confirmGroupTransfer(message, '替换全部分组')) return;
