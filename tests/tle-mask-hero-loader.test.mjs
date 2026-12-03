@@ -33,15 +33,21 @@ assert.equal(manifest.release.version, manifest.latest_version);
 assert.equal(manifest.minimum_loader_version, '0.3.0');
 const developmentVersion = development.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
 assert.ok([plan.core, testVersion].includes(developmentVersion), 'development Core must match either the staged Stable release plan or the active Test candidate');
-if (plan.core === stable.latest_version) {
-  // Skip historical-format normalization when the published and development Core are byte-identical.
-  if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1' && development !== stableCore) {
-    assert.equal(normalizeCoreSource(development, stableCore), normalizeCoreSource(stableCore),
-      'Main development Core must preserve the stable implementation apart from explicit module-build formatting');
+if (developmentVersion === plan.core) {
+  if (plan.core === stable.latest_version) {
+    // Skip historical-format normalization when the published and development Stable Core are byte-identical.
+    if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1' && development !== stableCore) {
+      assert.equal(normalizeCoreSource(development, stableCore), normalizeCoreSource(stableCore),
+        'Main development Core must preserve the Stable implementation apart from explicit module-build formatting');
+    }
+  } else {
+    assert.equal(development, read('releases/v' + plan.core + '/TLE.js'),
+      'A staged Stable Core candidate must match the authoritative Development Core byte-for-byte');
   }
 } else {
-  assert.equal(development, read('releases/v' + plan.core + '/TLE.js'),
-    'A staged Core candidate must match the authoritative development source byte-for-byte');
+  assert.equal(developmentVersion, testVersion);
+  assert.equal(development, read(currentTest.release.source_path),
+    'When Development Core is the active Test candidate, it must match the immutable Test artifact byte-for-byte');
 }
 assert.notEqual(core, stableCore, 'the archived test channel must remain separate from the current stable release');
 assert.equal(sha256(core), manifest.release.sha256, 'the test Core SHA-256 must match its manifest');
