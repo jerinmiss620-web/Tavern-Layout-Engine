@@ -7554,6 +7554,9 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     ...item,
     title: item.id === 'worldInfo' ? '世界书' : item.title.replace(/^当前\s*/, ''),
   }));
+  // Background images are an Organizer-only resource category. They deliberately
+  // stay out of QUICK_MODULES, so they never appear in the information-station picker.
+  const ORGANIZER_GROUP_MODULES = [...QUICK_MODULES, { id: 'backgrounds', title: '背景图片' }];
   const QUICK_GROUP_KEY = 'tle.quickGroups.v2';
   const QUICK_GROUP_LEGACY_KEY = 'tle.quickGroups.v1';
   let quickPanel = null;
@@ -7610,9 +7613,9 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       const current = JSON.parse(HOST_WIN.localStorage.getItem(QUICK_GROUP_KEY) || 'null');
       if (current?.schema === 2 && current.groupsByModule && typeof current.groupsByModule === 'object') {
         const groupsByModule = Object.create(null);
-        for (const item of QUICK_MODULES) groupsByModule[item.id] = cleanQuickGroupList(current.groupsByModule[item.id]);
+        for (const item of ORGANIZER_GROUP_MODULES) groupsByModule[item.id] = cleanQuickGroupList(current.groupsByModule[item.id]);
         const assignments = Object.create(null);
-        for (const item of QUICK_MODULES) {
+        for (const item of ORGANIZER_GROUP_MODULES) {
           const map = current.assignments?.[item.id];
           assignments[item.id] = map && typeof map === 'object' ? { ...map } : Object.create(null);
         }
@@ -7630,7 +7633,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       const assignments = Object.create(null);
       const usedGroupIds = new Set();
 
-      for (const item of QUICK_MODULES) {
+      for (const item of ORGANIZER_GROUP_MODULES) {
         const map = legacyAssignments[item.id] && typeof legacyAssignments[item.id] === 'object'
           ? { ...legacyAssignments[item.id] } : Object.create(null);
         const assignedIds = new Set(Object.values(map).filter(value => typeof value === 'string' && value));
@@ -7749,7 +7752,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
 
     const groupsByModule = Object.create(null);
     const assignments = Object.create(null);
-    for (const item of QUICK_MODULES) {
+    for (const item of ORGANIZER_GROUP_MODULES) {
       const rawGroups = raw.groupsByModule[item.id] ?? [];
       if (!Array.isArray(rawGroups)) throw new Error(`「${item.title}」分组列表格式错误。`);
       const groups = cleanQuickGroupList(rawGroups);
@@ -8268,6 +8271,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     return quickSelectItems(ids[id]);
   }
   async function quickManagerCatalog(id, signal = state.abort.signal) {
+    if (id === 'backgrounds') return quickBackgroundCatalog(signal);
     if (id !== 'worldInfo') return quickCatalog(id, false, signal);
     if (state.destroyed || signal?.aborted) return [];
     const native = await quickImport('/scripts/world-info.js');
@@ -8290,6 +8294,117 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     worldInfoCatalogMeta = catalog.meta;
     migrateQuickWorldInfoGroupAssignments(catalog.entries);
     return catalog.entries;
+  }
+
+  function parseOrganizerChatTimestamp(value) {
+    if (typeof value === 'number' && Number.isFinite(value)) return value < 1e12 ? value * 1000 : value;
+    const numeric = Number(value);
+    if (value !== '' && value != null && Number.isFinite(numeric)) return numeric < 1e12 ? numeric * 1000 : numeric;
+    const parsed = Date.parse(String(value || ''));
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+
+  function createOrganizerBackgroundTools({ context, fetcher } = {}) {
+    const request = async (path, body) => {
+      if (typeof context?.getRequestHeaders !== 'function') throw new Error('当前酒馆未提供背景图片请求凭证。');
+      const send = fetcher || ((...args) => HOST_WIN.fetch(...args));
+      return send(path, { method: 'POST', headers: context.getRequestHeaders(), body: JSON.stringify(body), cache: 'no-store' });
+    };
+    return Object.freeze({
+      async list(activeName = '') {
+        const response = await request('/api/backgrounds/all', {});
+        if (!response.ok) throw new Error('读取背景图片失败（HTTP ' + response.status + '）。');
+        const data = await response.json();
+        if (!Array.isArray(data?.images)) throw new Error('背景图片接口返回的数据格式不正确。');
+        return data.images.map(image => {
+          const filename = String(image?.filename || '').trim();
+          const active = Boolean(filename && filename === String(activeName || ''));
+          return {
+            key: JSON.stringify(['background', filename]), value: filename, label: filename,
+            detail: image?.isAnimated ? '动画背景' : '背景图片',
+            search: filename + (image?.isAnimated ? ' 动画' : ''),
+            active, disabled: active, statusLabel: active ? '当前使用' : '', statusTone: 'neutral',
+          };
+        }).filter(entry => entry.value);
+      },
+      async remove(filename, activeName = '') {
+        const name = String(filename || '').trim();
+        if (!name) throw new Error('背景图片文件名无效。');
+        if (name === String(activeName || '')) throw new Error('当前正在使用的背景图片受保护，请先切换背景。');
+        const response = await request('/api/backgrounds/delete', { bg: name });
+        if (!response.ok) throw new Error('删除背景图片失败（HTTP ' + response.status + '）：' + name);
+        return true;
+      },
+    });
+  }
+
+  function isCurrentOrganizerChat(entry, activeAvatar, activeChatId) {
+    const chatId = String(activeChatId || '').replace(/\\.jsonl$/i, '');
+    return Boolean(entry && activeAvatar && String(entry.avatar || '') === String(activeAvatar)
+      && chatId && String(entry.chatName || '') === chatId);
+  }
+
+  function createOrganizerChatFileTools({ context, fetcher, signal } = {}) {
+    const request = async (path, body) => {
+      if (signal?.aborted) throw new Error('聊天文件操作已取消。');
+      if (typeof context?.getRequestHeaders !== 'function') throw new Error('当前酒馆未提供聊天文件请求凭证。');
+      const send = fetcher || ((...args) => HOST_WIN.fetch(...args));
+      const init = { method: 'POST', headers: context.getRequestHeaders(), body: JSON.stringify(body), cache: 'no-store' };
+      if (signal) init.signal = signal;
+      return send(path, init);
+    };
+    return Object.freeze({
+      async listCharacterChats(avatar) {
+        const response = await request('/api/chats/search', { query: '', avatar_url: String(avatar), group_id: null });
+        if (!response.ok) throw new Error('读取角色聊天文件失败（HTTP ' + response.status + '）。');
+        const data = await response.json();
+        if (!Array.isArray(data)) throw new Error('聊天文件接口返回的数据格式不正确。');
+        return data.map(item => {
+          const chatName = String(item?.file_name || item?.file_id || '').replace(/\\.jsonl$/i, '').trim();
+          return {
+            chatName, fileName: chatName ? chatName + '.jsonl' : '',
+            fileSize: String(item?.file_size || ''),
+            messageCount: item?.message_count == null ? '' : String(item.message_count),
+            timestamp: parseOrganizerChatTimestamp(item?.last_mes),
+            preview: String(item?.preview_message || ''),
+          };
+        }).filter(item => item.chatName).sort((a, b) => b.timestamp - a.timestamp);
+      },
+      async deleteCharacterChat(avatar, fileName) {
+        const name = String(fileName || '').trim();
+        if (!name) throw new Error('聊天文件名无效。');
+        const chatfile = /\\.jsonl$/i.test(name) ? name : name + '.jsonl';
+        const response = await request('/api/chats/delete', { chatfile, avatar_url: String(avatar) });
+        if (!response.ok) throw new Error('删除聊天文件失败（HTTP ' + response.status + '）：' + chatfile);
+        return true;
+      },
+      async updateCharacterChatPointer(avatar, chatName) {
+        const response = await request('/api/characters/merge-attributes', { avatar: String(avatar), chat: String(chatName || '') });
+        if (!response.ok) throw new Error('更新角色默认聊天指针失败（HTTP ' + response.status + '）。');
+        return true;
+      },
+      async emitChatDeleted(chatName, scriptModule) {
+        const eventSource = scriptModule?.eventSource || context?.eventSource;
+        const eventTypes = scriptModule?.event_types || context?.eventTypes || context?.event_types;
+        const type = eventTypes?.CHAT_DELETED;
+        if (eventSource && typeof eventSource.emit === 'function' && type) {
+          await eventSource.emit(type, String(chatName || ''));
+          return true;
+        }
+        return false;
+      },
+    });
+  }
+
+  async function quickBackgroundCatalog(signal = state.abort.signal) {
+    if (state.destroyed || signal?.aborted) return [];
+    const context = HOST_WIN.SillyTavern?.getContext?.() || {};
+    const native = await quickImport('/scripts/backgrounds.js');
+    if (state.destroyed || signal?.aborted) return [];
+    if (!native?.background_settings || typeof native.getBackgrounds !== 'function') {
+      throw new Error('当前酒馆未提供可核对使用状态的原生背景管理器，未读取背景图片。');
+    }
+    return createOrganizerBackgroundTools({ context }).list(String(native.background_settings.name || ''));
   }
 
   async function applyQuickChoice(id, item, signal = state.abort.signal) {
@@ -8595,10 +8710,11 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     reasoning: true,
     persona: true,
     theme: true,
+    backgrounds: true,
   });
-  // Keep QUICK_MODULES as the complete persisted data schema so hidden search-only
-  // categories retain their existing group data and backup entries.
-  const QUICK_RESOURCE_MODULES = QUICK_MODULES.filter(item => QUICK_DELETE_MODULES[item.id] === true);
+  // Organizer resource categories include resource-only types that are not quick-switch targets.
+  // The complete schema preserves both search-only categories and Organizer-only groups.
+  const QUICK_RESOURCE_MODULES = ORGANIZER_GROUP_MODULES.filter(item => QUICK_DELETE_MODULES[item.id] === true);
 
   function quickDeleteDisabledReason(module, selectedEntries = []) {
     if (QUICK_DELETE_MODULES[module] !== true) {
@@ -8611,6 +8727,9 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         String(entry.label).toLocaleLowerCase() !== 'gui'
       );
       if (selectedEntries.length && !deletable) return 'GUI 预设是酒馆原生保留项，不能删除。';
+    }
+    if (module === 'backgrounds' && selectedEntries.length && selectedEntries.every(entry => entry.active)) {
+      return '当前正在使用的背景图片受保护；请先切换到其他背景再删除。';
     }
     return '';
   }
@@ -8669,9 +8788,9 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     const hint = quickNode(
       'small',
       'tle-quick-hint',
-      '仅管理酒馆原生支持删除的资源；不可删除配置仍可通过全局搜索查找。'
+      '仅管理酒馆原生支持删除的资源；背景图片可分组但不加入快切；聊天文件在独立页面批量管理。'
     );
-    hint.title = '资源管理只显示酒馆原生支持删除的资源；模型、API 与其他不可删除配置仍可通过全局搜索查找。现有隐藏分类分组数据仍保留在全部分组备份中。右上角图标可导入/导出全部分组方案。';
+    hint.title = '背景图片仅在整理侠中分组与管理，不会加入信息站或快速切换。聊天文件单独列出角色聊天，不包含群聊；当前打开的聊天受保护。右上角图标可导入/导出全部整理分组方案。';
     const tabs = quickNode('div', 'flex-container flexWrap tle-quick-tabs');
     tabs.setAttribute('aria-label', '资源类型');
     const worldFilterBar = quickNode('div', 'tle-worldbook-filter-bar');
@@ -8860,7 +8979,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     const operations = quickNode('div', 'flex-container flexWrap tle-quick-operations');
     const selectVisibleButton = quickButton('全选当前结果', () => {
       const data = readQuickGroups();
-      getVisibleEntries(data).forEach(entry => selected.add(entry.key));
+      getVisibleEntries(data).filter(entry => entry.disabled !== true).forEach(entry => selected.add(entry.key));
       render();
     });
     const clearSelectionButton = quickButton('清空选择', () => {
@@ -8870,7 +8989,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     const assignButton = quickButton('归入目标分组', () => assignSelected());
     const ungroupButton = quickButton('移回未分组', () => ungroupSelected());
     const deleteSelectedButton = quickButton('批量删除资源', () => requestDeleteSelected());
-    const deleteScopeHint = '可批量删除：角色卡、世界书、预设、推理格式、User 身份、UI 主题。API/模型及其他不可删除配置仅支持搜索；正则继续由正则侠管理。';
+    const deleteScopeHint = '可批量删除：角色卡、世界书、预设、推理格式、User 身份、UI 主题、背景图片。背景图片不加入快切；API/模型及其他不可删除配置仅支持搜索；正则继续由正则侠管理。';
     deleteSelectedButton.title = deleteScopeHint;
     deleteSelectedButton.setAttribute('aria-description', deleteScopeHint);
     const refreshButton = quickButton('刷新列表', () => void load());
@@ -9264,7 +9383,10 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       for (const entry of visible) {
         const { row, checkbox, copy, title } = quickResourceItemFrame(entry);
         checkbox.type = 'checkbox';
+        if (entry.disabled === true) selected.delete(entry.key);
         checkbox.checked = selected.has(entry.key);
+        checkbox.disabled = entry.disabled === true;
+        checkbox.title = checkbox.disabled ? (entry.statusLabel || '当前使用的背景图片受保护。') : '';
         checkbox.setAttribute('aria-label', `选择 ${entry.label}`);
         checkbox.addEventListener('change', () => {
           if (checkbox.checked) selected.add(entry.key);
@@ -9377,8 +9499,13 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       const deletable = chosen.filter(entry => !(isGuiPreset &&
         (String(entry.value).toLocaleLowerCase() === 'gui' ||
          String(entry.label).toLocaleLowerCase() === 'gui')
-      ));
+      ) && !(module === 'backgrounds' && entry.active));
       const protectedCount = chosen.length - deletable.length;
+      if (!deletable.length && module === 'backgrounds' && protectedCount) {
+        statusMessage = '当前正在使用的背景图片受保护；请先切换到其他背景再删除。';
+        render();
+        return;
+      }
       const names = deletable.slice(0, 5).map(entry => entry.label).join('、');
       const extra = deletable.length > 5 ? ` 等另外 ${deletable.length - 5} 项` : '';
       const warnings = {
@@ -9388,6 +9515,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         reasoning: '将通过酒馆原生推理格式管理器删除；GUI 预设受原生保护。',
         persona: '将通过酒馆原生 User 身份删除命令处理；默认身份及聊天绑定信息由酒馆原生逻辑清理。',
         theme: '将通过酒馆原生 UI 主题删除接口处理；若删除当前主题，将按原生逻辑切换到剩余主题。',
+        backgrounds: '只管理酒馆 backgrounds 目录中的背景图片；当前正在使用的背景会跳过。分组只保存在本机，不会加入快切。',
       };
       deleteMessage.textContent = `确认删除 ${deletable.length} 项资源？${names ? `（${names}${extra}）` : ''}${protectedCount ? `；另有 ${protectedCount} 项酒馆保留项将跳过` : ''}。 ${warnings[module] || '此操作不可撤销。'}`;
       deleteConfirmButton.textContent = `确认删除 ${deletable.length} 项`;
@@ -9432,7 +9560,11 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         const freshEntries = await quickManagerCatalog(module, current.abort.signal);
         const freshChosen = freshEntries.filter(entry => selectedKeys.includes(entry.key));
         skipped += chosen.length - freshChosen.length;
-        if (!freshChosen.length) throw new Error('所选资源已变化或不存在，请刷新列表后重试。');
+        const freshDeletable = module === 'backgrounds' ? freshChosen.filter(entry => !entry.active) : freshChosen;
+        skipped += freshChosen.length - freshDeletable.length;
+        if (!freshDeletable.length) throw new Error(module === 'backgrounds'
+          ? '所选背景图片均为当前使用中的背景，已安全跳过。'
+          : '所选资源已变化或不存在，请刷新列表后重试。');
         const freshBlockedReason = quickDeleteDisabledReason(module, freshChosen);
         if (freshBlockedReason) throw new Error(freshBlockedReason);
 
@@ -9497,6 +9629,22 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
               }
               successfulKeys.add(entry.key);
             } catch { failed++; }
+          }
+        } else if (module === 'backgrounds') {
+          const context = HOST_WIN.SillyTavern?.getContext?.() || {};
+          const native = await quickImport('/scripts/backgrounds.js');
+          if (!native?.background_settings || typeof native.getBackgrounds !== 'function') {
+            throw new Error('无法确认当前使用的背景图片，未执行删除。');
+          }
+          const activeName = String(native.background_settings.name || '');
+          const service = createOrganizerBackgroundTools({ context });
+          for (const entry of freshDeletable) {
+            try { await service.remove(entry.value, activeName); successfulKeys.add(entry.key); }
+            catch { failed++; }
+          }
+          if (successfulKeys.size && HOST_DOC.getElementById('bg_menu_content')) {
+            try { await native.getBackgrounds(); }
+            catch { statusMessage = '资源已删除，但原生背景列表刷新失败；重新打开背景面板即可同步。'; }
           }
         } else if (module === 'theme') {
           const context = HOST_WIN.SillyTavern?.getContext?.() || {};
@@ -16468,7 +16616,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       if (!raw || raw.schema !== 2 || !raw.groupsByModule) return { status: raw ? 'unrecognized-schema' : 'not-configured', groupCounts: {}, assignmentCounts: {} };
       const groupCounts = {};
       const assignmentCounts = {};
-      for (const item of QUICK_MODULES) {
+      for (const item of ORGANIZER_GROUP_MODULES) {
         groupCounts[item.id] = Array.isArray(raw.groupsByModule[item.id]) ? raw.groupsByModule[item.id].length : 0;
         assignmentCounts[item.id] = raw.assignments?.[item.id] && typeof raw.assignments[item.id] === 'object' ? Object.keys(raw.assignments[item.id]).length : 0;
       }
