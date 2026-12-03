@@ -31,5 +31,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin +refs/heads/main:refs/remotes/origin/main
-          node scripts/sync-test-feed-compat.mjs
+          git show origin/main:scripts/sync-test-feed-compat.mjs > "$RUNNER_TEMP/sync-test-feed-compat.mjs"
+          node "$RUNNER_TEMP/sync-test-feed-compat.mjs"
           git push origin HEAD:refs/heads/integration/phase-3.6.3-scroll-bottom-20261130

@@ -23,7 +23,8 @@ assert.ok(workflow.includes('branches:\n      - main'));
 assert.ok(workflow.includes('workflow_dispatch:'));
 assert.ok(workflow.includes('ref: ' + branch));
 assert.ok(workflow.includes('fetch-depth: 0'));
-assert.ok(workflow.includes('node scripts/sync-test-feed-compat.mjs'));
+assert.ok(workflow.includes('git show origin/main:scripts/sync-test-feed-compat.mjs'));
+assert.ok(workflow.includes('node "$RUNNER_TEMP/sync-test-feed-compat.mjs"'));
 assert.ok(workflow.includes('git push origin HEAD:refs/heads/' + branch));
 assert.doesNotMatch(workflow, /updateRef|force:\s*false/,
   'The feed must merge main; it is no longer a pure fast-forward mirror.');
