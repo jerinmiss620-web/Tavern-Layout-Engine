@@ -667,13 +667,6 @@ export default function createOrganizerResourcesModule(context) {
     const executeTLESlashCommand = (command, currentContext) =>
       resourceCatalog.executeSlashCommand(command, currentContext, panelSignal);
     const withQuickThemeControl = action => quickUI.withThemeControl(action);
-    const moduleKernel = {
-      getAPI(id) {
-        if (id === 'organizer.resources') return moduleApi;
-        if (id === 'organizer.content') return contentAPI;
-        throw new Error('Organizer Resources 未声明模块依赖：' + String(id || ''));
-      },
-    };
         function convertThemeManagerGroups(raw) {
       if (!raw || raw.version !== 2 || !Array.isArray(raw.groups) ||
           !raw.map || typeof raw.map !== 'object' || Array.isArray(raw.map) ||
