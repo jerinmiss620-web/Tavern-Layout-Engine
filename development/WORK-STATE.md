@@ -1,9 +1,12 @@
-## 2026-12-03 · Stable module promotion — Session Floor 1.0.11
+## 2026-12-03 · Stable module promotion and repository cleanup — Session Floor 1.0.11
 
 - User confirmed the Test 1.0.11 deletion recovery and immediate Auto Hide behavior work in the target client.
+- PR #104 promoted the exact Test module bytes to Stable API v2; merged Commit `3f9d2815b4b3684757d7eb76bed25921ddb9ae95`. Candidate CI `47087293042`, post-merge main CI `47087574083`, and Test Loader 0.3.8 feed sync `47087573929` passed.
+- Immutable pin: Commit `50943f3a61365d0078d6950f4d2cc172fd5b7e33` (85,007 bytes; SHA-256 `0f8e3e8916d0bdbdc35fe6fdb84143e77a5a12c3a2cba0bc9b666b36abc39786`).
 - Performance review: only two native event listeners while Auto Hide is enabled; no added polling, timer, or MutationObserver. Deletion reconciliation is event-driven and serialized through the existing Quick Hide path. The existing Hidden Floor Guard observer remains scoped to `is_system`.
-- Stable API v2 promotion changes only the `session.floor` pin to immutable Commit `50943f3a61365d0078d6950f4d2cc172fd5b7e33` (85,007 bytes; SHA-256 `0f8e3e8916d0bdbdc35fe6fdb84143e77a5a12c3a2cba0bc9b666b36abc39786`). Legacy `modules/stable.json`, Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.8 and Bootstrap 1.0.6 remain unchanged.
-- Full candidate CI and remote immutable-source verification are required before merging; verify post-merge main CI and Test Loader compatibility feed. Branch cleanup must retain archived and unmerged work.
+- PR #105 merged at `3f54b8aab39dd1041ce0a447c1c0ad7944eefd97`. Candidate CI `47088252058`, post-merge main CI `47088477669`, and compatibility feed sync `47088477739` passed. Guarded cleanup run `47088477640` deleted five exact-SHA merged branches, including the temporary cleanup branch.
+- Preserved the Test Loader 0.3.8 compatibility feed, historical archive, TT ChatSurface compatibility ref, and all unmerged performance / diagnostics / feature candidates.
+- Stable API v2 only updates `session.floor@1.0.11`. Legacy `modules/stable.json`, Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.8 and Bootstrap 1.0.6 remain unchanged.
 
 ## 2026-12-03 · Stable Loader v0.3.9 · 修复 0.3.351 被误判为最新版
 
