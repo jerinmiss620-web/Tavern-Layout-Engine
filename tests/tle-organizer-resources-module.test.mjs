@@ -165,7 +165,7 @@ assert.equal(module.api.getStatus().activeInstances, 0);
 pageController.abort();
 panelController.abort();
 module.destroy();
-assert.throws(() => module.api.listBackgrounds({ signal: panelController.signal }), /not active/);
+await assert.rejects(module.api.listBackgrounds({ signal: panelController.signal }), /not active/);
 moduleController.abort();
 dom.window.close();
 
