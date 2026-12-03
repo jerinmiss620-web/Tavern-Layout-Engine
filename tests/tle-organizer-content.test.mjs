@@ -235,15 +235,16 @@ test('TT specified-resource restore leaves other backup records and business res
     const result=await s.restore({id:'test',paths:['a']}); assert.equal(result.restored,1); assert.deepEqual(data.get('b'),after); assert.equal(manifest.status,'partially-restored');
 });
 
-test('development build preserves a single Organizer, protected resource deletion and no independent GBR UI',()=>{
+test('development Core and Organizer Resources module preserve one Organizer and protected resource UI boundaries',()=>{
     const s=fs.readFileSync('development/organizer/TLE.js','utf8');
+    const resources=fs.readFileSync('modules/src/organizer-resources.js','utf8');
     assert.doesNotMatch(s,/global-batch-replace-dialog|gbr-batch-owner-list|class BatchPanel|class GlobalBatchApp/);
     assert.equal((s.match(/panel.id = ID.organizerPanel/g)||[]).length,1);
-    // The Organizer now owns a dedicated resource/find-replace tab state;
-    // content rendering is gated by the active view rather than the old active/busy flags.
-    assert.match(s,/headingTools\.hidden = activeView !== 'resources';/);
-    assert.match(s,/if \(activeView === 'findreplace'\) \{\s*content\.renderList\(\);\s*void content\.run\(\(\) => content\.activate\(\)\);\s*\}/);
-    assert.match(s,/if \(activeView === 'findreplace'\) content\?\.renderList\(\);/);
+    // The three-pane resource workspace and its view switching now belong to
+    // Organizer Resources; Core retains only the panel entry point and bridge.
+    assert.match(resources,/headingTools\.hidden = activeView !== 'resources';/);
+    assert.match(resources,/if \(activeView === 'findreplace'\) \{\s*content\.renderList\(\);\s*void content\.run\(\(\) => content\.activate\(\)\);\s*\}/);
+    assert.match(resources,/if \(activeView === 'findreplace'\) content\?\.renderList\(\);/);
     assert.match(s,/persona: true/); assert.match(s,/theme: true/);
     assert.doesNotMatch(s,/input\.tle-search-field\[type="search"\]\s*\{/);
     const panel=s.slice(s.indexOf('  function createOrganizerPanel()'),s.indexOf('  function createRailControls()'));
