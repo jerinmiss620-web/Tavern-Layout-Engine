@@ -78,7 +78,7 @@ export function buildTestManifest(base, version, source, sourceCommit, notes, st
 }
 
 export function parseArtifactCommitMessage(message) {
-  return String(message || '').match(/^release\\(test\\): stage Core v(\\d+\\.\\d+\\.\\d+) artifacts$/)?.[1] || null;
+  return String(message || '').match(/^release\(test\): stage Core v(\d+\.\d+\.\d+) artifacts$/)?.[1] || null;
 }
 
 export function isArtifactReleaseCheckpoint(checkpoint) {
