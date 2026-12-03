@@ -7,8 +7,8 @@
 - Added `tests/tle-stream-toggle.test.mjs`; extended Stable-equivalence normalization for this Test-only UI feature.
 - Test Core candidate: v0.3.371; Test Loader 0.3.8, Stable Core 0.3.369, Stable Loader 0.3.9, Bootstrap 1.0.6 unchanged.
 - v0.3.370 was superseded before feed promotion after the asynchronous preset-application event path was verified; its staged artifact remains historical and immutable.
-- Active Test feed artifact SHA-256: `31e6a74f9c3e8efb570f20259d439ba48557f69eef621bd5bf35fe515c3028ce`; UTF-8 bytes: 1014521; immutable source Commit: `bcc2647601932fd9e33a8a69bda44c4b0401eb8a`.
-- ST / TT device verification and Test Loader compatibility-feed synchronization remain pending CI review.
+- Regenerated Test artifact SHA-256: `9d47dca39c5e559fc1e1d9d44dd6a5773e446a93b7082742b500e7e44a578d08`; UTF-8 bytes: 1015744; immutable artifact source Commit: `0e93130d9f1d555ed3276ccc5c76bc2e3d15de19`. The installer JSON embeds the same regenerated Core.
+- Initial CI identified a stale v0.3.371 artifact (the parked-panel TT fallback was in development Core but not the immutable release file). The artifact and backup installer have now been regenerated from the exact assembled Core. Re-run full CI before updating the Test Loader compatibility feed; ST / TT device verification remains pending.
 
 ## 2026-12-03 · Stable module promotion and repository cleanup — Session Floor 1.0.11
 
