@@ -8,7 +8,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import {
-  COMPAT_BRANCH, chooseTestManifest, compareVersions, syncTestFeedCompat,
+  COMPAT_BRANCH, chooseTestManifest, compareVersions, syncTestFeedCompat, validateTestManifest,
 } from './sync-test-feed-compat.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -166,7 +166,7 @@ async function fetchText(url) {
 
 async function verifyRemoteFeed(manifest) {
   const remoteUrl = RAW + COMPAT_BRANCH + '/channels/test.json?_tle=' + Date.now();
-  const remoteManifest = JSON.parse(await fetchText(remoteUrl));
+  const remoteManifest = validateTestManifest(JSON.parse(await fetchText(remoteUrl)), 'Remote compatibility feed');
   assert.equal(remoteManifest.latest_version, manifest.latest_version);
   assert.equal(remoteManifest.release.sha256, manifest.release.sha256);
   assert.equal(remoteManifest.release.size_bytes, manifest.release.size_bytes);

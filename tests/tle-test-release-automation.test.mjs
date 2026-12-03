@@ -33,6 +33,7 @@ assert.match(installer.info, /\n\n/);
 assert.doesNotMatch(installer.info, /\\\\n/);
 
 assert.equal(compareVersions('0.3.10', '0.3.9'), 1);
+assert.throws(() => compareVersions('0.3.01', '0.3.1'), /Invalid left Test version/);
 const makeManifest = (version, sha, commitChar) => ({
   schema_version: 1,
   project: 'Tavern Layout Engine',
