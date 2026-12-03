@@ -225,19 +225,23 @@
     {
       "id": "organizer.resources",
       "name": "Organizer Resources",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "f9f28b0fc9ba944ec907d69282275a52e315e521",
+      "source_commit": "16fe4c014d9c7df1039a168358499c00e74cbabf",
       "source_path": "modules/src/organizer-resources.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f9f28b0fc9ba944ec907d69282275a52e315e521/modules/src/organizer-resources.js",
-      "sha256": "6de6b440c58535f0f5ccbe9fca66968223bd3cfa7474d306fc2fb8a876f6b4e5",
-      "size_bytes": 28125,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/16fe4c014d9c7df1039a168358499c00e74cbabf/modules/src/organizer-resources.js",
+      "sha256": "6e225e4bef494a00019adb189002b6e0f033b2c205b3ba37e0a39aa528a4025a",
+      "size_bytes": 118841,
       "parent_id": null,
-      "dependencies": [],
+      "dependencies": [
+        "organizer.content"
+      ],
       "permissions": [
+        "host:document",
         "host:window",
-        "host:document"
+        "services:quick-ui",
+        "services:resource-catalog"
       ],
       "enabled_by_default": true
     }
