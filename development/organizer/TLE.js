@@ -8318,7 +8318,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       return send(path, { method: 'POST', headers: context.getRequestHeaders(), body: JSON.stringify(body), cache: 'no-store' });
     };
     return Object.freeze({
-      async list(activeName = '') {
+      async list(activeName = '', activeChatBackgroundUrl = '', getBackgroundPath = null) {
         const response = await request('/api/backgrounds/all', {});
         if (!response.ok) throw new Error('读取背景图片失败（HTTP ' + response.status + '）。');
         const data = await response.json();
@@ -8326,19 +8326,26 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         return data.images.map(image => {
           const filename = (typeof image === 'string' ? image : String(image?.filename || '')).trim();
           const isAnimated = typeof image === 'object' && image?.isAnimated === true;
-          const active = Boolean(filename && filename === String(activeName || ''));
+          const globalActive = Boolean(filename && filename === String(activeName || ''));
+          const chatActive = Boolean(filename && activeChatBackgroundUrl && typeof getBackgroundPath === 'function'
+            && activeChatBackgroundUrl === 'url("' + getBackgroundPath(filename) + '")');
+          const active = globalActive || chatActive;
           return {
             key: JSON.stringify(['background', filename]), value: filename, label: filename,
             detail: isAnimated ? '动画背景' : '背景图片',
             search: filename + (isAnimated ? ' 动画' : ''),
-            active, disabled: active, statusLabel: active ? '当前使用' : '', statusTone: 'neutral',
+            active, disabled: active, statusLabel: chatActive ? '当前聊天使用' : active ? '当前使用' : '', statusTone: 'neutral',
           };
         }).filter(entry => entry.value);
       },
-      async remove(filename, activeName = '') {
+      async remove(filename, activeName = '', activeChatBackgroundUrl = '', getBackgroundPath = null) {
         const name = String(filename || '').trim();
         if (!name) throw new Error('背景图片文件名无效。');
-        if (name === String(activeName || '')) throw new Error('当前正在使用的背景图片受保护，请先切换背景。');
+        const chatActive = activeChatBackgroundUrl && typeof getBackgroundPath === 'function'
+          && activeChatBackgroundUrl === 'url("' + getBackgroundPath(name) + '")';
+        if (name === String(activeName || '') || chatActive) {
+          throw new Error('当前正在使用的背景图片受保护，请先切换背景。');
+        }
         const response = await request('/api/backgrounds/delete', { bg: name });
         if (!response.ok) throw new Error('删除背景图片失败（HTTP ' + response.status + '）：' + name);
         return true;
@@ -8412,7 +8419,11 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     if (!native?.background_settings) {
       throw new Error('当前酒馆未提供可核对使用状态的原生背景管理器，未读取背景图片。');
     }
-    return createOrganizerBackgroundTools({ context }).list(String(native.background_settings.name || ''));
+    return createOrganizerBackgroundTools({ context }).list(
+      String(native.background_settings.name || ''),
+      String(context.chatMetadata?.custom_background || ''),
+      native.getBackgroundPath,
+    );
   }
 
   async function applyQuickChoice(id, item, signal = state.abort.signal) {
@@ -9943,9 +9954,13 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
             throw new Error('无法确认当前使用的背景图片，未执行删除。');
           }
           const activeName = String(native.background_settings.name || '');
+          const activeChatBackgroundUrl = String(context.chatMetadata?.custom_background || '');
           const service = createOrganizerBackgroundTools({ context });
           for (const entry of freshDeletable) {
-            try { await service.remove(entry.value, activeName); successfulKeys.add(entry.key); }
+            try {
+              await service.remove(entry.value, activeName, activeChatBackgroundUrl, native.getBackgroundPath);
+              successfulKeys.add(entry.key);
+            }
             catch { failed++; }
           }
           if (successfulKeys.size && HOST_DOC.getElementById('bg_menu_content') && typeof native.getBackgrounds === 'function') {
