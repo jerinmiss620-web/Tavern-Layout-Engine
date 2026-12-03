@@ -19,7 +19,12 @@ npm run checkpoint -- save --task-id organizer-resources-20261204 --task "Organi
 npm run checkpoint -- resume
 npm run checkpoint -- show
 npm run checkpoint -- push
+
+# Resume a Test Core release after a context switch or interrupted command:
+npm run release:test -- resume
 ```
+
+The Test release command pushes the immutable artifact, pinned manifest and each checkpoint as separate commits. If a process stops after the artifact commit but before the checkpoint, resume detects that exact commit message and reconstructs the manifest from the already committed artifact. If a checkpoint push itself fails, retry it with `npm run checkpoint -- push`, then run `npm run release:test -- resume`.
 
 This mechanism does not prevent GitHub, network or chat sessions from disconnecting. It prevents committed work and its exact continuation point from being lost, and makes unsafe or ambiguous resumes fail closed.
 

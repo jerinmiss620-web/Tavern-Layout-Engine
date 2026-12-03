@@ -138,4 +138,7 @@ try {
   rmSync(temporaryRoot, { recursive: true, force: true });
 }
 
+const persistedCheckpoint = JSON.parse(readFileSync(fileURLToPath(new URL('../development/WORK-STATE.json', import.meta.url)), 'utf8'));
+assert.equal(validateWorkCheckpoint(persistedCheckpoint), persistedCheckpoint);
+
 console.log('TLE durable work checkpoints: schema validation, exact-branch resume, Git ancestry, failed-push recovery and real Git integration passed.');
