@@ -385,7 +385,8 @@ export default function createSessionFloorModule(context) {
   let unregisterPage = null;
   let quickHideAutoEnabled = false;
   let quickHideKeepCount = null;
-  let pendingAutoHideGeneration = null;
+  let lastAutoHideMessageId = -1;
+  let pendingAutoQuickHideChatKey = null;
 
   try {
     quickHideAutoEnabled = hostWindow.localStorage.getItem(QUICK_HIDE_AUTO_STORAGE_KEY) === 'true';
@@ -425,6 +426,39 @@ export default function createSessionFloorModule(context) {
     if (signal.aborted || guardState.stopped) throw new Error('楼层侠已停用，当前操作已取消。');
   }
 
+  function getAutoHideLastMessageId(snapshot) {
+    const raw = snapshot?.lastMessageId;
+    const lastMessageId = Number(raw);
+    if (raw !== null && raw !== undefined && Number.isSafeInteger(lastMessageId)) return lastMessageId;
+    const chat = Array.isArray(snapshot?.chat) ? snapshot.chat : [];
+    return chat.length - 1;
+  }
+
+  function queueAutoQuickHide(snapshot, keepCount) {
+    if (guardState.quickHideBusy) {
+      pendingAutoQuickHideChatKey = snapshot.chatKey;
+      return;
+    }
+
+    void runQuickHide(null, null, {
+      automatic: true,
+      keepCount,
+      expectedChatKey: snapshot.chatKey,
+    }).finally(() => {
+      if (!pendingAutoQuickHideChatKey || !quickHideAutoEnabled || signal.aborted || guardState.stopped) return;
+      const pendingChatKey = pendingAutoQuickHideChatKey;
+      pendingAutoQuickHideChatKey = null;
+      let latest = null;
+      try { latest = chatContext.getActive(); } catch {}
+      const nextKeepCount = quickHideKeepCount;
+      if (latest && latest.chatKey === pendingChatKey
+        && Number.isSafeInteger(nextKeepCount) && nextKeepCount > 0
+        && getQuickHideRange(latest, nextKeepCount)) {
+        queueAutoQuickHide(latest, nextKeepCount);
+      }
+    });
+  }
+
   function bindAutoQuickHideEvents() {
     if (!quickHideAutoEnabled || guardState.autoHideEventSource || signal.aborted || guardState.stopped) {
       return Boolean(guardState.autoHideEventSource);
@@ -434,83 +468,44 @@ export default function createSessionFloorModule(context) {
     try { hostContext = hostWindow.SillyTavern?.getContext?.() || null; } catch {}
     const source = hostContext?.eventSource;
     const types = hostContext?.eventTypes || hostContext?.event_types;
-    if (!source || typeof source.on !== 'function' || !types) return false;
+    const messageReceivedType = types?.MESSAGE_RECEIVED;
+    if (!source || typeof source.on !== 'function' || typeof messageReceivedType !== 'string' || !messageReceivedType) {
+      return false;
+    }
 
-    const listeners = [];
-    const add = (key, handler) => {
-      const type = types[key];
-      if (typeof type !== 'string' || !type) return false;
-      try {
-        source.on(type, handler);
-        listeners.push({ type, handler });
-        return true;
-      } catch {
-        return false;
-      }
-    };
+    let snapshot = null;
+    try { snapshot = chatContext.getActive(); } catch {}
+    lastAutoHideMessageId = getAutoHideLastMessageId(snapshot);
 
-    const onGenerationStarted = (type, _details, dryRun) => {
+    const onMessageReceived = messageId => {
       if (signal.aborted || guardState.stopped || !quickHideAutoEnabled) return;
-      const generationType = String(type || '').toLowerCase();
-      if (dryRun || generationType === 'quiet' || generationType === 'impersonate') {
-        pendingAutoHideGeneration = null;
-        return;
-      }
+      let activeSnapshot = null;
+      try { activeSnapshot = chatContext.getActive(); } catch {}
+      if (!activeSnapshot) return;
 
-      let snapshot = null;
-      try { snapshot = chatContext.getActive(); } catch {}
-      if (!snapshot) {
-        pendingAutoHideGeneration = null;
-        return;
-      }
+      const eventMessageId = Number(messageId);
+      const receivedMessageId = Number.isSafeInteger(eventMessageId)
+        ? eventMessageId : getAutoHideLastMessageId(activeSnapshot);
+      if (!Number.isSafeInteger(receivedMessageId) || receivedMessageId <= lastAutoHideMessageId) return;
+      lastAutoHideMessageId = receivedMessageId;
 
-      const chat = Array.isArray(snapshot.chat) ? snapshot.chat : [];
-      const lastMessageId = Number(snapshot.lastMessageId);
-      pendingAutoHideGeneration = {
-        chatKey: snapshot.chatKey,
-        messageCount: chat.length,
-        lastMessageId: Number.isSafeInteger(lastMessageId) ? lastMessageId : chat.length - 1,
-      };
-    };
-
-    const onGenerationFinished = () => {
-      const pending = pendingAutoHideGeneration;
-      pendingAutoHideGeneration = null;
-      if (!pending || !quickHideAutoEnabled || signal.aborted || guardState.stopped) return;
-
-      let snapshot = null;
-      try { snapshot = chatContext.getActive(); } catch {}
-      if (!snapshot || snapshot.chatKey !== pending.chatKey) return;
-
-      const chat = Array.isArray(snapshot.chat) ? snapshot.chat : [];
-      const lastMessageId = Number(snapshot.lastMessageId);
-      const currentLastMessageId = Number.isSafeInteger(lastMessageId) ? lastMessageId : chat.length - 1;
-      if (chat.length <= pending.messageCount && currentLastMessageId <= pending.lastMessageId) return;
+      const chat = Array.isArray(activeSnapshot.chat) ? activeSnapshot.chat : [];
+      const message = chat[receivedMessageId];
+      if (!message || message.is_user || message.is_system) return;
 
       const keepCount = quickHideKeepCount;
-      if (!Number.isSafeInteger(keepCount) || keepCount < 1 || !getQuickHideRange(snapshot, keepCount)) return;
-      void runQuickHide(null, null, {
-        automatic: true,
-        keepCount,
-        expectedChatKey: pending.chatKey,
-      });
+      if (!Number.isSafeInteger(keepCount) || keepCount < 1 || !getQuickHideRange(activeSnapshot, keepCount)) return;
+      queueAutoQuickHide(activeSnapshot, keepCount);
     };
 
-    const started = add('GENERATION_STARTED', onGenerationStarted);
-    const ended = add('GENERATION_ENDED', onGenerationFinished);
-    const stopped = add('GENERATION_STOPPED', onGenerationFinished);
-    if (!started || (!ended && !stopped)) {
-      const remove = source.removeListener || source.off;
-      if (typeof remove === 'function') {
-        for (const item of listeners) {
-          try { remove.call(source, item.type, item.handler); } catch {}
-        }
-      }
+    try {
+      source.on(messageReceivedType, onMessageReceived);
+    } catch {
       return false;
     }
 
     guardState.autoHideEventSource = source;
-    guardState.autoHideEventListeners = listeners;
+    guardState.autoHideEventListeners = [{ type: messageReceivedType, handler: onMessageReceived }];
     return true;
   }
 
@@ -524,7 +519,8 @@ export default function createSessionFloorModule(context) {
     }
     guardState.autoHideEventSource = null;
     guardState.autoHideEventListeners = [];
-    pendingAutoHideGeneration = null;
+    lastAutoHideMessageId = -1;
+    pendingAutoQuickHideChatKey = null;
   }
 
   function setQuickHideAutoEnabled(enabled, checkbox) {
@@ -540,7 +536,7 @@ export default function createSessionFloorModule(context) {
       quickHideAutoEnabled = false;
       persistQuickHideAutoEnabled();
       if (checkbox) checkbox.checked = false;
-      notify('warning', '当前酒馆环境无法监听 AI 响应完成事件，自动隐藏未启用。');
+      notify('warning', '当前酒馆环境无法监听 AI 消息接收事件，自动隐藏未启用。');
     }
   }
 
@@ -550,6 +546,8 @@ export default function createSessionFloorModule(context) {
       if (signal.aborted || guardState.stopped) return;
       const type = event?.type || 'chat-changed';
       if (type === 'chat-changed' || type === 'chat-loaded' || type === 'chat-root-changed') {
+        lastAutoHideMessageId = getAutoHideLastMessageId(chatContext.getActive());
+        pendingAutoQuickHideChatKey = null;
         hiddenFloorGuardAttachObserver();
         hiddenFloorGuardScheduleVerify();
         updatePageUI();
