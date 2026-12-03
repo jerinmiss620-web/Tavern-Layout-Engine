@@ -7754,7 +7754,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     if (!raw || raw.schema !== 2 ||
         !raw.groupsByModule || typeof raw.groupsByModule !== 'object' || Array.isArray(raw.groupsByModule) ||
         !raw.assignments || typeof raw.assignments !== 'object' || Array.isArray(raw.assignments)) {
-      throw new Error('不是有效的 TLE 快速切换分组备份。');
+      throw new Error('不是有效的 TLE 整理侠分组备份。');
     }
 
     const groupsByModule = Object.create(null);
@@ -9589,6 +9589,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
                 const entry = {
                   ...chat,
                   avatar,
+                  characterId: context.characters.indexOf(character),
                   characterName: String(character.name || avatar),
                   key: JSON.stringify([avatar, chat.chatName]),
                 };
@@ -9693,29 +9694,45 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         for (const entry of freshChosen) {
           if (current.abort.signal.aborted || quickPanel !== current) break;
           try {
-            await service.deleteCharacterChat(entry.avatar, entry.fileName);
+            const characterId = Number.isInteger(entry.characterId)
+              ? entry.characterId
+              : context.characters?.findIndex(item => item?.avatar === entry.avatar);
+            if (!Number.isInteger(characterId) || characterId < 0) {
+              throw new Error('找不到对应角色卡，已跳过该聊天文件。');
+            }
+            const character = context.characters[characterId];
+            if (typeof scriptModule?.deleteCharacterChatByName === 'function') {
+              // Use the host's native deletion path: it loads shallow cards,
+              // updates the default-chat pointer when necessary, and emits CHAT_DELETED.
+              await scriptModule.deleteCharacterChatByName(characterId, entry.chatName);
+              const remaining = await service.listCharacterChats(entry.avatar);
+              if (remaining.some(chat => chat.chatName === entry.chatName)) {
+                throw new Error('酒馆未确认删除，文件仍存在。');
+              }
+            } else {
+              // Compatibility fallback for older TT builds without the native helper.
+              if (typeof scriptModule?.unshallowCharacter === 'function') {
+                await scriptModule.unshallowCharacter(characterId);
+              }
+              if (character?.shallow === true) {
+                throw new Error('当前酒馆无法读取该角色的默认聊天信息，未执行删除。');
+              }
+              const defaultChat = String(character?.chat || '').replace(/\.jsonl$/i, '');
+              await service.deleteCharacterChat(entry.avatar, entry.chatName);
+              if (defaultChat === entry.chatName) {
+                const remaining = await service.listCharacterChats(entry.avatar);
+                const nextName = remaining[0]?.chatName ||
+                  String(character?.name || '新聊天') + ' - ' + new Date().toLocaleString();
+                await service.updateCharacterChatPointer(entry.avatar, nextName);
+                character.chat = nextName;
+              }
+              try { await service.emitChatDeleted(entry.chatName, scriptModule); } catch {}
+            }
             success++;
             selectedChatFiles.delete(entry.key);
-            if (!deletedByAvatar.has(entry.avatar)) deletedByAvatar.set(entry.avatar, new Set());
-            deletedByAvatar.get(entry.avatar).add(entry.chatName);
             removeOrganizerGalleryChatPin(context, entry.avatar, entry.chatName);
-            try { await service.emitChatDeleted(entry.chatName, scriptModule); } catch {}
           } catch (error) {
             failures.push({ label: entry.characterName + ' · ' + entry.chatName, message: error?.message || String(error) });
-          }
-        }
-        for (const [avatar, deletedNames] of deletedByAvatar) {
-          const character = context.characters?.find(item => item?.avatar === avatar);
-          const pointer = String(character?.chat || '').replace(/\.jsonl$/i, '');
-          if (!character || !deletedNames.has(pointer)) continue;
-          try {
-            const remaining = await service.listCharacterChats(avatar);
-            const nextName = remaining[0]?.chatName ||
-              String(character.name || '新聊天') + ' - ' + new Date().toLocaleString();
-            await service.updateCharacterChatPointer(avatar, nextName);
-            character.chat = nextName;
-          } catch (error) {
-            pointerWarnings.push(String(character.name || avatar) + '：' + (error?.message || error));
           }
         }
       } catch (error) {
@@ -10423,7 +10440,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         const current = readQuickGroups();
         const message = [
           `检测到 ${converted.groups.length} 个分组、${assignmentCount} 条主题归属。`,
-          `将替换 TLE「当前 UI 主题」分类现有的 ${current.groupsByModule.theme?.length || 0} 个分组及其归属；其他快切分类不会改变。`,
+          `将替换 TLE「当前 UI 主题」分类现有的 ${current.groupsByModule.theme?.length || 0} 个分组及其归属；其他整理分类不会改变。`,
           missing
             ? `${missing} 个主题目前未安装或未出现在主题列表中；它们的归属仍会保留，日后出现同名主题即可生效。`
             : '所有主题归属均能在当前主题列表中找到。'
@@ -10505,7 +10522,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           const current = readQuickGroups();
           const message = [
             `备份包含 ${converted.groups.length} 个主题分组、${assignmentCount} 条主题归属。`,
-            `导入只替换 TLE「当前 UI 主题」分类现有的 ${current.groupsByModule.theme?.length || 0} 个分组；其他快切分类不会改变。`,
+            `导入只替换 TLE「当前 UI 主题」分类现有的 ${current.groupsByModule.theme?.length || 0} 个分组；其他整理分类不会改变。`,
             missing
               ? `${missing} 个主题当前未安装或不可见，归属会保留，之后可自动匹配同名主题。`
               : '所有主题归属均能在当前主题列表中找到。'
@@ -10518,7 +10535,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           return;
         }
 
-        throw new Error('无法识别文件格式。请选择美化主题管理 v2 分组备份，或 TLE 快速切换分组备份。');
+        throw new Error('无法识别文件格式。请选择美化主题管理 v2 分组备份，或 TLE 整理侠分组备份。');
       } catch (error) {
         statusMessage = `导入失败：${error.message}`;
         render();

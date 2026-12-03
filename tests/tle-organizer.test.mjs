@@ -64,8 +64,18 @@ assert.match(source, /data-tle-setting="global-search"/);
 assert.match(source, /const QUICK_GROUP_KEY = 'tle\.quickGroups\.v2'/);
 assert.match(source, /const QUICK_MODULES = INFO_MODULES\.filter\(item => item\.id !== 'characterWorldBook'\)/);
 assert.match(source, /const QUICK_DELETE_MODULES = Object\.freeze\(\{/);
-assert.match(source, /const QUICK_RESOURCE_MODULES = QUICK_MODULES\.filter\(item => QUICK_DELETE_MODULES\[item\.id\] === true\)/);
-assert.match(source, /for \(const item of QUICK_MODULES\) groupsByModule\[item\.id\]/);
+assert.match(source, /const ORGANIZER_GROUP_MODULES = \[\.\.\.QUICK_MODULES, \{ id: 'backgrounds', title: '背景图片' \}\]/);
+assert.match(source, /const QUICK_RESOURCE_MODULES = ORGANIZER_GROUP_MODULES\.filter\(item => QUICK_DELETE_MODULES\[item\.id\] === true\)/);
+assert.match(source, /for \(const item of ORGANIZER_GROUP_MODULES\) groupsByModule\[item\.id\]/);
+assert.match(source, /backgrounds: true/);
+assert.match(source, /if \(id === 'backgrounds'\) return quickBackgroundCatalog\(signal\)/);
+assert.match(source, /quickImport\('\/scripts\/backgrounds\.js'\)/);
+assert.match(source, /\/api\/backgrounds\/all/);
+assert.match(source, /\/api\/backgrounds\/delete/);
+assert.match(source, /entry\.disabled === true/);
+assert.match(source, /当前正在使用的背景图片受保护/);
+assert.match(source, /整理侠分组备份/);
+assert.match(source, /全部整理分类/);
 assert.match(manager, /for \(const item of QUICK_RESOURCE_MODULES\)/);
 assert.doesNotMatch(manager, /for \(const item of QUICK_MODULES\) \{\s*const button = quickButton\(item\.title/);
 assert.match(source, /API 连接、接口来源与模型仅允许搜索，不参与分组或删除。/);
@@ -163,8 +173,19 @@ assert.match(source, /findReplacePage\.append\(content\.searchRow, content\.cont
   'Find/replace controls must live in the separate Organizer tab, not the three-pane resource workspace');
 assert.match(manager, /workspace\.append\(categoryPane, groupPane, resourcePane\)/);
 assert.match(source, /resourcePage\.append\(workspace\)/);
-assert.match(source, /body\.append\(resourcePage, findReplacePage\)/,
-  'The resource workspace and find/replace page must remain sibling tabs inside Organizer');
+assert.match(source, /body\.append\(resourcePage, chatFilesPage, findReplacePage\)/,
+  'The resource, chat-file, and find/replace pages must remain sibling tabs inside Organizer');
+assert.match(source, /viewTabs\.append\(resourceTab, chatFilesTab, findReplaceTab\)/);
+assert.match(source, /async function loadChatFiles\(\)/);
+assert.match(source, /async function deleteSelectedChatFiles\(\)/);
+assert.match(source, /\/api\/chats\/search/);
+assert.match(source, /\/api\/chats\/delete/);
+assert.match(source, /isCurrentOrganizerChat\(entry, activeAvatar, activeChatId\)/);
+assert.match(source, /当前打开的聊天受保护/);
+assert.match(source, /scriptModule\?\.deleteCharacterChatByName\(characterId, entry\.chatName\)/);
+assert.match(source, /scriptModule\?\.unshallowCharacter\(characterId\)/);
+assert.match(source, /updateCharacterChatPointer\(entry\.avatar, nextName\)/);
+assert.match(source, /removeOrganizerGalleryChatPin\(context, entry\.avatar, entry\.chatName\)/);
 assert.match(source, /grid-template-columns: minmax\(138px, \.78fr\) minmax\(168px, \.92fr\) minmax\(360px, 2\.3fr\)/);
 assert.match(source, /\.tle-quick-manager \.tle-quick-filter-item\s*\{[^}]*width:\s*100%/s);
 assert.match(source, /\.tle-quick-manager \.tle-quick-filter-select\s*\{[^}]*flex:\s*0 0 28px/s);
@@ -178,4 +199,4 @@ assert.doesNotMatch(source, /tle-organizer-divider|writing-mode:\s*vertical-rl/)
 assert.match(readme, /第三方布局插件兼容性/);
 assert.match(readme, /不保证与第三方布局管理插件同时启用时的兼容性/);
 
-console.log(`TLE Organizer ${actualVersion}: separate global search, native Organizer drawer, divider-free three-pane layout, grouping and deletion-safety tests passed.`);
+console.log(`TLE Organizer ${actualVersion}: separate global search, native Organizer drawer, divider-free three-pane layout, resource grouping, background image protection, and bulk chat-file deletion tests passed.`);
