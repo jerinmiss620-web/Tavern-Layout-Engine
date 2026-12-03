@@ -99,7 +99,7 @@ const module = createOrganizerResourcesModule({
   signal: moduleController.signal,
   host: { window, document },
 });
-assert.equal(module.api.version, '1.0.0');
+assert.equal(module.api.version, '1.1.0');
 assert.equal(module.api.getStatus().activeInstances, 0);
 
 const panelController = new window.AbortController();

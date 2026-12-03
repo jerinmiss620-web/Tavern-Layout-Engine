@@ -28,16 +28,25 @@ assert.ok([testManifest.release.version, plan.core].includes(actualVersion),
   'development Core version must match either the immutable Test candidate or the staged Stable release plan');
 new vm.Script(source, { filename: sourcePath });
 
-const managerStart = source.indexOf('async function openQuickGroupManager(');
-const managerEnd = source.indexOf('const FOLD_STORAGE_KEY', managerStart);
-const manager = source.slice(managerStart, managerEnd);
+const managerStart = resourcesModule.indexOf('function createResourceWorkspace(');
+const managerEnd = resourcesModule.indexOf('function destroy()', managerStart);
+const manager = resourcesModule.slice(managerStart, managerEnd);
+const coreManagerStart = source.indexOf('async function openQuickGroupManager(');
+const coreManagerEnd = source.indexOf('const FOLD_STORAGE_KEY', coreManagerStart);
+const coreManager = source.slice(coreManagerStart, coreManagerEnd);
 const searchStart = source.indexOf('function createGlobalSearch()');
 const organizerStart = source.indexOf('function createOrganizerPanel()', searchStart);
 const railStart = source.indexOf('function createRailControls()', organizerStart);
 const searchMarkup = source.slice(searchStart, organizerStart);
 const organizerMarkup = source.slice(organizerStart, railStart);
 
-assert.ok(managerStart >= 0 && managerEnd > managerStart, 'Organizer resource manager must exist');
+assert.ok(managerStart >= 0 && managerEnd > managerStart, 'Organizer resource workspace module must exist');
+assert.ok(coreManagerStart >= 0 && coreManagerEnd > coreManagerStart, 'Core Organizer entry bridge must exist');
+assert.match(coreManager, /resources\.createResourceWorkspace/);
+assert.match(manager, /context\.services\.get\('resource-catalog'\)/);
+assert.match(manager, /context\.services\.get\('quick-ui'\)/);
+assert.match(manager, /resourceCatalog\.readBackup\(panelSignal\)/);
+assert.match(manager, /resourceCatalog\.replaceBackup\(data, panelSignal\)/);
 assert.ok(searchStart >= 0 && organizerStart > searchStart && railStart > organizerStart);
 
 // Global Search and Organizer are separate native entry points and surfaces.
@@ -81,13 +90,13 @@ assert.match(source, /groupModules\(suppliedSignal\)/);
 assert.match(source, /Resource Catalog 模块服务引用已失效/);
 
 assert.match(source, /resources\.listBackgrounds\(\{ signal \}\)/);
-assert.match(source, /resources\.deleteBackgrounds\(freshDeletable, \{ signal: current\.abort\.signal \}\)/);
+assert.match(manager, /resources\.deleteBackgrounds\(freshDeletable, \{ signal: current\.abort\.signal \}\)/);
 assert.match(resourcesModule, /quickImport|function importScript/);
 assert.match(resourcesModule, /\/api\/backgrounds\/all/);
 assert.match(resourcesModule, /\/api\/backgrounds\/delete/);
 assert.match(resourcesModule, /activeChatBackgroundUrl/);
 assert.match(resourcesModule, /当前聊天使用/);
-assert.match(source, /entry\.disabled === true/);
+assert.match(resourcesModule, /entry\.disabled === true/);
 assert.match(source, /当前正在使用的背景图片受保护/);
 assert.match(source, /整理侠分组备份/);
 assert.match(source, /全部整理分类/);
@@ -184,15 +193,15 @@ assert.match(manager, /categoryPane\.append\(categoryHeading, categoryRow\)/);
 assert.match(manager, /groupPane\.append\(groupHeader, groupActions, groupEditor, groupFilters\)/);
 assert.match(manager, /resourcePane\.append\(\s*resourceHeader, resourceSearchRow, worldFilterBar, toolbar, transferConfirm, deleteConfirm,\s*operations, list, status/);
 assert.match(manager, /resourceSearchRow\.append\(current\.searchWrap\)/);
-assert.match(source, /findReplacePage\.append\(content\.searchRow, content\.controls, contentList, contentStatus\)/,
+assert.match(manager, /findReplacePage\.append\(content\.searchRow, content\.controls, contentList, contentStatus\)/,
   'Find/replace controls must live in the separate Organizer tab, not the three-pane resource workspace');
 assert.match(manager, /workspace\.append\(categoryPane, groupPane, resourcePane\)/);
-assert.match(source, /resourcePage\.append\(workspace\)/);
-assert.match(source, /body\.append\(resourcePage, chatFilesPage, findReplacePage\)/,
+assert.match(manager, /resourcePage\.append\(workspace\)/);
+assert.match(manager, /body\.append\(resourcePage, chatFilesPage, findReplacePage\)/,
   'The resource, chat-file, and find/replace pages must remain sibling tabs inside Organizer');
-assert.match(source, /viewTabs\.append\(resourceTab, chatFilesTab, findReplaceTab\)/);
-assert.match(source, /createChatFilesPage/);
-assert.match(source, /chatFilesController\?\.load\?\.\(\)/);
+assert.match(manager, /viewTabs\.append\(resourceTab, chatFilesTab, findReplaceTab\)/);
+assert.match(resourcesModule, /createChatFilesPage/);
+assert.match(manager, /chatFilesController\?\.load\?\.\(\)/);
 assert.match(resourcesModule, /async function load\(\)/);
 assert.match(resourcesModule, /async function removeSelected\(\)/);
 assert.match(resourcesModule, /getCurrentChatId/);
