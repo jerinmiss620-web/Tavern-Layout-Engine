@@ -1,3 +1,12 @@
+## 2026-12-04 · Clean Test candidate PR — preset streaming quick controls
+
+- Clean branch: `feat/preset-stream-toggle-clean-20261204`, created directly from current `main` at `39512fb7ce71aef24e835e41b5a3aa124b1943b7`.
+- Rebuilt the prior draft PR #107 as a minimal two-commit change instead of carrying its 49-commit history. Retained only the active v0.3.371 candidate; omitted the superseded, never-promoted v0.3.370 artifacts.
+- Test Core candidate: v0.3.371; immutable artifact commit: `9e2ed614f3b0f5d828d163412560e1f950e91ba1`; UTF-8 bytes: 1,015,744; SHA-256: `9d47dca39c5e559fc1e1d9d44dd6a5773e446a93b7082742b500e7e44a578d08`.
+- Information Station and preset quick-picker streaming controls share the native `stream_openai` state. The parked-panel TT fallback reads `chatCompletionSettings` and persists through `saveSettingsDebounced`.
+- The earlier draft PR CI run `47166976561` passed. A fresh CI run is required for this clean branch before promotion or feed repointing.
+- Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.8 and Permanent Bootstrap 1.0.6 remain unchanged. Real ST / TT 2.4 device acceptance remains outstanding; do not promote to Stable before that check.
+
 ## 2026-12-03 · Stable module promotion and repository cleanup — Session Floor 1.0.11
 
 - User confirmed the Test 1.0.11 deletion recovery and immediate Auto Hide behavior work in the target client.
