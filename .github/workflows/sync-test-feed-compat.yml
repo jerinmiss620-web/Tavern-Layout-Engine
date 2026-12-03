@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -16,28 +17,19 @@ jobs:
   mirror:
     runs-on: ubuntu-latest
     steps:
-      - name: Fast-forward the Test Loader 0.3.8 compatibility feed to main
-        uses: actions/github-script@v7
+      - name: Check out the fixed compatibility feed branch
+        uses: actions/checkout@v4
         with:
-          script: |
-            const { owner, repo } = context.repo;
-            const branch = "integration/phase-3.6.3-scroll-bottom-20261130";
-            const main = await github.rest.repos.getBranch({ owner, repo, branch: "main" });
-            const current = await github.rest.git.getRef({
-              owner,
-              repo,
-              ref: "heads/" + branch,
-            });
-            const targetSha = main.data.commit.sha;
-            if (current.data.object.sha === targetSha) {
-              core.info("Test Loader compatibility feed already matches main: " + targetSha);
-              return;
-            }
-            await github.rest.git.updateRef({
-              owner,
-              repo,
-              ref: "heads/" + branch,
-              sha: targetSha,
-              force: false,
-            });
-            core.info("Fast-forwarded " + branch + " to main@" + targetSha);
+          ref: integration/phase-3.6.3-scroll-bottom-20261130
+          fetch-depth: 0
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Merge main while preserving the newest Test manifest
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin +refs/heads/main:refs/remotes/origin/main
+          node scripts/sync-test-feed-compat.mjs
+          git push origin HEAD:refs/heads/integration/phase-3.6.3-scroll-bottom-20261130

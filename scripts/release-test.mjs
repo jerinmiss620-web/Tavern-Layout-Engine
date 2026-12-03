@@ -1,0 +1,220 @@
+import assert from 'node:assert/strict';
+import { createHash, randomUUID } from 'node:crypto';
+import {
+  existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
+import {
+  COMPAT_BRANCH, chooseTestManifest, compareVersions, syncTestFeedCompat,
+} from './sync-test-feed-compat.mjs';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const REPO = 'jerinmiss620-web/Tavern-Layout-Engine';
+const RAW = 'https://raw.githubusercontent.com/' + REPO + '/';
+const read = path => readFileSync(join(ROOT, path), 'utf8');
+const json = path => JSON.parse(read(path));
+const writeJson = (path, value) => writeFileSync(join(ROOT, path), JSON.stringify(value, null, 2) + '\\n');
+const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
+const gitAt = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
+const run = (command, args, cwd = ROOT) => execFileSync(command, args, { cwd, stdio: 'inherit' });
+const versionRE = /^\\d+\\.\\d+\\.\\d+$/;
+
+export function buildTestManifest(base, version, source, sourceCommit, notes, stableVersion) {
+  assert.match(version || '', versionRE);
+  assert.match(sourceCommit || '', /^[a-f0-9]{40}$/);
+  const sourcePath = 'test-releases/v' + version + '/TLE.js';
+  const summary = String(notes || '').trim().replace(/\\s+/g, ' ').slice(0, 420);
+  const release = {
+    version,
+    source_path: sourcePath,
+    source_commit: sourceCommit,
+    source_url: RAW + sourceCommit + '/' + sourcePath,
+    changelog_path: 'test-releases/v' + version + '/CHANGELOG.md',
+    sha256: createHash('sha256').update(source, 'utf8').digest('hex'),
+    size_bytes: Buffer.byteLength(source, 'utf8'),
+  };
+  return {
+    ...base,
+    latest_version: version,
+    release,
+    status: 'TEST Core v' + version + ' · ' + summary.slice(0, 100),
+    notes: 'Test Core v' + version + '：' + summary
+      + ' Stable Core ' + stableVersion + '、Stable Loader 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6 不变。',
+  };
+}
+
+export function createTestInstallerInfo(version, notes, stableVersion) {
+  const summary = String(notes || '').trim().replace(/\\s+/g, ' ').slice(0, 420);
+  const name = 'TLE ' + version + ' Test Core';
+  return {
+    name,
+    info: '**简介：** TLE Test Core v' + version + '。' + summary
+      + '\\n\\n**使用方式：** 正常安装与更新仍由 Bootstrap 管理；本文件仅作为禁用状态的独立备份，不要额外启用。'
+      + '\\n\\n**注意事项：** Test Loader 0.3.8；Stable Core ' + stableVersion
+      + '、Stable Loader 0.3.9 与 Bootstrap 1.0.6 不变；不要同时启用多个 Core。'
+      + '\\n\\n**作者：** 小松鼠 & ChatGPT（小松7）。',
+  };
+}
+
+function fetchRefs() {
+  git('fetch', 'origin',
+    '+refs/heads/main:refs/remotes/origin/main',
+    '+refs/heads/' + COMPAT_BRANCH + ':refs/remotes/origin/' + COMPAT_BRANCH);
+}
+
+function assertFeatureBranch() {
+  const branch = git('branch', '--show-current');
+  assert.ok(branch && branch !== 'main', 'Test releases must be published from a feature branch, never main.');
+  assert.equal(git('remote', 'get-url', 'origin').replace(/\\.git$/, ''),
+    'https://github.com/' + REPO, 'Unexpected origin repository.');
+  assert.equal(git('status', '--porcelain'), '', 'Commit feature changes before creating a Test release.');
+  return branch;
+}
+
+function verifyCandidateCommit(manifest) {
+  const release = manifest.release;
+  assert.equal(
+    git('show', release.source_commit + ':' + release.source_path),
+    read(release.source_path),
+    'Pinned Test artifact commit must contain the exact candidate bytes.',
+  );
+}
+
+function stageCandidate(version, notesPath, baseline) {
+  assert.match(version || '', versionRE, 'Usage: npm run release:test -- X.Y.Z notes.md');
+  assert.ok(compareVersions(version, baseline.latest_version) > 0,
+    'Test version must be higher than both main and the Test Loader 0.3.8 compatibility feed.');
+  const directory = 'test-releases/v' + version;
+  assert.equal(existsSync(join(ROOT, directory)), false,
+    'Never overwrite or reuse an existing Test release directory.');
+  const notes = readFileSync(resolve(ROOT, notesPath), 'utf8');
+  assert.ok(notes.trim(), 'Test release notes must not be empty.');
+
+  run(process.execPath, ['scripts/build-core.mjs', '--version', version]);
+  const source = read('development/organizer/TLE.js');
+  assert.ok(source.includes('Host Diagnostics 2.0 · v' + version),
+    'Unified Core builder did not advance the development version.');
+  mkdirSync(join(ROOT, directory), { recursive: true });
+  writeFileSync(join(ROOT, directory, 'TLE.js'), source);
+  writeFileSync(join(ROOT, directory, 'CHANGELOG.md'), '# v' + version + '\\n\\n' + notes.trim() + '\\n');
+
+  const stable = json('latest.json');
+  const templatePath = 'releases/v' + stable.latest_version + '/TLE-' + stable.latest_version + '-import.json';
+  const template = json(templatePath);
+  const installerInfo = createTestInstallerInfo(version, notes, stable.latest_version);
+  const installer = {
+    ...template,
+    id: randomUUID(),
+    name: installerInfo.name,
+    enabled: false,
+    info: installerInfo.info,
+    content: source,
+  };
+  writeJson(directory + '/TLE-' + version + '-TEST-import.json', installer);
+  return { source, notes };
+}
+
+function commitCandidateArtifacts(version) {
+  git('add', 'development/organizer/TLE.js', 'test-releases/v' + version);
+  git('commit', '-m', 'release(test): stage Core v' + version + ' artifacts');
+  return git('rev-parse', 'HEAD');
+}
+
+function commitCandidateManifest(base, version, source, sourceCommit, notes) {
+  const stableVersion = json('latest.json').latest_version;
+  const manifest = buildTestManifest(base, version, source, sourceCommit, notes, stableVersion);
+  writeJson('channels/test.json', manifest);
+  git('add', 'channels/test.json');
+  git('commit', '-m', 'release(test): pin Core v' + version + ' manifest');
+  return manifest;
+}
+
+function syncCompatibilityFeed(manifest) {
+  fetchRefs();
+  const tempRoot = mkdtempSync(join(tmpdir(), 'tle-test-feed-sync-'));
+  const worktree = join(tempRoot, 'compat');
+  try {
+    git('worktree', 'add', '--detach', worktree, 'origin/' + COMPAT_BRANCH);
+    const path = join(worktree, 'channels/test.json');
+    const current = JSON.parse(readFileSync(path, 'utf8'));
+    const selected = chooseTestManifest(current, manifest);
+    assert.equal(selected.release.sha256, manifest.release.sha256,
+      'Compatibility feed already has a different Test release; refusing to overwrite it.');
+    if (compareVersions(manifest.latest_version, current.latest_version) > 0) {
+      writeFileSync(path, JSON.stringify(manifest, null, 2) + '\\n');
+      gitAt(worktree, 'add', 'channels/test.json');
+      gitAt(worktree, 'commit', '-m', 'release(test): publish Core v' + manifest.latest_version + ' compatibility feed');
+    }
+    syncTestFeedCompat({ cwd: worktree, mainRef: 'origin/main' });
+    gitAt(worktree, 'push', 'origin', 'HEAD:refs/heads/' + COMPAT_BRANCH);
+  } finally {
+    try { git('worktree', 'remove', '--force', worktree); } catch {}
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+}
+
+async function fetchText(url) {
+  const response = await fetch(url, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(30000) });
+  assert.ok(response.ok, url + ': HTTP ' + response.status);
+  return response.text();
+}
+
+async function verifyRemoteFeed(manifest) {
+  const remoteUrl = RAW + COMPAT_BRANCH + '/channels/test.json?_tle=' + Date.now();
+  const remoteManifest = JSON.parse(await fetchText(remoteUrl));
+  assert.equal(remoteManifest.latest_version, manifest.latest_version);
+  assert.equal(remoteManifest.release.sha256, manifest.release.sha256);
+  assert.equal(remoteManifest.release.size_bytes, manifest.release.size_bytes);
+  const remoteSource = await fetchText(remoteManifest.release.source_url);
+  assert.equal(Buffer.byteLength(remoteSource, 'utf8'), remoteManifest.release.size_bytes);
+  assert.equal(createHash('sha256').update(remoteSource, 'utf8').digest('hex'), remoteManifest.release.sha256);
+}
+
+async function syncExistingCandidate() {
+  assertFeatureBranch();
+  fetchRefs();
+  git('merge-base', '--is-ancestor', 'origin/main', 'HEAD');
+  const manifest = json('channels/test.json');
+  verifyCandidateCommit(manifest);
+  git('push', '-u', 'origin', 'HEAD');
+  syncCompatibilityFeed(manifest);
+  await verifyRemoteFeed(manifest);
+  run(process.execPath, ['loader/verify-test-channel.mjs', '--remote']);
+  console.log('Test Core v' + manifest.latest_version + ' is pinned, remotely verified and available through Test Loader 0.3.8.');
+}
+
+async function publish(version, notesPath) {
+  assertFeatureBranch();
+  fetchRefs();
+  git('merge-base', '--is-ancestor', 'origin/main', 'HEAD');
+  const local = json('channels/test.json');
+  const compatibility = JSON.parse(git('show', 'origin/' + COMPAT_BRANCH + ':channels/test.json'));
+  const baseline = chooseTestManifest(local, compatibility);
+  const { source, notes } = stageCandidate(version, notesPath, baseline);
+  const artifactCommit = commitCandidateArtifacts(version);
+  const manifest = commitCandidateManifest(baseline, version, source, artifactCommit, notes);
+  verifyCandidateCommit(manifest);
+
+  run(process.execPath, ['scripts/test.mjs']);
+  run(process.execPath, ['loader/verify-test-channel.mjs']);
+  git('push', '-u', 'origin', 'HEAD');
+  syncCompatibilityFeed(manifest);
+  await verifyRemoteFeed(manifest);
+  run(process.execPath, ['loader/verify-test-channel.mjs', '--remote']);
+  console.log('Published Test Core v' + version + ' to the Test Loader 0.3.8 compatibility feed. Stable and Bootstrap were not changed.');
+}
+
+async function main() {
+  const [first, second] = process.argv.slice(2);
+  if (first === 'sync') return syncExistingCandidate();
+  assert.ok(first && second, 'Usage: npm run release:test -- X.Y.Z notes.md  |  npm run release:test -- sync');
+  return publish(first, second);
+}
+
+const invokedPath = process.argv[1] ? resolve(process.argv[1]) : '';
+if (invokedPath && fileURLToPath(import.meta.url) === invokedPath) {
+  await main();
+}

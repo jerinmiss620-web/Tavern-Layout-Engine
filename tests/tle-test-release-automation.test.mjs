@@ -1,0 +1,56 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { buildTestManifest, createTestInstallerInfo } from '../scripts/release-test.mjs';
+import { chooseTestManifest, compareVersions } from '../scripts/sync-test-feed-compat.mjs';
+
+const base = {
+  schema_version: 1,
+  project: 'Tavern Layout Engine',
+  channel: 'test',
+  latest_version: '0.3.371',
+  minimum_loader_version: '0.3.8',
+  recommended_loader_version: '0.3.8',
+  loader_release: { version: '0.3.8', source_commit: 'a'.repeat(40) },
+  release: { version: '0.3.371' },
+};
+const source = '(() => { /* Test candidate */ })();';
+const notes = 'Add the next verified feature and preserve the Stable update channel.';
+const next = buildTestManifest(base, '0.3.372', source, 'b'.repeat(40), notes, '0.3.369');
+assert.equal(next.latest_version, '0.3.372');
+assert.equal(next.release.version, '0.3.372');
+assert.equal(next.release.source_commit, 'b'.repeat(40));
+assert.equal(next.release.sha256, createHash('sha256').update(source, 'utf8').digest('hex'));
+assert.equal(next.release.size_bytes, Buffer.byteLength(source, 'utf8'));
+assert.equal(next.release.source_url,
+  'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/test-releases/v0.3.372/TLE.js');
+assert.deepEqual(next.loader_release, base.loader_release);
+assert.equal(next.minimum_loader_version, '0.3.8');
+
+const installer = createTestInstallerInfo('0.3.372', notes, '0.3.369');
+assert.equal(installer.name, 'TLE 0.3.372 Test Core');
+for (const section of ['简介', '使用方式', '注意事项', '作者']) assert.ok(installer.info.includes(section));
+assert.match(installer.info, /\n\n/);
+assert.doesNotMatch(installer.info, /\\\\n/);
+
+assert.equal(compareVersions('0.3.10', '0.3.9'), 1);
+const makeManifest = (version, sha, commitChar) => ({
+  schema_version: 1,
+  project: 'Tavern Layout Engine',
+  channel: 'test',
+  latest_version: version,
+  minimum_loader_version: '0.3.8',
+  release: {
+    version,
+    source_path: 'test-releases/v' + version + '/TLE.js',
+    source_commit: commitChar.repeat(40),
+    source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + commitChar.repeat(40) + '/test-releases/v' + version + '/TLE.js',
+    sha256: sha,
+    size_bytes: 123,
+  },
+  loader_release: { version: '0.3.8' },
+});
+const sameBase = makeManifest('0.3.371', 'a'.repeat(64), 'a');
+const sameRepin = makeManifest('0.3.371', 'a'.repeat(64), 'c');
+assert.equal(chooseTestManifest(sameBase, sameRepin), sameRepin);
+
+console.log('TLE Test release automation: manifest pinning, exact bytes, installer metadata and version ordering pass.');
