@@ -6,26 +6,29 @@
   "task": "Implement durable TLE development checkpoints and resumable Test Core release stages",
   "branch": "feat/work-checkpoints-20261204",
   "base_commit": "06f64d9ad05d569c5b62faa88467b5c8cb0ee634",
-  "recorded_at_commit": "47117d92a70c50635c14c0c84677ac0446ac4378",
-  "phase": "implementation-and-integration-tests",
-  "status": "awaiting-ci",
+  "recorded_at_commit": "5fbb7542ccd904c340aeccccb9c192b4fb0c9a6b",
+  "phase": "full-regression-and-persisted-checkpoint-test",
+  "status": "ci-passed",
   "pr": null,
-  "ci": "GitHub Actions run triggered by latest checkpoint integration test commit",
+  "ci": "GitHub Actions run 47202268409 passed full npm test and Core build on source commit 44295f0f97dadecb2e0857afa333ac38a7c2a3a0",
   "completed": [
     "Added npm run checkpoint save/show/resume/push commands",
     "Checkpoint schema records branch, base SHA, source SHA, phase, CI, completed and pending work, guardrails and one next step",
     "Resume rejects branch mismatch and non-ancestor commit history",
     "Failed checkpoint pushes remain committed locally and can be retried without recreating the checkpoint",
-    "Test release automation now pushes immutable artifacts and manifests separately",
-    "Test release automation checkpoints each publication stage and can resume after artifact-only commit",
-    "Added unit tests and a real temporary-Git integration test for failed push, retry, resume and wrong-branch refusal"
+    "Test release automation pushes immutable artifacts and manifests separately",
+    "Test release automation checkpoints each publication stage and resumes after an artifact-only commit",
+    "Resume recovers an artifact commit even if interruption occurs before its checkpoint write",
+    "Added unit tests plus a real temporary-Git integration test for failed push, retry, resume and wrong-branch refusal",
+    "Persisted WORK-STATE.json is validated by the regression suite",
+    "GitHub Actions full regression and Core build passed"
   ],
   "pending": [
-    "Pass full npm test and Core build CI on this branch",
-    "Open PR and verify PR checks",
-    "Verify Test release stage recovery against an interrupted fixture end-to-end"
+    "Open and pass PR checks for the checkpoint mechanism",
+    "Merge the checkpoint mechanism into main",
+    "Resume Organizer Resources module extraction from its latest successful commit and persist its state with the new checkpoint tool"
   ],
-  "next_step": "Inspect the latest GitHub Actions run for this exact branch head; fix only the failing test or implementation, then rerun CI.",
+  "next_step": "Open a draft PR from feat/work-checkpoints-20261204 to main, wait for its PR CI, then merge only after all checks pass.",
   "guardrails": [
     "Stable Core 0.3.369 remains unchanged",
     "Stable Loader 0.3.9 remains unchanged",
