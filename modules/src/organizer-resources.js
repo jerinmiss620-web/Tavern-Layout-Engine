@@ -2325,6 +2325,7 @@ function matchesWorldInfoFilter(entry, filter, unloadedCount = 0) {
         searchRow: quickNode('div'),
         controls: quickNode('div'),
         contextChanged() {},
+        syncScope() {},
         renderList() {},
         async activate() { throw new Error('Organizer Content module is unavailable.'); },
         async run(action) { try { await action(); } catch (error) { contentStatus.textContent = error?.message || String(error); } },
@@ -2402,12 +2403,12 @@ function matchesWorldInfoFilter(entry, filter, unloadedCount = 0) {
 
   moduleSignal.addEventListener('abort', destroy, { once: true });
   moduleApi = Object.freeze({
-    version: '1.1.0',
+    version: '1.1.1',
     listBackgrounds,
     deleteBackgrounds,
     createChatFilesPage,
     createResourceWorkspace,
-    getStatus: () => Object.freeze({ version: '1.1.0', activeInstances: instances.size }),
+    getStatus: () => Object.freeze({ version: '1.1.1', activeInstances: instances.size }),
   });
   return { api: moduleApi, destroy };
 }
