@@ -833,7 +833,7 @@ export default function createSessionFloorModule(context) {
     if ((!automatic && (!input || !button || button.disabled)) || guardState.quickHideBusy) return false;
 
     const raw = String(automatic ? (options.keepCount ?? quickHideKeepCount ?? '') : (input?.value || '')).trim();
-    if (!/^\\d+$/.test(raw)) {
+    if (!/^\d+$/.test(raw)) {
       if (!automatic) {
         notify('error', '请输入需要保留的最新楼层数量（正整数）。');
         input?.focus();
