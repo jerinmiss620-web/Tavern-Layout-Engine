@@ -68,13 +68,13 @@
     {
       "id": "session.floor",
       "name": "Session Floor",
-      "version": "1.0.8",
+      "version": "1.0.11",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "77e04b61cdd41a0d8441083e71c9aea9d40d7eb7",
+      "source_commit": "50943f3a61365d0078d6950f4d2cc172fd5b7e33",
       "source_path": "modules/src/session-floor.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/77e04b61cdd41a0d8441083e71c9aea9d40d7eb7/modules/src/session-floor.js",
-      "sha256": "dc9582e647590dfda7a6834596f342f6b42791f5db239c770d4eae21d100928f",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/50943f3a61365d0078d6950f4d2cc172fd5b7e33/modules/src/session-floor.js",
+      "sha256": "0f8e3e8916d0bdbdc35fe6fdb84143e77a5a12c3a2cba0bc9b666b36abc39786",
       "parent_id": "session",
       "dependencies": [],
       "permissions": [
@@ -84,7 +84,7 @@
         "host:document"
       ],
       "enabled_by_default": true,
-      "size_bytes": 71147
+      "size_bytes": 85007
     },
     {
       "id": "session.mask",
