@@ -9665,8 +9665,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       let success = 0;
       let skipped = 0;
       const failures = [];
-      const pointerWarnings = [];
-      const deletedByAvatar = new Map();
       try {
         const context = HOST_WIN.SillyTavern?.getContext?.() || {};
         const scriptModule = await quickImport('/script.js');
@@ -9701,23 +9699,37 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
               throw new Error('找不到对应角色卡，已跳过该聊天文件。');
             }
             const character = context.characters[characterId];
+            if (typeof scriptModule?.unshallowCharacter === 'function') {
+              await scriptModule.unshallowCharacter(characterId);
+            }
+            if (character?.shallow === true && typeof scriptModule?.deleteCharacterChatByName !== 'function') {
+              throw new Error('当前酒馆无法读取该角色的默认聊天信息，未执行删除。');
+            }
+            const defaultChat = String(character?.chat || '').replace(/\.jsonl$/i, '');
+            if (typeof scriptModule?.unshallowCharacter === 'function' && character?.shallow === true) {
+              throw new Error('角色聊天信息尚未加载完成，未执行删除。');
+            }
+
             if (typeof scriptModule?.deleteCharacterChatByName === 'function') {
-              // Use the host's native deletion path: it loads shallow cards,
-              // updates the default-chat pointer when necessary, and emits CHAT_DELETED.
+              // Use the host's native path when available; it loads shallow cards,
+              // updates default-chat metadata and emits CHAT_DELETED.
               await scriptModule.deleteCharacterChatByName(characterId, entry.chatName);
               const remaining = await service.listCharacterChats(entry.avatar);
               if (remaining.some(chat => chat.chatName === entry.chatName)) {
                 throw new Error('酒馆未确认删除，文件仍存在。');
               }
+              // The native helper updates the in-memory pointer before saving it.
+              // Verify the persisted pointer for the case where the host logs a save failure.
+              if (defaultChat === entry.chatName) {
+                const currentDefault = String(character?.chat || '').replace(/\.jsonl$/i, '');
+                const nextName = remaining[0]?.chatName ||
+                  String(character?.name || '新聊天') + ' - ' + new Date().toLocaleString();
+                if (currentDefault !== nextName) character.chat = nextName;
+                await service.updateCharacterChatPointer(entry.avatar, nextName);
+                character.chat = nextName;
+              }
             } else {
               // Compatibility fallback for older TT builds without the native helper.
-              if (typeof scriptModule?.unshallowCharacter === 'function') {
-                await scriptModule.unshallowCharacter(characterId);
-              }
-              if (character?.shallow === true) {
-                throw new Error('当前酒馆无法读取该角色的默认聊天信息，未执行删除。');
-              }
-              const defaultChat = String(character?.chat || '').replace(/\.jsonl$/i, '');
               await service.deleteCharacterChat(entry.avatar, entry.chatName);
               if (defaultChat === entry.chatName) {
                 const remaining = await service.listCharacterChats(entry.avatar);
@@ -9744,9 +9756,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       chatFilesActionMessage = '批量删除完成：成功 ' + success + ' 项' +
         (failures.length ? '，失败 ' + failures.length + ' 项' : '') +
         (skipped ? '，跳过或已不存在 ' + skipped + ' 项' : '') +
-        (pointerWarnings.length ? '，角色默认聊天指针更新失败 ' + pointerWarnings.length + ' 项' : '') +
-        (failures.length ? '；失败项：' + failures.slice(0, 4).map(item => item.label + '（' + item.message + '）').join('；') : '') +
-        (pointerWarnings.length ? '；指针警告：' + pointerWarnings.slice(0, 3).join('；') : '');
+        (failures.length ? '；失败项：' + failures.slice(0, 4).map(item => item.label + '（' + item.message + '）').join('；') : '');
       renderChatFiles();
     }
 
