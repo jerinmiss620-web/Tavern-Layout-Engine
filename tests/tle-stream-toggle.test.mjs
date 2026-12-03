@@ -32,7 +32,7 @@ const sync = functionBlock('syncNativeStreamingToggleViews');
 assert.ok(sync.includes('data-tle-stream-toggle'));
 assert.ok(sync.includes('state.enabled'));
 const setter = functionBlock('setNativeStreamingEnabled');
-assert.ok(setter.includes('native.checked = next'));
+assert.ok(setter.includes('state.control.checked = next'));
 assert.ok(setter.includes("dispatchEvent(new HOST_WIN.Event('change', { bubbles: true }))"));
 assert.ok(setter.includes('context.saveSettingsDebounced()'),
   'When TT has parked the native checkbox, use the host context save API.');
