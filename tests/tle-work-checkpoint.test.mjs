@@ -84,7 +84,7 @@ try {
   git(repositoryPath, 'remote', 'add', 'origin', 'https://github.com/jerinmiss620-web/Tavern-Layout-Engine.git');
   git(repositoryPath, 'remote', 'set-url', '--push', 'origin', 'file://' + barePath);
   git(repositoryPath, 'push', '-u', 'origin', 'main');
-  git(repositoryPath, 'fetch', 'origin', 'main');
+  git(repositoryPath, 'update-ref', 'refs/remotes/origin/main', git(repositoryPath, 'rev-parse', 'HEAD'));
   git(repositoryPath, 'checkout', '-b', 'feature/checkpoint-test');
 
   mkdirSync(join(repositoryPath, 'scripts'), { recursive: true });
