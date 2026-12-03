@@ -4,17 +4,18 @@ import { readFileSync } from 'node:fs';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const source = read('development/organizer/TLE.js');
 const testManifest = JSON.parse(read('channels/test.json'));
-const version = source.split('Host Diagnostics 2.0 · v')[1]?.split('\\n')[0];
+const newline = String.fromCharCode(10);
+const version = source.split('Host Diagnostics 2.0 · v')[1]?.split(newline)[0];
 assert.equal(version, testManifest.release.version, 'Development Core must match the pinned Test Core candidate.');
 
 function functionBlock(name) {
-  const lines = source.split('\\n');
+  const lines = source.split(newline);
   const signatures = ['  function ' + name + '(', '  async function ' + name + '('];
   const start = lines.findIndex(line => signatures.some(signature => line.startsWith(signature)));
   assert.notEqual(start, -1, 'Missing Core function: ' + name);
   let end = start + 1;
   while (end < lines.length && !lines[end].startsWith('  function ') && !lines[end].startsWith('  async function ')) end++;
-  return lines.slice(start, end).join('\\n');
+  return lines.slice(start, end).join(newline);
 }
 
 const nativeControl = functionBlock('getNativeStreamingControl');
@@ -29,6 +30,8 @@ assert.ok(setter.includes("dispatchEvent(new HOST_WIN.Event('change', { bubbles:
 const creator = functionBlock('createNativeStreamingToggle');
 assert.ok(creator.includes('setNativeStreamingEnabled(input.checked)'));
 assert.ok(creator.includes('syncNativeStreamingToggleViews()'));
+assert.ok(creator.includes('input.checked = Boolean(native?.checked)'),
+  'Each detached toggle must initialize from the native setting before it is mounted.');
 
 const info = functionBlock('updateInfoStation');
 assert.ok(info.includes("createNativeStreamingToggle('tle-info-stream-toggle', '流式')"));
