@@ -7800,6 +7800,136 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     return { schema: 2, groupsByModule, assignments };
   }
 
+  function normalizeQuickGroupModuleState(moduleId, rawGroups, rawAssignments) {
+    const definition = ORGANIZER_GROUP_MODULES.find(item => item.id === moduleId);
+    if (!definition) throw new Error('未知的整理侠分组分类：' + String(moduleId || ''));
+    if (!Array.isArray(rawGroups)) throw new Error('「' + definition.title + '」分组列表格式错误。');
+    const groups = cleanQuickGroupList(rawGroups);
+    if (groups.length !== rawGroups.length) throw new Error('「' + definition.title + '」包含无效分组。');
+
+    const ids = new Set();
+    const names = new Set();
+    for (const group of groups) {
+      const id = group.id.trim();
+      const name = group.name.trim();
+      const normalizedName = name.toLocaleLowerCase();
+      if (!id || id !== group.id || !name || ids.has(id) || names.has(normalizedName)) {
+        throw new Error('「' + definition.title + '」存在重复或空白的分组名称 / ID。');
+      }
+      ids.add(id);
+      names.add(normalizedName);
+      group.name = name;
+    }
+
+    if (!rawAssignments || typeof rawAssignments !== 'object' || Array.isArray(rawAssignments)) {
+      throw new Error('「' + definition.title + '」分组归属数据格式错误。');
+    }
+    const assignments = Object.create(null);
+    for (const [key, groupId] of Object.entries(rawAssignments)) {
+      if (!key || typeof groupId !== 'string' || !ids.has(groupId)) {
+        throw new Error('「' + definition.title + '」存在无效的分组归属，未写入任何数据。');
+      }
+      assignments[key] = groupId;
+    }
+    return { groups, assignments };
+  }
+
+  function readQuickGroupsForWrite() {
+    const stored = HOST_WIN.localStorage.getItem(QUICK_GROUP_KEY);
+    if (stored !== null) {
+      let parsed;
+      try { parsed = JSON.parse(stored); }
+      catch { throw new Error('整理侠现有分组数据无法解析；为避免覆盖，已停止写入。'); }
+      return normalizeTLEGroupBackup(parsed);
+    }
+
+    const legacyText = HOST_WIN.localStorage.getItem(QUICK_GROUP_LEGACY_KEY);
+    if (legacyText !== null) {
+      let legacy;
+      try { legacy = JSON.parse(legacyText); }
+      catch { throw new Error('整理侠旧版分组数据无法解析；为避免覆盖，已停止迁移。'); }
+      if (!legacy || typeof legacy !== 'object' || Array.isArray(legacy)
+          || (legacy.groups !== undefined && !Array.isArray(legacy.groups))
+          || (legacy.assignments !== undefined && (!legacy.assignments || typeof legacy.assignments !== 'object' || Array.isArray(legacy.assignments)))) {
+        throw new Error('整理侠旧版分组数据格式异常；为避免覆盖，已停止迁移。');
+      }
+    }
+    return normalizeTLEGroupBackup(readQuickGroups());
+  }
+
+  function writeQuickGroupsVerified(data, previousRaw) {
+    const normalized = normalizeTLEGroupBackup(data);
+    const serialized = JSON.stringify(normalized);
+    try {
+      HOST_WIN.localStorage.setItem(QUICK_GROUP_KEY, serialized);
+      const stored = HOST_WIN.localStorage.getItem(QUICK_GROUP_KEY);
+      if (stored === null) throw new Error('本地存储没有返回已写入的分组数据。');
+      const readback = normalizeTLEGroupBackup(JSON.parse(stored));
+      if (JSON.stringify(readback) !== serialized) {
+        throw new Error('分组数据写入后的回读校验不一致。');
+      }
+      return readback;
+    } catch (error) {
+      try {
+        if (previousRaw === null) HOST_WIN.localStorage.removeItem(QUICK_GROUP_KEY);
+        else HOST_WIN.localStorage.setItem(QUICK_GROUP_KEY, previousRaw);
+      } catch (rollbackError) {
+        const failure = new Error('分组数据写入失败，且自动恢复原始数据也失败：'
+          + (rollbackError?.message || rollbackError));
+        failure.cause = error;
+        failure.rollbackError = rollbackError;
+        throw failure;
+      }
+      throw error;
+    }
+  }
+
+  function quickGroupModuleSnapshot(moduleId, data) {
+    const normalized = normalizeQuickGroupModuleState(
+      moduleId,
+      data.groupsByModule?.[moduleId] || [],
+      data.assignments?.[moduleId] || {},
+    );
+    return {
+      schema: 2,
+      moduleId,
+      groups: JSON.parse(JSON.stringify(normalized.groups)),
+      assignments: JSON.parse(JSON.stringify(normalized.assignments)),
+    };
+  }
+
+  function readQuickGroupModule(moduleId) {
+    const definition = ORGANIZER_GROUP_MODULES.find(item => item.id === moduleId);
+    if (!definition) throw new Error('未知的整理侠分组分类：' + String(moduleId || ''));
+    return quickGroupModuleSnapshot(moduleId, readQuickGroupsForWrite());
+  }
+
+  function writeQuickGroupModule(moduleId, rawGroups, rawAssignments) {
+    const definition = ORGANIZER_GROUP_MODULES.find(item => item.id === moduleId);
+    if (!definition) throw new Error('未知的整理侠分组分类：' + String(moduleId || ''));
+    const incoming = normalizeQuickGroupModuleState(moduleId, rawGroups, rawAssignments);
+    const previousRaw = HOST_WIN.localStorage.getItem(QUICK_GROUP_KEY);
+    const current = readQuickGroupsForWrite();
+    const next = {
+      schema: 2,
+      groupsByModule: { ...current.groupsByModule, [moduleId]: incoming.groups },
+      assignments: { ...current.assignments, [moduleId]: incoming.assignments },
+    };
+    const written = writeQuickGroupsVerified(next, previousRaw);
+    return quickGroupModuleSnapshot(moduleId, written);
+  }
+
+  function readQuickGroupBackup() {
+    return JSON.parse(JSON.stringify(readQuickGroupsForWrite()));
+  }
+
+  function replaceQuickGroupBackup(raw) {
+    const normalized = normalizeTLEGroupBackup(raw);
+    const previousRaw = HOST_WIN.localStorage.getItem(QUICK_GROUP_KEY);
+    const written = writeQuickGroupsVerified(normalized, previousRaw);
+    return JSON.parse(JSON.stringify(written));
+  }
+
   function quickGroupsFor(data, module) {
     return Array.isArray(data.groupsByModule?.[module]) ? data.groupsByModule[module] : [];
   }
@@ -20327,24 +20457,44 @@ function createTLEGalleryHome(window, document) {
     }),
     'resource-catalog': Object.freeze({
       createModuleView({ signal }) {
+        const assertSignal = suppliedSignal => {
+          if (suppliedSignal !== signal) {
+            throw new Error('Resource Catalog 必须接收调用模块自己的 AbortSignal。');
+          }
+          if (signal?.aborted) throw new Error('Resource Catalog 模块服务引用已失效。');
+        };
         return Object.freeze({
           list(id, options = {}) {
-            if (options?.signal !== signal) {
-              throw new Error('Resource Catalog 必须接收调用模块自己的 AbortSignal。');
-            }
+            assertSignal(options?.signal);
             return quickCatalog(String(id || ''), options?.mount !== false, signal);
           },
           listForManagement(id, suppliedSignal) {
-            if (suppliedSignal !== signal) {
-              throw new Error('Resource Catalog 必须接收调用模块自己的 AbortSignal。');
-            }
+            assertSignal(suppliedSignal);
             return quickManagerCatalog(String(id || ''), signal);
           },
           applyChoice(id, item, suppliedSignal) {
-            if (suppliedSignal !== signal) {
-              throw new Error('Resource Catalog 必须接收调用模块自己的 AbortSignal。');
-            }
+            assertSignal(suppliedSignal);
             return applyQuickChoice(String(id || ''), item, signal);
+          },
+          readGroups(id, suppliedSignal) {
+            assertSignal(suppliedSignal);
+            return readQuickGroupModule(String(id || ''));
+          },
+          writeGroups(id, groups, assignments, suppliedSignal) {
+            assertSignal(suppliedSignal);
+            return writeQuickGroupModule(String(id || ''), groups, assignments);
+          },
+          readBackup(suppliedSignal) {
+            assertSignal(suppliedSignal);
+            return readQuickGroupBackup();
+          },
+          replaceBackup(raw, suppliedSignal) {
+            assertSignal(suppliedSignal);
+            return replaceQuickGroupBackup(raw);
+          },
+          groupModules(suppliedSignal) {
+            assertSignal(suppliedSignal);
+            return ORGANIZER_GROUP_MODULES.map(item => ({ id: item.id, title: item.title }));
           },
         });
       },
