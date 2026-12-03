@@ -52,6 +52,7 @@ export function validateWorkCheckpoint(checkpoint) {
   for (const key of ['task_id', 'task', 'branch', 'phase', 'status', 'next_step']) {
     assert.ok(typeof checkpoint[key] === 'string' && checkpoint[key].trim(), 'Checkpoint ' + key + ' is missing.');
   }
+  assert.notEqual(checkpoint.branch, 'main', 'Checkpoints must never be written to main.');
   for (const key of ['base_commit', 'recorded_at_commit']) {
     assert.match(checkpoint[key] || '', SHA_RE, 'Checkpoint ' + key + ' must be a full Git commit SHA.');
   }
