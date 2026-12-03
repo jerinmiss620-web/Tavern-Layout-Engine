@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-04T06:06:30+08:00",
+  "updated_at": "2026-12-04T06:07:00+08:00",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "pr107-process-acceptance-20261204",
   "task": "Complete the first engineering-process acceptance using the streaming-toggle task originally tracked by PR #107 and cleanly delivered in PR #108",
   "branch": "feat/pr107-process-acceptance-20261204",
   "base_commit": "cb0872ca5f9a0c16280561b1a4a776f25e48c794",
-  "recorded_at_commit": "02e87d808b4a972b81a63fb18eab0a72cbd4ed8c",
-  "phase": "pr115-open-pr-ci-pending",
+  "recorded_at_commit": "fe15317124364a23892c2ff0fcbb0bcad6bbfd22",
+  "phase": "playwright-browser-test-added-ci-pending",
   "status": "ci-pending",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/115",
-  "ci": "Push CI run 47215944462 passed for corrected source commit 0e30b7340789899d812bf9bea74e51d40612fcee. Push CI run 47216047666 passed for the current checkpoint commit 02e87d808b4a972b81a63fb18eab0a72cbd4ed8c. Draft PR #115 is open; PR CI run 47216326104 is queued. Earlier expanded test run 47215680142 failed only because the new test omitted readFileSync; corrected and rerun successfully. No Test compatibility feed update occurred.",
+  "ci": "Exact-commit release-gate implementation and regression tests passed push CI runs 47215944462 and 47216047666. Draft PR #115 is open. Added tests/tle-stream-toggle-browser.test.mjs using playwright-core to run the real Core helper functions in Chromium, click both controls, verify async preset input synchronization, teardown and TT parked-panel fallback. Added npm run test:browser and required Chromium install/browser-test steps to the TLE regression workflow. Source commit fe15317124364a23892c2ff0fcbb0bcad6bbfd22 is awaiting push CI; checkpoint commit will trigger the final CI.",
   "completed": [
     "Original PR #107 was replaced by clean PR #108; PR #108 merged at 06f64d9ad05d569c5b62faa88467b5c8cb0ee634",
     "Streaming controls and jsdom runtime test are present in the current Development Core and Test candidate v0.3.372",
@@ -26,15 +26,17 @@
     "Added mocked-fetch tests for waitForSuccessfulCandidateWorkflow success, failure and pending outcomes",
     "Added structural regression checks that both publish and sync wait for CI before compatibility-feed synchronization",
     "Fixed CI-detected missing readFileSync import in the new release gate test; feed remained unchanged",
-    "Opened focused draft PR #115 for the exact-commit CI-before-feed gate"
+    "Opened focused draft PR #115 for the exact-commit CI-before-feed gate",
+    "Added Playwright/Chromium browser interaction test for the actual Core streaming helper functions and real checkbox clicks",
+    "Added npm run test:browser and required Chromium install/browser-test steps to GitHub Actions"
   ],
   "pending": [
-    "Pass PR #115 full regression and main-mode baseline checks",
-    "Add Playwright/Chromium interaction tests for the actual streaming controls and wire them into CI",
+    "Pass Playwright/Chromium browser test and full PR #115 CI on the exact checkpoint commit",
+    "Confirm the browser test proves both controls, async preset input, Core teardown and TT parked-panel fallback",
     "Complete separate real-device ST and TT 2.4 acceptance for both switches, async preset changes and TT parked native settings behavior",
     "After PR108 process acceptance, resume Organizer Phase 2 from feat/organizer-resources-phase2-workspace at 3374ec6338da00390f232b83c11cc5bfc0c75256"
   ],
-  "next_step": "Wait for PR #115 run 47216326104. Confirm full npm test and all main-mode baseline checks pass; then keep PR draft until the Playwright and real-device acceptance gates are addressed.",
+  "next_step": "Wait for the checkpoint commit's push CI. If Chromium installation and Playwright interactions pass, update PR #115 with the browser evidence and keep it Draft until the separate ST/TT 2.4 device checks are completed.",
   "guardrails": [
     "Do not repeat completed PR108/109/111 work or rebuild the streaming feature from scratch",
     "Do not use the obsolete 49-commit PR #107 branch as a merge candidate; PR #108 is the clean merged delivery",
