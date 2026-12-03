@@ -142,11 +142,14 @@ assert.equal(organizerContent.parent_id, null);
 assert.equal(organizerContent.version, '1.0.0');
 assert.deepEqual(organizerContent.permissions, ['host:window', 'host:document']);
 assert.ok(organizerResources, 'Test manifest must include Organizer Resources');
-assert.equal(organizerResources.version, '1.0.0');
+assert.equal(organizerResources.version, '1.1.0');
 assert.equal(organizerResources.api_version, 2);
 assert.equal(organizerResources.parent_id, null);
-assert.deepEqual(organizerResources.dependencies, []);
-assert.deepEqual(organizerResources.permissions, ['host:window', 'host:document']);
+assert.deepEqual(organizerResources.dependencies, [],
+  'Organizer Resources must remain independently loadable when Organizer Content is disabled.');
+assert.deepEqual(organizerResources.permissions, [
+  'host:document', 'host:window', 'services:quick-ui', 'services:resource-catalog',
+]);
 assert.equal(organizerResources.enabled_by_default, true);
 assert.equal(galleryHome.parent_id, null);
 assert.equal(galleryHome.version, '1.1.21');
