@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-04T04:43:00+08:00",
+  "repository": "jerinmiss620-web/Tavern-Layout-Engine",
+  "task_id": "work-checkpoints-20261204",
+  "task": "Implement durable TLE development checkpoints and resumable Test Core release stages",
+  "branch": "feat/work-checkpoints-20261204",
+  "base_commit": "06f64d9ad05d569c5b62faa88467b5c8cb0ee634",
+  "recorded_at_commit": "47117d92a70c50635c14c0c84677ac0446ac4378",
+  "phase": "implementation-and-integration-tests",
+  "status": "awaiting-ci",
+  "pr": null,
+  "ci": "GitHub Actions run triggered by latest checkpoint integration test commit",
+  "completed": [
+    "Added npm run checkpoint save/show/resume/push commands",
+    "Checkpoint schema records branch, base SHA, source SHA, phase, CI, completed and pending work, guardrails and one next step",
+    "Resume rejects branch mismatch and non-ancestor commit history",
+    "Failed checkpoint pushes remain committed locally and can be retried without recreating the checkpoint",
+    "Test release automation now pushes immutable artifacts and manifests separately",
+    "Test release automation checkpoints each publication stage and can resume after artifact-only commit",
+    "Added unit tests and a real temporary-Git integration test for failed push, retry, resume and wrong-branch refusal"
+  ],
+  "pending": [
+    "Pass full npm test and Core build CI on this branch",
+    "Open PR and verify PR checks",
+    "Verify Test release stage recovery against an interrupted fixture end-to-end"
+  ],
+  "next_step": "Inspect the latest GitHub Actions run for this exact branch head; fix only the failing test or implementation, then rerun CI.",
+  "guardrails": [
+    "Stable Core 0.3.369 remains unchanged",
+    "Stable Loader 0.3.9 remains unchanged",
+    "Test Loader 0.3.8 remains unchanged",
+    "Permanent Bootstrap 1.0.6 remains unchanged",
+    "Do not merge unrelated integration history or change the Stable channel"
+  ]
+}
