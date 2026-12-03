@@ -74,7 +74,7 @@ export default function createOrganizerResourcesModule(context) {
       cache: 'no-store',
       ...(signal ? { signal } : {}),
     });
-    if (signal?.aborted) throw new Error('Organizer Resources operation was cancelled.');
+    if (signal?.aborted || moduleSignal.aborted) throw new Error('Organizer Resources operation was cancelled.');
     return response;
   }
 
@@ -88,80 +88,92 @@ export default function createOrganizerResourcesModule(context) {
 
   async function listBackgrounds({ signal } = {}) {
     assertModuleActive();
-    if (signal?.aborted) return [];
-    const current = getContext();
-    const native = await importScript('/scripts/backgrounds.js');
-    if (signal?.aborted || moduleSignal.aborted) return [];
-    if (!native?.background_settings || typeof native.getBackgroundPath !== 'function') {
-      throw new Error('当前酒馆未提供可核对使用状态的原生背景管理器，未读取背景图片。');
+    const lease = combineSignal(signal);
+    try {
+      if (lease.signal.aborted) return [];
+      const current = getContext();
+      const native = await importScript('/scripts/backgrounds.js');
+      if (lease.signal.aborted) return [];
+      if (!native?.background_settings || typeof native.getBackgroundPath !== 'function') {
+        throw new Error('当前酒馆未提供可核对使用状态的原生背景管理器，未读取背景图片。');
+      }
+      const response = await post('/api/backgrounds/all', {}, lease.signal);
+      if (!response.ok) throw new Error('读取背景图片失败（HTTP ' + response.status + '）。');
+      const data = await response.json();
+      if (lease.signal.aborted) return [];
+      if (!Array.isArray(data?.images)) throw new Error('背景图片接口返回的数据格式不正确。');
+      const activeName = String(native.background_settings.name || '');
+      const activeChatBackgroundUrl = String(current.chatMetadata?.custom_background || '');
+      return data.images.map(image => {
+        const filename = (typeof image === 'string' ? image : String(image?.filename || '')).trim();
+        const isAnimated = typeof image === 'object' && image?.isAnimated === true;
+        const globalActive = Boolean(filename && filename === activeName);
+        const chatActive = Boolean(filename && activeChatBackgroundUrl
+          && activeChatBackgroundUrl === 'url("' + native.getBackgroundPath(filename) + '")');
+        const active = globalActive || chatActive;
+        return {
+          key: JSON.stringify(['background', filename]),
+          value: filename,
+          label: filename,
+          detail: isAnimated ? '动画背景' : '背景图片',
+          search: filename + (isAnimated ? ' 动画' : ''),
+          active,
+          disabled: active,
+          statusLabel: chatActive ? '当前聊天使用' : active ? '当前使用' : '',
+          statusTone: 'neutral',
+        };
+      }).filter(entry => entry.value);
+    } finally {
+      lease.dispose();
     }
-    const response = await post('/api/backgrounds/all', {}, signal);
-    if (!response.ok) throw new Error('读取背景图片失败（HTTP ' + response.status + '）。');
-    const data = await response.json();
-    if (!Array.isArray(data?.images)) throw new Error('背景图片接口返回的数据格式不正确。');
-    const activeName = String(native.background_settings.name || '');
-    const activeChatBackgroundUrl = String(current.chatMetadata?.custom_background || '');
-    return data.images.map(image => {
-      const filename = (typeof image === 'string' ? image : String(image?.filename || '')).trim();
-      const isAnimated = typeof image === 'object' && image?.isAnimated === true;
-      const globalActive = Boolean(filename && filename === activeName);
-      const chatActive = Boolean(filename && activeChatBackgroundUrl
-        && activeChatBackgroundUrl === 'url("' + native.getBackgroundPath(filename) + '")');
-      const active = globalActive || chatActive;
-      return {
-        key: JSON.stringify(['background', filename]),
-        value: filename,
-        label: filename,
-        detail: isAnimated ? '动画背景' : '背景图片',
-        search: filename + (isAnimated ? ' 动画' : ''),
-        active,
-        disabled: active,
-        statusLabel: chatActive ? '当前聊天使用' : active ? '当前使用' : '',
-        statusTone: 'neutral',
-      };
-    }).filter(entry => entry.value);
   }
 
   async function deleteBackgrounds(entries, { signal } = {}) {
     assertModuleActive();
-    if (signal?.aborted) throw new Error('背景图片删除已取消。');
-    const selected = Array.isArray(entries) ? entries : [];
-    if (!selected.length) return { successfulKeys: [], failed: 0, skipped: 0 };
-    const fresh = await listBackgrounds({ signal });
-    const freshByName = new Map(fresh.map(entry => [entry.value, entry]));
-    const current = getContext();
-    const native = await importScript('/scripts/backgrounds.js');
-    if (signal?.aborted || moduleSignal.aborted) throw new Error('背景图片删除已取消。');
-    if (!native?.background_settings || typeof native.getBackgroundPath !== 'function') {
-      throw new Error('无法确认当前使用的背景图片，未执行删除。');
-    }
-    const activeName = String(native.background_settings.name || '');
-    const activeChatBackgroundUrl = String(current.chatMetadata?.custom_background || '');
-    const successfulKeys = [];
-    let failed = 0;
-    let skipped = 0;
-    for (const entry of selected) {
-      if (signal?.aborted || moduleSignal.aborted) break;
-      const freshEntry = freshByName.get(String(entry.value || ''));
-      if (!freshEntry) { skipped++; continue; }
-      const chatActive = activeChatBackgroundUrl
-        && activeChatBackgroundUrl === 'url("' + native.getBackgroundPath(freshEntry.value) + '")';
-      if (freshEntry.active || freshEntry.value === activeName || chatActive) {
-        skipped++;
-        continue;
+    const lease = combineSignal(signal);
+    try {
+      if (lease.signal.aborted) throw new Error('背景图片删除已取消。');
+      const selected = Array.isArray(entries) ? entries : [];
+      if (!selected.length) return { successfulKeys: [], failed: 0, skipped: 0 };
+      const fresh = await listBackgrounds({ signal: lease.signal });
+      const freshByName = new Map(fresh.map(entry => [entry.value, entry]));
+      const current = getContext();
+      const native = await importScript('/scripts/backgrounds.js');
+      if (lease.signal.aborted) throw new Error('背景图片删除已取消。');
+      if (!native?.background_settings || typeof native.getBackgroundPath !== 'function') {
+        throw new Error('无法确认当前使用的背景图片，未执行删除。');
       }
-      try {
-        const response = await post('/api/backgrounds/delete', { bg: freshEntry.value }, signal);
-        if (!response.ok) throw new Error('HTTP ' + response.status);
-        successfulKeys.push(entry.key);
-      } catch {
-        failed++;
+      const activeName = String(native.background_settings.name || '');
+      const activeChatBackgroundUrl = String(current.chatMetadata?.custom_background || '');
+      const successfulKeys = [];
+      let failed = 0;
+      let skipped = 0;
+      for (const entry of selected) {
+        if (lease.signal.aborted) break;
+        const freshEntry = freshByName.get(String(entry.value || ''));
+        if (!freshEntry) { skipped++; continue; }
+        const chatActive = activeChatBackgroundUrl
+          && activeChatBackgroundUrl === 'url("' + native.getBackgroundPath(freshEntry.value) + '")';
+        if (freshEntry.active || freshEntry.value === activeName || chatActive) {
+          skipped++;
+          continue;
+        }
+        try {
+          const response = await post('/api/backgrounds/delete', { bg: freshEntry.value }, lease.signal);
+          if (!response.ok) throw new Error('HTTP ' + response.status);
+          successfulKeys.push(entry.key);
+        } catch {
+          if (lease.signal.aborted) break;
+          failed++;
+        }
       }
+      if (successfulKeys.length && doc.getElementById('bg_menu_content') && typeof native.getBackgrounds === 'function') {
+        try { await native.getBackgrounds(); } catch {}
+      }
+      return { successfulKeys, failed, skipped };
+    } finally {
+      lease.dispose();
     }
-    if (successfulKeys.length && doc.getElementById('bg_menu_content') && typeof native.getBackgrounds === 'function') {
-      try { await native.getBackgrounds(); } catch {}
-    }
-    return { successfulKeys, failed, skipped };
   }
 
   function isCurrentChat(entry, activeAvatar, activeChatId) {
@@ -240,6 +252,7 @@ export default function createOrganizerResourcesModule(context) {
     assertModuleActive();
     const lease = combineSignal(signal);
     const pageSignal = lease.signal;
+    if (pageSignal.aborted) { lease.dispose(); throw new Error('Organizer panel is already closed.'); }
     const page = doc.createElement('section');
     page.className = 'tle-organizer-chat-files-page';
     page.id = 'tle-organizer-chat-files-page';
