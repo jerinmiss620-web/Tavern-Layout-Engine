@@ -13,7 +13,11 @@ const settingsRootDeclaration = "const settingsMutationRoot = HOST_DOC.getElemen
 assert.ok(core.includes(settingsRootDeclaration),
   'Settings observers must share a narrow native settings root with a safe compatibility fallback.');
 const advancedObserverStart = core.indexOf("const advancedFormattingInitObserver =");
-const advancedObserverEnd = core.indexOf("  HOST_DOC.addEventListener('change', queueInfoRefresh", advancedObserverStart);
+const advancedObserverEnds = [
+  core.indexOf("  HOST_DOC.addEventListener('change', queueInfoRefresh", advancedObserverStart),
+  core.indexOf("  HOST_DOC.addEventListener('change', event => {", advancedObserverStart),
+].filter(index => index >= 0);
+const advancedObserverEnd = advancedObserverEnds.length ? Math.min(...advancedObserverEnds) : -1;
 assert.ok(advancedObserverStart >= 0 && advancedObserverEnd > advancedObserverStart,
   'Advanced Formatting observer block must exist.');
 const advancedObserver = core.slice(advancedObserverStart, advancedObserverEnd);
