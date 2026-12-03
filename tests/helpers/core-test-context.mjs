@@ -793,7 +793,7 @@ export function normalizeCoreSource(source, referenceSource = null) {
       }
       // Restore the optimized Core Chat Shortcut observer for Stable-equivalence comparison.
       const chatShortcutObserverStartMarker = '  state.chatShortcutObserver = new HOST_WIN.MutationObserver';
-      const stableChatShortcutStartMarker = '  const isRoutineChatNode = node =>';
+      const stableChatShortcutStartMarker = chatShortcutObserverStartMarker;
       const chatShortcutObserverEnd = "  HOST_DOC.addEventListener('change', (event) => {";
       const currentChatShortcutStart = normalized.indexOf(chatShortcutObserverStartMarker);
       const currentChatShortcutEnd = normalized.indexOf(chatShortcutObserverEnd, currentChatShortcutStart);
