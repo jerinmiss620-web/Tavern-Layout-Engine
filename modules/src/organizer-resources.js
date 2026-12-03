@@ -592,6 +592,7 @@ export default function createOrganizerResourcesModule(context) {
       listBackgrounds,
       deleteBackgrounds,
       createChatFilesPage,
+      getStatus: () => Object.freeze({ version: '1.0.0', activeInstances: instances.size }),
     }),
     destroy,
   };
