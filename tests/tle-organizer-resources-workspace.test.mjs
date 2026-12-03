@@ -159,6 +159,7 @@ const workspace = module.api.createResourceWorkspace({
   body,
   current,
   isCurrentPanel: () => !panelController.signal.aborted,
+  contentAPI,
 });
 await new Promise(resolve => window.setTimeout(resolve, 0));
 await new Promise(resolve => window.setTimeout(resolve, 0));

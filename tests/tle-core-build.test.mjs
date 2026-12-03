@@ -106,10 +106,12 @@ assert.equal(
   '// Organizer Content is delivered by the independently managed organizer.content module.',
   'Development Core must not embed a duplicate Organizer Content implementation',
 );
-assert.match(organizerResourcesSource, /context\.modules\.getAPI\('organizer\.content'\)/,
-  'Organizer Resources must obtain its content controller from the independent module API');
-assert.ok(organizerResourcesManifest?.dependencies?.includes('organizer.content'),
-  'Organizer Resources must declare its Organizer Content dependency');
+assert.doesNotMatch(organizerResourcesSource, /context\.modules\.getAPI\('organizer\.content'\)/,
+  'Organizer Resources must not hard-depend on the optional Organizer Content module');
+assert.deepEqual(organizerResourcesManifest?.dependencies, [],
+  'Organizer Resources must remain independently loadable when Organizer Content is disabled');
+assert.match(coreManager, /moduleKernel\.getAPI\('organizer\.content'\)/,
+  'Core should pass the optional Organizer Content API when it is available');
 assert.ok(organizerResourcesManifest?.permissions?.includes('services:resource-catalog') && organizerResourcesManifest?.permissions?.includes('services:quick-ui'),
   'Organizer Resources must declare the Core services used by its workspace');
 assert.equal(organizerResourcesManifest.version, '1.1.0');

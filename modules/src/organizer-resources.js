@@ -576,7 +576,7 @@ export default function createOrganizerResourcesModule(context) {
     });
   }
 
-  function createResourceWorkspace({ organizerPanel, body, current, isCurrentPanel }) {
+  function createResourceWorkspace({ organizerPanel, body, current, isCurrentPanel, contentAPI = null }) {
     assertModuleActive();
     if (!organizerPanel || !body || !current?.abort?.signal || typeof isCurrentPanel !== 'function') {
       throw new Error('Organizer Resources requires a live Organizer panel.');
@@ -586,7 +586,6 @@ export default function createOrganizerResourcesModule(context) {
     const state = { organizerPanel, abort: current.abort };
     const resourceCatalog = context.services.get('resource-catalog');
     const quickUI = context.services.get('quick-ui');
-    const contentAPI = context.modules.getAPI('organizer.content');
     const HOST_WIN = win;
     const HOST_DOC = doc;
     const QUICK_RESOURCE_MODULES = resourceCatalog.resourceModules(panelSignal);

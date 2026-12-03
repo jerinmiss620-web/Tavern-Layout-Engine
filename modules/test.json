@@ -234,9 +234,7 @@
       "sha256": "6e225e4bef494a00019adb189002b6e0f033b2c205b3ba37e0a39aa528a4025a",
       "size_bytes": 118841,
       "parent_id": null,
-      "dependencies": [
-        "organizer.content"
-      ],
+      "dependencies": [],
       "permissions": [
         "host:document",
         "host:window",

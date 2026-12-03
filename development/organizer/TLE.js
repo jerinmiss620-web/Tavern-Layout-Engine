@@ -8799,11 +8799,14 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       if (typeof resources?.createResourceWorkspace !== 'function') {
         throw new Error('Organizer Resources 工作区模块尚未加载。');
       }
+      let contentAPI = null;
+      try { contentAPI = moduleKernel.getAPI('organizer.content'); } catch {}
       current.resourceWorkspace = resources.createResourceWorkspace({
         organizerPanel: state.organizerPanel,
         body,
         current,
         isCurrentPanel: () => quickPanel === current,
+        contentAPI,
       });
     } catch (error) {
       rememberDiagnosticError('organizer-resources-workspace', error?.message || error, 'organizer.resources');
