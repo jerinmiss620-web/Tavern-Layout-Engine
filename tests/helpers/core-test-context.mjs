@@ -1082,7 +1082,12 @@ export function normalizeCoreSource(source, referenceSource = null) {
   normalized = normalized.replace(/\n{2,}/g, '\n\n');
   normalized = normalized.replace(/(  galleryHome\.start\(\);\n)[ \t]*\n([ \t]*createStyle\(\);)/, '$1$2');
   if (referenceSource && source !== referenceSource) {
-    normalized = normalizePresetStreamingFeature(normalized, referenceSource);
+    // normalizeCoreSource(development, stable) compares normalized sources.
+    // The streaming-only UI restoration must therefore use the normalized
+    // Stable baseline too; inserting raw Stable functions reintroduces module
+    // fallbacks and creates a false Stable-equivalence failure.
+    const normalizedReference = normalizeCoreSource(referenceSource);
+    normalized = normalizePresetStreamingFeature(normalized, normalizedReference);
   }
   return normalized;
 }
