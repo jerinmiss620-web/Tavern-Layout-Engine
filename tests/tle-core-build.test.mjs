@@ -9,6 +9,9 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const plan = JSON.parse(read('release-plan.json'));
 const stable = JSON.parse(read('latest.json'));
 const testManifest = JSON.parse(read('channels/test.json'));
+const testModules = JSON.parse(read('modules/test.json'));
+const organizerResourcesManifest = testModules.modules.find(item => item.id === 'organizer.resources');
+const organizerResourcesSource = read('modules/src/organizer-resources.js');
 const testVersion = testManifest.release.version;
 const candidateRef = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF
   || execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim();
@@ -103,8 +106,17 @@ assert.equal(
   '// Organizer Content is delivered by the independently managed organizer.content module.',
   'Development Core must not embed a duplicate Organizer Content implementation',
 );
-assert.match(developmentCore, /moduleKernel\.getAPI\('organizer\.content'\)/,
-  'Organizer must obtain its content controller from the independent module API');
+assert.match(organizerResourcesSource, /context\.modules\.getAPI\('organizer\.content'\)/,
+  'Organizer Resources must obtain its content controller from the independent module API');
+assert.ok(organizerResourcesManifest?.dependencies?.includes('organizer.content'),
+  'Organizer Resources must declare its Organizer Content dependency');
+assert.ok(organizerResourcesManifest?.permissions?.includes('services:resource-catalog') && organizerResourcesManifest?.permissions?.includes('services:quick-ui'),
+  'Organizer Resources must declare the Core services used by its workspace');
+assert.equal(organizerResourcesManifest.version, '1.1.0');
+assert.match(developmentCore, /resources\.createResourceWorkspace/,
+  'Core must delegate the three-pane resource workspace to Organizer Resources');
+assert.doesNotMatch(developmentCore, /const workspace = quickNode\('div', 'tle-organizer-workspace'\)/,
+  'Core must not retain the three-pane resource workspace implementation');
 assert.doesNotMatch(developmentCore, /var TLEBatchLibrary\s*=/,
   'Organizer Batch must not remain embedded in Core');
 assert.match(developmentCore, /for \(const event of \['module:started', 'module:stopped', 'module:failed', 'module:unregistered'\]\)/,
