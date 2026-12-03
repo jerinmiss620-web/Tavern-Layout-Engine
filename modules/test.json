@@ -225,14 +225,14 @@
     {
       "id": "organizer.resources",
       "name": "Organizer Resources",
-      "version": "1.1.2",
+      "version": "1.1.3",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "21419ca39a5c101b185b030474355827730a71e1",
+      "source_commit": "4331623efb70d325cbed09251b9042b12337c166",
       "source_path": "modules/src/organizer-resources.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/21419ca39a5c101b185b030474355827730a71e1/modules/src/organizer-resources.js",
-      "sha256": "23e018510dfbf6886da9bf764f09051c78f59abb403313ddef8603328cc314f3",
-      "size_bytes": 118820,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/4331623efb70d325cbed09251b9042b12337c166/modules/src/organizer-resources.js",
+      "sha256": "f06f6354876e9c9fd2767ea560572d0d67ba8d02721d7f5f7d1d762fc56f9357",
+      "size_bytes": 119620,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -244,5 +244,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "12 个模块：9 个生产模块与 3 个 Test-only 模块（HD Avatar、Core Services Smoke、Organizer Resources）。Organizer Resources 1.1.2 将背景图片管理、角色聊天文件批量管理及三栏资源工作区移出 Core；Organizer Content 是可选功能模块，不形成硬依赖。缺失或旧版 Content API 未提供 syncScope 时，资源工作区仍正常挂载。Stable API v2 不变。Test Loader 0.3.8 使用独立测试通道。"
+  "notes": "12 个模块：9 个生产模块与 3 个 Test-only 模块（HD Avatar、Core Services Smoke、Organizer Resources）。Organizer Resources 1.1.3 将背景图片管理、角色聊天文件批量管理及三栏资源工作区移出 Core；Organizer Content 是可选功能模块，不形成硬依赖。缺失或旧版 Content API 未提供 syncScope 时，资源工作区仍正常挂载；工作区销毁时恢复原生搜索框，支持再次打开。Stable API v2 不变。Test Loader 0.3.8 使用独立测试通道。"
 }
