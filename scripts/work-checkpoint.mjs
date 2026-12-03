@@ -106,6 +106,7 @@ function assertProjectBranch() {
     'Unexpected origin remote. Refusing to write a checkpoint to another repository.');
   const mainRef = gitTry('rev-parse', '--verify', 'refs/remotes/origin/main');
   assert.ok(mainRef, 'origin/main is unavailable. Run git fetch origin main before saving a checkpoint.');
+  git('merge-base', '--is-ancestor', 'origin/main', 'HEAD');
   const baseCommit = git('merge-base', 'origin/main', 'HEAD');
   return { branch, baseCommit };
 }
