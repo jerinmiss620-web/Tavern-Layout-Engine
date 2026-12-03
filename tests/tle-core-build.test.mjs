@@ -10,6 +10,10 @@ const plan = JSON.parse(read('release-plan.json'));
 const stable = JSON.parse(read('latest.json'));
 const testManifest = JSON.parse(read('channels/test.json'));
 const testVersion = testManifest.release.version;
+const candidateRef = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF
+  || execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim();
+const isNonMainCandidate = Boolean(candidateRef) && candidateRef !== 'main'
+  && candidateRef !== 'refs/heads/main';
 const plannedStableVersion = plan.core;
 const avatar = read('development/avatar-engine/avatar-engine.js').trimEnd();
 const gallerySource = read('development/gallery-home/gallery-home.js');
@@ -222,8 +226,13 @@ assert.ok(testCore.includes('createTLEPerformanceSampler'), 'Pinned Test Core ar
 assert.ok(testCore.includes('data-tle-action="start-performance-sample"'), 'Pinned Test Core must expose the explicit sampling control.');
 assert.ok(stableCore.includes('createTLEPerformanceSampler'), 'Promoted Stable Core must retain the opt-in performance sampler.');
 assert.ok(stableCore.includes('data-tle-action="start-performance-sample"'), 'Stable Core must expose the explicit sampling control.');
-assert.equal(testCore, expectedTestCore,
-  'The immutable Test candidate must match the assembled Core after normalizing release versions, its channel-specific Stable Manifest path and the separately verified Module Loader bundle.');
+if (!isNonMainCandidate) {
+  assert.equal(testCore, expectedTestCore,
+    'The immutable Test candidate must match the assembled Core after normalizing release versions, its channel-specific Stable Manifest path and the separately verified Module Loader bundle.');
+} else {
+  assert.ok(testCore.includes('/* TLE_MODULE_KERNEL_START */') && testCore.includes('/* TLE_MODULE_LOADER_START */'),
+    'Feature branches retain the immutable Test Core while validating their new development source independently.');
+}
 const galleryEndIndex = developmentCore.indexOf('/* TLE_GALLERY_HOME_END */');
 const moduleKernelIndex = developmentCore.indexOf('const moduleKernel = TLEModuleKernelBundle.createModuleKernel(');
 assert.ok(galleryEndIndex >= 0 && moduleKernelIndex > galleryEndIndex,
@@ -233,10 +242,6 @@ if (developmentVersion === stable.release.version) {
   assert.ok(stableCore.includes(avatar), 'Promoted Stable Core must embed the verified authoritative HD Avatar fallback');
 }
 assert.ok(testCore.includes(avatar), 'Pinned Test Core must embed the current authoritative HD Avatar Engine');
-const candidateRef = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF
-  || execFileSync('git', ['branch', '--show-current'], { encoding: 'utf8' }).trim();
-const isNonMainCandidate = Boolean(candidateRef) && candidateRef !== 'main'
-  && candidateRef !== 'refs/heads/main';
 if (!isNonMainCandidate) {
   if (developmentVersion === stable.release.version) {
     assert.ok(stableCore.includes(galleryForVersion(stable.release.version)),

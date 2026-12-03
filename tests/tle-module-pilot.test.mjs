@@ -29,8 +29,9 @@ assert.deepEqual(stableV2.modules.map(module => module.id), [
 assert.deepEqual(stable.modules.map(module => module.id), ['session', 'session.floor'],
   'Stable should promote Session Floor without promoting the separate Avatar pilot.');
 assert.equal(test.channel, 'test');
-assert.equal(test.modules.length, 11);
+assert.equal(test.modules.length, 12);
 assert.ok(test.modules.some(module => module.id === 'organizer.content' && module.version === '1.0.0'));
+assert.ok(test.modules.some(module => module.id === 'organizer.resources' && module.version === '1.0.0'));
 assert.ok(test.modules.some(module => module.id === 'gallery.home' && module.version === '1.1.21'));
 assert.ok(test.modules.some(module => module.id === 'chat.fade' && module.version === '1.0.1'));
 assert.ok(test.modules.some(module => module.id === 'chat.scroll-bottom' && module.version === '1.0.1'));

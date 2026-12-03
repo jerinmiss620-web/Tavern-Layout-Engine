@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.371",
+  "latest_version": "0.3.372",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.371",
-    "source_path": "test-releases/v0.3.371/TLE.js",
-    "source_commit": "9e2ed614f3b0f5d828d163412560e1f950e91ba1",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/9e2ed614f3b0f5d828d163412560e1f950e91ba1/test-releases/v0.3.371/TLE.js",
-    "changelog_path": "test-releases/v0.3.371/CHANGELOG.md",
-    "size_bytes": 1015744,
-    "sha256": "9d47dca39c5e559fc1e1d9d44dd6a5773e446a93b7082742b500e7e44a578d08"
+    "version": "0.3.372",
+    "source_path": "test-releases/v0.3.372/TLE.js",
+    "source_commit": "a1b724dc6ae9af78a3d45d746c7f4e2e564c413f",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a1b724dc6ae9af78a3d45d746c7f4e2e564c413f/test-releases/v0.3.372/TLE.js",
+    "changelog_path": "test-releases/v0.3.372/CHANGELOG.md",
+    "size_bytes": 1020182,
+    "sha256": "67a4275a631f4471f2b31ccc19bc002263d4c7c898f30574e5d1438ec6a5f5a1"
   },
-  "status": "TEST Core v0.3.371 · 信息站与预设快切同步控制流式输出",
+  "status": "TEST Core v0.3.372 · Organizer Resources 独立模块接线；背景图片与聊天文件管理移出 Core。",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.371：信息站当前预设行与预设快切弹窗标题栏新增原生流式输出同步开关；预设异步加载后两处自动同步。TT 原生设置面板被收起时，读取 chatCompletionSettings 并通过 saveSettingsDebounced 保存。Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.372：Organizer Resources 1.0.0 Test-only，独立负责背景图片目录/删除与角色聊天文件管理；Core 仅保留模块接线和共享 Resource Catalog / Quick Picker。整理侠分组 UI、分组存储与父级抽屉仍在 Core，尚未完成全量 Organizer 拆分。Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Permanent Bootstrap 1.0.6 不变。"
 }
