@@ -14,6 +14,7 @@ function makeHarness(options = {}) {
     { key: 'theme:A', value: 'A' }, { key: 'theme:B', value: 'B' }, { key: 'theme:C', value: 'C' },
   ];
   let active = options.active || 'A';
+  select.value = active;
   const powerUser = { theme: active };
   let saves = 0;
   const host = {
