@@ -2,7 +2,7 @@
 
 **Branch:** `rebuild/tle-runtime-20261205`  
 **Baseline:** `main@86bb2e7eb44c7ca47a993ff76bd72853dce159fa`  
-**Inventory status:** First pass from current Stable source, Stable API v2 manifest, Test candidate manifest, validation history and recorded product requirements. Exact storage/IndexedDB enumeration remains in progress.
+**Inventory status:** Feature scope is mapped; persistent localStorage, sessionStorage, IndexedDB, accountStorage and TT ABI v2 extension-store sources have now been enumerated. See [REBUILD-STORAGE-INVENTORY.md](./REBUILD-STORAGE-INVENTORY.md). Migration implementation and live ST/TT acceptance remain pending. No user data has been migrated or deleted.
 
 ## 1. Release/runtime inventory
 
@@ -91,9 +91,9 @@
 - Archive/Planner remains an independent project.
 - Neither is merged into TLE or made a runtime dependency.
 
-## 3. Known persistent settings keys found in current Core
+## 3. Persistent settings and data preservation
 
-This is a first-pass key list, not yet the complete storage inventory. All values must be read and migrated without deleting the old keys until the new runtime has passed acceptance.
+The complete source-backed inventory, including exact keys, schemas, IndexedDB stores, host accountStorage records, TT extension-store namespace and non-destructive migration rules, is maintained in [REBUILD-STORAGE-INVENTORY.md](./REBUILD-STORAGE-INVENTORY.md). The abbreviated lists below are a quick reference only. Migration code is not yet enabled; all legacy data remains untouched.
 
 ### Navigation / UI
 
