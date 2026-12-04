@@ -10,7 +10,7 @@
     "source_commit": "dd679bdf0d99fa3d3ca297e9018db6e5226d47f1",
     "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/dd679bdf0d99fa3d3ca297e9018db6e5226d47f1/test-releases/v0.3.375/TLE.js",
     "changelog_path": "test-releases/v0.3.375/CHANGELOG.md",
-    "sha256": "2ca0f522df458001ca6ce11c43fe25a17c0df6c2df490dc6c2d6a78bd243478f",
+    "sha256": "8e68b252a7708f0cbfc2ed087e7c0baf0833eed94ffa41d847f7a4edb6437d25",
     "size_bytes": 915326
   },
   "status": "TEST Core v0.3.375 · 修复整理侠工作区入口点击无响应，并交付模块化工作区 Test 候选。Core 在 window capture 阶段优先处理整理侠 Drawer Toggle 与标题点击，避免宿主祖先捕获处理器提前吞",
