@@ -30,7 +30,19 @@ const stableModuleIds = [
 ];
 assert.deepEqual(stableModules.modules.map(module => module.id), stableModuleIds,
   'Stable API v2 must contain the complete approved production module set and exclude Test-only modules.');
-const immutableTestUpgrades = {
+const immutableStablePins = {
+  'session': {
+    version: '1.0.0',
+    source_commit: 'b96648e2e515de84b9e6fee3bd0cd7ae397bfc1f',
+    sha256: '7e8d301ad13e37f5fb6bf4b5215a5580c084574e18401c9ad98ac0dd1b09e3e1',
+    size_bytes: 721,
+  },
+  'organizer.content': {
+    version: '1.0.0',
+    source_commit: '120f4e8ce4d5316a21e0ad3199069dcfd4954d0d',
+    sha256: '97141892ebefa779fa2966527b1facdfcacc35bdfe50639a1a87e48d790586bd',
+    size_bytes: 144091,
+  },
   'session.companion': {
     version: '1.0.9',
     source_commit: 'b538390719b8f8160d96c928fc7fe3fa2f4779ff',
@@ -77,8 +89,8 @@ const immutableTestUpgrades = {
 for (const entry of stableModules.modules) {
   const testEntry = testModules.modules.find(module => module.id === entry.id);
   assert.ok(testEntry, 'Stable module must exist in the verified Test manifest: ' + entry.id);
-  const immutablePin = immutableTestUpgrades[entry.id];
-  if (immutablePin) {
+  const immutablePin = immutableStablePins[entry.id];
+  assert.ok(immutablePin, 'Stable pin lock is missing module: ' + entry.id);
     assert.equal(entry.version, immutablePin.version, 'Stable module version pin changed: ' + entry.id);
     assert.equal(entry.source_commit, immutablePin.source_commit, 'Stable module Commit pin changed: ' + entry.id);
     assert.equal(entry.sha256, immutablePin.sha256, 'Stable module hash pin changed: ' + entry.id);
@@ -94,14 +106,6 @@ for (const entry of stableModules.modules) {
       assert.deepEqual(entry[field], testEntry[field],
         'Stable/Test module contract differs: ' + entry.id + '.' + field);
     }
-  } else {
-    assert.deepEqual(entry, testEntry, 'Unchanged Stable module must retain its exact Test pin: ' + entry.id);
-    const moduleSource = read(entry.source_path);
-    assert.equal(Buffer.byteLength(moduleSource, 'utf8'), entry.size_bytes,
-      'Stable module byte size mismatch: ' + entry.id);
-    assert.equal(createHash('sha256').update(moduleSource, 'utf8').digest('hex'), entry.sha256,
-      'Stable module SHA-256 mismatch: ' + entry.id);
-  }
   assert.equal(entry.source_url,
     'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + entry.source_commit + '/' + entry.source_path,
     'Stable module URL must pin its exact Commit and source path: ' + entry.id);

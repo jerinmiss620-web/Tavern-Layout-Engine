@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "modules": [
+    {
+      "id": "organizer.resources",
+      "source": "modules/src/organizer-resources.js",
+      "test_files": [
+        "tests/tle-organizer-resources-module.test.mjs"
+      ],
+      "contract_test_files": [
+        "tests/tle-organizer-resource-tools.test.mjs"
+      ],
+      "notes": "Tests the Resources module factory, background catalog/deletion, character chat-file management, group persistence/backup and lifecycle. The contract test verifies Core delegates the background/chat-file boundary to the module."
+    },
+    {
+      "id": "organizer.content",
+      "source": "modules/src/organizer-content.js",
+      "test_files": [
+        "tests/tle-organizer-content-module.test.mjs"
+      ],
+      "contract_test_files": [],
+      "notes": "The current module-focused test covers factory ownership and abort/teardown behavior. The legacy batch content controller remains Core-owned and is intentionally not misrepresented as an independent module test."
+    },
+    {
+      "id": "session.floor",
+      "source": "modules/src/session-floor.js",
+      "test_files": [
+        "tests/tle-session-floor-module.test.mjs",
+        "tests/tle-hidden-floor-guard.test.mjs"
+      ],
+      "contract_test_files": [
+        "tests/tle-module-kernel.test.mjs",
+        "tests/tle-session-page-registry.test.mjs"
+      ],
+      "notes": "Includes the module's lifecycle/host integration, hidden-floor guard algorithms, and the shared Module Kernel and Session Page Registry contracts it directly uses."
+    }
+  ]
+}
