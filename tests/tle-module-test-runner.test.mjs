@@ -6,6 +6,7 @@ import path from 'node:path';
 import {
   main,
   parseModuleTestArgs,
+  resolveAllModuleTestPlan,
   resolveModuleTestPlan,
   validateModuleTestRegistry,
 } from '../scripts/test-module.mjs';
@@ -92,6 +93,7 @@ test('rejects missing test files and modules absent from the Test manifest', t =
 test('parses only one explicit module id or a supported utility flag', () => {
   assert.deepEqual(parseModuleTestArgs(['organizer.resources']), { action: 'run', moduleId: 'organizer.resources' });
   assert.deepEqual(parseModuleTestArgs(['--list']), { action: 'list' });
+  assert.deepEqual(parseModuleTestArgs(['--all']), { action: 'all' });
   assert.deepEqual(parseModuleTestArgs(['--help']), { action: 'help' });
   assert.deepEqual(parseModuleTestArgs([]), { action: 'help' });
   assert.throws(() => parseModuleTestArgs(['organizer.resources', '--all']), /exactly one module id/);
@@ -119,4 +121,30 @@ test('stops on the first failed focused test and does not execute later tests', 
 
   assert.equal(main(['demo.module'], options.root), 7);
   assert.equal(fs.existsSync(path.join(options.root, 'should-not-run.txt')), false);
+});
+
+test('requires every Test manifest module to have an explicit focused suite', t => {
+  const options = fixture(t);
+  options.manifest.modules.push({ id: 'unmapped.module', source_path: 'modules/src/demo.js' });
+  assert.throws(() => validateModuleTestRegistry(options), /without focused test mappings: unmapped.module/);
+});
+
+test('builds a deduplicated all-module plan and preserves shared contract ownership', t => {
+  const options = fixture(t);
+  fs.mkdirSync(path.join(options.root, 'modules/src'), { recursive: true });
+  fs.writeFileSync(path.join(options.root, 'modules/src/second.js'), 'export default () => {};');
+  fs.writeFileSync(path.join(options.root, 'tests/second.test.mjs'), 'console.log("second");');
+  options.registry.modules.push({
+    id: 'second.module',
+    source: 'modules/src/second.js',
+    test_files: ['tests/second.test.mjs'],
+    contract_test_files: ['tests/contract.test.mjs'],
+  });
+  options.manifest.modules.push({ id: 'second.module', source_path: 'modules/src/second.js' });
+  const plan = resolveAllModuleTestPlan(options);
+  assert.deepEqual(plan.modules.map(module => module.id), ['demo.module', 'second.module']);
+  assert.equal(plan.files.length, 3, 'The shared contract test must be included only once.');
+  const shared = plan.files.find(file => file.path === 'tests/contract.test.mjs');
+  assert.equal(shared.kind, 'contract');
+  assert.deepEqual(shared.owners, ['demo.module', 'second.module']);
 });

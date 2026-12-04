@@ -2,24 +2,53 @@
   "schema_version": 1,
   "modules": [
     {
-      "id": "organizer.resources",
-      "source": "modules/src/organizer-resources.js",
+      "id": "avatar.hd",
+      "source": "modules/src/hd-avatar-engine.js",
       "test_files": [
-        "tests/tle-organizer-resources-module.test.mjs"
-      ],
-      "contract_test_files": [
-        "tests/tle-organizer-resource-tools.test.mjs"
-      ],
-      "notes": "Tests the Resources module factory, background catalog/deletion, character chat-file management, group persistence/backup and lifecycle. The contract test verifies Core delegates the background/chat-file boundary to the module."
-    },
-    {
-      "id": "organizer.content",
-      "source": "modules/src/organizer-content.js",
-      "test_files": [
-        "tests/tle-organizer-content-module.test.mjs"
+        "tests/tle-module-pilot.test.mjs"
       ],
       "contract_test_files": [],
-      "notes": "The current module-focused test covers factory ownership and abort/teardown behavior. The legacy batch content controller remains Core-owned and is intentionally not misrepresented as an independent module test."
+      "notes": "HD Avatar 独立模块工厂、打包边界、清理与 TT 原生绕过测试；Core 内置旧实现保留在完整回归。"
+    },
+    {
+      "id": "core.services-smoke",
+      "source": "modules/src/core-services-smoke.js",
+      "test_files": [
+        "tests/tle-module-services-smoke.test.mjs"
+      ],
+      "contract_test_files": [],
+      "notes": "Core Services v2 冒烟模块工厂与只读服务契约。"
+    },
+    {
+      "id": "session",
+      "source": "modules/src/session-parent.js",
+      "test_files": [
+        "tests/tle-module-kernel.test.mjs"
+      ],
+      "contract_test_files": [
+        "tests/tle-session-page-registry.test.mjs"
+      ],
+      "notes": "Session 父模块注册、父子生命周期与 Session Page Registry 契约。"
+    },
+    {
+      "id": "session.companion",
+      "source": "modules/src/session-companion.js",
+      "test_files": [
+        "tests/tle-session-companion-module.test.mjs"
+      ],
+      "contract_test_files": [
+        "tests/tle-session-page-registry.test.mjs"
+      ],
+      "notes": "配套侠模块生命周期、页面挂载、数据保留与 Session Page Registry 契约。"
+    },
+    {
+      "id": "session.shortcuts",
+      "source": "modules/src/session-shortcuts.js",
+      "test_files": [
+        "tests/tle-session-shortcuts-module.test.mjs"
+      ],
+      "contract_test_files": [],
+      "notes": "自定义快捷入口模块自身的导航、交互与生命周期；Core 导航桥接仍在完整回归。"
     },
     {
       "id": "session.floor",
@@ -32,7 +61,65 @@
         "tests/tle-module-kernel.test.mjs",
         "tests/tle-session-page-registry.test.mjs"
       ],
-      "notes": "Includes the module's lifecycle/host integration, hidden-floor guard algorithms, and the shared Module Kernel and Session Page Registry contracts it directly uses."
+      "notes": "楼层侠模块生命周期、隐藏楼层保护算法，以及 Module Kernel / Session Page Registry 共享契约。"
+    },
+    {
+      "id": "session.mask",
+      "source": "modules/src/session-mask.js",
+      "test_files": [
+        "tests/tle-session-mask-module.test.mjs"
+      ],
+      "contract_test_files": [
+        "tests/tle-session-page-registry.test.mjs"
+      ],
+      "notes": "伪装侠页面注册、可见性与清理；共享 Session Page Registry 契约。"
+    },
+    {
+      "id": "organizer.content",
+      "source": "modules/src/organizer-content.js",
+      "test_files": [
+        "tests/tle-organizer-content-module.test.mjs"
+      ],
+      "contract_test_files": [],
+      "notes": "整理侠内容模块工厂、面板 Abort 与 teardown；Core 旧批量控制器不冒充模块测试。"
+    },
+    {
+      "id": "gallery.home",
+      "source": "modules/src/gallery-home.js",
+      "test_files": [
+        "tests/tle-gallery-home-module.test.mjs"
+      ],
+      "contract_test_files": [],
+      "notes": "记录预览模块工厂、宿主 Abort 与 teardown；Core fallback 展示测试保留在完整回归。"
+    },
+    {
+      "id": "chat.fade",
+      "source": "modules/src/chat-fade.js",
+      "test_files": [
+        "tests/tle-chat-fade-module.test.mjs"
+      ],
+      "contract_test_files": [],
+      "notes": "渐隐侠模块工厂、设置、宿主 Abort 与 teardown。"
+    },
+    {
+      "id": "chat.scroll-bottom",
+      "source": "modules/src/chat-scroll-bottom.js",
+      "test_files": [
+        "tests/tle-chat-scroll-bottom-module.test.mjs"
+      ],
+      "contract_test_files": [],
+      "notes": "回底侠模块工厂、生成事件、输入区按钮与生命周期清理。"
+    },
+    {
+      "id": "organizer.resources",
+      "source": "modules/src/organizer-resources.js",
+      "test_files": [
+        "tests/tle-organizer-resources-module.test.mjs"
+      ],
+      "contract_test_files": [
+        "tests/tle-organizer-resource-tools.test.mjs"
+      ],
+      "notes": "资源模块背景目录/删除、角色聊天文件管理、分组数据持久化/备份与生命周期；Core 委托边界契约。"
     }
   ]
 }

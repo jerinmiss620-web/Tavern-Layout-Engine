@@ -122,6 +122,10 @@ export function validateModuleTestRegistry({ registry, manifest, root = ROOT }) 
   if (normalized.length === 0) {
     throw new Error('Module test registry contains no modules.');
   }
+  const missingMappings = [...manifestById.keys()].filter(id => !seenIds.has(id));
+  if (missingMappings.length) {
+    throw new Error('Test manifest modules without focused test mappings: ' + missingMappings.join(', '));
+  }
   return normalized;
 }
 
@@ -144,11 +148,40 @@ export function resolveModuleTestPlan(moduleId, options) {
   };
 }
 
+export function resolveAllModuleTestPlan(options) {
+  const modules = validateModuleTestRegistry(options);
+  const byPath = new Map();
+  const add = (file, kind, moduleId) => {
+    let entry = byPath.get(file.path);
+    if (!entry) {
+      entry = { ...file, kind, owners: [] };
+      byPath.set(file.path, entry);
+    } else if (entry.kind !== kind) {
+      entry.kind = 'module+contract';
+    }
+    if (!entry.owners.includes(moduleId)) entry.owners.push(moduleId);
+  };
+  for (const module of modules) {
+    for (const file of module.testFiles) add(file, 'module', module.id);
+    for (const file of module.contractTestFiles) add(file, 'contract', module.id);
+  }
+  return {
+    module: {
+      id: 'all registered modules',
+      source: MANIFEST_PATH,
+      notes: 'Run every registered module and contract test once; shared contracts are deduplicated.',
+    },
+    modules,
+    files: [...byPath.values()],
+  };
+}
+
 export function parseModuleTestArgs(argv) {
   if (argv.length === 0 || (argv.length === 1 && argv[0] === '--help')) return { action: 'help' };
   if (argv.length === 1 && argv[0] === '--list') return { action: 'list' };
+  if (argv.length === 1 && argv[0] === '--all') return { action: 'all' };
   if (argv.length !== 1 || argv[0].startsWith('-')) {
-    throw new Error('Expected exactly one module id, --list, or --help.');
+    throw new Error('Expected exactly one module id, --all, --list, or --help.');
   }
   return { action: 'run', moduleId: argv[0] };
 }
@@ -169,6 +202,7 @@ function printHelp() {
     'Usage:',
     '  npm run test:module -- <module-id>',
     '  npm run test:module -- --list',
+    '  npm run test:module -- --all',
     '  npm run test:module -- --help',
     '',
     'The runner executes only the selected module tests and its explicitly',
@@ -195,7 +229,9 @@ export function main(argv = process.argv.slice(2), root = ROOT) {
     return 0;
   }
 
-  const plan = resolveModuleTestPlan(args.moduleId, { registry, manifest, root });
+  const plan = args.action === 'all'
+    ? resolveAllModuleTestPlan({ registry, manifest, root })
+    : resolveModuleTestPlan(args.moduleId, { registry, manifest, root });
   console.log(`TLE focused module tests · ${plan.module.id}`);
   console.log(`Source: ${plan.module.source}`);
   if (plan.module.notes) console.log(`Scope: ${plan.module.notes}`);
@@ -204,7 +240,8 @@ export function main(argv = process.argv.slice(2), root = ROOT) {
   const startedAt = Date.now();
   for (let index = 0; index < plan.files.length; index++) {
     const file = plan.files[index];
-    console.log(`\n[${index + 1}/${plan.files.length}] ${file.kind}: ${file.path}`);
+    const owners = file.owners?.length ? ' · ' + file.owners.join(', ') : '';
+    console.log(`\n[${index + 1}/${plan.files.length}] ${file.kind}: ${file.path}${owners}`);
     const result = spawnSync(process.execPath, [file.absolutePath], {
       cwd: root,
       env: process.env,

@@ -26,9 +26,7 @@ for (const file of readdirSync('tests').filter(p => p.endsWith('.test.mjs'))) {
   if (registeredModuleTests.has(relativePath)) continue;
   execFileSync(process.execPath, [relativePath], { stdio: 'inherit', env: testEnv });
 }
-for (const entry of moduleTestRegistry.modules) {
-  execFileSync(process.execPath, ['scripts/test-module.mjs', entry.id], { stdio: 'inherit', env: testEnv });
-}
+execFileSync(process.execPath, ['scripts/test-module.mjs', '--all'], { stdio: 'inherit', env: testEnv });
 execFileSync(process.execPath, ['tests/tle-regression.test.mjs','--current'], { stdio: 'inherit', env: testEnv });
 execFileSync(process.execPath, ['scripts/release.mjs','verify', ...(candidate ? ['--candidate'] : [])], { stdio: 'inherit', env: testEnv });
 if (!candidate) execFileSync(process.execPath, ['loader/verify-stable-release.mjs'], { stdio: 'inherit', env: testEnv });
