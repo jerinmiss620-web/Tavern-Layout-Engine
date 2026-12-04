@@ -394,6 +394,9 @@ export function createPackageUpdater(options = {}) {
     await executeSource(record, source, signal);
     const definition = validateDefinition(record, definitionFromGlobal(record));
     try {
+      if (current && !enabled && current.status === 'active') {
+        await core.stop(record.id);
+      }
       if (current) {
         await core.replace(record.id, definition);
       } else {
@@ -420,6 +423,7 @@ export function createPackageUpdater(options = {}) {
 
   async function restore(core) {
     assertAlive();
+    if (updatePromise) throw new Error('Package update 正在执行，不能并行恢复。');
     await cache.open();
     const states = await cache.listStates(channel);
     const restored = [], rolledBack = [], failed = [];
@@ -471,7 +475,11 @@ export function createPackageUpdater(options = {}) {
           try {
             if (enabled && current.status !== 'active') await core.start(record.id);
             else if (!enabled && current.status === 'active') await core.stop(record.id);
-            const saved = await cache.getModule(channel, record.id, record.version);
+            let saved = await cache.getModule(channel, record.id, record.version);
+            if (saved) {
+              try { await verifyCached(saved); }
+              catch { saved = null; }
+            }
             if (!saved) {
               const source = await fetchSource(record, null);
               await cache.putModule(await cachedRecord({ ...record, channel, source }));
@@ -548,6 +556,7 @@ export function createPackageUpdater(options = {}) {
 
   async function setEnabled(core, id, enabled) {
     assertAlive();
+    if (updatePromise) throw new Error('Package update 正在执行，不能并行切换模块状态。');
     const key = String(id || '');
     if (!ID_PATTERN.test(key) || typeof enabled !== 'boolean') throw new Error('Package enable state is invalid.');
     const state = await cache.getState(channel, key);
