@@ -16,6 +16,7 @@ export async function deleteThemes(host, selectedEntries, options = {}) {
   const withThemeControl = requireHost(host, 'withThemeControl');
   const getActiveTheme = requireHost(host, 'getActiveTheme');
   const request = requireHost(host, 'fetch');
+  const resetActiveTheme = requireHost(host, 'resetActiveTheme');
   const signal = options.signal;
   if (!Array.isArray(selectedEntries)) throw new Error('所选主题列表无效。');
   assertNotAborted(signal);
@@ -74,16 +75,11 @@ export async function deleteThemes(host, selectedEntries, options = {}) {
           if (typeof EventCtor !== 'function') throw new Error('无法创建原生主题切换事件。');
           select.dispatchEvent(new EventCtor('change', { bubbles: true }));
         } else {
-          const powerUser = typeof host.getPowerUserSettings === 'function'
-            ? host.getPowerUserSettings() : null;
-          if (!powerUser) throw new Error('无法读取原生 power_user 设置，未保存主题回退。');
-          powerUser.theme = undefined;
           mustSavePowerUser = true;
         }
       });
       if (mustSavePowerUser) {
-        const saveSettingsDebounced = requireHost(host, 'saveSettingsDebounced');
-        await saveSettingsDebounced();
+        await resetActiveTheme();
       }
       successful.add(String(entry.key));
     } catch (error) {
@@ -434,9 +430,9 @@ export function createThemeManagerView(host, options = {}) {
     if (busy || signal?.aborted) return false;
     const chosen = themes.filter(theme => selected.has(theme.key));
     if (!chosen.length) return false;
-    const confirm = host.hostWindow?.confirm;
+    const confirm = host.confirm;
     if (typeof confirm !== 'function' ||
-        !confirm.call(host.hostWindow, '确定删除选中的 ' + chosen.length + ' 个 UI 主题吗？删除当前使用的主题时，将自动切换到可用主题。')) {
+        !confirm('确定删除选中的 ' + chosen.length + ' 个 UI 主题吗？删除当前使用的主题时，将自动切换到可用主题。')) {
       return false;
     }
     busy = true;
