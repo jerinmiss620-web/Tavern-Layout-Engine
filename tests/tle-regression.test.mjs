@@ -187,10 +187,13 @@ if (process.argv.includes('--current')) {
     'The Stable Core pointer must remain on its immutable source');
   // Main Development Core follows the active Test manifest while a Test candidate is staged.
   // Stable equivalence remains strict when Development Core matches the Stable release plan.
-  if (developmentVersion === manifest.release.version
-    && process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE === '1') {
-    assert.equal(developmentSource, pinnedTle,
-      'Development Core must match the immutable active Test candidate during explicit candidate verification');
+  if (developmentVersion === manifest.release.version) {
+    // The active Test version may be under development on main. Only an
+    // explicit candidate-verification run requires exact immutable equality.
+    if (process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE === '1') {
+      assert.equal(developmentSource, pinnedTle,
+        'Development Core must match the immutable active Test candidate during explicit candidate verification');
+    }
   } else if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1'
     && developmentSource !== stableCoreSource) {
     const normalizedDevelopment = normalizeCoreSource(developmentSource, stableCoreSource);
