@@ -1,27 +1,27 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-04T16:27:53.079Z",
+  "updated_at": "2026-12-04T16:27:55.847Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.373",
   "task": "Test Core v0.3.373 release",
   "branch": "release/organizer-workspace-test-20261205",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "recorded_at_commit": "543d95d434993bd3efdca44d1d41b3a4cc82aea3",
-  "phase": "artifacts-pushed",
+  "recorded_at_commit": "470dcde6273bb2be2628fb3b2d5281cd4678491c",
+  "phase": "manifest-pushed",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/120",
   "ci": "GitHub Actions run 47376175255",
   "completed": [
     "Core source built",
-    "Immutable Test source, installer and changelog committed and pushed"
+    "Immutable Test artifacts committed and pushed",
+    "Manifest pinned to the immutable source commit and pushed"
   ],
   "pending": [
-    "Pinned Test manifest",
     "Full regression",
     "Compatibility feed",
     "Remote byte verification"
   ],
-  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 543d95d434993bd3efdca44d1d41b3a4cc82aea3.",
+  "next_step": "Run the full regression suite and local Test channel verifier.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
