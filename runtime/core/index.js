@@ -115,17 +115,38 @@ export function createCoreRuntime(options = {}) {
     if (!cache) { cache = new Map(); serviceViews.set(record, cache); }
     const cacheKey = generation + ':' + serviceId;
     if (cache.has(cacheKey)) return cache.get(cacheKey);
+
+    const binderDescriptor = Object.getOwnPropertyDescriptor(service, 'createModuleView');
+    const binder = binderDescriptor && Object.prototype.hasOwnProperty.call(binderDescriptor, 'value')
+      ? binderDescriptor.value
+      : null;
+    const source = typeof binder === 'function'
+      ? binder.call(service, Object.freeze({
+        id: record.definition.id,
+        signal: record.controller.signal,
+        apiVersion,
+      }))
+      : service;
+    if (!source || typeof source !== 'object' || Array.isArray(source)) {
+      throw makeError('Core service ' + serviceId + ' 未返回有效的模块服务视图。');
+    }
+
     const view = Object.create(null);
-    for (const key of Object.keys(service)) {
-      const descriptor = Object.getOwnPropertyDescriptor(service, key);
+    for (const key of Object.keys(source)) {
+      const descriptor = Object.getOwnPropertyDescriptor(source, key);
       if (!descriptor || !Object.prototype.hasOwnProperty.call(descriptor, 'value')) {
         throw makeError('Core service 不允许访问器属性：' + serviceId + '.' + key);
       }
       const value = descriptor.value;
       Object.defineProperty(view, key, {
-        enumerable: true, configurable: false, writable: false,
+        enumerable: true,
+        configurable: false,
+        writable: false,
         value: typeof value === 'function'
-          ? (...args) => { assertLease(record, generation); return value.apply(service, args); }
+          ? (...args) => {
+            assertLease(record, generation);
+            return value.apply(source, args);
+          }
           : value,
       });
     }
