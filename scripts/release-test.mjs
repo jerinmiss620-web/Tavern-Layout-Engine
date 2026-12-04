@@ -212,6 +212,77 @@ async function fetchText(url) {
   return response.text();
 }
 
+
+const CANDIDATE_WORKFLOW_NAME = 'TLE release regression checks';
+const CANDIDATE_CI_TIMEOUT_MS = 10 * 60 * 1000;
+const CANDIDATE_CI_POLL_MS = 15 * 1000;
+
+export function evaluateCandidateWorkflowRuns(runs, commitSha) {
+  assert.match(commitSha || '', /^[a-f0-9]{40}$/i, 'Candidate CI check requires a full commit SHA.');
+  const matching = (Array.isArray(runs) ? runs : [])
+    .filter(run => run?.name === CANDIDATE_WORKFLOW_NAME
+      && run?.event === 'push'
+      && String(run?.head_sha || '').toLowerCase() === commitSha.toLowerCase())
+    .sort((a, b) => Number(b.run_number || 0) - Number(a.run_number || 0)
+      || Number(b.run_attempt || 1) - Number(a.run_attempt || 1)
+      || Date.parse(b.updated_at || b.created_at || 0) - Date.parse(a.updated_at || a.created_at || 0));
+  if (!matching.length) return { status: 'missing', commitSha };
+  const run = matching[0];
+  const result = {
+    status: run.status === 'completed'
+      ? (run.conclusion === 'success' ? 'passed' : 'failed')
+      : 'pending',
+    commitSha,
+    runId: run.id ?? null,
+    runNumber: run.run_number ?? null,
+    runAttempt: run.run_attempt ?? 1,
+    conclusion: run.conclusion ?? null,
+  };
+  return result;
+}
+
+export async function waitForSuccessfulCandidateWorkflow(commitSha, options = {}) {
+  assert.match(commitSha || '', /^[a-f0-9]{40}$/i, 'Candidate CI check requires a full commit SHA.');
+  const fetcher = options.fetcher || globalThis.fetch;
+  assert.equal(typeof fetcher, 'function', 'GitHub Actions status fetcher is unavailable.');
+  const timeoutMs = Number.isFinite(options.timeoutMs) ? options.timeoutMs : CANDIDATE_CI_TIMEOUT_MS;
+  const pollIntervalMs = Number.isFinite(options.pollIntervalMs) ? options.pollIntervalMs : CANDIDATE_CI_POLL_MS;
+  const sleep = options.sleep || (ms => new Promise(resolve => setTimeout(resolve, ms)));
+  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  if (token) headers.Authorization = 'Bearer ' + token;
+  const url = 'https://api.github.com/repos/' + REPO
+    + '/actions/runs?head_sha=' + encodeURIComponent(commitSha)
+    + '&event=push&per_page=100';
+  const startedAt = Date.now();
+  while (true) {
+    const response = await fetcher(url, {
+      cache: 'no-store',
+      headers,
+      signal: AbortSignal.timeout(30000),
+    });
+    assert.ok(response?.ok, 'Cannot verify GitHub Actions for candidate commit '
+      + commitSha + ' (HTTP ' + (response?.status ?? 'unknown') + '). Test compatibility feed was not updated.');
+    const payload = await response.json();
+    const result = evaluateCandidateWorkflowRuns(payload?.workflow_runs, commitSha);
+    if (result.status === 'passed') return result;
+    if (result.status === 'failed') {
+      throw new Error('GitHub Actions failed for exact candidate commit ' + commitSha
+        + ' (run ' + result.runId + ', conclusion ' + result.conclusion
+        + '). Test compatibility feed was not updated.');
+    }
+    if (Date.now() - startedAt >= timeoutMs) {
+      throw new Error('GitHub Actions is ' + result.status + ' for exact candidate commit ' + commitSha
+        + ' after ' + Math.round(timeoutMs / 1000) + ' seconds. Test compatibility feed was not updated. '
+        + 'After the push CI finishes successfully, rerun \"npm run release:test -- sync\".');
+    }
+    await sleep(pollIntervalMs);
+  }
+}
+
 async function verifyRemoteFeed(manifest) {
   const remoteUrl = RAW + COMPAT_BRANCH + '/channels/test.json?_tle=' + Date.now();
   const remoteManifest = validateTestManifest(JSON.parse(await fetchText(remoteUrl)), 'Remote compatibility feed');
@@ -296,9 +367,16 @@ async function syncExistingCandidate() {
   run(process.execPath, ['loader/verify-test-channel.mjs']);
   checkpointRelease(manifest.latest_version, 'local-regression-passed', 'in-progress',
     ['Candidate source and immutable artifact commit verified', 'Full npm test passed', 'Local Test channel verification passed'],
-    ['Compatibility feed synchronization', 'Remote byte verification', 'Remote Loader verification'],
-    'Synchronize the Test Loader 0.3.8 compatibility feed and verify the immutable remote source bytes.');
+    ['Exact-commit GitHub Actions success', 'Compatibility feed synchronization', 'Remote byte verification', 'Remote Loader verification'],
+    'Wait for the full GitHub Actions regression run on this exact candidate commit before synchronizing the Test compatibility feed.');
   git('push', '-u', 'origin', 'HEAD');
+  const candidateCommit = git('rev-parse', 'HEAD');
+  const ciResult = await waitForSuccessfulCandidateWorkflow(candidateCommit);
+  checkpointRelease(manifest.latest_version, 'github-ci-passed', 'in-progress',
+    ['Candidate source and immutable artifact commit verified', 'Full npm test passed', 'Local Test channel verification passed',
+      'GitHub Actions run ' + ciResult.runId + ' passed for exact commit ' + candidateCommit],
+    ['Compatibility feed synchronization', 'Remote byte verification', 'Remote Loader verification'],
+    'Synchronize the Test Loader 0.3.8 compatibility feed now that the exact candidate commit passed GitHub Actions.');
   syncCompatibilityFeed(manifest);
   checkpointRelease(manifest.latest_version, 'compatibility-feed-pushed', 'in-progress',
     ['Candidate source and immutable artifact commit verified', 'Full npm test passed', 'Local Test channel verification passed', 'Compatibility feed pushed'],
@@ -336,8 +414,16 @@ async function publish(version, notesPath) {
   run(process.execPath, ['loader/verify-test-channel.mjs']);
   checkpointRelease(version, 'local-regression-passed', 'in-progress',
     ['Core source built', 'Immutable Test artifacts committed and pushed', 'Pinned Test manifest committed and pushed', 'Full npm test passed', 'Local Test channel verification passed'],
+    ['Exact-commit GitHub Actions success', 'Compatibility feed', 'Remote byte verification', 'Remote Loader verification'],
+    'Wait for the full GitHub Actions regression run on this exact candidate commit before synchronizing the Test compatibility feed.');
+  const candidateCommit = git('rev-parse', 'HEAD');
+  const ciResult = await waitForSuccessfulCandidateWorkflow(candidateCommit);
+  checkpointRelease(version, 'github-ci-passed', 'in-progress',
+    ['Core source built', 'Immutable Test artifacts committed and pushed', 'Pinned Test manifest committed and pushed',
+      'Full npm test passed', 'Local Test channel verification passed',
+      'GitHub Actions run ' + ciResult.runId + ' passed for exact commit ' + candidateCommit],
     ['Compatibility feed', 'Remote byte verification', 'Remote Loader verification'],
-    'Synchronize the Test Loader 0.3.8 compatibility feed.');
+    'Synchronize the Test Loader 0.3.8 compatibility feed now that the exact candidate commit passed GitHub Actions.');
   syncCompatibilityFeed(manifest);
   checkpointRelease(version, 'compatibility-feed-pushed', 'in-progress',
     ['Core source built', 'Immutable Test artifacts committed and pushed', 'Pinned Test manifest committed and pushed', 'Full npm test passed', 'Local Test channel verification passed', 'Compatibility feed pushed'],

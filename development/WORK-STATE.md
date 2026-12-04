@@ -1,32 +1,20 @@
-# Durable development checkpoints · 2026-12-04
+## 2026-12-04 · First engineering-process acceptance — streaming controls (original PR #107, clean PR #108)
 
-The machine-readable active task record is `development/WORK-STATE.json`. The historical notes below remain useful context, but the JSON checkpoint is the authoritative source for the current branch, base SHA, recorded source SHA, phase, CI, completed work, pending work and the one next step.
+- Original PR #107 is a stale 49-commit Draft. It was replaced by clean PR #108, merged at `06f64d9ad05d569c5b62faa88467b5c8cb0ee634`; do not use the old #107 branch as a merge candidate.
+- Streaming controls and the jsdom runtime test are already in current Development Core / Test candidate v0.3.372. Do not rebuild or re-audit the completed feature implementation.
+- PR #108 CI run `47172447088` passed. Main post-merge runs `47213083468` and `47213083403` passed full regression, Test artifact verification, Stable API v2 verification and update-chain replay.
+- PR #109 merged the Test release workflow; PR #111 merged durable checkpoints. `npm run checkpoint -- save|show|resume|push` records branch/base/source SHA, phase, CI, completed/pending work and one exact next step.
+- **Release-gate defect found and fixed in draft PR #115:** both fresh Test publication and `npm run release:test -- sync` now wait for the `TLE release regression checks` push run on the exact current candidate HEAD. A missing run, pending run, failed run, wrong SHA or PR-only success fails closed and cannot advance the Test compatibility feed.
+- Added unit tests for missing, pending, failed, wrong-commit, PR-only and rerun-attempt status selection; mocked-fetch tests for the wait helper; and structural assertions that both publish/sync gate before feed synchronization. Updated `RELEASING.md` with the CI-before-feed contract.
+- Added `tests/tle-stream-toggle-browser.test.mjs` using Playwright/Chromium to execute the real Core streaming helpers, click the two controls, verify native state/save, asynchronous preset input, teardown and TT parked-panel fallback. Added `npm run test:browser` and required Chromium install/browser-test steps to GitHub Actions.
+- CI initially exposed two test-harness integration issues (browser test discovery before Chromium installation; incorrect ID selectors for class-based labels). Both were corrected. The Playwright browser interaction test and full PR CI passed run `47217613084`, including remote Test artifact/manifest, Stable API v2 and update-chain checks. The subsequent checkpoint source commit `53bcd175515e1bf0afa272e2062e0915ca201cfc` also passed exact push CI run `47218299865` and PR CI run `47218309073`; both completed `npm test`, Chromium installation and Playwright browser interaction tests successfully.
+- No Test Feed update occurred. **Still pending:** separate ST and TT 2.4 real-device acceptance. Neither jsdom nor Chromium may be reported as device acceptance.
+- Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.8 and Permanent Bootstrap 1.0.6 remain unchanged.
+- **Parked, not discarded:** Organizer Phase 2 remains on `feat/organizer-resources-phase2-workspace` at `3374ec6338da00390f232b83c11cc5bfc0c75256`; push CI run `47213208020` passed. Next: Resource Catalog group-state read/write/backup APIs, then workspace migration and the Organizer parent module.
 
-## Required workflow
+**Single next step:** complete separate ST and TT 2.4 real-device acceptance of both streaming controls, asynchronous preset switching and TT parked-panel persistence. Keep PR #115 Draft and do not advance Test feed or Stable until both pass.
 
-- Work only on a named feature branch created from the current `main`; never write checkpoints to `main`.
-- Finish and commit one meaningful source/test unit at a time.
-- After each meaningful unit, run `npm test` or the focused test, then save a checkpoint. The checkpoint command commits only the state file and pushes immediately.
-- Use `npm run checkpoint -- resume` before continuing after a context switch. It verifies the exact branch and Git ancestry; it refuses to guess when the branch or commit history differs.
-- If the checkpoint commit was created locally but the network push failed, use `npm run checkpoint -- push`. Do not discard the local commit.
-- A new task cannot silently overwrite an unfinished checkpoint. Pass `--replace` only after deliberately switching tasks.
-- Every checkpoint records a single concrete next step. Do not repeat completed audits, edits, builds or tests.
-
-## Commands
-
-```bash
-npm run checkpoint -- save --task-id organizer-resources-20261204 --task "Organizer Resources" --phase "module-ci" --status "ci-passed" --completed "background catalog|chat-file deletion|jsdom tests" --pending "group persistence|parent module" --next-step "Extend resource-catalog with safe group read/write and backup operations." --pr "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/..." --ci "GitHub Actions run ..."
-npm run checkpoint -- resume
-npm run checkpoint -- show
-npm run checkpoint -- push
-
-# Resume a Test Core release after a context switch or interrupted command:
-npm run release:test -- resume
-```
-
-The Test release command pushes the immutable artifact, pinned manifest and each checkpoint as separate commits. If a process stops after the artifact commit but before the checkpoint, resume detects that exact commit message and reconstructs the manifest from the already committed artifact. If a checkpoint push itself fails, retry it with `npm run checkpoint -- push`, then run `npm run release:test -- resume`.
-
-This mechanism does not prevent GitHub, network or chat sessions from disconnecting. It prevents committed work and its exact continuation point from being lost, and makes unsafe or ambiguous resumes fail closed.
+---
 
 ---
 
