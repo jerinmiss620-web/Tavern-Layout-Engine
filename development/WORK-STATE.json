@@ -1,277 +1,30 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-04T19:43:33.699Z",
+  "updated_at": "2026-12-04T19:50:37.304Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "organizer-workspace-20261204",
-  "task": "Move the three-pane Organizer resource workspace into organizer.resources and introduce the Organizer parent module",
+  "task_id": "test-release-v0.3.376",
+  "task": "Test Core v0.3.376 release",
   "branch": "feat/organizer-workspace-module-20261204",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "recorded_at_commit": "5096ce6fc4fc7ba62ae4db04b55efd308b693c0a",
-  "phase": "host-context-bridge-fix-ci-verified",
-  "status": "source-fix-ci-passed-test-core-v0.3.376-pending",
+  "recorded_at_commit": "6908fc31358aec13eb32c893ae127b4250baa069",
+  "phase": "artifacts-pushed",
+  "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/120",
-  "ci": "Core bridge fix committed in a7c16efbaed2458c97225d6d186e8ded22dbbf3b; regression fixture correction committed in 5096ce6fc4fc7ba62ae4db04b55efd308b693c0a. Push run 47409981196 and full PR check 47409992476 both passed. The browser fixture no longer declares a global context and asserts hostContext is obtained from SillyTavern.getContext().",
+  "ci": "GitHub Actions run 47412144691",
   "completed": [
-    "Moved the three-pane Organizer resource workspace controller, interactions, child pages and owned responsive styles into organizer.resources@1.3.1",
-    "Added organizer@1.0.0 parent module coordinating organizer.resources and organizer.content with lifecycle cleanup",
-    "Kept native Organizer drawer shell, host adapters and compatibility fallback in Core",
-    "Preserved resource grouping, group persistence and migration, backup/restore, background-image catalog/deletion and character chat-file management",
-    "Added jsdom coverage for workspace composition and module style teardown",
-    "Added Chromium workspace interaction regression covering page switching, content scan/preview, group creation, rename, multi-select deletion, resource deletion confirmation and 320/375/390/768px layouts",
-    "PR #120 full source, browser, clean-main, manifest, Stable API v2 and runtime update-chain CI passed (run 47381182039)",
-    "Corrected Test Core manifest routing to the dedicated Test Loader compatibility branch; Test module manifest is no longer fetched from main",
-    "Published Test Core v0.3.374 immutable artifact c2dcca50c35f389d913ba033d75ed9b1a9e1fd5d (911375 UTF-8 bytes; SHA-256 ecf69ee881ea18ed39592611e61a8c2d64154d3a569eaf736fdbccd9202371db)",
-    "Published and remotely byte-verified the 13-entry Test module manifest, including organizer.resources@1.3.1 and organizer@1.0.0, on the dedicated Test compatibility branch",
-    "Test Loader 0.3.8 remote verification passed; no Loader replacement was required",
-    "Stable Core 0.3.369, Stable Loader 0.3.9, Stable API v2 manifest and Permanent Bootstrap 1.0.6 remain unchanged",
-    "Verified feat/organizer-workspace-extraction-20261204 is an obsolete divergent predecessor: its Test manifest pins organizer.resources 1.2.0, it has no associated open PR, and it is not part of PR #120",
-    "Recovered the exact current branch/PR state from GitHub: HEAD 65767646, PR #120 Draft, 22 commits ahead of main and 0 behind.",
-    "Audited the ten most recent failed Push CI runs; all fail in the same Organizer workspace Chromium interaction step, not in npm test or module build.",
-    "Classified historical browser-fixture failures: synthetic toggle visibility assertion, repeated retry-notice timeouts, missing hostCaptureClicks getter, and current overbroad host capture interception.",
-    "Confirmed latest line-154 failure: the browser fixture stops propagation for every click under #top-settings-holder, so Find/Replace never reaches its button listener; production switchOrganizerView code itself sets aria-pressed correctly.",
-    "Corrected the browser fixture to use the same window-capture ordering as Core and scope the simulated host interception to the Organizer drawer toggle/label only.",
-    "After the host-capture fixture correction, CI passes the earlier Find/Replace tab assertion and reaches the retry test; the new failure is isolated to workspace retry after simulated initialization failure.",
-    "Identified the repeated retry-notice timeout: tests/organizer-browser.mjs omitted the Core helper showOrganizerWorkspaceError and its organizerWorkspaceError state variable from the isolated source slice.",
-    "Confirmed the browser fixture's first-open timeout after including Core error handling was caused by duplicate moduleLoaderReady declarations; the test-only stub duplicated Core's let binding.",
-    "Corrected Organizer browser fixture capture scope and source dependencies; the latest Chromium interaction regression passes, including initialization error display and retry.",
-    "Published immutable Test Core v0.3.375 from artifact commit dd679bdf0d99fa3d3ca297e9018db6e5226d47f1.",
-    "Published channels/test.json v0.3.375 to both the feature branch and Test Loader 0.3.8 compatibility branch; Test module manifests are identical.",
-    "Verified Test Core v0.3.375 source SHA-256 8e68b252a7708f0cbfc2ed087e7c0baf0833eed94ffa41d847f7a4edb6437d25 and UTF-8 size 915326 bytes.",
-    "Final Push CI 47406022973 and full PR CI 47406035156 both passed, including remote manifest, pinned artifact, Stable API v2 and downloaded-byte runtime-chain checks.",
-    "Confirmed Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.8 and Permanent Bootstrap 1.0.6 were not modified.",
-    "Found production ReferenceError in openQuickGroupManager: hostContext: context referenced an undeclared identifier.",
-    "Replaced the ambient identifier with HOST_WIN.SillyTavern?.getContext?.() || {} at the Core-to-Organizer module boundary.",
-    "Removed the test fixture's top-level const context that had masked the production scope error.",
-    "Added a browser regression assertion that Organizer Resources receives the exact object returned by SillyTavern.getContext().",
-    "Push CI 47409981196 and PR check 47409992476 passed after the host-context correction.",
-    "Verified the Test Loader 0.3.8 raw manifest URL resolves to channels/test.json v0.3.375 and modules/test.json with 13 entries, including organizer.resources@1.3.1 and organizer@1.0.0."
+    "Core source built",
+    "Immutable Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Build and publish immutable Test Core v0.3.376 from the corrected development Core using the existing release:test process; publish the matching feature and Test Loader 0.3.8 compatibility manifests. Never overwrite v0.3.375.",
-    "Diagnose TT update failure from the running Test Loader 0.3.8 diagnosticState.lastStatus, scriptInjectionAvailable, activeVersion and remoteScriptError; the public raw feed is already v0.3.375.",
-    "Install Test Core v0.3.376 through the existing Test Loader path in ST and TT and complete real-device Organizer acceptance.",
-    "Keep PR #120 Draft and do not promote Core or Organizer modules to Stable until explicit ST/TT acceptance."
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Publish the corrected immutable Test Core v0.3.376, then use TT's live Loader diagnostic state if the update still does not appear or load.",
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 6908fc31358aec13eb32c893ae127b4250baa069.",
   "guardrails": [
-    "Do not install Test Core v0.3.373: it is an immutable superseded artifact with the previous main-branch module-manifest route; current Test feed points to v0.3.374",
-    "Do not overwrite or republish immutable Test Core artifacts",
-    "Stable Core 0.3.369 remains unchanged",
-    "Stable Loader 0.3.9 remains unchanged",
-    "Test Loader 0.3.8 remains unchanged",
-    "Permanent Bootstrap 1.0.6 remains the only permanent install entry and must never be replaced",
-    "Do not promote Organizer modules or Core to Stable before real ST and TT acceptance",
-    "Do not merge PR #120 until the user explicitly accepts the Test-only module/Core changes",
-    "After PR #120 merges, rebase PR #123 and add the Organizer parent module test mapping before considering it merge-ready",
-    "Do not merge or cherry-pick feat/organizer-workspace-extraction-20261204; its old organizer.resources 1.2.0 manifest and divergent history are superseded by PR #120",
-    "Do not treat Test Core v0.3.374 as containing commits after the earlier validated source head; the user has already tested it on ST and TT and reported the Organizer entry did not open.",
-    "Do not overwrite immutable Test Core v0.3.374; build a new version for the branch's later click-interception fix.",
-    "Do not merge PR #120 or promote Organizer modules/Core to Stable before explicit ST and TT acceptance.",
-    "Do not merge or cherry-pick feat/organizer-workspace-extraction-20261204.",
-    "Do not overwrite immutable Test Core v0.3.375; the host-context fix requires a new v0.3.376 candidate.",
-    "Do not treat the passing Chromium harness as real ST/TT acceptance.",
-    "Do not modify Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.8, or Permanent Bootstrap 1.0.6."
-  ],
-  "current_head": "5096ce6fc4fc7ba62ae4db04b55efd308b693c0a",
-  "device_acceptance": {
-    "prior_test_core": "0.3.375",
-    "prior_hosts": [
-      "ST",
-      "TT"
-    ],
-    "prior_result": "ST shows Organizer workspace initialization failure: context is not defined; TT cannot complete the Test update.",
-    "next_candidate": "0.3.376",
-    "pending_hosts": [
-      "ST",
-      "TT"
-    ],
-    "acceptance_required": true
-  },
-  "ci_audit": {
-    "audited_head": "65767646e13be0975d873d228f9faf2634623abb",
-    "latest_push_run": 47396935060,
-    "latest_pr_run": 47396943703,
-    "failing_step": "Organizer workspace Chromium interaction regression",
-    "latest_assertion": {
-      "file": "tests/organizer-browser.mjs",
-      "line": 154,
-      "expected": "true",
-      "actual": "false",
-      "meaning": "Find/Replace tab click did not reach its target listener in the browser fixture."
-    },
-    "earlier_failures": [
-      {
-        "run": 47390948955,
-        "commit": "456aad6c",
-        "line": 99,
-        "kind": "fixture_visibility_assertion",
-        "detail": "Playwright considered the synthetic drawer toggle invisible; later test changed to dispatch the actual DOM click."
-      },
-      {
-        "run": 47391368159,
-        "commit": "f8dc3a10",
-        "line": 265,
-        "kind": "retry_path_timeout",
-        "detail": "30-second wait for [data-organizer-retry] timed out."
-      },
-      {
-        "run": 47392408339,
-        "commit": "0a7bd162",
-        "line": 268,
-        "kind": "retry_path_timeout",
-        "detail": "30-second wait for [data-organizer-retry] timed out."
-      },
-      {
-        "run": 47392735907,
-        "commit": "cb081fe6",
-        "line": 269,
-        "kind": "retry_path_timeout",
-        "detail": "30-second wait for [data-organizer-retry] timed out."
-      },
-      {
-        "run": 47393025682,
-        "commit": "94778f3a",
-        "line": 269,
-        "kind": "retry_path_timeout",
-        "detail": "30-second wait for [data-organizer-retry] timed out."
-      },
-      {
-        "run": 47393361700,
-        "commit": "4591be20",
-        "line": 271,
-        "kind": "retry_path_timeout",
-        "detail": "30-second wait for [data-organizer-retry] timed out."
-      },
-      {
-        "run": 47395704317,
-        "commit": "f922b5ca",
-        "line": 271,
-        "kind": "retry_path_timeout",
-        "detail": "30-second wait for [data-organizer-retry] timed out."
-      },
-      {
-        "run": 47396091856,
-        "commit": "333c85dc",
-        "line": 118,
-        "kind": "fixture_missing_property",
-        "detail": "hostCaptureClicks was undefined in the test harness; later harness version exposes the getter."
-      },
-      {
-        "run": 47396499151,
-        "commit": "a325538e",
-        "line": 154,
-        "kind": "fixture_event_blocked",
-        "detail": "Find/Replace aria-pressed stayed false."
-      },
-      {
-        "run": 47396935060,
-        "commit": "65767646",
-        "line": 154,
-        "kind": "fixture_event_blocked",
-        "detail": "Same assertion as the preceding run."
-      }
-    ],
-    "classification": "npm test and earlier validation steps pass on the latest run; the only failed step is the Chromium Organizer browser fixture. The latest failure is caused by the fixture's top-settings-holder capture listener calling stopPropagation for every descendant click, which prevents panel tab listeners from running. Core's switchOrganizerView updates aria-pressed correctly when invoked. This is a test-fixture defect, not evidence of a Resources-module logic failure.",
-    "latest_retry_failure": {
-      "push_run": 47400454125,
-      "pr_run": 47400464830,
-      "artifact_id": 15877255709,
-      "file": "tests/organizer-browser.mjs",
-      "line": 299,
-      "failure": "30-second wait for [data-organizer-retry] after injected workspace initialization failure.",
-      "root_cause": "Confirmed browser-harness dependency omission: its source slice began at async function openQuickGroupManager and excluded the immediately preceding let organizerWorkspaceError = null and showOrganizerWorkspaceError function. The catch path therefore called an undefined helper, so the retry notice could not be created. This is a test harness assembly defect, not a confirmed product retry defect.",
-      "correction": "Expand the browser harness slice to start at let organizerWorkspaceError = null and include showOrganizerWorkspaceError plus openQuickGroupManager. Keep the bounded retry-state JSON/screenshot instrumentation for a concrete result.",
-      "prior_progress": "The host-capture fixture correction at 92691a41 passed the previous Find/Replace aria-pressed assertion and progressed through group management/responsive screenshots."
-    },
-    "latest_bootstrap_failure": {
-      "push_run": 47401245772,
-      "pr_run": 47401260279,
-      "file": "tests/organizer-browser.mjs",
-      "line": 122,
-      "failure": "30-second wait for window.harness and #tle-organizer-panel timed out.",
-      "root_cause": "Confirmed duplicate lexical declaration in the generated browser fixture: the test script declared const moduleLoaderReady=Promise.resolve(), then the newly included Core source slice declared let moduleLoaderReady=Promise.resolve(false). The inline script therefore failed to initialize before window.harness was assigned.",
-      "correction": "Remove the test-only moduleLoaderReady const and use the declaration from the Core slice. Replace the opaque 30-second bootstrap wait with a bounded 5-second wait that writes bootstrap-state.json and bootstrap-state.png, including page and Organizer console errors, before asserting."
-    },
-    "latest_success": {
-      "head": "5096ce6fc4fc7ba62ae4db04b55efd308b693c0a",
-      "push_run": 47409981196,
-      "pr_run": 47409992476,
-      "result": "success",
-      "checks": [
-        "Full-source update simulation and compatibility guards",
-        "Organizer Chromium interaction regression with no ambient context global",
-        "Host context passed from SillyTavern.getContext() to Organizer Resources",
-        "PR validation checks"
-      ]
-    },
-    "release_stage_failures": [
-      {
-        "run": 47404895975,
-        "commit": "dd679bdf",
-        "kind": "expected_intermediate_release_stage",
-        "detail": "Artifact commit updated development Core to 0.3.375 before the feature branch Test manifest was pinned. The companion-initialization guard correctly rejected the temporary mismatch; after the manifest commit, this guard passed."
-      },
-      {
-        "run": 47404907622,
-        "commit": "dd679bdf",
-        "kind": "expected_intermediate_release_stage",
-        "detail": "Same artifact-only intermediate state on the PR run; resolved by the subsequent manifest commit."
-      },
-      {
-        "run": 47405119412,
-        "commit": "13661535",
-        "kind": "manifest_checksum_error",
-        "detail": "First manifest attempt used SHA-256 2ca0f522...; CI reported actual source SHA-256 8e68b252.... The manifest was corrected in commit 1556532c and both final CI runs passed."
-      },
-      {
-        "run": 47405130173,
-        "commit": "13661535",
-        "kind": "manifest_checksum_error",
-        "detail": "Same checksum mismatch on the PR run; corrected in the final manifest commit."
-      }
-    ],
-    "host_context_reference_error": {
-      "source_file": "development/organizer/TLE.js",
-      "function": "openQuickGroupManager",
-      "original_line": "hostContext: context",
-      "root_cause": "No context binding existed in openQuickGroupManager's lexical scope. The browser fixture accidentally masked this by declaring a top-level const context.",
-      "correction": "hostContext: HOST_WIN.SillyTavern?.getContext?.() || {}",
-      "fix_commit": "a7c16efbaed2458c97225d6d186e8ded22dbbf3b",
-      "regression_test_commit": "5096ce6fc4fc7ba62ae4db04b55efd308b693c0a",
-      "push_run": 47409981196,
-      "pr_run": 47409992476,
-      "result": "passed"
-    }
-  },
-  "test_release": {
-    "version": "0.3.375",
-    "channel": "test",
-    "test_loader": "0.3.8",
-    "artifact_commit": "dd679bdf0d99fa3d3ca297e9018db6e5226d47f1",
-    "feature_manifest_commit": "1556532c9e350c889daaf7d9488023784d97204c",
-    "compatibility_manifest_commit": "ee719716aceb65805c0ffbb3694a7e3fefa2ce65",
-    "source_path": "test-releases/v0.3.375/TLE.js",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/dd679bdf0d99fa3d3ca297e9018db6e5226d47f1/test-releases/v0.3.375/TLE.js",
-    "sha256": "8e68b252a7708f0cbfc2ed087e7c0baf0833eed94ffa41d847f7a4edb6437d25",
-    "size_bytes": 915326,
-    "installer_backup": "test-releases/v0.3.375/TLE-0.3.375-TEST-import.json",
-    "remote_manifest_verified": true,
-    "remote_module_manifest_matches": true,
-    "immutable": true
-  },
-  "tt_update_investigation": {
-    "loader_version": "0.3.8",
-    "manifest_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json",
-    "public_feed_version": "0.3.375",
-    "module_manifest_entries": 13,
-    "organizer_resources": "1.3.1",
-    "organizer_parent": "1.0.0",
-    "finding": "Public raw feed is current; TT runtime failure is not yet identified.",
-    "needed_runtime_fields": [
-      "lastStatus",
-      "scriptInjectionAvailable",
-      "activeVersion",
-      "remoteScriptError"
-    ]
-  }
+    "Stable Core unchanged",
+    "Stable Loader unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged"
+  ]
 }
