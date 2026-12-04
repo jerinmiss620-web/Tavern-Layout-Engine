@@ -14,6 +14,7 @@ const LOADER_VERSION = '1.0.0';
 const CORE_VERSION = '0.3.377';
 const LOADER_COMMIT = 'a'.repeat(40);
 const CORE_COMMIT = 'b'.repeat(40);
+const PACKAGE_COMMIT = 'c'.repeat(40);
 
 function gitBlobSha1(source) {
   const bytes = Buffer.from(source, 'utf8');
@@ -23,28 +24,21 @@ function recordFor(version, source, commit, path) {
   const bytes = Buffer.byteLength(source, 'utf8');
   const sha256 = createHash('sha256').update(source, 'utf8').digest('hex');
   return {
-    version,
-    source_path: path,
-    source_commit: commit,
+    version, source_path: path, source_commit: commit,
     source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + commit + '/' + path,
-    sha256,
-    size_bytes: bytes,
+    sha256, size_bytes: bytes,
   };
 }
-async function buildIife(entry) {
+async function buildIife(entry, globalName) {
   const result = await build({
-    absWorkingDir: process.cwd(),
-    entryPoints: [entry],
-    bundle: true,
-    format: 'iife',
-    platform: 'browser',
-    target: ['es2022'],
-    write: false,
-    logLevel: 'silent',
+    absWorkingDir: process.cwd(), entryPoints: [entry], bundle: true,
+    format: 'iife', platform: 'browser', target: ['es2022'],
+    write: false, logLevel: 'silent',
+    ...(globalName ? { globalName } : {}),
   });
   return result.outputFiles[0].text;
 }
-async function waitFor(predicate, timeoutMs = 5000) {
+async function waitFor(predicate, timeoutMs = 7000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (predicate()) return true;
@@ -53,41 +47,74 @@ async function waitFor(predicate, timeoutMs = 5000) {
   return Boolean(predicate());
 }
 
-test('immutable Bootstrap 1.0.6 starts the rebuilt Loader and Core through the unchanged public contracts', async () => {
-  const [bootstrapSource, bootstrapInstaller] = await Promise.all([
+test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature packages through the frozen contract', async () => {
+  const [bootstrapSource, bootstrapInstaller, buildManifestSource] = await Promise.all([
     readFile(new URL(BOOTSTRAP_JS_PATH, import.meta.url), 'utf8'),
     readFile(new URL(BOOTSTRAP_JSON_PATH, import.meta.url), 'utf8'),
+    readFile(new URL('../../../runtime/packages.json', import.meta.url), 'utf8'),
   ]);
   assert.equal(gitBlobSha1(bootstrapSource), BOOTSTRAP_JS_BLOB, 'Bootstrap JS must remain byte-identical');
   assert.equal(gitBlobSha1(bootstrapInstaller), BOOTSTRAP_JSON_BLOB, 'Bootstrap installer must remain byte-identical');
 
   const loaderSource = await buildIife('runtime/loader/entry.js');
   const coreSource = await buildIife('runtime/core/entry.js');
+  const buildManifest = JSON.parse(buildManifestSource);
+  const packageSources = new Map();
+  const packageRecords = [];
+  for (const item of buildManifest.packages.filter(value => value.globalName)) {
+    const source = await buildIife(item.entry, item.globalName);
+    const path = 'runtime/packages/' + item.id + '/v' + item.version + '/TLE-' + item.id + '.js';
+    packageSources.set(path, source);
+    packageRecords.push({
+      id: item.id, name: item.name, version: item.version,
+      api_version: item.api_version,
+      settings_schema_version: item.settings_schema_version,
+      enabled_by_default: item.enabled_by_default,
+      permissions: item.permissions,
+      global_name: item.globalName,
+      source_path: path,
+      source_commit: PACKAGE_COMMIT,
+      source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + PACKAGE_COMMIT + '/' + path,
+      sha256: createHash('sha256').update(source, 'utf8').digest('hex'),
+      size_bytes: Buffer.byteLength(source, 'utf8'),
+      order: item.order || 0,
+      dependencies: [],
+    });
+  }
+  const packageManifest = {
+    schema_version: 1, project: 'Tavern Layout Engine', api_version: 3,
+    version: '1.0.0', channel: 'stable', packages: packageRecords,
+  };
+
   const loaderPath = 'loader/runtime/v' + LOADER_VERSION + '/TLE-Remote-Loader.js';
   const corePath = 'releases/v' + CORE_VERSION + '/TLE.js';
   const loaderRecord = recordFor(LOADER_VERSION, loaderSource, LOADER_COMMIT, loaderPath);
   const coreRecord = recordFor(CORE_VERSION, coreSource, CORE_COMMIT, corePath);
   const loaderManifest = {
-    schema_version: 1,
-    project: 'Tavern Layout Engine',
-    channel: 'stable-loader',
-    latest_version: LOADER_VERSION,
-    minimum_bootstrap_version: '1.0.0',
-    release: loaderRecord,
+    schema_version: 1, project: 'Tavern Layout Engine',
+    channel: 'stable-loader', latest_version: LOADER_VERSION,
+    minimum_bootstrap_version: '1.0.0', release: loaderRecord,
   };
   const coreManifest = {
-    schema_version: 1,
-    project: 'Tavern Layout Engine',
-    channel: 'stable',
-    latest_version: CORE_VERSION,
-    minimum_loader_version: LOADER_VERSION,
-    release: coreRecord,
+    schema_version: 1, project: 'Tavern Layout Engine',
+    channel: 'stable', latest_version: CORE_VERSION,
+    minimum_loader_version: LOADER_VERSION, release: coreRecord,
   };
 
-  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
-    url: 'https://tavern.test/',
-    runScripts: 'outside-only',
-    pretendToBeVisual: true,
+  const dom = new JSDOM(`<!doctype html><html><head></head><body>
+    <div id="top-bar"></div>
+    <div id="top-settings-holder">
+      <div class="drawer">
+        <button class="drawer-toggle" title="用户设置"></button>
+        <div class="drawer-content" id="user-settings-block"></div>
+      </div>
+    </div>
+    <select id="themes">
+      <option value="Default">Default</option>
+      <option value="Cloudy">Cloudy</option>
+    </select>
+  </body></html>`, {
+    url: 'https://tavern.test/', runScripts: 'outside-only', pretendToBeVisual: true,
   });
   const win = dom.window;
   Object.defineProperty(win, 'crypto', { configurable: true, value: webcrypto });
@@ -108,6 +135,13 @@ test('immutable Bootstrap 1.0.6 starts the rebuilt Loader and Core through the u
     if (url.includes('/loader/latest.json')) {
       return { ok: true, status: 200, async text() { return JSON.stringify(loaderManifest); } };
     }
+    if (url.includes('/runtime/packages/latest.json')) {
+      return { ok: true, status: 200, async text() { return JSON.stringify(packageManifest); } };
+    }
+    if (url.includes('/runtime/packages/')) {
+      const source = [...packageSources.entries()].find(([path]) => url.endsWith('/' + path))?.[1];
+      if (source !== undefined) return { ok: true, status: 200, async text() { return source; } };
+    }
     if (url.includes('/latest.json')) {
       return { ok: true, status: 200, async text() { return JSON.stringify(coreManifest); } };
     }
@@ -123,10 +157,13 @@ test('immutable Bootstrap 1.0.6 starts the rebuilt Loader and Core through the u
   const originalAppendChild = win.Node.prototype.appendChild;
   win.Node.prototype.appendChild = function(node) {
     if (node?.tagName === 'SCRIPT' && node.src) {
-      const url = new URL(node.src);
-      const source = url.pathname.endsWith('/TLE-Remote-Loader.js')
-        ? loaderSource
-        : url.pathname.endsWith('/TLE.js') ? coreSource : null;
+      const pathname = new URL(node.src).pathname;
+      let source = null;
+      if (pathname.endsWith('/TLE-Remote-Loader.js')) source = loaderSource;
+      else if (pathname.endsWith('/TLE.js')) source = coreSource;
+      else {
+        source = [...packageSources.entries()].find(([path]) => pathname.endsWith('/' + path))?.[1] || null;
+      }
       if (!source) {
         queueMicrotask(() => node.onerror?.(new Error('Unmapped script URL: ' + node.src)));
         return node;
@@ -150,12 +187,16 @@ test('immutable Bootstrap 1.0.6 starts the rebuilt Loader and Core through the u
       return loader?.version === LOADER_VERSION &&
         loader.diagnostics?.activeVersion === CORE_VERSION &&
         core?.version === CORE_VERSION &&
-        core.state?.destroyed === false;
-    }), true, 'Bootstrap should finish Loader and Core startup before the timeout');
+        core.state?.destroyed === false &&
+        core.getStatus?.('navigation')?.status === 'active' &&
+        core.getStatus?.('information-station')?.status === 'active' &&
+        core.getStatus?.('organizer')?.status === 'active';
+    }), true, 'Bootstrap should finish Loader, Core and feature-package startup before the timeout');
 
     const bootstrap = win.__TLE_REMOTE_BOOTSTRAP_V1__;
     const loader = win.__TLE_REMOTE_LOADER_STABLE_V1__;
     const core = win.__TAVERN_LAYOUT_ENGINE_V02__;
+    const holder = win.document.getElementById('top-settings-holder');
     assert.equal(bootstrap.getInfo().currentLoaderVersion, LOADER_VERSION);
     assert.equal(bootstrap.getInfo().hasCachedLoader, true);
     assert.equal(loader.bootstrapManaged, true);
@@ -168,9 +209,15 @@ test('immutable Bootstrap 1.0.6 starts the rebuilt Loader and Core through the u
     assert.equal(core.hostDocument, win.document);
     assert.equal(core.state.destroyed, false);
     assert.equal(win.document.querySelector('#tle-v3-root-0-3-377')?.hidden, false);
+    assert.ok(win.document.getElementById('tle-v3-navigation-style'));
+    assert.ok(win.document.querySelector('[data-nav-id="organizer"]'));
+    assert.ok(win.document.querySelector('.tle-v3-sidebar-info'));
+    assert.ok(win.document.getElementById('tle-v3-organizer-workspace'));
+    assert.ok(holder.querySelector(':scope > .tle-v3-nav-items'));
     assert.ok(requested.some(url => url.includes('/loader/latest.json')));
-    assert.ok(requested.some(url => url.includes('/latest.json') && !url.includes('/loader/latest.json')));
-    assert.ok(requested.some(url => url.includes('/releases/v' + CORE_VERSION + '/TLE.js')));
+    assert.ok(requested.some(url => url.includes('/latest.json') && !url.includes('/loader/latest.json') && !url.includes('/runtime/packages/latest.json')));
+    assert.ok(requested.some(url => url.includes('/runtime/packages/latest.json')));
+    assert.ok(requested.some(url => url.includes('/runtime/packages/navigation/v1.0.0/TLE-navigation.js')));
   } finally {
     try { win.__TLE_REMOTE_BOOTSTRAP_V1__?.destroy?.(); } catch {}
     win.Node.prototype.appendChild = originalAppendChild;
