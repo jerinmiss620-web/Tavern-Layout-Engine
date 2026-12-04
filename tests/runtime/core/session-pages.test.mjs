@@ -117,7 +117,10 @@ test('Session Page UI mounts module pages, keeps order, falls back and cleans up
 
 
 test('Core exposes Session Pages as a permission-gated module service and removes owned pages on stop', async () => {
-  const core = createTLECoreRuntime({ version: '0.3.377' });
+  const dom = new JSDOM('<!doctype html><html><body></body></html>');
+  const core = createTLECoreRuntime({
+    hostWindow: dom.window, hostDocument: dom.window.document, version: '0.3.377',
+  });
   let pageView;
   core.register({
     id: 'session.floor',
@@ -136,10 +139,14 @@ test('Core exposes Session Pages as a permission-gated module service and remove
   assert.equal(core.sessionPages.get('session.floor'), null);
   assert.throws(() => pageView.list(), /生命周期已结束|失效/);
   await core.destroy();
+  dom.window.close();
 });
 
 test('Core rejects Session Pages access without an explicit service permission', async () => {
-  const core = createTLECoreRuntime({ version: '0.3.377' });
+  const dom = new JSDOM('<!doctype html><html><body></body></html>');
+  const core = createTLECoreRuntime({
+    hostWindow: dom.window, hostDocument: dom.window.document, version: '0.3.377',
+  });
   core.register({
     id: 'untrusted',
     version: '1.0.0',
@@ -148,4 +155,5 @@ test('Core rejects Session Pages access without an explicit service permission',
   });
   await assert.rejects(core.start('untrusted'), /未声明权限/);
   await core.destroy();
+  dom.window.close();
 });
