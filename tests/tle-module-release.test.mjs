@@ -176,7 +176,7 @@ test('remote Test verification rejects any unapproved module pin or contract cha
     core_api_version: 2,
     modules: [entry],
   };
-  assert.equal(assertRemoteTestManifestMatches(manifest, structuredClone(manifest)), manifest);
+  assert.deepEqual(assertRemoteTestManifestMatches(manifest, structuredClone(manifest)), manifest);
   const changedContract = structuredClone(manifest);
   changedContract.modules[0].permissions = ['host:window'];
   assert.throws(() => assertRemoteTestManifestMatches(manifest, changedContract), /Remote Test manifest differs/);
