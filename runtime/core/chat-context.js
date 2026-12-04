@@ -197,6 +197,5 @@ export function createChatContextService(options = {}) {
       cleanups.clear();
       return true;
     },
-    get destroyed() { return destroyed; },
   });
 }
