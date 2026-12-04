@@ -340,6 +340,35 @@ export function createCoreRuntime(options = {}) {
     modules.set(definition.id, record);
     return snapshot(record);
   }
+  async function replace(id, input) {
+    assertAlive();
+    const key = String(id || '');
+    const record = requireRecord(key);
+    const definition = validateDefinition(input);
+    if (definition.id !== key) throw makeError('替换功能包 ID 不一致：' + key + ' / ' + definition.id);
+    const previousDefinition = record.definition;
+    const wasActive = record.status === 'active';
+    await stop(key);
+    record.definition = definition;
+    record.error = null;
+    if (!wasActive) return snapshot(record);
+    try {
+      await start(key);
+      if (record.status !== 'active') throw makeError('新功能包未进入 active 状态：' + key);
+      return snapshot(record);
+    } catch (updateError) {
+      try { await stop(key); } catch {}
+      record.definition = previousDefinition;
+      record.error = null;
+      try {
+        await start(key);
+        if (record.status !== 'active') throw makeError('旧功能包恢复后未进入 active 状态：' + key);
+      } catch (rollbackError) {
+        throw makeError('功能包 ' + key + ' 更新失败，且旧版本恢复失败。', rollbackError);
+      }
+      throw updateError;
+    }
+  }
   function getStatus(id) {
     if (id !== undefined) {
       const record = modules.get(String(id));
@@ -356,7 +385,7 @@ export function createCoreRuntime(options = {}) {
   }
 
   return Object.freeze({
-    version: coreVersion, apiVersion, register, start, stop, startAll, stopAll, emit, getStatus, destroy,
+    version: coreVersion, apiVersion, register, replace, start, stop, startAll, stopAll, emit, getStatus, destroy,
   });
 }
 
@@ -657,6 +686,25 @@ export function createTLECoreRuntime(options = {}) {
   });
   const state = { destroyed: false };
   let closed = false;
+  let packageUpdater = null;
+  const packageCoreApi = Object.freeze({
+    register: runtime.register,
+    replace: runtime.replace,
+    start: runtime.start,
+    startAll: runtime.startAll,
+    getStatus: runtime.getStatus,
+  });
+  function setPackageUpdater(updater) {
+    if (closed || state.destroyed) throw new Error('[TLE Core] Core 已销毁。');
+    if (!updater || typeof updater.update !== 'function') throw new Error('[TLE Core] Package updater 契约无效。');
+    packageUpdater = updater;
+    return true;
+  }
+  async function updatePackages(manifestRecord) {
+    if (closed || state.destroyed) throw new Error('[TLE Core] Core 已销毁。');
+    if (!packageUpdater) throw new Error('[TLE Core] 尚未安装 Package updater。');
+    return packageUpdater.update(packageCoreApi, manifestRecord);
+  }
   function activate() {
     if (closed || state.destroyed) throw new Error('[TLE Core] 已销毁的 Core 不能激活。');
     uiRoot.root.hidden = false;
@@ -667,15 +715,15 @@ export function createTLECoreRuntime(options = {}) {
     if (closed) return true;
     closed = true;
     try { await runtime.destroy(); }
-    finally { surfaces.destroy(); uiInfo.destroy(); uiNavigation.destroy(); uiRouter.destroy(); uiRoot.destroy(); state.destroyed = true; }
+    finally { packageUpdater = null; surfaces.destroy(); uiInfo.destroy(); uiNavigation.destroy(); uiRouter.destroy(); uiRoot.destroy(); state.destroyed = true; }
     return true;
   }
   return Object.freeze({
     version: runtime.version, apiVersion: runtime.apiVersion, remoteLoaderManaged: true,
     ready: Promise.resolve(true), state, hostWindow, hostDocument,
     activate,
-    register: runtime.register, start: runtime.start, stop: runtime.stop,
+    register: runtime.register, replace: runtime.replace, start: runtime.start, stop: runtime.stop,
     startAll: runtime.startAll, stopAll: runtime.stopAll, emit: runtime.emit,
-    getStatus: runtime.getStatus, destroy,
+    getStatus: runtime.getStatus, setPackageUpdater, updatePackages, destroy,
   });
 }
