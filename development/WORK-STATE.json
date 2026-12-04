@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-04T06:10:00+08:00",
+  "updated_at": "2026-12-04T15:34:00+08:00",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "pr107-process-acceptance-20261204",
   "task": "Complete the first engineering-process acceptance using the streaming-toggle task originally tracked by PR #107 and cleanly delivered in PR #108",
   "branch": "feat/pr107-process-acceptance-20261204",
   "base_commit": "cb0872ca5f9a0c16280561b1a4a776f25e48c794",
-  "recorded_at_commit": "ca4dc6c5fdcd785322dbedf104f4d246531aece0",
-  "phase": "browser-pr-ci-passed-push-ci-pending",
-  "status": "ci-pending",
+  "recorded_at_commit": "53bcd175515e1bf0afa272e2062e0915ca201cfc",
+  "phase": "automated-process-acceptance-passed-awaiting-device",
+  "status": "awaiting-real-device-acceptance",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/115",
-  "ci": "Corrected Playwright selector source commit 1f38ec0a8d788f8ea35fd60d7344ae5d86b84dc4 passed PR CI run 47217613084, including npm test, Chromium installation, Playwright interactions, main Test-candidate baseline guards, remote Test artifact/manifest checks, Stable API v2 verification and runtime-chain replay. Corresponding push CI run 47217603830 has passed npm test and is still in Chromium installation. No Test Feed update occurred. This checkpoint commit will trigger a fresh exact push run.",
+  "ci": "Exact source/checkpoint commit 53bcd175515e1bf0afa272e2062e0915ca201cfc passed push CI run 47218299865 and PR CI run 47218309073. Both include npm test, Chromium installation and Playwright streaming interaction tests; PR CI additionally passed Test candidate baseline guards, remote immutable artifact/manifest checks, Stable API v2 verification and runtime-chain replay. Earlier exact source commit 1f38ec0a8d788f8ea35fd60d7344ae5d86b84dc4 also passed push run 47217603830 and PR run 47217613084. No Test compatibility feed update occurred.",
   "completed": [
     "Original PR #107 was replaced by clean PR #108; PR #108 merged at 06f64d9ad05d569c5b62faa88467b5c8cb0ee634",
     "Streaming controls and jsdom runtime test are present in the current Development Core and Test candidate v0.3.372",
@@ -32,14 +32,19 @@
     "Separated the Playwright browser test from the jsdom npm test discovery so CI installs Chromium before executing it",
     "Confirmed Chromium installation succeeds and generic npm test passes; corrected Playwright locators to match the actual class attributes returned by createNativeStreamingToggle",
     "Playwright/Chromium browser interaction test passed in PR CI run 47217613084",
-    "PR CI also passed main Test-candidate baseline guards, remote Test artifact/manifest checks, Stable API v2 verification and update-chain replay"
+    "PR CI also passed main Test-candidate baseline guards, remote Test artifact/manifest checks, Stable API v2 verification and update-chain replay",
+    "Exact push CI run 47218299865 passed on checkpoint source commit 53bcd175515e1bf0afa272e2062e0915ca201cfc",
+    "Exact PR CI run 47218309073 passed on checkpoint source commit 53bcd175515e1bf0afa272e2062e0915ca201cfc",
+    "Both push and PR CI completed npm test, Chromium install and Playwright browser interaction tests successfully",
+    "PR CI also passed Test candidate baseline guards, remote Test artifact/manifest verification, Stable API v2 checks and runtime-chain replay",
+    "Confirmed the Test compatibility feed was not advanced and Stable/Loader/Bootstrap versions were unchanged"
   ],
   "pending": [
-    "Complete push CI run 47217603830, including Chromium and Playwright, and verify the new checkpoint commit's exact push CI",
-    "Complete separate real-device ST and TT 2.4 acceptance for both switches, async preset changes and TT parked native settings behavior",
-    "After PR108 process acceptance, resume Organizer Phase 2 from feat/organizer-resources-phase2-workspace at 3374ec6338da00390f232b83c11cc5bfc0c75256"
+    "Complete real-device ST acceptance for Information Station streaming toggle, preset quick-switch toggle and async preset switching",
+    "Complete real-device TT 2.4 acceptance for both switches, async preset switching and parked native settings read/save behavior",
+    "After both device checks pass, update the checkpoint and finish PR #115 review; only then consider merging the process gate"
   ],
-  "next_step": "Wait for push CI run 47217603830 to finish Chromium/Playwright. Then verify the checkpoint commit's own push CI and record both exact run IDs; keep PR #115 Draft until ST/TT 2.4 real-device checks are complete.",
+  "next_step": "Perform the separate ST and TT 2.4 real-device acceptance of the streaming controls: Information Station toggle, preset quick-switch toggle, asynchronous preset changes, and TT parked native settings read/save. Record each result. Keep PR #115 Draft; do not advance the Test compatibility feed or promote Stable before both device checks pass.",
   "guardrails": [
     "Do not repeat completed PR108/109/111 work or rebuild the streaming feature from scratch",
     "Do not use the obsolete 49-commit PR #107 branch as a merge candidate; PR #108 is the clean merged delivery",
