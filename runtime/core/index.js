@@ -1,6 +1,8 @@
 import { createStorageMigrationRegistry } from './storage-migrations.js';
 import { createStorageInventoryService } from './storage-inventory.js';
 import { createUINavigationRegistry, createUIInfoRegistry } from './ui-registries.js';
+import { createSessionPageRegistry } from './session-pages.js';
+import { createChatContextService } from './chat-context.js';
 const ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const SERVICE_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
@@ -683,6 +685,8 @@ export function createTLECoreRuntime(options = {}) {
   const uiRouter = createUIRouter();
   const uiNavigation = createUINavigationRegistry(uiRouter);
   const uiInfo = createUIInfoRegistry(uiRouter);
+  const sessionPages = createSessionPageRegistry({ onError: options.onError });
+  const chatContext = createChatContextService({ hostAdapter: options.hostAdapter, onError: options.onError });
   const storageInventory = createStorageInventoryService({
     hostWindow,
     hostAdapter: options.hostAdapter || null,
@@ -699,6 +703,8 @@ export function createTLECoreRuntime(options = {}) {
     'ui-surface': surfaces,
     'ui-navigation': uiNavigation,
     'ui-info': uiInfo,
+    'session-pages': sessionPages.service,
+    'chat-context': chatContext,
     'storage-inventory': storageInventory,
     'storage-migrations': storageMigrations,
   };
@@ -764,7 +770,8 @@ export function createTLECoreRuntime(options = {}) {
     try { await runtime.destroy(); }
     finally {
       try { await updater?.destroy?.(); } catch {}
-      storageInventory.destroy(); storageMigrations.destroy(); surfaces.destroy();
+      storageInventory.destroy(); storageMigrations.destroy(); chatContext.destroy();
+      sessionPages.core.destroy(); surfaces.destroy();
       uiInfo.destroy(); uiNavigation.destroy(); uiRouter.destroy(); uiRoot.destroy();
       state.destroyed = true;
     }
@@ -773,6 +780,7 @@ export function createTLECoreRuntime(options = {}) {
   return Object.freeze({
     version: runtime.version, apiVersion: runtime.apiVersion, remoteLoaderManaged: true,
     ready: Promise.resolve(true), state, hostWindow, hostDocument,
+    sessionPages: sessionPages.core,
     activate,
     register: runtime.register, replace: runtime.replace, start: runtime.start, stop: runtime.stop,
     startAll: runtime.startAll, stopAll: runtime.stopAll, emit: runtime.emit,
