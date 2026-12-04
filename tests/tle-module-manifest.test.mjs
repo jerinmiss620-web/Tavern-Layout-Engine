@@ -126,7 +126,7 @@ assert.equal(organizerResources.version, '1.2.0');
 assert.equal(organizerResources.api_version, 2);
 assert.equal(organizerResources.parent_id, null);
 assert.deepEqual(organizerResources.dependencies, []);
-assert.deepEqual(organizerResources.permissions, ['host:window', 'host:document']);
+assert.deepEqual(organizerResources.permissions, ['host:window', 'host:document', 'services:resource-catalog', 'services:quick-ui']);
 assert.equal(organizerResources.enabled_by_default, true);
 assert.equal(organizerResources.source_commit, '6aac4abdc1b3eff712edd5bf24c3f94f2b371e56');
 assert.equal(organizerResources.source_path, 'modules/src/organizer-resources.js');
