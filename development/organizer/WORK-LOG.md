@@ -125,3 +125,19 @@ This is a test-fixture correction. It is not yet CI-verified and is not proof of
 - CI: Push run `47409981196` PASS; PR check `47409992476` PASS.
 - TT update investigation: the Test Loader 0.3.8 source points to `integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json`. Fetching that exact raw endpoint currently returns Test Core `0.3.375`; its `modules/test.json` has 13 entries and includes Organizer Resources `1.3.1` plus Organizer parent `1.0.0`. The public feed is not stale. Do not guess at TT's cause; capture `window.__TLE_REMOTE_LOADER_DIAGNOSTICS__` fields `lastStatus`, `scriptInjectionAvailable`, `activeVersion`, and `remoteScriptError`.
 - Next: publish a new immutable Test Core `0.3.376` with the source fix. Never overwrite `0.3.375`. Keep PR #120 Draft until ST and TT real-device acceptance. Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.8`, and Permanent Bootstrap `1.0.6` remain unchanged.
+
+
+## 2026-12-05 · Test Core v0.3.376 published and remotely verified
+
+- Corrected Core source fix is packaged in immutable Test Core `0.3.376`.
+- Artifact commit: `6908fc31358aec13eb32c893ae127b4250baa069`.
+- Feature-branch manifest commit: `25a0471ddc2ff7ae77b7ec854c490526cf5bc061`.
+- Test Loader 0.3.8 compatibility-feed commit: `92e8fcb1684656151e2efc1590b8d20b15cf8ba7`.
+- Immutable source path: `test-releases/v0.3.376/TLE.js`.
+- SHA-256: `1f665a47bc8110f71f21fd63b9a8a1bb92e01dad5aeb9e9792fbf0dfb7bec89a`; UTF-8 size: `915361` bytes.
+- Both feature and compatibility `channels/test.json` advertise `0.3.376` with the same immutable source Commit, SHA-256 and byte size. The exact raw URL used by Test Loader 0.3.8 now returns `0.3.376`.
+- `modules/test.json` is byte-identical on both branches and contains 13 modules, including `organizer.resources@1.3.1` and `organizer@1.0.0`.
+- GitHub Actions run `47412144691` passed. The release script completed local regression, Test channel verification, compatibility-feed synchronization, remote SHA/byte-size verification, and remote Loader verification.
+- The release job is opt-in: it runs only after the full `validate` job passes and only for a feature-branch push with an explicit `release-test-candidate: X.Y.Z` commit subject. It calls the existing guarded `release:test` script.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.8`, and Permanent Bootstrap `1.0.6` remain unchanged. No Stable manifest or release was modified.
+- Device acceptance remains pending. Install Test Core `0.3.376` in ST and TT, verify Organizer opens and resource interactions work, and capture the TT Loader diagnostic state if TT still fails to update. Keep PR #120 Draft until both hosts pass.
