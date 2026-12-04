@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
 import { createCoreRuntime } from '../../../runtime/core/index.js';
 
 function makeRuntime(options = {}) {
