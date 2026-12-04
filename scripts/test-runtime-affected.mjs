@@ -20,11 +20,13 @@ for (const file of changed) {
     runAll = true;
   } else if (file.startsWith('runtime/core/')) scopes.add('core');
   else if (file.startsWith('runtime/host/')) scopes.add('host');
+  else if (file.startsWith('runtime/loader/')) scopes.add('loader');
   else if (file.startsWith('runtime/features/organizer/')) scopes.add('organizer');
   else if (file.startsWith('runtime/features/')) runAll = true;
   else if (file.startsWith('tests/runtime/core/')) scopes.add('core');
   else if (file.startsWith('tests/runtime/ui/')) scopes.add('ui');
   else if (file.startsWith('tests/runtime/host/')) scopes.add('host');
+  else if (file.startsWith('tests/runtime/loader/')) scopes.add('loader');
   else if (file.startsWith('tests/runtime/organizer/')) scopes.add('organizer');
   else if (file.startsWith('tests/runtime/')) runAll = true;
 }
