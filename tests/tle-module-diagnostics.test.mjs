@@ -29,7 +29,7 @@ assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.relea
 
 const testManifestRoute = core.match(/const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ '([^']+)'/);
 assert.ok(testManifestRoute, 'Test Core must declare its Test module manifest route.');
-assert.equal(testManifestRoute[1], 'main/modules/test.json',
+assert.equal(testManifestRoute[1], 'integration/phase-3.6.3-scroll-bottom-20261130/modules/test.json',
   'Test Core must not pin the Test module manifest to a historical Commit.');
 assert.doesNotMatch(core, /moduleChannel !== 'test' \|\| root\.dataset\.loading/);
 assert.match(core, /void refreshModuleHealth\(\);\s*updateGalleryHomeVersionLabel\(\)/);

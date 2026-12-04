@@ -1,6 +1,6 @@
 # TLE 模块系统 · 当前架构与维护指南
 
-> 文档基准：2026-12-04。本文描述 Stable Core v0.3.369 与 Test Core v0.3.372 现状，以及 Organizer 工作区拆分的 Test 候选；模块版本、不可变源码 Commit、SHA-256 与字节数以对应 Manifest 为准。
+> 文档基准：2026-12-05。本文描述 Stable Core v0.3.369 与 Test Core v0.3.374 候选；模块版本、不可变源码 Commit、SHA-256 与字节数以对应 Manifest 为准。
 
 ## 1. 当前正式状态
 
@@ -36,13 +36,13 @@ Stable API v2 当前发布 **9 个模块**：
 
 ### Test 通道
 
-当前已发布 Test Core 为 **v0.3.372**，Test Loader 为 **0.3.8**。本分支尚未发布新的 Core 候选；Test Manifest 有 13 个条目：9 个正式模块的测试清单，以及 4 个 Test-only 项目：
+当前 Test Core 候选为 **v0.3.374**，Test Loader 为 **0.3.8**。Test Manifest 有 13 个条目：9 个正式模块的测试清单，以及 4 个 Test-only 项目：
 
 - `avatar.hd`：HD Avatar 独立试点；正式版仍保留 Core 内置实现，不代表它已进入 Stable。
 - `core.services-smoke`：Core Services API 的无 UI 自动化冒烟测试模块，不进入 Stable。
 - `organizer.resources`：Organizer Resources 1.3.1，承载资源分组与备份、背景图片目录/删除、角色聊天文件管理、三栏工作区及其模块内样式；当前仅为 Test 候选，尚未晋升 Stable。\n- `organizer`：整理侠父模块，协调 `organizer.resources` 与 `organizer.content` 的 API 和工作区生命周期；当前仅为 Test 候选。
 
-Test 清单：[`modules/test.json`](./test.json)。
+Test 清单源码：[`modules/test.json`](./test.json)。发布时由 Test 发布流程同步到 Test Loader 兼容分支：`integration/phase-3.6.3-scroll-bottom-20261130/modules/test.json`。Test Core 从该 Test 专用地址读取清单，不依赖尚未合并的 `main`，也不修改 Stable 清单。
 
 **Test Manifest 中出现一个模块，不等于它已正式发布。** Stable 与 Test 使用不同清单和更新通道；Test 候选不得被当作 Stable 发布依据。
 
@@ -50,7 +50,7 @@ Test 清单：[`modules/test.json`](./test.json)。
 
 - `modules/stable-v2.json`：Core v0.3.315 及之后版本使用的正式清单。
 - `modules/stable.json`：为 Core v0.3.313 及更早版本保留的旧版 Stable 清单，不应为了“统一”而删除或改写。
-- `modules/test.json`：Test 通道清单。
+- `modules/test.json`：Test 通道清单源码；远程 Test 运行时清单由发布流程同步至固定 Test Loader 兼容分支。
 - `modules/manifest.schema.json`：Manifest 结构定义。
 
 ## 2. 模块边界与 Core 职责

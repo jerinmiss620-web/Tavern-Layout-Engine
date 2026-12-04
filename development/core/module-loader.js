@@ -43,7 +43,7 @@ export function createModuleLoader(options = {}) {
 
   const manifestUrl = String(options.manifestUrl || (
     channel === 'test'
-      ? ROOT + 'main/modules/test.json'
+      ? ROOT + 'integration/phase-3.6.3-scroll-bottom-20261130/modules/test.json'
       : ROOT + 'main/modules/stable-v2.json'
   ));
 

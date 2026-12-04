@@ -21,6 +21,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OWNER = 'jerinmiss620-web';
 const REPO = 'Tavern-Layout-Engine';
 const REMOTE = process.argv.includes('--remote');
+const TEST_COMPAT_BRANCH = 'integration/phase-3.6.3-scroll-bottom-20261130';
 
 const legacyFiles = {
   'releases/v0.3.204/TLE.js': 'tests/fixtures/legacy/core-v0.3.204.js',
@@ -206,8 +207,8 @@ assert.ok(tleBytes.toString('utf8').includes('const coreModuleServices = Object.
 assert.ok(tleBytes.toString('utf8').includes("services: coreModuleServices,"));
 const testManifestRoute = tleBytes.toString('utf8').match(/const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ '([^']+)'\s*:\s*ROOT \+ 'main\/modules\/stable-v2\.json';/);
 assert.ok(testManifestRoute, 'Test Core must declare an explicit Test module manifest route.');
-assert.equal(testManifestRoute[1], 'main/modules/test.json',
-  'Test Core must read the current Test manifest, not a frozen historical Commit.');
+assert.equal(testManifestRoute[1], TEST_COMPAT_BRANCH + '/modules/test.json',
+  'Test Core must read the separately published Test module manifest from the Test Loader compatibility branch.');
 assert.ok(tleBytes.toString('utf8').includes('TLE_SESSION_PAGE_REGISTRY_START'));
 assert.ok(tleBytes.toString('utf8').includes('sessionPageRegistry.core.mountUI(panel'));
 assert.ok(tleBytes.toString('utf8').includes("'session-pages': sessionPageRegistry.service"));
@@ -274,6 +275,11 @@ assert.ok(tleSource.includes('buttonReceivesHit'));
 // into newer Test candidates.
 
 if (REMOTE) {
+  const remoteModuleManifestUrl = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${TEST_COMPAT_BRANCH}/modules/test.json?_tle=${Date.now()}`;
+  const remoteModuleManifestResponse = await fetch(remoteModuleManifestUrl, { redirect: 'error', cache: 'no-store' });
+  assert.equal(remoteModuleManifestResponse.status, 200, 'Remote Test module manifest fetch failed');
+  assert.equal(await remoteModuleManifestResponse.text(), readText('modules/test.json'),
+    'Remote Test module manifest differs from the locally verified Test manifest.');
   await checkRemoteSource(release.source_url, release.sha256, release.size_bytes, 'TLE release');
   await checkRemoteSource(loaderRelease.source_url, loaderRelease.sha256, loaderRelease.size_bytes, 'Loader release');
   for (const entry of moduleManifest.modules) {

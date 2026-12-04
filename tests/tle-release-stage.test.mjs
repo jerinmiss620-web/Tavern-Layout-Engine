@@ -19,7 +19,7 @@ const read = (base, path) => readFileSync(join(base, path), 'utf8');
 const plan = JSON.parse(read(root, 'release-plan.json'));
 const originalDevelopment = read(root, 'development/organizer/TLE.js');
 const testModuleManifestRoot = "const ROOT = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';";
-const testModuleManifestPath = "ROOT + 'main/modules/test.json'";
+const testModuleManifestPath = "ROOT + 'integration/phase-3.6.3-scroll-bottom-20261130/modules/test.json'";
 const usesCanonicalTestManifest = source => source.includes(testModuleManifestRoot)
   && /const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ 'main\/modules\/test\.json'/.test(source);
 assert.ok(usesCanonicalTestManifest(originalDevelopment),
@@ -132,7 +132,7 @@ try {
   const testManifestRoutes = [...development.matchAll(/const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ '([^']+)'/g)];
   assert.equal(testManifestRoutes.length, 1,
     'Core versioning must keep exactly one explicit Test module manifest route');
-  assert.equal(testManifestRoutes[0][1], 'main/modules/test.json',
+  assert.equal(testManifestRoutes[0][1], 'integration/phase-3.6.3-scroll-bottom-20261130/modules/test.json',
     'Core versioning must preserve the current Test manifest URL');
   assert.equal(installer.content, candidate, 'the disabled candidate backup installer must embed the exact Core');
   assert.equal(installer.enabled, false, 'candidate backup installers must remain disabled');

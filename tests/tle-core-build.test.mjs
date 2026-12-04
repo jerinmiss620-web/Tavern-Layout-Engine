@@ -33,7 +33,7 @@ function coreVersion(source, label) {
 function assertTestManifestRoute(source, label) {
   const match = source.match(/const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ '([^']+)'\s*:\s*ROOT \+ 'main\/modules\/stable-v2\.json';/);
   assert.ok(match, label + ': explicit Test module manifest route must exist');
-  assert.equal(match[1], 'main/modules/test.json',
+  assert.equal(match[1], 'integration/phase-3.6.3-scroll-bottom-20261130/modules/test.json',
     label + ': Test Core must not pin a historical module manifest Commit');
 }
 

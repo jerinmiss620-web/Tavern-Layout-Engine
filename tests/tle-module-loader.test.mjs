@@ -6,7 +6,7 @@ import { createModuleKernel } from '../development/core/module-kernel.js';
 import { createModuleLoader } from '../development/core/module-loader.js';
 
 const ROOT = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
-const MANIFEST_URL = ROOT + 'integration/phase-3.2.1-session-floor-20261129/modules/test.json';
+const MANIFEST_URL = ROOT + 'integration/phase-3.6.3-scroll-bottom-20261130/modules/test.json';
 let databaseSequence = 0;
 
 function moduleSource(version, shouldFail = false) {
@@ -128,8 +128,8 @@ test('integration branch manifests are accepted only by the Test channel', () =>
   kernel.destroy();
 });
 
-test('mutable main manifests bypass stale CDN caches', async () => {
-  const manifestUrl = ROOT + 'main/modules/test.json';
+test('mutable Test compatibility manifests bypass stale CDN caches', async () => {
+  const manifestUrl = ROOT + 'integration/phase-3.6.3-scroll-bottom-20261130/modules/test.json';
   const requests = [];
   const currentSource = moduleSource('1.1.0');
   const currentEntry = makeEntry('module.a', '1.1.0', currentSource, 'a'.repeat(40));
@@ -174,7 +174,7 @@ test('mutable main manifests bypass stale CDN caches', async () => {
   assert.equal(requests.some(url => /@main\/modules\/test\.json/.test(url)), false,
     'A successful GitHub Raw manifest fetch must not be shadowed by a stale CDN response');
   assert.equal(kernel.get('module.a')?.version, '1.1.0',
-    'The module loader must activate the version from the fresh main-branch manifest');
+    'The module loader must activate the version from the fresh Test compatibility manifest');
 
   loader.destroy();
   kernel.destroy();

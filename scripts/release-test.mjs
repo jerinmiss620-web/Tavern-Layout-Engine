@@ -209,6 +209,17 @@ function syncCompatibilityFeed(manifest) {
       gitAt(worktree, 'commit', '-m', 'release(test): publish Core v' + manifest.latest_version + ' compatibility feed');
     }
     syncTestFeedCompat({ cwd: worktree, mainRef: 'origin/main' });
+
+    // The Test Core reads a mutable Test-only module manifest from this same
+    // compatibility branch. Never publish Test module pins to main or Stable.
+    const moduleManifestPath = join(worktree, 'modules/test.json');
+    const candidateModuleManifest = read('modules/test.json');
+    const currentModuleManifest = readFileSync(moduleManifestPath, 'utf8');
+    if (currentModuleManifest !== candidateModuleManifest) {
+      writeFileSync(moduleManifestPath, candidateModuleManifest);
+      gitAt(worktree, 'add', 'modules/test.json');
+      gitAt(worktree, 'commit', '-m', 'release(test): publish module manifest for Core v' + manifest.latest_version);
+    }
     gitAt(worktree, 'push', 'origin', 'HEAD:refs/heads/' + COMPAT_BRANCH);
   } finally {
     try { git('worktree', 'remove', '--force', worktree); } catch {}
@@ -228,6 +239,11 @@ async function verifyRemoteFeed(manifest) {
   assert.equal(remoteManifest.latest_version, manifest.latest_version);
   assert.equal(remoteManifest.release.sha256, manifest.release.sha256);
   assert.equal(remoteManifest.release.size_bytes, manifest.release.size_bytes);
+  const remoteModuleManifest = await fetchText(
+    RAW + COMPAT_BRANCH + '/modules/test.json?_tle=' + Date.now(),
+  );
+  assert.equal(remoteModuleManifest, read('modules/test.json'),
+    'Remote Test module manifest differs from the immutable candidate branch input.');
   const remoteSource = await fetchText(remoteManifest.release.source_url);
   assert.equal(Buffer.byteLength(remoteSource, 'utf8'), remoteManifest.release.size_bytes);
   assert.equal(createHash('sha256').update(remoteSource, 'utf8').digest('hex'), remoteManifest.release.sha256);

@@ -848,7 +848,7 @@
   
     const manifestUrl = String(options.manifestUrl || (
       channel === 'test'
-        ? ROOT + 'main/modules/test.json'
+        ? ROOT + 'integration/phase-3.6.3-scroll-bottom-20261130/modules/test.json'
         : ROOT + 'main/modules/stable-v2.json'
     ));
   
@@ -17978,7 +17978,7 @@ function createTLEGalleryHome(window, document) {
   const moduleChannel = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__?.channel === 'test' ? 'test' : 'stable';
   const ROOT = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
   const moduleManifestUrl = moduleChannel === 'test'
-    ? ROOT + 'main/modules/test.json'
+    ? ROOT + 'integration/phase-3.6.3-scroll-bottom-20261130/modules/test.json'
     : ROOT + 'main/modules/stable-v2.json';
   const moduleLoader = TLEModuleLoaderBundle.createModuleLoader({
     kernel: moduleKernel,
