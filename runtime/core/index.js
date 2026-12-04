@@ -525,10 +525,13 @@ export function createSurfaceCoordinator(options = {}) {
 
 function createUIRoot(options = {}) {
   const document = options.document;
+  const rootId = String(options.rootId || 'tle-v3-root');
+  if (!/^[a-z][a-z0-9-]{0,95}$/.test(rootId)) throw new Error('[TLE UI Root] 无效根节点 ID。');
   if (!document?.createElement || !document.body) throw new Error('[TLE UI Root] 需要完整的宿主 document。');
-  if (document.getElementById('tle-v3-root')) throw new Error('[TLE UI Root] 检测到重复的 TLE v3 根节点。');
+  if (document.getElementById(rootId)) throw new Error('[TLE UI Root] 检测到重复的 TLE v3 根节点：' + rootId);
   const root = document.createElement('div');
-  root.id = 'tle-v3-root';
+  root.id = rootId;
+  root.hidden = options.hidden === true;
   root.dataset.tleRuntimeRoot = '3';
   const slots = new Map();
   for (const name of ['navigation', 'information-station', 'workspace', 'overlay']) {
@@ -623,7 +626,11 @@ export function createTLECoreRuntime(options = {}) {
   const hostWindow = options.hostWindow || null;
   const hostDocument = options.hostDocument || hostWindow?.document || null;
   const surfaces = createSurfaceCoordinator({ document: hostDocument });
-  const uiRoot = createUIRoot({ document: hostDocument });
+  const uiRoot = createUIRoot({
+    document: hostDocument,
+    rootId: options.rootId || 'tle-v3-root',
+    hidden: options.staged === true,
+  });
   const uiRouter = createUIRouter();
   const services = { ...(options.services || {}), 'ui-root': uiRoot, 'ui-router': uiRouter, 'ui-surface': surfaces };
   if (options.hostAdapter) services.host = options.hostAdapter;
@@ -640,6 +647,12 @@ export function createTLECoreRuntime(options = {}) {
   });
   const state = { destroyed: false };
   let closed = false;
+  function activate() {
+    if (closed || state.destroyed) throw new Error('[TLE Core] 已销毁的 Core 不能激活。');
+    uiRoot.root.hidden = false;
+    uiRoot.root.dataset.tleActive = 'true';
+    return true;
+  }
   async function destroy() {
     if (closed) return true;
     closed = true;
@@ -650,6 +663,7 @@ export function createTLECoreRuntime(options = {}) {
   return Object.freeze({
     version: runtime.version, apiVersion: runtime.apiVersion, remoteLoaderManaged: true,
     ready: Promise.resolve(true), state, hostWindow, hostDocument,
+    activate,
     register: runtime.register, start: runtime.start, stop: runtime.stop,
     startAll: runtime.startAll, stopAll: runtime.stopAll, emit: runtime.emit,
     getStatus: runtime.getStatus, destroy,
