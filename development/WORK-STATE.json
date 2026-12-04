@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-04T17:12:30.278Z",
+  "updated_at": "2026-12-04T18:34:27.079Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "organizer-workspace-20261204",
   "task": "Move the three-pane Organizer resource workspace into organizer.resources and introduce the Organizer parent module",
   "branch": "feat/organizer-workspace-module-20261204",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "recorded_at_commit": "a9e236168de1ae19d46fa98305f8b17f1e50c092",
-  "phase": "test-candidate-published",
-  "status": "awaiting-st-tt-acceptance",
+  "recorded_at_commit": "65767646e13be0975d873d228f9faf2634623abb",
+  "phase": "organizer-click-regression-recovery",
+  "status": "ci-failing-browser-harness-correction-in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/120",
-  "ci": "PR #120 full CI run 47383975580 passed on current documentation/source head a9e236168de1ae19d46fa98305f8b17f1e50c092. Test release workflow 47382869718 passed and remotely verified Test Core v0.3.374, Test Loader 0.3.8, the immutable Core bytes, and the 13-entry Test module manifest.",
+  "ci": "当前分支 HEAD 65767646e13be0975d873d228f9faf2634623abb 的 Push run 47396935060 与 PR run 47396943703 均失败于 Organizer workspace Chromium interaction regression；失败断言 tests/organizer-browser.mjs:154，Find/Replace aria-pressed 实际 false。此前 2a718f6 的 CI PASS 不能代表当前 HEAD。",
   "completed": [
     "Moved the three-pane Organizer resource workspace controller, interactions, child pages and owned responsive styles into organizer.resources@1.3.1",
     "Added organizer@1.0.0 parent module coordinating organizer.resources and organizer.content with lifecycle cleanup",
@@ -24,14 +24,21 @@
     "Published and remotely byte-verified the 13-entry Test module manifest, including organizer.resources@1.3.1 and organizer@1.0.0, on the dedicated Test compatibility branch",
     "Test Loader 0.3.8 remote verification passed; no Loader replacement was required",
     "Stable Core 0.3.369, Stable Loader 0.3.9, Stable API v2 manifest and Permanent Bootstrap 1.0.6 remain unchanged",
-    "Verified feat/organizer-workspace-extraction-20261204 is an obsolete divergent predecessor: its Test manifest pins organizer.resources 1.2.0, it has no associated open PR, and it is not part of PR #120"
+    "Verified feat/organizer-workspace-extraction-20261204 is an obsolete divergent predecessor: its Test manifest pins organizer.resources 1.2.0, it has no associated open PR, and it is not part of PR #120",
+    "Recovered the exact current branch/PR state from GitHub: HEAD 65767646, PR #120 Draft, 22 commits ahead of main and 0 behind.",
+    "Audited the ten most recent failed Push CI runs; all fail in the same Organizer workspace Chromium interaction step, not in npm test or module build.",
+    "Classified historical browser-fixture failures: synthetic toggle visibility assertion, repeated retry-notice timeouts, missing hostCaptureClicks getter, and current overbroad host capture interception.",
+    "Confirmed latest line-154 failure: the browser fixture stops propagation for every click under #top-settings-holder, so Find/Replace never reaches its button listener; production switchOrganizerView code itself sets aria-pressed correctly.",
+    "Corrected the browser fixture to use the same window-capture ordering as Core and scope the simulated host interception to the Organizer drawer toggle/label only."
   ],
   "pending": [
-    "Install Test Core v0.3.374 through Test Loader 0.3.8 and complete real Organizer acceptance in both ST and TT",
-    "After explicit user acceptance, merge PR #120",
-    "After PR #120 merges, rebase PR #123 onto updated main, add focused-test mapping for organizer@1.0.0 and rerun full CI"
+    "Run the corrected Organizer Chromium regression and full PR CI; do not rerun the earlier failed attempts individually.",
+    "After CI passes, build and remotely verify a new immutable Test Core candidate containing the post-v0.3.374 Organizer click fix; never overwrite v0.3.374.",
+    "Install the new Test candidate on ST and TT and complete real-device acceptance for opening the Organizer drawer, Resources/Chats/Find-Replace tabs, grouping, backup/restore, background catalog/deletion, chat-file management and responsive layout.",
+    "After explicit user acceptance, merge PR #120.",
+    "After PR #120 merges, rebase PR #123 onto updated main, add focused-test mapping for organizer@1.0.0 and rerun full CI."
   ],
-  "next_step": "Install Test Core v0.3.374 through Test Loader 0.3.8 in ST and TT; verify Organizer resource workspace, find/replace, grouping, backup/restore, background-image management, character chat-file management and responsive layout. Keep PR #120 Draft until explicit acceptance.",
+  "next_step": "Push the corrected browser fixture as one checkpoint, then inspect its single CI run. If full CI passes, create the next immutable Test Core candidate (expected v0.3.375) for ST/TT acceptance. v0.3.374 is already installed on both environments and predates the later click-interception fix.",
   "guardrails": [
     "Do not install Test Core v0.3.373: it is an immutable superseded artifact with the previous main-branch module-manifest route; current Test feed points to v0.3.374",
     "Do not overwrite or republish immutable Test Core artifacts",
@@ -42,6 +49,109 @@
     "Do not promote Organizer modules or Core to Stable before real ST and TT acceptance",
     "Do not merge PR #120 until the user explicitly accepts the Test-only module/Core changes",
     "After PR #120 merges, rebase PR #123 and add the Organizer parent module test mapping before considering it merge-ready",
-    "Do not merge or cherry-pick feat/organizer-workspace-extraction-20261204; its old organizer.resources 1.2.0 manifest and divergent history are superseded by PR #120"
-  ]
+    "Do not merge or cherry-pick feat/organizer-workspace-extraction-20261204; its old organizer.resources 1.2.0 manifest and divergent history are superseded by PR #120",
+    "Do not treat Test Core v0.3.374 as containing commits after the earlier validated source head; the user has already tested it on ST and TT and reported the Organizer entry did not open.",
+    "Do not overwrite immutable Test Core v0.3.374; build a new version for the branch's later click-interception fix.",
+    "Do not merge PR #120 or promote Organizer modules/Core to Stable before explicit ST and TT acceptance.",
+    "Do not merge or cherry-pick feat/organizer-workspace-extraction-20261204."
+  ],
+  "current_head": "65767646e13be0975d873d228f9faf2634623abb",
+  "device_acceptance": {
+    "test_core": "0.3.374",
+    "test_loader": "0.3.8",
+    "environments": [
+      "ST",
+      "TT"
+    ],
+    "modules_running": 13,
+    "organizer_resources": "1.3.1",
+    "organizer_parent": "1.0.0",
+    "observed_issue": "在 ST 与 TT 中点击整理侠入口没有打开工作区；当前 v0.3.374 测试产物早于分支后续入口拦截修复。"
+  },
+  "ci_audit": {
+    "audited_head": "65767646e13be0975d873d228f9faf2634623abb",
+    "latest_push_run": 47396935060,
+    "latest_pr_run": 47396943703,
+    "failing_step": "Organizer workspace Chromium interaction regression",
+    "latest_assertion": {
+      "file": "tests/organizer-browser.mjs",
+      "line": 154,
+      "expected": "true",
+      "actual": "false",
+      "meaning": "Find/Replace tab click did not reach its target listener in the browser fixture."
+    },
+    "earlier_failures": [
+      {
+        "run": 47390948955,
+        "commit": "456aad6c",
+        "line": 99,
+        "kind": "fixture_visibility_assertion",
+        "detail": "Playwright considered the synthetic drawer toggle invisible; later test changed to dispatch the actual DOM click."
+      },
+      {
+        "run": 47391368159,
+        "commit": "f8dc3a10",
+        "line": 265,
+        "kind": "retry_path_timeout",
+        "detail": "30-second wait for [data-organizer-retry] timed out."
+      },
+      {
+        "run": 47392408339,
+        "commit": "0a7bd162",
+        "line": 268,
+        "kind": "retry_path_timeout",
+        "detail": "30-second wait for [data-organizer-retry] timed out."
+      },
+      {
+        "run": 47392735907,
+        "commit": "cb081fe6",
+        "line": 269,
+        "kind": "retry_path_timeout",
+        "detail": "30-second wait for [data-organizer-retry] timed out."
+      },
+      {
+        "run": 47393025682,
+        "commit": "94778f3a",
+        "line": 269,
+        "kind": "retry_path_timeout",
+        "detail": "30-second wait for [data-organizer-retry] timed out."
+      },
+      {
+        "run": 47393361700,
+        "commit": "4591be20",
+        "line": 271,
+        "kind": "retry_path_timeout",
+        "detail": "30-second wait for [data-organizer-retry] timed out."
+      },
+      {
+        "run": 47395704317,
+        "commit": "f922b5ca",
+        "line": 271,
+        "kind": "retry_path_timeout",
+        "detail": "30-second wait for [data-organizer-retry] timed out."
+      },
+      {
+        "run": 47396091856,
+        "commit": "333c85dc",
+        "line": 118,
+        "kind": "fixture_missing_property",
+        "detail": "hostCaptureClicks was undefined in the test harness; later harness version exposes the getter."
+      },
+      {
+        "run": 47396499151,
+        "commit": "a325538e",
+        "line": 154,
+        "kind": "fixture_event_blocked",
+        "detail": "Find/Replace aria-pressed stayed false."
+      },
+      {
+        "run": 47396935060,
+        "commit": "65767646",
+        "line": 154,
+        "kind": "fixture_event_blocked",
+        "detail": "Same assertion as the preceding run."
+      }
+    ],
+    "classification": "npm test and earlier validation steps pass on the latest run; the only failed step is the Chromium Organizer browser fixture. The latest failure is caused by the fixture's top-settings-holder capture listener calling stopPropagation for every descendant click, which prevents panel tab listeners from running. Core's switchOrganizerView updates aria-pressed correctly when invoked. This is a test-fixture defect, not evidence of a Resources-module logic failure."
+  }
 }

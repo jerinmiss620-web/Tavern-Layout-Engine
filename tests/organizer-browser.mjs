@@ -81,10 +81,17 @@ organizerLabel.className='tle-drawer-label'; organizerLabel.textContent='整理�
 organizerLabel.style.display='block'; organizerLabel.style.cursor='pointer';
 state.organizerEntry.appendChild(organizerLabel);
 let hostCaptureClicks=0;
-document.addEventListener('click',event=>{if(handleOrganizerNavigationClick(event))return;},{capture:true});
+// Match Core's production ordering: consume only Organizer navigation clicks
+// at window capture, before the host's ancestor-level drawer handler runs.
+window.addEventListener('click',handleOrganizerNavigationClick,{capture:true});
 document.querySelector('#top-settings-holder').addEventListener('click',event=>{
- if(event.target.closest('#tle-organizer-entry')) hostCaptureClicks++;
- event.stopPropagation();
+ const target=event.target?.nodeType===1?event.target:event.target?.parentElement;
+ // The host interception applies to the drawer toggle/label, not every control
+ // inside the drawer. A blanket stopPropagation here would make the panel inert.
+ if(target?.closest('#tle-organizer-entry > .drawer-toggle, #tle-organizer-entry > .tle-drawer-label')){
+  hostCaptureClicks++;
+  event.stopPropagation();
+ }
 },{capture:true});
 window.harness={
  get content(){return quickPanel?.content||null;},
