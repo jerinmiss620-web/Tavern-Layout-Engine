@@ -225,14 +225,14 @@
     {
       "id": "organizer.resources",
       "name": "Organizer Resources",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "api_version": 2,
       "settings_schema_version": 1,
-      "source_commit": "f9f28b0fc9ba944ec907d69282275a52e315e521",
+      "source_commit": "a6ac0cba20aa49160de8452e21217b8bccd8d97b",
       "source_path": "modules/src/organizer-resources.js",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f9f28b0fc9ba944ec907d69282275a52e315e521/modules/src/organizer-resources.js",
-      "sha256": "6de6b440c58535f0f5ccbe9fca66968223bd3cfa7474d306fc2fb8a876f6b4e5",
-      "size_bytes": 28125,
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a6ac0cba20aa49160de8452e21217b8bccd8d97b/modules/src/organizer-resources.js",
+      "sha256": "7a162eddcaa9328735c5df5846babc80780873c43c6f021a3e369e61d8019198",
+      "size_bytes": 36531,
       "parent_id": null,
       "dependencies": [],
       "permissions": [
@@ -242,5 +242,5 @@
       "enabled_by_default": true
     }
   ],
-  "notes": "12 个模块：9 个生产模块与 3 个 Test-only 模块（HD Avatar、Core Services Smoke、Organizer Resources）。Organizer Resources 1.0.0 将背景图片管理和角色聊天文件批量管理移出 Core；Stable API v2 不变。Test Loader 0.3.8 使用独立测试通道。"
+  "notes": "12 个模块：9 个生产模块与 3 个 Test-only 模块（HD Avatar、Core Services Smoke、Organizer Resources）。Organizer Resources 1.1.0 在 1.0.0 的背景图片和角色聊天文件管理基础上，接管整理侠分组数据读取、保存、v1→v2 迁移、备份校验、导入导出数据封装与诊断摘要；仍为 Test-only。Stable API v2 不变。Test Loader 0.3.8 使用独立测试通道。"
 }
