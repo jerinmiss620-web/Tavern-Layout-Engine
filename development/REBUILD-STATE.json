@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "bootstrap-loader-compatibility-verified-storage-inventory-complete",
+  "phase": "storage-inventory-migration-registry-and-core-lifecycle-verified",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -37,13 +37,17 @@
     "Rebuilt Loader Runtime v1.0.0 and Core candidate v0.3.377; candidate Core version is higher than the existing Stable/Test releases to preserve monotonic update checks.",
     "Added an integration test that executes the unchanged Permanent Bootstrap 1.0.6 against rebuilt Loader/Core bundles, including Loader manifest validation, Core manifest validation, startup readiness, LKG write and Core health checks.",
     "Completed static inventory of current Stable Core/module localStorage, sessionStorage, IndexedDB, host accountStorage and TT ABI v2 extension-store records; documented non-destructive migration requirements in development/REBUILD-STORAGE-INVENTORY.md.",
-    "Incremental CI passed for Organizer (7 tests), Navigation (1 test), Information Station (1 test), Loader (11 tests including Bootstrap integration), plus their isolated package builds."
+    "Incremental CI passed for Organizer (7 tests), Navigation (1 test), Information Station (1 test), Loader (11 tests including Bootstrap integration), plus their isolated package builds.",
+    "Implemented the read-only storage inventory service: allowlisted local/session/account key presence, separate legacy and Core v3 settings counts, known IndexedDB object-store counts, and privacy-preserving unclassified database counts; no raw values, record contents, Blob bytes or TT backup data are returned.",
+    "Strengthened the schema-versioned migration registry: dry-run plans remain read-only; execution requires explicit confirmation, post-migration source/target presence checks, explicit source-retention and target-readback attestations, and a verified marker written only after those checks. No production migration is registered or executed.",
+    "Separated package enabled state from lifecycle state in Core API v3; disabled packages report inactive, Core startAll respects persisted enabled state, and Package Updater now updates and restores enabled state transactionally.",
+    "Core incremental CI passed 21/21 tests and built Core v0.3.377 in isolation; Loader incremental CI passed 11/11 tests including immutable Bootstrap 1.0.6 integration."
   ],
   "pending": [
-    "Implement a read-only storage inventory/diagnostic service and schema-versioned, idempotent migration adapters. Preserve every original key/database/table until destination read-back and ST/TT acceptance succeed.",
-    "Complete Core v3 service contracts for chat context, session pages, resource catalog, quick UI, native navigation, settings and event subscriptions using source-verified ST/TT capabilities.",
+    "Complete source-verified Core v3 host service contracts for chat/session identity, native resource catalogs and deletion, quick UI, navigation, settings and event subscriptions, with separate ST/TT contract tests.",
     "Port the remaining feature packages individually: Session Parent, Session Companion, Session Floor, Session Mask, Session Shortcuts, Organizer Resources, Organizer Content, Gallery Home, Chat Fade and Scroll Bottom.",
-    "Implement the complete remote package manifest/loader orchestration for Core API v3 modules, including per-package LKG, rollback and independent enable/disable.",
+    "Register owner-specific, schema-versioned migration adapters alongside each ported package. Preserve old keys/databases and do not execute production migrations before ST/TT acceptance.",
+    "Complete remote package manifest/loader orchestration for Core API v3 modules, including per-package LKG, rollback and independent enable/disable.",
     "Add browser-level acceptance coverage for real ST and TT DOM, native theme selection, drawer lifecycle, chat lifecycle and TT mobile constraints.",
     "Only after feature parity and explicit ST/TT acceptance, prepare a release plan; do not change Stable pointers or promote any candidate before then."
   ],
@@ -57,8 +61,8 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "Implement the read-only storage inventory service and migration registry from development/REBUILD-STORAGE-INVENTORY.md. Start with exact-key discovery and dry-run reports; do not copy, rename, overwrite or delete any legacy record until its owner-specific migration has a read-back test.",
-  "latest_verified_commit": "9b129a228b2bcb10027eada2c7d89817b517aead",
+  "next_step": "Map the remaining ST/TT host capabilities from the current stable source implementations, then implement the Core v3 host-service contract and negative tests. Do not port features against guessed APIs.",
+  "latest_verified_commit": "e19d55b3676853b2e0935e4c1cae5a392f4f7cf1",
   "current_rebuild_candidates": {
     "core": "0.3.377",
     "loader": "1.0.0",
