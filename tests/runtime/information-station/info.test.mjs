@@ -12,7 +12,7 @@ test('information station is independent, reads Core providers and activates onl
   const win = dom.window;
   const core = createTLECoreRuntime({
     hostWindow: win, hostDocument: win.document,
-    hostAdapter: { hostWindow: win, hostDocument: win.document }, version: '0.1.0',
+    hostAdapter: { hostWindow: win, hostDocument: win.document }, version: '0.3.377',
   });
   let navigation;
   let info;
