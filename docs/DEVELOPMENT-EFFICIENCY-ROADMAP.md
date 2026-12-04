@@ -88,33 +88,29 @@ Exit criteria:
 - Every currently published module has an explicit mapping or an explicit “not independently testable yet” status.
 - No module test is silently omitted because a mapping is absent.
 
-### Phase 1 — Build the module-level local test runner
+### Phase 1 — Module-level local test runner
 
-**Priority: first implementation phase.**
+**Status: implemented in PR #123; exact-head CI passed.**
 
-Deliverables:
-- A standard command interface, for example:
-  - `npm run test:module -- organizer.resources`
-  - `npm run test:module -- organizer.content`
-  - `npm run test:module -- session.floor`
-  - `npm run test:changed`
-- A registry-backed runner that invokes only the selected module's existing focused tests plus explicitly declared dependency/contract tests.
-- Clear output listing tests executed, tests intentionally skipped and why, duration, and exit status.
-- Explicit errors for unknown module IDs, missing test mappings or unresolved dependencies.
-- Lifecycle assertions where applicable: initialization, public API shape, AbortSignal teardown, event/listener cleanup, DOM/style cleanup and resource release.
+Deliverables completed:
+- Added `npm run test:module -- <module-id>` and `npm run test:module -- --list`.
+- Added the machine-readable registry `development/module-test-registry.json`.
+- The runner invokes only the selected module's registered focused tests plus explicitly declared contract tests; it does not build Core or run the full suite.
+- The runner validates module IDs, Test manifest source paths, source/test file existence, duplicate mappings and normalized repository-relative paths. Unknown or incomplete mappings fail closed.
+- Tests run sequentially and fail fast, reporting the exact failing file and exit code.
+- `scripts/test.mjs` now routes registered pilot module tests through the same runner and skips them in the generic test loop, so the full suite does not execute them twice.
 
-Pilot modules:
-1. `organizer.resources`
-2. `organizer.content`
-3. `session.floor`
+Pilot mappings:
+1. `organizer.resources`: module behavior + Core/module boundary contract.
+2. `organizer.content`: module factory and lifecycle teardown. The legacy batch content controller remains Core-owned and is not falsely labelled as an independent module test.
+3. `session.floor`: module integration + Hidden Floor Guard + Module Kernel and Session Page Registry contract tests.
 
-Do not rewrite working tests merely to make them look uniform. Wrap/reuse them first.
+Verification:
+- Runner unit tests cover selected-plan resolution, unknown modules, manifest/source mismatch, duplicate/invalid/missing paths, actual focused execution and fail-fast behavior.
+- Full regression workflow passed on exact PR #123 head `db9a63b41766b7515ca8f3a5430ae5d684d28b2f`: [run 47353181322](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47353181322) and [run 47353170375](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47353170375).
+- PR #123 is Draft, one clean commit and five changed files: https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/123.
 
-Exit criteria:
-- Each pilot can be tested through one standard command.
-- The command does not invoke the full `npm test` suite.
-- A failed focused test exits non-zero and identifies the failing file.
-- An unregistered module fails explicitly rather than reporting a false pass.
+Exit criteria met for the three pilot modules. This phase does not yet provide changed-path selection in CI; that is Phase 2.
 
 ### Phase 2 — Make CI select tests from the real change impact
 
@@ -290,8 +286,8 @@ The checkpoint is a recovery aid, not a claim that network or chat interruptions
 
 ## 8. Current status and next action
 
-**Current status:** baseline reviewed and plan recorded; implementation has not started.
+**Current status:** Phase 0 baseline review completed. Phase 1 module test registry and focused runner are implemented in PR #123 and pass exact-head CI. PR #123 remains Draft and unmerged.
 
 **PR #120:** remains Draft and unmerged. Latest verified head is `21d08d83673d52a5838b6fd774f13a7cb7abdd57`; Actions run [47338647167](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47338647167) passed on that exact head. This is CI evidence only; ST/TT acceptance is still separate.
 
-**Single next action:** implement Phase 1's module test registry and standard focused test runner. Pilot only `organizer.resources`, `organizer.content` and `session.floor`. Do not change feature behavior, do not publish Core, and do not start a Core-wide refactor as part of this step.
+**Single next action:** implement Phase 2's changed-path impact classifier and selective CI. Pure module changes should run only registered affected module/contract tests; Core, Kernel, Loader, shared contracts, release files and unknown paths must widen to full regression. Test the classifier independently before wiring it into GitHub Actions.
