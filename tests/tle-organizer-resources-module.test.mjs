@@ -95,11 +95,64 @@ window.fetch = async (url, init = {}) => {
   throw new Error('Unexpected request: ' + url);
 };
 
+const workspaceLoads = [];
+const quickUi = {
+  node(tag, className = '', text = '') {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = text;
+    return element;
+  },
+  button(text, action, className = 'menu_button') {
+    const element = this.node('button', className, text);
+    element.type = 'button';
+    element.addEventListener('click', action);
+    return element;
+  },
+  importScript: async () => ({}),
+};
+const resourceCatalog = {
+  getCategories: () => [
+    { id: 'character', title: '角色卡' },
+    { id: 'worldInfo', title: '世界书' },
+    { id: 'preset', title: '预设' },
+    { id: 'reasoning', title: '推理格式' },
+    { id: 'persona', title: 'User 身份' },
+    { id: 'theme', title: 'UI 主题' },
+    { id: 'backgrounds', title: '背景图片' },
+  ],
+  getGroupModules: () => [
+    { id: 'preset', title: '预设' },
+    { id: 'theme', title: 'UI 主题' },
+    { id: 'backgrounds', title: '背景图片' },
+  ],
+  getWorldInfoMeta: () => ({ totalCharacters: characters.length, unloadedCount: 0, unloadedIndices: [] }),
+  listForManagement(id, signal) {
+    workspaceLoads.push({ id, signal });
+    return Promise.resolve(id === 'preset'
+      ? [{ key: 'preset-one', value: 'one', label: 'Preset One', detail: 'test', disabled: false }]
+      : []);
+  },
+  deleteDisabledReason: () => '',
+  deleteForManagement: async () => ({
+    entries: [], removedKeys: [], failed: 0, skipped: 0, reloadAfterThemeDelete: false,
+  }),
+  listThemeItems: () => [],
+  readThemeManagerGroups: () => ({ version: 2, enabled: true, groups: [], map: {} }),
+};
 const module = createOrganizerResourcesModule({
   signal: moduleController.signal,
   host: { window, document },
+  services: {
+    get(name) {
+      if (name === 'quick-ui') return quickUi;
+      if (name === 'resource-catalog') return resourceCatalog;
+      throw new Error('Unexpected Core service: ' + name);
+    },
+  },
 });
-assert.equal(module.api.version, '1.1.0');
+assert.equal(module.api.version, '1.2.0');
+assert.equal(typeof module.api.createWorkspace, 'function');
 assert.equal(module.api.getStatus().activeInstances, 0);
 
 const panelController = new window.AbortController();
@@ -131,6 +184,52 @@ assert.ok(currentEntry);
 assert.equal(currentEntry.querySelector('input').disabled, true,
   'the currently open chat must be protected');
 assert.ok(currentEntry.textContent.includes('当前聊天'));
+
+const organizerPanel = document.createElement('section');
+organizerPanel.innerHTML = `
+  <div class="tle-search-heading">
+    <div class="tle-search-heading-tools"></div>
+  </div>
+  <div class="tle-search-input-wrap"><input class="tle-search-field"><button class="tle-search-clear"></button></div>
+  <div class="tle-organizer-resources"></div>
+`;
+document.body.append(organizerPanel);
+const organizerBody = organizerPanel.querySelector('.tle-organizer-resources');
+const workspacePanelController = new window.AbortController();
+let moduleUnavailableCalls = 0;
+const workspaceCurrent = {
+  node: organizerPanel,
+  body: organizerBody,
+  abort: workspacePanelController,
+  module: 'groups',
+  embedded: true,
+};
+const workspaceController = module.api.createWorkspace({
+  current: workspaceCurrent,
+  body: organizerBody,
+  organizerPanel,
+  isCurrentPanel: () => true,
+  isCoreDestroyed: () => false,
+  getContentApi: () => null,
+  onModuleUnavailable: () => { moduleUnavailableCalls++; },
+});
+assert.equal(typeof workspaceController.load, 'function');
+assert.ok(workspaceCurrent.onSearchInput instanceof Function,
+  'the module-owned workspace must expose the resource search handler to the Core drawer');
+assert.ok(workspaceCurrent.viewTabs?.classList.contains('tle-organizer-tabs'));
+assert.ok(organizerBody.querySelector('.tle-organizer-workspace'));
+assert.ok(organizerBody.querySelector('.tle-organizer-category-pane'));
+assert.ok(organizerBody.querySelector('.tle-organizer-group-pane'));
+assert.ok(organizerBody.querySelector('.tle-organizer-resource-pane'));
+assert.ok(organizerBody.querySelector('.tle-organizer-chat-files-page'));
+assert.ok(organizerBody.querySelector('.tle-organizer-findreplace-page'));
+assert.ok(organizerPanel.querySelector('.tle-organizer-tab[data-organizer-view="resources"]'));
+await Promise.all(workspaceLoads.map(item => Promise.resolve(item.signal)));
+assert.ok(workspaceLoads.some(item => item.id === 'preset' && item.signal !== moduleController.signal),
+  'resource catalog requests must use the workspace-owned AbortSignal, not the module root signal');
+workspaceController.destroy();
+assert.equal(moduleUnavailableCalls, 0,
+  'closing a workspace instance must not be mistaken for the module being stopped');
 
 const oldEntry = [...chatPage.page.querySelectorAll('.tle-quick-item')].find(row => row.textContent.includes('Hero · old-chat'));
 const otherEntry = [...chatPage.page.querySelectorAll('.tle-quick-item')].find(row => row.textContent.includes('Other · another-chat'));
