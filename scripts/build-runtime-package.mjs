@@ -21,7 +21,7 @@ for (const item of selected) {
   const entry = path.resolve(root, item.entry);
   assert.ok(entry.startsWith(packageRoot + path.sep), 'Package entry must stay inside its package root: ' + item.id);
   const result = await build({
-    absWorkingDir: root, entryPoints: [entry], bundle: true, format: 'esm',
+    absWorkingDir: root, entryPoints: [entry], bundle: true, format: item.format || 'esm',
     platform: 'browser', target: ['es2022'], write: false, metafile: true,
     logLevel: 'silent', treeShaking: true,
     ...(item.globalName ? { globalName: item.globalName } : {}),
@@ -31,11 +31,20 @@ for (const item of selected) {
     assert.ok(absoluteInput === packageRoot || absoluteInput.startsWith(packageRoot + path.sep),
       'Package ' + item.id + ' imported code outside its own boundary: ' + input);
     for (const imported of metadata.imports) {
-      assert.equal(imported.external, false,
-        'Runtime package ' + item.id + ' may not have external runtime imports: ' + imported.path);
-      const absoluteImport = path.resolve(path.dirname(absoluteInput), imported.path);
-      assert.ok(absoluteImport === packageRoot || absoluteImport.startsWith(packageRoot + path.sep),
+      const candidates = [
+        path.resolve(root, imported.path),
+        path.resolve(path.dirname(absoluteInput), imported.path),
+      ];
+      const staysInside = candidates.some(candidate =>
+        candidate === packageRoot || candidate.startsWith(packageRoot + path.sep));
+      assert.ok(staysInside,
         'Package ' + item.id + ' imports outside its own boundary: ' + imported.path);
+    }
+  }
+  for (const [output, metadata] of Object.entries(result.metafile.outputs)) {
+    for (const imported of metadata.imports || []) {
+      assert.equal(imported.external, false,
+        'Runtime package ' + item.id + ' output contains an external runtime import: ' + imported.path);
     }
   }
   const outputBytes = result.outputFiles.reduce((total, file) => total + file.contents.byteLength, 0);
