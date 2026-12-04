@@ -17,6 +17,24 @@ function assertWindow(hostWindow, hostDocument) {
   return context;
 }
 
+function importHostScript(hostWindow, path) {
+  const source = String(path || '');
+  if (!/^\/scripts\/[a-z0-9._/-]+\.js$/i.test(source) || source.includes('..')) {
+    throw new Error('[TLE Host Adapter] 仅允许导入酒馆 /scripts/ 下的模块。');
+  }
+  const url = new URL(source, hostWindow.location.href);
+  if (url.origin !== hostWindow.location.origin) {
+    throw new Error('[TLE Host Adapter] 脚本导入必须保持同源。');
+  }
+  if (typeof hostWindow.Function !== 'function') {
+    const error = new Error('[TLE Host Adapter] 当前宿主不支持已验证的脚本模块导入桥。');
+    error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+    error.capability = 'script:import';
+    throw error;
+  }
+  return hostWindow.Function('url', 'return import(url)')(url.href);
+}
+
 function createAdapter(id, hostWindow, hostDocument, extra = {}) {
   const adapter = {
     id,
@@ -36,6 +54,136 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
         throw new Error('[TLE Host Adapter ' + id + '] 原生请求凭证格式无效。');
       }
       return headers;
+    },
+    getChatSnapshot() {
+      const context = adapter.getContext();
+      const groupActive = context.groupId !== undefined && context.groupId !== null && context.groupId !== '';
+      const characterId = Number(context.characterId);
+      const characterActive = context.characterId !== undefined && context.characterId !== null &&
+        context.characterId !== '' && Number.isInteger(characterId) && characterId >= 0 &&
+        (Boolean(context.characters?.[characterId]) || Boolean(context.name2));
+      const chat = Array.isArray(context.chat) ? context.chat : null;
+      if ((!groupActive && !characterActive) || !chat) return null;
+      let currentChatId = context.chatId;
+      try {
+        if (typeof context.getCurrentChatId === 'function') currentChatId = context.getCurrentChatId();
+      } catch {}
+      const ownerType = groupActive ? 'group' : 'character';
+      const ownerId = String(groupActive ? context.groupId : context.characterId);
+      const ownerKey = ownerType + ':' + ownerId;
+      const messages = chat.map(message => {
+        const extra = message?.extra && typeof message.extra === 'object' ? message.extra : {};
+        const genId = extra.gen_id ?? message?.gen_id ?? '';
+        const sendDate = message?.send_date ?? message?.sendDate ?? extra.send_date ?? '';
+        return Object.freeze({
+          is_system: message?.is_system,
+          is_user: message?.is_user,
+          mes: message?.mes ?? message?.message ?? '',
+          message: message?.message ?? '',
+          name: message?.name ?? message?.name2 ?? '',
+          name2: message?.name2 ?? '',
+          send_date: sendDate,
+          sendDate: message?.sendDate ?? '',
+          gen_id: genId,
+          extra: Object.freeze({ gen_id: genId, send_date: sendDate }),
+        });
+      });
+      return Object.freeze({
+        chatKey: ownerKey + ':' + (currentChatId ?? ''),
+        ownerType,
+        ownerId,
+        currentChatId: currentChatId == null ? '' : String(currentChatId),
+        lastMessageId: chat.length - 1,
+        chat: Object.freeze(messages),
+      });
+    },
+    getCurrentRole() {
+      const context = adapter.getContext();
+      if (!context || context.groupId != null) return null;
+      const character = context.characters?.[context.characterId];
+      return character?.avatar ? Object.freeze({
+        key: String(character.avatar),
+        name: String(character.name || '未命名角色'),
+      }) : null;
+    },
+    isGenerating() {
+      const stop = hostDocument.querySelector('#mes_stop');
+      if (!stop || stop.hidden) return false;
+      let style;
+      try { style = hostWindow.getComputedStyle(stop); } catch { return false; }
+      return style.display !== 'none' && style.visibility !== 'hidden' && stop.getClientRects().length > 0;
+    },
+    async executeSlashCommand(command, expectedChatKey, options = {}) {
+      const signal = options?.signal || null;
+      const assertActive = () => {
+        if (signal?.aborted) throw new Error('[TLE Host Adapter ' + id + '] Slash command 已随模块生命周期取消。');
+      };
+      assertActive();
+      const initial = adapter.getChatSnapshot();
+      if (!initial) throw new Error('请先进入一个角色或群聊。');
+      if (expectedChatKey && initial.chatKey !== expectedChatKey) throw new Error('聊天已切换，已取消操作。');
+      let context = adapter.getContext();
+      let executor = context.executeSlashCommandsWithOptions;
+      if (typeof executor !== 'function') {
+        const module = await importHostScript('/scripts/slash-commands.js');
+        assertActive();
+        const current = adapter.getChatSnapshot();
+        if (!current || current.chatKey !== initial.chatKey ||
+            (expectedChatKey && current.chatKey !== expectedChatKey)) {
+          throw new Error('加载斜杠命令期间聊天已切换，已取消操作。');
+        }
+        context = adapter.getContext();
+        executor = module.executeSlashCommandsWithOptions || module.executeSlashCommands;
+      }
+      if (typeof executor !== 'function') {
+        throw new Error('当前酒馆没有提供可用的斜杠命令执行接口。');
+      }
+      assertActive();
+      const current = adapter.getChatSnapshot();
+      if (!current || current.chatKey !== initial.chatKey ||
+          (expectedChatKey && current.chatKey !== expectedChatKey)) {
+        throw new Error('聊天已切换，已取消操作。');
+      }
+      context = adapter.getContext();
+      const result = await executor.call(context, String(command || ''));
+      assertActive();
+      return result;
+    },
+    supportsEvent(eventKey) {
+      const context = adapter.getContext();
+      const types = context.eventTypes || context.event_types;
+      const type = types?.[String(eventKey || '')];
+      const source = context.eventSource;
+      const remove = source?.removeListener || source?.off;
+      return Boolean(source && typeof source.on === 'function' && typeof remove === 'function' &&
+        typeof type === 'string' && type);
+    },
+    observeChatRoot(handler) {
+      if (typeof handler !== 'function') throw new Error('聊天根节点观察器必须提供回调。');
+      const MutationObserverCtor = hostWindow.MutationObserver;
+      if (typeof MutationObserverCtor !== 'function') {
+        const error = new Error('[TLE Host Adapter ' + id + '] MutationObserver 不可用。');
+        error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+        error.capability = 'chat:root-observer';
+        throw error;
+      }
+      let previous = hostDocument.getElementById('chat');
+      const observer = new MutationObserverCtor(() => {
+        const current = hostDocument.getElementById('chat');
+        if (current === previous) return;
+        const hadRoot = Boolean(previous);
+        const hasRoot = Boolean(current);
+        previous = current;
+        try { handler(Object.freeze({ hadRoot, hasRoot })); } catch {}
+      });
+      observer.observe(hostDocument.body || hostDocument.documentElement, { childList: true, subtree: true });
+      let active = true;
+      return () => {
+        if (!active) return false;
+        active = false;
+        observer.disconnect();
+        return true;
+      };
     },
     fetch(path, init = {}) {
       const target = String(path || '');
