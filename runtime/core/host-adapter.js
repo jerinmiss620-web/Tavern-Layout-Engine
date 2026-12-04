@@ -47,26 +47,8 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
     },
     withThemeControl(action) {
       if (typeof action !== 'function') throw new Error('主题控件回调必须是函数。');
-      const connected = hostDocument.getElementById('themes');
-      if (connected?.tagName === 'SELECT' && connected.isConnected) return action(connected);
-      if (id !== 'tt') return action(null);
-
-      const panel = hostDocument.getElementById('user-settings-block');
-      const runtime = hostWindow.__TAURITAVERN_PANEL_RUNTIME__;
-      const slot = panel?.dataset?.ttRuntimeSlotId;
-      if (!slot || typeof runtime?.setVisible !== 'function' || typeof runtime?.reconcile !== 'function') {
-        return action(null);
-      }
-
-      try {
-        runtime.setVisible(slot, true);
-        runtime.reconcile();
-        const select = hostDocument.getElementById('themes');
-        return action(select?.tagName === 'SELECT' && select.isConnected ? select : null);
-      } finally {
-        runtime.setVisible(slot, panel.classList.contains('openDrawer'));
-        runtime.reconcile();
-      }
+      const select = hostDocument.getElementById('themes');
+      return action(select?.tagName === 'SELECT' && select.isConnected ? select : null);
     },
     getThemeSelect() {
       return adapter.withThemeControl(select => select);
@@ -98,6 +80,28 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
       const context = adapter.getContext();
       return context.powerUserSettings || hostWindow.power_user || hostWindow.powerUserSettings || null;
     },
+    getExtensionStore() {
+      if (id !== 'tt') {
+        const error = new Error('[TLE Host Adapter ' + id + '] TT 扩展存储仅适用于 TT 宿主。');
+        error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+        error.capability = 'extension:store';
+        throw error;
+      }
+      const store = hostWindow.__TAURITAVERN__?.api?.extension?.store;
+      const required = ['tryGetJson', 'getJson', 'setJson', 'listKeys', 'getBlob', 'setBlob'];
+      const missing = required.filter(method => typeof store?.[method] !== 'function');
+      if (missing.length) {
+        const error = new Error('[TLE Host Adapter tt] TT 扩展存储缺少已验证方法：' + missing.join(', '));
+        error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+        error.capability = 'extension:store';
+        throw error;
+      }
+      return store;
+    },
+    getHostKind() {
+      return extra.hostKind || 'web';
+    },
+
     async saveSettingsDebounced() {
       const context = adapter.getContext();
       if (typeof context.saveSettingsDebounced !== 'function') {
@@ -134,13 +138,19 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
         version: '1.0.0',
         contextAvailable: true,
         requestHeadersAvailable: true,
-        eventSourceAvailable: Boolean(adapter.getContext().eventSource),
+        eventSourceAvailable: (() => {
+          const context = adapter.getContext();
+          const source = context.eventSource;
+          const types = context.eventTypes || context.event_types;
+          const remove = source?.removeListener || source?.off;
+          return Boolean(source && typeof source.on === 'function' &&
+            typeof remove === 'function' && types && Object.values(types).some(type => typeof type === 'string' && type));
+        })(),
         themeControlAvailable: Boolean(
           hostDocument.getElementById('themes')?.tagName === 'SELECT' ||
-          (id === 'tt' && hostDocument.getElementById('user-settings-block')?.dataset?.ttRuntimeSlotId &&
-            typeof hostWindow.__TAURITAVERN_PANEL_RUNTIME__?.setVisible === 'function' &&
-            typeof hostWindow.__TAURITAVERN_PANEL_RUNTIME__?.reconcile === 'function')
+          false
         ),
+        extensionStoreAvailable: id === 'tt' && (() => { const store = hostWindow.__TAURITAVERN__?.api?.extension?.store; return ['tryGetJson', 'getJson', 'setJson', 'listKeys', 'getBlob', 'setBlob'].every(method => typeof store?.[method] === 'function'); })(),
         ...extra,
       });
     },
