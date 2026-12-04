@@ -194,7 +194,7 @@ assert.match(manager, /resourceSearchRow\.append\(current\.searchWrap\)/);
 assert.match(manager, /findReplacePage\.append\(content\.searchRow, content\.controls, contentList, contentStatus\)/,
   'Find/replace controls must live in the separate Organizer tab, not the three-pane resource workspace');
 assert.match(manager, /workspace\.append\(categoryPane, groupPane, resourcePane\)/);
-assert.match(source, /resourcePage\.append\(workspace\)/);
+assert.match(manager, /resourcePage\.append\(workspace\)/);
 assert.match(manager, /body\.append\(resourcePage, chatFilesPage, findReplacePage\)/,
   'The resource, chat-file, and find/replace pages must remain sibling tabs inside Organizer');
 assert.match(manager, /viewTabs\.append\(resourceTab, chatFilesTab, findReplaceTab\)/);
@@ -214,7 +214,7 @@ assert.match(source, /grid-template-columns: minmax\(138px, \.78fr\) minmax\(168
 assert.match(source, /\.tle-quick-manager \.tle-quick-filter-item\s*\{[^}]*width:\s*100%/s);
 assert.match(source, /\.tle-quick-manager \.tle-quick-filter-select\s*\{[^}]*flex:\s*0 0 28px/s);
 assert.match(contentModule, /el\.dataset\.contentDisabled === (?:undefined|void 0)/);
-assert.match(source, /el\.dataset\.contentLockDisabled === undefined/);
+assert.match(manager, /el\.dataset\.contentLockDisabled === undefined/);
 assert.match(source, /\.tle-quick-manager \.tle-organizer-pane-title\s*\{\s*display:\s*block;\s*flex:\s*0 0 auto;\s*width:\s*100%;\s*min-width:\s*0;\s*box-sizing:\s*border-box;\s*\}/,
   'Both Organizer pane titles must fill the width of their own pane');
 assert.doesNotMatch(source, /\.tle-organizer-group-pane\s+\.tle-organizer-pane-title/,
