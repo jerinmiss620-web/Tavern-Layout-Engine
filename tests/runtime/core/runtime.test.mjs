@@ -95,12 +95,13 @@ test('Core-owned UI root provides exclusive mount slots and Core-owned route dis
     version: '0.1.0',
   });
   const moduleEvents = [];
+  let router;
   core.register({
     id: 'navigation', version: '1.0.0', apiVersion: 3,
     permissions: ['service:ui-root', 'service:ui-router'],
     init(context) {
       const root = context.services.get('ui-root');
-      const router = context.services.get('ui-router');
+      router = context.services.get('ui-router');
       const rail = root.createElement('nav');
       rail.id = 'new-navigation-rail';
       const unmount = root.mount('navigation', rail);
@@ -111,11 +112,11 @@ test('Core-owned UI root provides exclusive mount slots and Core-owned route dis
   });
   await core.start('navigation');
   assert.ok(dom.window.document.querySelector('#tle-v3-root #new-navigation-rail'));
-  const routerService = core.getStatus('navigation');
-  assert.equal(routerService.status, 'active');
-  // The route is reachable through the service boundary, not through another feature's API.
-  const testRouter = core;
-  assert.equal(testRouter.getAPI, undefined);
+  assert.equal(core.getStatus('navigation').status, 'active');
+  router.dispatch('organizer');
+  assert.deepEqual(moduleEvents, ['organizer-open']);
+  // The route is reachable through a Core service, not another feature's API.
+  assert.equal(core.getAPI, undefined);
   await core.destroy();
   assert.equal(dom.window.document.querySelector('#tle-v3-root'), null);
   assert.equal(core.state.destroyed, true);
