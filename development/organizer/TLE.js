@@ -7808,7 +7808,39 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     return '';
   }
 
+  let organizerWorkspaceError = null;
   let moduleLoaderReady = Promise.resolve(false);
+
+  function showOrganizerWorkspaceError(current, body, error) {
+    const message = String(error?.message || error || '未知初始化错误').slice(0, 240);
+    organizerWorkspaceError = message;
+    if (quickPanel === current) quickPanel = null;
+    if (current?.abort && !current.abort.signal.aborted) {
+      try { current.abort.abort(); } catch {}
+    }
+
+    // A failed workspace must not close the native Organizer drawer. Keep the
+    // error visible so the failure can be diagnosed on the host device.
+    body.replaceChildren();
+    const notice = HOST_DOC.createElement('p');
+    notice.className = 'tle-quick-empty';
+    notice.setAttribute('role', 'alert');
+    notice.textContent = '整理侠资源工作区加载失败：' + message;
+    const retry = HOST_DOC.createElement('button');
+    retry.type = 'button';
+    retry.className = 'menu_button';
+    retry.dataset.organizerRetry = 'true';
+    retry.textContent = '重试加载';
+    retry.addEventListener('click', () => { void openQuickGroupManager(null); });
+    body.append(notice, retry);
+
+    const panel = state.organizerPanel;
+    panel?.classList.add('openDrawer');
+    panel?.classList.remove('closedDrawer');
+    panel?.setAttribute('aria-hidden', 'false');
+    state.organizerEntry?.querySelector(':scope > .drawer-toggle')?.setAttribute('aria-expanded', 'true');
+    syncOrganizerIconState(true);
+  }
 
   async function openQuickGroupManager(trigger) {
     if (!state.organizerPanel) return;
@@ -7827,13 +7859,15 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       embedded: true,
     };
     quickPanel = current;
+    organizerWorkspaceError = null;
     body.replaceChildren();
     body.classList.add('tle-quick-manager');
 
     let organizer = null;
     try { organizer = moduleKernel.getAPI('organizer'); } catch {}
     if (typeof organizer?.createWorkspace !== 'function') {
-      body.textContent = '整理侠协调模块尚未就绪，请检查引擎模块状态。';
+      showOrganizerWorkspaceError(current, body,
+        new Error('整理侠协调模块 API 不可用；请检查 Organizer、Resources 和 Content 的运行状态。'));
       return;
     }
 
@@ -7866,8 +7900,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       });
     } catch (error) {
       console.error('[TLE Organizer] Resource workspace failed to initialize.', error);
-      closeQuickPanel(false);
-      body.textContent = '整理侠资源工作区加载失败：' + (error?.message || String(error));
+      showOrganizerWorkspaceError(current, body, error);
     }
   }
   const FOLD_STORAGE_KEY = 'tle.optionalFolds.v2';
@@ -13863,6 +13896,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       '#top-bar', '#top-settings-holder', '#left-nav-panel', '.fillRight', '#right-nav-panel', '.drawer-content',
       '#tle-control-panel', '#tle-nav-entry', '#tle-mobile-hamburger', '#tle-chat-shortcut', '#tle-chat-tools-toggle',
       '#tle-chat-tools-panel', '#tle-scroll-bottom', '#tle-diagnostic-float', '#tle-global-search-panel',
+      '#tle-organizer-entry', '#tle-organizer-panel', '#tle-organizer-panel .tle-organizer-resources',
       '#WorldInfo', '#completion_prompt_manager_popup', '#character_popup', '#user-settings-block',
       '#rm_api_block', '#advanced_formatting', '#AdvancedFormatting', '#reasoning_select', '#themes',
     ];
@@ -14166,6 +14200,24 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       remoteLoaderTestVersion: diagnosticSafe(() => HOST_WIN.__TLE_REMOTE_LOADER_TEST_V1__?.version || null, null),
       active: state.active,
       destroyed: state.destroyed,
+      organizer: {
+        entryPresent: Boolean(state.organizerEntry?.isConnected),
+        panelPresent: Boolean(state.organizerPanel?.isConnected),
+        panelOpen: Boolean(state.organizerPanel?.classList.contains('openDrawer')),
+        panelAriaHidden: state.organizerPanel?.getAttribute('aria-hidden') ?? null,
+        toggleAriaExpanded: state.organizerEntry?.querySelector(':scope > .drawer-toggle')?.getAttribute('aria-expanded') ?? null,
+        resourceBodyPresent: Boolean(state.organizerPanel?.querySelector('.tle-organizer-resources')),
+        workspaceMounted: Boolean(state.organizerPanel?.querySelector('.tle-organizer-resources > #tle-organizer-resource-page')),
+        workspaceStylePresent: Boolean(HOST_DOC.getElementById('tle-organizer-resources-workspace-style')),
+        lastOpenError: organizerWorkspaceError,
+        parentModule: diagnosticSafe(() => moduleKernel.get('organizer'), null),
+        parentApi: Boolean(diagnosticSafe(() => moduleKernel.getAPI('organizer')?.createWorkspace, null)),
+        parentApiStatus: diagnosticSafe(() => moduleKernel.getAPI('organizer')?.getStatus?.(), null),
+        resourcesModule: diagnosticSafe(() => moduleKernel.get('organizer.resources'), null),
+        resourcesApiStatus: diagnosticSafe(() => moduleKernel.getAPI('organizer.resources')?.getStatus?.(), null),
+        contentModule: diagnosticSafe(() => moduleKernel.get('organizer.content'), null),
+        activeWorkspace: Boolean(quickPanel?.embedded && quickPanel.module === 'groups'),
+      },
       navigation: {
         mode: navigationMode,
         docked: state.mobileNav.docked,

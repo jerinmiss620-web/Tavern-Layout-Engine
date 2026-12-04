@@ -26,7 +26,7 @@ const bundle=slice('  /* TLE_CONTENT_BUNDLE_START */','  /* TLE_CONTENT_BUNDLE_E
 const script=`
 const HOST_WIN=window, HOST_DOC=document;
 ${source.match(/  const ID = \{[\s\S]*?\n  \};/)[0]}
-const state={organizerPanel:null,organizerEntry:document.querySelector('#tle-organizer-entry'),abort:new AbortController(),destroyed:false};
+const state={organizerPanel:null,organizerEntry:document.querySelector('#tle-organizer-entry'),abort:new AbortController(),destroyed:false,globalSearchOpen:false,panel:null};
 let quickPanel=null,quickSequence=0;
 const QUICK_RESOURCE_MODULES=[{id:'preset',title:'预设'},{id:'character',title:'角色卡'},{id:'worldInfo',title:'世界书'},{id:'persona',title:'User 身份'},{id:'theme',title:'UI 主题'},{id:'reasoning',title:'推理格式'}];
 const worldInfoCatalogMeta={unloadedCount:0};
@@ -58,17 +58,25 @@ const organizerModuleInstance=createOrganizerModule({
   getStatus(id){return {status:childApis[id]?'active':'missing'};}
  }
 });
-const moduleKernel={getAPI(id){return id==='organizer'?organizerModuleInstance.api:childApis[id]||null;}};
+let failWorkspaceCreation=false;
+const moduleKernel={getAPI(id){if(id==='organizer')return failWorkspaceCreation?{createWorkspace(){throw new Error('模拟工作区初始化失败');}}:organizerModuleInstance.api;return childApis[id]||null;}};
 const moduleLoaderReady=Promise.resolve();
+const closeGlobalSearch=()=>{};
+const setPanelOpen=()=>{};
+const closeMobileNativeDrawers=()=>{};
 ${bundle}
 ${slice('  function quickNode(','  function cleanQuickGroupList')}
 ${slice('  function quickScrollList(','  async function openQuickPicker')}
 ${slice('  function createStyle()','  const NAV_LABELS_STORAGE_KEY')}
 ${slice('  function syncOrganizerIconState(','  function setOrganizerDrawerOpen')}
+${slice('  function setOrganizerDrawerOpen(','  function setPanelOpen(')}
 ${slice('  function createOrganizerPanel()','  function createRailControls()')}
 ${slice('  async function openQuickGroupManager(','  const FOLD_STORAGE_KEY')}
-createStyle(); createOrganizerPanel(); state.organizerPanel.classList.remove('closedDrawer');state.organizerPanel.classList.add('openDrawer');openQuickGroupManager(null);
-window.harness={get content(){return quickPanel.content;},get catalog(){return catalog;}};
+createStyle(); createOrganizerPanel();
+const organizerToggle=state.organizerEntry.querySelector(':scope > .drawer-toggle');
+organizerToggle.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();toggleOrganizerDrawer();},{capture:true});
+organizerToggle.click();
+window.harness={get content(){return quickPanel?.content||null;},get catalog(){return catalog;},set failWorkspace(value){failWorkspaceCreation=Boolean(value);}};
 `;
 const html=`<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/css/st-tailwind.css"><style>
 body{margin:0}.drawer-content{position:fixed;inset:20px;max-width:1200px;margin:auto}.drawer-content.closedDrawer{display:none}
@@ -82,7 +90,9 @@ const browser=await chromium.launch(browserOptions);
 const output=process.env.TLE_QA_OUTPUT||'../../outputs/browser-qa';fs.mkdirSync(output,{recursive:true});
 try{
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForFunction(()=>window.harness?.content);
+ await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForFunction(()=>window.harness?.content&&document.querySelector('#tle-organizer-panel.openDrawer'));
+ assert.equal(await page.locator('#tle-organizer-entry > .drawer-toggle').getAttribute('aria-expanded'),'true','Clicking the real Organizer drawer toggle must open its panel');
+ assert.equal(await page.locator('#tle-organizer-panel').getAttribute('aria-hidden'),'false','The Organizer panel must become accessible when opened');
  assert.equal(await page.locator('#tle-organizer-resources-workspace-style').count(),1,'The Resources module must install its workspace CSS at mount');
  await page.setViewportSize({width:1440,height:1000});
  const search=page.locator('#tle-organizer-panel .tle-search-field');assert.equal(await search.count(),1,'Resource-name search remains in the resource workspace');
@@ -238,6 +248,21 @@ try{
  assert.equal(await page.locator('.tle-quick-filter[data-group-id="'+groupAId+'"]').count(),0);
  assert.equal(await page.locator('.tle-quick-filter[data-group-id="'+groupCId+'"]').count(),0);
  assert.equal(await page.locator('.tle-quick-filter[data-group-id="'+groupBId+'"]').count(),1);
+
+ // Exercise the same native drawer click path used by Core, including the
+ // failure path that previously closed the panel and hid the real exception.
+ await page.locator('#tle-organizer-entry > .drawer-toggle').click();
+ await page.waitForFunction(()=>!document.querySelector('#tle-organizer-panel').classList.contains('openDrawer'));
+ await page.evaluate(()=>{window.harness.failWorkspace=true;});
+ await page.locator('#tle-organizer-entry > .drawer-toggle').click();
+ await page.waitForFunction(()=>document.querySelector('[data-organizer-retry]'));
+ assert.equal(await page.locator('#tle-organizer-panel').getAttribute('aria-hidden'),'false','Workspace initialization failure must leave the drawer open');
+ assert.match(await page.locator('#tle-organizer-panel .tle-organizer-resources').textContent(),/模拟工作区初始化失败/,'The actual startup exception must remain visible in the panel');
+ await page.evaluate(()=>{window.harness.failWorkspace=false;});
+ await page.locator('[data-organizer-retry]').click();
+ await page.waitForFunction(()=>window.harness.content&&document.querySelector('#tle-organizer-panel.openDrawer'));
+ assert.equal(await page.locator('#tle-organizer-panel').getAttribute('aria-hidden'),'false','Retry must mount the workspace without closing the drawer');
+ assert.equal(await page.locator('#tle-organizer-resources-workspace-style').count(),1,'Retry must restore the module-owned workspace style');
 
  assert.deepEqual(errors,[]);fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({passed:true,viewports:[1440,320,375,390,768],browser:await browser.version(),realPlatformsTested:[],errors},null,2));
  console.log('Real Chromium Organizer wiring/preview/mobile/name-delete regression passed. Host APIs are fixtures; this is not ST/TT device acceptance.');
