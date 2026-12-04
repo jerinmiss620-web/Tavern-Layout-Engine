@@ -24,6 +24,24 @@
       "entry": "runtime/loader/entry.js",
       "format": "iife",
       "dependencies": []
+    },
+    {
+      "id": "navigation",
+      "version": "1.0.0",
+      "root": "runtime/features/navigation",
+      "entry": "runtime/features/navigation/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.navigation",
+      "dependencies": []
+    },
+    {
+      "id": "information-station",
+      "version": "1.0.0",
+      "root": "runtime/features/information-station",
+      "entry": "runtime/features/information-station/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.informationStation",
+      "dependencies": []
     }
   ]
 }
