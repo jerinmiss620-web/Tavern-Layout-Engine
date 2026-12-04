@@ -19,7 +19,7 @@ const coreBuild = await build({
 const SOURCE = coreBuild.outputFiles[0].text;
 const HASH = createHash('sha256').update(SOURCE, 'utf8').digest('hex');
 const COMMIT = 'b'.repeat(40);
-const VERSION = '0.1.0';
+const VERSION = '0.3.377';
 const SOURCE_PATH = 'releases/v' + VERSION + '/TLE.js';
 const SOURCE_URL = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + COMMIT + '/' + SOURCE_PATH;
 const SIZE = new TextEncoder().encode(SOURCE).byteLength;
@@ -136,8 +136,8 @@ test('Loader installs the actual Core IIFE and verifies the immutable Bootstrap 
   assert.equal(core.hostWindow, h.window);
   assert.equal(core.hostDocument, h.window.document);
   assert.equal(core.remoteLoaderManaged, true);
-  assert.ok(h.window.document.querySelector('#tle-v3-root-0-1-0'));
-  assert.equal(h.window.document.querySelector('#tle-v3-root-0-1-0').hidden, false);
+  assert.ok(h.window.document.querySelector('#tle-v3-root-0-3-377'));
+  assert.equal(h.window.document.querySelector('#tle-v3-root-0-3-377').hidden, false);
   assert.equal((await h.cache.read('lkg')).version, VERSION);
   assert.equal(h.loader.getInfo().currentVersion, VERSION);
   h.loader.destroy();
