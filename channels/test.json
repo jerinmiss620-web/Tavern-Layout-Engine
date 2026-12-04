@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.372",
+  "latest_version": "0.3.374",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.372",
-    "source_path": "test-releases/v0.3.372/TLE.js",
-    "source_commit": "a1b724dc6ae9af78a3d45d746c7f4e2e564c413f",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a1b724dc6ae9af78a3d45d746c7f4e2e564c413f/test-releases/v0.3.372/TLE.js",
-    "changelog_path": "test-releases/v0.3.372/CHANGELOG.md",
-    "size_bytes": 1020182,
-    "sha256": "67a4275a631f4471f2b31ccc19bc002263d4c7c898f30574e5d1438ec6a5f5a1"
+    "version": "0.3.374",
+    "source_path": "test-releases/v0.3.374/TLE.js",
+    "source_commit": "c2dcca50c35f389d913ba033d75ed9b1a9e1fd5d",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c2dcca50c35f389d913ba033d75ed9b1a9e1fd5d/test-releases/v0.3.374/TLE.js",
+    "changelog_path": "test-releases/v0.3.374/CHANGELOG.md",
+    "sha256": "ecf69ee881ea18ed39592611e61a8c2d64154d3a569eaf736fdbccd9202371db",
+    "size_bytes": 911375
   },
-  "status": "TEST Core v0.3.372 · Organizer Resources 独立模块接线；背景图片与聊天文件管理移出 Core。",
+  "status": "TEST Core v0.3.374 · # TLE Test Core v0.3.374 — Organizer workspace acceptance candidate ## Scope - Ship the three-pane O",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.372：Organizer Resources 1.0.0 Test-only，独立负责背景图片目录/删除与角色聊天文件管理；Core 仅保留模块接线和共享 Resource Catalog / Quick Picker。整理侠分组 UI、分组存储与父级抽屉仍在 Core，尚未完成全量 Organizer 拆分。Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Permanent Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.374：# TLE Test Core v0.3.374 — Organizer workspace acceptance candidate ## Scope - Ship the three-pane Organizer resource workspace as a Test-only candidate. - `organizer.resources` v1.3.1 owns the resource workspace, resource grouping and management UI, backup/restore integration, background-image resource management, and character chat-file management. - `organizer` v1.0.0 is the Test-only parent module coordinating th Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6 不变。"
 }
