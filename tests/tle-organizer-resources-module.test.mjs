@@ -99,7 +99,7 @@ const module = createOrganizerResourcesModule({
   signal: moduleController.signal,
   host: { window, document },
 });
-assert.equal(module.api.version, '1.0.0');
+assert.equal(module.api.version, '1.1.0');
 assert.equal(module.api.getStatus().activeInstances, 0);
 
 const panelController = new window.AbortController();
@@ -160,12 +160,84 @@ assert.equal(Object.hasOwn(pinned, pinnedKey), false,
   'deleting a chat must remove its Gallery pinned-chat reference');
 assert.ok(chatPage.page.textContent.includes('批量删除完成：成功 2 项'));
 
+const groupModules = [
+  { id: 'preset', title: '预设' },
+  { id: 'theme', title: 'UI 主题' },
+  { id: 'backgrounds', title: '背景图片' },
+];
+window.localStorage.setItem('tle.quickGroups.v1', JSON.stringify({
+  groups: [
+    { id: 'preset-favs', name: '常用', keyword: 'fav', icon: '★', collapsed: true },
+    { id: 'backgrounds', name: '壁纸', keyword: '', icon: '✦', collapsed: false },
+    { id: 'orphan', name: '旧分组', keyword: '', icon: '', collapsed: false },
+  ],
+  assignments: {
+    preset: { 'preset:one': 'preset-favs' },
+    backgrounds: { 'background:one': 'backgrounds' },
+  },
+}));
+const migratedGroups = module.api.readGroups({ modules: groupModules });
+assert.equal(migratedGroups.schema, 2);
+assert.deepEqual(migratedGroups.groupsByModule.preset.map(group => group.id), ['preset-favs', 'orphan'],
+  'v1 migration must preserve assigned groups and retain orphan groups under Presets');
+assert.deepEqual(migratedGroups.groupsByModule.backgrounds.map(group => group.id), ['backgrounds']);
+assert.equal(migratedGroups.assignments.preset['preset:one'], 'preset-favs');
+assert.equal(migratedGroups.assignments.backgrounds['background:one'], 'backgrounds');
+assert.equal(JSON.parse(window.localStorage.getItem('tle.quickGroups.v2')).schema, 2,
+  'v1 migration must persist the v2 schema when local storage is writable');
+
+const editedGroups = {
+  schema: 2,
+  groupsByModule: {
+    preset: [{ id: 'preset-favs', name: '常用', keyword: '', icon: '★', collapsed: false }],
+    theme: [{ id: 'theme-light', name: '浅色', keyword: '', icon: '', collapsed: false }],
+    backgrounds: [],
+  },
+  assignments: {
+    preset: { 'preset:one': 'preset-favs' },
+    theme: { 'theme:one': 'theme-light' },
+    backgrounds: {},
+  },
+};
+module.api.saveGroups(editedGroups, { modules: groupModules });
+const savedGroups = module.api.readGroups({ modules: groupModules });
+assert.equal(savedGroups.groupsByModule.theme[0].name, '浅色');
+assert.equal(savedGroups.assignments.preset['preset:one'], 'preset-favs');
+const backup = module.api.createGroupBackup(savedGroups, {
+  modules: groupModules,
+  exportedAt: '2026-12-04T00:00:00.000Z',
+});
+assert.equal(backup.type, 'quick-group-backup');
+assert.equal(backup.schema, 2);
+assert.equal(backup.exportedAt, '2026-12-04T00:00:00.000Z');
+const normalizedBackup = module.api.normalizeGroupBackup(backup, { modules: groupModules });
+assert.equal(normalizedBackup.groupsByModule.theme[0].id, 'theme-light');
+assert.equal(normalizedBackup.assignments.preset['preset:one'], 'preset-favs');
+assert.throws(() => module.api.normalizeGroupBackup({
+  schema: 2,
+  groupsByModule: {
+    preset: [
+      { id: 'duplicate-a', name: '重复', keyword: '', icon: '', collapsed: false },
+      { id: 'duplicate-b', name: ' 重复 ', keyword: '', icon: '', collapsed: false },
+    ],
+    theme: [],
+    backgrounds: [],
+  },
+  assignments: { preset: {}, theme: {}, backgrounds: {} },
+}, { modules: groupModules }), /重复或空白/);
+const groupSummary = module.api.getGroupSummary({ modules: groupModules });
+assert.equal(groupSummary.status, 'schema-v2');
+assert.equal(groupSummary.groupCounts.preset, 1);
+assert.equal(groupSummary.groupCounts.theme, 1);
+assert.equal(groupSummary.assignmentCounts.preset, 1);
+
 chatPage.destroy();
 assert.equal(module.api.getStatus().activeInstances, 0);
 pageController.abort();
 panelController.abort();
 module.destroy();
 await assert.rejects(module.api.listBackgrounds({ signal: panelController.signal }), /not active/);
+assert.throws(() => module.api.readGroups({ modules: groupModules }), /not active/);
 moduleController.abort();
 dom.window.close();
 

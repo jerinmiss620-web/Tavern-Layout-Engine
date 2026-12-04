@@ -33,8 +33,12 @@ if (developmentVersion === plan.core) {
   }
 } else {
   assert.equal(developmentVersion, testVersion);
-  assert.equal(coreSource, read(testManifest.release.source_path),
-    'When Development Core is the active Test candidate, it must match the immutable Test artifact byte-for-byte');
+  // Feature branches may contain in-progress Core changes while preserving the
+  // published Test artifact. Main must match the immutable candidate exactly.
+  if (!isNonMainBranch()) {
+    assert.equal(coreSource, read(testManifest.release.source_path),
+      'When Development Core is the active Test candidate on main, it must match the immutable Test artifact byte-for-byte');
+  }
 }
 new vm.Script(coreSource, { filename: `TLE v${developmentVersion}` });
 
