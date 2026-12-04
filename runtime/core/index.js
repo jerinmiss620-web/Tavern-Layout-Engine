@@ -523,11 +523,109 @@ export function createSurfaceCoordinator(options = {}) {
   return Object.freeze({ register, acquireExclusive, getState, destroy });
 }
 
+function createUIRoot(options = {}) {
+  const document = options.document;
+  if (!document?.createElement || !document.body) throw new Error('[TLE UI Root] 需要完整的宿主 document。');
+  if (document.getElementById('tle-v3-root')) throw new Error('[TLE UI Root] 检测到重复的 TLE v3 根节点。');
+  const root = document.createElement('div');
+  root.id = 'tle-v3-root';
+  root.dataset.tleRuntimeRoot = '3';
+  const slots = new Map();
+  for (const name of ['navigation', 'information-station', 'workspace', 'overlay']) {
+    const slot = document.createElement('div');
+    slot.dataset.tleSlot = name;
+    slot.dataset.tleOwner = 'core';
+    root.appendChild(slot);
+    slots.set(name, slot);
+  }
+  document.body.appendChild(root);
+  let destroyed = false;
+  function assertAlive() {
+    if (destroyed) throw new Error('[TLE UI Root] 根节点已销毁。');
+  }
+  function getSlot(name) {
+    assertAlive();
+    const slot = slots.get(String(name || ''));
+    if (!slot) throw new Error('[TLE UI Root] 未知挂载区域：' + name);
+    return slot;
+  }
+  function mount(name, element) {
+    const slot = getSlot(name);
+    if (!element || element.nodeType !== 1) throw new Error('[TLE UI Root] 只能挂载 DOM Element。');
+    if (slot.firstElementChild) throw new Error('[TLE UI Root] 挂载区域已被占用：' + name);
+    slot.appendChild(element);
+    let mounted = true;
+    return () => {
+      if (!mounted) return false;
+      mounted = false;
+      if (element.parentNode === slot) slot.removeChild(element);
+      return true;
+    };
+  }
+  function createElement(tagName) {
+    assertAlive();
+    const tag = String(tagName || '').toLowerCase();
+    if (!/^[a-z][a-z0-9-]{0,30}$/.test(tag)) throw new Error('[TLE UI Root] 无效元素标签：' + tag);
+    return document.createElement(tag);
+  }
+  function destroy() {
+    if (destroyed) return true;
+    destroyed = true;
+    slots.clear();
+    root.remove();
+    return true;
+  }
+  return Object.freeze({ root, getSlot, mount, createElement, destroy });
+}
+
+function createUIRouter() {
+  const routes = new Map();
+  let destroyed = false;
+  function assertAlive() {
+    if (destroyed) throw new Error('[TLE UI Router] Router 已销毁。');
+  }
+  function register(id, handler) {
+    assertAlive();
+    const key = String(id || '');
+    if (!/^[a-z][a-z0-9.-]{0,95}$/.test(key)) throw new Error('[TLE UI Router] 无效路由 ID：' + key);
+    if (typeof handler !== 'function') throw new Error('[TLE UI Router] 路由处理器必须是函数。');
+    if (routes.has(key)) throw new Error('[TLE UI Router] 路由 ID 已注册：' + key);
+    routes.set(key, handler);
+    let registered = true;
+    return () => {
+      if (!registered) return false;
+      registered = false;
+      if (routes.get(key) === handler) routes.delete(key);
+      return true;
+    };
+  }
+  function dispatch(id, payload) {
+    assertAlive();
+    const key = String(id || '');
+    const handler = routes.get(key);
+    if (!handler) throw new Error('[TLE UI Router] 路由尚未注册：' + key);
+    return handler(payload);
+  }
+  function list() {
+    assertAlive();
+    return Object.freeze([...routes.keys()]);
+  }
+  function destroy() {
+    if (destroyed) return true;
+    destroyed = true;
+    routes.clear();
+    return true;
+  }
+  return Object.freeze({ register, dispatch, list, destroy });
+}
+
 export function createTLECoreRuntime(options = {}) {
   const hostWindow = options.hostWindow || null;
   const hostDocument = options.hostDocument || hostWindow?.document || null;
   const surfaces = createSurfaceCoordinator({ document: hostDocument });
-  const services = { ...(options.services || {}), 'ui-surface': surfaces };
+  const uiRoot = createUIRoot({ document: hostDocument });
+  const uiRouter = createUIRouter();
+  const services = { ...(options.services || {}), 'ui-root': uiRoot, 'ui-router': uiRouter, 'ui-surface': surfaces };
   if (options.hostAdapter) services.host = options.hostAdapter;
   let storage = options.storage || null;
   if (!storage && hostWindow) {
@@ -546,11 +644,11 @@ export function createTLECoreRuntime(options = {}) {
     if (closed) return true;
     closed = true;
     try { await runtime.destroy(); }
-    finally { surfaces.destroy(); state.destroyed = true; }
+    finally { surfaces.destroy(); uiRouter.destroy(); uiRoot.destroy(); state.destroyed = true; }
     return true;
   }
   return Object.freeze({
-    version: runtime.version, apiVersion: runtime.apiVersion,
+    version: runtime.version, apiVersion: runtime.apiVersion, remoteLoaderManaged: true,
     ready: Promise.resolve(true), state, hostWindow, hostDocument,
     register: runtime.register, start: runtime.start, stop: runtime.stop,
     startAll: runtime.startAll, stopAll: runtime.stopAll, emit: runtime.emit,
