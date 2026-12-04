@@ -1,0 +1,590 @@
+const DB_NAME = 'TLE_Core_Module_Cache';
+const DB_VERSION = 1;
+const STORE_MODULES = 'modules';
+const STORE_MANIFESTS = 'manifests';
+const STORE_STATES = 'states';
+const MAX_PACKAGE_BYTES = 10 * 1024 * 1024;
+const ID_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
+const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+const PERMISSION_PATTERN = /^(?:settings:(?:read|write)|events:subscribe|service:[a-z][a-z0-9.-]{0,95})$/;
+
+function versionParts(value) {
+  return String(value).split(/[.+-]/, 1)[0].split('.').map(Number);
+}
+function compareVersions(left, right) {
+  const a = versionParts(left), b = versionParts(right);
+  for (let index = 0; index < 3; index++) {
+    const av = Number.isFinite(a[index]) ? a[index] : 0;
+    const bv = Number.isFinite(b[index]) ? b[index] : 0;
+    if (av !== bv) return av > bv ? 1 : -1;
+  }
+  return 0;
+}
+function safeString(value, limit = 160) {
+  return String(value ?? '').slice(0, limit);
+}
+function makeKey(channel, id, suffix) {
+  return 'v3:' + channel + ':' + id + ':' + suffix;
+}
+function manifestKey(channel) {
+  return 'v3:' + channel + ':latest';
+}
+function hexToBase64(hex, win) {
+  const bytes = new Uint8Array(hex.match(/.{2}/g).map(value => parseInt(value, 16)));
+  let binary = '';
+  for (const value of bytes) binary += String.fromCharCode(value);
+  return win.btoa(binary);
+}
+function sourceRoutes(sourceUrl) {
+  const match = String(sourceUrl).match(/^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([a-f0-9]{40})\/(.+)$/);
+  if (!match) throw new Error('Package source_url 必须是固定 commit 的 raw GitHub 地址。');
+  const [, owner, repo, commit, path] = match;
+  const immutable = owner + '/' + repo + '@' + commit + '/' + path;
+  return [
+    'https://cdn.jsdelivr.net/gh/' + immutable,
+    'https://fastly.jsdelivr.net/gh/' + immutable,
+    sourceUrl,
+  ];
+}
+function validateManifest(input) {
+  if (!input || typeof input !== 'object' || Array.isArray(input) ||
+      input.schema_version !== 1 || input.project !== 'Tavern Layout Engine' ||
+      input.api_version !== 3 || !VERSION_PATTERN.test(String(input.version || '')) ||
+      !['stable', 'test'].includes(input.channel) ||
+      !Array.isArray(input.packages) || input.packages.length > 64) {
+    throw new Error('[TLE Package Updater] Package manifest schema/channel/API version is invalid.');
+  }
+  const ids = new Set();
+  const packages = input.packages.map(item => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('Package record must be an object.');
+    const id = String(item.id || '');
+    const version = String(item.version || '');
+    const name = String(item.name || '').trim();
+    const commit = String(item.source_commit || '');
+    const path = String(item.source_path || '');
+    const sourceUrl = String(item.source_url || '');
+    const globalName = String(item.global_name || '');
+    const permissions = item.permissions;
+    const settingsVersion = Number(item.settings_schema_version);
+    const size = Number(item.size_bytes);
+    const sha = String(item.sha256 || '').toLowerCase();
+    if (!ID_PATTERN.test(id) || ids.has(id)) throw new Error('Package ID is invalid or duplicated: ' + id);
+    ids.add(id);
+    if (!VERSION_PATTERN.test(version)) throw new Error('Package version is invalid: ' + id);
+    if (!name || name.length > 64) throw new Error('Package name is invalid: ' + id);
+    if (item.api_version !== 3) throw new Error('Package API version must be 3: ' + id);
+    if (!Number.isInteger(settingsVersion) || settingsVersion < 1) throw new Error('Package settings schema version is invalid: ' + id);
+    if (typeof item.enabled_by_default !== 'boolean') throw new Error('Package enabled_by_default must be boolean: ' + id);
+    if (!Array.isArray(permissions) || permissions.some(value => typeof value !== 'string' || !PERMISSION_PATTERN.test(value)) ||
+        new Set(permissions).size !== permissions.length) throw new Error('Package permissions are invalid: ' + id);
+    if (item.dependencies !== undefined && (!Array.isArray(item.dependencies) || item.dependencies.length !== 0)) {
+      throw new Error('Core API v3 packages cannot declare dependencies: ' + id);
+    }
+    if (!globalName.startsWith('TLEPackages.') ||
+        !/^TLEPackages(?:\.[A-Za-z][A-Za-z0-9]*)+$/.test(globalName)) {
+      throw new Error('Package global_name is invalid: ' + id);
+    }
+    if (!commit || !/^[a-f0-9]{40}$/.test(commit)) throw new Error('Package source commit is invalid: ' + id);
+    const expectedPrefix = 'runtime/packages/' + id + '/v' + version + '/';
+    if (!path.startsWith(expectedPrefix) || path.includes('..') || !/\.js$/.test(path)) {
+      throw new Error('Package source_path is invalid: ' + id);
+    }
+    const expectedUrl = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + commit + '/' + path;
+    if (sourceUrl !== expectedUrl) throw new Error('Package source_url does not match its immutable commit/path: ' + id);
+    if (!/^[a-f0-9]{64}$/.test(sha)) throw new Error('Package SHA-256 is invalid: ' + id);
+    if (!Number.isInteger(size) || size < 1 || size > MAX_PACKAGE_BYTES) throw new Error('Package size is outside the allowed range: ' + id);
+    const order = item.order === undefined ? 0 : Number(item.order);
+    if (!Number.isFinite(order)) throw new Error('Package order is invalid: ' + id);
+    return Object.freeze({
+      id, name, version, api_version: 3, settings_schema_version: settingsVersion,
+      enabled_by_default: item.enabled_by_default,
+      permissions: Object.freeze([...permissions]),
+      global_name: globalName, source_path: path, source_commit: commit,
+      source_url: sourceUrl, sha256: sha, size_bytes: size, order,
+    });
+  });
+  packages.sort((a, b) => a.order - b.order || a.id.localeCompare(b.id));
+  return Object.freeze({
+    schema_version: 1, project: input.project, api_version: 3,
+    version: String(input.version), channel: input.channel,
+    packages: Object.freeze(packages),
+  });
+}
+
+function createPackageCache(factory) {
+  let dbPromise = null;
+  let closed = false;
+  function open() {
+    if (closed) return Promise.reject(new Error('Package cache 已关闭。'));
+    if (dbPromise) return dbPromise;
+    if (!factory || typeof factory.open !== 'function') return Promise.reject(new Error('IndexedDB 不可用，Package LKG 无法安全保存。'));
+    const pending = new Promise((resolve, reject) => {
+      let request;
+      try { request = factory.open(DB_NAME, DB_VERSION); }
+      catch (error) { reject(error); return; }
+      request.onupgradeneeded = () => {
+        const db = request.result;
+        if (!db.objectStoreNames.contains(STORE_MODULES)) db.createObjectStore(STORE_MODULES, { keyPath: 'key' });
+        if (!db.objectStoreNames.contains(STORE_MANIFESTS)) db.createObjectStore(STORE_MANIFESTS, { keyPath: 'key' });
+        if (!db.objectStoreNames.contains(STORE_STATES)) db.createObjectStore(STORE_STATES, { keyPath: 'key' });
+      };
+      request.onsuccess = () => {
+        const db = request.result;
+        db.onversionchange = () => {
+          try { db.close(); } catch {}
+          if (dbPromise === pending) dbPromise = null;
+        };
+        resolve(db);
+      };
+      request.onerror = () => reject(request.error || new Error('Package cache open failed.'));
+      request.onblocked = () => reject(new Error('Package cache open blocked.'));
+    });
+    dbPromise = pending;
+    pending.catch(() => { if (dbPromise === pending) dbPromise = null; });
+    return pending;
+  }
+  async function request(storeName, mode, method, value) {
+    const db = await open();
+    return new Promise((resolve, reject) => {
+      let transaction;
+      let result;
+      try {
+        transaction = db.transaction(storeName, mode);
+        const objectStore = transaction.objectStore(storeName);
+        const req = method === 'getAll' ? objectStore.getAll()
+          : method === 'get' ? objectStore.get(value)
+          : method === 'put' ? objectStore.put(value)
+          : null;
+        if (!req) throw new Error('Unsupported cache operation: ' + method);
+        req.onsuccess = () => { result = req.result; };
+        req.onerror = () => reject(req.error || new Error('Package cache request failed.'));
+        transaction.oncomplete = () => resolve(result);
+        transaction.onerror = () => reject(transaction.error || new Error('Package cache transaction failed.'));
+        transaction.onabort = () => reject(transaction.error || new Error('Package cache transaction aborted.'));
+      } catch (error) { reject(error); }
+    });
+  }
+  async function put(storeName, record) {
+    await request(storeName, 'readwrite', 'put', record);
+    const saved = await request(storeName, 'readonly', 'get', record.key);
+    if (!saved || saved.key !== record.key) throw new Error('Package cache read-back failed: ' + record.key);
+    return saved;
+  }
+  async function getModule(channel, id, version) {
+    return request(STORE_MODULES, 'readonly', 'get', makeKey(channel, id, version));
+  }
+  async function putModule(record) {
+    const saved = await put(STORE_MODULES, record);
+    if (saved.sha256 !== record.sha256 || saved.source !== record.source ||
+        saved.size_bytes !== record.size_bytes) throw new Error('Package source cache verification failed: ' + record.id);
+    return saved;
+  }
+  async function getState(channel, id) {
+    return request(STORE_STATES, 'readonly', 'get', makeKey(channel, id, 'state'));
+  }
+  async function putState(state) {
+    const saved = await put(STORE_STATES, state);
+    if (saved.activeVersion !== state.activeVersion || saved.previousVersion !== state.previousVersion ||
+        saved.enabled !== state.enabled) throw new Error('Package state cache verification failed: ' + state.id);
+    return saved;
+  }
+  async function listStates(channel) {
+    const all = await request(STORE_STATES, 'readonly', 'getAll');
+    return all.filter(item => item?.channel === channel && typeof item.id === 'string' &&
+      item.key === makeKey(channel, item.id, 'state'));
+  }
+  async function putManifest(manifest) {
+    return put(STORE_MANIFESTS, manifest);
+  }
+  function close() {
+    if (closed) return false;
+    closed = true;
+    if (dbPromise) void dbPromise.then(db => { try { db.close(); } catch {} }).catch(() => {});
+    dbPromise = null;
+    return true;
+  }
+  return Object.freeze({ open, getModule, putModule, getState, putState, listStates, putManifest, close });
+}
+
+export function createPackageUpdater(options = {}) {
+  const hostWindow = options.hostWindow || null;
+  const hostDocument = options.hostDocument || hostWindow?.document || null;
+  const channel = options.channel || 'stable';
+  const manifestUrl = options.manifestUrl ||
+    'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/runtime/packages/latest.json';
+  const fetcher = options.fetcher || hostWindow?.fetch?.bind(hostWindow);
+  const TextEncoderCtor = options.TextEncoder || hostWindow?.TextEncoder || globalThis.TextEncoder;
+  const cache = options.cache || createPackageCache(hostWindow?.indexedDB);
+  const executeOverride = typeof options.executeSource === 'function' ? options.executeSource : null;
+  const now = typeof options.now === 'function' ? options.now : () => new Date().toISOString();
+  let destroyed = false;
+  let updatePromise = null;
+
+  function assertAlive() {
+    if (destroyed) throw new Error('[TLE Package Updater] Updater 已销毁。');
+  }
+  function assertSignal(signal) {
+    if (signal?.aborted) {
+      const error = new Error('Package update 已取消。');
+      error.name = 'AbortError';
+      throw error;
+    }
+  }
+  async function hashSource(source) {
+    if (typeof TextEncoderCtor !== 'function' || !hostWindow?.crypto?.subtle) {
+      throw new Error('当前宿主缺少 Package SHA-256 验证能力。');
+    }
+    const bytes = new TextEncoderCtor().encode(source);
+    const digest = await hostWindow.crypto.subtle.digest('SHA-256', bytes);
+    const sha256 = [...new Uint8Array(digest)].map(value => value.toString(16).padStart(2, '0')).join('');
+    return { bytes, sha256 };
+  }
+  async function fetchSource(record, signal) {
+    if (typeof fetcher !== 'function') throw new Error('Package 源码下载接口不可用。');
+    let lastError = null;
+    for (const url of sourceRoutes(record.source_url)) {
+      assertSignal(signal);
+      try {
+        const response = await fetcher(url, { cache: 'no-cache', signal });
+        if (!response?.ok) throw new Error('HTTP ' + (response?.status ?? 'unknown'));
+        const source = await response.text();
+        const verified = await hashSource(source);
+        if (verified.bytes.byteLength !== record.size_bytes || verified.sha256 !== record.sha256) {
+          throw new Error('Package 源码大小或 SHA-256 校验失败。');
+        }
+        return source;
+      } catch (error) {
+        if (error?.name === 'AbortError') throw error;
+        lastError = error;
+      }
+    }
+    throw new Error('Package 源码下载/校验失败：' + record.id + ' · ' + safeString(lastError?.message || lastError));
+  }
+  function resolveGlobal(globalName) {
+    let current = hostWindow;
+    for (const part of globalName.split('.')) current = current?.[part];
+    return current || null;
+  }
+  function assignGlobal(globalName, value) {
+    const parts = globalName.split('.');
+    let current = hostWindow;
+    for (const part of parts.slice(0, -1)) {
+      if (!current[part] || typeof current[part] !== 'object') current[part] = {};
+      current = current[part];
+    }
+    const last = parts.at(-1);
+    if (value == null) {
+      try { delete current[last]; } catch { current[last] = undefined; }
+    } else current[last] = value;
+  }
+  function definitionFromGlobal(record) {
+    const module = resolveGlobal(record.global_name);
+    return module && typeof module === 'object' ? module.definition || null : null;
+  }
+  function validateDefinition(record, definition) {
+    if (!definition || typeof definition !== 'object' || Array.isArray(definition)) {
+      throw new Error('Package 未导出 definition：' + record.id);
+    }
+    if (definition.id !== record.id || definition.name !== record.name ||
+        definition.version !== record.version || definition.apiVersion !== 3 ||
+        definition.settingsSchemaVersion !== record.settings_schema_version ||
+        definition.enabledByDefault !== record.enabled_by_default) {
+      throw new Error('Package definition 与 manifest 元数据不一致：' + record.id);
+    }
+    if (!Array.isArray(definition.permissions)) throw new Error('Package permissions 缺失：' + record.id);
+    const expected = [...record.permissions].sort();
+    const actual = [...definition.permissions].sort();
+    if (JSON.stringify(expected) !== JSON.stringify(actual)) throw new Error('Package permissions 与 manifest 不一致：' + record.id);
+    if (Object.prototype.hasOwnProperty.call(definition, 'dependencies') ||
+        Object.prototype.hasOwnProperty.call(definition, 'parentId')) {
+      throw new Error('Core API v3 禁止 package dependencies/parentId：' + record.id);
+    }
+    return definition;
+  }
+  function integrityFor(sha256) {
+    return 'sha256-' + hexToBase64(sha256, hostWindow);
+  }
+  function appendScript(url, integrity, signal) {
+    if (!hostDocument?.createElement || !hostDocument.head) return Promise.reject(new Error('宿主 document.head 不可用。'));
+    return new Promise((resolve, reject) => {
+      const script = hostDocument.createElement('script');
+      let settled = false;
+      const cleanup = () => {
+        signal?.removeEventListener?.('abort', onAbort);
+        script.onload = null;
+        script.onerror = null;
+        try { script.remove(); } catch {}
+      };
+      const finish = (error) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (error) reject(error); else resolve(true);
+      };
+      const onAbort = () => finish(Object.assign(new Error('Package script load aborted.'), { name: 'AbortError' }));
+      script.async = true;
+      script.src = url;
+      script.crossOrigin = 'anonymous';
+      if (integrity) script.integrity = integrity;
+      script.onload = () => finish(null);
+      script.onerror = () => finish(new Error('Package script load failed: ' + url));
+      signal?.addEventListener?.('abort', onAbort, { once: true });
+      if (signal?.aborted) { onAbort(); return; }
+      hostDocument.head.appendChild(script);
+    });
+  }
+  async function executeSource(record, source, signal) {
+    if (executeOverride) return executeOverride(record, source);
+    const integrity = integrityFor(record.sha256);
+    let lastError = null;
+    for (const url of sourceRoutes(record.source_url)) {
+      assertSignal(signal);
+      try {
+        await appendScript(url, integrity, signal);
+        const module = resolveGlobal(record.global_name);
+        const definition = module?.definition;
+        if (definition?.id === record.id && definition?.version === record.version) return module;
+        throw new Error('Package script loaded but its definition is missing or mismatched.');
+      } catch (error) {
+        if (error?.name === 'AbortError') throw error;
+        lastError = error;
+      }
+    }
+    try {
+      if (typeof hostWindow?.Blob !== 'function' || typeof hostWindow?.URL?.createObjectURL !== 'function') {
+        throw new Error('Blob script fallback is unavailable.');
+      }
+      const url = hostWindow.URL.createObjectURL(new hostWindow.Blob([source], { type: 'text/javascript' }));
+      try {
+        await appendScript(url, null, signal);
+      } finally {
+        try { hostWindow.URL.revokeObjectURL(url); } catch {}
+      }
+      const module = resolveGlobal(record.global_name);
+      if (module?.definition?.id === record.id && module.definition.version === record.version) return module;
+      throw new Error('Verified cached Package did not expose its definition.');
+    } catch (error) {
+      if (error?.name === 'AbortError') throw error;
+      throw new Error('Package script execution failed: ' + record.id + ' · ' + safeString(error?.message || lastError?.message || error));
+    }
+  }
+  async function cachedRecord(record) {
+    return {
+      key: makeKey(record.channel, record.id, record.version),
+      channel: record.channel, id: record.id, name: record.name, version: record.version,
+      api_version: record.api_version, settings_schema_version: record.settings_schema_version,
+      enabled_by_default: record.enabled_by_default, permissions: [...record.permissions],
+      global_name: record.global_name, source_path: record.source_path,
+      source_commit: record.source_commit, source_url: record.source_url,
+      sha256: record.sha256, size_bytes: record.size_bytes, source: record.source,
+    };
+  }
+  async function verifyCached(record) {
+    if (!record || typeof record.source !== 'string') throw new Error('Package LKG source is missing.');
+    const verified = await hashSource(record.source);
+    if (verified.sha256 !== record.sha256 || verified.bytes.byteLength !== record.size_bytes) {
+      throw new Error('Package LKG hash/size verification failed: ' + record.id);
+    }
+    return verified;
+  }
+  async function applyRecord(core, record, source, enabled, signal) {
+    const current = core.getStatus(record.id);
+    const previousGlobal = resolveGlobal(record.global_name);
+    const previousDefinition = previousGlobal?.definition || null;
+    await executeSource(record, source, signal);
+    const definition = validateDefinition(record, definitionFromGlobal(record));
+    try {
+      if (current) {
+        await core.replace(record.id, definition);
+      } else {
+        core.register(definition);
+      }
+      let status = core.getStatus(record.id);
+      if (enabled && status?.status !== 'active') await core.start(record.id);
+      else if (!enabled && status?.status === 'active') await core.stop(record.id);
+      status = core.getStatus(record.id);
+      if (enabled && status?.status !== 'active') throw new Error('Package 未进入 active 状态：' + record.id);
+      if (!enabled && status?.status === 'active') throw new Error('Package 应保持停用状态：' + record.id);
+      return { status, previousVersion: current?.version || null };
+    } catch (error) {
+      if (current && previousDefinition) {
+        try { await core.replace(record.id, previousDefinition); } catch {}
+        assignGlobal(record.global_name, previousGlobal);
+      } else {
+        try { if (core.getStatus(record.id)) await core.stop(record.id); } catch {}
+        assignGlobal(record.global_name, previousGlobal);
+      }
+      throw error;
+    }
+  }
+
+  async function restore(core) {
+    assertAlive();
+    await cache.open();
+    const states = await cache.listStates(channel);
+    const restored = [], rolledBack = [], failed = [];
+    for (const state of states) {
+      const versions = [state.activeVersion, state.previousVersion].filter((value, index, all) =>
+        typeof value === 'string' && all.indexOf(value) === index);
+      if (!versions.length) continue;
+      let loaded = false;
+      let lastError = null;
+      for (const version of versions) {
+        const cached = await cache.getModule(channel, state.id, version);
+        if (!cached) { lastError = new Error('Cached Package record missing.'); continue; }
+        try {
+          await verifyCached(cached);
+          const record = { ...cached, channel };
+          const enabled = state.enabled !== false;
+          await applyRecord(core, record, cached.source, enabled, null);
+          if (version !== state.activeVersion) {
+            await cache.putState({
+              ...state, activeVersion: version, previousVersion: state.activeVersion,
+              failedVersion: state.activeVersion, updatedAt: now(),
+            });
+            rolledBack.push({ id: state.id, from: state.activeVersion, to: version });
+          } else restored.push({ id: state.id, version });
+          loaded = true;
+          break;
+        } catch (error) { lastError = error; }
+      }
+      if (!loaded) failed.push({ id: state.id, error: safeString(lastError?.message || lastError) });
+    }
+    return Object.freeze({
+      restored: Object.freeze(restored), rolledBack: Object.freeze(rolledBack), failed: Object.freeze(failed),
+    });
+  }
+
+  async function update(core, input) {
+    assertAlive();
+    if (updatePromise) throw new Error('Package update 已在执行。');
+    const manifest = validateManifest(input);
+    if (manifest.channel !== channel) throw new Error('Package manifest channel does not match this Loader channel.');
+    const task = (async () => {
+      await cache.open();
+      const updated = [], unchanged = [], disabled = [], failed = [];
+      for (const record of manifest.packages) {
+        const state = await cache.getState(channel, record.id);
+        const current = core.getStatus(record.id);
+        const enabled = state?.enabled ?? record.enabled_by_default;
+        if (current?.version === record.version) {
+          try {
+            if (enabled && current.status !== 'active') await core.start(record.id);
+            else if (!enabled && current.status === 'active') await core.stop(record.id);
+            const saved = await cache.getModule(channel, record.id, record.version);
+            if (!saved) {
+              const source = await fetchSource(record, null);
+              await cache.putModule(await cachedRecord({ ...record, channel, source }));
+            }
+            await cache.putState({
+              key: makeKey(channel, record.id, 'state'), channel, id: record.id,
+              activeVersion: record.version, previousVersion: state?.previousVersion || null,
+              enabled, updatedAt: state?.updatedAt || now(),
+            });
+            unchanged.push({ id: record.id, version: record.version, enabled });
+          } catch (error) {
+            failed.push({ id: record.id, version: record.version, error: safeString(error?.message || error) });
+          }
+          continue;
+        }
+
+        let previousGlobal = resolveGlobal(record.global_name);
+        let previousDefinition = previousGlobal?.definition || null;
+        try {
+          const source = await fetchSource(record, null);
+          await cache.putModule(await cachedRecord({ ...record, channel, source }));
+          const result = await applyRecord(core, record, source, enabled, null);
+          const previousVersion = result.previousVersion || state?.activeVersion || null;
+          const nextState = {
+            key: makeKey(channel, record.id, 'state'), channel, id: record.id,
+            activeVersion: record.version,
+            previousVersion: previousVersion && previousVersion !== record.version ? previousVersion : null,
+            enabled, updatedAt: now(),
+          };
+          try { await cache.putState(nextState); }
+          catch (error) {
+            if (previousDefinition && core.getStatus(record.id)) {
+              try { await core.replace(record.id, previousDefinition); } catch {}
+              assignGlobal(record.global_name, previousGlobal);
+            } else {
+              try { await core.stop(record.id); } catch {}
+            }
+            throw error;
+          }
+          if (enabled) updated.push({ id: record.id, version: record.version });
+          else disabled.push({ id: record.id, version: record.version });
+        } catch (error) {
+          failed.push({ id: record.id, version: record.version, error: safeString(error?.message || error) });
+        }
+      }
+      await cache.putManifest({
+        key: manifestKey(channel), channel, version: manifest.version,
+        packageIds: manifest.packages.map(item => item.id), updatedAt: now(),
+      });
+      const manifestIds = new Set(manifest.packages.map(item => item.id));
+      const unlistedInstalled = core.getStatus().filter(item => !manifestIds.has(item.id)).map(item => item.id);
+      return Object.freeze({
+        channel, manifestVersion: manifest.version,
+        updated: Object.freeze(updated), unchanged: Object.freeze(unchanged),
+        disabled: Object.freeze(disabled), failed: Object.freeze(failed),
+        unlistedInstalled: Object.freeze(unlistedInstalled),
+      });
+    })();
+    updatePromise = task;
+    try { return await task; }
+    finally { if (updatePromise === task) updatePromise = null; }
+  }
+
+  async function updateFromRemote(core) {
+    assertAlive();
+    if (typeof fetcher !== 'function') throw new Error('Package manifest fetch is unavailable.');
+    const response = await fetcher(manifestUrl, { cache: 'no-cache' });
+    if (!response?.ok) throw new Error('Package manifest HTTP ' + (response?.status ?? 'unknown'));
+    let manifest;
+    try { manifest = JSON.parse(await response.text()); }
+    catch { throw new Error('Package manifest JSON is invalid.'); }
+    return update(core, manifest);
+  }
+
+  async function setEnabled(core, id, enabled) {
+    assertAlive();
+    const key = String(id || '');
+    if (!ID_PATTERN.test(key) || typeof enabled !== 'boolean') throw new Error('Package enable state is invalid.');
+    const state = await cache.getState(channel, key);
+    const current = core.getStatus(key);
+    if (!current) throw new Error('Package is not installed: ' + key);
+    const previousEnabled = state?.enabled ?? current.enabledByDefault;
+    if (previousEnabled === enabled && (enabled ? current.status === 'active' : current.status !== 'active')) {
+      return Object.freeze({ id: key, enabled, status: 'unchanged' });
+    }
+    if (enabled) {
+      if (current.status !== 'active') await core.start(key);
+    } else if (current.status === 'active') {
+      await core.stop(key);
+    }
+    try {
+      await cache.putState({
+        key: makeKey(channel, key, 'state'), channel, id: key,
+        activeVersion: state?.activeVersion || current.version,
+        previousVersion: state?.previousVersion || null,
+        enabled, updatedAt: now(),
+      });
+    } catch (error) {
+      try {
+        if (previousEnabled && core.getStatus(key)?.status !== 'active') await core.start(key);
+        else if (!previousEnabled && core.getStatus(key)?.status === 'active') await core.stop(key);
+      } catch {}
+      throw error;
+    }
+    return Object.freeze({ id: key, enabled, status: 'updated' });
+  }
+
+  function destroy() {
+    if (destroyed) return false;
+    destroyed = true;
+    cache.close();
+    return true;
+  }
+
+  return Object.freeze({ restore, update, updateFromRemote, setEnabled, destroy });
+}
