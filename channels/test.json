@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.372",
+  "latest_version": "0.3.375",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.372",
-    "source_path": "test-releases/v0.3.372/TLE.js",
-    "source_commit": "a1b724dc6ae9af78a3d45d746c7f4e2e564c413f",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a1b724dc6ae9af78a3d45d746c7f4e2e564c413f/test-releases/v0.3.372/TLE.js",
-    "changelog_path": "test-releases/v0.3.372/CHANGELOG.md",
-    "size_bytes": 1020182,
-    "sha256": "67a4275a631f4471f2b31ccc19bc002263d4c7c898f30574e5d1438ec6a5f5a1"
+    "version": "0.3.375",
+    "source_path": "test-releases/v0.3.375/TLE.js",
+    "source_commit": "dd679bdf0d99fa3d3ca297e9018db6e5226d47f1",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/dd679bdf0d99fa3d3ca297e9018db6e5226d47f1/test-releases/v0.3.375/TLE.js",
+    "changelog_path": "test-releases/v0.3.375/CHANGELOG.md",
+    "sha256": "2ca0f522df458001ca6ce11c43fe25a17c0df6c2df490dc6c2d6a78bd243478f",
+    "size_bytes": 915326
   },
-  "status": "TEST Core v0.3.372 · Organizer Resources 独立模块接线；背景图片与聊天文件管理移出 Core。",
+  "status": "TEST Core v0.3.375 · 修复整理侠工作区入口点击无响应，并交付模块化工作区 Test 候选。Core 在 window capture 阶段优先处理整理侠 Drawer Toggle 与标题点击，避免宿主祖先捕获处理器提前吞",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.372：Organizer Resources 1.0.0 Test-only，独立负责背景图片目录/删除与角色聊天文件管理；Core 仅保留模块接线和共享 Resource Catalog / Quick Picker。整理侠分组 UI、分组存储与父级抽屉仍在 Core，尚未完成全量 Organizer 拆分。Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Permanent Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.375：修复整理侠工作区入口点击无响应，并交付模块化工作区 Test 候选。Core 在 window capture 阶段优先处理整理侠 Drawer Toggle 与标题点击，避免宿主祖先捕获处理器提前吞掉入口事件；保留原生 Drawer 外壳与 organizer、organizer.resources、organizer.content 独立模块边界。浏览器回归覆盖工作区打开、资源与查找替换页签、内容扫描与预览、分组操作、响应式布局、初始化错误提示及重试。Stable Core、Stable Loader、Test Loader 与 Permanent Bootstrap 1.0.6 不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6 不变。"
 }
