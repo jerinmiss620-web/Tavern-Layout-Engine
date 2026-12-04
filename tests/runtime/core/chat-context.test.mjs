@@ -118,7 +118,10 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
 });
 
 test('Chat Context fails closed when the host does not expose chat snapshot APIs', async () => {
-  const core = createTLECoreRuntime({ version: '0.3.377' });
+  const dom = new JSDOM('<!doctype html><html><body></body></html>');
+  const core = createTLECoreRuntime({
+    hostWindow: dom.window, hostDocument: dom.window.document, version: '0.3.377',
+  });
   let view;
   core.register({
     id: 'session.mask',
@@ -130,5 +133,6 @@ test('Chat Context fails closed when the host does not expose chat snapshot APIs
   await core.start('session.mask');
   assert.throws(() => view.getActive(), /不支持能力：getChatSnapshot/);
   await core.destroy();
+  dom.window.close();
 });
 
