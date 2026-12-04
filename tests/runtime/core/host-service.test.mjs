@@ -48,7 +48,7 @@ test('Core Host Service exposes a narrow module-scoped facade, not raw Tavern gl
 
   controller.abort();
   assert.throws(() => view.getInfo(), /模块服务引用已失效/);
-  await assert.rejects(view.fetch('/api/themes/delete'), /模块服务引用已失效/);
+  assert.throws(() => view.fetch('/api/themes/delete'), /模块服务引用已失效/);
   dom.window.close();
 });
 
