@@ -13324,10 +13324,28 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
         ', #' + GLOBAL_SEARCH_ID + ', [data-tle-quick-panel], [data-tle-session-shortcut], .tle-sidebar-info, ' + NATIVE_TOGGLE_SELECTOR)) event.stopPropagation();
   }
 
+  function handleOrganizerNavigationClick(event) {
+    const target = event.target?.nodeType === 1 ? event.target : event.target?.parentElement;
+    if (!target?.closest) return false;
+
+    const toggle = target.closest('#' + ID.organizerEntry + ' > .drawer-toggle');
+    const label = target.closest(NAV_LABEL_SELECTOR);
+    if (!toggle && !(label && label.parentElement === state.organizerEntry)) return false;
+
+    // Organizer is a Core-owned drawer. Consume its icon and label clicks at
+    // document capture so host capture handlers cannot swallow the event
+    // before the drawer's target-level listener runs.
+    event.preventDefault();
+    event.stopPropagation();
+    toggleOrganizerDrawer();
+    return true;
+  }
+
   function onClickCapture(event) {
     const target = event.target;
     if (!target?.closest) return;
     if (target.closest('[data-tle-quick-panel], #' + GLOBAL_SEARCH_ID)) return;
+    if (handleOrganizerNavigationClick(event)) return;
     if (state.globalSearchOpen && !target.closest('#' + GLOBAL_SEARCH_ID) && !target.closest('#' + ID.searchToggle)) {
       closeGlobalSearch(false);
     }
