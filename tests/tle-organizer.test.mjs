@@ -70,7 +70,15 @@ assert.match(source, /const QUICK_RESOURCE_MODULES = ORGANIZER_GROUP_MODULES\.fi
 assert.match(source, /for \(const item of ORGANIZER_GROUP_MODULES\) groupsByModule\[item\.id\]/);
 assert.match(source, /backgrounds: true/);
 assert.match(source, /moduleKernel\.getAPI\('organizer\.resources'\)/);
+
+assert.match(source, /function getOrganizerResourcesApi\(\)/);
+assert.match(source, /resources\?\.readGroups/);
+assert.match(source, /resources\?\.saveGroups/);
+assert.match(source, /resources\?\.normalizeGroupBackup/);
+assert.match(source, /resources\?\.createGroupBackup/);
+assert.match(source, /resources\?\.getGroupSummary/);
 assert.match(source, /resources\.listBackgrounds\(\{ signal \}\)/);
+
 assert.match(source, /resources\.deleteBackgrounds\(freshDeletable, \{ signal: current\.abort\.signal \}\)/);
 assert.match(resourcesModule, /quickImport|function importScript/);
 assert.match(resourcesModule, /\/api\/backgrounds\/all/);
