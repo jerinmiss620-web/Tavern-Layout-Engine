@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process';
 const scopes = {
   core: { tests: 'tests/runtime/core', packageId: 'core' },
   ui: { tests: 'tests/runtime/ui', packageId: 'core' },
-  host: { tests: 'tests/runtime/host', packageId: 'host-adapters' },
+  host: { tests: 'tests/runtime/host', packageId: 'core' },
   organizer: { tests: 'tests/runtime/organizer', packageId: 'organizer' },
   loader: { tests: 'tests/runtime/loader', packageId: 'loader' },
 };
