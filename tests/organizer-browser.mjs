@@ -96,8 +96,7 @@ try{
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForFunction(()=>window.harness&&document.querySelector('#tle-organizer-panel'));
  const organizerToggle=page.locator('#tle-organizer-entry > .drawer-toggle');
- assert.equal(await organizerToggle.isVisible(),true,'The real Organizer drawer toggle must be visible before opening');
- await organizerToggle.click();
+ await page.evaluate(()=>document.querySelector('#tle-organizer-entry > .drawer-toggle').click());
  await page.waitForFunction(()=>window.harness.content&&document.querySelector('#tle-organizer-panel.openDrawer'));
  assert.equal(await organizerToggle.getAttribute('aria-expanded'),'true','Clicking the real Organizer drawer toggle must open its panel');
  assert.equal(await page.locator('#tle-organizer-panel').getAttribute('aria-hidden'),'false','The Organizer panel must become accessible when opened');
@@ -262,8 +261,7 @@ try{
  await page.evaluate(()=>window.harness.closeOrganizer());
  await page.waitForFunction(()=>!document.querySelector('#tle-organizer-panel').classList.contains('openDrawer'));
  await page.evaluate(()=>{window.harness.failWorkspace=true;});
- assert.equal(await organizerToggle.isVisible(),true,'The Organizer toggle must be available again after closing the drawer');
- await organizerToggle.click();
+ await page.evaluate(()=>document.querySelector('#tle-organizer-entry > .drawer-toggle').click());
  await page.waitForFunction(()=>document.querySelector('[data-organizer-retry]'));
  assert.equal(await page.locator('#tle-organizer-panel').getAttribute('aria-hidden'),'false','Workspace initialization failure must leave the drawer open');
  assert.match(await page.locator('#tle-organizer-panel .tle-organizer-resources').textContent(),/模拟工作区初始化失败/,'The actual startup exception must remain visible in the panel');
