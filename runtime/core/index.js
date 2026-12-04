@@ -4,6 +4,7 @@ import { createUINavigationRegistry, createUIInfoRegistry } from './ui-registrie
 import { createSessionPageRegistry } from './session-pages.js';
 import { createChatContextService } from './chat-context.js';
 import { createHostService } from './host-service.js';
+import { createNativeNavigationService } from './native-navigation.js';
 const ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const SERVICE_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
@@ -709,6 +710,7 @@ export function createTLECoreRuntime(options = {}) {
   const uiInfo = createUIInfoRegistry(uiRouter);
   const sessionPages = createSessionPageRegistry({ onError: options.onError });
   const chatContext = createChatContextService({ hostAdapter: options.hostAdapter, onError: options.onError });
+  const nativeNavigation = createNativeNavigationService({ hostAdapter: options.hostAdapter, hostWindow, hostDocument });
   const storageInventory = createStorageInventoryService({
     hostWindow,
     hostAdapter: options.hostAdapter || null,
@@ -727,6 +729,7 @@ export function createTLECoreRuntime(options = {}) {
     'ui-info': uiInfo,
     'session-pages': sessionPages.service,
     'chat-context': chatContext,
+    'native-navigation': nativeNavigation,
     'storage-inventory': storageInventory,
     'storage-migrations': storageMigrations,
   };
@@ -792,7 +795,7 @@ export function createTLECoreRuntime(options = {}) {
     try { await runtime.destroy(); }
     finally {
       try { await updater?.destroy?.(); } catch {}
-      storageInventory.destroy(); storageMigrations.destroy(); chatContext.destroy();
+      storageInventory.destroy(); storageMigrations.destroy(); chatContext.destroy(); nativeNavigation.destroy();
       sessionPages.core.destroy(); surfaces.destroy();
       uiInfo.destroy(); uiNavigation.destroy(); uiRouter.destroy(); uiRoot.destroy();
       state.destroyed = true;
