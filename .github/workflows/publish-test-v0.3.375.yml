@@ -1,0 +1,57 @@
+name: Publish Test Core v0.3.375
+
+on:
+  push:
+    branches:
+      - 'release/test-v0.3.375'
+    paths:
+      - '.github/workflows/publish-test-v0.3.375.yml'
+      - 'release-notes/test-v0.3.375.md'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tle-test-release-v0.3.375
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out release candidate branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          fetch-depth: 0
+          persist-credentials: true
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Configure release commit identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Resume or publish immutable Test candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin \
+            +refs/heads/main:refs/remotes/origin/main \
+            +refs/heads/integration/phase-3.6.3-scroll-bottom-20261130:refs/remotes/origin/integration/phase-3.6.3-scroll-bottom-20261130 \
+            "+refs/heads/${GITHUB_REF_NAME}:refs/remotes/origin/${GITHUB_REF_NAME}"
+          git switch "${GITHUB_REF_NAME}"
+          git reset --hard "origin/${GITHUB_REF_NAME}"
+          if [ -d "test-releases/v0.3.375" ]; then
+            npm run release:test -- resume
+          else
+            npm run release:test -- 0.3.375 release-notes/test-v0.3.375.md
+          fi
