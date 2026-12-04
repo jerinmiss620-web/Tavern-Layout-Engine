@@ -1,22 +1,22 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, webcrypto } from 'node:crypto';
 import { JSDOM } from 'jsdom';
 import { build } from 'esbuild';
+import { IDBFactory } from 'fake-indexeddb';
 import { createLoaderRuntime } from '../../../runtime/loader/index.js';
 import { validateCoreManifest, verifyCoreRecord } from '../../../runtime/loader/manifest.js';
 
-const coreBuild = await build({
-  absWorkingDir: process.cwd(),
-  entryPoints: ['runtime/core/entry.js'],
-  bundle: true,
-  format: 'iife',
-  platform: 'browser',
-  target: ['es2022'],
-  write: false,
-  logLevel: 'silent',
-});
-const SOURCE = coreBuild.outputFiles[0].text;
+async function buildIife(entry, globalName) {
+  const result = await build({
+    absWorkingDir: process.cwd(), entryPoints: [entry], bundle: true,
+    format: 'iife', platform: 'browser', target: ['es2022'],
+    write: false, logLevel: 'silent',
+    ...(globalName ? { globalName } : {}),
+  });
+  return result.outputFiles[0].text;
+}
+const SOURCE = await buildIife('runtime/core/entry.js');
 const HASH = createHash('sha256').update(SOURCE, 'utf8').digest('hex');
 const COMMIT = 'b'.repeat(40);
 const VERSION = '0.3.377';
@@ -24,13 +24,27 @@ const SOURCE_PATH = 'releases/v' + VERSION + '/TLE.js';
 const SOURCE_URL = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + COMMIT + '/' + SOURCE_PATH;
 const SIZE = new TextEncoder().encode(SOURCE).byteLength;
 
+const NAV_SOURCE = await buildIife('runtime/features/navigation/entry.js', 'TLEPackages.navigation');
+const NAV_COMMIT = 'c'.repeat(40);
+const NAV_PATH = 'runtime/packages/navigation/v1.0.0/TLE-navigation.js';
+const NAV_URL = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + NAV_COMMIT + '/' + NAV_PATH;
+const NAV_RECORD = {
+  id: 'navigation', name: '侧边导航', version: '1.0.0', api_version: 3,
+  settings_schema_version: 1, enabled_by_default: true,
+  permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'settings:read', 'settings:write'],
+  global_name: 'TLEPackages.navigation', source_path: NAV_PATH, source_commit: NAV_COMMIT,
+  source_url: NAV_URL, sha256: createHash('sha256').update(NAV_SOURCE, 'utf8').digest('hex'),
+  size_bytes: new TextEncoder().encode(NAV_SOURCE).byteLength, order: 10,
+};
+const PACKAGE_MANIFEST = {
+  schema_version: 1, project: 'Tavern Layout Engine', api_version: 3,
+  version: '1.0.0', channel: 'stable', packages: [NAV_RECORD],
+};
+
 function manifest() {
   return {
-    schema_version: 1,
-    project: 'Tavern Layout Engine',
-    channel: 'stable',
-    latest_version: VERSION,
-    minimum_loader_version: '1.0.0',
+    schema_version: 1, project: 'Tavern Layout Engine', channel: 'stable',
+    latest_version: VERSION, minimum_loader_version: '1.0.0',
     release: {
       version: VERSION, source_path: SOURCE_PATH, source_commit: COMMIT,
       source_url: SOURCE_URL, sha256: HASH, size_bytes: SIZE,
@@ -47,20 +61,55 @@ function makeCache() {
   };
 }
 function makeLoader(options = {}) {
-  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
-    url: 'https://tavern.test/',
-    runScripts: 'outside-only',
+  const dom = new JSDOM(`<!doctype html><html><head></head><body>
+    <div id="top-bar"></div>
+    <div id="top-settings-holder"></div>
+    <select id="themes"><option value="Default">Default</option><option value="Cloudy">Cloudy</option></select>
+  </body></html>`, {
+    url: 'https://tavern.test/', runScripts: 'outside-only', pretendToBeVisual: true,
   });
   const window = dom.window;
+  Object.defineProperty(window, 'crypto', { configurable: true, value: webcrypto });
+  Object.defineProperty(window, 'indexedDB', { configurable: true, value: new IDBFactory() });
+  window.TextEncoder = TextEncoder;
   window.SillyTavern = {
-    getContext: () => ({ getRequestHeaders: () => ({ 'X-CSRF-Token': 'test-token' }) }),
+    getContext: () => ({
+      getRequestHeaders: () => ({ 'X-CSRF-Token': 'test-token' }),
+      powerUserSettings: { theme: 'Default' },
+    }),
   };
-  window.fetch = async () => ({ ok: true, async json() { return {}; } });
+  window.confirm = () => true;
+  window.fetch = async input => {
+    const url = String(input);
+    if (url.includes('/runtime/packages/latest.json')) {
+      return { ok: true, status: 200, async text() { return JSON.stringify(PACKAGE_MANIFEST); } };
+    }
+    if (url.includes('/runtime/packages/navigation/v1.0.0/TLE-navigation.js')) {
+      return { ok: true, status: 200, async text() { return NAV_SOURCE; } };
+    }
+    return { ok: false, status: 404, async text() { return ''; } };
+  };
+  const originalAppendChild = window.Node.prototype.appendChild;
+  window.Node.prototype.appendChild = function(node) {
+    if (node?.tagName === 'SCRIPT' && node.src &&
+        new URL(node.src).pathname.includes('/runtime/packages/navigation/v1.0.0/TLE-navigation.js')) {
+      try {
+        window.eval(NAV_SOURCE);
+        queueMicrotask(() => node.onload?.());
+      } catch (error) {
+        queueMicrotask(() => node.onerror?.(error));
+      }
+      return node;
+    }
+    return originalAppendChild.call(this, node);
+  };
   const cache = options.cache || makeCache();
   const calls = [];
   const fetch = async url => {
     calls.push(String(url));
-    if (String(url).includes('latest.json')) return { ok: true, async text() { return JSON.stringify(manifest()); } };
+    if (String(url).includes('latest.json')) {
+      return { ok: true, async text() { return JSON.stringify(manifest()); } };
+    }
     return { ok: true, async text() { return SOURCE; } };
   };
   const executeScript = options.executeScript || (async record => window.eval(record.source));
@@ -71,7 +120,7 @@ function makeLoader(options = {}) {
     digest: async source => createHash('sha256').update(source, 'utf8').digest('hex'),
     executeScript,
   });
-  return { dom, window, loader, cache, calls };
+  return { dom, window, loader, cache, calls, originalAppendChild };
 }
 
 test('Core manifest validation binds version, immutable commit URL, size and hash', () => {
@@ -111,6 +160,7 @@ test('Bootstrap-facing Loader API exposes the required stable health contract', 
   await api.ready;
   api.destroy();
   assert.equal(api.diagnostics.destroyed, true);
+  h.window.Node.prototype.appendChild = h.originalAppendChild;
   h.dom.window.close();
 });
 
@@ -122,10 +172,11 @@ test('remote Core check downloads only a commit-pinned source and returns a veri
   assert.equal(record.source, SOURCE);
   assert.equal(h.calls.some(url => url === SOURCE_URL || url.includes('cdn.jsdelivr.net/gh/')), true);
   h.loader.destroy();
+  h.window.Node.prototype.appendChild = h.originalAppendChild;
   h.dom.window.close();
 });
 
-test('Loader installs the actual Core IIFE and verifies the immutable Bootstrap Core health surface', async () => {
+test('Loader installs Core, restores independent packages and verifies their active status', async () => {
   const h = makeLoader();
   h.window.confirm = () => true;
   await h.loader.checkRemote();
@@ -136,11 +187,14 @@ test('Loader installs the actual Core IIFE and verifies the immutable Bootstrap 
   assert.equal(core.hostWindow, h.window);
   assert.equal(core.hostDocument, h.window.document);
   assert.equal(core.remoteLoaderManaged, true);
+  assert.equal(core.getStatus('navigation').status, 'active');
+  assert.ok(h.window.document.querySelector('#tle-v3-navigation-style'));
   assert.ok(h.window.document.querySelector('#tle-v3-root-0-3-377'));
   assert.equal(h.window.document.querySelector('#tle-v3-root-0-3-377').hidden, false);
   assert.equal((await h.cache.read('lkg')).version, VERSION);
   assert.equal(h.loader.getInfo().currentVersion, VERSION);
   h.loader.destroy();
+  h.window.Node.prototype.appendChild = h.originalAppendChild;
   h.dom.window.close();
 });
 
@@ -156,5 +210,6 @@ test('Loader refuses to replace a running Core without a matching LKG backup', a
   assert.equal(await h.loader.loadRemote(), false);
   assert.equal(h.window.__TAVERN_LAYOUT_ENGINE_V02__.version, '0.9.0');
   h.loader.destroy();
+  h.window.Node.prototype.appendChild = h.originalAppendChild;
   h.dom.window.close();
 });
