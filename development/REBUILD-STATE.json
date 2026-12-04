@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "storage-inventory-migration-registry-and-core-lifecycle-verified",
+  "phase": "core-host-services-quick-ui-contract-added",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -41,10 +41,11 @@
     "Implemented the read-only storage inventory service: allowlisted local/session/account key presence, separate legacy and Core v3 settings counts, known IndexedDB object-store counts, and privacy-preserving unclassified database counts; no raw values, record contents, Blob bytes or TT backup data are returned.",
     "Strengthened the schema-versioned migration registry: dry-run plans remain read-only; execution requires explicit confirmation, post-migration source/target presence checks, explicit source-retention and target-readback attestations, and a verified marker written only after those checks. No production migration is registered or executed.",
     "Separated package enabled state from lifecycle state in Core API v3; disabled packages report inactive, Core startAll respects persisted enabled state, and Package Updater now updates and restores enabled state transactionally.",
-    "Core incremental CI passed 21/21 tests and built Core v0.3.377 in isolation; Loader incremental CI passed 11/11 tests including immutable Bootstrap 1.0.6 integration."
+    "Core incremental CI passed 21/21 tests and built Core v0.3.377 in isolation; Loader incremental CI passed 11/11 tests including immutable Bootstrap 1.0.6 integration.",
+    "Added a permission-gated Core v3 Quick UI service with module-owned modal lifecycle, safe DOM helpers, allowlisted native select access, visible model-select discovery, adapter-only script imports, and fail-closed TT behavior; added isolated lifecycle and host-safety tests."
   ],
   "pending": [
-    "Complete source-verified Core v3 host service contracts for chat/session identity, native resource catalogs and deletion, quick UI, navigation, settings and event subscriptions, with separate ST/TT contract tests.",
+    "Complete the remaining source-verified Core v3 host-service contracts for resource management/deletion, navigation state and settings registration; add ST/TT negative tests before porting dependent features.",
     "Port the remaining feature packages individually: Session Parent, Session Companion, Session Floor, Session Mask, Session Shortcuts, Organizer Resources, Organizer Content, Gallery Home, Chat Fade and Scroll Bottom.",
     "Register owner-specific, schema-versioned migration adapters alongside each ported package. Preserve old keys/databases and do not execute production migrations before ST/TT acceptance.",
     "Complete remote package manifest/loader orchestration for Core API v3 modules, including per-package LKG, rollback and independent enable/disable.",
@@ -61,8 +62,8 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "Map the remaining ST/TT host capabilities from the current stable source implementations, then implement the Core v3 host-service contract and negative tests. Do not port features against guessed APIs.",
-  "latest_verified_commit": "e19d55b3676853b2e0935e4c1cae5a392f4f7cf1",
+  "next_step": "Implement a dedicated resource-management host service for Organizer background catalogs and character chat-file deletion, using exact existing ST/TT endpoints and fresh-catalog revalidation. Keep theme deletion reload-free and keep all host API differences inside adapters.",
+  "latest_verified_commit": "3cee55b6044bd570c5ac67e2c82c542f5f200f85",
   "current_rebuild_candidates": {
     "core": "0.3.377",
     "loader": "1.0.0",

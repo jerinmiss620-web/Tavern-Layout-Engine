@@ -6,6 +6,7 @@ import { createChatContextService } from './chat-context.js';
 import { createHostService } from './host-service.js';
 import { createNativeNavigationService } from './native-navigation.js';
 import { createResourceCatalogService } from './resource-catalog.js';
+import { createQuickUIService } from './quick-ui.js';
 const ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const SERVICE_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
@@ -715,6 +716,12 @@ export function createTLECoreRuntime(options = {}) {
   const resourceCatalog = createResourceCatalogService({
     hostAdapter: options.hostAdapter, nativeNavigation, hostWindow, hostDocument, onError: options.onError,
   });
+  const quickUI = createQuickUIService({
+    hostAdapter: options.hostAdapter || null,
+    hostWindow,
+    hostDocument,
+    closeChatTools: options.closeChatTools,
+  });
   const storageInventory = createStorageInventoryService({
     hostWindow,
     hostAdapter: options.hostAdapter || null,
@@ -735,6 +742,7 @@ export function createTLECoreRuntime(options = {}) {
     'chat-context': chatContext,
     'native-navigation': nativeNavigation,
     'resource-catalog': resourceCatalog,
+    'quick-ui': quickUI,
     'storage-inventory': storageInventory,
     'storage-migrations': storageMigrations,
   };
@@ -800,7 +808,7 @@ export function createTLECoreRuntime(options = {}) {
     try { await runtime.destroy(); }
     finally {
       try { await updater?.destroy?.(); } catch {}
-      storageInventory.destroy(); storageMigrations.destroy(); chatContext.destroy(); nativeNavigation.destroy(); resourceCatalog.destroy();
+      storageInventory.destroy(); storageMigrations.destroy(); chatContext.destroy(); nativeNavigation.destroy(); resourceCatalog.destroy(); quickUI.destroy();
       sessionPages.core.destroy(); surfaces.destroy();
       uiInfo.destroy(); uiNavigation.destroy(); uiRouter.destroy(); uiRoot.destroy();
       state.destroyed = true;
