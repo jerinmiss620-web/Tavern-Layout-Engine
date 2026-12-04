@@ -101,28 +101,40 @@ test('TT adapter waits for ABI 2 and quietly mounts a parked theme control then 
   dom.window.fetch = async () => ({ ok: true });
   dom.window.__TAURITAVERN__ = { abiVersion: 2, ready: Promise.resolve(true) };
   dom.window.__TAURITAVERN_HOST__ = { kind: 'mobile' };
-  const panel = dom.window.document.getElementById('user-settings-block');
-  const select = installThemeSelect(dom.window.document);
-  select.remove();
-  let visible = false;
-  const calls = [];
-  dom.window.__TAURITAVERN_PANEL_RUNTIME__ = {
-    setVisible(slot, value) {
-      assert.equal(slot, 'settings-slot');
-      visible = value;
-      calls.push(['setVisible', value]);
-      if (value && !select.isConnected) panel.appendChild(select);
-      if (!value && select.isConnected) select.remove();
-    },
-    reconcile() { calls.push(['reconcile', visible]); },
+  const storeCalls = [];
+  const store = {
+    async tryGetJson(args) { storeCalls.push(['tryGetJson', args]); return { found: false }; },
+    async getJson(args) { storeCalls.push(['getJson', args]); return null; },
+    async setJson(args) { storeCalls.push(['setJson', args]); return true; },
+    async listKeys(args) { storeCalls.push(['listKeys', args]); return []; },
+    async getBlob(args) { storeCalls.push(['getBlob', args]); return new Blob(); },
+    async setBlob(args) { storeCalls.push(['setBlob', args]); return true; },
   };
+  dom.window.__TAURITAVERN__.__TAURITAVERN__ = undefined;
+  dom.window.__TAURITAVERN__.api = { extension: { store } };
   const adapter = await createTauriTavernAdapter(dom.window, dom.window.document);
   assert.equal(adapter.id, 'tt');
   assert.equal(adapter.getInfo().hostKind, 'mobile');
-  assert.equal(adapter.listThemes().length, 2);
-  assert.equal(visible, false);
-  assert.equal(select.isConnected, false);
-  assert.deepEqual(calls.map(item => item[0]), ['setVisible', 'reconcile', 'setVisible', 'reconcile']);
+  assert.equal(adapter.getInfo().extensionStoreAvailable, true);
+  assert.equal(adapter.getExtensionStore(), store);
+  assert.throws(() => adapter.listThemes(), /主题控件当前不可用/);
+  assert.equal(adapter.getInfo().themeControlAvailable, false);
+  assert.deepEqual(storeCalls, [], 'capability discovery must not perform storage reads or writes');
+  assert.equal(dom.window.document.getElementById('user-settings-block').dataset.ttRuntimeSlotId, 'settings-slot');
+  dom.window.close();
+});
+
+
+test('TT adapter rejects an unverified parked-panel control instead of guessing a runtime API', async () => {
+  const dom = new JSDOM('<!doctype html><html><body><div id="user-settings-block" data-tt-runtime-slot-id="settings-slot"></div></body></html>', { url: 'https://tt.test/' });
+  const { context } = makeContext();
+  dom.window.SillyTavern = { getContext: () => context };
+  dom.window.fetch = async () => ({ ok: true });
+  dom.window.__TAURITAVERN__ = { abiVersion: 2, ready: Promise.resolve(true) };
+  dom.window.__TAURITAVERN_HOST__ = { kind: 'mobile' };
+  const adapter = await createTauriTavernAdapter(dom.window, dom.window.document);
+  assert.equal(adapter.getInfo().themeControlAvailable, false);
+  assert.throws(() => adapter.listThemes(), /主题控件当前不可用/);
   dom.window.close();
 });
 
