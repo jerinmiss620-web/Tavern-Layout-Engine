@@ -74,7 +74,7 @@ ${slice('  function setOrganizerDrawerOpen(','  function setPanelOpen(')}
 const NAV_LABEL_SELECTOR = '#top-settings-holder > .drawer > .tle-drawer-label';
 ${slice('  function handleOrganizerNavigationClick(event) {','  function onClickCapture(event)')}
 ${slice('  function createOrganizerPanel()','  function createRailControls()')}
-${slice('  async function openQuickGroupManager(','  const FOLD_STORAGE_KEY')}
+${slice('  let organizerWorkspaceError = null;','  const FOLD_STORAGE_KEY')}
 createStyle(); createOrganizerPanel();
 const organizerLabel=document.createElement('span');
 organizerLabel.className='tle-drawer-label'; organizerLabel.textContent='整理侠';

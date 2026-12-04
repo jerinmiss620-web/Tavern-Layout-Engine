@@ -349,3 +349,13 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Browser artifact 15877255709 contains screenshots through group management, confirming the earlier interaction sections were reached. It has no retry-state JSON because the test only writes its final result after all assertions pass.
 - Root cause of the retry failure is **not yet established**. Do not label it a product defect or a fixture defect without the actual post-click state.
 - Next diagnostic change: replace the opaque 30-second wait with a bounded 3-second wait, then always write `retry-state.json` and `retry-state.png` before asserting. Include `organizerWorkspaceError`, `quickPanelState`, failure-injection state, panel open/aria-hidden state, retry-button presence, parent module status, Resources module status, Content API readiness, page errors and Organizer console errors. Use that one artifact to choose the smallest confirmed fix.
+
+
+## 2026-12-05 · Retry-test helper omission confirmed
+
+- Commit `e6d2a925c70873e5524479048c2bd4e239f13c81` corrected the host-capture fixture and added bounded retry-state diagnostics.
+- Push run 47400454125 and PR run 47400464830 passed the full-source/update simulation step and reached the Organizer Chromium regression. The previous Find/Replace tab assertion remained cleared.
+- Both failed at `tests/organizer-browser.mjs:299`, waiting for `[data-organizer-retry]` after injecting an initialization failure.
+- Source comparison confirmed the exact test-harness omission: the test assembled `openQuickGroupManager()` from Core but did not include the preceding `let organizerWorkspaceError = null` and `showOrganizerWorkspaceError()` helper. The caught initialization exception therefore reached an undefined helper in the isolated test page; the retry notice could not be created. This explains the repeated earlier retry-notice timeouts as a shared harness assembly defect, not six separate application errors.
+- Correction in the next checkpoint: expand the harness slice to begin at `let organizerWorkspaceError = null;` and end at `const FOLD_STORAGE_KEY`, so both the error helper and `openQuickGroupManager` are loaded together. Keep the bounded retry-state JSON/screenshot instrumentation.
+- The root cause is now confirmed at the test-harness layer. Do not modify the production retry flow unless the corrected harness produces a new, concrete runtime error.
