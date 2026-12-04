@@ -269,10 +269,12 @@ try{
  await page.waitForFunction(()=>document.querySelector('[data-organizer-retry]'));
  assert.equal(await page.locator('#tle-organizer-panel').getAttribute('aria-hidden'),'false','Workspace initialization failure must leave the drawer open');
  assert.match(await page.locator('#tle-organizer-panel .tle-organizer-resources').textContent(),/模拟工作区初始化失败/,'The actual startup exception must remain visible in the panel');
- const previousError=await page.evaluate(()=>window.harness.organizerError);
+ const beforeRetry=await page.evaluate(()=>({error:window.harness.organizerError,quickPanel:window.harness.quickPanelState,failWorkspace:window.harness.failWorkspace}));
+ assert.equal(beforeRetry.quickPanel,null,'Failed workspace must release the previous panel session');
  await page.evaluate(()=>{window.harness.failWorkspace=false;});
+ assert.equal(await page.evaluate(()=>window.harness.failWorkspace),false,'Test failure injection must be disabled before retry');
  await page.locator('[data-organizer-retry]').click();
- await page.waitForFunction(previousError=>window.harness.content || (window.harness.organizerError && window.harness.organizerError!==previousError),previousError,{timeout:10000});
+ await page.waitForTimeout(750);
  const retryState=await page.evaluate(()=>({hasContent:Boolean(window.harness.content),error:window.harness.organizerError,quickPanel:window.harness.quickPanelState,failWorkspace:window.harness.failWorkspace}));
  assert.equal(retryState.hasContent,true,'Retry must recreate the workspace; observed retry state: '+JSON.stringify(retryState));
  assert.equal(await page.locator('#tle-organizer-panel').getAttribute('aria-hidden'),'false','Retry must mount the workspace without closing the drawer');
