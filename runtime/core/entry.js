@@ -1,5 +1,6 @@
 import { createTLECoreRuntime } from './index.js';
 import { resolveHostAdapter } from './host-adapter.js';
+import { createPackageUpdater } from './package-updater.js';
 
 const scriptWindow = window;
 const hostWindow = scriptWindow.parent || scriptWindow;
@@ -19,10 +20,26 @@ const version = '0.3.377';
     rootId,
     staged: true,
   });
+  const packageUpdater = createPackageUpdater({
+    hostWindow,
+    hostDocument,
+    channel: hostWindow.__TLE_REMOTE_LOADER_STABLE_V1__?.channel || 'stable',
+  });
 
   try {
-    await core.ready;
-    if (core.state.destroyed) throw new Error('Core 在完成初始化前已被销毁。');
+    core.setPackageUpdater(packageUpdater);
+    await core.restorePackages();
+    try {
+      await core.updatePackages();
+    } catch (error) {
+      const navigation = core.getStatus('navigation');
+      if (navigation?.status !== 'active') throw error;
+      try { hostWindow.console?.warn?.('[TLE Core v3] Package manifest 暂不可用，继续使用已验证的 LKG 包。', error); } catch {}
+    }
+    const navigation = core.getStatus('navigation');
+    if (navigation?.status !== 'active') {
+      throw new Error('侧边导航功能包未能通过初始化；旧 Core 保持运行。');
+    }
     core.activate();
     hostWindow[globalKey] = core;
   } catch (error) {
