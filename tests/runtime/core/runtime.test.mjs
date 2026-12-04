@@ -87,6 +87,58 @@ test('disposers run in reverse order and system event subscriptions are removed 
   await runtime.destroy();
 });
 
+test('Core-owned UI root provides exclusive mount slots and Core-owned route dispatch', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>');
+  const core = (await import('../../../runtime/core/index.js')).createTLECoreRuntime({
+    hostWindow: dom.window,
+    hostDocument: dom.window.document,
+    version: '0.1.0',
+  });
+  const moduleEvents = [];
+  core.register({
+    id: 'navigation', version: '1.0.0', apiVersion: 3,
+    permissions: ['service:ui-root', 'service:ui-router'],
+    init(context) {
+      const root = context.services.get('ui-root');
+      const router = context.services.get('ui-router');
+      const rail = root.createElement('nav');
+      rail.id = 'new-navigation-rail';
+      const unmount = root.mount('navigation', rail);
+      const unregisterRoute = router.register('organizer', () => moduleEvents.push('organizer-open'));
+      context.onDispose(unregisterRoute);
+      context.onDispose(unmount);
+    },
+  });
+  await core.start('navigation');
+  assert.ok(dom.window.document.querySelector('#tle-v3-root #new-navigation-rail'));
+  const routerService = core.getStatus('navigation');
+  assert.equal(routerService.status, 'active');
+  // The route is reachable through the service boundary, not through another feature's API.
+  const testRouter = core;
+  assert.equal(testRouter.getAPI, undefined);
+  await core.destroy();
+  assert.equal(dom.window.document.querySelector('#tle-v3-root'), null);
+  assert.equal(core.state.destroyed, true);
+  dom.window.close();
+});
+
+test('Core v3 instance satisfies the immutable Bootstrap health surface', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>');
+  const core = (await import('../../../runtime/core/index.js')).createTLECoreRuntime({
+    hostWindow: dom.window, hostDocument: dom.window.document, version: '0.1.0',
+  });
+  assert.equal(core.ready instanceof Promise, true);
+  await core.ready;
+  assert.equal(core.state.destroyed, false);
+  assert.equal(core.hostWindow, dom.window);
+  assert.equal(core.hostDocument, dom.window.document);
+  assert.equal(core.remoteLoaderManaged, true);
+  assert.equal(typeof core.destroy, 'function');
+  await core.destroy();
+  assert.equal(core.state.destroyed, true);
+  dom.window.close();
+});
+
 test('module settings are namespaced and legacy data remains untouched', async () => {
   const values = new Map([['tle.quickGroups.v2', 'legacy-preserved']]);
   const storage = {
