@@ -331,7 +331,7 @@ async function syncExistingCandidate() {
     ['Remote byte verification', 'Remote Loader verification'],
     'Verify the remote Test manifest, SHA-256, UTF-8 byte length and Loader channel.');
   await verifyRemoteFeed(manifest);
-  run(process.execPath, ['loader/verify-test-channel.mjs', '--remote']);
+  run(process.execPath, ['loader/verify-test-channel.mjs', '--remote', '--require-remote-module-manifest']);
   checkpointRelease(manifest.latest_version, 'remote-verified', 'complete',
     ['Candidate source and immutable artifact commit verified', 'Full npm test passed', 'Local Test channel verification passed', 'Compatibility feed pushed', 'Remote SHA-256 and byte length verified', 'Remote Loader verification passed'],
     [],
@@ -370,7 +370,7 @@ async function publish(version, notesPath) {
     ['Remote byte verification', 'Remote Loader verification'],
     'Verify the remote Test manifest, SHA-256, UTF-8 byte length and Loader channel.');
   await verifyRemoteFeed(manifest);
-  run(process.execPath, ['loader/verify-test-channel.mjs', '--remote']);
+  run(process.execPath, ['loader/verify-test-channel.mjs', '--remote', '--require-remote-module-manifest']);
   checkpointRelease(version, 'remote-verified', 'complete',
     ['Core source built', 'Immutable Test artifacts committed and pushed', 'Pinned Test manifest committed and pushed', 'Full npm test passed', 'Local Test channel verification passed', 'Compatibility feed pushed', 'Remote SHA-256 and byte length verified', 'Remote Loader verification passed'],
     [],

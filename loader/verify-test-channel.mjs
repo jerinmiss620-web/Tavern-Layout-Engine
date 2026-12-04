@@ -21,6 +21,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const OWNER = 'jerinmiss620-web';
 const REPO = 'Tavern-Layout-Engine';
 const REMOTE = process.argv.includes('--remote');
+const REQUIRE_REMOTE_MODULE_MANIFEST = process.argv.includes('--require-remote-module-manifest');
 const TEST_COMPAT_BRANCH = 'integration/phase-3.6.3-scroll-bottom-20261130';
 
 const legacyFiles = {
@@ -284,11 +285,13 @@ assert.ok(tleSource.includes('buttonReceivesHit'));
 // into newer Test candidates.
 
 if (REMOTE) {
-  const remoteModuleManifestUrl = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${TEST_COMPAT_BRANCH}/modules/test.json?_tle=${Date.now()}`;
-  const remoteModuleManifestResponse = await fetch(remoteModuleManifestUrl, { redirect: 'error', cache: 'no-store' });
-  assert.equal(remoteModuleManifestResponse.status, 200, 'Remote Test module manifest fetch failed');
-  assert.equal(await remoteModuleManifestResponse.text(), readText('modules/test.json'),
-    'Remote Test module manifest differs from the locally verified Test manifest.');
+  if (REQUIRE_REMOTE_MODULE_MANIFEST) {
+    const remoteModuleManifestUrl = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${TEST_COMPAT_BRANCH}/modules/test.json?_tle=${Date.now()}`;
+    const remoteModuleManifestResponse = await fetch(remoteModuleManifestUrl, { redirect: 'error', cache: 'no-store' });
+    assert.equal(remoteModuleManifestResponse.status, 200, 'Remote Test module manifest fetch failed');
+    assert.equal(await remoteModuleManifestResponse.text(), readText('modules/test.json'),
+      'Remote Test module manifest differs from the locally verified Test manifest.');
+  }
   await checkRemoteSource(release.source_url, release.sha256, release.size_bytes, 'TLE release');
   await checkRemoteSource(loaderRelease.source_url, loaderRelease.sha256, loaderRelease.size_bytes, 'Loader release');
   for (const entry of moduleManifest.modules) {
@@ -307,3 +310,4 @@ console.log(`Loader v${loaderRelease.version}: ${loaderRelease.source_commit} ·
 console.log('Loader installer sync: OK');
 console.log('Mobile diagnostic Top Layer / top-right regression contract: OK');
 if (REMOTE) console.log('Immutable GitHub artifacts and remote installer: OK');
+if (REMOTE && REQUIRE_REMOTE_MODULE_MANIFEST) console.log('Remote Test module manifest: OK');
