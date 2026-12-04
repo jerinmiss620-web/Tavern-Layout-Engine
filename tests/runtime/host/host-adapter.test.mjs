@@ -73,6 +73,79 @@ test('ST adapter exposes the verified context, same-origin API and event contrac
   dom.window.close();
 });
 
+
+test('host adapter returns a frozen zero-based chat snapshot and current role identity', () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
+  const context = {
+    getRequestHeaders: () => ({}),
+    characterId: 0,
+    groupId: null,
+    chatId: 'scene-7',
+    characters: [{ avatar: 'alice.png', name: 'Alice' }],
+    chat: [{ mes: 'hello', is_user: true, extra: { gen_id: 'g1', send_date: '2026-12-05' }, secret: 'must-not-leak' }],
+  };
+  dom.window.SillyTavern = { getContext: () => context };
+  dom.window.fetch = async () => ({ ok: true });
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  const snapshot = adapter.getChatSnapshot();
+  assert.equal(snapshot.chatKey, 'character:0:scene-7');
+  assert.equal(snapshot.lastMessageId, 0);
+  assert.equal(snapshot.chat[0].mes, 'hello');
+  assert.equal(snapshot.chat[0].gen_id, 'g1');
+  assert.equal(Object.isFrozen(snapshot), true);
+  assert.equal(Object.isFrozen(snapshot.chat), true);
+  assert.equal(Object.isFrozen(snapshot.chat[0]), true);
+  assert.equal('secret' in snapshot.chat[0], false);
+  assert.deepEqual(adapter.getCurrentRole(), { key: 'alice.png', name: 'Alice' });
+  context.groupId = 'group-2';
+  assert.equal(adapter.getCurrentRole(), null);
+  assert.equal(adapter.getChatSnapshot().chatKey, 'group:group-2:scene-7');
+  dom.window.close();
+});
+
+test('host adapter rejects stale slash-command chat identity before invoking the native executor', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
+  let calls = 0;
+  const context = {
+    getRequestHeaders: () => ({}),
+    characterId: 0,
+    groupId: null,
+    chatId: 'scene-7',
+    characters: [{ avatar: 'alice.png', name: 'Alice' }],
+    chat: [],
+    executeSlashCommandsWithOptions: async command => { calls++; return command; },
+  };
+  dom.window.SillyTavern = { getContext: () => context };
+  dom.window.fetch = async () => ({ ok: true });
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  await assert.rejects(adapter.executeSlashCommand('/hide 1-2', 'character:0:other-chat'), /聊天已切换/);
+  assert.equal(calls, 0);
+  assert.equal(await adapter.executeSlashCommand('/hide 1-2', 'character:0:scene-7'), '/hide 1-2');
+  assert.equal(calls, 1);
+  dom.window.close();
+});
+
+test('host adapter reports only actual #chat root replacements and disconnects its observer', async () => {
+  const dom = new JSDOM('<!doctype html><html><body><main><div id="chat"></div></main></body></html>', { url: 'https://st.test/' });
+  dom.window.SillyTavern = { getContext: () => ({ getRequestHeaders: () => ({}) }) };
+  dom.window.fetch = async () => ({ ok: true });
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  const changes = [];
+  const disconnect = adapter.observeChatRoot(change => changes.push(change));
+  const next = dom.window.document.createElement('div');
+  next.id = 'chat';
+  dom.window.document.getElementById('chat').replaceWith(next);
+  await new Promise(resolve => dom.window.setTimeout(resolve, 0));
+  assert.deepEqual(changes, [{ hadRoot: true, hasRoot: true }]);
+  disconnect();
+  const later = dom.window.document.createElement('div');
+  later.id = 'chat';
+  next.replaceWith(later);
+  await new Promise(resolve => dom.window.setTimeout(resolve, 0));
+  assert.equal(changes.length, 1);
+  dom.window.close();
+});
+
 test('ST adapter reads native theme catalog and active theme without page reload', () => {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
   const { context } = makeContext();
