@@ -13,14 +13,14 @@ function requireHost(host, name) {
 export async function deleteThemes(host, selectedEntries, options = {}) {
   const listThemes = requireHost(host, 'listThemes');
   const getRequestHeaders = requireHost(host, 'getRequestHeaders');
-  const getThemeSelect = requireHost(host, 'getThemeSelect');
+  const withThemeControl = requireHost(host, 'withThemeControl');
   const getActiveTheme = requireHost(host, 'getActiveTheme');
   const request = requireHost(host, 'fetch');
   const signal = options.signal;
   if (!Array.isArray(selectedEntries)) throw new Error('所选主题列表无效。');
   assertNotAborted(signal);
 
-  const freshEntries = await listThemes({ signal });
+  const freshEntries = await listThemes();
   assertNotAborted(signal);
   if (!Array.isArray(freshEntries)) throw new Error('酒馆返回的主题目录无效。');
   const freshByKey = new Map(freshEntries.map(entry => [String(entry.key), entry]));
@@ -42,15 +42,11 @@ export async function deleteThemes(host, selectedEntries, options = {}) {
     });
   }
 
-  const select = getThemeSelect();
-  if (!select || !select.options || typeof select.dispatchEvent !== 'function') {
-    throw new Error('当前酒馆主题控件不可用，未执行主题删除。');
-  }
   const headers = getRequestHeaders();
   if (!headers || typeof headers !== 'object') throw new Error('当前酒馆未提供原生请求凭证，未执行主题删除。');
-
   const successful = new Set();
   let failed = 0;
+
   for (const entry of chosen) {
     assertNotAborted(signal);
     const name = String(entry.value || '');
@@ -62,9 +58,15 @@ export async function deleteThemes(host, selectedEntries, options = {}) {
         cache: 'no-cache', signal,
       });
       if (!response?.ok) { failed += 1; continue; }
-      const option = [...select.options].find(item => item.value === name);
-      if (option) option.remove();
-      if (wasActive) {
+
+      let mustSavePowerUser = false;
+      withThemeControl(select => {
+        if (!select || !select.options || typeof select.dispatchEvent !== 'function') {
+          throw new Error('主题删除后无法访问原生主题控件。');
+        }
+        const option = [...select.options].find(item => item.value === name);
+        if (option) option.remove();
+        if (!wasActive) return;
         const fallback = [...select.options].find(item => Boolean(item.value));
         if (fallback) {
           select.value = fallback.value;
@@ -72,10 +74,16 @@ export async function deleteThemes(host, selectedEntries, options = {}) {
           if (typeof EventCtor !== 'function') throw new Error('无法创建原生主题切换事件。');
           select.dispatchEvent(new EventCtor('change', { bubbles: true }));
         } else {
-          const powerUser = typeof host.getPowerUserSettings === 'function' ? host.getPowerUserSettings() : null;
-          if (powerUser) powerUser.theme = undefined;
-          if (typeof host.saveSettingsDebounced === 'function') await host.saveSettingsDebounced();
+          const powerUser = typeof host.getPowerUserSettings === 'function'
+            ? host.getPowerUserSettings() : null;
+          if (!powerUser) throw new Error('无法读取原生 power_user 设置，未保存主题回退。');
+          powerUser.theme = undefined;
+          mustSavePowerUser = true;
         }
+      });
+      if (mustSavePowerUser) {
+        const saveSettingsDebounced = requireHost(host, 'saveSettingsDebounced');
+        await saveSettingsDebounced();
       }
       successful.add(String(entry.key));
     } catch (error) {
@@ -85,7 +93,7 @@ export async function deleteThemes(host, selectedEntries, options = {}) {
   }
 
   assertNotAborted(signal);
-  const refreshed = await listThemes({ signal });
+  const refreshed = await listThemes();
   assertNotAborted(signal);
   if (!Array.isArray(refreshed)) throw new Error('主题删除后刷新目录失败。');
   const remainingKeys = new Set(refreshed.map(entry => String(entry.key)));
