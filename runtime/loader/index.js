@@ -282,13 +282,13 @@ export function createLoaderRuntime(options = {}) {
       await verify(record);
       const previous = currentCore();
       const lkg = await cache.read('lkg');
-      if (previous && !lkg && !isHealthy(previous, previous.version)) {
-        throw new Error('当前 Core 不健康且没有可验证的 Last Known Good，拒绝覆盖。');
+      if (isHealthy(previous, record.version)) return true;
+      if (previous && !lkg) {
+        throw new Error('当前已有 Core，但没有可验证的 Last Known Good；为保护唯一可用实例，拒绝覆盖。');
       }
       if (previous && lkg && previous.version !== lkg.version) {
         throw new Error('当前 Core 与 Last Known Good 版本不一致，拒绝覆盖。');
       }
-      if (isHealthy(previous, record.version)) return true;
       if (loadOptions.manual && typeof scriptWindow.confirm === 'function' &&
           !scriptWindow.confirm('即将安装 TLE Core v' + record.version + '。已验证源码 SHA-256，安装失败会尝试恢复上一版本。继续吗？')) {
         return false;
@@ -300,7 +300,7 @@ export function createLoaderRuntime(options = {}) {
       }
       await cache.write('candidate', record);
       assertOpen();
-      if (loadOptions.automatic && !isAutoUpdateEnabled()) return false;
+      if (loadOptions.automatic && previous && !isAutoUpdateEnabled()) return false;
       await executeRecord(record, loadOptions.preferRemote !== false);
       const current = await waitForCore(record.version);
       try { current.remoteLoaderManaged = true; } catch {}
