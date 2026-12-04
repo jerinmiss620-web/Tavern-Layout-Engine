@@ -112,6 +112,7 @@ export function createFeaturePackageLoader(options = {}) {
   const channel = String(options.channel || 'stable');
   const timeoutMs = Number(options.timeoutMs || 12000);
   const warn = typeof options.onWarning === 'function' ? options.onWarning : () => {};
+  const loadedVersions = new Map();
 
   if (!scriptWindow || !scriptDocument?.createElement || typeof fetcher !== 'function' ||
       typeof TextEncoderCtor !== 'function' || typeof AbortControllerCtor !== 'function') {
@@ -226,28 +227,46 @@ export function createFeaturePackageLoader(options = {}) {
     return definition;
   }
 
-  async function load(core, manifestRecord) {
-    if (!core || typeof core.register !== 'function' || typeof core.startAll !== 'function') {
-      throw new Error('[TLE Package Loader] Core API v3 实例无效。');
-    }
-    if (!manifestRecord || typeof manifestRecord.source_url !== 'string' ||
+  function validateManifestRecord(manifestRecord) {
+    if (!manifestRecord || typeof manifestRecord.source_path !== 'string' ||
         !/^[a-f0-9]{40}$/.test(manifestRecord.source_commit || '') ||
         !/^[a-f0-9]{64}$/.test(manifestRecord.sha256 || '') ||
         !Number.isSafeInteger(manifestRecord.size_bytes) ||
         manifestRecord.size_bytes < 1 || manifestRecord.size_bytes > MAX_MANIFEST_BYTES) {
       throw new Error('[TLE Package Loader] 缺少已验证的功能包清单定位信息。');
     }
-    const manifestSource = await fetchImmutable(manifestRecord, '功能包清单', MAX_MANIFEST_BYTES);
-    const manifest = validatePackageManifest(JSON.parse(manifestSource), { channel });
+    const match = /^releases\/packages-manifest\/v(\d+\.\d+\.\d+)\.json$/.exec(manifestRecord.source_path);
+    if (!match || manifestRecord.version !== match[1] ||
+        manifestRecord.source_url !== exactSourceUrl(manifestRecord.source_commit, manifestRecord.source_path)) {
+      throw new Error('[TLE Package Loader] 功能包清单 URL、Commit 或版本路径不匹配。');
+    }
+    return manifestRecord;
+  }
+
+  async function readManifest(manifestRecord) {
+    validateManifestRecord(manifestRecord);
+    const source = await fetchImmutable(manifestRecord, '功能包清单', MAX_MANIFEST_BYTES);
+    return validatePackageManifest(JSON.parse(source), { channel });
+  }
+
+  async function fetchDefinition(item) {
+    const source = await fetchImmutable(item, '功能包 ' + item.id, MAX_PACKAGE_BYTES);
+    await executePackage(item, source);
+    const exported = getNestedGlobal(scriptWindow, item.global_name);
+    return validateDefinition(item, exported);
+  }
+
+  async function load(core, manifestRecord) {
+    if (!core || typeof core.register !== 'function' || typeof core.startAll !== 'function') {
+      throw new Error('[TLE Package Loader] Core API v3 实例无效。');
+    }
+    const manifest = await readManifest(manifestRecord);
     const loaded = [];
 
     for (const item of manifest.packages) {
-      const source = await fetchImmutable(item, '功能包 ' + item.id, MAX_PACKAGE_BYTES);
-      await executePackage(item, source);
-      const exported = getNestedGlobal(scriptWindow, item.global_name);
-      const definition = validateDefinition(item, exported);
+      const definition = await fetchDefinition(item);
       core.register(definition);
-      loaded.push(Object.freeze({ id: item.id, version: item.version }));
+      loaded.push(item);
     }
 
     const results = await core.startAll();
@@ -258,10 +277,61 @@ export function createFeaturePackageLoader(options = {}) {
     }
     for (const item of loaded) {
       const status = core.getStatus(item.id);
-      if (status?.status !== 'active') throw new Error('功能包未进入 active 状态：' + item.id);
+      if (item.enabled_by_default && status?.status !== 'active') {
+        throw new Error('功能包未进入 active 状态：' + item.id);
+      }
+      loadedVersions.set(item.id, item.version);
     }
-    return Object.freeze(loaded);
+    return Object.freeze(loaded.map(item => Object.freeze({ id: item.id, version: item.version })));
   }
 
-  return Object.freeze({ load, validatePackageManifest });
+  async function update(core, manifestRecord) {
+    if (!core || typeof core.register !== 'function' || typeof core.replace !== 'function' ||
+        typeof core.start !== 'function' || typeof core.getStatus !== 'function') {
+      throw new Error('[TLE Package Loader] Core 不支持独立功能包更新。');
+    }
+    const manifest = await readManifest(manifestRecord);
+    const updated = [];
+    const skipped = [];
+    const failed = [];
+    for (const item of manifest.packages) {
+      if (loadedVersions.get(item.id) === item.version) {
+        skipped.push(item.id);
+        continue;
+      }
+      try {
+        const definition = await fetchDefinition(item);
+        const existing = core.getStatus(item.id);
+        if (!existing) {
+          core.register(definition);
+          if (item.enabled_by_default) await core.start(item.id);
+        } else {
+          const wasActive = existing.status === 'active';
+          const wasFailed = existing.status === 'failed';
+          await core.replace(item.id, definition);
+          if (!wasActive && wasFailed && item.enabled_by_default) await core.start(item.id);
+        }
+        const status = core.getStatus(item.id);
+        if (item.enabled_by_default && status?.status !== 'active' &&
+            !(existing && existing.status === 'registered')) {
+          throw new Error('功能包未进入 active 状态：' + item.id);
+        }
+        loadedVersions.set(item.id, item.version);
+        updated.push(item.id);
+      } catch (error) {
+        failed.push(Object.freeze({ id: item.id, message: String(error?.message || error) }));
+      }
+    }
+    const manifestIds = new Set(manifest.packages.map(item => item.id));
+    const retained = [...loadedVersions.keys()].filter(id => !manifestIds.has(id));
+    return Object.freeze({
+      manifestVersion: manifestRecord.version,
+      updated: Object.freeze(updated),
+      skipped: Object.freeze(skipped),
+      failed: Object.freeze(failed),
+      retained: Object.freeze(retained),
+    });
+  }
+
+  return Object.freeze({ load, update, validatePackageManifest });
 }
