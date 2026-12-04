@@ -36,7 +36,7 @@ Stable API v2 当前发布 **9 个模块**：
 
 ### Test 通道
 
-当前 Test Core 候选为 **v0.3.374**，Test Loader 为 **0.3.8**。Test Manifest 有 13 个条目：9 个正式模块的测试清单，以及 4 个 Test-only 项目：
+计划发布的 Test Core 候选为 **v0.3.374**，Test Loader 为 **0.3.8**。Test Manifest 有 13 个条目：9 个正式模块的测试清单，以及 4 个 Test-only 项目：
 
 - `avatar.hd`：HD Avatar 独立试点；正式版仍保留 Core 内置实现，不代表它已进入 Stable。
 - `core.services-smoke`：Core Services API 的无 UI 自动化冒烟测试模块，不进入 Stable。
