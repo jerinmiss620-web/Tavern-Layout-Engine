@@ -62,6 +62,7 @@ const DATABASES = Object.freeze([
   { name: 'TLEHiddenFloorGuard', stores: ['chats'] },
 ]);
 const MODULE_SETTINGS_PREFIX = 'tle.module.';
+const V3_MODULE_SETTINGS_PREFIX = 'tle.v3.module.';
 const BATCH_FALLBACK_PREFIX = 'gbr:';
 
 function safeKeys(storage) {
@@ -150,11 +151,13 @@ export function createStorageInventoryService(options = {}) {
       keys: keyPresence(localKeys, LOCAL_KEYS),
       moduleSettingsCount: localKeys
         ? [...localKeys].filter(key => key.startsWith(MODULE_SETTINGS_PREFIX)).length : null,
+      v3ModuleSettingsCount: localKeys
+        ? [...localKeys].filter(key => key.startsWith(V3_MODULE_SETTINGS_PREFIX)).length : null,
       batchFallbackCount: localKeys
         ? [...localKeys].filter(key => key.startsWith(BATCH_FALLBACK_PREFIX)).length : null,
       unclassifiedTleKeyCount: localKeys
         ? [...localKeys].filter(key => key.startsWith('tle.') && !LOCAL_KEYS.includes(key) &&
-          !key.startsWith(MODULE_SETTINGS_PREFIX)).length : null,
+          !key.startsWith(MODULE_SETTINGS_PREFIX) && !key.startsWith(V3_MODULE_SETTINGS_PREFIX)).length : null,
     };
 
     let sessionKeys = null;
@@ -169,13 +172,16 @@ export function createStorageInventoryService(options = {}) {
       try { return hostAdapter?.getInfo?.() || null; } catch { return null; }
     })();
 
-    const indexedDBReport = { enumerationSupported: false, databases: [] };
+    const indexedDBReport = { enumerationSupported: false, databases: [], unclassifiedDatabaseCount: null };
     const factory = (() => { try { return hostWindow?.indexedDB || null; } catch { return null; } })();
     if (typeof factory?.databases === 'function') {
       try {
         const listed = await factory.databases();
         assertActive();
         indexedDBReport.enumerationSupported = true;
+        const knownDatabaseNames = new Set(DATABASES.map(item => item.name));
+        indexedDBReport.unclassifiedDatabaseCount = listed.filter(item =>
+          typeof item?.name === 'string' && !knownDatabaseNames.has(item.name)).length;
         for (const definition of DATABASES) {
           const found = listed.find(item => item?.name === definition.name);
           if (!found) {
@@ -243,6 +249,7 @@ export function createStorageInventoryService(options = {}) {
       indexedDB: Object.freeze({
         enumerationSupported: indexedDBReport.enumerationSupported,
         databases: Object.freeze(indexedDBReport.databases),
+        unclassifiedDatabaseCount: indexedDBReport.unclassifiedDatabaseCount,
       }),
       ttExtensionStore: Object.freeze({
         available: adapterInfo?.id === 'tt' && adapterInfo?.extensionStoreAvailable === true,
