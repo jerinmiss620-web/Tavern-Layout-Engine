@@ -25,10 +25,10 @@ jobs:
           ln -s "$GITHUB_WORKSPACE/node_modules" /tmp/tle-main-baseline/node_modules
           (
             cd /tmp/tle-main-baseline
-            env -u GITHUB_HEAD_REF GITHUB_REF=refs/heads/main node tests/tle-regression.test.mjs --current
-            env -u GITHUB_HEAD_REF GITHUB_REF=refs/heads/main node tests/tle-companion-initialization.test.mjs
-            env -u GITHUB_HEAD_REF GITHUB_REF=refs/heads/main node tests/tle-core-stable-equivalence.test.mjs
-            env -u GITHUB_HEAD_REF GITHUB_REF=refs/heads/main node tests/tle-mask-hero-loader.test.mjs
+            TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE=1 env -u GITHUB_HEAD_REF GITHUB_REF=refs/heads/main node tests/tle-regression.test.mjs --current
+            TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE=1 env -u GITHUB_HEAD_REF GITHUB_REF=refs/heads/main node tests/tle-companion-initialization.test.mjs
+            TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE=1 env -u GITHUB_HEAD_REF GITHUB_REF=refs/heads/main node tests/tle-core-stable-equivalence.test.mjs
+            TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE=1 env -u GITHUB_HEAD_REF GITHUB_REF=refs/heads/main node tests/tle-mask-hero-loader.test.mjs
           )
           git worktree remove --force /tmp/tle-main-baseline
       - name: Capture assembled Core inputs when regression fails
