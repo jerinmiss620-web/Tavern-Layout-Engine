@@ -1,16 +1,15 @@
 # Durable development checkpoints · 2026-12-04
 
-## Current checkpoint · PR #117 CI guard correction
+## Current checkpoint · PR #119 Core build candidate guard
 
-- Active task: finish the remaining Organizer Resources separation without weakening immutable release verification.
-- Current branch: `fix/test-candidate-guard-context-20261204`.
-- Base main: `3d69f50edcfc702e6315ee7a9ece55d175ce52e8`.
+- Active task: finish the remaining Organizer Resources separation.
+- Current branch: `fix/core-build-active-test-candidate-20261204`; base main commit: `6ab45412c92ecdcadafc219661a3f8f16a5202f1`.
 - PR #116 merged: `organizer.resources@1.1.0` owns group persistence, v1→v2 migration, TLE backup validation/export and diagnostics. Core delegates group operations to the module API.
-- PR #116 merge commit: `3d69f50edcfc702e6315ee7a9ece55d175ce52e8`. PR CI and Push CI passed; Test Loader compatibility feed sync passed.
-- Post-merge main CI exposed an incorrect invariant: Development Core may advance while the immutable Test artifact remains at v0.3.372. Exact equality must be enforced for an explicitly selected clean-main candidate check, not every ordinary main development run.
-- PR #117 introduces `TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE=1` for clean-main baseline verification; normal main CI still runs runtime regression and Stable-equivalence checks.
-- Test Core v0.3.372, Stable Core v0.3.369, Stable Loader v0.3.9, Test Loader v0.3.8 and Bootstrap 1.0.6 remain unchanged.
-- **Unique next step:** wait for PR #117 CI; merge only after the clean-main baseline and normal main regression paths both pass. Then begin the three-pane Organizer workspace extraction.
+- PR #117 merged: normal main development can advance beyond the immutable Test artifact while runtime regression and Stable-equivalence checks continue.
+- Post-merge main CI found one remaining strict comparison in `tests/tle-core-build.test.mjs`; PR #119 aligns that test with the same explicit candidate-verification rule.
+- `TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE=1` remains strict. `npm test -- --candidate` and `release:test` now propagate the flag, so candidate releases still verify exact assembled bytes.
+- Test Core `0.3.372`, Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.8` and Bootstrap `1.0.6` remain unchanged.
+- **Unique next step:** pass PR #119 CI and merge it. Then start the three-pane Organizer workspace extraction.
 
 The machine-readable active task record is `development/WORK-STATE.json`. It is authoritative for the current branch, SHA, CI, completed work, pending work and the unique next step.
 
