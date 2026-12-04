@@ -5,6 +5,7 @@ import {
   compareModuleVersions,
   createUpdatedModuleEntry,
   updateTestModuleManifest,
+  validateTestModuleManifest,
 } from '../scripts/release-module.mjs';
 
 const sourceCommit = 'a'.repeat(40);
@@ -101,4 +102,59 @@ test('rejects missing or duplicate target entries and refuses a non-Test manifes
     currentEntry.id, currentEntry), /exactly one/);
   assert.throws(() => updateTestModuleManifest({ ...manifest, channel: 'stable' },
     currentEntry.id, currentEntry), /Test module manifest/);
+});
+
+test('validates manifest structure, immutable URLs, dependency references and cycles', () => {
+  const entry = {
+    ...currentEntry,
+    source_commit: sourceCommit,
+    source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/'
+      + sourceCommit + '/' + currentEntry.source_path,
+    sha256: 'd'.repeat(64),
+    size_bytes: 100,
+  };
+  const manifest = {
+    schema_version: 1,
+    project: 'Tavern Layout Engine',
+    channel: 'test',
+    core_api_version: 2,
+    modules: [entry],
+  };
+  assert.equal(validateTestModuleManifest(manifest), manifest);
+  assert.throws(() => validateTestModuleManifest({ ...manifest, channel: 'stable' }), /Test channel/);
+  assert.throws(() => validateTestModuleManifest({ ...manifest, modules: [entry, entry] }), /Duplicate Test module id/);
+  assert.throws(() => validateTestModuleManifest({
+    ...manifest, modules: [{ ...entry, source_url: 'https://example.com/module.js' }],
+  }), /immutable source URL/);
+  assert.throws(() => validateTestModuleManifest({
+    ...manifest, modules: [{ ...entry, dependencies: ['missing.module'] }],
+  }), /references missing module/);
+  assert.throws(() => validateTestModuleManifest({
+    ...manifest, modules: [
+      { ...entry, id: 'first.module', source_path: 'modules/src/first.js', source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + sourceCommit + '/modules/src/first.js', dependencies: ['second.module'] },
+      { ...entry, id: 'second.module', source_path: 'modules/src/second.js', source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + sourceCommit + '/modules/src/second.js', dependencies: ['first.module'] },
+    ],
+  }), /dependency cycle/);
+});
+
+test('rejects unsafe module paths, static imports and payloads above the loader limit', () => {
+  assert.throws(() => createUpdatedModuleEntry({ ...currentEntry, source_path: 'modules/src/../escape.js' }, {
+    version: '1.3.2', sourceCommit, source: 'valid source',
+  }), /normalized JavaScript file/);
+  assert.throws(() => createUpdatedModuleEntry(currentEntry, {
+    version: '1.3.2', sourceCommit, source: 'import x from "x";\\nexport default x;',
+  }), /self-contained/);
+  assert.throws(() => createUpdatedModuleEntry(currentEntry, {
+    version: '1.3.2', sourceCommit, source: 'x'.repeat(1024 * 1024 + 1),
+  }), /1 MiB byte limit/);
+});
+
+test('refuses to change API, settings, permission, parent or dependency contracts in a module-only release', () => {
+  const updated = createUpdatedModuleEntry(currentEntry, {
+    version: '1.3.2', sourceCommit, source: 'new module source',
+  });
+  assert.throws(() => updateTestModuleManifest({
+    schema_version: 1, project: 'Tavern Layout Engine', channel: 'test',
+    core_api_version: 2, modules: [currentEntry],
+  }, currentEntry.id, { ...updated, permissions: ['host:window'] }), /contract field permissions/);
 });

@@ -12,6 +12,9 @@ const RAW = 'https://raw.githubusercontent.com/' + REPO + '/';
 const MANIFEST_PATH = 'modules/test.json';
 const REGISTRY_PATH = 'development/module-test-registry.json';
 const VERSION_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
+const ID_RE = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
+const PERMISSION_RE = /^[a-z][a-z0-9-]*(?::[a-z][a-z0-9-]*){0,2}$/;
+const MAX_MODULE_BYTES = 1024 * 1024;
 
 const read = relative => readFileSync(path.join(ROOT, relative), 'utf8');
 const readJson = relative => JSON.parse(read(relative));
@@ -23,6 +26,73 @@ const gitRaw = (...args) => execFileSync('git', args, {
 });
 const git = (...args) => gitRaw(...args).trim();
 const run = (command, args) => execFileSync(command, args, { cwd: ROOT, stdio: 'inherit' });
+
+export function validateTestModuleManifest(manifest) {
+  assert.ok(manifest && typeof manifest === 'object' && !Array.isArray(manifest),
+    'Test module manifest must be an object.');
+  assert.equal(manifest.schema_version, 1, 'Unsupported Test module manifest schema.');
+  assert.equal(manifest.project, 'Tavern Layout Engine', 'Unexpected Test module project.');
+  assert.equal(manifest.channel, 'test', 'Module releases may update only the Test channel.');
+  assert.ok(Number.isInteger(manifest.core_api_version) && manifest.core_api_version >= 1,
+    'Test manifest Core API version is invalid.');
+  assert.ok(Array.isArray(manifest.modules) && manifest.modules.length > 0 && manifest.modules.length <= 100,
+    'Test manifest must contain 1–100 modules.');
+  if (manifest.notes !== undefined) {
+    assert.ok(typeof manifest.notes === 'string' && manifest.notes.length <= 1000,
+      'Test manifest notes must be a string of at most 1000 characters.');
+  }
+  const byId = new Map();
+  for (const entry of manifest.modules) {
+    assert.ok(entry && typeof entry === 'object' && !Array.isArray(entry), 'Module manifest entry must be an object.');
+    assert.match(entry.id || '', ID_RE, 'Invalid module id.');
+    assert.ok(!byId.has(entry.id), 'Duplicate Test module id: ' + entry.id);
+    byId.set(entry.id, entry);
+    assert.ok(typeof entry.name === 'string' && entry.name.length >= 1 && entry.name.length <= 100,
+      entry.id + ': invalid module name.');
+    assert.match(entry.version || '', VERSION_RE, entry.id + ': invalid module SemVer.');
+    assert.ok(Number.isInteger(entry.api_version) && entry.api_version >= 1
+      && entry.api_version <= manifest.core_api_version, entry.id + ': incompatible Core API version.');
+    assert.ok(Number.isInteger(entry.settings_schema_version) && entry.settings_schema_version >= 1,
+      entry.id + ': invalid settings schema version.');
+    assert.match(entry.source_commit || '', /^[a-f0-9]{40}$/, entry.id + ': invalid immutable source commit.');
+    assert.ok(typeof entry.source_path === 'string'
+      && /^modules\/src\/[A-Za-z0-9._/-]+\.js$/.test(entry.source_path)
+      && !entry.source_path.includes('\\')
+      && !entry.source_path.split('/').some(part => !part || part === '.' || part === '..'),
+    entry.id + ': invalid module source path.');
+    assert.equal(entry.source_url, RAW + entry.source_commit + '/' + entry.source_path,
+      entry.id + ': immutable source URL does not match its Commit and path.');
+    assert.match(entry.sha256 || '', /^[a-f0-9]{64}$/, entry.id + ': invalid SHA-256.');
+    assert.ok(Number.isSafeInteger(entry.size_bytes) && entry.size_bytes >= 1
+      && entry.size_bytes <= MAX_MODULE_BYTES, entry.id + ': module source exceeds the 1 MiB loader limit.');
+    assert.ok(entry.parent_id === null || (typeof entry.parent_id === 'string' && ID_RE.test(entry.parent_id)),
+      entry.id + ': invalid parent module id.');
+    assert.ok(Array.isArray(entry.dependencies) && new Set(entry.dependencies).size === entry.dependencies.length
+      && entry.dependencies.every(value => typeof value === 'string' && ID_RE.test(value) && value !== entry.id),
+    entry.id + ': invalid module dependencies.');
+    assert.ok(Array.isArray(entry.permissions) && new Set(entry.permissions).size === entry.permissions.length
+      && entry.permissions.every(value => typeof value === 'string' && PERMISSION_RE.test(value)),
+    entry.id + ': invalid module permissions.');
+    assert.equal(typeof entry.enabled_by_default, 'boolean', entry.id + ': enabled_by_default must be boolean.');
+  }
+  const visited = new Set();
+  const visiting = new Set();
+  function visit(id) {
+    if (visited.has(id)) return;
+    assert.ok(!visiting.has(id), 'Test module manifest contains a dependency cycle at ' + id + '.');
+    const entry = byId.get(id);
+    assert.ok(entry, 'Test module manifest references missing module ' + id + '.');
+    visiting.add(id);
+    for (const reference of [entry.parent_id, ...entry.dependencies].filter(Boolean)) {
+      assert.ok(byId.has(reference), entry.id + ' references missing module ' + reference + '.');
+      visit(reference);
+    }
+    visiting.delete(id);
+    visited.add(id);
+  }
+  for (const id of byId.keys()) visit(id);
+  return manifest;
+}
 
 export function compareModuleVersions(left, right) {
   assert.match(String(left), VERSION_RE, 'Invalid current module version');
@@ -42,10 +112,16 @@ export function createUpdatedModuleEntry(currentEntry, { version, sourceCommit, 
     'New module version must be higher than the current Test version ' + currentEntry.version + '.');
   assert.match(sourceCommit || '', /^[a-f0-9]{40}$/, 'Module source commit must be a full immutable SHA.');
   assert.ok(typeof source === 'string' && source.trim(), 'Pinned module source must not be empty.');
-  assert.ok(typeof currentEntry.source_path === 'string' && currentEntry.source_path.startsWith('modules/src/'),
-    'Module source_path must point inside modules/src/.');
-
+  assert.ok(typeof currentEntry.source_path === 'string'
+    && /^modules\/src\/[A-Za-z0-9._/-]+\.js$/.test(currentEntry.source_path)
+    && !currentEntry.source_path.includes('\\')
+    && !currentEntry.source_path.split('/').some(part => !part || part === '.' || part === '..'),
+  'Module source_path must be a normalized JavaScript file inside modules/src/.');
+  assert.doesNotMatch(source, /^\s*import\s/m,
+    'Remote module sources must be self-contained and cannot contain static imports.');
   const bytes = Buffer.from(source, 'utf8');
+  assert.ok(bytes.byteLength >= 1 && bytes.byteLength <= MAX_MODULE_BYTES,
+    'Module source must fit the Module Loader 1 MiB byte limit.');
   const sha256 = createHash('sha256').update(bytes).digest('hex');
   assert.notEqual(sha256, currentEntry.sha256,
     'The source bytes are unchanged from the current Test pin; no module release is necessary.');
@@ -69,7 +145,14 @@ export function updateTestModuleManifest(manifest, moduleId, updatedEntry) {
   const matches = manifest.modules.filter(entry => entry.id === moduleId);
   assert.equal(matches.length, 1, 'Expected exactly one Test manifest entry for ' + moduleId + '.');
   assert.equal(updatedEntry.id, moduleId, 'Updated entry id cannot change.');
-
+  const currentEntry = matches[0];
+  for (const field of [
+    'id', 'name', 'api_version', 'settings_schema_version', 'source_path',
+    'parent_id', 'dependencies', 'permissions', 'enabled_by_default',
+  ]) {
+    assert.deepEqual(updatedEntry[field], currentEntry[field],
+      'A module-only Test release cannot change the module contract field ' + field + '.');
+  }
   const next = {
     ...manifest,
     modules: manifest.modules.map(entry => entry.id === moduleId ? updatedEntry : entry),
@@ -184,6 +267,9 @@ function commitMessage(moduleId, version) {
 
 function runModuleChecks(moduleId) {
   run(process.execPath, ['scripts/test-module.mjs', moduleId]);
+  run(process.execPath, ['tests/tle-module-manifest.test.mjs']);
+  run(process.execPath, ['tests/tle-module-loader.test.mjs']);
+  run(process.execPath, ['tests/tle-module-loader-bundle.test.mjs']);
   run(process.execPath, ['loader/verify-test-channel.mjs']);
 }
 
@@ -191,11 +277,14 @@ async function prepare(moduleId, version) {
   assert.match(moduleId || '', /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/, 'Invalid module id.');
   assert.match(version || '', VERSION_RE, 'Usage: npm run release:module:test -- test <module-id> <X.Y.Z>.');
   fetchMain();
-  const baseManifest = JSON.parse(git('show', 'origin/main:' + MANIFEST_PATH));
+  const baseManifest = validateTestModuleManifest(JSON.parse(git('show', 'origin/main:' + MANIFEST_PATH)));
   const { module, manifestEntry } = resolveModule(moduleId, baseManifest);
   const { sourceCommit, source } = getLatestMainSource(manifestEntry);
+  git('merge-base', '--is-ancestor', manifestEntry.source_commit, sourceCommit);
   const updatedEntry = createUpdatedModuleEntry(manifestEntry, { version, sourceCommit, source });
-  const expectedManifest = updateTestModuleManifest(baseManifest, moduleId, updatedEntry);
+  const expectedManifest = validateTestModuleManifest(
+    updateTestModuleManifest(baseManifest, moduleId, updatedEntry),
+  );
 
   const branchName = expectedBranch(moduleId, version);
   switchOrCreateReleaseBranch(branchName);
