@@ -36,6 +36,7 @@ test('Core storage inventory reports only allowlisted metadata and reads Indexed
 
   win.localStorage.setItem('tle.companion.v1', 'PRIVATE_COMPANION_VALUE');
   win.localStorage.setItem('tle.module.session.companion.settings.v1.plan', 'PRIVATE_MODULE_VALUE');
+  win.localStorage.setItem('tle.v3.module.session.companion.settings.v1.plan', 'PRIVATE_V3_MODULE_VALUE');
   win.localStorage.setItem('gbr:browser-namespace:batch-config', 'PRIVATE_BATCH_VALUE');
   win.localStorage.setItem('tle.unclassified.legacy', 'PRIVATE_LEGACY_VALUE');
   win.localStorage.setItem('unrelated-secret-key', 'PRIVATE_UNRELATED_VALUE');
@@ -63,6 +64,8 @@ test('Core storage inventory reports only allowlisted metadata and reads Indexed
   const assets = await openDb(win.indexedDB, 'TLEMaskHeroAssets', [['assets', 'id']]);
   await putRecord(assets, 'assets', { id: 'avatar-private-id', blob: new Blob(['PRIVATE_IMAGE_BYTES']) });
   assets.close();
+  const unknownDb = await openDb(win.indexedDB, 'UnrelatedAppDatabase', [['records', 'id']]);
+  unknownDb.close();
   const floors = await openDb(win.indexedDB, 'TLEHiddenFloorGuard', [['chats', 'chatKey']]);
   await putRecord(floors, 'chats', { chatKey: 'private-chat-id', hidden: [1, 2, 3] });
   floors.close();
@@ -99,8 +102,11 @@ test('Core storage inventory reports only allowlisted metadata and reads Indexed
     assert.equal(report.host.hostKind, 'mobile');
     assert.equal(report.localStorage.keys.find(item => item.key === 'tle.companion.v1').present, true);
     assert.equal(report.localStorage.moduleSettingsCount, 1);
+    assert.equal(report.localStorage.v3ModuleSettingsCount, 1);
     assert.equal(report.localStorage.batchFallbackCount, 1);
     assert.equal(report.localStorage.unclassifiedTleKeyCount, 1);
+    assert.equal(report.indexedDB.unclassifiedDatabaseCount, 1);
+    assert.equal(serialized.includes('UnrelatedAppDatabase'), false, 'unclassified database names must not be exposed');
     assert.equal(report.sessionStorage.keys[0].present, true);
     assert.equal(report.accountStorage.keys.find(item => item.key === 'freesiaGallerySettings').present, true);
     assert.equal(report.ttExtensionStore.available, true);
@@ -114,7 +120,7 @@ test('Core storage inventory reports only allowlisted metadata and reads Indexed
     for (const secret of [
       'PRIVATE_COMPANION_VALUE', 'PRIVATE_MODULE_VALUE', 'PRIVATE_BATCH_VALUE',
       'PRIVATE_LEGACY_VALUE', 'PRIVATE_UNRELATED_VALUE', 'PRIVATE_RESUME_VALUE',
-      'PRIVATE_GALLERY_VALUE', 'PRIVATE_BROWSER_NAMESPACE', 'PRIVATE_IMAGE_BYTES',
+      'PRIVATE_GALLERY_VALUE', 'PRIVATE_BROWSER_NAMESPACE', 'PRIVATE_IMAGE_BYTES', 'PRIVATE_V3_MODULE_VALUE',
       'avatar-private-id', 'private-chat-id',
     ]) assert.equal(serialized.includes(secret), false, 'report must not expose ' + secret);
     assert.equal(writes, 0, 'inventory must not write or remove localStorage values');
