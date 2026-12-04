@@ -1,3 +1,4 @@
+import { createStorageInventoryService } from './storage-inventory.js';
 import { createUINavigationRegistry, createUIInfoRegistry } from './ui-registries.js';
 const ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
@@ -664,6 +665,10 @@ export function createTLECoreRuntime(options = {}) {
   const uiRouter = createUIRouter();
   const uiNavigation = createUINavigationRegistry(uiRouter);
   const uiInfo = createUIInfoRegistry(uiRouter);
+  const storageInventory = createStorageInventoryService({
+    hostWindow,
+    hostAdapter: options.hostAdapter || null,
+  });
   const services = {
     ...(options.services || {}),
     'ui-root': uiRoot,
@@ -671,6 +676,7 @@ export function createTLECoreRuntime(options = {}) {
     'ui-surface': surfaces,
     'ui-navigation': uiNavigation,
     'ui-info': uiInfo,
+    'storage-inventory': storageInventory,
   };
   if (options.hostAdapter) services.host = options.hostAdapter;
   let storage = options.storage || null;
@@ -715,7 +721,7 @@ export function createTLECoreRuntime(options = {}) {
     if (closed) return true;
     closed = true;
     try { await runtime.destroy(); }
-    finally { packageUpdater = null; surfaces.destroy(); uiInfo.destroy(); uiNavigation.destroy(); uiRouter.destroy(); uiRoot.destroy(); state.destroyed = true; }
+    finally { packageUpdater = null; storageInventory.destroy(); surfaces.destroy(); uiInfo.destroy(); uiNavigation.destroy(); uiRouter.destroy(); uiRoot.destroy(); state.destroyed = true; }
     return true;
   }
   return Object.freeze({
