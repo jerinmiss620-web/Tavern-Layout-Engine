@@ -226,7 +226,9 @@ assert.ok(testCore.includes('createTLEPerformanceSampler'), 'Pinned Test Core ar
 assert.ok(testCore.includes('data-tle-action="start-performance-sample"'), 'Pinned Test Core must expose the explicit sampling control.');
 assert.ok(stableCore.includes('createTLEPerformanceSampler'), 'Promoted Stable Core must retain the opt-in performance sampler.');
 assert.ok(stableCore.includes('data-tle-action="start-performance-sample"'), 'Stable Core must expose the explicit sampling control.');
-if (!isNonMainCandidate) {
+const activeTestDevelopment = developmentVersion === testVersion
+  && process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE !== '1';
+if (!isNonMainCandidate && !activeTestDevelopment) {
   assert.equal(testCore, expectedTestCore,
     'The immutable Test candidate must match the assembled Core after normalizing release versions, its channel-specific Stable Manifest path and the separately verified Module Loader bundle.');
 } else {

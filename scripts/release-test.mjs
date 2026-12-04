@@ -20,6 +20,16 @@ const writeJson = (path, value) => writeFileSync(join(ROOT, path), JSON.stringif
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
 const gitAt = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 const run = (command, args, cwd = ROOT) => execFileSync(command, args, { cwd, stdio: 'inherit' });
+function runCandidateTests() {
+  const previous = process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE;
+  process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE = '1';
+  try {
+    execFileSync(process.execPath, ['scripts/test.mjs'], { cwd: ROOT, stdio: 'inherit' });
+  } finally {
+    if (previous === undefined) delete process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE;
+    else process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE = previous;
+  }
+}
 
 function checkpointRelease(version, phase, status, completed, pending, nextStep) {
   const args = [
@@ -292,7 +302,7 @@ async function syncExistingCandidate() {
   resumeManifestAfterArtifactCommit();
   const manifest = json('channels/test.json');
   verifyCandidateCommit(manifest);
-  run(process.execPath, ['scripts/test.mjs']);
+  runCandidateTests();
   run(process.execPath, ['loader/verify-test-channel.mjs']);
   checkpointRelease(manifest.latest_version, 'local-regression-passed', 'in-progress',
     ['Candidate source and immutable artifact commit verified', 'Full npm test passed', 'Local Test channel verification passed'],
@@ -332,7 +342,7 @@ async function publish(version, notesPath) {
     ['Core source built', 'Immutable Test artifacts committed and pushed', 'Manifest pinned to the immutable source commit and pushed'],
     ['Full regression', 'Compatibility feed', 'Remote byte verification'],
     'Run the full regression suite and local Test channel verifier.');
-  run(process.execPath, ['scripts/test.mjs']);
+  runCandidateTests();
   run(process.execPath, ['loader/verify-test-channel.mjs']);
   checkpointRelease(version, 'local-regression-passed', 'in-progress',
     ['Core source built', 'Immutable Test artifacts committed and pushed', 'Pinned Test manifest committed and pushed', 'Full npm test passed', 'Local Test channel verification passed'],

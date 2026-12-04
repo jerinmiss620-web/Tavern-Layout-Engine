@@ -1,43 +1,42 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-04T16:40:00+08:00",
+  "updated_at": "2026-12-04T16:55:00+08:00",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "organizer-resources-20261204",
   "task": "Complete Organizer Resources migration: group persistence, resource workspace and Organizer parent module",
-  "branch": "fix/test-candidate-guard-context-20261204",
-  "base_commit": "3d69f50edcfc702e6315ee7a9ece55d175ce52e8",
-  "recorded_at_commit": "c7ee7cbf65e39dfb77e2f18e3a58ea3c62499965",
-  "phase": "test-candidate-guard-context-fix-pr-117",
+  "branch": "fix/core-build-active-test-candidate-20261204",
+  "base_commit": "6ab45412c92ecdcadafc219661a3f8f16a5202f1",
+  "recorded_at_commit": "6ab45412c92ecdcadafc219661a3f8f16a5202f1",
+  "phase": "core-build-test-active-test-development-pr-119",
   "status": "ci-pending",
-  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/117",
-  "ci": "PR #116 merged as 3d69f50edcfc702e6315ee7a9ece55d175ce52e8. Post-merge main CI exposed that exact Test artifact equality was incorrectly enforced during ordinary main development. PR #117 makes exact equality opt-in for clean-main candidate verification; normal main CI continues behavior and Stable-equivalence checks. Await PR #117 CI.",
+  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/119",
+  "ci": "PR #116 group-store extraction is merged. PR #117 corrected ordinary main regression/Stable-equivalence gates. Post-merge main CI then exposed one remaining strict comparison in tle-core-build.test.mjs. PR #119 makes active-Test-version development skip assembled Core/Test artifact equality unless explicit candidate verification is enabled; scripts/test.mjs --candidate and release:test set the flag to keep actual candidate releases strict.",
   "completed": [
     "Merged PR #111: durable work checkpoints and resumable Test Core release workflow",
-    "Merged PR #112: background image catalog/deletion and chat-file page/deletion implementation moved into Test-only organizer.resources@1.0.0",
+    "Merged PR #112: background image catalog/deletion and chat-file management moved into Test-only organizer.resources@1.0.0",
     "Merged PR #113 and PR #114: main-mode candidate validation and post-merge regression guards corrected",
-    "Merged PR #116: organizer.resources@1.1.0 now owns group read/write, v1-to-v2 migration, backup normalization/export and diagnostics; Core delegates these operations while preserving existing keys and schema",
-    "PR #116 Push CI 47297014413 and PR CI 47297024289 passed; merge commit 3d69f50edcfc702e6315ee7a9ece55d175ce52e8",
-    "PR #116 did not publish a new Test Core; active Test Core remains v0.3.372 and Stable remains v0.3.369",
-    "PR #117 corrects immutable Test candidate checks to run only under explicit candidate-verification context"
+    "Merged PR #116: organizer.resources@1.1.0 owns group read/write, v1-to-v2 migration, backup normalization/export and diagnostics; Core delegates these operations while preserving existing keys and schema",
+    "Merged PR #117: ordinary main runtime regression and Stable-equivalence checks allow active Test-version development while preserving immutable artifact verification",
+    "PR #117 Push CI and PR CI passed; merge commit 6ab45412c92ecdcadafc219661a3f8f16a5202f1",
+    "PR #118 follow-up fixes core build candidate comparison and ensures candidate release runs explicitly enforce byte equality"
   ],
   "pending": [
-    "Pass PR #117 full regression and clean-main baseline checks; merge after all required CI succeeds",
-    "Create a fresh Organizer workspace extraction branch from the updated main",
-    "Move the three-pane Organizer resource workspace and its owned behavior from Core into organizer.resources",
+    "Pass PR #119 full regression, main baseline, immutable module pin and runtime-chain checks; merge after all checks succeed",
+    "Create a fresh Organizer workspace extraction branch from updated main",
+    "Move the three-pane Organizer resource workspace and owned behavior from Core into organizer.resources",
     "Introduce an Organizer parent module coordinating organizer.resources and organizer.content",
     "Verify a new Test Core candidate and ST/TT behavior before any Stable promotion"
   ],
-  "next_step": "Wait for PR #117 CI. The explicit clean-main baseline check must still enforce byte-for-byte equality; ordinary main development must pass behavior and Stable-equivalence checks while the immutable Test artifact remains unchanged. After merge, begin the three-pane workspace extraction.",
+  "next_step": "Wait for PR #119 CI. Confirm ordinary main development passes without pretending it is the old immutable Test artifact, and confirm explicit candidate mode still enforces exact assembled Core/Test artifact equality. After merge, start the three-pane workspace extraction.",
   "guardrails": [
     "Stable Core 0.3.369 remains unchanged",
     "Stable Loader 0.3.9 remains unchanged",
     "Test Loader 0.3.8 remains unchanged",
     "Permanent Bootstrap 1.0.6 remains the only permanent install entry and must never be replaced",
-    "Do not overwrite or republish the immutable Test Core v0.3.372 artifact",
+    "Do not overwrite or republish immutable Test Core v0.3.372",
     "Background images stay out of Information Station quick-switch",
     "No group chats in character chat-file bulk deletion",
     "Do not claim full Organizer separation until group storage, workspace and parent module are migrated",
-    "No Stable promotion before Test channel and real ST/TT acceptance",
-    "Apply Core-owned workspace corrections once in the destination module, not first in Core and again after migration"
+    "No Stable promotion before Test channel and real ST/TT acceptance"
   ]
 }
