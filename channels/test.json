@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.375",
+  "latest_version": "0.3.376",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.375",
-    "source_path": "test-releases/v0.3.375/TLE.js",
-    "source_commit": "dd679bdf0d99fa3d3ca297e9018db6e5226d47f1",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/dd679bdf0d99fa3d3ca297e9018db6e5226d47f1/test-releases/v0.3.375/TLE.js",
-    "changelog_path": "test-releases/v0.3.375/CHANGELOG.md",
-    "sha256": "8e68b252a7708f0cbfc2ed087e7c0baf0833eed94ffa41d847f7a4edb6437d25",
-    "size_bytes": 915326
+    "version": "0.3.376",
+    "source_path": "test-releases/v0.3.376/TLE.js",
+    "source_commit": "6908fc31358aec13eb32c893ae127b4250baa069",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6908fc31358aec13eb32c893ae127b4250baa069/test-releases/v0.3.376/TLE.js",
+    "changelog_path": "test-releases/v0.3.376/CHANGELOG.md",
+    "sha256": "1f665a47bc8110f71f21fd63b9a8a1bb92e01dad5aeb9e9792fbf0dfb7bec89a",
+    "size_bytes": 915361
   },
-  "status": "TEST Core v0.3.375 · 修复整理侠工作区入口点击无响应，并交付模块化工作区 Test 候选。Core 在 window capture 阶段优先处理整理侠 Drawer Toggle 与标题点击，避免宿主祖先捕获处理器提前吞",
+  "status": "TEST Core v0.3.376 · # Test Core v0.3.376 - Fix the Organizer workspace host-context bridge: obtain the live context thro",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.375：修复整理侠工作区入口点击无响应，并交付模块化工作区 Test 候选。Core 在 window capture 阶段优先处理整理侠 Drawer Toggle 与标题点击，避免宿主祖先捕获处理器提前吞掉入口事件；保留原生 Drawer 外壳与 organizer、organizer.resources、organizer.content 独立模块边界。浏览器回归覆盖工作区打开、资源与查找替换页签、内容扫描与预览、分组操作、响应式布局、初始化错误提示及重试。Stable Core、Stable Loader、Test Loader 与 Permanent Bootstrap 1.0.6 不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.376：# Test Core v0.3.376 - Fix the Organizer workspace host-context bridge: obtain the live context through `SillyTavern.getContext()` instead of an undeclared ambient identifier. - Add a Chromium regression that removes the test fixture's ambient `context` binding and verifies the exact host context is passed to Organizer Resources. - No Stable Core, Stable Loader, Test Loader, or Permanent Bootstrap changes. Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6 不变。"
 }
