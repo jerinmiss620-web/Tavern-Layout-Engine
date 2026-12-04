@@ -28,16 +28,22 @@ assert.ok([testManifest.release.version, plan.core].includes(actualVersion),
   'development Core version must match either the immutable Test candidate or the staged Stable release plan');
 new vm.Script(source, { filename: sourcePath });
 
-const managerStart = source.indexOf('async function openQuickGroupManager(');
-const managerEnd = source.indexOf('const FOLD_STORAGE_KEY', managerStart);
-const manager = source.slice(managerStart, managerEnd);
+const managerStart = resourcesModule.indexOf('function createWorkspace(');
+const managerEnd = resourcesModule.indexOf('function destroy()', managerStart);
+const manager = resourcesModule.slice(managerStart, managerEnd);
+const deleteStart = source.indexOf('async function deleteQuickResources(');
+const deleteEnd = source.indexOf('let moduleLoaderReady', deleteStart);
+const deleteService = source.slice(deleteStart, deleteEnd);
 const searchStart = source.indexOf('function createGlobalSearch()');
 const organizerStart = source.indexOf('function createOrganizerPanel()', searchStart);
 const railStart = source.indexOf('function createRailControls()', organizerStart);
 const searchMarkup = source.slice(searchStart, organizerStart);
 const organizerMarkup = source.slice(organizerStart, railStart);
 
-assert.ok(managerStart >= 0 && managerEnd > managerStart, 'Organizer resource manager must exist');
+assert.ok(managerStart >= 0 && managerEnd > managerStart, 'Organizer Resources module must own the resource workspace');
+assert.ok(deleteStart >= 0 && deleteEnd > deleteStart, 'Core resource-catalog must retain native host deletion adapters');
+assert.match(source, /resources\.createWorkspace\(\{/);
+assert.match(source, /function deleteQuickResources\(/);
 assert.ok(searchStart >= 0 && organizerStart > searchStart && railStart > organizerStart);
 
 // Global Search and Organizer are separate native entry points and surfaces.
@@ -55,7 +61,7 @@ assert.match(organizerMarkup, /state\.organizerEntry\?\.appendChild\(panel\)/);
 assert.match(source, /organizerEntry\.className = 'drawer'/);
 assert.match(source, /organizerToggle\.setAttribute\('aria-label', '整理侠'\)/);
 assert.match(source, /holder\.insertBefore\(state\.organizerEntry, organizerPosition\)/);
-assert.match(manager, /const search = state\.organizerPanel\.querySelector\('\.tle-search-field'\)/);
+assert.match(manager, /const search = organizerPanel\.querySelector\('\.tle-search-field'\)/);
 assert.doesNotMatch(manager, /state\.globalSearchPanel|globalSearchView|setGlobalSearchView/);
 assert.match(source, /function setGlobalSearchEnabled\(enabled\)/);
 assert.match(source, /data-tle-setting="global-search"/);
@@ -79,20 +85,20 @@ assert.match(source, /resources\?\.createGroupBackup/);
 assert.match(source, /resources\?\.getGroupSummary/);
 assert.match(source, /resources\.listBackgrounds\(\{ signal \}\)/);
 
-assert.match(source, /resources\.deleteBackgrounds\(freshDeletable, \{ signal: current\.abort\.signal \}\)/);
+assert.match(deleteService, /resources\.deleteBackgrounds\(freshDeletable, \{ signal \}\)/);
 assert.match(resourcesModule, /quickImport|function importScript/);
 assert.match(resourcesModule, /\/api\/backgrounds\/all/);
 assert.match(resourcesModule, /\/api\/backgrounds\/delete/);
 assert.match(resourcesModule, /activeChatBackgroundUrl/);
 assert.match(resourcesModule, /当前聊天使用/);
-assert.match(source, /entry\.disabled === true/);
+assert.match(manager, /entry\.disabled === true/);
 assert.match(source, /当前正在使用的背景图片受保护/);
-assert.match(source, /整理侠分组备份/);
-assert.match(source, /全部整理分类/);
+assert.match(manager, /整理侠分组备份/);
+assert.match(manager, /全部整理分类/);
 assert.match(manager, /for \(const item of QUICK_RESOURCE_MODULES\)/);
 assert.doesNotMatch(manager, /for \(const item of QUICK_MODULES\) \{\s*const button = quickButton\(item\.title/);
-assert.match(source, /API 连接、接口来源与模型仅允许搜索，不参与分组或删除。/);
-assert.match(source, /正则继续由正则侠管理/);
+assert.match(manager, /API 连接、接口来源与模型仅允许搜索，不参与分组或删除。/);
+assert.match(manager, /正则继续由正则侠管理/);
 assert.match(manager, /const manageGroupsToggle = quickButton\('', \(\) => setGroupManagementMode\(!managingGroups\)/);
 assert.ok(manager.includes("groupActions.append(newGroupToggle, autoGroupButton, manageGroupsToggle, renameGroupButton, deleteGroupsButton)"));
 assert.match(manager, /groupSelection\.hidden = true/);
@@ -159,13 +165,16 @@ assert.match(categoryButtonRule, /(^|;)\s*width:\s*auto\s*;/,
 assert.doesNotMatch(categoryButtonRule, /(^|;)\s*width:\s*100%\s*;/,
   'Desktop category buttons must not be forced to fill the entire category column');
 assert.match(manager, /quickButton\('批量删除资源'/);
+assert.match(manager, /resourceCatalog\.deleteForManagement\(module, chosen, signal\)/);
+assert.match(manager, /resourceCatalog\.listForManagement\(module, signal\)/);
+assert.doesNotMatch(manager, /moduleKernel\.getAPI\('organizer\.content'\)|quickManagerCatalog\(|quickDeleteDisabledReason\(/);
 
 // Resource deletion is delegated to the host's native operations with safeguards.
-assert.match(manager, /native\.deleteCharacter\(freshChosen\.map\(entry => entry\.value\), \{ deleteChats: false \}\)/);
-assert.match(manager, /native\.deleteWorldInfo\(entry\.value\)/);
-assert.match(manager, /native\.deletePreset\(entry\.label\.trim\(\)\)/);
-assert.match(manager, /\/persona-delete persona=\$\{JSON\.stringify\(String\(entry\.value\)\)\} silent=true/);
-assert.match(manager, /HOST_WIN\.fetch\('\/api\/themes\/delete'/);
+assert.match(deleteService, /native\.deleteCharacter\(freshChosen\.map\(entry => entry\.value\), \{ deleteChats: false \}\)/);
+assert.match(deleteService, /native\.deleteWorldInfo\(entry\.value\)/);
+assert.match(deleteService, /native\.deletePreset\(entry\.label\.trim\(\)\)/);
+assert.match(deleteService, /\/persona-delete persona=\$\{JSON\.stringify\(String\(entry\.value\)\)\} silent=true/);
+assert.match(deleteService, /HOST_WIN\.fetch\('\/api\/themes\/delete'/);
 assert.match(manager, /const isGuiPreset = module === 'preset' \|\| module === 'reasoning'/);
 assert.match(manager, /deleteSelectedButton\.setAttribute\('aria-description', deleteScopeHint\)/);
 assert.doesNotMatch(source, /quickHasActiveConversation|请先退出当前角色或群聊|至少保留一个预设或推理格式/);
@@ -182,15 +191,15 @@ assert.match(manager, /categoryPane\.append\(categoryHeading, categoryRow\)/);
 assert.match(manager, /groupPane\.append\(groupHeader, groupActions, groupEditor, groupFilters\)/);
 assert.match(manager, /resourcePane\.append\(\s*resourceHeader, resourceSearchRow, worldFilterBar, toolbar, transferConfirm, deleteConfirm,\s*operations, list, status/);
 assert.match(manager, /resourceSearchRow\.append\(current\.searchWrap\)/);
-assert.match(source, /findReplacePage\.append\(content\.searchRow, content\.controls, contentList, contentStatus\)/,
+assert.match(manager, /findReplacePage\.append\(content\.searchRow, content\.controls, contentList, contentStatus\)/,
   'Find/replace controls must live in the separate Organizer tab, not the three-pane resource workspace');
 assert.match(manager, /workspace\.append\(categoryPane, groupPane, resourcePane\)/);
 assert.match(source, /resourcePage\.append\(workspace\)/);
-assert.match(source, /body\.append\(resourcePage, chatFilesPage, findReplacePage\)/,
+assert.match(manager, /body\.append\(resourcePage, chatFilesPage, findReplacePage\)/,
   'The resource, chat-file, and find/replace pages must remain sibling tabs inside Organizer');
-assert.match(source, /viewTabs\.append\(resourceTab, chatFilesTab, findReplaceTab\)/);
-assert.match(source, /createChatFilesPage/);
-assert.match(source, /chatFilesController\?\.load\?\.\(\)/);
+assert.match(manager, /viewTabs\.append\(resourceTab, chatFilesTab, findReplaceTab\)/);
+assert.match(resourcesModule, /createChatFilesPage/);
+assert.match(manager, /chatFilesController\?\.load\?\.\(\)/);
 assert.match(resourcesModule, /async function load\(\)/);
 assert.match(resourcesModule, /async function removeSelected\(\)/);
 assert.match(resourcesModule, /getCurrentChatId/);
