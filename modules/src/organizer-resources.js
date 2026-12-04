@@ -901,7 +901,6 @@ export default function createOrganizerResourcesModule(context) {
     body.classList.add('tle-quick-manager');
 
     const workspaceRecord = {
-      page: body,
       dispose() {
         if (destroyedWorkspace) return;
         destroyedWorkspace = true;
