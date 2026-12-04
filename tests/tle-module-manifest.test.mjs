@@ -128,7 +128,7 @@ assert.equal(organizerResources.parent_id, null);
 assert.deepEqual(organizerResources.dependencies, []);
 assert.deepEqual(organizerResources.permissions, ['host:window', 'host:document', 'services:resource-catalog', 'services:quick-ui']);
 assert.equal(organizerResources.enabled_by_default, true);
-assert.equal(organizerResources.source_commit, '6aac4abdc1b3eff712edd5bf24c3f94f2b371e56');
+assert.equal(organizerResources.source_commit, 'd92e51a0ea6b505225ada6aacbd831158cac8c23');
 assert.equal(organizerResources.source_path, 'modules/src/organizer-resources.js');
 assert.equal(organizerResources.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + organizerResources.source_commit + '/' + organizerResources.source_path);
 assert.equal(organizerResources.sha256, createHash('sha256').update(organizerResourcesSource, 'utf8').digest('hex'));
