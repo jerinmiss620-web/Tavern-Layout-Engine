@@ -275,12 +275,14 @@ export function createLoaderRuntime(options = {}) {
       assertOpen();
       const current = currentCore();
       if (current?.ready && typeof current.ready.then === 'function') {
+        let readinessTimer = 0;
         try {
           await Promise.race([
             current.ready,
-            new Promise(resolve => setTimer(resolve, 30)),
+            new Promise(resolve => { readinessTimer = setTimer(resolve, 30); }),
           ]);
         } catch (error) { lastError = error; }
+        finally { if (readinessTimer) clearTimer(readinessTimer); }
       }
       const ready = currentCore();
       if (isHealthy(ready, expectedVersion)) return ready;
