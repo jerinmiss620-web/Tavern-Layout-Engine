@@ -72,13 +72,17 @@
 | `__ThemeManagerLite_favs` | Theme Manager Lite legacy favorites | External owner; keep until the v2 conversion is independently verified |
 | `__ThemeManagerLite_icon` | Theme Manager Lite legacy favorites icon | External owner; keep with its legacy favorites source |
 
-### 2.4 Module Kernel settings namespace
+### 2.4 Module Kernel settings namespaces
 
 The existing Core v2 Module Kernel constructs settings keys as:
 
 `tle.module.<module-id>.settings.v<settings-schema-version>.<setting-key>`
 
-The module ID, schema version, and individual key are part of the identity. Preserve every key in this namespace, including keys from modules not currently enabled. The new runtime must not collapse module settings into one unversioned global object.
+The rebuilt Core v3 writes its new package settings under:
+
+`tle.v3.module.<module-id>.settings.v<settings-schema-version>.<setting-key>`
+
+The module ID, schema version, and individual key are part of the identity. Preserve every key in both namespaces, including keys from modules not currently enabled. The new runtime must not collapse module settings into one unversioned global object. Inventory reports the two namespace counts separately and never returns setting values.
 
 ### 2.5 Loader settings and legacy cleanup
 
@@ -158,7 +162,9 @@ The rebuild may replace these only through the existing lifecycle/health-check c
 
 ## 8. Migration implementation order
 
-The Core now exposes a read-only `storage-inventory` service and an explicit `storage-migrations` registry. Inventory scans never write storage or return raw values/records. Migration planning is read-only; execution requires an explicit confirmation flag, is idempotent, verifies the destination before writing its marker, and retains the original source. No production migration has been registered or run yet.
+The Core exposes a read-only `storage-inventory` service and an explicit `storage-migrations` registry. Inventory scans never write storage or return raw values/records. They report allowlisted key presence, old/new module-settings counts, known IndexedDB store counts, and only a count (not names) for unclassified databases. Account-storage values are not returned; TT extension-store contents are not enumerated or read.
+
+Migration planning is read-only. Execution requires an explicit confirmation flag, re-inspects after writing, requires the source and destination to remain present, and requires the adapter to attest both source retention and destination read-back before writing its completion marker. The original source is never intentionally removed. No production migration has been registered or run yet.
 
 1. Add a read-only inventory/diagnostic report for the above keys and databases. Do not collect raw API credentials, tokens, cookies, passwords, prompt text, chat contents or character/world-book bodies.
 2. Implement per-owner, per-schema migration adapters. Keep legacy keys and DBs intact.
