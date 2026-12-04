@@ -1,3 +1,4 @@
+import { createUINavigationRegistry, createUIInfoRegistry } from './ui-registries.js';
 const ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const SERVICE_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
@@ -632,7 +633,16 @@ export function createTLECoreRuntime(options = {}) {
     hidden: options.staged === true,
   });
   const uiRouter = createUIRouter();
-  const services = { ...(options.services || {}), 'ui-root': uiRoot, 'ui-router': uiRouter, 'ui-surface': surfaces };
+  const uiNavigation = createUINavigationRegistry(uiRouter);
+  const uiInfo = createUIInfoRegistry(uiRouter);
+  const services = {
+    ...(options.services || {}),
+    'ui-root': uiRoot,
+    'ui-router': uiRouter,
+    'ui-surface': surfaces,
+    'ui-navigation': uiNavigation,
+    'ui-info': uiInfo,
+  };
   if (options.hostAdapter) services.host = options.hostAdapter;
   let storage = options.storage || null;
   if (!storage && hostWindow) {
@@ -657,7 +667,7 @@ export function createTLECoreRuntime(options = {}) {
     if (closed) return true;
     closed = true;
     try { await runtime.destroy(); }
-    finally { surfaces.destroy(); uiRouter.destroy(); uiRoot.destroy(); state.destroyed = true; }
+    finally { surfaces.destroy(); uiInfo.destroy(); uiNavigation.destroy(); uiRouter.destroy(); uiRoot.destroy(); state.destroyed = true; }
     return true;
   }
   return Object.freeze({
