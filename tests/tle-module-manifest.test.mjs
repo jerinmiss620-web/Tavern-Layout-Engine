@@ -122,13 +122,13 @@ assert.doesNotMatch(organizerContentSource, /^\s*import\s/m,
 
 const organizerResources = test.modules.find(module => module.id === 'organizer.resources');
 assert.ok(organizerResources);
-assert.equal(organizerResources.version, '1.0.0');
+assert.equal(organizerResources.version, '1.1.0');
 assert.equal(organizerResources.api_version, 2);
 assert.equal(organizerResources.parent_id, null);
 assert.deepEqual(organizerResources.dependencies, []);
 assert.deepEqual(organizerResources.permissions, ['host:window', 'host:document']);
 assert.equal(organizerResources.enabled_by_default, true);
-assert.equal(organizerResources.source_commit, 'f9f28b0fc9ba944ec907d69282275a52e315e521');
+assert.equal(organizerResources.source_commit, 'a6ac0cba20aa49160de8452e21217b8bccd8d97b');
 assert.equal(organizerResources.source_path, 'modules/src/organizer-resources.js');
 assert.equal(organizerResources.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + organizerResources.source_commit + '/' + organizerResources.source_path);
 assert.equal(organizerResources.sha256, createHash('sha256').update(organizerResourcesSource, 'utf8').digest('hex'));

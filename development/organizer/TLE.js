@@ -7622,7 +7622,15 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     const icon = typeof group?.icon === 'string' ? group.icon.trim() : '';
     return `${icon ? `${icon} ` : ''}${group?.name || ''}`;
   }
-  function readQuickGroups() {
+  function getOrganizerResourcesApi() {
+    try { return moduleKernel.getAPI('organizer.resources') || null; }
+    catch { return null; }
+  }
+
+  // Core fallback remains for Stable Core versions whose Stable Manifest does
+  // not yet include Organizer Resources. Test Core delegates to the remote
+  // module as soon as its verified API is active.
+  function readQuickGroupsFallback() {
     try {
       const current = JSON.parse(HOST_WIN.localStorage.getItem(QUICK_GROUP_KEY) || 'null');
       if (current?.schema === 2 && current.groupsByModule && typeof current.groupsByModule === 'object') {
@@ -7667,7 +7675,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       try {
         HOST_WIN.localStorage.setItem(QUICK_GROUP_KEY, JSON.stringify(migrated));
       } catch (saveError) {
-        // Keep the migrated data usable for this session even if storage is unavailable.
         console.warn('[Tavern Layout Engine] 分组数据迁移暂时无法写入本地存储。', saveError);
       }
       return migrated;
@@ -7676,10 +7683,31 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       return { schema: 2, groupsByModule: Object.create(null), assignments: Object.create(null) };
     }
   }
-  function saveQuickGroups(data) {
+
+  function readQuickGroups() {
+    const resources = getOrganizerResourcesApi();
+    if (typeof resources?.readGroups === 'function') {
+      return resources.readGroups({
+        modules: ORGANIZER_GROUP_MODULES,
+        storageKey: QUICK_GROUP_KEY,
+        legacyStorageKey: QUICK_GROUP_LEGACY_KEY,
+      });
+    }
+    return readQuickGroupsFallback();
+  }
+
+  function saveQuickGroupsFallback(data) {
     // Group definitions and assignments are isolated by resource category.
     const payload = { schema: 2, groupsByModule: data.groupsByModule || {}, assignments: data.assignments || {} };
     HOST_WIN.localStorage.setItem(QUICK_GROUP_KEY, JSON.stringify(payload));
+  }
+
+  function saveQuickGroups(data) {
+    const resources = getOrganizerResourcesApi();
+    if (typeof resources?.saveGroups === 'function') {
+      return resources.saveGroups(data, { modules: ORGANIZER_GROUP_MODULES, storageKey: QUICK_GROUP_KEY });
+    }
+    return saveQuickGroupsFallback(data);
   }
 
   // Theme Manager Lite stores its actual group configuration in localStorage,
@@ -7757,7 +7785,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     throw new Error('没有找到美化主题管理的本机分组数据。请先运行该脚本，或先在它的分组管理中导出备份。');
   }
 
-  function normalizeTLEGroupBackup(raw) {
+  function normalizeTLEGroupBackupFallback(raw) {
     if (!raw || raw.schema !== 2 ||
         !raw.groupsByModule || typeof raw.groupsByModule !== 'object' || Array.isArray(raw.groupsByModule) ||
         !raw.assignments || typeof raw.assignments !== 'object' || Array.isArray(raw.assignments)) {
@@ -7798,6 +7826,29 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       assignments[item.id] = map;
     }
     return { schema: 2, groupsByModule, assignments };
+  }
+
+  function normalizeTLEGroupBackup(raw) {
+    const resources = getOrganizerResourcesApi();
+    if (typeof resources?.normalizeGroupBackup === 'function') {
+      return resources.normalizeGroupBackup(raw, { modules: ORGANIZER_GROUP_MODULES });
+    }
+    return normalizeTLEGroupBackupFallback(raw);
+  }
+
+  function createTLEGroupBackup(data) {
+    const resources = getOrganizerResourcesApi();
+    if (typeof resources?.createGroupBackup === 'function') {
+      return resources.createGroupBackup(data, { modules: ORGANIZER_GROUP_MODULES });
+    }
+    return {
+      app: 'Tavern Layout Engine',
+      type: 'quick-group-backup',
+      schema: 2,
+      exportedAt: new Date().toISOString(),
+      groupsByModule: data.groupsByModule,
+      assignments: data.assignments,
+    };
   }
 
   function quickGroupsFor(data, module) {
@@ -10066,14 +10117,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
     function exportQuickGroupBackup() {
       try {
         const data = readQuickGroups();
-        const backup = {
-          app: 'Tavern Layout Engine',
-          type: 'quick-group-backup',
-          schema: 2,
-          exportedAt: new Date().toISOString(),
-          groupsByModule: data.groupsByModule,
-          assignments: data.assignments
-        };
+        const backup = createTLEGroupBackup(data);
         const blob = new HOST_WIN.Blob([JSON.stringify(backup, null, 2)], {
           type: 'application/json'
         });
@@ -16530,6 +16574,14 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     };
 
     const quickGroupSummary = diagnosticSafe(() => {
+      const resources = getOrganizerResourcesApi();
+      if (typeof resources?.getGroupSummary === 'function') {
+        return resources.getGroupSummary({
+          modules: QUICK_MODULES,
+          storageKey: QUICK_GROUP_KEY,
+          legacyStorageKey: QUICK_GROUP_LEGACY_KEY,
+        });
+      }
       const raw = JSON.parse(HOST_WIN.localStorage.getItem(QUICK_GROUP_KEY) || 'null');
       if (!raw || raw.schema !== 2 || !raw.groupsByModule) return { status: raw ? 'unrecognized-schema' : 'not-configured', groupCounts: {}, assignmentCounts: {} };
       const groupCounts = {};

@@ -1,42 +1,43 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-04T06:02:00+08:00",
+  "updated_at": "2026-12-04T16:25:00+08:00",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "organizer-resources-20261204",
   "task": "Complete Organizer Resources migration: group persistence, resource workspace and Organizer parent module",
-  "branch": "fix/test-candidate-mask-validation-20261204",
-  "base_commit": "90676709c71a96cc991a9f33b835febb84cd9caa",
-  "recorded_at_commit": "51399a823ccf573a086a6130f56bdfd930d1532a",
-  "phase": "main-regression-test-candidate-validation-pr-open",
-  "status": "ci-pending",
-  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/114",
-  "ci": "PR #113 merged. Post-merge main run 47211952466 exposed a Stable-only comparison in Mask Hero; a subsequent fix-branch main-mode run 47212250922 exposed the same stale comparison in tle-regression.test.mjs --current. PR #114 now updates both tests and runs tle-regression, companion initialization, Core stable-equivalence and Mask Hero checks with main-branch semantics. CI pending.",
+  "branch": "feat/organizer-resources-followup-20261204",
+  "base_commit": "cb0872ca5f9a0c16280561b1a4a776f25e48c794",
+  "recorded_at_commit": "90a641702e3676c5823dd51fba6ae3c6f989243d",
+  "phase": "organizer-group-store-api-pr-116-ci-passed",
+  "status": "ci-passed-awaiting-merge",
+  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/116",
+  "ci": "PR #116 Push CI run 47297014413 and PR CI run 47297024289 both passed. Full npm test, branch-mode Core regression, clean-main-worktree baseline guards, Test module pin verification, Stable API v2 remote pin verification and runtime-chain replay passed. No Test Core release was published.",
   "completed": [
     "Merged PR #111: durable work checkpoints and resumable Test Core release workflow",
-    "Merged PR #112: background and chat-file implementation moved to Test-only organizer.resources@1.0.0",
-    "Test Core v0.3.372 pinned in channels/test.json and modules/test.json",
-    "Test compatibility feed synchronized to the same v0.3.372 artifact",
-    "Merged PR #113: companion initialization and Core stable-equivalence tests validate active Test Core on main",
-    "PR #113 full regression, targeted main-mode checks, Test artifact verification, Stable API v2 verification and runtime-chain replay passed",
-    "PR #114 updates Mask Hero and main regression tests to validate the active Test candidate and extends main-mode CI coverage"
+    "Merged PR #112: background image catalog/deletion and chat-file page/deletion implementation moved to Test-only organizer.resources@1.0.0",
+    "Test Core v0.3.372 remains the active immutable candidate; Stable Core v0.3.369, Stable Loader v0.3.9, Test Loader v0.3.8 and Bootstrap 1.0.6 remain unchanged",
+    "Merged PR #113 and PR #114; post-merge main CI and Test compatibility sync passed",
+    "PR #116 implements organizer.resources@1.1.0 group read/write, v1-to-v2 migration, backup normalization/export envelope and diagnostics API",
+    "Core Organizer group read/write, backup import/export and diagnostics delegate to the verified Organizer Resources API, with legacy fallback retained for compatibility",
+    "Added jsdom coverage for v1 migration, orphan group retention, v2 persistence, backup round-trip, duplicate-name rejection, diagnostics and module teardown",
+    "Corrected branch CI to run immutable main baseline guards from a clean main worktree rather than disguising PR source as main",
+    "PR #116 full Push CI 47297014413 and PR CI 47297024289 passed, including remote module pin verification and runtime-chain replay"
   ],
   "pending": [
-    "Pass PR #114 full regression and all four targeted main-mode candidate checks",
-    "Merge PR #114 and verify post-merge main CI",
-    "Extend Resource Catalog with safe group read/write and backup/import/export APIs",
-    "Move the three-pane Organizer resource workspace into organizer.resources",
+    "Merge PR #116 after green CI",
+    "Create the next migration branch from the updated main and move the three-pane Organizer resource workspace out of Core into organizer.resources",
     "Introduce an Organizer parent module coordinating organizer.resources and organizer.content",
-    "Verify the next Test release and ST/TT acceptance before any Stable promotion"
+    "Verify the next Test Core candidate and ST/TT behavior before any Stable promotion"
   ],
-  "next_step": "Wait for PR #114 CI; confirm full npm test and main-mode tle-regression, companion initialization, Core stable-equivalence and Mask Hero checks. Merge only after all pass, then verify post-merge main CI.",
+  "next_step": "Merge PR #116 at head 90a641702e3676c5823dd51fba6ae3c6f989243d, then create a fresh branch from the merge commit for the three-pane Organizer workspace extraction.",
   "guardrails": [
     "Stable Core 0.3.369 remains unchanged",
     "Stable Loader 0.3.9 remains unchanged",
-    "Test Loader 0.3.8 remains unchanged until a verified Test release",
+    "Test Loader 0.3.8 remains unchanged",
     "Permanent Bootstrap 1.0.6 remains the only permanent install entry and must never be replaced",
     "Background images stay out of Information Station quick-switch",
     "No group chats in character chat-file bulk deletion",
     "Do not claim full Organizer separation until group storage, workspace and parent module are migrated",
-    "No Stable promotion before Test channel and real ST/TT acceptance"
+    "No Stable promotion before Test channel and real ST/TT acceptance",
+    "Apply Core-owned workspace corrections once in the destination module, not first in Core and again after migration"
   ]
 }
