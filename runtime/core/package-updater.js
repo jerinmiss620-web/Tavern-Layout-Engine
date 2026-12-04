@@ -405,6 +405,7 @@ export function createPackageUpdater(options = {}) {
       let status = core.getStatus(record.id);
       if (enabled && status?.status !== 'active') await core.start(record.id);
       else if (!enabled && status?.status === 'active') await core.stop(record.id);
+      core.setEnabledState(record.id, enabled);
       status = core.getStatus(record.id);
       if (enabled && status?.status !== 'active') throw new Error('Package 未进入 active 状态：' + record.id);
       if (!enabled && status?.status === 'active') throw new Error('Package 应保持停用状态：' + record.id);
@@ -414,7 +415,10 @@ export function createPackageUpdater(options = {}) {
         try { await core.replace(record.id, previousDefinition); } catch {}
         assignGlobal(record.global_name, previousGlobal);
       } else {
-        try { if (core.getStatus(record.id)) await core.stop(record.id); } catch {}
+        try {
+          if (core.getStatus(record.id)) await core.stop(record.id);
+          if (core.getStatus(record.id)) core.setEnabledState(record.id, false);
+        } catch {}
         assignGlobal(record.global_name, previousGlobal);
       }
       throw error;
@@ -475,6 +479,7 @@ export function createPackageUpdater(options = {}) {
           try {
             if (enabled && current.status !== 'active') await core.start(record.id);
             else if (!enabled && current.status === 'active') await core.stop(record.id);
+            core.setEnabledState(record.id, enabled);
             let saved = await cache.getModule(channel, record.id, record.version);
             if (saved) {
               try { await verifyCached(saved); }
@@ -562,7 +567,7 @@ export function createPackageUpdater(options = {}) {
     const state = await cache.getState(channel, key);
     const current = core.getStatus(key);
     if (!current) throw new Error('Package is not installed: ' + key);
-    const previousEnabled = state?.enabled ?? current.enabledByDefault;
+    const previousEnabled = state?.enabled ?? current.enabled ?? current.enabledByDefault;
     if (previousEnabled === enabled && (enabled ? current.status === 'active' : current.status !== 'active')) {
       return Object.freeze({ id: key, enabled, status: 'unchanged' });
     }
@@ -571,6 +576,7 @@ export function createPackageUpdater(options = {}) {
     } else if (current.status === 'active') {
       await core.stop(key);
     }
+    core.setEnabledState(key, enabled);
     try {
       await cache.putState({
         key: makeKey(channel, key, 'state'), channel, id: key,
@@ -582,6 +588,7 @@ export function createPackageUpdater(options = {}) {
       try {
         if (previousEnabled && core.getStatus(key)?.status !== 'active') await core.start(key);
         else if (!previousEnabled && core.getStatus(key)?.status === 'active') await core.stop(key);
+        core.setEnabledState(key, previousEnabled);
       } catch {}
       throw error;
     }
