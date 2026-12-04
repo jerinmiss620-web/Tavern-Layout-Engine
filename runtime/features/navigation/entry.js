@@ -7,6 +7,6 @@ export const definition = Object.freeze({
   apiVersion: 3,
   settingsSchemaVersion: 1,
   enabledByDefault: true,
-  permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface'],
+  permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'settings:read', 'settings:write'],
   init: createNavigationModule,
 });
