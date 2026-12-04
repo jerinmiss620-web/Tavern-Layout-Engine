@@ -189,14 +189,30 @@ export function createStorageMigrationRegistry(options = {}) {
           return Object.freeze({ id: key, version: definition.version, status: 'not-needed', verified: false });
         }
 
-        // Migrations must be idempotent and must retain their source records.
-        // A failed verification leaves the marker absent, so a safe retry is possible.
+        // Migrations must be idempotent, preserve the source and verify a destination read-back.
+        // The post-inspection catches adapters that accidentally remove either side.
         const migrationResult = await definition.migrate({ signal, inspection });
         assertSignal(signal);
-        const verification = await definition.verify({ signal, inspection, result: migrationResult });
+        const postInspection = safeInspection(await definition.inspect({
+          signal, phase: 'post-migration', previousInspection: inspection, result: migrationResult,
+        }));
         assertSignal(signal);
-        if (verification !== true && verification?.verified !== true) {
-          throw new Error('迁移目标读回校验未通过；原始数据保持不变。');
+        if (!postInspection.sourcePresent) {
+          throw new Error('迁移后原始数据不可见；拒绝写入完成标记。');
+        }
+        if (!postInspection.targetPresent) {
+          throw new Error('迁移后目标数据不可见；拒绝写入完成标记。');
+        }
+        if (postInspection.status === 'conflict') {
+          throw new Error(postInspection.reason || '迁移后源数据与目标数据冲突。');
+        }
+        const verification = await definition.verify({
+          signal, inspection, postInspection, result: migrationResult,
+        });
+        assertSignal(signal);
+        if (verification?.verified !== true || verification?.sourceRetained !== true ||
+            verification?.targetReadBack !== true) {
+          throw new Error('迁移必须明确通过目标读回校验并确认原始数据保留；未写入完成标记。');
         }
 
         const completedAt = String(now());
