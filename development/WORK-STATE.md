@@ -1,18 +1,22 @@
-# Durable development checkpoints · 2026-12-04
+# Durable development checkpoints · 2026-12-05
 
-## Current checkpoint · Organizer Resources workspace extraction
+## Current checkpoint · Organizer workspace extraction
 
-- Active task: finish and validate the three-pane Organizer workspace split.
+- Active task: move the three-pane Organizer resource workspace into `organizer.resources` and coordinate it with `organizer.content` through the `organizer` parent module.
 - Active branch: `feat/organizer-workspace-module-20261204`; clean base: `main@86bb2e7eb44c7ca47a993ff76bd72853dce159fa`.
 - PR #120: [feat(organizer): extract three-pane workspace into modules](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/120); Draft, open, not merged.
-- PR head: `21b47140337068ed0a8bacb62be2eb4985ef7949`; exactly one commit ahead of main; exactly 21 changed files.
-- Organizer Resources module: `1.3.1`; immutable source commit `79f09bfbcade4d431d9837dd3a09d0be435ed503`; SHA-256 `7f5fdb35725237bbc95b7adf415c84d73a703d1fb1a8cdbca2b52019b202742f`; size `154953` bytes.
-- Completed: group persistence/migration/backups, three-pane workspace controller and interactions, background/chat-file pages, Organizer parent coordination, responsive workspace CSS and style teardown are module-owned.
-- Pull-request CI run `47336785681` passed all stages on the one-commit head: full npm/source regression, Chromium workspace interactions, clean-main baseline, remote Test manifest and immutable artifact verification, Stable API v2 manifest/modules verification, and runtime update-chain replay.
-- Chromium verified the initial and exclusive tab visibility, content scan/preview, resource filtering, group creation/rename/multi-select deletion, resource deletion confirmation, and 320/375/390/768px responsive layouts. Browser host APIs are fixtures; this does not replace ST/TT device acceptance.
-- Related branch `feat/organizer-workspace-extraction-20261204` is a stale divergent predecessor. Its checkpoint still points to PR #117 and Resources `1.2.0`; it is not part of PR #120. Do not merge or cherry-pick it.
-- Stable Core `0.3.369`, Test Core `0.3.372`, Stable Loader `0.3.9`, Test Loader `0.3.8` and Permanent Bootstrap `1.0.6` remain unchanged. No new Test Core candidate has been published.
-- **Unique next step:** keep PR #120 Draft and await the user's explicit acceptance. Only after acceptance, merge the Test-only module/Core changes, build Test Core `0.3.373` with the official `release:test` pipeline, verify Test Loader delivery, and complete ST/TT acceptance. No Stable promotion before acceptance.
+- PR head: `e68f540324c3ccce95edf5f93bbf76c06706d204`.
+- Organizer Resources: `1.3.1`; immutable source Commit `79f09bfbcade4d431d9837dd3a09d0be435ed503`; SHA-256 `7f5fdb35725237bbc95b7adf415c84d73a703d1fb1a8cdbca2b52019b202742f`; 154,953 UTF-8 bytes.
+- Organizer parent: `1.0.0`; immutable source Commit `e483209fea233b72f7752a3e840247e9e8413b4c`; SHA-256 `996576dbabb6dc9fd11d564516f3aa7f9b01b2a19056962352fe490bdea6b5be`; 3,059 UTF-8 bytes.
+- PR #120 full CI run [47381182039](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47381182039) passed on the current head: full npm/source regression, Chromium workspace interactions, clean-main baseline, Test/Stable manifest checks and runtime update-chain replay.
+- Test Core **v0.3.374 is published and remotely verified** by release workflow [47382869718](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47382869718). Immutable Core Commit `c2dcca50c35f389d913ba033d75ed9b1a9e1fd5d`; 911,375 UTF-8 bytes; SHA-256 `ecf69ee881ea18ed39592611e61a8c2d64154d3a569eaf736fdbccd9202371db`.
+- Test Loader `0.3.8` remains unchanged. Test Core v0.3.374 reads the 13-entry Test manifest from `integration/phase-3.6.3-scroll-bottom-20261130/modules/test.json`; the release workflow verified the remote manifest bytes, Core hash/length and Loader installer.
+- The 13-entry Test manifest includes `organizer.resources@1.3.1` and `organizer@1.0.0`; neither is in Stable API v2.
+- Test Core `0.3.373` is an immutable superseded artifact with the earlier `main/modules/test.json` route. **Do not install 0.3.373.** The current Test compatibility feed points to `0.3.374`.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, Stable API v2 (9 modules), and Permanent Bootstrap `1.0.6` remain unchanged.
+- Browser regression covers page switching, content scan/preview, resource deletion, group creation/re-entry/rename/multi-select deletion, and 320/375/390/768px responsive layouts. Browser fixtures do not replace real ST/TT acceptance.
+- Related branch `feat/organizer-workspace-extraction-20261204` belongs to closed PR #117 and is a stale divergent predecessor; it is not part of PR #120. Do not merge or cherry-pick it.
+- **Unique next step:** install Test Core `0.3.374` through Test Loader `0.3.8` in both ST and TT and verify the Organizer workspace. Keep PR #120 Draft until the user explicitly accepts the Test-only module/Core changes. After acceptance, merge PR #120; then rebase PR #123, add the `organizer` parent module's focused-test mapping, and rerun CI.
 
 The machine-readable active task record is `development/WORK-STATE.json`. It is authoritative for branch, SHA, CI, completed work, pending work and the unique next step.
 
