@@ -92,6 +92,7 @@ window.harness={
  get failWorkspace(){return failWorkspaceCreation;},
  get organizerError(){return typeof organizerWorkspaceError==='undefined'?null:organizerWorkspaceError;},
  get quickPanelState(){return quickPanel?{module:quickPanel.module,embedded:quickPanel.embedded,hasContent:Boolean(quickPanel.content)}:null;},
+ get hostCaptureClicks(){return hostCaptureClicks;},
  set failWorkspace(value){failWorkspaceCreation=Boolean(value);},
  closeOrganizer(){setOrganizerDrawerOpen(false);}
 };
