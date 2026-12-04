@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import {
+  assertRemoteTestManifestMatches,
   compareModuleVersions,
   createUpdatedModuleEntry,
   updateTestModuleManifest,
@@ -157,4 +158,29 @@ test('refuses to change API, settings, permission, parent or dependency contract
     schema_version: 1, project: 'Tavern Layout Engine', channel: 'test',
     core_api_version: 2, modules: [currentEntry],
   }, currentEntry.id, { ...updated, permissions: ['host:window'] }), /contract field permissions/);
+});
+
+test('remote Test verification rejects any unapproved module pin or contract change', () => {
+  const entry = {
+    ...currentEntry,
+    source_commit: sourceCommit,
+    source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/'
+      + sourceCommit + '/' + currentEntry.source_path,
+    sha256: 'd'.repeat(64),
+    size_bytes: 100,
+  };
+  const manifest = {
+    schema_version: 1,
+    project: 'Tavern Layout Engine',
+    channel: 'test',
+    core_api_version: 2,
+    modules: [entry],
+  };
+  assert.equal(assertRemoteTestManifestMatches(manifest, structuredClone(manifest)), manifest);
+  const changedContract = structuredClone(manifest);
+  changedContract.modules[0].permissions = ['host:window'];
+  assert.throws(() => assertRemoteTestManifestMatches(manifest, changedContract), /Remote Test manifest differs/);
+  const changedOtherPin = structuredClone(manifest);
+  changedOtherPin.notes = 'unexpected metadata change';
+  assert.throws(() => assertRemoteTestManifestMatches(manifest, changedOtherPin), /Remote Test manifest differs/);
 });

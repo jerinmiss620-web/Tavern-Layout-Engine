@@ -94,6 +94,14 @@ export function validateTestModuleManifest(manifest) {
   return manifest;
 }
 
+export function assertRemoteTestManifestMatches(expectedManifest, remoteManifest) {
+  validateTestModuleManifest(expectedManifest);
+  validateTestModuleManifest(remoteManifest);
+  assert.deepEqual(remoteManifest, expectedManifest,
+    'Remote Test manifest differs from the locally verified immutable manifest.');
+  return remoteManifest;
+}
+
 export function compareModuleVersions(left, right) {
   assert.match(String(left), VERSION_RE, 'Invalid current module version');
   assert.match(String(right), VERSION_RE, 'Invalid new module version');
@@ -228,7 +236,7 @@ function getLatestMainSource(moduleEntry) {
   return { sourceCommit, source };
 }
 
-async function verifyRemoteManifestEntry(expectedEntry) {
+async function verifyRemoteManifestEntry(expectedManifest, expectedEntry) {
   const url = 'https://raw.githubusercontent.com/' + REPO + '/main/' + MANIFEST_PATH
     + '?cacheBust=' + Date.now();
   const response = await fetch(url, {
@@ -239,13 +247,11 @@ async function verifyRemoteManifestEntry(expectedEntry) {
   assert.equal(response.status, 200, 'Could not fetch the published Test module manifest.');
   const manifest = validateTestModuleManifest(JSON.parse(await response.text()));
   assert.equal(manifest.channel, 'test', 'Remote manifest is not the Test channel.');
+  assertRemoteTestManifestMatches(expectedManifest, manifest);
   const matches = manifest.modules.filter(entry => entry.id === expectedEntry.id);
   assert.equal(matches.length, 1, 'Published Test manifest must contain exactly one ' + expectedEntry.id + ' entry.');
-  const remoteEntry = matches[0];
-  for (const field of ['version', 'source_commit', 'source_url', 'sha256', 'size_bytes']) {
-    assert.equal(remoteEntry[field], expectedEntry[field],
-      'Published Test manifest differs from the local pin: ' + expectedEntry.id + '.' + field);
-  }
+  assert.deepEqual(matches[0], expectedEntry,
+    'Published Test module entry differs from the exact local pin: ' + expectedEntry.id);
 }
 
 async function verifyRemoteModule(entry) {
@@ -325,7 +331,7 @@ async function verify(moduleId) {
   const manifest = validateTestModuleManifest(readJson(MANIFEST_PATH));
   const { module, manifestEntry } = resolveModule(moduleId, manifest);
   runModuleChecks(moduleId);
-  await verifyRemoteManifestEntry(manifestEntry);
+  await verifyRemoteManifestEntry(manifest, manifestEntry);
   await verifyRemoteModule(manifestEntry);
   console.log('Verified ' + moduleId + '@' + manifestEntry.version + ' immutable Test source: ' + manifestEntry.source_commit);
   return { module, entry: manifestEntry };
