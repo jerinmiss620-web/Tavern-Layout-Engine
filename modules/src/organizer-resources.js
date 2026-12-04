@@ -2361,6 +2361,7 @@ export default function createOrganizerResourcesModule(context) {
         searchRow: quickNode('div'),
         controls: quickNode('div'),
         contextChanged() {},
+        syncScope() {},
         renderList() {},
         async activate() { throw new Error('Organizer Content module is unavailable.'); },
         async run(action) { try { await action(); } catch (error) { contentStatus.textContent = error?.message || String(error); } },
