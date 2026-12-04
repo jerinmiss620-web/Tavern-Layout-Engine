@@ -5,14 +5,14 @@ import { createOrganizerWorkspace, deleteThemes } from '../../../runtime/feature
 import { createTLECoreRuntime } from '../../../runtime/core/index.js';
 
 function makeHarness(options = {}) {
-  const dom = new JSDOM('<!doctype html><body><select id="theme"><option value="">Default</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select></body>');
+  const dom = new JSDOM('<!doctype html><body><select id="themes"><option value="">Default</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select></body>');
   const { window } = dom;
-  const select = window.document.querySelector('#theme');
+  const select = window.document.querySelector('#themes');
   const requests = [];
   const events = [];
   const deleted = new Set();
   const themes = [
-    { key: 'theme:A', value: 'A' }, { key: 'theme:B', value: 'B' }, { key: 'theme:C', value: 'C' },
+    ...['A', 'B', 'C'].map(value => ({ key: JSON.stringify(['themes', value]), value, label: value })),
   ];
   let active = options.active || 'A';
   select.value = active;
@@ -21,7 +21,7 @@ function makeHarness(options = {}) {
   const host = {
     async listThemes() { return themes.filter(item => !deleted.has(item.value)); },
     getRequestHeaders() { return { 'X-Test': '1' }; },
-    getThemeSelect() { return select; },
+    withThemeControl(action) { return action(select); },
     getActiveTheme() { return active; },
     getPowerUserSettings() { return powerUser; },
     saveSettingsDebounced() { saves++; },
@@ -112,7 +112,7 @@ test('Organizer workspace acquires exclusive ownership and makes navigation and 
 
 test('deleting a non-active UI theme refreshes the catalog without a page reload', async () => {
   const h = makeHarness({ active: 'A' });
-  const result = await deleteThemes(h.host, [{ key: 'theme:B', value: 'B' }]);
+  const result = await deleteThemes(h.host, [{ key: JSON.stringify(['themes', 'B']), value: 'B' }]);
   assert.deepEqual(result.successfulKeys, ['theme:B']);
   assert.equal(result.failed, 0);
   assert.equal(result.requiresReload, false);
@@ -126,7 +126,7 @@ test('deleting a non-active UI theme refreshes the catalog without a page reload
 
 test('deleting the active theme selects the next available theme through the native change event', async () => {
   const h = makeHarness({ active: 'A' });
-  const result = await deleteThemes(h.host, [{ key: 'theme:A', value: 'A' }]);
+  const result = await deleteThemes(h.host, [{ key: JSON.stringify(['themes', 'A']), value: 'A' }]);
   assert.deepEqual(result.successfulKeys, ['theme:A']);
   assert.equal(h.active, 'B');
   assert.deepEqual(h.events, ['B']);
@@ -149,7 +149,7 @@ test('stale selections are skipped and failed native requests are not reported a
   const h = makeHarness({ active: 'A', fail: 'B' });
   h.deleted.add('C');
   const result = await deleteThemes(h.host, [
-    { key: 'theme:B', value: 'B' }, { key: 'theme:C', value: 'C' }, { key: 'theme:missing', value: 'Missing' },
+    { key: 'theme:B', value: 'B' }, { key: JSON.stringify(['themes', 'C']), value: 'C' }, { key: JSON.stringify(['themes', 'Missing']), value: 'Missing' },
   ]);
   assert.deepEqual(result.successfulKeys, []);
   assert.equal(result.failed, 1);
