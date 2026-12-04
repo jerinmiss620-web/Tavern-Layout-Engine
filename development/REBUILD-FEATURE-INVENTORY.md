@@ -1,0 +1,205 @@
+# TLE Rebuild — Feature and Data Preservation Inventory
+
+**Branch:** `rebuild/tle-runtime-20261205`  
+**Baseline:** `main@86bb2e7eb44c7ca47a993ff76bd72853dce159fa`  
+**Inventory status:** First pass from current Stable source, Stable API v2 manifest, Test candidate manifest, validation history and recorded product requirements. Exact storage/IndexedDB enumeration remains in progress.
+
+## 1. Release/runtime inventory
+
+| Component | Current reference | Rebuild treatment |
+|---|---|---|
+| Permanent Bootstrap | 1.0.6 | Immutable; exact JS/JSON bytes and public entry retained |
+| Stable Loader Runtime | 0.3.9 | Rebuild implementation behind the existing Bootstrap contract |
+| Stable Core | 0.3.369 | Rebuild runtime and feature orchestration; retain all user-visible behavior |
+| Test Core candidate | 0.3.376 | Diagnostic/reference only; not promoted or used as the new architecture |
+| Stable API v2 | 9 production feature modules | Port all nine capabilities and their current settings |
+| Test manifest | 13 modules | Additionally account for HD Avatar standalone, Core Services Smoke, Organizer Resources and Organizer parent; no automatic adoption of old parent/dependency design |
+
+## 2. Feature package inventory
+
+### 2.1 Session family
+
+| Feature | Current reference | Required behavior to preserve |
+|---|---|---|
+| Session Parent / Page Registry | 1.0.0 | Register session pages; own page lifecycle and navigation; cleanly dispose registrations |
+| Session Companion / 配套侠 | 1.0.9 | Per-character plans, default plan, character-specific preset-entry selection, world-info selections, safe restore around shared presets, only apply on real character changes |
+| Session Floor / 楼层侠 | 1.0.11 | Jump, hide, restore, range parsing, keep latest X visible, optional auto-hide after AI completion, reconcile after native message deletion, no loss of older hide/restore controls |
+| Session Mask / 伪装侠 | 1.0.6 | Reversible display-layer replacement for names, avatar and whole/partial message content; precise/regex scopes; multiple local schemes; auto-restore on chat switch/native edits; never mutate original chat data |
+| Session Shortcuts / 自定义快捷入口 | 2.4.8 | Up to four entries; PC/mobile independent settings; double-click ellipsis; swipe from ellipsis origin; fixed native targets and dynamic top-bar targets; one-gesture activation without duplicate click |
+
+### 2.2 Organizer / 整理侠
+
+| Area | Current source/reference | Required behavior to preserve |
+|---|---|---|
+| Resource catalog | Core v0.3.369 and Test Organizer Resources 1.3.1 | Search/filter supported native resource categories; refresh catalog; stable resource identity |
+| Resource categories | Current Test candidate | Character cards, World Info, presets, reasoning formats, persona/User identity, UI themes, backgrounds; preserve category-specific host API and protections |
+| Grouping | `tle.quickGroups.v2` plus v1 migration | Per-category groups, assignment, ungrouped state, rename, multi-select group deletion, group keyword metadata, import/export, legacy migration |
+| Background management | Organizer Resources 1.3.1 candidate | Background catalog, local grouping and bulk deletion; active background protected; backgrounds excluded from quick-switch |
+| Character chat-file management | Organizer Resources 1.3.1 candidate | List/search character chats, bulk deletion, exclude group chats, protect current chat, revalidate identity before deletion, repair default-chat pointer, emit native delete event and clear Gallery pinned-chat references |
+| Content tools | Organizer Content 1.0.0 | Content search/replace page, scan/preview, scoped operations, explicit busy/dispose lifecycle |
+| Workspace | Organizer extraction PR #120, superseded | Three-pane workspace, responsive PC/mobile layouts, resource/content page switching; rebuild as one independently owned Organizer feature surface, not a parent module with cross-module private dependencies |
+| Deletion semantics | Test candidate source audit | No generic page reload; revalidate, call the matching host adapter, confirm result, refresh catalog, report skipped/failed/successful separately |
+
+### 2.3 Navigation, Information Station and Core panel
+
+- Navigation modes: icons; icons + labels; icons + labels + Information Station.
+- User-configurable navigation width, icon sizing/opacity, desktop labels, mobile hamburger, docking, edge swipe and native-gesture restoration.
+- TLE-owned workspace header and left navigation rail.
+- Native drawer integration without unsafe reparenting.
+- Information Station resource/preset/API/model quick-switch views.
+- Preset streaming toggle synchronized with the native preset manager state.
+- Global search, recent chat tools, chat quick actions and panel routing.
+- Compatibility repair controls for navigation hitboxes, theme icon visibility, panel layers and panel backgrounds.
+- Optional fold controls and native extension navigation entry points.
+
+**New invariant:** Organizer and every other exclusive workspace must acquire the one surface lease. While the lease is held, the navigation rail, Information Station and quick-switch are hidden, inert, unfocusable and unable to receive pointer/keyboard events. Releasing the lease restores the exact previous state.
+
+### 2.4 Gallery Home / 记录预览
+
+- Home record-preview grid and existing 2/3/4-column responsive behavior.
+- Recent-chat information and navigation.
+- Character detail dialog, favorite state and native description expansion.
+- Avatar rendering and the existing card information hierarchy.
+- Do not replace the current design with a bookshelf or record-player home view; that direction was explicitly declined.
+
+### 2.5 Chat presentation
+
+| Feature | Current reference | Required behavior |
+|---|---|---|
+| Fade / 渐隐侠 | 1.0.1 | Wallpaper mirror, overlay, independent top/bottom controls, responsive behavior, bounded observers and cleanup |
+| Scroll Bottom / 回底侠 | 1.0.1 | Return-to-bottom behavior, chat lifecycle handling and no unnecessary always-on polling |
+| Chat actions | Core integration | Existing message/chat shortcuts and their enable/disable settings |
+
+### 2.6 Avatar engine
+
+- Preserve built-in HD Avatar fallback: 桃 mini 4.5.14.
+- Preserve standalone Test HD Avatar Engine 1.0.1 as a separate reference candidate only if its behavior is still required.
+- Keep ST/TT host-specific avatar handling and native TT bypass behavior.
+- Do not show placeholder module version 0.0.0 for the built-in implementation.
+
+### 2.7 Diagnostics and performance
+
+- Runtime/host/module status and copyable diagnostic report.
+- Bootstrap/Loader/Core startup failure stages and remote-update diagnostics.
+- Performance sampling with Long Task, Long Animation Frame, TLE-attributed activity, generation interval classification, bounded details and sampling-overhead accounting.
+- Preserve source attribution and the distinction between confirmed, unknown and non-TLE work.
+- Performance tools must remain opt-in and must not add permanent observers/timers when disabled.
+
+### 2.8 Separate products — not part of this rebuild
+
+- Freesia Messenger remains an independent project.
+- Archive/Planner remains an independent project.
+- Neither is merged into TLE or made a runtime dependency.
+
+## 3. Known persistent settings keys found in current Core
+
+This is a first-pass key list, not yet the complete storage inventory. All values must be read and migrated without deleting the old keys until the new runtime has passed acceptance.
+
+### Navigation / UI
+
+- `tle.desktopNavLabels`
+- `tle.navigationMode`
+- `tle.navigationDocked`
+- `tle.navigation.iconOpacity`
+- `tle.navigation.edgeSwipe`
+- `tle.navigation.restoreNativeGestures`
+- `tle.pcHamburgerEnabled`
+- `tle.globalSearch.enabled`
+- `tle.chatShortcutDestination`
+- `tle.sidebarInfo.v1`
+- `tle.sidebarInfo.navWidth`
+- `tle.sidebarInfo.reasoningFormat.v1`
+
+### Compatibility / diagnostics
+
+- `tle.compatibility.layerRepair`
+- `tle.compatibility.navigationRepair`
+- `tle.compatibility.panelBackground`
+- `tle.compatibility.panelBackgroundMode`
+- `tle.compatibility.panelBackgroundColor`
+- `tle.compatibility.navTextEnabled`
+- `tle.compatibility.navTextColor`
+- `tle.diagnosticMode`
+- `tle.optionalFolds.v2`
+
+### Feature toggles / display
+
+- `tle.home.recordPreview.enabled`
+- `tle.chatTools.enabled`
+- `tle.chatQuickActions.enabled`
+- `tle.chatFade.enabled`
+- `tle.chatFade.bottomPadding`
+- `tle.scrollBottom.enabled`
+- `tle.maskHero.enabled`
+
+### Organizer / theme-manager data
+
+- `tle.quickGroups.v2`
+- `tle.quickGroups.v1` (legacy migration source; do not delete during migration)
+- `__ThemeManagerLite_groups_v2`
+- `__ThemeManagerLite_favs`
+- `__ThemeManagerLite_icon`
+- `tle.organizer.content.resume.v1` (sessionStorage)
+
+### Gallery Home data
+
+- `freesiaGallerySettings`
+- `freesiaGalleryDetailPinnedChats`
+
+### Loader / Bootstrap persistence
+
+- `TLE_Remote_Bootstrap_Cache` IndexedDB
+- `TLE_Remote_Loader_Test_Cache` IndexedDB (historical cache name still used by current Stable Loader)
+- `tle.loader.stable.autoUpdate.v1`
+- `tle.loader.test.lastKnownGood.v1`
+- `tle.loader.test.previousKnownGood.v1`
+- `tle.loader.test.autoRestore.v1`
+
+Module-scoped settings, other IndexedDB databases/stores, remaining `tle.*` keys, feature-specific records and host-owned data have not yet been fully enumerated. They must be captured from the complete Core, Loader and module sources before migration code is written.
+
+## 4. Current module manifest references
+
+### Stable API v2 — 9 modules
+
+- `session@1.0.0`
+- `session.companion@1.0.9`
+- `session.shortcuts@2.4.8`
+- `session.floor@1.0.11`
+- `session.mask@1.0.6`
+- `organizer.content@1.0.0`
+- `gallery.home@1.1.21`
+- `chat.fade@1.0.1`
+- `chat.scroll-bottom@1.0.1`
+
+### Test manifest — 13 modules
+
+Includes the nine production modules above plus:
+
+- `avatar.hd@1.0.1`
+- `core.services-smoke@1.0.1`
+- `organizer.resources@1.3.1`
+- `organizer@1.0.0`
+
+The current Organizer parent declares direct dependencies on `organizer.resources` and `organizer.content`. This is recorded as a legacy design to replace, not a target dependency pattern.
+
+## 5. Acceptance matrix to build
+
+| Area | Required proof |
+|---|---|
+| Feature parity | Every row in this inventory has an owner, test and explicit pass result |
+| Data migration | Key/store inventory, backup, idempotent migration, value/count comparison, rollback and old-key retention |
+| Lifecycle | Repeated open/close, module start/stop, chat switch, host reload, abort and failed initialization leave no listeners, observers, timers or orphan DOM |
+| Resource deletion | All categories; stale identity; protected item; partial failure; host API error; catalog refresh; assert no full page reload |
+| Exclusive Organizer surface | Rail and Information Station invisible, inert, unfocusable and unclickable while open; exact state restoration on close |
+| Host adapters | Same feature behavior through ST and TT adapters; unsupported capability fails closed |
+| Update chain | Immutable Bootstrap -> new Loader -> new Core; hash/size validation, offline cache, LKG/Previous, startup failure and rollback |
+| Performance | Disabled feature adds no permanent observers/timers; enabled cost measured and attributed |
+| Real-device acceptance | User confirms ST and TT independently before Stable promotion |
+
+## 6. Next inventory tasks
+
+1. Enumerate every Core localStorage/sessionStorage read/write/remove and every module settings namespace.
+2. Enumerate all IndexedDB database names, versions, object stores and migration paths in Bootstrap, Loader, Core and modules.
+3. Enumerate host APIs, events, DOM selectors and ST/TT-specific fallbacks used by each feature.
+4. Convert this inventory into a versioned Core service contract and per-feature acceptance checklist.
+5. Only then begin Loader/Core implementation.

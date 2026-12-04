@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "architecture-baseline-recorded",
+  "phase": "feature-inventory-first-pass",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -29,15 +29,17 @@
     "Recorded Bootstrap-facing Loader API and Core health contracts.",
     "Audited current theme deletion path and confirmed its unconditional delayed page reload.",
     "Audited current Organizer/rail z-index arrangement and confirmed it lacks exclusive interaction ownership.",
-    "Recorded feature preservation inventory, dependency rules, data migration rules and ST/TT acceptance gates."
+    "Recorded feature preservation inventory, dependency rules, data migration rules and ST/TT acceptance gates.",
+    "Created a first-pass feature preservation inventory covering Stable API v2 modules, Test-only candidates, navigation/Information Station, Organizer, Gallery Home, chat presentation, avatar engine and diagnostics.",
+    "Extracted the first-pass persistent storage key list from the current Core and recorded the existing Stable/Test module manifests."
   ],
   "pending": [
-    "Inventory every existing feature, settings key, IndexedDB store, host API and event contract against current main and unmerged Test work.",
-    "Define versioned Core service contracts and feature package boundaries.",
-    "Build Bootstrap-to-new-Loader compatibility contract tests before changing Loader implementation.",
-    "Implement the new Loader, Core kernel, host adapters and exclusive UI surface manager.",
-    "Port each feature and add idempotent settings/data migration.",
-    "Run Test-channel and real ST/TT acceptance."
+    "Complete exact enumeration of all localStorage/sessionStorage keys and IndexedDB databases/stores across Bootstrap, Loader, Core and feature modules.",
+    "Enumerate host API, event and DOM contracts separately for ST and TT.",
+    "Define versioned Core service contracts, feature lifecycle semantics and the UI surface lease API.",
+    "Build Bootstrap-to-new-Loader compatibility tests before replacing Loader implementation.",
+    "Implement new Loader, Core kernel, host adapters, UI shell, feature ports and idempotent data migration.",
+    "Complete automated and real ST/TT acceptance before any Stable promotion."
   ],
   "guardrails": [
     "Never edit, regenerate, rename, replace or require re-import of Permanent Bootstrap 1.0.6 JS/JSON.",
@@ -49,5 +51,5 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "Complete the feature/settings/storage/host-contract inventory from current main and the unmerged Test candidate; then define the versioned Core service contract before implementing Loader or Core."
+  "next_step": "Finish the exact persistent-storage and host-contract inventory; no Loader/Core runtime edits until the compatibility contracts are specified and tested."
 }
