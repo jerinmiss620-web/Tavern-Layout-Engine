@@ -704,6 +704,7 @@ export function createTLECoreRuntime(options = {}) {
     register: runtime.register,
     replace: runtime.replace,
     start: runtime.start,
+    stop: runtime.stop,
     startAll: runtime.startAll,
     getStatus: runtime.getStatus,
   });
