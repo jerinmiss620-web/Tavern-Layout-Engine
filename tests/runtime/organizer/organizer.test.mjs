@@ -45,6 +45,7 @@ test('Organizer workspace acquires exclusive ownership and makes navigation and 
     hostWindow: dom.window, hostDocument: dom.window.document, version: '0.1.0',
   });
   let router;
+  let navigationRegistry;
   let workspace;
   let clickCount = 0;
 
@@ -82,7 +83,7 @@ test('Organizer workspace acquires exclusive ownership and makes navigation and 
       const uiRoot = context.services.get('ui-root');
       const surfaceCoordinator = context.services.get('ui-surface');
       router = context.services.get('ui-router');
-      const navigationRegistry = context.services.get('ui-navigation');
+      navigationRegistry = context.services.get('ui-navigation');
       const panel = uiRoot.createElement('main');
       panel.hidden = true;
       workspace = createOrganizerWorkspace({ uiRoot, surfaceCoordinator, router, navigationRegistry, element: panel });
@@ -92,8 +93,8 @@ test('Organizer workspace acquires exclusive ownership and makes navigation and 
 
   const started = await core.startAll();
   assert.deepEqual(started.map(item => item.status), ['fulfilled', 'fulfilled']);
-  const navigationRegistry = core;
-  router.dispatch('organizer');
+  assert.deepEqual(navigationRegistry.list().map(item => item.id), ['organizer']);
+  navigationRegistry.activate('organizer');
   assert.equal(workspace.isOpen, true);
   assert.equal(workspace.element.hidden, false);
   assert.equal(dom.window.document.querySelector('[data-tle-slot="navigation"] nav').hidden, true);
