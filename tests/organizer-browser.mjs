@@ -71,11 +71,21 @@ ${slice('  function closeQuickPanel(','  function makeQuickPanel(')}
 ${slice('  function createStyle()','  const NAV_LABELS_STORAGE_KEY')}
 ${slice('  function syncOrganizerIconState(','  function setOrganizerDrawerOpen')}
 ${slice('  function setOrganizerDrawerOpen(','  function setPanelOpen(')}
+const NAV_LABEL_SELECTOR = '#top-settings-holder > .drawer > .tle-drawer-label';
+${slice('  function handleOrganizerNavigationClick(event) {','  function onClickCapture(event)')}
 ${slice('  function createOrganizerPanel()','  function createRailControls()')}
 ${slice('  async function openQuickGroupManager(','  const FOLD_STORAGE_KEY')}
 createStyle(); createOrganizerPanel();
-const organizerToggle=state.organizerEntry.querySelector(':scope > .drawer-toggle');
-organizerToggle.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();toggleOrganizerDrawer();},{capture:true});
+const organizerLabel=document.createElement('span');
+organizerLabel.className='tle-drawer-label'; organizerLabel.textContent='整理侠';
+organizerLabel.style.display='block'; organizerLabel.style.cursor='pointer';
+state.organizerEntry.appendChild(organizerLabel);
+let hostCaptureClicks=0;
+document.addEventListener('click',event=>{if(handleOrganizerNavigationClick(event))return;},{capture:true});
+document.querySelector('#top-settings-holder').addEventListener('click',event=>{
+ if(event.target.closest('#tle-organizer-entry')) hostCaptureClicks++;
+ event.stopPropagation();
+},{capture:true});
 window.harness={
  get content(){return quickPanel?.content||null;},
  get catalog(){return catalog;},
@@ -105,6 +115,13 @@ try{
  assert.equal(await organizerToggle.getAttribute('aria-expanded'),'true','Clicking the real Organizer drawer toggle must open its panel');
  assert.equal(await page.locator('#tle-organizer-panel').getAttribute('aria-hidden'),'false','The Organizer panel must become accessible when opened');
  assert.equal(await page.locator('#tle-organizer-resources-workspace-style').count(),1,'The Resources module must install its workspace CSS at mount');
+ assert.equal(await page.evaluate(()=>window.harness.hostCaptureClicks),0,'The Organizer toggle must be handled before a host ancestor capture listener can swallow it');
+ await page.evaluate(()=>window.harness.closeOrganizer());
+ await page.waitForFunction(()=>!document.querySelector('#tle-organizer-panel').classList.contains('openDrawer'));
+ await page.locator('#tle-organizer-entry > .tle-drawer-label').click();
+ await page.waitForFunction(()=>window.harness.content&&document.querySelector('#tle-organizer-panel.openDrawer'));
+ assert.equal(await page.locator('#tle-organizer-entry > .drawer-toggle').getAttribute('aria-expanded'),'true','Clicking the Organizer label must open its panel');
+ assert.equal(await page.evaluate(()=>window.harness.hostCaptureClicks),0,'The Organizer label must also be handled before host capture listeners');
  await page.setViewportSize({width:1440,height:1000});
  const search=page.locator('#tle-organizer-panel .tle-search-field');assert.equal(await search.count(),1,'Resource-name search remains in the resource workspace');
  const resourceTab=page.locator('#tle-organizer-panel .tle-organizer-tab[data-organizer-view="resources"]');
