@@ -19,6 +19,7 @@ const sessionCompanionSource = read('modules/src/session-companion.js');
 const sessionShortcutsSource = read('modules/src/session-shortcuts.js');
 const organizerContentSource = read('modules/src/organizer-content.js');
 const organizerResourcesSource = read('modules/src/organizer-resources.js');
+const organizerParentSource = read('modules/src/organizer.js');
 const galleryHomeSource = read('modules/src/gallery-home.js');
 const chatFadeSource = read('modules/src/chat-fade.js');
 const chatScrollBottomSource = read('modules/src/chat-scroll-bottom.js');
@@ -37,7 +38,7 @@ assert.equal(test.schema_version, 1);
 assert.equal(test.project, 'Tavern Layout Engine');
 assert.equal(test.channel, 'test');
 assert.equal(test.core_api_version, 2);
-assert.equal(test.modules.length, 12, 'Test manifest must contain the existing eleven modules plus Organizer Resources.');
+assert.equal(test.modules.length, 13, 'Test manifest must include the Organizer parent, Resources and Content modules.');
 const pilot = test.modules.find(module => module.id === 'avatar.hd');
 const smoke = test.modules.find(module => module.id === 'core.services-smoke');
 assert.equal(pilot.id, 'avatar.hd');
@@ -122,19 +123,35 @@ assert.doesNotMatch(organizerContentSource, /^\s*import\s/m,
 
 const organizerResources = test.modules.find(module => module.id === 'organizer.resources');
 assert.ok(organizerResources);
-assert.equal(organizerResources.version, '1.1.0');
+assert.equal(organizerResources.version, '1.3.1');
 assert.equal(organizerResources.api_version, 2);
 assert.equal(organizerResources.parent_id, null);
 assert.deepEqual(organizerResources.dependencies, []);
 assert.deepEqual(organizerResources.permissions, ['host:window', 'host:document']);
 assert.equal(organizerResources.enabled_by_default, true);
-assert.equal(organizerResources.source_commit, 'a6ac0cba20aa49160de8452e21217b8bccd8d97b');
+assert.equal(organizerResources.source_commit, '79f09bfbcade4d431d9837dd3a09d0be435ed503');
 assert.equal(organizerResources.source_path, 'modules/src/organizer-resources.js');
 assert.equal(organizerResources.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + organizerResources.source_commit + '/' + organizerResources.source_path);
 assert.equal(organizerResources.sha256, createHash('sha256').update(organizerResourcesSource, 'utf8').digest('hex'));
 assert.equal(organizerResources.size_bytes, Buffer.byteLength(organizerResourcesSource, 'utf8'));
 assert.doesNotMatch(organizerResourcesSource, /^\\s*import\\s/m,
   'The verified remote Organizer Resources module must be self-contained.');
+
+const organizerParent = test.modules.find(module => module.id === 'organizer');
+assert.ok(organizerParent);
+assert.equal(organizerParent.version, '1.0.0');
+assert.equal(organizerParent.api_version, 2);
+assert.equal(organizerParent.parent_id, null);
+assert.deepEqual(organizerParent.dependencies, ['organizer.resources', 'organizer.content']);
+assert.deepEqual(organizerParent.permissions, []);
+assert.equal(organizerParent.enabled_by_default, true);
+assert.equal(organizerParent.source_commit, 'e483209fea233b72f7752a3e840247e9e8413b4c');
+assert.equal(organizerParent.source_path, 'modules/src/organizer.js');
+assert.equal(organizerParent.source_url, 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + organizerParent.source_commit + '/' + organizerParent.source_path);
+assert.equal(organizerParent.sha256, createHash('sha256').update(organizerParentSource, 'utf8').digest('hex'));
+assert.equal(organizerParent.size_bytes, Buffer.byteLength(organizerParentSource, 'utf8'));
+assert.doesNotMatch(organizerParentSource, /^\\s*import\\s/m,
+  'The verified remote Organizer parent module must be self-contained.');
 
 const galleryHome = test.modules.find(module => module.id === 'gallery.home');
 assert.ok(galleryHome);

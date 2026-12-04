@@ -184,10 +184,13 @@ test('rule combinations use two compact toolbars; only the JSON path editor span
     assert.ok(ruleRow.classList.contains('flexWrap'));
     assert.ok(ruleRow.children[0].classList.contains('flex1'));
     assert.ok(ruleRow.children[1].classList.contains('flex1'));
-    const runtime = fs.readFileSync('development/organizer/TLE.js','utf8');
+    const runtime = fs.readFileSync('modules/src/organizer-resources.js','utf8');
+    const coreRuntime = fs.readFileSync('development/organizer/TLE.js','utf8');
     assert.match(runtime,/\.tle-content-rule-toolbar > \.text_pole/);
     assert.match(runtime,/\.tle-content-rule-toolbar > button/);
     assert.match(runtime,/\.tle-content-rule-paths \{ width: 100%/);
+    assert.doesNotMatch(coreRuntime,/\.tle-content-rule-toolbar|\.tle-content-rule-paths/,
+        'Organizer workspace layout CSS must be owned by Resources, not Core.');
 });
 
 test('TT capabilities exclude unsupported types and descriptor resolves stable world/persona IDs',()=>{
@@ -237,13 +240,18 @@ test('TT specified-resource restore leaves other backup records and business res
 
 test('development build preserves a single Organizer, protected resource deletion and no independent GBR UI',()=>{
     const s=fs.readFileSync('development/organizer/TLE.js','utf8');
+    const resources=fs.readFileSync('modules/src/organizer-resources.js','utf8');
+    const parent=fs.readFileSync('modules/src/organizer.js','utf8');
     assert.doesNotMatch(s,/global-batch-replace-dialog|gbr-batch-owner-list|class BatchPanel|class GlobalBatchApp/);
     assert.equal((s.match(/panel.id = ID.organizerPanel/g)||[]).length,1);
-    // The Organizer now owns a dedicated resource/find-replace tab state;
-    // content rendering is gated by the active view rather than the old active/busy flags.
-    assert.match(s,/headingTools\.hidden = activeView !== 'resources';/);
-    assert.match(s,/if \(activeView === 'findreplace'\) \{\s*content\.renderList\(\);\s*void content\.run\(\(\) => content\.activate\(\)\);\s*\}/);
-    assert.match(s,/if \(activeView === 'findreplace'\) content\?\.renderList\(\);/);
+    assert.match(s,/moduleKernel\.getAPI\('organizer'\)/);
+    assert.match(parent,/context\.modules\.getAPI\('organizer\.resources'\)/);
+    assert.match(parent,/context\.modules\.getAPI\('organizer\.content'\)/);
+    // Resource view state and find/replace lifecycle now live with the
+    // module-owned workspace rather than in Core.
+    assert.match(resources,/headingTools\.hidden = activeView !== 'resources';/);
+    assert.match(resources,/if \(activeView === 'findreplace'\) \{\s*content\.renderList\(\);\s*void content\.run\(\(\) => content\.activate\(\)\);\s*\}/);
+    assert.match(resources,/if \(activeView === 'findreplace'\) content\?\.renderList\(\);/);
     assert.match(s,/persona: true/); assert.match(s,/theme: true/);
     assert.doesNotMatch(s,/input\.tle-search-field\[type="search"\]\s*\{/);
     const panel=s.slice(s.indexOf('  function createOrganizerPanel()'),s.indexOf('  function createRailControls()'));

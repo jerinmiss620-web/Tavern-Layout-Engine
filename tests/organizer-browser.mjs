@@ -6,9 +6,14 @@ import express from 'express';
 import { chromium } from 'playwright-core';
 import { installBatchRoutes } from '../plugins/global-batch-replace/batch-server.js';
 const source=fs.readFileSync('development/organizer/TLE.js','utf8');
+const contentModuleSource=fs.readFileSync('modules/src/organizer-content.js','utf8').replace('export default function createOrganizerContentModule(context)','function createOrganizerContentModule(context)');
+const resourcesModuleSource=fs.readFileSync('modules/src/organizer-resources.js','utf8').replace('export default function createOrganizerResourcesModule(context)','function createOrganizerResourcesModule(context)');
+const parentModuleSource=fs.readFileSync('modules/src/organizer.js','utf8').replace('export default function createOrganizerModule(context)','function createOrganizerModule(context)');
+assert.doesNotMatch(source,/\.tle-quick-manager\s+[.#]/,'Organizer workspace styles must be owned by organizer.resources');
 assert.doesNotMatch(source,/modeButtons|tle-content-mode-switch|tle-content-mode-button/,'No custom mode selector hooks may remain');
-assert.match(source,/this\.modeToggle = n\("input"\);/,'Organizer mode uses one native checkbox');
-const nativePublic=process.env.TLE_ST_PUBLIC||'E:/SillyTavern/SillyTavern/public';
+assert.doesNotMatch(contentModuleSource,/modeToggle/,'Organizer Content no longer owns a legacy mode checkbox');
+assert.match(resourcesModuleSource,/findReplaceTab\.dataset\.organizerView = 'findreplace'/,'Resources owns the Find/Replace view tab');
+const nativePublic=process.env.TLE_ST_PUBLIC||path.resolve('tests/fixtures/st-public');
 assert.ok(fs.existsSync(path.join(nativePublic,'style.css')),'Set TLE_ST_PUBLIC to a local SillyTavern public folder for native CSS checks');
 const slice=(start,end)=>{const a=source.indexOf(start),b=source.indexOf(end,a);assert.ok(a>=0&&b>a);return source.slice(a,b);};
 const root=fs.mkdtempSync(path.join(os.tmpdir(),'tle-browser-'));
@@ -26,17 +31,42 @@ let quickPanel=null,quickSequence=0;
 const QUICK_RESOURCE_MODULES=[{id:'preset',title:'预设'},{id:'character',title:'角色卡'},{id:'worldInfo',title:'世界书'},{id:'persona',title:'User 身份'},{id:'theme',title:'UI 主题'},{id:'reasoning',title:'推理格式'}];
 const worldInfoCatalogMeta={unloadedCount:0};
 const catalog={preset:[{key:JSON.stringify(['settings_preset_openai','预设 P']),value:'预设 P',label:'预设 P'}],character:[{key:'A.json',value:'A.json',label:'角色 A'}],worldInfo:[{key:JSON.stringify(['world_info','世界书 B']),value:'世界书 B',label:'世界书 B'}],persona:[{key:'user.png',value:'user.png',label:'测试身份'}],theme:[{key:'Theme',value:'Theme',label:'Theme'}],reasoning:[]};
-const data={groupsByModule:Object.fromEntries(QUICK_RESOURCE_MODULES.map(m=>[m.id,[{id:'favorites',name:'收藏'}]])),assignments:{}};
+const data={schema:2,groupsByModule:Object.fromEntries(QUICK_RESOURCE_MODULES.map(m=>[m.id,[{id:'favorites',name:'收藏'}]])),assignments:{}};
+window.localStorage.setItem('tle.quickGroups.v2',JSON.stringify(data));
 const readQuickGroups=()=>data,quickGroupsFor=(d,m)=>d.groupsByModule[m],quickAssignment=(d,m,k)=>d.assignments[m]?.[k]||'',quickGroupLabel=g=>g.name;
-const quickDeleteDisabledReason=()=>'',quickManagerCatalog=async m=>catalog[m],matchesWorldInfoFilter=()=>true;
-const quickAvatarNode=()=>document.createElement('img'),saveQuickGroups=()=>{},closeQuickPanel=()=>{},queueChatShortcutRefresh=()=>{};
+const quickDeleteDisabledReason=()=>'',quickManagerCatalog=async m=>catalog[m]||[],matchesWorldInfoFilter=()=>true;
+const quickImport=async()=>({}),quickCatalog=async m=>catalog[m]||[],removeWorldInfoExtraLinks=()=>{};
+const quickThemeItems=()=>catalog.theme||[],withQuickThemeControl=()=>false,getCurrentThemeInfo=()=>({name:'Theme'});
+const executeTLESlashCommand=async()=>true,convertThemeManagerGroups=()=>data,readThemeManagerLocalGroups=()=>null;
+const powerUserModule={},getWorldInfoCatalogMeta=()=>worldInfoCatalogMeta;
+const quickAvatarNode=()=>document.createElement('img'),saveQuickGroups=()=>{},queueChatShortcutRefresh=()=>{};
+const closeQuickPanel=()=>{const closing=quickPanel;quickPanel=null;if(closing&&!closing.abort.signal.aborted)closing.abort.abort();};
 window.SillyTavern={getContext:()=>({getRequestHeaders:()=>({'Content-Type':'application/json'}),accountStorage:localStorage,characters:[]})};
+
+${contentModuleSource}
+${resourcesModuleSource}
+${parentModuleSource}
+const context=window.SillyTavern.getContext();
+const moduleController=new HOST_WIN.AbortController();
+const contentModuleInstance=createOrganizerContentModule({signal:moduleController.signal,host:{window:HOST_WIN,document:HOST_DOC}});
+const resourcesModuleInstance=createOrganizerResourcesModule({signal:moduleController.signal,host:{window:HOST_WIN,document:HOST_DOC}});
+const childApis={'organizer.resources':resourcesModuleInstance.api,'organizer.content':contentModuleInstance.api};
+const organizerModuleInstance=createOrganizerModule({
+ signal:moduleController.signal,
+ modules:{
+  getAPI(id){return childApis[id]||null;},
+  getStatus(id){return {status:childApis[id]?'active':'missing'};}
+ }
+});
+const moduleKernel={getAPI(id){return id==='organizer'?organizerModuleInstance.api:childApis[id]||null;}};
+const moduleLoaderReady=Promise.resolve();
 ${bundle}
 ${slice('  function quickNode(','  function cleanQuickGroupList')}
 ${slice('  function quickScrollList(','  async function openQuickPicker')}
 ${slice('  function createStyle()','  const NAV_LABELS_STORAGE_KEY')}
+${slice('  function syncOrganizerIconState(','  function setOrganizerDrawerOpen')}
 ${slice('  function createOrganizerPanel()','  function createRailControls()')}
-${slice('  function openQuickGroupManager(','  const FOLD_STORAGE_KEY')}
+${slice('  async function openQuickGroupManager(','  const FOLD_STORAGE_KEY')}
 createStyle(); createOrganizerPanel(); state.organizerPanel.classList.remove('closedDrawer');state.organizerPanel.classList.add('openDrawer');openQuickGroupManager(null);
 window.harness={get content(){return quickPanel.content;},get catalog(){return catalog;}};
 `;
@@ -47,76 +77,98 @@ const app=express();app.use(express.json());app.use((req,res,next)=>{req.user={p
 const router=express.Router();installBatchRoutes(router);app.use('/api/plugins/global-batch-replace',router);app.get('/',(req,res)=>res.type('html').send(html));
 app.use(express.static(nativePublic));
 const server=app.listen(0,'127.0.0.1');await new Promise(r=>server.once('listening',r));
-const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_PATH||'C:/Program Files/Google/Chrome/Application/chrome.exe'});
+const browserOptions={headless:true};if(process.env.CHROME_PATH)browserOptions.executablePath=process.env.CHROME_PATH;
+const browser=await chromium.launch(browserOptions);
 const output=process.env.TLE_QA_OUTPUT||'../../outputs/browser-qa';fs.mkdirSync(output,{recursive:true});
 try{
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForFunction(()=>window.harness?.content);
+ assert.equal(await page.locator('#tle-organizer-resources-workspace-style').count(),1,'The Resources module must install its workspace CSS at mount');
  await page.setViewportSize({width:1440,height:1000});
- const search=page.locator('#tle-organizer-panel input[type=search]');assert.equal(await search.count(),1);
- const modeToggle=page.getByRole('checkbox',{name:'查找和替换',exact:true});
- assert.equal(await modeToggle.count(),1,'One native checkbox controls the content-search module');
- assert.equal(await modeToggle.evaluate(toggle=>toggle.parentElement.matches('label.checkbox_label')),true,'The checkbox uses SillyTavern native checkbox_label markup');
- assert.equal(await modeToggle.isChecked(),false,'Resource management is the default mode');
- assert.equal(await modeToggle.getAttribute('class'),'checkbox','The checkbox uses the host native checkbox class');
- assert.equal(await modeToggle.getAttribute('style'),null,'The native checkbox has no inline styling');
- const nativeCheckboxStyle=await modeToggle.evaluate(toggle=>{
-  const probe=document.createElement('input');probe.type='checkbox';probe.className='checkbox';toggle.parentElement.append(probe);
-  const properties=['appearance','accentColor','backgroundColor','borderTopColor','borderTopStyle','borderTopWidth','borderTopLeftRadius','width','height','marginTop','marginRight','color','boxShadow'];
-  const actual=getComputedStyle(toggle),expected=getComputedStyle(probe);
-  const matches=properties.every(property=>actual[property]===expected[property]);
-  probe.remove();return matches;
- });
- assert.equal(nativeCheckboxStyle,true,'The mode toggle inherits the host checkbox appearance');
+ const search=page.locator('#tle-organizer-panel .tle-search-field');assert.equal(await search.count(),1,'Resource-name search remains in the resource workspace');
+ const resourceTab=page.locator('#tle-organizer-panel .tle-organizer-tab[data-organizer-view="resources"]');
+ const findReplaceTab=page.locator('#tle-organizer-panel .tle-organizer-tab[data-organizer-view="findreplace"]');
+ const contentSearch=page.locator('#tle-organizer-panel .tle-content-search-field');
+ const resourcePage=page.locator('#tle-organizer-resource-page');
+ const findReplacePage=page.locator('#tle-organizer-findreplace-page');
+ assert.equal(await resourceTab.count(),1);assert.equal(await findReplaceTab.count(),1);assert.equal(await contentSearch.count(),1);
+ assert.equal(await resourceTab.getAttribute('aria-pressed'),'true','Resource management is the default view');
+ assert.equal(await findReplaceTab.getAttribute('aria-pressed'),'false','Find/Replace starts inactive');
+ assert.equal(await resourcePage.isVisible(),true,'The resource page is the initial visible page');
+ assert.equal(await findReplacePage.isVisible(),false,'The Find/Replace page is hidden until its tab is opened');
+ assert.equal(await contentSearch.isVisible(),false,'Content search stays hidden until its own tab is opened');
  assert.equal(await page.locator('.tle-organizer-pane-title.standoutHeader').count(),2,'Resource type and group headings inherit standoutHeader');
- assert.equal(await page.locator('.tle-content-heading.standoutHeader').count(),1,'The resource heading and mode switch share standoutHeader');
+ assert.equal(await page.locator('.tle-content-heading.standoutHeader').count(),1,'The resource heading inherits standoutHeader');
+ const manageToggle=page.locator('.tle-quick-group-actions > button[aria-pressed]');
+ assert.equal(await manageToggle.count(),1,'Manage Groups action exists beside New Group');
+ const desktopGroupDiagnostics=()=>page.evaluate(()=>{
+  const button=document.querySelector('.tle-quick-group-actions > button[aria-pressed]');
+  const chain=[];let node=button;
+  while(node&&chain.length<7){const style=getComputedStyle(node),rect=node.getBoundingClientRect();chain.push({tag:node.tagName,className:typeof node.className==='string'?node.className:'',hidden:node.hidden,display:style.display,visibility:style.visibility,opacity:style.opacity,rect:{x:Math.round(rect.x),y:Math.round(rect.y),width:Math.round(rect.width),height:Math.round(rect.height)}});node=node.parentElement;}
+  return {viewport:innerWidth,desktop:matchMedia('(min-width: 1001px)').matches,mobile:matchMedia('(max-width: 1000px)').matches,buttonCount:document.querySelectorAll('.tle-quick-group-actions > button[aria-pressed]').length,chain};
+ });
+ await page.screenshot({path:path.join(output,'desktop-resource-workspace.png'),fullPage:true});
+ assert.equal(await manageToggle.isVisible(),true,'Manage Groups is visible on the initial desktop resource workspace: '+JSON.stringify(await desktopGroupDiagnostics()));
  assert.equal(await page.locator('.tle-organizer-divider').count(),0,'Organizer columns have no divider elements');
  await search.fill('预设');assert.equal(await page.locator('.tle-quick-list>.tle-quick-item').count(),1);
- await modeToggle.check();await page.waitForFunction(()=>!harness.content.busy);
- assert.equal(await modeToggle.isChecked(),true);
- await search.fill('旧签名');await page.getByLabel('替换为',{exact:true}).fill('');
- await page.getByRole('button',{name:'查找',exact:true}).click();await page.waitForFunction(()=>!harness.content.busy&&harness.content.snapshot?.status==='ready');
- assert.equal(await page.locator('#tle-organizer-panel .tle-quick-list').count(),1);
+ await findReplaceTab.click();await page.waitForFunction(()=>!harness.content.busy);
+ assert.equal(await findReplaceTab.getAttribute('aria-pressed'),'true');
+ assert.equal(await resourcePage.isVisible(),false,'Switching views hides the resource page');
+ assert.equal(await findReplacePage.isVisible(),true,'Switching views reveals the Find/Replace page');
+ assert.equal(await contentSearch.isVisible(),true,'The Find/Replace tab exposes its own content-search input');
+ await contentSearch.fill('旧签名');await page.getByLabel('替换为',{exact:true}).fill('');
+ const findButton=page.locator('.tle-content-find-row > button');assert.equal(await findButton.count(),1,'The content-search row exposes one Find action');assert.equal(await findButton.isVisible(),true);await findButton.click();await page.waitForFunction(()=>!harness.content.busy&&harness.content.snapshot?.status==='ready');
+ assert.equal(await page.locator('#tle-organizer-panel .tle-content-result-list').count(),1);
  assert.equal(await page.getByRole('button',{name:'批量删除资源',exact:true}).isVisible(),false);
- assert.equal(await page.locator('.tle-quick-list details[data-content-key]').count(),4);
- await page.locator('.tle-quick-list details[data-content-key]').filter({hasText:'A.json'}).locator('summary').click();
+ assert.equal(await page.locator('.tle-content-result-list details[data-content-key]').count(),4);
+ await page.locator('.tle-content-result-list details[data-content-key]').filter({hasText:'A.json'}).locator('summary').click();
  await page.locator('.tle-content-match input').first().uncheck();
- await page.getByRole('button',{name:'预览替换',exact:true}).click();await page.waitForFunction(()=>!harness.content.busy&&harness.content.previewed);
- assert.equal(await page.getByRole('button',{name:'确认删除匹配文本',exact:true}).isVisible(),true);
- assert.match(await page.locator('.tle-quick-list').innerText(),/改后：/);
+ const previewButton=page.locator('.tle-organizer-findreplace-page .tle-content-replace-row > button');assert.equal(await previewButton.count(),1,'The Replace row exposes one Preview action');assert.equal(await previewButton.isVisible(),true);assert.equal(await previewButton.isEnabled(),true,'Preview is enabled while at least one match remains selected');await previewButton.click();await page.waitForFunction(()=>!harness.content.busy&&harness.content.previewed);
+ const confirmActions=page.locator('.tle-organizer-findreplace-page .tle-quick-transfer-confirm:not([hidden]) > .flex-container > button');assert.equal(await confirmActions.count(),2,'Preview confirmation exposes Apply and Back actions');assert.equal(await confirmActions.nth(0).innerText(),'确认删除匹配文本');assert.equal(await confirmActions.nth(0).isVisible(),true);
+ assert.match(await page.locator('.tle-content-result-list').innerText(),/改后：/);
  await page.screenshot({path:path.join(output,'desktop-preview.png'),fullPage:true});
- await page.getByRole('button',{name:'返回选择',exact:true}).click();
+ await confirmActions.nth(1).click();
+ await resourceTab.click();
+ assert.equal(await resourcePage.isVisible(),true,'Returning to Resources reveals the resource page');
+ assert.equal(await findReplacePage.isVisible(),false,'Returning to Resources hides Find/Replace');
  for(const width of [320,375,390,768]){
   await page.setViewportSize({width,height:844});
-  assert.equal(await modeToggle.isVisible(),true);
-  const bounds=await page.evaluate(()=>({document:document.documentElement.scrollWidth,viewport:innerWidth,search:document.querySelector('#tle-organizer-panel input[type=search]').getBoundingClientRect().toJSON(),list:document.querySelector('.tle-quick-list').getBoundingClientRect().toJSON()}));
+  assert.equal(await resourceTab.isVisible(),true);
+  const bounds=await page.evaluate(()=>({document:document.documentElement.scrollWidth,viewport:innerWidth,search:document.querySelector('#tle-organizer-panel .tle-search-field').getBoundingClientRect().toJSON(),list:document.querySelector('#tle-organizer-resource-page .tle-quick-list').getBoundingClientRect().toJSON()}));
   assert.ok(bounds.document<=bounds.viewport+1,`horizontal page overflow at ${width}: ${JSON.stringify(bounds)}`);
   assert.ok(bounds.search.width>70&&bounds.search.height>15,`search size at ${width}: ${JSON.stringify(bounds)}`);
-  assert.ok(bounds.list.height>50,`list remains usable at ${width}: ${JSON.stringify(bounds)}`);
+  assert.ok(bounds.list.height>50,`resource list remains usable at ${width}: ${JSON.stringify(bounds)}`);
   await page.screenshot({path:path.join(output,`mobile-${width}.png`),fullPage:true});
  }
- await modeToggle.uncheck();await page.waitForFunction(()=>!harness.content.busy);
- assert.equal(await modeToggle.isChecked(),false);assert.equal(await search.inputValue(),'预设');
- assert.equal(await page.getByRole('button',{name:'批量删除资源',exact:true}).isVisible(),true);
- await page.locator('.tle-quick-list .tle-quick-item-check').check();assert.equal(await page.getByRole('button',{name:'批量删除资源',exact:true}).isEnabled(),true);
- await page.getByRole('button',{name:'批量删除资源',exact:true}).click();assert.equal(await page.getByRole('button',{name:'确认删除 1 项',exact:true}).isVisible(),true);
- const confirmBox=await page.getByRole('button',{name:'确认删除 1 项',exact:true}).boundingBox(),cancelBox=await page.getByRole('button',{name:'取消',exact:true}).boundingBox();
+ await resourceTab.click();await page.waitForFunction(()=>!harness.content.busy);
+ assert.equal(await resourceTab.getAttribute('aria-pressed'),'true');assert.equal(await findReplaceTab.getAttribute('aria-pressed'),'false');assert.equal(await search.inputValue(),'预设');
+ const deleteResourceButton=page.locator('#tle-organizer-resource-page .tle-quick-operations > button').nth(4);
+ assert.equal(await deleteResourceButton.innerText(),'批量删除资源');assert.equal(await deleteResourceButton.isVisible(),true);
+ await page.locator('#tle-organizer-resource-page .tle-quick-list .tle-quick-item-check').check();assert.equal(await deleteResourceButton.isEnabled(),true);
+ await deleteResourceButton.click();
+ const resourceDeleteActions=page.locator('#tle-organizer-resource-page .tle-quick-delete-confirm .tle-quick-transfer-actions > button');
+ assert.equal(await resourceDeleteActions.count(),2);
+ const cancelResourceDelete=resourceDeleteActions.nth(0),confirmResourceDelete=resourceDeleteActions.nth(1);
+ assert.equal(await confirmResourceDelete.innerText(),'确认删除 1 项');assert.equal(await confirmResourceDelete.isVisible(),true);
+ const confirmBox=await confirmResourceDelete.boundingBox(),cancelBox=await cancelResourceDelete.boundingBox();
  assert(Math.abs(confirmBox.y-cancelBox.y)<6,'Resource delete confirmation buttons share a row');
  await page.screenshot({path:path.join(output,'resource-delete-confirmation.png'),fullPage:true});
- await page.getByRole('button',{name:'取消',exact:true}).click();
+ await cancelResourceDelete.click();
  await page.setViewportSize({width:1440,height:1000});
+ await page.waitForFunction(()=>matchMedia('(min-width: 1001px)').matches);
  const initialGroup=page.locator('.tle-quick-filter[data-group-id="favorites"]');
- const manageToggle=page.getByRole('button',{name:'管理分组',exact:true});
- assert.equal(await manageToggle.isVisible(),true,'Manage Groups toggle sits with the New Group control');
+ assert.equal(await manageToggle.count(),1,'The same Manage Groups control remains in the group pane after responsive resizing');
+ await page.screenshot({path:path.join(output,'desktop-groups-after-resize.png'),fullPage:true});
+ assert.equal(await manageToggle.isVisible(),true,'Manage Groups remains visible after returning from the mobile layout: '+JSON.stringify(await desktopGroupDiagnostics()));
  assert.equal(await page.locator('.tle-quick-group-selection').isVisible(),false,'Management actions are hidden in normal mode');
  const allFilter=page.locator('.tle-quick-filter[data-group-id="*"]');
  const ungroupedFilter=page.locator('.tle-quick-filter[data-group-id=""]');
  await manageToggle.click();
  assert.equal(await page.locator('.tle-quick-group-selection').isVisible(),true,'Management panel opens only after clicking Manage Groups');
- assert.match(await page.locator('.tle-quick-group-management-hint').textContent(),/仅可操作自定义分组/);
+ assert.match(await page.locator('.tle-quick-group-management-hint').textContent(),/勾选 1 个自定义分组.*勾选多个.*批量删除/,'Group management hint describes single-select rename and multi-select deletion');
  assert.match(await page.locator('.tle-quick-group-management-hint').textContent(),/全部项目.*未分组/);
- const renameAction=page.getByRole('button',{name:'重命名当前分组',exact:true});
- const deleteAction=page.getByRole('button',{name:'批量删除已选分组',exact:true});
+ const renameAction=page.locator('button[aria-label="重命名已勾选的分组"]');
+ const deleteAction=page.locator('button[aria-label="批量删除已勾选的分组"]');
  assert.equal(await renameAction.isVisible(),true);
  assert.equal(await deleteAction.isVisible(),true);
  assert.equal(await renameAction.isDisabled(),true,'System All filter cannot be renamed');
@@ -131,46 +183,56 @@ try{
  assert.equal(await initialGroup.isEnabled(),true,'Repeated lock acquisition must restore the original clickable state');
  await initialGroup.click();
  assert.equal(await page.locator('.tle-quick-group-selection-name').textContent(),'收藏');
- assert.equal(await renameAction.isEnabled(),true,'Selecting a custom group enables rename');
+ const favoriteSelection=page.locator('.tle-quick-filter-item[data-group-id="favorites"] .tle-quick-filter-select input[type="checkbox"]');
+ const groupSelectionState=await page.evaluate(()=>({managementToggle:[...document.querySelectorAll('.tle-quick-group-actions > button')].map(button=>({label:button.getAttribute('aria-label'),pressed:button.getAttribute('aria-pressed')})),filters:[...document.querySelectorAll('.tle-quick-filter-item')].map(item=>({id:item.dataset.groupId,label:item.querySelector('.tle-quick-filter')?.getAttribute('aria-label'),checkboxCount:item.querySelectorAll('input[type="checkbox"]').length,checkboxLabel:item.querySelector('input[type="checkbox"]')?.getAttribute('aria-label'),labelHidden:item.querySelector('.tle-quick-filter-select')?.hidden}))}));
+ await page.screenshot({path:path.join(output,'group-management-favorites.png'),fullPage:true});
+ assert.equal(await favoriteSelection.count(),1,'Custom group filter exposes a management checkbox: '+JSON.stringify(groupSelectionState));
+ assert.equal(await favoriteSelection.isVisible(),true,'Custom group management checkbox is visible: '+JSON.stringify(groupSelectionState));
+ assert.equal(await renameAction.isDisabled(),true,'Changing the viewed group alone does not select it for management');
+ await favoriteSelection.check();
+ assert.equal(await renameAction.isEnabled(),true,'Selecting one custom group enables rename');
+ await favoriteSelection.uncheck();
 
- await page.getByRole('button',{name:'新建分组',exact:true}).click();
+ await page.locator('button[aria-label="新建分组"]').click();
  await page.getByLabel('新分组名称',{exact:true}).fill('测试分组 A');
- await page.getByRole('button',{name:'创建',exact:true}).click();
+ await page.locator('.tle-quick-group-create-row > button').nth(0).click();
  const groupA=page.locator('.tle-quick-filter[data-group-id]').filter({hasText:'测试分组 A'});
  const groupAId=await groupA.getAttribute('data-group-id');
  assert.ok(groupAId);
- await page.getByRole('button',{name:'新建分组',exact:true}).click();
+ await page.locator('button[aria-label="新建分组"]').click();
  await page.getByLabel('新分组名称',{exact:true}).fill('测试分组 B');
- await page.getByRole('button',{name:'创建',exact:true}).click();
+ await page.locator('.tle-quick-group-create-row > button').nth(0).click();
  const groupB=page.locator('.tle-quick-filter[data-group-id]').filter({hasText:'测试分组 B'});
  const groupBId=await groupB.getAttribute('data-group-id');
  assert.ok(groupBId);
- await page.getByRole('button',{name:'新建分组',exact:true}).click();
+ await page.locator('button[aria-label="新建分组"]').click();
  await page.getByLabel('新分组名称',{exact:true}).fill('测试分组 C');
- await page.getByRole('button',{name:'创建',exact:true}).click();
+ await page.locator('.tle-quick-group-create-row > button').nth(0).click();
  const groupC=page.locator('.tle-quick-filter[data-group-id]').filter({hasText:'测试分组 C'});
  const groupCId=await groupC.getAttribute('data-group-id');
  assert.ok(groupCId);
 
  await page.locator('.tle-quick-filter[data-group-id="'+groupAId+'"]').click();
- await page.getByRole('button',{name:'管理分组',exact:true}).click();
- assert.equal(await renameAction.isEnabled(),true);
+ await manageToggle.click();
+ assert.equal(await manageToggle.getAttribute('aria-pressed'),'true','Group management is re-enabled after the New Group action closes management mode');
+ await page.locator('.tle-quick-filter-item[data-group-id="'+groupAId+'"] .tle-quick-filter-select input[type="checkbox"]').check();
+ assert.equal(await renameAction.isEnabled(),true,'Selecting group A enables the rename action');
  const batchTarget=page.getByLabel('批量操作目标分组',{exact:true});
  await batchTarget.selectOption(groupBId);
  assert.equal(await page.locator('.tle-quick-group-selection-name').textContent(),'测试分组 A',
    'Batch destination changes must not replace the viewed group');
  await renameAction.click();
  await page.getByLabel('修改后的分组名称',{exact:true}).fill('测试分组 A 改');
- await page.getByRole('button',{name:'确认重命名',exact:true}).click();
+ await page.locator('button[aria-label="确认改名"]').click();
  assert.equal(await page.locator('.tle-quick-group-selection-name').textContent(),'测试分组 A 改');
  await page.screenshot({path:path.join(output,'group-management.png'),fullPage:true});
- await page.getByRole('checkbox',{name:'选择分组「测试分组 A 改」用于批量删除'}).check();
- await page.getByRole('checkbox',{name:'选择分组「测试分组 C」用于批量删除'}).check();
+ await page.locator('.tle-quick-filter-item[data-group-id="'+groupAId+'"] .tle-quick-filter-select input[type="checkbox"]').check();
+ await page.locator('.tle-quick-filter-item[data-group-id="'+groupCId+'"] .tle-quick-filter-select input[type="checkbox"]').check();
  assert.equal(await deleteAction.isEnabled(),true,'Batch delete is enabled after selecting custom groups');
  await deleteAction.click();
  assert.match(await page.locator('.tle-quick-group-delete-message').textContent(),/确认删除 2 个自定义分组/);
  assert.match(await page.locator('.tle-quick-group-delete-message').textContent(),/不会删除其中的资源/);
- await page.getByRole('button',{name:'确认删除所选分组',exact:true}).click();
+ await page.locator('button[aria-label="确认删除所选分组"]').click();
  assert.equal(await page.locator('.tle-quick-group-selection-name').textContent(),'全部项目');
  assert.equal(await batchTarget.inputValue(),groupBId,'Deleting other groups must preserve the independent batch target');
  assert.equal(await page.locator('.tle-quick-filter[data-group-id="'+groupAId+'"]').count(),0);

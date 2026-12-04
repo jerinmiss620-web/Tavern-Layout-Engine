@@ -3,13 +3,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const source = fs.readFileSync('development/organizer/TLE.js', 'utf8');
+const resources = fs.readFileSync('modules/src/organizer-resources.js', 'utf8');
 const companion = fs.readFileSync('modules/src/session-companion.js', 'utf8');
 
 test('Organizer find/replace does not create a nested scrolling controls viewport', () => {
-    const start = source.indexOf('#tle-organizer-panel .tle-organizer-findreplace-page {');
-    const end = source.indexOf('.tle-worldbook-filter-bar {', start);
-    assert.ok(start >= 0 && end > start, 'find/replace layout rules exist');
-    const css = source.slice(start, end);
+    const start = resources.indexOf('#tle-organizer-panel .tle-organizer-findreplace-page {');
+    const end = resources.indexOf('.tle-worldbook-filter-bar {', start);
+    assert.ok(start >= 0 && end > start, 'find/replace layout rules exist in Resources');
+    const css = resources.slice(start, end);
+    assert.doesNotMatch(source, /#tle-organizer-panel \.tle-organizer-findreplace-page/,
+        'Find/replace layout CSS must not remain in Core');
     assert.match(css, /\.tle-content-controls\s*\{[^}]*overflow:\s*visible/s);
     assert.doesNotMatch(css, /max-height:\s*min\(42vh,\s*360px\)/);
     assert.match(css, /\.tle-content-result-list\s*\{[^}]*overflow:\s*auto/s);
@@ -18,7 +21,7 @@ test('Organizer find/replace does not create a nested scrolling controls viewpor
 });
 
 test('Organizer mobile heading reads title, page tabs, then tools', () => {
-    const afterBase = source.indexOf('.tle-worldbook-filter-bar {');
+    const afterBase = source.indexOf('#tle-organizer-panel.drawer-content > .tle-search-heading .tle-organizer-tab[aria-pressed="true"]');
     const start = source.indexOf('@media (max-width: 700px)', afterBase);
     const end = source.indexOf('.tle-search-highlight {', start);
     assert.ok(start >= 0 && end > start, 'mobile heading rules exist');

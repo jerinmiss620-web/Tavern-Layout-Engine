@@ -99,7 +99,7 @@ const module = createOrganizerResourcesModule({
   signal: moduleController.signal,
   host: { window, document },
 });
-assert.equal(module.api.version, '1.1.0');
+assert.equal(module.api.version, '1.3.1');
 assert.equal(module.api.getStatus().activeInstances, 0);
 
 const panelController = new window.AbortController();
@@ -233,12 +233,113 @@ assert.equal(groupSummary.assignmentCounts.preset, 1);
 
 chatPage.destroy();
 assert.equal(module.api.getStatus().activeInstances, 0);
+
+const organizerPanel = document.createElement('div');
+organizerPanel.className = 'drawer-content openDrawer';
+organizerPanel.innerHTML = `
+  <div class="tle-search-heading">
+    <div class="tle-search-heading-tools"></div>
+  </div>
+  <div class="tle-search-input-wrap"><input class="tle-search-field text_pole flex1"></div>
+  <button class="tle-search-clear"></button>
+  <div class="tle-organizer-resources"></div>
+`;
+document.body.append(organizerPanel);
+const workspaceBody = organizerPanel.querySelector('.tle-organizer-resources');
+workspaceBody.classList.add('tle-quick-manager');
+const workspaceAbort = new window.AbortController();
+const workspaceCurrent = {
+  node: organizerPanel,
+  body: workspaceBody,
+  trigger: null,
+  module: 'groups',
+  abort: workspaceAbort,
+  sequence: 99,
+  embedded: true,
+};
+let activeWorkspace = workspaceCurrent;
+const contentModuleApi = {
+  create() {
+    return {
+      searchRow: document.createElement('div'),
+      controls: document.createElement('div'),
+      scope: 'all',
+      busy: false,
+      writing: false,
+      contextChanged() {},
+      syncScope() {},
+      renderList() {},
+      async activate() {},
+      async run(action) { await action(); },
+    };
+  },
+};
+const workspaceController = module.api.createResourceWorkspace({
+  current: workspaceCurrent,
+  panel: organizerPanel,
+  body: workspaceBody,
+  services: {
+    coreSignal: moduleController.signal,
+    isCurrentPanel: candidate => activeWorkspace === candidate,
+    closeQuickPanel: () => workspaceAbort.abort(),
+    contentAPI: contentModuleApi,
+    quickImport: async () => ({}),
+    quickCatalog: async () => [],
+    quickManagerCatalog: async () => [],
+    quickDeleteDisabledReason: () => '',
+    matchesWorldInfoFilter: () => true,
+    removeWorldInfoExtraLinks: async () => {},
+    quickThemeItems: () => [],
+    withQuickThemeControl: () => false,
+    getCurrentThemeInfo: () => null,
+    executeTLESlashCommand: async () => true,
+    convertThemeManagerGroups: () => ({ groups: [], assignments: {} }),
+    readThemeManagerLocalGroups: async () => null,
+    powerUserModule: { power_user: {} },
+    resourceModules: [
+      { id: 'preset', title: '预设' },
+      { id: 'theme', title: 'UI 主题' },
+      { id: 'backgrounds', title: '背景图片' },
+    ],
+    getWorldInfoCatalogMeta: () => ({ unloadedCount: 0 }),
+    hostContext: currentContext,
+  },
+});
+assert.ok(workspaceController && typeof workspaceController.dispose === 'function');
+await new Promise(resolve => window.setTimeout(resolve, 0));
+assert.ok(workspaceBody.querySelector('.tle-organizer-workspace'));
+assert.equal(workspaceBody.querySelectorAll(':scope > section').length, 3,
+  'resource, chat-file and find/replace pages remain sibling Organizer tabs');
+assert.ok(workspaceBody.querySelector('.tle-organizer-category-pane'));
+assert.ok(workspaceBody.querySelector('.tle-organizer-group-pane'));
+assert.ok(workspaceBody.querySelector('.tle-organizer-resource-pane'));
+assert.ok(organizerPanel.querySelector('.tle-organizer-tabs'));
+const workspaceStyle = document.getElementById('tle-organizer-resources-workspace-style');
+assert.ok(workspaceStyle, 'Organizer Resources must install its workspace styles when mounted');
+assert.match(workspaceStyle.textContent, /\.tle-quick-manager \.tle-organizer-workspace/);
+assert.match(workspaceStyle.textContent, /#tle-organizer-panel \.tle-organizer-resource-page/);
+assert.match(workspaceStyle.textContent, /\.tle-worldbook-filter-bar/);
+assert.match(workspaceStyle.textContent, /\.tle-quick-avatar/);
+assert.match(workspaceStyle.textContent, /\.tle-quick-backup-row/);
+assert.match(workspaceStyle.textContent, /\.tle-organizer-resource-page\[hidden\]/);
+assert.match(workspaceStyle.textContent, /\.tle-organizer-chat-files-page\[hidden\]/);
+assert.match(workspaceStyle.textContent, /\.tle-organizer-findreplace-page\[hidden\]/);
+assert.equal(module.api.getStatus().activeInstances, 2,
+  'workspace and its chat-file page are both owned by the resources module');
+workspaceController.dispose();
+assert.equal(workspaceAbort.signal.aborted, true);
+assert.equal(module.api.getStatus().activeInstances, 0,
+  'closing the Core panel must dispose the workspace and its child page');
+assert.equal(document.getElementById('tle-organizer-resources-workspace-style'), null,
+  'workspace styles must be removed when the final workspace is disposed');
+
 pageController.abort();
 panelController.abort();
 module.destroy();
 await assert.rejects(module.api.listBackgrounds({ signal: panelController.signal }), /not active/);
 assert.throws(() => module.api.readGroups({ modules: groupModules }), /not active/);
+assert.throws(() => module.api.createResourceWorkspace({}), /not active/);
 moduleController.abort();
 dom.window.close();
 
-console.log('TLE Organizer Resources module: background catalog, active-background protection, native deletion, chat-file listing, current-chat protection, default-chat pointer repair, event emission and lifecycle cleanup passed.');
+console.log('TLE Organizer Resources module: background and chat-file management, group persistence, three-pane workspace, content integration and lifecycle cleanup passed.');

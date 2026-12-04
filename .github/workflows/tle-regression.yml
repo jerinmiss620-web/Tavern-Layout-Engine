@@ -17,6 +17,21 @@ jobs:
       - run: npm ci
       - name: Full-source update simulation, compatibility and publication guards
         run: npm test
+      - name: Install Chromium for Organizer workspace regression
+        run: npx playwright-core install --with-deps chromium
+      - name: Organizer workspace Chromium interaction regression
+        env:
+          TLE_ST_PUBLIC: ${{ github.workspace }}/tests/fixtures/st-public
+          TLE_QA_OUTPUT: /tmp/tle-organizer-browser-qa
+        run: node tests/organizer-browser.mjs
+      - name: Upload Organizer browser evidence on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: organizer-browser-qa-${{ github.sha }}
+          path: /tmp/tle-organizer-browser-qa
+          if-no-files-found: ignore
+          retention-days: 3
       - name: Verify current main development baseline in a clean worktree
         if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/fix/')))
         run: |

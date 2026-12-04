@@ -1,6 +1,6 @@
 # TLE 模块系统 · 当前架构与维护指南
 
-> 文档基准：2026-12-04。本文描述 Stable Core v0.3.369 发布后的实际架构与 Organizer Resources Test 候选；模块版本、不可变源码 Commit、SHA-256 与字节数以对应 Manifest 为准，不在本文重复维护。
+> 文档基准：2026-12-04。本文描述 Stable Core v0.3.369 与 Test Core v0.3.372 现状，以及 Organizer 工作区拆分的 Test 候选；模块版本、不可变源码 Commit、SHA-256 与字节数以对应 Manifest 为准。
 
 ## 1. 当前正式状态
 
@@ -36,11 +36,11 @@ Stable API v2 当前发布 **9 个模块**：
 
 ### Test 通道
 
-当前 Test 候选为 **Core v0.3.372 / Loader 0.3.8 / Manifest 12 个条目**。Test Manifest 包含上述 9 个正式模块的测试清单，以及三个 Test-only 项目：
+当前已发布 Test Core 为 **v0.3.372**，Test Loader 为 **0.3.8**。本分支尚未发布新的 Core 候选；Test Manifest 有 13 个条目：9 个正式模块的测试清单，以及 4 个 Test-only 项目：
 
 - `avatar.hd`：HD Avatar 独立试点；正式版仍保留 Core 内置实现，不代表它已进入 Stable。
 - `core.services-smoke`：Core Services API 的无 UI 自动化冒烟测试模块，不进入 Stable。
-- `organizer.resources`：Organizer Resources 1.0.0，独立承载背景图片目录/删除与角色聊天文件管理；当前仅为 Test 候选，尚未晋升 Stable。
+- `organizer.resources`：Organizer Resources 1.3.1，承载资源分组与备份、背景图片目录/删除、角色聊天文件管理、三栏工作区及其模块内样式；当前仅为 Test 候选，尚未晋升 Stable。\n- `organizer`：整理侠父模块，协调 `organizer.resources` 与 `organizer.content` 的 API 和工作区生命周期；当前仅为 Test 候选。
 
 Test 清单：[`modules/test.json`](./test.json)。
 
@@ -61,14 +61,14 @@ Test 清单：[`modules/test.json`](./test.json)。
 
 - **Session**：Core 提供 Session 页面框架与 Page Registry；会话侠父模块管理页面层级，Floor、Companion、Mask 分别拥有自己的业务页面和生命周期。
 - **Session Shortcuts**：独立模块，调用 Core 的 `native-navigation` 服务，复用酒馆原生脚本管理、角色绑定世界书及动态顶栏入口；不复制原生管理界面。
-- **Organizer**：`organizer.content` 独立管理内容查找/替换逻辑；Test-only `organizer.resources` 已将背景图片管理与角色聊天文件管理移出 Core。Organizer 原生入口、抽屉、三栏分组管理与共享分组状态仍由 Core 承载，尚未完成整个 Organizer 模块化。
+- **Organizer**：`organizer.content` 独立管理内容查找/替换；Test-only `organizer.resources` 管理资源分组、备份、背景图片、聊天文件、三栏工作区和工作区样式；Test-only `organizer` 父模块协调 Resources 与 Content。Core 保留原生入口、抽屉/面板壳层、共享宿主服务适配及旧 Stable 清单的必要 fallback。
 - **Gallery Home**：`gallery.home` 独立承载记录预览；Core 保留 fallback，只有远程模块成功启动后才由模块接管。
 - **Chat Fade**：`chat.fade` 独立承载渐隐功能。
 - **Chat Scroll Bottom**：`chat.scroll-bottom` 独立承载回底与生成状态指示；Core 保留同源 fallback，以便模块不可用时恢复基础功能。
 
 因此，修复一个模块内部的问题时，通常只需修改该模块；如果问题实际位于 Core 框架、共享服务、页面注册机制或 fallback，则必须扩大修改范围。不能为了追求“只改一个文件”而把跨模块问题硬塞进某个模块。
 
-**Organizer 分离仍处于中间阶段：**背景图片和聊天文件操作已由 `organizer.resources` 接管；资源分组、分组备份/恢复、三栏资源工作区与 Organizer 父级抽屉仍在 Core。下一步必须扩展现有 `resource-catalog` 服务的分组读写契约，再迁移资源工作区，最后建立 `organizer` 父模块协调 `organizer.resources` 与 `organizer.content`。不能把本次局部迁移称为 Organizer 全量拆分完成。
+**Organizer 工作区拆分已进入 Test 候选阶段，但尚未实机验收：**资源分组/备份、三栏工作区控制器、资源与聊天文件页面、工作区专属 CSS 已移入 `organizer.resources`；`organizer` 父模块负责协调 Resources 与 Content。Core 仍保留原生抽屉壳层、宿主服务适配和旧 Stable 清单兼容 fallback，因此不能称为完全脱离 Core 的独立安装包，也不得据此晋升 Stable。
 
 ## 3. 权威源码与构建
 

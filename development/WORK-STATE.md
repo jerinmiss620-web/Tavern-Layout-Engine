@@ -1,17 +1,20 @@
 # Durable development checkpoints · 2026-12-04
 
-## Current checkpoint · PR #119 Core build candidate guard
+## Current checkpoint · Organizer Resources workspace extraction
 
-- Active task: finish the remaining Organizer Resources separation.
-- Current branch: `fix/core-build-active-test-candidate-20261204`; base main commit: `6ab45412c92ecdcadafc219661a3f8f16a5202f1`.
-- PR #116 merged: `organizer.resources@1.1.0` owns group persistence, v1→v2 migration, TLE backup validation/export and diagnostics. Core delegates group operations to the module API.
-- PR #117 merged: normal main development can advance beyond the immutable Test artifact while runtime regression and Stable-equivalence checks continue.
-- Post-merge main CI found one remaining strict comparison in `tests/tle-core-build.test.mjs`; PR #119 aligns that test with the same explicit candidate-verification rule.
-- `TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE=1` remains strict. `npm test -- --candidate` and `release:test` now propagate the flag, so candidate releases still verify exact assembled bytes.
-- Test Core `0.3.372`, Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.8` and Bootstrap `1.0.6` remain unchanged.
-- **Unique next step:** pass PR #119 CI and merge it. Then start the three-pane Organizer workspace extraction.
+- Active task: finish and validate the three-pane Organizer workspace split.
+- Active branch: `feat/organizer-workspace-module-20261204`; clean base: `main@86bb2e7eb44c7ca47a993ff76bd72853dce159fa`.
+- PR #120: [feat(organizer): extract three-pane workspace into modules](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/120); Draft, open, not merged.
+- PR head: `21b47140337068ed0a8bacb62be2eb4985ef7949`; exactly one commit ahead of main; exactly 21 changed files.
+- Organizer Resources module: `1.3.1`; immutable source commit `79f09bfbcade4d431d9837dd3a09d0be435ed503`; SHA-256 `7f5fdb35725237bbc95b7adf415c84d73a703d1fb1a8cdbca2b52019b202742f`; size `154953` bytes.
+- Completed: group persistence/migration/backups, three-pane workspace controller and interactions, background/chat-file pages, Organizer parent coordination, responsive workspace CSS and style teardown are module-owned.
+- Pull-request CI run `47336785681` passed all stages on the one-commit head: full npm/source regression, Chromium workspace interactions, clean-main baseline, remote Test manifest and immutable artifact verification, Stable API v2 manifest/modules verification, and runtime update-chain replay.
+- Chromium verified the initial and exclusive tab visibility, content scan/preview, resource filtering, group creation/rename/multi-select deletion, resource deletion confirmation, and 320/375/390/768px responsive layouts. Browser host APIs are fixtures; this does not replace ST/TT device acceptance.
+- Related branch `feat/organizer-workspace-extraction-20261204` is a stale divergent predecessor. Its checkpoint still points to PR #117 and Resources `1.2.0`; it is not part of PR #120. Do not merge or cherry-pick it.
+- Stable Core `0.3.369`, Test Core `0.3.372`, Stable Loader `0.3.9`, Test Loader `0.3.8` and Permanent Bootstrap `1.0.6` remain unchanged. No new Test Core candidate has been published.
+- **Unique next step:** keep PR #120 Draft and await the user's explicit acceptance. Only after acceptance, merge the Test-only module/Core changes, build Test Core `0.3.373` with the official `release:test` pipeline, verify Test Loader delivery, and complete ST/TT acceptance. No Stable promotion before acceptance.
 
-The machine-readable active task record is `development/WORK-STATE.json`. It is authoritative for the current branch, SHA, CI, completed work, pending work and the unique next step.
+The machine-readable active task record is `development/WORK-STATE.json`. It is authoritative for branch, SHA, CI, completed work, pending work and the unique next step.
 
 ## Required workflow
 

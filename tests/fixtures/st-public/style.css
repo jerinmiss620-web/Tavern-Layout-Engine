@@ -1,0 +1,51 @@
+:root {
+  color-scheme: dark;
+  font-family: Arial, sans-serif;
+  background: #1d1d1d;
+  color: #ededed;
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; margin: 0; }
+body { background: #1d1d1d; color: #ededed; }
+button, input, select, textarea { font: inherit; }
+button { cursor: pointer; }
+.drawer { display: flex; }
+.drawer-content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: #292929;
+  color: #ededed;
+}
+.drawer-content.closedDrawer { display: none; }
+.drawer-content.openDrawer { display: flex; }
+.drawer-toggle { cursor: pointer; }
+.menu_button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 28px;
+  padding: 4px 9px;
+  border: 1px solid #626262;
+  border-radius: 6px;
+  background: #393939;
+  color: #ededed;
+}
+.menu_button_icon { gap: 5px; }
+.text_pole {
+  min-width: 0;
+  min-height: 30px;
+  padding: 5px 8px;
+  border: 1px solid #666;
+  border-radius: 6px;
+  background: #202020;
+  color: #ededed;
+}
+.checkbox_label { display: inline-flex; align-items: center; gap: 6px; }
+input.checkbox { width: 16px; height: 16px; margin: 0; accent-color: #91b9a4; }
+.standoutHeader { display: block; font-weight: 700; color: #f4f4f4; }
+.inline-drawer { display: flex; flex-direction: column; }
+.inline-drawer-content { min-height: 0; }

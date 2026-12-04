@@ -20,6 +20,8 @@ const gallerySource = read('development/gallery-home/gallery-home.js');
 const chatFadeSource = read('development/chat-fade/chat-fade.js').trimEnd();
 const chatScrollBottomSource = read('development/chat-scroll-bottom/chat-scroll-bottom.js').trimEnd();
 const developmentCore = read('development/organizer/TLE.js');
+const organizerResourcesSource = read('modules/src/organizer-resources.js');
+const organizerParentSource = read('modules/src/organizer.js');
 const stableCore = read(stable.release.source_path);
 
 function coreVersion(source, label) {
@@ -103,8 +105,16 @@ assert.equal(
   '// Organizer Content is delivered by the independently managed organizer.content module.',
   'Development Core must not embed a duplicate Organizer Content implementation',
 );
-assert.match(developmentCore, /moduleKernel\.getAPI\('organizer\.content'\)/,
-  'Organizer must obtain its content controller from the independent module API');
+assert.match(developmentCore, /moduleKernel\.getAPI\('organizer'\)/,
+  'Core must delegate the Organizer workspace to its parent module');
+assert.match(organizerParentSource, /context\.modules\.getAPI\('organizer\.resources'\)/,
+  'Organizer parent must resolve the Resources child through its declared dependency');
+assert.match(organizerParentSource, /context\.modules\.getAPI\('organizer\.content'\)/,
+  'Organizer parent must resolve the Content child through its declared dependency');
+assert.match(organizerResourcesSource, /contentAPI\.create\(/,
+  'Resources must consume the Content API injected by its parent rather than resolving siblings itself');
+assert.doesNotMatch(organizerResourcesSource, /context\.modules\.getAPI|moduleKernel\.getAPI/,
+  'Organizer Resources must not directly depend on sibling module lookup');
 assert.doesNotMatch(developmentCore, /var TLEBatchLibrary\s*=/,
   'Organizer Batch must not remain embedded in Core');
 assert.match(developmentCore, /for \(const event of \['module:started', 'module:stopped', 'module:failed', 'module:unregistered'\]\)/,

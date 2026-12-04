@@ -13,6 +13,7 @@ const source = readFileSync(sourcePath, 'utf8');
 const readme = readFileSync('README.md', 'utf8');
 const contentModule = readFileSync('modules/src/organizer-content.js', 'utf8');
 const resourcesModule = readFileSync('modules/src/organizer-resources.js', 'utf8');
+const organizerParentModule = readFileSync('modules/src/organizer.js', 'utf8');
 const coreApiStart = source.indexOf('  const api = {\n    modules: moduleKernel,');
 const coreApiEnd = source.indexOf('\n  };', coreApiStart);
 assert.ok(coreApiStart >= 0 && coreApiEnd > coreApiStart, 'Core API object must expose the Module Kernel');
@@ -30,7 +31,7 @@ new vm.Script(source, { filename: sourcePath });
 
 const managerStart = source.indexOf('async function openQuickGroupManager(');
 const managerEnd = source.indexOf('const FOLD_STORAGE_KEY', managerStart);
-const manager = source.slice(managerStart, managerEnd);
+const manager = resourcesModule;
 const searchStart = source.indexOf('function createGlobalSearch()');
 const organizerStart = source.indexOf('function createOrganizerPanel()', searchStart);
 const railStart = source.indexOf('function createRailControls()', organizerStart);
@@ -55,7 +56,18 @@ assert.match(organizerMarkup, /state\.organizerEntry\?\.appendChild\(panel\)/);
 assert.match(source, /organizerEntry\.className = 'drawer'/);
 assert.match(source, /organizerToggle\.setAttribute\('aria-label', '整理侠'\)/);
 assert.match(source, /holder\.insertBefore\(state\.organizerEntry, organizerPosition\)/);
-assert.match(manager, /const search = state\.organizerPanel\.querySelector\('\.tle-search-field'\)/);
+assert.match(manager, /const search = panel\.querySelector\('\.tle-search-field'\)/);
+assert.match(source, /moduleKernel\.getAPI\('organizer'\)/);
+assert.match(source, /organizer\.createWorkspace\(\{/);
+assert.doesNotMatch(source, /#tle-organizer-panel \.tle-organizer-resource-page|\.tle-worldbook-filter-bar|\.tle-quick-avatar/, 'Organizer page, filter and avatar styles must be module-owned.');
+assert.doesNotMatch(source, /\.tle-quick-manager\s+[.#]/,
+  'Organizer workspace component styles must be owned by organizer.resources, not Core');
+assert.match(organizerParentModule, /context\.modules\.getAPI\('organizer\.resources'\)/);
+assert.match(organizerParentModule, /context\.modules\.getAPI\('organizer\.content'\)/);
+assert.match(organizerParentModule, /contentAPI: content/);
+assert.match(manager, /contentAPI\.create\(/);
+assert.doesNotMatch(manager, /getModuleAPI\('organizer\.content'\)/);
+assert.doesNotMatch(source, /let module = 'preset'/);
 assert.doesNotMatch(manager, /state\.globalSearchPanel|globalSearchView|setGlobalSearchView/);
 assert.match(source, /function setGlobalSearchEnabled\(enabled\)/);
 assert.match(source, /data-tle-setting="global-search"/);
@@ -79,20 +91,20 @@ assert.match(source, /resources\?\.createGroupBackup/);
 assert.match(source, /resources\?\.getGroupSummary/);
 assert.match(source, /resources\.listBackgrounds\(\{ signal \}\)/);
 
-assert.match(source, /resources\.deleteBackgrounds\(freshDeletable, \{ signal: current\.abort\.signal \}\)/);
+assert.match(manager, /deleteBackgrounds\(freshDeletable, \{ signal: current\.abort\.signal \}\)/);
 assert.match(resourcesModule, /quickImport|function importScript/);
 assert.match(resourcesModule, /\/api\/backgrounds\/all/);
 assert.match(resourcesModule, /\/api\/backgrounds\/delete/);
 assert.match(resourcesModule, /activeChatBackgroundUrl/);
 assert.match(resourcesModule, /当前聊天使用/);
-assert.match(source, /entry\.disabled === true/);
+assert.match(manager, /entry\.disabled === true/);
 assert.match(source, /当前正在使用的背景图片受保护/);
-assert.match(source, /整理侠分组备份/);
-assert.match(source, /全部整理分类/);
-assert.match(manager, /for \(const item of QUICK_RESOURCE_MODULES\)/);
+assert.match(manager, /整理侠分组备份/);
+assert.match(manager, /全部整理分类/);
+assert.match(manager, /for \(const item of resourceModules\)/);
 assert.doesNotMatch(manager, /for \(const item of QUICK_MODULES\) \{\s*const button = quickButton\(item\.title/);
 assert.match(source, /API 连接、接口来源与模型仅允许搜索，不参与分组或删除。/);
-assert.match(source, /正则继续由正则侠管理/);
+assert.match(manager, /正则继续由正则侠管理/);
 assert.match(manager, /const manageGroupsToggle = quickButton\('', \(\) => setGroupManagementMode\(!managingGroups\)/);
 assert.ok(manager.includes("groupActions.append(newGroupToggle, autoGroupButton, manageGroupsToggle, renameGroupButton, deleteGroupsButton)"));
 assert.match(manager, /groupSelection\.hidden = true/);
@@ -113,7 +125,7 @@ assert.ok(manager.includes("renameCancelIcon = quickNode('i', 'fa-solid fa-xmark
 assert.ok(manager.includes("renameEditor = quickNode('div', 'tle-quick-group-rename-row flex-container alignItemsCenter')"));
 assert.doesNotMatch(manager, /quickButton\('确认重命名'/);
 assert.doesNotMatch(manager, /quickButton\('取消', \(\) => cancelRenameGroup/);
-assert.match(source, /\.tle-quick-manager \.tle-quick-group-rename-row\s*\{[^}]*flex-wrap:\s*nowrap/s);
+assert.match(manager, /\.tle-quick-manager \.tle-quick-group-rename-row\s*\{[^}]*flex-wrap:\s*nowrap/s);
 assert.ok(manager.includes("renameGroupIcon = quickNode('i', 'fa-solid fa-pen-to-square')"));
 assert.ok(manager.includes("deleteGroupsIcon = quickNode('i', 'fa-solid fa-trash-can')"));
 assert.ok(manager.includes('renameGroupButton.hidden = !managingGroups'));
@@ -135,7 +147,7 @@ assert.ok(manager.includes("groupDeleteCancelIcon = quickNode('i', 'fa-solid fa-
 assert.ok(manager.includes("groupDeleteActions = quickNode('div', 'flex-container alignItemsCenter tle-quick-group-delete-actions')"));
 assert.doesNotMatch(manager, /quickButton\('确认删除所选分组'/);
 assert.doesNotMatch(manager, /quickButton\('取消', \(\) => cancelDeleteGroups/);
-assert.match(source, /\.tle-quick-manager \.tle-quick-group-delete-actions\s*\{[^}]*flex-wrap:\s*nowrap/s);
+assert.match(manager, /\.tle-quick-manager \.tle-quick-group-delete-actions\s*\{[^}]*flex-wrap:\s*nowrap/s);
 assert.match(manager, /function beginDeleteGroups\(\)/);
 assert.match(manager, /function deleteGroups\(\)/);
 assert.match(manager, /selectedGroups\.add\(group\.id\)/);
@@ -151,9 +163,9 @@ assert.match(manager, /menu_button tle-quick-filter/);
 assert.doesNotMatch(manager, /manageTargetName|manageRow|manageButton|groupName/);
 assert.match(manager, /targetSelect\.addEventListener\('change', \(\) => \{\s*targetGroup = targetSelect\.value;\s*render\(\);\s*\}\)/s);
 assert.doesNotMatch(manager, /targetSelect\.addEventListener\('change'[\s\S]*?viewGroup\s*=/);
-assert.match(source, /\.tle-quick-manager \.tle-quick-category-row \.tle-quick-tabs\s*\{[^}]*align-items:\s*flex-start;/s);
-assert.match(source, /\.tle-quick-manager \.tle-quick-category-row \.tle-quick-tabs > button\s*\{[^}]*align-self:\s*flex-start;[^}]*width:\s*auto;/s);
-const categoryButtonRule = source.match(/\.tle-quick-manager \.tle-quick-category-row \.tle-quick-tabs > button\s*\{([^}]*)\}/s)?.[1] || '';
+assert.match(manager, /\.tle-quick-manager \.tle-quick-category-row \.tle-quick-tabs\s*\{[^}]*align-items:\s*flex-start;/s);
+assert.match(manager, /\.tle-quick-manager \.tle-quick-category-row \.tle-quick-tabs > button\s*\{[^}]*align-self:\s*flex-start;[^}]*width:\s*auto;/s);
+const categoryButtonRule = manager.match(/\.tle-quick-manager \.tle-quick-category-row \.tle-quick-tabs > button\s*\{([^}]*)\}/s)?.[1] || '';
 assert.match(categoryButtonRule, /(^|;)\s*width:\s*auto\s*;/,
   'Desktop category buttons must use their natural width');
 assert.doesNotMatch(categoryButtonRule, /(^|;)\s*width:\s*100%\s*;/,
@@ -165,7 +177,7 @@ assert.match(manager, /native\.deleteCharacter\(freshChosen\.map\(entry => entry
 assert.match(manager, /native\.deleteWorldInfo\(entry\.value\)/);
 assert.match(manager, /native\.deletePreset\(entry\.label\.trim\(\)\)/);
 assert.match(manager, /\/persona-delete persona=\$\{JSON\.stringify\(String\(entry\.value\)\)\} silent=true/);
-assert.match(manager, /HOST_WIN\.fetch\('\/api\/themes\/delete'/);
+assert.match(manager, /win\.fetch\('\/api\/themes\/delete'/);
 assert.match(manager, /const isGuiPreset = module === 'preset' \|\| module === 'reasoning'/);
 assert.match(manager, /deleteSelectedButton\.setAttribute\('aria-description', deleteScopeHint\)/);
 assert.doesNotMatch(source, /quickHasActiveConversation|请先退出当前角色或群聊|至少保留一个预设或推理格式/);
@@ -182,15 +194,15 @@ assert.match(manager, /categoryPane\.append\(categoryHeading, categoryRow\)/);
 assert.match(manager, /groupPane\.append\(groupHeader, groupActions, groupEditor, groupFilters\)/);
 assert.match(manager, /resourcePane\.append\(\s*resourceHeader, resourceSearchRow, worldFilterBar, toolbar, transferConfirm, deleteConfirm,\s*operations, list, status/);
 assert.match(manager, /resourceSearchRow\.append\(current\.searchWrap\)/);
-assert.match(source, /findReplacePage\.append\(content\.searchRow, content\.controls, contentList, contentStatus\)/,
+assert.match(manager, /findReplacePage\.append\(content\.searchRow, content\.controls, contentList, contentStatus\)/,
   'Find/replace controls must live in the separate Organizer tab, not the three-pane resource workspace');
 assert.match(manager, /workspace\.append\(categoryPane, groupPane, resourcePane\)/);
-assert.match(source, /resourcePage\.append\(workspace\)/);
-assert.match(source, /body\.append\(resourcePage, chatFilesPage, findReplacePage\)/,
+assert.match(manager, /resourcePage\.append\(workspace\)/);
+assert.match(manager, /body\.append\(resourcePage, chatFilesPage, findReplacePage\)/,
   'The resource, chat-file, and find/replace pages must remain sibling tabs inside Organizer');
-assert.match(source, /viewTabs\.append\(resourceTab, chatFilesTab, findReplaceTab\)/);
-assert.match(source, /createChatFilesPage/);
-assert.match(source, /chatFilesController\?\.load\?\.\(\)/);
+assert.match(manager, /viewTabs\.append\(resourceTab, chatFilesTab, findReplaceTab\)/);
+assert.match(manager, /createChatFilesPage/);
+assert.match(manager, /chatFilesController\?\.load\?\.\(\)/);
 assert.match(resourcesModule, /async function load\(\)/);
 assert.match(resourcesModule, /async function removeSelected\(\)/);
 assert.match(resourcesModule, /getCurrentChatId/);
@@ -201,16 +213,16 @@ assert.match(resourcesModule, /unshallowCharacter/);
 assert.match(resourcesModule, /deleteCharacterChatByName/);
 assert.match(resourcesModule, /\/api\/chats\/search/);
 assert.match(resourcesModule, /\/api\/chats\/delete/);
-assert.match(source, /grid-template-columns: minmax\(138px, \.78fr\) minmax\(168px, \.92fr\) minmax\(360px, 2\.3fr\)/);
-assert.match(source, /\.tle-quick-manager \.tle-quick-filter-item\s*\{[^}]*width:\s*100%/s);
-assert.match(source, /\.tle-quick-manager \.tle-quick-filter-select\s*\{[^}]*flex:\s*0 0 28px/s);
+assert.match(manager, /grid-template-columns: minmax\(138px, \.78fr\) minmax\(168px, \.92fr\) minmax\(360px, 2\.3fr\)/);
+assert.match(manager, /\.tle-quick-manager \.tle-quick-filter-item\s*\{[^}]*width:\s*100%/s);
+assert.match(manager, /\.tle-quick-manager \.tle-quick-filter-select\s*\{[^}]*flex:\s*0 0 28px/s);
 assert.match(contentModule, /el\.dataset\.contentDisabled === (?:undefined|void 0)/);
-assert.match(source, /el\.dataset\.contentLockDisabled === undefined/);
-assert.match(source, /\.tle-quick-manager \.tle-organizer-pane-title\s*\{\s*display:\s*block;\s*flex:\s*0 0 auto;\s*width:\s*100%;\s*min-width:\s*0;\s*box-sizing:\s*border-box;\s*\}/,
+assert.match(manager, /el\.dataset\.contentLockDisabled === undefined/);
+assert.match(manager, /\.tle-quick-manager \.tle-organizer-pane-title\s*\{\s*display:\s*block;\s*flex:\s*0 0 auto;\s*width:\s*100%;\s*min-width:\s*0;\s*box-sizing:\s*border-box;\s*\}/,
   'Both Organizer pane titles must fill the width of their own pane');
-assert.doesNotMatch(source, /\.tle-organizer-group-pane\s+\.tle-organizer-pane-title/,
+assert.doesNotMatch(manager, /\.tle-organizer-group-pane\s+\.tle-organizer-pane-title/,
   'Do not give the group heading a separate fixed-width or one-off selector');
-assert.doesNotMatch(source, /tle-organizer-divider|writing-mode:\s*vertical-rl/);
+assert.doesNotMatch(manager, /tle-organizer-divider|writing-mode:\s*vertical-rl/);
 assert.match(readme, /第三方布局插件兼容性/);
 assert.match(readme, /不保证与第三方布局管理插件同时启用时的兼容性/);
 
