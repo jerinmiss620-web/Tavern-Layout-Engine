@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-04T15:50:00+08:00",
+  "updated_at": "2026-12-04T16:00:00+08:00",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "organizer-resources-20261204",
   "task": "Complete Organizer Resources migration: group persistence, resource workspace and Organizer parent module",
   "branch": "feat/organizer-resources-followup-20261204",
   "base_commit": "cb0872ca5f9a0c16280561b1a4a776f25e48c794",
   "recorded_at_commit": "cb0872ca5f9a0c16280561b1a4a776f25e48c794",
-  "phase": "post-merge-awaiting-organizer-user-review",
-  "status": "paused-awaiting-user-feedback",
+  "phase": "awaiting-feedback-triage-before-next-code-unit",
+  "status": "awaiting-user-feedback",
   "pr": null,
-  "ci": "PR #114 merged into main at cb0872ca5f9a0c16280561b1a4a776f25e48c794. Post-merge push CI runs 47214478592 and 47213179617 completed successfully; Test feed is pinned to Core v0.3.372 and Test compatibility sync run 47213083403 succeeded. Remaining Organizer work is paused until the user reviews the v0.3.372 changes.",
+  "ci": "Current Test Core v0.3.372 is pinned and verified. PR #112/#113/#114 are merged; post-merge main CI and Test compatibility sync passed. Do not block all remaining Organizer migration on all feedback: triage each reported issue by data-safety, extracted-module ownership, Core-owned workspace/group overlap, UI polish, or unrelated scope.",
   "completed": [
     "Merged PR #111: durable work checkpoints and resumable Test Core release workflow",
     "Merged PR #112: background image catalog/deletion and chat-file page/deletion implementation moved to Test-only organizer.resources@1.0.0",
@@ -21,13 +21,15 @@
     "PR #114 merged at main commit cb0872ca5f9a0c16280561b1a4a776f25e48c794; post-merge main CI and Test compatibility sync passed"
   ],
   "pending": [
-    "Collect and triage the user's feedback on Organizer behavior/UI in Test Core v0.3.372; fix confirmed issues before continuing migration",
+    "Collect the user's v0.3.372 Organizer feedback and classify each issue by code ownership and migration overlap",
+    "Immediately fix any data-integrity or deletion-safety defect in the affected authoritative module before further migration",
+    "For Core-owned group persistence or three-pane workspace issues, migrate the relevant source to organizer.resources first and apply the UI/behavior corrections in the destination module",
     "Extend Resource Catalog with safe group read/write and backup/import/export APIs",
     "Move the three-pane Organizer resource workspace into organizer.resources",
     "Introduce an Organizer parent module coordinating organizer.resources and organizer.content",
     "Verify the next Test release and ST/TT acceptance before any Stable promotion"
   ],
-  "next_step": "Wait for the user's feedback on the Organizer changes in Test Core v0.3.372; do not continue resource-group or three-pane workspace migration until the reported issues are triaged and corrected.",
+  "next_step": "Collect and classify the user's v0.3.372 feedback. Do not require every cosmetic or workspace issue to be fixed in Core before migration: block only on data-safety defects or defects in the already-extracted module; fix Core-owned workspace/group issues in the destination module as part of migration.",
   "guardrails": [
     "Stable Core 0.3.369 remains unchanged",
     "Stable Loader 0.3.9 remains unchanged",
@@ -37,6 +39,6 @@
     "No group chats in character chat-file bulk deletion",
     "Do not claim full Organizer separation until group storage, workspace and parent module are migrated",
     "No Stable promotion before Test channel and real ST/TT acceptance",
-    "Pause further Organizer UI migration until v0.3.372 feedback is triaged"
+    "Do not patch soon-to-be-migrated Core UI only to repeat the same edit in organizer.resources; apply those corrections once at the destination"
   ]
 }
