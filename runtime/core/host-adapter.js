@@ -135,7 +135,12 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
         contextAvailable: true,
         requestHeadersAvailable: true,
         eventSourceAvailable: Boolean(adapter.getContext().eventSource),
-        themeControlAvailable: Boolean(adapter.withThemeControl(select => Boolean(select))),
+        themeControlAvailable: Boolean(
+          hostDocument.getElementById('themes')?.tagName === 'SELECT' ||
+          (id === 'tt' && hostDocument.getElementById('user-settings-block')?.dataset?.ttRuntimeSlotId &&
+            typeof hostWindow.__TAURITAVERN_PANEL_RUNTIME__?.setVisible === 'function' &&
+            typeof hostWindow.__TAURITAVERN_PANEL_RUNTIME__?.reconcile === 'function')
+        ),
         ...extra,
       });
     },
