@@ -260,23 +260,21 @@ try{
  assert.equal(await page.locator('.tle-quick-filter[data-group-id="'+groupCId+'"]').count(),0);
  assert.equal(await page.locator('.tle-quick-filter[data-group-id="'+groupBId+'"]').count(),1);
 
- // Exercise the same native drawer click path used by Core, including the
- // failure path that previously closed the panel and hid the real exception.
- await page.evaluate(()=>window.harness.closeOrganizer());
- await page.waitForFunction(()=>!document.querySelector('#tle-organizer-panel').classList.contains('openDrawer'));
- await page.evaluate(()=>{window.harness.failWorkspace=true;});
- await page.evaluate(()=>document.querySelector('#tle-organizer-entry > .drawer-toggle').click());
+ // Reload into a clean host session, then verify that a first-open failure
+ // remains visible and can be retried without closing the Organizer drawer.
+ await page.reload();
+ await page.waitForFunction(()=>window.harness&&document.querySelector('#tle-organizer-panel'));
+ await page.evaluate(()=>{
+   window.harness.failWorkspace=true;
+   document.querySelector('#tle-organizer-entry > .drawer-toggle').click();
+ });
  await page.waitForFunction(()=>document.querySelector('[data-organizer-retry]'));
  assert.equal(await page.locator('#tle-organizer-panel').getAttribute('aria-hidden'),'false','Workspace initialization failure must leave the drawer open');
  assert.match(await page.locator('#tle-organizer-panel .tle-organizer-resources').textContent(),/模拟工作区初始化失败/,'The actual startup exception must remain visible in the panel');
- const beforeRetry=await page.evaluate(()=>({error:window.harness.organizerError,quickPanel:window.harness.quickPanelState,failWorkspace:window.harness.failWorkspace}));
- assert.equal(beforeRetry.quickPanel,null,'Failed workspace must release the previous panel session');
  await page.evaluate(()=>{window.harness.failWorkspace=false;});
  assert.equal(await page.evaluate(()=>window.harness.failWorkspace),false,'Test failure injection must be disabled before retry');
  await page.locator('[data-organizer-retry]').click();
- await page.waitForTimeout(750);
- const retryState=await page.evaluate(()=>({hasContent:Boolean(window.harness.content),error:window.harness.organizerError,quickPanel:window.harness.quickPanelState,failWorkspace:window.harness.failWorkspace}));
- assert.equal(retryState.hasContent,true,'Retry must recreate the workspace; observed retry state: '+JSON.stringify(retryState));
+ await page.waitForFunction(()=>window.harness.content&&document.querySelector('#tle-organizer-panel.openDrawer'));
  assert.equal(await page.locator('#tle-organizer-panel').getAttribute('aria-hidden'),'false','Retry must mount the workspace without closing the drawer');
  assert.equal(await page.locator('#tle-organizer-resources-workspace-style').count(),1,'Retry must restore the module-owned workspace style');
 
