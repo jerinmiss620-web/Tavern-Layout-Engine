@@ -1,0 +1,39 @@
+name: TLE rebuild incremental checks
+on:
+  push:
+    branches:
+      - 'rebuild/**'
+    paths:
+      - 'runtime/**'
+      - 'tests/runtime/**'
+      - 'scripts/build-runtime-package.mjs'
+      - 'scripts/test-runtime-scope.mjs'
+      - 'scripts/test-runtime-affected.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/tle-rebuild-ci.yml'
+  pull_request:
+    paths:
+      - 'runtime/**'
+      - 'tests/runtime/**'
+      - 'scripts/build-runtime-package.mjs'
+      - 'scripts/test-runtime-scope.mjs'
+      - 'scripts/test-runtime-affected.mjs'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/tle-rebuild-ci.yml'
+jobs:
+  affected-runtime:
+    if: github.event_name != 'pull_request' || startsWith(github.head_ref, 'rebuild/')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Build and test only affected runtime packages
+        run: npm run test:runtime:affected
