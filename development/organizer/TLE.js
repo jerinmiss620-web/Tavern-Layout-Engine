@@ -7895,7 +7895,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
           powerUserModule,
           resourceModules: QUICK_RESOURCE_MODULES,
           getWorldInfoCatalogMeta: () => worldInfoCatalogMeta,
-          hostContext: context,
+          hostContext: HOST_WIN.SillyTavern?.getContext?.() || {},
         },
       });
     } catch (error) {
