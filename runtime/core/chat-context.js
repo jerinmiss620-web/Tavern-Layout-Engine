@@ -84,7 +84,7 @@ export function createChatContextService(options = {}) {
       return dispose;
     }
     function deliver(handler, event) {
-      assertActive();
+      if (destroyed || viewDestroyed || signal.aborted) return;
       try { handler(Object.freeze(event)); }
       catch (error) { report(error, { type: 'lifecycle-handler', ownerId, event: event.type }); }
     }
@@ -114,14 +114,13 @@ export function createChatContextService(options = {}) {
         if (typeof handler !== 'function') throw fail('生命周期处理器必须是函数。');
         const adapter = requireAdapter('subscribe');
         const subscriptions = [];
-        let hasSource = false;
         for (const [eventKey, type] of [['CHAT_CHANGED', 'chat-changed'], ['CHAT_LOADED', 'chat-loaded']]) {
           try {
             subscriptions.push(adapter.subscribe(eventKey, () => {
-              const snapshot = adapter.getChatSnapshot?.();
+              let snapshot = null;
+              try { snapshot = adapter.getChatSnapshot?.(); } catch {}
               deliver(handler, { type, chatKey: snapshot?.chatKey || null });
             }));
-            hasSource = true;
           } catch (error) {
             if (error?.code !== 'TLE_HOST_CAPABILITY_UNSUPPORTED') {
               for (const unsubscribe of subscriptions.splice(0).reverse()) { try { unsubscribe(); } catch {} }
@@ -132,7 +131,8 @@ export function createChatContextService(options = {}) {
         try {
           if (typeof adapter.observeChatRoot === 'function') {
             subscriptions.push(adapter.observeChatRoot(() => {
-              const snapshot = adapter.getChatSnapshot?.();
+              let snapshot = null;
+              try { snapshot = adapter.getChatSnapshot?.(); } catch {}
               deliver(handler, { type: 'chat-root-changed', chatKey: snapshot?.chatKey || null });
             }));
           }
@@ -163,7 +163,7 @@ export function createChatContextService(options = {}) {
         try {
           for (const key of keys) {
             subscriptions.push(adapter.subscribe(key, (...args) => {
-              assertActive();
+              if (destroyed || viewDestroyed || signal.aborted) return;
               try { handler(...args); }
               catch (error) { report(error, { type: 'host-event-handler', ownerId, event: key }); }
             }));
