@@ -256,6 +256,14 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
       }
       return context.saveSettingsDebounced();
     },
+    async resetActiveTheme() {
+      const settings = adapter.getPowerUserSettings();
+      if (!settings || typeof settings !== 'object') {
+        throw new Error('[TLE Host Adapter ' + id + '] 无法读取原生主题设置，未重置活动主题。');
+      }
+      settings.theme = undefined;
+      return adapter.saveSettingsDebounced();
+    },
     subscribe(eventKey, handler) {
       if (typeof handler !== 'function') throw new Error('事件处理器必须是函数。');
       const context = adapter.getContext();
