@@ -3,6 +3,7 @@ import { createStorageInventoryService } from './storage-inventory.js';
 import { createUINavigationRegistry, createUIInfoRegistry } from './ui-registries.js';
 import { createSessionPageRegistry } from './session-pages.js';
 import { createChatContextService } from './chat-context.js';
+import { createHostService } from './host-service.js';
 const ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const SERVICE_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
@@ -729,7 +730,7 @@ export function createTLECoreRuntime(options = {}) {
     'storage-inventory': storageInventory,
     'storage-migrations': storageMigrations,
   };
-  if (options.hostAdapter) services.host = options.hostAdapter;
+  if (options.hostAdapter) services.host = createHostService(options.hostAdapter);
   const runtime = createCoreRuntime({
     coreVersion: options.version || '0.1.0',
     storage,
