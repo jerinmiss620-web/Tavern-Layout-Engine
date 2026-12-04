@@ -1,0 +1,105 @@
+function assertNotAborted(signal) {
+  if (signal?.aborted) {
+    const error = new Error('主题删除已取消。');
+    error.name = 'AbortError';
+    throw error;
+  }
+}
+function requireHost(host, name) {
+  if (!host || typeof host[name] !== 'function') throw new Error('Organizer Host Adapter 缺少方法：' + name);
+  return host[name].bind(host);
+}
+
+export async function deleteThemes(host, selectedEntries, options = {}) {
+  const listThemes = requireHost(host, 'listThemes');
+  const getRequestHeaders = requireHost(host, 'getRequestHeaders');
+  const getThemeSelect = requireHost(host, 'getThemeSelect');
+  const getActiveTheme = requireHost(host, 'getActiveTheme');
+  const request = requireHost(host, 'fetch');
+  const signal = options.signal;
+  if (!Array.isArray(selectedEntries)) throw new Error('所选主题列表无效。');
+  assertNotAborted(signal);
+
+  const freshEntries = await listThemes({ signal });
+  assertNotAborted(signal);
+  if (!Array.isArray(freshEntries)) throw new Error('酒馆返回的主题目录无效。');
+  const freshByKey = new Map(freshEntries.map(entry => [String(entry.key), entry]));
+  const chosen = [];
+  let skipped = 0;
+  const seen = new Set();
+  for (const entry of selectedEntries) {
+    const key = String(entry?.key || '');
+    if (!key || seen.has(key)) { skipped += 1; continue; }
+    seen.add(key);
+    const fresh = freshByKey.get(key);
+    if (!fresh) { skipped += 1; continue; }
+    chosen.push(fresh);
+  }
+  if (!chosen.length) {
+    return Object.freeze({
+      successfulKeys: Object.freeze([]), failed: 0, skipped,
+      refreshed: Object.freeze(freshEntries), requiresReload: false,
+    });
+  }
+
+  const select = getThemeSelect();
+  if (!select || !select.options || typeof select.dispatchEvent !== 'function') {
+    throw new Error('当前酒馆主题控件不可用，未执行主题删除。');
+  }
+  const headers = getRequestHeaders();
+  if (!headers || typeof headers !== 'object') throw new Error('当前酒馆未提供原生请求凭证，未执行主题删除。');
+
+  const successful = new Set();
+  let failed = 0;
+  for (const entry of chosen) {
+    assertNotAborted(signal);
+    const name = String(entry.value || '');
+    if (!name) { skipped += 1; continue; }
+    try {
+      const wasActive = getActiveTheme() === name;
+      const response = await request('/api/themes/delete', {
+        method: 'POST', headers, body: JSON.stringify({ name }),
+        cache: 'no-cache', signal,
+      });
+      if (!response?.ok) { failed += 1; continue; }
+      const option = [...select.options].find(item => item.value === name);
+      if (option) option.remove();
+      if (wasActive) {
+        const fallback = [...select.options].find(item => Boolean(item.value));
+        if (fallback) {
+          select.value = fallback.value;
+          const EventCtor = select.ownerDocument?.defaultView?.Event;
+          if (typeof EventCtor !== 'function') throw new Error('无法创建原生主题切换事件。');
+          select.dispatchEvent(new EventCtor('change', { bubbles: true }));
+        } else {
+          const powerUser = typeof host.getPowerUserSettings === 'function' ? host.getPowerUserSettings() : null;
+          if (powerUser) powerUser.theme = undefined;
+          if (typeof host.saveSettingsDebounced === 'function') await host.saveSettingsDebounced();
+        }
+      }
+      successful.add(String(entry.key));
+    } catch (error) {
+      if (error?.name === 'AbortError') throw error;
+      failed += 1;
+    }
+  }
+
+  assertNotAborted(signal);
+  const refreshed = await listThemes({ signal });
+  assertNotAborted(signal);
+  if (!Array.isArray(refreshed)) throw new Error('主题删除后刷新目录失败。');
+  const remainingKeys = new Set(refreshed.map(entry => String(entry.key)));
+  const successfulKeys = [...successful].filter(key => !remainingKeys.has(key));
+  failed += successful.size - successfulKeys.length;
+  return Object.freeze({
+    successfulKeys: Object.freeze(successfulKeys), failed, skipped,
+    refreshed: Object.freeze(refreshed), requiresReload: false,
+  });
+}
+
+export const ORGANIZER_PACKAGE = Object.freeze({
+  id: 'organizer',
+  apiVersion: 3,
+  dependencies: Object.freeze([]),
+  description: 'Organizer uses Core services and explicit host capabilities; it does not call another feature package.',
+});
