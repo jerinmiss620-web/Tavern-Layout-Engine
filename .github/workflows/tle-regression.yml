@@ -77,3 +77,39 @@ jobs:
       - name: Replay runtime chain with downloaded release bytes
         if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.ref == 'refs/heads/main' && github.event_name != 'pull_request') || (github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/fix/')))
         run: env GITHUB_HEAD_REF="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" node tests/tle-update-chain.test.mjs --remote
+
+  release-test-candidate:
+    name: Publish immutable Test Core candidate
+    needs: validate
+    if: >-
+      github.event_name == 'push' &&
+      startsWith(github.ref, 'refs/heads/feat/') &&
+      startsWith(github.event.head_commit.message, 'release-test-candidate: ')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Publish candidate through the verified release script
+        env:
+          TLE_PR_URL: https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/120
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          VERSION="$(git log -1 --format=%s)"
+          VERSION="${VERSION#release-test-candidate: }"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Invalid Test Core release version: $VERSION"
+            exit 1
+          fi
+          NOTES="development/organizer/RELEASE-NOTES-v${VERSION}.md"
+          test -s "$NOTES"
+          npm run release:test -- "$VERSION" "$NOTES"
