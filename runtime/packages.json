@@ -14,8 +14,10 @@
       "id": "organizer",
       "version": "0.1.0",
       "root": "runtime/features/organizer",
-      "entry": "runtime/features/organizer/index.js",
-      "dependencies": []
+      "entry": "runtime/features/organizer/entry.js",
+      "dependencies": [],
+      "format": "iife",
+      "globalName": "TLEPackages.organizer"
     },
     {
       "id": "loader",
