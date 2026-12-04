@@ -100,6 +100,9 @@ window.harness={
  get organizerError(){return typeof organizerWorkspaceError==='undefined'?null:organizerWorkspaceError;},
  get quickPanelState(){return quickPanel?{module:quickPanel.module,embedded:quickPanel.embedded,hasContent:Boolean(quickPanel.content)}:null;},
  get hostCaptureClicks(){return hostCaptureClicks;},
+ get parentStatus(){try{return organizerModuleInstance.api.getStatus();}catch(error){return {error:error?.message||String(error)}}},
+ get resourcesStatus(){try{return resourcesModuleInstance.api.getStatus();}catch(error){return {error:error?.message||String(error)}}},
+ get contentModuleReady(){return typeof contentModuleInstance.api.create==='function';},
  set failWorkspace(value){failWorkspaceCreation=Boolean(value);},
  closeOrganizer(){setOrganizerDrawerOpen(false);}
 };
@@ -115,7 +118,7 @@ const browserOptions={headless:true};if(process.env.CHROME_PATH)browserOptions.e
 const browser=await chromium.launch(browserOptions);
 const output=process.env.TLE_QA_OUTPUT||'../../outputs/browser-qa';fs.mkdirSync(output,{recursive:true});
 try{
- const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await browser.newPage();const errors=[],consoleErrors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',message=>{if(message.type()==='error'&&/Organizer/i.test(message.text()))consoleErrors.push(message.text());});
  await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForFunction(()=>window.harness&&document.querySelector('#tle-organizer-panel'));
  const organizerToggle=page.locator('#tle-organizer-entry > .drawer-toggle');
  await page.evaluate(()=>document.querySelector('#tle-organizer-entry > .drawer-toggle').click());
@@ -299,7 +302,27 @@ try{
  await page.evaluate(()=>{window.harness.failWorkspace=false;});
  assert.equal(await page.evaluate(()=>window.harness.failWorkspace),false,'Test failure injection must be disabled before retry');
  await page.locator('[data-organizer-retry]').click();
- await page.waitForFunction(()=>window.harness.content&&document.querySelector('#tle-organizer-panel.openDrawer'));
+ // Bound the retry wait and persist the actual state before asserting. A timeout
+ // alone hides whether the click was swallowed, the API failed, or mount stalled.
+ await page.waitForFunction(()=>window.harness.content||window.harness.organizerError,null,{timeout:3000}).catch(()=>{});
+ const retryState=await page.evaluate(()=>({
+   hasContent:Boolean(window.harness.content),
+   error:window.harness.organizerError,
+   quickPanel:window.harness.quickPanelState,
+   failWorkspace:window.harness.failWorkspace,
+   panelOpen:Boolean(document.querySelector('#tle-organizer-panel')?.classList.contains('openDrawer')),
+   panelAriaHidden:document.querySelector('#tle-organizer-panel')?.getAttribute('aria-hidden')??null,
+   retryButtonPresent:Boolean(document.querySelector('[data-organizer-retry]')),
+   resourceBodyText:document.querySelector('#tle-organizer-panel .tle-organizer-resources')?.textContent?.slice(0,500)||'',
+   parentStatus:window.harness.parentStatus,
+   resourcesStatus:window.harness.resourcesStatus,
+   contentModuleReady:window.harness.contentModuleReady,
+ }));
+ retryState.pageErrors=errors.slice();
+ retryState.consoleErrors=consoleErrors.slice();
+ fs.writeFileSync(path.join(output,'retry-state.json'),JSON.stringify(retryState,null,2));
+ await page.screenshot({path:path.join(output,'retry-state.png'),fullPage:true});
+ assert.equal(retryState.hasContent,true,'Retry must recreate the workspace; observed retry state: '+JSON.stringify(retryState));
  assert.equal(await page.locator('#tle-organizer-panel').getAttribute('aria-hidden'),'false','Retry must mount the workspace without closing the drawer');
  assert.equal(await page.locator('#tle-organizer-resources-workspace-style').count(),1,'Retry must restore the module-owned workspace style');
 

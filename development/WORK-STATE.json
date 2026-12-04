@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-04T18:34:27.079Z",
+  "updated_at": "2026-12-04T18:41:31.513Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "organizer-workspace-20261204",
   "task": "Move the three-pane Organizer resource workspace into organizer.resources and introduce the Organizer parent module",
   "branch": "feat/organizer-workspace-module-20261204",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "recorded_at_commit": "65767646e13be0975d873d228f9faf2634623abb",
+  "recorded_at_commit": "92691a416c7199a3d0e0c2b5051706513c5bec63",
   "phase": "organizer-click-regression-recovery",
-  "status": "ci-failing-browser-harness-correction-in-progress",
+  "status": "retry-path-diagnostic-instrumentation",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/120",
-  "ci": "当前分支 HEAD 65767646e13be0975d873d228f9faf2634623abb 的 Push run 47396935060 与 PR run 47396943703 均失败于 Organizer workspace Chromium interaction regression；失败断言 tests/organizer-browser.mjs:154，Find/Replace aria-pressed 实际 false。此前 2a718f6 的 CI PASS 不能代表当前 HEAD。",
+  "ci": "修正测试夹具的过宽捕获后，Push run 47399217012 与 PR run 47399229420 均越过原 line-154 页签失败；新的唯一失败位于 tests/organizer-browser.mjs:296，重试按钮点击后 30 秒等待工作区重新挂载超时。",
   "completed": [
     "Moved the three-pane Organizer resource workspace controller, interactions, child pages and owned responsive styles into organizer.resources@1.3.1",
     "Added organizer@1.0.0 parent module coordinating organizer.resources and organizer.content with lifecycle cleanup",
@@ -29,16 +29,18 @@
     "Audited the ten most recent failed Push CI runs; all fail in the same Organizer workspace Chromium interaction step, not in npm test or module build.",
     "Classified historical browser-fixture failures: synthetic toggle visibility assertion, repeated retry-notice timeouts, missing hostCaptureClicks getter, and current overbroad host capture interception.",
     "Confirmed latest line-154 failure: the browser fixture stops propagation for every click under #top-settings-holder, so Find/Replace never reaches its button listener; production switchOrganizerView code itself sets aria-pressed correctly.",
-    "Corrected the browser fixture to use the same window-capture ordering as Core and scope the simulated host interception to the Organizer drawer toggle/label only."
+    "Corrected the browser fixture to use the same window-capture ordering as Core and scope the simulated host interception to the Organizer drawer toggle/label only.",
+    "After the host-capture fixture correction, CI passes the earlier Find/Replace tab assertion and reaches the retry test; the new failure is isolated to workspace retry after simulated initialization failure."
   ],
   "pending": [
-    "Run the corrected Organizer Chromium regression and full PR CI; do not rerun the earlier failed attempts individually.",
-    "After CI passes, build and remotely verify a new immutable Test Core candidate containing the post-v0.3.374 Organizer click fix; never overwrite v0.3.374.",
-    "Install the new Test candidate on ST and TT and complete real-device acceptance for opening the Organizer drawer, Resources/Chats/Find-Replace tabs, grouping, backup/restore, background catalog/deletion, chat-file management and responsive layout.",
+    "Capture the retry state in the browser artifact with a bounded wait; identify whether retry click is not received, parent API fails, or resource workspace mount fails.",
+    "Fix only the confirmed retry-path cause and run the targeted Organizer browser regression once.",
+    "After full CI passes, build and remotely verify the next immutable Test Core candidate (expected v0.3.375); never overwrite v0.3.374.",
+    "Install the new Test candidate on ST and TT and complete real-device acceptance for Organizer opening, Resources/Chats/Find-Replace tabs, grouping, backup/restore, background catalog/deletion, chat-file management and responsive layout.",
     "After explicit user acceptance, merge PR #120.",
     "After PR #120 merges, rebase PR #123 onto updated main, add focused-test mapping for organizer@1.0.0 and rerun full CI."
   ],
-  "next_step": "Push the corrected browser fixture as one checkpoint, then inspect its single CI run. If full CI passes, create the next immutable Test Core candidate (expected v0.3.375) for ST/TT acceptance. v0.3.374 is already installed on both environments and predates the later click-interception fix.",
+  "next_step": "Use the new retry-state.json/retry-state.png from one browser run to determine the exact retry failure. Do not repeat the earlier Drawer or tab investigations.",
   "guardrails": [
     "Do not install Test Core v0.3.373: it is an immutable superseded artifact with the previous main-branch module-manifest route; current Test feed points to v0.3.374",
     "Do not overwrite or republish immutable Test Core artifacts",
@@ -55,7 +57,7 @@
     "Do not merge PR #120 or promote Organizer modules/Core to Stable before explicit ST and TT acceptance.",
     "Do not merge or cherry-pick feat/organizer-workspace-extraction-20261204."
   ],
-  "current_head": "65767646e13be0975d873d228f9faf2634623abb",
+  "current_head": "92691a416c7199a3d0e0c2b5051706513c5bec63",
   "device_acceptance": {
     "test_core": "0.3.374",
     "test_loader": "0.3.8",
@@ -152,6 +154,18 @@
         "detail": "Same assertion as the preceding run."
       }
     ],
-    "classification": "npm test and earlier validation steps pass on the latest run; the only failed step is the Chromium Organizer browser fixture. The latest failure is caused by the fixture's top-settings-holder capture listener calling stopPropagation for every descendant click, which prevents panel tab listeners from running. Core's switchOrganizerView updates aria-pressed correctly when invoked. This is a test-fixture defect, not evidence of a Resources-module logic failure."
+    "classification": "npm test and earlier validation steps pass on the latest run; the only failed step is the Chromium Organizer browser fixture. The latest failure is caused by the fixture's top-settings-holder capture listener calling stopPropagation for every descendant click, which prevents panel tab listeners from running. Core's switchOrganizerView updates aria-pressed correctly when invoked. This is a test-fixture defect, not evidence of a Resources-module logic failure.",
+    "latest_retry_failure": {
+      "push_run": 47399217012,
+      "pr_run": 47399229420,
+      "artifact_id": 15877255709,
+      "artifact": "organizer-browser-qa-92691a416c7199a3d0e0c2b5051706513c5bec63",
+      "file": "tests/organizer-browser.mjs",
+      "line": 296,
+      "failure": "page.waitForFunction timed out after clicking [data-organizer-retry], waiting for window.harness.content and #tle-organizer-panel.openDrawer.",
+      "prior_failure_cleared": "Find/Replace aria-pressed line 154; the corrected capture fixture allowed the test to progress past tab switching and group operations.",
+      "root_cause": "Not yet established. Existing browser artifact contains screenshots through group management but no retry-state JSON because the test writes its result only after all assertions pass.",
+      "next_diagnostic": "Replace the opaque 30-second wait with a bounded 3-second wait, persist retry-state.json and retry-state.png before asserting, and capture page errors, Organizer console errors, parent/resources module status, quickPanel state, failure injection state, and remaining retry button."
+    }
   }
 }

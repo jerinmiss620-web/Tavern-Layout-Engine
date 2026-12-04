@@ -71,3 +71,12 @@ This is a test-fixture correction. It is not yet CI-verified and is not proof of
 - Do not mix or cherry-pick `feat/organizer-workspace-extraction-20261204`.
 - Do not modify Stable Core, Stable Loader, Test Loader, or Permanent Bootstrap 1.0.6 for this task.
 - Do not merge PR #120 or promote Organizer modules to Stable before explicit ST/TT acceptance.
+
+
+## 2026-12-05 · Follow-up after host-capture fixture correction
+
+- Commit `92691a416c7199a3d0e0c2b5051706513c5bec63` corrected the browser fixture's capture ordering and scope. The previous line-154 Find/Replace assertion is now passed; the browser test proceeds through resource tabs, find/replace preview, group management, and responsive screenshots.
+- New Push run 47399217012 and PR run 47399229420 fail later at `tests/organizer-browser.mjs:296`: after clicking `[data-organizer-retry]`, the 30-second wait for `window.harness.content` and an open Organizer panel times out.
+- Browser artifact 15877255709 contains screenshots through group management, confirming the earlier interaction sections were reached. It has no retry-state JSON because the test only writes its final result after all assertions pass.
+- Root cause of the retry failure is **not yet established**. Do not label it a product defect or a fixture defect without the actual post-click state.
+- Next diagnostic change: replace the opaque 30-second wait with a bounded 3-second wait, then always write `retry-state.json` and `retry-state.png` before asserting. Include `organizerWorkspaceError`, `quickPanelState`, failure-injection state, panel open/aria-hidden state, retry-button presence, parent module status, Resources module status, Content API readiness, page errors and Organizer console errors. Use that one artifact to choose the smallest confirmed fix.
