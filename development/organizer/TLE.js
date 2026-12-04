@@ -13333,8 +13333,8 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     if (!toggle && !(label && label.parentElement === state.organizerEntry)) return false;
 
     // Organizer is a Core-owned drawer. Consume its icon and label clicks at
-    // document capture so host capture handlers cannot swallow the event
-    // before the drawer's target-level listener runs.
+    // window capture so host document/ancestor capture handlers cannot swallow
+    // the event before the drawer's target-level listener runs.
     event.preventDefault();
     event.stopPropagation();
     toggleOrganizerDrawer();
@@ -13345,7 +13345,6 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     const target = event.target;
     if (!target?.closest) return;
     if (target.closest('[data-tle-quick-panel], #' + GLOBAL_SEARCH_ID)) return;
-    if (handleOrganizerNavigationClick(event)) return;
     if (state.globalSearchOpen && !target.closest('#' + GLOBAL_SEARCH_ID) && !target.closest('#' + ID.searchToggle)) {
       closeGlobalSearch(false);
     }
@@ -18233,6 +18232,7 @@ function createTLEGalleryHome(window, document) {
       HOST_WIN.requestAnimationFrame(applyOptionalFolds);
     }
   }, { capture: true, signal: state.abort.signal });
+  HOST_WIN.addEventListener('click', handleOrganizerNavigationClick, { capture: true, signal: state.abort.signal });
   HOST_DOC.addEventListener('click', onClickCapture, { capture: true, signal: state.abort.signal });
   HOST_DOC.addEventListener('tle-session-shortcuts-config-change', queueChatShortcutRefresh, { signal: state.abort.signal });
   HOST_DOC.addEventListener('click', onClick, { signal: state.abort.signal });
