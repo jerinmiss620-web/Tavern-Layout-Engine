@@ -90,3 +90,10 @@ This is a test-fixture correction. It is not yet CI-verified and is not proof of
 - Source comparison confirmed the exact test-harness omission: the test assembled `openQuickGroupManager()` from Core but did not include the preceding `let organizerWorkspaceError = null` and `showOrganizerWorkspaceError()` helper. The caught initialization exception therefore reached an undefined helper in the isolated test page; the retry notice could not be created. This explains the repeated earlier retry-notice timeouts as a shared harness assembly defect, not six separate application errors.
 - Correction in the next checkpoint: expand the harness slice to begin at `let organizerWorkspaceError = null;` and end at `const FOLD_STORAGE_KEY`, so both the error helper and `openQuickGroupManager` are loaded together. Keep the bounded retry-state JSON/screenshot instrumentation.
 - The root cause is now confirmed at the test-harness layer. Do not modify the production retry flow unless the corrected harness produces a new, concrete runtime error.
+
+
+## 2026-12-05 · Browser fixture duplicate declaration confirmed
+
+- Commit `84e98c681bcccdcaaafde8d0bbba12398f34fc3a` included the missing Core workspace-error helper. Push run 47401245772 and PR run 47401260279 then failed at `tests/organizer-browser.mjs:122`, before the browser harness could expose `window.harness`.
+- Confirmed cause: the test fixture already declared `const moduleLoaderReady = Promise.resolve()`; the newly expanded Core slice also declared `let moduleLoaderReady = Promise.resolve(false)`. Because both are inserted into the same inline script scope, the duplicate lexical declaration prevents the script from initializing.
+- Correction: remove the test-only stub and use the Core declaration included with the helper. The initial page-ready wait is also bounded to five seconds and writes `bootstrap-state.json` plus `bootstrap-state.png` (including page/console errors) before asserting, so a future script-load failure cannot become another opaque 30-second timeout.

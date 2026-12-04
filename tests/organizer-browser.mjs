@@ -60,7 +60,6 @@ const organizerModuleInstance=createOrganizerModule({
 });
 let failWorkspaceCreation=false;
 const moduleKernel={getAPI(id){if(id==='organizer')return failWorkspaceCreation?{createWorkspace(){throw new Error('模拟工作区初始化失败');}}:organizerModuleInstance.api;return childApis[id]||null;}};
-const moduleLoaderReady=Promise.resolve();
 const closeGlobalSearch=()=>{};
 const setPanelOpen=()=>{};
 const closeMobileNativeDrawers=()=>{};
@@ -119,7 +118,19 @@ const browser=await chromium.launch(browserOptions);
 const output=process.env.TLE_QA_OUTPUT||'../../outputs/browser-qa';fs.mkdirSync(output,{recursive:true});
 try{
  const page=await browser.newPage();const errors=[],consoleErrors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',message=>{if(message.type()==='error'&&/Organizer/i.test(message.text()))consoleErrors.push(message.text());});
- await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForFunction(()=>window.harness&&document.querySelector('#tle-organizer-panel'));
+ await page.goto(`http://127.0.0.1:${server.address().port}/`);
+ await page.waitForFunction(()=>window.harness&&document.querySelector('#tle-organizer-panel'),null,{timeout:5000}).catch(()=>{});
+ const bootstrapState=await page.evaluate(()=>({
+  harnessReady:Boolean(window.harness),
+  organizerPanelPresent:Boolean(document.querySelector('#tle-organizer-panel')),
+  organizerEntryPresent:Boolean(document.querySelector('#tle-organizer-entry')),
+  documentReadyState:document.readyState,
+ }));
+ bootstrapState.pageErrors=errors.slice();
+ bootstrapState.consoleErrors=consoleErrors.slice();
+ fs.writeFileSync(path.join(output,'bootstrap-state.json'),JSON.stringify(bootstrapState,null,2));
+ await page.screenshot({path:path.join(output,'bootstrap-state.png'),fullPage:true});
+ assert.equal(bootstrapState.harnessReady&&bootstrapState.organizerPanelPresent,true,'Organizer browser harness failed to initialize: '+JSON.stringify(bootstrapState));
  const organizerToggle=page.locator('#tle-organizer-entry > .drawer-toggle');
  await page.evaluate(()=>document.querySelector('#tle-organizer-entry > .drawer-toggle').click());
  await page.waitForFunction(()=>window.harness.content&&document.querySelector('#tle-organizer-panel.openDrawer'));
