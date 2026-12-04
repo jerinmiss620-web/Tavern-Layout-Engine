@@ -81,7 +81,11 @@ test('unregistered module sources and tests fail closed to full validation', () 
 });
 
 test('Core, shared runtime, loader, workflow and release manifest changes require full validation', () => {
+  assert.equal(classifyChangedPaths(['modules/test.json'], modules).scope, 'manifest');
+  assert.equal(classifyChangedPaths(['modules/test.json', 'modules/src/organizer-resources.js'], modules).scope, 'manifest');
   for (const path of [
+    'modules/stable-v2.json',
+    'modules/manifest.schema.json',
     'development/organizer/TLE.js',
     'development/core/module-kernel.js',
     'loader/module-loader.js',

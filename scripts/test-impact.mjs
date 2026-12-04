@@ -57,10 +57,15 @@ export function classifyChangedPaths(changedPaths, modules) {
   const affectedModules = new Set();
   const documentation = [];
   const unknown = [];
+  let testManifestChanged = false;
 
   for (const relativePath of changed) {
     if (!isSafeChangedPath(relativePath)) {
       unknown.push(String(relativePath));
+      continue;
+    }
+    if (relativePath === 'modules/test.json') {
+      testManifestChanged = true;
       continue;
     }
     if (isDocumentationPath(relativePath)) {
@@ -80,6 +85,13 @@ export function classifyChangedPaths(changedPaths, modules) {
       scope: 'full',
       modules: [],
       reasons: unknown.map(value => `Unmapped or non-module path requires full validation: ${value}`),
+    };
+  }
+  if (testManifestChanged) {
+    return {
+      scope: 'manifest',
+      modules: modules.map(item => item.id).sort(),
+      reasons: ['The Test module manifest changed; run all registered module suites and verify immutable pins without rebuilding Core.'],
     };
   }
   if (affectedModules.size) {

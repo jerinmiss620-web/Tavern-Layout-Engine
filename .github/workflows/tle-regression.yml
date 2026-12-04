@@ -45,6 +45,14 @@ jobs:
               npm run test:module -- "$module_id"
             fi
           done
+      - name: Verify Test module manifest without rebuilding Core
+        if: steps.impact.outputs.scope == 'manifest'
+        run: |
+          npm run test:module -- --all
+          node tests/tle-module-manifest.test.mjs
+          node tests/tle-module-loader.test.mjs
+          node tests/tle-module-loader-bundle.test.mjs
+          node loader/verify-test-channel.mjs --remote
       - name: Skip code tests for documentation-only changes
         if: steps.impact.outputs.scope == 'docs'
         run: echo "Documentation-only change set; no code tests are required."
