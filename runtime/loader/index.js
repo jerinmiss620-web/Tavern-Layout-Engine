@@ -256,14 +256,17 @@ export function createLoaderRuntime(options = {}) {
     if (preferRemote) {
       try {
         await appendScript(routesFor(record.source_url)[0].url, sriFromHex(record.sha256));
+        await waitForCore(record.version);
         return;
-      } catch (error) { log('warn', '远程 script-src 失败，改用已校验 Blob。', error); }
+      } catch (error) { log('warn', '远程 script-src 或启动健康检查失败，改用已校验 Blob。', error); }
     }
     if (!scriptWindow.Blob || !scriptWindow.URL?.createObjectURL) throw new Error('Blob script 回退不可用。');
     const blob = new scriptWindow.Blob([record.source], { type: 'text/javascript;charset=utf-8' });
     const url = scriptWindow.URL.createObjectURL(blob);
-    try { await appendScript(url, null); }
-    finally { scriptWindow.URL.revokeObjectURL(url); }
+    try {
+      await appendScript(url, null);
+      await waitForCore(record.version);
+    } finally { scriptWindow.URL.revokeObjectURL(url); }
   }
   async function waitForCore(expectedVersion) {
     const current = currentCore();
@@ -295,6 +298,7 @@ export function createLoaderRuntime(options = {}) {
       }
       if (lkg && lkg.sha256 !== record.sha256) {
         await cache.write('previous', lkg);
+        diagnostics.cache.previous = true;
         const previousCheck = await cache.read('previous');
         if (!previousCheck || previousCheck.sha256 !== lkg.sha256) throw new Error('上一版本回滚副本读回校验失败，取消更新。');
       }
@@ -469,10 +473,16 @@ export function createLoaderRuntime(options = {}) {
     const onStorage = event => {
       if (event.key === AUTO_UPDATE_KEY && isAutoUpdateEnabled()) scheduleCheck(0);
     };
+    scriptWindow.addEventListener?.('pagehide', onPageHide, { once: true, signal: controller.signal });
+    scriptWindow.addEventListener?.('beforeunload', onPageHide, { once: true, signal: controller.signal });
     hostWindow.addEventListener?.('pagehide', onPageHide, { once: true, signal: controller.signal });
     hostWindow.addEventListener?.('online', onOnline, { signal: controller.signal });
     hostWindow.addEventListener?.('storage', onStorage, { signal: controller.signal });
-    listeners.push([hostWindow, 'pagehide', onPageHide], [hostWindow, 'online', onOnline], [hostWindow, 'storage', onStorage]);
+    listeners.push(
+      [scriptWindow, 'pagehide', onPageHide], [scriptWindow, 'beforeunload', onPageHide],
+      [hostWindow, 'pagehide', onPageHide], [hostWindow, 'online', onOnline],
+      [hostWindow, 'storage', onStorage],
+    );
     diagnostics.autoUpdateEnabled = isAutoUpdateEnabled();
     diagnostics.autoRestoreAuthorized = isAutoRestoreEnabled();
     api.ready = startup();
