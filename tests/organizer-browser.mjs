@@ -41,16 +41,17 @@ const executeTLESlashCommand=async()=>true,convertThemeManagerGroups=()=>data,re
 const powerUserModule={},getWorldInfoCatalogMeta=()=>worldInfoCatalogMeta;
 const quickAvatarNode=()=>document.createElement('img'),saveQuickGroups=()=>{},queueChatShortcutRefresh=()=>{};
 
-window.SillyTavern={getContext:()=>({getRequestHeaders:()=>({'Content-Type':'application/json'}),accountStorage:localStorage,characters:[]})};
+const expectedHostContext={getRequestHeaders:()=>({'Content-Type':'application/json'}),accountStorage:localStorage,characters:[]};
+window.SillyTavern={getContext:()=>expectedHostContext};
 
 ${contentModuleSource}
 ${resourcesModuleSource}
 ${parentModuleSource}
-const context=window.SillyTavern.getContext();
 const moduleController=new HOST_WIN.AbortController();
 const contentModuleInstance=createOrganizerContentModule({signal:moduleController.signal,host:{window:HOST_WIN,document:HOST_DOC}});
 const resourcesModuleInstance=createOrganizerResourcesModule({signal:moduleController.signal,host:{window:HOST_WIN,document:HOST_DOC}});
-const childApis={'organizer.resources':resourcesModuleInstance.api,'organizer.content':contentModuleInstance.api};
+const resourcesApi={...resourcesModuleInstance.api,createResourceWorkspace(options){window.__tleOrganizerWorkspaceHostContext=options?.services?.hostContext;return resourcesModuleInstance.api.createResourceWorkspace(options);}};
+const childApis={'organizer.resources':resourcesApi,'organizer.content':contentModuleInstance.api};
 const organizerModuleInstance=createOrganizerModule({
  signal:moduleController.signal,
  modules:{
@@ -102,6 +103,7 @@ window.harness={
  get parentStatus(){try{return organizerModuleInstance.api.getStatus();}catch(error){return {error:error?.message||String(error)}}},
  get resourcesStatus(){try{return resourcesModuleInstance.api.getStatus();}catch(error){return {error:error?.message||String(error)}}},
  get contentModuleReady(){return typeof contentModuleInstance.api.create==='function';},
+ get hostContextPassed(){return window.__tleOrganizerWorkspaceHostContext===expectedHostContext;},
  set failWorkspace(value){failWorkspaceCreation=Boolean(value);},
  closeOrganizer(){setOrganizerDrawerOpen(false);}
 };
@@ -138,6 +140,7 @@ try{
  assert.equal(await page.locator('#tle-organizer-panel').getAttribute('aria-hidden'),'false','The Organizer panel must become accessible when opened');
  assert.equal(await page.locator('#tle-organizer-resources-workspace-style').count(),1,'The Resources module must install its workspace CSS at mount');
  assert.equal(await page.evaluate(()=>window.harness.hostCaptureClicks),0,'The Organizer toggle must be handled before a host ancestor capture listener can swallow it');
+ assert.equal(await page.evaluate(()=>window.harness.hostContextPassed),true,'Core must pass the live context from SillyTavern.getContext(); the fixture must not supply an ambient context global');
  await page.evaluate(()=>window.harness.closeOrganizer());
  await page.waitForFunction(()=>!document.querySelector('#tle-organizer-panel').classList.contains('openDrawer'));
  await page.locator('#tle-organizer-entry > .tle-drawer-label').click();
