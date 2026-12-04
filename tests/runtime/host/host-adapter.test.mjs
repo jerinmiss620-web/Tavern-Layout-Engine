@@ -110,7 +110,6 @@ test('TT adapter waits for ABI 2 and quietly mounts a parked theme control then 
     async getBlob(args) { storeCalls.push(['getBlob', args]); return new Blob(); },
     async setBlob(args) { storeCalls.push(['setBlob', args]); return true; },
   };
-  dom.window.__TAURITAVERN__.__TAURITAVERN__ = undefined;
   dom.window.__TAURITAVERN__.api = { extension: { store } };
   const adapter = await createTauriTavernAdapter(dom.window, dom.window.document);
   assert.equal(adapter.id, 'tt');
@@ -124,6 +123,23 @@ test('TT adapter waits for ABI 2 and quietly mounts a parked theme control then 
   dom.window.close();
 });
 
+
+
+test('TT adapter rejects an incomplete extension storage implementation', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://tt.test/' });
+  const { context } = makeContext();
+  dom.window.SillyTavern = { getContext: () => context };
+  dom.window.fetch = async () => ({ ok: true });
+  dom.window.__TAURITAVERN__ = {
+    abiVersion: 2, ready: Promise.resolve(true),
+    api: { extension: { store: { getJson() {} } } },
+  };
+  dom.window.__TAURITAVERN_HOST__ = { kind: 'desktop' };
+  const adapter = await createTauriTavernAdapter(dom.window, dom.window.document);
+  assert.equal(adapter.getInfo().extensionStoreAvailable, false);
+  assert.throws(() => adapter.getExtensionStore(), /缺少已验证方法/);
+  dom.window.close();
+});
 
 test('TT adapter rejects an unverified parked-panel control instead of guessing a runtime API', async () => {
   const dom = new JSDOM('<!doctype html><html><body><div id="user-settings-block" data-tt-runtime-slot-id="settings-slot"></div></body></html>', { url: 'https://tt.test/' });
