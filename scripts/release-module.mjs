@@ -237,7 +237,7 @@ async function verifyRemoteManifestEntry(expectedEntry) {
     signal: AbortSignal.timeout(30000),
   });
   assert.equal(response.status, 200, 'Could not fetch the published Test module manifest.');
-  const manifest = JSON.parse(await response.text());
+  const manifest = validateTestModuleManifest(JSON.parse(await response.text()));
   assert.equal(manifest.channel, 'test', 'Remote manifest is not the Test channel.');
   const matches = manifest.modules.filter(entry => entry.id === expectedEntry.id);
   assert.equal(matches.length, 1, 'Published Test manifest must contain exactly one ' + expectedEntry.id + ' entry.');
@@ -322,9 +322,9 @@ async function prepare(moduleId, version) {
 
 async function verify(moduleId) {
   assert.match(moduleId || '', /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/, 'Usage: npm run verify:module:test -- <module-id>.');
-  const manifest = readJson(MANIFEST_PATH);
+  const manifest = validateTestModuleManifest(readJson(MANIFEST_PATH));
   const { module, manifestEntry } = resolveModule(moduleId, manifest);
-  run(process.execPath, ['scripts/test-module.mjs', moduleId]);
+  runModuleChecks(moduleId);
   await verifyRemoteManifestEntry(manifestEntry);
   await verifyRemoteModule(manifestEntry);
   console.log('Verified ' + moduleId + '@' + manifestEntry.version + ' immutable Test source: ' + manifestEntry.source_commit);

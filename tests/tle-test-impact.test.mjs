@@ -80,7 +80,7 @@ test('unregistered module sources and tests fail closed to full validation', () 
   }
 });
 
-test('Core, shared runtime, loader, workflow and release manifest changes require full validation', () => {
+test('Test manifest changes use manifest-only validation; Core, shared runtime, loader and workflow changes require full validation', () => {
   assert.equal(classifyChangedPaths(['modules/test.json'], modules).scope, 'manifest');
   assert.equal(classifyChangedPaths(['modules/test.json', 'modules/src/organizer-resources.js'], modules).scope, 'manifest');
   for (const path of [
@@ -89,9 +89,8 @@ test('Core, shared runtime, loader, workflow and release manifest changes requir
     'development/organizer/TLE.js',
     'development/core/module-kernel.js',
     'loader/module-loader.js',
+    'channels/test.json',
     '.github/workflows/tle-regression.yml',
-
-    'modules/stable-v2.json',
     'scripts/test-module.mjs',
     'development/module-test-registry.json',
     'package.json',
@@ -106,4 +105,5 @@ test('empty, invalid and unmapped changes fail closed', () => {
   assert.equal(classifyChangedPaths(['modules\\\\src\\\\organizer-resources.js'], modules).scope, 'full');
   assert.equal(classifyChangedPaths(['modules/src/organizer-resources.js', 'development/core/module-kernel.js'], modules).scope, 'full');
   assert.equal(classifyChangedPaths(['modules/src/session-mask.js'], []).scope, 'full');
+  assert.equal(classifyChangedPaths(['modules/test.json', 'development/core/module-kernel.js'], modules).scope, 'full');
 });
