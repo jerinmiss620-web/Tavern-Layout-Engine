@@ -167,6 +167,13 @@ export function createUIInfoRegistry(router) {
     if (!item.routeId) return false;
     return router.dispatch(item.routeId, payload);
   }
+  function invalidate(id = null) {
+    assertAlive();
+    const key = id == null ? null : String(id);
+    if (key !== null && !items.has(key)) return false;
+    events.emit({ type: 'invalidate', id: key });
+    return true;
+  }
   function destroy() {
     if (destroyed) return false;
     destroyed = true;
@@ -174,5 +181,5 @@ export function createUIInfoRegistry(router) {
     events.destroy();
     return true;
   }
-  return Object.freeze({ register, list, snapshot, activate, subscribe: events.subscribe, destroy });
+  return Object.freeze({ register, list, snapshot, activate, invalidate, subscribe: events.subscribe, destroy });
 }
