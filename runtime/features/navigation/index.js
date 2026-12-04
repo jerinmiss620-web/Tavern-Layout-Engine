@@ -210,6 +210,7 @@ export function createNavigationModule(context) {
       }
       button.querySelector('.tle-v3-nav-label').textContent = item.label;
       button.setAttribute('aria-label', item.label);
+      customItems.appendChild(button);
       existing.delete(item.id);
     }
     for (const stale of existing.values()) stale.remove();
