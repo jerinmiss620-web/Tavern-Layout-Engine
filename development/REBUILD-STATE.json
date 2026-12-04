@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "core-host-services-quick-ui-contract-added",
+  "phase": "core-host-services-quick-ui-contract-verified",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -42,7 +42,8 @@
     "Strengthened the schema-versioned migration registry: dry-run plans remain read-only; execution requires explicit confirmation, post-migration source/target presence checks, explicit source-retention and target-readback attestations, and a verified marker written only after those checks. No production migration is registered or executed.",
     "Separated package enabled state from lifecycle state in Core API v3; disabled packages report inactive, Core startAll respects persisted enabled state, and Package Updater now updates and restores enabled state transactionally.",
     "Core incremental CI passed 21/21 tests and built Core v0.3.377 in isolation; Loader incremental CI passed 11/11 tests including immutable Bootstrap 1.0.6 integration.",
-    "Added a permission-gated Core v3 Quick UI service with module-owned modal lifecycle, safe DOM helpers, allowlisted native select access, visible model-select discovery, adapter-only script imports, and fail-closed TT behavior; added isolated lifecycle and host-safety tests."
+    "Added a permission-gated Core v3 Quick UI service with module-owned modal lifecycle, safe DOM helpers, allowlisted native select access, visible model-select discovery, adapter-only script imports, and fail-closed TT behavior; added isolated lifecycle and host-safety tests.",
+    "Quick UI Core scope passed 45/45 tests and built Core v0.3.377 in isolation; module-scoped DOM listeners, exclusive modal lifecycle, ownership checks, host-control allowlists, adapter-only imports and TT private-runtime non-access are covered."
   ],
   "pending": [
     "Complete the remaining source-verified Core v3 host-service contracts for resource management/deletion, navigation state and settings registration; add ST/TT negative tests before porting dependent features.",
@@ -63,7 +64,7 @@
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
   "next_step": "Implement a dedicated resource-management host service for Organizer background catalogs and character chat-file deletion, using exact existing ST/TT endpoints and fresh-catalog revalidation. Keep theme deletion reload-free and keep all host API differences inside adapters.",
-  "latest_verified_commit": "3cee55b6044bd570c5ac67e2c82c542f5f200f85",
+  "latest_verified_commit": "1f87847a6ab99fedb923413c098bfab006c07cae",
   "current_rebuild_candidates": {
     "core": "0.3.377",
     "loader": "1.0.0",
