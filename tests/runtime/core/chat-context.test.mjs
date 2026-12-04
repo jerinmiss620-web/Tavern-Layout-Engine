@@ -1,0 +1,134 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { createTLECoreRuntime } from '../../../runtime/core/index.js';
+import { createSillyTavernAdapter } from '../../../runtime/core/host-adapter.js';
+
+function makeHost(dom) {
+  const handlers = new Map();
+  const source = {
+    on(type, handler) {
+      const list = handlers.get(type) || new Set();
+      list.add(handler);
+      handlers.set(type, list);
+    },
+    removeListener(type, handler) { handlers.get(type)?.delete(handler); },
+    emit(type, ...args) { for (const handler of [...(handlers.get(type) || [])]) handler(...args); },
+    count(type) { return handlers.get(type)?.size || 0; },
+  };
+  const context = {
+    getRequestHeaders: () => ({ 'X-CSRF-Token': 'test' }),
+    characterId: 0,
+    groupId: null,
+    chatId: 'chat-a',
+    characters: [{ avatar: 'alice.png', name: 'Alice' }],
+    chat: [{ mes: 'hello', is_user: true, extra: { gen_id: 'g1' } }],
+    eventSource: source,
+    eventTypes: {
+      CHAT_CHANGED: 'chat-changed',
+      CHAT_LOADED: 'chat-loaded',
+      MESSAGE_RECEIVED: 'message-received',
+    },
+    executeSlashCommandsWithOptions: async command => command,
+  };
+  dom.window.SillyTavern = { getContext: () => context };
+  dom.window.fetch = async () => ({ ok: true });
+  return { context, source, adapter: createSillyTavernAdapter(dom.window, dom.window.document) };
+}
+
+test('Chat Context is module-scoped, emits chat lifecycle and host events, then revokes on stop', async () => {
+  const dom = new JSDOM('<!doctype html><html><body><main><div id="chat"></div></main></body></html>', {
+    url: 'https://st.test/',
+  });
+  const host = makeHost(dom);
+  const stopButton = dom.window.document.createElement('button');
+  stopButton.id = 'mes_stop';
+  stopButton.style.display = 'block';
+  stopButton.getClientRects = () => [{ width: 1, height: 1 }];
+  dom.window.document.body.appendChild(stopButton);
+
+  const core = createTLECoreRuntime({
+    hostWindow: dom.window,
+    hostDocument: dom.window.document,
+    hostAdapter: host.adapter,
+    version: '0.3.377',
+  });
+  let view;
+  let active;
+  let role;
+  let generating;
+  let slashResult;
+  const lifecycle = [];
+  let messageEvents = 0;
+  core.register({
+    id: 'session.floor',
+    version: '1.0.0',
+    apiVersion: 3,
+    permissions: ['service:chat-context'],
+    async init(context) {
+      view = context.services.get('chat-context');
+      active = view.getActive();
+      role = view.getCurrentRole();
+      generating = view.isGenerating();
+      slashResult = await view.executeSlashCommand('/hide 1-2', active.chatKey);
+      view.subscribeLifecycle(event => lifecycle.push(event));
+      view.subscribeEvents(['MESSAGE_RECEIVED'], () => messageEvents++);
+    },
+  });
+
+  await core.start('session.floor');
+  assert.equal(active.chatKey, 'character:0:chat-a');
+  assert.equal(active.lastMessageId, 0);
+  assert.equal(active.chat[0].gen_id, 'g1');
+  assert.deepEqual(role, { key: 'alice.png', name: 'Alice' });
+  assert.equal(generating, true);
+  assert.equal(slashResult, '/hide 1-2');
+  assert.equal(host.source.count('chat-changed'), 1);
+  assert.equal(host.source.count('chat-loaded'), 1);
+  assert.equal(host.source.count('message-received'), 1);
+
+  host.source.emit('chat-changed');
+  host.source.emit('chat-loaded');
+  host.source.emit('message-received', { id: 1 });
+  const replacement = dom.window.document.createElement('div');
+  replacement.id = 'chat';
+  dom.window.document.getElementById('chat').replaceWith(replacement);
+  await new Promise(resolve => dom.window.setTimeout(resolve, 0));
+
+  assert.deepEqual(lifecycle.map(event => event.type), ['chat-changed', 'chat-loaded', 'chat-root-changed']);
+  assert.equal(messageEvents, 1);
+  assert.equal(lifecycle[0].chatKey, 'character:0:chat-a');
+
+  await core.stop('session.floor');
+  assert.equal(host.source.count('chat-changed'), 0);
+  assert.equal(host.source.count('chat-loaded'), 0);
+  assert.equal(host.source.count('message-received'), 0);
+  assert.throws(() => view.getActive(), /生命周期已结束|失效/);
+  host.source.emit('chat-changed');
+  host.source.emit('message-received');
+  const later = dom.window.document.createElement('div');
+  later.id = 'chat';
+  replacement.replaceWith(later);
+  await new Promise(resolve => dom.window.setTimeout(resolve, 0));
+  assert.equal(lifecycle.length, 3);
+  assert.equal(messageEvents, 1);
+
+  await core.destroy();
+  dom.window.close();
+});
+
+test('Chat Context fails closed when the host does not expose chat snapshot APIs', async () => {
+  const core = createTLECoreRuntime({ version: '0.3.377' });
+  let view;
+  core.register({
+    id: 'session.mask',
+    version: '1.0.0',
+    apiVersion: 3,
+    permissions: ['service:chat-context'],
+    init(context) { view = context.services.get('chat-context'); },
+  });
+  await core.start('session.mask');
+  assert.throws(() => view.getActive(), /不支持能力：getChatSnapshot/);
+  await core.destroy();
+});
+
