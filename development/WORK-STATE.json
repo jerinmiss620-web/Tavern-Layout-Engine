@@ -1,42 +1,42 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-04T06:02:00+08:00",
+  "updated_at": "2026-12-04T15:50:00+08:00",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "organizer-resources-20261204",
   "task": "Complete Organizer Resources migration: group persistence, resource workspace and Organizer parent module",
-  "branch": "fix/test-candidate-mask-validation-20261204",
-  "base_commit": "90676709c71a96cc991a9f33b835febb84cd9caa",
-  "recorded_at_commit": "51399a823ccf573a086a6130f56bdfd930d1532a",
-  "phase": "main-regression-test-candidate-validation-pr-open",
-  "status": "ci-pending",
-  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/114",
-  "ci": "PR #113 merged. Post-merge main run 47211952466 exposed a Stable-only comparison in Mask Hero; a subsequent fix-branch main-mode run 47212250922 exposed the same stale comparison in tle-regression.test.mjs --current. PR #114 now updates both tests and runs tle-regression, companion initialization, Core stable-equivalence and Mask Hero checks with main-branch semantics. CI pending.",
+  "branch": "feat/organizer-resources-followup-20261204",
+  "base_commit": "cb0872ca5f9a0c16280561b1a4a776f25e48c794",
+  "recorded_at_commit": "cb0872ca5f9a0c16280561b1a4a776f25e48c794",
+  "phase": "post-merge-awaiting-organizer-user-review",
+  "status": "paused-awaiting-user-feedback",
+  "pr": null,
+  "ci": "PR #114 merged into main at cb0872ca5f9a0c16280561b1a4a776f25e48c794. Post-merge push CI runs 47214478592 and 47213179617 completed successfully; Test feed is pinned to Core v0.3.372 and Test compatibility sync run 47213083403 succeeded. Remaining Organizer work is paused until the user reviews the v0.3.372 changes.",
   "completed": [
     "Merged PR #111: durable work checkpoints and resumable Test Core release workflow",
-    "Merged PR #112: background and chat-file implementation moved to Test-only organizer.resources@1.0.0",
-    "Test Core v0.3.372 pinned in channels/test.json and modules/test.json",
+    "Merged PR #112: background image catalog/deletion and chat-file page/deletion implementation moved to Test-only organizer.resources@1.0.0",
+    "Test Core v0.3.372 pinned in channels/test.json and modules/test.json; immutable Core artifact metadata recorded",
     "Test compatibility feed synchronized to the same v0.3.372 artifact",
-    "Merged PR #113: companion initialization and Core stable-equivalence tests validate active Test Core on main",
-    "PR #113 full regression, targeted main-mode checks, Test artifact verification, Stable API v2 verification and runtime-chain replay passed",
-    "PR #114 updates Mask Hero and main regression tests to validate the active Test candidate and extends main-mode CI coverage"
+    "Merged PR #113: companion initialization and Core stable-equivalence tests validate the active Test Core on main",
+    "Merged PR #114: Mask Hero and main regression tests validate the active Test candidate with main-branch semantics",
+    "PR #114 merged at main commit cb0872ca5f9a0c16280561b1a4a776f25e48c794; post-merge main CI and Test compatibility sync passed"
   ],
   "pending": [
-    "Pass PR #114 full regression and all four targeted main-mode candidate checks",
-    "Merge PR #114 and verify post-merge main CI",
+    "Collect and triage the user's feedback on Organizer behavior/UI in Test Core v0.3.372; fix confirmed issues before continuing migration",
     "Extend Resource Catalog with safe group read/write and backup/import/export APIs",
     "Move the three-pane Organizer resource workspace into organizer.resources",
     "Introduce an Organizer parent module coordinating organizer.resources and organizer.content",
     "Verify the next Test release and ST/TT acceptance before any Stable promotion"
   ],
-  "next_step": "Wait for PR #114 CI; confirm full npm test and main-mode tle-regression, companion initialization, Core stable-equivalence and Mask Hero checks. Merge only after all pass, then verify post-merge main CI.",
+  "next_step": "Wait for the user's feedback on the Organizer changes in Test Core v0.3.372; do not continue resource-group or three-pane workspace migration until the reported issues are triaged and corrected.",
   "guardrails": [
     "Stable Core 0.3.369 remains unchanged",
     "Stable Loader 0.3.9 remains unchanged",
-    "Test Loader 0.3.8 remains unchanged until a verified Test release",
+    "Test Loader 0.3.8 remains unchanged unless a verified Test release requires a change",
     "Permanent Bootstrap 1.0.6 remains the only permanent install entry and must never be replaced",
     "Background images stay out of Information Station quick-switch",
     "No group chats in character chat-file bulk deletion",
     "Do not claim full Organizer separation until group storage, workspace and parent module are migrated",
-    "No Stable promotion before Test channel and real ST/TT acceptance"
+    "No Stable promotion before Test channel and real ST/TT acceptance",
+    "Pause further Organizer UI migration until v0.3.372 feedback is triaged"
   ]
 }
