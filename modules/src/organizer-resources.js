@@ -802,7 +802,6 @@ export default function createOrganizerResourcesModule(context) {
     const ORGANIZER_GROUP_MODULES = resourceCatalog.getGroupModules();
     const quickNode = (...args) => quickUI.node(...args);
     const quickButton = (...args) => quickUI.button(...args);
-    const quickImport = (...args) => quickUI.importScript(...args);
 
     const quickGroupLabel = group => {
       const icon = typeof group?.icon === 'string' ? group.icon.trim() : '';
@@ -2405,15 +2404,11 @@ export default function createOrganizerResourcesModule(context) {
     refreshQuickHorizontalIndicators();
     void load().then(() => { if (resume?.message) { statusMessage = resume.message; render(); } });
     // Resource-name filtering and content search use separate inputs on separate tabs.
+    return Object.freeze({
+      load,
+      destroy() { workspaceRecord.dispose(); },
+    });
   }
-  const FOLD_STORAGE_KEY = 'tle.optionalFolds.v2';
-  const FOLD_LABELS = {
-    'user-theme-toggles': '界面行为设置',
-    'user-character': '角色处理',
-    'user-misc': '杂项',
-    'user-chat': '聊天/消息处理',
-    'preset-model-settings': '模型与请求选项',
-  };
   function destroy() {
     if (destroyed) return;
     destroyed = true;
