@@ -112,30 +112,32 @@ Verification:
 
 Exit criteria met for the three pilot modules. This phase does not yet provide changed-path selection in CI; that is Phase 2.
 
-### Phase 2 — Make CI select tests from the real change impact
+### Phase 2 — Select CI tests from the real change impact
 
-Deliverables:
-- A deterministic classifier for changed files and a dependency-closure resolver based on the module registry.
-- CI jobs for:
-  1. **Module-only changes:** focused module tests + declared dependent/contract tests + relevant browser tests.
-  2. **Shared service/API contract changes:** all registered consumer contract tests and affected module tests.
-  3. **Core, Module Kernel, Module Loader, global host adapter or unknown changes:** full regression.
-  4. **Release/Stable promotion:** full regression, manifest validation, immutable artifact byte verification and runtime update-chain replay.
-- A test matrix proving the classifier behaves correctly.
-- Retain broad full-suite validation for release/Stable promotion and an appropriate periodic/mainline safety net.
+**Status: impact classifier and Actions selection implemented in PR #123; full CI passed on exact head. Browser-suite integration remains gated on PR #120's fixture.**
 
-Required classification tests:
-- Single module source change.
-- Shared service contract change.
-- Core/runtime change.
-- Loader/manifest/release change.
-- Unknown/unmapped file change.
+Deliverables completed:
+- Added `scripts/test-impact.mjs`, using the validated module test registry.
+- Registered module source and module/contract test paths map to their owning modules.
+- Shared contract test paths select every registered consumer.
+- Documentation/checkpoint-only changes receive `docs` scope and skip code tests.
+- Core, Module Kernel, Module Loader, host adapters, release manifests, CI/test tooling, unregistered tests and unknown paths fail closed to `full`.
+- Pull requests run only affected registered module suites when every changed code/test path is mapped.
+- `main`, `release/**`, `fix/**` pushes and manual workflow dispatch retain full regression. Feature branch pushes no longer duplicate the PR workflow.
+- Remote Test/Stable artifact verification and clean-main baseline checks remain attached to full validation only.
 
-Exit criteria:
-- The first case does not run unrelated module suites.
-- Shared contract changes run every declared consumer test.
-- Core/Loader/release and unknown changes widen to full validation.
-- No path-filter configuration can silently convert an unknown change into a narrow test run.
+Classifier tests cover module source/test changes, shared consumers, docs-only, docs+module, unknown modules/tests, Core, Loader, workflows, manifests, empty changes and invalid paths.
+
+Verification:
+- PR #123 exact head: `0386801db737f32b14930f1fcf7a332ef4258f9b`.
+- Full CI passed: [run 47357510387](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47357510387).
+- The PR itself correctly classified as full because it changes the workflow, module registry, test tooling, package metadata and unregistered infrastructure tests. The CI log lists each full-scope path.
+- A real module-only PR is still required to exercise the Actions module-only branch end-to-end.
+
+Deferred browser gate:
+- The current `main` branch does not contain `tests/fixtures/st-public`, which is added on Draft PR #120 alongside the Organizer Chromium harness.
+- Do not claim Organizer browser acceptance or add a broken browser command before that fixture is accepted/integrated.
+- After PR #120 is accepted, register the relevant Organizer browser suite and run it only for affected Organizer module changes.
 
 ### Phase 3 — Add an independent Test module release pipeline
 
@@ -286,8 +288,10 @@ The checkpoint is a recovery aid, not a claim that network or chat interruptions
 
 ## 8. Current status and next action
 
-**Current status:** Phase 0 baseline review completed. Phase 1 module test registry and focused runner are implemented in PR #123 and pass exact-head CI. PR #123 remains Draft and unmerged.
+**Current status:** Phase 0 baseline review, Phase 1 focused module runner, and the core Phase 2 changed-path classifier/selective Actions logic are implemented in Draft PR #123. Exact-head CI [47357510387](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47357510387) passed on `0386801db737f32b14930f1fcf7a332ef4258f9b`.
+
+**Remaining Phase 2 validation:** a real module-only PR must exercise the selective Actions branch. Organizer Chromium tests must be attached after PR #120's `tests/fixtures/st-public` fixture is accepted/integrated. PR #123 itself correctly ran full validation because it changes CI and test infrastructure.
 
 **PR #120:** remains Draft and unmerged. Latest verified head is `21d08d83673d52a5838b6fd774f13a7cb7abdd57`; Actions run [47338647167](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47338647167) passed on that exact head. This is CI evidence only; ST/TT acceptance is still separate.
 
-**Single next action:** implement Phase 2's changed-path impact classifier and selective CI. Pure module changes should run only registered affected module/contract tests; Core, Kernel, Loader, shared contracts, release files and unknown paths must widen to full regression. Test the classifier independently before wiring it into GitHub Actions.
+**Single next action:** implement Phase 3's independent Test module release pipeline. It must update only the selected module's immutable source pin and `modules/test.json`, without rebuilding or versioning Core, changing Loader, or touching Bootstrap.
