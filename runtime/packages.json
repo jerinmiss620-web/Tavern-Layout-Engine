@@ -22,6 +22,14 @@
       "root": "runtime/features/organizer",
       "entry": "runtime/features/organizer/index.js",
       "dependencies": []
+    },
+    {
+      "id": "loader",
+      "version": "1.0.0",
+      "root": "runtime/loader",
+      "entry": "runtime/loader/entry.js",
+      "format": "iife",
+      "dependencies": []
     }
   ]
 }
