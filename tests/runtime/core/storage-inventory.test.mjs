@@ -31,7 +31,7 @@ test('Core storage inventory reports only allowlisted metadata and reads Indexed
     url: 'https://tavern.test/', pretendToBeVisual: true,
   });
   const win = dom.window;
-  win.indexedDB = new IDBFactory();
+  Object.defineProperty(win, 'indexedDB', { configurable: true, value: new IDBFactory() });
   win.SillyTavern = { getContext: () => ({ getRequestHeaders: () => ({}) }) };
 
   win.localStorage.setItem('tle.companion.v1', 'PRIVATE_COMPANION_VALUE');
@@ -133,7 +133,7 @@ test('inventory does not open IndexedDB when safe database enumeration is unavai
     url: 'https://tavern.test/', pretendToBeVisual: true,
   });
   const hostWindow = dom.window;
-  hostWindow.indexedDB = { open() { opens++; throw new Error('open must not be called'); } };
+  Object.defineProperty(hostWindow, 'indexedDB', { configurable: true, value: { open() { opens++; throw new Error('open must not be called'); } } });
   const core = createTLECoreRuntime({ hostWindow, hostDocument: hostWindow.document, version: '0.3.377' });
   let inventory;
   core.register({
