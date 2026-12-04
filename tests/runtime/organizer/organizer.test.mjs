@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
-import { deleteThemes } from '../../../runtime/features/organizer/index.js';
+import { createOrganizerWorkspace, deleteThemes } from '../../../runtime/features/organizer/index.js';
+import { createTLECoreRuntime } from '../../../runtime/core/index.js';
 
 function makeHarness(options = {}) {
   const dom = new JSDOM('<!doctype html><body><select id="theme"><option value="">Default</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select></body>');
@@ -37,6 +38,77 @@ function makeHarness(options = {}) {
     get active() { return active; }, get saves() { return saves; },
   };
 }
+
+test('Organizer workspace acquires exclusive ownership and makes navigation and quick-switch inert', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { pretendToBeVisual: true });
+  const core = createTLECoreRuntime({
+    hostWindow: dom.window, hostDocument: dom.window.document, version: '0.1.0',
+  });
+  let router;
+  let workspace;
+  let clickCount = 0;
+
+  core.register({
+    id: 'navigation', version: '1.0.0', apiVersion: 3, enabledByDefault: true,
+    permissions: ['service:ui-root', 'service:ui-surface'],
+    init(context) {
+      const uiRoot = context.services.get('ui-root');
+      const surfaces = context.services.get('ui-surface');
+      const rail = uiRoot.createElement('nav');
+      const navButton = uiRoot.createElement('button');
+      navButton.addEventListener('click', () => clickCount++);
+      rail.appendChild(navButton);
+      const info = uiRoot.createElement('aside');
+      const quick = uiRoot.createElement('button');
+      quick.addEventListener('click', () => clickCount++);
+      info.appendChild(quick);
+      const unmountRail = uiRoot.mount('navigation', rail);
+      const unmountInfo = uiRoot.mount('information-station', info);
+      const unregisterRail = surfaces.register('navigation', rail);
+      const unregisterInfo = surfaces.register('information-station', info);
+      const unregisterQuick = surfaces.register('quick-switch', quick);
+      context.onDispose(unregisterQuick);
+      context.onDispose(unregisterInfo);
+      context.onDispose(unregisterRail);
+      context.onDispose(unmountInfo);
+      context.onDispose(unmountRail);
+    },
+  });
+
+  core.register({
+    id: 'organizer', version: '1.0.0', apiVersion: 3, enabledByDefault: true,
+    permissions: ['service:ui-root', 'service:ui-surface', 'service:ui-router'],
+    init(context) {
+      const uiRoot = context.services.get('ui-root');
+      const surfaceCoordinator = context.services.get('ui-surface');
+      router = context.services.get('ui-router');
+      const panel = uiRoot.createElement('main');
+      panel.hidden = true;
+      workspace = createOrganizerWorkspace({ uiRoot, surfaceCoordinator, router, element: panel });
+      context.onDispose(workspace.dispose);
+    },
+  });
+
+  const started = await core.startAll();
+  assert.deepEqual(started.map(item => item.status), ['fulfilled', 'fulfilled']);
+  router.dispatch('organizer');
+  assert.equal(workspace.isOpen, true);
+  assert.equal(workspace.element.hidden, false);
+  assert.equal(dom.window.document.querySelector('[data-tle-slot="navigation"] nav').hidden, true);
+  assert.equal(dom.window.document.querySelector('[data-tle-slot="information-station"] aside').hidden, true);
+  const navButton = dom.window.document.querySelector('[data-tle-slot="navigation"] button');
+  const quickButton = dom.window.document.querySelector('[data-tle-slot="information-station"] button');
+  navButton.click();
+  quickButton.click();
+  assert.equal(clickCount, 0, 'navigation and quick-switch handlers must not fire while Organizer owns the surface');
+  assert.equal(workspace.close(), true);
+  assert.equal(workspace.isOpen, false);
+  assert.equal(dom.window.document.querySelector('[data-tle-slot="navigation"] nav').hidden, false);
+  assert.equal(dom.window.document.querySelector('[data-tle-slot="information-station"] aside').hidden, false);
+  await core.destroy();
+  assert.equal(dom.window.document.querySelector('#tle-v3-root'), null);
+  dom.window.close();
+});
 
 test('deleting a non-active UI theme refreshes the catalog without a page reload', async () => {
   const h = makeHarness({ active: 'A' });
