@@ -269,12 +269,25 @@ export function createLoaderRuntime(options = {}) {
     } finally { scriptWindow.URL.revokeObjectURL(url); }
   }
   async function waitForCore(expectedVersion) {
-    const current = currentCore();
-    if (current?.ready && typeof current.ready.then === 'function') await current.ready;
-    if (!isHealthy(currentCore(), expectedVersion)) {
-      throw new Error('Core v' + expectedVersion + ' 已执行，但 Bootstrap 要求的 Core 健康契约未通过。');
+    const deadline = Date.now() + Number(options.coreReadyTimeout || 15000);
+    let lastError = null;
+    while (Date.now() < deadline) {
+      assertOpen();
+      const current = currentCore();
+      if (current?.ready && typeof current.ready.then === 'function') {
+        try {
+          await Promise.race([
+            current.ready,
+            new Promise(resolve => setTimer(resolve, 30)),
+          ]);
+        } catch (error) { lastError = error; }
+      }
+      const ready = currentCore();
+      if (isHealthy(ready, expectedVersion)) return ready;
+      await new Promise(resolve => setTimer(resolve, 30));
     }
-    return currentCore();
+    throw new Error('等待 Core v' + expectedVersion + ' 健康启动超时。' +
+      (lastError ? ' 最近错误：' + (lastError.message || lastError) : ''));
   }
   async function loadRecord(record, loadOptions = {}) {
     if (closed || installing || busy) return false;
