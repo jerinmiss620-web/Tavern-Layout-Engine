@@ -77,20 +77,22 @@ test('Organizer workspace acquires exclusive ownership and makes navigation and 
 
   core.register({
     id: 'organizer', version: '1.0.0', apiVersion: 3, enabledByDefault: true,
-    permissions: ['service:ui-root', 'service:ui-surface', 'service:ui-router'],
+    permissions: ['service:ui-root', 'service:ui-surface', 'service:ui-router', 'service:ui-navigation'],
     init(context) {
       const uiRoot = context.services.get('ui-root');
       const surfaceCoordinator = context.services.get('ui-surface');
       router = context.services.get('ui-router');
+      const navigationRegistry = context.services.get('ui-navigation');
       const panel = uiRoot.createElement('main');
       panel.hidden = true;
-      workspace = createOrganizerWorkspace({ uiRoot, surfaceCoordinator, router, element: panel });
+      workspace = createOrganizerWorkspace({ uiRoot, surfaceCoordinator, router, navigationRegistry, element: panel });
       context.onDispose(workspace.dispose);
     },
   });
 
   const started = await core.startAll();
   assert.deepEqual(started.map(item => item.status), ['fulfilled', 'fulfilled']);
+  const navigationRegistry = core;
   router.dispatch('organizer');
   assert.equal(workspace.isOpen, true);
   assert.equal(workspace.element.hidden, false);
