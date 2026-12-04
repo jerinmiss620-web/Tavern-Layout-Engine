@@ -8,7 +8,7 @@
 - PR #113 and PR #114 are merged. PR #114 merge commit: `cb0872ca5f9a0c16280561b1a4a776f25e48c794`; post-merge main CI runs `47214478592` and `47213179617` passed. Test compatibility sync run `47213083403` passed.
 - Test Core `v0.3.372` is the current Test candidate. Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.8`, and Permanent Bootstrap `1.0.6` remain unchanged.
 - Remaining Core-owned Organizer work: resource-group read/write and backup/import/export APIs; migration of the three-pane resource workspace; an Organizer parent module coordinating `organizer.resources` and `organizer.content`.
-- **Unique next step:** collect and triage the user's v0.3.372 Organizer feedback. Do not continue the group/workspace migration until those issues are corrected and verified.
+- **Unique next step:** collect and classify the user's v0.3.372 feedback by data safety, already-extracted module ownership, Core-owned group/workspace overlap, UI polish, or unrelated scope. Only data-safety defects or defects in the already-extracted module block the next migration unit. Fix Core-owned group/workspace issues once, in the destination module, rather than patching Core and repeating the work.
 - Do not claim full Organizer separation until all three remaining items are complete.
 
 The machine-readable active task record is `development/WORK-STATE.json`. The historical notes below remain useful context, but the JSON checkpoint is the authoritative source for the current branch, base SHA, recorded source SHA, phase, CI, completed work, pending work and the one next step.
