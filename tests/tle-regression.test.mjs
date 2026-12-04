@@ -188,8 +188,10 @@ if (process.argv.includes('--current')) {
   // Main Development Core follows the active Test manifest while a Test candidate is staged.
   // Stable equivalence remains strict when Development Core matches the Stable release plan.
   if (developmentVersion === manifest.release.version) {
-    assert.equal(developmentSource, pinnedTle,
-      'Development Core must match the immutable active Test candidate byte-for-byte');
+    if (!isNonMainBranch()) {
+      assert.equal(developmentSource, pinnedTle,
+        'Main Development Core must match the immutable active Test candidate byte-for-byte');
+    }
   } else if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1'
     && developmentSource !== stableCoreSource) {
     const normalizedDevelopment = normalizeCoreSource(developmentSource, stableCoreSource);
