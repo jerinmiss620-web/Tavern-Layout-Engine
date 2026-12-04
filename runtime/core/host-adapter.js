@@ -227,6 +227,17 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
       const context = adapter.getContext();
       return context.powerUserSettings || hostWindow.power_user || hostWindow.powerUserSettings || null;
     },
+    importHostModule(path) {
+      return importHostScript(hostWindow, path);
+    },
+    getThumbnailUrl(type, file, context = null) {
+      try {
+        const hostContext = context || adapter.getContext();
+        const helper = hostContext?.getThumbnailUrl || hostWindow.getThumbnailUrl;
+        return typeof helper === 'function' && file ? String(helper(type, file) || '') : '';
+      } catch { return ''; }
+    },
+
     getExtensionStore() {
       if (id !== 'tt') {
         const error = new Error('[TLE Host Adapter ' + id + '] TT 扩展存储仅适用于 TT 宿主。');
