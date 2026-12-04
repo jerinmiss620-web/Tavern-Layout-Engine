@@ -113,7 +113,7 @@ test('Organizer workspace acquires exclusive ownership and makes navigation and 
 test('deleting a non-active UI theme refreshes the catalog without a page reload', async () => {
   const h = makeHarness({ active: 'A' });
   const result = await deleteThemes(h.host, [{ key: JSON.stringify(['themes', 'B']), value: 'B' }]);
-  assert.deepEqual(result.successfulKeys, ['theme:B']);
+  assert.deepEqual(result.successfulKeys, [JSON.stringify(['themes', 'B'])]);
   assert.equal(result.failed, 0);
   assert.equal(result.requiresReload, false);
   assert.equal(h.requests.length, 1);
@@ -127,7 +127,7 @@ test('deleting a non-active UI theme refreshes the catalog without a page reload
 test('deleting the active theme selects the next available theme through the native change event', async () => {
   const h = makeHarness({ active: 'A' });
   const result = await deleteThemes(h.host, [{ key: JSON.stringify(['themes', 'A']), value: 'A' }]);
-  assert.deepEqual(result.successfulKeys, ['theme:A']);
+  assert.deepEqual(result.successfulKeys, [JSON.stringify(['themes', 'A'])]);
   assert.equal(h.active, 'B');
   assert.deepEqual(h.events, ['B']);
   assert.equal(result.requiresReload, false);
@@ -137,8 +137,8 @@ test('deleting the active theme selects the next available theme through the nat
 test('deleting the active theme without a fallback clears the native preference and saves settings', async () => {
   const h = makeHarness({ active: 'A' });
   h.select.querySelectorAll('option').forEach(option => { if (option.value !== 'A') option.remove(); });
-  const result = await deleteThemes(h.host, [{ key: 'theme:A', value: 'A' }]);
-  assert.deepEqual(result.successfulKeys, ['theme:A']);
+  const result = await deleteThemes(h.host, [{ key: JSON.stringify(['themes', 'A']), value: 'A' }]);
+  assert.deepEqual(result.successfulKeys, [JSON.stringify(['themes', 'A'])]);
   assert.equal(h.powerUser.theme, undefined);
   assert.equal(h.saves, 1);
   assert.equal(result.requiresReload, false);
@@ -149,7 +149,7 @@ test('stale selections are skipped and failed native requests are not reported a
   const h = makeHarness({ active: 'A', fail: 'B' });
   h.deleted.add('C');
   const result = await deleteThemes(h.host, [
-    { key: 'theme:B', value: 'B' }, { key: JSON.stringify(['themes', 'C']), value: 'C' }, { key: JSON.stringify(['themes', 'Missing']), value: 'Missing' },
+    { key: JSON.stringify(['themes', 'B']), value: 'B' }, { key: JSON.stringify(['themes', 'C']), value: 'C' }, { key: JSON.stringify(['themes', 'Missing']), value: 'Missing' },
   ]);
   assert.deepEqual(result.successfulKeys, []);
   assert.equal(result.failed, 1);
@@ -162,7 +162,7 @@ test('an aborted operation stops before making a native delete request', async (
   const h = makeHarness();
   const controller = new AbortController();
   controller.abort();
-  await assert.rejects(deleteThemes(h.host, [{ key: 'theme:A', value: 'A' }], { signal: controller.signal }),
+  await assert.rejects(deleteThemes(h.host, [{ key: JSON.stringify(['themes', 'A']), value: 'A' }], { signal: controller.signal }),
     error => error.name === 'AbortError');
   assert.equal(h.requests.length, 0);
   h.dom.window.close();
