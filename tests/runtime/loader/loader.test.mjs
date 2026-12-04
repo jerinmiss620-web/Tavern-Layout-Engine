@@ -52,6 +52,10 @@ function makeLoader(options = {}) {
     runScripts: 'outside-only',
   });
   const window = dom.window;
+  window.SillyTavern = {
+    getContext: () => ({ getRequestHeaders: () => ({ 'X-CSRF-Token': 'test-token' }) }),
+  };
+  window.fetch = async () => ({ ok: true, async json() { return {}; } });
   const cache = options.cache || makeCache();
   const calls = [];
   const fetch = async url => {
@@ -132,7 +136,8 @@ test('Loader installs the actual Core IIFE and verifies the immutable Bootstrap 
   assert.equal(core.hostWindow, h.window);
   assert.equal(core.hostDocument, h.window.document);
   assert.equal(core.remoteLoaderManaged, true);
-  assert.ok(h.window.document.querySelector('#tle-v3-root'));
+  assert.ok(h.window.document.querySelector('#tle-v3-root-0-1-0'));
+  assert.equal(h.window.document.querySelector('#tle-v3-root-0-1-0').hidden, false);
   assert.equal((await h.cache.read('lkg')).version, VERSION);
   assert.equal(h.loader.getInfo().currentVersion, VERSION);
   h.loader.destroy();
