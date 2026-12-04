@@ -40,7 +40,7 @@ const quickThemeItems=()=>catalog.theme||[],withQuickThemeControl=()=>false,getC
 const executeTLESlashCommand=async()=>true,convertThemeManagerGroups=()=>data,readThemeManagerLocalGroups=()=>null;
 const powerUserModule={},getWorldInfoCatalogMeta=()=>worldInfoCatalogMeta;
 const quickAvatarNode=()=>document.createElement('img'),saveQuickGroups=()=>{},queueChatShortcutRefresh=()=>{};
-const closeQuickPanel=()=>{const closing=quickPanel;quickPanel=null;if(closing&&!closing.abort.signal.aborted)closing.abort.abort();};
+
 window.SillyTavern={getContext:()=>({getRequestHeaders:()=>({'Content-Type':'application/json'}),accountStorage:localStorage,characters:[]})};
 
 ${contentModuleSource}
@@ -67,6 +67,7 @@ const closeMobileNativeDrawers=()=>{};
 ${bundle}
 ${slice('  function quickNode(','  function cleanQuickGroupList')}
 ${slice('  function quickScrollList(','  async function openQuickPicker')}
+${slice('  function closeQuickPanel(','  function makeQuickPanel(')}
 ${slice('  function createStyle()','  const NAV_LABELS_STORAGE_KEY')}
 ${slice('  function syncOrganizerIconState(','  function setOrganizerDrawerOpen')}
 ${slice('  function setOrganizerDrawerOpen(','  function setPanelOpen(')}
