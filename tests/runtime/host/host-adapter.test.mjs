@@ -46,7 +46,7 @@ function installThemeSelect(document, values = ['Vanilla', 'Cloudy']) {
   return select;
 }
 
-test('ST adapter exposes the verified context, same-origin API and event contracts', () => {
+test('ST adapter exposes the verified context, same-origin API and event contracts', async () => {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
   const { context, source } = makeContext();
   dom.window.SillyTavern = { getContext: () => context };
