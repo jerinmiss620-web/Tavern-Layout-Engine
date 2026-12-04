@@ -46,7 +46,7 @@ test('Organizer workspace deletes a UI theme through the native API and switches
   };
 
   const core = createTLECoreRuntime({
-    hostWindow: win, hostDocument: win.document, hostAdapter: host, version: '0.1.0',
+    hostWindow: win, hostDocument: win.document, hostAdapter: host, version: '0.3.377',
   });
   let navigation;
   core.register(organizerDefinition);
