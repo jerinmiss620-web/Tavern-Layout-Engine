@@ -23,8 +23,7 @@ function makeHarness(options = {}) {
     getRequestHeaders() { return { 'X-Test': '1' }; },
     withThemeControl(action) { return action(select); },
     getActiveTheme() { return active; },
-    getPowerUserSettings() { return powerUser; },
-    saveSettingsDebounced() { saves++; },
+    resetActiveTheme() { powerUser.theme = undefined; saves++; },
     async fetch(url, init) {
       requests.push({ url, init });
       if (options.fail === JSON.parse(init.body).name) return { ok: false };
