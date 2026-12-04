@@ -169,7 +169,7 @@ test('Quick UI exposes only allowlisted native selects and visible model selects
   try {
     await core.startAll();
     const quickUI = getQuickUI();
-    assert.equal(quickUI.select('connection_profiles')?.value, '');
+    assert.equal(quickUI.select('connection_profiles')?.value, 'profile-a');
     assert.equal(quickUI.select('private-select'), null);
     assert.deepEqual(quickUI.modelSelects().map(item => item.id), ['model_openai']);
   } finally {
