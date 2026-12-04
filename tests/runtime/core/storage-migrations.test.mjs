@@ -45,8 +45,13 @@ test('migration plan is read-only and an explicitly confirmed migration verifies
     },
     verify() {
       verifyCalls++;
-      return storage.getItem('tle.module.session.shortcuts.settings.v1.config') ===
-        storage.getItem('legacy.shortcut.config');
+      const source = storage.getItem('legacy.shortcut.config');
+      const target = storage.getItem('tle.module.session.shortcuts.settings.v1.config');
+      return {
+        verified: target === source,
+        sourceRetained: source !== null,
+        targetReadBack: target === source,
+      };
     },
   });
 
@@ -89,8 +94,13 @@ test('failed verification leaves the original source and migration marker untouc
       return true;
     },
     verify() {
-      return allowVerification &&
-        storage.getItem('new.mask.plans') === storage.getItem('legacy.mask.plans');
+      const source = storage.getItem('legacy.mask.plans');
+      const target = storage.getItem('new.mask.plans');
+      return {
+        verified: allowVerification && target === source,
+        sourceRetained: source !== null,
+        targetReadBack: target === source,
+      };
     },
   });
 
@@ -132,6 +142,73 @@ test('migration conflicts and corrupt markers fail closed; absent sources are no
   const empty = await registry.run('empty', { confirm: true });
   assert.equal(empty.status, 'not-needed');
   assert.equal(storage.getItem('tle.storageMigration.v1.empty'), null);
+  registry.destroy();
+});
+
+
+test('migration completion requires explicit source-retention and destination-readback attestations', async () => {
+  const storage = makeStorage({ 'legacy.gallery.settings': '{"columns":3}' });
+  const registry = createStorageMigrationRegistry({ storage });
+  registry.register({
+    id: 'gallery.home',
+    version: '1.0.0',
+    inspect() {
+      return {
+        sourcePresent: storage.getItem('legacy.gallery.settings') !== null,
+        targetPresent: storage.getItem('tle.v3.module.gallery.home.settings.v1.settings') !== null,
+      };
+    },
+    migrate() {
+      storage.setItem(
+        'tle.v3.module.gallery.home.settings.v1.settings',
+        storage.getItem('legacy.gallery.settings'),
+      );
+    },
+    verify() {
+      return {
+        verified: true,
+        sourceRetained: false,
+        targetReadBack: true,
+      };
+    },
+  });
+
+  await assert.rejects(
+    () => registry.run('gallery.home', { confirm: true }),
+    /明确通过目标读回校验并确认原始数据保留/,
+  );
+  assert.equal(storage.getItem('legacy.gallery.settings'), '{"columns":3}');
+  assert.equal(storage.getItem('tle.v3.module.gallery.home.settings.v1.settings'), '{"columns":3}');
+  assert.equal(storage.getItem('tle.storageMigration.v1.gallery.home'), null);
+  registry.destroy();
+});
+
+test('migration refuses completion if a post-migration inspection cannot see the original source', async () => {
+  const storage = makeStorage({ 'legacy.fade.enabled': 'true' });
+  const registry = createStorageMigrationRegistry({ storage });
+  registry.register({
+    id: 'chat.fade',
+    version: '1.0.0',
+    inspect({ phase }) {
+      return {
+        sourcePresent: phase === 'post-migration' ? false : storage.getItem('legacy.fade.enabled') !== null,
+        targetPresent: storage.getItem('tle.v3.module.chat.fade.settings.v1.enabled') !== null,
+      };
+    },
+    migrate() {
+      storage.setItem('tle.v3.module.chat.fade.settings.v1.enabled', 'true');
+    },
+    verify() {
+      return { verified: true, sourceRetained: true, targetReadBack: true };
+    },
+  });
+
+  await assert.rejects(
+    () => registry.run('chat.fade', { confirm: true }),
+    /迁移后原始数据不可见/,
+  );
+  assert.equal(storage.getItem('legacy.fade.enabled'), 'true');
+  assert.equal(storage.getItem('tle.storageMigration.v1.chat.fade'), null);
   registry.destroy();
 });
 
