@@ -1,0 +1,192 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash, webcrypto } from 'node:crypto';
+import { JSDOM } from 'jsdom';
+import { IDBFactory } from 'fake-indexeddb';
+import { createTLECoreRuntime } from '../../../runtime/core/index.js';
+import { createPackageUpdater } from '../../../runtime/core/package-updater.js';
+
+const COMMIT = 'c'.repeat(40);
+function makeRecord(id, version, source, options = {}) {
+  const path = 'runtime/packages/' + id + '/v' + version + '/TLE-' + id + '.js';
+  return {
+    id, name: options.name || '演示模块', version, api_version: 3,
+    settings_schema_version: 1, enabled_by_default: options.enabledByDefault !== false,
+    permissions: [], global_name: 'TLEPackages.' + id,
+    source_path: path, source_commit: COMMIT,
+    source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + COMMIT + '/' + path,
+    sha256: options.sha256 || createHash('sha256').update(source, 'utf8').digest('hex'),
+    size_bytes: Buffer.byteLength(source, 'utf8'),
+    dependencies: [],
+  };
+}
+function makeManifest(records, version = '1.0.0') {
+  return {
+    schema_version: 1, project: 'Tavern Layout Engine', api_version: 3,
+    version, channel: 'test', packages: records,
+  };
+}
+function makeDefinition(record, fail = false) {
+  return {
+    id: record.id, name: record.name, version: record.version, apiVersion: 3,
+    settingsSchemaVersion: record.settings_schema_version,
+    enabledByDefault: record.enabled_by_default,
+    permissions: record.permissions,
+    init() {
+      if (fail) throw new Error('simulated package startup failure');
+      return () => {};
+    },
+  };
+}
+function makeHarness(indexedDB, executeOptions = {}) {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  Object.defineProperty(win, 'indexedDB', { configurable: true, value: indexedDB });
+  Object.defineProperty(win, 'crypto', { configurable: true, value: webcrypto });
+  win.TextEncoder = TextEncoder;
+  const core = createTLECoreRuntime({
+    hostWindow: win, hostDocument: win.document, version: '0.3.377',
+  });
+  const sourceByUrl = new Map();
+  const executeSource = async (record, source) => {
+    if (executeOptions.failVersions?.has(record.version)) throw new Error('simulated script execution failure');
+    const module = { definition: makeDefinition(record, executeOptions.failInitVersions?.has(record.version)) };
+    win.TLEPackages ||= {};
+    win.TLEPackages[record.id] = module;
+    return module;
+  };
+  const updater = createPackageUpdater({
+    hostWindow: win, hostDocument: win.document, channel: 'test',
+    fetcher: async url => {
+      const source = sourceByUrl.get(String(url)) ?? sourceByUrl.get(new URL(String(url)).pathname);
+      if (source === undefined) return { ok: false, status: 404, async text() { return ''; } };
+      return { ok: true, status: 200, async text() { return source; } };
+    },
+    executeSource,
+  });
+  core.setPackageUpdater(updater);
+  return { dom, win, core, updater, sourceByUrl };
+}
+function addSource(harness, record, source) {
+  harness.sourceByUrl.set(record.source_url, source);
+  harness.sourceByUrl.set('/' + record.source_path, source);
+}
+
+test('package updater installs, toggles, rolls back a failed update, and restores the previous LKG offline', async () => {
+  const indexedDB = new IDBFactory();
+  const harness = makeHarness(indexedDB);
+  const v1Source = 'demo-package-v1';
+  const v1 = makeRecord('demo', '1.0.0', v1Source);
+  addSource(harness, v1, v1Source);
+
+  const first = await harness.core.updatePackages(makeManifest([v1]));
+  assert.deepEqual(first.updated, [{ id: 'demo', version: '1.0.0' }]);
+  assert.equal(harness.core.getStatus('demo').status, 'active');
+
+  const disabled = await harness.core.setPackageEnabled('demo', false);
+  assert.equal(disabled.enabled, false);
+  assert.equal(harness.core.getStatus('demo').status, 'inactive');
+  const enabled = await harness.core.setPackageEnabled('demo', true);
+  assert.equal(enabled.enabled, true);
+  assert.equal(harness.core.getStatus('demo').status, 'active');
+
+  const v11Source = 'demo-package-v1.1-broken';
+  const v11 = makeRecord('demo', '1.1.0', v11Source);
+  addSource(harness, v11, v11Source);
+  harness.updater.destroy();
+  const failingUpdater = createPackageUpdater({
+    hostWindow: harness.win, hostDocument: harness.win.document, channel: 'test',
+    cache: undefined,
+    fetcher: async url => {
+      const source = harness.sourceByUrl.get(String(url)) ?? harness.sourceByUrl.get(new URL(String(url)).pathname);
+      return source === undefined ? { ok: false, status: 404, async text() { return ''; } }
+        : { ok: true, status: 200, async text() { return source; } };
+    },
+    executeSource: async (record, source) => {
+      harness.win.TLEPackages ||= {};
+      harness.win.TLEPackages.demo = { definition: makeDefinition(record, record.version === '1.1.0') };
+      return harness.win.TLEPackages.demo;
+    },
+  });
+  harness.core.setPackageUpdater(failingUpdater);
+  const failed = await harness.core.updatePackages(makeManifest([v11], '1.1.0'));
+  assert.equal(failed.failed.length, 1);
+  assert.equal(harness.core.getStatus('demo').version, '1.0.0');
+  assert.equal(harness.core.getStatus('demo').status, 'active');
+
+  const v12Source = 'demo-package-v1.2';
+  const v12 = makeRecord('demo', '1.2.0', v12Source);
+  addSource(harness, v12, v12Source);
+  // A new updater instance uses the same Core-owned IndexedDB cache.
+  failingUpdater.destroy();
+  const updaterV12 = createPackageUpdater({
+    hostWindow: harness.win, hostDocument: harness.win.document, channel: 'test',
+    fetcher: async url => {
+      const source = harness.sourceByUrl.get(String(url)) ?? harness.sourceByUrl.get(new URL(String(url)).pathname);
+      return source === undefined ? { ok: false, status: 404, async text() { return ''; } }
+        : { ok: true, status: 200, async text() { return source; } };
+    },
+    executeSource: async (record, source) => {
+      harness.win.TLEPackages ||= {};
+      harness.win.TLEPackages.demo = { definition: makeDefinition(record) };
+      return harness.win.TLEPackages.demo;
+    },
+  });
+  harness.core.setPackageUpdater(updaterV12);
+  const upgraded = await harness.core.updatePackages(makeManifest([v12], '1.2.0'));
+  assert.deepEqual(upgraded.updated, [{ id: 'demo', version: '1.2.0' }]);
+  assert.equal(harness.core.getStatus('demo').version, '1.2.0');
+
+  await harness.core.destroy();
+  harness.dom.window.close();
+
+  const restored = makeHarness(indexedDB, { failVersions: new Set(['1.2.0']) });
+  const restoreReport = await restored.core.restorePackages();
+  assert.deepEqual(restoreReport.rolledBack, [{ id: 'demo', from: '1.2.0', to: '1.0.0' }]);
+  assert.equal(restored.core.getStatus('demo').version, '1.0.0');
+  assert.equal(restored.core.getStatus('demo').status, 'active');
+  const disabledAfterRestore = await restored.core.setPackageEnabled('demo', false);
+  assert.equal(disabledAfterRestore.enabled, false);
+  assert.equal(restored.core.getStatus('demo').status, 'inactive');
+  await restored.core.destroy();
+  restored.dom.window.close();
+});
+
+test('package updater rejects invalid manifests and hash mismatches before registering code', async () => {
+  const harness = makeHarness(new IDBFactory());
+  const source = 'tampered-package';
+  const invalid = makeRecord('tampered', '1.0.0', source, { sha256: '0'.repeat(64) });
+  addSource(harness, invalid, source);
+
+  await assert.rejects(() => harness.core.updatePackages(makeManifest([
+    { ...invalid, dependencies: ['another-package'] },
+  ])), /cannot declare dependencies/);
+  const report = await harness.core.updatePackages(makeManifest([invalid]));
+  assert.equal(report.failed.length, 1);
+  assert.equal(harness.core.getStatus('tampered'), null);
+  await harness.core.destroy();
+  harness.dom.window.close();
+});
+
+test('unlisted installed packages are retained and reported, not silently removed', async () => {
+  const harness = makeHarness(new IDBFactory());
+  const manual = {
+    id: 'manual', name: '手动注册', version: '1.0.0', apiVersion: 3,
+    settingsSchemaVersion: 1, enabledByDefault: true, permissions: [],
+    init() { return () => {}; },
+  };
+  harness.core.register(manual);
+  await harness.core.start('manual');
+
+  const source = 'listed-package';
+  const record = makeRecord('listed', '1.0.0', source);
+  addSource(harness, record, source);
+  const report = await harness.core.updatePackages(makeManifest([record]));
+  assert.deepEqual(report.unlistedInstalled, ['manual']);
+  assert.equal(harness.core.getStatus('manual').status, 'active');
+  assert.equal(harness.core.getStatus('listed').status, 'active');
+  await harness.core.destroy();
+  harness.dom.window.close();
+});
