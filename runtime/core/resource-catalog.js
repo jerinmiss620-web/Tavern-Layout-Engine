@@ -219,25 +219,30 @@ export function createResourceCatalogService(options = {}) {
     const task = reasoningQueue.then(async () => {
       assertSignal(signal);
       let select = quickSelect('reasoning_select');
-      if (!select && nativeNavigation?.openPanel) {
-        const result = nativeNavigation.openPanel('reasoning', { signal });
-        if (result?.available) {
+      let disclosure = null;
+      let wasOpen = true;
+      try {
+        if (!select && nativeNavigation?.openPanel) {
+          nativeNavigation.openPanel('reasoning', { signal });
           const panel = hostDocument.querySelector('#AdvancedFormatting, #advanced_formatting');
-          const disclosure = [...(panel?.querySelectorAll('details') || [])].find(item => {
+          disclosure = [...(panel?.querySelectorAll('details') || [])].find(item => {
             const summary = item.querySelector(':scope > summary');
-            return /reasoning\s*format|推理.{0,8}格式/i.test(
+            return /reasoning\\s*format|推理.{0,8}格式/i.test(
               (summary?.getAttribute('data-i18n') || '') + ' ' + (summary?.textContent || ''));
           });
-          const wasOpen = disclosure?.open === true;
+          wasOpen = disclosure?.open === true;
           if (disclosure && !wasOpen) disclosure.open = true;
-          try { await waitForSelect('reasoning_select', signal, 2500); }
-          finally { if (disclosure && !wasOpen) disclosure.open = false; }
+          await waitForSelect('reasoning_select', signal, 2500);
         }
+        assertSignal(signal);
+        select = quickSelect('reasoning_select');
+        if (!select) return null;
+        const result = await action(select);
+        assertSignal(signal);
+        return result;
+      } finally {
+        if (disclosure && !wasOpen) disclosure.open = false;
       }
-      assertSignal(signal);
-      select = quickSelect('reasoning_select');
-      if (!select) return null;
-      return action(select);
     });
     reasoningQueue = task.catch(() => {});
     return await task;
@@ -413,16 +418,20 @@ export function createResourceCatalogService(options = {}) {
     if (!CATALOG_MODULES.some(item => item.id === id)) return [];
     if (id === 'theme') {
       if (!quickSelect('themes') && mount) await waitForSelect('themes', signal, 2500);
+      assertSignal(signal);
       return quickThemeItems();
     }
     if (id === 'reasoning') {
-      return (await withReasoningControl(quickReasoningItems, signal)) || [];
+      const items = (await withReasoningControl(quickReasoningItems, signal)) || [];
+      assertSignal(signal);
+      return items;
     }
     if (id === 'worldInfo') {
       if (!quickSelect('world_info') && mount && nativeNavigation?.openPanel) {
         nativeNavigation.openPanel('worldInfo', { signal });
         await waitForSelect('world_info', signal, 1000);
       }
+      assertSignal(signal);
       return quickWorldInfoSelectItems();
     }
     const hostContext = context();
@@ -472,6 +481,7 @@ export function createResourceCatalogService(options = {}) {
       nativeNavigation.openPanel(id, { signal });
       await waitForSelect(selectId, signal, 1000);
     }
+    assertSignal(signal);
     if (id === 'api') {
       return [
         ...quickSelectItems('connection_profiles', '连接配置'),
@@ -540,6 +550,7 @@ export function createResourceCatalogService(options = {}) {
         rememberReasoningFormat(option.textContent.trim() || option.value);
         return true;
       }, signal);
+      assertSignal(signal);
       if (!result) throw fail('推理格式控件尚未挂载。');
       return Object.freeze({ applied: true, id, value: item.value });
     }
