@@ -12,12 +12,23 @@
     },
     {
       "id": "organizer",
-      "version": "0.1.0",
+      "version": "1.0.0",
       "root": "runtime/features/organizer",
       "entry": "runtime/features/organizer/entry.js",
       "dependencies": [],
       "format": "iife",
-      "globalName": "TLEPackages.organizer"
+      "globalName": "TLEPackages.organizer",
+      "name": "整理侠",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:ui-root",
+        "service:ui-router",
+        "service:ui-surface",
+        "service:ui-navigation"
+      ]
     },
     {
       "id": "loader",
@@ -34,7 +45,18 @@
       "entry": "runtime/features/navigation/entry.js",
       "format": "iife",
       "globalName": "TLEPackages.navigation",
-      "dependencies": []
+      "dependencies": [],
+      "name": "侧边导航",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:ui-navigation",
+        "service:ui-surface",
+        "settings:read",
+        "settings:write"
+      ]
     },
     {
       "id": "information-station",
@@ -43,7 +65,17 @@
       "entry": "runtime/features/information-station/entry.js",
       "format": "iife",
       "globalName": "TLEPackages.informationStation",
-      "dependencies": []
+      "dependencies": [],
+      "name": "信息站",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:ui-info",
+        "service:ui-navigation",
+        "service:ui-surface"
+      ]
     }
   ]
 }
