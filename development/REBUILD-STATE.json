@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "runtime-foundation-implemented-awaiting-ci",
+  "phase": "bootstrap-loader-compatibility-verified-storage-inventory-complete",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -25,28 +25,27 @@
   },
   "completed": [
     "Created isolated rebuild branch from exact current main commit; main and published releases were not modified.",
-    "Verified immutable Bootstrap 1.0.6 JavaScript and installer Git blob identities.",
-    "Recorded Bootstrap-facing Loader API and Core health contracts.",
-    "Audited current theme deletion path and confirmed its unconditional delayed page reload.",
-    "Audited current Organizer/rail z-index arrangement and confirmed it lacks exclusive interaction ownership.",
-    "Recorded feature preservation inventory, dependency rules, data migration rules and ST/TT acceptance gates.",
-    "Created a first-pass feature preservation inventory covering Stable API v2 modules, Test-only candidates, navigation/Information Station, Organizer, Gallery Home, chat presentation, avatar engine and diagnostics.",
-    "Extracted the first-pass persistent storage key list from the current Core and recorded the existing Stable/Test module manifests.",
+    "Verified immutable Bootstrap 1.0.6 JavaScript and installer Git blob identities; integration tests assert both blobs remain byte-identical.",
     "Implemented Core API v3 runtime with no parent/dependency graph, no cross-feature API exposure, permission-gated Core services, package-scoped settings and independent start/stop/failure handling.",
+    "Implemented transactional Core staging: initialize a hidden versioned root, activate only after readiness, then replace the previous Core; initialization failure leaves the previous Core intact.",
     "Implemented exclusive UI surface coordinator that hides and inerts navigation, Information Station and quick-switch surfaces, blocks captured interaction, and restores prior attributes/styles on lease release.",
-    "Implemented explicit ST/TT host adapter capability registry; host selection must be explicit and unsupported capabilities fail closed.",
-    "Implemented Organizer UI-theme deletion service using the existing native POST /api/themes/delete endpoint, active-theme fallback handling, catalog revalidation and no page reload.",
-    "Added isolated Core, UI, host-adapter and Organizer tests plus per-package esbuild boundary validation.",
-    "Added changed-path runtime test/build selection and CI workflow; legacy full-suite workflow is skipped on rebuild-branch pushes and remains required for PRs to main."
+    "Implemented explicit ST/TT host adapter capability registry; removed an unverified TT parked-panel runtime assumption and fail closed when the native theme control is unavailable.",
+    "Added verified TT ABI v2 extension-store capability checks for tryGetJson/getJson/setJson/listKeys/getBlob/setBlob without touching user backup data during capability discovery.",
+    "Implemented Organizer theme-management workspace and native theme deletion with fresh catalog revalidation, active-theme fallback, result verification and no page reload.",
+    "Implemented independent Core navigation and Information Station registries and packages; Organizer contributes its navigation entry through the Core registry.",
+    "Added end-to-end Organizer UI-theme deletion test and isolated navigation, Information Station, host-adapter, Core and Loader tests.",
+    "Rebuilt Loader Runtime v1.0.0 and Core candidate v0.3.377; candidate Core version is higher than the existing Stable/Test releases to preserve monotonic update checks.",
+    "Added an integration test that executes the unchanged Permanent Bootstrap 1.0.6 against rebuilt Loader/Core bundles, including Loader manifest validation, Core manifest validation, startup readiness, LKG write and Core health checks.",
+    "Completed static inventory of current Stable Core/module localStorage, sessionStorage, IndexedDB, host accountStorage and TT ABI v2 extension-store records; documented non-destructive migration requirements in development/REBUILD-STORAGE-INVENTORY.md.",
+    "Incremental CI passed for Organizer (7 tests), Navigation (1 test), Information Station (1 test), Loader (11 tests including Bootstrap integration), plus their isolated package builds."
   ],
   "pending": [
-    "Run the first incremental GitHub Actions checks; fix any syntax, test or package-boundary failures before expanding the runtime.",
-    "Complete the exact localStorage/sessionStorage and IndexedDB inventory and add idempotent migration adapters.",
-    "Enumerate actual ST and TT host API/event/DOM contracts; implement concrete host adapters without guessing.",
-    "Rebuild Loader Runtime behind the frozen Bootstrap 1.0.6 contract and add compatibility/rollback tests.",
-    "Rebuild navigation and Information Station as independently owned UI packages using the exclusive surface coordinator.",
-    "Port remaining feature packages one at a time and add focused acceptance tests.",
-    "Complete real ST and TT acceptance before any Stable promotion."
+    "Implement a read-only storage inventory/diagnostic service and schema-versioned, idempotent migration adapters. Preserve every original key/database/table until destination read-back and ST/TT acceptance succeed.",
+    "Complete Core v3 service contracts for chat context, session pages, resource catalog, quick UI, native navigation, settings and event subscriptions using source-verified ST/TT capabilities.",
+    "Port the remaining feature packages individually: Session Parent, Session Companion, Session Floor, Session Mask, Session Shortcuts, Organizer Resources, Organizer Content, Gallery Home, Chat Fade and Scroll Bottom.",
+    "Implement the complete remote package manifest/loader orchestration for Core API v3 modules, including per-package LKG, rollback and independent enable/disable.",
+    "Add browser-level acceptance coverage for real ST and TT DOM, native theme selection, drawer lifecycle, chat lifecycle and TT mobile constraints.",
+    "Only after feature parity and explicit ST/TT acceptance, prepare a release plan; do not change Stable pointers or promote any candidate before then."
   ],
   "guardrails": [
     "Never edit, regenerate, rename, replace or require re-import of Permanent Bootstrap 1.0.6 JS/JSON.",
@@ -58,5 +57,11 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "Wait for the first scoped CI run, correct all failures, then add the concrete ST/TT host adapters and the independently built navigation package."
+  "next_step": "Implement the read-only storage inventory service and migration registry from development/REBUILD-STORAGE-INVENTORY.md. Start with exact-key discovery and dry-run reports; do not copy, rename, overwrite or delete any legacy record until its owner-specific migration has a read-back test.",
+  "latest_verified_commit": "9b129a228b2bcb10027eada2c7d89817b517aead",
+  "current_rebuild_candidates": {
+    "core": "0.3.377",
+    "loader": "1.0.0",
+    "core_api": 3
+  }
 }
