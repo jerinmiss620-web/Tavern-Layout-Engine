@@ -75,8 +75,12 @@ ${slice('  async function openQuickGroupManager(','  const FOLD_STORAGE_KEY')}
 createStyle(); createOrganizerPanel();
 const organizerToggle=state.organizerEntry.querySelector(':scope > .drawer-toggle');
 organizerToggle.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();toggleOrganizerDrawer();},{capture:true});
-organizerToggle.click();
-window.harness={get content(){return quickPanel?.content||null;},get catalog(){return catalog;},set failWorkspace(value){failWorkspaceCreation=Boolean(value);}};
+window.harness={
+ get content(){return quickPanel?.content||null;},
+ get catalog(){return catalog;},
+ set failWorkspace(value){failWorkspaceCreation=Boolean(value);},
+ closeOrganizer(){setOrganizerDrawerOpen(false);}
+};
 `;
 const html=`<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/css/st-tailwind.css"><style>
 body{margin:0}.drawer-content{position:fixed;inset:20px;max-width:1200px;margin:auto}.drawer-content.closedDrawer{display:none}
@@ -90,8 +94,12 @@ const browser=await chromium.launch(browserOptions);
 const output=process.env.TLE_QA_OUTPUT||'../../outputs/browser-qa';fs.mkdirSync(output,{recursive:true});
 try{
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForFunction(()=>window.harness?.content&&document.querySelector('#tle-organizer-panel.openDrawer'));
- assert.equal(await page.locator('#tle-organizer-entry > .drawer-toggle').getAttribute('aria-expanded'),'true','Clicking the real Organizer drawer toggle must open its panel');
+ await page.goto(`http://127.0.0.1:${server.address().port}/`);await page.waitForFunction(()=>window.harness&&document.querySelector('#tle-organizer-panel'));
+ const organizerToggle=page.locator('#tle-organizer-entry > .drawer-toggle');
+ assert.equal(await organizerToggle.isVisible(),true,'The real Organizer drawer toggle must be visible before opening');
+ await organizerToggle.click();
+ await page.waitForFunction(()=>window.harness.content&&document.querySelector('#tle-organizer-panel.openDrawer'));
+ assert.equal(await organizerToggle.getAttribute('aria-expanded'),'true','Clicking the real Organizer drawer toggle must open its panel');
  assert.equal(await page.locator('#tle-organizer-panel').getAttribute('aria-hidden'),'false','The Organizer panel must become accessible when opened');
  assert.equal(await page.locator('#tle-organizer-resources-workspace-style').count(),1,'The Resources module must install its workspace CSS at mount');
  await page.setViewportSize({width:1440,height:1000});
@@ -251,10 +259,11 @@ try{
 
  // Exercise the same native drawer click path used by Core, including the
  // failure path that previously closed the panel and hid the real exception.
- await page.locator('#tle-organizer-entry > .drawer-toggle').click();
+ await page.evaluate(()=>window.harness.closeOrganizer());
  await page.waitForFunction(()=>!document.querySelector('#tle-organizer-panel').classList.contains('openDrawer'));
  await page.evaluate(()=>{window.harness.failWorkspace=true;});
- await page.locator('#tle-organizer-entry > .drawer-toggle').click();
+ assert.equal(await organizerToggle.isVisible(),true,'The Organizer toggle must be available again after closing the drawer');
+ await organizerToggle.click();
  await page.waitForFunction(()=>document.querySelector('[data-organizer-retry]'));
  assert.equal(await page.locator('#tle-organizer-panel').getAttribute('aria-hidden'),'false','Workspace initialization failure must leave the drawer open');
  assert.match(await page.locator('#tle-organizer-panel .tle-organizer-resources').textContent(),/模拟工作区初始化失败/,'The actual startup exception must remain visible in the panel');
