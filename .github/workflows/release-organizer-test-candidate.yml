@@ -1,0 +1,35 @@
+name: Publish Organizer Test candidate
+
+on:
+  push:
+    branches:
+      - release/organizer-workspace-test-20261205
+    paths:
+      - .github/workflows/release-organizer-test-candidate.yml
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Configure release commit identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Install dependencies
+        run: npm ci
+      - name: Build, test, publish and verify Test Core v0.3.373
+        env:
+          TLE_PR_URL: https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/120
+        run: npm run release:test -- 0.3.373 development/release-notes/organizer-workspace-v0.3.373.md
