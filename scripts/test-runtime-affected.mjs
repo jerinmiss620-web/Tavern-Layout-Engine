@@ -19,7 +19,6 @@ for (const file of changed) {
       file === 'package.json' || file === 'package-lock.json') {
     runAll = true;
   } else if (file.startsWith('runtime/core/')) scopes.add('core');
-  else if (file.startsWith('runtime/host/')) scopes.add('host');
   else if (file.startsWith('runtime/loader/')) scopes.add('loader');
   else if (file.startsWith('runtime/features/organizer/')) scopes.add('organizer');
   else if (file.startsWith('runtime/features/')) runAll = true;
