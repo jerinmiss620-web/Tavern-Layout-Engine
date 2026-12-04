@@ -80,7 +80,7 @@ window.harness={get content(){return quickPanel?.content||null;},get catalog(){r
 `;
 const html=`<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/style.css"><link rel="stylesheet" href="/css/st-tailwind.css"><style>
 body{margin:0}.drawer-content{position:fixed;inset:20px;max-width:1200px;margin:auto}.drawer-content.closedDrawer{display:none}
-</style><div id="top-settings-holder"><div id="tle-organizer-entry"><button class="drawer-toggle" hidden></button></div></div><script>${script.replaceAll('</script>','<\\/script>')}</script></html>`;
+</style><div id="top-settings-holder"><div id="tle-organizer-entry" class="drawer"><div class="drawer-toggle interactable" role="button" tabindex="0" aria-label="整理侠"><div class="drawer-icon fa-solid fa-layer-group interactable closedIcon" aria-hidden="true"></div></div></div></div><script>${script.replaceAll('</script>','<\\/script>')}</script></html>`;
 const app=express();app.use(express.json());app.use((req,res,next)=>{req.user={profile:{handle:'test'},directories:{root}};next();});
 const router=express.Router();installBatchRoutes(router);app.use('/api/plugins/global-batch-replace',router);app.get('/',(req,res)=>res.type('html').send(html));
 app.use(express.static(nativePublic));
