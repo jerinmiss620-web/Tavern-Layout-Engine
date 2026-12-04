@@ -40,7 +40,7 @@ Stable API v2 当前发布 **9 个模块**：
 
 - `avatar.hd`：HD Avatar 独立试点；正式版仍保留 Core 内置实现，不代表它已进入 Stable。
 - `core.services-smoke`：Core Services API 的无 UI 自动化冒烟测试模块，不进入 Stable。
-- `organizer.resources`：Organizer Resources 1.0.0，独立承载背景图片目录/删除与角色聊天文件管理；当前仅为 Test 候选，尚未晋升 Stable。
+- `organizer.resources`：Organizer Resources 1.2.0，独立承载分组读写/迁移/备份、三栏资源工作区、背景图片目录/删除与角色聊天文件管理；当前仅为 Test 候选，尚未晋升 Stable。
 
 Test 清单：[`modules/test.json`](./test.json)。
 
@@ -61,14 +61,14 @@ Test 清单：[`modules/test.json`](./test.json)。
 
 - **Session**：Core 提供 Session 页面框架与 Page Registry；会话侠父模块管理页面层级，Floor、Companion、Mask 分别拥有自己的业务页面和生命周期。
 - **Session Shortcuts**：独立模块，调用 Core 的 `native-navigation` 服务，复用酒馆原生脚本管理、角色绑定世界书及动态顶栏入口；不复制原生管理界面。
-- **Organizer**：`organizer.content` 独立管理内容查找/替换逻辑；Test-only `organizer.resources` 已将背景图片管理与角色聊天文件管理移出 Core。Organizer 原生入口、抽屉、三栏分组管理与共享分组状态仍由 Core 承载，尚未完成整个 Organizer 模块化。
+- **Organizer**：`organizer.content` 独立管理内容查找/替换逻辑；Test-only `organizer.resources@1.2.0` 已拥有分组持久化/备份、三栏资源工作区、背景图片管理与角色聊天文件管理。Core 保留原生抽屉壳、宿主资源目录/删除适配服务和兼容入口；Organizer 父模块尚待建立。
 - **Gallery Home**：`gallery.home` 独立承载记录预览；Core 保留 fallback，只有远程模块成功启动后才由模块接管。
 - **Chat Fade**：`chat.fade` 独立承载渐隐功能。
 - **Chat Scroll Bottom**：`chat.scroll-bottom` 独立承载回底与生成状态指示；Core 保留同源 fallback，以便模块不可用时恢复基础功能。
 
 因此，修复一个模块内部的问题时，通常只需修改该模块；如果问题实际位于 Core 框架、共享服务、页面注册机制或 fallback，则必须扩大修改范围。不能为了追求“只改一个文件”而把跨模块问题硬塞进某个模块。
 
-**Organizer 分离仍处于中间阶段：**背景图片和聊天文件操作已由 `organizer.resources` 接管；资源分组、分组备份/恢复、三栏资源工作区与 Organizer 父级抽屉仍在 Core。下一步必须扩展现有 `resource-catalog` 服务的分组读写契约，再迁移资源工作区，最后建立 `organizer` 父模块协调 `organizer.resources` 与 `organizer.content`。不能把本次局部迁移称为 Organizer 全量拆分完成。
+**Organizer 分离仍处于中间阶段：**分组持久化/备份和三栏资源工作区已由 `organizer.resources` 接管；背景图片、角色聊天文件管理也在该模块内。Core 仍保留 Organizer 原生抽屉壳、宿主资源目录/删除适配服务，以及用于连接内容模块的临时桥接。下一步建立 `organizer` 父模块，统一协调 `organizer.resources` 与 `organizer.content`，再把当前 Core 桥接收敛为稳定的宿主入口。不能把本次迁移称为 Organizer 全量拆分完成。
 
 ## 3. 权威源码与构建
 
