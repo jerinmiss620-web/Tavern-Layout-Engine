@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "task_id": "tle-runtime-rebuild-20261205",
+  "task": "Rebuild all TLE runtime components except Permanent Bootstrap 1.0.6",
+  "repository": "jerinmiss620-web/Tavern-Layout-Engine",
+  "branch": "rebuild/tle-runtime-20261205",
+  "base_branch": "main",
+  "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
+  "phase": "architecture-baseline-recorded",
+  "status": "active",
+  "bootstrap_contract": {
+    "version": "1.0.6",
+    "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
+    "js_git_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
+    "installer_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.json",
+    "installer_git_blob": "4312934ca1bf3c09d281cd50a35162388816d39d",
+    "immutable": true
+  },
+  "current_references": {
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "test_core_candidate": "0.3.376",
+    "organizer_pr": 120,
+    "test_release_workflow_run": 47412144691
+  },
+  "completed": [
+    "Created isolated rebuild branch from exact current main commit; main and published releases were not modified.",
+    "Verified immutable Bootstrap 1.0.6 JavaScript and installer Git blob identities.",
+    "Recorded Bootstrap-facing Loader API and Core health contracts.",
+    "Audited current theme deletion path and confirmed its unconditional delayed page reload.",
+    "Audited current Organizer/rail z-index arrangement and confirmed it lacks exclusive interaction ownership.",
+    "Recorded feature preservation inventory, dependency rules, data migration rules and ST/TT acceptance gates."
+  ],
+  "pending": [
+    "Inventory every existing feature, settings key, IndexedDB store, host API and event contract against current main and unmerged Test work.",
+    "Define versioned Core service contracts and feature package boundaries.",
+    "Build Bootstrap-to-new-Loader compatibility contract tests before changing Loader implementation.",
+    "Implement the new Loader, Core kernel, host adapters and exclusive UI surface manager.",
+    "Port each feature and add idempotent settings/data migration.",
+    "Run Test-channel and real ST/TT acceptance."
+  ],
+  "guardrails": [
+    "Never edit, regenerate, rename, replace or require re-import of Permanent Bootstrap 1.0.6 JS/JSON.",
+    "Do not change Stable Loader/Core or any public release pointer during architecture planning.",
+    "Do not merge or cherry-pick PR #120 or the obsolete Organizer extraction branch into this rebuild.",
+    "Do not delete existing user-visible features, settings, groups, backups or stored data.",
+    "No feature-to-feature private API dependencies or circular dependencies.",
+    "No resource deletion path may trigger a full Tavern page reload.",
+    "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
+    "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
+  ],
+  "next_step": "Complete the feature/settings/storage/host-contract inventory from current main and the unmerged Test candidate; then define the versioned Core service contract before implementing Loader or Core."
+}
