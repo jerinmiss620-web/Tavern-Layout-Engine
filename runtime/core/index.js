@@ -1,3 +1,4 @@
+import { createStorageMigrationRegistry } from './storage-migrations.js';
 import { createStorageInventoryService } from './storage-inventory.js';
 import { createUINavigationRegistry, createUIInfoRegistry } from './ui-registries.js';
 const ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
@@ -656,6 +657,10 @@ function createUIRouter() {
 export function createTLECoreRuntime(options = {}) {
   const hostWindow = options.hostWindow || null;
   const hostDocument = options.hostDocument || hostWindow?.document || null;
+  let storage = options.storage || null;
+  if (!storage && hostWindow) {
+    try { storage = hostWindow.localStorage; } catch {}
+  }
   const surfaces = createSurfaceCoordinator({ document: hostDocument });
   const uiRoot = createUIRoot({
     document: hostDocument,
@@ -669,6 +674,11 @@ export function createTLECoreRuntime(options = {}) {
     hostWindow,
     hostAdapter: options.hostAdapter || null,
   });
+  const storageMigrations = createStorageMigrationRegistry({
+    storage,
+    AbortController: options.AbortController || hostWindow?.AbortController,
+    now: options.now,
+  });
   const services = {
     ...(options.services || {}),
     'ui-root': uiRoot,
@@ -677,12 +687,9 @@ export function createTLECoreRuntime(options = {}) {
     'ui-navigation': uiNavigation,
     'ui-info': uiInfo,
     'storage-inventory': storageInventory,
+    'storage-migrations': storageMigrations,
   };
   if (options.hostAdapter) services.host = options.hostAdapter;
-  let storage = options.storage || null;
-  if (!storage && hostWindow) {
-    try { storage = hostWindow.localStorage; } catch {}
-  }
   const runtime = createCoreRuntime({
     coreVersion: options.version || '0.1.0',
     storage,
@@ -721,7 +728,7 @@ export function createTLECoreRuntime(options = {}) {
     if (closed) return true;
     closed = true;
     try { await runtime.destroy(); }
-    finally { packageUpdater = null; storageInventory.destroy(); surfaces.destroy(); uiInfo.destroy(); uiNavigation.destroy(); uiRouter.destroy(); uiRoot.destroy(); state.destroyed = true; }
+    finally { packageUpdater = null; storageInventory.destroy(); storageMigrations.destroy(); surfaces.destroy(); uiInfo.destroy(); uiNavigation.destroy(); uiRouter.destroy(); uiRoot.destroy(); state.destroyed = true; }
     return true;
   }
   return Object.freeze({
