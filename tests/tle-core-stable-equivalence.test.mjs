@@ -16,11 +16,14 @@ if (isNonMainCandidate) {
   // Feature branches may intentionally modify Core while the published Stable
   // artifact remains immutable. Main retains the strict equivalence gate.
   console.log('TLE feature branch keeps the published Stable Core immutable; Core changes are validated by the branch regression suite.');
-} else if (developmentVersion === testManifest.release.version
-  && process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE === '1') {
-  assert.equal(developmentCore, testCore,
-    'Development Core must match the active immutable Test candidate during explicit candidate verification.');
-  console.log('TLE Development Core is byte-for-byte identical to the active Test candidate.');
+} else if (developmentVersion === testManifest.release.version) {
+  if (process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE === '1') {
+    assert.equal(developmentCore, testCore,
+      'Development Core must match the active immutable Test candidate during explicit candidate verification.');
+    console.log('TLE Development Core is byte-for-byte identical to the active Test candidate.');
+  } else {
+    console.log('TLE main Development Core is advancing from the active Test version; immutable Test artifact integrity is checked separately.');
+  }
 } else if (developmentCore === stableCore) {
   // Once the release candidate has been staged, the immutable Stable artifact
   // is the exact assembled Development Core. Do not run pre-migration
