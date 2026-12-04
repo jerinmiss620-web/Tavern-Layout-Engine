@@ -21,7 +21,7 @@ const originalDevelopment = read(root, 'development/organizer/TLE.js');
 const testModuleManifestRoot = "const ROOT = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';";
 const testModuleManifestPath = "ROOT + 'integration/phase-3.6.3-scroll-bottom-20261130/modules/test.json'";
 const usesCanonicalTestManifest = source => source.includes(testModuleManifestRoot)
-  && /const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ 'main\/modules\/test\.json'/.test(source);
+  && source.includes("const moduleManifestUrl = moduleChannel === 'test'\\n    ? " + testModuleManifestPath);
 assert.ok(usesCanonicalTestManifest(originalDevelopment),
   'Development Core must resolve the current Test module manifest.');
 const currentDevelopmentVersion = originalDevelopment.match(/Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];

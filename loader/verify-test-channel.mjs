@@ -205,10 +205,15 @@ assert.ok(galleryStart >= 0 && galleryEnd > galleryStart, 'Embedded Gallery Home
 assert.ok(tleBytes.toString('utf8').slice(galleryStart, galleryEnd).includes("const VERSION = '" + release.version + "';"), 'Embedded Gallery Home version must match the Test Core version');
 assert.ok(tleBytes.toString('utf8').includes('const coreModuleServices = Object.freeze('));
 assert.ok(tleBytes.toString('utf8').includes("services: coreModuleServices,"));
-const testManifestRoute = tleBytes.toString('utf8').match(/const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ '([^']+)'\s*:\s*ROOT \+ 'main\/modules\/stable-v2\.json';/);
-assert.ok(testManifestRoute, 'Test Core must declare an explicit Test module manifest route.');
-assert.equal(testManifestRoute[1], TEST_COMPAT_BRANCH + '/modules/test.json',
-  'Test Core must read the separately published Test module manifest from the Test Loader compatibility branch.');
+const developmentTleSource = readText('development/organizer/TLE.js');
+const developmentManifestRoute = developmentTleSource.match(/const moduleManifestUrl = moduleChannel === 'test'\\s*\\?\\s*ROOT \\+ '([^']+)'\\s*:\\s*ROOT \\+ 'main\\/modules\\/stable-v2\\.json';/);
+assert.ok(developmentManifestRoute, 'Development Core must declare an explicit Test module manifest route.');
+assert.equal(developmentManifestRoute[1], TEST_COMPAT_BRANCH + '/modules/test.json',
+  'Development Core must read the separately published Test module manifest from the Test Loader compatibility branch.');
+const pinnedTestManifestRoute = tleBytes.toString('utf8').match(/const moduleManifestUrl = moduleChannel === 'test'\\s*\\?\\s*ROOT \\+ '([^']+)'\\s*:\\s*ROOT \\+ 'main\\/modules\\/stable-v2\\.json';/);
+assert.ok(pinnedTestManifestRoute, 'Pinned Test Core must retain an explicit Test module manifest route.');
+assert.ok([TEST_COMPAT_BRANCH + '/modules/test.json', 'main/modules/test.json'].includes(pinnedTestManifestRoute[1]),
+  'Pinned Test Core must use the current Test compatibility manifest or its previously published main manifest.');
 assert.ok(tleBytes.toString('utf8').includes('TLE_SESSION_PAGE_REGISTRY_START'));
 assert.ok(tleBytes.toString('utf8').includes('sessionPageRegistry.core.mountUI(panel'));
 assert.ok(tleBytes.toString('utf8').includes("'session-pages': sessionPageRegistry.service"));

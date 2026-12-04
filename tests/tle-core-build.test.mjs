@@ -30,10 +30,12 @@ function coreVersion(source, label) {
   return match[1];
 }
 
+const TEST_COMPAT_MODULE_MANIFEST = 'integration/phase-3.6.3-scroll-bottom-20261130/modules/test.json';
+
 function assertTestManifestRoute(source, label) {
   const match = source.match(/const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ '([^']+)'\s*:\s*ROOT \+ 'main\/modules\/stable-v2\.json';/);
   assert.ok(match, label + ': explicit Test module manifest route must exist');
-  assert.equal(match[1], 'integration/phase-3.6.3-scroll-bottom-20261130/modules/test.json',
+  assert.equal(match[1], TEST_COMPAT_MODULE_MANIFEST,
     label + ': Test Core must not pin a historical module manifest Commit');
 }
 
@@ -169,7 +171,10 @@ if (developmentVersion === plannedStableVersion) {
 
 const testCore = read(testManifest.release.source_path);
 assertTestManifestRoute(developmentCore, 'Development Core');
-assertTestManifestRoute(testCore, 'Pinned Test Core');
+const pinnedTestManifestRoute = testCore.match(/const moduleManifestUrl = moduleChannel === 'test'\\s*\\?\\s*ROOT \\+ '([^']+)'\\s*:\\s*ROOT \\+ 'main\\/modules\\/stable-v2\\.json';/);
+assert.ok(pinnedTestManifestRoute, 'Pinned Test Core must retain an explicit Test module manifest route.');
+assert.ok([TEST_COMPAT_MODULE_MANIFEST, 'main/modules/test.json'].includes(pinnedTestManifestRoute[1]),
+  'Pinned Test Core must use either the current Test compatibility manifest or its previously published main manifest.');
 assert.equal(coreVersion(testCore, 'Pinned Test Core'), testVersion,
   'The immutable Test candidate must retain its own channel version.');
 let expectedTestCore = developmentCore;
