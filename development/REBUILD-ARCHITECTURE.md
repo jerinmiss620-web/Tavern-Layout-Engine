@@ -232,3 +232,29 @@ Do not batch all feature ports into one unreviewable change. Do not delete old i
 - Organizer's current panel is layered above the navigation rail but does not acquire exclusive interaction ownership; Information Station and quick-switch can remain interactive.
 - The latest Organizer extraction PR #120 is superseded by this rebuild and must not be merged.
 - Test Core 0.3.376 is available for diagnosis but is not accepted as the new architecture or Stable release.
+
+
+## 14. First executable rebuild slice — 2026-12-05
+
+The rebuild is no longer documentation-only. The isolated branch now contains executable Core API v3 foundations and package-scoped CI.
+
+### Implemented source
+
+- `runtime/core/index.js`: Core API v3 lifecycle, permission-gated Core services, per-package settings namespaces, system-only event subscriptions, independent package start/stop/failure handling, and the exclusive surface coordinator.
+- `runtime/host/index.js`: explicit ST/TT adapter selection and capability allowlists. Missing capabilities fail closed; host detection is not guessed.
+- `runtime/features/organizer/index.js`: UI-theme deletion using the existing native `POST /api/themes/delete` operation, selected-theme fallback, post-delete catalog verification and `requiresReload: false`. The rebuilt service has no reference to `window.location` or a reload timer.
+- `runtime/packages.json`: independent package roots and entries; all current package dependencies are empty.
+- `scripts/build-runtime-package.mjs`: builds one package in memory and rejects imports outside that package's root or external runtime dependencies.
+- `scripts/test-runtime-scope.mjs` and `scripts/test-runtime-affected.mjs`: run only the affected package's tests/build based on changed paths.
+- `tests/runtime/{core,ui,host,organizer}`: focused tests for isolated lifecycle, surface exclusivity, host capability contracts and theme deletion.
+
+### Incremental CI contract
+
+- Pushes to `rebuild/**` skip the legacy full-project regression workflow.
+- The rebuild workflow runs only scopes whose source/tests changed.
+- Changing shared package metadata, the package builder, test runner or package configuration deliberately runs all runtime scopes.
+- A PR to `main` still runs the existing full regression suite and release guards.
+
+### Important boundary
+
+This is the first tested vertical slice, not a completed TLE replacement. The new Core has not yet been wired into the remote Loader, and the concrete ST/TT host implementations, navigation package, remaining feature ports and data migration are still pending. No production feed or Stable pointer has been changed.
