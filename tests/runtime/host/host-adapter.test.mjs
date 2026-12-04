@@ -77,6 +77,7 @@ test('ST adapter reads native theme catalog and active theme without page reload
   const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
   const { context } = makeContext();
   dom.window.SillyTavern = { getContext: () => context };
+  dom.window.fetch = async () => ({ ok: true });
   dom.window.power_user = { theme: 'Cloudy' };
   const select = installThemeSelect(dom.window.document);
   const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
@@ -97,6 +98,7 @@ test('TT adapter waits for ABI 2 and quietly mounts a parked theme control then 
   const dom = new JSDOM('<!doctype html><html><body><div id="user-settings-block" data-tt-runtime-slot-id="settings-slot"></div></body></html>', { url: 'https://tt.test/' });
   const { context } = makeContext();
   dom.window.SillyTavern = { getContext: () => context };
+  dom.window.fetch = async () => ({ ok: true });
   dom.window.__TAURITAVERN__ = { abiVersion: 2, ready: Promise.resolve(true) };
   dom.window.__TAURITAVERN_HOST__ = { kind: 'mobile' };
   const panel = dom.window.document.getElementById('user-settings-block');
