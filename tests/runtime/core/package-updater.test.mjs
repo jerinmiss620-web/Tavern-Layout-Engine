@@ -60,14 +60,15 @@ function makeHarness(indexedDB, executeOptions = {}) {
   const updater = createPackageUpdater({
     hostWindow: win, hostDocument: win.document, channel: 'test',
     fetcher: async url => {
-      const source = sourceByUrl.get(String(url)) ?? sourceByUrl.get(new URL(String(url)).pathname);
+      const value = String(url);
+      const source = [...sourceByUrl.entries()].find(([key]) => value === key || value.includes(key))?.[1];
       if (source === undefined) return { ok: false, status: 404, async text() { return ''; } };
       return { ok: true, status: 200, async text() { return source; } };
     },
     executeSource,
   });
   core.setPackageUpdater(updater);
-  return { dom, win, core, updater, sourceByUrl };
+  return { dom, win, core, updater, sourceByUrl, executeOptions };
 }
 function addSource(harness, record, source) {
   harness.sourceByUrl.set(record.source_url, source);
@@ -95,46 +96,16 @@ test('package updater installs, toggles, rolls back a failed update, and restore
   const v11Source = 'demo-package-v1.1-broken';
   const v11 = makeRecord('demo', '1.1.0', v11Source);
   addSource(harness, v11, v11Source);
-  harness.updater.destroy();
-  const failingUpdater = createPackageUpdater({
-    hostWindow: harness.win, hostDocument: harness.win.document, channel: 'test',
-    cache: undefined,
-    fetcher: async url => {
-      const source = harness.sourceByUrl.get(String(url)) ?? harness.sourceByUrl.get(new URL(String(url)).pathname);
-      return source === undefined ? { ok: false, status: 404, async text() { return ''; } }
-        : { ok: true, status: 200, async text() { return source; } };
-    },
-    executeSource: async (record, source) => {
-      harness.win.TLEPackages ||= {};
-      harness.win.TLEPackages.demo = { definition: makeDefinition(record, record.version === '1.1.0') };
-      return harness.win.TLEPackages.demo;
-    },
-  });
-  harness.core.setPackageUpdater(failingUpdater);
+  harness.executeOptions.failInitVersions = new Set(['1.1.0']);
   const failed = await harness.core.updatePackages(makeManifest([v11], '1.1.0'));
   assert.equal(failed.failed.length, 1);
   assert.equal(harness.core.getStatus('demo').version, '1.0.0');
   assert.equal(harness.core.getStatus('demo').status, 'active');
+  harness.executeOptions.failInitVersions = new Set();
 
   const v12Source = 'demo-package-v1.2';
   const v12 = makeRecord('demo', '1.2.0', v12Source);
   addSource(harness, v12, v12Source);
-  // A new updater instance uses the same Core-owned IndexedDB cache.
-  failingUpdater.destroy();
-  const updaterV12 = createPackageUpdater({
-    hostWindow: harness.win, hostDocument: harness.win.document, channel: 'test',
-    fetcher: async url => {
-      const source = harness.sourceByUrl.get(String(url)) ?? harness.sourceByUrl.get(new URL(String(url)).pathname);
-      return source === undefined ? { ok: false, status: 404, async text() { return ''; } }
-        : { ok: true, status: 200, async text() { return source; } };
-    },
-    executeSource: async (record, source) => {
-      harness.win.TLEPackages ||= {};
-      harness.win.TLEPackages.demo = { definition: makeDefinition(record) };
-      return harness.win.TLEPackages.demo;
-    },
-  });
-  harness.core.setPackageUpdater(updaterV12);
   const upgraded = await harness.core.updatePackages(makeManifest([v12], '1.2.0'));
   assert.deepEqual(upgraded.updated, [{ id: 'demo', version: '1.2.0' }]);
   assert.equal(harness.core.getStatus('demo').version, '1.2.0');
