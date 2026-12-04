@@ -17,6 +17,200 @@ export default function createOrganizerResourcesModule(context) {
   const instances = new Set();
   let destroyed = false;
 
+  const GROUP_STORAGE_KEY = 'tle.quickGroups.v2';
+  const GROUP_LEGACY_STORAGE_KEY = 'tle.quickGroups.v1';
+  const GROUP_API_VERSION = '1.1.0';
+
+  function normalizeGroupModules(modules) {
+    if (!Array.isArray(modules) || !modules.length) {
+      throw new Error('Organizer group storage requires a non-empty module catalog.');
+    }
+    const seen = new Set();
+    return modules.map(item => {
+      const id = String(item?.id || '').trim();
+      if (!id || seen.has(id)) throw new Error('Organizer group module IDs must be non-empty and unique.');
+      seen.add(id);
+      return { id, title: String(item?.title || id) };
+    });
+  }
+
+  function cleanGroupList(value) {
+    return Array.isArray(value)
+      ? value.filter(group => group && typeof group.id === 'string' && typeof group.name === 'string')
+        .map(group => ({
+          id: group.id,
+          name: group.name,
+          keyword: typeof group.keyword === 'string' ? group.keyword : '',
+          icon: typeof group.icon === 'string' ? group.icon.trim() : '',
+          collapsed: group.collapsed === true,
+        }))
+      : [];
+  }
+
+  function emptyGroupState(modules) {
+    const groupsByModule = Object.create(null);
+    const assignments = Object.create(null);
+    for (const item of modules) {
+      groupsByModule[item.id] = [];
+      assignments[item.id] = Object.create(null);
+    }
+    return { schema: 2, groupsByModule, assignments };
+  }
+
+  function readGroups({ modules, storageKey = GROUP_STORAGE_KEY, legacyStorageKey = GROUP_LEGACY_STORAGE_KEY } = {}) {
+    assertModuleActive();
+    const definitions = normalizeGroupModules(modules);
+    try {
+      const current = JSON.parse(win.localStorage.getItem(storageKey) || 'null');
+      if (current?.schema === 2 && current.groupsByModule && typeof current.groupsByModule === 'object') {
+        const groupsByModule = Object.create(null);
+        for (const item of definitions) groupsByModule[item.id] = cleanGroupList(current.groupsByModule[item.id]);
+        const assignments = Object.create(null);
+        for (const item of definitions) {
+          const map = current.assignments?.[item.id];
+          assignments[item.id] = map && typeof map === 'object' ? { ...map } : Object.create(null);
+        }
+        return { schema: 2, groupsByModule, assignments };
+      }
+
+      // One-time migration from v1's shared group list. Preserve all existing
+      // assignments and retain unassigned legacy groups under Presets.
+      const legacy = JSON.parse(win.localStorage.getItem(legacyStorageKey) || '{}');
+      const legacyGroups = cleanGroupList(legacy.groups);
+      const legacyAssignments = legacy.assignments && typeof legacy.assignments === 'object'
+        ? legacy.assignments : {};
+      const groupsByModule = Object.create(null);
+      const assignments = Object.create(null);
+      const usedGroupIds = new Set();
+
+      for (const item of definitions) {
+        const map = legacyAssignments[item.id] && typeof legacyAssignments[item.id] === 'object'
+          ? { ...legacyAssignments[item.id] } : Object.create(null);
+        const assignedIds = new Set(Object.values(map).filter(value => typeof value === 'string' && value));
+        groupsByModule[item.id] = legacyGroups.filter(group => assignedIds.has(group.id)).map(group => ({ ...group }));
+        for (const group of groupsByModule[item.id]) usedGroupIds.add(group.id);
+        assignments[item.id] = map;
+      }
+
+      const orphaned = legacyGroups.filter(group => !usedGroupIds.has(group.id));
+      if (orphaned.length) {
+        const preset = groupsByModule.preset || (groupsByModule.preset = []);
+        const existing = new Set(preset.map(group => group.id));
+        for (const group of orphaned) if (!existing.has(group.id)) preset.push({ ...group });
+      }
+
+      const migrated = { schema: 2, groupsByModule, assignments };
+      try {
+        win.localStorage.setItem(storageKey, JSON.stringify(migrated));
+      } catch (saveError) {
+        console.warn('[TLE Organizer] Group migration is available for this session but could not be persisted.', saveError);
+      }
+      return migrated;
+    } catch (error) {
+      console.warn('[TLE Organizer] Group data could not be read; using an empty in-memory configuration.', error);
+      return emptyGroupState(definitions);
+    }
+  }
+
+  function saveGroups(data, { modules, storageKey = GROUP_STORAGE_KEY } = {}) {
+    assertModuleActive();
+    normalizeGroupModules(modules);
+    const payload = {
+      schema: 2,
+      groupsByModule: data?.groupsByModule || {},
+      assignments: data?.assignments || {},
+    };
+    win.localStorage.setItem(storageKey, JSON.stringify(payload));
+    return payload;
+  }
+
+  function normalizeGroupBackup(raw, { modules } = {}) {
+    assertModuleActive();
+    const definitions = normalizeGroupModules(modules);
+    if (!raw || raw.schema !== 2 ||
+        !raw.groupsByModule || typeof raw.groupsByModule !== 'object' || Array.isArray(raw.groupsByModule) ||
+        !raw.assignments || typeof raw.assignments !== 'object' || Array.isArray(raw.assignments)) {
+      throw new Error('不是有效的 TLE 整理侠分组备份。');
+    }
+
+    const groupsByModule = Object.create(null);
+    const assignments = Object.create(null);
+    for (const item of definitions) {
+      const rawGroups = raw.groupsByModule[item.id] ?? [];
+      if (!Array.isArray(rawGroups)) throw new Error('「' + item.title + '」分组列表格式错误。');
+      const groups = cleanGroupList(rawGroups);
+      if (groups.length !== rawGroups.length) throw new Error('「' + item.title + '」包含无效分组。');
+
+      const ids = new Set();
+      const names = new Set();
+      for (const group of groups) {
+        const name = group.name.trim().toLocaleLowerCase();
+        if (!group.id || !group.name.trim() || ids.has(group.id) || names.has(name)) {
+          throw new Error('「' + item.title + '」存在重复或空白的分组名称 / ID。');
+        }
+        ids.add(group.id);
+        names.add(name);
+        group.name = group.name.trim();
+      }
+      groupsByModule[item.id] = groups;
+
+      const rawMap = raw.assignments[item.id] ?? {};
+      if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) {
+        throw new Error('「' + item.title + '」资源归属数据格式错误。');
+      }
+      const map = Object.create(null);
+      for (const [key, groupId] of Object.entries(rawMap)) {
+        if (typeof key === 'string' && typeof groupId === 'string' && ids.has(groupId)) {
+          map[key] = groupId;
+        }
+      }
+      assignments[item.id] = map;
+    }
+    return { schema: 2, groupsByModule, assignments };
+  }
+
+  function createGroupBackup(data, { modules, exportedAt = new Date().toISOString() } = {}) {
+    const normalized = normalizeGroupBackup(data, { modules });
+    return {
+      app: 'Tavern Layout Engine',
+      type: 'quick-group-backup',
+      schema: 2,
+      exportedAt: String(exportedAt),
+      groupsByModule: normalized.groupsByModule,
+      assignments: normalized.assignments,
+    };
+  }
+
+  function getGroupSummary({ modules, storageKey = GROUP_STORAGE_KEY, legacyStorageKey = GROUP_LEGACY_STORAGE_KEY } = {}) {
+    assertModuleActive();
+    const definitions = normalizeGroupModules(modules);
+    try {
+      const raw = JSON.parse(win.localStorage.getItem(storageKey) || 'null');
+      if (!raw || raw.schema !== 2 || !raw.groupsByModule) {
+        return {
+          status: raw ? 'unrecognized-schema' : 'not-configured',
+          groupCounts: {},
+          assignmentCounts: {},
+        };
+      }
+      const groupCounts = {};
+      const assignmentCounts = {};
+      for (const item of definitions) {
+        groupCounts[item.id] = Array.isArray(raw.groupsByModule[item.id]) ? raw.groupsByModule[item.id].length : 0;
+        assignmentCounts[item.id] = raw.assignments?.[item.id] && typeof raw.assignments[item.id] === 'object'
+          ? Object.keys(raw.assignments[item.id]).length : 0;
+      }
+      return {
+        status: 'schema-v2',
+        groupCounts,
+        assignmentCounts,
+        legacyV1Present: win.localStorage.getItem(legacyStorageKey) !== null,
+      };
+    } catch {
+      return { status: 'unavailable', groupCounts: {}, assignmentCounts: {} };
+    }
+  }
+
   function assertModuleActive() {
     if (destroyed || moduleSignal.aborted) {
       throw new Error('Organizer Resources module is not active.');
@@ -588,11 +782,16 @@ export default function createOrganizerResourcesModule(context) {
   moduleSignal.addEventListener('abort', destroy, { once: true });
   return {
     api: Object.freeze({
-      version: '1.0.0',
+      version: GROUP_API_VERSION,
+      readGroups,
+      saveGroups,
+      normalizeGroupBackup,
+      createGroupBackup,
+      getGroupSummary,
       listBackgrounds,
       deleteBackgrounds,
       createChatFilesPage,
-      getStatus: () => Object.freeze({ version: '1.0.0', activeInstances: instances.size }),
+      getStatus: () => Object.freeze({ version: GROUP_API_VERSION, activeInstances: instances.size }),
     }),
     destroy,
   };
