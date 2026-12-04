@@ -11,13 +11,6 @@
       "format": "iife"
     },
     {
-      "id": "host-adapters",
-      "version": "0.1.0",
-      "root": "runtime/host",
-      "entry": "runtime/host/index.js",
-      "dependencies": []
-    },
-    {
       "id": "organizer",
       "version": "0.1.0",
       "root": "runtime/features/organizer",
