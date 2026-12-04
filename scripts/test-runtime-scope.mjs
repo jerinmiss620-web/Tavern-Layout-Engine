@@ -7,6 +7,7 @@ const scopes = {
   ui: { tests: 'tests/runtime/ui', packageId: 'core' },
   host: { tests: 'tests/runtime/host', packageId: 'host-adapters' },
   organizer: { tests: 'tests/runtime/organizer', packageId: 'organizer' },
+  loader: { tests: 'tests/runtime/loader', packageId: 'loader' },
 };
 const requested = process.argv.slice(2).filter(value => !value.startsWith('--'));
 const selected = requested.includes('all') ? Object.keys(scopes) : requested;
