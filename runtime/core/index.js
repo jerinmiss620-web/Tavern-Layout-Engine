@@ -57,7 +57,8 @@ export function createCoreRuntime(options = {}) {
       apiVersion,
       settingsSchemaVersion: record.definition.settingsSchemaVersion,
       enabledByDefault: record.definition.enabledByDefault,
-      status: record.status,
+      enabled: record.enabled,
+      status: record.status === 'registered' && record.enabled === false ? 'inactive' : record.status,
       error: record.error,
       startedAt: record.startedAt,
       stoppedAt: record.stoppedAt,
@@ -240,6 +241,7 @@ export function createCoreRuntime(options = {}) {
     if (record.status === 'active') return true;
     if (record.status === 'starting' && record.startPromise) return record.startPromise;
     if (record.status === 'stopping' && record.stopPromise) await record.stopPromise;
+    record.enabled = true;
     record.generation += 1;
     record.controller = new AbortControllerCtor();
     record.disposers = [];
@@ -300,7 +302,7 @@ export function createCoreRuntime(options = {}) {
   }
   async function startAll() {
     assertAlive();
-    const targets = [...modules.values()].filter(record => record.definition.enabledByDefault);
+    const targets = [...modules.values()].filter(record => record.enabled);
     const results = await Promise.allSettled(targets.map(record => start(record.definition.id)));
     return Object.freeze(results.map((result, index) => Object.freeze({
       id: targets[index].definition.id,
@@ -336,7 +338,8 @@ export function createCoreRuntime(options = {}) {
     const definition = validateDefinition(input);
     if (modules.has(definition.id)) throw makeError('功能包 ID 重复：' + definition.id);
     const record = {
-      definition, status: 'registered', error: null, startedAt: null, stoppedAt: null,
+      definition, status: 'registered', enabled: definition.enabledByDefault,
+      error: null, startedAt: null, stoppedAt: null,
       controller: null, generation: 0, disposers: [], startPromise: null, stopPromise: null,
     };
     modules.set(definition.id, record);
@@ -371,6 +374,16 @@ export function createCoreRuntime(options = {}) {
       throw updateError;
     }
   }
+  function setEnabledState(id, enabled) {
+    assertAlive();
+    if (typeof enabled !== 'boolean') throw makeError('Package enabled 状态必须是 boolean。');
+    const record = requireRecord(id);
+    if (!enabled && (record.status === 'active' || record.status === 'starting')) {
+      throw makeError('必须先停止功能包，才能将其标记为停用：' + id);
+    }
+    record.enabled = enabled;
+    return snapshot(record);
+  }
   function getStatus(id) {
     if (id !== undefined) {
       const record = modules.get(String(id));
@@ -387,7 +400,7 @@ export function createCoreRuntime(options = {}) {
   }
 
   return Object.freeze({
-    version: coreVersion, apiVersion, register, replace, start, stop, startAll, stopAll, emit, getStatus, destroy,
+    version: coreVersion, apiVersion, register, replace, start, stop, startAll, stopAll, emit, setEnabledState, getStatus, destroy,
   });
 }
 
@@ -705,6 +718,7 @@ export function createTLECoreRuntime(options = {}) {
     replace: runtime.replace,
     start: runtime.start,
     stop: runtime.stop,
+    setEnabledState: runtime.setEnabledState,
     startAll: runtime.startAll,
     getStatus: runtime.getStatus,
   });
@@ -762,6 +776,7 @@ export function createTLECoreRuntime(options = {}) {
     activate,
     register: runtime.register, replace: runtime.replace, start: runtime.start, stop: runtime.stop,
     startAll: runtime.startAll, stopAll: runtime.stopAll, emit: runtime.emit,
-    getStatus: runtime.getStatus, setPackageUpdater, restorePackages, updatePackages, setPackageEnabled, destroy,
+    getStatus: runtime.getStatus, setEnabledState: runtime.setEnabledState,
+    setPackageUpdater, restorePackages, updatePackages, setPackageEnabled, destroy,
   });
 }
