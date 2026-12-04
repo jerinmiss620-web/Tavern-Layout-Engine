@@ -212,7 +212,7 @@ export function createStorageMigrationRegistry(options = {}) {
         assertSignal(signal);
         if (verification?.verified !== true || verification?.sourceRetained !== true ||
             verification?.targetReadBack !== true) {
-          throw new Error('迁移必须明确通过目标读回校验并确认原始数据保留；未写入完成标记。');
+          throw new Error('迁移必须明确通过目标读回校验并确认原始数据保留；未写入完成标记（目标读回校验未通过或源数据未保留）。');
         }
 
         const completedAt = String(now());
