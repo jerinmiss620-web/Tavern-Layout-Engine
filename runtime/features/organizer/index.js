@@ -117,11 +117,13 @@ export function createOrganizerWorkspace(options = {}) {
   const uiRoot = options.uiRoot;
   const surfaceCoordinator = options.surfaceCoordinator;
   const router = options.router;
+  const navigationRegistry = options.navigationRegistry;
   const element = options.element;
   if (!uiRoot || typeof uiRoot.mount !== 'function' ||
       !surfaceCoordinator || typeof surfaceCoordinator.register !== 'function' ||
       typeof surfaceCoordinator.acquireExclusive !== 'function' ||
       !router || typeof router.register !== 'function' ||
+      !navigationRegistry || typeof navigationRegistry.register !== 'function' ||
       !element || element.nodeType !== 1) {
     throw new Error('Organizer Workspace 缺少 Core UI service 或工作区 DOM。');
   }
@@ -129,6 +131,7 @@ export function createOrganizerWorkspace(options = {}) {
   const unmount = uiRoot.mount('workspace', element);
   let unregisterSurface;
   let unregisterRoute;
+  let unregisterNavigation;
   let lease = null;
   let disposed = false;
 
@@ -156,6 +159,9 @@ export function createOrganizerWorkspace(options = {}) {
   function dispose() {
     if (disposed) return false;
     close();
+    unregisterNavigation?.();
+    unregisterRoute?.();
+    unregisterNavigation?.();
     unregisterRoute?.();
     unregisterSurface?.();
     unmount();
@@ -166,6 +172,10 @@ export function createOrganizerWorkspace(options = {}) {
   try {
     unregisterSurface = surfaceCoordinator.register('organizer', element);
     unregisterRoute = router.register('organizer', open);
+    unregisterNavigation = navigationRegistry.register({
+      id: 'organizer', label: '整理侠', icon: 'fa-solid fa-layer-group',
+      routeId: 'organizer', order: 100,
+    });
   } catch (error) {
     unregisterSurface?.();
     unmount();
