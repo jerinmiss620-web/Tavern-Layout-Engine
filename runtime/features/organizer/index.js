@@ -103,3 +103,72 @@ export const ORGANIZER_PACKAGE = Object.freeze({
   dependencies: Object.freeze([]),
   description: 'Organizer uses Core services and explicit host capabilities; it does not call another feature package.',
 });
+
+
+export function createOrganizerWorkspace(options = {}) {
+  const uiRoot = options.uiRoot;
+  const surfaceCoordinator = options.surfaceCoordinator;
+  const router = options.router;
+  const element = options.element;
+  if (!uiRoot || typeof uiRoot.mount !== 'function' ||
+      !surfaceCoordinator || typeof surfaceCoordinator.register !== 'function' ||
+      typeof surfaceCoordinator.acquireExclusive !== 'function' ||
+      !router || typeof router.register !== 'function' ||
+      !element || element.nodeType !== 1) {
+    throw new Error('Organizer Workspace 缺少 Core UI service 或工作区 DOM。');
+  }
+
+  const unmount = uiRoot.mount('workspace', element);
+  let unregisterSurface;
+  let unregisterRoute;
+  let lease = null;
+  let disposed = false;
+
+  function open() {
+    if (disposed) throw new Error('Organizer Workspace 已销毁。');
+    if (lease && !lease.released) return true;
+    element.hidden = false;
+    try {
+      lease = surfaceCoordinator.acquireExclusive('organizer');
+      return true;
+    } catch (error) {
+      element.hidden = true;
+      throw error;
+    }
+  }
+
+  function close() {
+    if (!lease || lease.released) return false;
+    element.hidden = true;
+    lease.release();
+    lease = null;
+    return true;
+  }
+
+  function dispose() {
+    if (disposed) return false;
+    close();
+    unregisterRoute?.();
+    unregisterSurface?.();
+    unmount();
+    disposed = true;
+    return true;
+  }
+
+  try {
+    unregisterSurface = surfaceCoordinator.register('organizer', element);
+    unregisterRoute = router.register('organizer', open);
+  } catch (error) {
+    unregisterSurface?.();
+    unmount();
+    throw error;
+  }
+
+  return Object.freeze({
+    open,
+    close,
+    dispose,
+    get isOpen() { return Boolean(lease && !lease.released); },
+    element,
+  });
+}
