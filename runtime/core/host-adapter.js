@@ -1,4 +1,3 @@
-const HOST_IDS = new Set(['st', 'tt']);
 const TT_ABI_VERSION = 2;
 
 function assertWindow(hostWindow, hostDocument) {
@@ -146,10 +145,7 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
           return Boolean(source && typeof source.on === 'function' &&
             typeof remove === 'function' && types && Object.values(types).some(type => typeof type === 'string' && type));
         })(),
-        themeControlAvailable: Boolean(
-          hostDocument.getElementById('themes')?.tagName === 'SELECT' ||
-          false
-        ),
+        themeControlAvailable: hostDocument.getElementById('themes')?.tagName === 'SELECT',
         extensionStoreAvailable: id === 'tt' && (() => { const store = hostWindow.__TAURITAVERN__?.api?.extension?.store; return ['tryGetJson', 'getJson', 'setJson', 'listKeys', 'getBlob', 'setBlob'].every(method => typeof store?.[method] === 'function'); })(),
         ...extra,
       });
