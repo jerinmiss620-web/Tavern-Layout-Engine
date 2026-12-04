@@ -83,15 +83,11 @@ export function createStorageMigrationRegistry(options = {}) {
         typeof input.verify !== 'function') {
       throw new Error('迁移定义必须提供 inspect、migrate 和 verify。');
     }
-    if (input.rollback !== undefined && typeof input.rollback !== 'function') {
-      throw new Error('rollback 必须是函数。');
-    }
     return Object.freeze({
       id, version, description,
       inspect: input.inspect,
       migrate: input.migrate,
       verify: input.verify,
-      rollback: typeof input.rollback === 'function' ? input.rollback : null,
       signal: input.signal || null,
     });
   }
@@ -120,20 +116,20 @@ export function createStorageMigrationRegistry(options = {}) {
   }
   async function inspectOne(definition) {
     assertAlive();
-    const marker = readMarker(definition.id);
-    if (marker && compareVersions(marker.migrationVersion, definition.version) >= 0) {
-      return Object.freeze({
-        id: definition.id, version: definition.version, status: 'completed',
-        markerVersion: marker.migrationVersion, completedAt: marker.completedAt,
-      });
-    }
     const linked = createRunController(definition.signal);
     try {
+      const marker = readMarker(definition.id);
+      if (marker && compareVersions(marker.migrationVersion, definition.version) >= 0) {
+        return Object.freeze({
+          id: definition.id, version: definition.version, status: 'completed',
+          markerVersion: marker.migrationVersion, completedAt: marker.completedAt,
+        });
+      }
       const raw = await definition.inspect({ signal: linked.controller.signal });
       assertSignal(linked.controller.signal);
       const inspection = safeInspection(raw);
-      const status = !inspection.sourcePresent ? 'not-needed'
-        : inspection.status === 'conflict' ? 'conflict'
+      const status = inspection.status === 'conflict' ? 'conflict'
+        : !inspection.sourcePresent ? 'not-needed'
         : 'ready';
       return Object.freeze({
         id: definition.id, version: definition.version, status,
@@ -186,11 +182,11 @@ export function createStorageMigrationRegistry(options = {}) {
         const rawInspection = await definition.inspect({ signal });
         assertSignal(signal);
         const inspection = safeInspection(rawInspection);
-        if (!inspection.sourcePresent) {
-          return Object.freeze({ id: key, version: definition.version, status: 'not-needed', verified: false });
-        }
         if (inspection.status === 'conflict') {
           throw new Error(inspection.reason || '源数据与目标数据存在冲突，迁移已停止。');
+        }
+        if (!inspection.sourcePresent) {
+          return Object.freeze({ id: key, version: definition.version, status: 'not-needed', verified: false });
         }
 
         // Migrations must be idempotent and must retain their source records.
@@ -203,7 +199,8 @@ export function createStorageMigrationRegistry(options = {}) {
           throw new Error('迁移目标读回校验未通过；原始数据保持不变。');
         }
 
-        const completedAt = now();
+        const completedAt = String(now());
+        if (!completedAt) throw new Error('迁移完成时间无效，未写入迁移标记。');
         const nextMarker = {
           schemaVersion: 1, id: key, migrationVersion: definition.version,
           completedAt, verified: true,
