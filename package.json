@@ -12,7 +12,10 @@
     "build:module:chat-fade": "node scripts/build-chat-fade-module.mjs",
     "build:module:chat-scroll-bottom": "node scripts/build-chat-scroll-bottom-module.mjs",
     "release:test": "node scripts/release-test.mjs",
-    "checkpoint": "node scripts/work-checkpoint.mjs"
+    "checkpoint": "node scripts/work-checkpoint.mjs",
+    "build:runtime": "node scripts/build-runtime-package.mjs",
+    "test:runtime": "node scripts/test-runtime-scope.mjs",
+    "test:runtime:affected": "node scripts/test-runtime-affected.mjs"
   },
   "devDependencies": {
     "archiver": "^7.0.1",
