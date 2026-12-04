@@ -382,3 +382,15 @@ HD Avatar and Core Services Smoke remain Test-only.
   - 47405119412 and 47405130173: first manifest attempt had incorrect SHA `2ca0f522...`; CI reported actual `8e68b252...`. Corrected in `1556532c`; both final CI runs pass.
 - Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.8`, and Permanent Bootstrap `1.0.6` remain unchanged. No Stable release or Stable manifest was touched.
 - Acceptance boundary: user previously tested `0.3.374` on both ST and TT and reported the Organizer entry did not open. The new `0.3.375` candidate is now published and CI-verified, but real-device acceptance is still pending. Keep PR #120 Draft and do not merge/promote until both hosts are tested.
+
+
+## 2026-12-05 · Organizer host-context ReferenceError fixed; CI passed
+
+- ST screenshot confirmed the exact runtime error: `整理侠资源工作区加载失败：context is not defined`.
+- Source inspection found `openQuickGroupManager()` passed `hostContext: context` without a `context` binding in its lexical scope. This is the direct cause of the reported ReferenceError.
+- Core correction in commit `a7c16efbaed2458c97225d6d186e8ded22dbbf3b`: pass `HOST_WIN.SillyTavern?.getContext?.() || {}` to the Organizer parent module.
+- The prior browser fixture masked this defect with its own top-level `const context`. Commit `5096ce6fc4fc7ba62ae4db04b55efd308b693c0a` removes that fixture global, wraps the Resources API to observe the passed host context, and asserts identity with the object returned by `SillyTavern.getContext()`.
+- Push run `47409981196` and PR check `47409992476` both passed.
+- The Test Loader 0.3.8 manifest URL was fetched from the exact public raw endpoint. It currently advertises Test Core `0.3.375`; the companion module manifest has 13 entries, including `organizer.resources@1.3.1` and `organizer@1.0.0`. Therefore the remote Test feed itself is current; the TT-side failure still needs its live Loader diagnostic state (`lastStatus`, `scriptInjectionAvailable`, `activeVersion`, `remoteScriptError`).
+- The fix is source- and CI-verified but is not yet packaged as an installable Test Core. Build a new immutable `0.3.376` candidate; do not overwrite `0.3.375`.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.8`, and Permanent Bootstrap `1.0.6` remain unchanged. PR #120 remains Draft pending real ST/TT acceptance.

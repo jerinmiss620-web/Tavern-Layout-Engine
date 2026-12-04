@@ -113,3 +113,15 @@ This is a test-fixture correction. It is not yet CI-verified and is not proof of
   - 47405119412 and 47405130173: first manifest attempt had incorrect SHA `2ca0f522...`; CI reported actual `8e68b252...`. Corrected in `1556532c`; both final CI runs pass.
 - Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.8`, and Permanent Bootstrap `1.0.6` remain unchanged. No Stable release or Stable manifest was touched.
 - Acceptance boundary: user previously tested `0.3.374` on both ST and TT and reported the Organizer entry did not open. The new `0.3.375` candidate is now published and CI-verified, but real-device acceptance is still pending. Keep PR #120 Draft and do not merge/promote until both hosts are tested.
+
+
+## 2026-12-05 · Organizer host-context ReferenceError fixed
+
+- User reported that TT could not update and ST showed `整理侠资源工作区加载失败：context is not defined`.
+- Inspected the exact production call chain. In `development/organizer/TLE.js`, `openQuickGroupManager()` passed `hostContext: context` to `organizer.createWorkspace()`, but no `context` variable existed in that function's lexical scope. This directly explains the screenshot's ReferenceError.
+- Corrected the Core-to-module bridge to call the supported host API: `HOST_WIN.SillyTavern?.getContext?.() || {}`.
+- Found why CI missed it: `tests/organizer-browser.mjs` injected a top-level `const context=window.SillyTavern.getContext()`, accidentally supplying the missing identifier. Removed that declaration, changed the fixture to retain a separately named expected host-context object, wrapped the Resources API to capture the actual argument, and asserted that the exact `SillyTavern.getContext()` object is passed.
+- Commits: production correction `a7c16efbaed2458c97225d6d186e8ded22dbbf3b`; regression test `5096ce6fc4fc7ba62ae4db04b55efd308b693c0a`.
+- CI: Push run `47409981196` PASS; PR check `47409992476` PASS.
+- TT update investigation: the Test Loader 0.3.8 source points to `integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json`. Fetching that exact raw endpoint currently returns Test Core `0.3.375`; its `modules/test.json` has 13 entries and includes Organizer Resources `1.3.1` plus Organizer parent `1.0.0`. The public feed is not stale. Do not guess at TT's cause; capture `window.__TLE_REMOTE_LOADER_DIAGNOSTICS__` fields `lastStatus`, `scriptInjectionAvailable`, `activeVersion`, and `remoteScriptError`.
+- Next: publish a new immutable Test Core `0.3.376` with the source fix. Never overwrite `0.3.375`. Keep PR #120 Draft until ST and TT real-device acceptance. Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.8`, and Permanent Bootstrap `1.0.6` remain unchanged.
