@@ -89,9 +89,11 @@ test('package updater installs, toggles, rolls back a failed update, and restore
   const disabled = await harness.core.setPackageEnabled('demo', false);
   assert.equal(disabled.enabled, false);
   assert.equal(harness.core.getStatus('demo').status, 'inactive');
+  assert.equal(harness.core.getStatus('demo').enabled, false);
   const enabled = await harness.core.setPackageEnabled('demo', true);
   assert.equal(enabled.enabled, true);
   assert.equal(harness.core.getStatus('demo').status, 'active');
+  assert.equal(harness.core.getStatus('demo').enabled, true);
 
   const v11Source = 'demo-package-v1.1-broken';
   const v11 = makeRecord('demo', '1.1.0', v11Source);
