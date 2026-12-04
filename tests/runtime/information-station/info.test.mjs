@@ -19,17 +19,17 @@ test('information station is independent, reads Core providers and activates onl
   let opened = 0;
 
   core.register({
-    id: 'navigation', version: '1.0.0', apiVersion: 3,
+    id: 'navigation', version: '1.0.0', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'settings:read', 'settings:write'],
     init: createNavigationModule,
   });
   core.register({
-    id: 'information-station', version: '1.0.0', apiVersion: 3,
+    id: 'information-station', version: '1.0.0', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-info', 'service:ui-navigation', 'service:ui-surface'],
     init: createInformationStationModule,
   });
   core.register({
-    id: 'status-provider', version: '1.0.0', apiVersion: 3,
+    id: 'status-provider', version: '1.0.0', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:ui-info', 'service:ui-router', 'service:ui-navigation'],
     init(context) {
       navigation = context.services.get('ui-navigation');
