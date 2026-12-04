@@ -125,7 +125,9 @@ test('migration conflicts and corrupt markers fail closed; absent sources are no
     migrate() { throw new Error('must not run'); },
     verify() { return true; },
   });
-  await assert.rejects(() => registry.plan(), /迁移标记校验失败/);
+  const plan = await registry.plan();
+  assert.equal(plan.find(item => item.id === 'corrupt').status, 'inspect-error');
+  assert.equal(plan.find(item => item.id === 'empty').status, 'not-needed');
   await assert.rejects(() => registry.run('corrupt', { confirm: true }), /迁移标记校验失败/);
   const empty = await registry.run('empty', { confirm: true });
   assert.equal(empty.status, 'not-needed');
