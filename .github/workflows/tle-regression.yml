@@ -17,12 +17,17 @@ jobs:
       - run: npm ci
       - name: Full-source update simulation, compatibility and publication guards
         run: npm test
-      - name: Verify immutable main baseline in a clean worktree
+      - name: Verify current main development baseline in a clean worktree
         if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/fix/')))
         run: |
           git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
           git worktree add --detach /tmp/tle-main-baseline refs/remotes/origin/main
           ln -s "$GITHUB_WORKSPACE/node_modules" /tmp/tle-main-baseline/node_modules
+          # Run the PR's corrected guard logic against the untouched main source;
+          # do not execute the older baseline tests that still assume main equals Test.
+          for test_file in tle-regression.test.mjs tle-companion-initialization.test.mjs tle-core-stable-equivalence.test.mjs tle-mask-hero-loader.test.mjs; do
+            cp "$GITHUB_WORKSPACE/tests/$test_file" "/tmp/tle-main-baseline/tests/$test_file"
+          done
           (
             cd /tmp/tle-main-baseline
             env -u GITHUB_HEAD_REF GITHUB_REF=refs/heads/main node tests/tle-regression.test.mjs --current

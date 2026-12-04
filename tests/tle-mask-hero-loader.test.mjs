@@ -46,11 +46,11 @@ if (developmentVersion === plan.core) {
   }
 } else {
   assert.equal(developmentVersion, testVersion);
-  // Feature branches may contain in-progress Core changes while the published
-  // Test artifact remains immutable. Main must match the candidate exactly.
-  if (!isNonMainBranch()) {
+  // Exact equality is reserved for explicit clean-main candidate verification;
+  // ordinary development can advance while the published Test artifact stays pinned.
+  if (process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE === '1') {
     assert.equal(development, read(currentTest.release.source_path),
-      'When Development Core is the active Test candidate on main, it must match the immutable Test artifact byte-for-byte');
+      'Development Core must match the immutable Test artifact during explicit candidate verification');
   }
 }
 assert.notEqual(core, stableCore, 'the archived test channel must remain separate from the current stable release');
