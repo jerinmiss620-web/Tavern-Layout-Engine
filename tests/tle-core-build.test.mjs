@@ -171,9 +171,9 @@ if (developmentVersion === plannedStableVersion) {
 
 const testCore = read(testManifest.release.source_path);
 assertTestManifestRoute(developmentCore, 'Development Core');
-const pinnedTestManifestRoute = testCore.match(/const moduleManifestUrl = moduleChannel === 'test'\\s*\\?\\s*ROOT \\+ '([^']+)'\\s*:\\s*ROOT \\+ 'main\\/modules\\/stable-v2\\.json';/);
-assert.ok(pinnedTestManifestRoute, 'Pinned Test Core must retain an explicit Test module manifest route.');
-assert.ok([TEST_COMPAT_MODULE_MANIFEST, 'main/modules/test.json'].includes(pinnedTestManifestRoute[1]),
+const pinnedTestManifestBlock = testCore.split("const moduleManifestUrl = moduleChannel === 'test'")[1]?.split(';')[0] || '';
+const pinnedTestManifestRoute = pinnedTestManifestBlock.split("ROOT + '")[1]?.split("'")[0] || null;
+assert.ok([TEST_COMPAT_MODULE_MANIFEST, 'main/modules/test.json'].includes(pinnedTestManifestRoute),
   'Pinned Test Core must use either the current Test compatibility manifest or its previously published main manifest.');
 assert.equal(coreVersion(testCore, 'Pinned Test Core'), testVersion,
   'The immutable Test candidate must retain its own channel version.');
