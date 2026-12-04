@@ -61,7 +61,7 @@ test('Core storage inventory reports only allowlisted metadata and reads Indexed
   };
 
   const assets = await openDb(win.indexedDB, 'TLEMaskHeroAssets', [['assets', 'id']]);
-  await putRecord(assets, 'assets', { id: 'avatar-private-id', blob: new win.Blob(['PRIVATE_IMAGE_BYTES']) });
+  await putRecord(assets, 'assets', { id: 'avatar-private-id', blob: new Blob(['PRIVATE_IMAGE_BYTES']) });
   assets.close();
   const floors = await openDb(win.indexedDB, 'TLEHiddenFloorGuard', [['chats', 'chatKey']]);
   await putRecord(floors, 'chats', { chatKey: 'private-chat-id', hidden: [1, 2, 3] });
@@ -129,12 +129,12 @@ test('Core storage inventory reports only allowlisted metadata and reads Indexed
 
 test('inventory does not open IndexedDB when safe database enumeration is unavailable', async () => {
   let opens = 0;
-  const hostWindow = {
-    localStorage: { length: 0, key() { return null; } },
-    sessionStorage: { length: 0, key() { return null; } },
-    indexedDB: { open() { opens++; throw new Error('open must not be called'); } },
-  };
-  const core = createTLECoreRuntime({ hostWindow, hostDocument: null, version: '0.3.377' });
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const hostWindow = dom.window;
+  hostWindow.indexedDB = { open() { opens++; throw new Error('open must not be called'); } };
+  const core = createTLECoreRuntime({ hostWindow, hostDocument: hostWindow.document, version: '0.3.377' });
   let inventory;
   core.register({
     id: 'inventory-probe', name: 'Inventory Probe', version: '1.0.0', apiVersion: 3,
@@ -149,5 +149,6 @@ test('inventory does not open IndexedDB when safe database enumeration is unavai
     assert.equal(opens, 0);
   } finally {
     await core.destroy();
+    dom.window.close();
   }
 });
