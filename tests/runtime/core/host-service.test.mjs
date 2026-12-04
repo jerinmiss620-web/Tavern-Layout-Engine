@@ -18,6 +18,7 @@ function makeContext() {
 test('Core Host Service exposes a narrow module-scoped facade, not raw Tavern globals', async () => {
   const dom = new JSDOM('<!doctype html><html><body><select id="themes"><option value="Cloudy">Cloudy</option></select></body></html>', {
     url: 'https://st.test/',
+    pretendToBeVisual: true,
   });
   const state = makeContext();
   dom.window.SillyTavern = { getContext: () => state.context };
