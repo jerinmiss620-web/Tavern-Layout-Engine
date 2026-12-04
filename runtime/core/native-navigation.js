@@ -101,7 +101,10 @@ export function createNativeNavigationService(options = {}) {
     const character = characterId !== undefined && characterId !== null
       ? context.characters?.[characterId] : null;
     const worldName = String(character?.data?.extensions?.world || '').trim();
-    if (!worldName) return openPanel('character', { signal });
+    if (!worldName) {
+      const result = openPanel('character', { signal });
+      return Object.freeze({ ...result, id: 'characterWorldBook', targetId: 'character' });
+    }
 
     const opened = openPanel('worldInfo', { signal });
     if (!opened.available || signal?.aborted) return Object.freeze({
@@ -148,6 +151,7 @@ export function createNativeNavigationService(options = {}) {
         throw fail('必须绑定有效的模块 AbortSignal。');
       }
       let viewDestroyed = false;
+      const onAbort = () => { viewDestroyed = true; };
       const assertActive = () => {
         if (destroyed || viewDestroyed || signal.aborted) throw fail('模块服务引用已失效：' + ownerId);
       };
@@ -155,9 +159,14 @@ export function createNativeNavigationService(options = {}) {
         isAvailable(id) { assertActive(); return isAvailable(id); },
         openPanel(id) { assertActive(); return openPanel(id, { signal }); },
         openCharacterWorldBook() { assertActive(); return openCharacterWorldBook({ signal }); },
-        destroy() { if (viewDestroyed) return false; viewDestroyed = true; return true; },
+        destroy() {
+          if (viewDestroyed) return false;
+          viewDestroyed = true;
+          signal.removeEventListener('abort', onAbort);
+          return true;
+        },
       });
-      signal.addEventListener('abort', () => { viewDestroyed = true; }, { once: true });
+      signal.addEventListener('abort', onAbort, { once: true });
       return view;
     },
     isAvailable,
