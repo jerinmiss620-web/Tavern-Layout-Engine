@@ -128,10 +128,11 @@ const resourceCatalog = {
   ],
   getWorldInfoMeta: () => ({ totalCharacters: characters.length, unloadedCount: 0, unloadedIndices: [] }),
   listForManagement(id, signal) {
-    workspaceLoads.push({ id, signal });
-    return Promise.resolve(id === 'preset'
+    const promise = Promise.resolve(id === 'preset'
       ? [{ key: 'preset-one', value: 'one', label: 'Preset One', detail: 'test', disabled: false }]
       : []);
+    workspaceLoads.push({ id, signal, promise });
+    return promise;
   },
   deleteDisabledReason: () => '',
   deleteForManagement: async () => ({
@@ -224,7 +225,7 @@ assert.ok(organizerBody.querySelector('.tle-organizer-resource-pane'));
 assert.ok(organizerBody.querySelector('.tle-organizer-chat-files-page'));
 assert.ok(organizerBody.querySelector('.tle-organizer-findreplace-page'));
 assert.ok(organizerPanel.querySelector('.tle-organizer-tab[data-organizer-view="resources"]'));
-await Promise.all(workspaceLoads.map(item => Promise.resolve(item.signal)));
+await Promise.all(workspaceLoads.map(item => item.promise));
 assert.ok(workspaceLoads.some(item => item.id === 'preset' && item.signal !== moduleController.signal),
   'resource catalog requests must use the workspace-owned AbortSignal, not the module root signal');
 workspaceController.destroy();
