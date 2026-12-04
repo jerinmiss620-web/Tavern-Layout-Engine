@@ -6,8 +6,9 @@
       "id": "core",
       "version": "0.1.0",
       "root": "runtime/core",
-      "entry": "runtime/core/index.js",
-      "dependencies": []
+      "entry": "runtime/core/entry.js",
+      "dependencies": [],
+      "format": "iife"
     },
     {
       "id": "host-adapters",
