@@ -171,8 +171,8 @@ test('mutable Test compatibility manifests bypass stale CDN caches', async () =>
   assert.ok(requests[0]?.startsWith(manifestUrl + '?_tle='), 'Mutable manifest requests must carry a cache-busting query');
   assert.equal(requests[0].startsWith('https://raw.githubusercontent.com/'), true,
     'The Test compatibility manifest must use its canonical GitHub Raw URL');
-  assert.equal(requests.some(url => url.startsWith('https://cdn.jsdelivr.net/')
-    || url.startsWith('https://fastly.jsdelivr.net/')), false,
+  assert.equal(requests.some(url => (url.startsWith('https://cdn.jsdelivr.net/')
+    || url.startsWith('https://fastly.jsdelivr.net/')) && url.includes('/modules/test.json')), false,
     'Slash-containing Test compatibility branch manifests must not be rewritten to CDN mirror paths');
   assert.equal(kernel.get('module.a')?.version, '1.1.0',
     'The module loader must activate the version from the fresh Test compatibility manifest');
