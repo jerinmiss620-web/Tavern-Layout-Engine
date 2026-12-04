@@ -91,6 +91,8 @@ The module ID, schema version, and individual key are part of the identity. Pres
 
 The current Stable Loader still uses the historical `TLE_Remote_Loader_Test_Cache` database and the `tle.loader.test.*` fallback keys. Their names are intentionally retained by the existing Stable implementation; do not rename them during the rebuild.
 
+**New rebuild-owned migration marker namespace (not written by inventory scans):** `tle.storageMigration.v1.<migration-id>`. A marker may be written only after an explicitly confirmed migration has passed destination read-back verification. It records only the migration ID/version and completion time; it never contains the migrated data.
+
 **Retired cleanup key:** `tle.chatActions.v1` is explicitly removed by the current Core startup cleanup. It is not an active settings source. Do not revive it as a new setting.
 
 ## 3. Browser sessionStorage
@@ -155,6 +157,8 @@ The following globals are runtime ownership/coordination handles, not migration 
 The rebuild may replace these only through the existing lifecycle/health-check contract. They are not user-data stores.
 
 ## 8. Migration implementation order
+
+The Core now exposes a read-only `storage-inventory` service and an explicit `storage-migrations` registry. Inventory scans never write storage or return raw values/records. Migration planning is read-only; execution requires an explicit confirmation flag, is idempotent, verifies the destination before writing its marker, and retains the original source. No production migration has been registered or run yet.
 
 1. Add a read-only inventory/diagnostic report for the above keys and databases. Do not collect raw API credentials, tokens, cookies, passwords, prompt text, chat contents or character/world-book bodies.
 2. Implement per-owner, per-schema migration adapters. Keep legacy keys and DBs intact.
