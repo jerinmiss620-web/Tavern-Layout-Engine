@@ -709,14 +709,31 @@ export function createTLECoreRuntime(options = {}) {
   });
   function setPackageUpdater(updater) {
     if (closed || state.destroyed) throw new Error('[TLE Core] Core 已销毁。');
-    if (!updater || typeof updater.update !== 'function') throw new Error('[TLE Core] Package updater 契约无效。');
+    if (!updater || typeof updater.update !== 'function' ||
+        typeof updater.restore !== 'function' || typeof updater.setEnabled !== 'function') {
+      throw new Error('[TLE Core] Package updater 契约无效。');
+    }
+    if (packageUpdater && packageUpdater !== updater) throw new Error('[TLE Core] Package updater 已安装。');
     packageUpdater = updater;
     return true;
+  }
+  async function restorePackages() {
+    if (closed || state.destroyed) throw new Error('[TLE Core] Core 已销毁。');
+    if (!packageUpdater) throw new Error('[TLE Core] 尚未安装 Package updater。');
+    return packageUpdater.restore(packageCoreApi);
   }
   async function updatePackages(manifestRecord) {
     if (closed || state.destroyed) throw new Error('[TLE Core] Core 已销毁。');
     if (!packageUpdater) throw new Error('[TLE Core] 尚未安装 Package updater。');
+    if (manifestRecord === undefined && typeof packageUpdater.updateFromRemote === 'function') {
+      return packageUpdater.updateFromRemote(packageCoreApi);
+    }
     return packageUpdater.update(packageCoreApi, manifestRecord);
+  }
+  async function setPackageEnabled(id, enabled) {
+    if (closed || state.destroyed) throw new Error('[TLE Core] Core 已销毁。');
+    if (!packageUpdater) throw new Error('[TLE Core] 尚未安装 Package updater。');
+    return packageUpdater.setEnabled(packageCoreApi, id, enabled);
   }
   function activate() {
     if (closed || state.destroyed) throw new Error('[TLE Core] 已销毁的 Core 不能激活。');
@@ -727,8 +744,15 @@ export function createTLECoreRuntime(options = {}) {
   async function destroy() {
     if (closed) return true;
     closed = true;
+    const updater = packageUpdater;
+    packageUpdater = null;
     try { await runtime.destroy(); }
-    finally { packageUpdater = null; storageInventory.destroy(); storageMigrations.destroy(); surfaces.destroy(); uiInfo.destroy(); uiNavigation.destroy(); uiRouter.destroy(); uiRoot.destroy(); state.destroyed = true; }
+    finally {
+      try { await updater?.destroy?.(); } catch {}
+      storageInventory.destroy(); storageMigrations.destroy(); surfaces.destroy();
+      uiInfo.destroy(); uiNavigation.destroy(); uiRouter.destroy(); uiRoot.destroy();
+      state.destroyed = true;
+    }
     return true;
   }
   return Object.freeze({
@@ -737,6 +761,6 @@ export function createTLECoreRuntime(options = {}) {
     activate,
     register: runtime.register, replace: runtime.replace, start: runtime.start, stop: runtime.stop,
     startAll: runtime.startAll, stopAll: runtime.stopAll, emit: runtime.emit,
-    getStatus: runtime.getStatus, setPackageUpdater, updatePackages, destroy,
+    getStatus: runtime.getStatus, setPackageUpdater, restorePackages, updatePackages, setPackageEnabled, destroy,
   });
 }
