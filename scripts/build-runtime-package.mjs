@@ -24,6 +24,7 @@ for (const item of selected) {
     absWorkingDir: root, entryPoints: [entry], bundle: true, format: 'esm',
     platform: 'browser', target: ['es2022'], write: false, metafile: true,
     logLevel: 'silent', treeShaking: true,
+    ...(item.globalName ? { globalName: item.globalName } : {}),
   });
   for (const [input, metadata] of Object.entries(result.metafile.inputs)) {
     const absoluteInput = path.resolve(root, input);
