@@ -97,3 +97,19 @@ This is a test-fixture correction. It is not yet CI-verified and is not proof of
 - Commit `84e98c681bcccdcaaafde8d0bbba12398f34fc3a` included the missing Core workspace-error helper. Push run 47401245772 and PR run 47401260279 then failed at `tests/organizer-browser.mjs:122`, before the browser harness could expose `window.harness`.
 - Confirmed cause: the test fixture already declared `const moduleLoaderReady = Promise.resolve()`; the newly expanded Core slice also declared `let moduleLoaderReady = Promise.resolve(false)`. Because both are inserted into the same inline script scope, the duplicate lexical declaration prevents the script from initializing.
 - Correction: remove the test-only stub and use the Core declaration included with the helper. The initial page-ready wait is also bounded to five seconds and writes `bootstrap-state.json` plus `bootstrap-state.png` (including page/console errors) before asserting, so a future script-load failure cannot become another opaque 30-second timeout.
+
+
+## 2026-12-05 · Test Core v0.3.375 published and CI verified
+
+- Artifact commit: `dd679bdf0d99fa3d3ca297e9018db6e5226d47f1`.
+- Feature-branch manifest commit: `1556532c9e350c889daaf7d9488023784d97204c`.
+- Test Loader 0.3.8 compatibility-feed commit: `ee719716aceb65805c0ffbb3694a7e3fefa2ce65`.
+- `channels/test.json` now advertises Test Core `0.3.375` on both the feature branch and compatibility branch. `modules/test.json` is unchanged and identical between the two branches; it includes `organizer@1.0.0` and `organizer.resources@1.3.1`.
+- Pinned source: `test-releases/v0.3.375/TLE.js`; SHA-256 `8e68b252a7708f0cbfc2ed087e7c0baf0833eed94ffa41d847f7a4edb6437d25`; UTF-8 size `915326` bytes. The manifest points to the immutable artifact commit, not a moving branch URL.
+- Test installer backup `test-releases/v0.3.375/TLE-0.3.375-TEST-import.json` is disabled by default. Normal update remains through Test Loader 0.3.8; do not manually enable the backup or re-import Bootstrap.
+- Final CI for source/manifest commit `1556532c`: Push run 47406022973 PASS; full PR run 47406035156 PASS. This includes Core build/source-of-truth checks, Organizer Chromium interaction regression, Test/Stable manifest verification, immutable remote source SHA/size, Stable API v2 pinned modules, and runtime-chain replay using downloaded release bytes.
+- Release-stage failures retained for traceability:
+  - 47404895975 and 47404907622: expected intermediate state after artifact commit but before manifest pin; development Core had advanced to 0.3.375 while the feature branch manifest still advertised 0.3.372. The guard correctly rejected the temporary state; the final manifest commit resolved it.
+  - 47405119412 and 47405130173: first manifest attempt had incorrect SHA `2ca0f522...`; CI reported actual `8e68b252...`. Corrected in `1556532c`; both final CI runs pass.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.8`, and Permanent Bootstrap `1.0.6` remain unchanged. No Stable release or Stable manifest was touched.
+- Acceptance boundary: user previously tested `0.3.374` on both ST and TT and reported the Organizer entry did not open. The new `0.3.375` candidate is now published and CI-verified, but real-device acceptance is still pending. Keep PR #120 Draft and do not merge/promote until both hosts are tested.

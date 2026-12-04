@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-04T18:51:33.673Z",
+  "updated_at": "2026-12-04T19:17:19.749Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "organizer-workspace-20261204",
   "task": "Move the three-pane Organizer resource workspace into organizer.resources and introduce the Organizer parent module",
   "branch": "feat/organizer-workspace-module-20261204",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "recorded_at_commit": "84e98c681bcccdcaaafde8d0bbba12398f34fc3a",
-  "phase": "organizer-click-regression-recovery",
-  "status": "browser-harness-bootstrap-fix-in-progress",
+  "recorded_at_commit": "1556532c9e350c889daaf7d9488023784d97204c",
+  "phase": "test-candidate-published-awaiting-st-tt-acceptance",
+  "status": "test-core-v0.3.375-published-and-ci-verified",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/120",
-  "ci": "Commit 84e98c68 的 Push run 47401245772 与 PR run 47401260279 在 tests/organizer-browser.mjs:122 的页面初始化等待超时。已确认原因是测试夹具同时声明 const moduleLoaderReady 和从 Core helper slice 装载 let moduleLoaderReady，造成重复词法声明，阻止测试脚本初始化。",
+  "ci": "Current Test candidate branch HEAD 1556532c9e350c889daaf7d9488023784d97204c passed Push run 47406022973 and full PR run 47406035156. Full-source update simulation, Core build/source checks, Organizer Chromium regression, Test/Stable manifest verification, immutable remote source bytes, Stable API v2 modules, and downloaded-release runtime-chain replay all passed.",
   "completed": [
     "Moved the three-pane Organizer resource workspace controller, interactions, child pages and owned responsive styles into organizer.resources@1.3.1",
     "Added organizer@1.0.0 parent module coordinating organizer.resources and organizer.content with lifecycle cleanup",
@@ -32,17 +32,21 @@
     "Corrected the browser fixture to use the same window-capture ordering as Core and scope the simulated host interception to the Organizer drawer toggle/label only.",
     "After the host-capture fixture correction, CI passes the earlier Find/Replace tab assertion and reaches the retry test; the new failure is isolated to workspace retry after simulated initialization failure.",
     "Identified the repeated retry-notice timeout: tests/organizer-browser.mjs omitted the Core helper showOrganizerWorkspaceError and its organizerWorkspaceError state variable from the isolated source slice.",
-    "Confirmed the browser fixture's first-open timeout after including Core error handling was caused by duplicate moduleLoaderReady declarations; the test-only stub duplicated Core's let binding."
+    "Confirmed the browser fixture's first-open timeout after including Core error handling was caused by duplicate moduleLoaderReady declarations; the test-only stub duplicated Core's let binding.",
+    "Corrected Organizer browser fixture capture scope and source dependencies; the latest Chromium interaction regression passes, including initialization error display and retry.",
+    "Published immutable Test Core v0.3.375 from artifact commit dd679bdf0d99fa3d3ca297e9018db6e5226d47f1.",
+    "Published channels/test.json v0.3.375 to both the feature branch and Test Loader 0.3.8 compatibility branch; Test module manifests are identical.",
+    "Verified Test Core v0.3.375 source SHA-256 8e68b252a7708f0cbfc2ed087e7c0baf0833eed94ffa41d847f7a4edb6437d25 and UTF-8 size 915326 bytes.",
+    "Final Push CI 47406022973 and full PR CI 47406035156 both passed, including remote manifest, pinned artifact, Stable API v2 and downloaded-byte runtime-chain checks.",
+    "Confirmed Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.8 and Permanent Bootstrap 1.0.6 were not modified."
   ],
   "pending": [
-    "Remove the duplicate moduleLoaderReady test stub and run the browser regression once with bounded bootstrap diagnostics.",
-    "If bootstrap and retry pass, complete full PR CI and inspect the generated bootstrap-state.json and retry-state.json.",
-    "After full CI passes, build and remotely verify the next immutable Test Core candidate (expected v0.3.375); never overwrite v0.3.374.",
-    "Install the new Test candidate on ST and TT and complete real-device acceptance for Organizer opening, Resources/Chats/Find-Replace tabs, grouping, backup/restore, background catalog/deletion, chat-file management and responsive layout.",
-    "After explicit user acceptance, merge PR #120.",
+    "Install Test Core v0.3.375 through the existing Test Loader 0.3.8 update path in both ST and TT; do not re-import or replace Permanent Bootstrap 1.0.6.",
+    "Complete real ST/TT acceptance: Organizer entry opens; Resources, Chats and Find/Replace tabs switch; grouping, backup/restore, background catalog/deletion, chat-file management and responsive layout behave correctly.",
+    "Keep PR #120 Draft until explicit user acceptance in both hosts. After acceptance, merge PR #120.",
     "After PR #120 merges, rebase PR #123 onto updated main, add focused-test mapping for organizer@1.0.0 and rerun full CI."
   ],
-  "next_step": "Run the corrected browser harness once. If it still fails, use bootstrap-state.json or retry-state.json rather than restarting the investigation.",
+  "next_step": "User updates ST and TT to Test Core v0.3.375 through Test Loader 0.3.8 and verifies the Organizer entry opens. No further code changes or Stable promotion until that device acceptance result is known.",
   "guardrails": [
     "Do not install Test Core v0.3.373: it is an immutable superseded artifact with the previous main-branch module-manifest route; current Test feed points to v0.3.374",
     "Do not overwrite or republish immutable Test Core artifacts",
@@ -59,18 +63,20 @@
     "Do not merge PR #120 or promote Organizer modules/Core to Stable before explicit ST and TT acceptance.",
     "Do not merge or cherry-pick feat/organizer-workspace-extraction-20261204."
   ],
-  "current_head": "84e98c681bcccdcaaafde8d0bbba12398f34fc3a",
+  "current_head": "1556532c9e350c889daaf7d9488023784d97204c",
   "device_acceptance": {
-    "test_core": "0.3.374",
-    "test_loader": "0.3.8",
-    "environments": [
+    "prior_test_core": "0.3.374",
+    "prior_hosts": [
       "ST",
       "TT"
     ],
-    "modules_running": 13,
-    "organizer_resources": "1.3.1",
-    "organizer_parent": "1.0.0",
-    "observed_issue": "在 ST 与 TT 中点击整理侠入口没有打开工作区；当前 v0.3.374 测试产物早于分支后续入口拦截修复。"
+    "prior_result": "Organizer entry did not open in either host.",
+    "next_candidate": "0.3.375",
+    "pending_hosts": [
+      "ST",
+      "TT"
+    ],
+    "acceptance_required": true
   },
   "ci_audit": {
     "audited_head": "65767646e13be0975d873d228f9faf2634623abb",
@@ -176,6 +182,63 @@
       "failure": "30-second wait for window.harness and #tle-organizer-panel timed out.",
       "root_cause": "Confirmed duplicate lexical declaration in the generated browser fixture: the test script declared const moduleLoaderReady=Promise.resolve(), then the newly included Core source slice declared let moduleLoaderReady=Promise.resolve(false). The inline script therefore failed to initialize before window.harness was assigned.",
       "correction": "Remove the test-only moduleLoaderReady const and use the declaration from the Core slice. Replace the opaque 30-second bootstrap wait with a bounded 5-second wait that writes bootstrap-state.json and bootstrap-state.png, including page and Organizer console errors, before asserting."
-    }
+    },
+    "latest_success": {
+      "head": "1556532c9e350c889daaf7d9488023784d97204c",
+      "push_run": 47406022973,
+      "pr_run": 47406035156,
+      "result": "success",
+      "checks": [
+        "Full-source update simulation, compatibility and publication guards",
+        "TLE Core build and source-of-truth checks",
+        "Organizer workspace Chromium interaction regression",
+        "Test and Stable manifest verification",
+        "Pinned remote source SHA-256 and byte-size verification",
+        "Stable API v2 pinned remote modules",
+        "Runtime update chain replay using downloaded release bytes"
+      ]
+    },
+    "release_stage_failures": [
+      {
+        "run": 47404895975,
+        "commit": "dd679bdf",
+        "kind": "expected_intermediate_release_stage",
+        "detail": "Artifact commit updated development Core to 0.3.375 before the feature branch Test manifest was pinned. The companion-initialization guard correctly rejected the temporary mismatch; after the manifest commit, this guard passed."
+      },
+      {
+        "run": 47404907622,
+        "commit": "dd679bdf",
+        "kind": "expected_intermediate_release_stage",
+        "detail": "Same artifact-only intermediate state on the PR run; resolved by the subsequent manifest commit."
+      },
+      {
+        "run": 47405119412,
+        "commit": "13661535",
+        "kind": "manifest_checksum_error",
+        "detail": "First manifest attempt used SHA-256 2ca0f522...; CI reported actual source SHA-256 8e68b252.... The manifest was corrected in commit 1556532c and both final CI runs passed."
+      },
+      {
+        "run": 47405130173,
+        "commit": "13661535",
+        "kind": "manifest_checksum_error",
+        "detail": "Same checksum mismatch on the PR run; corrected in the final manifest commit."
+      }
+    ]
+  },
+  "test_release": {
+    "version": "0.3.375",
+    "channel": "test",
+    "test_loader": "0.3.8",
+    "artifact_commit": "dd679bdf0d99fa3d3ca297e9018db6e5226d47f1",
+    "feature_manifest_commit": "1556532c9e350c889daaf7d9488023784d97204c",
+    "compatibility_manifest_commit": "ee719716aceb65805c0ffbb3694a7e3fefa2ce65",
+    "source_path": "test-releases/v0.3.375/TLE.js",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/dd679bdf0d99fa3d3ca297e9018db6e5226d47f1/test-releases/v0.3.375/TLE.js",
+    "sha256": "8e68b252a7708f0cbfc2ed087e7c0baf0833eed94ffa41d847f7a4edb6437d25",
+    "size_bytes": 915326,
+    "installer_backup": "test-releases/v0.3.375/TLE-0.3.375-TEST-import.json",
+    "remote_manifest_verified": true,
+    "remote_module_manifest_matches": true,
+    "immutable": true
   }
 }
