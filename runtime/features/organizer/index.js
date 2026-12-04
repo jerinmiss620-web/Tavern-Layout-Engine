@@ -426,7 +426,7 @@ export function createThemeManagerView(host, options = {}) {
       return false;
     } finally {
       busy = false;
-      renderToolbar();
+      render();
     }
   }
 
@@ -440,7 +440,7 @@ export function createThemeManagerView(host, options = {}) {
       return false;
     }
     busy = true;
-    renderToolbar();
+    render();
     status.textContent = '正在删除主题…';
     try {
       const result = await deleteThemes(host, chosen, { signal });
@@ -456,7 +456,7 @@ export function createThemeManagerView(host, options = {}) {
       return false;
     } finally {
       busy = false;
-      renderToolbar();
+      render();
     }
   }
 
