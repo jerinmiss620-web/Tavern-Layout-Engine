@@ -41,6 +41,7 @@ export function createHostService(hostAdapter) {
         throw fail('必须绑定有效的模块 AbortSignal。');
       }
       let destroyed = false;
+      const onAbort = () => { destroyed = true; };
       const assertActive = () => {
         if (destroyed || signal.aborted) throw fail('模块服务引用已失效：' + ownerId);
       };
@@ -50,6 +51,7 @@ export function createHostService(hostAdapter) {
         destroy() {
           if (destroyed) return false;
           destroyed = true;
+          signal.removeEventListener('abort', onAbort);
           return true;
         },
       };
@@ -64,7 +66,7 @@ export function createHostService(hostAdapter) {
           },
         });
       }
-      signal.addEventListener('abort', () => { destroyed = true; }, { once: true });
+      signal.addEventListener('abort', onAbort, { once: true });
       return Object.freeze(view);
     },
   });
