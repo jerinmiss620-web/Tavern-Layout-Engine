@@ -235,7 +235,11 @@ export function main(argv = process.argv.slice(2), root = ROOT) {
   console.log(`TLE focused module tests · ${plan.module.id}`);
   console.log(`Source: ${plan.module.source}`);
   if (plan.module.notes) console.log(`Scope: ${plan.module.notes}`);
-  console.log(`Planned tests: ${plan.files.length} (${plan.module.testFiles.length} module, ${plan.module.contractTestFiles.length} contract)`);
+  const moduleCount = plan.module.testFiles?.length
+    ?? plan.files.filter(file => file.kind === 'module' || file.kind === 'module+contract').length;
+  const contractCount = plan.module.contractTestFiles?.length
+    ?? plan.files.filter(file => file.kind === 'contract' || file.kind === 'module+contract').length;
+  console.log(`Planned tests: ${plan.files.length} (${moduleCount} module, ${contractCount} contract)`);
 
   const startedAt = Date.now();
   for (let index = 0; index < plan.files.length; index++) {

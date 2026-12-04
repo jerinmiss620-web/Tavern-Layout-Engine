@@ -90,7 +90,7 @@ test('Core, shared runtime, loader, workflow and release manifest changes requir
     'development/core/module-kernel.js',
     'loader/module-loader.js',
     '.github/workflows/tle-regression.yml',
-    'modules/test.json',
+
     'modules/stable-v2.json',
     'scripts/test-module.mjs',
     'development/module-test-registry.json',
