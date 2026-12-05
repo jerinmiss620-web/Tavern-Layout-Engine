@@ -799,5 +799,6 @@ export function createSessionShortcutsModule(context) {
   attachSettings();watchNativeTargets();syncPresentation();WIN.addEventListener('resize',onResize);WIN.addEventListener('chat_changed',onChatChanged);
   DOC.addEventListener('keydown',onEscape);WIN.addEventListener('pointerdown',handleOutsidePointerDown,true);
   signal.addEventListener('abort',destroy,{once:true});try{DOC.dispatchEvent(new WIN.Event(CONFIG_EVENT));}catch{}
-  return Object.freeze({version:VERSION,open,handleEllipsisClick,requiresEllipsisTrigger,setConfig,destroy,getStatus});
+  const api=Object.freeze({version:VERSION,open,handleEllipsisClick,requiresEllipsisTrigger,setConfig,destroy,getStatus});
+  return Object.freeze({dispose:destroy,api});
 }
