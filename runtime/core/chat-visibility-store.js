@@ -122,13 +122,9 @@ export function createChatVisibilityStore(options = {}) {
     };
     await transact('readwrite', store => store.put(value), signal);
     assertSignal(signal);
-    const readback = await read(value.chatKey, signal);
-    if (!readback || readback.schemaVersion !== 1 ||
-        readback.chatKey !== value.chatKey ||
-        readback.updatedAt !== value.updatedAt ||
-        JSON.stringify(readback.records) !== JSON.stringify(value.records)) {
-      throw fail('隐藏楼层保护记录写入后的读回校验失败。');
-    }
+    // IDB transaction completion is the write acknowledgement. The feature's
+    // scheduled verification performs the next read; avoid a second full
+    // record-array read/serialization on every hide operation.
     return true;
   }
 
