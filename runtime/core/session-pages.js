@@ -199,12 +199,9 @@ export function createSessionPageRegistry(options = {}) {
     if (!nav || !doc?.createElement) throw fail('会话侠页面导航容器不存在。');
     const dynamicSections = new Map();
     let uiDestroyed = false;
+    let activePage = null;
 
     function removeDynamic(id, record) {
-      if (String(uiOptions.getActivePage?.() || '') === id) {
-        try { record.page?.onDeactivate?.(); }
-        catch (error) { report(error, { type: 'page-deactivate', pageId: id }); }
-      }
       try { record.cleanup?.(); } catch (error) { report(error, { type: 'page-cleanup', pageId: id }); }
       record.section.remove();
       dynamicSections.delete(id);
@@ -212,8 +209,16 @@ export function createSessionPageRegistry(options = {}) {
 
     function setActive(pageId) {
       const id = String(pageId || '');
-      const page = pages.get(id);
-      if (!page || !page.visible) return false;
+      const page = id ? pages.get(id) : null;
+      if (id && (!page || !page.visible)) return false;
+      if (activePage?.id !== (page?.id || null)) {
+        const previous = activePage;
+        activePage = page;
+        try { previous?.onDeactivate?.(); }
+        catch (error) { report(error, { type: 'page-deactivate', pageId: previous?.id || '' }); }
+        try { activePage?.onActivate?.(); }
+        catch (error) { report(error, { type: 'page-activate', pageId: activePage?.id || '' }); }
+      }
       nav.querySelectorAll('[data-chat-tools-tab]').forEach(button => {
         const active = button.dataset.chatToolsTab === id;
         button.classList.toggle('active', active);
@@ -222,7 +227,8 @@ export function createSessionPageRegistry(options = {}) {
       panel.querySelectorAll('[data-chat-tools-page]').forEach(section => {
         section.hidden = section.dataset.chatToolsPage !== id;
       });
-      panel.dataset.page = id;
+      if (id) panel.dataset.page = id;
+      else delete panel.dataset.page;
       return true;
     }
 
@@ -278,20 +284,22 @@ export function createSessionPageRegistry(options = {}) {
       }
       nav.replaceChildren(...buttons);
 
-      const activeId = String(uiOptions.getActivePage?.() || '');
-      const activePage = pages.get(activeId);
-      if (!activePage || !activePage.visible) {
+      const requestedId = String(uiOptions.getActivePage?.() || '');
+      const requestedPage = pages.get(requestedId);
+      if (!requestedPage || !requestedPage.visible) {
         const fallback = ordered.find(page => page.visible)?.id || '';
         if (fallback) uiOptions.onFallback?.(fallback);
       }
-      const currentId = String(uiOptions.getActivePage?.() || '');
-      if (currentId) setActive(currentId);
-      else {
-        nav.querySelectorAll('[data-chat-tools-tab]').forEach(button => {
-          button.classList.remove('active');
-          button.setAttribute('aria-pressed', 'false');
-        });
-        panel.querySelectorAll('[data-chat-tools-page]').forEach(section => { section.hidden = true; });
+      let currentId = String(uiOptions.getActivePage?.() || '');
+      const currentPage = pages.get(currentId);
+      if (!currentPage || !currentPage.visible) {
+        currentId = ordered.find(page => page.visible)?.id || '';
+        if (currentId) uiOptions.onFallback?.(currentId);
+      }
+      setActive(currentId);
+
+      for (const [id, record] of [...dynamicSections]) {
+        if (!ids.has(id)) removeDynamic(id, record);
       }
     }
 
@@ -302,6 +310,7 @@ export function createSessionPageRegistry(options = {}) {
       setActive,
       destroy() {
         if (uiDestroyed) return false;
+        setActive('');
         uiDestroyed = true;
         unsubscribe();
         for (const [id, record] of [...dynamicSections]) removeDynamic(id, record);
