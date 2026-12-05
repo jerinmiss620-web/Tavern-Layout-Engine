@@ -109,6 +109,10 @@ function makeHost() {
   return { dom, win, hostAdapter };
 }
 const tick = (win, ms = 25) => new Promise(resolve => win.setTimeout(resolve, ms));
+const withTimeout = (promise, label, ms = 2000) => Promise.race([
+  promise,
+  new Promise((_, reject) => setTimeout(() => reject(new Error('Timed out: ' + label)), ms)),
+]);
 
 async function boundedCleanup(core, mounted, dom) {
   try { mounted?.destroy(); } catch {}
@@ -191,7 +195,7 @@ test('auto-hide subscribes only while enabled, applies after AI receive, and uns
   let mounted = null;
   t.after(async () => { process.stderr.write('[floor-integration] second: cleanup start\\n'); await boundedCleanup(core, mounted, dom); process.stderr.write('[floor-integration] second: cleanup done\\n'); });
   core.register(sessionFloorDefinition);
-  await core.startAll();
+  await withTimeout(core.startAll(), 'auto-hide core.startAll');
   process.stderr.write('[floor-integration] second: core started\\n');
   assert.equal(hostAdapter.listenerCount('MESSAGE_DELETED'), 1, 'deletion reconciliation stays active independently of auto-hide');
   let activePage = 'session.floor';
@@ -206,7 +210,7 @@ test('auto-hide subscribes only while enabled, applies after AI receive, and uns
   const auto = page.querySelector('[data-quick-hide-auto]');
   auto.checked = true;
   auto.dispatchEvent(new win.Event('change', { bubbles: true }));
-  await tick(win, 100);
+  await withTimeout(tick(win, 100), 'auto-hide initial tick');
   process.stderr.write('[floor-integration] second: initial auto-hide tick\\n');
   assert.equal(hostAdapter.commands.includes('/hide 0-6'), true);
 
@@ -216,7 +220,7 @@ test('auto-hide subscribes only while enabled, applies after AI receive, and uns
   }]);
   hostAdapter.setSnapshot({ ...hostAdapter.snapshot, chat: next, lastMessageId: 10 });
   hostAdapter.emit('MESSAGE_RECEIVED', 10);
-  await tick(win, 120);
+  await withTimeout(tick(win, 120), 'auto-hide AI receive tick');
   process.stderr.write('[floor-integration] second: AI receive tick\\n');
   assert.equal(hostAdapter.commands.includes('/hide 0-7'), true);
   assert.equal(hostAdapter.snapshot.chat.slice(8).every(message => !message.is_system), true);
@@ -224,13 +228,13 @@ test('auto-hide subscribes only while enabled, applies after AI receive, and uns
   const afterDelete = { ...hostAdapter.snapshot, chat: hostAdapter.snapshot.chat.slice(1), lastMessageId: 9 };
   hostAdapter.setSnapshot(afterDelete);
   hostAdapter.emit('MESSAGE_DELETED');
-  await tick(win, 120);
+  await withTimeout(tick(win, 120), 'auto-hide deletion tick');
   process.stderr.write('[floor-integration] second: deletion tick\\n');
   const protectionAlert = page.querySelector('[data-tle-hidden-protection-alert]');
   assert.equal(protectionAlert.hidden, false, 'native deletion should reconcile the guard even when its records become unmatchable');
   assert.match(protectionAlert.textContent, /旧记录无法可靠定位/);
 
-  await core.stop('session.floor');
+  await withTimeout(core.stop('session.floor'), 'auto-hide core.stop');
   process.stderr.write('[floor-integration] second: core stopped\\n');
   assert.equal(hostAdapter.listenerCount('MESSAGE_RECEIVED'), 0);
   assert.equal(hostAdapter.listenerCount('MESSAGE_DELETED'), 0);
