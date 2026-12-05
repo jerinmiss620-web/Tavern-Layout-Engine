@@ -7,29 +7,69 @@ import { createTLECoreRuntime } from '../../../runtime/core/index.js';
 import { createPackageUpdater } from '../../../runtime/core/package-updater.js';
 import { PACKAGE_MANIFEST_URLS, resolvePackageFeed } from '../../../runtime/core/package-channel.js';
 
-test('package feed resolution prefers the active Test Loader and otherwise uses Stable', () => {
+function activeTestLoader() {
+  return {
+    channel: 'test',
+    diagnostics: { destroyed: false },
+    destroy() {},
+  };
+}
+
+test('package feed URLs are distinct and resolve only from an active Test Loader API', () => {
+  assert.equal(
+    PACKAGE_MANIFEST_URLS.stable,
+    'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/runtime/packages/latest.json',
+  );
+  assert.equal(
+    PACKAGE_MANIFEST_URLS.test,
+    'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/channels/test-runtime-packages.json',
+  );
+  assert.notEqual(PACKAGE_MANIFEST_URLS.stable, PACKAGE_MANIFEST_URLS.test);
+  assert.ok(Object.isFrozen(PACKAGE_MANIFEST_URLS));
+
   const stable = { __TLE_REMOTE_LOADER_STABLE_V1__: { channel: 'stable' } };
   const testAndStable = {
     __TLE_REMOTE_LOADER_STABLE_V1__: { channel: 'stable' },
-    __TLE_REMOTE_LOADER_TEST_V1__: { channel: 'test', diagnostics: { destroyed: false } },
+    __TLE_REMOTE_LOADER_TEST_V1__: activeTestLoader(),
   };
   const destroyedTest = {
-    __TLE_REMOTE_LOADER_TEST_V1__: { channel: 'test', diagnostics: { destroyed: true } },
+    __TLE_REMOTE_LOADER_TEST_V1__: {
+      channel: 'test',
+      diagnostics: { destroyed: true },
+      destroy() {},
+    },
   };
-  assert.deepEqual(resolvePackageFeed(stable), { channel: 'stable', manifestUrl: PACKAGE_MANIFEST_URLS.stable });
-  assert.deepEqual(resolvePackageFeed(testAndStable), { channel: 'test', manifestUrl: PACKAGE_MANIFEST_URLS.test });
-  assert.deepEqual(resolvePackageFeed(destroyedTest), { channel: 'stable', manifestUrl: PACKAGE_MANIFEST_URLS.stable });
-  assert.deepEqual(resolvePackageFeed({}), { channel: 'stable', manifestUrl: PACKAGE_MANIFEST_URLS.stable });
+  const malformedTest = {
+    __TLE_REMOTE_LOADER_TEST_V1__: { channel: 'test', diagnostics: { destroyed: false } },
+  };
+
+  assert.deepEqual(resolvePackageFeed(stable), {
+    channel: 'stable', manifestUrl: PACKAGE_MANIFEST_URLS.stable,
+  });
+  assert.deepEqual(resolvePackageFeed(testAndStable), {
+    channel: 'test', manifestUrl: PACKAGE_MANIFEST_URLS.test,
+  });
+  assert.deepEqual(resolvePackageFeed(destroyedTest), {
+    channel: 'stable', manifestUrl: PACKAGE_MANIFEST_URLS.stable,
+  });
+  assert.deepEqual(resolvePackageFeed(malformedTest), {
+    channel: 'stable', manifestUrl: PACKAGE_MANIFEST_URLS.stable,
+  });
+  assert.deepEqual(resolvePackageFeed({}), {
+    channel: 'stable', manifestUrl: PACKAGE_MANIFEST_URLS.stable,
+  });
 });
 
-async function assertDefaultManifestRoute(channel, expectedUrl) {
+async function assertResolvedManifestRoute(testLoader, expectedChannel, expectedUrl) {
   const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
-    url: 'https://package-feed-' + channel + '.test/',
+    url: 'https://package-feed-' + expectedChannel + '.test/',
   });
   const win = dom.window;
   Object.defineProperty(win, 'indexedDB', { configurable: true, value: new IDBFactory() });
   Object.defineProperty(win, 'crypto', { configurable: true, value: webcrypto });
   win.TextEncoder = TextEncoder;
+  if (testLoader) win.__TLE_REMOTE_LOADER_TEST_V1__ = testLoader;
+
   const requests = [];
   const fetcher = async url => {
     requests.push(String(url));
@@ -38,22 +78,51 @@ async function assertDefaultManifestRoute(channel, expectedUrl) {
       project: 'Tavern Layout Engine',
       api_version: 3,
       version: '1.0.0',
-      channel,
+      channel: expectedChannel,
       packages: [],
     };
     return { ok: true, status: 200, async text() { return JSON.stringify(manifest); } };
   };
-  const core = createTLECoreRuntime({ hostWindow: win, hostDocument: win.document, version: '0.3.380' });
-  const updater = createPackageUpdater({ hostWindow: win, hostDocument: win.document, channel, fetcher });
+
+  const feed = resolvePackageFeed(win);
+  assert.equal(feed.channel, expectedChannel);
+  assert.equal(feed.manifestUrl, expectedUrl);
+  const core = createTLECoreRuntime({
+    hostWindow: win,
+    hostDocument: win.document,
+    version: '0.3.380',
+  });
+  const updater = createPackageUpdater({
+    hostWindow: win,
+    hostDocument: win.document,
+    ...feed,
+    fetcher,
+  });
   core.setPackageUpdater(updater);
-  const report = await core.updatePackages();
-  assert.deepEqual(report.updated, []);
-  assert.deepEqual(requests, [expectedUrl]);
-  await core.destroy();
-  dom.window.close();
+  try {
+    const report = await core.updatePackages();
+    assert.equal(report.channel, expectedChannel);
+    assert.deepEqual(report.updated, []);
+    assert.deepEqual(requests, [expectedUrl]);
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
 }
 
-test('Stable and Test Package Updaters fetch their own default manifest routes', async () => {
-  await assertDefaultManifestRoute('stable', PACKAGE_MANIFEST_URLS.stable);
-  await assertDefaultManifestRoute('test', PACKAGE_MANIFEST_URLS.test);
+test('Core Package Updater fetches only the Test manifest when the Test Loader is active', async () => {
+  await assertResolvedManifestRoute(
+    activeTestLoader(),
+    'test',
+    PACKAGE_MANIFEST_URLS.test,
+  );
+});
+
+test('Core Package Updater fails closed to Stable when the Test Loader is absent or destroyed', async () => {
+  await assertResolvedManifestRoute(null, 'stable', PACKAGE_MANIFEST_URLS.stable);
+  await assertResolvedManifestRoute({
+    channel: 'test',
+    diagnostics: { destroyed: true },
+    destroy() {},
+  }, 'stable', PACKAGE_MANIFEST_URLS.stable);
 });
