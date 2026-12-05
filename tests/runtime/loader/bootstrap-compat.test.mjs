@@ -11,7 +11,7 @@ const BOOTSTRAP_JSON_PATH = '../../../loader/bootstrap/TLE-Permanent-Bootstrap-1
 const BOOTSTRAP_JS_BLOB = '29dc8fe6205153ff808fc18757427c1cf538fd92';
 const BOOTSTRAP_JSON_BLOB = '4312934ca1bf3c09d281cd50a35162388816d39d';
 const LOADER_VERSION = '1.0.0';
-const CORE_VERSION = '0.3.377';
+const CORE_VERSION = '0.3.378';
 const LOADER_COMMIT = 'a'.repeat(40);
 const CORE_COMMIT = 'b'.repeat(40);
 const PACKAGE_COMMIT = 'c'.repeat(40);
@@ -191,7 +191,8 @@ test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature
         core.getStatus?.('navigation')?.status === 'active' &&
         core.getStatus?.('information-station')?.status === 'active' &&
         core.getStatus?.('organizer')?.status === 'active' &&
-        core.getStatus?.('session.floor')?.status === 'active';
+        core.getStatus?.('session.floor')?.status === 'active' &&
+        core.getStatus?.('session.companion')?.status === 'active';
     }), true, 'Bootstrap should finish Loader, Core and feature-package startup before the timeout');
 
     const bootstrap = win.__TLE_REMOTE_BOOTSTRAP_V1__;
@@ -209,7 +210,7 @@ test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature
     assert.equal(core.hostWindow, win);
     assert.equal(core.hostDocument, win.document);
     assert.equal(core.state.destroyed, false);
-    assert.equal(win.document.querySelector('#tle-v3-root-0-3-377')?.hidden, false);
+    assert.equal(win.document.querySelector('#tle-v3-root-0-3-378')?.hidden, false);
     assert.ok(win.document.getElementById('tle-v3-navigation-style'));
     assert.ok(win.document.querySelector('[data-nav-id="organizer"]'));
     assert.ok(win.document.querySelector('.tle-v3-sidebar-info'));
