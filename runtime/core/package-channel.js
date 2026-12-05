@@ -3,7 +3,7 @@ const RAW = 'https://raw.githubusercontent.com/' + REPOSITORY + '/main/';
 
 export const PACKAGE_MANIFEST_URLS = Object.freeze({
   stable: RAW + 'runtime/packages/latest.json',
-  test: RAW + 'channels/test-runtime-packages.json',
+  test: RAW + 'integration/phase-3.6.3-scroll-bottom-20261130/channels/test-runtime-packages.json',
 });
 
 export function resolvePackageFeed(hostWindow) {
