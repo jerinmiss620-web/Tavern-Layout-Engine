@@ -10,6 +10,7 @@ import { createResourceCatalogService } from './resource-catalog.js';
 import { createQuickUIService } from './quick-ui.js';
 import { createResourceManagementService } from './resource-management.js';
 import { createChatVisibilityStore } from './chat-visibility-store.js';
+import { createChatToolsUI } from './chat-tools.js';
 const ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const SERVICE_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
@@ -715,6 +716,14 @@ export function createTLECoreRuntime(options = {}) {
   const uiInfo = createUIInfoRegistry(uiRouter);
   const sessionPages = createSessionPageRegistry({ onError: options.onError });
   const chatContext = createChatContextService({ hostAdapter: options.hostAdapter, onError: options.onError });
+  const chatToolsUI = createChatToolsUI({
+    hostWindow,
+    hostDocument,
+    mountTarget: uiRoot.getSlot('overlay'),
+    sessionPages: sessionPages.core,
+    chatContext,
+    onError: options.onError,
+  });
   const nativeNavigation = createNativeNavigationService({ hostAdapter: options.hostAdapter, hostWindow, hostDocument });
   const resourceCatalog = createResourceCatalogService({
     hostAdapter: options.hostAdapter, nativeNavigation, hostWindow, hostDocument, onError: options.onError,
@@ -723,7 +732,7 @@ export function createTLECoreRuntime(options = {}) {
     hostAdapter: options.hostAdapter || null,
     hostWindow,
     hostDocument,
-    closeChatTools: options.closeChatTools,
+    closeChatTools: options.closeChatTools || chatToolsUI.close,
   });
   const resourceManagement = options.hostAdapter
     ? createResourceManagementService({
@@ -815,6 +824,7 @@ export function createTLECoreRuntime(options = {}) {
     if (closed || state.destroyed) throw new Error('[TLE Core] 已销毁的 Core 不能激活。');
     uiRoot.root.hidden = false;
     uiRoot.root.dataset.tleActive = 'true';
+    chatToolsUI.refresh();
     return true;
   }
   async function destroy() {
@@ -825,6 +835,7 @@ export function createTLECoreRuntime(options = {}) {
     try { await runtime.destroy(); }
     finally {
       try { await updater?.destroy?.(); } catch {}
+      chatToolsUI.destroy();
       storageInventory.destroy(); chatVisibilityStore.destroy(); storageMigrations.destroy(); chatContext.destroy(); nativeNavigation.destroy(); resourceCatalog.destroy(); quickUI.destroy(); resourceManagement?.destroy();
       sessionPages.core.destroy(); surfaces.destroy();
       uiInfo.destroy(); uiNavigation.destroy(); uiRouter.destroy(); uiRoot.destroy();
@@ -836,6 +847,7 @@ export function createTLECoreRuntime(options = {}) {
     version: runtime.version, apiVersion: runtime.apiVersion, remoteLoaderManaged: true,
     ready: Promise.resolve(true), state, hostWindow, hostDocument,
     sessionPages: sessionPages.core,
+    chatTools: chatToolsUI,
     activate,
     register: runtime.register, replace: runtime.replace, start: runtime.start, stop: runtime.stop,
     startAll: runtime.startAll, stopAll: runtime.stopAll, emit: runtime.emit,
