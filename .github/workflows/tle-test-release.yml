@@ -40,6 +40,10 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Configure release commit identity
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - name: Publish or resume the guarded Test-only release
         env:
           RELEASE_ACTION: ${{ inputs.action || 'publish' }}
