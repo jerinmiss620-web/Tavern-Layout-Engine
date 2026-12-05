@@ -247,7 +247,7 @@ async function main() {
         'Test package feed version must advance; never overwrite or repin an existing version.');
     }
     mkdirSync(path.dirname(feedPath), { recursive: true });
-    writeFileSync(feedPath, JSON.stringify(manifest, null, 2) + '\\n');
+    writeFileSync(feedPath, JSON.stringify(manifest, null, 2) + '\n');
     console.log('PASS generated Test package manifest ' + manifest.version +
       ' · ' + manifest.packages.length + ' packages · pinned artifact commit ' + sourceCommit);
     return;
