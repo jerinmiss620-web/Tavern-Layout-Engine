@@ -19,7 +19,7 @@ function assertWindow(hostWindow, hostDocument) {
 
 function importHostScript(hostWindow, path) {
   const source = String(path || '');
-  if (!/^\/scripts\/[a-z0-9._/-]+\.js$/i.test(source) || source.includes('..')) {
+  if (!(source === '/script.js' || /^\/scripts\/[a-z0-9._/-]+\.js$/i.test(source)) || source.includes('..')) {
     throw new Error('[TLE Host Adapter] 仅允许导入酒馆 /scripts/ 下的模块。');
   }
   const url = new URL(source, hostWindow.location.href);

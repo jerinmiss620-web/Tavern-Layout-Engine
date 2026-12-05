@@ -227,6 +227,23 @@ test('TT adapter rejects an unverified parked-panel control instead of guessing 
   dom.window.close();
 });
 
+test('Host Adapter permits the verified root /script.js module and rejects arbitrary root imports', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
+  dom.window.SillyTavern = { getContext: () => makeContext().context };
+  dom.window.fetch = async () => ({ ok: true });
+  const imported = [];
+  dom.window.Function = () => url => {
+    imported.push(url);
+    return Promise.resolve({ getCurrentChatId: () => 'chat-1' });
+  };
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  const module = await adapter.importHostModule('/script.js');
+  assert.equal(module.getCurrentChatId(), 'chat-1');
+  assert.deepEqual(imported, ['https://st.test/script.js']);
+  await assert.rejects(adapter.importHostModule('/settings.js'), /仅允许导入酒馆/);
+  dom.window.close();
+});
+
 test('host resolution fails closed for unknown Tauri runtimes and unsupported TT ABI', async () => {
   const unknown = new JSDOM('<!doctype html><html><body></body></html>');
   unknown.window.__TAURI_INTERNALS__ = {};
