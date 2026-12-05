@@ -42,13 +42,14 @@ function personaValue(settings, id) {
 }
 
 export class TtBatchService {
-    constructor({ context, host = globalThis, fetcher = (...args) => fetch(...args), assetFetcher = fetcher, withLock = null }) {
+    constructor({ context, host = globalThis, fetcher = (...args) => fetch(...args), assetFetcher = fetcher, withLock = null, signal = null }) {
         this.context = context; this.env = host; this.fetcher = fetcher; this.assetFetcher = assetFetcher;
         this.withLock = typeof withLock === 'function' ? withLock : null;
+        this.signal = signal;
         this.host = 'tt'; this.jobs = new Map(); this.busy = false; this.destroyed = false;
     }
     assertAlive() {
-        if (this.destroyed) throw Error('TT 批量服务已销毁。');
+        if (this.destroyed || this.signal?.aborted) throw Error('TT 批量服务已销毁或模块已卸载。');
     }
     destroy() {
         if (this.destroyed) return false;
@@ -111,7 +112,7 @@ export class TtBatchService {
     async request(path, body = {}) {
         this.assertAlive();
         if (!path.startsWith('/api/') || path.startsWith('/api/plugins/')) throw Error('TT 请求目标被拒绝。');
-        const response = await this.fetcher(path, { method: 'POST', headers: this.context().getRequestHeaders(), body: JSON.stringify(body) });
+        const response = await this.fetcher(path, { method: 'POST', headers: this.context().getRequestHeaders(), body: JSON.stringify(body), signal: this.signal });
         const text = await response.text(); let data;
         try { data = JSON.parse(text); } catch { throw Error(`TT 接口未返回 JSON：${path} (${response.status})`); }
         if (!response.ok || data?.error) throw Error(`TT ${path}：${data?.error || response.status}${data?.details ? ` ${data.details}` : ''}`);
