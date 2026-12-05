@@ -92,8 +92,16 @@ function makeHost() {
       return () => eventSource.removeListener(type, handler);
     },
     observeChatRoot(handler) {
-      const observer = new win.MutationObserver(() => handler());
-      observer.observe(win.document.body, { childList: true, subtree: true });
+      let previous = win.document.getElementById('chat');
+      const observer = new win.MutationObserver(() => {
+        const current = win.document.getElementById('chat');
+        if (current === previous) return;
+        const hadRoot = Boolean(previous);
+        const hasRoot = Boolean(current);
+        previous = current;
+        handler(Object.freeze({ hadRoot, hasRoot }));
+      });
+      observer.observe(win.document.body || win.document.documentElement, { childList: true, subtree: true });
       return () => observer.disconnect();
     },
     emit(eventKey, ...args) {
@@ -109,10 +117,6 @@ function makeHost() {
   return { dom, win, hostAdapter };
 }
 const tick = (win, ms = 25) => new Promise(resolve => win.setTimeout(resolve, ms));
-const withTimeout = (promise, label, ms = 2000) => Promise.race([
-  promise,
-  new Promise((_, reject) => setTimeout(() => reject(new Error('Timed out: ' + label)), ms)),
-]);
 
 async function boundedCleanup(core, mounted, dom) {
   try { mounted?.destroy(); } catch {}
@@ -123,18 +127,15 @@ async function boundedCleanup(core, mounted, dom) {
   dom.window.close();
 }
 
-test('Session Floor mounts as an independent page and preserves jump, hide, restore and quick-hide actions', { timeout: 15000, skip: 'temporary isolation of the hanging integration case' }, async t => {
+test('Session Floor mounts as an independent page and preserves jump, hide, restore and quick-hide actions', { timeout: 15000 }, async t => {
   const { dom, win, hostAdapter } = makeHost();
-  process.stderr.write('[floor-integration] first: host created\\n');
   const core = createTLECoreRuntime({
     hostWindow: win, hostDocument: win.document, hostAdapter, version: '0.3.377',
   });
   let activePage = 'session.floor';
   let mounted = null;
-  t.after(async () => { process.stderr.write('[floor-integration] first: cleanup start\\n'); await boundedCleanup(core, mounted, dom); process.stderr.write('[floor-integration] first: cleanup done\\n'); });
   core.register(sessionFloorDefinition);
   const start = await core.startAll();
-  process.stderr.write('[floor-integration] first: core started\\n');
   assert.equal(start.every(item => item.status === 'fulfilled'), true);
   mounted = core.sessionPages.mountUI(win.document.getElementById('session-panel'), {
     getActivePage: () => activePage,
@@ -144,13 +145,11 @@ test('Session Floor mounts as an independent page and preserves jump, hide, rest
   assert.ok(page);
   assert.equal(page.hidden, false);
   await tick(win, 50);
-  process.stderr.write('[floor-integration] first: initial tick\\n');
 
   const jumpInput = page.querySelector('[data-chat-action-input="jump"]');
   jumpInput.value = '0';
   page.querySelector('[data-chat-action-submit="jump"]').click();
   await tick(win);
-  process.stderr.write('[floor-integration] first: jump tick\\n');
   assert.equal(hostAdapter.lastJump, 0, 'the first Tavern message is mesid 0');
 
   const startInput = page.querySelector('[data-chat-action-input="range-start"]');
@@ -159,13 +158,11 @@ test('Session Floor mounts as an independent page and preserves jump, hide, rest
   endInput.value = '3';
   page.querySelector('[data-chat-action-submit="hide"]').click();
   await tick(win, 50);
-  process.stderr.write('[floor-integration] first: hide tick\\n');
   assert.equal(hostAdapter.snapshot.chat[2].is_system, true);
   assert.equal(hostAdapter.snapshot.chat[3].is_system, true);
 
   page.querySelector('[data-chat-action-submit="unhide"]').click();
   await tick(win, 50);
-  process.stderr.write('[floor-integration] first: unhide tick\\n');
   assert.equal(hostAdapter.snapshot.chat[2].is_system, false);
   assert.equal(hostAdapter.snapshot.chat[3].is_system, false);
 
@@ -175,28 +172,23 @@ test('Session Floor mounts as an independent page and preserves jump, hide, rest
   await tick(win);
   page.querySelector('[data-quick-hide-submit]').click();
   await tick(win, 80);
-  process.stderr.write('[floor-integration] first: quick-hide tick\\n');
   assert.equal(hostAdapter.commands.includes('/hide 0-6'), true);
   assert.equal(hostAdapter.snapshot.chat.slice(0, 7).every(message => message.is_system), true);
   assert.equal(hostAdapter.snapshot.chat.slice(7).some(message => message.is_system), false);
 
   await core.stop('session.floor');
-  process.stderr.write('[floor-integration] first: core stopped\\n');
   assert.equal(win.document.querySelector('[data-chat-tools-page="session.floor"]'), null);
   mounted.destroy();
 });
 
 test('auto-hide subscribes only while enabled, applies after AI receive, and unsubscribes on module stop', { timeout: 15000 }, async t => {
   const { dom, win, hostAdapter } = makeHost();
-  process.stderr.write('[floor-integration] second: host created\\n');
   const core = createTLECoreRuntime({
     hostWindow: win, hostDocument: win.document, hostAdapter, version: '0.3.377',
   });
   let mounted = null;
-  t.after(async () => { process.stderr.write('[floor-integration] second: cleanup start\\n'); await boundedCleanup(core, mounted, dom); process.stderr.write('[floor-integration] second: cleanup done\\n'); });
   core.register(sessionFloorDefinition);
-  await withTimeout(core.startAll(), 'auto-hide core.startAll');
-  process.stderr.write('[floor-integration] second: core started\\n');
+  await core.startAll();
   assert.equal(hostAdapter.listenerCount('MESSAGE_DELETED'), 1, 'deletion reconciliation stays active independently of auto-hide');
   let activePage = 'session.floor';
   mounted = core.sessionPages.mountUI(win.document.getElementById('session-panel'), {
@@ -210,8 +202,7 @@ test('auto-hide subscribes only while enabled, applies after AI receive, and uns
   const auto = page.querySelector('[data-quick-hide-auto]');
   auto.checked = true;
   auto.dispatchEvent(new win.Event('change', { bubbles: true }));
-  await withTimeout(tick(win, 100), 'auto-hide initial tick');
-  process.stderr.write('[floor-integration] second: initial auto-hide tick\\n');
+  await tick(win, 100);
   assert.equal(hostAdapter.commands.includes('/hide 0-6'), true);
 
   const next = hostAdapter.snapshot.chat.concat([{
@@ -220,22 +211,19 @@ test('auto-hide subscribes only while enabled, applies after AI receive, and uns
   }]);
   hostAdapter.setSnapshot({ ...hostAdapter.snapshot, chat: next, lastMessageId: 10 });
   hostAdapter.emit('MESSAGE_RECEIVED', 10);
-  await withTimeout(tick(win, 120), 'auto-hide AI receive tick');
-  process.stderr.write('[floor-integration] second: AI receive tick\\n');
+  await tick(win, 120);
   assert.equal(hostAdapter.commands.includes('/hide 0-7'), true);
   assert.equal(hostAdapter.snapshot.chat.slice(8).every(message => !message.is_system), true);
 
   const afterDelete = { ...hostAdapter.snapshot, chat: hostAdapter.snapshot.chat.slice(1), lastMessageId: 9 };
   hostAdapter.setSnapshot(afterDelete);
   hostAdapter.emit('MESSAGE_DELETED');
-  await withTimeout(tick(win, 120), 'auto-hide deletion tick');
-  process.stderr.write('[floor-integration] second: deletion tick\\n');
+  await tick(win, 120);
   const protectionAlert = page.querySelector('[data-tle-hidden-protection-alert]');
   assert.equal(protectionAlert.hidden, false, 'native deletion should reconcile the guard even when its records become unmatchable');
   assert.match(protectionAlert.textContent, /旧记录无法可靠定位/);
 
-  await withTimeout(core.stop('session.floor'), 'auto-hide core.stop');
-  process.stderr.write('[floor-integration] second: core stopped\\n');
+  await core.stop('session.floor');
   assert.equal(hostAdapter.listenerCount('MESSAGE_RECEIVED'), 0);
   assert.equal(hostAdapter.listenerCount('MESSAGE_DELETED'), 0);
   mounted.destroy();
