@@ -110,16 +110,18 @@ function makeHost() {
 }
 const tick = (win, ms = 25) => new Promise(resolve => win.setTimeout(resolve, ms));
 
-test('Session Floor mounts as an independent page and preserves jump, hide, restore and quick-hide actions', async () => {
+test('Session Floor mounts as an independent page and preserves jump, hide, restore and quick-hide actions', { timeout: 15000 }, async t => {
   const { dom, win, hostAdapter } = makeHost();
   const core = createTLECoreRuntime({
     hostWindow: win, hostDocument: win.document, hostAdapter, version: '0.3.377',
   });
   let activePage = 'session.floor';
+  let mounted = null;
+  t.after(async () => { try { mounted?.destroy(); } catch {} await core.destroy(); dom.window.close(); });
   core.register(sessionFloorDefinition);
   const start = await core.startAll();
   assert.equal(start.every(item => item.status === 'fulfilled'), true);
-  const mounted = core.sessionPages.mountUI(win.document.getElementById('session-panel'), {
+  mounted = core.sessionPages.mountUI(win.document.getElementById('session-panel'), {
     getActivePage: () => activePage,
     onFallback: id => { activePage = id; },
   });
@@ -161,19 +163,20 @@ test('Session Floor mounts as an independent page and preserves jump, hide, rest
   mounted.destroy();
   await core.destroy();
   assert.equal(win.document.querySelector('[data-chat-tools-page="session.floor"]'), null);
-  dom.window.close();
 });
 
-test('auto-hide subscribes only while enabled, applies after AI receive, and unsubscribes on module stop', async () => {
+test('auto-hide subscribes only while enabled, applies after AI receive, and unsubscribes on module stop', { timeout: 15000 }, async t => {
   const { dom, win, hostAdapter } = makeHost();
   const core = createTLECoreRuntime({
     hostWindow: win, hostDocument: win.document, hostAdapter, version: '0.3.377',
   });
+  let mounted = null;
+  t.after(async () => { try { mounted?.destroy(); } catch {} await core.destroy(); dom.window.close(); });
   core.register(sessionFloorDefinition);
   await core.startAll();
   assert.equal(hostAdapter.listenerCount('MESSAGE_DELETED'), 1, 'deletion reconciliation stays active independently of auto-hide');
   let activePage = 'session.floor';
-  const mounted = core.sessionPages.mountUI(win.document.getElementById('session-panel'), {
+  mounted = core.sessionPages.mountUI(win.document.getElementById('session-panel'), {
     getActivePage: () => activePage,
     onFallback: id => { activePage = id; },
   });
@@ -210,5 +213,4 @@ test('auto-hide subscribes only while enabled, applies after AI receive, and uns
   assert.equal(hostAdapter.listenerCount('MESSAGE_DELETED'), 0);
   mounted.destroy();
   await core.destroy();
-  dom.window.close();
 });
