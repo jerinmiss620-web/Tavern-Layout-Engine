@@ -411,11 +411,14 @@ export function createHostService(hostAdapter) {
             return task();
           });
         };
+        const allowedCommands = hostKind === 'desktop'
+          ? ['get_runtime_paths', 'list_recent_chat_summaries']
+          : ['list_recent_chat_summaries'];
         const safeInvoke = (command, ...args) => {
           requireOrganizerContent();
           const name = String(command || '');
-          if (!['get_runtime_paths', 'list_recent_chat_summaries'].includes(name)) {
-            const error = fail('Organizer 内容工具不允许调用 TT 命令：' + name);
+          if (!allowedCommands.includes(name)) {
+            const error = fail('Organizer 内容工具不允许在当前 TT 宿主调用该命令：' + name);
             error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
             error.capability = 'tt:invoke:' + name;
             throw error;
