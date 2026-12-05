@@ -120,7 +120,7 @@ test('ST Organizer client completes inventory, scan, preview, apply, ZIP backup 
 
   const endpoints = requests.map(request => request.path);
   for (const endpoint of ['inventory', 'scan', 'status', 'preview', 'apply', 'backups', 'download', 'import', 'restore']) {
-    assert.ok(endpoints.includes('/' + endpoint), 'Expected the actual ST plugin route: ' + endpoint);
+    assert.ok(endpoints.includes('/api/plugins/global-batch-replace/' + endpoint), 'Expected the actual ST plugin route: ' + endpoint);
   }
   assert.ok(requests.every(request => request.method === 'POST'));
   assert.ok(requests.every(request => request.csrf === 'st-integration-token'));
