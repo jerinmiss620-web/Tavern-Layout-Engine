@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { IDBFactory } from 'fake-indexeddb';
 import { createTLECoreRuntime } from '../../../runtime/core/index.js';
 import { createSillyTavernAdapter, createTauriTavernAdapter } from '../../../runtime/core/host-adapter.js';
 import { createHostService } from '../../../runtime/core/host-service.js';
@@ -127,6 +128,60 @@ test('Session Companion receives only its allowlisted legacy storage, runtime fl
   assert.equal(typeof view.hostWindow.addEventListener, 'function');
   assert.equal(view.hostWindow.SillyTavern, undefined);
   assert.equal(view.hostWindow.localStorage, undefined);
+  dom.window.close();
+});
+
+test('Session Mask receives only its legacy settings keys and a bounded IndexedDB asset store', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
+  Object.defineProperty(dom.window, 'indexedDB', { configurable: true, value: new IDBFactory() });
+  const state = makeContext();
+  dom.window.SillyTavern = { getContext: () => state.context };
+  dom.window.fetch = async () => ({ ok: true });
+  dom.window.localStorage.setItem('tle.maskHero.plans.v1', JSON.stringify([{ id: 'plan-1' }]));
+  dom.window.localStorage.setItem('tle.maskHero.enabled', 'true');
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  const service = createHostService(adapter);
+  const controller = new dom.window.AbortController();
+  const view = service.createModuleView({ id: 'session.mask', signal: controller.signal });
+
+  assert.equal(view.getLegacyStorageItem('tle.maskHero.plans.v1'), JSON.stringify([{ id: 'plan-1' }]));
+  assert.equal(view.getLegacyStorageItem('tle.maskHero.enabled'), 'true');
+  view.setLegacyStorageItem('tle.maskHero.enabled', 'false');
+  assert.equal(dom.window.localStorage.getItem('tle.maskHero.enabled'), 'false');
+  assert.throws(() => view.getLegacyStorageItem('tle.companion.v1'), /无权读取/);
+  assert.throws(() => view.setLegacyStorageItem('unrelated.user.key', 'x'), /无权写入/);
+
+  const assets = view.getLegacyAssetStore();
+  const record = {
+    id: 'mask-asset-1',
+    blob: new Blob(['avatar-bytes'], { type: 'image/png' }),
+    type: 'image/png',
+    name: 'avatar.png',
+    createdAt: 100,
+  };
+  await assets.put(record);
+  const loaded = await assets.get(record.id);
+  assert.equal(loaded.id, record.id);
+  assert.equal(loaded.name, record.name);
+  assert.equal(await loaded.blob.text(), 'avatar-bytes');
+  assert.deepEqual((await assets.list()).map(item => item.id), [record.id]);
+  await assets.delete(record.id);
+  assert.deepEqual(await assets.list(), []);
+
+  const companionController = new dom.window.AbortController();
+  const companionView = service.createModuleView({ id: 'session.companion', signal: companionController.signal });
+  assert.throws(() => companionView.getLegacyAssetStore(), /无权访问/);
+  companionController.abort();
+
+  assert.equal(view.hostWindow.Node.DOCUMENT_POSITION_FOLLOWING, dom.window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.equal(view.hostWindow.NodeFilter.SHOW_TEXT, dom.window.NodeFilter.SHOW_TEXT);
+  assert.equal(typeof view.hostWindow.URL.createObjectURL, 'function');
+  assert.equal(typeof view.hostWindow.URL.revokeObjectURL, 'function');
+  assert.equal(view.hostWindow.indexedDB, undefined);
+  assert.equal(view.hostWindow.localStorage, undefined);
+
+  controller.abort();
+  await assert.rejects(assets.list(), /模块服务引用已失效/);
   dom.window.close();
 });
 
