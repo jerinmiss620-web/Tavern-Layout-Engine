@@ -87,6 +87,7 @@ export class TtBatchService {
         return runtime.data_root.replaceAll('\\', '/');
     }
     async assertTarget() {
+        this.assertAlive();
         if (this.bindingConflict) throw Error('TT 备份资料集归属不一致；请先在批量替换中确认登记当前导入资料。');
         if (await this.currentRoot() !== this.root) throw Error('TT 数据目录已改变，已停止。');
         const data = await this.store.getJson({ namespace: NS, key: 'dataset' });
@@ -124,6 +125,7 @@ export class TtBatchService {
         return { ...result, value: JSON.parse(result.settings) };
     }
     async inventory() {
+        this.assertAlive();
         if (this.bindingConflict) {
             if (await this.currentRoot() !== this.root) throw Error('TT 数据目录已改变，请刷新。');
             return { resources: [], owners: [], skipped: [], host: 'tt', scopes: BATCH_SCOPES, supportedScopes: TT_SCOPES, backupLocation: 'TT 当前数据目录 → _tauritavern/extension-store/global-batch-replace', warning: '当前导入资料尚未登记，扫描和写入保持停止。', datasetBinding: { currentRoot: this.root, previousRoot: this.bindingConflict.previous?.root || '未知旧目录', previousId: this.bindingConflict.previous?.id ?? null } };
