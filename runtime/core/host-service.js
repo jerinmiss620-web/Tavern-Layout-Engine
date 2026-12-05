@@ -52,6 +52,7 @@ export function createHostService(hostAdapter) {
     __TLE_PERFORMANCE_SAMPLER_V1__: rawWindow.__TLE_PERFORMANCE_SAMPLER_V1__ || null,
   });
   const legacyStorageKeys = Object.freeze({
+    'gallery.home': new Set(['tle.home.recordPreview.enabled']),
     'session.companion': new Set(['tle.companion.v1']),
     'session.mask': new Set(['tle.maskHero.plans.v1', 'tle.maskHero.enabled']),
     'session.shortcuts': new Set(['tle.sessionShortcuts.config.v2', 'tle.chatTools.doubleClickTarget.v1']),
