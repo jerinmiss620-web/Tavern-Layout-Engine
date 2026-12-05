@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import {
-  chooseTestManifest, compareVersions, syncTestFeedCompat,
+  chooseTestManifest, chooseRuntimePackageManifest, validateRuntimePackageManifest,
+  compareVersions, syncTestFeedCompat, RUNTIME_PACKAGE_FEED_PATH,
 } from '../scripts/sync-test-feed-compat.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
@@ -105,4 +106,91 @@ function integrationScenario(compatVersion, mainVersion, expectedVersion) {
 integrationScenario('0.3.371', '0.3.372', '0.3.372');
 integrationScenario('0.3.373', '0.3.372', '0.3.373');
 
-console.log('TLE Test Loader 0.3.8 compatibility feed: fixed URL, version arbitration, merge preservation and Git integration pass.');
+
+
+assert.equal(RUNTIME_PACKAGE_FEED_PATH, 'channels/test-runtime-packages.json');
+const makeRuntimePackageManifest = (version, sha = 'a'.repeat(64), commitChar = 'a') => {
+  const sourcePath = 'runtime/packages/navigation/v1.0.0/navigation.js';
+  const sourceCommit = commitChar.repeat(40);
+  return {
+    schema_version: 1,
+    project: 'Tavern Layout Engine',
+    api_version: 3,
+    version,
+    channel: 'test',
+    packages: [{
+      id: 'navigation',
+      name: '侧边导航',
+      version: '1.0.0',
+      api_version: 3,
+      settings_schema_version: 1,
+      enabled_by_default: true,
+      permissions: [],
+      global_name: 'TLEPackages.navigation',
+      source_path: sourcePath,
+      source_commit: sourceCommit,
+      source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
+        sourceCommit + '/' + sourcePath,
+      sha256: sha,
+      size_bytes: 123,
+      order: 10,
+    }],
+  };
+};
+const runtimeOlder = makeRuntimePackageManifest('0.3.380');
+const runtimeNewer = makeRuntimePackageManifest('0.3.381', 'b'.repeat(64), 'b');
+assert.equal(validateRuntimePackageManifest(runtimeOlder), runtimeOlder);
+assert.equal(chooseRuntimePackageManifest(runtimeOlder, runtimeNewer), runtimeNewer,
+  'A newer main Runtime package manifest must replace an older compatibility feed.');
+assert.equal(chooseRuntimePackageManifest(runtimeNewer, runtimeOlder), runtimeNewer,
+  'A newer compatibility Runtime package manifest must survive an older main feed.');
+assert.throws(
+  () => chooseRuntimePackageManifest(
+    runtimeOlder,
+    makeRuntimePackageManifest('0.3.380', 'b'.repeat(64), 'b'),
+  ),
+  /same Test Runtime package feed version points to different package bytes or metadata/,
+  'A same-version package-byte mismatch must stop synchronization.',
+);
+
+function runtimeIntegrationScenario(compatVersion, mainVersion, expectedVersion) {
+  const temp = mkdtempSync(join(tmpdir(), 'tle-runtime-feed-merge-test-'));
+  try {
+    git(temp, 'init', '-b', 'main');
+    git(temp, 'config', 'user.name', 'TLE test');
+    git(temp, 'config', 'user.email', 'tle-test@example.invalid');
+    mkdirSync(join(temp, 'channels'), { recursive: true });
+    writeFileSync(join(temp, 'channels/test.json'), JSON.stringify(makeManifest('0.3.369'), null, 2) + '\n');
+    writeFileSync(join(temp, 'README.md'), 'base\n');
+    git(temp, 'add', '.');
+    git(temp, 'commit', '-m', 'base');
+    git(temp, 'branch', 'compat');
+    git(temp, 'checkout', 'compat');
+    writeFileSync(join(temp, RUNTIME_PACKAGE_FEED_PATH),
+      JSON.stringify(makeRuntimePackageManifest(compatVersion, 'c'.repeat(64), 'c'), null, 2) + '\n');
+    git(temp, 'add', RUNTIME_PACKAGE_FEED_PATH);
+    git(temp, 'commit', '-m', 'advance compatibility Runtime package feed');
+    git(temp, 'checkout', 'main');
+    writeFileSync(join(temp, RUNTIME_PACKAGE_FEED_PATH),
+      JSON.stringify(makeRuntimePackageManifest(mainVersion, 'd'.repeat(64), 'd'), null, 2) + '\n');
+    writeFileSync(join(temp, 'README.md'), 'main update\n');
+    git(temp, 'add', '.');
+    git(temp, 'commit', '-m', 'advance main Runtime package feed');
+    git(temp, 'checkout', 'compat');
+
+    const selected = syncTestFeedCompat({ cwd: temp, mainRef: 'main' });
+    const actual = JSON.parse(readFileSync(join(temp, RUNTIME_PACKAGE_FEED_PATH), 'utf8'));
+    assert.equal(actual.version, expectedVersion);
+    assert.equal(selected.version, expectedVersion);
+    assert.equal(readFileSync(join(temp, 'README.md'), 'utf8'), 'main update\n',
+      'The compatibility branch must receive unrelated main changes.');
+    git(temp, 'merge-base', '--is-ancestor', 'main', 'HEAD');
+    assert.equal(git(temp, 'status', '--porcelain'), '');
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+}
+runtimeIntegrationScenario('0.3.381', '0.3.380', '0.3.381');
+runtimeIntegrationScenario('0.3.380', '0.3.381', '0.3.381');
+
+console.log('TLE Test Loader 0.3.8 compatibility feed: legacy and Runtime package feed arbitration, merge preservation and Git integration pass.');
