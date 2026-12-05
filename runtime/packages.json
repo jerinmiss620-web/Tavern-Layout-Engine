@@ -179,6 +179,24 @@
         "service:chat-context"
       ],
       "order": 50
+    },
+    {
+      "id": "chat.fade",
+      "version": "1.0.0",
+      "root": "runtime/features/chat-fade",
+      "entry": "runtime/features/chat-fade/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.chatFade",
+      "dependencies": [],
+      "name": "渐隐侠",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:chat-context"
+      ],
+      "order": 55
     }
   ]
 }
