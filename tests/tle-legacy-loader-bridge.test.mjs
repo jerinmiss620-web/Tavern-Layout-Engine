@@ -21,7 +21,7 @@ assert.equal(parseTestRemoteVersion('已找到远程版本 v0.3.382，正在下�
 assert.equal(parseTestRemoteVersion('远程源码校验通过：v0.3.381。当前运行版本已经是最新版本。'), '0.3.381');
 assert.equal(parseTestRemoteVersion('检查失败：HTTP 503 Service Unavailable。'), null);
 assert.equal(parseTestRemoteVersion('Headless Loader v0.3.8 已启动。'), null);
-assert.match(tle, /legacyInfo\\?\\.lastStatus\\?\\.message/);
+assert.match(tle, /legacyInfo\?\.lastStatus\?\.message/);
 assert.match(tle, /检查失败/);
 assert.match(tle, /function getLegacyTestLoader\(\)/);
 assert.match(tle, /loader\?\.channel === 'test'/);
