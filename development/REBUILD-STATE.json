@@ -141,7 +141,7 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "Fix legacy WORK-STATE replacement and Test release resume guards, then resume from artifact commit b546450c1fbc99145097f6157fb8c88a8186ecd9. Do not rebuild the ten already-committed artifacts.",
+  "next_step": "Resume the existing Test Core v0.3.381 artifact commit. The guarded release workflow now migrates legacy WORK-STATE data with explicit --replace, validates full Git SHAs, and recovers the artifact commit from history.",
   "latest_verified_commit": "143e7e40661b1b1b900ac540a8a8e3dfd5ab59d5",
   "current_rebuild_candidates": {
     "core": "0.3.380",
@@ -505,10 +505,12 @@
     "pipeline": "npm run release:test",
     "target": "Test Loader 0.3.8 compatibility branch only",
     "stable_promotion": false,
-    "status": "artifacts-pushed-manifest-pending",
+    "status": "resume-ready",
     "artifact_commit": "b546450c1fbc99145097f6157fb8c88a8186ecd9",
     "last_failed_run": 47567904773,
-    "recovery": "resume"
+    "recovery": "Resume from existing artifact commit b546450c1fbc99145097f6157fb8c88a8186ecd9; no artifact rebuild or duplicate commit.",
+    "checkpoint_fix_commit": "f9398719e65ca50fb0fe27ad5da6ca500c415f57",
+    "checkpoint_tests": "PASS · legacy checkpoint replacement, full SHA validation, failed-push recovery and resume"
   },
   "test_release_baseline": {
     "local_test_core": "0.3.372",
