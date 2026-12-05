@@ -733,7 +733,9 @@ export function createTLECoreRuntime(options = {}) {
       AbortController: options.AbortController || hostWindow?.AbortController,
     })
     : null;
-  const chatVisibilityStore = createChatVisibilityStore({ indexedDB: hostWindow?.indexedDB || null });
+  let chatVisibilityIndexedDB = null;
+  try { chatVisibilityIndexedDB = hostWindow?.indexedDB || null; } catch {}
+  const chatVisibilityStore = createChatVisibilityStore({ indexedDB: chatVisibilityIndexedDB });
   const storageInventory = createStorageInventoryService({
     hostWindow,
     hostAdapter: options.hostAdapter || null,
