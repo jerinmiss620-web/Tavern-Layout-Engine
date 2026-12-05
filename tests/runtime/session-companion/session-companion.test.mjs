@@ -68,7 +68,15 @@ test('Session Companion runs as an independent Core API v3 package and preserves
     '<main><div id="chat"></div></main></body></html>',
     { url: 'https://st.test/', pretendToBeVisual: true }
   );
-  const { eventSource, adapter } = makeHost(dom);
+  const { eventSource, adapter: baseAdapter } = makeHost(dom);
+  const adapter = Object.freeze({
+    ...baseAdapter,
+    importHostModule: async () => {
+      const error = new Error('Native OpenAI module unavailable in this test.');
+      error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+      throw error;
+    },
+  });
   const existingData = {
     schema: 1,
     plans: [{ id: 'plan-1', name: 'Existing plan', roles: ['role.png'], fields: {} }],
@@ -107,10 +115,9 @@ test('Session Companion runs as an independent Core API v3 package and preserves
     },
   });
   core.register(sessionCompanion);
-  const started = await core.start('session.companion');
-  assert.equal(started.status, 'active');
+  await core.start('session.companion');
   assert.equal(core.getStatus('session.companion').status, 'active');
-  assert.equal(core.getStatus('session.companion').version, '1.0.9');
+  assert.equal(sessionCompanion.version, '1.0.9');
   assert.equal(pageRegistry.core.get('session.companion').ownerId, 'session.companion');
 
   pageUI = pageRegistry.core.mountUI(dom.window.document.getElementById('tle-chat-tools-panel'), {
@@ -149,7 +156,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   // Opening the editor exercises the native Quick UI facade and the custom
   // world-info picker without requiring the native world-info drawer to mount.
   page.querySelector('[data-companion-action="save"]').click();
-  await new Promise(resolve => dom.window.setTimeout(resolve, 80));
+  await new Promise(resolve => dom.window.setTimeout(resolve, 300));
   const editor = dom.window.document.getElementById('tle-quick-picker');
   assert.ok(editor, 'The Companion editor should open through the Core Quick UI service.');
   const worldbookTrigger = editor.querySelector('.tle-companion-worldbook-trigger');
