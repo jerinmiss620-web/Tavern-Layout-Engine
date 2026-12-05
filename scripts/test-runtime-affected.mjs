@@ -12,7 +12,10 @@ if (baseBranch) {
   catch { changed = git(['diff-tree', '--no-commit-id', '--name-only', '-r', 'HEAD']).split('\n').filter(Boolean); }
 }
 const scopes = new Set();
-let runAll = false;
+// Allow an explicit full-suite run without changing package sources or creating
+// a synthetic test file. CI can still use affected scopes by default.
+const forceAll = process.env.TLE_FULL_RUNTIME_TESTS === '1' || process.argv.includes('--all');
+let runAll = forceAll;
 for (const file of changed) {
   if (file === 'runtime/packages.json' || file === 'scripts/build-runtime-package.mjs' ||
       file === 'scripts/test-runtime-scope.mjs' || file === 'scripts/test-runtime-affected.mjs' ||
@@ -44,7 +47,9 @@ for (const file of changed) {
   else if (file.startsWith('tests/runtime/')) runAll = true;
 }
 if (runAll) {
-  console.log('Shared build contract changed; running all isolated runtime scopes.');
+  console.log(forceAll
+    ? 'Explicit full Runtime validation requested; running all isolated runtime scopes.'
+    : 'Shared build contract changed; running all isolated runtime scopes.');
   execFileSync(process.execPath, ['scripts/test-runtime-scope.mjs', 'all'], { stdio: 'inherit' });
 } else if (scopes.size) {
   console.log('Changed files: ' + changed.join(', '));
