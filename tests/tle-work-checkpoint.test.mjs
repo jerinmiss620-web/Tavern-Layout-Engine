@@ -109,7 +109,7 @@ try {
     status: 'in-progress',
     next_step: 'Replace this legacy checkpoint explicitly.',
     updated_at: '2026-12-04T00:00:00.000Z',
-  }, null, 2) + '\\n');
+  }, null, 2) + '\n');
   git(repositoryPath, 'add', 'development/WORK-STATE.json');
   git(repositoryPath, 'commit', '-m', 'test: seed legacy checkpoint format');
 

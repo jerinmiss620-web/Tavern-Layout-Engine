@@ -176,7 +176,7 @@ function save(options) {
     } catch (error) {
       if (!options.replace) throw error;
       process.stderr.write('Replacing an incompatible legacy checkpoint because --replace was explicit: ' +
-        (error?.message || error) + '\\n');
+        (error?.message || error) + '\n');
     }
   }
   const taskId = nonEmpty(options.taskId, '--task-id');
