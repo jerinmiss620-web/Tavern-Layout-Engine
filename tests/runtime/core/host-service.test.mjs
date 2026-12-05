@@ -256,3 +256,29 @@ test('Core Host Service requires an explicit package permission and revokes the 
   await core.destroy();
   dom.window.close();
 });
+
+
+test('Host Adapter keeps Organizer native script imports available through a narrow allowlist', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
+  const state = makeContext();
+  dom.window.SillyTavern = { getContext: () => state.context };
+  dom.window.fetch = async () => ({ ok: true });
+  const imported = [];
+  dom.window.Function = () => url => {
+    imported.push(url);
+    return Promise.resolve({ url });
+  };
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  for (const path of ['/script.js', '/scripts/backgrounds.js', '/scripts/utils.js']) {
+    const module = await adapter.importHostModule(path);
+    assert.equal(module.url, 'https://st.test' + path);
+  }
+  assert.deepEqual(imported, [
+    'https://st.test/script.js',
+    'https://st.test/scripts/backgrounds.js',
+    'https://st.test/scripts/utils.js',
+  ]);
+  assert.throws(() => adapter.importHostModule('/scripts/unauthorized.js'), error =>
+    error.code === 'TLE_HOST_CAPABILITY_UNSUPPORTED' && error.capability === 'script:import');
+  dom.window.close();
+});
