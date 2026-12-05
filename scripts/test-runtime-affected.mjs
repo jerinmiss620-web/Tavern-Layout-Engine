@@ -14,7 +14,9 @@ if (baseBranch) {
 const scopes = new Set();
 // Allow an explicit full-suite run without changing package sources or creating
 // a synthetic test file. CI can still use affected scopes by default.
-const forceAll = process.env.TLE_FULL_RUNTIME_TESTS === '1' || process.argv.includes('--all');
+const commitTitle = git(['log', '-1', '--format=%s']);
+const forceAll = process.env.TLE_FULL_RUNTIME_TESTS === '1' ||
+  process.argv.includes('--all') || commitTitle.startsWith('[full-runtime]');
 let runAll = forceAll;
 for (const file of changed) {
   if (file === 'runtime/packages.json' || file === 'scripts/build-runtime-package.mjs' ||
