@@ -103,6 +103,7 @@ function makeHost() {
     get snapshot() { return snapshot; },
     get commands() { return commands; },
     get lastJump() { return lastJump; },
+    listenerCount(eventKey) { return (listeners.get(eventTypes[eventKey]) || new Set()).size; },
   };
   win.toastr = { info() {}, success() {}, warning() {}, error() {} };
   return { dom, win, hostAdapter };
@@ -196,8 +197,8 @@ test('auto-hide subscribes only while enabled, applies after AI receive, and uns
   assert.equal(hostAdapter.snapshot.chat.slice(8).every(message => !message.is_system), true);
 
   await core.stop('session.floor');
-  assert.equal((hostAdapter.listeners.get('message_received') || new Set()).size, 0);
-  assert.equal((hostAdapter.listeners.get('message_deleted') || new Set()).size, 0);
+  assert.equal(hostAdapter.listenerCount('MESSAGE_RECEIVED'), 0);
+  assert.equal(hostAdapter.listenerCount('MESSAGE_DELETED'), 0);
   mounted.destroy();
   await core.destroy();
   dom.window.close();
