@@ -11,7 +11,7 @@
 | Permanent Bootstrap | 1.0.6 | Immutable; exact JS/JSON bytes and public entry retained |
 | Stable Loader Runtime | 0.3.9 | Rebuild implementation behind the existing Bootstrap contract |
 | Stable Core | 0.3.369 | Rebuild runtime and feature orchestration; retain all user-visible behavior |
-| Test Core candidate | 0.3.380 | Rebuild Core API v3 candidate; not promoted or used by Stable |
+| Test Core candidate | 0.3.382 | Test-only hotfix; active runtime still API v2. Ten API v3 packages are staged in a separate Test Runtime feed and are not consumed by this Core |
 | Stable API v2 | 9 production feature modules | Port all nine capabilities and their current settings |
 | Test manifest | 13 modules | Additionally account for HD Avatar standalone, Core Services Smoke, Organizer Resources and Organizer parent; no automatic adoption of old parent/dependency design |
 
