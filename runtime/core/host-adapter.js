@@ -192,6 +192,16 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
       }
       return hostWindow.fetch(target, { ...init, credentials: 'same-origin' });
     },
+    fetchResourceAsset(path, init = {}) {
+      const method = String(init.method || 'GET').toUpperCase();
+      const target = new URL(String(path || ''), hostWindow.location?.origin);
+      const allowedPath = /^\\/(?:User%20Avatars|characters)\\/[^/]+$/i.test(target.pathname);
+      if (method !== 'GET' || target.origin !== hostWindow.location?.origin ||
+          !allowedPath || target.search || target.hash) {
+        throw new Error('[TLE Host Adapter ' + id + '] 资源图片读取目标不在允许范围内。');
+      }
+      return hostWindow.fetch(target.href, { ...init, method: 'GET', credentials: 'same-origin' });
+    },
     withThemeControl(action) {
       if (typeof action !== 'function') throw new Error('主题控件回调必须是函数。');
       const select = hostDocument.getElementById('themes');
