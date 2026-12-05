@@ -2222,7 +2222,7 @@ export function createSessionCompanionModule(context) {
   return {
     dispose: destroy,
     api: Object.freeze({
-      version: '1.0.9',
+      version: '1.0.0',
       getStatus: () => Object.freeze({
         roleKey: companionRuntime.lastRole || null,
         planCount: companionRead().plans.length,
