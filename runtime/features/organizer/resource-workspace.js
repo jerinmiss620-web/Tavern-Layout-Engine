@@ -1,4 +1,5 @@
 import { createOrganizerContentPage } from './content/page.js';
+import { resolveOrganizerContentScopeState } from './content/workspace-scope.js';
 
 const STYLE_ID = 'tle-v3-organizer-style';
 
@@ -461,24 +462,13 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   function contentScopeState(inventory) {
-    const module = category === 'chats' ? 'chat' : moduleId();
-    if (category !== 'chats') return { module, entries: [], filtered: [], selected: new Set() };
-    const catalog = (inventory?.resources || []).filter(resource => resource.adapter === 'chat' && !resource.group);
-    const resolveEntry = item => {
-      const fileName = String(item.fileName || (item.chatName ? item.chatName + '.jsonl' : '')).replace(/\.jsonl$/i, '');
-      const characterName = String(item.characterName || '');
-      const resource = catalog.find(candidate => {
-        const candidateName = String(candidate.characterId || candidate.owner || '');
-        const candidateFile = String(candidate.fileName || candidate.relative?.split('/').at(-1) || '').replace(/\.jsonl$/i, '');
-        return (candidateName === characterName || candidateName === String(item.avatar || '')) && candidateFile === fileName;
-      });
-      if (!resource) return null;
-      return { ...item, key: resource.id, uiKey: item.key, resourceId: resource.id, label: characterName + ' · ' + fileName };
-    };
-    const entries = resources.map(resolveEntry).filter(Boolean);
-    const filtered = visibleResources().map(resolveEntry).filter(Boolean);
-    const selectedIds = new Set(entries.filter(item => selected.has(item.uiKey)).map(item => item.key));
-    return { module, entries, filtered, selected: selectedIds };
+    return resolveOrganizerContentScopeState({
+      category,
+      resources,
+      visibleResources: visibleResources(),
+      selected,
+      inventory,
+    });
   }
 
   function switchPage(page) {
