@@ -144,7 +144,6 @@ function mountTauriExtensionStructure(f){
 // Default-off: settings are visible, but no buttons or gesture interception are active.
 {
   const f = createFixture(); await f.start();
-   await f.start();
 assert.equal(f.api.getStatus().enabled, false);
   assert.equal(f.api.requiresEllipsisTrigger(), false);
   assert.equal(f.document.querySelector('.tle-session-shortcut-drawer'), null);
@@ -198,7 +197,6 @@ assert.equal(f.api.getStatus().enabled, false);
 // Native top-bar choices are discovered dynamically; content mutations inside drawers are ignored.
 {
   const f=createFixture(); await f.start();
-   await f.start();
 const select=f.document.querySelector('[data-shortcuts-target][data-profile="desktop"]');
   const holder=f.document.querySelector('#top-settings-holder');
   const initialCalls=f.observerMetrics.nativeTargets;
@@ -238,7 +236,6 @@ const select=f.document.querySelector('[data-shortcuts-target][data-profile="des
 // Known native drawer IDs fall back to the same names used by TLE navigation, never raw internal IDs.
 {
   const f=createFixture(); await f.start();
-   await f.start();
 const holder=f.document.querySelector('#top-settings-holder');
   for(const [id,label] of [['backgrounds-button','背景'],['tle-organizer-entry','整理侠']]){
     const drawer=f.document.createElement('div');drawer.id=id;drawer.className='drawer';
@@ -254,7 +251,6 @@ const holder=f.document.querySelector('#top-settings-holder');
 // Native top-bar navigation clicks the original icon and preserves its native behavior.
 {
   const f=createFixture(); await f.start();
-   await f.start();
 const result=await f.api.open('native:drawer:ai-config-button');
   assert.equal(result.native,true);
   assert.equal(result.target,'native:drawer:ai-config-button');
@@ -266,7 +262,6 @@ const result=await f.api.open('native:drawer:ai-config-button');
 // Direct mode uses the selected native icon's own Font Awesome glyph and native click action.
 {
   const f=createFixture(); await f.start();
-   await f.start();
 f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['native:drawer:sys-settings-button']}});
   const rail=f.document.querySelector('.tle-session-shortcuts-rail[data-persistent="true"]');
   const shortcut=rail?.querySelector('[data-tle-session-shortcut]');
@@ -297,7 +292,6 @@ f.api.setConfig({enabled:true,mobile:{mode:'double',targets:['native:drawer:exte
 // PC direct mode renders persistent chat-header shortcuts beside Session Hero, never in the Tavern navigation.
 {
   const f = createFixture(); await f.start();
-   await f.start();
 f.api.setConfig({ enabled: true, desktop: { mode: 'direct', targets: ['tavern-helper', 'regex', 'character-worldbook', 'native:drawer:ai-config-button'] } });
   const rail = f.document.querySelector('.tle-session-shortcuts-rail[data-persistent="true"]');
   const buttons = rail?.querySelectorAll('[data-tle-session-shortcut]');
@@ -340,7 +334,6 @@ f.api.setConfig({ enabled: true, desktop: { mode: 'direct', targets: ['tavern-he
 // The Engine panel controls the feature; selecting a target through the UI activates it.
 {
   const f = createFixture(); await f.start();
-   await f.start();
 const settings = f.document.querySelector('[data-tle-session-shortcuts-settings]');
   const enabled = settings.querySelector('[data-shortcuts-enabled]');
   enabled.checked = true; enabled.dispatchEvent(new f.window.Event('change', { bubbles: true }));
@@ -357,7 +350,6 @@ const settings = f.document.querySelector('[data-tle-session-shortcuts-settings]
 // Existing Tavern Helper navigation is preserved.
 {
   const f = createFixture(); await f.start();
-   await f.start();
 const result = await f.api.open('tavern-helper');
   assert.equal(result.visibleScripts, 1);
   assert.equal(f.calls.extension, 1);
@@ -370,7 +362,6 @@ const result = await f.api.open('tavern-helper');
 // Native Regex navigation expands the existing drawer; it does not create a duplicate editor.
 {
   const f = createFixture(); await f.start();
-   await f.start();
 const result = await f.api.open('regex');
   assert.equal(result.target, 'regex');
   assert.equal(f.calls.extension, 1);
@@ -476,7 +467,6 @@ f.api.setConfig({ enabled: true, mobile: { mode: 'swipe', targets: ['regex', 'ch
 // Direct mode follows configuration changes instead of retaining the previous destination.
 {
   const f=createFixture(); await f.start();
-   await f.start();
 f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['tavern-helper']}});
   const oldRail=f.document.querySelector('.tle-session-shortcuts-rail[data-persistent="true"]');
   const oldIcon=oldRail.querySelector('[data-tle-session-shortcut]');
@@ -521,7 +511,6 @@ const extensionPanel=f.document.querySelector('#extensions_settings');extensionP
 // A newly selected target supersedes an older navigation instead of reusing its stale promise.
 {
   const f=createFixture(); await f.start();
-   await f.start();
 f.document.querySelector('#tavern_helper').remove();
   const stale=f.api.open('tavern-helper');
   await wait(0);
@@ -605,7 +594,6 @@ f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['native:drawer:ext
 // Disabling shortcuts removes fold ownership; subsequent native clicks are not intercepted.
 {
   const f=createFixture(); await f.start();
-   await f.start();
 f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['regex']}});
   await f.api.open('regex');
   f.api.setConfig({enabled:false});
