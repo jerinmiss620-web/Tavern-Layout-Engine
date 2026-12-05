@@ -1,6 +1,5 @@
 import { validateRules, previewSegments } from './batch-engine.js';
 import { createBatchClient } from './batch-runtime.js';
-import { BatchConfigStore } from './storage.js';
 import { describeResource, resolveScope } from './catalog.js';
 
 // Owns content operations only. The host supplies its one search input, list,
@@ -10,18 +9,52 @@ export class OrganizerContent {
         this.h = host; this.mode = 'content'; this.scope = 'all';
         this.rules = [{ find: '', replace: '' }]; this.excluded = new Set(); this.rows = []; this.groups = [];
         this.revision = 0; this.busy = false; this.loaded = false; this.combinations = {};
-        this.store = host.store || new BatchConfigStore({ indexedDB: host.window.indexedDB, legacy: () => host.window.localStorage });
+        if (!host?.store || typeof host.store.get !== 'function' || typeof host.store.set !== 'function') {
+            throw Error('Organizer 内容工具缺少 Core 管理的规则存储。');
+        }
+        if (!host?.window?.AbortController || !host?.signal || host.signal.aborted) {
+            throw Error('Organizer 内容工具缺少有效的模块生命周期。');
+        }
+        this.store = host.store;
+        this.controller = new host.window.AbortController();
+        this.signal = this.controller.signal;
+        this.disposed = false;
         this.node = (tag, cls = '', text = '') => host.node(tag, cls, text);
         this.button = (text, action) => { const button = host.button(text, () => void this.run(action)); button.classList.add('menu_button_icon'); return button; };
+        this.searchWrapHadFlex1 = host.searchWrap.classList.contains('flex1');
+        this.previousSearch = {
+            value: host.search.value,
+            placeholder: host.search.getAttribute('placeholder'),
+            ariaLabel: host.search.getAttribute('aria-label'),
+        };
+        this.previousStatus = host.status.textContent;
+        this.hostAbortListener = () => this.dispose();
+        host.signal.addEventListener('abort', this.hostAbortListener, { once: true });
         this.mount();
-        host.signal?.addEventListener('abort', () => { this.disposed = true; this.revision++; if (this.jobId) void this.api('cancel', { id: this.jobId }).catch(() => {}); }, { once: true });
     }
     get active() { return this.mode === 'content'; }
     context() { return this.h.context(); }
     async api(name, body = {}) {
-        this.clientPromise ||= (this.h.createClient ? this.h.createClient() : createBatchClient({ context: () => this.context() }, this.h.window)).catch(error => { this.clientPromise = null; throw error; });
+        if (this.disposed) throw Error('Organizer 内容工具已关闭。');
+        this.clientPromise ||= this.h.createClient().catch(error => { this.clientPromise = null; throw error; });
         this.client = await this.clientPromise;
+        if (this.disposed) throw Error('Organizer 内容工具已关闭。');
         return this.client.call(name, body);
+    }
+    delay(milliseconds) {
+        return new Promise(resolve => {
+            let settled = false;
+            let timer = 0;
+            const finish = () => {
+                if (settled) return;
+                settled = true;
+                if (timer) this.h.window.clearTimeout(timer);
+                this.signal.removeEventListener('abort', finish);
+                resolve();
+            };
+            timer = this.h.window.setTimeout(finish, milliseconds);
+            this.signal.addEventListener('abort', finish, { once: true });
+        });
     }
     message(text) { this.messageText = text; if (this.active && !this.disposed) this.h.status.textContent = text; }
     async run(action) {
@@ -32,7 +65,7 @@ export class OrganizerContent {
         const n = this.node;
         this.searchRow = n('div', 'tle-content-search-row flex-container');
         this.replace = n('input', 'text_pole flex1'); this.replace.type = 'text'; this.replace.size = 1; this.replace.placeholder = '留空删除匹配文本'; this.replace.setAttribute('aria-label', '替换为');
-        this.replace.addEventListener('input', () => { this.rules[0].replace = this.replace.value; this.invalidate(); void this.persist().catch(() => {}); });
+        this.replace.addEventListener('input', () => { this.rules[0].replace = this.replace.value; this.invalidate(); void this.persist().catch(() => {}); }, { signal: this.signal });
         this.findRow = n('div', 'tle-content-find-row flex-container flexnowrap alignItemsCenter flexGrow flexBasis200px');
         this.h.searchWrap.classList.add('flex1');
         this.replaceRow = n('div', 'tle-content-replace-row flex-container flexnowrap alignItemsCenter flexGrow flexBasis200px');
@@ -40,7 +73,7 @@ export class OrganizerContent {
         const actions = n('div', 'tle-content-action-row flex-container flexWrap alignItemsCenter');
         this.scopeSelect = n('select', 'text_pole flex1 tle-content-scope-select'); this.scopeSelect.setAttribute('aria-label', '内容搜索范围');
         for (const [value, label] of [['all', '全部支持资源'], ['filtered', '当前筛选范围'], ['selected', '已选资源']]) { const o = n('option', '', label); o.value = value; this.scopeSelect.append(o); }
-        this.scopeSelect.addEventListener('change', () => { this.scope = this.scopeSelect.value; this.invalidate(); });
+        this.scopeSelect.addEventListener('change', () => { this.scope = this.scopeSelect.value; this.invalidate(); }, { signal: this.signal });
         this.findButton = this.button('查找', () => this.scan());
         this.previewButton = this.button('预览替换', () => this.preview()); this.previewButton.disabled = true;
         this.findRow.append(this.h.searchWrap, this.findButton);
@@ -49,7 +82,7 @@ export class OrganizerContent {
         this.searchRow.append(this.findRow, this.replaceRow);
         this.h.search.placeholder = '查找内容（普通文本）…';
         this.h.search.setAttribute('aria-label', '查找内容');
-        this.h.search.addEventListener('input', () => this.onInput());
+        this.h.search.addEventListener('input', () => this.onInput(), { signal: this.signal });
         this.cancelButton = this.h.button('取消扫描', () => { this.cancelled = true; if (this.jobId) void this.api('cancel', { id: this.jobId }).catch(e => this.message(e.message)); }); this.cancelButton.hidden = true;
         this.backupButton = this.button('备份与恢复', () => this.backups());
         this.backupButton.classList.add('tle-content-backup-button');
@@ -76,7 +109,7 @@ export class OrganizerContent {
         this.comboManageRow.append(this.comboSelect, this.loadComboButton, this.deleteComboButton);
         this.paths = n('textarea', 'text_pole tle-content-rule-paths'); this.paths.rows = 2;
         this.paths.placeholder = '{"user/files/文件.json":[["content"]]}'; this.paths.setAttribute('aria-label', '指定 JSON/YAML 文件允许修改的字段路径');
-        this.paths.addEventListener('input', () => { this.invalidate(); void this.persist().catch(() => {}); });
+        this.paths.addEventListener('input', () => { this.invalidate(); void this.persist().catch(() => {}); }, { signal: this.signal });
         this.ruleHelp = n('small', 'tle-content-rule-help', 'JSON/YAML 仅扫描明确指定路径；未知字段不会递归修改。普通文本规则区分大小写，重叠优先长匹配，同长度按规则顺序。');
         this.ruleDetails.append(this.comboCreateRow, this.ruleRows, this.comboManageRow, this.ruleHelp, this.paths);
         this.selectionTools = n('div', 'tle-content-selection-tools flex-container flexWrap');
@@ -133,8 +166,8 @@ export class OrganizerContent {
             const find = this.node('input', 'text_pole flex1'), replace = this.node('input', 'text_pole flex1');
             find.type = replace.type = 'text'; find.value = rule.find; replace.value = rule.replace;
             find.setAttribute('aria-label', `规则 ${i + 2} 查找内容`); replace.setAttribute('aria-label', `规则 ${i + 2} 替换内容`);
-            find.addEventListener('input', () => { rule.find = find.value; this.invalidate(); void this.persist().catch(() => {}); });
-            replace.addEventListener('input', () => { rule.replace = replace.value; this.invalidate(); void this.persist().catch(() => {}); });
+            find.addEventListener('input', () => { rule.find = find.value; this.invalidate(); void this.persist().catch(() => {}); }, { signal: this.signal });
+            replace.addEventListener('input', () => { rule.replace = replace.value; this.invalidate(); void this.persist().catch(() => {}); }, { signal: this.signal });
             row.append(find, replace, this.button('删除规则', async () => { this.rules.splice(i + 1, 1); this.invalidate(); this.renderRules(); await this.persist(); })); this.ruleRows.append(row);
         });
     }
@@ -184,7 +217,7 @@ export class OrganizerContent {
         do {
             snapshot = await this.api('status', { id });
             this.message(`已扫描 ${snapshot.scanned}/${snapshot.total} 份数据，${snapshot.matches} 处匹配。`);
-            if (snapshot.status === 'scanning') await new Promise(resolve => this.h.window.setTimeout(resolve, 100));
+            if (snapshot.status === 'scanning') await this.delay(100);
         } while (snapshot.status === 'scanning' && !this.disposed);
         if (this.disposed || snapshot.status !== 'ready') throw Error(snapshot.error || '扫描已取消，未修改资料。');
         // Upstream v1.1.0 keeps file hashes inside the server job, not in status.
@@ -314,8 +347,8 @@ export class OrganizerContent {
             const sectionSelected = section.rows.filter(r => !this.excluded.has(r.id)).length;
             sectionCheck.checked = sectionSelected === section.rows.length; sectionCheck.indeterminate = sectionSelected > 0 && sectionSelected < section.rows.length;
             sectionCheck.setAttribute('aria-label', `选择${section.title}全部匹配`);
-            sectionCheck.addEventListener('click', e => e.stopPropagation());
-            sectionCheck.addEventListener('change', () => this.selectRows(section.rows, sectionCheck.checked));
+            sectionCheck.addEventListener('click', e => e.stopPropagation(), { signal: this.signal });
+            sectionCheck.addEventListener('change', () => this.selectRows(section.rows, sectionCheck.checked), { signal: this.signal });
             const sectionLabel = this.node('span', 'inline-flex alignItemsCenter');
             sectionLabel.append(sectionCheck, this.node('strong', '', ` ${section.title} · ${section.groups.length} 个资源 · 已选 ${sectionSelected}/${section.rows.length} 处`));
             sectionSummary.append(sectionLabel);
@@ -337,7 +370,7 @@ export class OrganizerContent {
                 for (const row of group.rows.slice(shown, shown + 100)) {
                     const item = this.node('div', 'tle-content-match'); const label = this.node('label', 'checkbox_label');
                     const check = this.node('input', 'tle-quick-item-check'); check.type = 'checkbox'; check.checked = !this.excluded.has(row.id); check.disabled = this.busy;
-                    check.addEventListener('change', () => { check.checked ? this.excluded.delete(row.id) : this.excluded.add(row.id); this.selectionChanged(); });
+                    check.addEventListener('change', () => { check.checked ? this.excluded.delete(row.id) : this.excluded.add(row.id); this.selectionChanged(); }, { signal: this.signal });
                     label.append(check, this.node('span', '', `${row.label} · ${row.field} · 位置 ${row.start + 1} · 规则 ${row.rule + 1}`)); item.append(label);
                     const p = previewSegments(row.context, row.id, this.scanRules, this.excluded);
                     item.append(this.node('div', 'tle-content-text', '原文：' + p.prefix + p.before + p.suffix));
@@ -347,7 +380,7 @@ export class OrganizerContent {
                 shown += 100;
                 if (shown < group.rows.length) { const more = this.button('加载后续匹配', append); more.dataset.more = ''; matches.append(more); }
             };
-            details.addEventListener('toggle', () => { if (details.open && !shown) append(); });
+            details.addEventListener('toggle', () => { if (details.open && !shown) append(); }, { signal: this.signal });
             if (details.open) append();
             sectionNode.append(details);
         }
@@ -360,6 +393,34 @@ export class OrganizerContent {
         for (const warning of this.snapshot?.warnings || []) list.append(this.node('small', '', warning));
         list.scrollTop = scroll; this.message(this.messageText || '请查找内容。');
     }
+    dispose() {
+        if (this.disposed) return false;
+        const client = this.client;
+        const clientPromise = this.clientPromise;
+        const jobId = this.jobId;
+        this.disposed = true;
+        this.cancelled = true;
+        this.revision++;
+        if (jobId && client?.call) void client.call('cancel', { id: jobId }).catch(() => {});
+        if (client?.destroy) { try { client.destroy(); } catch {} }
+        if (clientPromise) void clientPromise.then(value => value?.destroy?.()).catch(() => {});
+        try { this.controller.abort(); } catch {}
+        try { this.h.signal.removeEventListener('abort', this.hostAbortListener); } catch {}
+        try { this.store.close?.(); } catch {}
+        try { this.h.lock(false); } catch {}
+        try { this.searchRow.remove(); this.controls.remove(); } catch {}
+        try { this.h.list.replaceChildren(); } catch {}
+        try {
+            this.h.search.value = this.previousSearch.value;
+            if (this.previousSearch.placeholder == null) this.h.search.removeAttribute('placeholder');
+            else this.h.search.setAttribute('placeholder', this.previousSearch.placeholder);
+            if (this.previousSearch.ariaLabel == null) this.h.search.removeAttribute('aria-label');
+            else this.h.search.setAttribute('aria-label', this.previousSearch.ariaLabel);
+            if (!this.searchWrapHadFlex1) this.h.searchWrap.classList.remove('flex1');
+            this.h.status.textContent = this.previousStatus;
+        } catch {}
+        return true;
+    }
     async backups() {
         await this.inventory(); this.previewed = false; this.confirm.hidden = true;
         const backups = await this.api('backups'), area = this.node('div'); this.backupView = area;
@@ -370,7 +431,7 @@ export class OrganizerContent {
             this.lock(true);
             try { const result = await this.client.importBackup(file); this.message(`备份 ${result.id} 已校验并导入，未恢复资料。`); await this.backups(); }
             finally { input.value = ''; this.lock(false); }
-        }));
+        }), { signal: this.signal });
         const extended = this.client.host === 'tt' || this.inventoryData.capabilities?.selectedRestore === true;
         if (this.client.host === 'tt' || this.inventoryData.capabilities?.zipImport === true) area.append(input, this.button('导入备份 ZIP', () => input.click()));
         else area.append(this.node('small', '', '原版服务端支持查找、替换、备份导出与整份恢复；ZIP 导入及按文件恢复需配套插件。'));
@@ -382,7 +443,7 @@ export class OrganizerContent {
             for (const f of backup.files || []) {
                 const label = this.node('label', 'checkbox_label'), check = this.node('input'); check.type = 'checkbox'; check.checked = true;
                 check.disabled = !extended;
-                check.addEventListener('change', () => { check.checked ? chosen.add(f.path) : chosen.delete(f.path); confirmation.hidden = true; });
+                check.addEventListener('change', () => { check.checked ? chosen.add(f.path) : chosen.delete(f.path); confirmation.hidden = true; }, { signal: this.signal });
                 label.append(check, this.node('span', '', `${f.path} · ${states[f.state] || f.state}${f.error ? ' · ' + f.error : ''}`)); details.append(label);
             }
             if (backup.error) details.append(this.node('p', '', backup.error));
