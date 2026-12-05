@@ -170,7 +170,8 @@ test('an IndexedDB destination read-back failure blocks the marker, retains the 
   await putRecord(sourceDb, sourceStore, sourceRecord);
   sourceDb.close();
 
-  const registry = createStorageMigrationRegistry({ storage: makeStorage() });
+  const markerStorage = makeStorage();
+  const registry = createStorageMigrationRegistry({ storage: markerStorage });
   let failReadback = true;
   registry.register({
     id: 'indexeddb-readback',
@@ -208,15 +209,16 @@ test('an IndexedDB destination read-back failure blocks the marker, retains the 
   );
   assert.deepEqual(await readRecord(factory, sourceName, sourceStore, sourceRecord.id), sourceRecord);
   assert.deepEqual(await readRecord(factory, targetName, targetStore, sourceRecord.id), sourceRecord);
-  assert.equal(registry && (await registry.plan())[0].status, 'ready');
-  assert.equal((await registry.plan())[0].markerVersion, null);
+  const plan = await registry.plan();
+  assert.equal(plan[0].status, 'ready');
+  assert.equal(plan[0].markerVersion, null);
+  assert.equal(markerStorage.getItem('tle.storageMigration.v1.indexeddb-readback'), null);
 
   failReadback = false;
   const retry = await registry.run('indexeddb-readback', { confirm: true });
   assert.equal(retry.status, 'completed');
   assert.deepEqual(await readRecord(factory, sourceName, sourceStore, sourceRecord.id), sourceRecord);
   assert.deepEqual(await readRecord(factory, targetName, targetStore, sourceRecord.id), sourceRecord);
-  const marker = JSON.parse(registry ? 'null' : 'null');
-  assert.equal(marker, null);
+  assert.equal(JSON.parse(markerStorage.getItem('tle.storageMigration.v1.indexeddb-readback')).verified, true);
   registry.destroy();
 });
