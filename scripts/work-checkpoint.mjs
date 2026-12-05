@@ -157,6 +157,8 @@ function validateRebuildCheckpointMirror(checkpoint) {
   }
   assert.equal(state.branch, checkpoint.branch,
     'REBUILD-STATE.json branch does not match WORK-STATE.json. Refusing to resume from split progress.');
+  assert.equal(state.base_commit, checkpoint.base_commit,
+    'REBUILD-STATE.json base commit does not match WORK-STATE.json. Refusing to resume from split progress.');
   return true;
 }
 
