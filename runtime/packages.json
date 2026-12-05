@@ -106,7 +106,7 @@
     },
     {
       "id": "session.companion",
-      "version": "1.0.9",
+      "version": "1.0.0",
       "root": "runtime/features/session-companion",
       "entry": "runtime/features/session-companion/entry.js",
       "format": "iife",
