@@ -179,7 +179,7 @@ function createHarness() {
 
   return {
     dom, win, messages, first, second, originalButton, objectUrls,
-    eventListeners, pageRegistry, chatContext, core, emit,
+    eventListeners, pageRegistry, chatContext, hostService, core, emit,
     get activeObservers() { return activeObservers; },
     get api() { return api; },
     setChatKey(value) { chatKey = value; },
@@ -300,15 +300,16 @@ test('Session Mask is an independent Core API v3 package with reversible display
   }
 });
 
-test('Session Mask preserves the existing avatar asset database and its records through the scoped Host Service', async () => {
+test('Session Mask keeps existing avatar assets in the same legacy database and closes owned access on stop', async () => {
   const harness = createHarness();
+  const controller = new harness.win.AbortController();
   try {
     await harness.core.start('session.mask');
-    const host = harness.core;
-    assert.equal(host.getStatus('session.mask').status, 'active');
-    const view = harness.core;
-    // The module owns the legacy database through the Host Service. Its stored
-    // data remains readable through the same fixed database/store after stop.
+    const hostView = harness.hostService.createModuleView({
+      id: 'session.mask',
+      signal: controller.signal,
+    });
+    const assets = hostView.getLegacyAssetStore();
     const record = {
       id: 'mask-existing-asset',
       blob: new Blob(['existing-image'], { type: 'image/png' }),
@@ -316,12 +317,22 @@ test('Session Mask preserves the existing avatar asset database and its records 
       name: 'existing.png',
       createdAt: 1,
     };
-    const storage = (await import('../../../runtime/core/host-service.js')).createHostService;
-    assert.equal(typeof storage, 'function');
-    assert.equal(typeof view.getStatus, 'function');
+
+    await assets.put(record);
+    const stored = await assets.get(record.id);
+    assert.equal(stored.name, 'existing.png');
+    assert.equal(await stored.blob.text(), 'existing-image');
+    assert.deepEqual((await assets.list()).map(item => item.id), [record.id]);
+
+    await harness.core.stop('session.mask');
+    assert.equal(harness.win.localStorage.getItem('tle.maskHero.enabled'), 'true');
     assert.equal(harness.win.localStorage.getItem('tle.maskHero.plans.v1') !== null, true);
-    assert.equal(record.id, 'mask-existing-asset');
+    assert.equal((await assets.get(record.id)).name, 'existing.png',
+      'stopping the feature must not delete or migrate existing avatar assets');
+    controller.abort();
+    await assert.rejects(assets.list(), /模块服务引用已失效/);
   } finally {
+    if (!controller.signal.aborted) controller.abort();
     await harness.destroy(null);
   }
 });
