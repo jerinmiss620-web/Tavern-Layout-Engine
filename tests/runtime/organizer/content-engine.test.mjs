@@ -10,6 +10,7 @@ import {
 } from '../../../runtime/features/organizer/content/batch-engine.js';
 import { editableFields, setAt } from '../../../runtime/features/organizer/content/batch-adapters.js';
 import { describeResource, resolveScope } from '../../../runtime/features/organizer/content/catalog.js';
+import { resolveOrganizerContentScopeState } from '../../../runtime/features/organizer/content/workspace-scope.js';
 
 test('Content rules validate limits, duplicate keys and cyclic/non-cascading replacement semantics', () => {
   assert.throws(() => validateRules([]), /1～200/);
@@ -100,4 +101,62 @@ test('Content descriptors keep provider identity separate and selected scope res
   assert.deepEqual(selected.fileIds, ['tt:character:a.png']);
   assert.deepEqual(selected.scopes, ['character', 'greetings', 'world']);
   assert.throws(() => resolveScope(inventory, 'filtered', 'theme', [{ key: 'theme' }], new Set()), /不支持/);
+});
+
+test('Organizer content scope bridges ST and TT chat files by owner identity, not filename alone', () => {
+  const alice = { key: '["alice.png","main"]', avatar: 'alice.png', characterName: 'Alice', chatName: 'main', fileName: 'main.jsonl' };
+  const bob = { key: '["bob.png","main"]', avatar: 'bob.png', characterName: 'Bob', chatName: 'main', fileName: 'main.jsonl' };
+  const resources = [alice, bob];
+  const selected = new Set([alice.key]);
+
+  const st = resolveOrganizerContentScopeState({
+    category: 'chats',
+    resources,
+    visibleResources: [bob],
+    selected,
+    inventory: {
+      resources: [
+        { id: 'st:alice-main', adapter: 'chat', owner: 'Alice', relative: 'chats/Alice/main.jsonl' },
+        { id: 'st:bob-main', adapter: 'chat', owner: 'Bob', relative: 'chats/Bob/main.jsonl' },
+        { id: 'st:group-main', adapter: 'chat', owner: '', group: true, relative: 'group chats/main.jsonl' },
+      ],
+    },
+  });
+  assert.deepEqual(st.entries.map(item => item.key), ['st:alice-main', 'st:bob-main']);
+  assert.deepEqual(st.filtered.map(item => item.key), ['st:bob-main']);
+  assert.deepEqual([...st.selected], ['st:alice-main']);
+
+  const tt = resolveOrganizerContentScopeState({
+    category: 'chats',
+    resources,
+    selected,
+    inventory: {
+      resources: [
+        { id: 'tt:alice-main', adapter: 'chat', characterId: 'Alice', fileName: 'main', relative: '聊天 · Alice/main.jsonl' },
+        { id: 'tt:bob-main', adapter: 'chat', characterId: 'Bob', fileName: 'main', relative: '聊天 · Bob/main.jsonl' },
+      ],
+    },
+  });
+  assert.deepEqual(tt.entries.map(item => item.key), ['tt:alice-main', 'tt:bob-main']);
+  assert.deepEqual([...tt.selected], ['tt:alice-main']);
+
+  const ambiguous = resolveOrganizerContentScopeState({
+    category: 'chats',
+    resources: [alice],
+    selected,
+    inventory: {
+      resources: [
+        { id: 'st:duplicate-a', adapter: 'chat', owner: 'Alice', relative: 'chats/Alice/main.jsonl' },
+        { id: 'st:duplicate-b', adapter: 'chat', owner: 'Alice', relative: 'chats/Alice/archive/main.jsonl' },
+      ],
+    },
+  });
+  assert.equal(ambiguous.entries.length, 0);
+
+  const pending = resolveOrganizerContentScopeState({ category: 'chats', resources, selected });
+  assert.deepEqual(pending.entries.map(item => item.key), resources.map(item => item.key));
+  assert.deepEqual([...pending.selected], [alice.key]);
+  const unsupported = resolveOrganizerContentScopeState({ category: 'backgrounds', resources, selected });
+  assert.deepEqual(unsupported.filtered, []);
+  assert.deepEqual([...unsupported.selected], []);
 });
