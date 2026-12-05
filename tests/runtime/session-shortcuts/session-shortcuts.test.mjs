@@ -284,7 +284,7 @@ f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['native:drawer:sys
 // Mobile double-click can target a native top-bar drawer without a separate hard-coded route.
 {
   const f=createFixture({mobile:true});
-   await f.start();
+  await f.start();
 f.api.setConfig({enabled:true,mobile:{mode:'double',targets:['native:drawer:extensions-settings-button']}});
   const callbacks={toggle:()=>{},close:()=>{}};
   f.api.handleEllipsisClick({detail:1},callbacks);f.api.handleEllipsisClick({detail:1},callbacks);
@@ -383,7 +383,7 @@ const result = await f.api.open('regex');
 // Worldbook navigation rejects group chats and unbound characters instead of redirecting elsewhere.
 {
   const f = createFixture({ world: 'Lorebook' });
-   await f.start();
+  await f.start();
 const result = await f.api.open('character-worldbook');
   assert.equal(result.worldName, 'Lorebook');
   assert.equal(f.calls.worldbook, 1);
@@ -391,14 +391,14 @@ const result = await f.api.open('character-worldbook');
 }
 {
   const f = createFixture({ world: '' });
-   await f.start();
+  await f.start();
 await assert.rejects(f.api.open('character-worldbook'), /没有绑定世界书/);
   assert.equal(f.calls.worldbook, 0);
   await f.api.destroy(); f.window.close();
 }
 {
   const f = createFixture({ groupId: 'group-1' });
-   await f.start();
+  await f.start();
 await assert.rejects(f.api.open('character-worldbook'), /群聊/);
   assert.equal(f.calls.worldbook, 0);
   await f.api.destroy(); f.window.close();
@@ -407,7 +407,7 @@ await assert.rejects(f.api.open('character-worldbook'), /群聊/);
 // iPhone double-click mode uses one target; a single tap still calls the Session Hero callback.
 {
   const f = createFixture({ mobile: true });
-   await f.start();
+  await f.start();
 f.api.setConfig({ enabled: true, mobile: { mode: 'double', targets: ['regex'] } });
   assert.equal(f.api.requiresEllipsisTrigger(), true);
   let toggles = 0, closes = 0;
@@ -425,7 +425,7 @@ f.api.setConfig({ enabled: true, mobile: { mode: 'double', targets: ['regex'] } 
 // Swipe left/down determines rail direction; outside press and Escape dismiss the rail.
 {
   const f = createFixture({ mobile: true });
-   await f.start();
+  await f.start();
 f.api.setConfig({ enabled: true, mobile: { mode: 'swipe', targets: ['regex', 'character-worldbook'] } });
   const button = f.document.getElementById('tle-chat-tools-toggle');
   const pointer = (type, x, y) => {
@@ -495,7 +495,7 @@ f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['tavern-helper']}}
 // An already-expanded native fold stays expanded while its outer Extensions drawer is hidden/animating.
 {
   const f = createFixture({ mobile: true, helperExpanded: true, revealExtensionAfter: 25 });
-   await f.start();
+  await f.start();
 const extensionPanel=f.document.querySelector('#extensions_settings');extensionPanel.style.visibility='hidden';
   const result=await f.api.open('tavern-helper');
   assert.equal(result.target,'tavern-helper');
@@ -506,7 +506,7 @@ const extensionPanel=f.document.querySelector('#extensions_settings');extensionP
 }
 {
   const f = createFixture({ mobile: true, regexExpanded: true, revealExtensionAfter: 25 });
-   await f.start();
+  await f.start();
 const extensionPanel=f.document.querySelector('#extensions_settings');extensionPanel.style.visibility='hidden';
   f.api.setConfig({enabled:true,mobile:{mode:'double',targets:['regex']}});
   const callbacks={toggle:()=>{},close:()=>{},notify:(type,message)=>f.calls.errors.push(message)};
@@ -549,7 +549,7 @@ f.document.querySelector('#tavern_helper').remove();
 // native top-level fold while still owning sibling folds only once.
 {
   const f=createFixture({helperExpanded:true,regexExpanded:false});
-   await f.start();
+  await f.start();
 mountTauriExtensionStructure(f);
   f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['regex']}});
   const result=await f.api.open('regex');
@@ -568,7 +568,7 @@ mountTauriExtensionStructure(f);
 // Extension fold ownership is on-demand, top-level only, and mutually exclusive.
 {
   const f=createFixture({helperExpanded:true,regexExpanded:true});
-   await f.start();
+  await f.start();
 f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['tavern-helper']}});
   await wait(0);
   assert.equal(f.document.querySelector('#helper-content').style.display,'block');
@@ -594,7 +594,7 @@ f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['tavern-helper']}}
 // Native Extensions navigation starts with every top-level fold closed.
 {
   const f=createFixture({helperExpanded:true,regexExpanded:true});
-   await f.start();
+  await f.start();
 f.api.setConfig({enabled:true,desktop:{mode:'direct',targets:['native:drawer:extensions-settings-button']}});
   await f.api.open('native:drawer:extensions-settings-button');
   assert.equal(f.document.querySelector('#helper-content').style.display,'none');
