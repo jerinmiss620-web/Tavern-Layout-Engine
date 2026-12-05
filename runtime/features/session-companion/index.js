@@ -2191,7 +2191,7 @@ export function createSessionCompanionModule(context) {
     for (const cleanup of [...companionPickerCleanups]) cleanup();
     unsubscribeChatLifecycle?.();
     unsubscribeChatLifecycle = null;
-    quickUI.closeOwnedPanel?.('companion-');
+    // Quick UI closes owner-scoped panels automatically on the module AbortSignal.
     unregisterPage?.();
     unregisterPage = null;
     styleNode?.remove();
