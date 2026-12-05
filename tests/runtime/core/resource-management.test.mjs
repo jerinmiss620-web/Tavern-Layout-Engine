@@ -56,6 +56,7 @@ function makeHost(dom, options = {}) {
     },
     getHostKind() { return options.id === 'tt' ? 'mobile' : 'web'; },
     getContext() { return context; },
+    subscribe() { return () => {}; },
     getRequestHeaders() { return { 'Content-Type': 'application/json', 'X-Test': 'host' }; },
     async fetch(path, init) {
       calls.push({ path, init, body: init?.body ? JSON.parse(init.body) : null });
