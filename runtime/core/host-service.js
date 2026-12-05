@@ -293,6 +293,7 @@ export function createHostService(hostAdapter) {
         destroy() {
           if (destroyed) return false;
           destroyed = true;
+          closeLegacyAssetDb();
           signal.removeEventListener('abort', onAbort);
           return true;
         },
