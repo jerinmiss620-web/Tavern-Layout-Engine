@@ -7,7 +7,7 @@
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "phase": "host-acceptance-blocked",
-  "status": "blocked-by-real-host-regressions",
+  "status": "blocked",
   "bootstrap_contract": {
     "version": "1.0.6",
     "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
@@ -148,7 +148,7 @@
     "Do not state that Core API v3 packages are active until the actual TLE Core source instantiates the v3 Core runtime and package updater and demonstrably consumes channels/test-runtime-packages.json.",
     "Do not call the ST UI theme deletion path fixed until the actual Test Core candidate is updated and the ST host acceptance confirms no Tavern page reload."
   ],
-  "next_step": "First verify the focused no-reload fix and diagnostic snapshot. Then capture the actual TT Test Loader status to diagnose the update failure. In parallel, plan and implement the missing Core API v3 bootstrap integration; do not publish or promote the current v3 package feed as active until TLE Core consumes it.",
+  "next_step": "The real ST restart cause is fixed in source and regression-guarded, but not published. The TT update failure remains unclassified. The larger release blocker is that the published Test Core v0.3.381 still boots API v2 and never consumes the ten API v3 Runtime packages. Integrate the v3 Core entry/package updater into the actual Core build before another Test release.",
   "latest_verified_commit": "b928a42c246340174cee9e5a63ce70b046bec6c8",
   "current_rebuild_candidates": {
     "core": "0.3.381",
@@ -519,14 +519,15 @@
     ]
   },
   "latest_focused_ci": {
-    "workflow_run": 47560231561,
-    "scope": "chat-scroll-bottom",
-    "test_files": 6,
-    "tests_passed": 7,
-    "tests_failed": 0,
-    "package": "chat.scroll-bottom@1.0.0",
-    "package_bytes": 22175,
-    "core": "0.3.380"
+    "commit": "5f0c7688a394cee46223be896d7db1b5c48dd441",
+    "workflow_run": 47578877881,
+    "status": "success",
+    "checks": [
+      "full npm test",
+      "Test Loader diagnostic snapshot",
+      "Organizer actual Core deletion flow no-reload guard",
+      "remote update-chain replay"
+    ]
   },
   "latest_full_runtime_ci": {
     "workflow_run": 47566725824,
@@ -608,7 +609,7 @@
       "severity": "release-blocker",
       "finding": "The exact Test Core v0.3.381 source still sets reloadAfterThemeDelete and calls HOST_WIN.location.reload() 900ms after successful theme deletion.",
       "evidence": "development/organizer/TLE.js deleteSelectedResources(); the published test-releases/v0.3.381/TLE.js contains the same code.",
-      "action": "Remove the forced reload; refresh the native resource catalog in place; add a regression assertion against the actual Core deletion path."
+      "action": "The forced reload has been removed on the focused fix branch and a Core-source regression guard passes; still requires a new immutable Test Core artifact and real ST acceptance."
     },
     {
       "id": "runtime-v3-feed-not-wired",
@@ -621,7 +622,25 @@
       "id": "tt-test-update-unverified",
       "severity": "host-acceptance-blocker",
       "finding": "The remote Test manifest and immutable Core bytes are valid, but TT's real Loader fetch/execute path has not been observed. No exact TT status or loader error is available in the current report.",
-      "action": "Expose the Test Loader's own lastStatus, script-injection capability, remote script error, cache state and load method in the existing diagnostic report; use that report to isolate TT fetch, validation, script injection, or host initialization failure."
+      "action": "A safe Test Loader diagnostic snapshot is now included in the focused fix branch and CI passes; still requires installing that Core build or obtaining the current TT update panel's exact error."
     }
-  ]
+  ],
+  "theme_delete_fix": {
+    "branch": "fix/organizer-theme-delete-no-reload-20261206",
+    "core_commit": "4fc2b25b3c9a99dd22bb986f32be5fafd13307d6",
+    "test_commit": "0abf4c5210142158fa19e237aadf8ac950a64953",
+    "diagnostic_commit": "ad3f2dcd786b000b3d4a46b8022e477df478c47f",
+    "checkpoint_commit": "a5be0a2d98b0677eb146b9bf15477be07c904cf8",
+    "forced_reload_removed": true,
+    "catalog_refresh_in_place": true,
+    "ci_runs": [
+      47578698100,
+      47578701641,
+      47578875383,
+      47578877881,
+      47578880689
+    ],
+    "published": false,
+    "real_st_acceptance": false
+  }
 }

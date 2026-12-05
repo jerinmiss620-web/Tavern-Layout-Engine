@@ -7,8 +7,8 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "recorded_at_commit": "8b5c95d7394d71692465dbacab74ee8197e6e5a8",
-  "phase": "remote-verified",
-  "status": "complete",
+  "phase": "host-acceptance-blocked",
+  "status": "blocked",
   "pr": null,
   "ci": "Test release run 47573542571 PASS; main dual-feed sync workflow 47574438459 PASS; main full regression run 47574438455 PASS, including remote Test/Stable manifest verification and remote update-chain replay.",
   "completed": [
@@ -20,12 +20,17 @@
     "Remote Loader verification passed",
     "Test Core v0.3.381 and all 10 Runtime package artifacts are published to the Test Loader 0.3.8 compatibility branch and remotely verified.",
     "Focused main-branch dual-feed synchronization PR #124 merged; main push workflow #47574438459 passed and preserved Test Core v0.3.381 plus all 10 Runtime packages on the compatibility branch.",
-    "Main branch dual-feed sync automation merged in PR #124; main push merged into the Test compatibility branch while preserving Test Core v0.3.381 and all 10 Runtime packages."
+    "Main branch dual-feed sync automation merged in PR #124; main push merged into the Test compatibility branch while preserving Test Core v0.3.381 and all 10 Runtime packages.",
+    "Removed the unconditional 900ms location.reload() after successful UI theme deletion from the actual legacy Core deleteSelectedResources path; the resource list is refreshed in place.",
+    "Added a regression guard that rejects location.reload in the actual Organizer resource-deletion flow; full release regression run 47578877881 passed.",
+    "Added a bounded Test Loader diagnostics snapshot to Engine Diagnostics so TT fetch/validation/script-injection failures can be distinguished once the diagnostic build is installed."
   ],
   "pending": [
-    "Real ST/TT acceptance with Test Loader 0.3.8 and Test Core v0.3.381"
+    "Diagnose TT update failure from its actual Version & Update status; the current report lacks the exact host-side error.",
+    "Integrate runtime/core/entry.js and the Core API v3 Package Updater into the actual TLE Core build. Current published Core v0.3.381 still boots the legacy Module Kernel/Loader API v2 and does not consume channels/test-runtime-packages.json.",
+    "Build a new immutable Test Core candidate only after the v3 runtime bootstrap is actually wired; then validate ST and TT on real hosts."
   ],
-  "next_step": "Perform real ST/TT acceptance: confirm Test Loader 0.3.8 selects Test Core v0.3.381, loads the Test Runtime package feed, and starts the independent packages. Do not promote Stable until explicitly accepted.",
+  "next_step": "Do not publish the current v3 package feed as active. First integrate the v3 Core entry and package updater into the actual Core artifact, then resolve the TT update error from the exact loader diagnostics. The theme-delete forced reload fix is implemented and CI-verified but not yet published or accepted on ST.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
