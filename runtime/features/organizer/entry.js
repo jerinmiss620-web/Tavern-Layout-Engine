@@ -13,6 +13,8 @@ export const definition = Object.freeze({
     'service:ui-router',
     'service:ui-surface',
     'service:ui-navigation',
+    'service:resource-management',
+    'service:resource-catalog',
   ],
   init: createOrganizerModule,
 });
