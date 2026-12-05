@@ -10,6 +10,22 @@ export function createHostService(hostAdapter) {
   const hostWindow = Object.freeze({
     MutationObserver: typeof rawWindow.MutationObserver === 'function' ? rawWindow.MutationObserver : null,
     Event: typeof rawWindow.Event === 'function' ? rawWindow.Event : null,
+    Node: rawWindow.Node ? Object.freeze({
+      DOCUMENT_POSITION_FOLLOWING: rawWindow.Node.DOCUMENT_POSITION_FOLLOWING,
+    }) : null,
+    NodeFilter: rawWindow.NodeFilter ? Object.freeze({
+      SHOW_TEXT: rawWindow.NodeFilter.SHOW_TEXT,
+    }) : null,
+    URL: rawWindow.URL ? Object.freeze({
+      createObjectURL: typeof rawWindow.URL.createObjectURL === 'function'
+        ? rawWindow.URL.createObjectURL.bind(rawWindow.URL) : null,
+      revokeObjectURL: typeof rawWindow.URL.revokeObjectURL === 'function'
+        ? rawWindow.URL.revokeObjectURL.bind(rawWindow.URL) : null,
+    }) : null,
+    crypto: rawWindow.crypto ? Object.freeze({
+      randomUUID: typeof rawWindow.crypto.randomUUID === 'function'
+        ? rawWindow.crypto.randomUUID.bind(rawWindow.crypto) : null,
+    }) : null,
     requestAnimationFrame: typeof rawWindow.requestAnimationFrame === 'function'
       ? rawWindow.requestAnimationFrame.bind(rawWindow) : null,
     cancelAnimationFrame: typeof rawWindow.cancelAnimationFrame === 'function'
@@ -27,6 +43,7 @@ export function createHostService(hostAdapter) {
   });
   const legacyStorageKeys = Object.freeze({
     'session.companion': new Set(['tle.companion.v1']),
+    'session.mask': new Set(['tle.maskHero.plans.v1', 'tle.maskHero.enabled']),
   });
   const runtimeFlagKeys = Object.freeze({
     'session.companion': new Set(['__TLE_COMPANION_PAGE_STARTUP_V1__']),
@@ -82,10 +99,125 @@ export function createHostService(hostAdapter) {
         throw fail('必须绑定有效的模块 AbortSignal。');
       }
       let destroyed = false;
-      const onAbort = () => { destroyed = true; };
+      let legacyAssetDbPromise = null;
+      let legacyAssetDb = null;
+      const closeLegacyAssetDb = () => {
+        try { legacyAssetDb?.close(); } catch {}
+        legacyAssetDb = null;
+        legacyAssetDbPromise = null;
+      };
+      const onAbort = () => {
+        destroyed = true;
+        closeLegacyAssetDb();
+      };
       const assertActive = () => {
         if (destroyed || signal.aborted) throw fail('模块服务引用已失效：' + ownerId);
       };
+      const openLegacyAssetDb = () => {
+        assertActive();
+        if (ownerId !== 'session.mask') throw fail('此模块无权访问伪装侠头像资源库。');
+        if (legacyAssetDb) return Promise.resolve(legacyAssetDb);
+        if (legacyAssetDbPromise) return legacyAssetDbPromise;
+        const indexedDB = rawWindow.indexedDB;
+        if (!indexedDB || typeof indexedDB.open !== 'function') {
+          const error = fail('当前浏览器不支持 IndexedDB，无法持久保存头像文件。');
+          error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+          error.capability = 'indexeddb:legacy-mask-assets';
+          return Promise.reject(error);
+        }
+        legacyAssetDbPromise = new Promise((resolve, reject) => {
+          let settled = false;
+          const finishError = error => {
+            if (settled) return;
+            settled = true;
+            legacyAssetDbPromise = null;
+            reject(error);
+          };
+          let request;
+          try { request = indexedDB.open('TLEMaskHeroAssets', 1); }
+          catch (error) { finishError(error); return; }
+          request.onupgradeneeded = () => {
+            const db = request.result;
+            if (!db.objectStoreNames.contains('assets')) db.createObjectStore('assets', { keyPath: 'id' });
+          };
+          request.onsuccess = () => {
+            const db = request.result;
+            if (settled || destroyed || signal.aborted) {
+              try { db.close(); } catch {}
+              finishError(fail('模块服务引用已失效：' + ownerId));
+              return;
+            }
+            settled = true;
+            legacyAssetDb = db;
+            db.onversionchange = () => {
+              try { db.close(); } catch {}
+              if (legacyAssetDb === db) {
+                legacyAssetDb = null;
+                legacyAssetDbPromise = null;
+              }
+            };
+            resolve(db);
+          };
+          request.onerror = () => finishError(request.error || fail('伪装侠头像资源库打开失败。'));
+          request.onblocked = () => finishError(fail('伪装侠头像资源库被其他页面占用，请关闭重复的酒馆页面后重试。'));
+        });
+        return legacyAssetDbPromise;
+      };
+      const runLegacyAssetTransaction = async (mode, operation) => {
+        assertActive();
+        const db = await openLegacyAssetDb();
+        assertActive();
+        return await new Promise((resolve, reject) => {
+          let transaction;
+          let result;
+          try {
+            transaction = db.transaction('assets', mode);
+            const request = operation(transaction.objectStore('assets'));
+            if (request && typeof request === 'object') {
+              request.onsuccess = () => { result = request.result; };
+              request.onerror = () => reject(request.error || fail('伪装侠头像资源请求失败。'));
+            }
+          } catch (error) {
+            reject(error);
+            return;
+          }
+          transaction.oncomplete = () => {
+            try { assertActive(); resolve(result); }
+            catch (error) { reject(error); }
+          };
+          transaction.onerror = () => reject(transaction.error || fail('伪装侠头像资源事务失败。'));
+          transaction.onabort = () => reject(transaction.error || fail('伪装侠头像资源事务已中断。'));
+        });
+      };
+      const legacyAssetStore = Object.freeze({
+        put(record) {
+          assertActive();
+          if (ownerId !== 'session.mask') throw fail('此模块无权写入伪装侠头像资源。');
+          if (!record || typeof record.id !== 'string' || !record.id) throw fail('头像资源必须具有稳定 ID。');
+          return runLegacyAssetTransaction('readwrite', store => {
+            store.put(record);
+            return null;
+          }).then(() => record);
+        },
+        get(id) {
+          assertActive();
+          if (ownerId !== 'session.mask') throw fail('此模块无权读取伪装侠头像资源。');
+          return runLegacyAssetTransaction('readonly', store => store.get(String(id || '')));
+        },
+        list() {
+          assertActive();
+          if (ownerId !== 'session.mask') throw fail('此模块无权列出伪装侠头像资源。');
+          return runLegacyAssetTransaction('readonly', store => store.getAll());
+        },
+        delete(id) {
+          assertActive();
+          if (ownerId !== 'session.mask') throw fail('此模块无权删除伪装侠头像资源。');
+          return runLegacyAssetTransaction('readwrite', store => {
+            store.delete(String(id || ''));
+            return null;
+          });
+        },
+      });
       const view = {
         hostDocument: hostAdapter.hostDocument,
         hostWindow,
@@ -137,6 +269,11 @@ export function createHostService(hostAdapter) {
           }
           rawWindow.localStorage.setItem(String(key), String(value));
           return true;
+        },
+        getLegacyAssetStore() {
+          assertActive();
+          if (ownerId !== 'session.mask') throw fail('此模块无权访问伪装侠头像资源库。');
+          return legacyAssetStore;
         },
         getRuntimeFlag(key) {
           assertActive();
