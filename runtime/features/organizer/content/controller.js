@@ -171,10 +171,20 @@ export class OrganizerContent {
             row.append(find, replace, this.button('删除规则', async () => { this.rules.splice(i + 1, 1); this.invalidate(); this.renderRules(); await this.persist(); })); this.ruleRows.append(row);
         });
     }
-    syncScope() {
-        const selected = this.h.scopeState().selected;
-        this.scopeSelect.querySelector('[value="selected"]').disabled = !selected.size;
-        if (this.scope === 'selected' && !selected.size) { this.scope = 'all'; this.scopeSelect.value = 'all'; this.invalidate(); }
+    syncScope({ preserveUnavailable = false } = {}) {
+        const state = this.h.scopeState();
+        const selected = state.selected || new Set();
+        const filtered = state.filtered || [];
+        const filteredOption = this.scopeSelect.querySelector('[value="filtered"]');
+        const selectedOption = this.scopeSelect.querySelector('[value="selected"]');
+        filteredOption.disabled = !filtered.length;
+        selectedOption.disabled = !selected.size;
+        if (!preserveUnavailable &&
+            (this.scope === 'filtered' && !filtered.length || this.scope === 'selected' && !selected.size)) {
+            this.scope = 'all';
+            this.scopeSelect.value = 'all';
+            this.invalidate();
+        }
     }
     contextChanged() { this.syncScope(); if (this.scope !== 'all') this.invalidate(); }
     invalidate() {
@@ -197,7 +207,7 @@ export class OrganizerContent {
         if (!value) { this.previewButton.disabled = !this.snapshot || !this.rows.some(r => !this.excluded.has(r.id)); this.syncScope(); }
     }
     async inventory() {
-        const inventory = await this.api('inventory'); this.inventoryData = inventory; this.h.setInventory?.(inventory);
+        const inventory = await this.api('inventory'); this.inventoryData = inventory; this.h.setInventory?.(inventory); this.syncScope({ preserveUnavailable: true });
         this.capabilities.textContent = this.client.host === 'tt'
             ? 'TT 原生适配：身份、聊天、角色设定、开场白、世界书。预设、提示词、正则和指定文件暂不支持。'
             : 'PC 服务端适配 · 修改前备份，提交前后校验。请先保存原编辑器，执行期间暂停其他窗口编辑。';
