@@ -9,7 +9,9 @@ export const PACKAGE_MANIFEST_URLS = Object.freeze({
 export function resolvePackageFeed(hostWindow) {
   const testLoader = hostWindow?.__TLE_REMOTE_LOADER_TEST_V1__;
   const isActiveTestLoader = testLoader?.channel === 'test' &&
-    testLoader?.diagnostics?.destroyed !== true;
+    typeof testLoader?.destroy === 'function' &&
+    Boolean(testLoader?.diagnostics) &&
+    testLoader.diagnostics.destroyed !== true;
   const channel = isActiveTestLoader ? 'test' : 'stable';
   return Object.freeze({ channel, manifestUrl: PACKAGE_MANIFEST_URLS[channel] });
 }
