@@ -9,6 +9,7 @@ export function createHostService(hostAdapter) {
   const rawWindow = hostAdapter.hostWindow;
   const hostWindow = Object.freeze({
     MutationObserver: typeof rawWindow.MutationObserver === 'function' ? rawWindow.MutationObserver : null,
+    IntersectionObserver: typeof rawWindow.IntersectionObserver === 'function' ? rawWindow.IntersectionObserver : null,
     Event: typeof rawWindow.Event === 'function' ? rawWindow.Event : null,
     AbortController: typeof rawWindow.AbortController === 'function' ? rawWindow.AbortController : null,
     Date: Object.freeze({
@@ -467,6 +468,192 @@ export function createHostService(hostAdapter) {
         if (typeof hostAdapter.importHostModule !== 'function') throw fail('当前宿主不支持原生下载工具。');
         return hostAdapter.importHostModule('/scripts/utils.js');
       }
+
+      const galleryHomeReadKeys = new Set([
+        'recentChatsSettings', 'pinnedChats', 'freesiaGallerySettings',
+        'freesiaGalleryPinnedCharacters', 'freesiaGalleryDetailPinnedChats',
+      ]);
+      const galleryHomeWriteKeys = new Set([
+        'freesiaGallerySettings', 'freesiaGalleryPinnedCharacters',
+        'freesiaGalleryDetailPinnedChats',
+      ]);
+      function requireGalleryHome() {
+        assertActive();
+        if (ownerId !== 'gallery.home') throw fail('此模块无权访问 Gallery Home 宿主能力。');
+      }
+      function galleryCharacterSnapshot(character) {
+        if (!character || typeof character !== 'object') return null;
+        const source = character.data && typeof character.data === 'object' ? character.data : null;
+        const sourceExtensions = source?.extensions && typeof source.extensions === 'object'
+          ? source.extensions : character.extensions;
+        const world = sourceExtensions && typeof sourceExtensions === 'object'
+          ? String(sourceExtensions.world || '') : '';
+        const alternates = source?.alternate_greetings ?? character.alternate_greetings;
+        const tags = source?.tags ?? character.tags;
+        const data = source ? {
+          name: source.name,
+          description: source.description,
+          spec: source.spec,
+          first_mes: source.first_mes,
+          alternate_greetings: Array.isArray(alternates) ? [...alternates] : alternates,
+          extensions: { world },
+          creator: source.creator,
+          tags: Array.isArray(tags) ? [...tags] : [],
+        } : null;
+        return {
+          avatar: String(character.avatar || ''),
+          name: String(character.name || source?.name || ''),
+          fav: character.fav,
+          chat: String(character.chat || ''),
+          description: typeof character.description === 'string' ? character.description : '',
+          shallow: Boolean(character.shallow),
+          spec: String(character.spec || source?.spec || ''),
+          first_mes: typeof character.first_mes === 'string' ? character.first_mes : '',
+          alternate_greetings: Array.isArray(alternates) ? [...alternates] : alternates,
+          creator: String(character.creator || source?.creator || ''),
+          tags: Array.isArray(tags) ? [...tags] : [],
+          extensions: { world },
+          data,
+        };
+      }
+      function createGalleryHomeContext() {
+        requireGalleryHome();
+        const context = typeof hostAdapter.getContext === 'function' ? hostAdapter.getContext() : null;
+        if (!context) return null;
+        const account = context.accountStorage;
+        const accountStorage = Object.freeze({
+          getItem(key) {
+            requireGalleryHome();
+            const name = String(key || '');
+            if (!galleryHomeReadKeys.has(name)) throw fail('Gallery Home 无权读取账号存储键：' + name);
+            return typeof account?.getItem === 'function' ? account.getItem.call(account, name) : null;
+          },
+          setItem(key, value) {
+            requireGalleryHome();
+            const name = String(key || '');
+            if (!galleryHomeWriteKeys.has(name)) throw fail('Gallery Home 无权写入账号存储键：' + name);
+            if (typeof account?.setItem !== 'function') throw fail('当前宿主账号存储不支持写入。');
+            return account.setItem.call(account, name, String(value));
+          },
+        });
+        const popupTypes = context.POPUP_TYPE && typeof context.POPUP_TYPE === 'object'
+          ? Object.freeze({
+            INPUT: context.POPUP_TYPE.INPUT,
+            CONFIRM: context.POPUP_TYPE.CONFIRM,
+          }) : null;
+        return Object.freeze({
+          characters: Array.isArray(context.characters)
+            ? context.characters.map(galleryCharacterSnapshot).filter(Boolean) : [],
+          characterId: context.characterId,
+          this_chid: context.this_chid,
+          groupId: context.groupId,
+          accountStorage,
+          getRequestHeaders: () => {
+            requireGalleryHome();
+            return hostAdapter.getRequestHeaders();
+          },
+          getThumbnailUrl: (type, file) => {
+            requireGalleryHome();
+            return typeof hostAdapter.getThumbnailUrl === 'function'
+              ? hostAdapter.getThumbnailUrl(String(type || ''), String(file || '')) : '';
+          },
+          getWorldInfoNames: () => {
+            requireGalleryHome();
+            if (typeof context.getWorldInfoNames !== 'function') return [];
+            const names = context.getWorldInfoNames();
+            return Array.isArray(names) ? [...names] : [];
+          },
+          selectCharacterById: index => {
+            requireGalleryHome();
+            const value = Number(index);
+            if (!Number.isInteger(value) || value < 0 || value >= (context.characters?.length || 0) ||
+                typeof context.selectCharacterById !== 'function') throw fail('Gallery Home 角色选择目标无效。');
+            return context.selectCharacterById(value);
+          },
+          openCharacterChat: name => {
+            requireGalleryHome();
+            const value = String(name || '');
+            if (!value || /[\\x00-\\x1f/\\\\]/.test(value) || value === '.' || value === '..' ||
+                typeof context.openCharacterChat !== 'function') throw fail('Gallery Home 聊天打开目标无效或宿主不支持。');
+            return context.openCharacterChat(value);
+          },
+          unshallowCharacter: index => {
+            requireGalleryHome();
+            const value = Number(index);
+            if (!Number.isInteger(value) || value < 0 || value >= (context.characters?.length || 0) ||
+                typeof context.unshallowCharacter !== 'function') throw fail('Gallery Home 角色详情加载目标无效。');
+            return context.unshallowCharacter(String(value));
+          },
+          getOneCharacter: avatar => {
+            requireGalleryHome();
+            const value = String(avatar || '');
+            if (!value || typeof context.getOneCharacter !== 'function') throw fail('当前宿主不支持按头像加载角色详情。');
+            return context.getOneCharacter(value);
+          },
+          callGenericPopup: (...args) => {
+            requireGalleryHome();
+            if (!popupTypes || ![popupTypes.INPUT, popupTypes.CONFIRM].includes(args[1]) ||
+                typeof context.callGenericPopup !== 'function') throw fail('Gallery Home 只能使用原生输入和确认弹窗。');
+            return context.callGenericPopup(...args);
+          },
+          POPUP_TYPE: popupTypes,
+          setCharacterChatPointer: (avatar, chatName) => {
+            requireGalleryHome();
+            const target = String(avatar || '');
+            const character = context.characters?.find(item => item?.avatar === target);
+            if (!character) throw fail('更新当前聊天指针时角色已不存在。');
+            character.chat = String(chatName || '');
+            return true;
+          },
+          updateCharacterDescription: (avatar, value, isV2Card) => {
+            requireGalleryHome();
+            const target = String(avatar || '');
+            const character = context.characters?.find(item => item?.avatar === target);
+            if (!character) throw fail('保存角色描述时角色已不存在。');
+            const description = String(value ?? '');
+            if (isV2Card) {
+              character.data = {
+                ...(character.data && typeof character.data === 'object' ? character.data : {}),
+                description,
+              };
+            }
+            character.description = description;
+            return true;
+          },
+        });
+      }
+      function fetchGalleryHome(path, init = {}) {
+        requireGalleryHome();
+        const target = String(path || '');
+        const allowed = new Set([
+          '/api/chats/recent', '/api/characters/chats', '/api/chats/search',
+          '/api/characters/merge-attributes', '/api/chats/rename', '/api/chats/delete',
+        ]);
+        if (!allowed.has(target) || String(init.method || 'GET').toUpperCase() !== 'POST') {
+          throw fail('Gallery Home 请求目标不在允许范围内：' + target);
+        }
+        const headers = init.headers;
+        if (!headers || typeof headers !== 'object') throw fail('Gallery Home 请求缺少酒馆原生请求凭证。');
+        return hostAdapter.fetch(target, { ...init, method: 'POST', signal: init.signal || signal });
+      }
+      function emitGalleryHomeEvent(name, data) {
+        requireGalleryHome();
+        const key = String(name || '');
+        if (!['CHAT_RENAMED', 'CHAT_DELETED'].includes(key) ||
+            typeof hostAdapter.emitEvent !== 'function') throw fail('Gallery Home 不允许发布该宿主事件：' + key);
+        return hostAdapter.emitEvent(key, data);
+      }
+      function importGalleryHomeHostModule(path) {
+        requireGalleryHome();
+        if (String(path || '') !== '/scripts/world-info.js' ||
+            typeof hostAdapter.importHostModule !== 'function') throw fail('Gallery Home 只能导入已登记的世界书编辑模块。');
+        return hostAdapter.importHostModule('/scripts/world-info.js');
+      }
+      function promptGalleryHome(message, defaultValue = '') {
+        requireGalleryHome();
+        if (typeof rawWindow.prompt !== 'function') return null;
+        return rawWindow.prompt(String(message || ''), String(defaultValue ?? ''));
+      }
       function reloadAfterOrganizerContentWrite(delay = 1800) {
         requireOrganizerContent();
         const milliseconds = Math.max(0, Math.min(5000, Number(delay) || 0));
@@ -511,6 +698,21 @@ export function createHostService(hostAdapter) {
         },
         getOrganizerContentContext() {
           return createOrganizerContentContext();
+        },
+        getGalleryHomeContext() {
+          return createGalleryHomeContext();
+        },
+        fetchGalleryHome(path, init) {
+          return fetchGalleryHome(path, init);
+        },
+        emitGalleryHomeEvent(name, data) {
+          return emitGalleryHomeEvent(name, data);
+        },
+        importGalleryHomeHostModule(path) {
+          return importGalleryHomeHostModule(path);
+        },
+        prompt(message, defaultValue) {
+          return promptGalleryHome(message, defaultValue);
         },
         getOrganizerContentRuntime() {
           return createOrganizerContentRuntime();
