@@ -15257,6 +15257,12 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       ? loader : null;
   }
 
+  function parseTestRemoteVersion(message) {
+    const text = String(message || '');
+    const match = text.match(/(?:已找到远程版本|远程源码校验通过|远程版本)\\s*[：:]?\\s*v?(\\d+\\.\\d+\\.\\d+)/);
+    return match?.[1] || null;
+  }
+
   function syncRemoteUpdateUI() {
     if (state.destroyed) return;
     const panel = state.panel;
@@ -15267,7 +15273,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     const bootstrap = HOST_WIN.__TLE_REMOTE_BOOTSTRAP_V1__;
     const bootstrapInfo = bootstrap?.getInfo?.();
     const legacyInfo = legacy?.diagnostics;
-    const latest = info?.availableVersion || (legacy && legacyCandidate?.version) || null;
+    const latest = info?.availableVersion || (legacy && (legacyCandidate?.version || parseTestRemoteVersion(legacyInfo?.lastStatus?.message))) || null;
     const hasUpdate = Boolean(latest &&
       (loader ? info?.updateAvailable : compareReleaseVersions(latest, runningVersion) > 0));
     const canAutoUpdate = Boolean(loader && typeof loader.setAutoUpdateEnabled === 'function');
@@ -15295,7 +15301,11 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     const current = panel?.querySelector('[data-tle-runtime-version]');
     if (current) current.textContent = 'v' + runningVersion;
     const remote = panel?.querySelector('[data-tle-available-version]');
-    if (remote) remote.textContent = latest ? 'v' + latest : '尚未获取';
+    const legacyRemoteLabel = legacy
+      ? (isBusy ? '检查中…' : legacyInfo?.lastStatus?.kind === 'error' ? '检查失败'
+        : legacyInfo?.lastStatus ? '未取得版本号' : '尚未检查')
+      : '尚未获取';
+    if (remote) remote.textContent = latest ? 'v' + latest : legacyRemoteLabel;
     const channel = panel?.querySelector('[data-tle-update-channel]');
     if (channel) channel.textContent = loader
       ? 'Stable · Loader v' + info.loaderVersion
@@ -15313,7 +15323,9 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     if (summary) summary.textContent = 'Core v' + runningVersion + ' · '
       + (isBusy || bootstrapInfo?.busy ? '检查中…' : hasUpdate ? '发现 Core v' + latest
         : hasLoaderUpdate ? '发现 Loader v' + bootstrapInfo.availableLoaderVersion
-        : info?.checkedAt ? '已是最新或暂无更新' : '等待更新检查');
+        : info?.checkedAt ? '已是最新或暂无更新'
+        : legacyInfo?.lastStatus ? (latest ? '已检查 · 远程 v' + latest : '检查未取得版本号')
+        : '等待更新检查');
     const alert = panel?.querySelector('[data-tle-update-alert]');
     if (alert) alert.hidden = !hasUpdate && !hasLoaderUpdate;
     const update = panel?.querySelector('[data-tle-action="install-update"]');
@@ -15353,8 +15365,9 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
           + (info.lastStatus?.message ? ' · ' + info.lastStatus.message : '')
           + (bootstrapInfo?.lastStatus?.message ? ' · Loader：' + bootstrapInfo.lastStatus.message : ''))
         : legacy ? ('Test Loader v' + (legacy.version || '0.3.0') + ' · 测试通道 · '
-          + (isBusy ? '检查中' : hasUpdate ? '已验证新版本' : '可手动检查并安装更新')
-          + (legacyInfo?.lastStatus?.kind === 'error'
+          + (isBusy ? '检查中' : hasUpdate ? '已验证新版本'
+            : legacyInfo?.lastStatus ? '已完成检查' : '可手动检查并安装更新')
+          + (legacyInfo?.lastStatus?.message
             ? ' · ' + String(legacyInfo.lastStatus.message).slice(0,180) : ''))
         : '尚未连接 Loader。安装 Stable Loader 后可在此查看和安装更新。';
     }
