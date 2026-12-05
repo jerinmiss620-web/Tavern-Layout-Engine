@@ -136,7 +136,7 @@ test('role-specific preset entry state is isolated from the shared preset and re
 
   const pageRegistry = createSessionPageRegistry();
   const core = createCoreRuntime({
-    coreVersion: '0.3.379',
+    coreVersion: '0.3.380',
     storage: dom.window.localStorage,
     AbortController: dom.window.AbortController,
     services: {
@@ -234,7 +234,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
     AbortController: dom.window.AbortController,
   });
   const core = createCoreRuntime({
-    coreVersion: '0.3.379',
+    coreVersion: '0.3.380',
     storage: dom.window.localStorage,
     AbortController: dom.window.AbortController,
     services: {
