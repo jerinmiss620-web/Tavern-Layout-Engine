@@ -86,8 +86,8 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
   assert.deepEqual(role, { key: 'alice.png', name: 'Alice' });
   assert.equal(generating, true);
   assert.equal(slashResult, '/hide 1-2');
-  assert.equal(host.source.count('chat-changed'), 1);
-  assert.equal(host.source.count('chat-loaded'), 1);
+  assert.equal(host.source.count('chat-changed'), 2, 'Core Chat Tools and the feature each own one lifecycle subscription');
+  assert.equal(host.source.count('chat-loaded'), 2);
   assert.equal(host.source.count('message-received'), 1);
   assert.equal(host.source.count('settings-updated'), 1);
 
@@ -106,8 +106,8 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
   assert.equal(lifecycle[0].chatKey, 'character:0:chat-a');
 
   await core.stop('session.floor');
-  assert.equal(host.source.count('chat-changed'), 0);
-  assert.equal(host.source.count('chat-loaded'), 0);
+  assert.equal(host.source.count('chat-changed'), 1, 'stopping the feature must retain only the Core-owned Session Hero listener');
+  assert.equal(host.source.count('chat-loaded'), 1);
   assert.equal(host.source.count('message-received'), 0);
   assert.equal(host.source.count('settings-updated'), 0);
   assert.throws(() => view.getActive(), /生命周期已结束|失效/);
@@ -122,6 +122,8 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
   assert.equal(settingsEvents, 1);
 
   await core.destroy();
+  assert.equal(host.source.count('chat-changed'), 0);
+  assert.equal(host.source.count('chat-loaded'), 0);
   dom.window.close();
 });
 
