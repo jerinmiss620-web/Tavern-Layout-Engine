@@ -359,3 +359,31 @@ test('Chat Fade receives only its two legacy preferences and bounded CSS/resize 
   assert.throws(() => fade.getLegacyStorageItem('tle.chatFade.enabled'), /模块服务引用已失效/);
   dom.window.close();
 });
+
+
+test('Scroll Bottom receives only its existing enabled preference', () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
+  const state = makeContext();
+  dom.window.SillyTavern = { getContext: () => state.context };
+  dom.window.fetch = async () => ({ ok: true });
+  dom.window.localStorage.setItem('tle.scrollBottom.enabled', 'false');
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  const service = createHostService(adapter);
+  const controller = new dom.window.AbortController();
+  const scrollBottom = service.createModuleView({ id: 'chat.scroll-bottom', signal: controller.signal });
+
+  assert.equal(scrollBottom.getLegacyStorageItem('tle.scrollBottom.enabled'), 'false');
+  scrollBottom.setLegacyStorageItem('tle.scrollBottom.enabled', 'true');
+  assert.equal(dom.window.localStorage.getItem('tle.scrollBottom.enabled'), 'true');
+  assert.throws(() => scrollBottom.getLegacyStorageItem('tle.chatFade.enabled'), /无权读取/);
+  assert.throws(() => scrollBottom.setLegacyStorageItem('unrelated.user.key', 'x'), /无权写入/);
+
+  const otherController = new dom.window.AbortController();
+  const other = service.createModuleView({ id: 'chat.fade', signal: otherController.signal });
+  assert.throws(() => other.getLegacyStorageItem('tle.scrollBottom.enabled'), /无权读取/);
+  assert.throws(() => other.setLegacyStorageItem('tle.scrollBottom.enabled', 'false'), /无权写入/);
+
+  controller.abort();
+  otherController.abort();
+  dom.window.close();
+});
