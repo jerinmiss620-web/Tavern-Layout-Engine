@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.372",
+  "latest_version": "0.3.381",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.372",
-    "source_path": "test-releases/v0.3.372/TLE.js",
-    "source_commit": "a1b724dc6ae9af78a3d45d746c7f4e2e564c413f",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a1b724dc6ae9af78a3d45d746c7f4e2e564c413f/test-releases/v0.3.372/TLE.js",
-    "changelog_path": "test-releases/v0.3.372/CHANGELOG.md",
-    "size_bytes": 1020182,
-    "sha256": "67a4275a631f4471f2b31ccc19bc002263d4c7c898f30574e5d1438ec6a5f5a1"
+    "version": "0.3.381",
+    "source_path": "test-releases/v0.3.381/TLE.js",
+    "source_commit": "da2a9cce698da806976d254b68dde94d70283322",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/da2a9cce698da806976d254b68dde94d70283322/test-releases/v0.3.381/TLE.js",
+    "changelog_path": "test-releases/v0.3.381/CHANGELOG.md",
+    "sha256": "ca7cc63bcde6ddab8bcb613d21e5529b1eacaea342c32aaa3759f0278d271845",
+    "size_bytes": 1022115
   },
-  "status": "TEST Core v0.3.372 · Organizer Resources 独立模块接线；背景图片与聊天文件管理移出 Core。",
+  "status": "TEST Core v0.3.381 · # TLE Test Core v0.3.381 This is a Test-only candidate for validating the Core API v3 remote package",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.372：Organizer Resources 1.0.0 Test-only，独立负责背景图片目录/删除与角色聊天文件管理；Core 仅保留模块接线和共享 Resource Catalog / Quick Picker。整理侠分组 UI、分组存储与父级抽屉仍在 Core，尚未完成全量 Organizer 拆分。Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Permanent Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.381：# TLE Test Core v0.3.381 This is a Test-only candidate for validating the Core API v3 remote package update chain. - Detect the active Test Loader 0.3.8 API and route Test Core to the Test Runtime package manifest on the compatibility branch. Stable Loader routing is left unchanged. - Publish ten independent Core API v3 feature packages as immutable, versioned IIFE artifacts, each pinned by SHA-256 and UTF-8 byte len Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6 不变。"
 }
