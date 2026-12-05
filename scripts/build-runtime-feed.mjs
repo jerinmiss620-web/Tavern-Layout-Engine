@@ -12,7 +12,7 @@ const REPOSITORY = 'jerinmiss620-web/Tavern-Layout-Engine';
 const RAW = 'https://raw.githubusercontent.com/' + REPOSITORY + '/';
 const FEED_PATH = 'channels/test-runtime-packages.json';
 const PACKAGE_ROOT = 'runtime/packages';
-const VERSION_RE = /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)(?:-[0-9A-Za-z.-]+)?(?:\\+[0-9A-Za-z.-]+)?$/;
+const VERSION_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const COMMIT_RE = /^[a-f0-9]{40}$/;
 
 function sha256(source) {
@@ -49,7 +49,7 @@ export function selectManagedPackages(runtimeManifest) {
     assert.equal(typeof item.enabled_by_default, 'boolean');
     assert.ok(Array.isArray(item.permissions), 'Package permissions are required: ' + item.id);
     assert.ok(Number.isFinite(Number(item.order)), 'Package order is invalid: ' + item.id);
-    assert.ok(/^TLEPackages(?:\\.[A-Za-z][A-Za-z0-9]*)+$/.test(item.globalName),
+    assert.ok(/^TLEPackages(?:\.[A-Za-z][A-Za-z0-9]*)+$/.test(item.globalName),
       'Invalid package global name: ' + item.id);
   }
   return [...selected].sort((a, b) => Number(a.order) - Number(b.order) || a.id.localeCompare(b.id));
