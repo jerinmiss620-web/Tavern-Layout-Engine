@@ -131,6 +131,22 @@ npm run build:core -- --check
 
 Core v0.3.350+ 的 Stable Manifest 必须更新 `modules/stable-v2.json`，不能误改仅供旧 Core 使用的 `modules/stable.json`。
 
+### 独立 Test 模块发布
+
+模块内部修复且不改变 Core API、共享服务、权限、父子关系、依赖或设置 Schema 时，使用独立模块发布流程，不提升 Core 版本。
+
+命令：`npm run release:module:test -- test <module-id> <X.Y.Z>`
+
+流程约束：
+1. 模块源码先通过正常功能 PR 合入 `main`；发布脚本只从 `main` 读取已合入的最新源码 Commit。
+2. 脚本从最新 `origin/main` 创建专用 `release/module-test-<id>-<version>` 分支。
+3. 只更新 `modules/test.json` 中目标模块的 SemVer、不可变 Commit、Raw URL、SHA-256 和 UTF-8 字节数。
+4. 运行目标模块专项测试、模块清单测试、Loader 测试与 Test 清单完整性验证，并验证目标源码的远程字节。
+5. 只提交并推送 `modules/test.json`，随后通过脚本输出的 compare 链接创建 manifest-only PR。
+
+**该流程不会构建或升版 Core，不会修改 `channels/test.json`、`modules/stable-v2.json`、Loader 或 Bootstrap 1.0.6。** Test Manifest PR 的 CI 会运行全部模块专项测试、Manifest / Loader 验证及远程不可变字节校验，但不会重建 Core。
+
+只有改变模块公共契约（Core API、服务、权限、父子关系、依赖或设置 Schema）时，才扩大到对应基础设施和完整回归；这些契约字段不允许由普通模块发布命令顺手修改。
 ## 5. Kernel 生命周期与模块 API
 
 模块定义至少包含稳定的 `id`、`name`、`version`、`init(context)`，并按需声明 `apiVersion`、`parentId`、`dependencies`、`permissions`、`settingsSchemaVersion` 与 `destroy(context)`。
