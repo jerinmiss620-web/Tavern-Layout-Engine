@@ -1,9 +1,10 @@
 # TLE Runtime Rebuild
 
-**Status:** Active isolated rebuild. Core API v3, Loader Runtime and the first independent feature packages are implemented and incrementally CI-verified; remaining feature ports and real ST/TT acceptance are pending.  
-**Branch:** `rebuild/tle-runtime-20261205`  
-**Base:** `main@86bb2e7eb44c7ca47a993ff76bd72853dce159fa`  
-**Date:** 2026-12-05
+**Status:** Source-level ports for ten independent Core API v3 packages and isolated CI are complete. Test Core 0.3.382 is published for the no-reload theme fix, but the active Core still runs the legacy API v2 Module Kernel/Loader and does not consume the v3 Runtime feed. Real ST/TT acceptance is pending; rebuild is NOT RELEASE-READY.  
+**Branch:** `rebuild/tle-runtime-20261206`  
+**Current main ancestry:** `main@6aa932fb734e074b5b45e7648f2c19315a38a7e1`  
+**Original rebuild baseline:** `86bb2e7eb44c7ca47a993ff76bd72853dce159fa`  
+**Date:** 2026-12-06
 
 ## 1. Decision and scope
 
