@@ -56,7 +56,7 @@ test('ST Organizer client completes inventory, scan, preview, apply, ZIP backup 
     fetch: (url, init = {}) => fetch(new URL(url, base), init),
   };
   const bridge = {
-    context: () => ({ getRequestHeaders: () => ({ 'X-CSRF-Token': 'st-integration-token' }) }),
+    context: () => ({ getRequestHeaders: () => ({ 'Content-Type': 'application/json', 'X-CSRF-Token': 'st-integration-token' }) }),
   };
   const client = await createBatchClient(bridge, host, signalController.signal);
 
