@@ -195,21 +195,12 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
     fetchResourceAsset(path, init = {}) {
       const method = String(init.method || 'GET').toUpperCase();
       const target = new URL(String(path || ''), hostWindow.location?.origin);
-      const allowedPath = /^\\/(?:User%20Avatars|characters)\\/[^/]+$/i.test(target.pathname);
+      const allowedPath = /^\/(?:User%20Avatars|characters)\/[^/]+$/i.test(target.pathname);
       if (method !== 'GET' || target.origin !== hostWindow.location?.origin ||
           !allowedPath || target.search || target.hash) {
         throw new Error('[TLE Host Adapter ' + id + '] 资源图片读取目标不在允许范围内。');
       }
       return hostWindow.fetch(target.href, { ...init, method: 'GET', credentials: 'same-origin' });
-    },
-    importHostModule(path) {
-      if (id !== 'tt' || String(path || '') !== '/scripts/utils.js') {
-        const error = new Error('[TLE Host Adapter ' + id + '] 仅允许 TT 导入已登记的下载工具。');
-        error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
-        error.capability = 'script:import';
-        throw error;
-      }
-      return importHostScript(hostWindow, '/scripts/utils.js');
     },
     withThemeControl(action) {
       if (typeof action !== 'function') throw new Error('主题控件回调必须是函数。');
