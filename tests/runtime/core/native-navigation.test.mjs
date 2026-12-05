@@ -25,7 +25,7 @@ test('Native Navigation opens only known existing native drawers and is module-s
   dom.window.fetch = async () => ({ ok: true });
   const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
   const core = createTLECoreRuntime({
-    hostWindow: dom.window, hostDocument: dom.window.document, hostAdapter: adapter, version: '0.3.377',
+    hostWindow: dom.window, hostDocument: dom.window.document, hostAdapter: adapter, version: '0.3.380',
   });
   let navigation;
   core.register({
@@ -72,7 +72,7 @@ test('Native Navigation opens the character-bound World Info editor through the 
   });
   const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
   const core = createTLECoreRuntime({
-    hostWindow: dom.window, hostDocument: dom.window.document, hostAdapter: adapter, version: '0.3.377',
+    hostWindow: dom.window, hostDocument: dom.window.document, hostAdapter: adapter, version: '0.3.380',
   });
   let navigation;
   core.register({
@@ -113,7 +113,7 @@ test('Native Navigation reports character-worldbook eligibility without exposing
   });
   const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
   const core = createTLECoreRuntime({
-    hostWindow: dom.window, hostDocument: dom.window.document, hostAdapter: adapter, version: '0.3.377',
+    hostWindow: dom.window, hostDocument: dom.window.document, hostAdapter: adapter, version: '0.3.380',
   });
   let navigation;
   core.register({
@@ -151,7 +151,7 @@ test('TT Native Navigation fails closed without a native drawer and never touche
   });
   const adapter = await createTauriTavernAdapter(dom.window, dom.window.document);
   const core = createTLECoreRuntime({
-    hostWindow: dom.window, hostDocument: dom.window.document, hostAdapter: adapter, version: '0.3.377',
+    hostWindow: dom.window, hostDocument: dom.window.document, hostAdapter: adapter, version: '0.3.380',
   });
   let navigation;
   core.register({
