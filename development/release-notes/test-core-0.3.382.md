@@ -19,3 +19,7 @@
 - Test channel only. This is not a Stable promotion.
 - Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.
 - Core API v3 feature packages remain staged until the actual Core entry consumes the pinned Runtime package manifest. This candidate must not be described as completing the Core v3 cutover.
+
+## Candidate gate
+
+- Publication is conditional on the guarded Test release pipeline passing. A source commit or passing development CI alone does not constitute delivery.
