@@ -172,7 +172,7 @@ export function createChatScrollBottomModule(context) {
   function setEnabled(enabled) {
     if (disposed) return false;
     const next = Boolean(enabled);
-    host.setLegacyStorageItem(ENABLED_KEY, String(next));
+    try { host.setLegacyStorageItem(ENABLED_KEY, String(next)); } catch {}
     engine.setEnabled(next);
     syncControl();
     syncLifecycle();

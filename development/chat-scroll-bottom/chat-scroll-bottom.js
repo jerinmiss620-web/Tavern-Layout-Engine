@@ -113,15 +113,20 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       state.chat = chat || null;
       if (state.chat) { state.onScroll ||= queueUpdate; state.chat.addEventListener('scroll', state.onScroll, { passive: true }); }
     }
-    if (state.form !== form) { state.button?.remove(); state.button = null; state.form = form || null; }
+    if (state.form !== form) {
+      state.form = form || null;
+      if (!form) { state.button?.remove(); state.button = null; }
+    }
     if (!form) { state.button?.remove(); state.button = null; queueUpdate(); return; }
-    if (!state.button || !state.button.isConnected || state.button.parentElement !== form) {
-      state.button?.remove();
+    if (!state.button) {
       const button = HOST_DOC.createElement('button');
       button.id = 'tle-scroll-bottom'; button.type = 'button'; button.className = 'tle-scroll-bottom';
       button.dataset.visible = 'false'; button.setAttribute('aria-label', '回到底部');
       button.setAttribute('aria-hidden', 'true'); button.title = '回到底部';
       button.addEventListener('click', onButtonClick); form.appendChild(button); state.button = button;
+    } else if (state.button.parentElement !== form) {
+      // Keep the same control and its click handler when Tavern replaces the native composer.
+      form.appendChild(state.button);
     }
     queueUpdate();
   }
