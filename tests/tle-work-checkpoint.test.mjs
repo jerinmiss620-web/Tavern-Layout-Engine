@@ -105,6 +105,8 @@ try {
     base_commit: git(repositoryPath, 'rev-parse', 'origin/main'),
     preserved_history: ['existing rebuild evidence'],
   }, null, 2) + '\n');
+  git(repositoryPath, 'add', 'development/REBUILD-STATE.json');
+  git(repositoryPath, 'commit', '-m', 'test: seed rebuild checkpoint mirror');
   writeFileSync(join(repositoryPath, 'development/WORK-STATE.json'), JSON.stringify({
     schema_version: 1,
     repository: 'jerinmiss620-web/Tavern-Layout-Engine',
