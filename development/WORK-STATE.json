@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-05T18:16:00Z",
+  "updated_at": "2026-12-05T18:19:00Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "branch": "rebuild/tle-runtime-20261205",
   "task_id": "tle-runtime-rebuild-20261205",
   "task": "Rebuild TLE Runtime except Permanent Bootstrap 1.0.6",
   "canonical_state": "development/REBUILD-STATE.json",
-  "phase": "gallery-home-v3-focused-ci-passed-awaiting-full-runtime",
+  "phase": "gallery-home-v3-full-runtime-verified",
   "status": "in-progress",
-  "latest_code_commit": "babe4882d927b497f1b148a83423bbcc04a28705",
+  "latest_code_commit": "cda9f0629c211a1b858b302ba8d2545e52ab990c",
   "latest_focused_ci": {
     "workflow_run": 47552555502,
     "scope": "gallery-home",
@@ -17,12 +17,20 @@
     "package": "gallery.home@1.0.0",
     "package_bytes": 144612
   },
-  "next_step": "Run explicit full Runtime suite after Gallery Home port; if PASS, port Chat Fade as the next independent Core API v3 package.",
+  "next_step": "Port Chat Fade (渐隐侠) as the next independent Core API v3 package; preserve the existing two settings and behavior. Do not begin Scroll Bottom until Chat Fade focused tests and isolated build pass.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 is immutable and remains the sole permanent installation entry.",
     "Do not move Stable release pointers or create a Test release candidate during this rebuild.",
     "Do not repeat completed storage inventory/migration work or Organizer integration.",
     "Do not skip functional regression tests to make CI pass.",
     "Do not claim live ST/TT acceptance from mocked CI."
-  ]
+  ],
+  "latest_full_runtime_ci": {
+    "workflow_run": 47552825887,
+    "scopes": 12,
+    "test_files": 35,
+    "tests_passed": 134,
+    "tests_failed": 0,
+    "package_builds": 10
+  }
 }
