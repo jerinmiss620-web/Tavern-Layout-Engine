@@ -15,7 +15,7 @@ const scopes = new Set();
 // Allow an explicit full-suite run without changing package sources or creating
 // a synthetic test file. CI can still use affected scopes by default.
 const commitTitle = git(['log', '-1', '--format=%s']);
-const forceAll = process.env.TLE_FULL_RUNTIME_TESTS === '1' ||
+const forceAll = ['1', 'true', 'yes'].includes(String(process.env.TLE_FULL_RUNTIME_TESTS || '').toLowerCase()) ||
   process.argv.includes('--all') || commitTitle.startsWith('[full-runtime]');
 let runAll = forceAll;
 for (const file of changed) {
