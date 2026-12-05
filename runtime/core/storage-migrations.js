@@ -119,15 +119,27 @@ export function createStorageMigrationRegistry(options = {}) {
     const linked = createRunController(definition.signal);
     try {
       const marker = readMarker(definition.id);
-      if (marker && compareVersions(marker.migrationVersion, definition.version) >= 0) {
-        return Object.freeze({
-          id: definition.id, version: definition.version, status: 'completed',
-          markerVersion: marker.migrationVersion, completedAt: marker.completedAt,
-        });
-      }
-      const raw = await definition.inspect({ signal: linked.controller.signal });
+      const raw = await definition.inspect({ signal: linked.controller.signal, phase: 'plan' });
       assertSignal(linked.controller.signal);
       const inspection = safeInspection(raw);
+      const markerCompleted = marker && compareVersions(marker.migrationVersion, definition.version) >= 0;
+      if (markerCompleted) {
+        const inconsistent = inspection.status === 'conflict' ||
+          !inspection.sourcePresent || !inspection.targetPresent;
+        return Object.freeze({
+          id: definition.id, version: definition.version,
+          status: inconsistent ? 'conflict' : 'completed',
+          sourcePresent: inspection.sourcePresent,
+          targetPresent: inspection.targetPresent,
+          sourceSchemaVersion: inspection.sourceSchemaVersion,
+          targetSchemaVersion: inspection.targetSchemaVersion,
+          reason: inconsistent
+            ? (inspection.reason || '迁移标记显示已完成，但原始数据或目标数据已不可见。')
+            : null,
+          markerVersion: marker.migrationVersion,
+          completedAt: marker.completedAt,
+        });
+      }
       const status = inspection.status === 'conflict' ? 'conflict'
         : !inspection.sourcePresent ? 'not-needed'
         : 'ready';
@@ -168,9 +180,6 @@ export function createStorageMigrationRegistry(options = {}) {
       throw new Error('迁移标记存储不可用；不会开始写入。');
     }
     const marker = readMarker(key);
-    if (marker && compareVersions(marker.migrationVersion, definition.version) >= 0) {
-      return Object.freeze({ id: key, version: definition.version, status: 'already-completed', verified: true });
-    }
 
     const linked = createRunController(definition.signal);
     const controller = linked.controller;
@@ -182,6 +191,14 @@ export function createStorageMigrationRegistry(options = {}) {
         const rawInspection = await definition.inspect({ signal });
         assertSignal(signal);
         const inspection = safeInspection(rawInspection);
+        if (marker && compareVersions(marker.migrationVersion, definition.version) >= 0) {
+          if (inspection.status === 'conflict' || !inspection.sourcePresent || !inspection.targetPresent) {
+            throw new Error(inspection.reason || '迁移完成标记与实际数据状态不一致；拒绝跳过检查。');
+          }
+          return Object.freeze({
+            id: key, version: definition.version, status: 'already-completed', verified: true,
+          });
+        }
         if (inspection.status === 'conflict') {
           throw new Error(inspection.reason || '源数据与目标数据存在冲突，迁移已停止。');
         }
