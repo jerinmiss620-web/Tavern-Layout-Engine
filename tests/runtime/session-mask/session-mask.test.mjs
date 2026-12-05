@@ -158,7 +158,7 @@ function createHarness() {
   const hostService = createHostService(adapter);
   const chatContext = createChatContextService({ hostAdapter: adapter });
   const core = createCoreRuntime({
-    coreVersion: '0.3.379',
+    coreVersion: '0.3.380',
     storage: win.localStorage,
     AbortController: win.AbortController,
     services: {
