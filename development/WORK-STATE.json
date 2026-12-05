@@ -1,33 +1,30 @@
 {
   "schema_version": 1,
+  "updated_at": "2026-12-05T21:00:14.550Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
+  "task_id": "test-release-v0.3.381",
+  "task": "Test Core v0.3.381 release",
   "branch": "rebuild/tle-runtime-20261205",
-  "task_id": "tle-runtime-rebuild-20261205",
-  "task": "Rebuild TLE Runtime except Permanent Bootstrap 1.0.6",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "recorded_at_commit": "c94962e521d0e9af60626d174dd5fc27ef57f76d",
-  "phase": "test-feed-release-artifacts-pushed",
+  "recorded_at_commit": "da2a9cce698da806976d254b68dde94d70283322",
+  "phase": "artifacts-pushed",
   "status": "in-progress",
   "pr": null,
-  "ci": "Full Runtime PASS 169/169 (run 47566725824); Test release attempt 47567904773 stopped at legacy checkpoint migration before manifest publication.",
+  "ci": "GitHub Actions run 47568617442",
   "completed": [
-    "Chat Fade and Scroll Bottom remain independent Core API v3 packages.",
-    "Full Runtime regression passed 169/169 tests across 14 scopes and 52 test files; 12 package builds passed.",
-    "Test Core v0.3.381 source, changelog, installer backup and ten immutable Runtime package artifacts are committed at artifact commit b546450c1fbc99145097f6157fb8c88a8186ecd9.",
-    "Test Loader 0.3.8 channel routing and Test Runtime feed arbitration tests passed."
+    "Core source built",
+    "Ten immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Replace the legacy WORK-STATE checkpoint format with a schema-valid checkpoint.",
-    "Resume Test Core v0.3.381 from the existing artifact commit and publish both Test manifests.",
-    "Synchronize the Test Loader 0.3.8 compatibility branch and verify all remote package SHA-256 values and byte lengths.",
-    "Complete real ST/TT acceptance; do not promote Stable."
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Resume the interrupted Test release from artifact commit b546450c1fbc99145097f6157fb8c88a8186ecd9. The recovery path must create the missing Test manifest without rebuilding or re-committing the ten artifacts.",
+  "next_step": "Create and push the Test manifest pinned to source commit da2a9cce698da806976d254b68dde94d70283322, which contains immutable artifact commit b546450c1fbc99145097f6157fb8c88a8186ecd9.",
   "guardrails": [
-    "Permanent Bootstrap 1.0.6 is immutable and remains the sole permanent installation entry.",
-    "Stable Core and Stable Loader release pointers must not move.",
-    "Do not promote this Test candidate to Stable without explicit host acceptance.",
-    "No production user data is migrated during CI."
-  ],
-  "updated_at": "2026-12-05T20:57:40.203Z"
+    "Stable Core unchanged",
+    "Stable Loader unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged"
+  ]
 }
