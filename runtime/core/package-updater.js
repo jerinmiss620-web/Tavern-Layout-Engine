@@ -1,3 +1,5 @@
+import { PACKAGE_MANIFEST_URLS } from './package-channel.js';
+
 const DB_NAME = 'TLE_Core_Module_Cache';
 const DB_VERSION = 1;
 const STORE_MODULES = 'modules';
@@ -209,9 +211,9 @@ function createPackageCache(factory) {
 export function createPackageUpdater(options = {}) {
   const hostWindow = options.hostWindow || null;
   const hostDocument = options.hostDocument || hostWindow?.document || null;
-  const channel = options.channel || 'stable';
-  const manifestUrl = options.manifestUrl ||
-    'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/runtime/packages/latest.json';
+  const channel = String(options.channel || 'stable');
+  if (!Object.hasOwn(PACKAGE_MANIFEST_URLS, channel)) throw new Error('Unsupported package update channel: ' + channel);
+  const manifestUrl = String(options.manifestUrl || PACKAGE_MANIFEST_URLS[channel]);
   const fetcher = options.fetcher || hostWindow?.fetch?.bind(hostWindow);
   const TextEncoderCtor = options.TextEncoder || hostWindow?.TextEncoder || globalThis.TextEncoder;
   const cache = options.cache || createPackageCache(hostWindow?.indexedDB);
