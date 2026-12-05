@@ -248,9 +248,6 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
       const context = adapter.getContext();
       return context.powerUserSettings || hostWindow.power_user || hostWindow.powerUserSettings || null;
     },
-    importHostModule(path) {
-      return importHostScript(hostWindow, path);
-    },
     getThumbnailUrl(type, file, context = null) {
       try {
         const hostContext = context || adapter.getContext();
