@@ -36,7 +36,7 @@ export class OrganizerContent {
     context() { return this.h.context(); }
     async api(name, body = {}) {
         if (this.disposed) throw Error('Organizer 内容工具已关闭。');
-        this.clientPromise ||= this.h.createClient().catch(error => { this.clientPromise = null; throw error; });
+        this.clientPromise ||= this.h.createClient(this.signal).catch(error => { this.clientPromise = null; throw error; });
         this.client = await this.clientPromise;
         if (this.disposed) throw Error('Organizer 内容工具已关闭。');
         return this.client.call(name, body);
@@ -197,7 +197,7 @@ export class OrganizerContent {
         if (!value) { this.previewButton.disabled = !this.snapshot || !this.rows.some(r => !this.excluded.has(r.id)); this.syncScope(); }
     }
     async inventory() {
-        const inventory = await this.api('inventory'); this.inventoryData = inventory;
+        const inventory = await this.api('inventory'); this.inventoryData = inventory; this.h.setInventory?.(inventory);
         this.capabilities.textContent = this.client.host === 'tt'
             ? 'TT 原生适配：身份、聊天、角色设定、开场白、世界书。预设、提示词、正则和指定文件暂不支持。'
             : 'PC 服务端适配 · 修改前备份，提交前后校验。请先保存原编辑器，执行期间暂停其他窗口编辑。';
