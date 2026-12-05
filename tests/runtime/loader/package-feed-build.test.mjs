@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, readFileSync, rmSync, readFileSync as read } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, readFileSync as read } from 'node:fs';
 import os from 'node:os';
+import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { JSDOM } from 'jsdom';
 import { fileURLToPath } from 'node:url';
@@ -116,5 +117,56 @@ test('runtime feed refuses invalid commit pins, changed artifact bytes and path/
     );
   } finally {
     rmSync(outputRoot, { recursive: true, force: true });
+  }
+});
+
+test('manifest CLI writes only a Test feed after verifying every artifact exists at the immutable commit', async () => {
+  const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'tle-runtime-feed-cli-'));
+  try {
+    await buildRuntimeArtifacts({ root, outputRoot: tempRoot });
+    mkdirSync(path.join(tempRoot, 'runtime'), { recursive: true });
+    copyFileSync(
+      path.join(root, 'runtime/packages.json'),
+      path.join(tempRoot, 'runtime/packages.json'),
+    );
+    const git = (...args) => execFileSync('git', args, {
+      cwd: tempRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+    }).trim();
+    git('init', '-b', 'main');
+    git('config', 'user.name', 'TLE feed test');
+    git('config', 'user.email', 'tle-feed-test@example.invalid');
+    git('add', 'runtime');
+    git('commit', '-m', 'stage immutable Runtime package artifacts');
+    const artifactCommit = git('rev-parse', 'HEAD');
+    const builder = fileURLToPath(new URL('../../../scripts/build-runtime-feed.mjs', import.meta.url));
+
+    execFileSync(process.execPath, [
+      builder, 'manifest', '--channel', 'test',
+      '--source-commit', artifactCommit, '--version', '0.3.381',
+    ], { cwd: tempRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+
+    const feed = JSON.parse(readFileSync(
+      path.join(tempRoot, 'channels/test-runtime-packages.json'), 'utf8',
+    ));
+    assert.equal(feed.channel, 'test');
+    assert.equal(feed.version, '0.3.381');
+    assert.equal(feed.packages.length, 10);
+    assert.ok(feed.packages.every(item => item.source_commit === artifactCommit));
+
+    assert.throws(() => execFileSync(process.execPath, [
+      builder, 'manifest', '--channel', 'stable',
+      '--source-commit', artifactCommit, '--version', '0.3.381',
+    ], { cwd: tempRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }),
+    /status 1|Stable package feed publication/);
+
+    const changed = feed.packages[0];
+    writeFileSync(path.join(tempRoot, changed.source_path), 'tampered package bytes');
+    assert.throws(() => execFileSync(process.execPath, [
+      builder, 'manifest', '--channel', 'test',
+      '--source-commit', artifactCommit, '--version', '0.3.382',
+    ], { cwd: tempRoot, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }),
+    /status 1|SHA-256 mismatch|byte length mismatch/);
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
   }
 });
