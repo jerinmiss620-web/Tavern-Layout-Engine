@@ -91,6 +91,23 @@ export function createNativeNavigationService(options = {}) {
       }
     });
   }
+  function getCharacterWorldBookInfo() {
+    requireHost();
+    const context = hostAdapter.getContext();
+    if (!context) return Object.freeze({ available: false, worldName: '', reason: '无法读取当前酒馆聊天上下文。' });
+    if (context.groupId != null) return Object.freeze({
+      available: false, worldName: '', reason: '当前为群聊，无法确定单个角色绑定的世界书。',
+    });
+    const characterId = context.characterId;
+    const character = characterId !== undefined && characterId !== null
+      ? context.characters?.[characterId] : null;
+    const worldName = String(character?.data?.extensions?.world || '').trim();
+    if (!worldName) return Object.freeze({
+      available: false, worldName: '', reason: '当前角色没有绑定世界书。',
+    });
+    return Object.freeze({ available: true, worldName, reason: null });
+  }
+
   async function openCharacterWorldBook({ signal } = {}) {
     requireHost();
     const context = hostAdapter.getContext();
@@ -159,6 +176,7 @@ export function createNativeNavigationService(options = {}) {
         isAvailable(id) { assertActive(); return isAvailable(id); },
         openPanel(id) { assertActive(); return openPanel(id, { signal }); },
         openCharacterWorldBook() { assertActive(); return openCharacterWorldBook({ signal }); },
+        getCharacterWorldBookInfo() { assertActive(); return getCharacterWorldBookInfo(); },
         destroy() {
           if (viewDestroyed) return false;
           viewDestroyed = true;
@@ -172,6 +190,7 @@ export function createNativeNavigationService(options = {}) {
     isAvailable,
     openPanel,
     openCharacterWorldBook,
+    getCharacterWorldBookInfo,
     destroy() { if (destroyed) return false; destroyed = true; return true; },
   });
 }
