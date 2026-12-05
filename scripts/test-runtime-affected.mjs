@@ -23,7 +23,7 @@ for (const file of changed) {
       file === 'scripts/test-runtime-scope.mjs' || file === 'scripts/test-runtime-affected.mjs' ||
       file === 'package.json' || file === 'package-lock.json') {
     runAll = true;
-  } else if (file === 'scripts/build-runtime-feed.mjs') scopes.add('loader');
+  } else if (['scripts/build-runtime-feed.mjs', 'scripts/release-test.mjs', 'scripts/sync-test-feed-compat.mjs'].includes(file)) scopes.add('loader');
   else if (file === 'runtime/core/host-service.js') runAll = true;
   else if (file === 'runtime/core/host-adapter.js') scopes.add('host');
   else if (file.startsWith('runtime/core/')) scopes.add('core');
