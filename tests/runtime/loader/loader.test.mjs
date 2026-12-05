@@ -26,7 +26,7 @@ const SIZE = new TextEncoder().encode(SOURCE).byteLength;
 
 const NAV_SOURCE = await buildIife('runtime/features/navigation/entry.js', 'TLEPackages.navigation');
 const NAV_COMMIT = 'c'.repeat(40);
-const NAV_PATH = 'runtime/packages/navigation/v1.0.0/TLE-navigation.js';
+const NAV_PATH = 'runtime/packages/navigation/v1.0.0/navigation.js';
 const NAV_URL = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + NAV_COMMIT + '/' + NAV_PATH;
 const NAV_RECORD = {
   id: 'navigation', name: '侧边导航', version: '1.0.0', api_version: 3,
@@ -90,7 +90,7 @@ function makeLoader(options = {}) {
     if (url.includes('/runtime/packages/latest.json')) {
       return { ok: true, status: 200, async text() { return JSON.stringify(PACKAGE_MANIFEST); } };
     }
-    if (url.includes('/runtime/packages/navigation/v1.0.0/TLE-navigation.js')) {
+    if (url.includes('/runtime/packages/navigation/v1.0.0/navigation.js')) {
       return { ok: true, status: 200, async text() { return NAV_SOURCE; } };
     }
     return { ok: false, status: 404, async text() { return ''; } };
@@ -98,7 +98,7 @@ function makeLoader(options = {}) {
   const originalAppendChild = window.Node.prototype.appendChild;
   window.Node.prototype.appendChild = function(node) {
     if (node?.tagName === 'SCRIPT' && node.src &&
-        new URL(node.src).pathname.includes('/runtime/packages/navigation/v1.0.0/TLE-navigation.js')) {
+        new URL(node.src).pathname.includes('/runtime/packages/navigation/v1.0.0/navigation.js')) {
       try {
         window.eval(NAV_SOURCE);
         queueMicrotask(() => node.onload?.());
