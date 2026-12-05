@@ -38,3 +38,4 @@ for (const scope of selected) {
     packagesBuilt.add(config.packageId);
   }
 }
+console.log('PASS selected runtime scopes: ' + selected.join(', '));
