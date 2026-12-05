@@ -19,8 +19,8 @@ This document is the human-readable execution plan. The machine-readable continu
 | The actual Test Core starts Core API v3 and consumes the Runtime package feed | FAIL | Test Core 0.3.381 still starts the legacy Module Kernel / Module Loader API v2. It does not instantiate `runtime/core/index.js` plus `runtime/core/package-updater.js`, and it does not consume `channels/test-runtime-packages.json`. The ten packages are staged artifacts, not active runtime modules. |
 | User-visible feature parity | PARTIAL | Source ports and isolated tests exist for the listed feature packages. Full parity is not proven until the v3 Core actually starts them and the same candidate passes ST and TT host acceptance. |
 | Persistent-data inventory | STATIC AUDIT PASS; MIGRATION NOT RUN | Storage keys, IndexedDB, accountStorage and TT ABI v2 stores are inventoried. No production data migration has been executed. |
-| Interruption recovery | PARTIAL; corrective work required | A strict checkpoint script exists, but the previous `WORK-STATE.json` named `rebuild/tle-runtime-20261205` while work had advanced on another branch. The script would correctly refuse to resume that mismatched branch. This is a real continuity defect, not a user error. The active branch and checkpoint are being realigned; the checkpoint command must also mirror its record into `REBUILD-STATE.json`. |
-| Test update chain | PARTIAL | Remote manifests, immutable bytes and update-chain simulation passed CI. The real TT fetch/execute/install path has not been verified on-device. The visible remote-version field can also misreport startup-check state. |
+| Interruption recovery | BRANCH ALIGNMENT + ATOMIC MIRROR CI PASS; real local resume still unverified | The active branch is now `rebuild/tle-runtime-20261206`, and both state files point to it. `work-checkpoint.mjs` now writes the work record and a full `latest_checkpoint` mirror into `REBUILD-STATE.json` in the same commit; resume/show/push reject split records. The integration test passed in run 47582132197. A real local checkout resume has not yet been executed. |
+| Test update chain | PARTIAL | Remote manifests, immutable bytes and update-chain simulation passed CI. The Core status UI now parses the Test Loader 0.3.8 startup result and retains its exact status message; parser tests and full regression passed in run 47582792322. The real TT fetch/execute/install path remains unverified on-device. |
 | Theme deletion without Tavern reload | SOURCE FIXED; RELEASE PENDING | The development Core no longer schedules `location.reload()`; it refreshes the resource catalog in place. The source regression guard and full regression CI passed. The immutable Test Core 0.3.381 artifact still contains the old 900 ms reload, so existing clients are not fixed yet. |
 | Real ST and TT acceptance | NOT DONE | No same-candidate acceptance record exists for both hosts. |
 | Stable promotion | BLOCKED | No rebuild candidate may be promoted to Stable before feature parity and explicit ST/TT acceptance. |
@@ -56,14 +56,13 @@ The hotfix is considered delivered only after steps 1–5. Source-only success i
 
 The current Test Core reads the Test Loader remote version from the local `legacyCandidate` variable. That variable is populated by the manual-check path, not by the Test Loader's startup check. Test Loader 0.3.8 diagnostics expose `lastStatus` but not a structured `availableVersion`. Consequently, the UI can display “远程版本尚未获取” even when the startup request succeeded.
 
-Required correction:
-- Derive the visible state from the actual Loader diagnostics and the manual candidate, without treating “not displayed” as “fetch failed”.
-- Distinguish at least: not started, checking, manifest fetch failure, manifest validation failure, source fetch failure, SHA/byte-length failure, update available, already current, script injection failure, load failure and rollback.
-- Preserve the exact bounded error reason in the copyable diagnostic report.
-- Add regression tests for startup success, startup failure, manual check, busy state and script execution failure.
-- Do not require another manual Test Loader import merely to correct Core-owned status presentation.
+Implemented in the development Core and covered by the full regression suite:
+- The UI derives the remote Core version from the manual candidate or the Test Loader 0.3.8 startup diagnostic message.
+- It no longer labels a missing candidate as proof that no request occurred; it distinguishes checking, failed, not-checked and a parsed remote version.
+- It preserves the exact bounded Loader status message in the Version & Update panel.
+- Tests cover a found remote version, an already-current version, an HTTP failure and the Loader startup banner (which must not be mistaken for a Core version).
 
-This work must not be conflated with proof that TT can fetch and execute the new Core. That still requires real-host acceptance.
+Still pending: real TT fetch/execute/install observation and the broader failure-injection matrix for invalid manifest, bad hash, script injection, load failure and rollback. This Core-owned UI correction does not prove TT host compatibility by itself.
 
 ## 4. Complete the v2 → v3 parity audit before switching the active runtime
 
@@ -143,4 +142,4 @@ After every meaningful source/test unit:
 
 For an interrupted Test release, use `npm run release:test -- resume`. The release pipeline must resume from an already committed immutable artifact rather than rebuilding or creating a duplicate version.
 
-**Current single next step:** publish Test Core 0.3.382 from the fixed authoritative Organizer/Core source, verify the remote Test artifact and feed, then arrange one same-candidate ST/TT acceptance. Core v3 cutover remains a separate blocked milestone; it must not be hidden inside this hotfix.
+**Current single next step:** publish Test Core 0.3.382 from the fixed authoritative Organizer/Core source, verify the remote Test artifact and feed, then arrange one same-candidate ST/TT acceptance. The candidate now includes both the no-reload theme deletion fix and the Test Loader startup-status correction. Core v3 cutover remains a separate blocked milestone; it must not be hidden inside this hotfix.
