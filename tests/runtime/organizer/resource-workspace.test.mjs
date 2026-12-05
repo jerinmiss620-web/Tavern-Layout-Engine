@@ -143,7 +143,9 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(group.keyword, 'sky');
     assert.equal(group.icon, '✦');
 
-    const skyCheckbox = skyRow.querySelector('input');
+    const currentSkyRow = [...panel.querySelectorAll('.tle-v3-background-row')]
+      .find(row => row.textContent.includes('sky.jpg'));
+    const skyCheckbox = currentSkyRow.querySelector('input');
     skyCheckbox.checked = true;
     skyCheckbox.dispatchEvent(new win.Event('change', { bubbles: true }));
     const assign = panel.querySelector('[data-role="assign-group"]');
