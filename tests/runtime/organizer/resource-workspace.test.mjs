@@ -138,7 +138,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.ok(contentPage);
     assert.equal(contentPage.hidden, false);
     assert.equal(panel.querySelector('[data-role="resource-page"]').hidden, true);
-    assert.equal(panel.querySelectorAll('#tle-v3-organizer-content-style').length, 1);
+    assert.equal(win.document.querySelectorAll('#tle-v3-organizer-content-style').length, 1);
     assert.ok(contentPage.querySelector('.tle-content-scope-select'));
 
     panel.querySelector('[data-page="resources"]').click();
@@ -146,7 +146,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(panel.querySelector('[data-role="resource-page"]').hidden, false);
     contentTab.click();
     assert.equal(panel.querySelector('#tle-v3-organizer-content-page'), contentPage);
-    assert.equal(panel.querySelectorAll('#tle-v3-organizer-content-style').length, 1);
+    assert.equal(win.document.querySelectorAll('#tle-v3-organizer-content-style').length, 1);
     panel.querySelector('[data-page="resources"]').click();
 
     panel.querySelector('[data-category="backgrounds"]').click();
