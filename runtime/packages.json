@@ -79,6 +79,28 @@
         "service:ui-surface"
       ],
       "order": 20
+    },
+    {
+      "id": "session.floor",
+      "version": "1.0.0",
+      "root": "runtime/features/session-floor",
+      "entry": "runtime/features/session-floor/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.sessionFloor",
+      "dependencies": [],
+      "name": "楼层侠",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:session-pages",
+        "service:chat-context",
+        "service:chat-visibility-store",
+        "settings:read",
+        "settings:write"
+      ],
+      "order": 40
     }
   ]
 }
