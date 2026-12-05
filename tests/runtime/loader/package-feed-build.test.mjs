@@ -1,0 +1,108 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync, readFileSync as read } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  buildRuntimeArtifacts,
+  createTestPackageManifest,
+  selectManagedPackages,
+  verifyPinnedArtifacts,
+} from '../../../scripts/build-runtime-feed.mjs';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..');
+const runtimeManifest = JSON.parse(readFileSync(path.join(root, 'runtime/packages.json'), 'utf8'));
+const ARTIFACT_COMMIT = '0123456789abcdef0123456789abcdef01234567';
+
+test('runtime feed selects only the ten independent Core API v3 feature packages', () => {
+  const packages = selectManagedPackages(runtimeManifest);
+  assert.equal(packages.length, 10);
+  assert.ok(packages.every(item => item.api_version === 3 && item.globalName));
+  assert.ok(packages.every(item => !['core', 'loader'].includes(item.id)));
+  assert.ok(packages.every(item => item.dependencies.length === 0));
+  assert.deepEqual(packages.map(item => item.order), [...packages.map(item => item.order)].sort((a, b) => a - b));
+});
+
+test('all independent feature packages build as versioned isolated IIFE artifacts with pinned metadata', async () => {
+  const outputRoot = mkdtempSync(path.join(os.tmpdir(), 'tle-runtime-feed-'));
+  try {
+    const artifacts = await buildRuntimeArtifacts({ root, outputRoot });
+    assert.equal(artifacts.length, 10);
+    const packages = selectManagedPackages(runtimeManifest);
+    const byId = new Map(artifacts.map(item => [item.id, item]));
+    assert.equal(byId.size, packages.length);
+
+    for (const item of packages) {
+      const artifact = byId.get(item.id);
+      assert.ok(artifact, 'Missing artifact for ' + item.id);
+      assert.equal(artifact.path,
+        'runtime/packages/' + item.id + '/v' + item.version + '/' + item.id + '.js');
+      assert.ok(artifact.size_bytes > 0);
+      assert.match(artifact.sha256, /^[a-f0-9]{64}$/);
+      assert.ok(artifact.source.includes(item.globalName),
+        'IIFE bundle must expose its exact package global: ' + item.id);
+      assert.equal(
+        read(path.join(outputRoot, artifact.path), 'utf8'),
+        artifact.source,
+        'Written artifact bytes must match the hashed build output: ' + item.id,
+      );
+    }
+
+    const manifest = createTestPackageManifest(runtimeManifest, artifacts, ARTIFACT_COMMIT);
+    assert.equal(manifest.schema_version, 1);
+    assert.equal(manifest.project, 'Tavern Layout Engine');
+    assert.equal(manifest.api_version, 3);
+    assert.equal(manifest.version, runtimeManifest.packages.find(item => item.id === 'core').version);
+    assert.equal(manifest.channel, 'test');
+    assert.equal(manifest.packages.length, 10);
+
+    const sourceByPath = new Map(artifacts.map(item => [item.path, item.source]));
+    assert.equal(verifyPinnedArtifacts(manifest, (commit, sourcePath) => {
+      assert.equal(commit, ARTIFACT_COMMIT);
+      return sourceByPath.get(sourcePath);
+    }), true);
+
+    for (const record of manifest.packages) {
+      assert.equal(record.source_commit, ARTIFACT_COMMIT);
+      assert.equal(record.source_url,
+        'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
+        ARTIFACT_COMMIT + '/' + record.source_path);
+      assert.ok(record.size_bytes > 0);
+      assert.match(record.sha256, /^[a-f0-9]{64}$/);
+      assert.equal(record.api_version, 3);
+    }
+  } finally {
+    rmSync(outputRoot, { recursive: true, force: true });
+  }
+});
+
+test('runtime feed refuses invalid commit pins, changed artifact bytes and path/version mismatches', async () => {
+  const outputRoot = mkdtempSync(path.join(os.tmpdir(), 'tle-runtime-feed-invalid-'));
+  try {
+    const artifacts = await buildRuntimeArtifacts({ root, outputRoot, write: false });
+    assert.throws(
+      () => createTestPackageManifest(runtimeManifest, artifacts, 'not-a-commit'),
+      /immutable artifact commit SHA/,
+    );
+
+    const manifest = createTestPackageManifest(runtimeManifest, artifacts, ARTIFACT_COMMIT);
+    const first = manifest.packages[0];
+    const changed = new Map(artifacts.map(item => [item.path, item.source]));
+    changed.set(first.source_path, first.source_path + 'tampered');
+    assert.throws(
+      () => verifyPinnedArtifacts(manifest, (_commit, sourcePath) => changed.get(sourcePath)),
+      /byte length mismatch|SHA-256 mismatch/,
+    );
+
+    const wrongPathArtifacts = artifacts.map((item, index) => index === 0
+      ? { ...item, path: item.path.replace('/v' + item.version + '/', '/v9.9.9/') }
+      : item);
+    assert.throws(
+      () => createTestPackageManifest(runtimeManifest, wrongPathArtifacts, ARTIFACT_COMMIT),
+      /versioned package contract/,
+    );
+  } finally {
+    rmSync(outputRoot, { recursive: true, force: true });
+  }
+});
