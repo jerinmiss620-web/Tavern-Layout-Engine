@@ -17,7 +17,13 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   const win = dom.window;
   const core = createTLECoreRuntime({
     hostWindow: win, hostDocument: win.document,
-    hostAdapter: { hostWindow: win, hostDocument: win.document }, version: '0.3.377',
+    hostAdapter: {
+      hostWindow: win,
+      hostDocument: win.document,
+      // This test covers navigation DOM ownership, not chat lifecycle delivery.
+      subscribe() { return () => {}; },
+    },
+    version: '0.3.377',
   });
   let navigation;
   let opened = 0;
