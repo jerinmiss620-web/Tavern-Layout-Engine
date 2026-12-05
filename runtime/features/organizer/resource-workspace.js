@@ -405,6 +405,7 @@ export function createOrganizerResourceView(options = {}) {
   const deleteButton = element.querySelector('[data-action="delete"]');
   const refreshButton = element.querySelector('[data-action="refresh"]');
   const status = element.querySelector('[data-role="status"]');
+  const list = element.querySelector('[data-role="list"]');
   const importFile = element.querySelector('[data-role="import-file"]');
 
   let category = 'themes';
