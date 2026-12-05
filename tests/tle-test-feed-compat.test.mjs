@@ -181,7 +181,8 @@ function runtimeIntegrationScenario(compatVersion, mainVersion, expectedVersion)
     const selected = syncTestFeedCompat({ cwd: temp, mainRef: 'main' });
     const actual = JSON.parse(readFileSync(join(temp, RUNTIME_PACKAGE_FEED_PATH), 'utf8'));
     assert.equal(actual.version, expectedVersion);
-    assert.equal(selected.version, expectedVersion);
+    assert.equal(selected.latest_version, '0.3.369',
+      'The legacy Test Core manifest must remain intact while Runtime package feeds are arbitrated.');
     assert.equal(readFileSync(join(temp, 'README.md'), 'utf8'), 'main update\n',
       'The compatibility branch must receive unrelated main changes.');
     git(temp, 'merge-base', '--is-ancestor', 'main', 'HEAD');
