@@ -496,6 +496,7 @@ export function createOrganizerResourceView(options = {}) {
         contentSlot.append(contentPage.element);
       }
       contentPage.element.hidden = false;
+      contentPage.contextChanged();
       void contentPage.activate();
     }
     return true;
