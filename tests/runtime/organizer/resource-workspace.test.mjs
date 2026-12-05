@@ -17,8 +17,14 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   let chatNames = ['main', 'old'];
   const themes = win.document.getElementById('themes');
   let activeTheme = 'Default';
+  const accountValues = new Map();
+  win.crypto.randomUUID = () => 'organizer-content-test';
   const context = {
     getRequestHeaders: () => ({ 'X-Test': '1' }),
+    accountStorage: {
+      getItem(key) { return accountValues.get(key) ?? null; },
+      setItem(key, value) { accountValues.set(key, String(value)); },
+    },
     characters: [{ avatar: 'alice.png', name: 'Alice', chat: 'main', shallow: false }],
     characterId: 0,
     groupId: null,
@@ -121,6 +127,27 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const panel = win.document.getElementById('tle-v3-organizer-workspace');
     assert.ok(panel);
     await new Promise(resolve => win.setTimeout(resolve, 0));
+
+    // The content processor is an internal page of the same Organizer workspace.
+    const contentTab = panel.querySelector('[data-page="content"]');
+    contentTab.click();
+    for (let i = 0; i < 20 && !panel.querySelector('.tle-content-controls'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    const contentPage = panel.querySelector('#tle-v3-organizer-content-page');
+    assert.ok(contentPage);
+    assert.equal(contentPage.hidden, false);
+    assert.equal(panel.querySelector('[data-role="resource-page"]').hidden, true);
+    assert.equal(panel.querySelectorAll('#tle-v3-organizer-content-style').length, 1);
+    assert.ok(contentPage.querySelector('.tle-content-scope-select'));
+
+    panel.querySelector('[data-page="resources"]').click();
+    assert.equal(contentPage.hidden, true);
+    assert.equal(panel.querySelector('[data-role="resource-page"]').hidden, false);
+    contentTab.click();
+    assert.equal(panel.querySelector('#tle-v3-organizer-content-page'), contentPage);
+    assert.equal(panel.querySelectorAll('#tle-v3-organizer-content-style').length, 1);
+    panel.querySelector('[data-page="resources"]').click();
 
     panel.querySelector('[data-category="backgrounds"]').click();
     for (let i = 0; i < 20 && !panel.querySelector('.tle-v3-background-row'); i++) {
