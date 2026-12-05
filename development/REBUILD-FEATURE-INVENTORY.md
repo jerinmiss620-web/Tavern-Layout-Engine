@@ -2,7 +2,7 @@
 
 **Branch:** `rebuild/tle-runtime-20261205`  
 **Baseline:** `main@86bb2e7eb44c7ca47a993ff76bd72853dce159fa`  
-**Inventory status:** Feature scope, persistent storage sources and the Core v3 migration framework are complete; sixteen explicit migration definitions are registered but no production migration has been executed. Organizer's three-pane Resource Workspace is implemented and isolated CI-tested. Session Floor is now ported as an independent Core API v3 package, with 12/12 scope tests and an isolated build passing. The unchanged Bootstrap 1.0.6 integration test also confirms Session Floor starts through the rebuilt Loader/Core. See [REBUILD-STORAGE-INVENTORY.md](./REBUILD-STORAGE-INVENTORY.md). Remaining feature ports and live ST/TT acceptance remain pending. No user data has been migrated or deleted.
+**Inventory status:** Feature scope, persistent storage sources and the Core v3 migration framework are complete; sixteen explicit migration definitions are registered but no production migration has been executed. Organizer's three-pane Resource Workspace is implemented and isolated CI-tested. Session Floor, Session Companion and Session Mask are now independent Core API v3 packages with focused integration tests and isolated builds passing. The unchanged Bootstrap 1.0.6 integration verifies the rebuilt Loader/Core contract. See [REBUILD-STORAGE-INVENTORY.md](./REBUILD-STORAGE-INVENTORY.md). Remaining feature ports and live ST/TT acceptance remain pending. No user data has been migrated or deleted.
 
 ## 1. Release/runtime inventory
 
@@ -24,7 +24,7 @@
 | Session Parent / Page Registry | Core API v3 `session-pages` service (Core-owned; no standalone feature package) | Preserve `getPage` / `listPages` / `subscribe` through the owner-scoped module view; add `register` / `unregister` / `setVisible`, AbortSignal cleanup, dynamic page mount/unmount, visibility fallback and permission-gated access. A redundant parent shim is intentionally not recreated. |
 | Session Companion / 配套侠 | Stable API v2 1.0.9 → rebuild API v3 1.0.0 (2/2 tests; 128,024-byte isolated build) | Per-character plans, default plan, character-specific preset-entry selection, world-info selections, safe restore around shared presets, only apply on real character changes; legacy `tle.companion.v1` key and schema retained |
 | Session Floor / 楼层侠 | Stable API v2 1.0.11 → rebuild API v3 1.0.0 (12/12 tests; 88,312-byte isolated build) | Jump, hide, restore, range parsing, keep latest X visible, optional auto-hide after AI completion, reconcile after native message deletion, no loss of older hide/restore controls |
-| Session Mask / 伪装侠 | 1.0.6 | Reversible display-layer replacement for names, avatar and whole/partial message content; precise/regex scopes; multiple local schemes; auto-restore on chat switch/native edits; never mutate original chat data |
+| Session Mask / 伪装侠 | Stable API v2 1.0.6 → rebuild API v3 1.0.0 (2/2 tests; 84,171-byte isolated build) | Reversible display-layer replacement for names, avatars and whole/partial message content; precise/regex scopes; all/latest/range scopes; per-floor overrides; multiple local schemes; auto-restore on chat switch/native edits/disable; original chat data and `TLEMaskHeroAssets` IndexedDB records preserved |
 | Session Shortcuts / 自定义快捷入口 | 2.4.8 | Up to four entries; PC/mobile independent settings; double-click ellipsis; swipe from ellipsis origin; fixed native targets and dynamic top-bar targets; one-gesture activation without duplicate click |
 
 ### 2.2 Organizer / 整理侠
@@ -208,7 +208,7 @@ The current Organizer parent declares direct dependencies on `organizer.resource
 
 ## 6. Next rebuild tasks
 
-1. Port the remaining feature packages individually: Session Companion, Session Mask, Session Shortcuts, Organizer Resources, Organizer Content, Gallery Home, Chat Fade and Scroll Bottom.
+1. Port the remaining feature packages individually: Session Shortcuts, Organizer Resources, Organizer Content, Gallery Home, Chat Fade and Scroll Bottom.
 2. Keep each feature package independent, permission-gated and free of feature-to-feature private dependencies; add isolated tests and a package build for every port.
 3. Complete browser-level acceptance against real ST and TT hosts, including mobile TT constraints and lifecycle cleanup.
 4. Verify the remote package manifest, per-package last-known-good and rollback behavior after feature parity is complete.
