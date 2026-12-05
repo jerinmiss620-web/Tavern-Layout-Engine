@@ -2,7 +2,7 @@
 
 **Branch:** `rebuild/tle-runtime-20261205`  
 **Baseline:** `main@86bb2e7eb44c7ca47a993ff76bd72853dce159fa`  
-**Inventory status:** Feature scope and persistent storage sources are mapped. Sixteen explicit Core v3 migration definitions are registered but have not been executed. Organizer's three-pane Resource Workspace is implemented and isolated CI-tested. See [REBUILD-STORAGE-INVENTORY.md](./REBUILD-STORAGE-INVENTORY.md). Remaining feature ports and live ST/TT acceptance remain pending. No user data has been migrated or deleted.
+**Inventory status:** Feature scope, persistent storage sources and the Core v3 migration framework are complete; sixteen explicit migration definitions are registered but no production migration has been executed. Organizer's three-pane Resource Workspace is implemented and isolated CI-tested. Session Floor is now ported as an independent Core API v3 package, with 12/12 scope tests and an isolated build passing. The unchanged Bootstrap 1.0.6 integration test also confirms Session Floor starts through the rebuilt Loader/Core. See [REBUILD-STORAGE-INVENTORY.md](./REBUILD-STORAGE-INVENTORY.md). Remaining feature ports and live ST/TT acceptance remain pending. No user data has been migrated or deleted.
 
 ## 1. Release/runtime inventory
 
@@ -11,7 +11,7 @@
 | Permanent Bootstrap | 1.0.6 | Immutable; exact JS/JSON bytes and public entry retained |
 | Stable Loader Runtime | 0.3.9 | Rebuild implementation behind the existing Bootstrap contract |
 | Stable Core | 0.3.369 | Rebuild runtime and feature orchestration; retain all user-visible behavior |
-| Test Core candidate | 0.3.376 | Diagnostic/reference only; not promoted or used as the new architecture |
+| Test Core candidate | 0.3.377 | Rebuild Core API v3 candidate; not promoted or used by Stable |
 | Stable API v2 | 9 production feature modules | Port all nine capabilities and their current settings |
 | Test manifest | 13 modules | Additionally account for HD Avatar standalone, Core Services Smoke, Organizer Resources and Organizer parent; no automatic adoption of old parent/dependency design |
 
@@ -23,7 +23,7 @@
 |---|---|---|
 | Session Parent / Page Registry | 1.0.0 | Register session pages; own page lifecycle and navigation; cleanly dispose registrations |
 | Session Companion / 配套侠 | 1.0.9 | Per-character plans, default plan, character-specific preset-entry selection, world-info selections, safe restore around shared presets, only apply on real character changes |
-| Session Floor / 楼层侠 | 1.0.11 | Jump, hide, restore, range parsing, keep latest X visible, optional auto-hide after AI completion, reconcile after native message deletion, no loss of older hide/restore controls |
+| Session Floor / 楼层侠 | Stable API v2 1.0.11 → rebuild API v3 1.0.0 (12/12 tests; 88,312-byte isolated build) | Jump, hide, restore, range parsing, keep latest X visible, optional auto-hide after AI completion, reconcile after native message deletion, no loss of older hide/restore controls |
 | Session Mask / 伪装侠 | 1.0.6 | Reversible display-layer replacement for names, avatar and whole/partial message content; precise/regex scopes; multiple local schemes; auto-restore on chat switch/native edits; never mutate original chat data |
 | Session Shortcuts / 自定义快捷入口 | 2.4.8 | Up to four entries; PC/mobile independent settings; double-click ellipsis; swipe from ellipsis origin; fixed native targets and dynamic top-bar targets; one-gesture activation without duplicate click |
 
@@ -182,6 +182,14 @@ Includes the nine production modules above plus:
 
 The current Organizer parent declares direct dependencies on `organizer.resources` and `organizer.content`. This is recorded as a legacy design to replace, not a target dependency pattern.
 
+### Rebuild branch — Core API v3 candidate
+
+- `core@0.3.377`
+- `loader@1.0.0`
+- `session.floor@1.0.0` — independent package; 12/12 Session Floor scope tests passed; isolated build size 88,312 bytes.
+- The frozen Permanent Bootstrap 1.0.6 contract starts Loader, Core and `session.floor` successfully. Loader scope passed 11/11 tests, including the immutable Bootstrap integration test.
+- Stable Core/Loader pins, Stable manifest pointers and Bootstrap 1.0.6 remain unchanged.
+
 ## 5. Acceptance matrix to build
 
 | Area | Required proof |
@@ -196,10 +204,10 @@ The current Organizer parent declares direct dependencies on `organizer.resource
 | Performance | Disabled feature adds no permanent observers/timers; enabled cost measured and attributed |
 | Real-device acceptance | User confirms ST and TT independently before Stable promotion |
 
-## 6. Next inventory tasks
+## 6. Next rebuild tasks
 
-1. Enumerate every Core localStorage/sessionStorage read/write/remove and every module settings namespace.
-2. Enumerate all IndexedDB database names, versions, object stores and migration paths in Bootstrap, Loader, Core and modules.
-3. Enumerate host APIs, events, DOM selectors and ST/TT-specific fallbacks used by each feature.
-4. Convert this inventory into a versioned Core service contract and per-feature acceptance checklist.
-5. Only then begin Loader/Core implementation.
+1. Port the remaining feature packages individually: Session Parent, Session Companion, Session Mask, Session Shortcuts, Organizer Resources, Organizer Content, Gallery Home, Chat Fade and Scroll Bottom.
+2. Keep each feature package independent, permission-gated and free of feature-to-feature private dependencies; add isolated tests and a package build for every port.
+3. Complete browser-level acceptance against real ST and TT hosts, including mobile TT constraints and lifecycle cleanup.
+4. Verify the remote package manifest, per-package last-known-good and rollback behavior after feature parity is complete.
+5. Only after explicit ST/TT acceptance prepare a release plan. Do not change Stable pointers or Permanent Bootstrap 1.0.6 during rebuild work.
