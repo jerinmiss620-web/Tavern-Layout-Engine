@@ -1,0 +1,192 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { createTLECoreRuntime } from '../../../runtime/core/index.js';
+import { definition as organizerDefinition } from '../../../runtime/features/organizer/entry.js';
+
+test('Organizer three-pane workspace preserves groups and safely manages backgrounds and character chat files', async () => {
+  const dom = new JSDOM(`<!doctype html><html><head></head><body>
+    <div id="top-bar"></div><div id="top-settings-holder"></div>
+    <select id="themes"><option value="Default">Default</option><option value="Cloudy">Cloudy</option></select>
+  </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
+  const win = dom.window;
+  win.confirm = () => true;
+  const deletedBackgrounds = [];
+  const deletedChats = [];
+  let backgroundNames = ['sky.jpg', 'active.jpg'];
+  let chatNames = ['main', 'old'];
+  const themes = win.document.getElementById('themes');
+  let activeTheme = 'Default';
+  const context = {
+    getRequestHeaders: () => ({ 'X-Test': '1' }),
+    characters: [{ avatar: 'alice.png', name: 'Alice', chat: 'main', shallow: false }],
+    characterId: 0,
+    groupId: null,
+    chat: [{ mes: 'current' }],
+    chatId: 'main',
+    chatMetadata: {},
+    getCurrentChatId: () => 'main',
+    eventSource: { emit: async () => {} },
+    eventTypes: { CHAT_DELETED: 'chat_deleted' },
+  };
+  const backgroundsModule = {
+    background_settings: { name: 'active.jpg' },
+    getBackgroundPath: name => '/backgrounds/' + name,
+    getBackgrounds: async () => {},
+  };
+  const scriptModule = {
+    unshallowCharacter: async () => {},
+    getCurrentChatId: () => 'main',
+    eventSource: { emit: async () => {} },
+    event_types: { CHAT_DELETED: 'chat_deleted' },
+  };
+  const hostAdapter = {
+    id: 'st',
+    version: '1.0.0',
+    hostWindow: win,
+    hostDocument: win.document,
+    getInfo: () => ({ id: 'st', hostKind: 'web' }),
+    getHostKind: () => 'web',
+    getContext: () => context,
+    getRequestHeaders: () => ({ 'X-Test': '1' }),
+    getPowerUserSettings: () => ({ theme: activeTheme }),
+    saveSettingsDebounced: async () => {},
+    resetActiveTheme() { activeTheme = ''; },
+    withThemeControl(action) { return action(themes); },
+    getThemeSelect: () => themes,
+    listThemes() {
+      return [...themes.options].filter(option => option.value).map(option => ({
+        key: JSON.stringify(['themes', option.value]),
+        value: option.value, label: option.textContent, disabled: option.disabled,
+      }));
+    },
+    getActiveTheme: () => activeTheme || themes.value,
+    async importHostModule(path) {
+      if (path === '/scripts/backgrounds.js') return backgroundsModule;
+      if (path === '/script.js') return scriptModule;
+      throw new Error('Unexpected host module ' + path);
+    },
+    getCurrentRole: () => ({ key: 'alice.png' }),
+    getChatSnapshot: () => ({ currentChatId: 'main' }),
+    async fetch(path, init) {
+      if (path === '/api/backgrounds/all') {
+        return { ok: true, status: 200, async json() { return { images: [...backgroundNames] }; } };
+      }
+      if (path === '/api/backgrounds/delete') {
+        const name = JSON.parse(init.body).bg;
+        deletedBackgrounds.push(name);
+        backgroundNames = backgroundNames.filter(item => item !== name);
+        return { ok: true, status: 200 };
+      }
+      if (path === '/api/chats/search') {
+        return {
+          ok: true, status: 200,
+          async json() {
+            return chatNames.map(name => ({
+              file_name: name + '.jsonl',
+              file_size: '12 KB',
+              message_count: 20,
+              last_mes: 1796400000,
+            }));
+          },
+        };
+      }
+      if (path === '/api/chats/delete') {
+        const name = JSON.parse(init.body).chatfile.replace(/\.jsonl$/i, '');
+        deletedChats.push(name);
+        chatNames = chatNames.filter(item => item !== name);
+        return { ok: true, status: 200 };
+      }
+      throw new Error('Unexpected API path ' + path);
+    },
+  };
+
+  const core = createTLECoreRuntime({
+    hostWindow: win, hostDocument: win.document, hostAdapter, version: '0.3.377',
+  });
+  let navigation;
+  core.register(organizerDefinition);
+  core.register({
+    id: 'test-navigation-bridge', version: '1.0.0', apiVersion: 3, enabledByDefault: true,
+    permissions: ['service:ui-navigation'],
+    init(context) { navigation = context.services.get('ui-navigation'); },
+  });
+
+  try {
+    const started = await core.startAll();
+    assert.equal(started.every(item => item.status === 'fulfilled'), true);
+    navigation.activate('organizer');
+    const panel = win.document.getElementById('tle-v3-organizer-workspace');
+    assert.ok(panel);
+    await new Promise(resolve => win.setTimeout(resolve, 0));
+
+    panel.querySelector('[data-category="backgrounds"]').click();
+    for (let i = 0; i < 20 && !panel.querySelector('.tle-v3-background-row'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    const activeBackground = [...panel.querySelectorAll('.tle-v3-background-row')]
+      .find(row => row.textContent.includes('active.jpg'));
+    assert.ok(activeBackground);
+    assert.equal(activeBackground.querySelector('input').disabled, true);
+    const skyRow = [...panel.querySelectorAll('.tle-v3-background-row')]
+      .find(row => row.textContent.includes('sky.jpg'));
+    assert.ok(skyRow);
+
+    panel.querySelector('[data-action="add-group"]').click();
+    panel.querySelector('[data-role="group-name"]').value = '风景';
+    panel.querySelector('[data-role="group-keyword"]').value = 'sky';
+    panel.querySelector('[data-role="group-icon"]').value = '✦';
+    panel.querySelector('[data-action="save-group"]').click();
+    const groupData = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
+    const group = groupData.groupsByModule.backgrounds.find(item => item.name === '风景');
+    assert.ok(group);
+    assert.equal(group.keyword, 'sky');
+    assert.equal(group.icon, '✦');
+
+    const skyCheckbox = skyRow.querySelector('input');
+    skyCheckbox.checked = true;
+    skyCheckbox.dispatchEvent(new win.Event('change', { bubbles: true }));
+    const assign = panel.querySelector('[data-role="assign-group"]');
+    assign.value = group.id;
+    panel.querySelector('[data-action="assign"]').click();
+    const saved = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
+    assert.equal(saved.assignments.backgrounds[JSON.stringify(['background', 'sky.jpg'])], group.id);
+
+    panel.querySelector('[data-action="select-group"][data-group-id="' + group.id + '"]').click();
+    assert.equal(panel.querySelectorAll('.tle-v3-background-row').length, 1);
+    const selectedBackground = panel.querySelector('.tle-v3-background-row input');
+    selectedBackground.checked = true;
+    selectedBackground.dispatchEvent(new win.Event('change', { bubbles: true }));
+    panel.querySelector('[data-action="delete"]').click();
+    for (let i = 0; i < 20 && !panel.querySelector('[data-role="status"]').textContent.includes('删除完成'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.deepEqual(deletedBackgrounds, ['sky.jpg']);
+    assert.equal(win.location.href, 'https://tavern.test/');
+
+    panel.querySelector('[data-category="chats"]').click();
+    for (let i = 0; i < 20 && !panel.querySelector('.tle-v3-chat-row'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    const currentRow = [...panel.querySelectorAll('.tle-v3-chat-row')]
+      .find(row => row.textContent.includes('main'));
+    const oldRow = [...panel.querySelectorAll('.tle-v3-chat-row')]
+      .find(row => row.textContent.includes('old'));
+    assert.ok(currentRow);
+    assert.ok(oldRow);
+    assert.equal(currentRow.querySelector('input').disabled, true);
+    const oldCheckbox = oldRow.querySelector('input');
+    oldCheckbox.checked = true;
+    oldCheckbox.dispatchEvent(new win.Event('change', { bubbles: true }));
+    panel.querySelector('[data-action="delete"]').click();
+    for (let i = 0; i < 20 && !panel.querySelector('[data-role="status"]').textContent.includes('删除完成'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.deepEqual(deletedChats, ['old']);
+    assert.deepEqual(chatNames, ['main']);
+    assert.equal(win.location.href, 'https://tavern.test/');
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
