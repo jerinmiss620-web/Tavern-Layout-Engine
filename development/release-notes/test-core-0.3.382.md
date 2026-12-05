@@ -5,11 +5,12 @@
 - Remove the unconditional delayed Tavern page reload after successful UI theme deletion.
 - Refresh the Organizer resource catalog in place after deletion and verify the deleted entry is absent.
 - Preserve the native theme deletion API, active-theme fallback selection and resource-group cleanup.
+- Correct the Test Loader 0.3.8/Core remote-version display: read the startup check result from bounded Loader diagnostics, distinguish checking/failure/not-checked states, and retain the exact status message.
 - Keep the no-reload regression guard attached to the actual Core resource-deletion flow.
 
 ## Verification
 
-- Full repository regression and immutable Test artifact verification are required before this candidate is published.
+- Full repository regression, Test Loader status-parser cases and immutable Test artifact verification are required before this candidate is published.
 - The same immutable candidate must be accepted in both SillyTavern and TauriTavern.
 - Host acceptance must confirm that deleting a UI theme does not reload the Tavern page and that the Organizer list updates correctly.
 
