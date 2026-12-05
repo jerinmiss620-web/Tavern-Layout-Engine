@@ -240,7 +240,7 @@ test('Host Adapter permits the verified root /script.js module and rejects arbit
   const module = await adapter.importHostModule('/script.js');
   assert.equal(module.getCurrentChatId(), 'chat-1');
   assert.deepEqual(imported, ['https://st.test/script.js']);
-  await assert.rejects(adapter.importHostModule('/settings.js'), /仅允许导入酒馆/);
+  assert.throws(() => adapter.importHostModule('/settings.js'), /仅允许导入酒馆/);
   dom.window.close();
 });
 
