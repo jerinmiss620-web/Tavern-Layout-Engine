@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.379",
+      "version": "0.3.380",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -143,6 +143,24 @@
         "service:chat-context"
       ],
       "order": 46
+    },
+    {
+      "id": "session.shortcuts",
+      "version": "1.0.0",
+      "root": "runtime/features/session-shortcuts",
+      "entry": "runtime/features/session-shortcuts/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.sessionShortcuts",
+      "dependencies": [],
+      "name": "自定义快捷入口",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:native-navigation"
+      ],
+      "order": 45
     }
   ]
 }
