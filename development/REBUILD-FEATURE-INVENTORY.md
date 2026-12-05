@@ -21,7 +21,7 @@
 
 | Feature | Current reference | Required behavior to preserve |
 |---|---|---|
-| Session Parent / Page Registry | 1.0.0 | Register session pages; own page lifecycle and navigation; cleanly dispose registrations |
+| Session Parent / Page Registry | Core API v3 `session-pages` service (Core-owned; no standalone feature package) | Preserve `getPage` / `listPages` / `subscribe` through the owner-scoped module view; add `register` / `unregister` / `setVisible`, AbortSignal cleanup, dynamic page mount/unmount, visibility fallback and permission-gated access. A redundant parent shim is intentionally not recreated. |
 | Session Companion / 配套侠 | 1.0.9 | Per-character plans, default plan, character-specific preset-entry selection, world-info selections, safe restore around shared presets, only apply on real character changes |
 | Session Floor / 楼层侠 | Stable API v2 1.0.11 → rebuild API v3 1.0.0 (12/12 tests; 88,312-byte isolated build) | Jump, hide, restore, range parsing, keep latest X visible, optional auto-hide after AI completion, reconcile after native message deletion, no loss of older hide/restore controls |
 | Session Mask / 伪装侠 | 1.0.6 | Reversible display-layer replacement for names, avatar and whole/partial message content; precise/regex scopes; multiple local schemes; auto-restore on chat switch/native edits; never mutate original chat data |
@@ -206,7 +206,7 @@ The current Organizer parent declares direct dependencies on `organizer.resource
 
 ## 6. Next rebuild tasks
 
-1. Port the remaining feature packages individually: Session Parent, Session Companion, Session Mask, Session Shortcuts, Organizer Resources, Organizer Content, Gallery Home, Chat Fade and Scroll Bottom.
+1. Port the remaining feature packages individually: Session Companion, Session Mask, Session Shortcuts, Organizer Resources, Organizer Content, Gallery Home, Chat Fade and Scroll Bottom.
 2. Keep each feature package independent, permission-gated and free of feature-to-feature private dependencies; add isolated tests and a package build for every port.
 3. Complete browser-level acceptance against real ST and TT hosts, including mobile TT constraints and lifecycle cleanup.
 4. Verify the remote package manifest, per-package last-known-good and rollback behavior after feature parity is complete.
