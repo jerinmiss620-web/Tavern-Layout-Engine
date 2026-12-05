@@ -185,7 +185,11 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
 
     panel.querySelector('[data-action="select-group"][data-group-id="' + group.id + '"]').click();
     assert.equal(panel.querySelectorAll('.tle-v3-background-row').length, 1);
-    const selectedBackground = panel.querySelector('.tle-v3-background-row input');
+    panel.querySelector('[data-action="select-group"][data-group-id="all"]').click();
+    const skyForDelete = [...panel.querySelectorAll('.tle-v3-background-row')]
+      .find(row => row.textContent.includes('sky.jpg'));
+    assert.ok(skyForDelete);
+    const selectedBackground = skyForDelete.querySelector('input');
     selectedBackground.checked = true;
     selectedBackground.dispatchEvent(new win.Event('change', { bubbles: true }));
     panel.querySelector('[data-action="delete"]').click();
@@ -193,6 +197,11 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
     assert.deepEqual(deletedBackgrounds, ['sky.jpg']);
+    assert.equal(panel.querySelectorAll('.tle-v3-background-row').length, 1,
+      'The resource list must refresh after a successful background deletion.');
+    assert.match(panel.querySelector('.tle-v3-background-row').textContent, /active\\.jpg/);
+    assert.equal([...panel.querySelectorAll('.tle-v3-background-row')]
+      .some(row => row.textContent.includes('sky.jpg')), false);
     assert.equal(win.location.href, 'https://tavern.test/');
 
     panel.querySelector('[data-category="chats"]').click();
@@ -215,6 +224,11 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     }
     assert.deepEqual(deletedChats, ['old']);
     assert.deepEqual(chatNames, ['main']);
+    assert.equal(panel.querySelectorAll('.tle-v3-chat-row').length, 1,
+      'The chat list must refresh after a successful chat-file deletion.');
+    assert.match(panel.querySelector('.tle-v3-chat-row').textContent, /main/);
+    assert.equal([...panel.querySelectorAll('.tle-v3-chat-row')]
+      .some(row => row.textContent.includes('old')), false);
     assert.equal(win.location.href, 'https://tavern.test/');
   } finally {
     await core.destroy();
