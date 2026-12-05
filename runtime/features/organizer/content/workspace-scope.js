@@ -1,11 +1,11 @@
 function fileStem(value) {
-  return String(value || '').replace(/\\.jsonl$/i, '');
+  return String(value || '').replace(/\.jsonl$/i, '');
 }
 
 function ownerMatches(resource, entry) {
   const owner = String(resource.characterId ?? resource.owner ?? '');
   const avatar = String(entry.avatar || '');
-  const avatarStem = avatar.replace(/\\.[^.]+$/, '');
+  const avatarStem = avatar.replace(/\.[^.]+$/, '');
   const characterName = String(entry.characterName || '');
   return Boolean(owner && [characterName, avatar, avatarStem].filter(Boolean).includes(owner));
 }
