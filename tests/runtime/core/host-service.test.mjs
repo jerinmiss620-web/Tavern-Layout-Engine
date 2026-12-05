@@ -311,3 +311,51 @@ test('Organizer native script import is module-scoped and path-allowlisted', asy
   otherController.abort();
   dom.window.close();
 });
+
+
+test('Chat Fade receives only its two legacy preferences and bounded CSS/resize capabilities', () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+    url: 'https://st.test/',
+    pretendToBeVisual: true,
+  });
+  class ResizeObserverStub {
+    observe() {}
+    disconnect() {}
+  }
+  Object.defineProperty(dom.window, 'ResizeObserver', { configurable: true, value: ResizeObserverStub });
+  Object.defineProperty(dom.window, 'CSS', {
+    configurable: true,
+    value: { supports: (property, value) => property === 'mask-image' && value.includes('linear-gradient') },
+  });
+  const state = makeContext();
+  dom.window.SillyTavern = { getContext: () => state.context };
+  dom.window.fetch = async () => ({ ok: true });
+  dom.window.localStorage.setItem('tle.chatFade.enabled', 'true');
+  dom.window.localStorage.setItem('tle.chatFade.bottomPadding', 'false');
+
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  const service = createHostService(adapter);
+  const controller = new dom.window.AbortController();
+  const fade = service.createModuleView({ id: 'chat.fade', signal: controller.signal });
+
+  assert.equal(fade.getLegacyStorageItem('tle.chatFade.enabled'), 'true');
+  assert.equal(fade.getLegacyStorageItem('tle.chatFade.bottomPadding'), 'false');
+  fade.setLegacyStorageItem('tle.chatFade.bottomPadding', 'true');
+  assert.equal(dom.window.localStorage.getItem('tle.chatFade.bottomPadding'), 'true');
+  assert.equal(fade.hostWindow.ResizeObserver, ResizeObserverStub);
+  assert.equal(fade.hostWindow.CSS.supports('mask-image', 'linear-gradient(to bottom, transparent, black)'), true);
+  assert.equal(fade.hostWindow.localStorage, undefined);
+  assert.equal(fade.hostWindow.SillyTavern, undefined);
+  assert.throws(() => fade.getLegacyStorageItem('tle.maskHero.enabled'), /无权读取/);
+  assert.throws(() => fade.setLegacyStorageItem('unrelated.user.key', 'x'), /无权写入/);
+
+  const otherController = new dom.window.AbortController();
+  const other = service.createModuleView({ id: 'organizer', signal: otherController.signal });
+  assert.throws(() => other.getLegacyStorageItem('tle.chatFade.enabled'), /无权读取/);
+  assert.throws(() => other.setLegacyStorageItem('tle.chatFade.enabled', 'false'), /无权写入/);
+
+  controller.abort();
+  otherController.abort();
+  assert.throws(() => fade.getLegacyStorageItem('tle.chatFade.enabled'), /模块服务引用已失效/);
+  dom.window.close();
+});
