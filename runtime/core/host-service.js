@@ -58,6 +58,9 @@ export function createHostService(hostAdapter) {
   const runtimeFlagKeys = Object.freeze({
     'session.companion': new Set(['__TLE_COMPANION_PAGE_STARTUP_V1__']),
   });
+  const legacySessionStorageKeys = Object.freeze({
+    organizer: new Set(['tle.organizer.content.resume.v1']),
+  });
 
   const methods = Object.freeze({
     getInfo: (...args) => hostAdapter.getInfo(...args),
@@ -111,14 +114,25 @@ export function createHostService(hostAdapter) {
       let destroyed = false;
       let legacyAssetDbPromise = null;
       let legacyAssetDb = null;
+      let organizerConfigDbPromise = null;
+      let organizerConfigDb = null;
+      const ORGANIZER_CONFIG_DB = 'global-batch-replace';
+      const ORGANIZER_CONFIG_STORE = 'config';
+      const ORGANIZER_CONFIG_KEY = /^gbr:[A-Za-z0-9._-]{1,128}:batch-config$/;
       const closeLegacyAssetDb = () => {
         try { legacyAssetDb?.close(); } catch {}
         legacyAssetDb = null;
         legacyAssetDbPromise = null;
       };
+      const closeOrganizerConfigDb = () => {
+        try { organizerConfigDb?.close(); } catch {}
+        organizerConfigDb = null;
+        organizerConfigDbPromise = null;
+      };
       const onAbort = () => {
         destroyed = true;
         closeLegacyAssetDb();
+        closeOrganizerConfigDb();
       };
       const assertActive = () => {
         if (destroyed || signal.aborted) throw fail('模块服务引用已失效：' + ownerId);
@@ -228,6 +242,225 @@ export function createHostService(hostAdapter) {
           });
         },
       });
+      function requireOrganizerContent() {
+        assertActive();
+        if (ownerId !== 'organizer') throw fail('此模块无权访问 Organizer 内容工具能力。');
+      }
+      function validateOrganizerConfigKey(key) {
+        const value = String(key || '');
+        if (!ORGANIZER_CONFIG_KEY.test(value)) throw fail('Organizer 内容规则存储键无效。');
+        return value;
+      }
+      function openOrganizerConfigDb() {
+        requireOrganizerContent();
+        if (organizerConfigDb) return Promise.resolve(organizerConfigDb);
+        if (!rawWindow.indexedDB || typeof rawWindow.indexedDB.open !== 'function') return Promise.resolve(null);
+        if (!organizerConfigDbPromise) {
+          organizerConfigDbPromise = new Promise((resolve, reject) => {
+            let request;
+            try { request = rawWindow.indexedDB.open(ORGANIZER_CONFIG_DB, 1); }
+            catch (error) { reject(error); return; }
+            request.onupgradeneeded = () => {
+              const db = request.result;
+              if (!db.objectStoreNames.contains(ORGANIZER_CONFIG_STORE)) {
+                db.createObjectStore(ORGANIZER_CONFIG_STORE);
+              }
+            };
+            request.onerror = () => reject(request.error || fail('Organizer 内容规则库打开失败。'));
+            request.onblocked = () => reject(fail('Organizer 内容规则库被其他酒馆窗口占用。'));
+            request.onsuccess = () => {
+              const db = request.result;
+              if (destroyed || signal.aborted) {
+                try { db.close(); } catch {}
+                reject(fail('模块服务引用已失效：' + ownerId));
+                return;
+              }
+              organizerConfigDb = db;
+              db.onversionchange = () => {
+                try { db.close(); } catch {}
+                if (organizerConfigDb === db) {
+                  organizerConfigDb = null;
+                  organizerConfigDbPromise = null;
+                }
+              };
+              resolve(db);
+            };
+          }).catch(error => {
+            organizerConfigDbPromise = null;
+            throw error;
+          });
+        }
+        return organizerConfigDbPromise;
+      }
+      const organizerContentConfigStore = Object.freeze({
+        async get(key) {
+          requireOrganizerContent();
+          const storageKey = validateOrganizerConfigKey(key);
+          const db = await openOrganizerConfigDb();
+          assertActive();
+          if (db) {
+            const stored = await new Promise((resolve, reject) => {
+              let transaction, request, result;
+              try {
+                transaction = db.transaction(ORGANIZER_CONFIG_STORE, 'readonly');
+                request = transaction.objectStore(ORGANIZER_CONFIG_STORE).get(storageKey);
+                request.onsuccess = () => { result = request.result; };
+                request.onerror = () => reject(request.error || fail('Organizer 内容规则读取失败。'));
+                transaction.oncomplete = () => resolve(result);
+                transaction.onabort = () => reject(transaction.error || fail('Organizer 内容规则读取事务中断。'));
+                transaction.onerror = () => {};
+              } catch (error) { reject(error); }
+            });
+            if (stored !== undefined) return stored;
+          }
+          let raw = null;
+          try { raw = rawWindow.localStorage?.getItem(storageKey) ?? null; }
+          catch (error) { if (!db) throw error; }
+          return raw ? JSON.parse(raw) : null;
+        },
+        async set(key, value) {
+          requireOrganizerContent();
+          const storageKey = validateOrganizerConfigKey(key);
+          const copy = structuredClone(value);
+          const db = await openOrganizerConfigDb();
+          assertActive();
+          if (!db) {
+            if (!rawWindow.localStorage || typeof rawWindow.localStorage.setItem !== 'function') {
+              throw fail('当前宿主没有可用的 Organizer 内容规则存储。');
+            }
+            rawWindow.localStorage.setItem(storageKey, JSON.stringify(copy));
+            return true;
+          }
+          await new Promise((resolve, reject) => {
+            let transaction, request;
+            try {
+              transaction = db.transaction(ORGANIZER_CONFIG_STORE, 'readwrite');
+              request = transaction.objectStore(ORGANIZER_CONFIG_STORE).put(copy, storageKey);
+              request.onerror = () => reject(request.error || fail('Organizer 内容规则写入失败。'));
+              transaction.oncomplete = resolve;
+              transaction.onabort = () => reject(transaction.error || fail('Organizer 内容规则写入事务中断。'));
+              transaction.onerror = () => {};
+            } catch (error) { reject(error); }
+          });
+          assertActive();
+          return true;
+        },
+        close() {
+          requireOrganizerContent();
+          closeOrganizerConfigDb();
+          return true;
+        },
+      });
+      function createOrganizerContentRuntime() {
+        requireOrganizerContent();
+        const info = hostAdapter.getInfo();
+        const base = {
+          kind: info?.id,
+          fetch: (path, init) => hostAdapter.fetch(path, init),
+          fetchAsset: (path, init) => {
+            if (typeof hostAdapter.fetchResourceAsset !== 'function') {
+              const error = fail('当前宿主不支持受限资源图片读取。');
+              error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+              error.capability = 'resource:asset-read';
+              throw error;
+            }
+            return hostAdapter.fetchResourceAsset(path, init);
+          },
+        };
+        if (info?.id === 'st') return Object.freeze(base);
+        if (info?.id !== 'tt') {
+          const error = fail('无法确认当前宿主类型，内容工具已停止。');
+          error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+          error.capability = 'organizer:content-runtime';
+          throw error;
+        }
+        const tt = rawWindow.__TAURITAVERN__;
+        const hostKind = rawWindow.__TAURITAVERN_HOST__?.kind;
+        if (!tt || tt.abiVersion !== 2 || !['desktop', 'mobile'].includes(hostKind) ||
+            typeof tt.invoke?.safeInvoke !== 'function') {
+          const error = fail('TT ABI、宿主类型或运行时路径能力尚未验证，内容工具已停止。');
+          error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+          error.capability = 'tt:batch-runtime';
+          throw error;
+        }
+        const rawStore = hostAdapter.getExtensionStore();
+        const validateStoreArgs = args => {
+          if (!args || args.namespace !== 'global-batch-replace') throw fail('Organizer 内容工具只能访问 global-batch-replace 扩展存储命名空间。');
+          if (args.table != null && !['datasets', 'transactions'].includes(String(args.table))) {
+            throw fail('Organizer 内容工具不允许访问该扩展存储表。');
+          }
+          if (args.key != null && !/^[A-Za-z0-9._-]{1,256}$/.test(String(args.key))) {
+            throw fail('Organizer 内容工具存储键无效。');
+          }
+        };
+        const store = Object.freeze({
+          tryGetJson(args) { requireOrganizerContent(); validateStoreArgs(args); return rawStore.tryGetJson(args); },
+          getJson(args) { requireOrganizerContent(); validateStoreArgs(args); return rawStore.getJson(args); },
+          setJson(args) { requireOrganizerContent(); validateStoreArgs(args); return rawStore.setJson(args); },
+          listKeys(args) { requireOrganizerContent(); validateStoreArgs(args); if (args.table !== 'transactions') throw fail('Organizer 内容工具只能列出自己的事务清单。'); return rawStore.listKeys(args); },
+          getBlob(args) { requireOrganizerContent(); validateStoreArgs(args); return rawStore.getBlob(args); },
+          setBlob(args) { requireOrganizerContent(); validateStoreArgs(args); return rawStore.setBlob(args); },
+        });
+        const withLock = (name, task) => {
+          requireOrganizerContent();
+          if (typeof task !== 'function') throw fail('TT 内容写入锁回调无效。');
+          const locks = rawWindow.navigator?.locks;
+          if (typeof locks?.request !== 'function') return task();
+          return locks.request(String(name), { ifAvailable: true }, lock => {
+            if (!lock) throw fail('其他窗口正在执行批量操作。');
+            return task();
+          });
+        };
+        return Object.freeze({
+          ...base,
+          tt: Object.freeze({
+            abiVersion: tt.abiVersion,
+            ready: tt.ready,
+            hostKind,
+            store,
+            getRuntimePaths: () => tt.invoke.safeInvoke('get_runtime_paths'),
+            withLock,
+          }),
+        });
+      }
+      function createOrganizerContentContext() {
+        requireOrganizerContent();
+        const context = typeof hostAdapter.getContext === 'function' ? hostAdapter.getContext() : null;
+        const account = context?.accountStorage;
+        const accountStorage = account ? Object.freeze({
+          getItem(key) {
+            requireOrganizerContent();
+            if (String(key || '') !== 'global-batch-replace-browser-key') throw fail('Organizer 内容工具无权访问该账号存储键。');
+            return typeof account.getItem === 'function' ? account.getItem.call(account, key) : null;
+          },
+          setItem(key, value) {
+            requireOrganizerContent();
+            if (String(key || '') !== 'global-batch-replace-browser-key') throw fail('Organizer 内容工具无权访问该账号存储键。');
+            if (typeof account.setItem !== 'function') throw fail('酒馆账号存储不支持写入。');
+            return account.setItem.call(account, key, String(value));
+          },
+        }) : null;
+        return Object.freeze({
+          accountStorage,
+          getRequestHeaders: () => hostAdapter.getRequestHeaders(),
+          isGenerating: Boolean(hostAdapter.isGenerating?.()),
+          streamingProcessor: Boolean(context?.streamingProcessor),
+        });
+      }
+      function importOrganizerContentHostModule(path) {
+        requireOrganizerContent();
+        if (String(path || '') !== '/scripts/utils.js') throw fail('Organizer 内容工具只能导入已登记的下载工具。');
+        if (typeof hostAdapter.importHostModule !== 'function') throw fail('当前宿主不支持原生下载工具。');
+        return hostAdapter.importHostModule('/scripts/utils.js');
+      }
+      function reloadAfterOrganizerContentWrite(delay = 1800) {
+        requireOrganizerContent();
+        const milliseconds = Math.max(0, Math.min(5000, Number(delay) || 0));
+        if (typeof rawWindow.location?.reload !== 'function') throw fail('当前宿主不支持写入后的页面刷新。');
+        return rawWindow.setTimeout(() => {
+          try { rawWindow.location.reload(); } catch (error) { methods.notify('error', error?.message || error, '整理侠内容工具'); }
+        }, milliseconds);
+      }
       const view = {
         hostDocument: hostAdapter.hostDocument,
         hostWindow,
@@ -261,6 +494,40 @@ export function createHostService(hostAdapter) {
             },
           });
           return Object.freeze(view);
+        },
+        getOrganizerContentContext() {
+          return createOrganizerContentContext();
+        },
+        getOrganizerContentRuntime() {
+          return createOrganizerContentRuntime();
+        },
+        getOrganizerContentConfigStore() {
+          requireOrganizerContent();
+          return organizerContentConfigStore;
+        },
+        getLegacySessionStorageItem(key) {
+          assertActive();
+          if (!legacySessionStorageKeys[ownerId]?.has(String(key || ''))) throw fail('此模块无权读取该会话存储键。');
+          return rawWindow.sessionStorage?.getItem(String(key)) ?? null;
+        },
+        setLegacySessionStorageItem(key, value) {
+          assertActive();
+          if (!legacySessionStorageKeys[ownerId]?.has(String(key || ''))) throw fail('此模块无权写入该会话存储键。');
+          if (!rawWindow.sessionStorage || typeof rawWindow.sessionStorage.setItem !== 'function') throw fail('宿主会话存储不可用。');
+          rawWindow.sessionStorage.setItem(String(key), String(value));
+          return true;
+        },
+        removeLegacySessionStorageItem(key) {
+          assertActive();
+          if (!legacySessionStorageKeys[ownerId]?.has(String(key || ''))) throw fail('此模块无权删除该会话存储键。');
+          rawWindow.sessionStorage?.removeItem(String(key));
+          return true;
+        },
+        importOrganizerContentHostModule(path) {
+          return importOrganizerContentHostModule(path);
+        },
+        reloadAfterContentWrite(delay) {
+          return reloadAfterOrganizerContentWrite(delay);
         },
         getLegacyStorageItem(key) {
           assertActive();
