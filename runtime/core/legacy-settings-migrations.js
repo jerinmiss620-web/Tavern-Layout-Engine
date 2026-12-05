@@ -1,6 +1,6 @@
 const MODULE_SETTINGS_PREFIX = 'tle.module.';
 const V3_SETTINGS_PREFIX = 'tle.v3.module.';
-const MODULE_KEY_PATTERN = /^tle\\.module\\.([a-z][a-z0-9]*(?:[.-][a-z0-9]+)*)\\.settings\\.v([1-9]\\d*)\\.([A-Za-z0-9._-]{1,128})$/;
+const MODULE_KEY_PATTERN = /^tle\.module\.([a-z][a-z0-9]*(?:[.-][a-z0-9]+)*)\.settings\.v([1-9]\d*)\.([A-Za-z0-9._-]{1,128})$/;
 
 const LEGACY_MAPPINGS = Object.freeze([
   {
