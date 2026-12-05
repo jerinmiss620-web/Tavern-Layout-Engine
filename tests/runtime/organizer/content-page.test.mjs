@@ -83,7 +83,7 @@ test('Organizer content runtime remains unavailable to other modules and TT clie
       settings: JSON.stringify({ power_user: { personas: {} }, world_names: [] }),
       world_names: [],
     },
-    '/api/characters/all': [],
+    '/api/characters/all': [{ avatar: 'alice.png' }],
     '/api/groups/all': [],
   };
   dom.window.fetch = async (url, init = {}) => {
@@ -105,11 +105,28 @@ test('Organizer content runtime remains unavailable to other modules and TT clie
     async getBlob(args) { storeCalls.push(['getBlob', args]); return new Blob(); },
     async setBlob(args) { storeCalls.push(['setBlob', args]); return true; },
   };
+  const invokeCalls = [];
   dom.window.__TAURITAVERN__ = {
     abiVersion: 2,
     ready: Promise.resolve(true),
     api: { extension: { store } },
-    invoke: { safeInvoke: async name => name === 'list_recent_chat_summaries' ? [] : ({ name }) },
+    invoke: {
+      safeInvoke: async (name, args) => {
+        invokeCalls.push({ name, args });
+        if (name === 'list_recent_chat_summaries') {
+          return [{
+            character_name: 'alice',
+            file_name: 'session.jsonl',
+            file_size: 4096,
+            message_count: 12,
+            preview: 'A real TT summary DTO fixture',
+            date: 1796486400,
+            chat_id: 'chat-alice-session',
+          }];
+        }
+        throw new Error('Unexpected TT invoke: ' + name);
+      },
+    },
   };
   dom.window.__TAURITAVERN_HOST__ = { kind: 'mobile' };
 
@@ -124,7 +141,8 @@ test('Organizer content runtime remains unavailable to other modules and TT clie
   assert.equal(runtime.tt.hostKind, 'mobile');
   assert.equal(typeof runtime.tt.store.tryGetJson, 'function');
   assert.equal(typeof runtime.tt.invoke.safeInvoke, 'function');
-  assert.throws(() => runtime.tt.invoke.safeInvoke('delete_arbitrary_file'), /不允许调用 TT 命令/);
+  assert.throws(() => runtime.tt.invoke.safeInvoke('delete_arbitrary_file'), /不允许在当前 TT 宿主调用该命令/);
+  assert.throws(() => runtime.tt.invoke.safeInvoke('get_runtime_paths'), /不允许在当前 TT 宿主调用该命令/);
   await runtime.fetchAsset('/User%20Avatars/persona.png');
   assert.equal(requests[0].url, 'https://tt.test/User%20Avatars/persona.png');
 
@@ -136,7 +154,20 @@ test('Organizer content runtime remains unavailable to other modules and TT clie
   assert.equal(storeCalls[1][1].key, 'dataset');
   const inventory = await client.call('inventory');
   assert.equal(inventory.host, 'tt');
-  assert.deepEqual(inventory.resources, []);
+  const chatResource = inventory.resources.find(resource => resource.adapter === 'chat' && !resource.group);
+  assert.deepEqual(chatResource, {
+    id: 'tt:chat:alice:session',
+    adapter: 'chat',
+    characterId: 'alice',
+    fileName: 'session',
+    characterOwner: 'tt:character:alice.png',
+    relative: '聊天 · alice/session.jsonl',
+    label: '聊天 · alice/session.jsonl',
+  });
+  assert.deepEqual(invokeCalls, [{
+    name: 'list_recent_chat_summaries',
+    args: { include_metadata: false, max_entries: 10001, pinned: [] },
+  }]);
   const apiRequests = requests.filter(request => request.url.startsWith('/api/'));
   assert.deepEqual(apiRequests.map(request => request.url), [
     '/api/settings/get', '/api/characters/all', '/api/groups/all',
