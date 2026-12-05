@@ -36,7 +36,7 @@ function cleanGroupList(value) {
 function emptyGroups() {
   const groupsByModule = Object.create(null);
   const assignments = Object.create(null);
-  for (const item of CATALOG_MODULES) {
+  for (const item of GROUP_MODULES) {
     groupsByModule[item.id] = [];
     assignments[item.id] = Object.create(null);
   }
@@ -45,7 +45,7 @@ function emptyGroups() {
 function normalizeGroups(raw) {
   const result = emptyGroups();
   if (!raw || raw.schema !== 2 || !raw.groupsByModule || typeof raw.groupsByModule !== 'object') return result;
-  for (const item of CATALOG_MODULES) {
+  for (const item of GROUP_MODULES) {
     const groups = cleanGroupList(raw.groupsByModule[item.id]);
     const ids = new Set();
     const names = new Set();
@@ -351,7 +351,7 @@ export function createResourceCatalogService(options = {}) {
       const legacyAssignments = legacy.assignments && typeof legacy.assignments === 'object' ? legacy.assignments : {};
       const migrated = emptyGroups();
       const used = new Set();
-      for (const item of CATALOG_MODULES) {
+      for (const item of GROUP_MODULES) {
         const map = legacyAssignments[item.id] && typeof legacyAssignments[item.id] === 'object'
           ? { ...legacyAssignments[item.id] } : Object.create(null);
         const assigned = new Set(Object.values(map).filter(value => typeof value === 'string' && value));
@@ -401,7 +401,7 @@ export function createResourceCatalogService(options = {}) {
     return next;
   }
   function groupSummary(data) {
-    return CATALOG_MODULES.map(item => {
+    return GROUP_MODULES.map(item => {
       const groups = groupsFor(data, item.id);
       const assignments = data?.assignments?.[item.id] || {};
       return Object.freeze({
