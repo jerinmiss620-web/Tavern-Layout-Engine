@@ -1,6 +1,6 @@
 # TLE Rebuild — Persistent Storage Inventory
 
-**Branch:** `rebuild/tle-runtime-20261205`  
+**Branch:** `rebuild/tle-runtime-20261206`  
 **Source baseline:** `main@86bb2e7eb44c7ca47a993ff76bd72853dce159fa`  
 **Audited references:** Stable Core `0.3.369`, Stable API v2 module sources, Stable Loader `0.3.9`, Permanent Bootstrap `1.0.6`, and the TT batch-backup adapter.  
 **Status:** Static source inventory completed. Sixteen Core v3 migration definitions are registered (15 owner-specific preference groups plus the generic old module-settings namespace migration); plans are read-only and no user data has been migrated, overwritten or deleted.
