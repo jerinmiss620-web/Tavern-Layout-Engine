@@ -204,7 +204,7 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
     },
     importHostModule(path) {
       const source = String(path || '');
-      const allowed = new Set(['/script.js', '/scripts/backgrounds.js', '/scripts/utils.js']);
+      const allowed = new Set(['/script.js', '/scripts/backgrounds.js', '/scripts/utils.js', '/scripts/world-info.js']);
       if (!allowed.has(source)) {
         const error = new Error('[TLE Host Adapter ' + id + '] 仅允许导入酒馆已登记的宿主模块：' + source);
         error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
@@ -315,6 +315,26 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
         remove.call(source, type, handler);
         return true;
       };
+    },
+    emitEvent(eventKey, ...args) {
+      const key = String(eventKey || '');
+      if (!['CHAT_RENAMED', 'CHAT_DELETED'].includes(key)) {
+        const error = new Error('[TLE Host Adapter ' + id + '] 不允许发布宿主事件：' + key);
+        error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+        error.capability = 'event:emit:' + key;
+        throw error;
+      }
+      const context = adapter.getContext();
+      const source = context.eventSource;
+      const types = context.eventTypes || context.event_types;
+      const type = types?.[key];
+      if (!source || typeof source.emit !== 'function' || typeof type !== 'string' || !type) {
+        const error = new Error('[TLE Host Adapter ' + id + '] 当前宿主不支持发布事件：' + key);
+        error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+        error.capability = 'event:emit:' + key;
+        throw error;
+      }
+      return source.emit(type, ...args);
     },
     getInfo() {
       return Object.freeze({
