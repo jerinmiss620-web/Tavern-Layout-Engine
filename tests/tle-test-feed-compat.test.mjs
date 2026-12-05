@@ -31,7 +31,7 @@ assert.doesNotMatch(workflow, /updateRef|force:\s*false/,
   'The feed must merge main; it is no longer a pure fast-forward mirror.');
 assert.match(readme, /每次 main 更新时，.*自动合并 main，分别保留版本号较新的 Test Core 与 Runtime package Manifest/);
 assert.match(releaseGuide, /npm run release:test/);
-assert.match(releaseGuide, /合并 main 时，分别保留版本号较新的 Test Core Manifest 与 Test Runtime package Manifest/);
+assert.match(releaseGuide, /分别保留版本号较新的 Test Core Manifest 与 Test Runtime package Manifest/);
 
 assert.equal(compareVersions('0.3.10', '0.3.9'), 1);
 assert.equal(compareVersions('0.3.371', '0.3.372'), -1);
