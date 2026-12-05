@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
 export const COMPAT_BRANCH = 'integration/phase-3.6.3-scroll-bottom-20261130';
-const VERSION_RE = /^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$/;
+const VERSION_RE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
 const REPO_RAW = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
 export const RUNTIME_PACKAGE_FEED_PATH = 'channels/test-runtime-packages.json';
 
@@ -74,7 +74,7 @@ export function validateRuntimePackageManifest(manifest, label = 'Test Runtime p
       new Set(item.permissions).size === item.permissions.length, label + ': permissions ' + id);
     assert.ok(!item.dependencies || (Array.isArray(item.dependencies) && item.dependencies.length === 0),
       label + ': feature packages cannot depend on other packages ' + id);
-    assert.match(String(item.global_name || ''), /^TLEPackages(?:\\.[A-Za-z][A-Za-z0-9]*)+$/,
+    assert.match(String(item.global_name || ''), /^TLEPackages(?:\.[A-Za-z][A-Za-z0-9]*)+$/,
       label + ': global name ' + id);
     assert.match(commit, /^[a-f0-9]{40}$/, label + ': source commit ' + id);
     assert.ok(sourcePath.startsWith('runtime/packages/' + id + '/v' + version + '/') &&
