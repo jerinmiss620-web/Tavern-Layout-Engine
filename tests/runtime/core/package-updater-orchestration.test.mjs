@@ -65,7 +65,7 @@ function makeHarness(indexedDB, options = {}) {
     },
   });
   core.setPackageUpdater(updater);
-  return { dom, win, core, sources };
+  return { dom, win, core, sources, options };
 }
 
 function addSource(harness, record, source) {
@@ -91,10 +91,8 @@ test('one package failure rolls back only that package while unrelated packages 
   const betaV2 = makeRecord('beta', '2.0.0', betaV2Source);
   addSource(harness, alphaV2, alphaV2Source);
   addSource(harness, betaV2, betaV2Source);
-  harness.updater && (harness.updater.failInitRecords = new Set());
   // Inject startup failure only for alpha v2 without affecting beta v2.
-  const originalExecute = harness.updater;
-  assert.ok(originalExecute);
+  harness.options.failInitRecords = new Set(['alpha@2.0.0']);
   const failed = await harness.core.updatePackages(makeManifest([alphaV2, betaV2], '2.0.0'));
   assert.deepEqual(failed.failed.map(item => item.id), ['alpha']);
   assert.deepEqual(failed.updated.map(item => item.id), ['beta']);
@@ -135,8 +133,9 @@ test('enabling a disabled package with a broken new version rolls back to its pr
   assert.equal(harness.core.getStatus('demo').status, 'inactive');
 
   // Swap the test package factory so only v2 fails when the disabled package is enabled.
-  const originalRegister = harness.core.getStatus('demo');
-  assert.equal(originalRegister.enabled, false);
+  const current = harness.core.getStatus('demo');
+  assert.equal(current.enabled, false);
+  harness.options.failInitRecords = new Set(['demo@2.0.0']);
   const enabled = harness.core.setPackageEnabled('demo', true);
   await assert.rejects(enabled, /simulated package startup failure/);
   assert.equal(harness.core.getStatus('demo').version, '1.0.0');
