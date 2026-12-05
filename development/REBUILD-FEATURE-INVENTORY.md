@@ -40,6 +40,8 @@
 | Content tools | Organizer Content 1.0.0 | Content search/replace page, scan/preview, scoped operations, explicit busy/dispose lifecycle |
 | Workspace | Rebuild candidate `organizer@1.0.0` | Three-pane responsive Resource Workspace implemented for UI themes, backgrounds and character chat files; category groups, bulk assignment, schema-v2 backup import/export, search and protected deletion. Content tools are implemented as an internal page of the same exclusive Organizer surface and have source/CI coverage |
 | Deletion semantics | Test candidate source audit | No generic page reload; revalidate, call the matching host adapter, confirm result, refresh catalog, report skipped/failed/successful separately |
+ 
+**Organizer remediation status · 2026-12-06:** The Core API v3 workspace currently exposes UI themes, backgrounds and character chat files. It has background grouping and multi-select deletion, plus multi-file chat deletion with current-chat protection. The legacy categories (character cards, World Info, presets, reasoning formats and User identity) are still parity work, not completed features. Background rows currently have no image thumbnails. Do not mark Organizer parity complete from the existing package build/tests alone; real ST/TT acceptance is still blocked until Core v3 is wired into the actual Core entry.
 
 ### 2.3 Navigation, Information Station and Core panel
 
