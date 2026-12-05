@@ -1,23 +1,23 @@
-# Durable development checkpoints · 2026-12-04
+# Durable development checkpoints · 2026-12-06
 
-## Current checkpoint · PR #119 Core build candidate guard
+## Current checkpoint · Test Core v0.3.382 remote-verified; awaiting ST/TT acceptance
 
-- Active task: finish the remaining Organizer Resources separation.
-- Current branch: `fix/core-build-active-test-candidate-20261204`; base main commit: `6ab45412c92ecdcadafc219661a3f8f16a5202f1`.
-- PR #116 merged: `organizer.resources@1.1.0` owns group persistence, v1→v2 migration, TLE backup validation/export and diagnostics. Core delegates group operations to the module API.
-- PR #117 merged: normal main development can advance beyond the immutable Test artifact while runtime regression and Stable-equivalence checks continue.
-- Post-merge main CI found one remaining strict comparison in `tests/tle-core-build.test.mjs`; PR #119 aligns that test with the same explicit candidate-verification rule.
-- `TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE=1` remains strict. `npm test -- --candidate` and `release:test` now propagate the flag, so candidate releases still verify exact assembled bytes.
-- Test Core `0.3.372`, Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.8` and Bootstrap `1.0.6` remain unchanged.
-- **Unique next step:** pass PR #119 CI and merge it. Then start the three-pane Organizer workspace extraction.
-
-The machine-readable active task record is `development/WORK-STATE.json`. It is authoritative for the current branch, SHA, CI, completed work, pending work and the unique next step.
+- Active task: TLE Runtime Rebuild and Test Core v0.3.382 host acceptance.
+- Active branch: `rebuild/tle-runtime-20261206`; current main ancestry: `6aa932fb734e074b5b45e7648f2c19315a38a7e1`; original rebuild baseline: `86bb2e7eb44c7ca47a993ff76bd72853dce159fa`.
+- Test Core `0.3.382` is published to the Test Loader `0.3.8` compatibility feed. Immutable artifact commit: `37e0dccc99cffe87af08895e0453676bc3d9fc3e`; SHA-256: `3123c1fc7bf8ac13945fff27aebd30a102ecfbe6da780f94255d99fb59792606`; UTF-8 size: `1,023,796` bytes.
+- Theme deletion no longer schedules a Tavern page reload; the Organizer resource catalog refreshes in place. The no-reload fix is in the remotely verified Test Core 0.3.382 artifact.
+- Test Loader remote-version presentation now reads the startup status diagnostic; the new Core shows the available remote version and the bounded status message instead of treating an empty manual candidate as proof that no remote check occurred.
+- Full npm test, local Test feed verification, compatibility-feed synchronization, remote SHA-256/byte-length verification and Loader compatibility passed in GitHub Actions run [47583154974](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47583154974).
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, both Stable module manifests, release plan and Permanent Bootstrap 1.0.6 JS/installer blobs are byte-identical to `main`. No Stable or Bootstrap pointer was changed.
+- **Not complete:** no real ST/TT host acceptance has been recorded. The user must update both hosts to the same Test Core 0.3.382 candidate and verify theme deletion without a page reload.
+- **Architecture blocker:** Test Core 0.3.382 still starts the legacy Module Kernel/Module Loader API v2. The ten v3 packages are staged in the Test Runtime feed but the active Core does not consume them. The full rebuild is not release-ready.
+- The machine-readable active task record is `development/WORK-STATE.json`; architecture blockers and release evidence are in `development/REBUILD-STATE.json`. Both must stay on the same branch and be committed together.
 
 ## Required workflow
 
 - Work only on a named feature branch created from the current `main`; never write checkpoints to `main`.
 - Finish and commit one meaningful source/test unit at a time.
-- After each meaningful unit, run `npm test` or the focused test, then save a checkpoint. The checkpoint command commits only the state file and pushes immediately.
+- After each meaningful unit, run `npm test` or the focused test, then save a checkpoint. `work-checkpoint.mjs` commits `WORK-STATE.json` and the `latest_checkpoint` mirror in `REBUILD-STATE.json` atomically, then pushes immediately.
 - Use `npm run checkpoint -- resume` before continuing after a context switch. It verifies the exact branch and Git ancestry; it refuses to guess when the branch or commit history differs.
 - If the checkpoint commit was created locally but the network push failed, use `npm run checkpoint -- push`. Do not discard the local commit.
 - A new task cannot silently overwrite an unfinished checkpoint. Pass `--replace` only after deliberately switching tasks.
