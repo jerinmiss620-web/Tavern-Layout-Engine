@@ -12,7 +12,7 @@ export async function createBatchClient(bridge, host, signal = null) {
     if (kind === 'tt') {
         const runtime = host.tt;
         if (!runtime || runtime.abiVersion !== 2 || !['desktop', 'mobile'].includes(runtime.hostKind) ||
-            !runtime.store || typeof runtime.getRuntimePaths !== 'function' || typeof host.fetchAsset !== 'function') {
+            !runtime.store || typeof runtime.invoke?.safeInvoke !== 'function' || typeof host.fetchAsset !== 'function') {
             throw Error('TT ABI v2、宿主类型或扩展存储能力尚未验证；已停止直接写入。');
         }
         const env = {
@@ -20,7 +20,7 @@ export async function createBatchClient(bridge, host, signal = null) {
                 ready: runtime.ready,
                 abiVersion: runtime.abiVersion,
                 api: { extension: { store: runtime.store } },
-                invoke: { safeInvoke: runtime.getRuntimePaths },
+                invoke: { safeInvoke: (...args) => runtime.invoke.safeInvoke(...args) },
             },
             __TAURITAVERN_HOST__: { kind: runtime.hostKind },
         };
