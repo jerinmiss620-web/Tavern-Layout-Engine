@@ -19,7 +19,7 @@ async function buildIife(entry, globalName) {
 const SOURCE = await buildIife('runtime/core/entry.js');
 const HASH = createHash('sha256').update(SOURCE, 'utf8').digest('hex');
 const COMMIT = 'b'.repeat(40);
-const VERSION = '0.3.378';
+const VERSION = '0.3.379';
 const SOURCE_PATH = 'releases/v' + VERSION + '/TLE.js';
 const SOURCE_URL = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + COMMIT + '/' + SOURCE_PATH;
 const SIZE = new TextEncoder().encode(SOURCE).byteLength;
