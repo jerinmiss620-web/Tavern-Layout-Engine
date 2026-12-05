@@ -161,11 +161,22 @@ export function createResourceManagementService(options = {}) {
       chosen.push({ key: String(entry?.key || latest.key), value: name });
     }
 
+    let refreshed = fresh;
     const attempted = [];
     let failed = 0;
     for (const entry of chosen) {
       assertSignal(signal);
       try {
+        // The active background can change while a multi-item deletion is in
+        // progress. Re-read native and chat-locked usage immediately before
+        // each destructive request rather than trusting the initial snapshot.
+        const latestEntries = await listBackgroundsImpl(signal);
+        refreshed = latestEntries;
+        const latest = latestEntries.find(item => item.value === entry.value);
+        if (!latest || latest.active || latest.disabled) {
+          skipped++;
+          continue;
+        }
         const response = await post('/api/backgrounds/delete', { bg: entry.value }, signal);
         if (!response?.ok) throw fail('HTTP ' + String(response?.status ?? '未知'));
         attempted.push(entry);
@@ -175,7 +186,6 @@ export function createResourceManagementService(options = {}) {
       }
     }
 
-    let refreshed = fresh;
     const successfulKeys = [];
     if (attempted.length) {
       try {
@@ -317,9 +327,24 @@ export function createResourceManagementService(options = {}) {
   async function deleteCharacterChatsImpl(entries, signal) {
     assertAlive();
     assertSignal(signal);
-    const chosen = Array.isArray(entries) ? entries : [];
-    if (!chosen.length) return Object.freeze({
+    const selected = Array.isArray(entries) ? entries : [];
+    if (!selected.length) return Object.freeze({
       successfulKeys: Object.freeze([]), failed: Object.freeze([]), skipped: 0,
+      pointerWarnings: Object.freeze([]),
+    });
+    const chosen = [];
+    const unique = new Set();
+    let skipped = 0;
+    for (const entry of selected) {
+      const avatar = String(entry?.avatar || '').trim();
+      const chatName = String(entry?.chatName || '').replace(/\\.jsonl$/i, '');
+      const identity = JSON.stringify([avatar, chatName]);
+      if (!avatar || !chatName || unique.has(identity)) { skipped++; continue; }
+      unique.add(identity);
+      chosen.push(entry);
+    }
+    if (!chosen.length) return Object.freeze({
+      successfulKeys: Object.freeze([]), failed: Object.freeze([]), skipped,
       pointerWarnings: Object.freeze([]),
     });
 
@@ -328,7 +353,6 @@ export function createResourceManagementService(options = {}) {
     const byAvatar = new Map();
     const failures = [];
     const pointerWarnings = [];
-    let skipped = 0;
     const successfulKeys = [];
 
     for (const avatar of new Set(chosen.map(entry => String(entry?.avatar || '').trim()).filter(Boolean))) {
@@ -366,6 +390,11 @@ export function createResourceManagementService(options = {}) {
           await scriptModule.unshallowCharacter(characterId);
           assertSignal(signal);
           if (character?.shallow === true) throw fail('角色聊天信息尚未加载完成，未执行删除。');
+          const activeAfterLoad = currentChatIdentity(scriptModule);
+          if (activeAfterLoad.avatar === avatar && activeAfterLoad.chatName === chatName) {
+            skipped++;
+            continue;
+          }
           const response = await post('/api/chats/delete', {
             chatfile: chatName + '.jsonl', avatar_url: avatar,
           }, signal);
@@ -379,13 +408,18 @@ export function createResourceManagementService(options = {}) {
             try {
               const pointerResponse = await post('/api/characters/merge-attributes', { avatar, chat: nextName }, signal);
               if (!pointerResponse?.ok) throw fail('HTTP ' + String(pointerResponse?.status ?? '未知'));
+              character.chat = nextName;
             } catch (error) {
               if (error?.name === 'AbortError' || signal?.aborted) throw abortedError();
               pointerWarnings.push(String(character?.name || avatar) + '：' + (error?.message || error));
             }
-            character.chat = nextName;
           }
         } else if (typeof scriptModule?.deleteCharacterChatByName === 'function') {
+          const activeBeforeFallback = currentChatIdentity(scriptModule);
+          if (activeBeforeFallback.avatar === avatar && activeBeforeFallback.chatName === chatName) {
+            skipped++;
+            continue;
+          }
           await scriptModule.deleteCharacterChatByName(characterId, chatName);
           assertSignal(signal);
           remaining = await listCharacterChatsImpl(avatar, signal);
