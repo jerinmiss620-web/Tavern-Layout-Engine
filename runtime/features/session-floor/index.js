@@ -359,6 +359,7 @@ export function createSessionFloorModule(context) {
     observedChat: null,
     frame: 0,
     unsubscribeLifecycle: null,
+    unsubscribeMessageDeleted: null,
     generation: 0,
     busy: false,
     quickHideBusy: false,
@@ -483,32 +484,11 @@ export function createSessionFloorModule(context) {
       queueAutoQuickHide(activeSnapshot, keepCount);
     };
 
-    const onMessageDeleted = () => {
-      if (signal.aborted || guardState.stopped || !quickHideAutoEnabled) return;
-      let activeSnapshot = null;
-      try { activeSnapshot = chatContext.getActive(); } catch {}
-      if (!activeSnapshot) return;
-
-      // Native deletion events arrive after the host chat array is updated.
-      // Rebase the zero-based receive cursor before the next AI response.
-      lastAutoHideMessageId = getAutoHideLastMessageId(activeSnapshot);
-      const keepCount = quickHideKeepCount;
-      if (!Number.isSafeInteger(keepCount) || keepCount < 1) return;
-      queueAutoQuickHide(activeSnapshot, keepCount);
-    };
-
-    let unsubscribeReceived = null;
-    let unsubscribeDeleted = null;
     try {
-      unsubscribeReceived = chatContext.subscribeEvents(['MESSAGE_RECEIVED'], onMessageReceived);
-      unsubscribeDeleted = chatContext.subscribeEvents(['MESSAGE_DELETED'], onMessageDeleted);
-      guardState.autoHideEventSource = () => {
-        try { unsubscribeDeleted?.(); } finally { unsubscribeReceived?.(); }
-      };
+      const unsubscribe = chatContext.subscribeEvents(['MESSAGE_RECEIVED'], onMessageReceived);
+      guardState.autoHideEventSource = unsubscribe;
       return true;
     } catch (error) {
-      try { unsubscribeDeleted?.(); } catch {}
-      try { unsubscribeReceived?.(); } catch {}
       guardState.autoHideEventSource = null;
       if (error?.code !== 'TLE_HOST_CAPABILITY_UNSUPPORTED') {
         context.reportError(error, { action: 'auto-hide.subscribe' });
@@ -577,6 +557,22 @@ export function createSessionFloorModule(context) {
         }
       }
     });
+
+    // Message deletion must reconcile protected fingerprints even when the
+    // optional auto-hide feature is disabled.
+    guardState.unsubscribeMessageDeleted = chatContext.subscribeEvents(['MESSAGE_DELETED'], () => {
+      if (signal.aborted || guardState.stopped) return;
+      const snapshot = chatContext.getActive();
+      lastAutoHideMessageId = getAutoHideLastMessageId(snapshot);
+      pendingAutoQuickHideChatKey = null;
+      updatePageUI(snapshot);
+      hiddenFloorGuardScheduleVerify();
+      const keepCount = quickHideKeepCount;
+      if (quickHideAutoEnabled && snapshot &&
+          Number.isSafeInteger(keepCount) && keepCount > 0) {
+        queueAutoQuickHide(snapshot, keepCount);
+      }
+    });
   }
 
   function hiddenFloorGuardStart() {
@@ -612,6 +608,8 @@ export function createSessionFloorModule(context) {
     guardState.frame = 0;
     guardState.unsubscribeLifecycle?.();
     guardState.unsubscribeLifecycle = null;
+    guardState.unsubscribeMessageDeleted?.();
+    guardState.unsubscribeMessageDeleted = null;
     guardState.pending = null;
     guardState.busy = false;
     guardState.suppress = false;
