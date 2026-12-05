@@ -351,7 +351,7 @@ export function createSessionShortcutsModule(context) {
       foldTimer=0;const requested=foldPending;foldPending=null;
       const target=requested?getExtensionFoldEntries().find(item=>item.drawer===requested):null;
       void setExtensionFoldState(target&&isExpandedFold(target)?target:null).catch(error=>{
-        if(error?.name!=='AbortError')console.warn('[TLE Session Shortcuts] 扩展折叠状态同步失败：',error);
+        if(error?.name!=='AbortError')WIN.console?.warn?.('[TLE Session Shortcuts] 扩展折叠状态同步失败：',error);
       });
     },0);
   }
