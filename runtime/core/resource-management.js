@@ -337,7 +337,7 @@ export function createResourceManagementService(options = {}) {
     let skipped = 0;
     for (const entry of selected) {
       const avatar = String(entry?.avatar || '').trim();
-      const chatName = String(entry?.chatName || '').replace(/\\.jsonl$/i, '');
+      const chatName = String(entry?.chatName || '').replace(/\.jsonl$/i, '');
       const identity = JSON.stringify([avatar, chatName]);
       if (!avatar || !chatName || unique.has(identity)) { skipped++; continue; }
       unique.add(identity);
