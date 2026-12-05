@@ -1,6 +1,7 @@
 import { createTLECoreRuntime } from './index.js';
 import { resolveHostAdapter } from './host-adapter.js';
 import { createPackageUpdater } from './package-updater.js';
+import { resolvePackageFeed } from './package-channel.js';
 
 const scriptWindow = window;
 const hostWindow = scriptWindow.parent || scriptWindow;
@@ -20,10 +21,11 @@ const version = '0.3.380';
     rootId,
     staged: true,
   });
+  const packageFeed = resolvePackageFeed(hostWindow);
   const packageUpdater = createPackageUpdater({
     hostWindow,
     hostDocument,
-    channel: hostWindow.__TLE_REMOTE_LOADER_STABLE_V1__?.channel || 'stable',
+    ...packageFeed,
   });
 
   try {
