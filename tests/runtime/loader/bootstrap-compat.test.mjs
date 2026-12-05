@@ -190,7 +190,8 @@ test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature
         core.state?.destroyed === false &&
         core.getStatus?.('navigation')?.status === 'active' &&
         core.getStatus?.('information-station')?.status === 'active' &&
-        core.getStatus?.('organizer')?.status === 'active';
+        core.getStatus?.('organizer')?.status === 'active' &&
+        core.getStatus?.('session.floor')?.status === 'active';
     }), true, 'Bootstrap should finish Loader, Core and feature-package startup before the timeout');
 
     const bootstrap = win.__TLE_REMOTE_BOOTSTRAP_V1__;
