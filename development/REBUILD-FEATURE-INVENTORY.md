@@ -1,8 +1,9 @@
 # TLE Rebuild — Feature and Data Preservation Inventory
 
-**Branch:** `rebuild/tle-runtime-20261205`  
-**Baseline:** `main@86bb2e7eb44c7ca47a993ff76bd72853dce159fa`  
-**Inventory status:** Feature scope, persistent storage sources and the Core v3 migration framework are complete; sixteen explicit migration definitions are registered but no production migration has been executed. Organizer's three-pane Resource Workspace is implemented and isolated CI-tested. Session Floor, Session Companion, Session Mask and Session Shortcuts are independent Core API v3 packages with focused integration tests and isolated builds passing. Core 0.3.380 and the unchanged Bootstrap 1.0.6 Loader/Core compatibility path are CI-verified. See [REBUILD-STORAGE-INVENTORY.md](./REBUILD-STORAGE-INVENTORY.md). Organizer Content, Gallery Home, Chat Fade, Scroll Bottom and live ST/TT acceptance remain pending. No user data has been migrated or deleted.
+**Branch:** `rebuild/tle-runtime-20261206`  
+**Current main ancestry:** `main@6aa932fb734e074b5b45e7648f2c19315a38a7e1`  
+**Original inventory baseline:** `main@86bb2e7eb44c7ca47a993ff76bd72853dce159fa`  
+**Inventory status:** Feature scope, persistent storage sources and the Core v3 migration framework are inventoried; sixteen explicit migration definitions are registered but no production migration has been executed. Source ports for Organizer Content, Gallery Home, Chat Fade and Scroll Bottom are complete and isolated CI-tested. Ten Core API v3 packages are published in Test Runtime feed 0.3.382: navigation, information-station, organizer, session.companion, session.floor, session.shortcuts, session.mask, gallery.home, chat.fade and chat.scroll-bottom. Active Test Core 0.3.382 still runs API v2 and does not consume that feed. Real ST/TT acceptance and the actual v3 Core cutover remain pending. No user data has been migrated or deleted.
 
 ## 1. Release/runtime inventory
 
@@ -37,7 +38,7 @@
 | Background management | Organizer Resources 1.3.1 candidate | Background catalog, local grouping and bulk deletion; active background protected; backgrounds excluded from quick-switch |
 | Character chat-file management | Organizer Resources 1.3.1 candidate | List/search character chats, bulk deletion, exclude group chats, protect current chat, revalidate identity before deletion, repair default-chat pointer, emit native delete event and clear Gallery pinned-chat references |
 | Content tools | Organizer Content 1.0.0 | Content search/replace page, scan/preview, scoped operations, explicit busy/dispose lifecycle |
-| Workspace | Rebuild candidate `organizer@1.0.0` | Three-pane responsive Resource Workspace implemented for UI themes, backgrounds and character chat files; category groups, bulk assignment, schema-v2 backup import/export, search and protected deletion. Content tools remain a separate pending Organizer page within the same exclusive surface |
+| Workspace | Rebuild candidate `organizer@1.0.0` | Three-pane responsive Resource Workspace implemented for UI themes, backgrounds and character chat files; category groups, bulk assignment, schema-v2 backup import/export, search and protected deletion. Content tools are implemented as an internal page of the same exclusive Organizer surface and have source/CI coverage |
 | Deletion semantics | Test candidate source audit | No generic page reload; revalidate, call the matching host adapter, confirm result, refresh catalog, report skipped/failed/successful separately |
 
 ### 2.3 Navigation, Information Station and Core panel
@@ -208,8 +209,8 @@ The current Organizer parent declares direct dependencies on `organizer.resource
 
 ## 6. Next rebuild tasks
 
-1. Port the remaining feature capabilities individually: Organizer Content, Gallery Home, Chat Fade and Scroll Bottom.
-2. Keep each feature package independent, permission-gated and free of feature-to-feature private dependencies; Organizer Content remains an internal page of the existing exclusive Organizer workspace. Add isolated tests and a package build for every port.
+1. Source-level ports and isolated builds for the ten listed Core API v3 packages are complete. Do not repeat these ports. The next architecture task is to wire the v3 Core bootstrap and Package Updater into the actual Test Core entry.
+2. Complete the v2-to-v3 behavior/settings/storage parity matrix, then prove the built Core consumes the pinned Runtime feed. Keep every feature package independent, permission-gated and free of feature-to-feature private dependencies; Organizer Content remains an internal page of the existing exclusive Organizer workspace.
 3. Complete browser-level acceptance against real ST and TT hosts, including mobile TT constraints and lifecycle cleanup.
 4. Verify the remote package manifest, per-package last-known-good and rollback behavior after feature parity is complete.
 5. Only after explicit ST/TT acceptance prepare a release plan. Do not change Stable pointers or Permanent Bootstrap 1.0.6 during rebuild work.
