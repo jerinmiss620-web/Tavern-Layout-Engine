@@ -1,0 +1,127 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { IDBFactory } from 'fake-indexeddb';
+import { createSillyTavernAdapter, createTauriTavernAdapter } from '../../../runtime/core/host-adapter.js';
+import { createHostService } from '../../../runtime/core/host-service.js';
+import { createOrganizerContentPage } from '../../../runtime/features/organizer/content/page.js';
+import { createBatchClient } from '../../../runtime/features/organizer/content/batch-runtime.js';
+
+function context() {
+  const account = new Map();
+  return {
+    getRequestHeaders: () => ({ 'X-CSRF-Token': 'test' }),
+    accountStorage: {
+      getItem(key) { return account.get(key) ?? null; },
+      setItem(key, value) { account.set(key, String(value)); },
+    },
+    powerUserSettings: {},
+  };
+}
+
+test('Organizer content page mounts inside its host surface, loads scoped config and disposes deterministically', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://st.test/',
+    pretendToBeVisual: true,
+  });
+  Object.defineProperty(dom.window, 'indexedDB', { configurable: true, value: new IDBFactory() });
+  const state = context();
+  dom.window.SillyTavern = { getContext: () => state };
+  const fetched = [];
+  dom.window.fetch = async (url, init = {}) => {
+    fetched.push({ url: String(url), method: init.method || 'GET' });
+    return { ok: true, status: 200 };
+  };
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  const service = createHostService(adapter);
+  const moduleController = new dom.window.AbortController();
+  const host = service.createModuleView({ id: 'organizer', signal: moduleController.signal });
+
+  const runtime = host.getOrganizerContentRuntime();
+  assert.equal(runtime.kind, 'st');
+  await runtime.fetchAsset('/characters/role.png');
+  assert.equal(fetched[0].url, 'https://st.test/characters/role.png');
+  assert.throws(() => runtime.fetchAsset('/api/settings/get'), /资源图片读取目标/);
+  assert.throws(() => runtime.fetchAsset('/characters/role.png', { method: 'POST' }), /资源图片读取目标/);
+
+  const store = host.getOrganizerContentConfigStore();
+  await store.set('gbr:account-1:batch-config', { rules: [{ find: 'old', replace: 'new' }], combinations: {} });
+  assert.deepEqual(await store.get('gbr:account-1:batch-config'), {
+    rules: [{ find: 'old', replace: 'new' }], combinations: {},
+  });
+  await assert.rejects(store.get('unrelated-key'), /存储键无效/);
+
+  const busy = [];
+  const page = createOrganizerContentPage({
+    host,
+    signal: moduleController.signal,
+    scopeState: () => ({ module: 'chat', entries: [], filtered: [], selected: new Set() }),
+    onBusy: value => busy.push(value),
+  });
+  dom.window.document.body.append(page.element);
+  page.element.hidden = false;
+  assert.equal(await page.activate(), true);
+  assert.ok(page.element.querySelector('.tle-content-search-row'));
+  assert.ok(page.element.querySelector('.tle-content-controls'));
+  assert.equal(state.accountStorage.getItem('global-batch-replace-browser-key')?.length > 0, true);
+  assert.deepEqual(busy, [true, false]);
+
+  page.dispose();
+  assert.equal(dom.window.document.getElementById('tle-v3-organizer-content-style'), null);
+  moduleController.abort();
+  dom.window.close();
+});
+
+test('Organizer content runtime remains unavailable to other modules and TT client uses the scoped ABI v2 bridge', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url: 'https://tt.test/' });
+  Object.defineProperty(dom.window, 'indexedDB', { configurable: true, value: new IDBFactory() });
+  const state = context();
+  dom.window.SillyTavern = { getContext: () => state };
+  const requests = [];
+  dom.window.fetch = async (url, init = {}) => {
+    requests.push({ url: String(url), method: init.method || 'GET' });
+    return { ok: true, status: 200 };
+  };
+  const storeCalls = [];
+  const store = {
+    async tryGetJson(args) { storeCalls.push(['tryGetJson', args]); return { found: false }; },
+    async getJson(args) { storeCalls.push(['getJson', args]); return null; },
+    async setJson(args) { storeCalls.push(['setJson', args]); return true; },
+    async listKeys(args) { storeCalls.push(['listKeys', args]); return []; },
+    async getBlob(args) { storeCalls.push(['getBlob', args]); return new Blob(); },
+    async setBlob(args) { storeCalls.push(['setBlob', args]); return true; },
+  };
+  dom.window.__TAURITAVERN__ = {
+    abiVersion: 2,
+    ready: Promise.resolve(true),
+    api: { extension: { store } },
+    invoke: { safeInvoke: async name => ({ name }) },
+  };
+  dom.window.__TAURITAVERN_HOST__ = { kind: 'mobile' };
+
+  const adapter = await createTauriTavernAdapter(dom.window, dom.window.document);
+  const service = createHostService(adapter);
+  const signal = new dom.window.AbortController().signal;
+  const organizer = service.createModuleView({ id: 'organizer', signal });
+  const runtime = organizer.getOrganizerContentRuntime();
+  assert.equal(runtime.kind, 'tt');
+  assert.equal(runtime.tt.abiVersion, 2);
+  assert.equal(runtime.tt.hostKind, 'mobile');
+  assert.equal(typeof runtime.tt.store.tryGetJson, 'function');
+  await runtime.fetchAsset('/User%20Avatars/persona.png');
+  assert.equal(requests[0].url, 'https://tt.test/User%20Avatars/persona.png');
+
+  const client = await createBatchClient({ context: () => organizer.getOrganizerContentContext() }, runtime, signal);
+  assert.equal(client.host, 'tt');
+  assert.equal(storeCalls[0][0], 'tryGetJson');
+  assert.equal(storeCalls[0][1].namespace, 'global-batch-replace');
+  assert.equal(storeCalls[1][0], 'setJson');
+  assert.equal(storeCalls[1][1].key, 'dataset');
+  client.destroy();
+  await assert.rejects(client.call('inventory'), /已销毁/);
+
+  const other = service.createModuleView({ id: 'session.mask', signal });
+  assert.throws(() => other.getOrganizerContentRuntime(), /无权访问/);
+  assert.throws(() => other.getOrganizerContentConfigStore(), /无权访问/);
+  dom.window.close();
+});
