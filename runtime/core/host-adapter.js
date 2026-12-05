@@ -206,7 +206,7 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
       const source = String(path || '');
       const allowed = new Set(['/script.js', '/scripts/backgrounds.js', '/scripts/utils.js']);
       if (!allowed.has(source)) {
-        const error = new Error('[TLE Host Adapter ' + id + '] 脚本不在已登记的宿主模块白名单中：' + source);
+        const error = new Error('[TLE Host Adapter ' + id + '] 仅允许导入酒馆已登记的宿主模块：' + source);
         error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
         error.capability = 'script:import';
         throw error;
