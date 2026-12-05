@@ -9841,7 +9841,7 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         /^『([^』]{1,32})』\s*/u,
       ];
       for (const pattern of bracketPatterns) {
-        const match = text.match(pattern);
+    const match = text.match(/(?:已找到远程版本|远程源码校验通过|远程版本)\s*[：:]?\s*v?(\d+\.\d+\.\d+)/);
         const prefix = match?.[1]?.trim();
         if (prefix) return prefix;
       }
