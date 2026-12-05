@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "migration-failure-injection-verified",
+  "phase": "remote-package-orchestration-audit",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -118,12 +118,15 @@
     "Added AbortSignal interruption injection during a multi-key migration: the original keys and partial destination remain, no marker is written, and re-registering with a fresh owner signal resumes safely.",
     "Added Fake IndexedDB read-back failure injection: an unreadable destination prevents the completion marker, the original IndexedDB record remains unchanged, and a verified retry completes.",
     "All migration failure-injection tests use isolated in-memory storage and Fake IndexedDB; no production/user migration was executed.",
-    "Full Runtime CI run 47560972483 passed 150/150 tests across 45 test files and all 14 Runtime scopes; all 12 independent Runtime package builds passed."
+    "Full Runtime CI run 47560972483 passed 150/150 tests across 45 test files and all 14 Runtime scopes; all 12 independent Runtime package builds passed.",
+    "Audited Core Package Updater and Loader orchestration: per-package IndexedDB LKG, previous-version rollback, independent enable/disable and failure isolation exist in the updater; however no versioned runtime feature package artifacts or remote package manifests exist on main, Core entry defaults to the missing runtime/packages/latest.json feed, and it only detects the Stable Loader global instead of the existing Test Loader global."
   ],
   "pending": [
-    "Complete remote package manifest/Loader orchestration for Core API v3 modules, including per-package last-known-good, rollback and independent enable/disable.",
-    "Add browser-level acceptance coverage for real ST and TT DOM, native theme selection, drawer lifecycle, chat lifecycle and TT mobile constraints.",
-    "Only after feature parity and explicit ST/TT acceptance, prepare a release plan; do not change Stable pointers or promote any candidate before then."
+    "Add channel-aware package manifest routing for Stable and Test Loader globals; verify Test Core cannot accidentally fetch the Stable package feed.",
+    "Make package enable failure restore the previous per-package LKG and preserve the prior enabled state; serialize concurrent package state changes.",
+    "Build immutable versioned IIFE artifacts for all 10 independently managed feature packages and generate SHA-256/size-pinned Stable and Test package manifests.",
+    "Wire Core entry to the channel-specific manifest feed; verify fresh install, restart restoration, per-package failure isolation, rollback and independent toggles end to end.",
+    "Run full Runtime regression and verify Permanent Bootstrap 1.0.6 plus Stable Core/Loader release pointers remain unchanged."
   ],
   "guardrails": [
     "Never edit, regenerate, rename, replace or require re-import of Permanent Bootstrap 1.0.6 JS/JSON.",
@@ -135,7 +138,7 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "Complete remote package manifest/Loader orchestration for Core API v3 modules, including per-package last-known-good, rollback and independent enable/disable.",
+  "next_step": "Add channel-aware package manifest routing for Stable and Test Loader globals; verify Test Core cannot accidentally fetch the Stable package feed.",
   "latest_verified_commit": "4afa40e4f61c0abe9486aaed9656775b72a36a56",
   "current_rebuild_candidates": {
     "core": "0.3.380",
@@ -353,7 +356,7 @@
       "stable_pointer_unchanged": true
     }
   },
-  "latest_checkpoint_commit": "56da06edccb51e4467f3c2f9f932e589d5e56973",
+  "latest_checkpoint_commit": "pending-checkpoint-commit",
   "latest_verified_run": 47560972483,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
