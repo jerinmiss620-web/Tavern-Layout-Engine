@@ -303,6 +303,17 @@ export function createSessionPageRegistry(options = {}) {
       }
     }
 
+    const onTabClick = event => {
+      const button = event.target?.closest?.('[data-chat-tools-tab]');
+      if (!button || !nav.contains(button)) return;
+      const id = String(button.dataset.chatToolsTab || '');
+      if (!setActive(id)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      try { uiOptions.onSelect?.(id); }
+      catch (error) { report(error, { type: 'page-select', pageId: id }); }
+    };
+    nav.addEventListener('click', onTabClick);
     const unsubscribe = subscribeInternal(render);
     render();
     return Object.freeze({
@@ -312,6 +323,7 @@ export function createSessionPageRegistry(options = {}) {
         if (uiDestroyed) return false;
         setActive('');
         uiDestroyed = true;
+        nav.removeEventListener('click', onTabClick);
         unsubscribe();
         for (const [id, record] of [...dynamicSections]) removeDynamic(id, record);
         nav.replaceChildren();
