@@ -95,8 +95,8 @@ test('Content descriptors keep provider identity separate and selected scope res
     owners: [],
   };
   const selected = resolveScope(inventory, 'selected', 'character', [
-    { key: 'tt:character:a.png' },
-  ], new Set(['tt:character:a.png']));
+    { key: 'a.png' },
+  ], new Set(['a.png']));
   assert.deepEqual(selected.fileIds, ['tt:character:a.png']);
   assert.deepEqual(selected.scopes, ['character', 'greetings', 'world']);
   assert.throws(() => resolveScope(inventory, 'filtered', 'theme', [{ key: 'theme' }], new Set()), /不支持/);
