@@ -183,6 +183,114 @@ test('Organizer content runtime remains unavailable to other modules and TT clie
 });
 
 
+
+test('TT desktop inventory follows the desktop-only runtime paths DTO and recent character chat DTO', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url: 'https://tt-desktop.test/' });
+  Object.defineProperty(dom.window, 'indexedDB', { configurable: true, value: new IDBFactory() });
+  const state = context();
+  dom.window.SillyTavern = { getContext: () => state };
+  const requests = [];
+  const settings = { power_user: { personas: {} }, world_names: [] };
+  dom.window.fetch = async (url, init = {}) => {
+    const path = String(url);
+    requests.push({ path, method: init.method || 'GET', signal: init.signal });
+    const responses = {
+      '/api/settings/get': { settings: JSON.stringify(settings), world_names: [] },
+      '/api/characters/all': [{ avatar: 'alice.png' }],
+      '/api/groups/all': [],
+    };
+    return {
+      ok: true,
+      status: 200,
+      async text() { return JSON.stringify(responses[path] ?? {}); },
+    };
+  };
+
+  const storeCalls = [];
+  let dataset = null;
+  const store = {
+    async tryGetJson(args) {
+      storeCalls.push(['tryGetJson', args]);
+      return { found: dataset !== null, value: dataset };
+    },
+    async getJson(args) {
+      storeCalls.push(['getJson', args]);
+      return dataset;
+    },
+    async setJson(args) {
+      storeCalls.push(['setJson', args]);
+      if (args.key === 'dataset') dataset = args.value;
+      return true;
+    },
+    async listKeys(args) { storeCalls.push(['listKeys', args]); return []; },
+    async getBlob(args) { storeCalls.push(['getBlob', args]); return new Blob(); },
+    async setBlob(args) { storeCalls.push(['setBlob', args]); return true; },
+  };
+
+  const invokeCalls = [];
+  dom.window.__TAURITAVERN__ = {
+    abiVersion: 2,
+    ready: Promise.resolve(),
+    api: { extension: { store } },
+    invoke: {
+      safeInvoke: async (name, args) => {
+        invokeCalls.push({ name, args });
+        if (name === 'get_runtime_paths') {
+          return {
+            mode: 'standard',
+            data_root: 'C:/TauriTavern/data',
+            configured_data_root: null,
+            migration_pending: false,
+            migration_error: null,
+          };
+        }
+        if (name === 'list_recent_chat_summaries') {
+          return [{
+            character_name: 'alice',
+            file_name: 'session.jsonl',
+            file_size: 4096,
+            message_count: 12,
+            preview: 'A real TT summary DTO fixture',
+            date: 1796486400,
+            chat_id: 'chat-alice-session',
+          }];
+        }
+        throw new Error('Unexpected TT invoke: ' + name);
+      },
+    },
+  };
+  dom.window.__TAURITAVERN_HOST__ = { kind: 'desktop', platform: 'windows' };
+
+  const adapter = await createTauriTavernAdapter(dom.window, dom.window.document);
+  const service = createHostService(adapter);
+  const moduleController = new dom.window.AbortController();
+  const organizer = service.createModuleView({ id: 'organizer', signal: moduleController.signal });
+  const runtime = organizer.getOrganizerContentRuntime();
+  const client = await createBatchClient({ context: () => organizer.getOrganizerContentContext() }, runtime, moduleController.signal);
+  const inventory = await client.call('inventory');
+
+  assert.equal(client.root, 'C:/TauriTavern/data');
+  assert.deepEqual(invokeCalls.map(call => call.name), [
+    'get_runtime_paths',
+    'get_runtime_paths',
+    'list_recent_chat_summaries',
+  ]);
+  assert.deepEqual(invokeCalls[2].args, {
+    include_metadata: false,
+    max_entries: 10001,
+    pinned: [],
+  });
+  const chatResource = inventory.resources.find(resource => resource.adapter === 'chat' && !resource.group);
+  assert.equal(chatResource.id, 'tt:chat:alice:session');
+  assert.equal(chatResource.characterOwner, 'tt:character:alice.png');
+  assert.equal(chatResource.relative, '聊天 · alice/session.jsonl');
+  assert.ok(requests.every(request => request.signal === moduleController.signal));
+
+  client.destroy();
+  moduleController.abort();
+  dom.window.close();
+});
+
 test('ST batch client uses only the registered local plugin route and propagates module cancellation', async () => {
   const controller = new AbortController();
   const requests = [];
