@@ -62,7 +62,7 @@ function makeResourceCatalog() {
 
 test('Session Companion runs as an independent Core API v3 package and preserves existing role plans', async () => {
   assert.equal(sessionCompanion.apiVersion, 3);
-  assert.equal(sessionCompanion.version, '1.0.9');
+  assert.equal(sessionCompanion.version, '1.0.0');
   assert.equal(sessionCompanion.dependencies, undefined, 'Companion must not depend on a Session Parent package.');
   const dom = new JSDOM(
     '<!doctype html><html><head></head><body>' +
@@ -120,7 +120,7 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   core.register(sessionCompanion);
   await core.start('session.companion');
   assert.equal(core.getStatus('session.companion').status, 'active');
-  assert.equal(sessionCompanion.version, '1.0.9');
+  assert.equal(sessionCompanion.version, '1.0.0');
   assert.equal(pageRegistry.core.get('session.companion').ownerId, 'session.companion');
 
   pageUI = pageRegistry.core.mountUI(dom.window.document.getElementById('tle-chat-tools-panel'), {
