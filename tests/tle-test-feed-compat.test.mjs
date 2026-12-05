@@ -29,7 +29,7 @@ assert.ok(workflow.includes('node "$RUNNER_TEMP/sync-test-feed-compat.mjs"'));
 assert.ok(workflow.includes('git push origin HEAD:refs/heads/' + branch));
 assert.doesNotMatch(workflow, /updateRef|force:\s*false/,
   'The feed must merge main; it is no longer a pure fast-forward mirror.');
-assert.match(readme, /自动合并 main，并保留版本号较新的 Test Manifest/);
+assert.match(readme, /每次 main 更新时，.*自动合并 main，分别保留版本号较新的 Test Core 与 Runtime package Manifest/);
 assert.match(releaseGuide, /npm run release:test/);
 assert.match(releaseGuide, /合并 main 时保留版本号较新的 Test Manifest/);
 
