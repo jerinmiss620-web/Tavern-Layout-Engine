@@ -4,6 +4,7 @@ import {
   existsSync, mkdirSync, readFileSync, writeFileSync,
 } from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { build } from 'esbuild';
 
@@ -54,10 +55,10 @@ export function selectManagedPackages(runtimeManifest) {
   return [...selected].sort((a, b) => Number(a.order) - Number(b.order) || a.id.localeCompare(b.id));
 }
 
-function assertPackageBoundary(result, packageRoot, id) {
+function assertPackageBoundary(result, repositoryRoot, packageRoot, id) {
   const root = path.resolve(packageRoot);
   for (const [input, metadata] of Object.entries(result.metafile.inputs)) {
-    const absoluteInput = path.resolve(input);
+    const absoluteInput = path.resolve(repositoryRoot, input);
     assert.ok(absoluteInput === root || absoluteInput.startsWith(root + path.sep),
       'Package ' + id + ' imported code outside its own boundary: ' + input);
     for (const imported of metadata.imports) {
@@ -105,7 +106,7 @@ export async function buildRuntimeArtifacts(options = {}) {
       treeShaking: true,
       globalName: item.globalName,
     });
-    assertPackageBoundary(result, packageRoot, item.id);
+    assertPackageBoundary(result, root, packageRoot, item.id);
     assert.equal(result.outputFiles.length, 1, 'Expected exactly one bundle for ' + item.id);
     const source = result.outputFiles[0].text;
     const sizeBytes = Buffer.byteLength(source, 'utf8');
@@ -180,8 +181,11 @@ export function verifyPinnedArtifacts(manifest, readPinnedSource) {
   assert.equal(manifest?.channel, 'test', 'This rebuild only publishes the Test package feed.');
   assert.equal(typeof readPinnedSource, 'function');
   for (const record of manifest.packages) {
+    assert.equal(record.source_url,
+      RAW + record.source_commit + '/' + record.source_path,
+      'Pinned artifact URL does not match its immutable commit/path: ' + record.id);
     const pinned = readPinnedSource(record.source_commit, record.source_path);
-    assert.equal(pinned, record.source_url ? pinned : null);
+    assert.equal(typeof pinned, 'string', 'Pinned artifact is missing: ' + record.id);
     assert.equal(Buffer.byteLength(pinned, 'utf8'), record.size_bytes,
       'Pinned artifact byte length mismatch: ' + record.id);
     assert.equal(sha256(pinned), record.sha256,
@@ -251,7 +255,7 @@ async function main() {
   throw new Error('Usage: node scripts/build-runtime-feed.mjs <stage [--dry-run]|manifest --channel test --source-commit <sha>>');
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)) {
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch(error => {
     console.error('[TLE Runtime Feed] ' + (error?.stack || error));
     process.exitCode = 1;
