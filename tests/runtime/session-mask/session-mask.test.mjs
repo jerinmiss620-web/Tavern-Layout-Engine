@@ -241,7 +241,9 @@ test('Session Mask is an independent Core API v3 package with reversible display
       harness.second.body.textContent === 'Character [已替换] native control'
     ), true, 'the selected plan should replace rendered names and matching text only; status=' +
       (page.querySelector('[data-mask-hero-status]')?.textContent || '<missing>') +
-      '; applied=' + JSON.stringify(harness.api.getStatus()));
+      '; applied=' + JSON.stringify(harness.api.getStatus()) +
+      '; actualNames=' + JSON.stringify([harness.first.name.textContent, harness.second.name.textContent]) +
+      '; actualBodies=' + JSON.stringify([harness.first.body.textContent, harness.second.body.textContent]));
     assert.equal(harness.activeObservers, 1);
     assert.equal(harness.api.getStatus().applied, true);
     assert.equal(harness.messages[0].mes, 'User secret');
