@@ -43,7 +43,7 @@ Bootstrap 1.0.6 是唯一公开安装入口；已安装用户不需要再次下�
 - 自动运行完整 `npm test` 与 Test channel 本地验证；同步两份 Test 清单到 Test Loader 0.3.8 兼容 Feed，并逐包核验 10 个不可变远程功能包的 SHA-256 与 UTF-8 字节数。Stable `latest.json`、Stable Runtime `runtime/packages/latest.json`、Stable Loader、Stable API v2、release-plan 与 Bootstrap 1.0.6 均不改动。
 - 若推送后 Feed 同步中断，执行 `npm run release:test -- sync` 从已提交的候选恢复，不重建产物、不重复推进版本。
 - 兼容 Feed 分支不再是 main 的纯快进镜像。每次 main 更新时，工作流将 main 合并进兼容分支；分别保留版本号较新的 Test Core Manifest 与 Test Runtime package Manifest。同版本若指向不同 Core 或功能包字节，必须失败并人工调查，禁止静默覆盖。
-- Test Loader 0.3.8 的固定 `channels/test.json` Manifest URL 不变；Core API v3 的 Test 功能包清单固定读取同一兼容分支的 `channels/test-runtime-packages.json`。兼容分支仍是运行时依赖，不能删除，直到新 Test Loader 与 Core 都不再引用这些地址。
+- Test Loader 0.3.8 的固定 `channels/test.json` Manifest URL 不变；Core API v3 的 Test 功能包清单固定读取同一兼容分支的 `channels/test-runtime-packages.json`。兼容分支仍是运行时依赖，不能删除，直到新 Test Loader 与 Core 都不再依赖这些地址。
 
 ## 分支与 Test Loader 生命周期
 
