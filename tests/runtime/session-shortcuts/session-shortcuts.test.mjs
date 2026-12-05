@@ -413,6 +413,26 @@ f.api.setConfig({ enabled: true, mobile: { mode: 'double', targets: ['regex'] } 
   await f.api.destroy(); f.window.close();
 }
 
+// The real ellipsis listener preserves one native Session Hero click and consumes the double-click shortcut gesture.
+{
+  const f=createFixture({mobile:true}); await f.start();
+  f.api.setConfig({enabled:true,mobile:{mode:'double',targets:['regex']}});
+  const button=f.document.getElementById('tle-chat-tools-toggle');
+  let nativeClicks=0;
+  button.addEventListener('click',()=>{nativeClicks++;});
+  const click=()=>button.dispatchEvent(new f.window.MouseEvent('click',{bubbles:true,cancelable:true,detail:1}));
+  click();
+  await wait(310);
+  assert.equal(nativeClicks,1,'A single tap must replay exactly one native Session Hero click after the double-tap window.');
+  assert.equal(f.calls.extension,0);
+  click();click();
+  await wait(25);
+  assert.equal(nativeClicks,1,'The double-click pair must not leak either physical click to Session Hero.');
+  assert.equal(f.calls.extension,1);
+  assert.equal(f.document.querySelector('#regex-content').style.display,'block');
+  await f.api.destroy();f.window.close();
+}
+
 // Swipe left/down determines rail direction; outside press and Escape dismiss the rail.
 {
   const f = createFixture({ mobile: true });
@@ -424,6 +444,10 @@ f.api.setConfig({ enabled: true, mobile: { mode: 'swipe', targets: ['regex', 'ch
     Object.defineProperties(event, { clientX:{value:x}, clientY:{value:y}, pointerId:{value:1}, pointerType:{value:'touch'}, isPrimary:{value:true} });
     return event;
   };
+  f.document.body.dispatchEvent(pointer('pointerdown', 100, 100));
+  f.document.dispatchEvent(pointer('pointerup', 60, 100));
+  assert.equal(f.document.querySelector('.tle-session-shortcuts-rail'), null,
+    'A swipe that did not begin on the ellipsis must never open the shortcut rail.');
   button.dispatchEvent(pointer('pointerdown', 100, 100)); f.document.dispatchEvent(pointer('pointerup', 60, 100));
   let rail = f.document.querySelector('.tle-session-shortcuts-rail');
   assert.equal(rail?.dataset.direction, 'left');
