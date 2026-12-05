@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.381",
+  "latest_version": "0.3.382",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.381",
-    "source_path": "test-releases/v0.3.381/TLE.js",
-    "source_commit": "da2a9cce698da806976d254b68dde94d70283322",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/da2a9cce698da806976d254b68dde94d70283322/test-releases/v0.3.381/TLE.js",
-    "changelog_path": "test-releases/v0.3.381/CHANGELOG.md",
-    "sha256": "ca7cc63bcde6ddab8bcb613d21e5529b1eacaea342c32aaa3759f0278d271845",
-    "size_bytes": 1022115
+    "version": "0.3.382",
+    "source_path": "test-releases/v0.3.382/TLE.js",
+    "source_commit": "37e0dccc99cffe87af08895e0453676bc3d9fc3e",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/37e0dccc99cffe87af08895e0453676bc3d9fc3e/test-releases/v0.3.382/TLE.js",
+    "changelog_path": "test-releases/v0.3.382/CHANGELOG.md",
+    "sha256": "3123c1fc7bf8ac13945fff27aebd30a102ecfbe6da780f94255d99fb59792606",
+    "size_bytes": 1023796
   },
-  "status": "TEST Core v0.3.381 · # TLE Test Core v0.3.381 This is a Test-only candidate for validating the Core API v3 remote package",
+  "status": "TEST Core v0.3.382 · # Test Core v0.3.382 · Theme deletion no-reload candidate ## Included - Remove the unconditional del",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.381：# TLE Test Core v0.3.381 This is a Test-only candidate for validating the Core API v3 remote package update chain. - Detect the active Test Loader 0.3.8 API and route Test Core to the Test Runtime package manifest on the compatibility branch. Stable Loader routing is left unchanged. - Publish ten independent Core API v3 feature packages as immutable, versioned IIFE artifacts, each pinned by SHA-256 and UTF-8 byte len Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.382：# Test Core v0.3.382 · Theme deletion no-reload candidate ## Included - Remove the unconditional delayed Tavern page reload after successful UI theme deletion. - Refresh the Organizer resource catalog in place after deletion and verify the deleted entry is absent. - Preserve the native theme deletion API, active-theme fallback selection and resource-group cleanup. - Correct the Test Loader 0.3.8/Core remote-version d Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6 不变。"
 }
