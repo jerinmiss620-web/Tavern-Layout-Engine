@@ -12,7 +12,7 @@ export async function createBatchClient(bridge, host) {
     if (kind === 'tt') {
         const runtime = host.tt;
         if (!runtime || runtime.abiVersion !== 2 || !['desktop', 'mobile'].includes(runtime.hostKind) ||
-            !runtime.store || typeof runtime.getRuntimePaths !== 'function') {
+            !runtime.store || typeof runtime.getRuntimePaths !== 'function' || typeof host.fetchAsset !== 'function') {
             throw Error('TT ABI v2、宿主类型或扩展存储能力尚未验证；已停止直接写入。');
         }
         const env = {
