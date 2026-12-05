@@ -251,16 +251,16 @@ The rebuild is no longer documentation-only. The isolated branch now contains ex
 
 ### Incremental CI contract
 
-- Pushes to `rebuild/**` skip the legacy full-project regression workflow.
-- The rebuild workflow runs only scopes whose source/tests changed.
+- Pushes to `rebuild/**` run both the affected-scope rebuild workflow and the full-source regression workflow.
+- The rebuild workflow runs only runtime scopes whose source/tests changed.
 - Changing shared package metadata, the package builder, test runner or package configuration deliberately runs all runtime scopes.
-- A PR to `main` still runs the existing full regression suite and release guards.
+- The full regression workflow validates the current main baseline; the guarded Test release workflow separately builds and verifies immutable Test artifacts.
 
 ### Important boundary
 
-This remains an isolated rebuild candidate, not a completed TLE replacement. The immutable Bootstrap 1.0.6 compatibility path has executed the rebuilt Loader/Core contract in CI; real ST/TT device acceptance, remaining feature ports, migration failure-injection and end-to-end remote update acceptance are still pending. No production feed or Stable pointer has been changed.
+This remains an isolated rebuild candidate, not a completed TLE replacement. Test Core 0.3.382 and the ten-package Test Runtime feed are published and remote-verified, but the active Test Core still runs API v2 and does not consume the v3 feed. Source-level feature ports are complete; real ST/TT host acceptance, actual Core v3 entry integration, migration failure-injection and end-to-end host update acceptance remain pending. Test feed pointers changed to 0.3.382; Stable pointers and Bootstrap 1.0.6 remain byte-identical to main.
 
-## 15. Verified feature-port checkpoint — 2026-12-05
+## 15. Historical verified feature-port checkpoint — 2026-12-05
 
 ### Session Shortcuts
 
@@ -280,6 +280,42 @@ This remains an isolated rebuild candidate, not a completed TLE replacement. The
 - Loader/Bootstrap compatibility scope passed 11 tests with the Core `0.3.380` fixture and the unchanged Permanent Bootstrap 1.0.6.
 - Session Floor, Session Companion and Session Mask focused scopes also passed with the `0.3.380` fixture.
 
-### Next implementation boundary
+### Next implementation boundary (historical at 2026-12-05)
 
-Port Organizer Content into the existing `organizer@1.0.0` exclusive workspace as an internal page. Preserve search/replace, source scanning, preview, scoped execution, busy-state reporting and deterministic cleanup. Do not create a parent/child package dependency. Then port Gallery Home, Chat Fade and Scroll Bottom individually. Real ST/TT device acceptance and migration failure-injection remain separate verification gates.
+At this checkpoint, Organizer Content, Gallery Home, Chat Fade and Scroll Bottom were still listed as future ports. Those source-level ports have since been completed and independently tested. Do not treat this historical list as the current backlog.
+
+## 16. Current verified state — 2026-12-06
+
+### Test Core hotfix
+
+- Test Core `0.3.382` was published to the Test Loader 0.3.8 compatibility feed by guarded release run 47583154974.
+- Immutable Core artifact commit: `37e0dccc99cffe87af08895e0453676bc3d9fc3e`.
+- SHA-256: `3123c1fc7bf8ac13945fff27aebd30a102ecfbe6da780f94255d99fb59792606`; UTF-8 size: `1,023,796` bytes.
+- The Core includes the Organizer theme-delete no-reload fix and the Test Loader startup-status/remote-version UI correction.
+- Full npm test, Test manifest verification, compatibility-feed synchronization, remote SHA/byte-length verification and Loader compatibility passed.
+- Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 were not modified.
+
+### Ten staged Core API v3 packages
+
+The Test Runtime feed 0.3.382 contains independent packages:
+
+- `navigation@1.0.0`
+- `information-station@1.0.0`
+- `organizer@1.0.0`
+- `session.companion@1.0.0`
+- `session.floor@1.0.0`
+- `session.shortcuts@1.0.0`
+- `session.mask@1.0.0`
+- `gallery.home@1.0.0`
+- `chat.fade@1.0.0`
+- `chat.scroll-bottom@1.0.0`
+
+These packages have source builds and isolated CI coverage. **They are not yet active in Test Core 0.3.382.** Inspection of the immutable Core artifact confirms it still instantiates `TLEModuleKernelBundle` and `TLEModuleLoaderBundle`; it has no v3 Core bootstrap, Package Updater or Test Runtime feed consumer.
+
+### Current gates
+
+1. Real ST and TT acceptance of the same remotely verified Test Core 0.3.382 candidate is pending.
+2. Complete the v2-to-v3 feature/settings/storage parity matrix.
+3. Wire the v3 Core bootstrap and Package Updater into the actual Core entry; prove that the built artifact consumes the ten pinned packages.
+4. Run same-candidate ST/TT acceptance for the actual v3 Core, including update, rollback, data preservation and disposal.
+5. Stable promotion remains blocked until the user accepts the new runtime in both hosts.
