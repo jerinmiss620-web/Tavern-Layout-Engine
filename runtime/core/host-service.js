@@ -411,6 +411,17 @@ export function createHostService(hostAdapter) {
             return task();
           });
         };
+        const safeInvoke = (command, ...args) => {
+          requireOrganizerContent();
+          const name = String(command || '');
+          if (!['get_runtime_paths', 'list_recent_chat_summaries'].includes(name)) {
+            const error = fail('Organizer 内容工具不允许调用 TT 命令：' + name);
+            error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+            error.capability = 'tt:invoke:' + name;
+            throw error;
+          }
+          return tt.invoke.safeInvoke(name, ...args);
+        };
         return Object.freeze({
           ...base,
           tt: Object.freeze({
@@ -418,7 +429,7 @@ export function createHostService(hostAdapter) {
             ready: tt.ready,
             hostKind,
             store,
-            getRuntimePaths: () => tt.invoke.safeInvoke('get_runtime_paths'),
+            invoke: Object.freeze({ safeInvoke }),
             withLock,
           }),
         });
