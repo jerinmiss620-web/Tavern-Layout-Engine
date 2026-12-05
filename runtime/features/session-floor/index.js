@@ -561,19 +561,26 @@ export function createSessionFloorModule(context) {
 
     // Message deletion must reconcile protected fingerprints even when the
     // optional auto-hide feature is disabled.
-    guardState.unsubscribeMessageDeleted = chatContext.subscribeEvents(['MESSAGE_DELETED'], () => {
-      if (signal.aborted || guardState.stopped) return;
-      const snapshot = chatContext.getActive();
-      lastAutoHideMessageId = getAutoHideLastMessageId(snapshot);
-      pendingAutoQuickHideChatKey = null;
-      updatePageUI(snapshot);
-      hiddenFloorGuardScheduleVerify();
-      const keepCount = quickHideKeepCount;
-      if (quickHideAutoEnabled && snapshot &&
-          Number.isSafeInteger(keepCount) && keepCount > 0) {
-        queueAutoQuickHide(snapshot, keepCount);
-      }
-    });
+    try {
+      guardState.unsubscribeMessageDeleted = chatContext.subscribeEvents(['MESSAGE_DELETED'], () => {
+        if (signal.aborted || guardState.stopped) return;
+        const snapshot = chatContext.getActive();
+        lastAutoHideMessageId = getAutoHideLastMessageId(snapshot);
+        pendingAutoQuickHideChatKey = null;
+        updatePageUI(snapshot);
+        hiddenFloorGuardScheduleVerify();
+        const keepCount = quickHideKeepCount;
+        if (quickHideAutoEnabled && snapshot &&
+            Number.isSafeInteger(keepCount) && keepCount > 0) {
+          queueAutoQuickHide(snapshot, keepCount);
+        }
+      });
+    } catch (error) {
+      if (error?.code !== 'TLE_HOST_CAPABILITY_UNSUPPORTED') throw error;
+      // Older hosts may omit MESSAGE_DELETED. The chat-root observer below
+      // then detects native .mes removals without observing message contents.
+      context.reportError(error, { action: 'message-delete-event-fallback' });
+    }
   }
 
   function hiddenFloorGuardStart() {
@@ -1259,9 +1266,16 @@ export function createSessionFloorModule(context) {
         record.type==='attributes'
         &&record.attributeName==='is_system'
         &&record.target?.matches?.('.mes'));
-      if(hiddenStateChanged){updatePageUI();hiddenFloorGuardScheduleVerify();}
+      const messageStructureChanged=records.some(record=>
+        record.type==='childList'
+        &&record.target===chat
+        &&[...(record.addedNodes||[]),...(record.removedNodes||[])]
+          .some(node=>node?.nodeType===1&&(node.matches?.('.mes')||node.querySelector?.('.mes'))));
+      if(hiddenStateChanged||messageStructureChanged){updatePageUI();hiddenFloorGuardScheduleVerify();}
     });
-    guard.observer.observe(chat,{subtree:true,attributes:true,attributeFilter:['is_system']});
+    guard.observer.observe(chat,{
+      subtree:true,childList:true,attributes:true,attributeFilter:['is_system'],
+    });
   }
 
   async function hiddenFloorGuardCommitNativeAction(actionId,targetFingerprints,expectedChatKey) {
