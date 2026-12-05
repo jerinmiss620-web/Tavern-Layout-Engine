@@ -361,6 +361,7 @@ export function createSessionFloorModule(context) {
     unsubscribeLifecycle: null,
     unsubscribeMessageDeleted: null,
     generation: 0,
+    verificationPromise: null,
     busy: false,
     quickHideBusy: false,
     autoHideEventSource: null,
@@ -1157,9 +1158,19 @@ export function createSessionFloorModule(context) {
     return callback();
   }
 
-  async function hiddenFloorGuardVerify(snapshot) {
+  function hiddenFloorGuardVerify(snapshot) {
     const activeSnapshot = snapshot === undefined ? chatContext.getActive() : snapshot;
-    return hiddenFloorGuardVerifyImpl(activeSnapshot);
+    const previous = guardState.verificationPromise;
+    const task = (async () => {
+      if (previous) {
+        try { await previous; } catch {}
+      }
+      return hiddenFloorGuardVerifyImpl(activeSnapshot);
+    })();
+    guardState.verificationPromise = task;
+    return task.finally(() => {
+      if (guardState.verificationPromise === task) guardState.verificationPromise = null;
+    });
   }
 
   async function hiddenFloorGuardVerifyImpl(snapshot) {
@@ -1257,6 +1268,8 @@ export function createSessionFloorModule(context) {
     assertActive();
     const painted=await hiddenFloorGuardAfterPaint();
     if(!painted){assertActive();return;}
+    const pendingVerification = guardState.verificationPromise;
+    if (pendingVerification) { try { await pendingVerification; } catch {} }
     assertActive();
     const snapshot=chatContext.getActive();
     if(!snapshot||snapshot.chatKey!==expectedChatKey)return;
