@@ -301,15 +301,22 @@ function recoverUncheckpointedArtifactCommit() {
   const changelogPath = 'test-releases/v' + version + '/CHANGELOG.md';
   assert.ok(existsSync(join(ROOT, sourcePath)), 'Artifact commit message found but its Core source is missing.');
   assert.ok(existsSync(join(ROOT, changelogPath)), 'Artifact commit message found but its changelog is missing.');
+  const runtimeManifest = json('runtime/packages.json');
+  const featurePackages = runtimeManifest.packages.filter(item => item.api_version === 3 && item.globalName);
+  assert.equal(featurePackages.length, 10, 'Expected all ten independent Runtime feature packages in the artifact commit.');
+  for (const item of featurePackages) {
+    const artifactPath = 'runtime/packages/' + item.id + '/v' + item.version + '/' + item.id + '.js';
+    assert.ok(existsSync(join(ROOT, artifactPath)), 'Artifact commit is missing Runtime package ' + item.id);
+  }
   const artifactCommit = git('rev-parse', 'HEAD');
   git('push', '-u', 'origin', 'HEAD');
   checkpointRelease(version, 'artifacts-pushed', 'in-progress',
-    ['Core source built', 'Immutable Test source, installer and changelog committed and pushed'],
+    ['Core source built', 'Ten immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed'],
     ['Pinned Test manifest', 'Full regression', 'Compatibility feed', 'Remote byte verification'],
     'Create and push the Test manifest pinned to the immutable artifact commit ' + artifactCommit + '.');
 }
 
-function resumeManifestAfterArtifactCommit() {
+async function resumeManifestAfterArtifactCommit() {
   const checkpointPath = join(ROOT, 'development/WORK-STATE.json');
   if (!existsSync(checkpointPath)) return;
   const checkpoint = JSON.parse(readFileSync(checkpointPath, 'utf8'));
@@ -334,7 +341,10 @@ function resumeManifestAfterArtifactCommit() {
       .match(/Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
     assert.ok(developmentVersion, 'Cannot determine the Development Core version while resuming.');
     assertCandidateVersion(version, baseline.latest_version, stableVersion, developmentVersion);
-    manifest = commitCandidateManifest(baseline, version, source, checkpoint.recorded_at_commit, notes);
+    const runtimeArtifacts = await buildRuntimeArtifacts({ root: ROOT, write: false });
+    manifest = await commitCandidateManifest(
+      baseline, version, source, checkpoint.recorded_at_commit, notes, runtimeArtifacts,
+    );
   }
   verifyCandidateCommit(manifest);
   checkpointRelease(version, 'manifest-pushed', 'in-progress',
@@ -357,7 +367,7 @@ async function syncExistingCandidate() {
     return;
   }
   recoverUncheckpointedArtifactCommit();
-  resumeManifestAfterArtifactCommit();
+  await resumeManifestAfterArtifactCommit();
   const manifest = json('channels/test.json');
   verifyCandidateCommit(manifest);
   runCandidateTests();
@@ -388,13 +398,13 @@ async function publish(version, notesPath) {
   const local = json('channels/test.json');
   const compatibility = JSON.parse(git('show', 'origin/' + COMPAT_BRANCH + ':channels/test.json'));
   const baseline = chooseTestManifest(local, compatibility);
-  const { source, notes } = stageCandidate(version, notesPath, baseline);
+  const { source, notes, runtimeArtifacts } = await stageCandidate(version, notesPath, baseline);
   const artifactCommit = commitCandidateArtifacts(version);
   checkpointRelease(version, 'artifacts-pushed', 'in-progress',
-    ['Core source built', 'Immutable Test source, installer and changelog committed and pushed'],
+    ['Core source built', 'Ten immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed'],
     ['Pinned Test manifest', 'Full regression', 'Compatibility feed', 'Remote byte verification'],
     'Create and push the Test manifest pinned to the immutable artifact commit ' + artifactCommit + '.');
-  const manifest = commitCandidateManifest(baseline, version, source, artifactCommit, notes);
+  const manifest = await commitCandidateManifest(baseline, version, source, artifactCommit, notes, runtimeArtifacts);
   verifyCandidateCommit(manifest);
   checkpointRelease(version, 'manifest-pushed', 'in-progress',
     ['Core source built', 'Immutable Test artifacts committed and pushed', 'Manifest pinned to the immutable source commit and pushed'],
