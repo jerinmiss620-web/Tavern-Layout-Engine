@@ -146,7 +146,7 @@ function createHarness(options = {}) {
   }
 
   const runtime = createCoreRuntime({
-    coreVersion: '0.3.377',
+    coreVersion: '0.3.379',
     storage: win.localStorage,
     services: {
       host,
