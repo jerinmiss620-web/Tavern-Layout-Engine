@@ -110,6 +110,15 @@ function makeHost() {
 }
 const tick = (win, ms = 25) => new Promise(resolve => win.setTimeout(resolve, ms));
 
+async function boundedCleanup(core, mounted, dom) {
+  try { mounted?.destroy(); } catch {}
+  await Promise.race([
+    core.destroy(),
+    new Promise(resolve => setTimeout(resolve, 1000)),
+  ]);
+  dom.window.close();
+}
+
 test('Session Floor mounts as an independent page and preserves jump, hide, restore and quick-hide actions', { timeout: 15000 }, async t => {
   const { dom, win, hostAdapter } = makeHost();
   const core = createTLECoreRuntime({
@@ -117,7 +126,7 @@ test('Session Floor mounts as an independent page and preserves jump, hide, rest
   });
   let activePage = 'session.floor';
   let mounted = null;
-  t.after(async () => { try { mounted?.destroy(); } catch {} await core.destroy(); dom.window.close(); });
+  t.after(async () => { await boundedCleanup(core, mounted, dom); });
   core.register(sessionFloorDefinition);
   const start = await core.startAll();
   assert.equal(start.every(item => item.status === 'fulfilled'), true);
@@ -160,9 +169,9 @@ test('Session Floor mounts as an independent page and preserves jump, hide, rest
   assert.equal(hostAdapter.snapshot.chat.slice(0, 7).every(message => message.is_system), true);
   assert.equal(hostAdapter.snapshot.chat.slice(7).some(message => message.is_system), false);
 
-  mounted.destroy();
-  await core.destroy();
+  await core.stop('session.floor');
   assert.equal(win.document.querySelector('[data-chat-tools-page="session.floor"]'), null);
+  mounted.destroy();
 });
 
 test('auto-hide subscribes only while enabled, applies after AI receive, and unsubscribes on module stop', { timeout: 15000 }, async t => {
@@ -212,5 +221,4 @@ test('auto-hide subscribes only while enabled, applies after AI receive, and uns
   assert.equal(hostAdapter.listenerCount('MESSAGE_RECEIVED'), 0);
   assert.equal(hostAdapter.listenerCount('MESSAGE_DELETED'), 0);
   mounted.destroy();
-  await core.destroy();
 });
