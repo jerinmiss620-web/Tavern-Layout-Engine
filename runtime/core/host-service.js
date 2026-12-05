@@ -57,6 +57,7 @@ export function createHostService(hostAdapter) {
   const legacyStorageKeys = Object.freeze({
     'gallery.home': new Set(['tle.home.recordPreview.enabled']),
     'chat.fade': new Set(['tle.chatFade.enabled', 'tle.chatFade.bottomPadding']),
+    'chat.scroll-bottom': new Set(['tle.scrollBottom.enabled']),
     'session.companion': new Set(['tle.companion.v1']),
     'session.mask': new Set(['tle.maskHero.plans.v1', 'tle.maskHero.enabled']),
     'session.shortcuts': new Set(['tle.sessionShortcuts.config.v2', 'tle.chatTools.doubleClickTarget.v1']),
