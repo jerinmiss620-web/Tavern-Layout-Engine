@@ -169,7 +169,16 @@ function formatResume(checkpoint, currentHead, pendingPush) {
 function save(options) {
   assertCleanTree();
   const { branch, baseCommit } = assertProjectBranch();
-  const old = existsSync(join(ROOT, CHECKPOINT_PATH)) ? readCheckpoint() : null;
+  let old = null;
+  if (existsSync(join(ROOT, CHECKPOINT_PATH))) {
+    try {
+      old = readCheckpoint();
+    } catch (error) {
+      if (!options.replace) throw error;
+      process.stderr.write('Replacing an incompatible legacy checkpoint because --replace was explicit: ' +
+        (error?.message || error) + '\\n');
+    }
+  }
   const taskId = nonEmpty(options.taskId, '--task-id');
   if (old && old.branch !== branch && !options.replace) {
     throw new Error('An unfinished checkpoint belongs to branch "' + old.branch + '". Resume it there or pass --replace after deliberately switching branches.');

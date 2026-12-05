@@ -347,7 +347,12 @@ async function resumeManifestAfterArtifactCommit() {
     const developmentVersion = read('development/organizer/TLE.js')
       .match(/Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
     assert.ok(developmentVersion, 'Cannot determine the Development Core version while resuming.');
-    assertCandidateVersion(version, baseline.latest_version, stableVersion, developmentVersion);
+    assert.ok(compareVersions(version, baseline.latest_version) > 0,
+      'Resumed Test candidate must be newer than the current Test feed.');
+    assert.ok(compareVersions(version, stableVersion) > 0,
+      'Resumed Test candidate must remain newer than Stable Core.');
+    assert.ok(compareVersions(version, developmentVersion) >= 0,
+      'Resumed Test candidate must match or exceed the already-built Development Core version.');
     const runtimeArtifacts = await buildRuntimeArtifacts({ root: ROOT, write: false });
     manifest = await commitCandidateManifest(
       baseline, version, source, checkpoint.recorded_at_commit, notes, runtimeArtifacts,

@@ -1,87 +1,33 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T03:32:00+08:00",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "branch": "rebuild/tle-runtime-20261205",
   "task_id": "tle-runtime-rebuild-20261205",
   "task": "Rebuild TLE Runtime except Permanent Bootstrap 1.0.6",
-  "canonical_state": "development/REBUILD-STATE.json",
-  "phase": "remote-package-orchestration-audit",
+  "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
+  "recorded_at_commit": "c94962e521d0e9af60626d174dd5fc27ef57f76d",
+  "phase": "test-feed-release-artifacts-pushed",
   "status": "in-progress",
-  "latest_code_commit": "4afa40e4f61c0abe9486aaed9656775b72a36a56",
-  "latest_focused_ci": {
-    "workflow_run": 47560231561,
-    "scope": "chat-scroll-bottom",
-    "test_files": 6,
-    "tests_passed": 7,
-    "tests_failed": 0,
-    "package": "chat.scroll-bottom@1.0.0",
-    "package_bytes": 22175,
-    "core": "0.3.380"
-  },
-  "next_step": "Add channel-aware package manifest routing for Stable and Test Loader globals; verify Test Core cannot accidentally fetch the Stable package feed.",
-  "guardrails": [
-    "Permanent Bootstrap 1.0.6 is immutable and remains the sole permanent installation entry.",
-    "Do not move Stable release pointers or create a Test release candidate during this rebuild.",
-    "Do not repeat completed storage inventory/migration work or Organizer integration.",
-    "Do not skip functional regression tests to make CI pass.",
-    "Do not claim live ST/TT acceptance from mocked CI."
-  ],
-  "latest_full_runtime_ci": {
-    "workflow_run": 47560972483,
-    "scopes": 14,
-    "test_files": 45,
-    "tests_passed": 150,
-    "tests_failed": 0,
-    "package_builds": 12,
-    "bootstrap": "1.0.6",
-    "stable_pointer_unchanged": true
-  },
+  "pr": null,
+  "ci": "Full Runtime PASS 169/169 (run 47566725824); Test release attempt 47567904773 stopped at legacy checkpoint migration before manifest publication.",
   "completed": [
-    "Ported Chat Fade as an independent Core API v3 package chat.fade@1.0.0 with no feature-package dependencies.",
-    "Preserved the authoritative Chat Fade engine implementation by generating the package engine from development/chat-fade/chat-fade.js and enforcing source parity in tests.",
-    "Preserved both legacy preferences and keys (tle.chatFade.enabled defaults false; tle.chatFade.bottomPadding defaults true) through a chat.fade-only Host Service allowlist.",
-    "Preserved the existing TLE control-panel checkboxes and status feedback; the package does not create a replacement settings UI.",
-    "Exposed only bounded CSS.supports and ResizeObserver capabilities through the Core Host Service facade; no raw localStorage or Tavern globals are exposed.",
-    "Retained CSS-only html/body theme background detection, #bg1 wallpaper mirroring, pseudo-element/fixed/background fallback modes, bounded MutationObserver/ResizeObserver updates, resize synchronization and deterministic CSS/RAF/observer cleanup.",
-    "Subscribed to Core chat lifecycle only while Fade is enabled and rebinds when #chat is replaced.",
-    "Chat Fade focused CI run 47556302315 passed 2/2 test files and built chat.fade@1.0.0 in isolation (41,954 bytes).",
-    "Explicit full Runtime CI run 47556519202 passed 138/138 tests across 37 test files and all 13 isolated runtime scopes.",
-    "All 11 independent Runtime packages built successfully, including chat.fade@1.0.0 at 41,954 bytes.",
-    "Bootstrap 1.0.6 compatibility passed; Bootstrap JS/installer and Stable pointers latest.json/modules/stable-v2.json remain byte-identical to the rebuild base.",
-    "Ported Scroll Bottom as the independent `chat.scroll-bottom@1.0.0` Core API v3 package with no feature-package dependencies; registered it with only service:host and service:chat-context permissions.",
-    "Preserved the existing `tle.scrollBottom.enabled` preference (default true) and the existing TLE control-panel setting; no replacement settings UI was created.",
-    "Preserved the native composer return-to-latest control, 100px visibility threshold, normal-generation indicator, quiet/impersonation/dry-run exclusions, reduced-motion behavior and native message/generation event semantics.",
-    "Fixed native `#form_sheld` replacement handling by moving the existing button node and preserving its click handler; legacy preference writes are best-effort so storage quota/security failures do not block toggling.",
-    "Migrated event handling to Core Chat Context and added cleanup for native event subscriptions, chat-root/composer observers, resize listener, scroll listener, animation frame, button and owned stylesheet.",
-    "Added ST and TT Mobile real Host Adapter contract tests, independent package registration tests, direct engine lifecycle tests and authoritative-source parity tests for both Core engine and remote bundle.",
-    "Scroll Bottom focused CI run 47560231561 passed 7/7 tests across 6 test files and built chat.scroll-bottom@1.0.0 in isolation (22,175 bytes).",
-    "Full Runtime CI run 47560324509 passed 146/146 tests across 43 test files and all 14 runtime scopes; all 12 independent Runtime package builds passed.",
-    "Compared Permanent Bootstrap 1.0.6 JS/installer and Stable/Test release pointer Git blobs against the rebuild base; all 8 protected files are byte-identical. No Test candidate was created and no Stable pointer moved.",
-    "Added quota failure injection to the real legacy multi-key Session Shortcuts migration: the second destination write fails, the first copied key remains, both original source keys remain, no marker is written, and a retry completes.",
-    "Added completion-marker quota failure injection: copied data and legacy source remain intact, the marker stays absent, and a later retry verifies and writes the marker.",
-    "Added AbortSignal interruption injection during a multi-key migration: the original keys and partial destination remain, no marker is written, and re-registering with a fresh owner signal resumes safely.",
-    "Added Fake IndexedDB read-back failure injection: an unreadable destination prevents the completion marker, the original IndexedDB record remains unchanged, and a verified retry completes.",
-    "All migration failure-injection tests use isolated in-memory storage and Fake IndexedDB; no production/user migration was executed.",
-    "Full Runtime CI run 47560972483 passed 150/150 tests across 45 test files and all 14 Runtime scopes; all 12 independent Runtime package builds passed.",
-    "Audited Core Package Updater and Loader orchestration: per-package IndexedDB LKG, previous-version rollback, independent enable/disable and failure isolation exist in the updater; however no versioned runtime feature package artifacts or remote package manifests exist on main, Core entry defaults to the missing runtime/packages/latest.json feed, and it only detects the Stable Loader global instead of the existing Test Loader global."
+    "Chat Fade and Scroll Bottom remain independent Core API v3 packages.",
+    "Full Runtime regression passed 169/169 tests across 14 scopes and 52 test files; 12 package builds passed.",
+    "Test Core v0.3.381 source, changelog, installer backup and ten immutable Runtime package artifacts are committed at artifact commit b546450c1fbc99145097f6157fb8c88a8186ecd9.",
+    "Test Loader 0.3.8 channel routing and Test Runtime feed arbitration tests passed."
   ],
   "pending": [
-    "Add channel-aware package manifest routing for Stable and Test Loader globals; verify Test Core cannot accidentally fetch the Stable package feed.",
-    "Make package enable failure restore the previous per-package LKG and preserve the prior enabled state; serialize concurrent package state changes.",
-    "Build immutable versioned IIFE artifacts for all 10 independently managed feature packages and generate SHA-256/size-pinned Stable and Test package manifests.",
-    "Wire Core entry to the channel-specific manifest feed; verify fresh install, restart restoration, per-package failure isolation, rollback and independent toggles end to end.",
-    "Run full Runtime regression and verify Permanent Bootstrap 1.0.6 plus Stable Core/Loader release pointers remain unchanged."
+    "Replace the legacy WORK-STATE checkpoint format with a schema-valid checkpoint.",
+    "Resume Test Core v0.3.381 from the existing artifact commit and publish both Test manifests.",
+    "Synchronize the Test Loader 0.3.8 compatibility branch and verify all remote package SHA-256 values and byte lengths.",
+    "Complete real ST/TT acceptance; do not promote Stable."
   ],
-  "latest_verified_commit": "4afa40e4f61c0abe9486aaed9656775b72a36a56",
-  "latest_verified_run": 47560972483,
-  "latest_migration_failure_ci": {
-    "workflow_run": 47560972483,
-    "scope": "full-runtime",
-    "failure_injection_cases": 4,
-    "test_files": 45,
-    "tests_passed": 150,
-    "tests_failed": 0,
-    "production_migrations_executed": false
-  }
+  "next_step": "Resume the interrupted Test release from artifact commit b546450c1fbc99145097f6157fb8c88a8186ecd9. The recovery path must create the missing Test manifest without rebuilding or re-committing the ten artifacts.",
+  "guardrails": [
+    "Permanent Bootstrap 1.0.6 is immutable and remains the sole permanent installation entry.",
+    "Stable Core and Stable Loader release pointers must not move.",
+    "Do not promote this Test candidate to Stable without explicit host acceptance.",
+    "No production user data is migrated during CI."
+  ],
+  "updated_at": "2026-12-05T20:57:40.203Z"
 }

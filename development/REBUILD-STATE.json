@@ -141,7 +141,7 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "Guarded Test Core v0.3.381 release is being executed. The release script must publish immutable artifacts and both Test manifests, sync the Test Loader 0.3.8 compatibility branch, and verify every remote SHA-256 and byte length. Stable pointers and Bootstrap 1.0.6 remain unchanged.",
+  "next_step": "Fix legacy WORK-STATE replacement and Test release resume guards, then resume from artifact commit b546450c1fbc99145097f6157fb8c88a8186ecd9. Do not rebuild the ten already-committed artifacts.",
   "latest_verified_commit": "143e7e40661b1b1b900ac540a8a8e3dfd5ab59d5",
   "current_rebuild_candidates": {
     "core": "0.3.380",
@@ -505,7 +505,10 @@
     "pipeline": "npm run release:test",
     "target": "Test Loader 0.3.8 compatibility branch only",
     "stable_promotion": false,
-    "status": "publishing"
+    "status": "artifacts-pushed-manifest-pending",
+    "artifact_commit": "b546450c1fbc99145097f6157fb8c88a8186ecd9",
+    "last_failed_run": 47567904773,
+    "recovery": "resume"
   },
   "test_release_baseline": {
     "local_test_core": "0.3.372",
