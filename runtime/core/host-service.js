@@ -10,6 +10,15 @@ export function createHostService(hostAdapter) {
   const hostWindow = Object.freeze({
     MutationObserver: typeof rawWindow.MutationObserver === 'function' ? rawWindow.MutationObserver : null,
     Event: typeof rawWindow.Event === 'function' ? rawWindow.Event : null,
+    AbortController: typeof rawWindow.AbortController === 'function' ? rawWindow.AbortController : null,
+    Date: Object.freeze({
+      now: typeof rawWindow.Date?.now === 'function' ? rawWindow.Date.now.bind(rawWindow.Date) : Date.now,
+    }),
+    performance: rawWindow.performance && typeof rawWindow.performance.now === 'function'
+      ? Object.freeze({ now: rawWindow.performance.now.bind(rawWindow.performance) }) : null,
+    matchMedia: typeof rawWindow.matchMedia === 'function' ? rawWindow.matchMedia.bind(rawWindow) : null,
+    getComputedStyle: typeof rawWindow.getComputedStyle === 'function'
+      ? rawWindow.getComputedStyle.bind(rawWindow) : null,
     Node: rawWindow.Node ? Object.freeze({
       DOCUMENT_POSITION_FOLLOWING: rawWindow.Node.DOCUMENT_POSITION_FOLLOWING,
     }) : null,
@@ -44,6 +53,7 @@ export function createHostService(hostAdapter) {
   const legacyStorageKeys = Object.freeze({
     'session.companion': new Set(['tle.companion.v1']),
     'session.mask': new Set(['tle.maskHero.plans.v1', 'tle.maskHero.enabled']),
+    'session.shortcuts': new Set(['tle.sessionShortcuts.config.v2', 'tle.chatTools.doubleClickTarget.v1']),
   });
   const runtimeFlagKeys = Object.freeze({
     'session.companion': new Set(['__TLE_COMPANION_PAGE_STARTUP_V1__']),
