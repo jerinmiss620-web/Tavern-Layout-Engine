@@ -99,6 +99,12 @@ try {
   });
 
   mkdirSync(join(repositoryPath, 'development'), { recursive: true });
+  writeFileSync(join(repositoryPath, 'development/REBUILD-STATE.json'), JSON.stringify({
+    schema_version: 1,
+    branch: 'feature/checkpoint-test',
+    base_commit: git(repositoryPath, 'rev-parse', 'origin/main'),
+    preserved_history: ['existing rebuild evidence'],
+  }, null, 2) + '\n');
   writeFileSync(join(repositoryPath, 'development/WORK-STATE.json'), JSON.stringify({
     schema_version: 1,
     repository: 'jerinmiss620-web/Tavern-Layout-Engine',
@@ -138,6 +144,11 @@ try {
   assert.equal(replacedState.task_id, 'checkpoint-integration');
   assert.match(replacedState.base_commit, /^[a-f0-9]{40}$/i);
   assert.match(replacedState.recorded_at_commit, /^[a-f0-9]{40}$/i);
+  const replacedRebuildState = JSON.parse(readFileSync(join(repositoryPath, 'development/REBUILD-STATE.json'), 'utf8'));
+  assert.equal(replacedRebuildState.branch, 'feature/checkpoint-test');
+  assert.equal(replacedRebuildState.latest_checkpoint.task_id, 'checkpoint-integration');
+  assert.equal(replacedRebuildState.latest_checkpoint.recorded_at_commit, replacedState.recorded_at_commit);
+  assert.deepEqual(replacedRebuildState.preserved_history, ['existing rebuild evidence']);
 
   git(repositoryPath, 'remote', 'set-url', '--push', 'origin', 'file://' + join(temporaryRoot, 'missing-origin.git'));
   const failedPush = invoke(
@@ -153,6 +164,9 @@ try {
   assert.notEqual(failedPush.status, 0, 'The simulated remote failure must be reported.');
   assert.match(failedPush.stderr, /saved locally but push failed/);
   assert.ok(readFileSync(join(repositoryPath, 'development/WORK-STATE.json'), 'utf8').includes('checkpoint-integration'));
+  const failedPushMirror = JSON.parse(readFileSync(join(repositoryPath, 'development/REBUILD-STATE.json'), 'utf8'));
+  assert.equal(failedPushMirror.latest_checkpoint.phase, 'push-retry');
+  assert.equal(failedPushMirror.latest_checkpoint.next_step, 'Retry the saved checkpoint push.');
 
   const interrupted = invoke('resume');
   assert.equal(interrupted.status, 0, interrupted.stderr);
