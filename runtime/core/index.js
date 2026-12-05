@@ -9,6 +9,7 @@ import { createNativeNavigationService } from './native-navigation.js';
 import { createResourceCatalogService } from './resource-catalog.js';
 import { createQuickUIService } from './quick-ui.js';
 import { createResourceManagementService } from './resource-management.js';
+import { createChatVisibilityStore } from './chat-visibility-store.js';
 const ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const SERVICE_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
@@ -732,6 +733,7 @@ export function createTLECoreRuntime(options = {}) {
       AbortController: options.AbortController || hostWindow?.AbortController,
     })
     : null;
+  const chatVisibilityStore = createChatVisibilityStore({ indexedDB: hostWindow?.indexedDB || null });
   const storageInventory = createStorageInventoryService({
     hostWindow,
     hostAdapter: options.hostAdapter || null,
@@ -756,6 +758,7 @@ export function createTLECoreRuntime(options = {}) {
     'quick-ui': quickUI,
     ...(resourceManagement ? { 'resource-management': resourceManagement } : {}),
     'storage-inventory': storageInventory,
+    'chat-visibility-store': chatVisibilityStore,
     'storage-migrations': storageMigrations,
   };
   if (options.hostAdapter) services.host = createHostService(options.hostAdapter);
@@ -820,7 +823,7 @@ export function createTLECoreRuntime(options = {}) {
     try { await runtime.destroy(); }
     finally {
       try { await updater?.destroy?.(); } catch {}
-      storageInventory.destroy(); storageMigrations.destroy(); chatContext.destroy(); nativeNavigation.destroy(); resourceCatalog.destroy(); quickUI.destroy(); resourceManagement?.destroy();
+      storageInventory.destroy(); chatVisibilityStore.destroy(); storageMigrations.destroy(); chatContext.destroy(); nativeNavigation.destroy(); resourceCatalog.destroy(); quickUI.destroy(); resourceManagement?.destroy();
       sessionPages.core.destroy(); surfaces.destroy();
       uiInfo.destroy(); uiNavigation.destroy(); uiRouter.destroy(); uiRoot.destroy();
       state.destroyed = true;
