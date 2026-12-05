@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T02:36:00+08:00",
+  "updated_at": "2026-12-06T02:38:00+08:00",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "branch": "rebuild/tle-runtime-20261205",
   "task_id": "tle-runtime-rebuild-20261205",
   "task": "Rebuild TLE Runtime except Permanent Bootstrap 1.0.6",
   "canonical_state": "development/REBUILD-STATE.json",
-  "phase": "chat-fade-focused-verified-awaiting-full-runtime",
+  "phase": "chat-fade-full-runtime-verified",
   "status": "in-progress",
-  "latest_code_commit": "1a02f6e68a3c3f5c4aa63fdddf51ae93339411e7",
+  "latest_code_commit": "38d72bb19ee0cd854da3e7bf4cefb535bd529240",
   "latest_focused_ci": {
     "workflow_run": 47556302315,
     "scope": "chat-fade",
@@ -17,7 +17,7 @@
     "package": "chat.fade@1.0.0",
     "package_bytes": 41954
   },
-  "next_step": "Run the full Runtime suite now that Chat Fade focused tests and its isolated build pass. Verify all 13 scopes, 37 test files and 11 package builds before starting Scroll Bottom.",
+  "next_step": "Begin the Scroll Bottom port. Audit development/chat-scroll-bottom/chat-scroll-bottom.js and its existing wrapper/tests, map its host events and preferences to Core API v3, then implement the independent chat.scroll-bottom package with focused lifecycle and ST/TT contract tests.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 is immutable and remains the sole permanent installation entry.",
     "Do not move Stable release pointers or create a Test release candidate during this rebuild.",
@@ -26,12 +26,14 @@
     "Do not claim live ST/TT acceptance from mocked CI."
   ],
   "latest_full_runtime_ci": {
-    "workflow_run": 47552825887,
-    "scopes": 12,
-    "test_files": 35,
-    "tests_passed": 134,
+    "workflow_run": 47556519202,
+    "scopes": 13,
+    "test_files": 37,
+    "tests_passed": 138,
     "tests_failed": 0,
-    "package_builds": 10
+    "package_builds": 11,
+    "bootstrap": "1.0.6",
+    "stable_pointer_unchanged": true
   },
   "completed": [
     "Ported Chat Fade as an independent Core API v3 package chat.fade@1.0.0 with no feature-package dependencies.",
@@ -41,10 +43,13 @@
     "Exposed only bounded CSS.supports and ResizeObserver capabilities through the Core Host Service facade; no raw localStorage or Tavern globals are exposed.",
     "Retained CSS-only html/body theme background detection, #bg1 wallpaper mirroring, pseudo-element/fixed/background fallback modes, bounded MutationObserver/ResizeObserver updates, resize synchronization and deterministic CSS/RAF/observer cleanup.",
     "Subscribed to Core chat lifecycle only while Fade is enabled and rebinds when #chat is replaced.",
-    "Chat Fade focused CI run 47556302315 passed 2/2 test files and built chat.fade@1.0.0 in isolation (41,954 bytes)."
+    "Chat Fade focused CI run 47556302315 passed 2/2 test files and built chat.fade@1.0.0 in isolation (41,954 bytes).",
+    "Explicit full Runtime CI run 47556519202 passed 138/138 tests across 37 test files and all 13 isolated runtime scopes.",
+    "All 11 independent Runtime packages built successfully, including chat.fade@1.0.0 at 41,954 bytes.",
+    "Bootstrap 1.0.6 compatibility passed; Bootstrap JS/installer and Stable pointers latest.json/modules/stable-v2.json remain byte-identical to the rebuild base."
   ],
   "pending": [
-    "Run full Runtime regression after Chat Fade across 13 scopes, 37 test files and 11 isolated package builds.",
-    "After full Runtime passes, begin Scroll Bottom as a separate Core API v3 package."
+    "Port Scroll Bottom as an independent Core API v3 package, preserving current behavior and keeping it separate from Chat Fade.",
+    "Run focused Scroll Bottom tests/build, then the complete Runtime suite after integration."
   ]
 }
