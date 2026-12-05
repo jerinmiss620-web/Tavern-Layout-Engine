@@ -93,6 +93,51 @@ test('Native Navigation opens the character-bound World Info editor through the 
   dom.window.close();
 });
 
+test('Native Navigation reports character-worldbook eligibility without exposing the Tavern context object', async () => {
+  const dom = new JSDOM('<!doctype html><html><body>' +
+    drawer('WorldInfo', '<select id="world_editor_select"><option value="world-1">Alice World</option></select>') +
+    drawer('right-nav-panel') +
+    '</body></html>', { url: 'https://st.test/', pretendToBeVisual: true });
+  wireDrawerToggles(dom.window.document);
+  const context = {
+    getRequestHeaders: () => ({}),
+    groupId: null,
+    characterId: 0,
+    characters: [{ name: 'Alice', data: { extensions: { world: 'Alice World' } } }],
+  };
+  dom.window.SillyTavern = { getContext: () => context };
+  dom.window.fetch = async () => ({ ok: true });
+  dom.window.jQuery = element => ({
+    val(value) { element.value = value; return this; },
+    trigger(type) { element.dispatchEvent(new dom.window.Event(type, { bubbles: true })); return this; },
+  });
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  const core = createTLECoreRuntime({
+    hostWindow: dom.window, hostDocument: dom.window.document, hostAdapter: adapter, version: '0.3.377',
+  });
+  let navigation;
+  core.register({
+    id: 'session.shortcuts',
+    version: '1.0.0',
+    apiVersion: 3,
+    permissions: ['service:native-navigation'],
+    init(context) { navigation = context.services.get('native-navigation'); },
+  });
+  await core.start('session.shortcuts');
+  assert.deepEqual(navigation.getCharacterWorldBookInfo(), {
+    available: true, worldName: 'Alice World', reason: null,
+  });
+  context.groupId = 'group-1';
+  assert.equal(navigation.getCharacterWorldBookInfo().available, false);
+  assert.match(navigation.getCharacterWorldBookInfo().reason, /群聊/);
+  context.groupId = null;
+  context.characters[0].data.extensions.world = '';
+  assert.equal(navigation.getCharacterWorldBookInfo().available, false);
+  assert.match(navigation.getCharacterWorldBookInfo().reason, /没有绑定世界书/);
+  await core.destroy();
+  dom.window.close();
+});
+
 test('TT Native Navigation fails closed without a native drawer and never touches an unverified panel runtime', async () => {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://tt.test/' });
   dom.window.SillyTavern = { getContext: () => ({ getRequestHeaders: () => ({}) }) };
