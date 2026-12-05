@@ -35,6 +35,7 @@ test('Core storage inventory reports only allowlisted metadata and reads Indexed
   win.SillyTavern = { getContext: () => ({ getRequestHeaders: () => ({}) }) };
 
   win.localStorage.setItem('tle.companion.v1', 'PRIVATE_COMPANION_VALUE');
+  win.localStorage.setItem('tle.maskHero.enabled', 'PRIVATE_MASK_ENABLED_VALUE');
   win.localStorage.setItem('tle.module.session.companion.settings.v1.plan', 'PRIVATE_MODULE_VALUE');
   win.localStorage.setItem('tle.v3.module.session.companion.settings.v1.plan', 'PRIVATE_V3_MODULE_VALUE');
   win.localStorage.setItem('gbr:browser-namespace:batch-config', 'PRIVATE_BATCH_VALUE');
@@ -101,6 +102,7 @@ test('Core storage inventory reports only allowlisted metadata and reads Indexed
     assert.equal(report.host.id, 'tt');
     assert.equal(report.host.hostKind, 'mobile');
     assert.equal(report.localStorage.keys.find(item => item.key === 'tle.companion.v1').present, true);
+    assert.equal(report.localStorage.keys.find(item => item.key === 'tle.maskHero.enabled').present, true);
     assert.equal(report.localStorage.moduleSettingsCount, 1);
     assert.equal(report.localStorage.v3ModuleSettingsCount, 1);
     assert.equal(report.localStorage.batchFallbackCount, 1);
@@ -118,7 +120,7 @@ test('Core storage inventory reports only allowlisted metadata and reads Indexed
     assert.equal(floorDb.stores.find(item => item.name === 'chats').count, 1);
 
     for (const secret of [
-      'PRIVATE_COMPANION_VALUE', 'PRIVATE_MODULE_VALUE', 'PRIVATE_BATCH_VALUE',
+      'PRIVATE_COMPANION_VALUE', 'PRIVATE_MASK_ENABLED_VALUE', 'PRIVATE_MODULE_VALUE', 'PRIVATE_BATCH_VALUE',
       'PRIVATE_LEGACY_VALUE', 'PRIVATE_UNRELATED_VALUE', 'PRIVATE_RESUME_VALUE',
       'PRIVATE_GALLERY_VALUE', 'PRIVATE_BROWSER_NAMESPACE', 'PRIVATE_IMAGE_BYTES', 'PRIVATE_V3_MODULE_VALUE',
       'avatar-private-id', 'private-chat-id',
@@ -153,6 +155,45 @@ test('inventory does not open IndexedDB when safe database enumeration is unavai
     assert.equal(report.indexedDB.enumerationSupported, false);
     assert.deepEqual(report.indexedDB.databases, []);
     assert.equal(opens, 0);
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+
+test('inventory aborts a stale IndexedDB open instead of recreating a database removed after enumeration', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const hostWindow = dom.window;
+  const factory = new IDBFactory();
+  let firstEnumeration = true;
+  const safeFactory = {
+    open: (...args) => factory.open(...args),
+    async databases() {
+      if (firstEnumeration) {
+        firstEnumeration = false;
+        return [{ name: 'TLEMaskHeroAssets', version: 1 }];
+      }
+      return factory.databases();
+    },
+  };
+  Object.defineProperty(hostWindow, 'indexedDB', { configurable: true, value: safeFactory });
+  const core = createTLECoreRuntime({ hostWindow, hostDocument: hostWindow.document, version: '0.3.377' });
+  let inventory;
+  core.register({
+    id: 'inventory-probe', name: 'Inventory Probe', version: '1.0.0', apiVersion: 3,
+    enabledByDefault: true, permissions: ['service:storage-inventory'],
+    init(context) { inventory = context.services.get('storage-inventory'); },
+  });
+  try {
+    await core.startAll();
+    const report = await inventory.inspect();
+    const database = report.indexedDB.databases.find(item => item.name === 'TLEMaskHeroAssets');
+    assert.equal(database.present, true);
+    assert.equal(database.readable, false);
+    assert.deepEqual(await factory.databases(), [], 'diagnostic scan must not recreate the deleted database');
   } finally {
     await core.destroy();
     dom.window.close();
