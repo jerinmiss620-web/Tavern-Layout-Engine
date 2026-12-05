@@ -1,3 +1,5 @@
+import { createOrganizerContentPage } from './content/page.js';
+
 const STYLE_ID = 'tle-v3-organizer-style';
 
 const STYLE = `
@@ -289,6 +291,27 @@ const STYLE = `
   #tle-v3-organizer-workspace .tle-v3-resource-toolbar { gap: 5px; }
   #tle-v3-organizer-workspace .tle-v3-organizer-actions button { padding-inline: 8px; }
 }
+#tle-v3-organizer-workspace .tle-v3-organizer-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+}
+#tle-v3-organizer-workspace .tle-v3-organizer-tabs button {
+  min-height: 32px;
+  padding: 5px 12px;
+  font-size: .84em;
+}
+#tle-v3-organizer-workspace .tle-v3-organizer-tabs button[aria-current="page"] {
+  border-color: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 45%, transparent);
+  background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 13%, transparent);
+}
+#tle-v3-organizer-workspace .tle-v3-organizer-layout[hidden],
+#tle-v3-organizer-workspace [data-role="content-slot"][hidden] { display: none !important; }
+@media (max-width: 760px) {
+  #tle-v3-organizer-workspace .tle-v3-organizer-tabs button { flex: 1 1 0; }
+}
 `;
 
 const CATEGORIES = Object.freeze([
@@ -353,7 +376,11 @@ export function createOrganizerResourceView(options = {}) {
         <button type="button" data-action="close" aria-label="关闭整理侠"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
     </header>
-    <div class="tle-v3-organizer-layout">
+    <nav class="tle-v3-organizer-tabs" aria-label="整理侠功能" role="tablist">
+      <button type="button" data-page="resources" aria-current="page" role="tab">资源管理</button>
+      <button type="button" data-page="content" aria-current="false" role="tab">内容处理</button>
+    </nav>
+    <div class="tle-v3-organizer-layout" data-role="resource-page">
       <nav class="tle-v3-organizer-pane" aria-label="资源分类">
         <div class="tle-v3-pane-title">资源分类</div>
         <div class="tle-v3-category-list" data-role="categories"></div>
@@ -387,6 +414,7 @@ export function createOrganizerResourceView(options = {}) {
         <div class="tle-v3-organizer-status" data-role="status" role="status" aria-live="polite"></div>
       </section>
     </div>
+    <div data-role="content-slot" hidden></div>
     <input class="tle-v3-hidden-file" data-role="import-file" type="file" accept="application/json,.json">
   `;
 
@@ -407,6 +435,13 @@ export function createOrganizerResourceView(options = {}) {
   const status = element.querySelector('[data-role="status"]');
   const list = element.querySelector('[data-role="list"]');
   const importFile = element.querySelector('[data-role="import-file"]');
+  const resourcePage = element.querySelector('[data-role="resource-page"]');
+  const contentSlot = element.querySelector('[data-role="content-slot"]');
+  const pageTabs = [...element.querySelectorAll('button[data-page]')];
+
+  let contentPage = null;
+  let contentBusy = false;
+  let currentPage = 'resources';
 
   let category = 'themes';
   let groupFilter = 'all';
@@ -422,6 +457,54 @@ export function createOrganizerResourceView(options = {}) {
 
   function moduleId() {
     return category === 'themes' ? 'theme' : category === 'backgrounds' ? 'backgrounds' : '';
+  }
+
+  function contentScopeState(inventory) {
+    const module = category === 'chats' ? 'chat' : moduleId();
+    if (category !== 'chats') return { module, entries: [], filtered: [], selected: new Set() };
+    const catalog = (inventory?.resources || []).filter(resource => resource.adapter === 'chat' && !resource.group);
+    const resolveEntry = item => {
+      const fileName = String(item.fileName || (item.chatName ? item.chatName + '.jsonl' : '')).replace(/\\.jsonl$/i, '');
+      const characterName = String(item.characterName || '');
+      const resource = catalog.find(candidate => {
+        const candidateName = String(candidate.characterId || candidate.owner || '');
+        const candidateFile = String(candidate.fileName || candidate.relative?.split('/').at(-1) || '').replace(/\\.jsonl$/i, '');
+        return candidateName === characterName && candidateFile === fileName;
+      });
+      if (!resource) return null;
+      return { ...item, key: resource.id, uiKey: item.key, resourceId: resource.id, label: characterName + ' · ' + fileName };
+    };
+    const entries = resources.map(resolveEntry).filter(Boolean);
+    const filtered = visibleResources().map(resolveEntry).filter(Boolean);
+    const selectedIds = new Set(entries.filter(item => selected.has(item.uiKey)).map(item => item.key));
+    return { module, entries, filtered, selected: selectedIds };
+  }
+
+  function switchPage(page) {
+    if (!['resources', 'content'].includes(page) || contentBusy || signal.aborted) return false;
+    currentPage = page;
+    resourcePage.hidden = page !== 'resources';
+    contentSlot.hidden = page !== 'content';
+    for (const tab of pageTabs) {
+      tab.setAttribute('aria-current', tab.dataset.page === page ? 'page' : 'false');
+      tab.setAttribute('aria-selected', String(tab.dataset.page === page));
+    }
+    if (page === 'content') {
+      if (!contentPage) {
+        contentPage = createOrganizerContentPage({
+          host,
+          signal,
+          scopeState: inventory => contentScopeState(inventory),
+          onBusy(value) {
+            contentBusy = value;
+            for (const tab of pageTabs) tab.disabled = value;
+          },
+        });
+        contentSlot.append(contentPage.element);
+      }
+      void contentPage.activate();
+    }
+    return true;
   }
 
   function visibleResources() {
@@ -841,8 +924,9 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   element.addEventListener('click', event => {
-    const button = event.target.closest?.('button[data-action],button[data-category]');
+    const button = event.target.closest?.('button[data-action],button[data-category],button[data-page]');
     if (!button || !element.contains(button)) return;
+    if (button.dataset.page) { switchPage(button.dataset.page); return; }
     if (button.dataset.category) {
       if (category === button.dataset.category) return;
       category = button.dataset.category;
@@ -919,6 +1003,7 @@ export function createOrganizerResourceView(options = {}) {
     refresh,
     setCloseHandler(handler) { closeHandler = typeof handler === 'function' ? handler : () => {}; },
     dispose() {
+      contentPage?.dispose();
       style.remove();
       element.remove();
       resources = [];
