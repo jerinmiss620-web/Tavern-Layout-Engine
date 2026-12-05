@@ -468,54 +468,59 @@ export function createSessionFloorModule(context) {
     try { snapshot = chatContext.getActive(); } catch {}
     lastAutoHideMessageId = getAutoHideLastMessageId(snapshot);
 
+    const onMessageReceived = messageId => {
+      if (signal.aborted || guardState.stopped || !quickHideAutoEnabled) return;
+      let activeSnapshot = null;
+      try { activeSnapshot = chatContext.getActive(); } catch {}
+      if (!activeSnapshot) return;
+
+      const eventMessageId = Number(messageId);
+      const receivedMessageId = Number.isSafeInteger(eventMessageId)
+        ? eventMessageId : getAutoHideLastMessageId(activeSnapshot);
+      if (!Number.isSafeInteger(receivedMessageId) || receivedMessageId <= lastAutoHideMessageId) return;
+      lastAutoHideMessageId = receivedMessageId;
+
+      const chat = Array.isArray(activeSnapshot.chat) ? activeSnapshot.chat : [];
+      const message = chat[receivedMessageId];
+      if (!message || message.is_user || message.is_system) return;
+
+      const keepCount = quickHideKeepCount;
+      if (!Number.isSafeInteger(keepCount) || keepCount < 1) return;
+      queueAutoQuickHide(activeSnapshot, keepCount);
+    };
+
+    const onMessageDeleted = () => {
+      if (signal.aborted || guardState.stopped || !quickHideAutoEnabled) return;
+      let activeSnapshot = null;
+      try { activeSnapshot = chatContext.getActive(); } catch {}
+      if (!activeSnapshot) return;
+
+      // Native deletion events arrive after the host chat array is updated.
+      // Rebase the zero-based receive cursor before the next AI response.
+      lastAutoHideMessageId = getAutoHideLastMessageId(activeSnapshot);
+      const keepCount = quickHideKeepCount;
+      if (!Number.isSafeInteger(keepCount) || keepCount < 1) return;
+      queueAutoQuickHide(activeSnapshot, keepCount);
+    };
+
+    let unsubscribeReceived = null;
+    let unsubscribeDeleted = null;
     try {
-      guardState.autoHideEventSource = chatContext.subscribeEvents(
-        ['MESSAGE_RECEIVED', 'MESSAGE_DELETED'],
-        (messageId, ...eventArgs) => {
-          if (signal.aborted || guardState.stopped || !quickHideAutoEnabled) return;
-          let activeSnapshot = null;
-          try { activeSnapshot = chatContext.getActive(); } catch {}
-          if (!activeSnapshot) return;
-
-          const eventName = String(eventArgs?.[0] || '');
-          const eventMessageId = Number(messageId);
-          const receivedMessageId = Number.isSafeInteger(eventMessageId)
-            ? eventMessageId : getAutoHideLastMessageId(activeSnapshot);
-
-          if (eventName === 'MESSAGE_DELETED') {
-            lastAutoHideMessageId = getAutoHideLastMessageId(activeSnapshot);
-            const keepCount = quickHideKeepCount;
-            if (Number.isSafeInteger(keepCount) && keepCount > 0) queueAutoQuickHide(activeSnapshot, keepCount);
-            return;
-          }
-          if (!Number.isSafeInteger(receivedMessageId) || receivedMessageId <= lastAutoHideMessageId) return;
-          lastAutoHideMessageId = receivedMessageId;
-
-          const chat = Array.isArray(activeSnapshot.chat) ? activeSnapshot.chat : [];
-          const message = chat[receivedMessageId];
-          if (!message || message.is_user || message.is_system) return;
-
-          const keepCount = quickHideKeepCount;
-          if (!Number.isSafeInteger(keepCount) || keepCount < 1) return;
-          queueAutoQuickHide(activeSnapshot, keepCount);
-        },
-      );
+      unsubscribeReceived = chatContext.subscribeEvents(['MESSAGE_RECEIVED'], onMessageReceived);
+      unsubscribeDeleted = chatContext.subscribeEvents(['MESSAGE_DELETED'], onMessageDeleted);
+      guardState.autoHideEventSource = () => {
+        try { unsubscribeDeleted?.(); } finally { unsubscribeReceived?.(); }
+      };
       return true;
     } catch (error) {
+      try { unsubscribeDeleted?.(); } catch {}
+      try { unsubscribeReceived?.(); } catch {}
       guardState.autoHideEventSource = null;
       if (error?.code !== 'TLE_HOST_CAPABILITY_UNSUPPORTED') {
         context.reportError(error, { action: 'auto-hide.subscribe' });
       }
       return false;
     }
-  }
-
-  function unbindAutoQuickHideEvents() {
-    try { guardState.autoHideEventSource?.(); } catch {}
-    guardState.autoHideEventSource = null;
-    guardState.autoHideEventListeners = [];
-    lastAutoHideMessageId = -1;
-    pendingAutoQuickHideChatKey = null;
   }
 
   function setQuickHideAutoEnabled(enabled, checkbox) {
