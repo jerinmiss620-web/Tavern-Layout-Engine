@@ -221,8 +221,10 @@ export function createOrganizerContentPage(options = {}) {
       return row;
     },
     saveResume(message) {
-      const value = JSON.stringify({ at: host.hostWindow.Date.now(), message: String(message || '') });
-      host.setLegacySessionStorageItem('tle.organizer.content.resume.v1', value);
+      try {
+        const value = JSON.stringify({ at: host.hostWindow.Date.now(), message: String(message || '') });
+        host.setLegacySessionStorageItem('tle.organizer.content.resume.v1', value);
+      } catch {}
     },
     reloading: () => reloading,
     reload() {
