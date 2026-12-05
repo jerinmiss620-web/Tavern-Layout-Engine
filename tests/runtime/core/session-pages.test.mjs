@@ -31,6 +31,9 @@ test('module pages are owner-scoped and automatically unregistered on abort', ()
     mount() {},
   });
   assert.equal(view.get('session.floor').ownerId, 'session.floor');
+  assert.equal(Object.isFrozen(view.list()), true);
+  assert.equal(Object.isFrozen(view.list().find(page => page.id === 'session.floor')), true);
+  assert.deepEqual(view.list().map(page => page.id), ['tools', 'session.floor']);
   assert.throws(() => view.unregister('tools'), /不能注销其他模块/);
   assert.throws(() => registry.service.createModuleView({ id: 'session.mask', signal: new AbortController().signal })
     .register({ id: 'session.floor', label: '重复', mount() {} }), /已注册/);
@@ -66,12 +69,12 @@ test('Session Page UI mounts module pages, keeps order, falls back and cleans up
   let active = 'tools';
   let mountCount = 0;
   let cleanupCount = 0;
+  let activateCount = 0;
   let deactivateCount = 0;
   let ui;
   ui = registry.core.mountUI(dom.window.document.getElementById('panel'), {
     getActivePage: () => active,
     onFallback: id => {
-      registry.core.get(active)?.onDeactivate?.();
       active = id;
       ui?.setActive(id);
     },
@@ -83,6 +86,7 @@ test('Session Page UI mounts module pages, keeps order, falls back and cleans up
     id: 'session.floor',
     label: '楼层操作',
     order: 15,
+    onActivate() { activateCount++; },
     onDeactivate() { deactivateCount++; },
     mount(container) {
       mountCount++;
@@ -101,9 +105,10 @@ test('Session Page UI mounts module pages, keeps order, falls back and cleans up
 
   active = 'session.floor';
   assert.equal(ui.setActive(active), true);
+  assert.equal(activateCount, 1, 'onActivate must run exactly once when the module page becomes active');
   view.setVisible('session.floor', false);
   assert.equal(active, 'tools');
-  assert.equal(deactivateCount, 1);
+  assert.equal(deactivateCount, 1, 'onDeactivate must run exactly once when the active page is hidden');
   assert.equal(nav.querySelector('[data-chat-tools-tab="session.floor"]').hidden, true);
   controller.abort();
   assert.equal(cleanupCount, 1);
