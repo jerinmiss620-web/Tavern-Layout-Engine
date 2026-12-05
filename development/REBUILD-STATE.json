@@ -353,7 +353,7 @@
       "stable_pointer_unchanged": true
     }
   },
-  "latest_checkpoint_commit": "pending-checkpoint-commit",
+  "latest_checkpoint_commit": "56da06edccb51e4467f3c2f9f932e589d5e56973",
   "latest_verified_run": 47560972483,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
