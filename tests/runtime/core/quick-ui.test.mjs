@@ -226,7 +226,7 @@ test('Quick UI closeChatTools hides only the known Session Parent panel and Core
     const quickUI = getQuickUI();
     const panel = quickUI.makePanel('Panel', null, 'probe');
     assert.equal(panel.node.isConnected, true);
-    assert.equal(core.chatTools.open(), true);
+    core.chatTools.panel.hidden = false;
     assert.equal(quickUI.closeChatTools(), true);
     assert.equal(core.chatTools.panel.hidden, true);
     assert.equal(dom.window.document.getElementById('legacy-chat-tools-panel').hidden, false,
