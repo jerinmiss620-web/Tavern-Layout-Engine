@@ -356,6 +356,7 @@ export function createSessionFloorModule(context) {
 
   const guardState = {
     observer: null,
+    removalObserver: null,
     observedChat: null,
     frame: 0,
     unsubscribeLifecycle: null,
@@ -611,6 +612,8 @@ export function createSessionFloorModule(context) {
     guardState.generation += 1;
     guardState.observer?.disconnect();
     guardState.observer = null;
+    guardState.removalObserver?.disconnect();
+    guardState.removalObserver = null;
     guardState.observedChat = null;
     if (guardState.frame) hostWindow.cancelAnimationFrame?.(guardState.frame);
     guardState.frame = 0;
@@ -1255,27 +1258,38 @@ export function createSessionFloorModule(context) {
     if(signal.aborted||guard.stopped)return;
     const chat=hostDocument.getElementById('chat');
     if(guard.observedChat===chat&&guard.observer)return;
-    guard.observer?.disconnect();guard.observer=null;guard.observedChat=chat;
+    guard.observer?.disconnect();
+    guard.removalObserver?.disconnect();
+    guard.observer=null;
+    guard.removalObserver=null;
+    guard.observedChat=chat;
     if(!chat)return;
-    // Track only actual native hidden-state transitions. Chat structure changes
-    // are handled by chat lifecycle events; ordinary message DOM churn must not
-    // trigger a full fingerprint scan.
+
+    // Observe only native hidden-state attributes. Streaming text and ordinary
+    // message subtree mutations do not trigger a full fingerprint scan.
     guard.observer=new hostWindow.MutationObserver(records=>{
       if(signal.aborted||guard.suppress||guard.stopped)return;
       const hiddenStateChanged=records.some(record=>
         record.type==='attributes'
         &&record.attributeName==='is_system'
         &&record.target?.matches?.('.mes'));
-      const messageStructureChanged=records.some(record=>
-        record.type==='childList'
-        &&record.target===chat
-        &&[...(record.addedNodes||[]),...(record.removedNodes||[])]
-          .some(node=>node?.nodeType===1&&(node.matches?.('.mes')||node.querySelector?.('.mes'))));
-      if(hiddenStateChanged||messageStructureChanged){updatePageUI();hiddenFloorGuardScheduleVerify();}
+      if(hiddenStateChanged){updatePageUI();hiddenFloorGuardScheduleVerify();}
     });
-    guard.observer.observe(chat,{
-      subtree:true,childList:true,attributes:true,attributeFilter:['is_system'],
-    });
+    guard.observer.observe(chat,{subtree:true,attributes:true,attributeFilter:['is_system']});
+
+    // Older hosts without MESSAGE_DELETED get a narrowly scoped direct-child
+    // observer. It does not watch descendants or streamed message content.
+    if (!guardState.unsubscribeMessageDeleted) {
+      guard.removalObserver=new hostWindow.MutationObserver(records=>{
+        if(signal.aborted||guard.suppress||guard.stopped)return;
+        const removedMessage=records.some(record=>
+          record.type==='childList'
+          &&[...(record.addedNodes||[]),...(record.removedNodes||[])]
+            .some(node=>node?.nodeType===1&&(node.matches?.('.mes')||node.querySelector?.('.mes'))));
+        if(removedMessage){updatePageUI();hiddenFloorGuardScheduleVerify();}
+      });
+      guard.removalObserver.observe(chat,{childList:true});
+    }
   }
 
   async function hiddenFloorGuardCommitNativeAction(actionId,targetFingerprints,expectedChatKey) {
