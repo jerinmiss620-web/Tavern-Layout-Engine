@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "core-host-services-verified-resource-management",
+  "phase": "organizer-resource-data-contract-verified",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -44,7 +44,8 @@
     "Core incremental CI passed 21/21 tests and built Core v0.3.377 in isolation; Loader incremental CI passed 11/11 tests including immutable Bootstrap 1.0.6 integration.",
     "Added a permission-gated Core v3 Quick UI service with module-owned modal lifecycle, safe DOM helpers, allowlisted native select access, visible model-select discovery, adapter-only script imports, and fail-closed TT behavior; added isolated lifecycle and host-safety tests.",
     "Quick UI Core scope passed 45/45 tests and built Core v0.3.377 in isolation; module-scoped DOM listeners, exclusive modal lifecycle, ownership checks, host-control allowlists, adapter-only imports and TT private-runtime non-access are covered.",
-    "Added Core v3 resource-management service for background catalogs/deletion and character chat-file catalogs/deletion; exact ST/TT same-origin API paths are allowlisted, active resources/current chats are protected, selections are revalidated, deletion is verified by read-back, default-chat pointers and Gallery pins are reconciled, and no page reload is used. Core scope passed 48/48 tests and built in isolation."
+    "Added Core v3 resource-management service for background catalogs/deletion and character chat-file catalogs/deletion; exact ST/TT same-origin API paths are allowlisted, active resources/current chats are protected, selections are revalidated, deletion is verified by read-back, default-chat pointers and Gallery pins are reconciled, and no page reload is used. Core scope passed 48/48 tests and built in isolation.",
+    "Extended Resource Catalog group storage with a separate Organizer-only backgrounds group category, preserving the existing quick-switch catalog boundary. Added strict schema-v2 group backup normalization/export and summary APIs; background group assignments now survive read/edit/save/backup round-trips. Core scope passed 49/49 tests and built in isolation."
   ],
   "pending": [
     "Port the full Organizer Resources workspace against resource-management/resource-catalog services, preserving background groups, resource filtering, batch selection, protected deletion, chat-file management and existing settings/backups.",
@@ -64,8 +65,8 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "Implement the Organizer Resources feature package/UI using the newly verified resource-management and resource-catalog Core services. Keep it inside the Organizer workspace surface, add no feature-to-feature dependency, and test exclusive UI ownership and teardown.",
-  "latest_verified_commit": "1d7c1a4f34cb3038e413253b6e257cc9339cb4a6",
+  "next_step": "Port the Organizer Resources UI into the exclusive Organizer workspace: add UI Theme and Background management tabs plus the character chat-file page, wire resource-management/resource-catalog services, and preserve group assignment/backup controls. Do not expose the Information Station rail while the workspace is open.",
+  "latest_verified_commit": "fc86b864eeccf25b8c6569b4bd88bc0e7a871bbe",
   "current_rebuild_candidates": {
     "core": "0.3.377",
     "loader": "1.0.0",
