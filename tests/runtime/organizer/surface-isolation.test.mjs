@@ -91,10 +91,10 @@ test('Organizer exclusive surface suspends Navigation and Information Station, b
     assert.equal(station.querySelector('.tle-v3-info-value').textContent, '正常');
 
     const workspaceStyle = win.document.getElementById('tle-v3-organizer-style')?.textContent || '';
-    assert.match(workspaceStyle, /#tle-v3-organizer-workspace\\s*\\{[\\s\\S]*?position:\\s*fixed;[\\s\\S]*?inset:\\s*0;[\\s\\S]*?z-index:\\s*5000;/);
-    assert.match(workspaceStyle, /grid-template-columns:\\s*minmax\\(118px,\\s*156px\\)\\s+minmax\\(168px,\\s*220px\\)\\s+minmax\\(0,\\s*1fr\\)/);
-    assert.match(workspaceStyle, /@media\\s*\\(max-width:\\s*760px\\)[\\s\\S]*?grid-template-columns:\\s*minmax\\(0,\\s*1fr\\)/);
-    assert.match(workspaceStyle, /grid-template-rows:\\s*auto auto minmax\\(0,\\s*1fr\\)/);
+    assert.match(workspaceStyle, /#tle-v3-organizer-workspace\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?inset:\s*0;[\s\S]*?z-index:\s*5000;/);
+    assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(118px,\s*156px\)\s+minmax\(168px,\s*220px\)\s+minmax\(0,\s*1fr\)/);
+    assert.match(workspaceStyle, /@media\s*\(max-width:\s*760px\)[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/);
+    assert.match(workspaceStyle, /grid-template-rows:\s*auto auto minmax\(0,\s*1fr\)/);
 
     navigation.activate('organizer');
     const panel = win.document.getElementById('tle-v3-organizer-workspace');
