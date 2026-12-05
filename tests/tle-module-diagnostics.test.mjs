@@ -84,6 +84,11 @@ assert.match(homeEnsure, /querySelectorAll\('\[data-tle-gallery-version\]'\)\.fo
 
 assert.match(core, /moduleChannel === 'test' \?/);
 assert.match(core, /moduleRuntime: moduleChannel === 'test' \?/);
+assert.match(core, /testLoader: diagnosticSafe\(\(\) => \{/,
+  'Engine Diagnostics must expose a safe Test Loader status snapshot for host update failures');
+for (const field of ['scriptInjectionAvailable', 'lastLoadMethod', 'remoteScriptError', 'lastStatus', 'lkg', 'previous']) {
+  assert.ok(core.includes(field), 'Test Loader diagnostics must include ' + field);
+}
 assert.match(core, /function collectModuleRuntimeSnapshot\(\)/);
 assert.ok(core.includes("const avatarApi = diagnosticSafe(() => moduleKernel.getAPI('avatar.hd') || null, null);"));
 assert.ok(core.includes('version: avatar?.version || avatarApi?.version || null,'));
