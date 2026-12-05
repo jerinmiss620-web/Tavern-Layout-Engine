@@ -10,6 +10,9 @@ export function createHostService(hostAdapter) {
   const hostWindow = Object.freeze({
     MutationObserver: typeof rawWindow.MutationObserver === 'function' ? rawWindow.MutationObserver : null,
     IntersectionObserver: typeof rawWindow.IntersectionObserver === 'function' ? rawWindow.IntersectionObserver : null,
+    ResizeObserver: typeof rawWindow.ResizeObserver === 'function' ? rawWindow.ResizeObserver : null,
+    CSS: rawWindow.CSS && typeof rawWindow.CSS.supports === 'function'
+      ? Object.freeze({ supports: rawWindow.CSS.supports.bind(rawWindow.CSS) }) : null,
     Event: typeof rawWindow.Event === 'function' ? rawWindow.Event : null,
     AbortController: typeof rawWindow.AbortController === 'function' ? rawWindow.AbortController : null,
     Date: Object.freeze({
@@ -53,6 +56,7 @@ export function createHostService(hostAdapter) {
   });
   const legacyStorageKeys = Object.freeze({
     'gallery.home': new Set(['tle.home.recordPreview.enabled']),
+    'chat.fade': new Set(['tle.chatFade.enabled', 'tle.chatFade.bottomPadding']),
     'session.companion': new Set(['tle.companion.v1']),
     'session.mask': new Set(['tle.maskHero.plans.v1', 'tle.maskHero.enabled']),
     'session.shortcuts': new Set(['tle.sessionShortcuts.config.v2', 'tle.chatTools.doubleClickTarget.v1']),
