@@ -1,31 +1,40 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-05T23:35:49.121Z",
+  "updated_at": "2026-12-05T23:41:01.702Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.382",
-  "task": "Test Core v0.3.382 release",
+  "task_id": "tle-runtime-rebuild-20261206",
+  "task": "TLE Runtime Rebuild and Test Core 0.3.382 host acceptance",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "0d123a371d0d0bc4e4ca486388d959c816a996c3",
-  "phase": "remote-verified",
-  "status": "complete",
+  "recorded_at_commit": "800bc633788524a2e61e330f85ea0177a3cc7e37",
+  "phase": "test-core-0.3.382-host-acceptance",
+  "status": "awaiting-user-acceptance",
   "pr": null,
-  "ci": "GitHub Actions run 47583154974",
+  "ci": "Test-only release and remote verification passed: https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47583154974. Full regression at release commit passed: run 47583155035. Latest incremental rebuild CI passed: run 47582792230. Checkpoint mirror integration passed: run 47582132197.",
   "completed": [
-    "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Built Test Core 0.3.382 from the authoritative development Core source.",
+    "Published immutable Test Core artifact commit 37e0dccc99cffe87af08895e0453676bc3d9fc3e and pinned Test manifest to its exact SHA-256 and UTF-8 byte length.",
+    "Synchronized Test Core and ten-package Runtime manifests to the Test Loader 0.3.8 compatibility feed.",
+    "Full npm test and local Test-channel release verification passed.",
+    "Remote SHA-256, UTF-8 byte length, immutable GitHub artifact and Test Loader compatibility verification passed.",
+    "Verified the v0.3.382 theme-deletion flow contains no reload flag or delayed location.reload call and refreshes the resource catalog in place.",
+    "Verified the v0.3.382 Core includes the Test Loader startup-status/remote-version display correction.",
+    "Verified Stable Core 0.3.369, Stable Loader 0.3.9, Stable module manifests, release plan and Bootstrap 1.0.6 JS/installer blobs are byte-identical to main; no Stable or Bootstrap pointer changed.",
+    "Updated the execution plan, architecture status, feature inventory, storage inventory and human-readable checkpoint to reflect the actual v0.3.382 release and the still-incomplete v3 cutover."
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Perform one same-candidate real ST and TT acceptance of Test Core 0.3.382: remote-version display, update/install, theme deletion without Tavern reload and in-place Organizer catalog refresh.",
+    "Record exact Core version, host version, result and any failure diagnostic for ST and TT in REBUILD-STATE.json.",
+    "Complete the row-by-row v2-to-v3 feature, service, setting and persistent-storage parity matrix.",
+    "Integrate Core API v3 bootstrap and Package Updater into the actual Core entry; prove the built Core consumes channels/test-runtime-packages.json and starts the ten pinned packages.",
+    "Run same-candidate ST/TT acceptance for the actual v3 Core, including startup, update, rollback, feature behavior, data preservation, disposal and exclusive UI ownership before considering Stable promotion."
+  ],
+  "next_step": "Update ST and TT to the same remotely verified Test Core v0.3.382 candidate. In each host, confirm the Version & Update panel reports the remote Core version correctly, delete a UI theme, verify the Organizer list refreshes in place and confirm the Tavern page does not reload. Record the exact Core version and result for both hosts.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Never modify Stable Core 0.3.369 or Stable Loader 0.3.9 during this Test-only work.",
+    "Permanent Bootstrap 1.0.6 JavaScript, installer and public install entry are immutable.",
+    "Do not mark theme deletion delivered until both ST and TT have accepted the same remotely verified v0.3.382 artifact.",
+    "Do not describe API v3 packages as active until the actual Core bootstrap and Package Updater consume their pinned feed.",
+    "Do not execute production data migrations without explicit user approval and verified read-back."
   ]
 }

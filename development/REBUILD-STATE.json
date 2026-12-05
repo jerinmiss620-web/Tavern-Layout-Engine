@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "test-core-0.3.382-release-ready",
+  "phase": "test-core-0.3.382-host-acceptance",
   "status": "blocked",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -131,11 +131,11 @@
     "Added safe Test Loader diagnostics (status, remote script error, script injection capability, cache and load method) to the Engine Diagnostics report for TT update investigation."
   ],
   "pending": [
-    "Publish immutable Test Core v0.3.382 from the fixed authoritative source; run the guarded release pipeline, verify SHA-256/UTF-8 byte length and both Test manifests, and confirm remote feed synchronization.",
-    "Run the same v0.3.382 artifact in real ST and TT; verify theme deletion without page reload and correct remote-version/status display.",
+    "Perform one same-candidate real ST and TT acceptance of Test Core 0.3.382: remote-version display, update/install, theme deletion without Tavern reload and in-place Organizer catalog refresh.",
+    "Record exact Core version, host version, result and any failure diagnostic for ST and TT in REBUILD-STATE.json.",
     "Complete the row-by-row v2-to-v3 feature, service, setting and persistent-storage parity matrix.",
-    "Integrate Core API v3 bootstrap and Package Updater into the actual Core entry; prove the built Core consumes channels/test-runtime-packages.json and starts the pinned packages.",
-    "Run same-candidate ST/TT acceptance for startup, update, rollback, feature behavior, data preservation, disposal and exclusive UI ownership before considering Stable promotion."
+    "Integrate Core API v3 bootstrap and Package Updater into the actual Core entry; prove the built Core consumes channels/test-runtime-packages.json and starts the ten pinned packages.",
+    "Run same-candidate ST/TT acceptance for the actual v3 Core, including startup, update, rollback, feature behavior, data preservation, disposal and exclusive UI ownership before considering Stable promotion."
   ],
   "guardrails": [
     "Never edit, regenerate, rename, replace or require re-import of Permanent Bootstrap 1.0.6 JS/JSON.",
@@ -149,15 +149,19 @@
     "Do not state that Core API v3 packages are active until the actual TLE Core source instantiates the v3 Core runtime and package updater and demonstrably consumes channels/test-runtime-packages.json.",
     "Do not call the ST UI theme deletion path fixed until the actual Test Core candidate is updated and the ST host acceptance confirms no Tavern page reload."
   ],
-  "next_step": "Start the guarded Test-only release of Core v0.3.382 from the fixed development/organizer/TLE.js source. The candidate includes the theme-delete no-reload fix and Test Loader startup-status correction. Verify immutable remote bytes and both Test feeds, then request one same-candidate ST/TT acceptance.",
-  "latest_verified_commit": "7ffd4ad0542bb4aa2b02a690c349e878518b9467",
+  "next_step": "Update ST and TT to the same remotely verified Test Core v0.3.382 candidate. In each host, confirm the Version & Update panel reports the remote Core version correctly, delete a UI theme, verify the Organizer list refreshes in place and confirm the Tavern page does not reload. Record the exact Core version and result for both hosts.",
+  "latest_verified_commit": "37e0dccc99cffe87af08895e0453676bc3d9fc3e",
   "current_rebuild_candidates": {
-    "core": "0.3.381",
-    "loader": "1.0.0",
-    "core_api": 3,
+    "test_core": "0.3.382",
+    "test_core_active_api": 2,
+    "staged_runtime_api": 3,
     "runtime_packages": 10,
-    "runtime_package_feed": "published-staged-not-consumed-by-current-Core",
-    "loader_runtime": "1.0.0 · isolated CI-tested; actual Bootstrap-facing production cutover not accepted"
+    "runtime_package_feed_version": "0.3.382",
+    "runtime_package_feed_status": "published-staged-not-consumed-by-active-Test-Core",
+    "test_loader": "0.3.8",
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6"
   },
   "verified_runs": {
     "session_floor": {
@@ -443,7 +447,7 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "ffc7e46f90d4f6be6780c77f8ee00621f96e324a",
+  "latest_checkpoint_commit": "800bc633788524a2e61e330f85ea0177a3cc7e37",
   "latest_verified_run": 47573542571,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
@@ -561,29 +565,31 @@
     "runtime_package_build": "PASS on 240c6354 · loader@1.0.0 · 40,330 bytes"
   },
   "test_release_candidate": {
-    "version": "0.3.381",
-    "notes_path": "development/release-notes/test-core-0.3.381.md",
+    "version": "0.3.382",
+    "notes_path": "development/release-notes/test-core-0.3.382.md",
     "pipeline": "npm run release:test",
     "target": "Test Loader 0.3.8 compatibility branch only",
     "stable_promotion": false,
-    "status": "remote-verified",
-    "artifact_commit": "b546450c1fbc99145097f6157fb8c88a8186ecd9",
+    "status": "remote-verified-awaiting-ST-TT-acceptance",
+    "artifact_commit": "37e0dccc99cffe87af08895e0453676bc3d9fc3e",
     "last_failed_run": 47567904773,
     "recovery": "Resume from existing artifact commit b546450c1fbc99145097f6157fb8c88a8186ecd9; no artifact rebuild or duplicate commit.",
     "checkpoint_fix_commit": "f9398719e65ca50fb0fe27ad5da6ca500c415f57",
     "checkpoint_tests": "PASS · legacy checkpoint replacement, full SHA validation, failed-push recovery and resume",
-    "source_commit": "da2a9cce698da806976d254b68dde94d70283322",
+    "source_commit": "37e0dccc99cffe87af08895e0453676bc3d9fc3e",
     "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
     "compatibility_branch_head": "5976c0ec232283c4a66ceb9d107742082ce9503d",
-    "workflow_run": 47573542571,
+    "workflow_run": 47583154974,
     "runtime_packages": 10,
     "remote_sha256_and_size": "PASS",
     "main_sync_pr": 124,
     "main_sync_pr_merged": true,
     "main_push_sync_run": 47574438459,
-    "compatibility_core_version": "0.3.381",
-    "compatibility_runtime_version": "0.3.381",
-    "compatibility_runtime_package_count": 10
+    "compatibility_core_version": "0.3.382",
+    "compatibility_runtime_version": "0.3.382",
+    "compatibility_runtime_package_count": 10,
+    "artifact_sha256": "3123c1fc7bf8ac13945fff27aebd30a102ecfbe6da780f94255d99fb59792606",
+    "artifact_size_bytes": 1023796
   },
   "test_release_baseline": {
     "local_test_core": "0.3.372",
@@ -609,31 +615,31 @@
   },
   "latest_discovered_blockers": [
     {
-      "id": "st-theme-delete-fix-not-yet-published",
-      "severity": "test-delivery-blocker",
-      "finding": "The authoritative development Core no longer reloads the Tavern after successful UI theme deletion, and the actual resource-deletion regression guard passes. Immutable Test Core 0.3.381 still contains reloadAfterThemeDelete and the delayed location.reload call, so installed 0.3.381 clients still exhibit the old behavior.",
-      "evidence": "development/organizer/TLE.js at source commit 7ffd4ad0542bb4aa2b02a690c349e878518b9467; tests/tle-organizer.test.mjs; CI 47578877881 and 47582792322; immutable test-releases/v0.3.381/TLE.js still contains the old reload.",
-      "action": "Publish Test Core 0.3.382 from the authoritative source, verify immutable artifact bytes and both Test manifests, then accept the same candidate in real ST and TT. Do not modify Stable."
+      "id": "theme-delete-host-acceptance-pending",
+      "severity": "host-acceptance-blocker",
+      "finding": "Test Core 0.3.382 containing the no-reload theme deletion fix is published to the Test Loader 0.3.8 compatibility feed and its immutable bytes are remotely verified. Real ST and TT have not yet both accepted the same candidate.",
+      "evidence": "Artifact commit 37e0dccc99cffe87af08895e0453676bc3d9fc3e; SHA-256 3123c1fc7bf8ac13945fff27aebd30a102ecfbe6da780f94255d99fb59792606; 1,023,796 UTF-8 bytes; release workflow 47583154974 PASS.",
+      "action": "Update both hosts to Test Core 0.3.382 and verify UI theme deletion refreshes the Organizer list without reloading the Tavern page. Record both host results."
     },
     {
-      "id": "test-loader-status-fix-not-yet-published",
-      "severity": "test-delivery-blocker",
-      "finding": "The development Core now derives the Test Loader remote version from its startup lastStatus diagnostic and distinguishes checking, failure, not-checked and parsed-version states. Parser and full regression tests pass, but immutable Test Core 0.3.381 still has the old status display.",
-      "evidence": "development/organizer/TLE.js and tests/tle-legacy-loader-bridge.test.mjs at source commit 7ffd4ad0542bb4aa2b02a690c349e878518b9467; full regression run 47582792322.",
-      "action": "Include the correction in Test Core 0.3.382 and verify the real TT status display after update. Do not require a separate Test Loader import."
+      "id": "test-loader-status-host-acceptance-pending",
+      "severity": "host-acceptance-blocker",
+      "finding": "Test Core 0.3.382 includes the Core-owned correction that reads Test Loader 0.3.8 startup status and displays the remote Core version. Source tests and remote artifact verification pass; real TT display/install behavior remains unobserved.",
+      "evidence": "Test Core 0.3.382 artifact commit 37e0dccc99cffe87af08895e0453676bc3d9fc3e; full regression run 47582792322; release workflow 47583154974.",
+      "action": "After updating TT to 0.3.382, confirm the Version & Update panel reports the remote version and exact status correctly. Capture the diagnostic if it does not."
     },
     {
       "id": "runtime-v3-feed-not-wired",
       "severity": "architecture-blocker",
-      "finding": "The published Core v0.3.381 does not import or instantiate runtime/core/index.js or runtime/core/package-updater.js. Its actual startup still creates TLEModuleKernelBundle and TLEModuleLoaderBundle (API v2) and reads main/modules/test.json. No reference to channels/test-runtime-packages.json or TLEPackages exists in the Core source. The ten API v3 IIFEs were built and remotely verified but are not consumed by this Core.",
-      "evidence": "development/organizer/TLE.js moduleKernel/moduleLoader initialization and absence of v3 runtime/package updater references.",
+      "finding": "The published Test Core 0.3.382 still starts the legacy Module Kernel / Module Loader API v2. It does not instantiate runtime/core/index.js plus runtime/core/package-updater.js and does not consume channels/test-runtime-packages.json. The ten API v3 IIFEs are published/staged but not active.",
+      "evidence": "Immutable Test Core 0.3.382 artifact commit 37e0dccc99cffe87af08895e0453676bc3d9fc3e contains TLEModuleKernelBundle and TLEModuleLoaderBundle; it has no runtime/core/index.js, runtime/core/package-updater.js, channels/test-runtime-packages.json or TLEPackages references.",
       "action": "Integrate the API v3 Core runtime and package updater into the actual Core bootstrap before describing the ten packages as active independent runtime modules. Keep the legacy API v2 path only as an explicitly scoped compatibility bridge until parity is verified."
     },
     {
       "id": "tt-test-update-unverified",
       "severity": "host-acceptance-blocker",
-      "finding": "The remote Test manifest and immutable Core bytes are valid, but TT's real Loader fetch/execute path has not been observed. No exact TT status or loader error is available in the current report.",
-      "action": "Do not infer fetch failure from the current '远程版本尚未获取' UI. First fix the Test Loader/Core status contract; then use its actual fetch/validation error or success state to classify TT host behavior."
+      "finding": "Test Core 0.3.382 and its ten-package Runtime feed are remotely verified and synchronized to the Test Loader 0.3.8 compatibility branch. The real TT fetch/execute/install path and same-candidate host acceptance have not yet been observed.",
+      "action": "Update TT to Test Core 0.3.382 and capture the new Core version/status and install result. If it fails, use the corrected status panel and diagnostic report to identify the exact failing stage; do not reimport Bootstrap or guess at a network failure."
     }
   ],
   "theme_delete_fix": {
@@ -651,71 +657,89 @@
       47578877881,
       47578880689
     ],
-    "published": false,
+    "published": true,
     "real_st_acceptance": false,
     "source_commit": "7ffd4ad0542bb4aa2b02a690c349e878518b9467",
     "source_and_regression_ci": "PASS",
-    "immutable_test_artifact_version": "0.3.381",
+    "immutable_test_artifact_version": "0.3.382",
     "immutable_test_artifact_still_reloads": true,
     "target_test_candidate": "0.3.382",
     "real_tt_acceptance": false,
     "latest_full_regression_run": 47582792322,
-    "no_reload_guard_run": 47578877881
+    "no_reload_guard_run": 47578877881,
+    "immutable_test_artifact_commit": "37e0dccc99cffe87af08895e0453676bc3d9fc3e",
+    "immutable_test_artifact_sha256": "3123c1fc7bf8ac13945fff27aebd30a102ecfbe6da780f94255d99fb59792606",
+    "immutable_test_artifact_size_bytes": 1023796,
+    "immutable_test_artifact_contains_reload": false,
+    "remote_verified": true,
+    "release_workflow_run": 47583154974,
+    "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance"
   },
-  "updated_at": "2026-12-05T23:35:49.121Z",
+  "updated_at": "2026-12-05T23:41:01.702Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-05T23:35:49.121Z",
+    "updated_at": "2026-12-05T23:41:01.702Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.382",
-    "task": "Test Core v0.3.382 release",
+    "task_id": "tle-runtime-rebuild-20261206",
+    "task": "TLE Runtime Rebuild and Test Core 0.3.382 host acceptance",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "0d123a371d0d0bc4e4ca486388d959c816a996c3",
-    "phase": "remote-verified",
-    "status": "complete",
+    "recorded_at_commit": "800bc633788524a2e61e330f85ea0177a3cc7e37",
+    "phase": "test-core-0.3.382-host-acceptance",
+    "status": "awaiting-user-acceptance",
     "pr": null,
-    "ci": "GitHub Actions run 47583154974",
+    "ci": "Test-only release and remote verification passed: https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47583154974. Full regression at release commit passed: run 47583155035. Latest incremental rebuild CI passed: run 47582792230. Checkpoint mirror integration passed: run 47582132197.",
     "completed": [
-      "Core source built",
-      "Immutable Test artifacts committed and pushed",
-      "Pinned Test manifest committed and pushed",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Built Test Core 0.3.382 from the authoritative development Core source.",
+      "Published immutable Test Core artifact commit 37e0dccc99cffe87af08895e0453676bc3d9fc3e and pinned Test manifest to its exact SHA-256 and UTF-8 byte length.",
+      "Synchronized Test Core and ten-package Runtime manifests to the Test Loader 0.3.8 compatibility feed.",
+      "Full npm test and local Test-channel release verification passed.",
+      "Remote SHA-256, UTF-8 byte length, immutable GitHub artifact and Test Loader compatibility verification passed.",
+      "Verified the v0.3.382 theme-deletion flow contains no reload flag or delayed location.reload call and refreshes the resource catalog in place.",
+      "Verified the v0.3.382 Core includes the Test Loader startup-status/remote-version display correction.",
+      "Verified Stable Core 0.3.369, Stable Loader 0.3.9, Stable module manifests, release plan and Bootstrap 1.0.6 JS/installer blobs are byte-identical to main; no Stable or Bootstrap pointer changed.",
+      "Updated the execution plan, architecture status, feature inventory, storage inventory and human-readable checkpoint to reflect the actual v0.3.382 release and the still-incomplete v3 cutover."
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "Perform one same-candidate real ST and TT acceptance of Test Core 0.3.382: remote-version display, update/install, theme deletion without Tavern reload and in-place Organizer catalog refresh.",
+      "Record exact Core version, host version, result and any failure diagnostic for ST and TT in REBUILD-STATE.json.",
+      "Complete the row-by-row v2-to-v3 feature, service, setting and persistent-storage parity matrix.",
+      "Integrate Core API v3 bootstrap and Package Updater into the actual Core entry; prove the built Core consumes channels/test-runtime-packages.json and starts the ten pinned packages.",
+      "Run same-candidate ST/TT acceptance for the actual v3 Core, including startup, update, rollback, feature behavior, data preservation, disposal and exclusive UI ownership before considering Stable promotion."
+    ],
+    "next_step": "Update ST and TT to the same remotely verified Test Core v0.3.382 candidate. In each host, confirm the Version & Update panel reports the remote Core version correctly, delete a UI theme, verify the Organizer list refreshes in place and confirm the Tavern page does not reload. Record the exact Core version and result for both hosts.",
     "guardrails": [
-      "Stable Core unchanged",
-      "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Never modify Stable Core 0.3.369 or Stable Loader 0.3.9 during this Test-only work.",
+      "Permanent Bootstrap 1.0.6 JavaScript, installer and public install entry are immutable.",
+      "Do not mark theme deletion delivered until both ST and TT have accepted the same remotely verified v0.3.382 artifact.",
+      "Do not describe API v3 packages as active until the actual Core bootstrap and Package Updater consume their pinned feed.",
+      "Do not execute production data migrations without explicit user approval and verified read-back."
     ]
   },
   "self_audit": {
-    "audited_at": "2026-12-05T23:33:58.641Z",
+    "audited_at": "2026-12-05T23:41:01.702Z",
     "overall": "NOT_RELEASE_READY",
     "results": {
       "bootstrap_1_0_6": "PASS_IMMUTABLE",
+      "stable_core_and_loader_pointers": "PASS_BYTE_IDENTICAL_TO_MAIN",
       "source_feature_packages": "PASS_ISOLATED_CI",
       "actual_core_v3_bootstrap": "FAIL_NOT_WIRED",
-      "runtime_package_feed_consumption": "FAIL_NOT_CONSUMED_BY_TEST_CORE_0_3_381",
+      "runtime_package_feed_consumption": "FAIL_NOT_CONSUMED_BY_TEST_CORE_0_3_382",
       "feature_parity": "PARTIAL_NOT_HOST_ACCEPTED",
       "storage_inventory": "PASS_STATIC_ONLY_NO_PRODUCTION_MIGRATION",
       "interruption_resume": "BRANCH_ALIGNMENT_AND_ATOMIC_MIRROR_CI_PASS_LOCAL_CLONE_RESUME_NOT_YET_EXECUTED",
-      "test_update_chain": "PARTIAL_REMOTE_CI_PASS_TT_REAL_HOST_UNVERIFIED",
-      "theme_delete": "SOURCE_AND_CI_PASS_IMMUTABLE_TEST_ARTIFACT_PENDING",
-      "loader_status_ui": "SOURCE_AND_CI_PASS_IMMUTABLE_TEST_ARTIFACT_PENDING",
+      "test_update_chain": "TEST_FEED_REMOTE_SHA_AND_BYTES_PASS_REAL_ST_TT_INSTALL_PENDING",
+      "theme_delete": "TEST_0_3_382_REMOTE_VERIFIED_REAL_ST_TT_ACCEPTANCE_PENDING",
+      "loader_status_ui": "TEST_0_3_382_REMOTE_VERIFIED_REAL_HOST_ACCEPTANCE_PENDING",
       "real_st_tt_acceptance": "NOT_DONE",
       "stable_promotion": "BLOCKED"
     },
-    "latest_full_regression_run": 47582792322,
+    "latest_full_regression_run": 47583155035,
     "latest_incremental_rebuild_run": 47582792230,
     "latest_theme_delete_guard_run": 47578877881,
-    "latest_checkpoint_mirror_run": 47582132197
+    "latest_checkpoint_mirror_run": 47582132197,
+    "test_release_run": 47583154974
   },
   "resume_protocol": {
     "authoritative_files": [
@@ -728,11 +752,11 @@
     "release_resume": "npm run release:test -- resume",
     "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
   },
-  "latest_full_regression_run": 47582792322,
+  "latest_full_regression_run": 47583155035,
   "latest_incremental_rebuild_run": 47582792230,
   "latest_checkpoint_mirror_run": 47582132197,
   "loader_status_fix": {
-    "status": "source-and-regression-ci-pass; immutable-candidate-pending",
+    "status": "published-to-Test; awaiting-real-host-acceptance",
     "source_commit": "7ffd4ad0542bb4aa2b02a690c349e878518b9467",
     "tests": [
       "remote version found",
@@ -741,7 +765,10 @@
       "Loader startup banner must not be parsed as Core version"
     ],
     "full_regression_run": 47582792322,
-    "published": false,
-    "real_tt_acceptance": false
+    "published": true,
+    "real_tt_acceptance": false,
+    "published_version": "0.3.382",
+    "remote_verified": true,
+    "release_workflow_run": 47583154974
   }
 }
