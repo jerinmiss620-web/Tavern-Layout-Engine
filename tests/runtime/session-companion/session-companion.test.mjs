@@ -60,6 +60,124 @@ function makeResourceCatalog() {
   });
 }
 
+test('role-specific preset entry state is isolated from the shared preset and restored on real role change', async () => {
+  const dom = new JSDOM(
+    '<!doctype html><html><head></head><body><main><div id="chat"></div></main></body></html>',
+    { url: 'https://st.test/', pretendToBeVisual: true }
+  );
+  const { context, eventSource, adapter: baseAdapter } = makeHost(dom);
+  context.characters.push({ avatar: 'other-role.png', name: 'Other Role' });
+  const order = [
+    { identifier: 'entryA', enabled: true },
+    { identifier: 'entryB', enabled: false },
+  ];
+  let renderCount = 0;
+  let saveCount = 0;
+  const originalSave = async function() { saveCount++; return true; };
+  const manager = {
+    configuration: { promptOrder: { strategy: 'global', dummyId: '1' }, toggleDisabled: [] },
+    serviceSettings: {
+      prompts: [
+        { identifier: 'entryA', marker: false },
+        { identifier: 'entryB', marker: false },
+      ],
+      prompt_order: [{ character_id: '1', order }],
+    },
+    activeCharacter: '1',
+    getPromptOrderForCharacter() { return order; },
+    isPromptToggleAllowed(prompt) { return !prompt.marker; },
+    saveServiceSettings: originalSave,
+    render() { renderCount++; },
+  };
+  const adapter = Object.freeze({
+    ...baseAdapter,
+    importHostModule: async path => {
+      assert.equal(path, '/scripts/openai.js');
+      return {
+        promptManager: manager,
+        getPresetApplicationPromise: async () => undefined,
+      };
+    },
+  });
+  const existingData = {
+    schema: 1,
+    plans: [{
+      id: 'prompt-plan',
+      name: 'Role prompt plan',
+      roles: ['role.png'],
+      fields: {
+        promptEntries: {
+          byRole: {
+            'role.png': {
+              presetName: 'Preset A',
+              states: { entryA: false, entryB: true },
+            },
+          },
+        },
+      },
+    }],
+    defaults: { 'role.png': 'prompt-plan' },
+    schedules: {},
+    manualHolds: {},
+    scheduleTokens: {},
+    promptBaselines: {},
+    promptActive: {},
+  };
+  dom.window.localStorage.setItem('tle.companion.v1', JSON.stringify(existingData));
+
+  const pageRegistry = createSessionPageRegistry();
+  const core = createCoreRuntime({
+    coreVersion: '0.3.378',
+    storage: dom.window.localStorage,
+    AbortController: dom.window.AbortController,
+    services: {
+      host: createHostService(adapter),
+      'session-pages': pageRegistry.service,
+      'chat-context': createChatContextService({ hostAdapter: adapter }),
+      'resource-catalog': makeResourceCatalog(),
+      'quick-ui': createQuickUIService({
+        hostAdapter: adapter,
+        hostWindow: dom.window,
+        hostDocument: dom.window.document,
+        AbortController: dom.window.AbortController,
+      }),
+    },
+  });
+  core.register(sessionCompanion);
+  await core.start('session.companion');
+
+  const wait = ms => new Promise(resolve => dom.window.setTimeout(resolve, ms));
+  await wait(900);
+  assert.deepEqual(order.map(item => [item.identifier, item.enabled]), [
+    ['entryA', false], ['entryB', true],
+  ], 'The role-specific entry switches should apply to the active role.');
+  let stored = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'));
+  assert.deepEqual(stored.promptBaselines['Preset A'], { entryA: true, entryB: false },
+    'The shared preset baseline must capture the original global switches before the role overlay.');
+  assert.deepEqual(stored.promptActive['role.png'], { planId: 'prompt-plan', presetName: 'Preset A' });
+  assert.ok(renderCount > 0);
+  assert.equal(saveCount, 0, 'Applying a global-strategy role overlay must not save the overlay into the shared preset.');
+
+  // A genuine single-character switch must restore the shared preset baseline
+  // before the next role is considered; the next role has no plan.
+  context.characterId = 1;
+  eventSource.emit('chat-changed');
+  await wait(900);
+  assert.deepEqual(order.map(item => [item.identifier, item.enabled]), [
+    ['entryA', true], ['entryB', false],
+  ], 'Switching roles must restore the shared preset baseline.');
+  stored = JSON.parse(dom.window.localStorage.getItem('tle.companion.v1'));
+  assert.equal(stored.promptActive['role.png'], undefined);
+  assert.equal(stored.promptBaselines['Preset A'].entryA, true);
+
+  await core.stop('session.companion');
+  assert.equal(manager.saveServiceSettings, originalSave,
+    'The native prompt save bridge must be restored on module stop.');
+  assert.equal(manager.__TLE_COMPANION_PROMPT_SAVE_BRIDGE_V1__, undefined);
+  await core.destroy();
+  dom.window.close();
+});
+
 test('Session Companion runs as an independent Core API v3 package and preserves existing role plans', async () => {
   assert.equal(sessionCompanion.apiVersion, 3);
   assert.equal(sessionCompanion.version, '1.0.0');
