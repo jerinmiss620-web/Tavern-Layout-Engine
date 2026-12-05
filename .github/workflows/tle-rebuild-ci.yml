@@ -8,6 +8,8 @@ on:
       - 'tests/runtime/**'
       - 'scripts/build-runtime-package.mjs'
       - 'scripts/build-runtime-feed.mjs'
+      - 'scripts/release-test.mjs'
+      - 'scripts/sync-test-feed-compat.mjs'
       - 'scripts/test-runtime-scope.mjs'
       - 'scripts/test-runtime-affected.mjs'
       - 'package.json'
