@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "session-companion-v3-verified",
+  "phase": "session-mask-v3-verified",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -69,11 +69,15 @@
     "Session Companion focused CI passed 2/2 integration tests and built `session.companion@1.0.0` in isolation (128,024 bytes). Coverage includes role-plan/data preservation, native Quick UI editor and world-info picker cleanup, role-specific prompt-entry application, shared-preset baseline preservation, real role-change restoration, save-bridge restoration and teardown.",
     "Loader scope passed after updating the Core 0.3.378 fixture and waiting for durable Bootstrap cache read-back. Permanent Bootstrap 1.0.6 remains byte-identical.",
     "Full incremental rebuild CI passed all 9 runtime scopes at Core 0.3.378: 104 tests passed across Core, UI, Host/ST+TT adapter contracts, Organizer, Loader/Bootstrap, Navigation, Information Station, Session Floor and Session Companion; all seven runtime packages built in isolation.",
-    "Bootstrap compatibility passed with the frozen Permanent Bootstrap 1.0.6 JS and installer blobs unchanged. Loader 1.0.0 started Core 0.3.378, verified the Core LKG and started independent feature packages including Session Floor and Session Companion."
+    "Bootstrap compatibility passed with the frozen Permanent Bootstrap 1.0.6 JS and installer blobs unchanged. Loader 1.0.0 started Core 0.3.378, verified the Core LKG and started independent feature packages including Session Floor and Session Companion.",
+    "Ported Session Mask (伪装侠) as an independent Core API v3 package `session.mask@1.0.0`, with no Session Parent or other feature-package dependency. Preserved the existing `tle.maskHero.plans.v1` and `tle.maskHero.enabled` localStorage keys and the `TLEMaskHeroAssets` IndexedDB database / `assets` object store. The Host Service exposes only those allowlisted legacy keys and a bounded asset CRUD facade; raw localStorage and raw IndexedDB are not exposed.",
+    "Preserved reversible display-layer transformations for User/Char names, avatars, whole-message replacement and per-text-node precise/regex replacement; global all/latest/range scopes; per-floor overrides; multiple saved plans; and automatic restore on chat switch, native edit, manual restore, feature disable and module teardown. Original chat snapshot/message data is not mutated.",
+    "Session Mask focused CI passed 2/2 integration tests and built `session.mask@1.0.0` in isolation (84,171 bytes). The tests verify independent registration, reversible DOM restoration including original event-bearing nodes, chat-switch and native-edit cleanup, settings persistence, legacy IndexedDB asset read/write compatibility and abort-scoped access revocation.",
+    "Full runtime scope sweep at Core 0.3.379 passed Core, UI, Host, Organizer, Loader/Bootstrap, Navigation, Information Station, Session Floor and Session Companion. Session Mask then passed its corrected 2/2 focused scope and isolated package build. Bootstrap 1.0.6 remains unchanged."
   ],
   "pending": [
     "Complete migration failure-injection coverage for quota errors, interrupted multi-key writes and IndexedDB read-back; keep all legacy sources intact and do not execute production migrations during acceptance.",
-    "Port the remaining feature packages individually: Session Mask, Session Shortcuts, Organizer Resources, Organizer Content, Gallery Home, Chat Fade and Scroll Bottom.",
+    "Port the remaining feature packages individually: Session Shortcuts, Organizer Resources, Organizer Content, Gallery Home, Chat Fade and Scroll Bottom.",
     "Complete remote package manifest/loader orchestration for Core API v3 modules, including per-package LKG, rollback and independent enable/disable.",
     "Add browser-level acceptance coverage for real ST and TT DOM, native theme selection, drawer lifecycle, chat lifecycle and TT mobile constraints.",
     "Only after feature parity and explicit ST/TT acceptance, prepare a release plan; do not change Stable pointers or promote any candidate before then."
@@ -88,8 +92,8 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "Port Session Mask as an independent Core API v3 feature package. Preserve reversible display-layer-only replacement for names, avatars and whole/partial message content; precise and regex scopes; multi-scheme save/apply/remove; automatic restore on chat switch and native edits; never mutate original chat data. Use Core host/chat-context/session-pages/quick-ui services, add DOM ownership and lifecycle tests, and build the package independently.",
-  "latest_verified_commit": "83e2cdb186d03db5a724dde45a298e2199820e3c",
+  "next_step": "Port Session Shortcuts as an independent Core API v3 package. Preserve the Stable 2.4.8 behavior: up to four entries; PC/mobile independent settings; double-click the native ellipsis trigger; swipe must originate from the ellipsis and open in one gesture; fixed targets (Assistant fold, native Regex, bound World Info) and dynamic native top-bar targets (API, extensions, preset manager, AI config); no side-navigation entries and no floating ball. Use Core Host/UI/native-navigation capabilities without feature-to-feature dependencies. Add focused tests for settings persistence, native target resolution, double-click versus single-click, swipe origin/gesture completion, duplicate activation prevention and lifecycle cleanup; build the package independently.",
+  "latest_verified_commit": "6770d89750e75c0d794d732abec92b89ba90d552",
   "current_rebuild_candidates": {
     "core": "0.3.378",
     "loader": "1.0.0",
@@ -133,5 +137,6 @@
       "package_bytes": 128024
     }
   },
-  "latest_checkpoint_commit": "97c8216499adb74e8539718e6654103fccee1c37"
+  "latest_checkpoint_commit": "97c8216499adb74e8539718e6654103fccee1c37",
+  "latest_verified_run": 47511986034
 }
