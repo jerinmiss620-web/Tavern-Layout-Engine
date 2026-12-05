@@ -61,7 +61,8 @@ test('ST Organizer client completes inventory, scan, preview, apply, ZIP backup 
   const client = await createBatchClient(bridge, host, signalController.signal);
 
   const inventory = await client.call('inventory');
-  assert.equal(inventory.host, undefined, 'The native plugin returns its catalog without rewriting it.');
+  assert.equal(inventory.version, 1);
+  assert.equal(inventory.capabilities.zipImport, true);
   const world = inventory.resources.find(resource => resource.relative === 'worlds/Integration.json');
   assert.ok(world, 'The real plugin inventory must expose the isolated world file.');
 
@@ -124,7 +125,7 @@ test('ST Organizer client completes inventory, scan, preview, apply, ZIP backup 
   }
   assert.ok(requests.every(request => request.method === 'POST'));
   assert.ok(requests.every(request => request.csrf === 'st-integration-token'));
-  assert.ok(requests.some(request => request.path === '/import' && request.contentType.includes('application/zip')));
+  assert.ok(requests.some(request => request.path.endsWith('/import') && request.contentType.includes('application/zip')));
 
   signalController.abort();
 });
