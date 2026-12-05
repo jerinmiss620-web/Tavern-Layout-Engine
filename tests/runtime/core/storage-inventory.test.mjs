@@ -51,6 +51,7 @@ test('Core storage inventory reports only allowlisted metadata and reads Indexed
   const hostAdapter = {
     hostWindow: win,
     hostDocument: win.document,
+    subscribe() { return () => {}; },
     getContext() {
       return {
         accountStorage: {
