@@ -278,7 +278,7 @@ test('automatic quick-hide is opt-in, waits for MESSAGE_RECEIVED and preserves t
     assert.equal(harness.listeners.has('MESSAGE_RECEIVED'), true,
       'automatic hide subscribes only when the saved option is enabled');
 
-    harness.messages.push(makeMessage(0), makeMessage(1), makeMessage(2));
+    harness.messages.push(makeMessage(0), makeMessage(1, { is_user: false, name: 'Assistant' }), makeMessage(2, { is_user: false, name: 'Assistant' }));
     harness.syncChatDOM();
     harness.emit('MESSAGE_RECEIVED', 2);
 
