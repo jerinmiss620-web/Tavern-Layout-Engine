@@ -1,5 +1,6 @@
 import { createStorageMigrationRegistry } from './storage-migrations.js';
 import { createStorageInventoryService } from './storage-inventory.js';
+import { registerLegacySettingsMigrations } from './legacy-settings-migrations.js';
 import { createUINavigationRegistry, createUIInfoRegistry } from './ui-registries.js';
 import { createSessionPageRegistry } from './session-pages.js';
 import { createChatContextService } from './chat-context.js';
@@ -740,6 +741,7 @@ export function createTLECoreRuntime(options = {}) {
     AbortController: options.AbortController || hostWindow?.AbortController,
     now: options.now,
   });
+  registerLegacySettingsMigrations(storageMigrations, storage);
   const services = {
     ...(options.services || {}),
     'ui-root': uiRoot,
