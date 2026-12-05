@@ -9,10 +9,27 @@ export function createHostService(hostAdapter) {
   const rawWindow = hostAdapter.hostWindow;
   const hostWindow = Object.freeze({
     MutationObserver: typeof rawWindow.MutationObserver === 'function' ? rawWindow.MutationObserver : null,
+    Event: typeof rawWindow.Event === 'function' ? rawWindow.Event : null,
     requestAnimationFrame: typeof rawWindow.requestAnimationFrame === 'function'
       ? rawWindow.requestAnimationFrame.bind(rawWindow) : null,
     cancelAnimationFrame: typeof rawWindow.cancelAnimationFrame === 'function'
       ? rawWindow.cancelAnimationFrame.bind(rawWindow) : null,
+    setTimeout: typeof rawWindow.setTimeout === 'function' ? rawWindow.setTimeout.bind(rawWindow) : null,
+    clearTimeout: typeof rawWindow.clearTimeout === 'function' ? rawWindow.clearTimeout.bind(rawWindow) : null,
+    addEventListener: typeof rawWindow.addEventListener === 'function'
+      ? rawWindow.addEventListener.bind(rawWindow) : null,
+    removeEventListener: typeof rawWindow.removeEventListener === 'function'
+      ? rawWindow.removeEventListener.bind(rawWindow) : null,
+    get innerWidth() { return Number(rawWindow.innerWidth) || 0; },
+    get innerHeight() { return Number(rawWindow.innerHeight) || 0; },
+    console: rawWindow.console || null,
+    __TLE_PERFORMANCE_SAMPLER_V1__: rawWindow.__TLE_PERFORMANCE_SAMPLER_V1__ || null,
+  });
+  const legacyStorageKeys = Object.freeze({
+    'session.companion': new Set(['tle.companion.v1']),
+  });
+  const runtimeFlagKeys = Object.freeze({
+    'session.companion': new Set(['__TLE_COMPANION_PAGE_STARTUP_V1__']),
   });
 
   const methods = Object.freeze({
@@ -72,6 +89,70 @@ export function createHostService(hostAdapter) {
       const view = {
         hostDocument: hostAdapter.hostDocument,
         hostWindow,
+        getTavernContext() {
+          assertActive();
+          if (ownerId !== 'session.companion') throw fail('此模块未获准访问受限 Tavern 上下文。');
+          const context = typeof hostAdapter.getContext === 'function' ? hostAdapter.getContext() : null;
+          if (!context) return null;
+          const view = {};
+          Object.defineProperties(view, {
+            groupId: { enumerable: true, get: () => context.groupId },
+            characterId: { enumerable: true, get: () => context.characterId },
+            characters: { enumerable: true, get: () => context.characters },
+            chatCompletionSettings: { enumerable: true, get: () => context.chatCompletionSettings },
+            getPresetManager: {
+              enumerable: true,
+              value(name) {
+                if (String(name || '') !== 'openai' || typeof context.getPresetManager !== 'function') return null;
+                const manager = context.getPresetManager('openai');
+                if (!manager) return null;
+                return Object.freeze({
+                  getSelectedPresetName: typeof manager.getSelectedPresetName === 'function'
+                    ? (...args) => manager.getSelectedPresetName(...args) : undefined,
+                });
+              },
+            },
+            saveSettingsDebounced: {
+              enumerable: true,
+              value: (...args) => typeof context.saveSettingsDebounced === 'function'
+                ? context.saveSettingsDebounced.apply(context, args) : false,
+            },
+          });
+          return Object.freeze(view);
+        },
+        getLegacyStorageItem(key) {
+          assertActive();
+          if (!legacyStorageKeys[ownerId]?.has(String(key || ''))) {
+            throw fail('此模块无权读取该旧版存储键。');
+          }
+          return rawWindow.localStorage?.getItem(String(key)) ?? null;
+        },
+        setLegacyStorageItem(key, value) {
+          assertActive();
+          if (!legacyStorageKeys[ownerId]?.has(String(key || ''))) {
+            throw fail('此模块无权写入该旧版存储键。');
+          }
+          if (!rawWindow.localStorage || typeof rawWindow.localStorage.setItem !== 'function') {
+            throw fail('宿主本地存储不可用。');
+          }
+          rawWindow.localStorage.setItem(String(key), String(value));
+          return true;
+        },
+        getRuntimeFlag(key) {
+          assertActive();
+          if (!runtimeFlagKeys[ownerId]?.has(String(key || ''))) {
+            throw fail('此模块无权读取该宿主运行标记。');
+          }
+          return rawWindow[String(key)] ?? null;
+        },
+        setRuntimeFlag(key, value) {
+          assertActive();
+          if (!runtimeFlagKeys[ownerId]?.has(String(key || ''))) {
+            throw fail('此模块无权写入该宿主运行标记。');
+          }
+          rawWindow[String(key)] = value;
+          return true;
+        },
         destroy() {
           if (destroyed) return false;
           destroyed = true;
