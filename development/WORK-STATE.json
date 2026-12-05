@@ -10,20 +10,22 @@
   "phase": "remote-verified",
   "status": "complete",
   "pr": null,
-  "ci": "GitHub Actions run 47573542571",
+  "ci": "GitHub Actions run 47573542571 PASS: full npm test, local Test channel verification, Test Loader 0.3.8 compatibility sync, remote Test Core/Runtime package SHA-256 and byte lengths, and remote Loader verification.",
   "completed": [
     "Candidate source and immutable artifact commit verified",
     "Full npm test passed",
     "Local Test channel verification passed",
     "Compatibility feed pushed",
     "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Remote Loader verification passed",
+    "Test Core v0.3.381 and all 10 Runtime package artifacts are published to the Test Loader 0.3.8 compatibility branch and remotely verified."
   ],
   "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "next_step": "Complete real ST/TT acceptance with Test Loader 0.3.8 and Test Core v0.3.381, including first install/update and independent Core API v3 package startup. Do not promote Stable before explicit acceptance.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
     "Permanent Bootstrap 1.0.6 unchanged"
-  ]
+  ],
+  "related_pr": 124
 }

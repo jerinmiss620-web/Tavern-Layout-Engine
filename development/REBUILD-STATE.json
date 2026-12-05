@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "test-release-candidate-ready",
+  "phase": "test-release-remotely-verified",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,9 +19,9 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.380",
+    "test_core_candidate": "0.3.381",
     "organizer_pr": 120,
-    "test_release_workflow_run": 47412144691
+    "test_release_workflow_run": 47573542571
   },
   "completed": [
     "Created isolated rebuild branch from exact current main commit; main and published releases were not modified.",
@@ -126,10 +126,9 @@
     "Verified Package Updater enable-failure recovery to the previous per-package LKG while remaining disabled, plus rejection of overlapping enable/disable operations; covered by package-updater-orchestration and package-updater-concurrency tests."
   ],
   "pending": [
-    "Publish Test Core v0.3.381 and all 10 immutable Runtime IIFE artifacts through the guarded npm run release:test pipeline.",
-    "Verify the remote Test Core and Runtime manifests plus SHA-256 and UTF-8 byte length for all 10 packages through the Test Loader 0.3.8 compatibility branch.",
-    "Prepare a focused main-branch change for scripts/sync-test-feed-compat.mjs and its regression test so future main pushes preserve both Test manifests.",
-    "Complete real ST/TT acceptance with Test Loader 0.3.8; Stable promotion remains blocked until explicit acceptance."
+    "Review and merge focused PR #124 so future main pushes automatically preserve both Test Core and Test Runtime package manifests; verify its post-merge compatibility sync run.",
+    "Complete real ST/TT acceptance with Test Loader 0.3.8 and Test Core v0.3.381, including initial install/update, Test Runtime feed selection and independent package startup.",
+    "Do not promote Stable or modify Permanent Bootstrap 1.0.6 until explicit ST/TT acceptance is complete."
   ],
   "guardrails": [
     "Never edit, regenerate, rename, replace or require re-import of Permanent Bootstrap 1.0.6 JS/JSON.",
@@ -141,10 +140,10 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "Resume the existing Test Core v0.3.381 artifact commit. The guarded release workflow now migrates legacy WORK-STATE data with explicit --replace, validates full Git SHAs, and recovers the artifact commit from history.",
-  "latest_verified_commit": "143e7e40661b1b1b900ac540a8a8e3dfd5ab59d5",
+  "next_step": "The Test Core v0.3.381 release and 10-package Runtime feed are remotely verified. Next: review/merge PR #124 for durable main-to-compat dual-feed sync, then perform real ST/TT acceptance. Stable promotion remains blocked.",
+  "latest_verified_commit": "b928a42c246340174cee9e5a63ce70b046bec6c8",
   "current_rebuild_candidates": {
-    "core": "0.3.380",
+    "core": "0.3.381",
     "loader": "1.0.0",
     "core_api": 3
   },
@@ -381,10 +380,35 @@
       ],
       "bootstrap": "1.0.6",
       "stable_pointer_unchanged": true
+    },
+    "test_release": {
+      "commit": "b928a42c246340174cee9e5a63ce70b046bec6c8",
+      "workflow_run": 47573542571,
+      "status": "success",
+      "core": "0.3.381",
+      "test_loader": "0.3.8",
+      "runtime_packages": 10,
+      "remote_sha256_and_utf8_size": "PASS",
+      "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+      "compatibility_branch_head": "cd1124cd840d9caf4389f44ae41568b41409f0c4",
+      "stable_core": "0.3.369",
+      "stable_loader": "0.3.9",
+      "bootstrap": "1.0.6",
+      "stable_pointer_unchanged": true
+    },
+    "dual_feed_main_sync_pr": {
+      "pull_request": 124,
+      "branch": "fix/test-feed-runtime-sync-20261206",
+      "commit": "25c22e56cb9b32fa137388f9f4c665555d80af23",
+      "workflow_run": 47574068316,
+      "status": "success",
+      "changed_files": 5,
+      "scope": "Test Core and Runtime package manifest arbitration on main-to-compat sync",
+      "merge_status": "open"
     }
   },
   "latest_checkpoint_commit": "33267dcaeb373bb984594bbfd32c6c084293e2d5",
-  "latest_verified_run": 47566725824,
+  "latest_verified_run": 47573542571,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
@@ -505,12 +529,18 @@
     "pipeline": "npm run release:test",
     "target": "Test Loader 0.3.8 compatibility branch only",
     "stable_promotion": false,
-    "status": "resume-ready",
+    "status": "remote-verified",
     "artifact_commit": "b546450c1fbc99145097f6157fb8c88a8186ecd9",
     "last_failed_run": 47567904773,
     "recovery": "Resume from existing artifact commit b546450c1fbc99145097f6157fb8c88a8186ecd9; no artifact rebuild or duplicate commit.",
     "checkpoint_fix_commit": "f9398719e65ca50fb0fe27ad5da6ca500c415f57",
-    "checkpoint_tests": "PASS · legacy checkpoint replacement, full SHA validation, failed-push recovery and resume"
+    "checkpoint_tests": "PASS · legacy checkpoint replacement, full SHA validation, failed-push recovery and resume",
+    "source_commit": "da2a9cce698da806976d254b68dde94d70283322",
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "compatibility_branch_head": "cd1124cd840d9caf4389f44ae41568b41409f0c4",
+    "workflow_run": 47573542571,
+    "runtime_packages": 10,
+    "remote_sha256_and_size": "PASS"
   },
   "test_release_baseline": {
     "local_test_core": "0.3.372",
