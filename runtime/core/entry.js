@@ -6,7 +6,7 @@ const scriptWindow = window;
 const hostWindow = scriptWindow.parent || scriptWindow;
 const hostDocument = hostWindow.document;
 const globalKey = '__TAVERN_LAYOUT_ENGINE_V02__';
-const version = '0.3.377';
+const version = '0.3.378';
 
 (async () => {
   const previous = hostWindow[globalKey];
