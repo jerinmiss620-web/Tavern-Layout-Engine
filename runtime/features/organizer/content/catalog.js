@@ -36,7 +36,7 @@ export function resolveScope(inventory, scope, currentModule, entries, selected,
     const chosen = scope === 'selected' ? entries.filter(e => selected.has(e.key)) : entries;
     if (!chosen.length) throw Error(scope === 'selected' ? '请先在名称模式选择资源。' : '当前筛选范围没有资源。');
     const keys = new Set(chosen.map(e => e.key));
-    const moduleScopes = { character: ['character', 'greetings', 'world', 'regex'], worldInfo: ['world'], persona: ['persona'], preset: ['presets', 'prompts', 'regex'], reasoning: ['presets'] };
+    const moduleScopes = { character: ['character', 'greetings', 'world', 'regex'], chat: ['chats'], worldInfo: ['world'], persona: ['persona'], preset: ['presets', 'prompts', 'regex'], reasoning: ['presets'] };
     base.scopes = (moduleScopes[currentModule] || []).filter(s => supported.includes(s));
     if (!base.scopes.length) throw Error('当前平台适配器不支持此分类的内容处理；原资源管理仍可使用。');
     if (currentModule === 'persona') base.ownerIds = inventory.owners.filter(o => o.type === 'persona' && keys.has(o.id)).map(o => o.id);
