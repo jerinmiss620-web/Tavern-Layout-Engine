@@ -230,6 +230,55 @@ export function createResourceManagementService(options = {}) {
     return Object.freeze(entries);
   }
 
+  async function listCharacterChatFilesImpl(signal) {
+    assertAlive();
+    assertSignal(signal);
+    const current = context();
+    const characters = Array.isArray(current.characters) ? current.characters : null;
+    if (!characters) throw fail('当前酒馆未提供角色列表，无法批量读取角色聊天文件。');
+    const eligible = characters.map((character, index) => ({ character, index }))
+      .filter(item => item.character?.avatar);
+    const entries = [];
+    const failures = [];
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < eligible.length) {
+        assertSignal(signal);
+        const item = eligible[cursor++];
+        const avatar = String(item.character.avatar);
+        try {
+          const chats = await listCharacterChatsImpl(avatar, signal);
+          for (const chat of chats) entries.push({
+            ...chat,
+            characterId: item.index,
+            characterName: String(item.character.name || avatar),
+          });
+        } catch (error) {
+          if (error?.name === 'AbortError' || signal?.aborted) throw abortedError();
+          failures.push({
+            avatar,
+            characterName: String(item.character.name || avatar),
+            message: error?.message || String(error),
+          });
+        }
+      }
+    };
+    await Promise.all(Array.from({ length: Math.min(4, eligible.length) }, worker));
+    assertSignal(signal);
+    const active = currentChatIdentity();
+    const normalized = entries
+      .map(entry => Object.freeze({
+        ...entry,
+        isCurrent: active.avatar === entry.avatar && active.chatName === entry.chatName,
+      }))
+      .sort((a, b) => b.timestamp - a.timestamp || a.characterName.localeCompare(b.characterName));
+    return Object.freeze({
+      entries: Object.freeze(normalized),
+      failures: Object.freeze(failures.map(item => Object.freeze(item))),
+      totalCharacters: eligible.length,
+    });
+  }
+
   function currentChatIdentity(scriptModule = null) {
     let role = null;
     let snapshot = null;
@@ -392,6 +441,9 @@ export function createResourceManagementService(options = {}) {
       },
       listCharacterChats(avatar, options = {}) {
         return run(innerSignal => listCharacterChatsImpl(avatar, innerSignal), options?.signal);
+      },
+      listCharacterChatFiles(options = {}) {
+        return run(listCharacterChatFilesImpl, options?.signal);
       },
       deleteCharacterChats(entries, options = {}) {
         return run(innerSignal => deleteCharacterChatsImpl(entries, innerSignal), options?.signal);

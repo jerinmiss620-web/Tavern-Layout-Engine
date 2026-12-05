@@ -171,6 +171,12 @@ test('resource management lists character chats and deletes only verified non-cu
     const list = await resources.listCharacterChats('alice.png');
     assert.deepEqual(list.map(item => item.chatName), ['active-chat', 'old-chat']);
     assert.equal(list.find(item => item.chatName === 'old-chat').preview, 'old preview');
+    const allChats = await resources.listCharacterChatFiles();
+    assert.equal(allChats.totalCharacters, 1);
+    assert.deepEqual(allChats.entries.map(item => item.chatName), ['active-chat', 'old-chat']);
+    assert.equal(allChats.entries.find(item => item.chatName === 'active-chat').isCurrent, true);
+    assert.equal(allChats.entries.find(item => item.chatName === 'old-chat').isCurrent, false);
+    assert.equal(allChats.entries.find(item => item.chatName === 'old-chat').characterName, 'Alice');
     const result = await resources.deleteCharacterChats([
       { key: JSON.stringify(['alice.png', 'old-chat']), avatar: 'alice.png', chatName: 'old-chat', characterId: 0, characterName: 'Alice' },
       { key: JSON.stringify(['alice.png', 'active-chat']), avatar: 'alice.png', chatName: 'active-chat', characterId: 0, characterName: 'Alice' },
