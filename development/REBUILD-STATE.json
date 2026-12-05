@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "gallery-home-v3-focused-ci-passed-awaiting-full-runtime",
+  "phase": "gallery-home-v3-full-runtime-verified",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -88,10 +88,12 @@
     "Ported the existing Gallery Home implementation into the independent gallery.home@1.0.0 Core API v3 package without introducing the rejected bookshelf/record-player redesign.",
     "Preserved the existing Record Preview grid, recent-chat ordering and information density, pagination, character detail view, greeting inspection, description editing, bound lorebook navigation, chat-file operations, pinning, native-view toggle, responsive layout and legacy enabled preference.",
     "Added a Gallery Home-only Host Service facade: allowlisted same-origin API routes, sanitized character snapshots, bounded accountStorage keys, safe character actions, chat-event subscription through Core Chat Context, allowlisted CHAT_RENAMED/CHAT_DELETED emission and a single world-info module import.",
-    "Gallery Home focused CI run #397 (47552555502) passed 2/2 tests and built gallery.home@1.0.0 in isolation (144,612 bytes)."
+    "Gallery Home focused CI run #397 (47552555502) passed 2/2 tests and built gallery.home@1.0.0 in isolation (144,612 bytes).",
+    "Explicit full Runtime CI run #398 (47552825887) passed 134/134 tests across 35 test files and all 12 runtime scopes after the Gallery Home port.",
+    "All 10 isolated runtime packages built successfully in full Runtime run #398: core@0.3.380, organizer@1.0.0, loader@1.0.0, navigation@1.0.0, information-station@1.0.0, session.floor@1.0.0, session.companion@1.0.0, session.mask@1.0.0, session.shortcuts@1.0.0 and gallery.home@1.0.0.",
+    "Permanent Bootstrap 1.0.6 compatibility tests passed in the full Runtime sweep; Stable release regression workflow was skipped because this is a rebuild branch."
   ],
   "pending": [
-    "Run the explicit full Runtime suite after adding gallery.home; require all existing scopes and all 10 package builds to pass before moving on.",
     "Port Chat Fade and Scroll Bottom individually as independent Core API v3 packages, preserving existing behavior and keeping each package isolated.",
     "Complete migration failure-injection coverage for quota errors, interrupted multi-key writes and IndexedDB read-back; keep all legacy sources intact and do not execute production migrations during acceptance.",
     "Complete remote package manifest/loader orchestration for Core API v3 modules, including per-package LKG, rollback and independent enable/disable.",
@@ -108,8 +110,8 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "Run the explicit full Runtime suite after the Gallery Home port. If it passes, begin the independent Chat Fade package; do not revisit Organizer or Gallery Home unless a regression is found.",
-  "latest_verified_commit": "babe4882d927b497f1b148a83423bbcc04a28705",
+  "next_step": "Port Chat Fade (渐隐侠) as an independent Core API v3 package. Preserve its existing enabled/bottom-padding preferences, controls, status feedback, CSS-only theme-background detection, wallpaper mirroring, bounded observers, resize synchronization and deterministic cleanup. Do not start Scroll Bottom until Chat Fade focused tests and isolated build pass.",
+  "latest_verified_commit": "cda9f0629c211a1b858b302ba8d2545e52ab990c",
   "current_rebuild_candidates": {
     "core": "0.3.380",
     "loader": "1.0.0",
@@ -206,10 +208,30 @@
       "package": "gallery.home@1.0.0",
       "package_bytes": 144612,
       "core": "0.3.380"
+    },
+    "full_runtime_after_gallery": {
+      "commit": "cda9f0629c211a1b858b302ba8d2545e52ab990c",
+      "workflow_run": 47552825887,
+      "scopes": 12,
+      "test_files": 35,
+      "tests_passed": 134,
+      "tests_failed": 0,
+      "package_builds": [
+        "core@0.3.380",
+        "organizer@1.0.0",
+        "loader@1.0.0",
+        "navigation@1.0.0",
+        "information-station@1.0.0",
+        "session.floor@1.0.0",
+        "session.companion@1.0.0",
+        "session.mask@1.0.0",
+        "session.shortcuts@1.0.0",
+        "gallery.home@1.0.0"
+      ]
     }
   },
   "latest_checkpoint_commit": "48b88d24063439339c7d31ea06ab4125698e17e9",
-  "latest_verified_run": 47552555502,
+  "latest_verified_run": 47552825887,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
