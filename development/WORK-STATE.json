@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-05T15:16:00Z",
+  "updated_at": "2026-12-05T16:09:00Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "organizer-core-v3-integration-20261205",
   "task": "Complete Organizer Core API v3 migration, ST/TT host integration and regression acceptance",
   "branch": "rebuild/tle-runtime-20261205",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "recorded_at_commit": "7997a9f8cc7f965a6e5cd9e1f8072b82e31d8849",
-  "phase": "tt-abi-contract-verified",
+  "recorded_at_commit": "102c376acf84aec61054a83a15ff68bc6a025c55",
+  "phase": "st-plugin-and-core-deletion-verified",
   "status": "in-progress",
   "pr": null,
-  "ci": "PASS: TT integration CI run #366 (47535004208): 20 Organizer runtime tests, 0 failures, isolated organizer@1.0.0 build 202356 bytes. PASS: TT compatibility documentation run #367 (47535260258). Release regression workflow skipped on the feature branch.",
+  "ci": "PASS: TT integration Organizer CI run #366 (47535004208): 20 tests, 0 failures, isolated organizer@1.0.0 build 202356 bytes. PASS: TT compatibility documentation run #367 (47535260258). PASS: ST plugin integration Organizer CI run #373 (47536270901): 21 tests, 0 failures, isolated organizer@1.0.0 build 202356 bytes. PASS: Core ST resource deletion audit CI run #374 (47540195357): 67 tests, 0 failures, isolated core@0.3.380 build 305806 bytes. Release regression workflow skipped on the feature branch.",
   "completed": [
     "Confirmed storage inventory and migration framework are already complete; do not repeat that work.",
     "Organizer content package is registered as an independent Core API v3 feature package.",
@@ -28,16 +28,20 @@
     "Restricted Core's TT command facade so get_runtime_paths is available only on Desktop and list_recent_chat_summaries on both supported host kinds.",
     "Added strict TT summary identity normalization and deterministic Desktop/Mobile fixtures using the verified upstream DTO.",
     "TT integration CI run #366 passed all 20 Organizer runtime tests and isolated package build; documentation CI run #367 passed.",
-    "Documented the verified TT ABI v2 contracts and upstream source commit in runtime/features/organizer/content/TT-COMPATIBILITY.md."
+    "Documented the verified TT ABI v2 contracts and upstream source commit in runtime/features/organizer/content/TT-COMPATIBILITY.md.",
+    "Built a real ST server-plugin integration test through the actual Organizer createBatchClient and installBatchRoutes against an isolated temporary data root. It exercises inventory, scan/status, preview, apply, backup listing/download, ZIP import and restore; asserts CSRF headers, POST routing and read-only scan/preview.",
+    "ST plugin integration CI run #373 passed all 21 Organizer runtime tests and isolated organizer@1.0.0 build (202356 bytes).",
+    "Audited Core ST resource deletion: background targets are revalidated immediately before each delete; character-chat identity is rechecked after asynchronous unshallow; duplicate chat identities are deduplicated; the in-memory default-chat pointer changes only after the server confirms persistence.",
+    "Added regression tests for active-background changes during multi-delete, chat switching during unshallow, failed default-chat pointer persistence and duplicate chat deletion.",
+    "Core ST resource deletion CI run #374 passed all 67 Core runtime tests and isolated core@0.3.380 build (305806 bytes)."
   ],
   "pending": [
-    "Verify the ST local server plugin inventory, preview, replacement, backup export/import and deletion paths end to end.",
     "Complete Organizer workspace integration checks: resource/content page switching, navigation and information-station isolation, state refresh, and no layout overlap.",
     "Run regression checks for existing theme deletion, background management, character chat-file management, grouping and other retained Organizer functions.",
     "Run the full Runtime test suite and all relevant package builds after the final integration changes.",
     "Perform real ST and TT acceptance before creating a Test candidate; do not promote Stable until explicit acceptance."
   ],
-  "next_step": "Build an ST server-plugin integration test through the actual Organizer createBatchClient and plugins/global-batch-replace routes. Exercise inventory, scan/status, preview, apply, backup listing/download, ZIP import and restore against an isolated temporary SillyTavern data root. Then audit and test Core's ST resource deletion path separately.",
+  "next_step": "Audit the existing Organizer workspace integration tests against the remaining acceptance criteria: resource/content page switching, navigation and Information Station surface isolation, state refresh after mutations, and PC/mobile layout overlap. Add only missing regression assertions, then run the affected Organizer and Core scopes.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 remains the sole permanent installation entry and must not be replaced or version-bumped.",
     "Do not move or modify the Stable release pointer during this rebuild.",
