@@ -40,6 +40,7 @@ const PACKAGE_MANIFEST = {
   schema_version: 1, project: 'Tavern Layout Engine', api_version: 3,
   version: '1.0.0', channel: 'stable', packages: [NAV_RECORD],
 };
+const TEST_PACKAGE_MANIFEST = { ...PACKAGE_MANIFEST, channel: 'test' };
 
 function manifest() {
   return {
@@ -79,8 +80,13 @@ function makeLoader(options = {}) {
     }),
   };
   window.confirm = () => true;
+  const packageRequests = [];
   window.fetch = async input => {
     const url = String(input);
+    packageRequests.push(url);
+    if (url.includes('/channels/test-runtime-packages.json')) {
+      return { ok: true, status: 200, async text() { return JSON.stringify(TEST_PACKAGE_MANIFEST); } };
+    }
     if (url.includes('/runtime/packages/latest.json')) {
       return { ok: true, status: 200, async text() { return JSON.stringify(PACKAGE_MANIFEST); } };
     }
@@ -120,7 +126,7 @@ function makeLoader(options = {}) {
     digest: async source => createHash('sha256').update(source, 'utf8').digest('hex'),
     executeScript,
   });
-  return { dom, window, loader, cache, calls, originalAppendChild };
+  return { dom, window, loader, cache, calls, packageRequests, originalAppendChild };
 }
 
 test('Core manifest validation binds version, immutable commit URL, size and hash', () => {
@@ -193,6 +199,27 @@ test('Loader installs Core, restores independent packages and verifies their act
   assert.equal(h.window.document.querySelector('#tle-v3-root-0-3-380').hidden, false);
   assert.equal((await h.cache.read('lkg')).version, VERSION);
   assert.equal(h.loader.getInfo().currentVersion, VERSION);
+  h.loader.destroy();
+  h.window.Node.prototype.appendChild = h.originalAppendChild;
+  h.dom.window.close();
+});
+
+test('Core entry selects the Test Runtime package feed from the live Test Loader and never fetches Stable', async () => {
+  const h = makeLoader();
+  h.window.__TLE_REMOTE_LOADER_TEST_V1__ = {
+    channel: 'test',
+    diagnostics: { destroyed: false },
+    destroy() {},
+  };
+  await h.loader.checkRemote();
+  assert.equal(await h.loader.loadRemote(), true);
+  assert.ok(h.packageRequests.some(url =>
+    url.includes('/integration/phase-3.6.3-scroll-bottom-20261130/channels/test-runtime-packages.json')),
+  'Test Core must fetch the Test Loader compatibility feed');
+  assert.equal(h.packageRequests.some(url => url.includes('/runtime/packages/latest.json')), false,
+    'a live Test Loader must never fall through to the Stable package feed');
+  const core = h.window.__TAVERN_LAYOUT_ENGINE_V02__;
+  assert.equal(core.getStatus('navigation').status, 'active');
   h.loader.destroy();
   h.window.Node.prototype.appendChild = h.originalAppendChild;
   h.dom.window.close();
