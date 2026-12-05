@@ -16,7 +16,7 @@ test('Scroll Bottom engine exposes the preserved API version and idempotent star
 
   assert.equal(engine.version, '1.0.1');
   assert.equal(engine.start(), true);
-  assert.equal(engine.start(), true, 'repeated start must refresh without duplicating the control');
+  assert.equal(engine.start(), false, 'repeated start on a disabled engine reports no active refresh');
   assert.equal(doc.getElementById('tle-scroll-bottom'), null);
   assert.equal(doc.getElementById('tle-chat-scroll-bottom-style'), null);
 
