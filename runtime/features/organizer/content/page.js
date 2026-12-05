@@ -280,6 +280,7 @@ export function createOrganizerContentPage(options = {}) {
   return Object.freeze({
     element,
     activate,
+    contextChanged: () => controller.contextChanged(),
     render: () => controller.renderList(),
     dispose() {
       controller.dispose();
