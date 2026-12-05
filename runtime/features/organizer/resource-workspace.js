@@ -485,6 +485,7 @@ export function createOrganizerResourceView(options = {}) {
     currentPage = page;
     resourcePage.hidden = page !== 'resources';
     contentSlot.hidden = page !== 'content';
+    if (contentPage) contentPage.element.hidden = page !== 'content';
     for (const tab of pageTabs) {
       tab.setAttribute('aria-current', tab.dataset.page === page ? 'page' : 'false');
       tab.setAttribute('aria-selected', String(tab.dataset.page === page));
