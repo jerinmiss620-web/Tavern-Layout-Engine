@@ -42,10 +42,24 @@ function personaValue(settings, id) {
 }
 
 export class TtBatchService {
-    constructor({ context, host = globalThis, fetcher = (...args) => fetch(...args) }) {
-        this.context = context; this.env = host; this.fetcher = fetcher; this.host = 'tt'; this.jobs = new Map(); this.busy = false;
+    constructor({ context, host = globalThis, fetcher = (...args) => fetch(...args), assetFetcher = fetcher, withLock = null }) {
+        this.context = context; this.env = host; this.fetcher = fetcher; this.assetFetcher = assetFetcher;
+        this.withLock = typeof withLock === 'function' ? withLock : null;
+        this.host = 'tt'; this.jobs = new Map(); this.busy = false; this.destroyed = false;
+    }
+    assertAlive() {
+        if (this.destroyed) throw Error('TT 批量服务已销毁。');
+    }
+    destroy() {
+        if (this.destroyed) return false;
+        this.destroyed = true;
+        for (const job of this.jobs.values()) if (job.status === 'scanning') job.cancelled = true;
+        this.jobs.clear();
+        this.resources = null;
+        return true;
     }
     async init() {
+        this.assertAlive();
         if (!this.env.__TAURITAVERN__ || !this.env.SillyTavern && this.env === globalThis) throw Error('TT 宿主接口未就绪；不会改用 PC 酒馆。');
         this.tt = this.env.__TAURITAVERN__; await this.tt.ready;
         if (this.tt.abiVersion !== 2) throw Error('此 TT ABI 尚未验证，已停止直接写入。');
@@ -94,6 +108,7 @@ export class TtBatchService {
         });
     }
     async request(path, body = {}) {
+        this.assertAlive();
         if (!path.startsWith('/api/') || path.startsWith('/api/plugins/')) throw Error('TT 请求目标被拒绝。');
         const response = await this.fetcher(path, { method: 'POST', headers: this.context().getRequestHeaders(), body: JSON.stringify(body) });
         const text = await response.text(); let data;
@@ -163,8 +178,8 @@ export class TtBatchService {
     }
     async originalBlob(resource) {
         let response;
-        if (resource.avatarId) response = await this.fetcher(`/User%20Avatars/${encodeURIComponent(resource.avatarId)}`, { cache: 'no-store' });
-        else if (resource.adapter === 'character') response = await this.fetcher(`/characters/${encodeURIComponent(resource.avatar)}`, { cache: 'no-store' });
+        if (resource.avatarId) response = await this.assetFetcher(`/User%20Avatars/${encodeURIComponent(resource.avatarId)}`, { cache: 'no-store' });
+        else if (resource.adapter === 'character') response = await this.assetFetcher(`/characters/${encodeURIComponent(resource.avatar)}`, { cache: 'no-store' });
         else return null;
         if (!response.ok) throw Error('原始图片备份读取失败。');
         const blob = await response.blob(); if (!blob.size || blob.size > MAX_FILE) throw Error('原始图片备份大小无效。');
@@ -197,6 +212,7 @@ export class TtBatchService {
         if (await ttHash(await this.read(resource)) !== await ttHash(value)) throw Error(`${resource.relative} 保存后复读不一致。`);
     }
     async scan(options) {
+        this.assertAlive();
         if (this.busy) throw Error('正在写入或恢复。');
         await this.assertTarget();
         if (!['global', 'local'].includes(options.mode) || !options.scopes?.length || options.scopes.some(scope => !TT_SCOPES.includes(scope))) throw Error('请选择 TT 已支持的作用范围。');
@@ -240,7 +256,7 @@ export class TtBatchService {
         })();
         return { id: job.id };
     }
-    job(id) { const job = this.jobs.get(id); if (!job || Date.now() - job.created > 30 * 60 * 1000) throw Error('扫描已过期，请重新扫描。'); return job; }
+    job(id) { this.assertAlive(); const job = this.jobs.get(id); if (!job || Date.now() - job.created > 30 * 60 * 1000) throw Error('扫描已过期，请重新扫描。'); return job; }
     matchesFilter(file, field, match, rules, filter = {}) {
         if (filter.rule !== undefined && filter.rule !== '' && Number(filter.rule) !== match.rule || filter.scope && filter.scope !== field.scope) return false;
         if (!filter.query) return true;
@@ -295,10 +311,11 @@ export class TtBatchService {
         return results.sort((a, b) => String(b.created).localeCompare(String(a.created)));
     }
     async locked(task) {
+        this.assertAlive();
         if (this.busy) throw Error('正在执行其他 TT 写入。');
         this.busy = true;
         try {
-            if (this.env.navigator?.locks?.request) return await this.env.navigator.locks.request(`gbr-tt-${this.dataset}`, { ifAvailable: true }, lock => { if (!lock) throw Error('其他窗口正在执行批量操作。'); return task(); });
+            if (this.withLock) return await this.withLock(`gbr-tt-${this.dataset}`, task);
             return await task();
         } finally { this.busy = false; }
     }
