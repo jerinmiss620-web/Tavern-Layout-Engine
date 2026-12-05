@@ -19,7 +19,7 @@ jobs:
       - name: Full-source update simulation, compatibility and publication guards
         run: npm test
       - name: Verify current main development baseline in a clean worktree
-        if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/fix/')))
+        if: (github.event_name == 'pull_request' && github.base_ref == 'main') || (github.event_name != 'pull_request' && (startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/fix/') || startsWith(github.ref, 'refs/heads/rebuild/')))
         run: |
           git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
           git worktree add --detach /tmp/tle-main-baseline refs/remotes/origin/main
