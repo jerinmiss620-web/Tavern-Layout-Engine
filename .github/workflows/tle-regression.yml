@@ -7,7 +7,7 @@ permissions:
   contents: read
 jobs:
   validate:
-    if: github.event_name != 'push' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/fix/')
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/heads/release/') || startsWith(github.ref, 'refs/heads/fix/') || startsWith(github.ref, 'refs/heads/rebuild/')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
