@@ -28,6 +28,7 @@ function makeHost(dom) {
       CHAT_CHANGED: 'chat-changed',
       CHAT_LOADED: 'chat-loaded',
       MESSAGE_RECEIVED: 'message-received',
+      SETTINGS_UPDATED: 'settings-updated',
     },
     executeSlashCommandsWithOptions: async command => command,
   };
@@ -60,6 +61,7 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
   let slashResult;
   const lifecycle = [];
   let messageEvents = 0;
+  let settingsEvents = 0;
   core.register({
     id: 'session.floor',
     version: '1.0.0',
@@ -73,6 +75,7 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
       slashResult = await view.executeSlashCommand('/hide 1-2', active.chatKey);
       view.subscribeLifecycle(event => lifecycle.push(event));
       view.subscribeEvents(['MESSAGE_RECEIVED'], () => messageEvents++);
+      view.subscribeEvents(['SETTINGS_UPDATED'], () => settingsEvents++);
     },
   });
 
@@ -86,10 +89,12 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
   assert.equal(host.source.count('chat-changed'), 1);
   assert.equal(host.source.count('chat-loaded'), 1);
   assert.equal(host.source.count('message-received'), 1);
+  assert.equal(host.source.count('settings-updated'), 1);
 
   host.source.emit('chat-changed');
   host.source.emit('chat-loaded');
   host.source.emit('message-received', { id: 1 });
+  host.source.emit('settings-updated');
   const replacement = dom.window.document.createElement('div');
   replacement.id = 'chat';
   dom.window.document.getElementById('chat').replaceWith(replacement);
@@ -97,12 +102,14 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
 
   assert.deepEqual(lifecycle.map(event => event.type), ['chat-changed', 'chat-loaded', 'chat-root-changed']);
   assert.equal(messageEvents, 1);
+  assert.equal(settingsEvents, 1);
   assert.equal(lifecycle[0].chatKey, 'character:0:chat-a');
 
   await core.stop('session.floor');
   assert.equal(host.source.count('chat-changed'), 0);
   assert.equal(host.source.count('chat-loaded'), 0);
   assert.equal(host.source.count('message-received'), 0);
+  assert.equal(host.source.count('settings-updated'), 0);
   assert.throws(() => view.getActive(), /生命周期已结束|失效/);
   host.source.emit('chat-changed');
   host.source.emit('message-received');
@@ -112,6 +119,7 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
   await new Promise(resolve => dom.window.setTimeout(resolve, 0));
   assert.equal(lifecycle.length, 3);
   assert.equal(messageEvents, 1);
+  assert.equal(settingsEvents, 1);
 
   await core.destroy();
   dom.window.close();
