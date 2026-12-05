@@ -34,6 +34,7 @@ for (const file of changed) {
   else if (file.startsWith('runtime/features/session-companion/')) scopes.add('session-companion');
   else if (file.startsWith('runtime/features/session-mask/')) scopes.add('session-mask');
   else if (file.startsWith('runtime/features/session-shortcuts/')) scopes.add('session-shortcuts');
+  else if (file.startsWith('runtime/features/gallery-home/')) scopes.add('gallery-home');
   else if (file.startsWith('runtime/features/')) runAll = true;
   else if (file.startsWith('tests/runtime/core/')) scopes.add('core');
   else if (file.startsWith('tests/runtime/ui/')) scopes.add('ui');
@@ -46,6 +47,7 @@ for (const file of changed) {
   else if (file.startsWith('tests/runtime/session-companion/')) scopes.add('session-companion');
   else if (file.startsWith('tests/runtime/session-mask/')) scopes.add('session-mask');
   else if (file.startsWith('tests/runtime/session-shortcuts/')) scopes.add('session-shortcuts');
+  else if (file.startsWith('tests/runtime/gallery-home/')) scopes.add('gallery-home');
   else if (file.startsWith('tests/runtime/')) runAll = true;
 }
 if (runAll) {
