@@ -190,7 +190,7 @@ async function waitFor(predicate, timeoutMs = 3000) {
   return Boolean(predicate());
 }
 
-test('zero-based mesid helpers keep the final X messages visible and summarize hidden ranges', () => {
+test('zero-based mesid helpers keep the final X messages visible and summarize hidden ranges', { timeout: 10000 }, () => {
   const chat = [0, 1, 2, 3, 4].map(index => makeMessage(index));
   const snapshot = { chat, lastMessageId: 4 };
   assert.deepEqual(getQuickHideRange(snapshot, 2), {
@@ -209,13 +209,15 @@ test('zero-based mesid helpers keep the final X messages visible and summarize h
   assert.deepEqual(parseChatActionRangePaste('7'), { start: '7', end: '7' });
 });
 
-test('Session Floor registers an isolated page, supports mesid 0 jump/range actions and quick-hide latest-X, then cleans up observers', async () => {
+test('Session Floor registers an isolated page, supports mesid 0 jump/range actions and quick-hide latest-X, then cleans up observers', { timeout: 15000 }, async () => {
   const harness = createHarness();
   let ui;
   try {
     const mounted = await harness.start();
     ui = mounted.ui;
     const { page, panel } = mounted;
+    assert.equal(await waitFor(() => page.querySelector('[data-tle-hidden-protection-status]')?.textContent.includes('自动备份与核验已开启')), true,
+      'initial IndexedDB protection scan should settle before actions are exercised');
 
     assert.equal(harness.pageRegistry.core.list().map(item => item.id).includes('session.floor'), true);
     assert.equal(harness.activeObservers, 1, 'one narrowly scoped hidden-state observer should be active');
@@ -272,12 +274,14 @@ test('Session Floor registers an isolated page, supports mesid 0 jump/range acti
   }
 });
 
-test('automatic quick-hide is opt-in, waits for MESSAGE_RECEIVED and preserves the newest X messages', async () => {
+test('automatic quick-hide is opt-in, waits for MESSAGE_RECEIVED and preserves the newest X messages', { timeout: 15000 }, async () => {
   const harness = createHarness({ chat: [], autoHide: true, keepCount: 2 });
   let ui;
   try {
     const mounted = await harness.start();
     ui = mounted.ui;
+    const quickHideButton = mounted.page.querySelector('[data-quick-hide-submit]');
+    assert.equal(await waitFor(() => mounted.page.querySelector('[data-tle-hidden-protection-status]')?.textContent.includes('自动备份与核验已开启')), true);
     assert.equal(harness.listeners.has('MESSAGE_RECEIVED'), true,
       'automatic hide subscribes only when the saved option is enabled');
 
@@ -286,7 +290,7 @@ test('automatic quick-hide is opt-in, waits for MESSAGE_RECEIVED and preserves t
     harness.emit('MESSAGE_RECEIVED', 2);
 
     assert.equal(await waitFor(() => harness.commands.includes('/hide 0-0') &&
-      harness.messages[0].is_system === true), true);
+      harness.messages[0].is_system === true && !quickHideButton.hasAttribute('data-busy')), true);
     assert.equal(harness.messages[1].is_system, false);
     assert.equal(harness.messages[2].is_system, false);
   } finally {
@@ -294,7 +298,7 @@ test('automatic quick-hide is opt-in, waits for MESSAGE_RECEIVED and preserves t
   }
 });
 
-test('automatic quick-hide does not subscribe when disabled', async () => {
+test('automatic quick-hide does not subscribe when disabled', { timeout: 10000 }, async () => {
   const harness = createHarness();
   let ui;
   try {
