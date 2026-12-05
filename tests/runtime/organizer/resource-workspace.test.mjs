@@ -199,7 +199,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.deepEqual(deletedBackgrounds, ['sky.jpg']);
     assert.equal(panel.querySelectorAll('.tle-v3-background-row').length, 1,
       'The resource list must refresh after a successful background deletion.');
-    assert.match(panel.querySelector('.tle-v3-background-row').textContent, /active\\.jpg/);
+    assert.match(panel.querySelector('.tle-v3-background-row').textContent, /active\.jpg/);
     assert.equal([...panel.querySelectorAll('.tle-v3-background-row')]
       .some(row => row.textContent.includes('sky.jpg')), false);
     assert.equal(win.location.href, 'https://tavern.test/');
