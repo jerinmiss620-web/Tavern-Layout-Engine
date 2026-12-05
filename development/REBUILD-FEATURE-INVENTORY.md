@@ -22,7 +22,7 @@
 | Feature | Current reference | Required behavior to preserve |
 |---|---|---|
 | Session Parent / Page Registry | Core API v3 `session-pages` service (Core-owned; no standalone feature package) | Preserve `getPage` / `listPages` / `subscribe` through the owner-scoped module view; add `register` / `unregister` / `setVisible`, AbortSignal cleanup, dynamic page mount/unmount, visibility fallback and permission-gated access. A redundant parent shim is intentionally not recreated. |
-| Session Companion / 配套侠 | Stable API v2 1.0.9 → rebuild API v3 1.0.0 | Per-character plans, default plan, character-specific preset-entry selection, world-info selections, safe restore around shared presets, only apply on real character changes; legacy `tle.companion.v1` key and schema retained |
+| Session Companion / 配套侠 | Stable API v2 1.0.9 → rebuild API v3 1.0.0 (2/2 tests; 128,024-byte isolated build) | Per-character plans, default plan, character-specific preset-entry selection, world-info selections, safe restore around shared presets, only apply on real character changes; legacy `tle.companion.v1` key and schema retained |
 | Session Floor / 楼层侠 | Stable API v2 1.0.11 → rebuild API v3 1.0.0 (12/12 tests; 88,312-byte isolated build) | Jump, hide, restore, range parsing, keep latest X visible, optional auto-hide after AI completion, reconcile after native message deletion, no loss of older hide/restore controls |
 | Session Mask / 伪装侠 | 1.0.6 | Reversible display-layer replacement for names, avatar and whole/partial message content; precise/regex scopes; multiple local schemes; auto-restore on chat switch/native edits; never mutate original chat data |
 | Session Shortcuts / 自定义快捷入口 | 2.4.8 | Up to four entries; PC/mobile independent settings; double-click ellipsis; swipe from ellipsis origin; fixed native targets and dynamic top-bar targets; one-gesture activation without duplicate click |
@@ -183,6 +183,8 @@ Includes the nine production modules above plus:
 The current Organizer parent declares direct dependencies on `organizer.resources` and `organizer.content`. This is recorded as a legacy design to replace, not a target dependency pattern.
 
 ### Rebuild branch — Core API v3 candidate
+
+- `session.companion@1.0.0` — independent package; 2/2 focused tests passed. Role-specific prompt-entry switches preserve the shared preset baseline and restore it on real character change.
 
 - `core@0.3.377`
 - `loader@1.0.0`
