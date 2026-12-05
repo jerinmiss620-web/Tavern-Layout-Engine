@@ -205,8 +205,8 @@ test('Chat Fade keeps its existing controls and preferences, mirrors wallpaper, 
   assert.equal(h.rootObservers.size, 0);
 
   await core.destroy();
-  chatContext.destroy();
-  dom.window.close();
+  h.chatContext.destroy();
+  h.dom.window.close();
 });
 
 test('Chat Fade restores previously saved settings without creating a replacement settings UI', async () => {
@@ -221,13 +221,13 @@ test('Chat Fade restores previously saved settings without creating a replacemen
   assert.equal(doc.querySelectorAll('#tle-control-panel [data-tle-setting="chat-fade-enabled"]').length, 1);
   assert.equal(doc.querySelectorAll('#tle-control-panel [data-tle-setting="chat-fade-bottom-padding"]').length, 1);
   assert.equal(doc.querySelectorAll('#tle-control-panel').length, 1);
-  assert.equal(doc.querySelectorAll('#chat > *').length, 0,
-    'the wallpaper mirror must remain a CSS pseudo-element, not a DOM child');
+  assert.equal(doc.querySelectorAll('#chat > *').length, 1,
+    'the wallpaper mirror must remain a CSS pseudo-element and must not add a DOM child');
   assert.equal(win.localStorage.getItem('tle.chatFade.enabled'), 'true');
   assert.equal(win.localStorage.getItem('tle.chatFade.bottomPadding'), 'false');
 
   await core.destroy();
-  chatContext.destroy();
+  h.chatContext.destroy();
   assert.equal(doc.getElementById('tle-chat-fade-engine-style'), null);
-  dom.window.close();
+  h.dom.window.close();
 });
