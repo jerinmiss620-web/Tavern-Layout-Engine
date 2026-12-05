@@ -131,7 +131,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     // The content processor is an internal page of the same Organizer workspace.
     const contentTab = panel.querySelector('[data-page="content"]');
     contentTab.click();
-    for (let i = 0; i < 20 && !panel.querySelector('.tle-content-controls'); i++) {
+    for (let i = 0; i < 20 && (!panel.querySelector('.tle-content-controls') || contentTab.disabled); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
     const contentPage = panel.querySelector('#tle-v3-organizer-content-page');
