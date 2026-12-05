@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "session-companion-v3-initial-ci",
+  "phase": "session-companion-v3-verified",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -66,8 +66,10 @@
     "Preserved the existing `tle.companion.v1` storage key and schema without running any migration. Core Host Service now grants Session Companion only its allowlisted legacy key and startup runtime flag, plus a restricted read-only Tavern context (current character metadata, selected OpenAI preset name and settings-save bridge). Raw localStorage and raw SillyTavern globals are not exposed.",
     "Migrated Companion host-event handling to the Core Chat Context service, including the explicit SETTINGS_UPDATED event allowlist. Companion cleanup is idempotent and relies on Core AbortSignal ownership for Quick UI panels, event subscriptions and page registration.",
     "Fixed Core Session Pages activation lifecycle: setActive now invokes onActivate/onDeactivate exactly once across switches, visibility fallback, unregister and UI destruction. Added lifecycle and immutable snapshot tests.",
-    "Session Companion focused CI passed 1/1 integration test and built `session.companion@1.0.0` in isolation (128,024 bytes). The test exercises role plans, existing data preservation, native Quick UI editor, world-info picker and temporary listener cleanup.",
-    "Loader scope passed after updating the Core 0.3.378 fixture and waiting for durable Bootstrap cache read-back. Permanent Bootstrap 1.0.6 remains byte-identical."
+    "Session Companion focused CI passed 2/2 integration tests and built `session.companion@1.0.0` in isolation (128,024 bytes). Coverage includes role-plan/data preservation, native Quick UI editor and world-info picker cleanup, role-specific prompt-entry application, shared-preset baseline preservation, real role-change restoration, save-bridge restoration and teardown.",
+    "Loader scope passed after updating the Core 0.3.378 fixture and waiting for durable Bootstrap cache read-back. Permanent Bootstrap 1.0.6 remains byte-identical.",
+    "Full incremental rebuild CI passed all 9 runtime scopes at Core 0.3.378: 104 tests passed across Core, UI, Host/ST+TT adapter contracts, Organizer, Loader/Bootstrap, Navigation, Information Station, Session Floor and Session Companion; all seven runtime packages built in isolation.",
+    "Bootstrap compatibility passed with the frozen Permanent Bootstrap 1.0.6 JS and installer blobs unchanged. Loader 1.0.0 started Core 0.3.378, verified the Core LKG and started independent feature packages including Session Floor and Session Companion."
   ],
   "pending": [
     "Complete migration failure-injection coverage for quota errors, interrupted multi-key writes and IndexedDB read-back; keep all legacy sources intact and do not execute production migrations during acceptance.",
@@ -87,7 +89,7 @@
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
   "next_step": "Port Session Mask as an independent Core API v3 feature package. Preserve reversible display-layer-only replacement for names, avatars and whole/partial message content; precise and regex scopes; multi-scheme save/apply/remove; automatic restore on chat switch and native edits; never mutate original chat data. Use Core host/chat-context/session-pages/quick-ui services, add DOM ownership and lifecycle tests, and build the package independently.",
-  "latest_verified_commit": "367ac6604837dcb307351515605449db4314222b",
+  "latest_verified_commit": "83e2cdb186d03db5a724dde45a298e2199820e3c",
   "current_rebuild_candidates": {
     "core": "0.3.378",
     "loader": "1.0.0",
@@ -106,7 +108,30 @@
       "workflow_run": 47466921815,
       "tests_passed": 11,
       "bootstrap": "1.0.6"
+    },
+    "full_rebuild": {
+      "commit": "97c8216499adb74e8539718e6654103fccee1c37",
+      "workflow_run": 47509078814,
+      "scopes": 9,
+      "tests_passed": 104,
+      "package_builds": [
+        "core@0.3.378",
+        "organizer@1.0.0",
+        "loader@1.0.0",
+        "navigation@1.0.0",
+        "information-station@1.0.0",
+        "session.floor@1.0.0",
+        "session.companion@1.0.0"
+      ],
+      "bootstrap": "1.0.6"
+    },
+    "session_companion": {
+      "commit": "83e2cdb186d03db5a724dde45a298e2199820e3c",
+      "workflow_run": 47509636004,
+      "tests_passed": 2,
+      "package": "session.companion@1.0.0",
+      "package_bytes": 128024
     }
   },
-  "latest_checkpoint_commit": "32a5f16b82272b4fba232a91b85639d82af6ed01"
+  "latest_checkpoint_commit": "97c8216499adb74e8539718e6654103fccee1c37"
 }
