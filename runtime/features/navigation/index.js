@@ -163,8 +163,12 @@ export function createNavigationModule(context) {
     body.dataset.tleV3Nav = next;
     return next;
   }
-  const storedMode = context.settings.get('mode', 'icons');
-  uiNavigation.setMode(MODE_SET.has(storedMode) ? storedMode : 'icons');
+  const storedMode = context.settings.get('mode', null);
+  const legacyDesktopLabels = context.settings.get('desktopLabels', false);
+  const initialMode = MODE_SET.has(storedMode)
+    ? storedMode
+    : (legacyDesktopLabels === true || legacyDesktopLabels === 'true' ? 'labels' : 'icons');
+  uiNavigation.setMode(initialMode);
   applyMode(uiNavigation.getMode());
 
   function syncNativeLabels() {
