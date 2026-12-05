@@ -131,10 +131,10 @@
     "Added safe Test Loader diagnostics (status, remote script error, script injection capability, cache and load method) to the Engine Diagnostics report for TT update investigation."
   ],
   "pending": [
-    "Run CI for the no-reload theme deletion fix and Test Loader diagnostic snapshot.",
-    "Use the new Test Loader diagnostics from TT to identify the exact update failure; do not claim TT update support until it passes on the actual host.",
-    "Integrate Core API v3 runtime bootstrap and package updater into the actual TLE Core source; the ten published IIFEs are not yet active.",
-    "Only after architecture integration and ST/TT host acceptance, repeat full runtime regression and create a new Test Core candidate."
+    "Correct the Test Loader/Core remote-status contract: the current UI can show '远程版本尚未获取' after a successful startup check because it does not bind the startup candidate/diagnostics.",
+    "Integrate Core API v3 runtime bootstrap and package updater into the actual TLE Core source; the published Test Core v0.3.381 still boots the legacy Module Kernel/Loader API v2 and does not consume channels/test-runtime-packages.json.",
+    "Build a new immutable Test Core candidate only after the v3 runtime bootstrap and diagnostics are actually wired.",
+    "Validate the same immutable candidate in both real ST and TT hosts, including update, rollback, resource deletion, startup, unload and data preservation."
   ],
   "guardrails": [
     "Never edit, regenerate, rename, replace or require re-import of Permanent Bootstrap 1.0.6 JS/JSON.",
@@ -148,7 +148,7 @@
     "Do not state that Core API v3 packages are active until the actual TLE Core source instantiates the v3 Core runtime and package updater and demonstrably consumes channels/test-runtime-packages.json.",
     "Do not call the ST UI theme deletion path fixed until the actual Test Core candidate is updated and the ST host acceptance confirms no Tavern page reload."
   ],
-  "next_step": "The real ST restart cause is fixed in source and regression-guarded, but not published. The TT update failure remains unclassified. The larger release blocker is that the published Test Core v0.3.381 still boots API v2 and never consumes the ten API v3 Runtime packages. Integrate the v3 Core entry/package updater into the actual Core build before another Test release.",
+  "next_step": "First make the Test Loader/Core status contract authoritative and test it. In parallel, complete a parity audit of the ten v3 packages and the current v2 Core before wiring the new Core entry. Do not publish or ask for another manual TT check until the diagnostics can distinguish success, fetch failure, validation failure and script execution failure.",
   "latest_verified_commit": "b928a42c246340174cee9e5a63ce70b046bec6c8",
   "current_rebuild_candidates": {
     "core": "0.3.381",
@@ -622,7 +622,14 @@
       "id": "tt-test-update-unverified",
       "severity": "host-acceptance-blocker",
       "finding": "The remote Test manifest and immutable Core bytes are valid, but TT's real Loader fetch/execute path has not been observed. No exact TT status or loader error is available in the current report.",
-      "action": "A safe Test Loader diagnostic snapshot is now included in the focused fix branch and CI passes; still requires installing that Core build or obtaining the current TT update panel's exact error."
+      "action": "Do not infer fetch failure from the current '远程版本尚未获取' UI. First fix the Test Loader/Core status contract; then use its actual fetch/validation error or success state to classify TT host behavior."
+    },
+    {
+      "id": "test-loader-remote-version-ui-is-not-authoritative",
+      "severity": "diagnostic-ui-regression",
+      "finding": "In the published Test Core v0.3.381, syncRemoteUpdateUI derives the Test Loader remote version only from the local legacyCandidate variable. The startup checkRemote() result is not copied into legacyCandidate, and Test Loader v0.3.8 diagnostics do not expose availableVersion. Therefore the UI may show '远程版本尚未获取' even when the startup remote check succeeded. The same UI masks non-error lastStatus details for the Test Loader.",
+      "evidence": "test-releases/v0.3.381/TLE.js: getLegacyTestLoader(), syncRemoteUpdateUI(), startup/manual runLoaderUpdateAction(); loader/TLE-Remote-Loader-Test-0.3.8.js: diagnosticState and startup().",
+      "action": "Correct the status contract: expose remote check state/version/error from the Test Loader diagnostics, render it faithfully in Version & Update, and add regression tests for startup-success, startup-failure, manual-check and busy states. Do not use the current '尚未获取' label to diagnose TT network access."
     }
   ],
   "theme_delete_fix": {
@@ -642,5 +649,6 @@
     ],
     "published": false,
     "real_st_acceptance": false
-  }
+  },
+  "updated_at": "2026-12-06"
 }
