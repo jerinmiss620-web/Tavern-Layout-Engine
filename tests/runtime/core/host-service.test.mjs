@@ -134,6 +134,12 @@ test('Session Companion receives only its allowlisted legacy storage, runtime fl
 test('Session Mask receives only its legacy settings keys and a bounded IndexedDB asset store', async () => {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
   Object.defineProperty(dom.window, 'indexedDB', { configurable: true, value: new IDBFactory() });
+  Object.defineProperty(dom.window.URL, 'createObjectURL', {
+    configurable: true, value: () => 'blob:host-service-test',
+  });
+  Object.defineProperty(dom.window.URL, 'revokeObjectURL', {
+    configurable: true, value: () => {},
+  });
   const state = makeContext();
   dom.window.SillyTavern = { getContext: () => state.context };
   dom.window.fetch = async () => ({ ok: true });
