@@ -14,8 +14,10 @@ function git(cwd, ...args) {
 }
 
 function readOptionalGitJson(cwd, ref, path) {
-  try { return JSON.parse(git(cwd, 'show', ref + ':' + path)); }
+  let raw;
+  try { raw = git(cwd, 'show', ref + ':' + path); }
   catch { return null; }
+  return JSON.parse(raw);
 }
 
 export function compareVersions(left, right) {
