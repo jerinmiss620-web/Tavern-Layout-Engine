@@ -202,4 +202,3 @@ export function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}
   }
   return Object.freeze({ version: '1.0.1', start, destroy, setEnabled, refresh, getStatus });
 }
-
