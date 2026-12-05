@@ -202,6 +202,15 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
       }
       return hostWindow.fetch(target.href, { ...init, method: 'GET', credentials: 'same-origin' });
     },
+    importHostModule(path) {
+      if (id !== 'tt' || String(path || '') !== '/scripts/utils.js') {
+        const error = new Error('[TLE Host Adapter ' + id + '] 仅允许 TT 导入已登记的下载工具。');
+        error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+        error.capability = 'script:import';
+        throw error;
+      }
+      return importHostScript(hostWindow, '/scripts/utils.js');
+    },
     withThemeControl(action) {
       if (typeof action !== 'function') throw new Error('主题控件回调必须是函数。');
       const select = hostDocument.getElementById('themes');
