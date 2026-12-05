@@ -304,7 +304,7 @@ test('Organizer native script import is module-scoped and path-allowlisted', asy
   const module = await organizer.importOrganizerContentHostModule('/scripts/utils.js');
   assert.equal(module.url, 'https://st.test/scripts/utils.js');
   assert.deepEqual(imported, ['https://st.test/scripts/utils.js']);
-  assert.throws(() => organizer.importOrganizerContentHostModule('/settings.js'), /仅允许导入酒馆/);
+  assert.throws(() => organizer.importOrganizerContentHostModule('/settings.js'), /只能导入已登记的下载工具/);
   assert.throws(() => other.importOrganizerContentHostModule('/scripts/utils.js'), /无权访问 Organizer 内容工具能力/);
 
   organizerController.abort();
