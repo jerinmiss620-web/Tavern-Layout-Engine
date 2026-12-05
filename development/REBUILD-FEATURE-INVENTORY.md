@@ -2,7 +2,7 @@
 
 **Branch:** `rebuild/tle-runtime-20261205`  
 **Baseline:** `main@86bb2e7eb44c7ca47a993ff76bd72853dce159fa`  
-**Inventory status:** Feature scope, persistent storage sources and the Core v3 migration framework are complete; sixteen explicit migration definitions are registered but no production migration has been executed. Organizer's three-pane Resource Workspace is implemented and isolated CI-tested. Session Floor, Session Companion and Session Mask are now independent Core API v3 packages with focused integration tests and isolated builds passing. The unchanged Bootstrap 1.0.6 integration verifies the rebuilt Loader/Core contract. See [REBUILD-STORAGE-INVENTORY.md](./REBUILD-STORAGE-INVENTORY.md). Remaining feature ports and live ST/TT acceptance remain pending. No user data has been migrated or deleted.
+**Inventory status:** Feature scope, persistent storage sources and the Core v3 migration framework are complete; sixteen explicit migration definitions are registered but no production migration has been executed. Organizer's three-pane Resource Workspace is implemented and isolated CI-tested. Session Floor, Session Companion, Session Mask and Session Shortcuts are independent Core API v3 packages with focused integration tests and isolated builds passing. Core 0.3.380 and the unchanged Bootstrap 1.0.6 Loader/Core compatibility path are CI-verified. See [REBUILD-STORAGE-INVENTORY.md](./REBUILD-STORAGE-INVENTORY.md). Organizer Content, Gallery Home, Chat Fade, Scroll Bottom and live ST/TT acceptance remain pending. No user data has been migrated or deleted.
 
 ## 1. Release/runtime inventory
 
@@ -11,7 +11,7 @@
 | Permanent Bootstrap | 1.0.6 | Immutable; exact JS/JSON bytes and public entry retained |
 | Stable Loader Runtime | 0.3.9 | Rebuild implementation behind the existing Bootstrap contract |
 | Stable Core | 0.3.369 | Rebuild runtime and feature orchestration; retain all user-visible behavior |
-| Test Core candidate | 0.3.377 | Rebuild Core API v3 candidate; not promoted or used by Stable |
+| Test Core candidate | 0.3.380 | Rebuild Core API v3 candidate; not promoted or used by Stable |
 | Stable API v2 | 9 production feature modules | Port all nine capabilities and their current settings |
 | Test manifest | 13 modules | Additionally account for HD Avatar standalone, Core Services Smoke, Organizer Resources and Organizer parent; no automatic adoption of old parent/dependency design |
 
@@ -25,7 +25,7 @@
 | Session Companion / 配套侠 | Stable API v2 1.0.9 → rebuild API v3 1.0.0 (2/2 tests; 128,024-byte isolated build) | Per-character plans, default plan, character-specific preset-entry selection, world-info selections, safe restore around shared presets, only apply on real character changes; legacy `tle.companion.v1` key and schema retained |
 | Session Floor / 楼层侠 | Stable API v2 1.0.11 → rebuild API v3 1.0.0 (12/12 tests; 88,312-byte isolated build) | Jump, hide, restore, range parsing, keep latest X visible, optional auto-hide after AI completion, reconcile after native message deletion, no loss of older hide/restore controls |
 | Session Mask / 伪装侠 | Stable API v2 1.0.6 → rebuild API v3 1.0.0 (2/2 tests; 84,171-byte isolated build) | Reversible display-layer replacement for names, avatars and whole/partial message content; precise/regex scopes; all/latest/range scopes; per-floor overrides; multiple local schemes; auto-restore on chat switch/native edits/disable; original chat data and `TLEMaskHeroAssets` IndexedDB records preserved |
-| Session Shortcuts / 自定义快捷入口 | 2.4.8 | Up to four entries; PC/mobile independent settings; double-click ellipsis; swipe from ellipsis origin; fixed native targets and dynamic top-bar targets; one-gesture activation without duplicate click |
+| Session Shortcuts / 自定义快捷入口 | Stable API v2 2.4.8 → rebuild API v3 1.0.0 (focused CI passed; 65,640-byte isolated build) | Up to four entries; PC/mobile independent settings; double-click ellipsis; swipe from ellipsis origin; fixed native targets and dynamic top-bar targets; one-gesture activation without duplicate click; legacy storage keys retained through the scoped Host Service |
 
 ### 2.2 Organizer / 整理侠
 
@@ -208,8 +208,8 @@ The current Organizer parent declares direct dependencies on `organizer.resource
 
 ## 6. Next rebuild tasks
 
-1. Port the remaining feature packages individually: Session Shortcuts, Organizer Resources, Organizer Content, Gallery Home, Chat Fade and Scroll Bottom.
-2. Keep each feature package independent, permission-gated and free of feature-to-feature private dependencies; add isolated tests and a package build for every port.
+1. Port the remaining feature capabilities individually: Organizer Content, Gallery Home, Chat Fade and Scroll Bottom.
+2. Keep each feature package independent, permission-gated and free of feature-to-feature private dependencies; Organizer Content remains an internal page of the existing exclusive Organizer workspace. Add isolated tests and a package build for every port.
 3. Complete browser-level acceptance against real ST and TT hosts, including mobile TT constraints and lifecycle cleanup.
 4. Verify the remote package manifest, per-package last-known-good and rollback behavior after feature parity is complete.
 5. Only after explicit ST/TT acceptance prepare a release plan. Do not change Stable pointers or Permanent Bootstrap 1.0.6 during rebuild work.
