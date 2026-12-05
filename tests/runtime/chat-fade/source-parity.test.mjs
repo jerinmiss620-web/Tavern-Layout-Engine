@@ -11,4 +11,12 @@ test('Core API v3 Chat Fade engine is generated from the single authoritative im
     + source.replace(/^function createTLEChatFadeEngine\(/m, 'export function createTLEChatFadeEngine(');
   assert.equal(generated, expected,
     'Update development/chat-fade/chat-fade.js first, then regenerate runtime/features/chat-fade/engine.js.');
+
+  const manifest = JSON.parse(read('runtime/packages.json'));
+  const pkg = manifest.packages.find(item => item.id === 'chat.fade');
+  assert.ok(pkg, 'Chat Fade must be registered as an independent runtime package.');
+  assert.equal(pkg.version, '1.0.0');
+  assert.equal(pkg.api_version, 3);
+  assert.equal(pkg.root, 'runtime/features/chat-fade');
+  assert.deepEqual(pkg.dependencies, [], 'Chat Fade must not depend on another feature package.');
 });
