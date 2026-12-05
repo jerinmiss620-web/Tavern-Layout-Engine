@@ -48,6 +48,15 @@ function makeHost(dom) {
   return { context, eventSource, adapter: createSillyTavernAdapter(dom.window, dom.window.document) };
 }
 
+async function waitFor(predicate, timeoutMs = 5000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    if (predicate()) return true;
+    await new Promise(resolve => setTimeout(resolve, 20));
+  }
+  return Boolean(predicate());
+}
+
 function makeResourceCatalog() {
   return Object.freeze({
     async list(type) {
@@ -146,8 +155,8 @@ test('role-specific preset entry state is isolated from the shared preset and re
   core.register(sessionCompanion);
   await core.start('session.companion');
 
-  const wait = ms => new Promise(resolve => dom.window.setTimeout(resolve, ms));
-  await wait(900);
+  assert.equal(await waitFor(() => order[0].enabled === false && order[1].enabled === true), true,
+    'The role-specific prompt state should apply after the Companion debounce and preset readiness checks.');
   assert.deepEqual(order.map(item => [item.identifier, item.enabled]), [
     ['entryA', false], ['entryB', true],
   ], 'The role-specific entry switches should apply to the active role.');
@@ -162,7 +171,8 @@ test('role-specific preset entry state is isolated from the shared preset and re
   // before the next role is considered; the next role has no plan.
   context.characterId = 1;
   eventSource.emit('chat-changed');
-  await wait(900);
+  assert.equal(await waitFor(() => order[0].enabled === true && order[1].enabled === false), true,
+    'The shared preset baseline should restore after the role-change debounce.');
   assert.deepEqual(order.map(item => [item.identifier, item.enabled]), [
     ['entryA', true], ['entryB', false],
   ], 'Switching roles must restore the shared preset baseline.');
