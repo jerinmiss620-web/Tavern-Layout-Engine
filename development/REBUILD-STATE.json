@@ -6,8 +6,8 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "test-feed-sync-verified",
-  "status": "active",
+  "phase": "host-acceptance-blocked",
+  "status": "blocked-by-real-host-regressions",
   "bootstrap_contract": {
     "version": "1.0.6",
     "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
@@ -124,11 +124,17 @@
     "Core Package Updater channel routing now selects the Test Runtime manifest only when the active __TLE_REMOTE_LOADER_TEST_V1__ API is valid; absent, destroyed or malformed Test Loader APIs fail closed to Stable. Core fetch-route tests prove a Test Core cannot accidentally request the Stable feed.",
     "Added immutable Test Runtime package feed builder for all 10 independent Core API v3 feature packages. Each package is built as a versioned isolated IIFE with SHA-256 and UTF-8 byte length; JSDOM executes each bundle and verifies its actual TLEPackages.*.definition export.",
     "Added compatibility feed arbitration for Test Core and Test Runtime manifests independently. Newer versions win; same-version byte/metadata conflicts stop synchronization; Git integration tests cover add/add conflicts and preservation of unrelated main changes.",
-    "Verified Package Updater enable-failure recovery to the previous per-package LKG while remaining disabled, plus rejection of overlapping enable/disable operations; covered by package-updater-orchestration and package-updater-concurrency tests."
+    "Verified Package Updater enable-failure recovery to the previous per-package LKG while remaining disabled, plus rejection of overlapping enable/disable operations; covered by package-updater-orchestration and package-updater-concurrency tests.",
+    "Confirmed the published Test Core v0.3.381 still forces HOST_WIN.location.reload() 900ms after successful UI theme deletion; this was the direct cause of the ST restart.",
+    "Confirmed Core v0.3.381 does not consume the newly built Core API v3 Runtime package feed: its actual startup still uses the legacy Module Kernel/Loader API v2 and main/modules/test.json.",
+    "Created a focused fix branch and removed the forced reload from the actual Core theme-deletion path; added a regression guard requiring in-place catalog refresh and forbidding location.reload in that path.",
+    "Added safe Test Loader diagnostics (status, remote script error, script injection capability, cache and load method) to the Engine Diagnostics report for TT update investigation."
   ],
   "pending": [
-    "Complete real ST/TT acceptance with Test Loader 0.3.8 and Test Core v0.3.381, including initial install/update, Test Runtime feed selection and independent package startup.",
-    "Do not promote Stable or modify Permanent Bootstrap 1.0.6 until explicit host acceptance."
+    "Run CI for the no-reload theme deletion fix and Test Loader diagnostic snapshot.",
+    "Use the new Test Loader diagnostics from TT to identify the exact update failure; do not claim TT update support until it passes on the actual host.",
+    "Integrate Core API v3 runtime bootstrap and package updater into the actual TLE Core source; the ten published IIFEs are not yet active.",
+    "Only after architecture integration and ST/TT host acceptance, repeat full runtime regression and create a new Test Core candidate."
   ],
   "guardrails": [
     "Never edit, regenerate, rename, replace or require re-import of Permanent Bootstrap 1.0.6 JS/JSON.",
@@ -138,9 +144,11 @@
     "No feature-to-feature private API dependencies or circular dependencies.",
     "No resource deletion path may trigger a full Tavern page reload.",
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
-    "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
+    "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance.",
+    "Do not state that Core API v3 packages are active until the actual TLE Core source instantiates the v3 Core runtime and package updater and demonstrably consumes channels/test-runtime-packages.json.",
+    "Do not call the ST UI theme deletion path fixed until the actual Test Core candidate is updated and the ST host acceptance confirms no Tavern page reload."
   ],
-  "next_step": "All CI, remote Test feed verification and automatic main-to-compat dual-feed synchronization passed. The only remaining gate is real ST/TT host acceptance of Test Loader 0.3.8 and Test Core v0.3.381.",
+  "next_step": "First verify the focused no-reload fix and diagnostic snapshot. Then capture the actual TT Test Loader status to diagnose the update failure. In parallel, plan and implement the missing Core API v3 bootstrap integration; do not publish or promote the current v3 package feed as active until TLE Core consumes it.",
   "latest_verified_commit": "b928a42c246340174cee9e5a63ce70b046bec6c8",
   "current_rebuild_candidates": {
     "core": "0.3.381",
@@ -593,5 +601,27 @@
     "stable_core_pointer_unchanged": true,
     "stable_loader_pointer_unchanged": true,
     "bootstrap_blob_unchanged": true
-  }
+  },
+  "latest_discovered_blockers": [
+    {
+      "id": "st-theme-delete-forced-reload",
+      "severity": "release-blocker",
+      "finding": "The exact Test Core v0.3.381 source still sets reloadAfterThemeDelete and calls HOST_WIN.location.reload() 900ms after successful theme deletion.",
+      "evidence": "development/organizer/TLE.js deleteSelectedResources(); the published test-releases/v0.3.381/TLE.js contains the same code.",
+      "action": "Remove the forced reload; refresh the native resource catalog in place; add a regression assertion against the actual Core deletion path."
+    },
+    {
+      "id": "runtime-v3-feed-not-wired",
+      "severity": "architecture-blocker",
+      "finding": "The published Core v0.3.381 does not import or instantiate runtime/core/index.js or runtime/core/package-updater.js. Its actual startup still creates TLEModuleKernelBundle and TLEModuleLoaderBundle (API v2) and reads main/modules/test.json. No reference to channels/test-runtime-packages.json or TLEPackages exists in the Core source. The ten API v3 IIFEs were built and remotely verified but are not consumed by this Core.",
+      "evidence": "development/organizer/TLE.js moduleKernel/moduleLoader initialization and absence of v3 runtime/package updater references.",
+      "action": "Integrate the API v3 Core runtime and package updater into the actual Core bootstrap before describing the ten packages as active independent runtime modules. Keep the legacy API v2 path only as an explicitly scoped compatibility bridge until parity is verified."
+    },
+    {
+      "id": "tt-test-update-unverified",
+      "severity": "host-acceptance-blocker",
+      "finding": "The remote Test manifest and immutable Core bytes are valid, but TT's real Loader fetch/execute path has not been observed. No exact TT status or loader error is available in the current report.",
+      "action": "Expose the Test Loader's own lastStatus, script-injection capability, remote script error, cache state and load method in the existing diagnostic report; use that report to isolate TT fetch, validation, script injection, or host initialization failure."
+    }
+  ]
 }
