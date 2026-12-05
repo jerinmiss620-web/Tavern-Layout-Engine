@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "gallery-home-v3-full-runtime-verified",
+  "phase": "chat-fade-focused-verified-awaiting-full-runtime",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -91,10 +91,19 @@
     "Gallery Home focused CI run #397 (47552555502) passed 2/2 tests and built gallery.home@1.0.0 in isolation (144,612 bytes).",
     "Explicit full Runtime CI run #398 (47552825887) passed 134/134 tests across 35 test files and all 12 runtime scopes after the Gallery Home port.",
     "All 10 isolated runtime packages built successfully in full Runtime run #398: core@0.3.380, organizer@1.0.0, loader@1.0.0, navigation@1.0.0, information-station@1.0.0, session.floor@1.0.0, session.companion@1.0.0, session.mask@1.0.0, session.shortcuts@1.0.0 and gallery.home@1.0.0.",
-    "Permanent Bootstrap 1.0.6 compatibility tests passed in the full Runtime sweep; Stable release regression workflow was skipped because this is a rebuild branch."
+    "Permanent Bootstrap 1.0.6 compatibility tests passed in the full Runtime sweep; Stable release regression workflow was skipped because this is a rebuild branch.",
+    "Ported Chat Fade as an independent Core API v3 package chat.fade@1.0.0 with no feature-package dependencies.",
+    "Preserved the authoritative Chat Fade engine implementation by generating the package engine from development/chat-fade/chat-fade.js and enforcing source parity in tests.",
+    "Preserved both legacy preferences and keys (tle.chatFade.enabled defaults false; tle.chatFade.bottomPadding defaults true) through a chat.fade-only Host Service allowlist.",
+    "Preserved the existing TLE control-panel checkboxes and status feedback; the package does not create a replacement settings UI.",
+    "Exposed only bounded CSS.supports and ResizeObserver capabilities through the Core Host Service facade; no raw localStorage or Tavern globals are exposed.",
+    "Retained CSS-only html/body theme background detection, #bg1 wallpaper mirroring, pseudo-element/fixed/background fallback modes, bounded MutationObserver/ResizeObserver updates, resize synchronization and deterministic CSS/RAF/observer cleanup.",
+    "Subscribed to Core chat lifecycle only while Fade is enabled and rebinds when #chat is replaced.",
+    "Chat Fade focused CI run 47556302315 passed 2/2 test files and built chat.fade@1.0.0 in isolation (41,954 bytes)."
   ],
   "pending": [
-    "Port Chat Fade and Scroll Bottom individually as independent Core API v3 packages, preserving existing behavior and keeping each package isolated.",
+    "After the Chat Fade full Runtime run passes, port Scroll Bottom as a separate Core API v3 package and verify it independently.",
+    "Run full Runtime regression after Chat Fade across all 13 scopes, all 37 test files and all 11 isolated package builds; do not start Scroll Bottom before this passes.",
     "Complete migration failure-injection coverage for quota errors, interrupted multi-key writes and IndexedDB read-back; keep all legacy sources intact and do not execute production migrations during acceptance.",
     "Complete remote package manifest/loader orchestration for Core API v3 modules, including per-package LKG, rollback and independent enable/disable.",
     "Add browser-level acceptance coverage for real ST and TT DOM, native theme selection, drawer lifecycle, chat lifecycle and TT mobile constraints.",
@@ -110,8 +119,8 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "Port Chat Fade (渐隐侠) as an independent Core API v3 package. Preserve its existing enabled/bottom-padding preferences, controls, status feedback, CSS-only theme-background detection, wallpaper mirroring, bounded observers, resize synchronization and deterministic cleanup. Do not start Scroll Bottom until Chat Fade focused tests and isolated build pass.",
-  "latest_verified_commit": "cda9f0629c211a1b858b302ba8d2545e52ab990c",
+  "next_step": "Run the full Runtime suite now that Chat Fade focused tests and its isolated build pass. Verify all 13 scopes, 37 test files and 11 package builds before starting Scroll Bottom.",
+  "latest_verified_commit": "1a02f6e68a3c3f5c4aa63fdddf51ae93339411e7",
   "current_rebuild_candidates": {
     "core": "0.3.380",
     "loader": "1.0.0",
@@ -228,6 +237,15 @@
         "session.shortcuts@1.0.0",
         "gallery.home@1.0.0"
       ]
+    },
+    "chat_fade": {
+      "commit": "1a02f6e68a3c3f5c4aa63fdddf51ae93339411e7",
+      "workflow_run": 47556302315,
+      "test_files_passed": 2,
+      "tests_failed": 0,
+      "package": "chat.fade@1.0.0",
+      "package_bytes": 41954,
+      "core": "0.3.380"
     }
   },
   "latest_checkpoint_commit": "48b88d24063439339c7d31ea06ab4125698e17e9",
@@ -256,5 +274,13 @@
     ],
     "test_candidate_created": false,
     "stable_pointer_changed": false
+  },
+  "latest_focused_ci": {
+    "workflow_run": 47556302315,
+    "scope": "chat-fade",
+    "tests_passed": 2,
+    "tests_failed": 0,
+    "package": "chat.fade@1.0.0",
+    "package_bytes": 41954
   }
 }
