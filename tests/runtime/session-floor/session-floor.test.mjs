@@ -6,6 +6,7 @@ import { createCoreRuntime } from '../../../runtime/core/index.js';
 import { createSessionPageRegistry } from '../../../runtime/core/session-pages.js';
 import { createChatContextService } from '../../../runtime/core/chat-context.js';
 import { createChatVisibilityStore } from '../../../runtime/core/chat-visibility-store.js';
+import { createSillyTavernAdapter, createTauriTavernAdapter } from '../../../runtime/core/host-adapter.js';
 import { definition as sessionFloorDefinition } from '../../../runtime/features/session-floor/entry.js';
 import {
   getQuickHideRange,
@@ -295,6 +296,82 @@ test('automatic quick-hide is opt-in, waits for MESSAGE_RECEIVED and preserves t
     assert.equal(harness.messages[2].is_system, false);
   } finally {
     await harness.destroy(ui);
+  }
+});
+
+
+test('Session Floor receives the same zero-based chat and message lifecycle contract from ST and TT adapters', { timeout: 10000 }, async () => {
+  for (const hostId of ['st', 'tt']) {
+    const dom = new JSDOM('<!doctype html><html><body><div id="chat"></div></body></html>', {
+      url: 'https://' + hostId + '.test/', pretendToBeVisual: true,
+    });
+    const handlers = new Map();
+    const source = {
+      on(type, handler) {
+        if (!handlers.has(type)) handlers.set(type, new Set());
+        handlers.get(type).add(handler);
+      },
+      off(type, handler) { handlers.get(type)?.delete(handler); },
+      emit(type, ...args) { for (const handler of [...(handlers.get(type) || [])]) handler(...args); },
+    };
+    const commands = [];
+    const context = {
+      getRequestHeaders: () => ({ 'X-CSRF-Token': 'session-floor-test' }),
+      characterId: 0,
+      groupId: null,
+      chatId: 'chat-1',
+      characters: [{ avatar: 'alice.png', name: 'Alice' }],
+      chat: [{
+        mes: 'first message', name: 'Alice', is_user: false, is_system: false,
+        extra: { gen_id: 'generation-0', send_date: '2026-12-05T00:00:00Z' },
+      }],
+      eventSource: source,
+      eventTypes: {
+        CHAT_CHANGED: 'chat-changed',
+        CHAT_LOADED: 'chat-loaded',
+        MESSAGE_RECEIVED: 'message-received',
+        MESSAGE_DELETED: 'message-deleted',
+      },
+      executeSlashCommandsWithOptions: async command => {
+        commands.push(command);
+        return { isError: false };
+      },
+    };
+    dom.window.SillyTavern = { getContext: () => context };
+    dom.window.fetch = async () => ({ ok: true });
+    if (hostId === 'tt') {
+      dom.window.__TAURITAVERN__ = { abiVersion: 2, ready: Promise.resolve(true) };
+      dom.window.__TAURITAVERN_HOST__ = { kind: 'mobile' };
+    }
+
+    try {
+      const adapter = hostId === 'st'
+        ? createSillyTavernAdapter(dom.window, dom.window.document)
+        : await createTauriTavernAdapter(dom.window, dom.window.document);
+      const snapshot = adapter.getChatSnapshot();
+      assert.equal(snapshot.lastMessageId, 0, hostId + ' must keep the first Tavern message at mesid 0');
+      assert.equal(snapshot.chat[0].gen_id, 'generation-0');
+
+      let received = 0;
+      let deleted = 0;
+      const unsubscribeReceived = adapter.subscribe('MESSAGE_RECEIVED', () => received++);
+      const unsubscribeDeleted = adapter.subscribe('MESSAGE_DELETED', () => deleted++);
+      source.emit('message-received', 0);
+      source.emit('message-deleted', 0);
+      assert.equal(received, 1, hostId + ' must expose MESSAGE_RECEIVED');
+      assert.equal(deleted, 1, hostId + ' must expose MESSAGE_DELETED');
+
+      const result = await adapter.executeSlashCommand('/hide 0-0', snapshot.chatKey);
+      assert.equal(result.isError, false);
+      assert.deepEqual(commands, ['/hide 0-0']);
+
+      unsubscribeReceived();
+      unsubscribeDeleted();
+      assert.equal(handlers.get('message-received').size, 0);
+      assert.equal(handlers.get('message-deleted').size, 0);
+    } finally {
+      dom.window.close();
+    }
   }
 });
 
