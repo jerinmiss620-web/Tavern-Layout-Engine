@@ -226,9 +226,12 @@ test('Session Mask is an independent Core API v3 package with reversible display
     assert.equal(harness.api.getStatus().enabled, true);
     assert.equal(harness.api.getStatus().planCount, 2);
 
-    const select = page.querySelector('[data-mask-plan-select]');
-    select.value = 'partial';
-    select.dispatchEvent(new harness.win.Event('change', { bubbles: true }));
+    const choosePlan = id => {
+      const select = page.querySelector('[data-mask-plan-select]');
+      select.value = id;
+      select.dispatchEvent(new harness.win.Event('change', { bubbles: true }));
+    };
+    choosePlan('partial');
     page.querySelector('[data-mask-hero-action="apply"]').click();
 
     assert.equal(await waitFor(() =>
@@ -251,8 +254,7 @@ test('Session Mask is an independent Core API v3 package with reversible display
     assert.equal(harness.activeObservers, 0);
     assert.equal(harness.api.getStatus().applied, false);
 
-    select.value = 'whole';
-    select.dispatchEvent(new harness.win.Event('change', { bubbles: true }));
+    choosePlan('whole');
     page.querySelector('[data-mask-hero-action="apply"]').click();
     assert.equal(await waitFor(() => harness.second.body.textContent === '[整楼隐藏]'), true);
     assert.equal(harness.originalButton.isConnected, false,
@@ -268,8 +270,7 @@ test('Session Mask is an independent Core API v3 package with reversible display
     ), true, 'a real chat switch must restore the original DOM and disconnect the observer');
     assert.equal(harness.api.getStatus().applied, false);
 
-    select.value = 'partial';
-    select.dispatchEvent(new harness.win.Event('change', { bubbles: true }));
+    choosePlan('partial');
     page.querySelector('[data-mask-hero-action="apply"]').click();
     assert.equal(await waitFor(() => harness.api.getStatus().applied), true);
     const editButton = harness.win.document.createElement('button');
