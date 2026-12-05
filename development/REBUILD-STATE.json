@@ -658,14 +658,48 @@
   "updated_at": "2026-12-05T23:19:16.735Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
+    "schema_version": 1,
+    "updated_at": "2026-12-05T23:19:16.735Z",
+    "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "tle-runtime-rebuild-20261206",
+    "task": "TLE Runtime Rebuild and separate Test Core theme-deletion hotfix",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "ffca9f1d7ca74579e9e5a66cdae6bbeac91eee2a",
+    "recorded_at_commit": "e2a7cb06426abb7b3dc058a2e0ccd0433198b5a2",
     "phase": "test-core-0.3.382-hotfix-preparation",
     "status": "in-progress",
-    "next_step": "Publish Test Core v0.3.382 from the fixed authoritative Core source. This isolated Test-only hotfix is independent of the remaining Core v3 cutover. After remote byte verification, perform one real ST and TT acceptance on the same candidate.",
-    "updated_at": "2026-12-05T23:19:16.735Z"
+    "pr": null,
+    "ci": "Latest full regression: https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47580252049 PASS. Theme-delete source guard: runs 47578698100 and 47578701641 PASS. Remote update-chain replay and Test/Stable manifest verification passed in 47580252049. Real ST/TT acceptance remains pending.",
+    "completed": [
+      "Created the active rebuild branch rebuild/tle-runtime-20261206 from the latest theme-fix work and recorded current main as an ancestry parent; Stable was not changed.",
+      "Removed the forced Tavern reload from the authoritative Organizer theme-deletion flow; successful deletion refreshes the resource catalog in place.",
+      "Added a regression guard that rejects reload calls in the actual Organizer resource-deletion flow.",
+      "Full regression CI run 47580252049 passed, including npm test, Test/Stable manifest verification and downloaded-byte update-chain replay.",
+      "Identified the Test Loader 0.3.8/Core v0.3.381 remote-version display defect; '尚未获取' is not reliable evidence of a failed request.",
+      "Added development/REBUILD-EXECUTION-PLAN.md with a status-by-status self-audit, delivery gates, interruption protocol and one concrete next step.",
+      "Verified the Test Core v0.3.381 immutable artifact still contains the old delayed reload; the development-source fix has not yet reached users."
+    ],
+    "pending": [
+      "Build and publish Test Core v0.3.382 from the fixed authoritative source; verify the immutable artifact, SHA-256, UTF-8 byte length, both Test manifests and remote update-chain.",
+      "Run the same v0.3.382 candidate in real ST and TT and record theme deletion without Tavern reload.",
+      "Correct the Test Loader/Core remote-status contract and add startup-success, startup-failure, manual-check, busy-state and script-execution regression tests.",
+      "Complete the explicit v2-to-v3 feature/service/settings/storage parity matrix.",
+      "Integrate Core API v3 bootstrap and Package Updater into the actual Core entry; prove the built Core consumes channels/test-runtime-packages.json and starts the pinned packages.",
+      "Run same-candidate ST/TT acceptance for startup, update, rollback, feature behavior, data preservation, disposal and exclusive UI ownership before Stable promotion."
+    ],
+    "next_step": "Publish Test Core v0.3.382 from development/organizer/TLE.js with the already-tested no-reload fix. Run full regression and remote artifact verification, then request one same-candidate ST/TT acceptance. Do not wait for the full Core v3 cutover to deliver this isolated fix.",
+    "guardrails": [
+      "Never modify Stable Core 0.3.369 or Stable Loader 0.3.9 during this Test-only work.",
+      "Permanent Bootstrap 1.0.6 JavaScript, installer and public install entry are immutable.",
+      "Do not mark the theme-delete issue delivered until the new immutable Test artifact is remotely verified and accepted in ST and TT.",
+      "Do not describe API v3 packages as active until the actual Core bootstrap and Package Updater consume their pinned feed.",
+      "Do not execute production data migrations without explicit user approval and verified read-back."
+    ],
+    "related_pr": {
+      "number": 124,
+      "merged": true,
+      "merge_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1"
+    }
   },
   "self_audit": {
     "audited_at": "2026-12-05T23:19:16.735Z",
