@@ -191,6 +191,43 @@ test('Session Mask receives only its legacy settings keys and a bounded IndexedD
   dom.window.close();
 });
 
+test('Session Shortcuts receives only its legacy configuration keys and bounded browser capabilities', () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', {
+    url: 'https://st.test/',
+    pretendToBeVisual: true,
+  });
+  const state = makeContext();
+  dom.window.SillyTavern = { getContext: () => state.context };
+  dom.window.fetch = async () => ({ ok: true });
+  dom.window.localStorage.setItem('tle.sessionShortcuts.config.v2', JSON.stringify({
+    enabled: true,
+    desktop: { mode: 'direct', targets: ['regex'] },
+  }));
+  dom.window.localStorage.setItem('tle.chatTools.doubleClickTarget.v1', 'regex');
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  const service = createHostService(adapter);
+  const controller = new dom.window.AbortController();
+  const view = service.createModuleView({ id: 'session.shortcuts', signal: controller.signal });
+
+  assert.equal(view.getLegacyStorageItem('tle.sessionShortcuts.config.v2').includes('"direct"'), true);
+  assert.equal(view.getLegacyStorageItem('tle.chatTools.doubleClickTarget.v1'), 'regex');
+  view.setLegacyStorageItem('tle.sessionShortcuts.config.v2', '{"enabled":false}');
+  assert.equal(dom.window.localStorage.getItem('tle.sessionShortcuts.config.v2'), '{"enabled":false}');
+  assert.throws(() => view.getLegacyStorageItem('tle.maskHero.plans.v1'), /无权读取/);
+  assert.throws(() => view.setLegacyStorageItem('unrelated.user.key', 'x'), /无权写入/);
+
+  assert.equal(typeof view.hostWindow.AbortController, 'function');
+  assert.equal(typeof view.hostWindow.Date.now, 'function');
+  assert.equal(typeof view.hostWindow.performance.now, 'function');
+  assert.equal(typeof view.hostWindow.getComputedStyle, 'function');
+  assert.equal(typeof view.hostWindow.matchMedia, 'function');
+  assert.equal(view.hostWindow.localStorage, undefined);
+  assert.equal(view.hostWindow.SillyTavern, undefined);
+  controller.abort();
+  assert.throws(() => view.getLegacyStorageItem('tle.sessionShortcuts.config.v2'), /模块服务引用已失效/);
+  dom.window.close();
+});
+
 test('Core Host Service requires an explicit package permission and revokes the facade on stop', async () => {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
   const state = makeContext();
