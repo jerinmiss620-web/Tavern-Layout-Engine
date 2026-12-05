@@ -202,6 +202,17 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
       }
       return hostWindow.fetch(target.href, { ...init, method: 'GET', credentials: 'same-origin' });
     },
+    importHostModule(path) {
+      const source = String(path || '');
+      const allowed = new Set(['/script.js', '/scripts/backgrounds.js', '/scripts/utils.js']);
+      if (!allowed.has(source)) {
+        const error = new Error('[TLE Host Adapter ' + id + '] 脚本不在已登记的宿主模块白名单中：' + source);
+        error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+        error.capability = 'script:import';
+        throw error;
+      }
+      return importHostScript(hostWindow, source);
+    },
     withThemeControl(action) {
       if (typeof action !== 'function') throw new Error('主题控件回调必须是函数。');
       const select = hostDocument.getElementById('themes');
