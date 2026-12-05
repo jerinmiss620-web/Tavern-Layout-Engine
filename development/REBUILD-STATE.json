@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "test-release-remotely-verified",
+  "phase": "test-feed-sync-merged",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -21,7 +21,8 @@
     "stable_loader": "0.3.9",
     "test_core_candidate": "0.3.381",
     "organizer_pr": 120,
-    "test_release_workflow_run": 47573542571
+    "test_release_workflow_run": 47573542571,
+    "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1"
   },
   "completed": [
     "Created isolated rebuild branch from exact current main commit; main and published releases were not modified.",
@@ -126,9 +127,9 @@
     "Verified Package Updater enable-failure recovery to the previous per-package LKG while remaining disabled, plus rejection of overlapping enable/disable operations; covered by package-updater-orchestration and package-updater-concurrency tests."
   ],
   "pending": [
-    "Review and merge focused PR #124 so future main pushes automatically preserve both Test Core and Test Runtime package manifests; verify its post-merge compatibility sync run.",
-    "Complete real ST/TT acceptance with Test Loader 0.3.8 and Test Core v0.3.381, including initial install/update, Test Runtime feed selection and independent package startup.",
-    "Do not promote Stable or modify Permanent Bootstrap 1.0.6 until explicit ST/TT acceptance is complete."
+    "Verify main-branch regression run 47574438455, including remote Test/Stable manifest checks and update-chain replay.",
+    "Complete real ST/TT acceptance with Test Loader 0.3.8 and Test Core v0.3.381.",
+    "Do not promote Stable or modify Permanent Bootstrap 1.0.6 until explicit host acceptance."
   ],
   "guardrails": [
     "Never edit, regenerate, rename, replace or require re-import of Permanent Bootstrap 1.0.6 JS/JSON.",
@@ -140,7 +141,7 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "The Test Core v0.3.381 release and 10-package Runtime feed are remotely verified. Next: review/merge PR #124 for durable main-to-compat dual-feed sync, then perform real ST/TT acceptance. Stable promotion remains blocked.",
+  "next_step": "The dual-feed main synchronization fix is merged. Its automatic main-push workflow #47574438459 passed and the compatibility branch still serves Test Core v0.3.381 plus all 10 Runtime packages. Verify main regression #47574438455, then perform real ST/TT acceptance.",
   "latest_verified_commit": "b928a42c246340174cee9e5a63ce70b046bec6c8",
   "current_rebuild_candidates": {
     "core": "0.3.381",
@@ -403,8 +404,13 @@
       "workflow_run": 47574068316,
       "status": "success",
       "changed_files": 5,
-      "scope": "Test Core and Runtime package manifest arbitration on main-to-compat sync",
-      "merge_status": "open"
+      "merged": true,
+      "merge_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+      "main_push_sync_run": 47574438459,
+      "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+      "compatibility_branch_head": "5976c0ec232283c4a66ceb9d107742082ce9503d",
+      "preserved_test_core": "0.3.381",
+      "preserved_runtime_packages": 10
     }
   },
   "latest_checkpoint_commit": "33267dcaeb373bb984594bbfd32c6c084293e2d5",
@@ -537,10 +543,11 @@
     "checkpoint_tests": "PASS · legacy checkpoint replacement, full SHA validation, failed-push recovery and resume",
     "source_commit": "da2a9cce698da806976d254b68dde94d70283322",
     "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
-    "compatibility_branch_head": "cd1124cd840d9caf4389f44ae41568b41409f0c4",
+    "compatibility_branch_head": "5976c0ec232283c4a66ceb9d107742082ce9503d",
     "workflow_run": 47573542571,
     "runtime_packages": 10,
-    "remote_sha256_and_size": "PASS"
+    "remote_sha256_and_size": "PASS",
+    "main_sync_pr": 124
   },
   "test_release_baseline": {
     "local_test_core": "0.3.372",

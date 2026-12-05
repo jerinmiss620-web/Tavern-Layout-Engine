@@ -18,14 +18,22 @@
     "Compatibility feed pushed",
     "Remote SHA-256 and byte length verified",
     "Remote Loader verification passed",
-    "Test Core v0.3.381 and all 10 Runtime package artifacts are published to the Test Loader 0.3.8 compatibility branch and remotely verified."
+    "Test Core v0.3.381 and all 10 Runtime package artifacts are published to the Test Loader 0.3.8 compatibility branch and remotely verified.",
+    "Focused main-branch dual-feed synchronization PR #124 merged; main push workflow #47574438459 passed and preserved Test Core v0.3.381 plus all 10 Runtime packages on the compatibility branch."
   ],
-  "pending": [],
-  "next_step": "Complete real ST/TT acceptance with Test Loader 0.3.8 and Test Core v0.3.381, including first install/update and independent Core API v3 package startup. Do not promote Stable before explicit acceptance.",
+  "pending": [
+    "Final main-branch regression run #47574438455",
+    "Real ST/TT acceptance with Test Loader 0.3.8 and Test Core v0.3.381"
+  ],
+  "next_step": "After main regression run #47574438455 passes, complete real ST/TT acceptance with Test Loader 0.3.8 and Test Core v0.3.381. Stable promotion remains blocked.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
     "Permanent Bootstrap 1.0.6 unchanged"
   ],
-  "related_pr": 124
+  "related_pr": {
+    "number": 124,
+    "merged": true,
+    "merge_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1"
+  }
 }
