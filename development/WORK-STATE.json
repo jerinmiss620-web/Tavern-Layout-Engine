@@ -1,29 +1,27 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-05T21:00:17.866Z",
+  "updated_at": "2026-12-05T21:48:39.554Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.381",
   "task": "Test Core v0.3.381 release",
   "branch": "rebuild/tle-runtime-20261205",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "recorded_at_commit": "68f1e8a0d4b9c5c9e41436641008d643d4080db5",
-  "phase": "manifest-pushed",
+  "recorded_at_commit": "8c89ffff4c5fd1c78ed9f91da65add48caa8b187",
+  "phase": "artifacts-pushed",
   "status": "in-progress",
   "pr": null,
-  "ci": "Incremental CI run 47573120105 PASS: Test feed arbitration, checkpoint recovery, immutable legacy Module Loader source pins fetched by exact raw URL and affected Runtime packages.",
+  "ci": "GitHub Actions run 47573259205",
   "completed": [
     "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed",
-    "Incremental CI 47573120105 passed; all 4 verification/build steps succeeded."
+    "Ten immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Full npm regression suite and local Test channel verification",
-    "Test Loader 0.3.8 compatibility branch synchronization",
-    "Remote Test Core and all 10 Runtime package SHA-256 / UTF-8 byte-length verification",
-    "Remote Test Loader channel verification"
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Resume the existing v0.3.381 candidate from manifest-pushed. Run the full npm test suite and local Test channel verifier, then sync the compatibility branch and verify remote bytes. Do not rebuild the already-committed artifacts.",
+  "next_step": "Create and push the Test manifest pinned to source commit 8c89ffff4c5fd1c78ed9f91da65add48caa8b187, which contains immutable artifact commit b546450c1fbc99145097f6157fb8c88a8186ecd9.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
