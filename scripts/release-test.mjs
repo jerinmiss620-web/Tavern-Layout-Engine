@@ -8,8 +8,13 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import {
-  COMPAT_BRANCH, chooseTestManifest, compareVersions, syncTestFeedCompat, validateTestManifest,
+  COMPAT_BRANCH, RUNTIME_PACKAGE_FEED_PATH, chooseRuntimePackageManifest,
+  chooseTestManifest, compareVersions, syncTestFeedCompat,
+  validateRuntimePackageManifest, validateTestManifest,
 } from './sync-test-feed-compat.mjs';
+import {
+  buildRuntimeArtifacts, createTestPackageManifest, verifyPinnedArtifacts,
+} from './build-runtime-feed.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = 'jerinmiss620-web/Tavern-Layout-Engine';
@@ -127,16 +132,25 @@ function assertFeatureBranch() {
   return branch;
 }
 
-function verifyCandidateCommit(manifest) {
-  const release = manifest.release;
-  const pinnedSource = execFileSync('git', ['show', release.source_commit + ':' + release.source_path], {
-    cwd: ROOT, encoding: 'utf8',
+function readPinnedGitSource(commit, sourcePath) {
+  return execFileSync('git', ['show', commit + ':' + sourcePath], {
+    cwd: ROOT, encoding: 'utf8', maxBuffer: 12 * 1024 * 1024,
   });
-  assert.equal(pinnedSource, read(release.source_path),
-    'Pinned Test artifact commit must contain the exact candidate bytes.');
 }
 
-function stageCandidate(version, notesPath, baseline) {
+function verifyCandidateCommit(manifest) {
+  const release = manifest.release;
+  const pinnedSource = readPinnedGitSource(release.source_commit, release.source_path);
+  assert.equal(pinnedSource, read(release.source_path),
+    'Pinned Test artifact commit must contain the exact candidate bytes.');
+
+  const runtimeFeed = validateRuntimePackageManifest(json(RUNTIME_PACKAGE_FEED_PATH));
+  assert.equal(runtimeFeed.version, manifest.latest_version,
+    'Test Runtime package feed version must match the Test Core release.');
+  verifyPinnedArtifacts(runtimeFeed, readPinnedGitSource);
+}
+
+async function stageCandidate(version, notesPath, baseline) {
   assert.match(version || '', versionRE, 'Usage: npm run release:test -- X.Y.Z notes.md');
   const stable = json('latest.json');
   const developmentVersion = read('development/organizer/TLE.js')
@@ -169,23 +183,28 @@ function stageCandidate(version, notesPath, baseline) {
     content: source,
   };
   writeJson(directory + '/TLE-' + version + '-TEST-import.json', installer);
-  return { source, notes };
+  const runtimeArtifacts = await buildRuntimeArtifacts({ root: ROOT, write: true });
+  return { source, notes, runtimeArtifacts };
 }
 
 function commitCandidateArtifacts(version) {
-  git('add', 'development/organizer/TLE.js', 'test-releases/v' + version);
+  git('add', 'development/organizer/TLE.js', 'test-releases/v' + version, 'runtime/packages');
   git('commit', '-m', 'release(test): stage Core v' + version + ' artifacts');
   const commit = git('rev-parse', 'HEAD');
   git('push', '-u', 'origin', 'HEAD');
   return commit;
 }
 
-function commitCandidateManifest(base, version, source, sourceCommit, notes) {
+async function commitCandidateManifest(base, version, source, sourceCommit, notes, runtimeArtifacts = null) {
   const stableVersion = json('latest.json').latest_version;
   const manifest = buildTestManifest(base, version, source, sourceCommit, notes, stableVersion);
+  const artifacts = runtimeArtifacts || await buildRuntimeArtifacts({ root: ROOT, write: false });
+  const runtimeFeed = createTestPackageManifest(json('runtime/packages.json'), artifacts, sourceCommit, version);
+  verifyPinnedArtifacts(runtimeFeed, readPinnedGitSource);
   writeJson('channels/test.json', manifest);
-  git('add', 'channels/test.json');
-  git('commit', '-m', 'release(test): pin Core v' + version + ' manifest');
+  writeJson(RUNTIME_PACKAGE_FEED_PATH, runtimeFeed);
+  git('add', 'channels/test.json', RUNTIME_PACKAGE_FEED_PATH);
+  git('commit', '-m', 'release(test): pin Core v' + version + ' and Runtime package feeds');
   git('push', '-u', 'origin', 'HEAD');
   return manifest;
 }
