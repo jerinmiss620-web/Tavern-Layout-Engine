@@ -136,7 +136,7 @@ export async function buildRuntimeArtifacts(options = {}) {
   return Object.freeze(artifacts);
 }
 
-export function createTestPackageManifest(runtimeManifest, artifacts, sourceCommit) {
+export function createTestPackageManifest(runtimeManifest, artifacts, sourceCommit, manifestVersion = null) {
   assert.match(String(sourceCommit || ''), COMMIT_RE, 'A full immutable artifact commit SHA is required.');
   const packages = selectManagedPackages(runtimeManifest);
   const byId = new Map(artifacts.map(item => [item.id, item]));
@@ -166,12 +166,13 @@ export function createTestPackageManifest(runtimeManifest, artifacts, sourceComm
   });
   assert.equal(byId.size, records.length, 'Unexpected extra package artifacts were supplied.');
   const core = runtimeManifest.packages.find(item => item.id === 'core');
-  assert.match(String(core?.version || ''), VERSION_RE, 'Core version is required for the Test feed manifest version.');
+  const version = String(manifestVersion || core?.version || '');
+  assert.match(version, VERSION_RE, 'A valid Test Core version is required for the Test feed manifest version.');
   return Object.freeze({
     schema_version: 1,
     project: 'Tavern Layout Engine',
     api_version: 3,
-    version: core.version,
+    version,
     channel: 'test',
     packages: Object.freeze(records),
   });
@@ -237,7 +238,7 @@ async function main() {
         sha256: sha256(source), size_bytes: Buffer.byteLength(source, 'utf8'),
       });
     }
-    const manifest = createTestPackageManifest(runtimeManifest, artifacts, sourceCommit);
+    const manifest = createTestPackageManifest(runtimeManifest, artifacts, sourceCommit, argument('--version', args));
     verifyPinnedArtifacts(manifest, (commit, sourcePath) => readGitBlob(commit, sourcePath, root));
     const feedPath = path.join(root, FEED_PATH);
     if (existsSync(feedPath)) {
