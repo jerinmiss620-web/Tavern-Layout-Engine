@@ -450,7 +450,6 @@ export function createOrganizerResourceView(options = {}) {
       button.className = 'tle-v3-category-button';
       button.dataset.category = item.id;
       button.setAttribute('aria-current', category === item.id ? 'page' : 'false');
-      button.disabled = busy;
       const icon = doc.createElement('i');
       icon.className = item.icon;
       icon.setAttribute('aria-hidden', 'true');
@@ -843,7 +842,7 @@ export function createOrganizerResourceView(options = {}) {
 
   element.addEventListener('click', event => {
     const button = event.target.closest?.('button[data-action],button[data-category]');
-    if (!button || !element.contains(button) || busy) return;
+    if (!button || !element.contains(button)) return;
     if (button.dataset.category) {
       if (category === button.dataset.category) return;
       category = button.dataset.category;
@@ -857,6 +856,7 @@ export function createOrganizerResourceView(options = {}) {
       void refresh();
       return;
     }
+    if (busy) return;
     const action = button.dataset.action;
     if (action === 'close') closeHandler();
     else if (action === 'refresh') void refresh();
