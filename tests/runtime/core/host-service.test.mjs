@@ -282,3 +282,32 @@ test('Host Adapter keeps Organizer native script imports available through a nar
     error.code === 'TLE_HOST_CAPABILITY_UNSUPPORTED' && error.capability === 'script:import');
   dom.window.close();
 });
+
+
+test('Organizer native script import is module-scoped and path-allowlisted', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
+  const state = makeContext();
+  dom.window.SillyTavern = { getContext: () => state.context };
+  dom.window.fetch = async () => ({ ok: true });
+  const imported = [];
+  dom.window.Function = () => url => {
+    imported.push(url);
+    return Promise.resolve({ url });
+  };
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  const service = createHostService(adapter);
+  const organizerController = new dom.window.AbortController();
+  const otherController = new dom.window.AbortController();
+  const organizer = service.createModuleView({ id: 'organizer', signal: organizerController.signal });
+  const other = service.createModuleView({ id: 'session.mask', signal: otherController.signal });
+
+  const module = await organizer.importOrganizerContentHostModule('/scripts/utils.js');
+  assert.equal(module.url, 'https://st.test/scripts/utils.js');
+  assert.deepEqual(imported, ['https://st.test/scripts/utils.js']);
+  assert.throws(() => organizer.importOrganizerContentHostModule('/settings.js'), /仅允许导入酒馆/);
+  assert.throws(() => other.importOrganizerContentHostModule('/scripts/utils.js'), /无权访问 Organizer 内容工具能力/);
+
+  organizerController.abort();
+  otherController.abort();
+  dom.window.close();
+});
