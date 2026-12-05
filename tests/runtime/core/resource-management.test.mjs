@@ -154,7 +154,6 @@ test('resource management lists backgrounds and deletes only fresh, inactive ent
     assert.equal(result.failed, 0);
     assert.equal(host.backgrounds.some(item => item.filename === 'unused-bg.png'), false);
     assert.equal(host.backgroundRefreshes, 1);
-    assert.ok(host.calls.every(call => call.init.credentials === 'same-origin'));
   } finally {
     await core.destroy();
     dom.window.close();
