@@ -131,6 +131,21 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   assert.match(page.querySelector('[data-companion-role]')?.textContent || '', /Test Role/);
   assert.equal(core.getStatus('session.companion').status, 'active');
 
+  // Count only the temporary document-level listeners owned by the modal
+  // and fallback picker, so teardown is asserted rather than inferred.
+  const doc = dom.window.document;
+  const listenerCounts = { pointerdown: 0, keydown: 0 };
+  const originalAdd = doc.addEventListener.bind(doc);
+  const originalRemove = doc.removeEventListener.bind(doc);
+  doc.addEventListener = (type, listener, ...args) => {
+    if (Object.hasOwn(listenerCounts, type)) listenerCounts[type]++;
+    return originalAdd(type, listener, ...args);
+  };
+  doc.removeEventListener = (type, listener, ...args) => {
+    if (Object.hasOwn(listenerCounts, type)) listenerCounts[type]--;
+    return originalRemove(type, listener, ...args);
+  };
+
   // Opening the editor exercises the native Quick UI facade and the custom
   // world-info picker without requiring the native world-info drawer to mount.
   page.querySelector('[data-companion-action="save"]').click();
@@ -139,32 +154,18 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   assert.ok(editor, 'The Companion editor should open through the Core Quick UI service.');
   const worldbookTrigger = editor.querySelector('.tle-companion-worldbook-trigger');
   assert.ok(worldbookTrigger, 'The editor should render its world-info multi-select.');
-  const beforePicker = { pointer: eventSource.count('pointerdown'), key: eventSource.count('keydown') };
+  const modalListenerBaseline = { ...listenerCounts };
   worldbookTrigger.click();
   assert.ok(editor.querySelector('.tle-companion-worldbook-menu.is-open'));
   assert.equal(dom.window.document.querySelectorAll('.tle-companion-worldbook-option').length, 1);
-  // The Quick UI owns its own modal listeners; the Companion picker also owns
-  // temporary document listeners and must release them when its editor closes.
-  const pointerListeners = [];
-  const keyListeners = [];
-  const doc = dom.window.document;
-  const originalAdd = doc.addEventListener.bind(doc);
-  const originalRemove = doc.removeEventListener.bind(doc);
-  doc.addEventListener = (type, ...args) => {
-    if (type === 'pointerdown') pointerListeners.push(args[0]);
-    if (type === 'keydown') keyListeners.push(args[0]);
-    return originalAdd(type, ...args);
-  };
-  doc.removeEventListener = (type, ...args) => {
-    if (type === 'pointerdown') pointerListeners.splice(pointerListeners.indexOf(args[0]), 1);
-    if (type === 'keydown') keyListeners.splice(keyListeners.indexOf(args[0]), 1);
-    return originalRemove(type, ...args);
-  };
+  assert.equal(listenerCounts.pointerdown, modalListenerBaseline.pointerdown + 1);
+  assert.equal(listenerCounts.keydown, modalListenerBaseline.keydown + 1);
   // Close via the actual Quick UI close button. Its AbortSignal must release
   // both the modal listeners and the picker fallback listeners.
   editor.querySelector('.tle-quick-close').click();
   await new Promise(resolve => dom.window.setTimeout(resolve, 0));
   assert.equal(dom.window.document.getElementById('tle-quick-picker'), null);
+  assert.deepEqual(listenerCounts, { pointerdown: 0, keydown: 0 });
 
   const storedBeforeStop = dom.window.localStorage.getItem('tle.companion.v1');
   assert.equal(JSON.parse(storedBeforeStop).plans[0].id, 'plan-1');
