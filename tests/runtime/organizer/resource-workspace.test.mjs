@@ -13,6 +13,12 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   win.confirm = () => true;
   const deletedBackgrounds = [];
   const deletedChats = [];
+  const urlCreateDescriptor = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
+  const urlRevokeDescriptor = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
+  const anchorClickDescriptor = Object.getOwnPropertyDescriptor(win.HTMLAnchorElement.prototype, 'click');
+  const exportedBlobs = [];
+  const downloadedFiles = [];
+  const revokedUrls = [];
   let backgroundNames = ['sky.jpg', 'active.jpg'];
   let chatNames = ['main', 'old'];
   const themes = win.document.getElementById('themes');
@@ -183,6 +189,56 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const saved = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
     assert.equal(saved.assignments.backgrounds[JSON.stringify(['background', 'sky.jpg'])], group.id);
 
+    // Exercise the actual workspace export -> delete group -> import workflow.
+    Object.defineProperty(URL, 'createObjectURL', {
+      configurable: true,
+      writable: true,
+      value: blob => { exportedBlobs.push(blob); return 'blob:organizer-group-backup'; },
+    });
+    Object.defineProperty(URL, 'revokeObjectURL', {
+      configurable: true,
+      writable: true,
+      value: url => { revokedUrls.push(url); },
+    });
+    Object.defineProperty(win.HTMLAnchorElement.prototype, 'click', {
+      configurable: true,
+      writable: true,
+      value() { downloadedFiles.push({ href: this.href, download: this.download }); },
+    });
+    panel.querySelector('[data-action="export"]').click();
+    assert.equal(exportedBlobs.length, 1);
+    assert.deepEqual(downloadedFiles, [{
+      href: 'blob:organizer-group-backup',
+      download: 'tle-organizer-groups-v2.json',
+    }]);
+    const exportedBackup = JSON.parse(await exportedBlobs[0].text());
+    assert.equal(exportedBackup.type, 'quick-group-backup');
+    assert.equal(exportedBackup.groupsByModule.backgrounds.find(item => item.id === group.id).name, '风景');
+    assert.equal(exportedBackup.assignments.backgrounds[JSON.stringify(['background', 'sky.jpg'])], group.id);
+    assert.deepEqual(revokedUrls, ['blob:organizer-group-backup']);
+
+    panel.querySelector('[data-action="delete-group"][data-group-id="' + group.id + '"]').click();
+    const afterGroupDelete = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
+    assert.equal(afterGroupDelete.groupsByModule.backgrounds.some(item => item.id === group.id), false);
+    assert.equal(Object.hasOwn(afterGroupDelete.assignments.backgrounds, JSON.stringify(['background', 'sky.jpg'])), false);
+    assert.equal(panel.querySelectorAll('.tle-v3-background-row').length, 2,
+      'Deleting a group must not delete its underlying resources.');
+
+    const importInput = panel.querySelector('[data-role="import-file"]');
+    panel.querySelector('[data-action="import"]').click();
+    Object.defineProperty(importInput, 'files', {
+      configurable: true,
+      value: [{ text: async () => JSON.stringify(exportedBackup) }],
+    });
+    importInput.dispatchEvent(new win.Event('change', { bubbles: true }));
+    for (let i = 0; i < 20 && !panel.querySelector('[data-role="status"]').textContent.includes('分组备份已导入'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    const afterGroupImport = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
+    assert.equal(afterGroupImport.groupsByModule.backgrounds.find(item => item.id === group.id).name, '风景');
+    assert.equal(afterGroupImport.assignments.backgrounds[JSON.stringify(['background', 'sky.jpg'])], group.id);
+    assert.match(panel.querySelector('[data-role="status"]').textContent, /分组备份已导入/);
+
     panel.querySelector('[data-action="select-group"][data-group-id="' + group.id + '"]').click();
     assert.equal(panel.querySelectorAll('.tle-v3-background-row').length, 1);
     panel.querySelector('[data-action="select-group"][data-group-id="all"]').click();
@@ -231,6 +287,12 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       .some(row => row.textContent.includes('old')), false);
     assert.equal(win.location.href, 'https://tavern.test/');
   } finally {
+    if (urlCreateDescriptor) Object.defineProperty(URL, 'createObjectURL', urlCreateDescriptor);
+    else delete URL.createObjectURL;
+    if (urlRevokeDescriptor) Object.defineProperty(URL, 'revokeObjectURL', urlRevokeDescriptor);
+    else delete URL.revokeObjectURL;
+    if (anchorClickDescriptor) Object.defineProperty(win.HTMLAnchorElement.prototype, 'click', anchorClickDescriptor);
+    else delete win.HTMLAnchorElement.prototype.click;
     await core.destroy();
     dom.window.close();
   }
