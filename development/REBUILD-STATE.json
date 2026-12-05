@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "session-shortcuts-v3-verified",
+  "phase": "organizer-content-v3-verified",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -77,11 +77,18 @@
     "Ported Session Shortcuts as independent `session.shortcuts@1.0.0` Core API v3 package. Preserved the Stable 2.4.8 behavior: four-entry limit, independent PC/mobile settings, native ellipsis double-click, exact ellipsis-origin swipe, fixed Tavern Helper/Regex/character World Info targets, dynamic native top-bar targets, no side-navigation item and no floating ball. Legacy settings keys remain readable/writable only through the package-scoped Host Service allowlist; no feature-to-feature dependency was added.",
     "Added Session Shortcuts integration coverage for configuration persistence, native target discovery, one-tap Session Hero behavior, double-click activation without duplicate native clicks, swipe-origin enforcement, extension fold handling, worldbook eligibility and abort/dispose cleanup. Session Shortcuts scope passed and built `session.shortcuts@1.0.0` in isolation (65,640 bytes).",
     "Core API v3 host/navigation support for Session Shortcuts is covered by the Core scope: bounded browser capabilities, scoped legacy storage, read-only character-worldbook eligibility and native drawer navigation. Updated Core fake-host fixtures to implement the required lifecycle subscription contract; no production lifecycle behavior was weakened.",
-    "Core 0.3.380 scope passed 61/61 tests across 14 files and built `core@0.3.380` in isolation (286,547 bytes). Session Shortcuts 1.0.0, Core 0.3.380, Loader/Bootstrap compatibility and the existing Session Floor/Companion/Mask packages have each passed their respective focused scopes against the 0.3.380 candidate."
+    "Core 0.3.380 scope passed 61/61 tests across 14 files and built `core@0.3.380` in isolation (286,547 bytes). Session Shortcuts 1.0.0, Core 0.3.380, Loader/Bootstrap compatibility and the existing Session Floor/Companion/Mask packages have each passed their respective focused scopes against the 0.3.380 candidate.",
+    "Integrated Organizer Content as an internal page of the independent organizer@1.0.0 Core API v3 package; it is not a separate parent/child runtime dependency. Preserved source search/replace, inventory scanning, preview, selected/filtered scopes, busy state, cancellation and deterministic disposal.",
+    "Verified TT ABI v2 Desktop/Mobile command contracts against upstream source, including Desktop-only get_runtime_paths and list_recent_chat_summaries DTO identity; restricted the module-scoped command bridge to the required allowlist.",
+    "Verified ST Organizer integration through the real local server-plugin route implementation against an isolated data root: inventory, scan, preview, apply, backup export/import and restore.",
+    "Completed Organizer workspace regressions: theme fallback/deletion, background protection/deletion, chat listing/deletion/default pointer safety, group create/assign/filter/delete and group backup export/import.",
+    "Full Runtime suite run #384 passed 132/132 tests across 34 test files and all 11 runtime scopes; all 9 isolated package builds passed.",
+    "Full Runtime validation can now be explicitly requested with TLE_FULL_RUNTIME_TESTS=1, --all or a [full-runtime] commit-title prefix.",
+    "Release-contract audit verified Permanent Bootstrap 1.0.6 JS/installer blobs and all Stable/Test release pointer files are unchanged; main remained at the exact rebuild base; no Test candidate was created and no Stable pointer was moved."
   ],
   "pending": [
     "Complete migration failure-injection coverage for quota errors, interrupted multi-key writes and IndexedDB read-back; keep all legacy sources intact and do not execute production migrations during acceptance.",
-    "Port the remaining feature capabilities individually: Organizer Content, Gallery Home, Chat Fade and Scroll Bottom.",
+    "Port Gallery Home, Chat Fade and Scroll Bottom individually as independent Core API v3 packages. Organizer Content is now complete.",
     "Complete remote package manifest/loader orchestration for Core API v3 modules, including per-package LKG, rollback and independent enable/disable.",
     "Add browser-level acceptance coverage for real ST and TT DOM, native theme selection, drawer lifecycle, chat lifecycle and TT mobile constraints.",
     "Only after feature parity and explicit ST/TT acceptance, prepare a release plan; do not change Stable pointers or promote any candidate before then."
@@ -96,8 +103,8 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "Port Organizer Content into the existing `organizer@1.0.0` exclusive workspace as an internal page, not a new parent/child runtime dependency. Preserve content search/replace, source scanning, preview, scoped execution, explicit busy state and deterministic dispose. Add focused Core API v3 integration tests and an isolated Organizer package build. Then port Gallery Home, Chat Fade and Scroll Bottom individually.",
-  "latest_verified_commit": "68b573067e93f8ffc43a762c291fe3c5a367557c",
+  "next_step": "Port Gallery Home as its own independent Core API v3 package. Preserve the existing Record Preview grid, recent-chat information density and native-style Record Detail modal; do not introduce the rejected bookshelf/record-player home redesign. Add focused package tests and an isolated gallery.home build, then proceed to Chat Fade and Scroll Bottom individually.",
+  "latest_verified_commit": "254af3c87d608dd74cf2de288328e79469a3beb0",
   "current_rebuild_candidates": {
     "core": "0.3.380",
     "loader": "1.0.0",
@@ -166,8 +173,52 @@
       "test_files_passed": 14,
       "package": "core@0.3.380",
       "package_bytes": 286547
+    },
+    "full_runtime": {
+      "commit": "254af3c87d608dd74cf2de288328e79469a3beb0",
+      "workflow_run": 47546405812,
+      "scopes": 11,
+      "test_files": 34,
+      "tests_passed": 132,
+      "tests_failed": 0,
+      "package_builds": [
+        "core@0.3.380",
+        "organizer@1.0.0",
+        "loader@1.0.0",
+        "navigation@1.0.0",
+        "information-station@1.0.0",
+        "session.floor@1.0.0",
+        "session.companion@1.0.0",
+        "session.mask@1.0.0",
+        "session.shortcuts@1.0.0"
+      ]
     }
   },
-  "latest_checkpoint_commit": "68b573067e93f8ffc43a762c291fe3c5a367557c",
-  "latest_verified_run": 47518605055
+  "latest_checkpoint_commit": "48b88d24063439339c7d31ea06ab4125698e17e9",
+  "latest_verified_run": 47546405812,
+  "release_contract_audit": {
+    "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
+    "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
+    "bootstrap_installer_blob": "4312934ca1bf3c09d281cd50a35162388816d39d",
+    "unchanged_pointers": [
+      "modules/stable.json",
+      "modules/stable-v2.json",
+      "loader/latest.json",
+      "modules/test.json",
+      "release-plan.json",
+      "loader/verify-stable-release.mjs"
+    ],
+    "file_delta": {
+      "added": 94,
+      "modified": 3,
+      "deleted": 0
+    },
+    "modified_existing_files": [
+      ".github/workflows/tle-regression.yml",
+      "package.json",
+      "development/WORK-STATE.json"
+    ],
+    "test_candidate_created": false,
+    "stable_pointer_changed": false
+  }
 }
