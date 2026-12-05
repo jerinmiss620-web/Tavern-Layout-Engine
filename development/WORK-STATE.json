@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-05T16:16:00Z",
+  "updated_at": "2026-12-05T17:06:00Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "organizer-core-v3-integration-20261205",
   "task": "Complete Organizer Core API v3 migration, ST/TT host integration and regression acceptance",
   "branch": "rebuild/tle-runtime-20261205",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "recorded_at_commit": "e79d0fc38b6f1f968fc45770f6d9682ef962aab1",
-  "phase": "organizer-workspace-isolation-verified",
+  "recorded_at_commit": "fb2a4f4a986a69daef1a1305b3e7ceec842ec01c",
+  "phase": "organizer-regression-coverage-verified",
   "status": "in-progress",
   "pr": null,
-  "ci": "PASS: TT integration Organizer CI run #366 (47535004208): 20 tests, 0 failures, isolated organizer@1.0.0 build 202356 bytes. PASS: TT compatibility documentation run #367 (47535260258). PASS: ST plugin integration Organizer CI run #373 (47536270901): 21 tests, 0 failures, isolated organizer@1.0.0 build 202356 bytes. PASS: Core ST resource deletion audit CI run #374 (47540195357): 67 tests, 0 failures, isolated core@0.3.380 build 305806 bytes. Release regression workflow skipped on the feature branch. PASS: Organizer workspace integration CI run #378 (47540880570): 22 tests, 0 failures, isolated organizer@1.0.0 build 202356 bytes. Covered content/resource page switching, post-delete resource refresh, navigation and Information Station exclusive-surface isolation, blocked hidden actions, surface restoration, and desktop/mobile layout CSS contract.",
+  "ci": "PASS: TT integration Organizer CI run #366 (47535004208): 20 tests, 0 failures, isolated organizer@1.0.0 build 202356 bytes. PASS: TT compatibility documentation run #367 (47535260258). PASS: ST plugin integration Organizer CI run #373 (47536270901): 21 tests, 0 failures, isolated organizer@1.0.0 build 202356 bytes. PASS: Core ST resource deletion audit CI run #374 (47540195357): 67 tests, 0 failures, isolated core@0.3.380 build 305806 bytes. Release regression workflow skipped on the feature branch. PASS: Organizer workspace integration CI run #378 (47540880570): 22 tests, 0 failures, isolated organizer@1.0.0 build 202356 bytes. Covered content/resource page switching, post-delete resource refresh, navigation and Information Station exclusive-surface isolation, blocked hidden actions, surface restoration, and desktop/mobile layout CSS contract. PASS: Organizer regression expansion run #380 (47545649491): all 7 Organizer test files, 22 tests, 0 failures; isolated organizer@1.0.0 build 202356 bytes. Added actual workspace group export -> delete -> import coverage, including assignment preservation and proving deleting a group does not delete resources.",
   "completed": [
     "Confirmed storage inventory and migration framework are already complete; do not repeat that work.",
     "Organizer content package is registered as an independent Core API v3 feature package.",
@@ -38,14 +38,16 @@
     "Verified Organizer opening suspends the native navigation holder, top bar and Information Station; clicks originating inside suspended surfaces are canceled; closing Organizer restores the original visible/hidden and inline-style state.",
     "Verified Organizer workspace CSS retains a fixed full-screen desktop three-pane layout and a mobile single-column layout at the 760px breakpoint.",
     "Extended Organizer workspace tests to verify background and character-chat lists refresh after successful deletion.",
-    "Organizer workspace integration CI run #378 passed all 22 Organizer runtime tests and isolated organizer@1.0.0 build (202356 bytes)."
+    "Organizer workspace integration CI run #378 passed all 22 Organizer runtime tests and isolated organizer@1.0.0 build (202356 bytes).",
+    "Completed retained Organizer regression audit: theme deletion and active-theme fallback, background protection/deletion, chat listing/deletion/current-chat protection/default-chat pointer persistence, group create/edit/assign/filter/delete, group backup export/import, content scopes, and ST plugin backup/restore are covered.",
+    "Added an end-to-end Organizer workspace test for group backup export, group deletion (assignments cleared, resources retained), and re-import (group and assignments restored).",
+    "Organizer regression CI run #380 passed all 22 tests across 7 test files and isolated organizer@1.0.0 build (202356 bytes)."
   ],
   "pending": [
-    "Run regression checks for existing theme deletion, background management, character chat-file management, grouping and other retained Organizer functions.",
-    "Run the full Runtime test suite and all relevant package builds after the final integration changes.",
+    "Run the complete Runtime suite across all isolated package scopes and build every runtime package.",
     "Perform real ST and TT acceptance before creating a Test candidate; do not promote Stable until explicit acceptance."
   ],
-  "next_step": "Run the retained Organizer regression suite against the new Core API v3 implementation: theme deletion/fallback, background protection and deletion, character chat listing/deletion/default-chat pointer handling, grouping persistence/import/export, and content processor scopes. Reuse passing tests; add only missing compatibility assertions, then run the complete Runtime suite.",
+  "next_step": "Run the complete Runtime suite across all isolated scopes (core, ui, host, organizer, loader, navigation, information-station, session-floor, session-companion, session-mask, session-shortcuts). Record every scope and package build result, then fix only verified failures and rerun the affected scopes.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 remains the sole permanent installation entry and must not be replaced or version-bumped.",
     "Do not move or modify the Stable release pointer during this rebuild.",
