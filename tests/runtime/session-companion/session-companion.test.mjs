@@ -61,6 +61,9 @@ function makeResourceCatalog() {
 }
 
 test('Session Companion runs as an independent Core API v3 package and preserves existing role plans', async () => {
+  assert.equal(sessionCompanion.apiVersion, 3);
+  assert.equal(sessionCompanion.version, '1.0.9');
+  assert.equal(sessionCompanion.dependencies, undefined, 'Companion must not depend on a Session Parent package.');
   const dom = new JSDOM(
     '<!doctype html><html><head></head><body>' +
     '<section id="tle-chat-tools-panel"><nav class="tle-chat-tools-tabs"></nav>' +
@@ -172,7 +175,8 @@ test('Session Companion runs as an independent Core API v3 package and preserves
   editor.querySelector('.tle-quick-close').click();
   await new Promise(resolve => dom.window.setTimeout(resolve, 0));
   assert.equal(dom.window.document.getElementById('tle-quick-picker'), null);
-  assert.deepEqual(listenerCounts, { pointerdown: 0, keydown: 0 });
+  assert.deepEqual(listenerCounts, modalListenerBaseline,
+    'Closing the editor must remove the picker fallback listeners while preserving only the current modal baseline.');
 
   const storedBeforeStop = dom.window.localStorage.getItem('tle.companion.v1');
   assert.equal(JSON.parse(storedBeforeStop).plans[0].id, 'plan-1');
