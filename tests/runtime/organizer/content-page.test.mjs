@@ -78,15 +78,29 @@ test('Organizer content runtime remains unavailable to other modules and TT clie
   const state = context();
   dom.window.SillyTavern = { getContext: () => state };
   const requests = [];
+  const ttResponses = {
+    '/api/settings/get': {
+      settings: JSON.stringify({ power_user: { personas: {} }, world_names: [] }),
+      world_names: [],
+    },
+    '/api/characters/all': [],
+    '/api/groups/all': [],
+  };
   dom.window.fetch = async (url, init = {}) => {
-    requests.push({ url: String(url), method: init.method || 'GET' });
-    return { ok: true, status: 200 };
+    requests.push({ url: String(url), method: init.method || 'GET', signal: init.signal });
+    const path = String(url);
+    return {
+      ok: true,
+      status: 200,
+      async text() { return JSON.stringify(ttResponses[path] ?? {}); },
+    };
   };
   const storeCalls = [];
+  let dataset = null;
   const store = {
-    async tryGetJson(args) { storeCalls.push(['tryGetJson', args]); return { found: false }; },
-    async getJson(args) { storeCalls.push(['getJson', args]); return null; },
-    async setJson(args) { storeCalls.push(['setJson', args]); return true; },
+    async tryGetJson(args) { storeCalls.push(['tryGetJson', args]); return { found: dataset !== null, value: dataset }; },
+    async getJson(args) { storeCalls.push(['getJson', args]); return dataset; },
+    async setJson(args) { storeCalls.push(['setJson', args]); if (args.key === 'dataset') dataset = args.value; return true; },
     async listKeys(args) { storeCalls.push(['listKeys', args]); return []; },
     async getBlob(args) { storeCalls.push(['getBlob', args]); return new Blob(); },
     async setBlob(args) { storeCalls.push(['setBlob', args]); return true; },
@@ -95,13 +109,14 @@ test('Organizer content runtime remains unavailable to other modules and TT clie
     abiVersion: 2,
     ready: Promise.resolve(true),
     api: { extension: { store } },
-    invoke: { safeInvoke: async name => ({ name }) },
+    invoke: { safeInvoke: async name => name === 'list_recent_chat_summaries' ? [] : ({ name }) },
   };
   dom.window.__TAURITAVERN_HOST__ = { kind: 'mobile' };
 
   const adapter = await createTauriTavernAdapter(dom.window, dom.window.document);
   const service = createHostService(adapter);
-  const signal = new dom.window.AbortController().signal;
+  const moduleController = new dom.window.AbortController();
+  const signal = moduleController.signal;
   const organizer = service.createModuleView({ id: 'organizer', signal });
   const runtime = organizer.getOrganizerContentRuntime();
   assert.equal(runtime.kind, 'tt');
@@ -117,6 +132,14 @@ test('Organizer content runtime remains unavailable to other modules and TT clie
   assert.equal(storeCalls[0][1].namespace, 'global-batch-replace');
   assert.equal(storeCalls[1][0], 'setJson');
   assert.equal(storeCalls[1][1].key, 'dataset');
+  const inventory = await client.call('inventory');
+  assert.equal(inventory.host, 'tt');
+  assert.deepEqual(inventory.resources, []);
+  const apiRequests = requests.filter(request => request.url.startsWith('/api/'));
+  assert.deepEqual(apiRequests.map(request => request.url), [
+    '/api/settings/get', '/api/characters/all', '/api/groups/all',
+  ]);
+  assert.ok(apiRequests.every(request => request.signal === signal));
   client.destroy();
   await assert.rejects(client.call('inventory'), /已销毁/);
 
