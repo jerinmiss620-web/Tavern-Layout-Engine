@@ -9527,7 +9527,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
       const successfulKeys = new Set();
       let failed = 0;
       let skipped = 0;
-      let reloadAfterThemeDelete = false;
       try {
         const freshEntries = await quickManagerCatalog(module, current.abort.signal);
         const freshChosen = freshEntries.filter(entry => selectedKeys.includes(entry.key));
@@ -9632,7 +9631,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
                 failed++;
                 continue;
               }
-              reloadAfterThemeDelete = true;
               withQuickThemeControl(select => {
                 if (!select) return;
                 const option = [...select.options].find(option => option.value === themeName);
@@ -9669,7 +9667,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         if (!statusMessage.startsWith('资源已删除')) {
           statusMessage = `批量删除完成：成功 ${removedKeys.length} 项${failed ? `，失败或未确认 ${failed} 项` : ''}${skipped ? `，跳过 ${skipped} 项` : ''}。`;
         }
-        if (reloadAfterThemeDelete) statusMessage += ' 酒馆将自动刷新以同步原生主题列表。';
       } catch (error) {
         statusMessage = `批量删除未完成：${error?.message || error}`;
         try { entries = await quickManagerCatalog(module, current.abort.signal); } catch {}
@@ -9679,9 +9676,6 @@ body.big-avatars #HotSwapWrapper .avatars_inline:has(.avatar) { min-height: calc
         deleteConfirmButton.disabled = false;
         deleteCancelButton.disabled = false;
         if (quickPanel === current) render();
-        if (reloadAfterThemeDelete) {
-          HOST_WIN.setTimeout(() => HOST_WIN.location.reload(), 900);
-        }
       }
     }
 
