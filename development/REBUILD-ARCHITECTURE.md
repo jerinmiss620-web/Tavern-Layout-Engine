@@ -1,6 +1,6 @@
 # TLE Runtime Rebuild
 
-**Status:** Authorized rebuild; architecture and compatibility contracts are being established before implementation.  
+**Status:** Active isolated rebuild. Core API v3, Loader Runtime and the first independent feature packages are implemented and incrementally CI-verified; remaining feature ports and real ST/TT acceptance are pending.  
 **Branch:** `rebuild/tle-runtime-20261205`  
 **Base:** `main@86bb2e7eb44c7ca47a993ff76bd72853dce159fa`  
 **Date:** 2026-12-05
@@ -228,10 +228,10 @@ Do not batch all feature ports into one unreviewable change. Do not delete old i
 
 ## 13. Current known issues to keep visible
 
-- Theme deletion in the current Organizer Resources candidate triggers a delayed full page reload after every successful theme deletion.
-- Organizer's current panel is layered above the navigation rail but does not acquire exclusive interaction ownership; Information Station and quick-switch can remain interactive.
+- The legacy Organizer Resources candidate triggers a delayed page reload after successful theme deletion; the rebuild Resource Management path instead verifies the native deletion and refreshes the catalog without reloading.
+- The legacy Organizer panel does not own an exclusive surface; the rebuild Core surface coordinator and Organizer tests now enforce an exclusive lease.
 - The latest Organizer extraction PR #120 is superseded by this rebuild and must not be merged.
-- Test Core 0.3.376 is available for diagnosis but is not accepted as the new architecture or Stable release.
+- Rebuild Core candidate 0.3.380 is verified by its 14-file Core scope; it is not promoted to Stable.
 
 
 ## 14. First executable rebuild slice — 2026-12-05
@@ -241,7 +241,7 @@ The rebuild is no longer documentation-only. The isolated branch now contains ex
 ### Implemented source
 
 - `runtime/core/index.js`: Core API v3 lifecycle, permission-gated Core services, per-package settings namespaces, system-only event subscriptions, independent package start/stop/failure handling, and the exclusive surface coordinator.
-- `runtime/host/index.js`: explicit ST/TT adapter selection and capability allowlists. Missing capabilities fail closed; host detection is not guessed.
+- `runtime/core/host-adapter.js`: explicit ST/TT adapter selection and capability allowlists. Missing capabilities fail closed; host detection is not guessed.
 - `runtime/features/organizer/index.js`: UI-theme deletion using the existing native `POST /api/themes/delete` operation, selected-theme fallback, post-delete catalog verification and `requiresReload: false`. The rebuilt service has no reference to `window.location` or a reload timer.
 - `runtime/packages.json`: independent package roots and entries; all current package dependencies are empty.
 - `scripts/build-runtime-package.mjs`: builds one package in memory and rejects imports outside that package's root or external runtime dependencies.
@@ -257,4 +257,28 @@ The rebuild is no longer documentation-only. The isolated branch now contains ex
 
 ### Important boundary
 
-This is the first tested vertical slice, not a completed TLE replacement. The new Core has not yet been wired into the remote Loader, and the concrete ST/TT host implementations, navigation package, remaining feature ports and data migration are still pending. No production feed or Stable pointer has been changed.
+This remains an isolated rebuild candidate, not a completed TLE replacement. The immutable Bootstrap 1.0.6 compatibility path has executed the rebuilt Loader/Core contract in CI; real ST/TT device acceptance, remaining feature ports, migration failure-injection and end-to-end remote update acceptance are still pending. No production feed or Stable pointer has been changed.
+
+## 15. Verified feature-port checkpoint — 2026-12-05
+
+### Session Shortcuts
+
+- `runtime/features/session-shortcuts/index.js` and `entry.js` implement `session.shortcuts@1.0.0` as an independent Core API v3 package.
+- The package declares only `service:host` and `service:native-navigation`; it has no dependency on Session Parent, Organizer or another feature implementation.
+- Preserves the existing four-entry limit, PC/mobile configuration separation, direct presentation, native ellipsis double-click, swipe from the ellipsis origin, fixed Tavern Helper/Regex/character World Info targets and dynamic native top-bar targets.
+- Keeps legacy `tle.sessionShortcuts.config.v2` and `tle.chatTools.doubleClickTarget.v1` behind the package-scoped Host Service allowlist. Raw `localStorage`, raw `SillyTavern`, and raw `toastr` are not exposed.
+- Double-click tests prove a single tap still reaches Session Hero once and a double-click consumes the two physical clicks without duplicate Session Hero activation. Swipe tests reject gestures that do not begin on the ellipsis.
+- Session Shortcuts scope passed; the package built independently at 65,640 bytes.
+
+### Core API v3 support
+
+- Core candidate is `0.3.380`.
+- Host Service provides the bounded browser primitives needed by Session Shortcuts and its two legacy storage keys only.
+- Native Navigation provides read-only bound-World-Info eligibility and the existing native drawer/selector operation; it does not create a replacement editor.
+- Core scope passed 61 tests across 14 test files and built `core@0.3.380` independently at 286,547 bytes.
+- Loader/Bootstrap compatibility scope passed 11 tests with the Core `0.3.380` fixture and the unchanged Permanent Bootstrap 1.0.6.
+- Session Floor, Session Companion and Session Mask focused scopes also passed with the `0.3.380` fixture.
+
+### Next implementation boundary
+
+Port Organizer Content into the existing `organizer@1.0.0` exclusive workspace as an internal page. Preserve search/replace, source scanning, preview, scoped execution, busy-state reporting and deterministic cleanup. Do not create a parent/child package dependency. Then port Gallery Home, Chat Fade and Scroll Bottom individually. Real ST/TT device acceptance and migration failure-injection remain separate verification gates.
