@@ -225,6 +225,25 @@ test('Core entry selects the Test Runtime package feed from the live Test Loader
   h.dom.window.close();
 });
 
+test('Core entry fails closed to Stable when the Test Loader API is destroyed', async () => {
+  const h = makeLoader();
+  h.window.__TLE_REMOTE_LOADER_TEST_V1__ = {
+    channel: 'test',
+    diagnostics: { destroyed: true },
+    destroy() {},
+  };
+  await h.loader.checkRemote();
+  assert.equal(await h.loader.loadRemote(), true);
+  assert.ok(h.packageRequests.some(url => url.includes('/runtime/packages/latest.json')),
+    'a destroyed Test Loader must not retain Test feed access');
+  assert.equal(h.packageRequests.some(url => url.includes('/channels/test-runtime-packages.json')), false);
+  const core = h.window.__TAVERN_LAYOUT_ENGINE_V02__;
+  assert.equal(core.getStatus('navigation').status, 'active');
+  h.loader.destroy();
+  h.window.Node.prototype.appendChild = h.originalAppendChild;
+  h.dom.window.close();
+});
+
 test('Loader refuses to replace a running Core without a matching LKG backup', async () => {
   const h = makeLoader();
   h.window.confirm = () => true;
