@@ -238,7 +238,7 @@ test('Core Host Service requires an explicit package permission and revokes the 
     hostWindow: dom.window,
     hostDocument: dom.window.document,
     hostAdapter: adapter,
-    version: '0.3.377',
+    version: '0.3.380',
   });
   let host;
   core.register({
