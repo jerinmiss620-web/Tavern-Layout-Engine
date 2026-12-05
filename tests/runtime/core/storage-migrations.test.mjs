@@ -239,3 +239,41 @@ test('Core exposes the migration registry only to a package declaring its servic
     dom.window.close();
   }
 });
+
+
+test('a completed migration marker is rechecked against live source and target before it is trusted', async () => {
+  const storage = makeStorage({
+    'tle.storageMigration.v1.session.shortcuts': JSON.stringify({
+      schemaVersion: 1,
+      id: 'session.shortcuts',
+      migrationVersion: '1.0.0',
+      completedAt: '2026-12-05T00:00:00.000Z',
+      verified: true,
+    }),
+  });
+  let inspectCalls = 0;
+  const registry = createStorageMigrationRegistry({ storage });
+  registry.register({
+    id: 'session.shortcuts',
+    version: '1.0.0',
+    description: 'Recheck completed marker',
+    inspect() {
+      inspectCalls++;
+      return { sourcePresent: false, targetPresent: false };
+    },
+    migrate() { throw new Error('completed migration must not rerun'); },
+    verify() { throw new Error('completed migration must not verify absent data'); },
+  });
+
+  const plan = await registry.plan();
+  assert.equal(inspectCalls, 1);
+  assert.equal(plan[0].status, 'conflict');
+  assert.match(plan[0].reason, /迁移标记显示已完成/);
+  await assert.rejects(
+    () => registry.run('session.shortcuts', { confirm: true }),
+    /迁移完成标记与实际数据状态不一致/,
+  );
+  assert.equal(inspectCalls, 2);
+  assert.equal(storage.getItem('tle.storageMigration.v1.session.shortcuts') !== null, true);
+  registry.destroy();
+});
