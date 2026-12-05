@@ -506,10 +506,12 @@ export function createHostService(hostAdapter) {
           name: String(character.name || source?.name || ''),
           fav: character.fav,
           chat: String(character.chat || ''),
-          description: typeof character.description === 'string' ? character.description : '',
+          description: typeof character.description === 'string'
+            ? character.description : (typeof source?.description === 'string' ? source.description : ''),
           shallow: Boolean(character.shallow),
           spec: String(character.spec || source?.spec || ''),
-          first_mes: typeof character.first_mes === 'string' ? character.first_mes : '',
+          first_mes: typeof character.first_mes === 'string'
+            ? character.first_mes : (typeof source?.first_mes === 'string' ? source.first_mes : ''),
           alternate_greetings: Array.isArray(alternates) ? [...alternates] : alternates,
           creator: String(character.creator || source?.creator || ''),
           tags: Array.isArray(tags) ? [...tags] : [],
