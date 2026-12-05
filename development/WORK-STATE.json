@@ -23,14 +23,17 @@
     "Main branch dual-feed sync automation merged in PR #124; main push merged into the Test compatibility branch while preserving Test Core v0.3.381 and all 10 Runtime packages.",
     "Removed the unconditional 900ms location.reload() after successful UI theme deletion from the actual legacy Core deleteSelectedResources path; the resource list is refreshed in place.",
     "Added a regression guard that rejects location.reload in the actual Organizer resource-deletion flow; full release regression run 47578877881 passed.",
-    "Added a bounded Test Loader diagnostics snapshot to Engine Diagnostics so TT fetch/validation/script-injection failures can be distinguished once the diagnostic build is installed."
+    "Added a bounded Test Loader diagnostics snapshot to Engine Diagnostics so TT fetch/validation/script-injection failures can be distinguished once the diagnostic build is installed.",
+    "Corrected the TT update diagnosis: the visible '远程版本尚未获取' field is not authoritative. Test Core v0.3.381 reads the Test Loader remote version only from legacyCandidate, which is populated by the manual click path but not by the startup check; Test Loader v0.3.8 diagnostics omit availableVersion. The UI can therefore misreport a successful startup check as not acquired.",
+    "Recorded the Test Loader/Core remote-status contract defect and required startup-success/failure/manual-check/busy-state regression coverage in the durable rebuild checkpoint."
   ],
   "pending": [
-    "Diagnose TT update failure from its actual Version & Update status; the current report lacks the exact host-side error.",
-    "Integrate runtime/core/entry.js and the Core API v3 Package Updater into the actual TLE Core build. Current published Core v0.3.381 still boots the legacy Module Kernel/Loader API v2 and does not consume channels/test-runtime-packages.json.",
-    "Build a new immutable Test Core candidate only after the v3 runtime bootstrap is actually wired; then validate ST and TT on real hosts."
+    "Correct the Test Loader/Core remote-status contract and add tests before relying on the displayed remote-version state.",
+    "Complete an explicit v2-to-v3 feature and service parity audit; do not replace the current Core with the v3 entry until parity, data preservation and rollback are demonstrated.",
+    "Integrate Core API v3 bootstrap and Package Updater into the actual Test Core build and verify the immutable release artifact.",
+    "Run ST and TT host acceptance on the same Test candidate before declaring the rebuild complete."
   ],
-  "next_step": "Do not publish the current v3 package feed as active. First integrate the v3 Core entry and package updater into the actual Core artifact, then resolve the TT update error from the exact loader diagnostics. The theme-delete forced reload fix is implemented and CI-verified but not yet published or accepted on ST.",
+  "next_step": "Fix the remote status contract first, then finish the v2-to-v3 parity audit and Core entry integration. Keep the current branch blocked from release until the actual host tests pass.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
