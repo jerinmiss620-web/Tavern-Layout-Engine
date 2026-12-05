@@ -216,6 +216,66 @@ test('Quick Groups reads legacy data without migrating or deleting it until an e
   dom.window.close();
 });
 
+
+test('Organizer background groups survive v2 normalization, assignment edits and backup round-trips', async () => {
+  const dom = fixture();
+  const { adapter, nativeNavigation } = makeHost(dom);
+  const original = {
+    schema: 2,
+    groupsByModule: {
+      preset: [{ id: 'preset-favs', name: '常用', keyword: '', icon: '★', collapsed: false }],
+      api: [],
+      reasoning: [],
+      worldInfo: [],
+      theme: [],
+      character: [],
+      persona: [],
+      backgrounds: [{ id: 'wallpaper', name: '壁纸', keyword: 'sky', icon: '✦', collapsed: true }],
+    },
+    assignments: {
+      preset: { 'preset:one': 'preset-favs' },
+      api: {}, reasoning: {}, worldInfo: {}, theme: {}, character: {}, persona: {},
+      backgrounds: { 'background:cloud.png': 'wallpaper' },
+    },
+  };
+  dom.window.localStorage.setItem('tle.quickGroups.v2', JSON.stringify(original));
+  const core = createTLECoreRuntime({
+    hostWindow: dom.window, hostDocument: dom.window.document, hostAdapter: adapter, version: '0.3.377',
+    services: { 'native-navigation': nativeNavigation },
+  });
+  let catalog;
+  core.register({
+    id: 'organizer.resources', version: '1.0.0', apiVersion: 3,
+    permissions: ['service:resource-catalog'],
+    init(context) { catalog = context.services.get('resource-catalog'); },
+  });
+  await core.start('organizer.resources');
+  try {
+    const groups = catalog.readGroups();
+    assert.equal(catalog.groupsFor(groups, 'backgrounds')[0].id, 'wallpaper');
+    assert.equal(catalog.assignmentFor(groups, 'backgrounds', 'background:cloud.png'), 'wallpaper');
+    assert.equal(catalog.listModules().some(item => item.id === 'backgrounds'), false,
+      'background management groups must not leak into Information Station quick modules');
+    assert.equal(catalog.listGroupModules().some(item => item.id === 'backgrounds'), true);
+    const edited = catalog.setAssignment(groups, 'backgrounds', 'background:mint.png', 'wallpaper');
+    const saved = catalog.saveGroups(edited);
+    assert.equal(saved.assignments.backgrounds['background:mint.png'], 'wallpaper');
+    const backup = catalog.createGroupBackup(saved, { exportedAt: '2026-12-05T00:00:00.000Z' });
+    assert.equal(backup.type, 'quick-group-backup');
+    assert.equal(backup.groupsByModule.backgrounds[0].name, '壁纸');
+    const restored = catalog.normalizeGroupBackup(backup);
+    assert.equal(restored.assignments.backgrounds['background:cloud.png'], 'wallpaper');
+    assert.equal(restored.assignments.backgrounds['background:mint.png'], 'wallpaper');
+    const summary = catalog.getGroupSummary();
+    assert.equal(summary.status, 'schema-v2');
+    assert.equal(summary.groupCounts.backgrounds, 1);
+    assert.equal(summary.assignmentCounts.backgrounds, 2);
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
 test('Resource Catalog refuses unregistered native select IDs and stale module views', async () => {
   const dom = fixture();
   const { adapter, nativeNavigation } = makeHost(dom);

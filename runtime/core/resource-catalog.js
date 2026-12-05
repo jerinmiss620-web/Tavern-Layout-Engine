@@ -10,6 +10,10 @@ const CATALOG_MODULES = Object.freeze([
   Object.freeze({ id: 'character', title: '当前角色', jump: true }),
   Object.freeze({ id: 'persona', title: '当前User身份', jump: true }),
 ]);
+const GROUP_MODULES = Object.freeze([
+  ...CATALOG_MODULES,
+  Object.freeze({ id: 'backgrounds', title: '背景图片' }),
+]);
 const NATIVE_SELECTS = new Set([
   'settings_preset_openai', 'connection_profiles', 'world_info', 'themes', 'reasoning_select',
 ]);
@@ -387,7 +391,7 @@ export function createResourceCatalogService(options = {}) {
     return groups.some(group => group.id === id) ? id : '';
   }
   function setAssignment(data, moduleId, key, groupId) {
-    if (!CATALOG_MODULES.some(item => item.id === moduleId)) throw fail('未知资源分类：' + moduleId);
+    if (!GROUP_MODULES.some(item => item.id === moduleId)) throw fail('未知资源分类：' + moduleId);
     if (typeof key !== 'string' || !key) throw fail('资源归属 key 无效。');
     const next = normalizeGroups({ schema: 2, groupsByModule: data?.groupsByModule || {}, assignments: data?.assignments || {} });
     const groups = groupsFor(next, moduleId);
@@ -411,6 +415,86 @@ export function createResourceCatalogService(options = {}) {
     const icon = typeof group?.icon === 'string' ? group.icon.trim() : '';
     return (icon ? icon + ' ' : '') + (group?.name || '');
   }
+
+  function normalizeGroupBackup(raw) {
+    requireHost();
+    if (!raw || raw.schema !== 2 ||
+        !raw.groupsByModule || typeof raw.groupsByModule !== 'object' || Array.isArray(raw.groupsByModule) ||
+        !raw.assignments || typeof raw.assignments !== 'object' || Array.isArray(raw.assignments)) {
+      throw fail('不是有效的 TLE 整理侠分组备份。');
+    }
+    const groupsByModule = Object.create(null);
+    const assignments = Object.create(null);
+    for (const item of GROUP_MODULES) {
+      const rawGroups = raw.groupsByModule[item.id] ?? [];
+      if (!Array.isArray(rawGroups)) throw fail('「' + item.title + '」分组列表格式错误。');
+      const groups = cleanGroupList(rawGroups);
+      if (groups.length !== rawGroups.length) throw fail('「' + item.title + '」包含无效分组。');
+      const ids = new Set();
+      const names = new Set();
+      for (const group of groups) {
+        const name = group.name.trim().toLocaleLowerCase();
+        if (!group.id || !group.name.trim() || ids.has(group.id) || names.has(name)) {
+          throw fail('「' + item.title + '」存在重复或空白的分组名称 / ID。');
+        }
+        ids.add(group.id);
+        names.add(name);
+        group.name = group.name.trim();
+      }
+      groupsByModule[item.id] = groups;
+      const rawMap = raw.assignments[item.id] ?? {};
+      if (!rawMap || typeof rawMap !== 'object' || Array.isArray(rawMap)) {
+        throw fail('「' + item.title + '」资源归属数据格式错误。');
+      }
+      const map = Object.create(null);
+      for (const [key, groupId] of Object.entries(rawMap)) {
+        if (typeof key === 'string' && typeof groupId === 'string' && ids.has(groupId)) map[key] = groupId;
+      }
+      assignments[item.id] = map;
+    }
+    return { schema: 2, groupsByModule, assignments };
+  }
+  function createGroupBackup(data, { exportedAt = new Date().toISOString() } = {}) {
+    const normalized = normalizeGroupBackup({
+      schema: 2,
+      groupsByModule: data?.groupsByModule || {},
+      assignments: data?.assignments || {},
+    });
+    return {
+      app: 'Tavern Layout Engine',
+      type: 'quick-group-backup',
+      schema: 2,
+      exportedAt: String(exportedAt),
+      groupsByModule: normalized.groupsByModule,
+      assignments: normalized.assignments,
+    };
+  }
+  function getGroupSummary() {
+    requireHost();
+    try {
+      const raw = JSON.parse(hostWindow.localStorage.getItem(QUICK_GROUP_KEY) || 'null');
+      if (!raw || raw.schema !== 2 || !raw.groupsByModule) {
+        return {
+          status: raw ? 'unrecognized-schema' : 'not-configured',
+          groupCounts: {}, assignmentCounts: {},
+        };
+      }
+      const groupCounts = {};
+      const assignmentCounts = {};
+      for (const item of GROUP_MODULES) {
+        groupCounts[item.id] = Array.isArray(raw.groupsByModule[item.id]) ? raw.groupsByModule[item.id].length : 0;
+        assignmentCounts[item.id] = raw.assignments?.[item.id] && typeof raw.assignments[item.id] === 'object'
+          ? Object.keys(raw.assignments[item.id]).length : 0;
+      }
+      return {
+        status: 'schema-v2', groupCounts, assignmentCounts,
+        legacyV1Present: hostWindow.localStorage.getItem(QUICK_GROUP_LEGACY_KEY) !== null,
+      };
+    } catch {
+      return { status: 'unavailable', groupCounts: {}, assignmentCounts: {} };
+    }
+  }
+
 
   async function quickCatalog(id, { mount = true, signal } = {}) {
     assertSignal(signal);
@@ -608,9 +692,13 @@ export function createResourceCatalogService(options = {}) {
         listForManagement(id) { assertActive(); return quickManagerCatalog(String(id || ''), { signal }); },
         apply(id, item) { assertActive(); return applyQuickChoice(String(id || ''), item, { signal }); },
         listModules() { assertActive(); return CATALOG_MODULES; },
+        listGroupModules() { assertActive(); return GROUP_MODULES; },
         getWorldInfoMeta() { assertActive(); return worldInfoCatalogMeta; },
         readGroups() { assertActive(); return readGroups(); },
         saveGroups(data) { assertActive(); return saveGroups(data); },
+        normalizeGroupBackup(raw) { assertActive(); return normalizeGroupBackup(raw); },
+        createGroupBackup(data, options) { assertActive(); return createGroupBackup(data, options); },
+        getGroupSummary() { assertActive(); return getGroupSummary(); },
         groupsFor(data, moduleId) { assertActive(); return groupsFor(data, moduleId); },
         assignmentFor(data, moduleId, key, legacyKey) { assertActive(); return assignmentFor(data, moduleId, key, legacyKey); },
         setAssignment(data, moduleId, key, groupId) { assertActive(); return setAssignment(data, moduleId, key, groupId); },
