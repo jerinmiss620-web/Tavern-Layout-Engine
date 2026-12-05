@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "session-floor-v3-verified",
+  "phase": "session-pages-v3-verified",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -59,11 +59,13 @@
     "Ported Session Floor as the independent session.floor@1.0.0 Core API v3 package. It uses permission-gated Core services and has no feature-to-feature private dependency; existing jump, hide, restore, range, keep-latest-X and auto-hide behavior is retained.",
     "Session Floor isolated CI passed 12/12 tests and built session.floor@1.0.0 at 88,312 bytes. Coverage includes zero-based mesid 0, manual hide/restore, keep-latest-X, optional auto-hide after MESSAGE_RECEIVED, ST/TT host adapter contracts, native MESSAGE_DELETED recalculation, receive-cursor rebasing and module cleanup.",
     "Corrected the Session Floor integration-test host mock to match the production adapter: chat-root lifecycle notifications are emitted only when the #chat root node identity changes. This removed a test-only recursive MutationObserver loop.",
-    "Immutable Bootstrap 1.0.6 integration passed with the rebuilt Loader/Core and active session.floor package; Loader scope passed 11/11 tests. Bootstrap JS/installer bytes and Stable release pointers were not changed."
+    "Immutable Bootstrap 1.0.6 integration passed with the rebuilt Loader/Core and active session.floor package; Loader scope passed 11/11 tests. Bootstrap JS/installer bytes and Stable release pointers were not changed.",
+    "Completed the Session Parent / Page Registry migration at the Core API v3 service boundary. The old session-parent facade only exposed getPage/listPages/subscribe; these are already provided by the owner-scoped session-pages module view, alongside register/unregister/setVisible. The registry is Core-owned rather than a separate feature package, so no redundant session parent shim or feature-to-feature dependency was introduced.",
+    "Verified the Core Session Pages service implementation and tests: immutable ordered snapshots, duplicate-safe registration, owner-scoped mutation, AbortSignal auto-unregister and subscription cleanup, dynamic page mounting, visibility fallback, UI cleanup, permission-gated service access and rejection when service:session-pages is not declared. Core scope had previously passed 53/53 tests."
   ],
   "pending": [
     "Complete migration failure-injection coverage for quota errors, interrupted multi-key writes and IndexedDB read-back; keep all legacy sources intact and do not execute production migrations during acceptance.",
-    "Port the remaining feature packages individually: Session Parent, Session Companion, Session Mask, Session Shortcuts, Organizer Resources, Organizer Content, Gallery Home, Chat Fade and Scroll Bottom.",
+    "Port the remaining feature packages individually: Session Companion, Session Mask, Session Shortcuts, Organizer Resources, Organizer Content, Gallery Home, Chat Fade and Scroll Bottom.",
     "Complete remote package manifest/loader orchestration for Core API v3 modules, including per-package LKG, rollback and independent enable/disable.",
     "Add browser-level acceptance coverage for real ST and TT DOM, native theme selection, drawer lifecycle, chat lifecycle and TT mobile constraints.",
     "Only after feature parity and explicit ST/TT acceptance, prepare a release plan; do not change Stable pointers or promote any candidate before then."
@@ -78,7 +80,7 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "Port Session Parent / Page Registry as the next independent Core API v3 feature package. Keep Session Floor unchanged except for scoped bug fixes; preserve its page lifecycle contract, add isolated API/lifecycle tests and build the package independently. Do not modify Permanent Bootstrap 1.0.6 or Stable pointers.",
+  "next_step": "Port Session Companion as an independent Core API v3 feature package. Preserve the tle.companion.v1 schema and existing role/preset plans; keep character-only application, default and day/night schedules, manual holds, preset-entry state restoration, prompt manager save bridge, and real-role-change behavior. Use Core host/chat-context/resource-catalog/quick-ui/session-pages services; no parent-module API or private cross-feature dependency. Add focused tests for persisted data, role changes, preset-entry restore, and lifecycle cleanup.",
   "latest_verified_commit": "367ac6604837dcb307351515605449db4314222b",
   "current_rebuild_candidates": {
     "core": "0.3.377",
