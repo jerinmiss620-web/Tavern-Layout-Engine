@@ -11,29 +11,6 @@
       "format": "iife"
     },
     {
-      "id": "organizer",
-      "version": "1.0.0",
-      "root": "runtime/features/organizer",
-      "entry": "runtime/features/organizer/entry.js",
-      "dependencies": [],
-      "format": "iife",
-      "globalName": "TLEPackages.organizer",
-      "name": "整理侠",
-      "api_version": 3,
-      "settings_schema_version": 1,
-      "enabled_by_default": true,
-      "permissions": [
-        "service:host",
-        "service:ui-root",
-        "service:ui-router",
-        "service:ui-surface",
-        "service:ui-navigation",
-        "service:resource-management",
-        "service:resource-catalog"
-      ],
-      "order": 30
-    },
-    {
       "id": "loader",
       "version": "1.0.0",
       "root": "runtime/loader",
@@ -83,26 +60,27 @@
       "order": 20
     },
     {
-      "id": "session.floor",
+      "id": "organizer",
       "version": "1.0.0",
-      "root": "runtime/features/session-floor",
-      "entry": "runtime/features/session-floor/entry.js",
-      "format": "iife",
-      "globalName": "TLEPackages.sessionFloor",
+      "root": "runtime/features/organizer",
+      "entry": "runtime/features/organizer/entry.js",
       "dependencies": [],
-      "name": "楼层侠",
+      "format": "iife",
+      "globalName": "TLEPackages.organizer",
+      "name": "整理侠",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": true,
       "permissions": [
         "service:host",
-        "service:session-pages",
-        "service:chat-context",
-        "service:chat-visibility-store",
-        "settings:read",
-        "settings:write"
+        "service:ui-root",
+        "service:ui-router",
+        "service:ui-surface",
+        "service:ui-navigation",
+        "service:resource-management",
+        "service:resource-catalog"
       ],
-      "order": 40
+      "order": 30
     },
     {
       "id": "session.companion",
@@ -126,6 +104,46 @@
       "order": 35
     },
     {
+      "id": "session.floor",
+      "version": "1.0.0",
+      "root": "runtime/features/session-floor",
+      "entry": "runtime/features/session-floor/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.sessionFloor",
+      "dependencies": [],
+      "name": "楼层侠",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:session-pages",
+        "service:chat-context",
+        "service:chat-visibility-store",
+        "settings:read",
+        "settings:write"
+      ],
+      "order": 40
+    },
+    {
+      "id": "session.shortcuts",
+      "version": "1.0.0",
+      "root": "runtime/features/session-shortcuts",
+      "entry": "runtime/features/session-shortcuts/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.sessionShortcuts",
+      "dependencies": [],
+      "name": "自定义快捷入口",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:native-navigation"
+      ],
+      "order": 45
+    },
+    {
       "id": "session.mask",
       "version": "1.0.0",
       "root": "runtime/features/session-mask",
@@ -145,22 +163,22 @@
       "order": 46
     },
     {
-      "id": "session.shortcuts",
+      "id": "gallery.home",
       "version": "1.0.0",
-      "root": "runtime/features/session-shortcuts",
-      "entry": "runtime/features/session-shortcuts/entry.js",
+      "root": "runtime/features/gallery-home",
+      "entry": "runtime/features/gallery-home/entry.js",
       "format": "iife",
-      "globalName": "TLEPackages.sessionShortcuts",
+      "globalName": "TLEPackages.galleryHome",
       "dependencies": [],
-      "name": "自定义快捷入口",
+      "name": "记录预览",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": true,
       "permissions": [
         "service:host",
-        "service:native-navigation"
+        "service:chat-context"
       ],
-      "order": 45
+      "order": 50
     }
   ]
 }
