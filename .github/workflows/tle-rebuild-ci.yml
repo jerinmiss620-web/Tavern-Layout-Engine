@@ -7,6 +7,7 @@ on:
       - 'runtime/**'
       - 'tests/runtime/**'
       - 'tests/tle-test-feed-compat.test.mjs'
+      - 'development/REBUILD-STATE.json'
       - 'scripts/build-runtime-package.mjs'
       - 'scripts/build-runtime-feed.mjs'
       - 'scripts/release-test.mjs'
@@ -20,6 +21,7 @@ on:
     paths:
       - 'runtime/**'
       - 'tests/runtime/**'
+      - 'tests/tle-test-feed-compat.test.mjs'
       - 'scripts/build-runtime-package.mjs'
       - 'scripts/build-runtime-feed.mjs'
       - 'scripts/sync-test-feed-compat.mjs'

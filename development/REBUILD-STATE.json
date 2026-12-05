@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "remote-package-orchestration-audit",
+  "phase": "test-runtime-feed-routing-verified",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -119,14 +119,18 @@
     "Added Fake IndexedDB read-back failure injection: an unreadable destination prevents the completion marker, the original IndexedDB record remains unchanged, and a verified retry completes.",
     "All migration failure-injection tests use isolated in-memory storage and Fake IndexedDB; no production/user migration was executed.",
     "Full Runtime CI run 47560972483 passed 150/150 tests across 45 test files and all 14 Runtime scopes; all 12 independent Runtime package builds passed.",
-    "Audited Core Package Updater and Loader orchestration: per-package IndexedDB LKG, previous-version rollback, independent enable/disable and failure isolation exist in the updater; however no versioned runtime feature package artifacts or remote package manifests exist on main, Core entry defaults to the missing runtime/packages/latest.json feed, and it only detects the Stable Loader global instead of the existing Test Loader global."
+    "Audited Core Package Updater and Loader orchestration: per-package IndexedDB LKG, previous-version rollback, independent enable/disable and failure isolation exist in the updater; however no versioned runtime feature package artifacts or remote package manifests exist on main, Core entry defaults to the missing runtime/packages/latest.json feed, and it only detects the Stable Loader global instead of the existing Test Loader global.",
+    "Core Package Updater channel routing now selects the Test Runtime manifest only when the active __TLE_REMOTE_LOADER_TEST_V1__ API is valid; absent, destroyed or malformed Test Loader APIs fail closed to Stable. Core fetch-route tests prove a Test Core cannot accidentally request the Stable feed.",
+    "Added immutable Test Runtime package feed builder for all 10 independent Core API v3 feature packages. Each package is built as a versioned isolated IIFE with SHA-256 and UTF-8 byte length; JSDOM executes each bundle and verifies its actual TLEPackages.*.definition export.",
+    "Added compatibility feed arbitration for Test Core and Test Runtime manifests independently. Newer versions win; same-version byte/metadata conflicts stop synchronization; Git integration tests cover add/add conflicts and preservation of unrelated main changes.",
+    "Verified Package Updater enable-failure recovery to the previous per-package LKG while remaining disabled, plus rejection of overlapping enable/disable operations; covered by package-updater-orchestration and package-updater-concurrency tests."
   ],
   "pending": [
-    "Add channel-aware package manifest routing for Stable and Test Loader globals; verify Test Core cannot accidentally fetch the Stable package feed.",
-    "Make package enable failure restore the previous per-package LKG and preserve the prior enabled state; serialize concurrent package state changes.",
-    "Build immutable versioned IIFE artifacts for all 10 independently managed feature packages and generate SHA-256/size-pinned Stable and Test package manifests.",
-    "Wire Core entry to the channel-specific manifest feed; verify fresh install, restart restoration, per-package failure isolation, rollback and independent toggles end to end.",
-    "Run full Runtime regression and verify Permanent Bootstrap 1.0.6 plus Stable Core/Loader release pointers remain unchanged."
+    "Run the full 14-scope Runtime regression again after the channel-aware package feed changes.",
+    "Publish Test Core v0.3.381 and all 10 immutable Runtime IIFE artifacts through the existing guarded npm run release:test pipeline; do not use a separate package-only publisher.",
+    "Verify both Test manifests and all 10 remote package bytes through the Test Loader 0.3.8 compatibility branch, including SHA-256 and UTF-8 byte lengths.",
+    "Update the main-branch compatibility sync script through a focused change so future main pushes preserve both Test Core and Test Runtime package manifests.",
+    "Complete real ST/TT Test Loader 0.3.8 acceptance; Stable promotion remains blocked until explicit acceptance."
   ],
   "guardrails": [
     "Never edit, regenerate, rename, replace or require re-import of Permanent Bootstrap 1.0.6 JS/JSON.",
@@ -138,7 +142,7 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "Add channel-aware package manifest routing for Stable and Test Loader globals; verify Test Core cannot accidentally fetch the Stable package feed.",
+  "next_step": "Run the full Runtime suite using the [full-runtime] commit marker; after it passes, prepare the Test Core v0.3.381 release notes and invoke the guarded npm run release:test pipeline.",
   "latest_verified_commit": "4afa40e4f61c0abe9486aaed9656775b72a36a56",
   "current_rebuild_candidates": {
     "core": "0.3.380",
@@ -463,5 +467,12 @@
     "tests_passed": 150,
     "tests_failed": 0,
     "production_migrations_executed": false
+  },
+  "latest_loader_chain_ci": {
+    "commit": "dd14fd0bda6a4360e34796e0f051bc803b1b2893",
+    "workflow_run": 47566332107,
+    "compatibility_sync_tests": "PASS",
+    "package_channel_tests": "PASS on 240c6354",
+    "runtime_package_build": "PASS on 240c6354 · loader@1.0.0 · 40,330 bytes"
   }
 }
