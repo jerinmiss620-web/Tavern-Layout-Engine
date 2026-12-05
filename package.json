@@ -15,7 +15,8 @@
     "checkpoint": "node scripts/work-checkpoint.mjs",
     "build:runtime": "node scripts/build-runtime-package.mjs",
     "test:runtime": "node scripts/test-runtime-scope.mjs",
-    "test:runtime:affected": "node scripts/test-runtime-affected.mjs"
+    "test:runtime:affected": "node scripts/test-runtime-affected.mjs",
+    "test:runtime:all": "node scripts/test-runtime-scope.mjs all"
   },
   "devDependencies": {
     "archiver": "^7.0.1",
