@@ -2,7 +2,7 @@
 
 **Branch:** `rebuild/tle-runtime-20261205`  
 **Baseline:** `main@86bb2e7eb44c7ca47a993ff76bd72853dce159fa`  
-**Inventory status:** Feature scope is mapped; persistent localStorage, sessionStorage, IndexedDB, accountStorage and TT ABI v2 extension-store sources have now been enumerated. See [REBUILD-STORAGE-INVENTORY.md](./REBUILD-STORAGE-INVENTORY.md). Migration implementation and live ST/TT acceptance remain pending. No user data has been migrated or deleted.
+**Inventory status:** Feature scope and persistent storage sources are mapped. Sixteen explicit Core v3 migration definitions are registered but have not been executed. See [REBUILD-STORAGE-INVENTORY.md](./REBUILD-STORAGE-INVENTORY.md). Live ST/TT acceptance remains pending. No user data has been migrated or deleted.
 
 ## 1. Release/runtime inventory
 
@@ -155,7 +155,7 @@ The complete source-backed inventory, including exact keys, schemas, IndexedDB s
 - `tle.loader.test.previousKnownGood.v1`
 - `tle.loader.test.autoRestore.v1`
 
-Module-scoped settings, other IndexedDB databases/stores, remaining `tle.*` keys, feature-specific records and host-owned data have not yet been fully enumerated. They must be captured from the complete Core, Loader and module sources before migration code is written.
+Old Core module-scoped settings are covered by a namespace-preserving migration that enumerates only the reserved `tle.module.*` prefix and retains each module ID and schema version. Known IndexedDB databases/stores and accountStorage/TT extension-store ownership boundaries are recorded in the storage inventory. Unknown IndexedDB database names remain count-only in diagnostics; unknown legacy module-setting keys cause a migration conflict rather than being skipped.
 
 ## 4. Current module manifest references
 
