@@ -10,18 +10,20 @@
   "phase": "manifest-pushed",
   "status": "in-progress",
   "pr": null,
-  "ci": "GitHub Actions run 47573259205",
+  "ci": "Incremental CI 47573120105 PASS. Full npm test passed in release run 47573259205; local verifier correctly exposed a stale working-tree assumption for immutable legacy module pins. Fixed loader/verify-test-channel.mjs to validate exact raw source commits.",
   "completed": [
     "Core source built",
     "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed"
+    "Pinned Test manifest committed and pushed",
+    "Full npm test passed in release run 47573259205; module manifest source pins are verified against immutable remote bytes."
   ],
   "pending": [
-    "Full regression",
-    "Compatibility feed",
-    "Remote byte verification"
+    "Rerun local Test channel verifier against immutable module pins",
+    "Synchronize Test Loader 0.3.8 compatibility branch",
+    "Verify remote Test Core and all 10 Runtime package SHA-256 / UTF-8 byte lengths",
+    "Verify remote Test Loader channel"
   ],
-  "next_step": "Run the full regression suite and local Test channel verifier.",
+  "next_step": "Resume the v0.3.381 candidate from manifest-pushed. The Test channel verifier now checks the immutable raw source commits instead of comparing historical module pins against newer working-tree files. Then sync the compatibility branch and verify all remote package bytes.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
