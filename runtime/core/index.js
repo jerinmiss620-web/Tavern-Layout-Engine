@@ -716,14 +716,14 @@ export function createTLECoreRuntime(options = {}) {
   const uiInfo = createUIInfoRegistry(uiRouter);
   const sessionPages = createSessionPageRegistry({ onError: options.onError });
   const chatContext = createChatContextService({ hostAdapter: options.hostAdapter, onError: options.onError });
-  const chatToolsUI = createChatToolsUI({
+  const chatToolsUI = options.hostAdapter ? createChatToolsUI({
     hostWindow,
     hostDocument,
     mountTarget: uiRoot.getSlot('overlay'),
     sessionPages: sessionPages.core,
     chatContextService: chatContext,
     onError: options.onError,
-  });
+  }) : null;
   const nativeNavigation = createNativeNavigationService({ hostAdapter: options.hostAdapter, hostWindow, hostDocument });
   const resourceCatalog = createResourceCatalogService({
     hostAdapter: options.hostAdapter, nativeNavigation, hostWindow, hostDocument, onError: options.onError,
@@ -732,7 +732,7 @@ export function createTLECoreRuntime(options = {}) {
     hostAdapter: options.hostAdapter || null,
     hostWindow,
     hostDocument,
-    closeChatTools: options.closeChatTools || chatToolsUI.close,
+    closeChatTools: options.closeChatTools || chatToolsUI?.close,
   });
   const resourceManagement = options.hostAdapter
     ? createResourceManagementService({
@@ -824,7 +824,7 @@ export function createTLECoreRuntime(options = {}) {
     if (closed || state.destroyed) throw new Error('[TLE Core] 已销毁的 Core 不能激活。');
     uiRoot.root.hidden = false;
     uiRoot.root.dataset.tleActive = 'true';
-    chatToolsUI.refresh();
+    chatToolsUI?.refresh();
     return true;
   }
   async function destroy() {
@@ -835,7 +835,7 @@ export function createTLECoreRuntime(options = {}) {
     try { await runtime.destroy(); }
     finally {
       try { await updater?.destroy?.(); } catch {}
-      chatToolsUI.destroy();
+      chatToolsUI?.destroy();
       storageInventory.destroy(); chatVisibilityStore.destroy(); storageMigrations.destroy(); chatContext.destroy(); nativeNavigation.destroy(); resourceCatalog.destroy(); quickUI.destroy(); resourceManagement?.destroy();
       sessionPages.core.destroy(); surfaces.destroy();
       uiInfo.destroy(); uiNavigation.destroy(); uiRouter.destroy(); uiRoot.destroy();
