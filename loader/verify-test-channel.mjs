@@ -7,9 +7,9 @@
  *   node loader/verify-test-channel.mjs --remote
  *
  * No third-party dependencies. The default mode validates the checked-out
- * manifest, immutable commit URLs, source hashes/byte sizes, installer sync,
- * and the diagnostic-button regression contract. --remote additionally
- * downloads each immutable GitHub artifact and verifies the published bytes.
+ * Core/Loader artifacts, manifest metadata and immutable module pins by
+ * downloading each exact raw source commit and verifying its bytes.
+ * --remote additionally downloads the published Core, Loader and installer.
  */
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
@@ -160,9 +160,9 @@ assert.equal(chatScrollBottom.parent_id, null);
 assert.deepEqual(chatScrollBottom.permissions, ['host:window', 'host:document']);
 for (const entry of moduleManifest.modules) {
   checkPinnedUrl(entry.source_url, entry.source_commit, entry.source_path, entry.id);
-  const source = readText(entry.source_path);
-  assert.equal(createHash('sha256').update(source, 'utf8').digest('hex'), entry.sha256, entry.id + ': SHA-256 mismatch');
-  assert.equal(Buffer.byteLength(source, 'utf8'), entry.size_bytes, entry.id + ': byte size mismatch');
+  // The working tree may contain newer module code than the immutable API v2
+  // source pinned by this legacy manifest. Verify the bytes the Loader fetches.
+  await checkRemoteSource(entry.source_url, entry.sha256, entry.size_bytes, entry.id + ' module');
 }
 assert.ok(tleBytes.toString('utf8').includes("const KERNEL_VERSION = '1.1.1';"));
 assert.ok(tleBytes.toString('utf8').includes('const API_VERSION = 2;'));
@@ -268,9 +268,6 @@ assert.ok(tleSource.includes('buttonReceivesHit'));
 if (REMOTE) {
   await checkRemoteSource(release.source_url, release.sha256, release.size_bytes, 'TLE release');
   await checkRemoteSource(loaderRelease.source_url, loaderRelease.sha256, loaderRelease.size_bytes, 'Loader release');
-  for (const entry of moduleManifest.modules) {
-    await checkRemoteSource(entry.source_url, entry.sha256, entry.size_bytes, entry.id + ' module');
-  }
   const installerUrl = `https://raw.githubusercontent.com/${OWNER}/${REPO}/${loaderRelease.installer_commit}/${loaderRelease.installer_path}`;
   const response = await fetch(installerUrl, { redirect: 'error', cache: 'no-store' });
   assert.equal(response.status, 200, `Installer remote fetch failed (${response.status})`);
@@ -282,5 +279,6 @@ console.log('TLE test-channel verification passed.');
 console.log(`TLE v${release.version}: ${release.source_commit} · ${release.size_bytes} bytes · SHA-256 OK`);
 console.log(`Loader v${loaderRelease.version}: ${loaderRelease.source_commit} · ${loaderRelease.size_bytes} bytes · SHA-256 OK`);
 console.log('Loader installer sync: OK');
+console.log('Immutable Test module source pins: OK');
 console.log('Mobile diagnostic Top Layer / top-right regression contract: OK');
 if (REMOTE) console.log('Immutable GitHub artifacts and remote installer: OK');
