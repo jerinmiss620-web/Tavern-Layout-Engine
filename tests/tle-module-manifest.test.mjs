@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -10,18 +11,28 @@ const stable = JSON.parse(read('modules/stable.json'));
 const stableV2 = JSON.parse(read('modules/stable-v2.json'));
 const test = JSON.parse(read('modules/test.json'));
 const schema = JSON.parse(read('modules/manifest.schema.json'));
-const moduleSource = read('modules/src/hd-avatar-engine.js');
-const smokeSource = read('modules/src/core-services-smoke.js');
-const sessionParentSource = read('modules/src/session-parent.js');
-const sessionFloorSource = read('modules/src/session-floor.js');
-const sessionMaskSource = read('modules/src/session-mask.js');
-const sessionCompanionSource = read('modules/src/session-companion.js');
-const sessionShortcutsSource = read('modules/src/session-shortcuts.js');
-const organizerContentSource = read('modules/src/organizer-content.js');
-const organizerResourcesSource = read('modules/src/organizer-resources.js');
-const galleryHomeSource = read('modules/src/gallery-home.js');
-const chatFadeSource = read('modules/src/chat-fade.js');
-const chatScrollBottomSource = read('modules/src/chat-scroll-bottom.js');
+const pinnedSource = sourcePath => {
+  const record = test.modules.find(module => module.source_path === sourcePath);
+  assert.ok(record, 'Test manifest missing source record for ' + sourcePath);
+  return execFileSync('git', ['show', record.source_commit + ':' + record.source_path], {
+    cwd: root,
+    encoding: 'utf8',
+  });
+};
+
+// Module manifests pin immutable source commits. Verify the pinned bytes, not a moving working-tree copy.
+const moduleSource = pinnedSource('modules/src/hd-avatar-engine.js');
+const smokeSource = pinnedSource('modules/src/core-services-smoke.js');
+const sessionParentSource = pinnedSource('modules/src/session-parent.js');
+const sessionFloorSource = pinnedSource('modules/src/session-floor.js');
+const sessionMaskSource = pinnedSource('modules/src/session-mask.js');
+const sessionCompanionSource = pinnedSource('modules/src/session-companion.js');
+const sessionShortcutsSource = pinnedSource('modules/src/session-shortcuts.js');
+const organizerContentSource = pinnedSource('modules/src/organizer-content.js');
+const organizerResourcesSource = pinnedSource('modules/src/organizer-resources.js');
+const galleryHomeSource = pinnedSource('modules/src/gallery-home.js');
+const chatFadeSource = pinnedSource('modules/src/chat-fade.js');
+const chatScrollBottomSource = pinnedSource('modules/src/chat-scroll-bottom.js');
 
 assert.equal(stable.schema_version, 1);
 assert.equal(stable.project, 'Tavern Layout Engine');

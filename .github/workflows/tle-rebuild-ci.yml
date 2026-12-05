@@ -8,6 +8,9 @@ on:
       - 'tests/runtime/**'
       - 'tests/tle-test-feed-compat.test.mjs'
       - 'tests/tle-work-checkpoint.test.mjs'
+      - 'tests/tle-module-manifest.test.mjs'
+      - 'modules/test.json'
+      - 'modules/src/**'
       - 'scripts/work-checkpoint.mjs'
       - 'scripts/release-test.mjs'
       - 'scripts/build-runtime-package.mjs'
@@ -49,5 +52,7 @@ jobs:
         run: node tests/tle-test-feed-compat.test.mjs
       - name: Verify durable checkpoint replacement and resume
         run: node tests/tle-work-checkpoint.test.mjs
+      - name: Verify immutable legacy Module Loader manifest pins
+        run: node tests/tle-module-manifest.test.mjs
       - name: Build and test only affected runtime packages
         run: npm run test:runtime:affected
