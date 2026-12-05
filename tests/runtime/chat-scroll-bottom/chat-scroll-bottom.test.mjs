@@ -10,8 +10,8 @@ function createHarness({ enabled } = {}) {
   const dom = new JSDOM(
     '<!doctype html><html><head></head><body>' +
     '<main id="chat"><div class="mes">message</div></main>' +
-    '<section id="form_sheld"><input type="checkbox" data-tle-setting="scroll-bottom-enabled"></section>' +
-    '<section id="tle-control-panel"></section></body></html>',
+    '<section id="form_sheld"></section>' +
+    '<section id="tle-control-panel"><input type="checkbox" data-tle-setting="scroll-bottom-enabled"></section></body></html>',
     { url: 'https://scroll-bottom.test/', pretendToBeVisual: true },
   );
   const win = dom.window;
@@ -132,7 +132,7 @@ test('Scroll Bottom preserves the composer button, generation indicator, native 
   assert.equal(button.parentElement.id, 'form_sheld');
   assert.equal(button.dataset.visible, 'true', 'the control appears when the user is more than 100px from the bottom');
   assert.equal(button.disabled, false);
-  assert.equal(doc.querySelectorAll('#form_sheld [data-tle-setting="scroll-bottom-enabled"]').length, 1);
+  assert.equal(doc.querySelectorAll('#tle-control-panel [data-tle-setting="scroll-bottom-enabled"]').length, 1);
   assert.equal(doc.querySelectorAll('#tle-scroll-bottom').length, 1);
   assert.ok(h.subscriptions.size >= 13);
   assert.equal(h.rootObservers.size, 1);
