@@ -523,6 +523,14 @@ export function createSessionFloorModule(context) {
     }
   }
 
+  function unbindAutoQuickHideEvents() {
+    try { guardState.autoHideEventSource?.(); } catch {}
+    guardState.autoHideEventSource = null;
+    guardState.autoHideEventListeners = [];
+    lastAutoHideMessageId = -1;
+    pendingAutoQuickHideChatKey = null;
+  }
+
   function setQuickHideAutoEnabled(enabled, checkbox) {
     if (!enabled) {
       quickHideAutoEnabled = false;
