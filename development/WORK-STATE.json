@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-05T17:13:00Z",
+  "updated_at": "2026-12-05T17:24:00Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "organizer-core-v3-integration-20261205",
   "task": "Complete Organizer Core API v3 migration, ST/TT host integration and regression acceptance",
   "branch": "rebuild/tle-runtime-20261205",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "recorded_at_commit": "254af3c87d608dd74cf2de288328e79469a3beb0",
-  "phase": "full-runtime-suite-passed",
-  "status": "in-progress",
+  "recorded_at_commit": "298f9479d8d518e48c5cf3e1e3044c2bad4a2008",
+  "phase": "organizer-content-v3-ci-verified-release-contract-audited",
+  "status": "code-ci-complete-live-acceptance-pending",
   "pr": null,
-  "ci": "PASS: TT integration Organizer CI run #366 (47535004208): 20 tests, 0 failures, isolated organizer@1.0.0 build 202356 bytes. PASS: TT compatibility documentation run #367 (47535260258). PASS: ST plugin integration Organizer CI run #373 (47536270901): 21 tests, 0 failures, isolated organizer@1.0.0 build 202356 bytes. PASS: Core ST resource deletion audit CI run #374 (47540195357): 67 tests, 0 failures, isolated core@0.3.380 build 305806 bytes. Release regression workflow skipped on the feature branch. PASS: Organizer workspace integration CI run #378 (47540880570): 22 tests, 0 failures, isolated organizer@1.0.0 build 202356 bytes. Covered content/resource page switching, post-delete resource refresh, navigation and Information Station exclusive-surface isolation, blocked hidden actions, surface restoration, and desktop/mobile layout CSS contract. PASS: Organizer regression expansion run #380 (47545649491): all 7 Organizer test files, 22 tests, 0 failures; isolated organizer@1.0.0 build 202356 bytes. Added actual workspace group export -> delete -> import coverage, including assignment preservation and proving deleting a group does not delete resources. PASS: Explicit full Runtime suite run #384 (47546405812): 34 test files, 132 tests, 0 failures across core, ui, host, organizer, loader, navigation, information-station, session-floor, session-companion, session-mask, and session-shortcuts. All 9 isolated runtime package builds passed: core@0.3.380 (305806 B), organizer@1.0.0 (202356 B), loader@1.0.0 (40330 B), navigation@1.0.0 (13293 B), information-station@1.0.0 (7048 B), session.floor@1.0.0 (88312 B), session.companion@1.0.0 (128024 B), session.mask@1.0.0 (84171 B), session.shortcuts@1.0.0 (65640 B).",
+  "ci": "PASS: TT integration Organizer CI run #366 (47535004208): 20 tests, 0 failures, isolated organizer@1.0.0 build 202356 bytes. PASS: TT compatibility documentation run #367 (47535260258). PASS: ST plugin integration Organizer CI run #373 (47536270901): 21 tests, 0 failures, isolated organizer@1.0.0 build 202356 bytes. PASS: Core ST resource deletion audit CI run #374 (47540195357): 67 tests, 0 failures, isolated core@0.3.380 build 305806 bytes. Release regression workflow skipped on the feature branch. PASS: Organizer workspace integration CI run #378 (47540880570): 22 tests, 0 failures, isolated organizer@1.0.0 build 202356 bytes. Covered content/resource page switching, post-delete resource refresh, navigation and Information Station exclusive-surface isolation, blocked hidden actions, surface restoration, and desktop/mobile layout CSS contract. PASS: Organizer regression expansion run #380 (47545649491): all 7 Organizer test files, 22 tests, 0 failures; isolated organizer@1.0.0 build 202356 bytes. Added actual workspace group export -> delete -> import coverage, including assignment preservation and proving deleting a group does not delete resources. PASS: Explicit full Runtime suite run #384 (47546405812): 34 test files, 132 tests, 0 failures across core, ui, host, organizer, loader, navigation, information-station, session-floor, session-companion, session-mask, and session-shortcuts. All 9 isolated runtime package builds passed: core@0.3.380 (305806 B), organizer@1.0.0 (202356 B), loader@1.0.0 (40330 B), navigation@1.0.0 (13293 B), information-station@1.0.0 (7048 B), session.floor@1.0.0 (88312 B), session.companion@1.0.0 (128024 B), session.mask@1.0.0 (84171 B), session.shortcuts@1.0.0 (65640 B). PASS: Full Runtime suite run #384 (47546405812): 34 files, 132 tests, 0 failures, 9 isolated package builds. Release audit: Bootstrap 1.0.6 JS/installer and Stable/Test pointer blobs unchanged; 94 added files, 3 modified existing files, 0 deleted; no candidate or Stable publication.",
   "completed": [
     "Confirmed storage inventory and migration framework are already complete; do not repeat that work.",
     "Organizer content package is registered as an independent Core API v3 feature package.",
@@ -45,14 +45,15 @@
     "Added a reusable explicit full Runtime CI trigger via TLE_FULL_RUNTIME_TESTS=1, --all, or a [full-runtime] commit-title prefix.",
     "Fixed two pre-existing minimal test host fixtures (Navigation and Information Station) to provide an inert chat lifecycle subscription; neither test exercises chat lifecycle behavior.",
     "Full Runtime suite CI run #384 passed all 34 test files / 132 tests with 0 failures across all 11 runtime scopes.",
-    "All 9 isolated runtime packages built successfully in the full-suite run."
+    "All 9 isolated runtime packages built successfully in the full-suite run.",
+    "Organizer Content Core API v3 integration, ST/TT contract checks, retained Organizer regression coverage and isolated package build are complete.",
+    "Full Runtime CI passed 132/132 tests across 34 files and built all 9 current runtime packages.",
+    "Release-contract audit verified Bootstrap 1.0.6 and Stable/Test release pointers are unchanged; no Test candidate or Stable publication occurred."
   ],
   "pending": [
-    "Audit the rebuilt branch against the frozen release contract: verify Permanent Bootstrap 1.0.6 and Stable release pointers are unchanged, inspect changed-file boundaries and remote package manifest integrity.",
-    "Perform live acceptance on actual SillyTavern and TauriTavern installations; mocked CI cannot establish real device compatibility.",
-    "Only after explicit live acceptance, prepare a Test candidate. Do not promote Stable until separate approval."
+    "Live browser/device acceptance on the user's actual SillyTavern and TauriTavern installations remains a global release gate after all remaining feature ports; mocked CI is not live acceptance."
   ],
-  "next_step": "Run the release-contract and branch-boundary audit without publishing: compare the rebuild branch against its base/main, verify Bootstrap 1.0.6 and Stable pointers are untouched, inspect runtime package manifest and artifact hashes, and report the exact ST/TT live acceptance checks still requiring the user's installed hosts.",
+  "next_step": "Continue the overall rebuild from development/REBUILD-STATE.json: port Gallery Home as a separate Core API v3 package. Preserve the current Record Preview grid and Record Detail modal; do not add a bookshelf/record-player home redesign.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 remains the sole permanent installation entry and must not be replaced or version-bumped.",
     "Do not move or modify the Stable release pointer during this rebuild.",
