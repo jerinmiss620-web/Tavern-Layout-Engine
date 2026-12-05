@@ -171,6 +171,7 @@ test('auto-hide subscribes only while enabled, applies after AI receive, and uns
   });
   core.register(sessionFloorDefinition);
   await core.startAll();
+  assert.equal(hostAdapter.listenerCount('MESSAGE_DELETED'), 1, 'deletion reconciliation stays active independently of auto-hide');
   let activePage = 'session.floor';
   const mounted = core.sessionPages.mountUI(win.document.getElementById('session-panel'), {
     getActivePage: () => activePage,
@@ -195,6 +196,14 @@ test('auto-hide subscribes only while enabled, applies after AI receive, and uns
   await tick(win, 120);
   assert.equal(hostAdapter.commands.includes('/hide 0-7'), true);
   assert.equal(hostAdapter.snapshot.chat.slice(8).every(message => !message.is_system), true);
+
+  const afterDelete = { ...hostAdapter.snapshot, chat: hostAdapter.snapshot.chat.slice(1), lastMessageId: 9 };
+  hostAdapter.setSnapshot(afterDelete);
+  hostAdapter.emit('MESSAGE_DELETED');
+  await tick(win, 120);
+  const protectionAlert = page.querySelector('[data-tle-hidden-protection-alert]');
+  assert.equal(protectionAlert.hidden, false, 'native deletion should reconcile the guard even when its records become unmatchable');
+  assert.match(protectionAlert.textContent, /旧记录无法可靠定位/);
 
   await core.stop('session.floor');
   assert.equal(hostAdapter.listenerCount('MESSAGE_RECEIVED'), 0);
