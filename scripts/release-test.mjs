@@ -292,8 +292,14 @@ async function verifyRemoteFeed(manifest) {
 }
 
 function recoverUncheckpointedArtifactCommit() {
-  const version = parseArtifactCommitMessage(git('show', '-s', '--format=%s', 'HEAD'));
-  if (!version) return;
+  const history = git('log', '-n', '20', '--format=%H%x09%s').split('\n');
+  const artifactEntry = history.map(line => {
+    const [sha, ...parts] = line.split('\t');
+    return { sha, version: parseArtifactCommitMessage(parts.join('\t')) };
+  }).find(item => item.version);
+  if (!artifactEntry) return;
+  git('merge-base', '--is-ancestor', artifactEntry.sha, 'HEAD');
+  const version = artifactEntry.version;
   const checkpointPath = join(ROOT, 'development/WORK-STATE.json');
   const existing = existsSync(checkpointPath) ? JSON.parse(readFileSync(checkpointPath, 'utf8')) : null;
   if (existing?.task_id === 'test-release-v' + version && isArtifactReleaseCheckpoint(existing)) return;
@@ -308,12 +314,13 @@ function recoverUncheckpointedArtifactCommit() {
     const artifactPath = 'runtime/packages/' + item.id + '/v' + item.version + '/' + item.id + '.js';
     assert.ok(existsSync(join(ROOT, artifactPath)), 'Artifact commit is missing Runtime package ' + item.id);
   }
-  const artifactCommit = git('rev-parse', 'HEAD');
+  const manifestSourceCommit = git('rev-parse', 'HEAD');
   git('push', '-u', 'origin', 'HEAD');
   checkpointRelease(version, 'artifacts-pushed', 'in-progress',
     ['Core source built', 'Ten immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed'],
     ['Pinned Test manifest', 'Full regression', 'Compatibility feed', 'Remote byte verification'],
-    'Create and push the Test manifest pinned to the immutable artifact commit ' + artifactCommit + '.');
+    'Create and push the Test manifest pinned to source commit ' + manifestSourceCommit +
+      ', which contains immutable artifact commit ' + artifactEntry.sha + '.');
 }
 
 async function resumeManifestAfterArtifactCommit() {

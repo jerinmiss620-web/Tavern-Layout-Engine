@@ -107,7 +107,8 @@ function assertProjectBranch() {
   const mainRef = gitTry('rev-parse', '--verify', 'refs/remotes/origin/main');
   assert.ok(mainRef, 'origin/main is unavailable. Run git fetch origin main before saving a checkpoint.');
   git('merge-base', '--is-ancestor', 'origin/main', 'HEAD');
-  const baseCommit = git('merge-base', 'origin/main', 'HEAD');
+  const baseCommit = git('rev-parse', '--verify', 'refs/remotes/origin/main^{commit}');
+  assert.match(baseCommit, SHA_RE, 'origin/main must resolve to a full Git commit SHA.');
   return { branch, baseCommit };
 }
 
