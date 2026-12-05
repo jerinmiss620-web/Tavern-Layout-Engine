@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "test-feed-sync-merged",
+  "phase": "test-feed-sync-verified",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -127,8 +127,7 @@
     "Verified Package Updater enable-failure recovery to the previous per-package LKG while remaining disabled, plus rejection of overlapping enable/disable operations; covered by package-updater-orchestration and package-updater-concurrency tests."
   ],
   "pending": [
-    "Verify main-branch regression run 47574438455, including remote Test/Stable manifest checks and update-chain replay.",
-    "Complete real ST/TT acceptance with Test Loader 0.3.8 and Test Core v0.3.381.",
+    "Complete real ST/TT acceptance with Test Loader 0.3.8 and Test Core v0.3.381, including initial install/update, Test Runtime feed selection and independent package startup.",
     "Do not promote Stable or modify Permanent Bootstrap 1.0.6 until explicit host acceptance."
   ],
   "guardrails": [
@@ -141,7 +140,7 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "The dual-feed main synchronization fix is merged. Its automatic main-push workflow #47574438459 passed and the compatibility branch still serves Test Core v0.3.381 plus all 10 Runtime packages. Verify main regression #47574438455, then perform real ST/TT acceptance.",
+  "next_step": "All CI, remote Test feed verification and automatic main-to-compat dual-feed synchronization passed. The only remaining gate is real ST/TT host acceptance of Test Loader 0.3.8 and Test Core v0.3.381.",
   "latest_verified_commit": "b928a42c246340174cee9e5a63ce70b046bec6c8",
   "current_rebuild_candidates": {
     "core": "0.3.381",
@@ -411,6 +410,25 @@
       "compatibility_branch_head": "5976c0ec232283c4a66ceb9d107742082ce9503d",
       "preserved_test_core": "0.3.381",
       "preserved_runtime_packages": 10
+    },
+    "main_regression_after_dual_feed_sync": {
+      "workflow_run": 47574438455,
+      "commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+      "status": "success",
+      "full_npm_test": "PASS",
+      "test_channel_remote": "PASS",
+      "published_manifests": "PASS",
+      "stable_api_v2": "PASS",
+      "remote_update_chain_replay": "PASS"
+    },
+    "main_push_dual_feed_sync": {
+      "workflow_run": 47574438459,
+      "commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+      "status": "success",
+      "compatibility_branch_head": "5976c0ec232283c4a66ceb9d107742082ce9503d",
+      "test_core": "0.3.381",
+      "runtime_packages": 10,
+      "dual_feed_integration_test": "PASS"
     }
   },
   "latest_checkpoint_commit": "33267dcaeb373bb984594bbfd32c6c084293e2d5",
@@ -547,7 +565,12 @@
     "workflow_run": 47573542571,
     "runtime_packages": 10,
     "remote_sha256_and_size": "PASS",
-    "main_sync_pr": 124
+    "main_sync_pr": 124,
+    "main_sync_pr_merged": true,
+    "main_push_sync_run": 47574438459,
+    "compatibility_core_version": "0.3.381",
+    "compatibility_runtime_version": "0.3.381",
+    "compatibility_runtime_package_count": 10
   },
   "test_release_baseline": {
     "local_test_core": "0.3.372",
@@ -559,5 +582,16 @@
     "stable_loader": "0.3.9",
     "bootstrap": "1.0.6",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92"
+  },
+  "latest_main_regression_run": 47574438455,
+  "latest_main_regression_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+  "protected_release_state": {
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
+    "stable_core_pointer_unchanged": true,
+    "stable_loader_pointer_unchanged": true,
+    "bootstrap_blob_unchanged": true
   }
 }
