@@ -23,7 +23,13 @@ for (const scope of selected) {
     .map(file => config.tests + '/' + file);
   assert.ok(tests.length, 'No tests found for runtime scope: ' + scope);
   console.log('Running ' + scope + ' scope (' + tests.length + ' test files).');
-  execFileSync(process.execPath, ['--test', ...tests], { stdio: 'inherit' });
+  for (const testFile of tests) {
+    console.log('Running test file: ' + testFile);
+    execFileSync(process.execPath, ['--test', testFile], {
+      stdio: 'inherit',
+      timeout: 45000,
+    });
+  }
   if (!packagesBuilt.has(config.packageId)) {
     execFileSync(process.execPath, ['scripts/build-runtime-package.mjs', '--package', config.packageId], { stdio: 'inherit' });
     packagesBuilt.add(config.packageId);
