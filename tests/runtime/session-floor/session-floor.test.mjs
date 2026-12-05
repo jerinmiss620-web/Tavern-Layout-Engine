@@ -290,8 +290,11 @@ test('automatic quick-hide is opt-in, waits for MESSAGE_RECEIVED and preserves t
 
     harness.messages.push(makeMessage(0), makeMessage(1, { is_user: false, name: 'Assistant' }), makeMessage(2, { is_user: false, name: 'Assistant' }));
     harness.syncChatDOM();
-    harness.emit('MESSAGE_RECEIVED', 2);
+    harness.emit('MESSAGE_RECEIVED', 0);
+    await new Promise(resolve => setTimeout(resolve, 50));
+    assert.equal(harness.commands.length, 0, 'a user message must never trigger automatic hiding');
 
+    harness.emit('MESSAGE_RECEIVED', 2);
     assert.equal(await waitFor(() => harness.commands.includes('/hide 0-0') &&
       harness.messages[0].is_system === true && !quickHideButton.hasAttribute('data-busy')), true);
     assert.equal(harness.messages[1].is_system, false);
