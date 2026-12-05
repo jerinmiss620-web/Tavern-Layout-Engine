@@ -20,7 +20,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   const downloadedFiles = [];
   const revokedUrls = [];
   let backgroundNames = ['sky.jpg', 'active.jpg'];
-  let chatNames = ['main', 'old'];
+  let chatNames = ['main', 'old', 'older'];
   const themes = win.document.getElementById('themes');
   let activeTheme = 'Default';
   const accountValues = new Map();
@@ -277,18 +277,23 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const currentRow = [...panel.querySelectorAll('.tle-v3-chat-row')]
       .find(row => row.textContent.includes('main'));
     const oldRow = [...panel.querySelectorAll('.tle-v3-chat-row')]
-      .find(row => row.textContent.includes('old'));
+      .find(row => row.querySelector('.tle-v3-resource-name')?.textContent === 'old');
+    const olderRow = [...panel.querySelectorAll('.tle-v3-chat-row')]
+      .find(row => row.querySelector('.tle-v3-resource-name')?.textContent === 'older');
     assert.ok(currentRow);
     assert.ok(oldRow);
+    assert.ok(olderRow);
     assert.equal(currentRow.querySelector('input').disabled, true);
-    const oldCheckbox = oldRow.querySelector('input');
-    oldCheckbox.checked = true;
-    oldCheckbox.dispatchEvent(new win.Event('change', { bubbles: true }));
+    for (const row of [oldRow, olderRow]) {
+      const checkbox = row.querySelector('input');
+      checkbox.checked = true;
+      checkbox.dispatchEvent(new win.Event('change', { bubbles: true }));
+    }
     panel.querySelector('[data-action="delete"]').click();
     for (let i = 0; i < 20 && !panel.querySelector('[data-role="status"]').textContent.includes('删除完成'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
-    assert.deepEqual(deletedChats, ['old']);
+    assert.deepEqual(deletedChats, ['old', 'older']);
     assert.deepEqual(chatNames, ['main']);
     assert.equal(panel.querySelectorAll('.tle-v3-chat-row').length, 1,
       'The chat list must refresh after a successful chat-file deletion.');
