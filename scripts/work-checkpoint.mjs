@@ -8,6 +8,7 @@ import { execFileSync } from 'node:child_process';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const CHECKPOINT_PATH = 'development/WORK-STATE.json';
+export const REBUILD_CHECKPOINT_PATH = 'development/REBUILD-STATE.json';
 export const REPOSITORY = 'jerinmiss620-web/Tavern-Layout-Engine';
 const SHA_RE = /^[a-f0-9]{40}$/i;
 
@@ -129,6 +130,36 @@ function writeCheckpoint(checkpoint) {
   writeFileSync(path, JSON.stringify(checkpoint, null, 2) + '\n', 'utf8');
 }
 
+function writeRebuildCheckpointMirror(checkpoint) {
+  const path = join(ROOT, REBUILD_CHECKPOINT_PATH);
+  if (!existsSync(path)) return false;
+  const state = JSON.parse(readFileSync(path, 'utf8'));
+  assert.ok(state && typeof state === 'object' && !Array.isArray(state),
+    'REBUILD-STATE.json must contain a JSON object.');
+  state.branch = checkpoint.branch;
+  state.base_commit = checkpoint.base_commit;
+  state.updated_at = checkpoint.updated_at;
+  state.latest_checkpoint = { ...checkpoint };
+  writeFileSync(path, JSON.stringify(state, null, 2) + '\n', 'utf8');
+  return true;
+}
+
+function validateRebuildCheckpointMirror(checkpoint) {
+  const path = join(ROOT, REBUILD_CHECKPOINT_PATH);
+  if (!existsSync(path)) return true;
+  const state = JSON.parse(readFileSync(path, 'utf8'));
+  const mirror = state?.latest_checkpoint;
+  assert.ok(mirror && typeof mirror === 'object',
+    'REBUILD-STATE.json is missing its latest_checkpoint mirror. Save a new checkpoint before resuming.');
+  for (const key of ['task_id', 'branch', 'base_commit', 'recorded_at_commit', 'phase', 'status', 'next_step']) {
+    assert.equal(mirror[key], checkpoint[key],
+      'WORK-STATE.json and REBUILD-STATE.json disagree on ' + key + '. Refusing to resume from split progress.');
+  }
+  assert.equal(state.branch, checkpoint.branch,
+    'REBUILD-STATE.json branch does not match WORK-STATE.json. Refusing to resume from split progress.');
+  return true;
+}
+
 function parseOptions(argv) {
   const options = {};
   for (let index = 0; index < argv.length; index++) {
@@ -203,7 +234,8 @@ function save(options) {
     guardrails: options.guardrails,
   });
   writeCheckpoint(checkpoint);
-  git('add', CHECKPOINT_PATH);
+  const rebuildMirrorWritten = writeRebuildCheckpointMirror(checkpoint);
+  git('add', CHECKPOINT_PATH, ...(rebuildMirrorWritten ? [REBUILD_CHECKPOINT_PATH] : []));
   const message = 'chore(checkpoint): ' + checkpoint.task_id + ' · ' + checkpoint.phase;
   git('commit', '-m', message);
   const checkpointCommit = git('rev-parse', 'HEAD');
@@ -223,6 +255,7 @@ function save(options) {
 function resume() {
   assertCleanTree();
   const checkpoint = readCheckpoint();
+  validateRebuildCheckpointMirror(checkpoint);
   const { branch } = assertProjectBranch();
   const head = git('rev-parse', 'HEAD');
   assertResumeCompatible(checkpoint, { branch, head }, (ancestor, descendant) => {
@@ -244,6 +277,7 @@ function resume() {
 function pushCheckpoint() {
   assertCleanTree();
   const checkpoint = readCheckpoint();
+  validateRebuildCheckpointMirror(checkpoint);
   const { branch } = assertProjectBranch();
   assert.equal(branch, checkpoint.branch,
     'Current branch differs from the saved checkpoint. Refusing to push another branch.');
@@ -252,7 +286,9 @@ function pushCheckpoint() {
 }
 
 function show() {
-  process.stdout.write(JSON.stringify(readCheckpoint(), null, 2) + '\n');
+  const checkpoint = readCheckpoint();
+  validateRebuildCheckpointMirror(checkpoint);
+  process.stdout.write(JSON.stringify(checkpoint, null, 2) + '\n');
 }
 
 function help() {
@@ -265,7 +301,7 @@ function help() {
     '  npm run checkpoint -- show',
     '  npm run checkpoint -- push',
     '',
-    'Save requires a clean feature branch based on origin/main. It commits only development/WORK-STATE.json and pushes immediately.',
+    'Save requires a clean feature branch based on origin/main. It commits development/WORK-STATE.json and, when present, a synchronized latest_checkpoint mirror in development/REBUILD-STATE.json.',
     'Resume verifies branch identity and Git ancestry before reporting the exact next step.',
   ].join('\n') + '\n');
 }
