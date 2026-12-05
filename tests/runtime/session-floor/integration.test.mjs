@@ -121,14 +121,16 @@ async function boundedCleanup(core, mounted, dom) {
 
 test('Session Floor mounts as an independent page and preserves jump, hide, restore and quick-hide actions', { timeout: 15000 }, async t => {
   const { dom, win, hostAdapter } = makeHost();
+  process.stderr.write('[floor-integration] first: host created\\n');
   const core = createTLECoreRuntime({
     hostWindow: win, hostDocument: win.document, hostAdapter, version: '0.3.377',
   });
   let activePage = 'session.floor';
   let mounted = null;
-  t.after(async () => { await boundedCleanup(core, mounted, dom); });
+  t.after(async () => { process.stderr.write('[floor-integration] first: cleanup start\\n'); await boundedCleanup(core, mounted, dom); process.stderr.write('[floor-integration] first: cleanup done\\n'); });
   core.register(sessionFloorDefinition);
   const start = await core.startAll();
+  process.stderr.write('[floor-integration] first: core started\\n');
   assert.equal(start.every(item => item.status === 'fulfilled'), true);
   mounted = core.sessionPages.mountUI(win.document.getElementById('session-panel'), {
     getActivePage: () => activePage,
@@ -138,11 +140,13 @@ test('Session Floor mounts as an independent page and preserves jump, hide, rest
   assert.ok(page);
   assert.equal(page.hidden, false);
   await tick(win, 50);
+  process.stderr.write('[floor-integration] first: initial tick\\n');
 
   const jumpInput = page.querySelector('[data-chat-action-input="jump"]');
   jumpInput.value = '0';
   page.querySelector('[data-chat-action-submit="jump"]').click();
   await tick(win);
+  process.stderr.write('[floor-integration] first: jump tick\\n');
   assert.equal(hostAdapter.lastJump, 0, 'the first Tavern message is mesid 0');
 
   const startInput = page.querySelector('[data-chat-action-input="range-start"]');
@@ -151,11 +155,13 @@ test('Session Floor mounts as an independent page and preserves jump, hide, rest
   endInput.value = '3';
   page.querySelector('[data-chat-action-submit="hide"]').click();
   await tick(win, 50);
+  process.stderr.write('[floor-integration] first: hide tick\\n');
   assert.equal(hostAdapter.snapshot.chat[2].is_system, true);
   assert.equal(hostAdapter.snapshot.chat[3].is_system, true);
 
   page.querySelector('[data-chat-action-submit="unhide"]').click();
   await tick(win, 50);
+  process.stderr.write('[floor-integration] first: unhide tick\\n');
   assert.equal(hostAdapter.snapshot.chat[2].is_system, false);
   assert.equal(hostAdapter.snapshot.chat[3].is_system, false);
 
@@ -165,24 +171,28 @@ test('Session Floor mounts as an independent page and preserves jump, hide, rest
   await tick(win);
   page.querySelector('[data-quick-hide-submit]').click();
   await tick(win, 80);
+  process.stderr.write('[floor-integration] first: quick-hide tick\\n');
   assert.equal(hostAdapter.commands.includes('/hide 0-6'), true);
   assert.equal(hostAdapter.snapshot.chat.slice(0, 7).every(message => message.is_system), true);
   assert.equal(hostAdapter.snapshot.chat.slice(7).some(message => message.is_system), false);
 
   await core.stop('session.floor');
+  process.stderr.write('[floor-integration] first: core stopped\\n');
   assert.equal(win.document.querySelector('[data-chat-tools-page="session.floor"]'), null);
   mounted.destroy();
 });
 
 test('auto-hide subscribes only while enabled, applies after AI receive, and unsubscribes on module stop', { timeout: 15000 }, async t => {
   const { dom, win, hostAdapter } = makeHost();
+  process.stderr.write('[floor-integration] second: host created\\n');
   const core = createTLECoreRuntime({
     hostWindow: win, hostDocument: win.document, hostAdapter, version: '0.3.377',
   });
   let mounted = null;
-  t.after(async () => { await boundedCleanup(core, mounted, dom); });
+  t.after(async () => { process.stderr.write('[floor-integration] second: cleanup start\\n'); await boundedCleanup(core, mounted, dom); process.stderr.write('[floor-integration] second: cleanup done\\n'); });
   core.register(sessionFloorDefinition);
   await core.startAll();
+  process.stderr.write('[floor-integration] second: core started\\n');
   assert.equal(hostAdapter.listenerCount('MESSAGE_DELETED'), 1, 'deletion reconciliation stays active independently of auto-hide');
   let activePage = 'session.floor';
   mounted = core.sessionPages.mountUI(win.document.getElementById('session-panel'), {
@@ -197,6 +207,7 @@ test('auto-hide subscribes only while enabled, applies after AI receive, and uns
   auto.checked = true;
   auto.dispatchEvent(new win.Event('change', { bubbles: true }));
   await tick(win, 100);
+  process.stderr.write('[floor-integration] second: initial auto-hide tick\\n');
   assert.equal(hostAdapter.commands.includes('/hide 0-6'), true);
 
   const next = hostAdapter.snapshot.chat.concat([{
@@ -206,6 +217,7 @@ test('auto-hide subscribes only while enabled, applies after AI receive, and uns
   hostAdapter.setSnapshot({ ...hostAdapter.snapshot, chat: next, lastMessageId: 10 });
   hostAdapter.emit('MESSAGE_RECEIVED', 10);
   await tick(win, 120);
+  process.stderr.write('[floor-integration] second: AI receive tick\\n');
   assert.equal(hostAdapter.commands.includes('/hide 0-7'), true);
   assert.equal(hostAdapter.snapshot.chat.slice(8).every(message => !message.is_system), true);
 
@@ -213,11 +225,13 @@ test('auto-hide subscribes only while enabled, applies after AI receive, and uns
   hostAdapter.setSnapshot(afterDelete);
   hostAdapter.emit('MESSAGE_DELETED');
   await tick(win, 120);
+  process.stderr.write('[floor-integration] second: deletion tick\\n');
   const protectionAlert = page.querySelector('[data-tle-hidden-protection-alert]');
   assert.equal(protectionAlert.hidden, false, 'native deletion should reconcile the guard even when its records become unmatchable');
   assert.match(protectionAlert.textContent, /旧记录无法可靠定位/);
 
   await core.stop('session.floor');
+  process.stderr.write('[floor-integration] second: core stopped\\n');
   assert.equal(hostAdapter.listenerCount('MESSAGE_RECEIVED'), 0);
   assert.equal(hostAdapter.listenerCount('MESSAGE_DELETED'), 0);
   mounted.destroy();
