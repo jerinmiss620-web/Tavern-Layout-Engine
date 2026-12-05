@@ -1,5 +1,3 @@
-const HIDDEN_FLOOR_GUARD_DB = 'TLEHiddenFloorGuard';
-const HIDDEN_FLOOR_GUARD_STORE = 'chats';
 const PAGE_ID = 'session.floor';
 const STYLE_ID = 'tle-session-floor-style';
 const QUICK_HIDE_AUTO_STORAGE_KEY = 'tle.sessionFloor.autoQuickHide.v1';
@@ -357,8 +355,6 @@ export function createSessionFloorModule(context) {
   }
 
   const guardState = {
-    db: null,
-    dbPromise: null,
     observer: null,
     observedChat: null,
     frame: 0,
@@ -367,13 +363,11 @@ export function createSessionFloorModule(context) {
     busy: false,
     quickHideBusy: false,
     autoHideEventSource: null,
-    autoHideEventListeners: [],
     suppress: false,
     status: 'idle',
     error: '',
     pending: null,
     records: [],
-    lastVerifiedAt: 0,
     currentChatKey: '',
     lastNoticeKey: '',
     started: false,
@@ -526,7 +520,6 @@ export function createSessionFloorModule(context) {
   function unbindAutoQuickHideEvents() {
     try { guardState.autoHideEventSource?.(); } catch {}
     guardState.autoHideEventSource = null;
-    guardState.autoHideEventListeners = [];
     lastAutoHideMessageId = -1;
     pendingAutoQuickHideChatKey = null;
   }
