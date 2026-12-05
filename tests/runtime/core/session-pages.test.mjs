@@ -78,6 +78,7 @@ test('Session Page UI mounts module pages, keeps order, falls back and cleans up
       active = id;
       ui?.setActive(id);
     },
+    onSelect: id => { active = id; },
   });
 
   const controller = new AbortController();
@@ -106,9 +107,15 @@ test('Session Page UI mounts module pages, keeps order, falls back and cleans up
   active = 'session.floor';
   assert.equal(ui.setActive(active), true);
   assert.equal(activateCount, 1, 'onActivate must run exactly once when the module page becomes active');
+  nav.querySelector('[data-chat-tools-tab="recent"]').click();
+  assert.equal(active, 'recent', 'clicking a page tab must update the controlled active-page state');
+  assert.equal(deactivateCount, 1, 'tab navigation must deactivate the previous page exactly once');
+  nav.querySelector('[data-chat-tools-tab="session.floor"]').click();
+  assert.equal(active, 'session.floor');
+  assert.equal(activateCount, 2, 'returning to a page must activate it exactly once');
   view.setVisible('session.floor', false);
   assert.equal(active, 'tools');
-  assert.equal(deactivateCount, 1, 'onDeactivate must run exactly once when the active page is hidden');
+  assert.equal(deactivateCount, 2, 'onDeactivate must run exactly once when the active page is hidden');
   assert.equal(nav.querySelector('[data-chat-tools-tab="session.floor"]').hidden, true);
   controller.abort();
   assert.equal(cleanupCount, 1);
