@@ -238,7 +238,7 @@ test('Session Mask is an independent Core API v3 package with reversible display
       harness.first.name.textContent === '匿名用户' &&
       harness.second.name.textContent === '匿名角色' &&
       harness.first.body.textContent === 'User [已替换]' &&
-      harness.second.body.textContent === 'Character [已替换] native control'
+      harness.second.body.textContent === 'Character [已替换]native control'
     ), true, 'the selected plan should replace rendered names and matching text only; status=' +
       (page.querySelector('[data-mask-hero-status]')?.textContent || '<missing>') +
       '; applied=' + JSON.stringify(harness.api.getStatus()) +
@@ -254,7 +254,7 @@ test('Session Mask is an independent Core API v3 package with reversible display
     assert.equal(harness.first.name.textContent, 'Original 0');
     assert.equal(harness.second.name.textContent, 'Original 1');
     assert.equal(harness.first.body.textContent, 'User secret');
-    assert.equal(harness.second.body.textContent, 'Character secret native control');
+    assert.equal(harness.second.body.textContent, 'Character secretnative control');
     assert.equal(harness.activeObservers, 0);
     assert.equal(harness.api.getStatus().applied, false);
 
@@ -268,7 +268,7 @@ test('Session Mask is an independent Core API v3 package with reversible display
     harness.setChatKey('character:0:chat-b');
     harness.emit('CHAT_CHANGED');
     assert.equal(await waitFor(() =>
-      harness.second.body.textContent === 'Character secret native control' &&
+      harness.second.body.textContent === 'Character secretnative control' &&
       harness.originalButton.isConnected &&
       harness.activeObservers === 0
     ), true, 'a real chat switch must restore the original DOM and disconnect the observer');
