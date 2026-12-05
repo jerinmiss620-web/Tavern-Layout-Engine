@@ -4,7 +4,7 @@
 **Active branch:** `rebuild/tle-runtime-20261206`  
 **Current main:** `6aa932fb734e074b5b45e7648f2c19315a38a7e1`  
 **Original rebuild baseline:** `86bb2e7eb44c7ca47a993ff76bd72853dce159fa`  
-**Current Test Core:** `0.3.381`  
+**Current Test Core:** `0.3.382` · Test feed published and remote-verified; ST/TT acceptance pending  
 **Stable Core / Loader:** `0.3.369` / `0.3.9`  
 **Permanent Bootstrap:** `1.0.6` (immutable)
 
@@ -16,12 +16,12 @@ This document is the human-readable execution plan. The machine-readable continu
 |---|---|---|
 | Permanent Bootstrap 1.0.6 remains unchanged | PASS | The pinned JS and installer blobs remain the original values. Stable release pointers are unchanged. |
 | Core API v3 and ten feature-package sources exist | SOURCE/CI PASS | Ten immutable package artifacts and focused tests exist. The last recorded full runtime sweep passed 169 tests across 14 scopes. |
-| The actual Test Core starts Core API v3 and consumes the Runtime package feed | FAIL | Test Core 0.3.381 still starts the legacy Module Kernel / Module Loader API v2. It does not instantiate `runtime/core/index.js` plus `runtime/core/package-updater.js`, and it does not consume `channels/test-runtime-packages.json`. The ten packages are staged artifacts, not active runtime modules. |
+| The actual Test Core starts Core API v3 and consumes the Runtime package feed | FAIL | Test Core 0.3.382 still starts the legacy Module Kernel / Module Loader API v2. It does not instantiate `runtime/core/index.js` plus `runtime/core/package-updater.js`, and it does not consume `channels/test-runtime-packages.json`. The ten packages are published/staged artifacts, not active runtime modules. |
 | User-visible feature parity | PARTIAL | Source ports and isolated tests exist for the listed feature packages. Full parity is not proven until the v3 Core actually starts them and the same candidate passes ST and TT host acceptance. |
 | Persistent-data inventory | STATIC AUDIT PASS; MIGRATION NOT RUN | Storage keys, IndexedDB, accountStorage and TT ABI v2 stores are inventoried. No production data migration has been executed. |
 | Interruption recovery | BRANCH ALIGNMENT + ATOMIC MIRROR CI PASS; real local resume still unverified | The active branch is now `rebuild/tle-runtime-20261206`, and both state files point to it. `work-checkpoint.mjs` now writes the work record and a full `latest_checkpoint` mirror into `REBUILD-STATE.json` in the same commit; resume/show/push reject split records. The integration test passed in run 47582132197. A real local checkout resume has not yet been executed. |
-| Test update chain | PARTIAL | Remote manifests, immutable bytes and update-chain simulation passed CI. The Core status UI now parses the Test Loader 0.3.8 startup result and retains its exact status message; parser tests and full regression passed in run 47582792322. The real TT fetch/execute/install path remains unverified on-device. |
-| Theme deletion without Tavern reload | SOURCE FIXED; RELEASE PENDING | The development Core no longer schedules `location.reload()`; it refreshes the resource catalog in place. The source regression guard and full regression CI passed. The immutable Test Core 0.3.381 artifact still contains the old 900 ms reload, so existing clients are not fixed yet. |
+| Test update chain | REMOTE RELEASE PASS; REAL HOST ACCEPTANCE PENDING | Test Core 0.3.382 and the ten-package Test Runtime feed are published to the Test Loader 0.3.8 compatibility feed. Full release CI verified remote SHA-256, UTF-8 byte length and Loader compatibility. The Core status UI correction is included. Actual TT and ST device fetch/execute/install still need one same-candidate acceptance. |
+| Theme deletion without Tavern reload | TEST ARTIFACT REMOTE-VERIFIED; HOST ACCEPTANCE PENDING | Test Core 0.3.382 is published and remotely verified. Its immutable artifact has no `reloadAfterThemeDelete` flag or delayed `location.reload()` in the delete flow; the resource catalog refreshes in place. Existing clients must update to 0.3.382, then the same candidate must pass real ST and TT operation checks. |
 | Real ST and TT acceptance | NOT DONE | No same-candidate acceptance record exists for both hosts. |
 | Stable promotion | BLOCKED | No rebuild candidate may be promoted to Stable before feature parity and explicit ST/TT acceptance. |
 
@@ -34,23 +34,24 @@ Do not make the user wait for the entire Core v3 migration to receive this isola
 Current facts:
 
 - Authoritative development source: `development/organizer/TLE.js`.
+- Test Core 0.3.382 is published to the Test Loader 0.3.8 compatibility feed. Immutable artifact commit: `37e0dccc99cffe87af08895e0453676bc3d9fc3e`; SHA-256: `3123c1fc7bf8ac13945fff27aebd30a102ecfbe6da780f94255d99fb59792606`; UTF-8 size: `1,023,796` bytes.
 - The theme-delete path now revalidates selected resources, calls the native delete API, re-reads the catalog and updates the Organizer list in place.
 - The old `reloadAfterThemeDelete` flag and delayed `HOST_WIN.location.reload()` call are absent from that development path.
 - `tests/tle-organizer.test.mjs` rejects any reload in the actual resource-deletion flow.
 - Focused source/test CI passed in runs 47578698100 and 47578701641; full regression and remote verification passed in run 47578877881. The latest branch regression run 47580252049 also passed.
 - Immutable Test Core 0.3.381 is still the old artifact and still contains the forced reload.
 
-**Next deliverable: Test Core 0.3.382**, containing the already-tested source fix. This is a Test-only hotfix, not Stable promotion and not a claim that Core v3 is complete.
+**Delivered Test candidate: Core 0.3.382.** The guarded release pipeline completed successfully, including full npm test, local Test channel verification, compatibility-feed synchronization, remote SHA-256/byte-length verification and remote Loader verification. This is a Test-only hotfix, not Stable promotion and not a claim that Core v3 is complete.
 
 Release gate:
-1. Build the Core from the authoritative source at version 0.3.382.
-2. Run the full repository regression suite and Test release guards.
-3. Commit the immutable artifact first; pin the Test manifest to that exact artifact commit, SHA-256 and UTF-8 byte length.
-4. Synchronize the Test Core and Runtime manifests to the existing Test Loader 0.3.8 compatibility feed and verify the remote bytes.
-5. Record one real ST and one real TT acceptance on the same candidate. For theme deletion, verify the resource disappears, the catalog remains current, the active-theme fallback remains valid, and the Tavern page does not reload.
-6. Keep Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 untouched.
+1. Build Core 0.3.382 from the authoritative source. **PASS**.
+2. Run full repository regression and Test release guards. **PASS**.
+3. Pin the immutable artifact commit, SHA-256 and UTF-8 byte length. **PASS**.
+4. Synchronize both Test feeds and verify remote bytes and Loader compatibility. **PASS**.
+5. Record one real ST and one real TT acceptance on the same candidate. **PENDING**. Verify resource disappearance, in-place catalog refresh, active-theme fallback and no Tavern page reload.
+6. Keep Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 untouched. **PASS**; the pinned Stable manifests and Bootstrap JS/installer blobs are byte-identical to main.
 
-The hotfix is considered delivered only after steps 1–5. Source-only success is not device delivery.
+The hotfix is remotely published, but host delivery is not considered complete until step 5 passes.
 
 ## 3. Correct the update-status contract
 
@@ -142,4 +143,4 @@ After every meaningful source/test unit:
 
 For an interrupted Test release, use `npm run release:test -- resume`. The release pipeline must resume from an already committed immutable artifact rather than rebuilding or creating a duplicate version.
 
-**Current single next step:** publish Test Core 0.3.382 from the fixed authoritative Organizer/Core source, verify the remote Test artifact and feed, then arrange one same-candidate ST/TT acceptance. The candidate now includes both the no-reload theme deletion fix and the Test Loader startup-status correction. Core v3 cutover remains a separate blocked milestone; it must not be hidden inside this hotfix.
+**Current single next step:** update ST and TT to the same remotely verified Test Core 0.3.382 candidate, then verify the remote-version display and delete a UI theme in each host without a Tavern page reload. Record the exact Core version and result for both. After that acceptance, continue the separate Core v3 cutover; it remains blocked and is not being represented as complete.
