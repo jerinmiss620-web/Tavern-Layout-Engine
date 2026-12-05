@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync, readFileSync as read } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { JSDOM } from 'jsdom';
 import { fileURLToPath } from 'node:url';
 import {
   buildRuntimeArtifacts,
@@ -32,21 +33,32 @@ test('all independent feature packages build as versioned isolated IIFE artifact
     const packages = selectManagedPackages(runtimeManifest);
     const byId = new Map(artifacts.map(item => [item.id, item]));
     assert.equal(byId.size, packages.length);
-
-    for (const item of packages) {
-      const artifact = byId.get(item.id);
-      assert.ok(artifact, 'Missing artifact for ' + item.id);
-      assert.equal(artifact.path,
-        'runtime/packages/' + item.id + '/v' + item.version + '/' + item.id + '.js');
-      assert.ok(artifact.size_bytes > 0);
-      assert.match(artifact.sha256, /^[a-f0-9]{64}$/);
-      assert.ok(artifact.source.includes(item.globalName),
-        'IIFE bundle must expose its exact package global: ' + item.id);
-      assert.equal(
-        read(path.join(outputRoot, artifact.path), 'utf8'),
-        artifact.source,
-        'Written artifact bytes must match the hashed build output: ' + item.id,
-      );
+    const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+      url: 'https://runtime-package-artifacts.test/',
+      runScripts: 'outside-only',
+    });
+    try {
+      for (const item of packages) {
+        const artifact = byId.get(item.id);
+        assert.ok(artifact, 'Missing artifact for ' + item.id);
+        assert.equal(artifact.path,
+          'runtime/packages/' + item.id + '/v' + item.version + '/' + item.id + '.js');
+        assert.ok(artifact.size_bytes > 0);
+        assert.match(artifact.sha256, /^[a-f0-9]{64}$/);
+        assert.equal(
+          read(path.join(outputRoot, artifact.path), 'utf8'),
+          artifact.source,
+          'Written artifact bytes must match the hashed build output: ' + item.id,
+        );
+        dom.window.eval(artifact.source);
+        let exported = dom.window;
+        for (const segment of item.globalName.split('.')) exported = exported?.[segment];
+        assert.equal(exported?.definition?.id, item.id,
+          'IIFE bundle must expose the correct package definition: ' + item.id);
+        assert.equal(exported?.definition?.version, item.version);
+      }
+    } finally {
+      dom.window.close();
     }
 
     const manifest = createTestPackageManifest(runtimeManifest, artifacts, ARTIFACT_COMMIT);
