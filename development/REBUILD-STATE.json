@@ -315,7 +315,7 @@
       "bootstrap": "1.0.6"
     }
   },
-  "latest_checkpoint_commit": "pending-checkpoint-commit",
+  "latest_checkpoint_commit": "eb7288315253d15a0a4a291f733d9ce724c4e97d",
   "latest_verified_run": 47560324509,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
