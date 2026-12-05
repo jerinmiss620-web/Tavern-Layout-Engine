@@ -182,9 +182,11 @@ test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature
   try {
     win.eval(bootstrapSource);
     assert.equal(await waitFor(() => {
+      const bootstrap = win.__TLE_REMOTE_BOOTSTRAP_V1__;
       const loader = win.__TLE_REMOTE_LOADER_STABLE_V1__;
       const core = win.__TAVERN_LAYOUT_ENGINE_V02__;
-      return loader?.version === LOADER_VERSION &&
+      return bootstrap?.getInfo?.().hasCachedLoader === true &&
+        loader?.version === LOADER_VERSION &&
         loader.diagnostics?.activeVersion === CORE_VERSION &&
         core?.version === CORE_VERSION &&
         core.state?.destroyed === false &&
