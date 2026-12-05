@@ -80,6 +80,56 @@ test('Host Service applies the same narrow facade to TT ABI v2 without exposing 
   dom.window.close();
 });
 
+test('Session Companion receives only its allowlisted legacy storage, runtime flag and read-only Tavern context', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
+  let saves = 0;
+  const presetManager = { getSelectedPresetName: () => 'Preset A', privateState: 'must not escape' };
+  const context = {
+    getRequestHeaders: () => ({ 'X-CSRF-Token': 'test' }),
+    groupId: null,
+    characterId: 0,
+    characters: [{ avatar: 'role.png', name: 'Test Role' }],
+    chatCompletionSettings: { preset_settings_openai: 'Preset A' },
+    eventSource: { privateListeners: new Map() },
+    eventTypes: { SETTINGS_UPDATED: 'settings-updated' },
+    getPresetManager: name => name === 'openai' ? presetManager : null,
+    saveSettingsDebounced: async () => { saves++; return true; },
+  };
+  dom.window.SillyTavern = { getContext: () => context };
+  dom.window.fetch = async () => ({ ok: true });
+  dom.window.localStorage.setItem('tle.companion.v1', JSON.stringify({ schema: 1, plans: [] }));
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  const view = createHostService(adapter).createModuleView({
+    id: 'session.companion',
+    signal: new dom.window.AbortController().signal,
+  });
+
+  assert.equal(view.getLegacyStorageItem('tle.companion.v1'), JSON.stringify({ schema: 1, plans: [] }));
+  assert.throws(() => view.getLegacyStorageItem('unrelated.user.key'), /无权读取/);
+  assert.throws(() => view.setLegacyStorageItem('unrelated.user.key', 'x'), /无权写入/);
+  assert.equal(view.getRuntimeFlag('__TLE_COMPANION_PAGE_STARTUP_V1__'), null);
+  view.setRuntimeFlag('__TLE_COMPANION_PAGE_STARTUP_V1__', true);
+  assert.equal(view.getRuntimeFlag('__TLE_COMPANION_PAGE_STARTUP_V1__'), true);
+
+  const safeContext = view.getTavernContext();
+  assert.equal(safeContext.groupId, null);
+  assert.equal(safeContext.characters[0].avatar, 'role.png');
+  assert.equal(safeContext.getPresetManager('openai').getSelectedPresetName(), 'Preset A');
+  assert.equal(safeContext.getPresetManager('openai').privateState, undefined);
+  assert.equal(safeContext.getPresetManager('openai').saveServiceSettings, undefined);
+  assert.equal(safeContext.eventSource, undefined);
+  await safeContext.saveSettingsDebounced();
+  assert.equal(saves, 1);
+
+  assert.equal(typeof view.hostWindow.Event, 'function');
+  assert.equal(typeof view.hostWindow.setTimeout, 'function');
+  assert.equal(typeof view.hostWindow.clearTimeout, 'function');
+  assert.equal(typeof view.hostWindow.addEventListener, 'function');
+  assert.equal(view.hostWindow.SillyTavern, undefined);
+  assert.equal(view.hostWindow.localStorage, undefined);
+  dom.window.close();
+});
+
 test('Core Host Service requires an explicit package permission and revokes the facade on stop', async () => {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
   const state = makeContext();
