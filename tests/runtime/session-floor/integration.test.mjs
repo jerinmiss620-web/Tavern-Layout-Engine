@@ -134,6 +134,7 @@ test('Session Floor mounts as an independent page and preserves jump, hide, rest
   });
   let activePage = 'session.floor';
   let mounted = null;
+  t.after(async () => { await boundedCleanup(core, mounted, dom); });
   core.register(sessionFloorDefinition);
   const start = await core.startAll();
   assert.equal(start.every(item => item.status === 'fulfilled'), true);
