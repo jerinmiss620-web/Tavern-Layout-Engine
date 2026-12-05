@@ -148,3 +148,38 @@ test('Organizer content runtime remains unavailable to other modules and TT clie
   assert.throws(() => other.getOrganizerContentConfigStore(), /无权访问/);
   dom.window.close();
 });
+
+
+test('ST batch client uses only the registered local plugin route and propagates module cancellation', async () => {
+  const controller = new AbortController();
+  const requests = [];
+  const host = {
+    kind: 'st',
+    async fetch(path, init = {}) {
+      requests.push({ path, init });
+      return {
+        ok: true,
+        status: 200,
+        async json() { return { resources: [], owners: [], scopes: {}, host: 'st' }; },
+      };
+    },
+  };
+  const bridge = { context: () => ({ getRequestHeaders: () => ({ 'X-CSRF-Token': 'test' }) }) };
+  const client = await createBatchClient(bridge, host, controller.signal);
+  const inventory = await client.call('inventory');
+  assert.equal(inventory.host, 'st');
+  assert.equal(requests.length, 1);
+  assert.equal(requests[0].path, '/api/plugins/global-batch-replace/inventory');
+  assert.equal(requests[0].init.method, 'POST');
+  assert.equal(requests[0].init.signal, controller.signal);
+
+  const missing = await createBatchClient(bridge, {
+    kind: 'st',
+    async fetch(path, init) {
+      requests.push({ path, init });
+      return { ok: false, status: 404, async json() { return {}; } };
+    },
+  }, controller.signal);
+  await assert.rejects(missing.call('inventory'), /请安装 plugins\/global-batch-replace/);
+  controller.abort();
+});
