@@ -416,6 +416,7 @@ export function createOrganizerResourceView(options = {}) {
   let chatFailures = [];
   let selected = new Set();
   let busy = false;
+  let refreshQueued = false;
   let editingGroupId = null;
   let closeHandler = () => {};
 
@@ -641,37 +642,52 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   async function refresh() {
-    if (busy || signal.aborted) return false;
+    if (signal.aborted) return false;
+    if (busy) {
+      refreshQueued = true;
+      return false;
+    }
     busy = true;
+    const requestedCategory = category;
     selected.clear();
     setStatus('正在读取资源目录…');
     render();
     try {
       groups = resourceCatalog.readGroups();
-      if (category === 'themes') {
-        resources = await host.listThemes();
+      if (requestedCategory === 'themes') {
+        const result = await host.listThemes();
+        if (signal.aborted) return false;
+        if (category !== requestedCategory) { refreshQueued = true; return false; }
         const active = host.getActiveTheme();
-        resources = resources.map(item => ({
+        resources = result.map(item => ({
           ...item,
           active: item.value === active,
           statusLabel: item.value === active ? '正在使用' : '',
         }));
         chatFailures = [];
-      } else if (category === 'backgrounds') {
-        resources = await resourceManagement.listBackgrounds({ signal });
+      } else if (requestedCategory === 'backgrounds') {
+        const result = await resourceManagement.listBackgrounds({ signal });
+        if (signal.aborted) return false;
+        if (category !== requestedCategory) { refreshQueued = true; return false; }
+        resources = [...result];
         chatFailures = [];
       } else {
         const result = await resourceManagement.listCharacterChatFiles({ signal });
+        if (signal.aborted) return false;
+        if (category !== requestedCategory) { refreshQueued = true; return false; }
         resources = [...result.entries];
         chatFailures = [...result.failures];
       }
-      if (signal.aborted) return false;
       setStatus(chatFailures.length
         ? '已读取 ' + resources.length + ' 个聊天文件；' + chatFailures.length + ' 个角色读取失败。'
         : '');
       render();
       return true;
     } catch (error) {
+      if (category !== requestedCategory) {
+        refreshQueued = true;
+        return false;
+      }
       if (error?.name !== 'AbortError') setStatus('读取失败：' + (error?.message || error));
       resources = [];
       chatFailures = [];
@@ -679,7 +695,12 @@ export function createOrganizerResourceView(options = {}) {
       return false;
     } finally {
       busy = false;
-      render();
+      if (refreshQueued && !signal.aborted) {
+        refreshQueued = false;
+        void refresh();
+      } else {
+        render();
+      }
     }
   }
 
@@ -830,6 +851,9 @@ export function createOrganizerResourceView(options = {}) {
       characterFilter = 'all';
       searchInput.value = '';
       selected.clear();
+      resources = [];
+      chatFailures = [];
+      render();
       void refresh();
       return;
     }
