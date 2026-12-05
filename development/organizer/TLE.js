@@ -16626,6 +16626,30 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
       instanceKey: '__TAVERN_LAYOUT_ENGINE_V02__',
       lifecycle: { registeredOnHost: HOST_WIN['__TAVERN_LAYOUT_ENGINE_V02__'] === api, hostWindowReferenceValid: api.hostWindow === HOST_WIN, hostDocumentReferenceValid: api.hostDocument === HOST_DOC, destroyMethodAvailable: typeof api.destroy === 'function', destroyed: state.destroyed, active: state.active },
       remoteLoaderTestVersion: diagnosticSafe(() => HOST_WIN.__TLE_REMOTE_LOADER_TEST_V1__?.version || null, null),
+      testLoader: diagnosticSafe(() => {
+        const loader = HOST_WIN.__TLE_REMOTE_LOADER_TEST_V1__ || null;
+        const diagnostics = HOST_WIN.__TLE_REMOTE_LOADER_DIAGNOSTICS__ || null;
+        const lastStatus = diagnostics?.lastStatus || null;
+        return {
+          available: Boolean(loader || diagnostics),
+          version: diagnostics?.version || loader?.version || null,
+          channel: diagnostics?.channel || loader?.channel || null,
+          scriptInjectionAvailable: diagnostics?.scriptInjectionAvailable ?? null,
+          activeVersion: diagnostics?.activeVersion || null,
+          lastLoadMethod: diagnostics?.lastLoadMethod || null,
+          remoteScriptError: String(diagnostics?.remoteScriptError || '').slice(0, 400) || null,
+          cache: diagnostics?.cache ? {
+            lkg: diagnostics.cache.lkg === true,
+            previous: diagnostics.cache.previous === true,
+          } : null,
+          lastStatus: lastStatus ? {
+            message: String(lastStatus.message || '').slice(0, 1000),
+            kind: String(lastStatus.kind || ''),
+            at: String(lastStatus.at || ''),
+          } : null,
+          destroyed: diagnostics?.destroyed === true || loader?.diagnostics?.destroyed === true,
+        };
+      }, { available: false }),
       active: state.active,
       destroyed: state.destroyed,
       navigation: {
