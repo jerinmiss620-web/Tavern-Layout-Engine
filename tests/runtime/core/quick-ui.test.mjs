@@ -22,6 +22,7 @@ function makeHost(dom, extra = {}) {
     getHostKind() { return extra.hostKind || 'web'; },
     fetch: async () => ({ ok: true }),
     getRequestHeaders: () => ({}),
+    subscribe: () => () => {},
     withThemeControl(action) {
       const select = document.getElementById('themes');
       return action(select?.tagName === 'SELECT' && select.isConnected ? select : null);
