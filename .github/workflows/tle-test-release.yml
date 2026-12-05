@@ -1,0 +1,53 @@
+name: TLE guarded Test Core release
+
+on:
+  push:
+    branches:
+      - 'rebuild/**'
+  workflow_dispatch:
+    inputs:
+      action:
+        description: 'Publish a new Test candidate or resume an interrupted release'
+        required: true
+        type: choice
+        options:
+          - publish
+          - resume
+        default: publish
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tle-test-core-release-v0-3-381
+  cancel-in-progress: false
+
+jobs:
+  release-test:
+    if: >-
+      startsWith(github.ref, 'refs/heads/rebuild/') &&
+      (github.event_name == 'workflow_dispatch' ||
+       contains(github.event.head_commit.message, '[release-test]'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Publish or resume the guarded Test-only release
+        env:
+          RELEASE_ACTION: ${{ inputs.action || 'publish' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$RELEASE_ACTION" == "resume" ]]; then
+            npm run release:test -- resume
+          else
+            npm run release:test -- 0.3.381 development/release-notes/test-core-0.3.381.md
+          fi
