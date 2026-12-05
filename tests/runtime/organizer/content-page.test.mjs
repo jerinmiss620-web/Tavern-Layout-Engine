@@ -6,6 +6,7 @@ import { createSillyTavernAdapter, createTauriTavernAdapter } from '../../../run
 import { createHostService } from '../../../runtime/core/host-service.js';
 import { createOrganizerContentPage } from '../../../runtime/features/organizer/content/page.js';
 import { createBatchClient } from '../../../runtime/features/organizer/content/batch-runtime.js';
+import { ttHash } from '../../../runtime/features/organizer/content/batch-tt.js';
 
 function context() {
   const account = new Map();
@@ -191,13 +192,24 @@ test('TT desktop inventory follows the desktop-only runtime paths DTO and recent
   dom.window.SillyTavern = { getContext: () => state };
   const requests = [];
   const settings = { power_user: { personas: {} }, world_names: [] };
+  let groupChatPayload = [{ name: 'User', is_user: true, mes: '原始群聊内容' }];
   dom.window.fetch = async (url, init = {}) => {
     const path = String(url);
-    requests.push({ path, method: init.method || 'GET', signal: init.signal });
+    requests.push({
+      path, method: init.method || 'GET', signal: init.signal,
+      body: init.body ? JSON.parse(init.body) : null,
+    });
+    if (path === '/api/chats/group/get') {
+      return { ok: true, status: 200, async text() { return JSON.stringify(groupChatPayload); } };
+    }
+    if (path === '/api/chats/group/save') {
+      groupChatPayload = JSON.parse(init.body).chat;
+      return { ok: true, status: 200, async text() { return JSON.stringify({ ok: true }); } };
+    }
     const responses = {
       '/api/settings/get': { settings: JSON.stringify(settings), world_names: [] },
       '/api/characters/all': [{ avatar: 'alice.png' }],
-      '/api/groups/all': [],
+      '/api/groups/all': [{ id: 'group-1', name: 'Group', chats: ['session.jsonl'] }],
     };
     return {
       ok: true,
@@ -284,6 +296,31 @@ test('TT desktop inventory follows the desktop-only runtime paths DTO and recent
   assert.equal(chatResource.id, 'tt:chat:alice:session');
   assert.equal(chatResource.characterOwner, 'tt:character:alice.png');
   assert.equal(chatResource.relative, '聊天 · alice/session.jsonl');
+
+  // Group chats are catalogued from the native GroupDto.chats field. Their
+  // resource identity stays distinct even when the filename matches a
+  // character chat, and reads/writes use the native group-chat HTTP routes.
+  const groupChatResource = inventory.resources.find(resource => resource.group === true);
+  assert.deepEqual(groupChatResource, {
+    id: 'tt:group-chat:session',
+    adapter: 'chat',
+    group: true,
+    fileName: 'session',
+    relative: '群聊 · session.jsonl',
+    label: '群聊 · session.jsonl',
+  });
+  assert.notEqual(groupChatResource.id, chatResource.id);
+  const beforeGroupChat = await client.read(groupChatResource);
+  assert.deepEqual(beforeGroupChat, [{ name: 'User', is_user: true, mes: '原始群聊内容' }]);
+  const afterGroupChat = [{ name: 'User', is_user: true, mes: '修改后的群聊内容' }];
+  await client.write(groupChatResource, afterGroupChat, await ttHash(beforeGroupChat));
+  assert.deepEqual(groupChatPayload, afterGroupChat);
+  assert.deepEqual(requests.find(request => request.path === '/api/chats/group/get').body, {
+    id: 'session', allow_not_found: false,
+  });
+  assert.deepEqual(requests.find(request => request.path === '/api/chats/group/save').body, {
+    id: 'session', chat: afterGroupChat, force: false,
+  });
   assert.ok(requests.every(request => request.signal === moduleController.signal));
 
   client.destroy();
