@@ -2589,6 +2589,8 @@ export function createGalleryHomeModule(context) {
         importGalleryHomeHostModule: host.importGalleryHomeHostModule,
         chatContext,
     });
+    const legacyEnabled = host.getLegacyStorageItem('tle.home.recordPreview.enabled');
+    if (legacyEnabled === 'false') instance.setEnabled(false);
     instance.start();
     return () => instance.stop();
 }
