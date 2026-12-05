@@ -197,6 +197,24 @@
         "service:chat-context"
       ],
       "order": 55
+    },
+    {
+      "id": "chat.scroll-bottom",
+      "version": "1.0.0",
+      "root": "runtime/features/chat-scroll-bottom",
+      "entry": "runtime/features/chat-scroll-bottom/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.chatScrollBottom",
+      "dependencies": [],
+      "name": "回底侠",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:chat-context"
+      ],
+      "order": 60
     }
   ]
 }
