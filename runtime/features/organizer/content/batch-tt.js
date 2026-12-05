@@ -28,6 +28,16 @@ function validateValue(value) {
 }
 const rid = (kind, ...parts) => `tt:${kind}:${parts.map(x => encodeURIComponent(x)).join(':')}`;
 const v1Fields = ['description', 'personality', 'scenario', 'first_mes', 'mes_example'];
+function normalizeRecentChatSummary(summary, index) {
+    if (!summary || typeof summary !== 'object' || Array.isArray(summary) ||
+        typeof summary.character_name !== 'string' || typeof summary.file_name !== 'string') {
+        throw Error(`TT 第 ${index + 1} 条角色聊天摘要缺少有效的 character_name/file_name。`);
+    }
+    const characterId = safeName(summary.character_name);
+    const fileName = safeName(summary.file_name.replace(/\.jsonl$/i, ''));
+    return { characterId, fileName };
+}
+
 function personaValue(settings, id) {
     const pu = settings.power_user;
     if (!Object.hasOwn(pu?.personas || {}, id)) throw Error('目标身份已不存在。');
@@ -149,8 +159,8 @@ export class TtBatchService {
             cards.set(stem, resource.id); add(resource);
         }
         for (const name of settings.world_names) { safeName(name); add({ id: rid('world', name), adapter: 'world', name, relative: `世界书 · ${name}` }); }
-        for (const chat of chats) {
-            const characterId = safeName(chat.character_name), fileName = safeName(chat.file_name.replace(/\.jsonl$/i, ''));
+        for (const [index, chat] of chats.entries()) {
+            const { characterId, fileName } = normalizeRecentChatSummary(chat, index);
             add({ id: rid('chat', characterId, fileName), adapter: 'chat', characterId, fileName, ...(cards.has(characterId) ? { characterOwner: cards.get(characterId) } : {}), relative: `聊天 · ${characterId}/${fileName}.jsonl` });
         }
         const groupIds = new Set();
