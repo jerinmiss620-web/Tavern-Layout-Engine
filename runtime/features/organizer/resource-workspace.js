@@ -850,7 +850,7 @@ export function createOrganizerResourceView(options = {}) {
 
   async function deleteSelected() {
     if (busy || signal.aborted) return false;
-    const chosen = visibleResources().filter(item => selected.has(item.key) && !item.disabled && !item.isCurrent);
+    const chosen = resources.filter(item => selected.has(item.key) && !item.disabled && !item.isCurrent);
     if (!chosen.length) return false;
     const title = category === 'themes' ? 'UI 主题' : category === 'backgrounds' ? '背景图片' : '角色聊天文件';
     if (!host.confirm('确定删除选中的 ' + chosen.length + ' 个' + title + '吗？此操作不可撤销。')) return false;
