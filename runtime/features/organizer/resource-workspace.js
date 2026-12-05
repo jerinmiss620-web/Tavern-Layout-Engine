@@ -464,11 +464,11 @@ export function createOrganizerResourceView(options = {}) {
     if (category !== 'chats') return { module, entries: [], filtered: [], selected: new Set() };
     const catalog = (inventory?.resources || []).filter(resource => resource.adapter === 'chat' && !resource.group);
     const resolveEntry = item => {
-      const fileName = String(item.fileName || (item.chatName ? item.chatName + '.jsonl' : '')).replace(/\\.jsonl$/i, '');
+      const fileName = String(item.fileName || (item.chatName ? item.chatName + '.jsonl' : '')).replace(/\.jsonl$/i, '');
       const characterName = String(item.characterName || '');
       const resource = catalog.find(candidate => {
         const candidateName = String(candidate.characterId || candidate.owner || '');
-        const candidateFile = String(candidate.fileName || candidate.relative?.split('/').at(-1) || '').replace(/\\.jsonl$/i, '');
+        const candidateFile = String(candidate.fileName || candidate.relative?.split('/').at(-1) || '').replace(/\.jsonl$/i, '');
         return candidateName === characterName && candidateFile === fileName;
       });
       if (!resource) return null;
