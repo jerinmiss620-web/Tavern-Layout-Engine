@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "chat-fade-focused-verified-awaiting-full-runtime",
+  "phase": "chat-fade-full-runtime-verified",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -99,11 +99,14 @@
     "Exposed only bounded CSS.supports and ResizeObserver capabilities through the Core Host Service facade; no raw localStorage or Tavern globals are exposed.",
     "Retained CSS-only html/body theme background detection, #bg1 wallpaper mirroring, pseudo-element/fixed/background fallback modes, bounded MutationObserver/ResizeObserver updates, resize synchronization and deterministic CSS/RAF/observer cleanup.",
     "Subscribed to Core chat lifecycle only while Fade is enabled and rebinds when #chat is replaced.",
-    "Chat Fade focused CI run 47556302315 passed 2/2 test files and built chat.fade@1.0.0 in isolation (41,954 bytes)."
+    "Chat Fade focused CI run 47556302315 passed 2/2 test files and built chat.fade@1.0.0 in isolation (41,954 bytes).",
+    "Explicit full Runtime CI run 47556519202 passed 138/138 tests across 37 test files and all 13 isolated runtime scopes after the Chat Fade port.",
+    "All 11 runtime packages built in isolation in full Runtime run 47556519202, including chat.fade@1.0.0 (41,954 bytes).",
+    "Permanent Bootstrap 1.0.6 compatibility passed in the full Runtime sweep; Bootstrap JS and installer blobs are unchanged.",
+    "Verified latest.json, modules/stable-v2.json, Permanent Bootstrap 1.0.6 JS and installer JSON are byte-identical to the rebuild base commit; Stable pointers remain unchanged."
   ],
   "pending": [
-    "After the Chat Fade full Runtime run passes, port Scroll Bottom as a separate Core API v3 package and verify it independently.",
-    "Run full Runtime regression after Chat Fade across all 13 scopes, all 37 test files and all 11 isolated package builds; do not start Scroll Bottom before this passes.",
+    "Port Scroll Bottom as the next independent Core API v3 package. Preserve the existing bottom-scroll button, generation status, visibility rules, native chat events and deterministic cleanup; do not combine it with Chat Fade.",
     "Complete migration failure-injection coverage for quota errors, interrupted multi-key writes and IndexedDB read-back; keep all legacy sources intact and do not execute production migrations during acceptance.",
     "Complete remote package manifest/loader orchestration for Core API v3 modules, including per-package LKG, rollback and independent enable/disable.",
     "Add browser-level acceptance coverage for real ST and TT DOM, native theme selection, drawer lifecycle, chat lifecycle and TT mobile constraints.",
@@ -119,8 +122,8 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "Run the full Runtime suite now that Chat Fade focused tests and its isolated build pass. Verify all 13 scopes, 37 test files and 11 package builds before starting Scroll Bottom.",
-  "latest_verified_commit": "1a02f6e68a3c3f5c4aa63fdddf51ae93339411e7",
+  "next_step": "Begin the Scroll Bottom port. Audit development/chat-scroll-bottom/chat-scroll-bottom.js and its existing wrapper/tests, map its host events and preferences to Core API v3, then implement the independent chat.scroll-bottom package with focused lifecycle and ST/TT contract tests.",
+  "latest_verified_commit": "38d72bb19ee0cd854da3e7bf4cefb535bd529240",
   "current_rebuild_candidates": {
     "core": "0.3.380",
     "loader": "1.0.0",
@@ -246,10 +249,33 @@
       "package": "chat.fade@1.0.0",
       "package_bytes": 41954,
       "core": "0.3.380"
+    },
+    "full_runtime_after_chat_fade": {
+      "commit": "38d72bb19ee0cd854da3e7bf4cefb535bd529240",
+      "workflow_run": 47556519202,
+      "scopes": 13,
+      "test_files": 37,
+      "tests_passed": 138,
+      "tests_failed": 0,
+      "package_builds": [
+        "core@0.3.380",
+        "organizer@1.0.0",
+        "loader@1.0.0",
+        "navigation@1.0.0",
+        "information-station@1.0.0",
+        "session.floor@1.0.0",
+        "session.companion@1.0.0",
+        "session.mask@1.0.0",
+        "session.shortcuts@1.0.0",
+        "gallery.home@1.0.0",
+        "chat.fade@1.0.0"
+      ],
+      "bootstrap": "1.0.6",
+      "stable_pointer_unchanged": true
     }
   },
   "latest_checkpoint_commit": "48b88d24063439339c7d31ea06ab4125698e17e9",
-  "latest_verified_run": 47552825887,
+  "latest_verified_run": 47556519202,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
