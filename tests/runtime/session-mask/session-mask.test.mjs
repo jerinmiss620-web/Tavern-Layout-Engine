@@ -179,7 +179,7 @@ function createHarness() {
 
   return {
     dom, win, messages, first, second, originalButton, objectUrls,
-    eventListeners, pageRegistry, chatContext, hostService, core, emit,
+    eventListeners, pageRegistry, chatContext, hostService, adapter, core, emit,
     get activeObservers() { return activeObservers; },
     get api() { return api; },
     setChatKey(value) { chatKey = value; },
@@ -239,7 +239,9 @@ test('Session Mask is an independent Core API v3 package with reversible display
       harness.second.name.textContent === '匿名角色' &&
       harness.first.body.textContent === 'User [已替换]' &&
       harness.second.body.textContent === 'Character [已替换] native control'
-    ), true, 'the selected plan should replace rendered names and matching text only');
+    ), true, 'the selected plan should replace rendered names and matching text only; status=' +
+      (page.querySelector('[data-mask-hero-status]')?.textContent || '<missing>') +
+      '; applied=' + JSON.stringify(harness.api.getStatus()));
     assert.equal(harness.activeObservers, 1);
     assert.equal(harness.api.getStatus().applied, true);
     assert.equal(harness.messages[0].mes, 'User secret');
@@ -306,7 +308,8 @@ test('Session Mask keeps existing avatar assets in the same legacy database and 
   const controller = new harness.win.AbortController();
   try {
     await harness.core.start('session.mask');
-    const hostView = harness.hostService.createModuleView({
+    const externalHostService = createHostService(harness.adapter);
+    const hostView = externalHostService.createModuleView({
       id: 'session.mask',
       signal: controller.signal,
     });
@@ -331,7 +334,7 @@ test('Session Mask keeps existing avatar assets in the same legacy database and 
     assert.equal((await assets.get(record.id)).name, 'existing.png',
       'stopping the feature must not delete or migrate existing avatar assets');
     controller.abort();
-    await assert.rejects(assets.list(), /模块服务引用已失效/);
+    assert.throws(() => assets.list(), /模块服务引用已失效/);
   } finally {
     if (!controller.signal.aborted) controller.abort();
     await harness.destroy(null);
