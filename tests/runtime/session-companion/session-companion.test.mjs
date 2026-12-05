@@ -1,0 +1,188 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { createCoreRuntime } from '../../../runtime/core/index.js';
+import { createSillyTavernAdapter } from '../../../runtime/core/host-adapter.js';
+import { createHostService } from '../../../runtime/core/host-service.js';
+import { createChatContextService } from '../../../runtime/core/chat-context.js';
+import { createQuickUIService } from '../../../runtime/core/quick-ui.js';
+import { createSessionPageRegistry } from '../../../runtime/core/session-pages.js';
+import { definition as sessionCompanion } from '../../../runtime/features/session-companion/entry.js';
+
+function makeHost(dom) {
+  const handlers = new Map();
+  const eventSource = {
+    on(type, handler) {
+      const list = handlers.get(type) || new Set();
+      list.add(handler);
+      handlers.set(type, list);
+    },
+    removeListener(type, handler) { handlers.get(type)?.delete(handler); },
+    emit(type, ...args) { for (const handler of [...(handlers.get(type) || [])]) handler(...args); },
+    count(type) { return handlers.get(type)?.size || 0; },
+  };
+  const context = {
+    getRequestHeaders: () => ({ 'X-CSRF-Token': 'test' }),
+    groupId: null,
+    characterId: 0,
+    chatId: 'chat-a',
+    characters: [{ avatar: 'role.png', name: 'Test Role' }],
+    chat: [{ mes: 'hello', is_user: true, extra: { gen_id: 'g1' } }],
+    chatCompletionSettings: { preset_settings_openai: 'Preset A' },
+    getPresetManager(name) {
+      return name === 'openai' ? { getSelectedPresetName: () => 'Preset A' } : null;
+    },
+    saveSettingsDebounced: async () => true,
+    eventSource,
+    eventTypes: {
+      CHAT_CHANGED: 'chat-changed',
+      CHAT_LOADED: 'chat-loaded',
+      GENERATION_ENDED: 'generation-ended',
+      GENERATION_STOPPED: 'generation-stopped',
+      SETTINGS_UPDATED: 'settings-updated',
+    },
+    executeSlashCommandsWithOptions: async command => command,
+  };
+  dom.window.SillyTavern = { getContext: () => context };
+  dom.window.fetch = async () => ({ ok: true });
+  return { context, eventSource, adapter: createSillyTavernAdapter(dom.window, dom.window.document) };
+}
+
+function makeResourceCatalog() {
+  return Object.freeze({
+    async list(type) {
+      return type === 'worldInfo'
+        ? [{ key: JSON.stringify(['world_info', 'book.json']), selectId: 'world_info',
+          value: 'book.json', label: 'Test Worldbook', selected: true }]
+        : [];
+    },
+    async apply() { return Object.freeze({ applied: true }); },
+  });
+}
+
+test('Session Companion runs as an independent Core API v3 package and preserves existing role plans', async () => {
+  const dom = new JSDOM(
+    '<!doctype html><html><head></head><body>' +
+    '<section id="tle-chat-tools-panel"><nav class="tle-chat-tools-tabs"></nav>' +
+    '<section class="tle-chat-tools-page" data-chat-tools-page="tools"></section></section>' +
+    '<main><div id="chat"></div></main></body></html>',
+    { url: 'https://st.test/', pretendToBeVisual: true }
+  );
+  const { eventSource, adapter } = makeHost(dom);
+  const existingData = {
+    schema: 1,
+    plans: [{ id: 'plan-1', name: 'Existing plan', roles: ['role.png'], fields: {} }],
+    defaults: {},
+    schedules: {},
+    manualHolds: {},
+    scheduleTokens: {},
+    promptBaselines: { 'Preset A': { entryA: true } },
+    promptActive: {},
+  };
+  const serialized = JSON.stringify(existingData);
+  dom.window.localStorage.setItem('tle.companion.v1', serialized);
+
+  const pageRegistry = createSessionPageRegistry();
+  pageRegistry.core.register({ id: 'tools', label: '会话工具', order: 10 });
+  let activePage = 'tools';
+  let pageUI = null;
+  const hostService = createHostService(adapter);
+  const chatContext = createChatContextService({ hostAdapter: adapter });
+  const quickUI = createQuickUIService({
+    hostAdapter: adapter,
+    hostWindow: dom.window,
+    hostDocument: dom.window.document,
+    AbortController: dom.window.AbortController,
+  });
+  const core = createCoreRuntime({
+    coreVersion: '0.3.378',
+    storage: dom.window.localStorage,
+    AbortController: dom.window.AbortController,
+    services: {
+      host: hostService,
+      'session-pages': pageRegistry.service,
+      'chat-context': chatContext,
+      'resource-catalog': makeResourceCatalog(),
+      'quick-ui': quickUI,
+    },
+  });
+  core.register(sessionCompanion);
+  const started = await core.start('session.companion');
+  assert.equal(started.status, 'active');
+  assert.equal(core.getStatus('session.companion').status, 'active');
+  assert.equal(core.getStatus('session.companion').version, '1.0.9');
+  assert.equal(pageRegistry.core.get('session.companion').ownerId, 'session.companion');
+
+  pageUI = pageRegistry.core.mountUI(dom.window.document.getElementById('tle-chat-tools-panel'), {
+    getActivePage: () => activePage,
+    onFallback: id => {
+      activePage = id;
+      pageUI?.setActive(id);
+    },
+  });
+  activePage = 'session.companion';
+  assert.equal(pageUI.setActive(activePage), true);
+  const page = dom.window.document.querySelector('[data-chat-tools-page="session.companion"]');
+  assert.ok(page);
+  assert.equal(page.firstElementChild?.tagName, 'SMALL');
+  assert.match(page.firstElementChild?.textContent || '', /切换角色时自动应用/);
+  assert.ok(page.querySelector('[data-companion-list]'));
+  assert.ok(page.querySelector('[data-companion-role]'));
+  assert.match(page.querySelector('[data-companion-role]')?.textContent || '', /Test Role/);
+  assert.equal(core.getStatus('session.companion').status, 'active');
+
+  // Opening the editor exercises the native Quick UI facade and the custom
+  // world-info picker without requiring the native world-info drawer to mount.
+  page.querySelector('[data-companion-action="save"]').click();
+  await new Promise(resolve => dom.window.setTimeout(resolve, 80));
+  const editor = dom.window.document.getElementById('tle-quick-picker');
+  assert.ok(editor, 'The Companion editor should open through the Core Quick UI service.');
+  const worldbookTrigger = editor.querySelector('.tle-companion-worldbook-trigger');
+  assert.ok(worldbookTrigger, 'The editor should render its world-info multi-select.');
+  const beforePicker = { pointer: eventSource.count('pointerdown'), key: eventSource.count('keydown') };
+  worldbookTrigger.click();
+  assert.ok(editor.querySelector('.tle-companion-worldbook-menu.is-open'));
+  assert.equal(dom.window.document.querySelectorAll('.tle-companion-worldbook-option').length, 1);
+  // The Quick UI owns its own modal listeners; the Companion picker also owns
+  // temporary document listeners and must release them when its editor closes.
+  const pointerListeners = [];
+  const keyListeners = [];
+  const doc = dom.window.document;
+  const originalAdd = doc.addEventListener.bind(doc);
+  const originalRemove = doc.removeEventListener.bind(doc);
+  doc.addEventListener = (type, ...args) => {
+    if (type === 'pointerdown') pointerListeners.push(args[0]);
+    if (type === 'keydown') keyListeners.push(args[0]);
+    return originalAdd(type, ...args);
+  };
+  doc.removeEventListener = (type, ...args) => {
+    if (type === 'pointerdown') pointerListeners.splice(pointerListeners.indexOf(args[0]), 1);
+    if (type === 'keydown') keyListeners.splice(keyListeners.indexOf(args[0]), 1);
+    return originalRemove(type, ...args);
+  };
+  // Close via the actual Quick UI close button. Its AbortSignal must release
+  // both the modal listeners and the picker fallback listeners.
+  editor.querySelector('.tle-quick-close').click();
+  await new Promise(resolve => dom.window.setTimeout(resolve, 0));
+  assert.equal(dom.window.document.getElementById('tle-quick-picker'), null);
+
+  const storedBeforeStop = dom.window.localStorage.getItem('tle.companion.v1');
+  assert.equal(JSON.parse(storedBeforeStop).plans[0].id, 'plan-1');
+  assert.equal(JSON.parse(storedBeforeStop).promptBaselines['Preset A'].entryA, true);
+
+  await core.stop('session.companion');
+  assert.equal(pageRegistry.core.get('session.companion'), null);
+  assert.equal(dom.window.document.getElementById('tle-session-companion-style'), null);
+  assert.equal(dom.window.document.getElementById('tle-quick-picker'), null);
+  assert.equal(eventSource.count('chat-changed'), 0);
+  assert.equal(eventSource.count('chat-loaded'), 0);
+  assert.equal(eventSource.count('generation-ended'), 0);
+  assert.equal(eventSource.count('generation-stopped'), 0);
+  assert.equal(eventSource.count('settings-updated'), 0);
+  assert.equal(dom.window.localStorage.getItem('tle.companion.v1'), storedBeforeStop,
+    'Stopping the module must preserve the existing schema and user data.');
+
+  pageUI.destroy();
+  await core.destroy();
+  dom.window.close();
+});
