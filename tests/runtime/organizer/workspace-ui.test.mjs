@@ -32,6 +32,8 @@ test('Organizer workspace deletes a UI theme through the native API and switches
       }));
     },
     getRequestHeaders() { return { 'X-CSRF-Token': 'test' }; },
+    // This test validates theme operations; chat lifecycle events are intentionally inert.
+    subscribe() { return () => {}; },
     getActiveTheme() { return activeTheme; },
     withThemeControl(action) { return action(select); },
     getPowerUserSettings() { return { theme: activeTheme }; },
