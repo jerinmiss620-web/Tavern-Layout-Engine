@@ -36,6 +36,7 @@ for (const file of changed) {
   else if (file.startsWith('runtime/features/session-shortcuts/')) scopes.add('session-shortcuts');
   else if (file.startsWith('runtime/features/gallery-home/')) scopes.add('gallery-home');
   else if (file.startsWith('runtime/features/chat-fade/')) scopes.add('chat-fade');
+  else if (file.startsWith('runtime/features/chat-scroll-bottom/')) scopes.add('chat-scroll-bottom');
   else if (file.startsWith('runtime/features/')) runAll = true;
   else if (file.startsWith('tests/runtime/core/')) scopes.add('core');
   else if (file.startsWith('tests/runtime/ui/')) scopes.add('ui');
@@ -50,6 +51,7 @@ for (const file of changed) {
   else if (file.startsWith('tests/runtime/session-shortcuts/')) scopes.add('session-shortcuts');
   else if (file.startsWith('tests/runtime/gallery-home/')) scopes.add('gallery-home');
   else if (file.startsWith('tests/runtime/chat-fade/')) scopes.add('chat-fade');
+  else if (file.startsWith('tests/runtime/chat-scroll-bottom/')) scopes.add('chat-scroll-bottom');
   else if (file.startsWith('tests/runtime/')) runAll = true;
 }
 if (runAll) {
