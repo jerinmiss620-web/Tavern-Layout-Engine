@@ -201,6 +201,8 @@ test('Gallery Home host capabilities are owner-scoped, route-allowlisted and pre
 
   const snapshot = gallery.getGalleryHomeContext();
   assert.equal(snapshot.characters[0].avatar, 'alice.png');
+  assert.equal(snapshot.characters[0].description, 'A detailed character description');
+  assert.equal(snapshot.characters[0].first_mes, 'Hello');
   assert.equal(snapshot.characters[0].data.description, 'A detailed character description');
   assert.equal(snapshot.characters[0].extensions.world, 'Alice Lore');
   assert.equal(snapshot.accountStorage.getItem('freesiaGallerySettings'), account.get('freesiaGallerySettings'));
