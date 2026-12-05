@@ -1,3 +1,81 @@
+import { registerLegacySettingsMigrations, LEGACY_SETTINGS_MIGRATION_IDS } from '../../../runtime/core/legacy-settings-migrations.js';
+
+function makeEnumeratedStorage(initial = {}) {
+  const values = new Map(Object.entries(initial));
+  let writes = 0;
+  return {
+    values,
+    get length() { return values.size; },
+    key(index) { return [...values.keys()][index] ?? null; },
+    getItem(key) { return values.has(key) ? values.get(key) : null; },
+    setItem(key, value) { writes++; values.set(key, String(value)); },
+    removeItem(key) { writes++; values.delete(key); },
+    get writes() { return writes; },
+  };
+}
+
+test('legacy preference catalog plans without writes, copies exact settings into module namespaces, and retains source keys', async () => {
+  const storage = makeEnumeratedStorage({
+    'tle.sessionShortcuts.config.v2': JSON.stringify({ mobile: { mode: 'double', targets: ['tavern-helper'] } }),
+    'tle.chatTools.doubleClickTarget.v1': 'tavern-helper',
+    'tle.maskHero.enabled': 'true',
+    'tle.module.session.mask.settings.v1.plan': JSON.stringify([{ id: 'plan-1', name: 'private plan' }]),
+    'tle.module.session.mask.settings.v2.avatar': '"avatar-1"',
+  });
+  const registry = createStorageMigrationRegistry({ storage });
+  const unregister = registerLegacySettingsMigrations(registry, storage);
+  assert.ok(LEGACY_SETTINGS_MIGRATION_IDS.length >= 15);
+  assert.equal(registry.list().length, LEGACY_SETTINGS_MIGRATION_IDS.length);
+
+  const plan = await registry.plan();
+  assert.equal(storage.writes, 0, 'planning must not write to either namespace');
+  assert.equal(plan.find(item => item.id === 'legacy.settings.session-shortcuts').status, 'ready');
+  assert.equal(plan.find(item => item.id === 'legacy.settings.session-mask').status, 'ready');
+  assert.equal(plan.find(item => item.id === 'legacy.module-settings').status, 'ready');
+
+  const shortcutResult = await registry.run('legacy.settings.session-shortcuts', { confirm: true });
+  assert.equal(shortcutResult.status, 'completed');
+  assert.deepEqual(JSON.parse(storage.getItem('tle.v3.module.session.shortcuts.settings.v1.config')), {
+    mobile: { mode: 'double', targets: ['tavern-helper'] },
+  });
+  assert.equal(JSON.parse(storage.getItem('tle.v3.module.session.shortcuts.settings.v1.doubleClickTarget')), 'tavern-helper');
+  assert.equal(storage.getItem('tle.sessionShortcuts.config.v2'), JSON.stringify({ mobile: { mode: 'double', targets: ['tavern-helper'] } }));
+  assert.equal(storage.getItem('tle.chatTools.doubleClickTarget.v1'), 'tavern-helper');
+
+  const moduleSettingsResult = await registry.run('legacy.module-settings', { confirm: true });
+  assert.equal(moduleSettingsResult.status, 'completed');
+  assert.deepEqual(JSON.parse(storage.getItem('tle.v3.module.session.mask.settings.v1.plan')), [{ id: 'plan-1', name: 'private plan' }]);
+  assert.equal(JSON.parse(storage.getItem('tle.v3.module.session.mask.settings.v2.avatar')), 'avatar-1');
+  assert.ok(storage.getItem('tle.module.session.mask.settings.v1.plan'));
+  assert.ok(storage.getItem('tle.module.session.mask.settings.v2.avatar'));
+
+  const maskResult = await registry.run('legacy.settings.session-mask', { confirm: true });
+  assert.equal(maskResult.status, 'completed');
+  assert.equal(JSON.parse(storage.getItem('tle.v3.module.session.mask.settings.v1.enabled')), true);
+  assert.equal(storage.getItem('tle.maskHero.enabled'), 'true');
+  unregister.forEach(dispose => dispose());
+  registry.destroy();
+});
+
+test('legacy preference migration refuses to overwrite a different v3 value and remains retryable', async () => {
+  const storage = makeEnumeratedStorage({
+    'tle.maskHero.enabled': 'true',
+    'tle.v3.module.session.mask.settings.v1.enabled': 'false',
+  });
+  const registry = createStorageMigrationRegistry({ storage });
+  registerLegacySettingsMigrations(registry, storage);
+  const plan = await registry.plan();
+  assert.equal(plan.find(item => item.id === 'legacy.settings.session-mask').status, 'conflict');
+  await assert.rejects(
+    () => registry.run('legacy.settings.session-mask', { confirm: true }),
+    /目标设置已存在不同内容，拒绝覆盖/,
+  );
+  assert.equal(storage.getItem('tle.maskHero.enabled'), 'true');
+  assert.equal(storage.getItem('tle.v3.module.session.mask.settings.v1.enabled'), 'false');
+  assert.equal(storage.getItem('tle.storageMigration.v1.legacy.settings.session-mask'), null);
+  registry.destroy();
+});
+
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
@@ -233,7 +311,12 @@ test('Core exposes the migration registry only to a package declaring its servic
   try {
     const result = await core.startAll();
     assert.equal(result[0].status, 'fulfilled');
-    assert.deepEqual(await migrations.plan(), []);
+    const registered = migrations.list().map(item => item.id);
+    assert.ok(registered.includes('legacy.settings.navigation'));
+    assert.ok(registered.includes('legacy.module-settings'));
+    const plan = await migrations.plan();
+    assert.ok(plan.length >= 15);
+    assert.ok(plan.every(item => item.status === 'not-needed'));
   } finally {
     await core.destroy();
     dom.window.close();
