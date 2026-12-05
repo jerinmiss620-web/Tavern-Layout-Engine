@@ -62,6 +62,7 @@ export class TtBatchService {
         this.assertAlive();
         if (!this.env.__TAURITAVERN__ || !this.env.SillyTavern && this.env === globalThis) throw Error('TT 宿主接口未就绪；不会改用 PC 酒馆。');
         this.tt = this.env.__TAURITAVERN__; await this.tt.ready;
+        this.assertAlive();
         if (this.tt.abiVersion !== 2) throw Error('此 TT ABI 尚未验证，已停止直接写入。');
         this.store = this.tt.api?.extension?.store;
         for (const method of ['tryGetJson', 'getJson', 'setJson', 'listKeys', 'getBlob', 'setBlob']) if (typeof this.store?.[method] !== 'function') throw Error(`TT 缺少扩展备份能力 ${method}，已停止。`);
