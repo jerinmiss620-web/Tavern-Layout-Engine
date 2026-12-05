@@ -11,28 +11,33 @@ const stable = JSON.parse(read('modules/stable.json'));
 const stableV2 = JSON.parse(read('modules/stable-v2.json'));
 const test = JSON.parse(read('modules/test.json'));
 const schema = JSON.parse(read('modules/manifest.schema.json'));
-const pinnedSource = sourcePath => {
+const pinnedSource = async sourcePath => {
   const record = test.modules.find(module => module.source_path === sourcePath);
   assert.ok(record, 'Test manifest missing source record for ' + sourcePath);
-  return execFileSync('git', ['show', record.source_commit + ':' + record.source_path], {
-    cwd: root,
-    encoding: 'utf8',
-  });
+  const url = new URL(record.source_url);
+  assert.equal(url.hostname, 'raw.githubusercontent.com',
+    'Pinned module sources must be fetched from raw.githubusercontent.com.');
+  assert.equal(url.pathname,
+    '/jerinmiss620-web/Tavern-Layout-Engine/' + record.source_commit + '/' + record.source_path);
+  const response = await fetch(url);
+  assert.equal(response.status, 200,
+    'Pinned module source is not remotely available: ' + record.source_url);
+  return response.text();
 };
 
-// Module manifests pin immutable source commits. Verify the pinned bytes, not a moving working-tree copy.
-const moduleSource = pinnedSource('modules/src/hd-avatar-engine.js');
-const smokeSource = pinnedSource('modules/src/core-services-smoke.js');
-const sessionParentSource = pinnedSource('modules/src/session-parent.js');
-const sessionFloorSource = pinnedSource('modules/src/session-floor.js');
-const sessionMaskSource = pinnedSource('modules/src/session-mask.js');
-const sessionCompanionSource = pinnedSource('modules/src/session-companion.js');
-const sessionShortcutsSource = pinnedSource('modules/src/session-shortcuts.js');
-const organizerContentSource = pinnedSource('modules/src/organizer-content.js');
-const organizerResourcesSource = pinnedSource('modules/src/organizer-resources.js');
-const galleryHomeSource = pinnedSource('modules/src/gallery-home.js');
-const chatFadeSource = pinnedSource('modules/src/chat-fade.js');
-const chatScrollBottomSource = pinnedSource('modules/src/chat-scroll-bottom.js');
+// Module manifests pin immutable source commits. Verify the actual remote pinned bytes, not a moving working-tree copy or a locally available Git object.
+const moduleSource = await pinnedSource('modules/src/hd-avatar-engine.js');
+const smokeSource = await pinnedSource('modules/src/core-services-smoke.js');
+const sessionParentSource = await pinnedSource('modules/src/session-parent.js');
+const sessionFloorSource = await pinnedSource('modules/src/session-floor.js');
+const sessionMaskSource = await pinnedSource('modules/src/session-mask.js');
+const sessionCompanionSource = await pinnedSource('modules/src/session-companion.js');
+const sessionShortcutsSource = await pinnedSource('modules/src/session-shortcuts.js');
+const organizerContentSource = await pinnedSource('modules/src/organizer-content.js');
+const organizerResourcesSource = await pinnedSource('modules/src/organizer-resources.js');
+const galleryHomeSource = await pinnedSource('modules/src/gallery-home.js');
+const chatFadeSource = await pinnedSource('modules/src/chat-fade.js');
+const chatScrollBottomSource = await pinnedSource('modules/src/chat-scroll-bottom.js');
 
 assert.equal(stable.schema_version, 1);
 assert.equal(stable.project, 'Tavern Layout Engine');
