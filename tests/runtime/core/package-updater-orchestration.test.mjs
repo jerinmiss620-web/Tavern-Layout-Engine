@@ -30,7 +30,9 @@ function makeDefinition(record, shouldFail) {
     settingsSchemaVersion: record.settings_schema_version,
     enabledByDefault: record.enabled_by_default, permissions: [],
     init() {
-      if (shouldFail) throw new Error('simulated package startup failure');
+      if (typeof shouldFail === 'function' ? shouldFail() : shouldFail) {
+        throw new Error('simulated package startup failure');
+      }
       return () => {};
     },
   };
@@ -58,7 +60,7 @@ function makeHarness(indexedDB, options = {}) {
     },
     executeSource: async record => {
       const key = record.id + '@' + record.version;
-      const definition = makeDefinition(record, options.failInitRecords?.has(key));
+      const definition = makeDefinition(record, () => options.failInitRecords?.has(key));
       win.TLEPackages ||= {};
       win.TLEPackages[record.id] = { definition };
       return win.TLEPackages[record.id];
