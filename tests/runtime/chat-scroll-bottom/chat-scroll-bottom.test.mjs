@@ -198,6 +198,9 @@ test('Scroll Bottom preserves the composer button, generation indicator, native 
   assert.equal(newForm.querySelector('#tle-scroll-bottom'), button,
     'the composer button must move to a replacement native form');
   assert.equal(doc.querySelectorAll('#tle-scroll-bottom').length, 1);
+  button.click();
+  assert.deepEqual(h.scrollCall, { top: 1200, behavior: 'smooth' },
+    'the original click handler must remain active after moving the button');
 
   dispatchChange(win, h.setting, false);
   assert.equal(win.localStorage.getItem('tle.scrollBottom.enabled'), 'false');
