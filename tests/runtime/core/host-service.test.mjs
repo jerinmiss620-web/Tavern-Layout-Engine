@@ -199,6 +199,7 @@ test('Session Shortcuts receives only its legacy configuration keys and bounded 
   const state = makeContext();
   dom.window.SillyTavern = { getContext: () => state.context };
   dom.window.fetch = async () => ({ ok: true });
+  dom.window.matchMedia = () => ({ matches: false, addEventListener() {}, removeEventListener() {} });
   dom.window.localStorage.setItem('tle.sessionShortcuts.config.v2', JSON.stringify({
     enabled: true,
     desktop: { mode: 'direct', targets: ['regex'] },
