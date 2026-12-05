@@ -155,9 +155,12 @@ export function createStorageInventoryService(options = {}) {
         ? [...localKeys].filter(key => key.startsWith(V3_MODULE_SETTINGS_PREFIX)).length : null,
       batchFallbackCount: localKeys
         ? [...localKeys].filter(key => key.startsWith(BATCH_FALLBACK_PREFIX)).length : null,
+      migrationMarkerCount: localKeys
+        ? [...localKeys].filter(key => key.startsWith('tle.storageMigration.v1.')).length : null,
       unclassifiedTleKeyCount: localKeys
         ? [...localKeys].filter(key => key.startsWith('tle.') && !LOCAL_KEYS.includes(key) &&
-          !key.startsWith(MODULE_SETTINGS_PREFIX) && !key.startsWith(V3_MODULE_SETTINGS_PREFIX)).length : null,
+          !key.startsWith(MODULE_SETTINGS_PREFIX) && !key.startsWith(V3_MODULE_SETTINGS_PREFIX) &&
+          !key.startsWith('tle.storageMigration.v1.')).length : null,
     };
 
     let sessionKeys = null;
