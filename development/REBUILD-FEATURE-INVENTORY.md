@@ -2,7 +2,7 @@
 
 **Branch:** `rebuild/tle-runtime-20261205`  
 **Baseline:** `main@86bb2e7eb44c7ca47a993ff76bd72853dce159fa`  
-**Inventory status:** Feature scope and persistent storage sources are mapped. Sixteen explicit Core v3 migration definitions are registered but have not been executed. See [REBUILD-STORAGE-INVENTORY.md](./REBUILD-STORAGE-INVENTORY.md). Live ST/TT acceptance remains pending. No user data has been migrated or deleted.
+**Inventory status:** Feature scope and persistent storage sources are mapped. Sixteen explicit Core v3 migration definitions are registered but have not been executed. Organizer's three-pane Resource Workspace is implemented and isolated CI-tested. See [REBUILD-STORAGE-INVENTORY.md](./REBUILD-STORAGE-INVENTORY.md). Remaining feature ports and live ST/TT acceptance remain pending. No user data has been migrated or deleted.
 
 ## 1. Release/runtime inventory
 
@@ -37,7 +37,7 @@
 | Background management | Organizer Resources 1.3.1 candidate | Background catalog, local grouping and bulk deletion; active background protected; backgrounds excluded from quick-switch |
 | Character chat-file management | Organizer Resources 1.3.1 candidate | List/search character chats, bulk deletion, exclude group chats, protect current chat, revalidate identity before deletion, repair default-chat pointer, emit native delete event and clear Gallery pinned-chat references |
 | Content tools | Organizer Content 1.0.0 | Content search/replace page, scan/preview, scoped operations, explicit busy/dispose lifecycle |
-| Workspace | Organizer extraction PR #120, superseded | Three-pane workspace, responsive PC/mobile layouts, resource/content page switching; rebuild as one independently owned Organizer feature surface, not a parent module with cross-module private dependencies |
+| Workspace | Rebuild candidate `organizer@1.0.0` | Three-pane responsive Resource Workspace implemented for UI themes, backgrounds and character chat files; category groups, bulk assignment, schema-v2 backup import/export, search and protected deletion. Content tools remain a separate pending Organizer page within the same exclusive surface |
 | Deletion semantics | Test candidate source audit | No generic page reload; revalidate, call the matching host adapter, confirm result, refresh catalog, report skipped/failed/successful separately |
 
 ### 2.3 Navigation, Information Station and Core panel
