@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "organizer-resource-data-contract-verified-chat-catalog",
+  "phase": "storage-compatibility-migration-catalog-verified",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,7 +19,7 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.376",
+    "test_core_candidate": "0.3.377",
     "organizer_pr": 120,
     "test_release_workflow_run": 47412144691
   },
@@ -46,12 +46,17 @@
     "Quick UI Core scope passed 45/45 tests and built Core v0.3.377 in isolation; module-scoped DOM listeners, exclusive modal lifecycle, ownership checks, host-control allowlists, adapter-only imports and TT private-runtime non-access are covered.",
     "Added Core v3 resource-management service for background catalogs/deletion and character chat-file catalogs/deletion; exact ST/TT same-origin API paths are allowlisted, active resources/current chats are protected, selections are revalidated, deletion is verified by read-back, default-chat pointers and Gallery pins are reconciled, and no page reload is used. Core scope passed 48/48 tests and built in isolation.",
     "Extended Resource Catalog group storage with a separate Organizer-only backgrounds group category, preserving the existing quick-switch catalog boundary. Added strict schema-v2 group backup normalization/export and summary APIs; background group assignments now survive read/edit/save/backup round-trips. Core scope passed 49/49 tests and built in isolation.",
-    "Added bounded-concurrency listCharacterChatFiles() to Resource Management, returning per-chat owner metadata and current-chat protection state for the Organizer chat-files workspace. Core scope passed 49/49 tests and built in isolation."
+    "Added bounded-concurrency listCharacterChatFiles() to Resource Management, returning per-chat owner metadata and current-chat protection state for the Organizer chat-files workspace. Core scope passed 49/49 tests and built in isolation.",
+    "Completed a source-backed audit of all TLE-owned Stable Core localStorage settings and exact accountStorage/IndexedDB/TT extension-store boundaries; added the previously omitted tle.maskHero.enabled key and a privacy-preserving migration-marker count.",
+    "Registered 15 owner-specific legacy preference migrations plus a generic old Core module-settings migration. Mappings preserve module IDs and schema versions, serialize values for Core v3 settings, keep all old keys intact, reject destination conflicts and require explicit confirmation plus read-back/source-retention verification.",
+    "Changed migration planning to recheck live source and destination even when a completion marker exists; stale markers now surface as conflicts rather than being blindly trusted.",
+    "Core storage scope passed 53/53 tests and built Core v0.3.377 in isolation (249,621 bytes).",
+    "Added a real integration regression test using the actual Navigation and Information Station packages: Organizer hides and inerts the rail, top bar and Information Station, blocks quick-switch activation, and restores the exact Information Station mode after close. Organizer scope passed 8/8 tests and built organizer@1.0.0 in isolation."
   ],
   "pending": [
+    "Complete migration failure-injection coverage for quota errors, interrupted multi-key writes and IndexedDB read-back; keep all legacy sources intact and do not execute production migrations during acceptance.",
     "Port the full Organizer Resources workspace against resource-management/resource-catalog services, preserving background groups, resource filtering, batch selection, protected deletion, chat-file management and existing settings/backups.",
     "Port the remaining feature packages individually: Session Parent, Session Companion, Session Floor, Session Mask, Session Shortcuts, Organizer Resources, Organizer Content, Gallery Home, Chat Fade and Scroll Bottom.",
-    "Register owner-specific, schema-versioned migration adapters alongside each ported package. Preserve old keys/databases and do not execute production migrations before ST/TT acceptance.",
     "Complete remote package manifest/loader orchestration for Core API v3 modules, including per-package LKG, rollback and independent enable/disable.",
     "Add browser-level acceptance coverage for real ST and TT DOM, native theme selection, drawer lifecycle, chat lifecycle and TT mobile constraints.",
     "Only after feature parity and explicit ST/TT acceptance, prepare a release plan; do not change Stable pointers or promote any candidate before then."
@@ -66,8 +71,8 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "Build the Organizer Resources workspace UI on the verified Core contracts: three-pane category/group/resource management for UI themes and backgrounds, chat-file management as a sibling page, group assignment and backup controls, plus exclusive-surface teardown tests.",
-  "latest_verified_commit": "cacb1cc72ceee6150cd45f0d7a8ede9d34d2eae7",
+  "next_step": "Build the full Organizer Resources workspace against Core v3 resource-management and resource-catalog services: three-pane categories/groups/resources, UI themes and backgrounds, plus character chat-file management. Preserve existing group/backup behavior, use the verified exclusive surface lease, and add ST/TT host-adapter regression tests.",
+  "latest_verified_commit": "3154beb29e3e365504fd4ef18e12756e41a86c10",
   "current_rebuild_candidates": {
     "core": "0.3.377",
     "loader": "1.0.0",
