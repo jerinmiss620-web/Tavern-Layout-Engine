@@ -30,6 +30,30 @@ export function createHostService(hostAdapter) {
       if (typeof rawWindow.confirm !== 'function') return false;
       return Boolean(rawWindow.confirm(String(message || '')));
     },
+    notify(kind, message, title = 'Tavern Layout Engine') {
+      const type = String(kind || 'info');
+      const text = String(message || '');
+      const toastr = rawWindow.toastr;
+      const toast = toastr?.[type] || (type === 'warning' ? toastr?.warning : null);
+      if (typeof toast === 'function') {
+        toast.call(toastr, text, String(title || 'Tavern Layout Engine'));
+        return true;
+      }
+      const method = type === 'error' ? 'error' : type === 'warning' ? 'warn' : 'info';
+      rawWindow.console?.[method]?.('[TLE] ' + text);
+      return false;
+    },
+    async copyText(value) {
+      const text = String(value ?? '');
+      const writeText = rawWindow.navigator?.clipboard?.writeText;
+      if (typeof writeText !== 'function') {
+        const error = fail('当前宿主不支持剪贴板写入。');
+        error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
+        error.capability = 'clipboard:write';
+        throw error;
+      }
+      return writeText.call(rawWindow.navigator.clipboard, text);
+    },
   });
 
   return Object.freeze({
