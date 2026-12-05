@@ -187,7 +187,7 @@ test('Session Mask receives only its legacy settings keys and a bounded IndexedD
   assert.equal(view.hostWindow.localStorage, undefined);
 
   controller.abort();
-  await assert.rejects(assets.list(), /模块服务引用已失效/);
+  assert.throws(() => assets.list(), /模块服务引用已失效/);
   dom.window.close();
 });
 
