@@ -2,18 +2,18 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.376",
+  "latest_version": "0.3.381",
   "minimum_loader_version": "0.3.8",
   "release": {
-    "version": "0.3.376",
-    "source_path": "test-releases/v0.3.376/TLE.js",
-    "source_commit": "6908fc31358aec13eb32c893ae127b4250baa069",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/6908fc31358aec13eb32c893ae127b4250baa069/test-releases/v0.3.376/TLE.js",
-    "changelog_path": "test-releases/v0.3.376/CHANGELOG.md",
-    "sha256": "1f665a47bc8110f71f21fd63b9a8a1bb92e01dad5aeb9e9792fbf0dfb7bec89a",
-    "size_bytes": 915361
+    "version": "0.3.381",
+    "source_path": "test-releases/v0.3.381/TLE.js",
+    "source_commit": "da2a9cce698da806976d254b68dde94d70283322",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/da2a9cce698da806976d254b68dde94d70283322/test-releases/v0.3.381/TLE.js",
+    "changelog_path": "test-releases/v0.3.381/CHANGELOG.md",
+    "sha256": "ca7cc63bcde6ddab8bcb613d21e5529b1eacaea342c32aaa3759f0278d271845",
+    "size_bytes": 1022115
   },
-  "status": "TEST Core v0.3.376 · # Test Core v0.3.376 - Fix the Organizer workspace host-context bridge: obtain the live context thro",
+  "status": "TEST Core v0.3.381 · # TLE Test Core v0.3.381 This is a Test-only candidate for validating the Core API v3 remote package",
   "recommended_loader_version": "0.3.8",
   "loader_release": {
     "version": "0.3.8",
@@ -26,5 +26,5 @@
     "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
     "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
   },
-  "notes": "Test Core v0.3.376：# Test Core v0.3.376 - Fix the Organizer workspace host-context bridge: obtain the live context through `SillyTavern.getContext()` instead of an undeclared ambient identifier. - Add a Chromium regression that removes the test fixture's ambient `context` binding and verifies the exact host context is passed to Organizer Resources. - No Stable Core, Stable Loader, Test Loader, or Permanent Bootstrap changes. Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.381：# TLE Test Core v0.3.381 This is a Test-only candidate for validating the Core API v3 remote package update chain. - Detect the active Test Loader 0.3.8 API and route Test Core to the Test Runtime package manifest on the compatibility branch. Stable Loader routing is left unchanged. - Publish ten independent Core API v3 feature packages as immutable, versioned IIFE artifacts, each pinned by SHA-256 and UTF-8 byte len Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6 不变。"
 }
