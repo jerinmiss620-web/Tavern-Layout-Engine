@@ -143,4 +143,18 @@ After every meaningful source/test unit:
 
 For an interrupted Test release, use `npm run release:test -- resume`. The release pipeline must resume from an already committed immutable artifact rather than rebuilding or creating a duplicate version.
 
-**Current single next step:** update ST and TT to the same remotely verified Test Core 0.3.382 candidate, then verify the remote-version display and delete a UI theme in each host without a Tavern page reload. Record the exact Core version and result for both. After that acceptance, continue the separate Core v3 cutover; it remains blocked and is not being represented as complete.
+**Current parallel workstreams (do not serialize them behind full rebuild completion):**
+
+1. **Test Core 0.3.382 host hotfix acceptance:** ST and TT still need to accept the same remotely verified candidate for the remote-version display and no-reload theme-deletion behavior. This is a separate v2 hotfix gate; it does not block package-level Organizer remediation.
+2. **Organizer remediation:** continue directly in the Core API v3 Organizer package on this rebuild branch. Package-local source changes, focused tests and isolated builds may proceed now. Do not duplicate new Organizer features in the legacy API v2 implementation. Real ST/TT acceptance of the rebuilt Organizer remains gated on the actual Core v3 bootstrap being wired.
+3. **Core v3 runtime cutover:** independently wire the v3 Core entry and Package Updater to consume the pinned Runtime feed, with transactional startup and rollback. Do not claim the packages are active until the built Core demonstrably loads them.
+
+### Organizer remediation findings recorded 2026-12-06
+
+- The rebuilt Organizer already contains a three-pane workspace for UI themes, backgrounds and character chat files, including background grouping, multi-select deletion, group backup import/export and protected-resource checks.
+- The current v3 workspace exposes only those three resource categories. Legacy resource categories such as character cards, World Info, presets, reasoning formats and User identity still require explicit parity mapping and implementation/acceptance.
+- Background resources are currently presented as text rows without image thumbnails; this remains a workspace-completeness item to assess and resolve.
+- Chat-file UI coverage now exercises selecting and deleting multiple files while preserving the current chat. Lower-level resource tests cover current-chat revalidation, default-chat pointer warnings, duplicate identities and host adapter behavior; same-candidate real ST/TT acceptance remains pending.
+- First remediation unit: selections hidden by a search filter remain counted and are included in batch deletion. Focused Organizer CI passed run 47584359117 (7 test files, 22 tests, isolated package build); full regression and clean-main baseline passed run 47584359110.
+
+**Next Organizer step:** complete the source-backed legacy-to-v3 category parity matrix, then implement the missing resource categories as isolated Organizer units with category-specific host contracts and focused tests. Do not wait for all Core v3 cutover work to finish before continuing this package work.
