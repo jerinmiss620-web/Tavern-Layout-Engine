@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { createOrganizerWorkspace, deleteThemes } from '../../../runtime/features/organizer/index.js';
 import { createTLECoreRuntime } from '../../../runtime/core/index.js';
+import { createNavigationModule } from '../../../runtime/features/navigation/index.js';
+import { createInformationStationModule } from '../../../runtime/features/information-station/index.js';
 
 function makeHarness(options = {}) {
   const dom = new JSDOM('<!doctype html><body><select id="themes"><option value="">Default</option><option value="A">A</option><option value="B">B</option><option value="C">C</option></select></body>');
@@ -168,4 +170,118 @@ test('an aborted operation stops before making a native delete request', async (
     error => error.name === 'AbortError');
   assert.equal(h.requests.length, 0);
   h.dom.window.close();
+});
+
+
+test('real navigation rail and Information Station are hidden, inert and restored while Organizer is open', async () => {
+  const dom = new JSDOM(`<!doctype html><html><head></head><body>
+    <div id="top-bar"></div>
+    <div id="top-settings-holder">
+      <div class="drawer">
+        <button class="drawer-toggle" title="用户设置"></button>
+        <div class="drawer-content" id="user-settings-block"></div>
+      </div>
+    </div>
+  </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
+  const win = dom.window;
+  const hostAdapter = {
+    hostWindow: win,
+    hostDocument: win.document,
+    getInfo() { return { id: 'st', hostKind: 'web' }; },
+    getContext() { return { getRequestHeaders: () => ({}) }; },
+  };
+  const core = createTLECoreRuntime({
+    hostWindow: win, hostDocument: win.document, hostAdapter, version: '0.3.377',
+  });
+  let navigation;
+  let information;
+  let presetOpened = 0;
+  let workspace;
+
+  core.register({
+    id: 'navigation', version: '1.0.0', apiVersion: 3, enabledByDefault: true,
+    permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'settings:read', 'settings:write'],
+    init: createNavigationModule,
+  });
+  core.register({
+    id: 'information-station', version: '1.0.0', apiVersion: 3, enabledByDefault: true,
+    permissions: ['service:host', 'service:ui-info', 'service:ui-navigation', 'service:ui-surface'],
+    init: createInformationStationModule,
+  });
+  core.register({
+    id: 'status-provider', version: '1.0.0', apiVersion: 3, enabledByDefault: true,
+    permissions: ['service:ui-info', 'service:ui-navigation', 'service:ui-router'],
+    init(context) {
+      navigation = context.services.get('ui-navigation');
+      information = context.services.get('ui-info');
+      const router = context.services.get('ui-router');
+      const unregisterRoute = router.register('preset-manager', () => { presetOpened++; });
+      const unregisterItem = information.register({
+        id: 'preset', label: '当前预设', order: 10,
+        read: () => 'Dreamy Sweets', routeId: 'preset-manager',
+      });
+      context.onDispose(unregisterItem);
+      context.onDispose(unregisterRoute);
+    },
+  });
+  core.register({
+    id: 'organizer', version: '1.0.0', apiVersion: 3, enabledByDefault: true,
+    permissions: ['service:ui-root', 'service:ui-surface', 'service:ui-router', 'service:ui-navigation'],
+    init(context) {
+      const uiRoot = context.services.get('ui-root');
+      const element = uiRoot.createElement('main');
+      element.hidden = true;
+      workspace = createOrganizerWorkspace({
+        uiRoot,
+        surfaceCoordinator: context.services.get('ui-surface'),
+        router: context.services.get('ui-router'),
+        navigationRegistry: context.services.get('ui-navigation'),
+        element,
+      });
+      context.onDispose(workspace.dispose);
+    },
+  });
+
+  try {
+    const started = await core.startAll();
+    assert.equal(started.every(item => item.status === 'fulfilled'), true);
+    const holder = win.document.getElementById('top-settings-holder');
+    const topBar = win.document.getElementById('top-bar');
+    const station = win.document.querySelector('.tle-v3-sidebar-info');
+    assert.ok(station);
+    navigation.setMode('info');
+    assert.equal(station.hidden, false);
+    assert.equal(holder.hidden, false);
+    assert.equal(topBar.hidden, false);
+
+    navigation.activate('organizer');
+    assert.equal(workspace.isOpen, true);
+    assert.equal(workspace.element.hidden, false);
+    assert.equal(holder.hidden, true);
+    assert.equal(holder.hasAttribute('inert'), true);
+    assert.equal(holder.getAttribute('aria-hidden'), 'true');
+    assert.equal(topBar.hidden, true);
+    assert.equal(topBar.hasAttribute('inert'), true);
+    assert.equal(station.hidden, true);
+    assert.equal(station.hasAttribute('inert'), true);
+
+    station.querySelector('.tle-v3-info-jump').click();
+    assert.equal(presetOpened, 0, 'Information Station quick-switch must not dispatch while Organizer owns the UI');
+
+    assert.equal(workspace.close(), true);
+    assert.equal(holder.hidden, false);
+    assert.equal(holder.hasAttribute('inert'), false);
+    assert.equal(holder.getAttribute('aria-hidden'), null);
+    assert.equal(topBar.hidden, false);
+    assert.equal(topBar.hasAttribute('inert'), false);
+    assert.equal(station.hidden, false);
+    assert.equal(station.hasAttribute('inert'), false);
+    assert.equal(win.document.body.dataset.tleV3Nav, 'info');
+
+    station.querySelector('.tle-v3-info-jump').click();
+    assert.equal(presetOpened, 1, 'Information Station quick-switch must work again after Organizer closes');
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
 });
