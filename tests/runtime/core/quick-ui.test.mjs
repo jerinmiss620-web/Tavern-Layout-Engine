@@ -213,7 +213,7 @@ test('Quick UI host-control leases never touch TT private panel runtime and impo
 });
 
 test('Quick UI closeChatTools hides only the known Session Parent panel and Core destroy removes its style', async () => {
-  const dom = new JSDOM('<!doctype html><html><head></head><body><section id="tle-chat-tools-panel"></section></body></html>', {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><section id="legacy-chat-tools-panel"></section></body></html>', {
     url: 'https://st.test/', pretendToBeVisual: true,
   });
   const { adapter } = makeHost(dom);
@@ -226,8 +226,11 @@ test('Quick UI closeChatTools hides only the known Session Parent panel and Core
     const quickUI = getQuickUI();
     const panel = quickUI.makePanel('Panel', null, 'probe');
     assert.equal(panel.node.isConnected, true);
+    assert.equal(core.chatTools.open(), true);
     assert.equal(quickUI.closeChatTools(), true);
-    assert.equal(dom.window.document.getElementById('tle-chat-tools-panel').hidden, true);
+    assert.equal(core.chatTools.panel.hidden, true);
+    assert.equal(dom.window.document.getElementById('legacy-chat-tools-panel').hidden, false,
+      'Quick UI must not hide an unrelated legacy element that merely resembles a Session Parent panel.');
     await core.destroy();
     assert.equal(panel.node.isConnected, false);
     assert.equal(dom.window.document.getElementById('tle-v3-quick-ui-style'), null);
