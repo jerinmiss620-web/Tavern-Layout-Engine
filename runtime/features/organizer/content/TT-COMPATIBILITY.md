@@ -19,3 +19,16 @@ TT 已开放身份、聊天、角色设定、开场白、世界书。预设、�
 独立版的扩展存储 namespace 为 `global-batch-replace`；不访问旧工作台的规则库或备份。原工作台可单独继续使用或卸载。
 
 自动检查覆盖目录变化、资料迁移登记、手机沙盒、身份缓存、角色卡原文/原图、响应丢失后的恢复、ZIP 损坏与跨资料集拒绝。真实手机设备尚未实机验证。
+
+
+## 已核对的 TT ABI v2 原生接口契约
+
+核对来源：上游 [Darkatse/TauriTavern](https://github.com/Darkatse/TauriTavern)，提交 `9e19cdfae3044ec95ca99b84e220abb5d3ca37d7`。
+
+- `list_recent_chat_summaries` 在 Desktop / Mobile 的命令注册表中均可用，返回 `ChatSearchResultDto[]`。用于资源身份映射的必需字段为 `character_name`（角色稳定 ID）与 `file_name`（聊天文件名）；DTO 同时包含 `file_size`、`message_count`、`preview`、`date`、`chat_id` 与可选 `chat_metadata`。
+- 此命令只列出角色聊天。群聊摘要由独立命令处理；整理侠当前通过群组目录清单建立群聊资源，不把角色聊天摘要误当群聊。
+- `get_runtime_paths` 只在 Desktop 命令注册中启用（Rust 注册处使用 `#[cfg(desktop)]`）。Desktop DTO 字段为 `mode`、`data_root`、`configured_data_root`、`migration_pending`、`migration_error`。数据根目录迁移待处理或失败时必须停止写入。
+- Mobile 不得调用 `get_runtime_paths`；移动端使用独立沙盒数据集标识。Core Host Service 也按宿主类型限制命令能力。
+- `safeInvoke(command, args)` 接受命令名及可选参数对象；TT invoke service 会为 snake_case 参数补充 camelCase 别名，以满足 Tauri 参数映射。整理侠仍只通过 Core 授权的有限命令门面调用，不暴露任意原生命令。
+
+自动化测试以以上上游 DTO 字段和平台命令注册边界为固定夹具；它们验证接口契约，不代替真实 TT Desktop / Mobile 设备验收。
