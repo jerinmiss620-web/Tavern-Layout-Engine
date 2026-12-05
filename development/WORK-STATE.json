@@ -10,18 +10,20 @@
   "phase": "manifest-pushed",
   "status": "in-progress",
   "pr": null,
-  "ci": "GitHub Actions run 47568617442",
+  "ci": "Incremental CI run 47573120105 PASS: Test feed arbitration, checkpoint recovery, immutable legacy Module Loader source pins fetched by exact raw URL and affected Runtime packages.",
   "completed": [
     "Core source built",
     "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed"
+    "Pinned Test manifest committed and pushed",
+    "Incremental CI 47573120105 passed; all 4 verification/build steps succeeded."
   ],
   "pending": [
-    "Full regression",
-    "Compatibility feed",
-    "Remote byte verification"
+    "Full npm regression suite and local Test channel verification",
+    "Test Loader 0.3.8 compatibility branch synchronization",
+    "Remote Test Core and all 10 Runtime package SHA-256 / UTF-8 byte-length verification",
+    "Remote Test Loader channel verification"
   ],
-  "next_step": "Run the full regression suite and local Test channel verifier.",
+  "next_step": "Resume the existing v0.3.381 candidate from manifest-pushed. Run the full npm test suite and local Test channel verifier, then sync the compatibility branch and verify remote bytes. Do not rebuild the already-committed artifacts.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
