@@ -284,11 +284,18 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.ok(oldRow);
     assert.ok(olderRow);
     assert.equal(currentRow.querySelector('input').disabled, true);
-    for (const row of [oldRow, olderRow]) {
+    function selectChatFile(name) {
+      const row = [...panel.querySelectorAll('.tle-v3-chat-row')]
+        .find(item => item.querySelector('.tle-v3-resource-name')?.textContent === name);
+      assert.ok(row, 'Expected chat file row: ' + name);
       const checkbox = row.querySelector('input');
       checkbox.checked = true;
       checkbox.dispatchEvent(new win.Event('change', { bubbles: true }));
     }
+    // The workspace re-renders its resource rows after each checkbox change,
+    // so query the next row from the fresh DOM rather than retaining a stale node.
+    selectChatFile('old');
+    selectChatFile('older');
     panel.querySelector('[data-action="delete"]').click();
     for (let i = 0; i < 20 && !panel.querySelector('[data-role="status"]').textContent.includes('删除完成'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
