@@ -189,6 +189,8 @@ test('real navigation rail and Information Station are hidden, inert and restore
     hostDocument: win.document,
     getInfo() { return { id: 'st', hostKind: 'web' }; },
     getContext() { return { getRequestHeaders: () => ({}) }; },
+    // This test covers Organizer's navigation surface, not chat lifecycle delivery.
+    subscribe() { return () => {}; },
   };
   const core = createTLECoreRuntime({
     hostWindow: win, hostDocument: win.document, hostAdapter, version: '0.3.377',
