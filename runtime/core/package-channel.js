@@ -1,9 +1,10 @@
 const REPOSITORY = 'jerinmiss620-web/Tavern-Layout-Engine';
 const RAW = 'https://raw.githubusercontent.com/' + REPOSITORY + '/main/';
+const TEST_RAW = 'https://raw.githubusercontent.com/' + REPOSITORY + '/integration/phase-3.6.3-scroll-bottom-20261130/';
 
 export const PACKAGE_MANIFEST_URLS = Object.freeze({
   stable: RAW + 'runtime/packages/latest.json',
-  test: RAW + 'integration/phase-3.6.3-scroll-bottom-20261130/channels/test-runtime-packages.json',
+  test: TEST_RAW + 'channels/test-runtime-packages.json',
 });
 
 export function resolvePackageFeed(hostWindow) {
