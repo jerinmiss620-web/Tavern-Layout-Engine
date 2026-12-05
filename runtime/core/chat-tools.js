@@ -104,12 +104,11 @@ export function createChatToolsUI(options = {}) {
   const hostWindow = options.hostWindow || null;
   const hostDocument = options.hostDocument || hostWindow?.document || null;
   const sessionPages = options.sessionPages || null;
-  const chatContext = options.chatContext || null;
+  const chatContextService = options.chatContextService || null;
   const mountTarget = options.mountTarget || hostDocument?.body || null;
   const onError = typeof options.onError === 'function' ? options.onError : null;
   if (!hostWindow || !hostDocument?.createElement || !mountTarget
-    || !sessionPages?.mountUI || !sessionPages?.list || !chatContext?.getActive
-    || !chatContext?.subscribeLifecycle) {
+    || !sessionPages?.mountUI || !sessionPages?.list || !chatContextService?.createModuleView) {
     throw new Error('[TLE Chat Tools] 缺少宿主 UI、Session Pages 或 Chat Context 服务。');
   }
   const AbortControllerCtor = hostWindow.AbortController;
@@ -119,6 +118,7 @@ export function createChatToolsUI(options = {}) {
 
   const controller = new AbortControllerCtor();
   const { signal } = controller;
+  const chatContext = chatContextService.createModuleView({ id: 'core.chat-tools', signal });
   const style = hostDocument.createElement('style');
   style.id = STYLE_ID;
   style.textContent = STYLE_TEXT;
@@ -343,6 +343,7 @@ export function createChatToolsUI(options = {}) {
     try { controller.abort(); } catch {}
     try { unsubscribePages?.(); } catch {}
     try { unsubscribeChat?.(); } catch {}
+    try { chatContext.destroy?.(); } catch {}
     unsubscribePages = null;
     unsubscribeChat = null;
     try { pageUI?.destroy(); } catch (error) { report(onError, error, { type: 'chat-tools-ui-destroy' }); }
