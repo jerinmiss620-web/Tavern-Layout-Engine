@@ -215,19 +215,38 @@ function syncCompatibilityFeed(manifest) {
   const worktree = join(tempRoot, 'compat');
   try {
     git('worktree', 'add', '--detach', worktree, 'origin/' + COMPAT_BRANCH);
-    const path = join(worktree, 'channels/test.json');
-    const current = JSON.parse(readFileSync(path, 'utf8'));
-    const selected = chooseTestManifest(current, manifest);
-    assert.equal(selected.release.sha256, manifest.release.sha256,
+    const corePath = join(worktree, 'channels/test.json');
+    const currentCore = JSON.parse(readFileSync(corePath, 'utf8'));
+    const selectedCore = chooseTestManifest(currentCore, manifest);
+    assert.equal(selectedCore.release.sha256, manifest.release.sha256,
       'Compatibility feed already has a different Test release; refusing to overwrite it.');
-    const versionOrder = compareVersions(manifest.latest_version, current.latest_version);
-    const needsRepin = versionOrder === 0 && manifest.release.source_commit !== current.release.source_commit;
-    if (versionOrder > 0 || needsRepin) {
-      writeFileSync(path, JSON.stringify(manifest, null, 2) + '\n');
+    const coreOrder = compareVersions(manifest.latest_version, currentCore.latest_version);
+    const needsCoreRepin = coreOrder === 0 &&
+      manifest.release.source_commit !== currentCore.release.source_commit;
+    if (coreOrder > 0 || needsCoreRepin) {
+      writeFileSync(corePath, JSON.stringify(manifest, null, 2) + '\n');
       gitAt(worktree, 'add', 'channels/test.json');
       gitAt(worktree, 'commit', '-m', 'release(test): publish Core v' + manifest.latest_version + ' compatibility feed');
     }
+
     syncTestFeedCompat({ cwd: worktree, mainRef: 'origin/main' });
+
+    const candidateRuntime = validateRuntimePackageManifest(json(RUNTIME_PACKAGE_FEED_PATH));
+    assert.equal(candidateRuntime.version, manifest.latest_version,
+      'Test Runtime package feed must match the Test Core candidate version.');
+    const runtimePath = join(worktree, RUNTIME_PACKAGE_FEED_PATH);
+    const currentRuntime = existsSync(runtimePath)
+      ? JSON.parse(readFileSync(runtimePath, 'utf8')) : null;
+    const selectedRuntime = chooseRuntimePackageManifest(currentRuntime, candidateRuntime);
+    assert.equal(selectedRuntime.version, candidateRuntime.version,
+      'A newer Test Runtime package feed already exists; refusing to publish an older candidate.');
+    if (JSON.stringify(currentRuntime) !== JSON.stringify(selectedRuntime)) {
+      mkdirSync(dirname(runtimePath), { recursive: true });
+      writeFileSync(runtimePath, JSON.stringify(selectedRuntime, null, 2) + '\n');
+      gitAt(worktree, 'add', RUNTIME_PACKAGE_FEED_PATH);
+      gitAt(worktree, 'commit', '-m', 'release(test): publish Runtime package feed v' + selectedRuntime.version);
+    }
+
     gitAt(worktree, 'push', 'origin', 'HEAD:refs/heads/' + COMPAT_BRANCH);
   } finally {
     try { git('worktree', 'remove', '--force', worktree); } catch {}
@@ -250,6 +269,26 @@ async function verifyRemoteFeed(manifest) {
   const remoteSource = await fetchText(remoteManifest.release.source_url);
   assert.equal(Buffer.byteLength(remoteSource, 'utf8'), remoteManifest.release.size_bytes);
   assert.equal(createHash('sha256').update(remoteSource, 'utf8').digest('hex'), remoteManifest.release.sha256);
+
+  const runtimeUrl = RAW + COMPAT_BRANCH + '/' + RUNTIME_PACKAGE_FEED_PATH + '?_tle=' + Date.now();
+  const remoteRuntime = validateRuntimePackageManifest(
+    JSON.parse(await fetchText(runtimeUrl)),
+    'Remote Test Runtime package feed',
+  );
+  const localRuntime = validateRuntimePackageManifest(json(RUNTIME_PACKAGE_FEED_PATH));
+  assert.equal(remoteRuntime.version, manifest.latest_version);
+  assert.equal(remoteRuntime.version, localRuntime.version);
+  assert.deepEqual(
+    remoteRuntime.packages.map(item => [item.id, item.version, item.sha256, item.size_bytes]),
+    localRuntime.packages.map(item => [item.id, item.version, item.sha256, item.size_bytes]),
+  );
+  for (const record of remoteRuntime.packages) {
+    const source = await fetchText(record.source_url);
+    assert.equal(Buffer.byteLength(source, 'utf8'), record.size_bytes,
+      'Remote Runtime package byte length mismatch: ' + record.id);
+    assert.equal(createHash('sha256').update(source, 'utf8').digest('hex'), record.sha256,
+      'Remote Runtime package SHA-256 mismatch: ' + record.id);
+  }
 }
 
 function recoverUncheckpointedArtifactCommit() {
