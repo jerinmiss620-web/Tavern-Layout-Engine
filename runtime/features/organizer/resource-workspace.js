@@ -309,6 +309,7 @@ const STYLE = `
 }
 #tle-v3-organizer-workspace .tle-v3-organizer-layout[hidden],
 #tle-v3-organizer-workspace [data-role="content-slot"][hidden] { display: none !important; }
+#tle-v3-organizer-workspace [data-role="content-slot"] { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
 @media (max-width: 760px) {
   #tle-v3-organizer-workspace .tle-v3-organizer-tabs button { flex: 1 1 0; }
 }
@@ -469,7 +470,7 @@ export function createOrganizerResourceView(options = {}) {
       const resource = catalog.find(candidate => {
         const candidateName = String(candidate.characterId || candidate.owner || '');
         const candidateFile = String(candidate.fileName || candidate.relative?.split('/').at(-1) || '').replace(/\.jsonl$/i, '');
-        return candidateName === characterName && candidateFile === fileName;
+        return (candidateName === characterName || candidateName === String(item.avatar || '')) && candidateFile === fileName;
       });
       if (!resource) return null;
       return { ...item, key: resource.id, uiKey: item.key, resourceId: resource.id, label: characterName + ' · ' + fileName };
@@ -499,6 +500,7 @@ export function createOrganizerResourceView(options = {}) {
           onBusy(value) {
             contentBusy = value;
             for (const tab of pageTabs) tab.disabled = value;
+            element.querySelector('[data-action="close"]').disabled = value;
           },
         });
         contentSlot.append(contentPage.element);
