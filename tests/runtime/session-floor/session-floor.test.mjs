@@ -205,8 +205,8 @@ test('zero-based mesid helpers keep the final X messages visible and summarize h
   assert.deepEqual(getHiddenMessageRangeSummary({ chat }), {
     count: 3, text: '0–1，3',
   });
-  assert.deepEqual(parseChatActionRangePaste('0 - 4'), { start: 0, end: 4 });
-  assert.deepEqual(parseChatActionRangePaste('7'), { start: 7, end: 7 });
+  assert.deepEqual(parseChatActionRangePaste('0 - 4'), { start: '0', end: '4' });
+  assert.deepEqual(parseChatActionRangePaste('7'), { start: '7', end: '7' });
 });
 
 test('Session Floor registers an isolated page, supports mesid 0 jump/range actions and quick-hide latest-X, then cleans up observers', async () => {
@@ -231,11 +231,13 @@ test('Session Floor registers an isolated page, supports mesid 0 jump/range acti
     rangeStart.value = '0';
     rangeEnd.value = '1';
     page.querySelector('[data-chat-action-submit="hide"]').click();
-    assert.equal(await waitFor(() => harness.messages[0].is_system && harness.messages[1].is_system), true);
+    assert.equal(await waitFor(() => harness.messages[0].is_system && harness.messages[1].is_system &&
+      page.querySelector('[data-tle-hidden-range]').textContent === '0–1'), true);
     assert.equal(page.querySelector('[data-tle-hidden-range]').textContent, '0–1');
 
     page.querySelector('[data-chat-action-submit="unhide"]').click();
-    assert.equal(await waitFor(() => !harness.messages[0].is_system && !harness.messages[1].is_system), true);
+    assert.equal(await waitFor(() => !harness.messages[0].is_system && !harness.messages[1].is_system &&
+      page.querySelector('[data-tle-hidden-range]').textContent === '暂无隐藏楼层'), true);
     assert.equal(page.querySelector('[data-tle-hidden-range]').textContent, '暂无隐藏楼层');
 
     const keepInput = page.querySelector('[data-quick-hide-count]');
@@ -243,7 +245,8 @@ test('Session Floor registers an isolated page, supports mesid 0 jump/range acti
     keepInput.dispatchEvent(new harness.win.Event('input', { bubbles: true }));
     page.querySelector('[data-quick-hide-submit]').click();
     assert.equal(await waitFor(() => harness.commands.includes('/hide 0-2') &&
-      harness.messages.slice(0, 3).every(item => item.is_system)), true);
+      harness.messages.slice(0, 3).every(item => item.is_system) &&
+      page.querySelector('[data-tle-hidden-range]').textContent === '0–2'), true);
     assert.equal(harness.messages.slice(3).some(item => item.is_system), false,
       'the latest two messages must remain visible');
     assert.equal(page.querySelector('[data-tle-hidden-range]').textContent, '0–2');
