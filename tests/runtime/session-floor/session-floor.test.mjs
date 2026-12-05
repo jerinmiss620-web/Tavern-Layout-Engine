@@ -380,6 +380,55 @@ test('Session Floor receives the same zero-based chat and message lifecycle cont
   }
 });
 
+test('native deletion keeps the latest X messages visible and rebases the next AI receive cursor', { timeout: 15000 }, async () => {
+  const harness = createHarness({ autoHide: true, keepCount: 2 });
+  let ui;
+  try {
+    const mounted = await harness.start();
+    ui = mounted.ui;
+    const { page } = mounted;
+    assert.equal(await waitFor(() =>
+      harness.commands.includes('/hide 0-2') &&
+      harness.messages.slice(0, 3).every(message => message.is_system) &&
+      harness.messages.slice(3).every(message => !message.is_system) &&
+      page.querySelector('[data-tle-hidden-protection-status]')?.textContent.includes('当前保护 3 条隐藏消息')
+    ), true, 'initial auto-hide should hide the older prefix and retain the newest two messages');
+
+    // Delete the first message in the retained window. The old mesid 4 becomes
+    // mesid 3, so the previously hidden mesid 2 must be restored into the
+    // newest-two window before another AI response arrives.
+    harness.messages.splice(3, 1);
+    harness.syncChatDOM();
+    harness.emit('MESSAGE_DELETED');
+    assert.equal(await waitFor(() =>
+      harness.commands.includes('/unhide 2-2') &&
+      harness.messages[0].is_system &&
+      harness.messages[1].is_system &&
+      !harness.messages[2].is_system &&
+      !harness.messages[3].is_system
+    ), true, 'native deletion should recalculate mesids and keep the newest two messages visible');
+
+    const previousHideCount = harness.commands.filter(command => command === '/hide 0-2').length;
+    harness.messages.push(makeMessage(5, {
+      name: 'Assistant',
+      is_user: false,
+      send_date: '2026-12-05T00:00:05Z',
+      gen_id: 'generation-5',
+      extra: { gen_id: 'generation-5' },
+    }));
+    harness.syncChatDOM();
+    harness.emit('MESSAGE_RECEIVED', 4);
+
+    assert.equal(await waitFor(() =>
+      harness.commands.filter(command => command === '/hide 0-2').length > previousHideCount &&
+      harness.messages.slice(0, 3).every(message => message.is_system) &&
+      harness.messages.slice(3).every(message => !message.is_system)
+    ), true, 'the next AI message at the rebased mesid must trigger auto-hide and preserve the newest two');
+  } finally {
+    await harness.destroy(ui);
+  }
+});
+
 test('automatic quick-hide does not subscribe when disabled', { timeout: 10000 }, async () => {
   const harness = createHarness();
   let ui;
