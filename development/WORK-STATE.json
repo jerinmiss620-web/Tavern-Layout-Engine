@@ -1,14 +1,14 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T03:20:00+08:00",
+  "updated_at": "2026-12-06T03:25:00+08:00",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "branch": "rebuild/tle-runtime-20261205",
   "task_id": "tle-runtime-rebuild-20261205",
   "task": "Rebuild TLE Runtime except Permanent Bootstrap 1.0.6",
   "canonical_state": "development/REBUILD-STATE.json",
-  "phase": "scroll-bottom-full-runtime-verified",
+  "phase": "migration-failure-injection-verified",
   "status": "in-progress",
-  "latest_code_commit": "2afb9413104378c49637c78dfa2bce834bb9c1a6",
+  "latest_code_commit": "4afa40e4f61c0abe9486aaed9656775b72a36a56",
   "latest_focused_ci": {
     "workflow_run": 47560231561,
     "scope": "chat-scroll-bottom",
@@ -19,7 +19,7 @@
     "package_bytes": 22175,
     "core": "0.3.380"
   },
-  "next_step": "Complete migration failure-injection coverage for quota errors, interrupted multi-key writes and IndexedDB read-back; keep all legacy sources intact and do not execute production migrations during acceptance.",
+  "next_step": "Complete remote package manifest/Loader orchestration for Core API v3 modules, including per-package last-known-good, rollback and independent enable/disable.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 is immutable and remains the sole permanent installation entry.",
     "Do not move Stable release pointers or create a Test release candidate during this rebuild.",
@@ -28,10 +28,10 @@
     "Do not claim live ST/TT acceptance from mocked CI."
   ],
   "latest_full_runtime_ci": {
-    "workflow_run": 47560324509,
+    "workflow_run": 47560972483,
     "scopes": 14,
-    "test_files": 43,
-    "tests_passed": 146,
+    "test_files": 45,
+    "tests_passed": 150,
     "tests_failed": 0,
     "package_builds": 12,
     "bootstrap": "1.0.6",
@@ -57,14 +57,28 @@
     "Added ST and TT Mobile real Host Adapter contract tests, independent package registration tests, direct engine lifecycle tests and authoritative-source parity tests for both Core engine and remote bundle.",
     "Scroll Bottom focused CI run 47560231561 passed 7/7 tests across 6 test files and built chat.scroll-bottom@1.0.0 in isolation (22,175 bytes).",
     "Full Runtime CI run 47560324509 passed 146/146 tests across 43 test files and all 14 runtime scopes; all 12 independent Runtime package builds passed.",
-    "Compared Permanent Bootstrap 1.0.6 JS/installer and Stable/Test release pointer Git blobs against the rebuild base; all 8 protected files are byte-identical. No Test candidate was created and no Stable pointer moved."
+    "Compared Permanent Bootstrap 1.0.6 JS/installer and Stable/Test release pointer Git blobs against the rebuild base; all 8 protected files are byte-identical. No Test candidate was created and no Stable pointer moved.",
+    "Added quota failure injection to the real legacy multi-key Session Shortcuts migration: the second destination write fails, the first copied key remains, both original source keys remain, no marker is written, and a retry completes.",
+    "Added completion-marker quota failure injection: copied data and legacy source remain intact, the marker stays absent, and a later retry verifies and writes the marker.",
+    "Added AbortSignal interruption injection during a multi-key migration: the original keys and partial destination remain, no marker is written, and re-registering with a fresh owner signal resumes safely.",
+    "Added Fake IndexedDB read-back failure injection: an unreadable destination prevents the completion marker, the original IndexedDB record remains unchanged, and a verified retry completes.",
+    "All migration failure-injection tests use isolated in-memory storage and Fake IndexedDB; no production/user migration was executed.",
+    "Full Runtime CI run 47560972483 passed 150/150 tests across 45 test files and all 14 Runtime scopes; all 12 independent Runtime package builds passed."
   ],
   "pending": [
-    "Complete migration failure-injection coverage for quota errors, interrupted multi-key writes and IndexedDB read-back; keep all legacy sources intact and do not execute production migrations during acceptance.",
-    "Complete remote package manifest/loader orchestration for Core API v3 modules, including per-package LKG, rollback and independent enable/disable.",
+    "Complete remote package manifest/Loader orchestration for Core API v3 modules, including per-package last-known-good, rollback and independent enable/disable.",
     "Add browser-level acceptance coverage for real ST and TT DOM, native theme selection, drawer lifecycle, chat lifecycle and TT mobile constraints.",
     "Only after feature parity and explicit ST/TT acceptance, prepare a release plan; do not change Stable pointers or promote any candidate before then."
   ],
-  "latest_verified_commit": "03e5a2966528899c77add5537b96394c2adce414",
-  "latest_verified_run": 47560324509
+  "latest_verified_commit": "4afa40e4f61c0abe9486aaed9656775b72a36a56",
+  "latest_verified_run": 47560972483,
+  "latest_migration_failure_ci": {
+    "workflow_run": 47560972483,
+    "scope": "full-runtime",
+    "failure_injection_cases": 4,
+    "test_files": 45,
+    "tests_passed": 150,
+    "tests_failed": 0,
+    "production_migrations_executed": false
+  }
 }

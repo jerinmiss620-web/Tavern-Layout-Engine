@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261205",
   "base_branch": "main",
   "base_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
-  "phase": "scroll-bottom-full-runtime-verified",
+  "phase": "migration-failure-injection-verified",
   "status": "active",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -112,11 +112,16 @@
     "Added ST and TT Mobile real Host Adapter contract tests, independent package registration tests, direct engine lifecycle tests and authoritative-source parity tests for both Core engine and remote bundle.",
     "Scroll Bottom focused CI run 47560231561 passed 7/7 tests across 6 test files and built chat.scroll-bottom@1.0.0 in isolation (22,175 bytes).",
     "Full Runtime CI run 47560324509 passed 146/146 tests across 43 test files and all 14 runtime scopes; all 12 independent Runtime package builds passed.",
-    "Compared Permanent Bootstrap 1.0.6 JS/installer and Stable/Test release pointer Git blobs against the rebuild base; all 8 protected files are byte-identical. No Test candidate was created and no Stable pointer moved."
+    "Compared Permanent Bootstrap 1.0.6 JS/installer and Stable/Test release pointer Git blobs against the rebuild base; all 8 protected files are byte-identical. No Test candidate was created and no Stable pointer moved.",
+    "Added quota failure injection to the real legacy multi-key Session Shortcuts migration: the second destination write fails, the first copied key remains, both original source keys remain, no marker is written, and a retry completes.",
+    "Added completion-marker quota failure injection: copied data and legacy source remain intact, the marker stays absent, and a later retry verifies and writes the marker.",
+    "Added AbortSignal interruption injection during a multi-key migration: the original keys and partial destination remain, no marker is written, and re-registering with a fresh owner signal resumes safely.",
+    "Added Fake IndexedDB read-back failure injection: an unreadable destination prevents the completion marker, the original IndexedDB record remains unchanged, and a verified retry completes.",
+    "All migration failure-injection tests use isolated in-memory storage and Fake IndexedDB; no production/user migration was executed.",
+    "Full Runtime CI run 47560972483 passed 150/150 tests across 45 test files and all 14 Runtime scopes; all 12 independent Runtime package builds passed."
   ],
   "pending": [
-    "Complete migration failure-injection coverage for quota errors, interrupted multi-key writes and IndexedDB read-back; keep all legacy sources intact and do not execute production migrations during acceptance.",
-    "Complete remote package manifest/loader orchestration for Core API v3 modules, including per-package LKG, rollback and independent enable/disable.",
+    "Complete remote package manifest/Loader orchestration for Core API v3 modules, including per-package last-known-good, rollback and independent enable/disable.",
     "Add browser-level acceptance coverage for real ST and TT DOM, native theme selection, drawer lifecycle, chat lifecycle and TT mobile constraints.",
     "Only after feature parity and explicit ST/TT acceptance, prepare a release plan; do not change Stable pointers or promote any candidate before then."
   ],
@@ -130,8 +135,8 @@
     "Exclusive workspaces must make the navigation rail and Information Station both invisible and non-interactive.",
     "Do not retire old code or promote Stable before feature parity and explicit ST/TT acceptance."
   ],
-  "next_step": "Complete migration failure-injection coverage for quota errors, interrupted multi-key writes and IndexedDB read-back; keep all legacy sources intact and do not execute production migrations during acceptance.",
-  "latest_verified_commit": "03e5a2966528899c77add5537b96394c2adce414",
+  "next_step": "Complete remote package manifest/Loader orchestration for Core API v3 modules, including per-package last-known-good, rollback and independent enable/disable.",
+  "latest_verified_commit": "4afa40e4f61c0abe9486aaed9656775b72a36a56",
   "current_rebuild_candidates": {
     "core": "0.3.380",
     "loader": "1.0.0",
@@ -313,10 +318,43 @@
         "chat.scroll-bottom@1.0.0"
       ],
       "bootstrap": "1.0.6"
+    },
+    "migration_failure_injection": {
+      "commit": "4afa40e4f61c0abe9486aaed9656775b72a36a56",
+      "workflow_run": 47560972483,
+      "tests_passed": 4,
+      "tests_failed": 0,
+      "test_files": 2,
+      "failure_injection_cases": 4,
+      "production_migrations_executed": false
+    },
+    "full_runtime_after_migration_failure_injection": {
+      "commit": "4afa40e4f61c0abe9486aaed9656775b72a36a56",
+      "workflow_run": 47560972483,
+      "scopes": 14,
+      "test_files": 45,
+      "tests_passed": 150,
+      "tests_failed": 0,
+      "package_builds": [
+        "core@0.3.380",
+        "organizer@1.0.0",
+        "loader@1.0.0",
+        "navigation@1.0.0",
+        "information-station@1.0.0",
+        "session.floor@1.0.0",
+        "session.companion@1.0.0",
+        "session.mask@1.0.0",
+        "session.shortcuts@1.0.0",
+        "gallery.home@1.0.0",
+        "chat.fade@1.0.0",
+        "chat.scroll-bottom@1.0.0"
+      ],
+      "bootstrap": "1.0.6",
+      "stable_pointer_unchanged": true
     }
   },
-  "latest_checkpoint_commit": "eb7288315253d15a0a4a291f733d9ce724c4e97d",
-  "latest_verified_run": 47560324509,
+  "latest_checkpoint_commit": "pending-checkpoint-commit",
+  "latest_verified_run": 47560972483,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
@@ -342,7 +380,57 @@
       "development/WORK-STATE.json"
     ],
     "test_candidate_created": false,
-    "stable_pointer_changed": false
+    "stable_pointer_changed": false,
+    "protected_blob_audit": [
+      {
+        "path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
+        "base": "29dc8fe6205153ff808fc18757427c1cf538fd92",
+        "current": "29dc8fe6205153ff808fc18757427c1cf538fd92",
+        "unchanged": true
+      },
+      {
+        "path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.json",
+        "base": "4312934ca1bf3c09d281cd50a35162388816d39d",
+        "current": "4312934ca1bf3c09d281cd50a35162388816d39d",
+        "unchanged": true
+      },
+      {
+        "path": "modules/stable.json",
+        "base": "2f802e35e60911ec492f86d85fd772df2845ecbf",
+        "current": "2f802e35e60911ec492f86d85fd772df2845ecbf",
+        "unchanged": true
+      },
+      {
+        "path": "modules/stable-v2.json",
+        "base": "8215c5f6a555828b744d8427b474e55e2156e53f",
+        "current": "8215c5f6a555828b744d8427b474e55e2156e53f",
+        "unchanged": true
+      },
+      {
+        "path": "loader/latest.json",
+        "base": "25701344340ec9d9b96e4561694202ba942d2fd8",
+        "current": "25701344340ec9d9b96e4561694202ba942d2fd8",
+        "unchanged": true
+      },
+      {
+        "path": "modules/test.json",
+        "base": "9ead0b3d0c9f9e72969dfc8b71c780ccf6c7faf2",
+        "current": "9ead0b3d0c9f9e72969dfc8b71c780ccf6c7faf2",
+        "unchanged": true
+      },
+      {
+        "path": "release-plan.json",
+        "base": "2eedc5fcbef88530349e42974e79637090f6a300",
+        "current": "2eedc5fcbef88530349e42974e79637090f6a300",
+        "unchanged": true
+      },
+      {
+        "path": "loader/verify-stable-release.mjs",
+        "base": "ac1c2039c8c4b56b0dcb7dcb6a38a87bb551b94e",
+        "current": "ac1c2039c8c4b56b0dcb7dcb6a38a87bb551b94e",
+        "unchanged": true
+      }
+    ]
   },
   "latest_focused_ci": {
     "workflow_run": 47560231561,
@@ -355,13 +443,22 @@
     "core": "0.3.380"
   },
   "latest_full_runtime_ci": {
-    "workflow_run": 47560324509,
+    "workflow_run": 47560972483,
     "scopes": 14,
-    "test_files": 43,
-    "tests_passed": 146,
+    "test_files": 45,
+    "tests_passed": 150,
     "tests_failed": 0,
     "package_builds": 12,
     "bootstrap": "1.0.6",
     "stable_pointer_unchanged": true
+  },
+  "latest_migration_failure_ci": {
+    "workflow_run": 47560972483,
+    "scope": "full-runtime",
+    "failure_injection_cases": 4,
+    "test_files": 45,
+    "tests_passed": 150,
+    "tests_failed": 0,
+    "production_migrations_executed": false
   }
 }
