@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.377",
+      "version": "0.3.378",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -103,6 +103,27 @@
         "settings:write"
       ],
       "order": 40
+    },
+    {
+      "id": "session.companion",
+      "version": "1.0.9",
+      "root": "runtime/features/session-companion",
+      "entry": "runtime/features/session-companion/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.sessionCompanion",
+      "dependencies": [],
+      "name": "配套侠",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:session-pages",
+        "service:chat-context",
+        "service:resource-catalog",
+        "service:quick-ui"
+      ],
+      "order": 45
     }
   ]
 }
