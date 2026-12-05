@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.378",
+      "version": "0.3.379",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -124,6 +124,25 @@
         "service:quick-ui"
       ],
       "order": 35
+    },
+    {
+      "id": "session.mask",
+      "version": "1.0.0",
+      "root": "runtime/features/session-mask",
+      "entry": "runtime/features/session-mask/entry.js",
+      "format": "iife",
+      "globalName": "TLEPackages.sessionMask",
+      "dependencies": [],
+      "name": "伪装侠",
+      "api_version": 3,
+      "settings_schema_version": 1,
+      "enabled_by_default": true,
+      "permissions": [
+        "service:host",
+        "service:session-pages",
+        "service:chat-context"
+      ],
+      "order": 46
     }
   ]
 }
