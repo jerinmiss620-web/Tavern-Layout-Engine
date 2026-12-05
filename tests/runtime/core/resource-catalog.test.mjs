@@ -31,6 +31,7 @@ function makeHost(dom) {
     hostWindow: dom.window,
     hostDocument: dom.window.document,
     getContext: () => context,
+    subscribe: () => () => {},
     getPowerUserSettings: () => context.powerUserSettings,
     getThumbnailUrl: (type, file) => '/thumbnails/' + type + '/' + file,
     getActiveTheme: () => context.powerUserSettings.theme,
