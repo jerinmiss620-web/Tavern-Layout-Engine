@@ -261,17 +261,12 @@ test('Session Floor registers an isolated page, supports mesid 0 jump/range acti
     assert.equal(await waitFor(() => !alert.hidden && alert.textContent.includes('1 条旧记录无法可靠定位')), true,
       'deleting a protected message must be reconciled instead of silently shifting its floor index');
 
-    await harness.runtime.destroy();
+    await harness.destroy(ui);
     assert.equal(harness.activeObservers, 0, 'module stop must disconnect its observer');
     assert.equal(harness.listeners.size, 0, 'module stop must unsubscribe all host events');
-    ui.destroy();
     ui = null;
-    harness.pageRegistry.core.destroy();
-    harness.chatContext.destroy();
-    harness.visibilityStore.destroy();
   } finally {
-    if (ui) await harness.destroy(ui);
-    else harness.dom.window.close();
+    await harness.destroy(ui);
   }
 });
 
