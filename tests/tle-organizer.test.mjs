@@ -166,6 +166,15 @@ assert.match(manager, /native\.deleteWorldInfo\(entry\.value\)/);
 assert.match(manager, /native\.deletePreset\(entry\.label\.trim\(\)\)/);
 assert.match(manager, /\/persona-delete persona=\$\{JSON\.stringify\(String\(entry\.value\)\)\} silent=true/);
 assert.match(manager, /HOST_WIN\.fetch\('\/api\/themes\/delete'/);
+const resourceDeleteStart = manager.indexOf('async function deleteSelectedResources()');
+const resourceDeleteEnd = manager.indexOf('function createGroup()', resourceDeleteStart);
+assert.ok(resourceDeleteStart >= 0 && resourceDeleteEnd > resourceDeleteStart,
+  'Organizer native resource deletion flow must be present');
+const resourceDeleteFlow = manager.slice(resourceDeleteStart, resourceDeleteEnd);
+assert.match(resourceDeleteFlow, /const refreshed = await quickManagerCatalog\(module, current\.abort\.signal\)/,
+  'Successful theme deletion must refresh the resource list in place');
+assert.doesNotMatch(resourceDeleteFlow, /reloadAfterThemeDelete|location\.reload|window\.location\.reload/,
+  'Deleting a UI theme must never schedule a Tavern page reload');
 assert.match(manager, /const isGuiPreset = module === 'preset' \|\| module === 'reasoning'/);
 assert.match(manager, /deleteSelectedButton\.setAttribute\('aria-description', deleteScopeHint\)/);
 assert.doesNotMatch(source, /quickHasActiveConversation|请先退出当前角色或群聊|至少保留一个预设或推理格式/);
