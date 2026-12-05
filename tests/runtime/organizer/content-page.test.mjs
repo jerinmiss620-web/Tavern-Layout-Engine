@@ -123,6 +123,8 @@ test('Organizer content runtime remains unavailable to other modules and TT clie
   assert.equal(runtime.tt.abiVersion, 2);
   assert.equal(runtime.tt.hostKind, 'mobile');
   assert.equal(typeof runtime.tt.store.tryGetJson, 'function');
+  assert.equal(typeof runtime.tt.invoke.safeInvoke, 'function');
+  assert.throws(() => runtime.tt.invoke.safeInvoke('delete_arbitrary_file'), /不允许调用 TT 命令/);
   await runtime.fetchAsset('/User%20Avatars/persona.png');
   assert.equal(requests[0].url, 'https://tt.test/User%20Avatars/persona.png');
 
