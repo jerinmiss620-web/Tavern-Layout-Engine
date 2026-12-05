@@ -34,11 +34,13 @@ function makeHost(dom, options = {}) {
   const bundle = options.contextBundle || makeContext();
   const { context, emitted, pins } = bundle;
   const calls = [];
-  let backgrounds = [
+  let backgrounds = (options.backgrounds || [
     { filename: 'global-bg.png' },
     { filename: 'chat-bg.png' },
     { filename: 'unused-bg.png', isAnimated: true },
-  ];
+  ]).map(item => ({ ...item }));
+  let activeBackgroundName = options.activeBackgroundName || 'global-bg.png';
+  let currentChatId = options.currentChatId || 'active-chat';
   let chats = [
     { file_name: 'old-chat.jsonl', file_size: '12 KB', message_count: 12, last_mes: 1700000000, preview_message: 'old preview' },
     { file_name: 'active-chat.jsonl', file_size: '8 KB', message_count: 8, last_mes: 1700000100, preview_message: 'active preview' },
@@ -62,7 +64,10 @@ function makeHost(dom, options = {}) {
       calls.push({ path, init, body: init?.body ? JSON.parse(init.body) : null });
       if (path === '/api/backgrounds/all') return response({ images: backgrounds });
       if (path === '/api/backgrounds/delete') {
-        backgrounds = backgrounds.filter(item => item.filename !== calls.at(-1).body.bg);
+        const deletedName = calls.at(-1).body.bg;
+        backgrounds = backgrounds.filter(item => item.filename !== deletedName);
+        const nextActive = options.activateBackgroundAfterDelete?.[deletedName];
+        if (nextActive) activeBackgroundName = nextActive;
         return response({ deleted: true });
       }
       if (path === '/api/chats/search') return response(chats);
@@ -72,6 +77,7 @@ function makeHost(dom, options = {}) {
       }
       if (path === '/api/characters/merge-attributes') {
         pointerUpdates.push(calls.at(-1).body);
+        if (options.failPointerUpdate) return response({ error: 'pointer update failed' }, false, 500);
         return response({ updated: true });
       }
       throw new Error('unexpected API ' + path);
@@ -80,7 +86,7 @@ function makeHost(dom, options = {}) {
       imported.push(path);
       if (path === '/scripts/backgrounds.js') {
         return {
-          background_settings: { name: 'global-bg.png' },
+          background_settings: { get name() { return activeBackgroundName; } },
           getBackgroundPath: name => '/backgrounds/' + name,
           async getBackgrounds() { backgroundRefreshes++; },
         };
@@ -90,8 +96,9 @@ function makeHost(dom, options = {}) {
           async unshallowCharacter(index) {
             unshallowCalls++;
             context.characters[index].shallow = false;
+            if (options.switchChatDuringUnshallow) currentChatId = options.switchChatDuringUnshallow;
           },
-          getCurrentChatId() { return 'active-chat'; },
+          getCurrentChatId() { return currentChatId; },
         };
       }
       throw new Error('unexpected script ' + path);
@@ -102,8 +109,8 @@ function makeHost(dom, options = {}) {
     },
     getChatSnapshot() {
       return context.groupId == null
-        ? { ownerType: 'character', currentChatId: 'active-chat' }
-        : { ownerType: 'group', currentChatId: 'active-chat' };
+        ? { ownerType: 'character', currentChatId }
+        : { ownerType: 'group', currentChatId };
     },
     withThemeControl(action) { return action(null); },
     getThemeSelect() { return null; },
@@ -233,5 +240,96 @@ test('resource management uses the same verified API adapter in TT and rejects u
   } finally {
     await unsupported.core.destroy();
     unsupportedDom.window.close();
+  }
+});
+
+
+test('resource management rechecks each background before deleting it when active usage changes mid-batch', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><div id="bg_menu_content"></div></body></html>', {
+    url: 'https://st.test/', pretendToBeVisual: true,
+  });
+  const host = makeHost(dom, {
+    backgrounds: [{ filename: 'first.png' }, { filename: 'becomes-active.png' }],
+    activeBackgroundName: 'unrelated.png',
+    activateBackgroundAfterDelete: { 'first.png': 'becomes-active.png' },
+  });
+  const { core, resources } = await createService(dom, host.adapter);
+  try {
+    const list = await resources.listBackgrounds();
+    const result = await resources.deleteBackgrounds(list);
+    assert.deepEqual(result.successfulKeys, [list.find(item => item.value === 'first.png').key]);
+    assert.equal(result.skipped, 1);
+    assert.equal(host.backgrounds.some(item => item.filename === 'first.png'), false);
+    assert.equal(host.backgrounds.some(item => item.filename === 'becomes-active.png'), true);
+    assert.deepEqual(host.calls.filter(call => call.path === '/api/backgrounds/delete').map(call => call.body.bg), ['first.png']);
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+test('resource management rechecks the active character chat after asynchronous unshallow before deleting', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://st.test/', pretendToBeVisual: true,
+  });
+  const bundle = makeContext();
+  const host = makeHost(dom, { contextBundle: bundle, switchChatDuringUnshallow: 'old-chat' });
+  const { core, resources } = await createService(dom, host.adapter);
+  try {
+    const result = await resources.deleteCharacterChats([
+      { key: JSON.stringify(['alice.png', 'old-chat']), avatar: 'alice.png', chatName: 'old-chat', characterId: 0, characterName: 'Alice' },
+    ]);
+    assert.deepEqual(result.successfulKeys, []);
+    assert.equal(result.skipped, 1);
+    assert.equal(result.failed.length, 0);
+    assert.equal(host.chats.some(item => item.file_name === 'old-chat.jsonl'), true);
+    assert.equal(host.calls.some(call => call.path === '/api/chats/delete'), false);
+    assert.deepEqual(bundle.emitted, []);
+    assert.equal(Object.hasOwn(bundle.pins, JSON.stringify(['alice.png', 'old-chat'])), true);
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+test('resource management does not mutate the in-memory default chat pointer when persistence fails', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://st.test/', pretendToBeVisual: true,
+  });
+  const bundle = makeContext();
+  const host = makeHost(dom, { contextBundle: bundle, failPointerUpdate: true });
+  const { core, resources } = await createService(dom, host.adapter);
+  try {
+    const result = await resources.deleteCharacterChats([
+      { key: JSON.stringify(['alice.png', 'old-chat']), avatar: 'alice.png', chatName: 'old-chat', characterId: 0, characterName: 'Alice' },
+    ]);
+    assert.deepEqual(result.successfulKeys, [JSON.stringify(['alice.png', 'old-chat'])]);
+    assert.equal(result.failed.length, 0);
+    assert.equal(result.pointerWarnings.length, 1);
+    assert.equal(bundle.context.characters[0].chat, 'old-chat');
+    assert.equal(host.chats.some(item => item.file_name === 'old-chat.jsonl'), false);
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+test('resource management skips duplicate chat identities without issuing duplicate deletes', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://st.test/', pretendToBeVisual: true,
+  });
+  const bundle = makeContext();
+  const host = makeHost(dom, { contextBundle: bundle });
+  const { core, resources } = await createService(dom, host.adapter);
+  try {
+    const entry = { key: JSON.stringify(['alice.png', 'old-chat']), avatar: 'alice.png', chatName: 'old-chat', characterId: 0, characterName: 'Alice' };
+    const result = await resources.deleteCharacterChats([entry, { ...entry }]);
+    assert.deepEqual(result.successfulKeys, [entry.key]);
+    assert.equal(result.skipped, 1);
+    assert.equal(result.failed.length, 0);
+    assert.equal(host.calls.filter(call => call.path === '/api/chats/delete').length, 1);
+  } finally {
+    await core.destroy();
+    dom.window.close();
   }
 });
