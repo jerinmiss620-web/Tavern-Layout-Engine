@@ -10,10 +10,11 @@ const scopes = {
   loader: { tests: 'tests/runtime/loader', packageId: 'loader' },
   navigation: { tests: 'tests/runtime/navigation', packageId: 'navigation' },
   'information-station': { tests: 'tests/runtime/information-station', packageId: 'information-station' },
+  'session-floor': { tests: 'tests/runtime/session-floor', packageId: 'session.floor' },
 };
 const requested = process.argv.slice(2).filter(value => !value.startsWith('--'));
 const selected = requested.includes('all') ? Object.keys(scopes) : requested;
-assert.ok(selected.length, 'Usage: node scripts/test-runtime-scope.mjs <core|ui|host|organizer|loader|navigation|information-station|all>');
+assert.ok(selected.length, 'Usage: node scripts/test-runtime-scope.mjs <core|ui|host|organizer|loader|navigation|information-station|session-floor|all>');
 const packagesBuilt = new Set();
 for (const scope of selected) {
   const config = scopes[scope];
