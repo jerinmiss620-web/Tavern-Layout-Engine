@@ -1,4 +1,11 @@
 import test from 'node:test';
+
+// Do not let leaked JSDOM/IndexedDB handles stall the incremental CI worker indefinitely.
+const suiteWatchdog = setTimeout(() => {
+  process.stderr.write('[Session Floor] Test process did not exit after 45 seconds; possible leaked host handle.\\n');
+  process.exit(1);
+}, 45000);
+suiteWatchdog.unref();
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { IDBFactory } from 'fake-indexeddb';
