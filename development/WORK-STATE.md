@@ -1,6 +1,20 @@
 # Durable development checkpoints · 2026-12-06
 
-## Current checkpoint · Test Core v0.3.382 remote-verified; awaiting ST/TT acceptance
+## Current checkpoint · Organizer remediation active alongside Core v3 cutover
+
+- Active task: Organizer resource workspace remediation; it is an explicit parallel workstream, not gated on completing every Runtime rebuild phase.
+- Active branch: `rebuild/tle-runtime-20261206`; main ancestry: `6aa932fb734e074b5b45e7648f2c19315a38a7e1`.
+- Latest remediation commits: search-selection fix and UI regression coverage, followed by multi-chat selection coverage and the test-harness rerender correction; latest test commit `08ea83bff4afb1d9d886c44fccbbc6f00a4a2080`.
+- Fixed behavior: batch deletion now acts on all selected resources even when search filtering hides a selected row.
+- Added UI regression: select and delete two character chat files while preserving the current chat.
+- Organizer focused CI run [47584359117](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47584359117) passed: 7 test files, 22 tests, and isolated `organizer@1.0.0` build (202,347 bytes).
+- Full regression and clean-main baseline passed in run [47584359110](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47584359110).
+- Known gaps: v3 workspace currently exposes UI themes/backgrounds/chat files only; legacy categories still need parity work. Background entries are text-only without thumbnails. Real ST/TT acceptance remains blocked because Test Core 0.3.382 still starts API v2 and does not load the v3 packages.
+- Next step: complete the source-backed legacy-to-v3 Organizer category parity matrix, then implement missing categories as isolated package units with focused tests.
+- Guardrails: Bootstrap 1.0.6 and Stable pointers remain untouched; do not duplicate new Organizer features in API v2; do not run production migrations or promote Stable without explicit approval and verified acceptance.
+
+
+## Previous checkpoint · Test Core v0.3.382 remote-verified; awaiting ST/TT acceptance
 
 - Active task: TLE Runtime Rebuild and Test Core v0.3.382 host acceptance.
 - Active branch: `rebuild/tle-runtime-20261206`; current main ancestry: `6aa932fb734e074b5b45e7648f2c19315a38a7e1`; original rebuild baseline: `86bb2e7eb44c7ca47a993ff76bd72853dce159fa`.
