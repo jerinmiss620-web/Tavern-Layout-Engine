@@ -22,7 +22,7 @@ test('package feed URLs are distinct and resolve only from an active Test Loader
   );
   assert.equal(
     PACKAGE_MANIFEST_URLS.test,
-    'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/channels/test-runtime-packages.json',
+    'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/integration/phase-3.6.3-scroll-bottom-20261130/channels/test-runtime-packages.json',
   );
   assert.notEqual(PACKAGE_MANIFEST_URLS.stable, PACKAGE_MANIFEST_URLS.test);
   assert.ok(Object.isFrozen(PACKAGE_MANIFEST_URLS));
