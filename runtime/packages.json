@@ -27,7 +27,9 @@
         "service:ui-root",
         "service:ui-router",
         "service:ui-surface",
-        "service:ui-navigation"
+        "service:ui-navigation",
+        "service:resource-management",
+        "service:resource-catalog"
       ],
       "order": 30
     },
