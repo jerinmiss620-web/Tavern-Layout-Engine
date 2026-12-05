@@ -1,0 +1,146 @@
+# TLE Runtime Rebuild — Execution Plan and Self-Audit
+
+**Status:** IN PROGRESS · NOT RELEASE-READY  
+**Active branch:** `rebuild/tle-runtime-20261206`  
+**Current main:** `6aa932fb734e074b5b45e7648f2c19315a38a7e1`  
+**Original rebuild baseline:** `86bb2e7eb44c7ca47a993ff76bd72853dce159fa`  
+**Current Test Core:** `0.3.381`  
+**Stable Core / Loader:** `0.3.369` / `0.3.9`  
+**Permanent Bootstrap:** `1.0.6` (immutable)
+
+This document is the human-readable execution plan. The machine-readable continuation point is `development/WORK-STATE.json`; architecture blockers and verification evidence live in `development/REBUILD-STATE.json`. Those two files must describe the same active branch and be committed together.
+
+## 1. Self-audit: current state
+
+| Requirement | Audit result | Evidence / limitation |
+|---|---|---|
+| Permanent Bootstrap 1.0.6 remains unchanged | PASS | The pinned JS and installer blobs remain the original values. Stable release pointers are unchanged. |
+| Core API v3 and ten feature-package sources exist | SOURCE/CI PASS | Ten immutable package artifacts and focused tests exist. The last recorded full runtime sweep passed 169 tests across 14 scopes. |
+| The actual Test Core starts Core API v3 and consumes the Runtime package feed | FAIL | Test Core 0.3.381 still starts the legacy Module Kernel / Module Loader API v2. It does not instantiate `runtime/core/index.js` plus `runtime/core/package-updater.js`, and it does not consume `channels/test-runtime-packages.json`. The ten packages are staged artifacts, not active runtime modules. |
+| User-visible feature parity | PARTIAL | Source ports and isolated tests exist for the listed feature packages. Full parity is not proven until the v3 Core actually starts them and the same candidate passes ST and TT host acceptance. |
+| Persistent-data inventory | STATIC AUDIT PASS; MIGRATION NOT RUN | Storage keys, IndexedDB, accountStorage and TT ABI v2 stores are inventoried. No production data migration has been executed. |
+| Interruption recovery | PARTIAL; corrective work required | A strict checkpoint script exists, but the previous `WORK-STATE.json` named `rebuild/tle-runtime-20261205` while work had advanced on another branch. The script would correctly refuse to resume that mismatched branch. This is a real continuity defect, not a user error. The active branch and checkpoint are being realigned; the checkpoint command must also mirror its record into `REBUILD-STATE.json`. |
+| Test update chain | PARTIAL | Remote manifests, immutable bytes and update-chain simulation passed CI. The real TT fetch/execute/install path has not been verified on-device. The visible remote-version field can also misreport startup-check state. |
+| Theme deletion without Tavern reload | SOURCE FIXED; RELEASE PENDING | The development Core no longer schedules `location.reload()`; it refreshes the resource catalog in place. The source regression guard and full regression CI passed. The immutable Test Core 0.3.381 artifact still contains the old 900 ms reload, so existing clients are not fixed yet. |
+| Real ST and TT acceptance | NOT DONE | No same-candidate acceptance record exists for both hosts. |
+| Stable promotion | BLOCKED | No rebuild candidate may be promoted to Stable before feature parity and explicit ST/TT acceptance. |
+
+**Conclusion:** the rebuild is not complete and does not yet meet the user's delivery requirements. Passing package-level CI is necessary evidence, not proof that the new runtime is active or usable in either host.
+
+## 2. Immediate delivery: theme-deletion hotfix, independent of the full rebuild
+
+Do not make the user wait for the entire Core v3 migration to receive this isolated correction.
+
+Current facts:
+
+- Authoritative development source: `development/organizer/TLE.js`.
+- The theme-delete path now revalidates selected resources, calls the native delete API, re-reads the catalog and updates the Organizer list in place.
+- The old `reloadAfterThemeDelete` flag and delayed `HOST_WIN.location.reload()` call are absent from that development path.
+- `tests/tle-organizer.test.mjs` rejects any reload in the actual resource-deletion flow.
+- Focused source/test CI passed in runs 47578698100 and 47578701641; full regression and remote verification passed in run 47578877881. The latest branch regression run 47580252049 also passed.
+- Immutable Test Core 0.3.381 is still the old artifact and still contains the forced reload.
+
+**Next deliverable: Test Core 0.3.382**, containing the already-tested source fix. This is a Test-only hotfix, not Stable promotion and not a claim that Core v3 is complete.
+
+Release gate:
+1. Build the Core from the authoritative source at version 0.3.382.
+2. Run the full repository regression suite and Test release guards.
+3. Commit the immutable artifact first; pin the Test manifest to that exact artifact commit, SHA-256 and UTF-8 byte length.
+4. Synchronize the Test Core and Runtime manifests to the existing Test Loader 0.3.8 compatibility feed and verify the remote bytes.
+5. Record one real ST and one real TT acceptance on the same candidate. For theme deletion, verify the resource disappears, the catalog remains current, the active-theme fallback remains valid, and the Tavern page does not reload.
+6. Keep Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 untouched.
+
+The hotfix is considered delivered only after steps 1–5. Source-only success is not device delivery.
+
+## 3. Correct the update-status contract
+
+The current Test Core reads the Test Loader remote version from the local `legacyCandidate` variable. That variable is populated by the manual-check path, not by the Test Loader's startup check. Test Loader 0.3.8 diagnostics expose `lastStatus` but not a structured `availableVersion`. Consequently, the UI can display “远程版本尚未获取” even when the startup request succeeded.
+
+Required correction:
+- Derive the visible state from the actual Loader diagnostics and the manual candidate, without treating “not displayed” as “fetch failed”.
+- Distinguish at least: not started, checking, manifest fetch failure, manifest validation failure, source fetch failure, SHA/byte-length failure, update available, already current, script injection failure, load failure and rollback.
+- Preserve the exact bounded error reason in the copyable diagnostic report.
+- Add regression tests for startup success, startup failure, manual check, busy state and script execution failure.
+- Do not require another manual Test Loader import merely to correct Core-owned status presentation.
+
+This work must not be conflated with proof that TT can fetch and execute the new Core. That still requires real-host acceptance.
+
+## 4. Complete the v2 → v3 parity audit before switching the active runtime
+
+Create and maintain a row-by-row matrix for every existing feature and service. Each row must identify:
+- Current v2 behavior and source owner.
+- v3 package/service owner.
+- Existing settings keys and schema versions.
+- localStorage, IndexedDB, accountStorage and TT extension-store records involved.
+- ST and TT adapter capabilities used.
+- Unit, contract, browser and host acceptance evidence.
+- Lifecycle/disposal behavior.
+- Explicit gaps and owner of the next change.
+
+A package is not marked “complete” merely because an IIFE builds. It is complete only when the active v3 Core loads it, its settings/data are preserved, and its behavior is covered by the appropriate tests.
+
+No production migration runs during this audit. Migration remains dry-run/read-only until a separate explicit migration acceptance gate is passed.
+
+## 5. Wire Core API v3 into the real Core entry
+
+The next architecture milestone is not another package extraction. It is the actual runtime cutover.
+
+Required implementation:
+1. Make the production Test Core entry instantiate the v3 Core runtime and Package Updater.
+2. Make the Test Core consume the pinned Test Runtime package manifest and immutable package URLs.
+3. Enforce a single active Core owner. Do not run v2 and v3 feature implementations simultaneously.
+4. Keep only a deliberately scoped compatibility bridge for legacy settings/host APIs where the parity matrix proves it is required.
+5. Stage the new Core invisibly, initialize required services and packages, and activate only after readiness.
+6. On package/Core failure, retain the last-known-good runtime and restore the previous enabled state.
+7. Ensure every package has an owner-scoped service view and deterministic `dispose()`; no feature-to-feature private imports or hidden dependency restarts.
+8. Verify the actual built Test artifact, not just development source files.
+
+Core v3 is not considered wired until the built Test Core contains the v3 bootstrap and the runtime package updater, and the downloaded candidate demonstrably loads the pinned packages.
+
+## 6. ST / TT acceptance and Stable release gate
+
+Use one immutable Test candidate for both hosts. Record exact Core version, artifact commit, SHA-256, Loader version and host versions.
+
+Acceptance cases:
+- Fresh startup and reload.
+- Remote manifest fetch, source download, byte-length/SHA verification and install.
+- Current-version/no-update state and update-available state.
+- Failed fetch, invalid manifest, bad hash, failed package startup and rollback.
+- Each feature's critical workflow and persisted settings.
+- Theme deletion, background deletion protections, chat-file deletion protections and Organizer exclusive-surface ownership.
+- Module disable/enable, repeated start/stop and page teardown with no leaked listeners, observers, timers or animation frames.
+- Existing data remains readable and unchanged; no migration occurs without explicit approval.
+- Same candidate works in both ST and TT.
+
+Stable promotion is a separate later decision. It requires all feature rows complete, all release gates green, and explicit user acceptance in both hosts. Bootstrap 1.0.6 and the public install entry remain immutable.
+
+## 7. Small-change efficiency rules
+
+- One source/test unit per commit; no unrelated bulk merge.
+- Run the focused test and affected runtime scope for a module-local change.
+- Run the full regression and release verification for Core/Loader integration, manifests, release artifacts or shared service contracts.
+- Real-host retesting is required when a change affects the host adapter, Loader/Core startup, storage migration, lifecycle, exclusive UI ownership or the exact host operation being accepted. A CSS-only or isolated module change must not automatically force every host workflow to be repeated.
+- Every bug fix gets a regression test at the owning boundary. Do not patch a generated artifact by hand; rebuild from the authoritative source.
+- Do not mark a task complete from a source diff or CI summary alone. Record the exact artifact and the scope actually tested.
+
+## 8. Interruption and resume protocol
+
+The repository, not chat history, is the source of truth.
+
+Before continuing after a context switch:
+1. Fetch the active branch and its upstream.
+2. Run `npm run checkpoint -- resume`.
+3. Read the returned `task_id`, exact source commit, completed list, pending list and single `next_step`.
+4. Continue from that step only. Do not repeat completed audits or ask the user to restate requirements.
+5. If the branch or ancestry check fails, stop and reconcile the checkpoint/branch; never silently create a new task or reset to an old baseline.
+
+After every meaningful source/test unit:
+1. Commit the source and its regression test.
+2. Run the relevant test scope.
+3. Save the checkpoint with exact CI run URL, completed work, remaining work and one next step.
+4. Commit the human-readable rebuild mirror with the checkpoint so both records stay aligned.
+5. Push immediately. If push fails, retain the local commit and retry the checkpoint push; do not discard it.
+
+For an interrupted Test release, use `npm run release:test -- resume`. The release pipeline must resume from an already committed immutable artifact rather than rebuilding or creating a duplicate version.
+
+**Current single next step:** publish Test Core 0.3.382 from the fixed authoritative Organizer/Core source, verify the remote Test artifact and feed, then arrange one same-candidate ST/TT acceptance. Core v3 cutover remains a separate blocked milestone; it must not be hidden inside this hotfix.
