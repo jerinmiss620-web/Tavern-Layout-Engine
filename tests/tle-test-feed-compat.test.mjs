@@ -27,6 +27,10 @@ assert.ok(workflow.includes('fetch-depth: 0'));
 assert.ok(workflow.includes('git show origin/main:scripts/sync-test-feed-compat.mjs'));
 assert.ok(workflow.includes('node "$RUNNER_TEMP/sync-test-feed-compat.mjs"'));
 assert.ok(workflow.includes('git push origin HEAD:refs/heads/' + branch));
+const compatibilityTestStep = workflow.indexOf('node tests/tle-test-feed-compat.test.mjs');
+const compatibilityPushStep = workflow.indexOf('git push origin HEAD:refs/heads/' + branch);
+assert.ok(compatibilityTestStep >= 0 && compatibilityPushStep > compatibilityTestStep,
+  'The main-to-compat workflow must run dual-feed arbitration tests before pushing.');
 assert.doesNotMatch(workflow, /updateRef|force:\s*false/,
   'The feed must merge main; it is no longer a pure fast-forward mirror.');
 assert.match(readme, /每次 main 更新时，.*自动合并 main，分别保留版本号较新的 Test Core 与 Runtime package Manifest/);
