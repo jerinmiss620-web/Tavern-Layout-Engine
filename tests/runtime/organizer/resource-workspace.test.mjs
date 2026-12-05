@@ -248,6 +248,16 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const selectedBackground = skyForDelete.querySelector('input');
     selectedBackground.checked = true;
     selectedBackground.dispatchEvent(new win.Event('change', { bubbles: true }));
+    const resourceSearch = panel.querySelector('[data-role="search"]');
+    resourceSearch.value = 'active';
+    resourceSearch.dispatchEvent(new win.Event('input', { bubbles: true }));
+    assert.equal([...panel.querySelectorAll('.tle-v3-background-row')]
+      .some(row => row.textContent.includes('sky.jpg')), false,
+    'The selected background should be hidden by the active search filter.');
+    assert.match(panel.querySelector('[data-role="count"]').textContent, /已选 1 项/,
+      'The selection count must retain the selected resource across search filters.');
+    assert.equal(panel.querySelector('[data-action="delete"]').disabled, false,
+      'A selected resource hidden by search must remain actionable.');
     panel.querySelector('[data-action="delete"]').click();
     for (let i = 0; i < 20 && !panel.querySelector('[data-role="status"]').textContent.includes('删除完成'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
