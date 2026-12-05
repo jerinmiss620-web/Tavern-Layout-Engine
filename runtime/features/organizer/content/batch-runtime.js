@@ -6,7 +6,7 @@ export function batchHost(host) {
     throw Error('无法确认当前 ST/TT 宿主，已停止选择批量读写接口。');
 }
 
-export async function createBatchClient(bridge, host) {
+export async function createBatchClient(bridge, host, signal = null) {
     const kind = batchHost(host);
     if (typeof host?.fetch !== 'function') throw Error('Organizer 内容工具缺少受限宿主请求能力。');
     if (kind === 'tt') {
@@ -16,20 +16,21 @@ export async function createBatchClient(bridge, host) {
             throw Error('TT ABI v2、宿主类型或扩展存储能力尚未验证；已停止直接写入。');
         }
         const env = {
-            __TAURITAVEN__: {
+            __TAURITAVERN__: {
                 ready: runtime.ready,
                 abiVersion: runtime.abiVersion,
                 api: { extension: { store: runtime.store } },
                 invoke: { safeInvoke: runtime.getRuntimePaths },
             },
-            __TAURITAVEN_HOST__: { kind: runtime.hostKind },
+            __TAURITAVERN_HOST__: { kind: runtime.hostKind },
         };
         const service = new TtBatchService({
             context: () => bridge.context(),
             host: env,
-            fetcher: (...args) => host.fetch(...args),
-            assetFetcher: (...args) => host.fetchAsset(...args),
+            fetcher: (path, init = {}) => host.fetch(path, { ...init, signal }),
+            assetFetcher: (path, init = {}) => host.fetchAsset(path, { ...init, signal }),
             withLock: runtime.withLock,
+            signal,
         });
         await service.init();
         return service;
@@ -39,7 +40,7 @@ export async function createBatchClient(bridge, host) {
         const response = await host.fetch('/api/plugins/global-batch-replace/' + name, {
             method: 'POST',
             headers: bridge.context().getRequestHeaders(),
-            body: JSON.stringify(body),
+            body: JSON.stringify(body), signal,
         });
         if (response.status === 404) {
             throw Error('本地批量替换模块尚未加载。请安装 plugins/global-batch-replace，在 config.yaml 启用 enableServerPlugins 并重启 SillyTavern。');
@@ -63,7 +64,7 @@ export async function createBatchClient(bridge, host) {
             const response = await host.fetch('/api/plugins/global-batch-replace/import', {
                 method: 'POST',
                 headers: { ...bridge.context().getRequestHeaders(), 'Content-Type': 'application/zip' },
-                body: blob,
+                body: blob, signal,
             });
             if (response.status === 404) throw Error('请安装 TLE 配套服务端插件以支持 ZIP 导入。');
             const data = await response.json();
