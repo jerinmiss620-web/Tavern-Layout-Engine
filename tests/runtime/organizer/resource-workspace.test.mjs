@@ -49,6 +49,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     getHostKind: () => 'web',
     getContext: () => context,
     getRequestHeaders: () => ({ 'X-Test': '1' }),
+    // Resource workspace assertions do not depend on chat lifecycle delivery.
+    subscribe() { return () => {}; },
     getPowerUserSettings: () => ({ theme: activeTheme }),
     saveSettingsDebounced: async () => {},
     resetActiveTheme() { activeTheme = ''; },
