@@ -254,9 +254,10 @@ export function createOrganizerContentPage(options = {}) {
 
   async function activate() {
     if (activated || signal.aborted) return false;
-    activated = true;
     try {
       await controller.activate();
+      if (!controller.loaded) return false;
+      activated = true;
       const raw = host.getLegacySessionStorageItem('tle.organizer.content.resume.v1');
       if (raw) {
         try {
