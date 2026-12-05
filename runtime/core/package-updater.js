@@ -221,6 +221,8 @@ export function createPackageUpdater(options = {}) {
   const now = typeof options.now === 'function' ? options.now : () => new Date().toISOString();
   let destroyed = false;
   let updatePromise = null;
+  let remotePromise = null;
+  let remoteController = null;
 
   function assertAlive() {
     if (destroyed) throw new Error('[TLE Package Updater] Updater 已销毁。');
@@ -429,7 +431,7 @@ export function createPackageUpdater(options = {}) {
 
   async function restore(core) {
     assertAlive();
-    if (updatePromise) throw new Error('Package update 正在执行，不能并行恢复。');
+    if (updatePromise || remotePromise) throw new Error('Package update 正在执行，不能并行恢复。');
     await cache.open();
     const states = await cache.listStates(channel);
     const restored = [], rolledBack = [], failed = [];
@@ -465,15 +467,17 @@ export function createPackageUpdater(options = {}) {
     });
   }
 
-  async function update(core, input) {
+  async function update(core, input, internalOptions = {}) {
     assertAlive();
-    if (updatePromise) throw new Error('Package update 已在执行。');
+    if (updatePromise || (remotePromise && internalOptions.fromRemote !== true)) throw new Error('Package update 已在执行。');
+    const signal = internalOptions.signal || null;
     const manifest = validateManifest(input);
     if (manifest.channel !== channel) throw new Error('Package manifest channel does not match this Loader channel.');
     const task = (async () => {
       await cache.open();
       const updated = [], unchanged = [], disabled = [], failed = [];
       for (const record of manifest.packages) {
+        assertSignal(signal);
         const state = await cache.getState(channel, record.id);
         const current = core.getStatus(record.id);
         const enabled = state?.enabled ?? record.enabled_by_default;
@@ -488,7 +492,7 @@ export function createPackageUpdater(options = {}) {
               catch { saved = null; }
             }
             if (!saved) {
-              const source = await fetchSource(record, null);
+              const source = await fetchSource(record, signal);
               await cache.putModule(await cachedRecord({ ...record, channel, source }));
             }
             await cache.putState({
@@ -498,6 +502,7 @@ export function createPackageUpdater(options = {}) {
             });
             unchanged.push({ id: record.id, version: record.version, enabled });
           } catch (error) {
+            if (error?.name === 'AbortError') throw error;
             failed.push({ id: record.id, version: record.version, error: safeString(error?.message || error) });
           }
           continue;
@@ -508,7 +513,7 @@ export function createPackageUpdater(options = {}) {
         try {
           const source = await fetchSource(record, null);
           await cache.putModule(await cachedRecord({ ...record, channel, source }));
-          const result = await applyRecord(core, record, source, enabled, null);
+          const result = await applyRecord(core, record, source, enabled, signal);
           const previousVersion = result.previousVersion || state?.activeVersion || null;
           const nextState = {
             key: makeKey(channel, record.id, 'state'), channel, id: record.id,
@@ -529,6 +534,7 @@ export function createPackageUpdater(options = {}) {
           if (enabled) updated.push({ id: record.id, version: record.version });
           else disabled.push({ id: record.id, version: record.version });
         } catch (error) {
+          if (error?.name === 'AbortError') throw error;
           failed.push({ id: record.id, version: record.version, error: safeString(error?.message || error) });
         }
       }
@@ -552,54 +558,119 @@ export function createPackageUpdater(options = {}) {
 
   async function updateFromRemote(core) {
     assertAlive();
+    if (updatePromise || remotePromise) throw new Error('Package update 已在执行。');
     if (typeof fetcher !== 'function') throw new Error('Package manifest fetch is unavailable.');
-    const response = await fetcher(manifestUrl, { cache: 'no-cache' });
-    if (!response?.ok) throw new Error('Package manifest HTTP ' + (response?.status ?? 'unknown'));
-    let manifest;
-    try { manifest = JSON.parse(await response.text()); }
-    catch { throw new Error('Package manifest JSON is invalid.'); }
-    return update(core, manifest);
+    const AbortControllerCtor = hostWindow?.AbortController || globalThis.AbortController;
+    const controller = typeof AbortControllerCtor === 'function' ? new AbortControllerCtor() : null;
+    const signal = controller?.signal || null;
+    remoteController = controller;
+    const task = (async () => {
+      const response = await fetcher(manifestUrl, { cache: 'no-cache', signal });
+      assertAlive();
+      assertSignal(signal);
+      if (!response?.ok) throw new Error('Package manifest HTTP ' + (response?.status ?? 'unknown'));
+      const raw = await response.text();
+      assertSignal(signal);
+      const byteLength = typeof TextEncoderCtor === 'function'
+        ? new TextEncoderCtor().encode(raw).byteLength : raw.length;
+      if (byteLength > 1024 * 1024) throw new Error('Package manifest exceeds the 1 MiB safety limit.');
+      let manifest;
+      try { manifest = JSON.parse(raw); }
+      catch { throw new Error('Package manifest JSON is invalid.'); }
+      return update(core, manifest, { fromRemote: true, signal });
+    })();
+    remotePromise = task;
+    try { return await task; }
+    finally {
+      if (remotePromise === task) remotePromise = null;
+      if (remoteController === controller) remoteController = null;
+    }
+  }
+
+  async function rollbackFailedEnable(core, key, state, current) {
+    const failedVersion = core.getStatus(key)?.version || state?.activeVersion || current.version;
+    const previousVersion = state?.previousVersion || null;
+    if (previousVersion && previousVersion !== failedVersion) {
+      try {
+        const cached = await cache.getModule(channel, key, previousVersion);
+        if (cached) {
+          await verifyCached(cached);
+          await applyRecord(core, { ...cached, channel }, cached.source, false, null);
+          await cache.putState({
+            key: makeKey(channel, key, 'state'), channel, id: key,
+            activeVersion: previousVersion, previousVersion: failedVersion,
+            failedVersion, enabled: false, updatedAt: now(),
+          });
+          return true;
+        }
+      } catch {}
+    }
+    try { await core.stop(key); } catch {}
+    const status = core.getStatus(key);
+    if (status && status.status !== 'active' && status.status !== 'starting') {
+      try { core.setEnabledState(key, false); } catch {}
+    }
+    try {
+      await cache.putState({
+        key: makeKey(channel, key, 'state'), channel, id: key,
+        activeVersion: failedVersion, previousVersion,
+        failedVersion, enabled: false, updatedAt: now(),
+      });
+    } catch {}
+    return false;
   }
 
   async function setEnabled(core, id, enabled) {
     assertAlive();
-    if (updatePromise) throw new Error('Package update 正在执行，不能并行切换模块状态。');
-    const key = String(id || '');
-    if (!ID_PATTERN.test(key) || typeof enabled !== 'boolean') throw new Error('Package enable state is invalid.');
-    const state = await cache.getState(channel, key);
-    const current = core.getStatus(key);
-    if (!current) throw new Error('Package is not installed: ' + key);
-    const previousEnabled = state?.enabled ?? current.enabled ?? current.enabledByDefault;
-    if (previousEnabled === enabled && (enabled ? current.status === 'active' : current.status !== 'active')) {
-      return Object.freeze({ id: key, enabled, status: 'unchanged' });
-    }
-    if (enabled) {
-      if (current.status !== 'active') await core.start(key);
-    } else if (current.status === 'active') {
-      await core.stop(key);
-    }
-    core.setEnabledState(key, enabled);
-    try {
-      await cache.putState({
-        key: makeKey(channel, key, 'state'), channel, id: key,
-        activeVersion: state?.activeVersion || current.version,
-        previousVersion: state?.previousVersion || null,
-        enabled, updatedAt: now(),
-      });
-    } catch (error) {
+    if (updatePromise || remotePromise) throw new Error('Package update 正在执行，不能并行切换模块状态。');
+    const task = (async () => {
+      const key = String(id || '');
+      if (!ID_PATTERN.test(key) || typeof enabled !== 'boolean') throw new Error('Package enable state is invalid.');
+      const state = await cache.getState(channel, key);
+      const current = core.getStatus(key);
+      if (!current) throw new Error('Package is not installed: ' + key);
+      const previousEnabled = state?.enabled ?? current.enabled ?? current.enabledByDefault;
+      if (previousEnabled === enabled && (enabled ? current.status === 'active' : current.status !== 'active')) {
+        return Object.freeze({ id: key, enabled, status: 'unchanged' });
+      }
+      if (enabled) {
+        if (current.status !== 'active') {
+          try { await core.start(key); }
+          catch (error) {
+            if (!previousEnabled) await rollbackFailedEnable(core, key, state, current);
+            throw error;
+          }
+        }
+      } else if (current.status === 'active') {
+        await core.stop(key);
+      }
+      core.setEnabledState(key, enabled);
       try {
-        if (previousEnabled && core.getStatus(key)?.status !== 'active') await core.start(key);
-        else if (!previousEnabled && core.getStatus(key)?.status === 'active') await core.stop(key);
-        core.setEnabledState(key, previousEnabled);
-      } catch {}
-      throw error;
-    }
-    return Object.freeze({ id: key, enabled, status: 'updated' });
+        await cache.putState({
+          key: makeKey(channel, key, 'state'), channel, id: key,
+          activeVersion: state?.activeVersion || current.version,
+          previousVersion: state?.previousVersion || null,
+          enabled, updatedAt: now(),
+        });
+      } catch (error) {
+        try {
+          if (previousEnabled && core.getStatus(key)?.status !== 'active') await core.start(key);
+          else if (!previousEnabled && core.getStatus(key)?.status === 'active') await core.stop(key);
+          core.setEnabledState(key, previousEnabled);
+        } catch {}
+        throw error;
+      }
+      return Object.freeze({ id: key, enabled, status: 'updated' });
+    })();
+    updatePromise = task;
+    try { return await task; }
+    finally { if (updatePromise === task) updatePromise = null; }
   }
 
   function destroy() {
     if (destroyed) return false;
     destroyed = true;
+    try { remoteController?.abort(); } catch {}
     cache.close();
     return true;
   }
