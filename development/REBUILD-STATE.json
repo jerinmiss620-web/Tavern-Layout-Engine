@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "test-core-0.3.382-host-acceptance",
+  "phase": "organizer-remediation-parallel-core-v3-cutover",
   "status": "blocked",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,9 +19,9 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.381",
+    "test_core_candidate": "0.3.382",
     "organizer_pr": 120,
-    "test_release_workflow_run": 47573542571,
+    "test_release_workflow_run": 47583154974,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1"
   },
   "completed": [
@@ -149,7 +149,7 @@
     "Do not state that Core API v3 packages are active until the actual TLE Core source instantiates the v3 Core runtime and package updater and demonstrably consumes channels/test-runtime-packages.json.",
     "Do not call the ST UI theme deletion path fixed until the actual Test Core candidate is updated and the ST host acceptance confirms no Tavern page reload."
   ],
-  "next_step": "Update ST and TT to the same remotely verified Test Core v0.3.382 candidate. In each host, confirm the Version & Update panel reports the remote Core version correctly, delete a UI theme, verify the Organizer list refreshes in place and confirm the Tavern page does not reload. Record the exact Core version and result for both hosts.",
+  "next_step": "Continue Organizer package parity work in parallel with Core v3 cutover; do not wait for the entire rebuild to finish before package-local fixes and tests.",
   "latest_verified_commit": "37e0dccc99cffe87af08895e0453676bc3d9fc3e",
   "current_rebuild_candidates": {
     "test_core": "0.3.382",
@@ -447,7 +447,7 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "800bc633788524a2e61e330f85ea0177a3cc7e37",
+  "latest_checkpoint_commit": "f0d8391df9bb0c5134af4fe8208afdf58c7f31c1",
   "latest_verified_run": 47573542571,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
@@ -527,15 +527,15 @@
     ]
   },
   "latest_focused_ci": {
-    "commit": "5f0c7688a394cee46223be896d7db1b5c48dd441",
-    "workflow_run": 47578877881,
+    "commit": "08ea83bff4afb1d9d886c44fccbbc6f00a4a2080",
+    "workflow_run": 47584359117,
     "status": "success",
-    "checks": [
-      "full npm test",
-      "Test Loader diagnostic snapshot",
-      "Organizer actual Core deletion flow no-reload guard",
-      "remote update-chain replay"
-    ]
+    "scope": "organizer",
+    "test_files": 7,
+    "tests_passed": 22,
+    "tests_failed": 0,
+    "package": "organizer@1.0.0",
+    "package_bytes": 202347
   },
   "latest_full_runtime_ci": {
     "workflow_run": 47566725824,
@@ -570,7 +570,7 @@
     "pipeline": "npm run release:test",
     "target": "Test Loader 0.3.8 compatibility branch only",
     "stable_promotion": false,
-    "status": "remote-verified-awaiting-ST-TT-acceptance",
+    "status": "remote-verified",
     "artifact_commit": "37e0dccc99cffe87af08895e0453676bc3d9fc3e",
     "last_failed_run": 47567904773,
     "recovery": "Resume from existing artifact commit b546450c1fbc99145097f6157fb8c88a8186ecd9; no artifact rebuild or duplicate commit.",
@@ -662,7 +662,7 @@
     "source_commit": "7ffd4ad0542bb4aa2b02a690c349e878518b9467",
     "source_and_regression_ci": "PASS",
     "immutable_test_artifact_version": "0.3.382",
-    "immutable_test_artifact_still_reloads": true,
+    "immutable_test_artifact_still_reloads": false,
     "target_test_candidate": "0.3.382",
     "real_tt_acceptance": false,
     "latest_full_regression_run": 47582792322,
@@ -673,47 +673,51 @@
     "immutable_test_artifact_contains_reload": false,
     "remote_verified": true,
     "release_workflow_run": 47583154974,
-    "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance"
+    "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
+    "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-05T23:41:01.702Z",
+  "updated_at": "2026-12-05T23:52:41.836Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-05T23:41:01.702Z",
+    "updated_at": "2026-12-05T23:52:41.836Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "tle-runtime-rebuild-20261206",
-    "task": "TLE Runtime Rebuild and Test Core 0.3.382 host acceptance",
+    "task_id": "organizer-remediation-20261206",
+    "task": "Organizer resource workspace remediation in parallel with TLE Core API v3 cutover",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "800bc633788524a2e61e330f85ea0177a3cc7e37",
-    "phase": "test-core-0.3.382-host-acceptance",
-    "status": "awaiting-user-acceptance",
+    "recorded_at_commit": "f0d8391df9bb0c5134af4fe8208afdf58c7f31c1",
+    "phase": "organizer-selection-and-chat-batch-regression",
+    "status": "in_progress",
     "pr": null,
-    "ci": "Test-only release and remote verification passed: https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47583154974. Full regression at release commit passed: run 47583155035. Latest incremental rebuild CI passed: run 47582792230. Checkpoint mirror integration passed: run 47582132197.",
+    "ci": "Organizer focused CI PASS: run 47584359117 (7 test files, 22 tests, organizer@1.0.0 isolated build 202347 bytes). Full regression and clean-main baseline PASS: run 47584359110.",
     "completed": [
-      "Built Test Core 0.3.382 from the authoritative development Core source.",
-      "Published immutable Test Core artifact commit 37e0dccc99cffe87af08895e0453676bc3d9fc3e and pinned Test manifest to its exact SHA-256 and UTF-8 byte length.",
-      "Synchronized Test Core and ten-package Runtime manifests to the Test Loader 0.3.8 compatibility feed.",
-      "Full npm test and local Test-channel release verification passed.",
-      "Remote SHA-256, UTF-8 byte length, immutable GitHub artifact and Test Loader compatibility verification passed.",
-      "Verified the v0.3.382 theme-deletion flow contains no reload flag or delayed location.reload call and refreshes the resource catalog in place.",
-      "Verified the v0.3.382 Core includes the Test Loader startup-status/remote-version display correction.",
-      "Verified Stable Core 0.3.369, Stable Loader 0.3.9, Stable module manifests, release plan and Bootstrap 1.0.6 JS/installer blobs are byte-identical to main; no Stable or Bootstrap pointer changed.",
-      "Updated the execution plan, architecture status, feature inventory, storage inventory and human-readable checkpoint to reflect the actual v0.3.382 release and the still-incomplete v3 cutover."
+      "Audited the actual rebuild branch and confirmed the v3 Organizer workspace already includes UI themes, backgrounds, character chat files, background grouping, multi-select deletion, group backup import/export and protected-resource checks.",
+      "Confirmed Test Core 0.3.382 still uses the legacy API v2 startup path and does not yet load the v3 Organizer package; package-level work can proceed, but real-host acceptance waits for Core v3 cutover.",
+      "Fixed batch deletion to operate on the full selected resource set, including items hidden by a search filter.",
+      "Added a regression proving a selected background remains counted and deletable after search filtering hides its row.",
+      "Expanded the Organizer workspace UI test to select and delete two chat files while retaining the current chat.",
+      "Corrected the UI test harness to re-query rows after each checkbox-triggered rerender.",
+      "Organizer focused CI passed run 47584359117: 7 test files, 22 tests, isolated organizer@1.0.0 build passed.",
+      "Full regression and clean-main baseline passed run 47584359110.",
+      "Updated the rebuild execution plan and feature inventory to record Organizer remediation as a parallel workstream and list current parity gaps."
     ],
     "pending": [
-      "Perform one same-candidate real ST and TT acceptance of Test Core 0.3.382: remote-version display, update/install, theme deletion without Tavern reload and in-place Organizer catalog refresh.",
-      "Record exact Core version, host version, result and any failure diagnostic for ST and TT in REBUILD-STATE.json.",
-      "Complete the row-by-row v2-to-v3 feature, service, setting and persistent-storage parity matrix.",
-      "Integrate Core API v3 bootstrap and Package Updater into the actual Core entry; prove the built Core consumes channels/test-runtime-packages.json and starts the ten pinned packages.",
-      "Run same-candidate ST/TT acceptance for the actual v3 Core, including startup, update, rollback, feature behavior, data preservation, disposal and exclusive UI ownership before considering Stable promotion."
+      "Complete a source-backed parity matrix for all legacy Organizer resource categories: character cards, World Info, presets, reasoning formats and User identity.",
+      "Complete background workspace UX; the current background catalog is a text-only list without image thumbnails.",
+      "Expand chat-file UI coverage for partial failures, multiple characters, stale selections and TT-specific behavior.",
+      "Add real-browser responsive/layout checks for desktop and mobile widths; jsdom tests alone do not prove visual acceptance.",
+      "Continue Core API v3 bootstrap and Runtime package-feed wiring independently; Test Core 0.3.382 still runs API v2.",
+      "Perform same-candidate real ST/TT acceptance after Core v3 is actually wired and packages are loaded.",
+      "Separately record ST/TT acceptance of the v0.3.382 no-reload theme-deletion hotfix."
     ],
-    "next_step": "Update ST and TT to the same remotely verified Test Core v0.3.382 candidate. In each host, confirm the Version & Update panel reports the remote Core version correctly, delete a UI theme, verify the Organizer list refreshes in place and confirm the Tavern page does not reload. Record the exact Core version and result for both hosts.",
+    "next_step": "Complete the source-backed legacy-to-v3 Organizer category parity matrix and map each missing category to its owner, host-adapter capability, persistent data and focused acceptance tests before implementing the next category.",
     "guardrails": [
-      "Never modify Stable Core 0.3.369 or Stable Loader 0.3.9 during this Test-only work.",
-      "Permanent Bootstrap 1.0.6 JavaScript, installer and public install entry are immutable.",
-      "Do not mark theme deletion delivered until both ST and TT have accepted the same remotely verified v0.3.382 artifact.",
-      "Do not describe API v3 packages as active until the actual Core bootstrap and Package Updater consume their pinned feed.",
+      "Do not modify Stable Core 0.3.369 or Stable Loader 0.3.9.",
+      "Permanent Bootstrap 1.0.6 JavaScript, installer and public install entry remain immutable.",
+      "Do not duplicate new Organizer functionality in the legacy API v2 implementation.",
+      "Do not mark the v3 Organizer active until the built Core consumes the Runtime package feed.",
+      "Do not promote Stable before explicit same-candidate ST and TT acceptance.",
       "Do not execute production data migrations without explicit user approval and verified read-back."
     ]
   },
@@ -730,8 +734,8 @@
       "storage_inventory": "PASS_STATIC_ONLY_NO_PRODUCTION_MIGRATION",
       "interruption_resume": "BRANCH_ALIGNMENT_AND_ATOMIC_MIRROR_CI_PASS_LOCAL_CLONE_RESUME_NOT_YET_EXECUTED",
       "test_update_chain": "TEST_FEED_REMOTE_SHA_AND_BYTES_PASS_REAL_ST_TT_INSTALL_PENDING",
-      "theme_delete": "TEST_0_3_382_REMOTE_VERIFIED_REAL_ST_TT_ACCEPTANCE_PENDING",
-      "loader_status_ui": "TEST_0_3_382_REMOTE_VERIFIED_REAL_HOST_ACCEPTANCE_PENDING",
+      "theme_delete": "TEST_ARTIFACT_REMOTE_VERIFIED_HOST_ACCEPTANCE_PENDING",
+      "loader_status_ui": "TEST_ARTIFACT_REMOTE_VERIFIED_HOST_ACCEPTANCE_PENDING",
       "real_st_tt_acceptance": "NOT_DONE",
       "stable_promotion": "BLOCKED"
     },
@@ -752,8 +756,8 @@
     "release_resume": "npm run release:test -- resume",
     "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
   },
-  "latest_full_regression_run": 47583155035,
-  "latest_incremental_rebuild_run": 47582792230,
+  "latest_full_regression_run": 47584359110,
+  "latest_incremental_rebuild_run": 47584359117,
   "latest_checkpoint_mirror_run": 47582132197,
   "loader_status_fix": {
     "status": "published-to-Test; awaiting-real-host-acceptance",
@@ -770,5 +774,34 @@
     "published_version": "0.3.382",
     "remote_verified": true,
     "release_workflow_run": 47583154974
+  },
+  "latest_full_regression_commit": "08ea83bff4afb1d9d886c44fccbbc6f00a4a2080",
+  "latest_organizer_remediation": {
+    "branch": "rebuild/tle-runtime-20261206",
+    "recorded_at_commit": "f0d8391df9bb0c5134af4fe8208afdf58c7f31c1",
+    "latest_test_commit": "08ea83bff4afb1d9d886c44fccbbc6f00a4a2080",
+    "focused_ci": {
+      "workflow_run": 47584359117,
+      "status": "success",
+      "test_files": 7,
+      "tests_passed": 22,
+      "tests_failed": 0,
+      "package": "organizer@1.0.0",
+      "package_bytes": 202347
+    },
+    "full_regression_ci": {
+      "workflow_run": 47584359110,
+      "status": "success"
+    },
+    "completed": [
+      "Search-hidden selected resources remain batch-deletable.",
+      "Workspace UI test selects and deletes multiple chat files while preserving the current chat."
+    ],
+    "known_gaps": [
+      "Legacy resource category parity is incomplete: character cards, World Info, presets, reasoning formats and User identity are not yet exposed in the v3 workspace.",
+      "Background resources are currently displayed as text rows without thumbnails.",
+      "Real ST/TT acceptance is blocked until the actual Core v3 bootstrap consumes the Runtime package feed."
+    ],
+    "next_step": "Complete the source-backed legacy-to-v3 Organizer category parity matrix and map each missing category to its owner, host-adapter capability, persistent data and focused acceptance tests before implementing the next category."
   }
 }
