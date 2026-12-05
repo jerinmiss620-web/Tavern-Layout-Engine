@@ -1,45 +1,30 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-05T23:33:58.641Z",
+  "updated_at": "2026-12-05T23:34:43.890Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "tle-runtime-rebuild-20261206",
-  "task": "TLE Runtime Rebuild and Test Core 0.3.382 hotfix",
+  "task_id": "test-release-v0.3.382",
+  "task": "Test Core v0.3.382 release",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "ffc7e46f90d4f6be6780c77f8ee00621f96e324a",
-  "phase": "test-core-0.3.382-release-ready",
+  "recorded_at_commit": "37e0dccc99cffe87af08895e0453676bc3d9fc3e",
+  "phase": "artifacts-pushed",
   "status": "in-progress",
   "pr": null,
-  "ci": "Theme deletion no-reload guard: https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47578877881 PASS. Checkpoint mirror integration: https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47582132197 PASS. Latest incremental rebuild CI: https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47582792230 PASS. Latest full regression: https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47582792322 PASS.",
+  "ci": "GitHub Actions run 47583154974",
   "completed": [
-    "Created active rebuild branch rebuild/tle-runtime-20261206 with current main 6aa932fb as an ancestry parent; Stable pointers and Bootstrap 1.0.6 remain unchanged.",
-    "Removed the forced Tavern reload from the authoritative Organizer theme-deletion flow; successful deletion revalidates and refreshes the resource catalog in place.",
-    "Added a regression guard against reload calls in the actual Organizer resource-deletion flow; focused and full regression CI passed.",
-    "Corrected Test Loader 0.3.8/Core remote-version presentation: the Core now parses the Loader startup diagnostic message, shows the available version, and preserves the bounded status message.",
-    "Added parser tests for remote version found, already-current version, HTTP failure and the Loader startup banner; full repository regression passed.",
-    "Updated checkpoint tooling to atomically mirror WORK-STATE.json into REBUILD-STATE.json; branch/base/source SHA and mirrored progress are validated on resume/show/push.",
-    "Checkpoint mirror integration test passed; rebuild incremental CI and full repository regression passed.",
-    "Created and updated development/REBUILD-EXECUTION-PLAN.md with the self-audit, release gates, exact current status and interruption recovery protocol.",
-    "Confirmed immutable Test Core 0.3.381 still contains the old delayed reload; the no-reload fix and remote-status correction are source/CI-complete but not yet delivered to installed clients."
+    "Core source built",
+    "Ten immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Publish immutable Test Core v0.3.382 from the fixed authoritative source; run the guarded release pipeline, verify SHA-256/UTF-8 byte length and both Test manifests, and confirm remote feed synchronization.",
-    "Run the same v0.3.382 artifact in real ST and TT; verify theme deletion without page reload and correct remote-version/status display.",
-    "Complete the row-by-row v2-to-v3 feature, service, setting and persistent-storage parity matrix.",
-    "Integrate Core API v3 bootstrap and Package Updater into the actual Core entry; prove the built Core consumes channels/test-runtime-packages.json and starts the pinned packages.",
-    "Run same-candidate ST/TT acceptance for startup, update, rollback, feature behavior, data preservation, disposal and exclusive UI ownership before considering Stable promotion."
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Start the guarded Test-only release of Core v0.3.382 from the fixed development/organizer/TLE.js source. The candidate includes the theme-delete no-reload fix and Test Loader startup-status correction. Verify immutable remote bytes and both Test feeds, then request one same-candidate ST/TT acceptance.",
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 37e0dccc99cffe87af08895e0453676bc3d9fc3e.",
   "guardrails": [
-    "Never modify Stable Core 0.3.369 or Stable Loader 0.3.9 during this Test-only work.",
-    "Permanent Bootstrap 1.0.6 JavaScript, installer and public install entry are immutable.",
-    "Do not mark theme deletion delivered until the immutable Test artifact is remotely verified and accepted in ST and TT.",
-    "Do not describe API v3 packages as active until the actual Core bootstrap and Package Updater consume their pinned feed.",
-    "Do not execute production data migrations without explicit user approval and verified read-back."
-  ],
-  "related_pr": {
-    "number": 124,
-    "merged": true,
-    "merge_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1"
-  }
+    "Stable Core unchanged",
+    "Stable Loader unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged"
+  ]
 }
