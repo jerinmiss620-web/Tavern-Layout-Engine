@@ -3,7 +3,7 @@
 **Branch:** `rebuild/tle-runtime-20261205`  
 **Source baseline:** `main@86bb2e7eb44c7ca47a993ff76bd72853dce159fa`  
 **Audited references:** Stable Core `0.3.369`, Stable API v2 module sources, Stable Loader `0.3.9`, Permanent Bootstrap `1.0.6`, and the TT batch-backup adapter.  
-**Status:** Static source inventory completed for the current Stable runtime and listed production modules. Rebuild migration code has **not** been run; no user data has been changed.
+**Status:** Static source inventory completed. Sixteen Core v3 migration definitions are registered (15 owner-specific preference groups plus the generic old module-settings namespace migration); plans are read-only and no user data has been migrated, overwritten or deleted.
 
 ## 1. Non-destructive migration contract
 
@@ -162,9 +162,11 @@ The rebuild may replace these only through the existing lifecycle/health-check c
 
 ## 8. Migration implementation order
 
-The Core exposes a read-only `storage-inventory` service and an explicit `storage-migrations` registry. Inventory scans never write storage or return raw values/records. They report allowlisted key presence, old/new module-settings counts, known IndexedDB store counts, and only a count (not names) for unclassified databases. Account-storage values are not returned; TT extension-store contents are not enumerated or read.
+The Core exposes a read-only `storage-inventory` service and an explicit `storage-migrations` registry. Inventory scans never write storage or return raw values/records. They report allowlisted key presence (including the disguise-enabled key), old/new module-settings counts, migration-marker count, known IndexedDB store counts, and only a count (not names) for unclassified databases. Account-storage values are not returned; TT extension-store contents are not enumerated or read.
 
-Migration planning is read-only. Execution requires an explicit confirmation flag, re-inspects after writing, requires the source and destination to remain present, and requires the adapter to attest both source retention and destination read-back before writing its completion marker. The original source is never intentionally removed. No production migration has been registered or run yet.
+Sixteen concrete migration definitions are registered: navigation, Information Station, global search, chat shortcut, Gallery Home toggle, Session tools, Fade, Scroll Bottom, Session Mask, diagnostics, host compatibility, Session Companion, Session Shortcuts, Session Floor, Organizer folds, and the generic old Core module-settings namespace. The generic migration preserves each module ID and schema version. Values are normalized into JSON for the Core v3 settings API; conflicts never overwrite existing v3 values. Navigation also retains the old desktop-label fallback when no explicit mode exists.
+
+Migration planning is read-only. Execution requires an explicit confirmation flag, re-inspects after writing, requires the source and destination to remain present, and requires destination read-back plus source-retention verification before writing its completion marker. Completed markers are checked against live source and destination data on every subsequent plan/run. The original source is never intentionally removed. No migration has been executed; all user data remains in its original location.
 
 1. Add a read-only inventory/diagnostic report for the above keys and databases. Do not collect raw API credentials, tokens, cookies, passwords, prompt text, chat contents or character/world-book bodies.
 2. Implement per-owner, per-schema migration adapters. Keep legacy keys and DBs intact.
