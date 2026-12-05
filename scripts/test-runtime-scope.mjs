@@ -13,10 +13,11 @@ const scopes = {
   'session-floor': { tests: 'tests/runtime/session-floor', packageId: 'session.floor' },
   'session-companion': { tests: 'tests/runtime/session-companion', packageId: 'session.companion' },
   'session-mask': { tests: 'tests/runtime/session-mask', packageId: 'session.mask' },
+  'session-shortcuts': { tests: 'tests/runtime/session-shortcuts', packageId: 'session.shortcuts' },
 };
 const requested = process.argv.slice(2).filter(value => !value.startsWith('--'));
 const selected = requested.includes('all') ? Object.keys(scopes) : requested;
-assert.ok(selected.length, 'Usage: node scripts/test-runtime-scope.mjs <core|ui|host|organizer|loader|navigation|information-station|session-floor|session-companion|session-mask|all>');
+assert.ok(selected.length, 'Usage: node scripts/test-runtime-scope.mjs <core|ui|host|organizer|loader|navigation|information-station|session-floor|session-companion|session-mask|session-shortcuts|all>');
 const packagesBuilt = new Set();
 for (const scope of selected) {
   const config = scopes[scope];
