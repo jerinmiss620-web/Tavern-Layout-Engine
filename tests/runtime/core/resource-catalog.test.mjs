@@ -302,3 +302,111 @@ test('Resource Catalog refuses unregistered native select IDs and stale module v
   await core.destroy();
   dom.window.close();
 });
+
+
+test('Resource Catalog restores safe group deletion, deterministic auto-grouping and read-only Theme Manager import', async () => {
+  const dom = fixture();
+  const { adapter, nativeNavigation } = makeHost(dom);
+  const themeManagerSource = {
+    version: 2,
+    enabled: true,
+    groups: [{ id: 'tm-favorites', name: '主题收藏', icon: '✦', keyword: 'Cloudy', collapsed: false }],
+    map: { Cloudy: 'tm-favorites', 'Not Installed': 'tm-favorites' },
+  };
+  dom.window.localStorage.setItem('__ThemeManagerLite_groups_v2', JSON.stringify(themeManagerSource));
+  const core = createTLECoreRuntime({
+    hostWindow: dom.window, hostDocument: dom.window.document, hostAdapter: adapter, version: '0.3.383',
+    services: { 'native-navigation': nativeNavigation },
+  });
+  let catalog;
+  core.register({
+    id: 'organizer.resources',
+    version: '1.0.0',
+    apiVersion: 3,
+    permissions: ['service:resource-catalog'],
+    init(context) { catalog = context.services.get('resource-catalog'); },
+  });
+  await core.start('organizer.resources');
+  try {
+    const initial = catalog.saveGroups({
+      schema: 2,
+      groupsByModule: {
+        preset: [{ id: 'keep-preset', name: '保留预设', keyword: '', icon: '', collapsed: false }],
+        theme: [{ id: 'old-theme', name: '旧主题组', keyword: '', icon: '', collapsed: false }],
+        backgrounds: [
+          { id: 'keyword-group', name: '收藏项', keyword: 'favorite', icon: '★', collapsed: false },
+          { id: 'creator-group', name: 'Creator', keyword: '', icon: '', collapsed: false },
+        ],
+      },
+      assignments: {
+        preset: { 'preset-key': 'keep-preset' },
+        theme: { [JSON.stringify(['themes', 'Cloudy'])]: 'old-theme' },
+        backgrounds: {
+          manual: 'creator-group',
+          'manual-keyword': 'creator-group',
+        },
+      },
+    });
+
+    const entries = [
+      { key: 'manual', label: '[Creator] Manual' },
+      { key: 'creator-new', label: '[Creator] New' },
+      { key: 'keyword-new', label: 'favorite wallpaper' },
+      { key: 'manual-keyword', label: 'favorite manual' },
+      { key: 'maker-one', label: '(Maker) One' },
+      { key: 'maker-two', label: '(Maker) Two' },
+    ];
+    const automatic = catalog.autoGroup(initial, 'backgrounds', entries);
+    assert.equal(automatic.changed, true);
+    assert.equal(automatic.keywordMoved, 1, 'keyword rules run before prefix inference');
+    assert.equal(automatic.created, 1, 'a shared prefix creates exactly one group');
+    assert.equal(automatic.data.assignments.backgrounds.manual, 'creator-group',
+      'manual assignments must never be overwritten');
+    assert.equal(automatic.data.assignments.backgrounds['manual-keyword'], 'creator-group',
+      'keyword matches must not overwrite an existing manual assignment');
+    assert.equal(automatic.data.assignments.backgrounds['creator-new'], 'creator-group',
+      'a shared prefix reuses an existing same-name group');
+    assert.equal(automatic.data.assignments.backgrounds['keyword-new'], 'keyword-group');
+    const makerGroup = automatic.data.groupsByModule.backgrounds.find(group => group.name === 'Maker');
+    assert.ok(makerGroup);
+    assert.equal(automatic.data.assignments.backgrounds['maker-one'], makerGroup.id);
+    assert.equal(automatic.data.assignments.backgrounds['maker-two'], makerGroup.id);
+    assert.equal(catalog.autoGroup(automatic.data, 'backgrounds', entries).changed, false,
+      'repeating auto-grouping must be idempotent');
+
+    const prefixOnly = [{ key: 'a', label: '【Studio】 Theme A' }, { key: 'b', label: '【Studio】 Theme B' }];
+    const firstRun = catalog.autoGroup(initial, 'backgrounds', prefixOnly);
+    const secondRun = catalog.autoGroup(initial, 'backgrounds', prefixOnly);
+    assert.equal(firstRun.data.groupsByModule.backgrounds.find(group => group.name === 'Studio').id,
+      secondRun.data.groupsByModule.backgrounds.find(group => group.name === 'Studio').id,
+      'inferred group identifiers must be stable across identical input');
+
+    const deletion = catalog.deleteGroups(automatic.data, 'backgrounds',
+      ['keyword-group', 'creator-group', makerGroup.id]);
+    assert.equal(deletion.deletedGroups.length, 3);
+    assert.equal(deletion.ungroupedCount, 6);
+    assert.deepEqual(deletion.data.groupsByModule.backgrounds, []);
+    assert.deepEqual(deletion.data.assignments.backgrounds, {});
+    assert.deepEqual(deletion.data.groupsByModule.preset, initial.groupsByModule.preset,
+      'deleting background groups must not affect preset groups');
+    assert.deepEqual(deletion.data.assignments.preset, initial.assignments.preset);
+
+    const source = catalog.readThemeManagerSource();
+    assert.deepEqual(source, themeManagerSource);
+    const imported = catalog.importThemeManagerGroups(initial, source);
+    assert.equal(imported.groups[0].id, 'tm-favorites');
+    assert.equal(imported.assignmentCount, 2);
+    assert.deepEqual(imported.data.groupsByModule.theme.map(group => group.id), ['tm-favorites']);
+    assert.equal(imported.data.assignments.theme[JSON.stringify(['themes', 'Cloudy'])], 'tm-favorites');
+    assert.equal(imported.data.assignments.theme[JSON.stringify(['themes', 'Not Installed'])], 'tm-favorites',
+      'assignments for currently absent themes must be retained');
+    assert.deepEqual(imported.data.groupsByModule.preset, initial.groupsByModule.preset);
+    assert.deepEqual(imported.data.groupsByModule.backgrounds, initial.groupsByModule.backgrounds,
+      'Theme Manager import must replace only the TLE theme grouping slice');
+    assert.equal(dom.window.localStorage.getItem('__ThemeManagerLite_groups_v2'), JSON.stringify(themeManagerSource),
+      'source Theme Manager Lite storage must remain read-only');
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
