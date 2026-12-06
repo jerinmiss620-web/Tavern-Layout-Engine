@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "test-feed-core-v3-verification",
+  "phase": "test-feed-verifier-syntax-fix",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -21,16 +21,16 @@
     "stable_loader": "0.3.9",
     "test_core_candidate": "0.3.383",
     "organizer_pr": 120,
-    "test_release_workflow_run": 47645222748,
+    "test_release_workflow_run": 47646193572,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
     "test_runtime_package_feed_version": "0.3.382",
     "test_loader_candidate": "0.3.9",
-    "latest_release_regression_run": 47645222746,
+    "latest_release_regression_run": 47646193606,
     "skipped_test_release_workflow_run": 47632871494,
     "organizer_package_candidate": "1.0.1",
-    "last_test_release_workflow_run": 47645222748,
+    "last_test_release_workflow_run": 47646193572,
     "test_branch_runtime_feed_version": "0.3.383",
-    "latest_incremental_run": 47645222726,
+    "latest_incremental_run": 47646193580,
     "test_artifact_commit": "503ceda9a218095e4e3a4727ef2a1f5271a915c7",
     "test_manifest_commit": "61bcacd64694ece33a57657a70b60ec3360146f8",
     "previous_incremental_run": 47642585058,
@@ -668,7 +668,7 @@
     "artifact_commit": "503ceda9a218095e4e3a4727ef2a1f5271a915c7",
     "source_commit": "503ceda9a218095e4e3a4727ef2a1f5271a915c7",
     "manifest_commit": "61bcacd64694ece33a57657a70b60ec3360146f8",
-    "workflow_run": 47645222748,
+    "workflow_run": 47646193572,
     "runtime_packages": 10,
     "artifact_sha256": "c1914829c4603a6f098e01d8e2f7cf06c7a7beb8a999fb088d7c3a44e03cc9ee",
     "artifact_size_bytes": 352769,
@@ -701,7 +701,7 @@
     "bootstrap_blob_unchanged": true
   },
   "latest_discovered_blockers": [
-    "The resumed Test release passed npm test and Stable verification but the local Test channel verifier was still API v2-only; it hard-coded Loader 0.3.8 and legacy Module Kernel/diagnostic checks. A Core API v3 verifier branch now validates the ten-package Runtime feed and Test Loader 0.3.9.",
+    "The resumed Test release reached the local Test channel verifier after npm test and Stable verification passed; the first Core API v3 verifier draft failed to parse because of malformed escaped newline/regex literals. The verifier syntax is corrected and awaits a rerun.",
     "Compatibility branch Test Core and Runtime feed remain at 0.3.382 until the resumed 0.3.383 candidate synchronizes successfully.",
     "Remote SHA-256/UTF-8 byte-length verification for Core 0.3.383, Test Loader 0.3.9, installer and all ten Runtime packages remains pending.",
     "Same-candidate ST/TT real-host acceptance remains outstanding.",
@@ -742,32 +742,36 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-06T11:53:31.869Z",
+  "updated_at": "2026-12-06T11:57:55.391Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-06T11:53:31.869Z",
+    "updated_at": "2026-12-06T11:57:55.391Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.383",
     "task": "Test Core v0.3.383 release",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "6724a6f5a7a009ffeb6778e8865808a06601c8d5",
-    "phase": "manifest-pushed",
+    "recorded_at_commit": "7d0ac2a5635c2da0235291d361200ee2de1e3c01",
+    "phase": "test-channel-verifier-syntax-fix",
     "status": "in-progress",
     "pr": null,
-    "ci": "GitHub Actions run 47646193572",
+    "ci": "PASS · release regression 47646193606 and Runtime incremental 47646193580. The resumed release reached the Test channel verifier after npm test and Stable verification passed, but the first Core API v3 verifier draft had malformed escaped newline/regex literals and stopped at parse time. The verifier source has been corrected to use literal version checks and marker-based parsing of the required Runtime package list.",
     "completed": [
       "Core source built",
       "Immutable Test artifacts committed and pushed",
-      "Pinned Test manifest committed and pushed"
+      "Pinned Test manifest committed and pushed",
+      "Confirmed release resume, full npm test and Stable verification execute before the Test channel verifier.",
+      "Identified verifier parse failure as malformed generated newline and regex escapes, not a Runtime/Core failure.",
+      "Corrected the verifier's semver checks, Core-required package ID extraction, API v2 route exclusion and conditional legacy diagnostics block."
     ],
     "pending": [
-      "Full regression",
-      "Compatibility feed",
-      "Remote byte verification"
+      "Rerun the local Core API v3 Test channel verifier and immutable candidate checks.",
+      "Synchronize Test Core and Runtime package compatibility feeds to 0.3.383 and Test Loader 0.3.9.",
+      "Verify remote Core, Test Loader, installer and ten Runtime package SHA-256 values and UTF-8 byte lengths.",
+      "Complete same-candidate ST and TT host acceptance."
     ],
-    "next_step": "Run the full regression suite and local Test channel verifier.",
+    "next_step": "Run the guarded Test release resume path again. Confirm the verifier parses, validates the Core API v3 Runtime feed against all ten required package IDs, checks each package's local and immutable remote bytes, then continue compatibility-feed synchronization and remote verification.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
@@ -821,8 +825,8 @@
     "release_resume": "npm run release:test -- resume",
     "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
   },
-  "latest_full_regression_run": 47645222746,
-  "latest_incremental_rebuild_run": 47645222726,
+  "latest_full_regression_run": 47646193606,
+  "latest_incremental_rebuild_run": 47646193580,
   "latest_checkpoint_mirror_run": 47582132197,
   "loader_status_fix": {
     "status": "published-to-Test; awaiting-real-host-acceptance",
@@ -840,7 +844,7 @@
     "remote_verified": true,
     "release_workflow_run": 47583154974
   },
-  "latest_full_regression_commit": "92d6461983ae9126e0dc1ea368fd3bfb08e7d62f",
+  "latest_full_regression_commit": "2d584b87062847cc34681909575467ef3a8a9ef0",
   "latest_organizer_remediation": {
     "branch": "rebuild/tle-runtime-20261206",
     "recorded_at_commit": "f0d8391df9bb0c5134af4fe8208afdf58c7f31c1",

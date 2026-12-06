@@ -1,27 +1,31 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T11:53:31.869Z",
+  "updated_at": "2026-12-06T11:57:55.391Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.383",
   "task": "Test Core v0.3.383 release",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "6724a6f5a7a009ffeb6778e8865808a06601c8d5",
-  "phase": "manifest-pushed",
+  "recorded_at_commit": "7d0ac2a5635c2da0235291d361200ee2de1e3c01",
+  "phase": "test-channel-verifier-syntax-fix",
   "status": "in-progress",
   "pr": null,
-  "ci": "GitHub Actions run 47646193572",
+  "ci": "PASS · release regression 47646193606 and Runtime incremental 47646193580. The resumed release reached the Test channel verifier after npm test and Stable verification passed, but the first Core API v3 verifier draft had malformed escaped newline/regex literals and stopped at parse time. The verifier source has been corrected to use literal version checks and marker-based parsing of the required Runtime package list.",
   "completed": [
     "Core source built",
     "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed"
+    "Pinned Test manifest committed and pushed",
+    "Confirmed release resume, full npm test and Stable verification execute before the Test channel verifier.",
+    "Identified verifier parse failure as malformed generated newline and regex escapes, not a Runtime/Core failure.",
+    "Corrected the verifier's semver checks, Core-required package ID extraction, API v2 route exclusion and conditional legacy diagnostics block."
   ],
   "pending": [
-    "Full regression",
-    "Compatibility feed",
-    "Remote byte verification"
+    "Rerun the local Core API v3 Test channel verifier and immutable candidate checks.",
+    "Synchronize Test Core and Runtime package compatibility feeds to 0.3.383 and Test Loader 0.3.9.",
+    "Verify remote Core, Test Loader, installer and ten Runtime package SHA-256 values and UTF-8 byte lengths.",
+    "Complete same-candidate ST and TT host acceptance."
   ],
-  "next_step": "Run the full regression suite and local Test channel verifier.",
+  "next_step": "Run the guarded Test release resume path again. Confirm the verifier parses, validates the Core API v3 Runtime feed against all ten required package IDs, checks each package's local and immutable remote bytes, then continue compatibility-feed synchronization and remote verification.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",

@@ -73,7 +73,8 @@ assert.equal(manifest.schema_version, 1);
 assert.equal(manifest.project, 'Tavern Layout Engine');
 assert.equal(manifest.channel, 'test');
 assert.equal(manifest.latest_version, manifest.release?.version);
-assert.match(manifest.minimum_loader_version || '', /^\\d+\\.\\d+\\.\\d+$/);\nassert.match(manifest.recommended_loader_version || '', /^\\d+\\.\\d+\\.\\d+$/);
+assert.match(manifest.minimum_loader_version || '', /^[0-9]+[.][0-9]+[.][0-9]+$/);
+assert.match(manifest.recommended_loader_version || '', /^[0-9]+[.][0-9]+[.][0-9]+$/);
 
 const release = manifest.release;
 assert.equal(release.source_path, `test-releases/v${release.version}/TLE.js`);
@@ -83,7 +84,9 @@ new Function(tleBytes.toString('utf8'));
 
 const loaderRelease = manifest.loader_release;
 assert.ok(loaderRelease, 'loader_release is required');
-assert.match(loaderRelease.version || '', /^\\d+\\.\\d+\\.\\d+$/);\nassert.equal(manifest.minimum_loader_version, loaderRelease.version);\nassert.equal(manifest.recommended_loader_version, loaderRelease.version);
+assert.match(loaderRelease.version || '', /^[0-9]+[.][0-9]+[.][0-9]+$/);
+assert.equal(manifest.minimum_loader_version, loaderRelease.version);
+assert.equal(manifest.recommended_loader_version, loaderRelease.version);
 assert.equal(loaderRelease.source_path, `loader/TLE-Remote-Loader-Test-${loaderRelease.version}.js`);
 checkPinnedUrl(loaderRelease.source_url, loaderRelease.source_commit, loaderRelease.source_path, 'Loader release');
 const loaderBytes = checkLocalSource(loaderRelease.source_path, loaderRelease.sha256, loaderRelease.size_bytes, 'Loader release');
@@ -125,9 +128,13 @@ if (isCoreApiV3) {
   assert.ok(loaderRuntimeRecord, 'Runtime catalog must declare the Loader package');
   assert.equal(loaderRuntimeRecord.version, '1.0.0');
 
-  const requiredMatch = coreSource.match(/var define_TLE_REQUIRED_PACKAGE_IDS_default = (\\[[^\\]]+\\]);/);
-  assert.ok(requiredMatch, 'Core API v3 must declare its required independent Runtime package IDs');
-  const requiredPackageIds = JSON.parse(requiredMatch[1]);
+  const requiredPrefix = 'var define_TLE_REQUIRED_PACKAGE_IDS_default = ';
+  const requiredStart = coreSource.indexOf(requiredPrefix);
+  assert.ok(requiredStart >= 0, 'Core API v3 must declare its required independent Runtime package IDs');
+  const arrayStart = requiredStart + requiredPrefix.length;
+  const arrayEnd = coreSource.indexOf(';', arrayStart);
+  assert.ok(arrayEnd > arrayStart, 'Core API v3 required package ID array must be complete');
+  const requiredPackageIds = JSON.parse(coreSource.slice(arrayStart, arrayEnd).trim());
   const runtimePackages = runtimePackageManifest.packages.filter(item => item.id !== 'core' && item.id !== 'loader');
   assert.deepEqual(runtimePackages.map(item => item.id), requiredPackageIds,
     'Runtime catalog package IDs must match the Core API v3 required package inventory');
@@ -165,7 +172,8 @@ if (isCoreApiV3) {
   }
   assert.doesNotMatch(coreSource, /TLE_MODULE_KERNEL_START|TLE_MODULE_LOADER_START|__TLE_MODULE_KERNEL_V2__/,
     'Core API v3 candidate must not embed the retired API v2 Module Kernel or Module Loader');
-  assert.doesNotMatch(coreSource, /main\\/modules\\/(?:test|stable-v2)\\.json/,
+  assert.ok(!coreSource.includes('main/modules/test.json')
+    && !coreSource.includes('main/modules/stable-v2.json'),
     'Core API v3 candidate must not consume API v2 module manifests');
 } else {
   // Phase 3.2 Core API v2 and Session Page Registry Test manifest contract.
@@ -283,7 +291,8 @@ assert.ok(loaderSource.includes('[a-f0-9]{40}'), 'Loader must require a 40-chara
 assert.ok(loaderSource.includes("sourceUrl.hostname !== 'raw.githubusercontent.com'"));
 assert.ok(loaderSource.includes('release.source_commit && release.source_commit !== commitMatch[1]'));
 
-if (!isCoreApiV3) {\n  // Diagnostic-button regression contract. This is a static guard, not a substitute
+if (!isCoreApiV3) {
+  // Diagnostic-button regression contract. This is a static guard, not a substitute
 // for an actual ST/TT/iPhone interaction test.
 const tleSource = tleBytes.toString('utf8');
 assert.ok(tleSource.includes("const raw = await fetchText(manifestUrl + '?_tle=' + Date.now(), MAX_MANIFEST_BYTES);"),
@@ -333,7 +342,10 @@ assert.ok(tleSource.includes('diagnosticButtonObserver'));
 assert.ok(tleSource.includes('buttonDisplayPriority'));
 assert.ok(tleSource.includes('buttonReceivesHit'));
 
-\n}\n\n// Current Core regression contracts are maintained by the focused regression tests
+
+}
+
+// Current Core regression contracts are maintained by the focused regression tests
 // and the Phase 3 service checks above. Do not carry stale v0.3.196 UI assertions
 // into newer Test candidates.
 
