@@ -41,3 +41,32 @@
 - Do not overwrite immutable published artifacts.
 - Do not publish Test until source parity and all CI checks pass.
 - Do not claim real ST or TT 2.4 acceptance without same-candidate host evidence.
+
+
+## Update 2026-12-07 — Information Station provider settings source candidate
+
+Source candidate: Core `0.3.390`, Information Station `1.0.3`.
+
+Restored in source:
+- Reads legacy `tle.sidebarInfo.v1` as fallback when the Information Station v3 config is absent; does not delete the legacy key.
+- Persists changes in the Information Station Core v3 settings namespace.
+- Restores the seven original Information Station providers. User Persona remains outside the station list, as in the legacy `INFO_STATION_MODULES` list.
+- Adds independent per-provider visibility, quick-switch and jump settings to the Engine Hub.
+- Main row click invokes quick-switch when enabled, otherwise native jump when enabled; the arrow invokes native jump only.
+- Quick-switch uses the Core Resource Catalog and Quick UI services, revalidates the selected entry before applying, and preserves existing Organizer quick-switch group assignments and collapsed state.
+- Character World Book remains quick-switch-disabled and jump-only.
+- Adds targeted tests for legacy settings restore, visibility, quick-switch selection, native jump, persistence and Engine Hub controls.
+
+Package changes:
+- Core `0.3.390`
+- Information Station `1.0.3`
+- Navigation `1.0.5` unchanged
+- Organizer `1.0.3` unchanged
+
+CI and release:
+- CI has not yet run for this source checkpoint.
+- No Test release publication.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, Stable pointers and Bootstrap `1.0.6` unchanged.
+- ST and TT 2.4 host acceptance not performed.
+
+Next: run targeted Information Station / Engine Panel tests, package builds, Navigation / Organizer / Chat Tools integration and full Core/release regression. Do not publish until all pass.

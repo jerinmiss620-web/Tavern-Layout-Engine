@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "chat-shortcut-return-control-source-candidate",
+  "phase": "information-station-provider-settings-source-candidate",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -228,8 +228,9 @@
     "Final version-baseline checks passed push CI (release regression 47672984025; incremental 47672984095) and PR CI (47672987921 / 47672987732)."
   ],
   "pending": [
-    "Run Core Chat Tools, Engine Panel, Organizer, Navigation and full Core/release regressions for Core 0.3.389 / Navigation 1.0.5 / Organizer 1.0.3.",
-    "Restore Information Station per-provider visibility, quick-switch and jump settings.",
+    "Run targeted Information Station and Engine Panel tests and Core package build for Core 0.3.390 / Information Station 1.0.3.",
+    "Run Navigation, Organizer and Chat Tools integration scopes, then full Core and release regressions.",
+    "Fix all failures before creating a Test publication candidate.",
     "Restore optional package/fold controls and host compatibility settings.",
     "Restore diagnostics/performance sampling, copyable diagnostics, debugger/error clearing, host environment status and emergency Core restore.",
     "Restore Loader automatic-update/adopt/update controls and ensure settings remain owned by the correct runtime layer.",
@@ -248,8 +249,8 @@
     "Do not state that Core API v3 packages are active until the actual TLE Core source instantiates the v3 Core runtime and package updater and demonstrably consumes channels/test-runtime-packages.json.",
     "Do not call the ST UI theme deletion path fixed until the actual Test Core candidate is updated and the ST host acceptance confirms no Tavern page reload."
   ],
-  "next_step": "Run the affected Core Chat Tools, Engine Panel, Organizer and Navigation tests plus full Core/release regressions. Fix any integration failures before starting Information Station provider settings.",
-  "latest_verified_commit": "b522b14567f6bcb4c41d86de3045a3772e9a6e43",
+  "next_step": "Run CI for Core 0.3.390 / Information Station 1.0.3. Inspect targeted test logs, fix any failures, then run full Core and release regression.",
+  "latest_verified_commit": "671c55aeac8155aba0096b337197b4ad258a7cad",
   "current_rebuild_candidates": {
     "test_core": "0.3.384",
     "test_core_active_api": 3,
@@ -720,9 +721,9 @@
     "bootstrap_blob_unchanged": true
   },
   "latest_discovered_blockers": [
-    "The old dedicated return-to-chat button and its destination setting were absent from active Core API v3 Chat Tools and Engine Hub.",
-    "This source candidate restores the button and current-chat/welcome-screen behavior; CI and host acceptance are pending.",
-    "Real ST and TT 2.4 host acceptance remains pending."
+    "Information Station provider preferences and quick-switch source candidate has not yet passed CI.",
+    "Real ST and TT 2.4 acceptance remains pending.",
+    "Engine Hub still lacks optional package/fold controls, host compatibility settings, diagnostics/performance UI and full Loader management controls."
   ],
   "theme_delete_fix": {
     "branch": "rebuild/tle-runtime-20261206",
@@ -758,21 +759,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-06T18:48:54.873Z",
+  "updated_at": "2026-12-06T19:15:39.273Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-06T18:48:54.873Z",
+    "updated_at": "2026-12-06T19:15:39.273Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "tle-v3-chat-shortcut-destination-20261207",
-    "task": "Restore the Core return-to-chat shortcut and destination setting",
+    "task_id": "tle-v3-information-station-provider-preferences-20261207",
+    "task": "Restore Information Station provider visibility, quick-switch and native-panel jump settings",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "b522b14567f6bcb4c41d86de3045a3772e9a6e43",
-    "phase": "chat-shortcut-return-control-source-candidate",
+    "recorded_at_commit": "671c55aeac8155aba0096b337197b4ad258a7cad",
+    "phase": "information-station-provider-settings-source-candidate",
     "status": "in-progress",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-    "ci": "Previous navigation-control candidate b522b14: incremental 47686225057 PASS; full release regression 47686225086 PASS. New return-to-chat candidate pending CI.",
+    "ci": "Core 0.3.390 / Information Station 1.0.3 source candidate. CI not yet run for this checkpoint. Last known baseline at bf8c7ad: push incremental and release regression PASS; PR incremental timeout/failure.",
     "completed": [
       "Screenshot root cause confirmed in runtime/features/navigation/index.js: fixed 68px rail was used for labels and info modes, leaving only about 7px for text.",
       "Navigation source fixed: icons 68px, labels 184px, information 232px; text widths are viewport-capped and the fixed-position reading column is not reflowed.",
@@ -808,23 +809,32 @@
       "Engine Hub exposes PC hamburger, Organizer/global-search, edge-swipe and rail-width controls connected to Navigation API.",
       "Restored the dedicated return-to-chat button with visibility tied to TLE surfaces, native drawers and overlays.",
       "Restored current-chat vs welcome-screen destination behavior; welcome mode invokes Tavern-native /closechat with the captured chat key.",
-      "Added Engine Hub destination selector and narrow Organizer/Navigation close APIs for the Core-owned return shortcut."
+      "Added Engine Hub destination selector and narrow Organizer/Navigation close APIs for the Core-owned return shortcut.",
+      "Restored legacy tle.sidebarInfo.v1 settings read as fallback when no v3 Information Station config exists; existing legacy data is not deleted.",
+      "Information Station now persists independent provider settings in its own Core v3 settings namespace.",
+      "Restored the original seven Information Station providers; User Persona remains outside the station list.",
+      "Restored per-provider visibility, quick-switch and native-panel jump behavior; Character World Book remains jump-only.",
+      "Restored quick switching through Core Resource Catalog and Quick UI, with catalog revalidation before applying a selection.",
+      "Preserved existing Organizer quick-switch group definitions, assignments, icons and collapsed state in the picker.",
+      "Engine Hub now exposes seven per-provider rows with independent Display / Quick / Jump controls.",
+      "Added regression tests for legacy settings restoration, provider visibility, quick-switch selection, native jump, persistence, and Engine Hub settings wiring."
     ],
     "pending": [
-      "Run Core Chat Tools, Engine Panel, Organizer, Navigation and full Core/release regressions for Core 0.3.389 / Navigation 1.0.5 / Organizer 1.0.3.",
-      "Restore Information Station per-provider visibility, quick-switch and jump settings.",
+      "Run targeted Information Station and Engine Panel tests and Core package build for Core 0.3.390 / Information Station 1.0.3.",
+      "Run Navigation, Organizer and Chat Tools integration scopes, then full Core and release regressions.",
+      "Fix all failures before creating a Test publication candidate.",
       "Restore optional package/fold controls and host compatibility settings.",
       "Restore diagnostics/performance sampling, copyable diagnostics, debugger/error clearing, host environment status and emergency Core restore.",
       "Restore Loader automatic-update/adopt/update controls and ensure settings remain owned by the correct runtime layer.",
       "Complete remaining panel parity tests for settings persistence, route behavior, surface isolation, cleanup and ST/TT host compatibility.",
       "Only after source parity, publish a guarded Test candidate and run same-candidate real ST and TT 2.4 acceptance."
     ],
-    "next_step": "Run the affected Core Chat Tools, Engine Panel, Organizer and Navigation tests plus full Core/release regressions. Fix any integration failures before starting Information Station provider settings.",
+    "next_step": "Run CI for Core 0.3.390 / Information Station 1.0.3. Inspect targeted test logs, fix any failures, then run full Core and release regression.",
     "guardrails": [
       "Continue only on rebuild/tle-runtime-20261206 and PR #125.",
       "Permanent Bootstrap 1.0.6 remains byte-identical and must never be replaced or re-imported.",
       "Stable Core 0.3.369, Stable Loader 0.3.9, Stable manifests and Stable pointers remain unchanged.",
-      "Test Core 0.3.385 is the last remote Test release. Source Core 0.3.387 is not published; do not tell the user to install it before full panel parity and host acceptance.",
+      "Test Core 0.3.385 is the last remotely published Test release. Core 0.3.390 is source-only and must not be offered for installation before full parity and host acceptance.",
       "New immutable package artifacts require new package versions; never overwrite a published package path.",
       "Do not repeat Organizer grouping/deletion work already completed and tested.",
       "Do not treat CI, source compilation or remote publication as ST/TT host acceptance.",
@@ -953,15 +963,15 @@
     "candidate_test_core": "0.3.384",
     "previous_feed_must_be_strictly_lower": true
   },
-  "next": "Run the affected Core Chat Tools, Engine Panel, Organizer and Navigation tests plus full Core/release regressions. Fix any integration failures before starting Information Station provider settings.",
+  "next": "Run CI for Core 0.3.390 / Information Station 1.0.3. Inspect targeted test logs, fix any failures, then run full Core and release regression.",
   "latest_pr_release_regression_run": 47677425386,
   "latest_pr_incremental_run": 47677425667,
   "latest_test_candidate": {
-    "core": "0.3.389",
-    "loader": "0.3.9",
+    "core": "0.3.390",
+    "information_station": "1.0.3",
     "navigation": "1.0.5",
-    "information_station": "1.0.2",
     "organizer": "1.0.3",
+    "loader": "0.3.9",
     "published": false,
     "source_ci": false
   }
