@@ -754,48 +754,37 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-06T17:32:21.760Z",
+  "updated_at": "2026-12-06T17:32:49.817Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-06T17:32:21.760Z",
+    "updated_at": "2026-12-06T17:32:49.817Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "tle-navigation-rail-regression-20261207",
-    "task": "Repair the TLE navigation rail layout regression and verify the same Test candidate.",
+    "task_id": "test-release-v0.3.385",
+    "task": "Test Core v0.3.385 release",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "1ec90d6d4af0b35bcaa2dcb0bfc3e666ce7e9491",
-    "phase": "navigation-width-root-cause-confirmed-fix-staged",
+    "recorded_at_commit": "e19edd84cc306baa3c7dbb0ebd54788fb454a7d3",
+    "phase": "artifacts-pushed",
     "status": "in-progress",
-    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
+    "pr": null,
+    "ci": "GitHub Actions run 47679735262",
     "completed": [
-      "Inspected the user-provided screenshot and traced the clipped labels to the actual Core API v3 navigation CSS.",
-      "Confirmed 68px icon rail was incorrectly reused in labels/info modes while text was forcibly displayed; after padding, icon and gap, only about 7px remained for label text.",
-      "Added explicit 184px labels rail and 232px information rail (both capped to viewport width); icon-only mode remains 68px. The navigation is fixed-position and does not reflow the reading column.",
-      "Added full-text title attributes for custom navigation entries and native drawer labels.",
-      "Added regression assertions for labels/info mode widths and accessible full labels.",
-      "Navigation width correction passed Core full regression and isolated navigation@1.0.2 build (46700 bytes) in CI 47679496240; release regression passed in CI 47679496384."
+      "Core source built",
+      "Ten immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
     "pending": [
-      "Publish and remotely verify Test Core 0.3.385 with navigation@1.0.2.",
-      "Run real ST host acceptance for the same Test Core 0.3.385 / Test Loader 0.3.9 candidate.",
-      "Run real TT 2.4 host acceptance for the same Test Core 0.3.385 / Test Loader 0.3.9 candidate.",
-      "Audit remaining reported failures using the TLE Engine Hub runtime status and host diagnostics."
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
     ],
-    "next_step": "Publish Test Core 0.3.385 to the Test channel through the guarded release workflow; then verify navigation and remaining Runtime features in ST and TT 2.4.",
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit e19edd84cc306baa3c7dbb0ebd54788fb454a7d3.",
     "guardrails": [
-      "Permanent Bootstrap 1.0.6 unchanged.",
-      "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable pointers unchanged.",
-      "Do not overwrite immutable navigation@1.0.1; new source package is navigation@1.0.2.",
-      "Do not claim ST/TT functionality verified until the same candidate passes in both real hosts."
-    ],
-    "test_candidate_version": "0.3.385",
-    "test_loader_version": "0.3.9",
-    "navigation_package_version": "1.0.2",
-    "stable_core_version": "0.3.369",
-    "stable_loader_version": "0.3.9",
-    "bootstrap_version": "1.0.6",
-    "ci": "Navigation source regression passed: incremental CI 47679496240; release regression 47679496384."
+      "Stable Core unchanged",
+      "Stable Loader unchanged",
+      "Permanent Bootstrap 1.0.6 unchanged"
+    ]
   },
   "self_audit": {
     "audited_at": "2026-12-06T17:14:31.116Z",
