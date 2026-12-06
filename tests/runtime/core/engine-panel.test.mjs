@@ -1,0 +1,86 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { JSDOM } from 'jsdom';
+import { createSurfaceCoordinator } from '../../../runtime/core/index.js';
+import { createUINavigationRegistry } from '../../../runtime/core/ui-registries.js';
+import { createEnginePanelUI } from '../../../runtime/core/engine-panel.js';
+
+function makeRouter() {
+  const routes = new Map();
+  return {
+    register(id, handler) {
+      if (routes.has(id)) throw new Error('duplicate route');
+      routes.set(id, handler);
+      return () => routes.delete(id);
+    },
+    dispatch(id, payload) {
+      const handler = routes.get(id);
+      if (!handler) throw new Error('missing route: ' + id);
+      return handler(payload);
+    },
+  };
+}
+
+test('Core Engine Hub registers a dedicated navigation entry, opens exclusively, refreshes and tears down', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/',
+    pretendToBeVisual: true,
+  });
+  const { window } = dom;
+  const router = makeRouter();
+  const navigation = createUINavigationRegistry(router);
+  const surfaces = createSurfaceCoordinator({ document: window.document });
+  const uiRoot = {
+    mount(slot, element) {
+      assert.equal(slot, 'workspace');
+      window.document.body.appendChild(element);
+      return () => element.remove();
+    },
+  };
+  let updateCalls = 0;
+  const engine = createEnginePanelUI({
+    hostWindow: window,
+    hostDocument: window.document,
+    uiRoot,
+    surfaces,
+    router,
+    navigation,
+    getCoreVersion: () => '0.3.384',
+    getApiVersion: () => 3,
+    getModuleStatus: () => [
+      { id: 'navigation', version: '1.0.1', status: 'active', enabled: true },
+      { id: 'organizer', version: '1.0.1', status: 'active', enabled: true },
+    ],
+    async updatePackages() { updateCalls++; return { failed: [] }; },
+  });
+
+  const item = navigation.list().find(entry => entry.id === 'engine-hub');
+  assert.ok(item);
+  assert.equal(item.label, 'TLE 控制中心');
+  assert.equal(item.order, 5);
+  assert.equal(engine.element.hidden, true);
+
+  navigation.activate('engine-hub');
+  assert.equal(engine.element.hidden, false);
+  assert.equal(surfaces.getState().ownerId, 'engine-hub');
+  assert.match(engine.element.textContent, /0\.3\.384/);
+  assert.match(engine.element.textContent, /navigation/);
+  assert.match(engine.element.textContent, /organizer/);
+
+  engine.element.querySelector('[data-tle-engine-update]').click();
+  await new Promise(resolve => window.setTimeout(resolve, 0));
+  assert.equal(updateCalls, 1);
+  assert.match(engine.element.querySelector('.tle-v3-engine-panel-status').textContent, /检查完成/);
+
+  engine.element.querySelector('[data-tle-engine-close]').click();
+  assert.equal(engine.element.hidden, true);
+  assert.equal(surfaces.getState().ownerId, null);
+
+  engine.destroy();
+  assert.equal(navigation.list().some(entry => entry.id === 'engine-hub'), false);
+  assert.equal(window.document.getElementById('tle-v3-engine-panel-style'), null);
+  assert.equal(window.document.querySelector('.tle-v3-engine-panel'), null);
+  surfaces.destroy();
+  navigation.destroy();
+  dom.window.close();
+});
