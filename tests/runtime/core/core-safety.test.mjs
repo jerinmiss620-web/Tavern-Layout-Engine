@@ -109,12 +109,17 @@ test('emergency Core restore disposes active packages and preserves independentl
   });
   await core.start('emergency-probe');
   assert.ok(window.document.getElementById('emergency-probe-owned'));
+  assert.equal(core.enginePanel.open(), true);
+  assert.equal(core.enginePanel.isOpen, true);
 
   assert.equal(await core.destroy(), true);
   assert.equal(disposed, 1);
   assert.equal(window.document.getElementById('emergency-probe-owned'), null);
   assert.equal(window.document.querySelector('#tle-v3-root'), null);
   assert.equal(core.state.destroyed, true);
+  assert.equal(core.enginePanel.isOpen, false);
+  assert.equal(core.enginePanel.element.isConnected, false,
+    'emergency restore closes and removes an open Engine Hub before removing the Core root');
   assert.strictEqual(window.__TLE_REMOTE_LOADER_TEST_V1__, testLoader);
   assert.strictEqual(window.__TLE_REMOTE_BOOTSTRAP_V1__, bootstrap);
   assert.equal(loaderDestroyCalls, 0, 'Core emergency restore must not destroy the independently owned Loader');

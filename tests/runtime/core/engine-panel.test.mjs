@@ -606,10 +606,13 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(engine.element.querySelector('[data-tle-diagnostic-enabled]').checked, true);
   assert.equal(engine.element.querySelector('[data-tle-fold-option="user-theme-toggles"]').checked, true);
   assert.equal(engine.element.querySelector('[data-tle-engine-navigation-mode]').value, 'icons');
-  engine.close();
-  assert.equal(surfaces.getState().ownerId, null);
-
   engine.destroy();
+  assert.equal(surfaces.getState().ownerId, null,
+    'destroying an open Engine Hub must release its exclusive surface lease');
+  assert.equal(navigationSurface.hidden, false);
+  assert.equal(informationSurface.hidden, false);
+  assert.equal(quickSwitchSurface.hidden, false);
+  assert.equal(organizerSurface.hidden, false);
   assert.equal(router.list().includes('engine-hub'), false, 'Engine Hub route is removed during teardown');
   assert.equal(navigation.list().some(entry => entry.id === 'engine-hub'), false);
   assert.equal(window.document.getElementById('tle-v3-engine-panel-style'), null);
