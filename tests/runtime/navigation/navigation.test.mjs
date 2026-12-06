@@ -113,7 +113,11 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.match(header.querySelector('.tle-v3-header-greeting-label').textContent, /Hello, User B/);
   assert.equal(personaOverlay.hidden, true);
 
-  assert.ok(holder.querySelector('[data-nav-id="engine-hub"]'), 'Core registers the dedicated TLE Engine Hub entry');
+  const engineHubItem = holder.querySelector('[data-nav-id="engine-hub"]');
+  assert.ok(engineHubItem, 'Core registers the dedicated TLE Engine Hub entry');
+  engineHubItem.click();
+  assert.equal(core.enginePanel.isOpen, true, 'the Engine Hub navigation entry opens its dedicated panel');
+  core.enginePanel.close();
   assert.ok(holder.querySelector(':scope > .drawer > .tle-v3-drawer-label'));
   const item = holder.querySelector('[data-nav-id="organizer"]');
   assert.ok(item);
