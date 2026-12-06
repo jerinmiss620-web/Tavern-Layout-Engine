@@ -54,6 +54,87 @@ test('Core Host Service exposes a narrow module-scoped facade, not raw Tavern gl
   dom.window.close();
 });
 
+test('Navigation Host Service exposes only the minimal context, migrated settings and scoped lifecycle events', () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
+  const listeners = new Map();
+  const context = {
+    name1: 'Katherine',
+    characterId: 0,
+    groupId: null,
+    characters: [{
+      avatar: 'alice.png',
+      name: 'Alice',
+      tags: ['comfort', { name: 'slow burn' }],
+      data: { extensions: { world: 'Alice World', privateField: 'must not escape' } },
+      privateField: 'must not escape',
+    }],
+    groups: [{ id: 'group-1', name: 'Test Group', avatar: 'group.png', avatar_url: '/group.png', privateField: 'secret' }],
+    powerUserSettings: {
+      theme: 'Cloudy Sky',
+      reasoning: { name: 'Balanced', privateField: 'secret' },
+      personas: { 'user-a.png': 'User A' },
+      persona_descriptions: { 'user-a.png': { title: 'Primary', description: 'Main identity', privateField: 'secret' } },
+      privateField: 'secret',
+    },
+    accountStorage: { getItem() { return 'private'; } },
+    getRequestHeaders: () => ({ Authorization: 'private' }),
+    eventTypes: { CHAT_CHANGED: 'chat-changed', CHAT_LOADED: 'chat-loaded', GROUP_CHAT_CHANGED: 'group-chat-changed' },
+    eventSource: {
+      on(type, listener) {
+        if (!listeners.has(type)) listeners.set(type, new Set());
+        listeners.get(type).add(listener);
+      },
+      removeListener(type, listener) { listeners.get(type)?.delete(listener); },
+      emit(type) { for (const listener of [...(listeners.get(type) || [])]) listener(); },
+    },
+  };
+  dom.window.SillyTavern = { getContext: () => context };
+  dom.window.fetch = async () => ({ ok: true });
+  dom.window.localStorage.setItem('tle.navigationMode', 'info');
+  dom.window.localStorage.setItem('tle.navigationDocked', 'true');
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  const service = createHostService(adapter);
+  const controller = new dom.window.AbortController();
+  const view = service.createModuleView({ id: 'navigation', signal: controller.signal });
+
+  const safe = view.getNavigationContext();
+  assert.equal(safe.name1, 'Katherine');
+  assert.equal(safe.characters[0].avatar, 'alice.png');
+  assert.deepEqual(safe.characters[0].tags, ['comfort', 'slow burn']);
+  assert.equal(safe.characters[0].data.extensions.world, 'Alice World');
+  assert.equal(safe.characters[0].data.extensions.privateField, undefined);
+  assert.equal(safe.groups[0].name, 'Test Group');
+  assert.equal(safe.groups[0].privateField, undefined);
+  assert.equal(safe.powerUserSettings.theme, 'Cloudy Sky');
+  assert.equal(safe.powerUserSettings.reasoning.name, 'Balanced');
+  assert.equal(safe.powerUserSettings.personas['user-a.png'], 'User A');
+  assert.equal(safe.powerUserSettings.persona_descriptions['user-a.png'].title, 'Primary');
+  assert.equal(safe.accountStorage, undefined);
+  assert.equal(safe.eventSource, undefined);
+  assert.equal(safe.getRequestHeaders, undefined);
+  assert.equal(view.hostWindow.SillyTavern, undefined);
+
+  assert.equal(view.getLegacyStorageItem('tle.navigationMode'), 'info');
+  assert.equal(view.getLegacyStorageItem('tle.navigationDocked'), 'true');
+  assert.throws(() => view.getLegacyStorageItem('tle.companion.v1'), /无权读取/);
+  view.setLegacyStorageItem('tle.navigationDocked', 'false');
+  assert.equal(dom.window.localStorage.getItem('tle.navigationDocked'), 'false');
+
+  let changes = 0;
+  const unsubscribe = view.subscribeNavigationEvents(() => { changes++; });
+  context.eventSource.emit('chat-changed');
+  context.eventSource.emit('group-chat-changed');
+  assert.equal(changes, 2);
+  unsubscribe();
+  context.eventSource.emit('chat-changed');
+  assert.equal(changes, 2);
+
+  controller.abort();
+  assert.throws(() => view.getNavigationContext(), /模块服务引用已失效/);
+  assert.throws(() => view.getLegacyStorageItem('tle.navigationMode'), /模块服务引用已失效/);
+  dom.window.close();
+});
+
 test('Host Service applies the same narrow facade to TT ABI v2 without exposing extension storage', async () => {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://tt.test/' });
   const state = makeContext();
