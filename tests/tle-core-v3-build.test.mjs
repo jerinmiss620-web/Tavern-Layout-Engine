@@ -40,6 +40,8 @@ assert.match(testLoader, /const LOADER_VERSION = '0\.3\.9'/);
 assert.match(testLoader, /async function waitForCore\(expectedVersion/);
 assert.match(testLoader, /await waitForCore\(record\.version\)/);
 assert.match(testLoader, /api\.ready !== false/);
+assert.match(testLoader, /api\.state\.ready !== false/);
+assert.match(testLoader, /Branch Headless Remote Loader TEST 0\.3\.9/);
 assert.equal(testLoaderImport.name, 'TLE Remote Loader Test 0.3.9');
 assert.equal(testLoaderImport.content, testLoader);
 assert.match(testLoaderImport.info, /0\.3\.9/);

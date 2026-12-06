@@ -1,7 +1,7 @@
 (() => {
   'use strict';
 
-  // Tavern Layout Engine · Branch Headless Remote Loader TEST 0.3.8
+  // Tavern Layout Engine · Branch Headless Remote Loader TEST 0.3.9
   // This test loader never updates silently. The production TLE script remains separate.
 
   const SCRIPT_WIN = window;
