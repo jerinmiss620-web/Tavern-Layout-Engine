@@ -595,6 +595,43 @@ export function createResourceCatalogService(options = {}) {
     return catalog.entries;
   }
 
+  async function scanWorldInfoBindings({ onProgress = null, signal } = {}) {
+    assertSignal(signal);
+    const initial = context();
+    const characters = Array.isArray(initial.characters) ? initial.characters : [];
+    const pending = characters.map((character, index) => ({
+      avatar: String(character?.avatar || ''), index,
+    })).filter(item => characters[item.index]?.shallow === true);
+    if (pending.length && typeof initial.unshallowCharacter !== 'function') {
+      throw fail('当前酒馆未提供角色卡懒加载读取接口，无法完整扫描世界书绑定。');
+    }
+    let loaded = 0;
+    let failed = 0;
+    for (let cursor = 0; cursor < pending.length; cursor++) {
+      assertSignal(signal);
+      const target = pending[cursor];
+      const live = context();
+      const liveCharacters = Array.isArray(live.characters) ? live.characters : [];
+      const index = target.avatar
+        ? liveCharacters.findIndex(character => character?.avatar === target.avatar && character?.shallow === true)
+        : (liveCharacters[target.index]?.shallow === true ? target.index : -1);
+      if (index >= 0) {
+        try {
+          await live.unshallowCharacter(index);
+          loaded++;
+        } catch (error) {
+          if (signal?.aborted || error?.name === 'AbortError') throw error;
+          failed++;
+        }
+      }
+      try { onProgress?.(Object.freeze({ current: cursor + 1, total: pending.length, loaded, failed })); } catch {}
+    }
+    assertSignal(signal);
+    const entries = await quickManagerCatalog('worldInfo', { signal });
+    const meta = worldInfoCatalogMeta;
+    return Object.freeze({ loaded, failed, remaining: meta.unloadedCount, meta, entries: Object.freeze([...entries]) });
+  }
+
   async function applyQuickChoice(id, item, { signal } = {}) {
     assertSignal(signal);
     requireHost();
@@ -690,6 +727,7 @@ export function createResourceCatalogService(options = {}) {
       const view = Object.freeze({
         list(id, options = {}) { assertActive(); return quickCatalog(String(id || ''), { ...options, signal }); },
         listForManagement(id) { assertActive(); return quickManagerCatalog(String(id || ''), { signal }); },
+        scanWorldInfo(options = {}) { assertActive(); return scanWorldInfoBindings({ ...options, signal }); },
         apply(id, item) { assertActive(); return applyQuickChoice(String(id || ''), item, { signal }); },
         listModules() { assertActive(); return CATALOG_MODULES; },
         listGroupModules() { assertActive(); return GROUP_MODULES; },

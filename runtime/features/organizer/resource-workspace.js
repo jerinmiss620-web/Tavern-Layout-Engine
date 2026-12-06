@@ -164,6 +164,17 @@ const STYLE = `
   box-sizing: border-box;
 }
 #tle-v3-organizer-workspace .tle-v3-group-editor-actions { display: flex; justify-content: flex-end; gap: 5px; }
+#tle-v3-organizer-workspace .tle-v3-world-info-toolbar {
+  display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 7px; min-width: 0;
+}
+#tle-v3-organizer-workspace .tle-v3-world-info-toolbar[hidden] { display: none !important; }
+#tle-v3-organizer-workspace .tle-v3-world-info-filters {
+  display: flex; flex: 1 1 auto; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0;
+}
+#tle-v3-organizer-workspace .tle-v3-world-info-filters button {
+  min-height: 29px; padding: 4px 8px; font-size: .78em;
+}
 #tle-v3-organizer-workspace .tle-v3-resource-toolbar {
   display: flex;
   flex: 0 0 auto;
@@ -430,6 +441,10 @@ export function createOrganizerResourceView(options = {}) {
           <button type="button" data-action="assign" disabled>分配分组</button>
           <button type="button" data-action="delete" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>删除选中</span></button>
         </div>
+        <div class="tle-v3-world-info-toolbar" data-role="world-info-toolbar" hidden>
+          <div class="tle-v3-world-info-filters" data-role="world-info-filters"></div>
+          <button type="button" data-action="scan-world-info" hidden>扫描绑定</button>
+        </div>
         <div class="tle-v3-resource-list" data-role="list"></div>
         <div class="tle-v3-organizer-status" data-role="status" role="status" aria-live="polite"></div>
       </section>
@@ -455,6 +470,9 @@ export function createOrganizerResourceView(options = {}) {
   const status = element.querySelector('[data-role="status"]');
   const list = element.querySelector('[data-role="list"]');
   const importFile = element.querySelector('[data-role="import-file"]');
+  const worldInfoToolbar = element.querySelector('[data-role="world-info-toolbar"]');
+  const worldInfoFilters = element.querySelector('[data-role="world-info-filters"]');
+  const worldInfoScanButton = element.querySelector('[data-action="scan-world-info"]');
   const resourcePage = element.querySelector('[data-role="resource-page"]');
   const contentSlot = element.querySelector('[data-role="content-slot"]');
   const pageTabs = [...element.querySelectorAll('button[data-page]')];
@@ -466,6 +484,10 @@ export function createOrganizerResourceView(options = {}) {
   let category = 'themes';
   let groupFilter = 'all';
   let characterFilter = 'all';
+  let worldInfoFilter = 'all';
+  let worldInfoMeta = resourceCatalog.getWorldInfoMeta?.() || { unloadedCount: 0 };
+  let worldInfoScanBusy = false;
+  let worldInfoScanProgress = '';
   let groups = resourceCatalog.readGroups();
   let resources = [];
   let chatFailures = [];
@@ -521,10 +543,50 @@ export function createOrganizerResourceView(options = {}) {
     return true;
   }
 
+  function matchesWorldInfoFilter(item, filter = worldInfoFilter) {
+    const binding = item?.binding || {};
+    const hasOrphan = item?.statusLabel === '疑似孤儿' || item?.statusLabel === '含遗留关联';
+    if (filter === 'bound') return Boolean(binding.bound);
+    if (filter === 'unbound') return !binding.bound && !binding.orphan?.length && !worldInfoMeta.unloadedCount;
+    if (filter === 'orphan') return hasOrphan;
+    if (filter === 'global') return Boolean(binding.global);
+    return true;
+  }
+
+  function renderWorldInfoFilters() {
+    worldInfoToolbar.hidden = category !== 'worldInfo';
+    if (category !== 'worldInfo') {
+      worldInfoFilters.replaceChildren();
+      worldInfoScanButton.hidden = true;
+      return;
+    }
+    worldInfoMeta = resourceCatalog.getWorldInfoMeta?.() || worldInfoMeta || { unloadedCount: 0 };
+    const unloadedCount = Number(worldInfoMeta.unloadedCount || 0);
+    const filters = [['all', '全部'], ['bound', '已绑定'], ['unbound', '未绑定'],
+      ['orphan', '疑似孤儿'], ['global', '全局启用']];
+    worldInfoFilters.replaceChildren();
+    for (const [id, label] of filters) {
+      const button = doc.createElement('button');
+      button.type = 'button';
+      button.dataset.action = 'world-filter';
+      button.dataset.filter = id;
+      button.setAttribute('aria-pressed', String(worldInfoFilter === id));
+      button.textContent = label + ' · ' + resources.filter(item => matchesWorldInfoFilter(item, id)).length;
+      if (id === 'unbound' && unloadedCount) {
+        button.title = '仍有 ' + unloadedCount + ' 张角色卡未加载；扫描完成前不将未知绑定误判为未绑定。';
+      }
+      worldInfoFilters.appendChild(button);
+    }
+    worldInfoScanButton.hidden = unloadedCount === 0;
+    worldInfoScanButton.disabled = busy || worldInfoScanBusy;
+    worldInfoScanButton.textContent = worldInfoScanBusy ? '扫描 ' + worldInfoScanProgress : '扫描绑定 · ' + unloadedCount;
+  }
+
   function visibleResources() {
     const query = String(searchInput.value || '').trim().toLocaleLowerCase();
     const groupModule = moduleId();
     return resources.filter(item => {
+      if (category === 'worldInfo' && !matchesWorldInfoFilter(item)) return false;
       if (category === 'chats' && characterFilter !== 'all' && item.avatar !== characterFilter) return false;
       if (groupModule && groupFilter !== 'all') {
         const assignment = resourceCatalog.assignmentFor(groups, groupModule, item.key);
@@ -734,7 +796,7 @@ export function createOrganizerResourceView(options = {}) {
     selectAll.disabled = busy || selectable.length === 0;
     selectAll.checked = selectable.length > 0 && selectable.every(item => selected.has(item.key));
     count.textContent = filtered.length + ' 项资源 · 已选 ' + selected.size + ' 项';
-    const deleteSupported = ['themes', 'backgrounds', 'chats', 'character', 'preset', 'reasoning', 'persona'].includes(category);
+    const deleteSupported = ['themes', 'backgrounds', 'chats', 'character', 'preset', 'reasoning', 'persona', 'worldInfo'].includes(category);
     const selectedResources = resources.filter(item => selected.has(item.key));
     const reservedOnly = ['preset', 'reasoning'].includes(category) && selectedResources.length > 0 &&
       selectedResources.every(item =>
@@ -751,6 +813,7 @@ export function createOrganizerResourceView(options = {}) {
     renderCategories();
     renderGroupList();
     renderAssignOptions();
+    renderWorldInfoFilters();
     renderResources();
     refreshButton.disabled = busy;
   }
@@ -790,6 +853,7 @@ export function createOrganizerResourceView(options = {}) {
         if (signal.aborted) return false;
         if (category !== requestedCategory) { refreshQueued = true; return false; }
         resources = [...result];
+        if (requestedCategory === 'worldInfo') worldInfoMeta = resourceCatalog.getWorldInfoMeta?.() || worldInfoMeta;
         chatFailures = [];
       } else if (requestedCategory === 'backgrounds') {
         const result = await resourceManagement.listBackgrounds({ signal });
@@ -897,6 +961,45 @@ export function createOrganizerResourceView(options = {}) {
     return true;
   }
 
+  async function scanWorldInfoBindings() {
+    if (busy || signal.aborted || category !== 'worldInfo') return false;
+    if (typeof resourceCatalog.scanWorldInfo !== 'function') {
+      setStatus('当前 Core 未提供安全的角色卡绑定扫描接口。');
+      return false;
+    }
+    busy = true;
+    worldInfoScanBusy = true;
+    worldInfoScanProgress = '';
+    render();
+    setStatus('正在准备世界书绑定扫描…');
+    try {
+      const result = await resourceCatalog.scanWorldInfo({
+        onProgress(progress) {
+          worldInfoScanProgress = progress.current + '/' + progress.total;
+          worldInfoScanButton.textContent = '扫描 ' + worldInfoScanProgress;
+          setStatus('正在读取角色卡元数据 ' + worldInfoScanProgress + '…');
+        },
+      });
+      if (signal.aborted || category !== 'worldInfo') return false;
+      resources = [...result.entries];
+      worldInfoMeta = result.meta;
+      selected = new Set([...selected].filter(key => resources.some(item => item.key === key)));
+      setStatus(result.remaining
+        ? '扫描结束：已读取 ' + result.loaded + ' 张，仍有 ' + result.remaining + ' 张未加载。'
+        : '已读取 ' + result.loaded + ' 张角色卡，主要世界书绑定已重新核对。');
+      if (result.failed) setStatus(status.textContent + ' 读取失败 ' + result.failed + ' 张。');
+      return true;
+    } catch (error) {
+      if (error?.name !== 'AbortError') setStatus('扫描失败：' + (error?.message || error));
+      return false;
+    } finally {
+      busy = false;
+      worldInfoScanBusy = false;
+      worldInfoScanProgress = '';
+      if (!signal.aborted) render();
+    }
+  }
+
   async function deleteSelected() {
     if (busy || signal.aborted) return false;
     const chosen = resources.filter(item => selected.has(item.key) && !item.disabled && !item.isCurrent);
@@ -906,7 +1009,10 @@ export function createOrganizerResourceView(options = {}) {
       character: '角色卡', preset: '预设', reasoning: '推理格式', persona: 'User 身份',
     };
     const title = categoryLabels[category] || '资源';
-    if (!host.confirm('确定删除选中的 ' + chosen.length + ' 个' + title + '吗？此操作不可撤销。')) return false;
+    const warning = category === 'worldInfo'
+      ? '将通过酒馆原生接口删除，并先清理、保存角色卡的额外世界书绑定；主要绑定由酒馆原生逻辑处理。'
+      : '此操作不可撤销。';
+    if (!host.confirm('确定删除选中的 ' + chosen.length + ' 个' + title + '吗？' + warning)) return false;
     busy = true;
     render();
     setStatus('正在删除资源…');
@@ -927,7 +1033,7 @@ export function createOrganizerResourceView(options = {}) {
         summary = '删除完成：成功 ' + result.successfulKeys.length + ' 个，失败 ' + result.failed.length + ' 个，跳过 ' + result.skipped + ' 个。';
         if (result.pointerWarnings.length) summary += ' 默认聊天指针警告 ' + result.pointerWarnings.length + ' 项。';
         if (result.failed.length) summary += ' ' + result.failed[0].label + '：' + result.failed[0].message;
-      } else if (['character', 'preset', 'reasoning', 'persona'].includes(category)) {
+      } else if (['character', 'preset', 'reasoning', 'persona', 'worldInfo'].includes(category)) {
         const result = await resourceManagement.deleteQuickResources(category, chosen, { signal });
         deletionResult = result;
         summary = '删除完成：成功 ' + result.successfulKeys.length + ' 个，失败 ' + result.failed + ' 个，跳过 ' + result.skipped + ' 个。';
@@ -1000,10 +1106,11 @@ export function createOrganizerResourceView(options = {}) {
     if (!button || !element.contains(button)) return;
     if (button.dataset.page) { switchPage(button.dataset.page); return; }
     if (button.dataset.category) {
-      if (category === button.dataset.category) return;
+      if (busy || category === button.dataset.category) return;
       category = button.dataset.category;
       groupFilter = 'all';
       characterFilter = 'all';
+      worldInfoFilter = 'all';
       searchInput.value = '';
       selected.clear();
       resources = [];
@@ -1017,6 +1124,12 @@ export function createOrganizerResourceView(options = {}) {
     if (action === 'close') closeHandler();
     else if (action === 'refresh') void refresh();
     else if (action === 'delete') void deleteSelected();
+    else if (action === 'scan-world-info') void scanWorldInfoBindings();
+    else if (action === 'world-filter') {
+      worldInfoFilter = button.dataset.filter || 'all';
+      selected.clear();
+      render();
+    }
     else if (action === 'assign') assignSelected();
     else if (action === 'add-group') openGroupEditor();
     else if (action === 'edit-group') {

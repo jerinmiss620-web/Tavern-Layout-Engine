@@ -216,7 +216,7 @@ export function createResourceManagementService(options = {}) {
   }
 
 
-  const QUICK_DELETE_CATEGORIES = new Set(['character', 'preset', 'reasoning', 'persona']);
+  const QUICK_DELETE_CATEGORIES = new Set(['character', 'preset', 'reasoning', 'persona', 'worldInfo']);
 
   async function deleteQuickResourcesImpl(category, entries, signal) {
     assertAlive();
@@ -361,6 +361,103 @@ export function createResourceManagementService(options = {}) {
           failures: Object.freeze([...failures.values()].map(item => Object.freeze(item))),
           skipped,
           refreshed: Object.freeze(after),
+        });
+      }
+
+      if (id === 'worldInfo') {
+        const native = await importHostModule('/scripts/world-info.js', signal);
+        if (typeof native?.deleteWorldInfo !== 'function') {
+          throw fail('当前酒馆未提供可用的原生世界书删除接口，未执行删除。');
+        }
+        const currentContext = context();
+        const worldInfo = native.world_info || null;
+        const failures = new Map();
+        const successfulKeys = [];
+        let skipped = 0;
+        const snapshotExtraLinks = () => Array.isArray(worldInfo?.charLore)
+          ? worldInfo.charLore.map(record => record && typeof record === 'object'
+            ? { ...record, extraBooks: Array.isArray(record.extraBooks) ? [...record.extraBooks] : record.extraBooks }
+            : record)
+          : null;
+        const restoreExtraLinks = snapshot => {
+          if (!snapshot) return;
+          if (Array.isArray(worldInfo?.charLore)) worldInfo.charLore.splice(0, worldInfo.charLore.length, ...snapshot);
+          else if (worldInfo) worldInfo.charLore = [...snapshot];
+        };
+        const removeExtraLinks = name => {
+          const records = worldInfo?.charLore;
+          if (!Array.isArray(records)) return false;
+          let changed = false;
+          for (let index = records.length - 1; index >= 0; index--) {
+            const record = records[index];
+            if (!Array.isArray(record?.extraBooks) || !record.extraBooks.includes(name)) continue;
+            const remaining = record.extraBooks.filter(value => value !== name);
+            if (remaining.length) record.extraBooks = remaining;
+            else records.splice(index, 1);
+            changed = true;
+          }
+          return changed;
+        };
+        const persistExtraLinks = async () => {
+          if (typeof currentContext.saveSettingsDebounced !== 'function') {
+            throw fail('酒馆未提供设置保存接口；为避免留下失效绑定，已取消世界书删除。');
+          }
+          const saved = await currentContext.saveSettingsDebounced();
+          if (saved === false) throw fail('酒馆未确认世界书额外绑定清理已保存。');
+        };
+        const restoreAndPersist = async snapshot => {
+          restoreExtraLinks(snapshot);
+          try { await persistExtraLinks(); return ''; }
+          catch (error) { return '；恢复原额外绑定时保存失败：' + (error?.message || error); }
+        };
+        for (const item of chosen) {
+          assertSignal(signal);
+          const latest = await listFresh();
+          const current = latest.find(candidate => String(candidate.key || '') === String(item.key));
+          if (!current || current.disabled === true) { skipped++; continue; }
+          const name = String(current.value || '').trim();
+          if (!name) { skipped++; continue; }
+          const snapshot = snapshotExtraLinks();
+          const changed = removeExtraLinks(name);
+          if (changed) {
+            try { await persistExtraLinks(); }
+            catch (error) {
+              const restoreWarning = await restoreAndPersist(snapshot);
+              failures.set(String(current.key), { label: name, message: (error?.message || String(error)) + restoreWarning });
+              continue;
+            }
+          }
+          const key = String(current.key);
+          let operationError = null;
+          try {
+            const result = await native.deleteWorldInfo(name);
+            assertSignal(signal);
+            if (result === false) operationError = '酒馆原生世界书接口未确认删除。';
+          } catch (error) {
+            if (error?.name === 'AbortError' || signal?.aborted) throw abortedError();
+            operationError = error?.message || String(error);
+          }
+          let after = null;
+          try { after = await listFresh(); }
+          catch (error) { operationError ||= '删除后无法重新读取世界书目录：' + (error?.message || error); }
+          const remains = Array.isArray(after) && after.some(candidate => String(candidate.key || '') === key);
+          if (Array.isArray(after) && !remains) {
+            successfulKeys.push(key);
+            continue;
+          }
+          const restoreWarning = changed ? await restoreAndPersist(snapshot) : '';
+          failures.set(key, {
+            label: name,
+            message: (operationError || '删除后世界书仍存在，未确认删除。') + restoreWarning,
+          });
+        }
+        const refreshed = await listFresh();
+        return Object.freeze({
+          successfulKeys: Object.freeze(successfulKeys),
+          failed: failures.size,
+          failures: Object.freeze([...failures.values()].map(value => Object.freeze(value))),
+          skipped,
+          refreshed: Object.freeze(refreshed),
         });
       }
 
