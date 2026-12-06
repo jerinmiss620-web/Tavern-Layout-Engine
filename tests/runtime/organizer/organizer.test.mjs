@@ -253,6 +253,8 @@ test('real navigation rail and Information Station are hidden, inert and restore
   try {
     const started = await core.startAll();
     assert.equal(started.every(item => item.status === 'fulfilled'), true, JSON.stringify(started));
+    assert.ok(core.getModuleAPI('information-station')?.getSettings,
+      'Information Station exposes its active settings API to Core-owned panels');
     const holder = win.document.getElementById('top-settings-holder');
     const topBar = win.document.getElementById('top-bar');
     const station = win.document.querySelector('.tle-v3-sidebar-info');

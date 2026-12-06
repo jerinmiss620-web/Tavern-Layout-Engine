@@ -234,6 +234,7 @@ export function createEnginePanelUI(options = {}) {
   informationSection.appendChild(informationSettings);
   const informationHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
     '每个项目独立控制显示、快切和原生面板跳转；当前角色世界书不支持快切。');
+  informationHint.dataset.tleInfoHint = '';
   informationSection.appendChild(informationHint);
 
   const chatSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');

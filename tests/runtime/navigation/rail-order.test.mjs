@@ -76,6 +76,8 @@ for (const order of [
     try {
       const results = await core.startAll();
       assert.equal(results.every(result => result.status === 'fulfilled'), true, JSON.stringify(results));
+      assert.ok(core.getModuleAPI('information-station')?.getSettings,
+        'Information Station module API is available regardless of registration order');
       const holder = win.document.getElementById('top-settings-holder');
       const children = [...holder.children];
       const nativeDrawer = holder.querySelector(':scope > .drawer');

@@ -42,6 +42,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   let maskEnabled = false, fadeEnabled = false, fadePaddingEnabled = true, scrollEnabled = true;
   let pcHamburgerEnabled = false, globalSearchEnabled = true, edgeSwipeEnabled = false, railWidth = 220;
   let chatShortcutDestination = 'chat';
+  let informationAvailable = true;
   const informationSettings = {
     preset: { visible: true, quick: true, jump: true },
     api: { visible: true, quick: true, jump: true },
@@ -101,7 +102,10 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
       setChatShortcutDestination(value) { chatShortcutDestination = value; return value; },
       getStatus() { return { chatShortcutDestination }; },
     },
-    getModuleAPI(id) { return moduleApis[id] || null; },
+    getModuleAPI(id) {
+      if (id === 'information-station' && !informationAvailable) return null;
+      return moduleApis[id] || null;
+    },
   });
 
   const item = navigation.list().find(entry => entry.id === 'engine-hub');
@@ -121,6 +125,15 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   }
   assert.equal(engine.element.querySelector('[data-tle-info-id="character-world-book"][data-tle-info-option="quick"]').disabled, true);
   engine.refresh();
+  const informationHint = engine.element.querySelector('[data-tle-info-hint]');
+  assert.match(informationHint.textContent, /每个项目独立控制/);
+  informationAvailable = false;
+  engine.refresh();
+  assert.match(informationHint.textContent, /尚未就绪/);
+  assert.equal(engine.element.querySelector('[data-tle-info-id="preset"][data-tle-info-option="visible"]').disabled, true);
+  informationAvailable = true;
+  engine.refresh();
+  assert.equal(engine.element.querySelector('[data-tle-info-id="preset"][data-tle-info-option="visible"]').disabled, false);
   const presetVisible = engine.element.querySelector('[data-tle-info-id="preset"][data-tle-info-option="visible"]');
   presetVisible.checked = false;
   presetVisible.dispatchEvent(new window.Event('change', { bubbles: true }));

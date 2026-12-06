@@ -121,6 +121,8 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(informationApi.getSettings().api.quick, false);
     assert.equal(informationApi.getSettings()['character-world-book'].quick, false,
       'Character World Book never supports quick switching');
+    assert.equal(informationApi.setProviderSetting('character-world-book', 'quick', true), false,
+      'the unsupported quick-switch option cannot be enabled through the API');
     assert.equal(station.querySelector('[data-info-id="api"] .tle-v3-info-jump').hidden, false);
     assert.equal(station.querySelector('[data-info-id="reasoning"] .tle-v3-info-jump').hidden, true);
     assert.equal(station.querySelector('[data-info-id="reasoning"] .tle-v3-info-copy').getAttribute('aria-haspopup'), 'dialog');
