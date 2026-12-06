@@ -84,10 +84,10 @@ export function createWorkspaceHeader(options = {}) {
   greeting.type = 'button';
   greeting.setAttribute('aria-haspopup', 'dialog');
   greeting.title = 'Hello, User · 切换 User 身份';
-  const greetingIcon = makeElement(doc, 'i', 'fa-solid fa-user');
+  const greetingLabel = makeElement(doc, 'span', 'tle-v3-header-greeting-label', 'Hello, User.');
+  const greetingIcon = makeElement(doc, 'i', 'fa-solid fa-chevron-down');
   greetingIcon.setAttribute('aria-hidden', 'true');
-  const greetingLabel = makeElement(doc, 'span', 'tle-v3-header-greeting-label', 'Hello, User');
-  greeting.append(greetingIcon, greetingLabel);
+  greeting.append(greetingLabel, greetingIcon);
 
   const actions = makeElement(doc, 'div', 'tle-v3-header-actions');
   const searchButton = makeElement(doc, 'button', 'tle-v3-header-action');
