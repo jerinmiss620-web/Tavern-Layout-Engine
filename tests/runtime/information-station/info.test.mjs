@@ -91,7 +91,7 @@ test('Information Station restores its built-in providers, visibility and native
 
   try {
     const results = await core.startAll();
-    assert.equal(results.every(result => result.status === 'fulfilled'), true);
+    assert.equal(results.every(result => result.status === 'fulfilled'), true, JSON.stringify(results));
     const station = win.document.querySelector('.tle-v3-sidebar-info');
     assert.ok(station);
     const holder = win.document.getElementById('top-settings-holder');
