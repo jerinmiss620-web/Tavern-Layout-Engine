@@ -542,8 +542,8 @@ export function createChatToolsUI(options = {}) {
 
   function getDefaultPage() {
     const pages = getVisiblePages();
-    return pages.find(page => page.id === 'session.floor')?.id
-      || pages.find(page => page.id === 'recent')?.id
+    return pages.find(page => page.id === 'recent')?.id
+      || pages.find(page => page.id === 'session.floor')?.id
       || pages[0]?.id || '';
   }
 
