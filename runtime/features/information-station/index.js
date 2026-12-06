@@ -130,9 +130,14 @@ export function createInformationStationModule(context) {
     }
     return '';
   }
+  let tavernContextSnapshot = null;
+  let tavernContextRead = false;
   function getTavernContext() {
-    try { return host.getNavigationContext(); }
-    catch { return null; }
+    if (tavernContextRead) return tavernContextSnapshot;
+    tavernContextRead = true;
+    try { tavernContextSnapshot = host.getNavigationContext(); }
+    catch { tavernContextSnapshot = null; }
+    return tavernContextSnapshot;
   }
   function readPreset() {
     return selectedLabel([
@@ -237,6 +242,8 @@ export function createInformationStationModule(context) {
   }
 
   function render() {
+    tavernContextSnapshot = null;
+    tavernContextRead = false;
     const visible = uiNavigation.getMode() === 'info';
     if (!visible) {
       station.hidden = true;
