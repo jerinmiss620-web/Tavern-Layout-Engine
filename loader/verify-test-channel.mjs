@@ -37,6 +37,15 @@ function readBytes(path) {
 function sha256(bytes) {
   return createHash('sha256').update(bytes).digest('hex');
 }
+function compareVersions(left, right) {
+  const a = String(left || '').split('.').map(Number);
+  const b = String(right || '').split('.').map(Number);
+  for (let index = 0; index < Math.max(a.length, b.length); index++) {
+    const delta = (a[index] || 0) - (b[index] || 0);
+    if (delta) return Math.sign(delta);
+  }
+  return 0;
+}
 function expectedRawUrl(commit, path) {
   return `https://raw.githubusercontent.com/${OWNER}/${REPO}/${commit}/${path}`;
 }
@@ -123,7 +132,9 @@ if (isCoreApiV3) {
   const coreRuntimeRecord = runtimePackageManifest.packages.find(item => item.id === 'core');
   const loaderRuntimeRecord = runtimePackageManifest.packages.find(item => item.id === 'loader');
   assert.ok(coreRuntimeRecord, 'Runtime catalog must declare the Core package');
-  assert.equal(coreRuntimeRecord.version, release.version);
+  assert.match(coreRuntimeRecord.version || '', /^\\d+\\.\\d+\\.\\d+$/);
+  assert.ok(compareVersions(coreRuntimeRecord.version, release.version) >= 0,
+    'Working Runtime catalog may be newer than the pinned Test release, but must not be older');
   assert.equal(coreRuntimeRecord.entry, 'runtime/core/entry.js');
   assert.ok(loaderRuntimeRecord, 'Runtime catalog must declare the Loader package');
   assert.equal(loaderRuntimeRecord.version, '1.0.0');
