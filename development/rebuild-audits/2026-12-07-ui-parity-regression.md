@@ -4,7 +4,7 @@
 
 - Last remotely published Test Core: 0.3.385. Stable remains 0.3.369.
 - Navigation controls and edge-swipe source were added in Core 0.3.388 / Navigation 1.0.4. The first run exposed a missing `syncEdgeSwipe`; commit `b522b145` added the initializer and the incremental and full release regressions passed (47686225057 / 47686225086).
-- Current source candidate Core 0.3.391 / Navigation 1.0.5 / Information Station 1.0.3 / Organizer 1.0.3 restores the Information Station provider preferences and Engine Hub Native Fold controls. Four CI workflows passed for commit c1798158; no Test publication or ST/TT acceptance is claimed.
+- Current source candidate Core 0.3.393 / Navigation 1.0.5 / Information Station 1.0.3 / Organizer 1.0.3 restores the Engine Hub Native Fold controls and independently managed Theme Wallpaper / Freesia Override script controls. Four CI workflows passed for code commit 4527072c; no Test publication or ST/TT acceptance is claimed.
 - Bootstrap 1.0.6 remains immutable. PR #125 remains Draft. No Test publication or ST/TT acceptance is claimed.
 
 ## Restored so far
@@ -17,10 +17,11 @@
 6. Return destination setting: current chat preserves the conversation; welcome mode invokes Tavern-native `/closechat` using the captured chat key.
 7. Engine Hub exposes the destination selector; Organizer and Navigation expose narrow close APIs to the Core-owned return control.
 8. Engine Hub restores Fold Hero master control and five independent native-section fold options, preserving the legacy `tle.optionalFolds.v2` preferences.
+9. Engine Hub restores independent Theme Wallpaper and Freesia Override script cards with install/enable/disable/remove actions, recursive global script-tree management, per-script cleanup, and no automatic installation.
 
 ## Remaining Engine Hub parity gaps
 
-- Optional Theme Wallpaper and Freesia Override package controls remain absent.
+- Host Compatibility settings, diagnostics/performance tools, and Loader update-management controls remain absent.
 - Host compatibility settings remain absent.
 - Diagnostics/performance sampling, copyable diagnostics, debugger/error clearing, host environment status and emergency Core restore remain absent.
 - Loader automatic-update/adopt/update controls remain absent.
@@ -101,7 +102,7 @@ Validation:
 - Stable Core 0.3.369, Stable Loader 0.3.9, Stable pointers and Permanent Bootstrap 1.0.6 remain unchanged.
 - No ST / TT 2.4 real-host acceptance is claimed.
 
-Next: restore the optional Theme Wallpaper and Freesia Override script controls, then Host Compatibility settings. Keep diagnostics/performance and Loader update management as separate follow-up scopes.
+Next: restore Host Compatibility settings with default-off, narrowly scoped and reversible behavior. Keep diagnostics/performance and Loader update management as separate follow-up scopes.
 
 
 ## Checkpoint mirror follow-up
@@ -110,3 +111,39 @@ Next: restore the optional Theme Wallpaper and Freesia Override script controls,
 - Commit `f2320e6a` synchronized `REBUILD-STATE.json.latest_checkpoint` with `WORK-STATE.json`. The clean GitHub branch clone and resume check passed.
 - On `f2320e6a`, Push incremental (47696390104), PR incremental (47696395333), Push full release regression (47696390057) and PR full release regression (47696395462) all passed.
 - Guarded Test release was skipped. No Test or Stable artifact was changed.
+
+
+## Update 2026-12-07 — Optional script manager restoration
+
+Source commit: `4527072ca40acd364dd9f7c88e19220ddd160cfd` · Core candidate `0.3.393`.
+
+Restored the Engine Hub management cards for:
+- Theme Wallpaper v4.1 (`d354e7f5-1719-4942-a63d-71f6db16c059`)
+- Freesia Override v1.88.7 (`66c0243c-e963-48a3-a960-ed641bbb332e`)
+
+Implementation and safety boundaries:
+- Added a Core-owned `optional-script-manager.js`; Engine Hub only renders status and invokes explicit actions.
+- Reads and updates only the TavernHelper global script tree; recursively handles scripts inside folders and rechecks IDs/names inside the write callback to avoid overwriting concurrent changes.
+- Manual install, enable, disable and confirmed remove actions are independent for each script. Refreshing/opening Engine Hub never installs either script.
+- Disable/remove invokes only that script's cleanup entry point. Uninstall does not delete user-saved wallpaper bindings, font settings or theme data.
+- Core hard-pins the expected source commit, exact UTF-8 byte size and SHA-256 for each script, in addition to validating the remote manifest, script ID, name, version, file type and allowed host/path. A changed manifest hash or commit is rejected before the payload is downloaded.
+- Existing optional script JSON files and their published paths were not modified.
+
+Immutable source pins:
+- Theme Wallpaper: commit `0dce101ee37f53dbc1e324bb4f027ffba7908105`, 42,582 bytes, SHA-256 `e51d1a5be296a67d2c3d120e294111cc43b5830fd940f651d7f2c8ee64a608d8`.
+- Freesia Override: commit `9d48d95b115a45489093c564b77ae6b8b2bd0121`, 234,373 bytes, SHA-256 `42602b507ce4b7d789820576d310f1f817cec6605a48ae1a93fe69312c116554`.
+
+Validation on Core 0.3.393:
+- Optional script manager tests: 5/5 PASS, including both real repository JSON payloads, independent lifecycle operations, nested folders, collision rejection, missing bridge handling, and manifest hash/commit tampering.
+- Native Fold tests: 3/3 PASS.
+- Engine Hub UI tests: PASS; no automatic installation on refresh.
+- All 14 Runtime scopes PASS.
+- Push incremental run 47697726082: PASS.
+- PR incremental run 47697730249: PASS.
+- Push full release regression run 47697726106: PASS.
+- PR full release regression run 47697730215: PASS.
+- Guarded Test release run 47697726064: SKIPPED. Test Core 0.3.385 remains the latest published Test Core.
+- Stable Core 0.3.369, Stable Loader 0.3.9, Stable pointers and Permanent Bootstrap 1.0.6 remain unchanged.
+- No ST / TT 2.4 real-host acceptance is claimed.
+
+Next: restore Host Compatibility settings as a separate, default-off service with reversible DOM/CSS changes and focused tests. Then restore diagnostics/performance and Loader update management.
