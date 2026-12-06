@@ -228,6 +228,26 @@ export function createCoreRuntime(options = {}) {
   }
   function createContext(record) {
     const generation = record.generation;
+    const moduleId = record.definition.id;
+    const performance = Object.freeze({
+      measure(label, callback) {
+        if (typeof callback !== 'function') throw makeError('performance.measure 需要函数。');
+        const safeLabel = /^[a-z0-9_.:-]{1,80}$/i.test(String(label || '')) ? String(label) : 'operation';
+        return measurePerformance('module.' + moduleId + '.' + safeLabel, callback);
+      },
+      wrapObserver(label, callback) {
+        if (typeof callback !== 'function') throw makeError('performance.wrapObserver 需要函数。');
+        const safeLabel = /^[a-z0-9_.:-]{1,80}$/i.test(String(label || '')) ? String(label) : 'observer';
+        const wrapped = performanceSampler?.wrapObserver?.('module.' + moduleId + '.' + safeLabel, callback);
+        return typeof wrapped === 'function' ? wrapped : callback;
+      },
+      wrapCallback(label, callback) {
+        if (typeof callback !== 'function') throw makeError('performance.wrapCallback 需要函数。');
+        const safeLabel = /^[a-z0-9_.:-]{1,80}$/i.test(String(label || '')) ? String(label) : 'callback';
+        const wrapped = performanceSampler?.wrapCallback?.('module.' + moduleId + '.' + safeLabel, callback);
+        return typeof wrapped === 'function' ? wrapped : callback;
+      },
+    });
     return Object.freeze({
       id: record.definition.id,
       name: record.definition.name,
@@ -248,6 +268,7 @@ export function createCoreRuntime(options = {}) {
       }),
       settings: createSettings(record),
       events: Object.freeze({ on(name, handler) { return subscribe(record, String(name), handler); } }),
+      performance,
       onDispose(disposer) {
         if (typeof disposer !== 'function') throw makeError('onDispose 需要函数。');
         if (record.controller.signal.aborted || record.status === 'stopping') {

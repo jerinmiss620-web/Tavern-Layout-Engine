@@ -163,3 +163,48 @@ test('module settings are namespaced and legacy data remains untouched', async (
   await runtime.destroy();
 });
 
+
+
+test('Core module performance hooks are scoped to the owning package', async () => {
+  const measured = [];
+  const sampler = {
+    measure(label, callback) {
+      measured.push(label);
+      return callback();
+    },
+    wrapObserver(label, callback) {
+      measured.push('observer:' + label);
+      return function wrappedObserver(...args) { return callback.apply(this, args); };
+    },
+    wrapCallback(label, callback) {
+      measured.push('callback:' + label);
+      return function wrappedCallback(...args) { return callback.apply(this, args); };
+    },
+  };
+  const runtime = makeRuntime({ performanceSampler: sampler });
+  let performance;
+  runtime.register({
+    id: 'sampled-module',
+    name: 'Sampled Module',
+    version: '1.0.0',
+    apiVersion: 3,
+    permissions: [],
+    init(context) {
+      performance = context.performance;
+      return () => {};
+    },
+  });
+  await runtime.start('sampled-module');
+  assert.equal(performance.measure('render', () => 42), 42);
+  const observer = performance.wrapObserver('mutations', records => records.length);
+  assert.equal(observer([1, 2]), 2);
+  const callback = performance.wrapCallback('click', () => 'ok');
+  assert.equal(callback(), 'ok');
+  await runtime.stop('sampled-module');
+  assert.ok(measured.includes('module.sampled-module.render'));
+  assert.ok(measured.includes('observer:module.sampled-module.mutations'));
+  assert.ok(measured.includes('callback:module.sampled-module.click'));
+  assert.ok(measured.includes('module.sampled-module.init'));
+  assert.ok(measured.includes('module.sampled-module.dispose'));
+  await runtime.destroy();
+});

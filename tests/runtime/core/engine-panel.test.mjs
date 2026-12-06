@@ -518,6 +518,8 @@ test('diagnostic report is privacy-filtered and contains only bounded module hea
   service.start();
   service.setEnabled(true);
   service.recordCoreError(new Error('API key=top-secret failure'), { type: 'module-start', module: 'navigation' });
+  service.recordCoreError(new Error('chat prompt content: PRIVATE CHAT ERROR'), { type: 'module-start', module: 'navigation' });
+  service.recordCoreError(new Error('Cannot read properties of undefined'), { type: 'module-start', module: 'navigation' });
   const report = service.collectReport();
   const serialized = JSON.stringify(report);
   assert.equal(report.reportType, 'Tavern Layout Engine Diagnostics');
@@ -529,6 +531,8 @@ test('diagnostic report is privacy-filtered and contains only bounded module hea
   assert.ok(!serialized.includes('PRIVATE FORM VALUE'));
   assert.ok(!serialized.includes('PRIVATE STORAGE CONTENT'));
   assert.ok(!serialized.includes('top-secret'));
+  assert.ok(!serialized.includes('PRIVATE CHAT ERROR'));
+  assert.ok(serialized.includes('Cannot read properties of undefined'));
   assert.ok(!serialized.includes('tavern.test/'));
   assert.deepEqual(report.privacy.excluded.includes('聊天正文、消息内容、角色卡、世界书正文、提示词'), true);
   service.destroy();

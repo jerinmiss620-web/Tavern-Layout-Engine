@@ -22,6 +22,14 @@ function safeText(value, limit = 300) {
     .slice(0, limit);
 }
 
+function safeErrorMessage(value) {
+  const raw = String(value ?? 'Unknown error');
+  if (raw.length > 240 || /\\b(?:chat|prompt|message|content|character|world.?book|user.?input|form.?value)\\b/i.test(raw)) {
+    return '[error message omitted for privacy]';
+  }
+  return safeText(raw, 240);
+}
+
 function safeSource(value, hostWindow) {
   if (!value) return '';
   try {
@@ -82,7 +90,7 @@ export function createEngineDiagnosticsService(options = {}) {
     const entry = {
       time: new Date().toISOString(),
       type: safeText(type || 'error', 64),
-      message: safeText(message || 'Unknown error', 500),
+      message: safeErrorMessage(message || 'Unknown error'),
       source: safeSource(source, hostWindow),
       line: Number.isSafeInteger(Number(line)) && Number(line) > 0 ? Number(line) : 0,
       column: Number.isSafeInteger(Number(column)) && Number(column) > 0 ? Number(column) : 0,
