@@ -136,3 +136,25 @@ Latest CI: Core API v3 build 0.3.383, 348,298 bytes, 10 packages; affected Organ
 | Background previews | Uses native \`getBackgroundPath(filename)\`; only same-origin HTTP(S) paths are exposed to the UI. Cross-origin and non-HTTP(S) URLs are rejected. Lazy image rendering; no change to active-background delete protection. | Resource Management URL validation test and Organizer workspace preview-render test. |
 
 Affected-scope rebuild workflow **47631623740 — PASS**. Latest full rebuild regression **47632215131 — PASS**. Latest full release regression **47632215158 — PASS**. These are automated tests; same-candidate ST/TT real-host acceptance remains pending.
+
+
+## 9. Current authoritative Organizer parity status — 2026-12-07
+
+This section supersedes the historical `PENDING` labels in sections 2, 5, 6, 7 and 8. The older rows are retained as an audit trail, not as the current implementation status.
+
+| Category / behavior | Current Core API v3 status | Evidence |
+|---|---|---|
+| Character cards | **PASS IN CI:** category tab, avatar thumbnail, fresh identity validation, native delete with `deleteChats: false`, post-delete verification; chat files preserved | `resource-workspace.test.mjs`, `resource-management.test.mjs` |
+| World Info | **PASS IN CI:** all/bound/unbound/orphan/global filters, shallow-card scan, unknown-state protection, native delete, extra-book cleanup and rollback | `resource-workspace.test.mjs`, `resource-management.test.mjs` |
+| Presets and reasoning formats | **PASS IN CI:** native preset managers, fresh option validation, post-delete verification and reserved GUI protection | `resource-management.test.mjs`, `resource-workspace.test.mjs` |
+| User Persona | **PASS IN CI:** native list/apply/delete, exact host-module allowlist, slash-command failure/abort handling and post-delete verification | `resource-management.test.mjs`, `resource-workspace.test.mjs` |
+| UI themes | **PASS IN CI:** native deletion, active-theme fallback, read-back verification and in-place refresh without page reload | `resource-workspace.test.mjs`, `st-batch-integration.test.mjs` |
+| Background images | **PASS IN CI:** native same-origin preview URLs, lazy previews, active global/chat use protection and verified deletion | `resource-management.test.mjs`, `resource-workspace.test.mjs` |
+| Character chat files | **PASS IN CI:** separate page, current-chat protection, fresh identity validation, default-chat pointer reconciliation, native delete event and Gallery pin cleanup | `resource-management.test.mjs`, `resource-workspace.test.mjs` |
+| Group operations | **PASS IN CI:** multi-select deletion only ungroups resources; keyword-first/prefix auto-grouping is deterministic and preserves manual assignments | `group-tools.test.mjs`, `resource-workspace.test.mjs` |
+| Theme Manager Lite v2 import | **PASS IN CI:** source storage is read-only; only the TLE theme grouping slice is replaced | `resource-workspace.test.mjs` |
+| Backup and search | **PASS IN CI:** schema-v2 export/import, category-specific groups and search filtering/selection behavior | `resource-workspace.test.mjs` |
+
+Focused Organizer run **47677008059 — PASS** (8 test files; isolated `organizer@1.0.1` build, 229,692 bytes). Full Runtime PR run **47677129777 — PASS** (14 scopes; 55 test files; 12 package builds).
+
+**Host gate remains separate:** same-candidate real SillyTavern and TavernAI 2.4 acceptance is not yet recorded. Do not equate automated CI with real-host acceptance.

@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "test-core-v0.3.384-remote-verified-version-consistency",
+  "phase": "test-v0.3.384-automated-runtime-ci-and-clean-clone-resume-verified",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -25,18 +25,18 @@
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
     "test_runtime_package_feed_version": "0.3.384",
     "test_loader_candidate": "0.3.9",
-    "latest_release_regression_run": 47672984025,
+    "latest_release_regression_run": 47677419483,
     "skipped_test_release_workflow_run": 47632871494,
     "organizer_package_candidate": "1.0.1",
     "last_test_release_workflow_run": 47668959946,
     "test_branch_runtime_feed_version": "0.3.384",
-    "latest_incremental_run": 47672984095,
+    "latest_incremental_run": 47677419489,
     "test_artifact_commit": "2429b55690afaa468ff22644ed5cae26e29e69cd",
     "test_manifest_commit": "4b91d3a8265264fd65c8e76a80bbbdda2ca210bc",
     "previous_incremental_run": 47642585058,
     "runtime_test_fixture_version": "0.3.384",
-    "latest_pr_release_regression_run": 47672987921,
-    "latest_pr_incremental_run": 47672987732,
+    "latest_pr_release_regression_run": 47677425386,
+    "latest_pr_incremental_run": 47677425667,
     "runtime_rebuild_pr": 125,
     "previous_published_test_version": "0.3.383"
   },
@@ -228,10 +228,9 @@
     "Final version-baseline checks passed push CI (release regression 47672984025; incremental 47672984095) and PR CI (47672987921 / 47672987732)."
   ],
   "pending": [
-    "Run same-candidate host acceptance in SillyTavern using Test Core 0.3.384 and Test Loader 0.3.9.",
-    "Run same-candidate host acceptance in TavernAI 2.4 using the same Test feed.",
-    "Verify interruption recovery from a clean local clone, not only the automated branch/checkpoint integration tests.",
-    "Complete the package-only change efficiency proof and the remaining source-backed Organizer parity audit."
+    "Same-candidate SillyTavern acceptance for Test Core 0.3.384 / Test Loader 0.3.9.",
+    "Same-candidate TavernAI 2.4 acceptance for Test Core 0.3.384 / Test Loader 0.3.9.",
+    "Verify a genuine package-source-only change on the next real feature fix; the current test-only Organizer change has already proved affected-scope selection and isolated package build."
   ],
   "guardrails": [
     "Never edit, regenerate, rename, replace or require re-import of Permanent Bootstrap 1.0.6 JS/JSON.",
@@ -245,8 +244,8 @@
     "Do not state that Core API v3 packages are active until the actual TLE Core source instantiates the v3 Core runtime and package updater and demonstrably consumes channels/test-runtime-packages.json.",
     "Do not call the ST UI theme deletion path fixed until the actual Test Core candidate is updated and the ST host acceptance confirms no Tavern page reload."
   ],
-  "next_step": "Verify the exact remotely published Test Core 0.3.384 / Test Loader 0.3.9 candidate in ST and TT 2.4, record observed startup/package loading/Organizer/theme-deletion behavior, and keep PR #125 Draft until both hosts pass.",
-  "latest_verified_commit": "c89f61647a8c9123a5084b829a4cdc3dfad1e2a5",
+  "next_step": "Verify the exact Test Core 0.3.384 / Test Loader 0.3.9 candidate in both SillyTavern and TavernAI 2.4; record startup, ten-package loading, Organizer theme deletion without a Tavern reload, and update recovery. Keep PR #125 Draft and Stable frozen until both hosts pass.",
+  "latest_verified_commit": "8d0fc7ca808ccfcac2f8a5c5d9802f8c2e39ad7f",
   "current_rebuild_candidates": {
     "test_core": "0.3.384",
     "test_core_active_api": 3,
@@ -552,7 +551,7 @@
     }
   },
   "latest_checkpoint_commit": "f008db5d8912ee11e53a609b431de137b3a0608b",
-  "latest_verified_run": 47672984095,
+  "latest_verified_run": 47677425667,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
@@ -633,22 +632,20 @@
     "bootstrap_immutable": true
   },
   "latest_focused_ci": {
-    "commit": "08ea83bff4afb1d9d886c44fccbbc6f00a4a2080",
-    "workflow_run": 47584359117,
+    "commit": "8de1f9f2356e9416e7723ff2f416902f887e16ba",
+    "workflow_run": 47677008059,
     "status": "success",
     "scope": "organizer",
-    "test_files": 7,
-    "tests_passed": 22,
+    "test_files": 8,
     "tests_failed": 0,
-    "package": "organizer@1.0.0",
-    "package_bytes": 202347
+    "package": "organizer@1.0.1",
+    "package_bytes": 229692
   },
   "latest_full_runtime_ci": {
-    "workflow_run": 47566725824,
-    "commit": "143e7e40661b1b1b900ac540a8a8e3dfd5ab59d5",
+    "workflow_run": 47677129777,
+    "commit": "6bf801e077fb65d1a05f68155fc52cb0b44a48a8",
     "scopes": 14,
-    "test_files": 52,
-    "tests_passed": 169,
+    "test_files": 55,
     "tests_failed": 0,
     "package_builds": 12,
     "bootstrap": "1.0.6",
@@ -719,10 +716,9 @@
     "bootstrap_blob_unchanged": true
   },
   "latest_discovered_blockers": [
-    "Same-candidate SillyTavern host acceptance for Test Core 0.3.384 / Test Loader 0.3.9 remains outstanding.",
-    "Same-candidate TavernAI 2.4 host acceptance for Test Core 0.3.384 / Test Loader 0.3.9 remains outstanding.",
-    "A real clean-local-clone resume has not yet been demonstrated; automated checkpoint and branch-alignment coverage is not a substitute.",
-    "Package-only change efficiency proof and the remaining source-backed Organizer parity audit remain outstanding.",
+    "Same-candidate SillyTavern acceptance for Test Core 0.3.384 / Test Loader 0.3.9 is outstanding.",
+    "Same-candidate TavernAI 2.4 acceptance for Test Core 0.3.384 / Test Loader 0.3.9 is outstanding.",
+    "A genuine package-source-only change has not yet been used for the efficiency demonstration; the test-only Organizer change already proves targeted scope selection and isolated build.",
     "Stable Core 0.3.369, Stable Loader 0.3.9, Stable pointers and Permanent Bootstrap 1.0.6 remain frozen."
   ],
   "theme_delete_fix": {
@@ -759,35 +755,42 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-06T16:29:45.197Z",
+  "updated_at": "2026-12-06T17:14:31.116Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-06T16:23:04.381Z",
+    "updated_at": "2026-12-06T17:14:31.116Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.384",
-    "task": "Test Core v0.3.384 release",
+    "task_id": "tle-runtime-rebuild-20261206",
+    "task": "TLE Core API v3 runtime rebuild and same-candidate ST/TT acceptance",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "b92e27aad1461472dce815d623ff1d9e134391b4",
-    "phase": "remote-verified",
-    "status": "complete",
+    "recorded_at_commit": "8d0fc7ca808ccfcac2f8a5c5d9802f8c2e39ad7f",
+    "phase": "test-v0.3.384-ci-and-clean-clone-resume-verified",
+    "status": "in-progress",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-    "ci": "GitHub Actions run 47668959946",
+    "ci": "Full Runtime PR 47677129777; release regression PR 47677425386; clean-clone resume PR 47677425667",
     "completed": [
-      "Candidate source and immutable artifact commit verified",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Core API v3 is the actual Test Core 0.3.384 runtime; the immutable Test Runtime feed 0.3.384 contains ten independently pinned packages.",
+      "Test Loader 0.3.9, Test Core 0.3.384, all ten Runtime package hashes/byte lengths and the Test compatibility feed were remotely verified by guarded release run 47668959946.",
+      "Full Runtime CI passed all 14 scopes, 55 test files and 12 isolated package builds on commit 6bf801e077fb65d1a05f68155fc52cb0b44a48a8 (PR run 47677129777).",
+      "Full-source release regression and clean-main baseline passed on commit 8d0fc7ca808ccfcac2f8a5c5d9802f8c2e39ad7f (push run 47677419483; PR run 47677425386).",
+      "Clean branch-clone checkpoint resume passed on push and PR; the clone verified branch identity, base/source ancestry, upstream freshness and pending_push=false (runs 47677419489 and 47677425667).",
+      "Organizer-only regression proof: one-item prefix-boundary test selected only the Organizer scope (8 test files) and built organizer@1.0.1 at 229692 bytes (run 47677008059).",
+      "Organizer automated parity coverage includes all seven delete-capable resource categories, separate character chat-file management, group multi-delete, keyword/prefix auto-grouping, Theme Manager Lite v2 import and safe background previews.",
+      "Permanent Bootstrap 1.0.6, Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged."
     ],
-    "pending": [],
-    "next_step": "Keep PR #125 in Draft. Verify this exact Test Core 0.3.384 / Test Loader 0.3.9 candidate in ST and TT 2.4; do not merge or promote Stable until both hosts pass.",
+    "pending": [
+      "Same-candidate SillyTavern acceptance for Test Core 0.3.384 / Test Loader 0.3.9.",
+      "Same-candidate TavernAI 2.4 acceptance for Test Core 0.3.384 / Test Loader 0.3.9.",
+      "Verify a genuine package-source-only change on the next real feature fix; the current test-only Organizer change has already proved affected-scope selection and isolated package build."
+    ],
+    "next_step": "Verify the exact Test Core 0.3.384 / Test Loader 0.3.9 candidate in both SillyTavern and TavernAI 2.4; record startup, ten-package loading, Organizer theme deletion without a Tavern reload, and update recovery. Keep PR #125 Draft and Stable frozen until both hosts pass.",
     "guardrails": [
-      "Stable Core unchanged",
-      "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Permanent Bootstrap 1.0.6 is immutable; never replace or require re-import.",
+      "Stable Core 0.3.369, Stable Loader 0.3.9 and all Stable pointers remain frozen.",
+      "Do not publish a new Test Core candidate or promote Stable before same-candidate ST and TT 2.4 acceptance.",
+      "Do not repeat completed Organizer implementation or parity work unless its source changes."
     ],
     "previous_test_version": "0.3.383",
     "test_candidate_version": "0.3.384",
@@ -800,45 +803,46 @@
     "acceptance_status": "pending-sillytavern-and-tavernai-2.4-host-acceptance"
   },
   "self_audit": {
-    "audited_at": "2026-12-06T16:29:45.197Z",
-    "overall": "TEST_0.3.384_REMOTE_VERIFIED_AWAITING_ST_TT_HOST_ACCEPTANCE",
+    "audited_at": "2026-12-06T17:14:31.116Z",
+    "overall": "TEST_0.3.384_REMOTE_VERIFIED_FULL_RUNTIME_CI_PASS_CLEAN_CLONE_RESUME_PASS_AWAITING_ST_TT_HOST_ACCEPTANCE",
     "results": {
       "bootstrap_1_0_6": "PASS_BYTE_IDENTICAL_TO_MAIN_AND_UNMODIFIED",
       "stable_core_and_loader_pointers": "PASS_UNCHANGED",
       "source_feature_packages": "PASS_ISOLATED_CI",
       "actual_core_v3_bootstrap": "PASS_BUILD_AND_IMMUTABLE_BOOTSTRAP_HARNESS",
       "runtime_package_feed_consumption": "PASS_REMOTE_TEST_CORE_0.3.384_AND_ALL_10_IMMUTABLE_PACKAGES; REAL_HOST_ACCEPTANCE_PENDING",
-      "feature_parity": "PARTIAL_NOT_HOST_ACCEPTED",
+      "feature_parity": "AUTOMATED_RUNTIME_AND_ORGANIZER_PARITY_PASS; REAL_ST_TT_HOST_ACCEPTANCE_PENDING",
       "storage_inventory": "PASS_STATIC_ONLY_NO_PRODUCTION_MIGRATION",
-      "interruption_resume": "BRANCH_ALIGNMENT_AND_ATOMIC_MIRROR_CI_PASS; REAL_LOCAL_CLONE_RESUME_PENDING",
+      "interruption_resume": "PASS_CLEAN_BRANCH_CLONE_RESUME_ON_PUSH_AND_PR; BRANCH_BASE_SOURCE_ANCESTRY_AND_UPSTREAM_VERIFIED; LOCAL_DEVICE_NOT_OBSERVED",
       "test_update_chain": "PASS_TEST_LOADER_0.3.9_REMOTE_SOURCE_INSTALLER_AND_FEED_VERIFICATION; REAL_HOST_ACCEPTANCE_PENDING",
       "theme_delete": "TEST_CORE_0.3.384_REMOTE_VERIFIED; REAL_ST_TT_ACCEPTANCE_PENDING",
       "loader_status_ui": "TEST_CORE_0.3.384_REMOTE_VERIFIED; REAL_ST_TT_ACCEPTANCE_PENDING",
       "real_st_tt_acceptance": "NOT_DONE",
       "stable_promotion": "BLOCKED",
       "bootstrap_v3_contract": "PASS_AUTOMATED_BOOTSTRAP_1_0_6_INTEGRATION",
-      "organizer_categories": "PASS_AUTOMATED_WORKSPACE",
+      "organizer_categories": "PASS_ALL_SEVEN_DELETE_CAPABLE_CATEGORIES_AND_SEPARATE_CHAT_FILES_IN_CI",
       "character_preset_reasoning_persona_delete": "PASS_FOCUSED_SERVICE_AND_WORKSPACE_TESTS",
       "world_info_filters_scan_delete": "PASS_FOCUSED_SERVICE_AND_WORKSPACE_TESTS",
       "background_previews": "PASS_SAME_ORIGIN_URL_VALIDATION_AND_WORKSPACE_RENDER_TEST",
-      "group_multi_delete_auto_group_theme_manager_import": "PENDING",
+      "group_multi_delete_auto_group_theme_manager_import": "PASS_FOCUSED_AND_WORKSPACE_TESTS",
       "organizer_group_delete_auto_group": "PASS_FOCUSED_AND_WORKSPACE_TESTS",
       "theme_manager_lite_v2_import": "PASS_READ_ONLY_SLICE_REPLACEMENT_WORKSPACE_TEST",
       "guarded_test_release_workflow": "PASS_TEST_CORE_0.3.384_REMOTE_VERIFIED_RUN_47668959946",
       "test_release_notes": "PRESENT",
-      "release_regression": "PASS_47672984025",
+      "release_regression": "PASS_PUSH_47677419483_AND_PR_47677425386",
       "test_publication": "PASS_TEST_ONLY_REMOTE_VERIFIED_47668959946",
       "version_consistency": "PASS_STABLE_0.3.369_TEST_AND_RUNTIME_FEED_0.3.384_NAVIGATION_INFORMATION_STATION_1.0.1",
       "version_test_baseline": "PASS_PREVIOUS_PUBLISHED_TEST_0.3.383_STRICTLY_LOWER; SELF_COMPARISON_AND_NEWER_FEED_OR_ARTIFACT_REJECTED",
       "test_fixture_sync": "PASS_CATALOG_DERIVED_CORE_AND_NAVIGATION_FIXTURES; LEGACY_TEST_LOADER_0.3.8_COMPATIBILITY_CASE_RETAINED",
-      "incremental_rebuild": "PASS_47672984095",
-      "pr_release_regression": "PASS_47672987921",
-      "pr_incremental_rebuild": "PASS_47672987732"
+      "incremental_rebuild": "PASS_PUSH_47677419489_AND_PR_47677425667",
+      "pr_release_regression": "PASS_47677425386",
+      "pr_incremental_rebuild": "PASS_47677425667",
+      "clean_clone_resume": "PASS_47677419489_AND_47677425667"
     },
-    "latest_full_regression_run": 47672984025,
-    "latest_incremental_rebuild_run": 47672984095,
+    "latest_full_regression_run": 47677425386,
+    "latest_incremental_rebuild_run": 47677425667,
     "latest_theme_delete_guard_run": 47578877881,
-    "latest_checkpoint_mirror_run": 47582132197,
+    "latest_checkpoint_mirror_run": 47677425667,
     "test_release_run": 47668959946
   },
   "resume_protocol": {
@@ -852,9 +856,9 @@
     "release_resume": "npm run release:test -- resume",
     "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
   },
-  "latest_full_regression_run": 47672984025,
-  "latest_incremental_rebuild_run": 47672984095,
-  "latest_checkpoint_mirror_run": 47582132197,
+  "latest_full_regression_run": 47677425386,
+  "latest_incremental_rebuild_run": 47677425667,
+  "latest_checkpoint_mirror_run": 47677425667,
   "loader_status_fix": {
     "status": "published-to-Test; awaiting-real-host-acceptance",
     "source_commit": "7ffd4ad0542bb4aa2b02a690c349e878518b9467",
@@ -871,36 +875,39 @@
     "remote_verified": true,
     "release_workflow_run": 47583154974
   },
-  "latest_full_regression_commit": "c89f61647a8c9123a5084b829a4cdc3dfad1e2a5",
+  "latest_full_regression_commit": "8d0fc7ca808ccfcac2f8a5c5d9802f8c2e39ad7f",
   "latest_organizer_remediation": {
     "branch": "rebuild/tle-runtime-20261206",
-    "recorded_at_commit": "f0d8391df9bb0c5134af4fe8208afdf58c7f31c1",
-    "latest_test_commit": "08ea83bff4afb1d9d886c44fccbbc6f00a4a2080",
+    "recorded_at_commit": "8de1f9f2356e9416e7723ff2f416902f887e16ba",
+    "latest_test_commit": "8de1f9f2356e9416e7723ff2f416902f887e16ba",
     "focused_ci": {
-      "workflow_run": 47584359117,
+      "workflow_run": 47677008059,
       "status": "success",
-      "test_files": 7,
-      "tests_passed": 22,
+      "test_files": 8,
       "tests_failed": 0,
-      "package": "organizer@1.0.0",
-      "package_bytes": 202347
+      "package": "organizer@1.0.1",
+      "package_bytes": 229692
     },
     "full_regression_ci": {
-      "workflow_run": 47584359110,
+      "workflow_run": 47677425386,
       "status": "success"
     },
     "completed": [
-      "Search-hidden selected resources remain batch-deletable.",
-      "Workspace UI test selects and deletes multiple chat files while preserving the current chat."
+      "All seven delete-capable Organizer resource categories are exposed and covered by workspace/service tests; character chat files remain a separate protected page.",
+      "Character-card deletion preserves chat files; World Info binding filters, shallow-card scan and extra-link cleanup are covered.",
+      "Preset and reasoning deletion use native managers and protect GUI; Persona deletion uses the native slash-command executor with verification.",
+      "Background previews use validated same-origin native paths; active global/chat backgrounds remain protected.",
+      "Multi-select group deletion only ungroups; keyword-first and deterministic prefix auto-grouping preserve manual assignments.",
+      "Theme Manager Lite v2 import is read-only to source storage and replaces only the TLE theme grouping slice.",
+      "One-item prefix-boundary regression passed; affected-scope CI selected Organizer only and built organizer@1.0.1."
     ],
     "known_gaps": [
-      "Legacy resource category parity is incomplete: character cards, World Info, presets, reasoning formats and User identity are not yet exposed in the v3 workspace.",
-      "Background resources are currently displayed as text rows without thumbnails.",
-      "Real ST/TT acceptance is blocked until the actual Core v3 bootstrap consumes the Runtime package feed."
+      "Same-candidate real SillyTavern acceptance remains pending.",
+      "Same-candidate real TavernAI 2.4 acceptance remains pending."
     ],
-    "next_step": "Complete the source-backed legacy-to-v3 Organizer category parity matrix and map each missing category to its owner, host-adapter capability, persistent data and focused acceptance tests before implementing the next category."
+    "next_step": "Verify the exact Test Core 0.3.384 / Test Loader 0.3.9 candidate in both SillyTavern and TavernAI 2.4; record startup, ten-package loading, Organizer theme deletion without a Tavern reload, and update recovery. Keep PR #125 Draft and Stable frozen until both hosts pass."
   },
-  "latest_release_regression_run": 47672984025,
+  "latest_release_regression_run": 47677425386,
   "version_consistency_audit": {
     "previous_published_test_core": "0.3.383",
     "test_core": "0.3.384",
@@ -916,5 +923,8 @@
     "newer_feed_or_artifact_than_candidate": "rejected",
     "candidate_test_core": "0.3.384",
     "previous_feed_must_be_strictly_lower": true
-  }
+  },
+  "next": "Verify the exact Test Core 0.3.384 / Test Loader 0.3.9 candidate in both SillyTavern and TavernAI 2.4; record startup, ten-package loading, Organizer theme deletion without a Tavern reload, and update recovery. Keep PR #125 Draft and Stable frozen until both hosts pass.",
+  "latest_pr_release_regression_run": 47677425386,
+  "latest_pr_incremental_run": 47677425667
 }

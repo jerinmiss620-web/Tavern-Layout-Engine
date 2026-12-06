@@ -530,3 +530,18 @@ Next: rerun the guarded Test release. The current Test manifest is already 0.3.3
 - Synthetic 0.3.371–0.3.381 values in feed-arbitration tests remain intentional ordering fixtures; they do not represent the active Test feed.
 - The next gate is real ST/TT host acceptance, followed by the clean-local-clone resume demonstration, package-only efficiency proof and remaining Organizer parity audit.
 
+
+
+## 27. CI recovery hardening and affected-scope proof — 2026-12-07
+
+- Authoritative branch head at this checkpoint: `8d0fc7ca808ccfcac2f8a5c5d9802f8c2e39ad7f`. Test Core `0.3.384`, Runtime feed `0.3.384`, Test Loader `0.3.9`; Stable Core `0.3.369`, Stable Loader `0.3.9`, Bootstrap `1.0.6` remain unchanged.
+- Full Runtime PR CI **47677129777 — PASS**: all 14 runtime scopes, 55 test files and 12 isolated package builds passed. Core API v3 artifact remains 392,463 bytes; Organizer `1.0.1` builds to 229,692 bytes.
+- Release regression and clean-main baseline **47677419483 — PASS**. Incremental rebuild workflow **47677419489 — PASS**.
+- Added a clean-branch-clone resume gate to `.github/workflows/tle-rebuild-ci.yml`. The first PR attempt exposed that GitHub's default PR checkout is detached; the gate now clones `github.head_ref` (or the push branch), fetches `origin/main` into its remote-tracking ref, and executes `work-checkpoint.mjs resume` inside that clean clone.
+- Clean-clone resume passed on push **47677419489** and PR **47677425667**. The command reported the exact checkpoint source commit, current branch head, pending next step and `pending_push: false`.
+- Checkpoint JSON changes now trigger the rebuild workflow, so updates to `WORK-STATE.json` or `REBUILD-STATE.json` cannot silently bypass resume validation.
+- Added a single-resource prefix boundary regression. The affected-scope runner selected **Organizer only** (8 test files) and built `organizer@1.0.1` in isolation: **47677008059 — PASS**. This is the first measured scope-isolation proof; a genuine source-only package change will be checked on the next real feature fix rather than creating an artificial source edit.
+- Organizer's automated parity matrix is complete for seven delete-capable categories, separate character chat-file management, group multi-delete, automatic grouping, Theme Manager Lite v2 import and background previews. This is source/CI evidence, not real-host acceptance.
+- PR **#125** remains Draft. The guarded Test release workflow was skipped on the rebuild branch. No new Test candidate, Stable pointer or Bootstrap byte was changed.
+
+**Only remaining release acceptance gate:** run the same remotely verified Test Core `0.3.384` / Test Loader `0.3.9` candidate in SillyTavern and TavernAI `2.4`, record startup/package loading/Organizer theme deletion without page reload/update recovery, then decide on PR promotion. Do not redo the completed Organizer audit or runtime package ports.

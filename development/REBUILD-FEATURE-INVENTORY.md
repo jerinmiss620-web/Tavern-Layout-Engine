@@ -3,7 +3,7 @@
 **Branch:** `rebuild/tle-runtime-20261206`  
 **Current main ancestry:** `main@6aa932fb734e074b5b45e7648f2c19315a38a7e1`  
 **Original inventory baseline:** `main@86bb2e7eb44c7ca47a993ff76bd72853dce159fa`  
-**Inventory status:** Feature scope, persistent storage sources and the Core v3 migration framework are inventoried; sixteen explicit migration definitions are registered but no production migration has been executed. Source ports for Organizer Content, Gallery Home, Chat Fade and Scroll Bottom are complete and isolated CI-tested. Ten Core API v3 packages are published in Test Runtime feed 0.3.382: navigation, information-station, organizer, session.companion, session.floor, session.shortcuts, session.mask, gallery.home, chat.fade and chat.scroll-bottom. Active Test Core 0.3.382 still runs API v2 and does not consume that feed. Real ST/TT acceptance and the actual v3 Core cutover remain pending. No user data has been migrated or deleted.
+**Inventory status (2026-12-07):** Test Core **0.3.384** is the actual Core API v3 runtime and consumes Test Runtime feed **0.3.384**, containing ten independently pinned packages. Test Loader **0.3.9** is remotely verified. Full Runtime CI passed 14 scopes / 55 test files / 12 isolated package builds; Organizer automated parity is complete. Same-candidate real ST and TT 2.4 acceptance remains pending. Sixteen explicit migration definitions are registered, but no production migration has been executed and no user data has been migrated or deleted.
 
 ## 1. Release/runtime inventory
 
@@ -12,7 +12,7 @@
 | Permanent Bootstrap | 1.0.6 | Immutable; exact JS/JSON bytes and public entry retained |
 | Stable Loader Runtime | 0.3.9 | Rebuild implementation behind the existing Bootstrap contract |
 | Stable Core | 0.3.369 | Rebuild runtime and feature orchestration; retain all user-visible behavior |
-| Test Core candidate | 0.3.382 | Test-only hotfix; active runtime still API v2. Ten API v3 packages are staged in a separate Test Runtime feed and are not consumed by this Core |
+| Test Core candidate | 0.3.384 | Test-only Core API v3 runtime; consumes the remotely verified Test Runtime feed 0.3.384 with ten immutable packages; same-candidate ST/TT acceptance pending |
 | Stable API v2 | 9 production feature modules | Port all nine capabilities and their current settings |
 | Test manifest | 13 modules | Additionally account for HD Avatar standalone, Core Services Smoke, Organizer Resources and Organizer parent; no automatic adoption of old parent/dependency design |
 
@@ -41,7 +41,7 @@
 | Workspace | Rebuild candidate `organizer@1.0.0` | Three-pane responsive Resource Workspace implemented for UI themes, backgrounds and character chat files; category groups, bulk assignment, schema-v2 backup import/export, search and protected deletion. Content tools are implemented as an internal page of the same exclusive Organizer surface and have source/CI coverage |
 | Deletion semantics | Test candidate source audit | No generic page reload; revalidate, call the matching host adapter, confirm result, refresh catalog, report skipped/failed/successful separately |
  
-**Organizer remediation status · 2026-12-06:** The Core API v3 workspace currently exposes UI themes, backgrounds and character chat files. It has background grouping and multi-select deletion, plus multi-file chat deletion with current-chat protection. The legacy categories (character cards, World Info, presets, reasoning formats and User identity) are still parity work, not completed features. Background rows currently have no image thumbnails. Do not mark Organizer parity complete from the existing package build/tests alone; real ST/TT acceptance is still blocked until Core v3 is wired into the actual Core entry.
+**Organizer remediation status · 2026-12-07:** The Core API v3 workspace exposes all seven delete-capable resource categories (character cards, World Info, presets, reasoning formats, User Persona, UI themes and backgrounds), with character chat files managed on a separate protected page. Group multi-delete, keyword/prefix auto-grouping, Theme Manager Lite v2 import and background previews are implemented and covered by focused workspace/service tests. Organizer `1.0.1` builds independently. Real ST/TT acceptance remains a separate outstanding gate.
 
 ### 2.3 Navigation, Information Station and Core panel
 
@@ -216,3 +216,12 @@ The current Organizer parent declares direct dependencies on `organizer.resource
 3. Complete browser-level acceptance against real ST and TT hosts, including mobile TT constraints and lifecycle cleanup.
 4. Verify the remote package manifest, per-package last-known-good and rollback behavior after feature parity is complete.
 5. Only after explicit ST/TT acceptance prepare a release plan. Do not change Stable pointers or Permanent Bootstrap 1.0.6 during rebuild work.
+
+
+## 7. Current rebuild verification — 2026-12-07
+
+- Test Core `0.3.384` and Runtime feed `0.3.384` are remote-verified; Test Loader `0.3.9` is pinned. Stable Core `0.3.369`, Stable Loader `0.3.9` and Bootstrap `1.0.6` are unchanged.
+- Full Runtime CI **47677129777 — PASS**: 14 scopes, 55 test files, 12 isolated package builds. Release regression **47677425386 — PASS**.
+- Clean-branch-clone checkpoint resume **47677425667 — PASS**. Checkpoint JSON files are now included in the rebuild CI path filters, so every checkpoint update is verified.
+- Organizer focused affected-scope run **47677008059 — PASS**: only Organizer ran (8 test files) and `organizer@1.0.1` was built in isolation.
+- Real ST and TT 2.4 acceptance remains pending. No user-data migration, Stable promotion or Bootstrap update is authorized by these automated results.
