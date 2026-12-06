@@ -4,7 +4,7 @@
 
 - Last remotely published Test Core: 0.3.385. Stable remains 0.3.369.
 - Navigation controls and edge-swipe source were added in Core 0.3.388 / Navigation 1.0.4. The first run exposed a missing `syncEdgeSwipe`; commit `b522b145` added the initializer and the incremental and full release regressions passed (47686225057 / 47686225086).
-- Current source candidate Core 0.3.393 / Navigation 1.0.5 / Information Station 1.0.3 / Organizer 1.0.3 restores the Engine Hub Native Fold controls and independently managed Theme Wallpaper / Freesia Override script controls. Four CI workflows passed for code commit 4527072c; no Test publication or ST/TT acceptance is claimed.
+- Current source candidate Core 0.3.394 / Navigation 1.0.5 / Information Station 1.0.3 / Organizer 1.0.3 restores Engine Hub Native Fold, optional script management, and default-off Host Compatibility settings. Four CI workflows passed for code commit f9826d7e after one transient PR-only Session Floor test failure was rerun successfully; no Test publication or ST/TT acceptance is claimed.
 - Bootstrap 1.0.6 remains immutable. PR #125 remains Draft. No Test publication or ST/TT acceptance is claimed.
 
 ## Restored so far
@@ -18,10 +18,11 @@
 7. Engine Hub exposes the destination selector; Organizer and Navigation expose narrow close APIs to the Core-owned return control.
 8. Engine Hub restores Fold Hero master control and five independent native-section fold options, preserving the legacy `tle.optionalFolds.v2` preferences.
 9. Engine Hub restores independent Theme Wallpaper and Freesia Override script cards with install/enable/disable/remove actions, recursive global script-tree management, per-script cleanup, and no automatic installation.
+10. Engine Hub restores default-off Host Compatibility controls for layer repair, navigation hitbox/icon repair and opacity, session-only chat structure repair, TLE panel background, and sidebar text color. Core snapshots and restores its owned DOM attributes and CSS variables.
 
 ## Remaining Engine Hub parity gaps
 
-- Host Compatibility settings, diagnostics/performance tools, and Loader update-management controls remain absent.
+- Engine Diagnostics/performance sampling/error management and Loader update-management controls remain absent.
 - Host compatibility settings remain absent.
 - Diagnostics/performance sampling, copyable diagnostics, debugger/error clearing, host environment status and emergency Core restore remain absent.
 - Loader automatic-update/adopt/update controls remain absent.
@@ -102,7 +103,7 @@ Validation:
 - Stable Core 0.3.369, Stable Loader 0.3.9, Stable pointers and Permanent Bootstrap 1.0.6 remain unchanged.
 - No ST / TT 2.4 real-host acceptance is claimed.
 
-Next: restore Host Compatibility settings with default-off, narrowly scoped and reversible behavior. Keep diagnostics/performance and Loader update management as separate follow-up scopes.
+Next: restore Engine Diagnostics with opt-in error capture, privacy-filtered reports, performance sampling, debugger/error controls, and safe Core pause/resume. Keep Loader update management as a separate follow-up scope.
 
 
 ## Checkpoint mirror follow-up
@@ -147,3 +148,36 @@ Validation on Core 0.3.393:
 - No ST / TT 2.4 real-host acceptance is claimed.
 
 Next: restore Host Compatibility settings as a separate, default-off service with reversible DOM/CSS changes and focused tests. Then restore diagnostics/performance and Loader update management.
+
+
+## Update 2026-12-07 — Host Compatibility restoration
+
+Source commit: `f9826d7e4a29ffd44ca4bb25e0e3b64509d1dd41` · Core candidate `0.3.394`.
+
+Restored the Host Compatibility settings as a separate Core-owned service and Engine Hub section. All settings default off and remain independent:
+- Layer/z-index repair.
+- Native/TLE navigation hitbox and icon visibility repair, with independently persisted icon opacity.
+- Chat structure repair for `#chat` and `#form_sheld`; session-only and automatically disabled when the host `#themes` selector changes.
+- TLE rail/Engine Hub solid background, with smart theme background or custom color.
+- Sidebar text color override, scoped to navigation labels/text and not native icon trees.
+
+Implementation boundaries:
+- Added `runtime/core/host-compatibility.js`; settings preserve the legacy storage keys.
+- Compatibility CSS is injected under a dedicated style ID and activated only by explicit body data attributes.
+- Core snapshots prior body attributes and CSS custom properties before taking ownership. Disabling a setting restores its pre-Core value; Core teardown restores all captured host values and removes only the owned stylesheet.
+- Selectors are scoped to TLE/host navigation and the two documented chat layout nodes. No chat text, message content, prompt, form values, API credentials or third-party panel content is read or modified.
+- The temporary structure repair is never persisted and closes on a host theme change.
+
+Validation on Core 0.3.394:
+- Host Compatibility service tests: 5/5 PASS (default-off, independent settings, persistence, session-only theme-change behavior, color/opacity validation, teardown restoration).
+- Engine Hub UI tests passed for every control, dependent-field enablement, and independent setting updates.
+- All 14 Runtime scopes passed on the successful PR incremental attempt.
+- Push incremental run 47699069723: PASS.
+- PR incremental run 47699074861: initial attempt failed in the pre-existing Session Floor protected-message deletion timing assertion; job rerun attempt 2 passed. The Session Floor test file then passed 6/6; no Session Floor production or test code was changed.
+- Push full release regression run 47699069836: PASS.
+- PR full release regression run 47699074809: PASS.
+- Guarded Test Core release run 47699069772: SKIPPED. Test Core 0.3.385 remains the latest published Test Core.
+- Stable Core 0.3.369, Stable Loader 0.3.9, Stable pointers and Permanent Bootstrap 1.0.6 remain unchanged.
+- No ST / TT 2.4 real-host acceptance is claimed.
+
+Next: restore Engine Diagnostics as a separate opt-in service, including privacy-filtered reports, bounded in-memory error capture, performance sampling, debugger/error controls, and safe Core pause/resume. Then restore Loader update management.
