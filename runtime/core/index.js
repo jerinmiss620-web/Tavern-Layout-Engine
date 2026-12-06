@@ -11,6 +11,7 @@ import { createQuickUIService } from './quick-ui.js';
 import { createResourceManagementService } from './resource-management.js';
 import { createChatVisibilityStore } from './chat-visibility-store.js';
 import { createChatToolsUI } from './chat-tools.js';
+import { createEnginePanelUI } from './engine-panel.js';
 const ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const SERVICE_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
@@ -824,11 +825,24 @@ export function createTLECoreRuntime(options = {}) {
     if (!packageUpdater) throw new Error('[TLE Core] 尚未安装 Package updater。');
     return packageUpdater.setEnabled(packageCoreApi, id, enabled);
   }
+  const enginePanelUI = createEnginePanelUI({
+    hostWindow,
+    hostDocument,
+    uiRoot,
+    surfaces,
+    router: uiRouter,
+    navigation: uiNavigation,
+    getCoreVersion: () => runtime.version,
+    getApiVersion: () => runtime.apiVersion,
+    getModuleStatus: () => runtime.getStatus(),
+    updatePackages: () => updatePackages(),
+  });
   function activate() {
     if (closed || state.destroyed) throw new Error('[TLE Core] 已销毁的 Core 不能激活。');
     uiRoot.root.hidden = false;
     uiRoot.root.dataset.tleActive = 'true';
     chatToolsUI?.refresh();
+    enginePanelUI.refresh();
     return true;
   }
   async function destroy() {
@@ -836,6 +850,7 @@ export function createTLECoreRuntime(options = {}) {
     closed = true;
     const updater = packageUpdater;
     packageUpdater = null;
+    try { enginePanelUI.destroy(); } catch {}
     try { await runtime.destroy(); }
     finally {
       try { await updater?.destroy?.(); } catch {}
@@ -853,6 +868,7 @@ export function createTLECoreRuntime(options = {}) {
     state, hostWindow, hostDocument,
     sessionPages: sessionPages.core,
     chatTools: chatToolsUI,
+    enginePanel: enginePanelUI,
     activate,
     register: runtime.register, replace: runtime.replace, start: runtime.start, stop: runtime.stop,
     startAll: runtime.startAll, stopAll: runtime.stopAll, emit: runtime.emit,
