@@ -25,14 +25,15 @@
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
     "test_runtime_package_feed_version": "0.3.382",
     "test_loader_candidate": "0.3.9",
-    "latest_release_regression_run": 47639277410,
+    "latest_release_regression_run": 47642811800,
     "skipped_test_release_workflow_run": 47632871494,
     "organizer_package_candidate": "1.0.1",
-    "last_test_release_workflow_run": 47639277471,
+    "last_test_release_workflow_run": 47642811820,
     "test_branch_runtime_feed_version": "0.3.383",
     "latest_incremental_run": 47639277470,
     "test_artifact_commit": "503ceda9a218095e4e3a4727ef2a1f5271a915c7",
-    "test_manifest_commit": "61bcacd64694ece33a57657a70b60ec3360146f8"
+    "test_manifest_commit": "61bcacd64694ece33a57657a70b60ec3360146f8",
+    "previous_incremental_run": 47642585058
   },
   "completed": [
     "Created isolated rebuild branch from exact current main commit; main and published releases were not modified.",
@@ -190,7 +191,10 @@
     "Compatibility branch remains at Test Core 0.3.382 and Runtime feed 0.3.382; no compatibility-feed synchronization or remote verification has occurred.",
     "Resume run 47639277471 re-entered the manifest-pushed candidate without rebuilding immutable artifacts, but stopped at tests/tle-avatar-engine.test.mjs:35 because one filename label still referenced the old manifest variable after switching the fixture to latest.json.",
     "The related Chat Fade test had one remaining log-label reference to the old manifest variable; both are being corrected. The incremental workflow 47639277470 stopped at the same root npm test before reaching the updated runtime Loader test harness.",
-    "Compatibility feed remains at Core 0.3.382 and Runtime feed 0.3.382. The rebuild branch already contains Core and Runtime candidate manifests at 0.3.383; compatibility synchronization remains pending."
+    "Compatibility feed remains at Core 0.3.382 and Runtime feed 0.3.382. The rebuild branch already contains Core and Runtime candidate manifests at 0.3.383; compatibility synchronization remains pending.",
+    "Full release regression workflow 47642811800 passed, including Core API v3 build and Test/Stable Runtime feed isolation.",
+    "The previous full-runtime workflow 47642585058 stopped at the now-corrected Test release metadata assertion before reaching runtime-specific checks. A complete Runtime rerun is required before resuming publication.",
+    "Compatibility branch remains on Test Core 0.3.382 and Runtime feed 0.3.382; branch-local candidate manifests remain on 0.3.383."
   ],
   "pending": [
     "Start the guarded Test-only publication for Core 0.3.383 and ten Runtime package artifacts; this creates immutable artifact/manifest commits and updates the compatibility feed only.",
@@ -726,7 +730,7 @@
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-06T10:38:56.238Z",
+    "updated_at": "2026-12-06T11:16:10Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.383",
     "task": "Test Core v0.3.383 release",
@@ -736,18 +740,22 @@
     "phase": "manifest-pushed",
     "status": "in-progress",
     "pr": null,
-    "ci": "GitHub Actions run 47639545541",
+    "ci": "PASS · release regression 47642811800. Core API v3 build, Runtime feed wiring, Bootstrap contract, Test Loader readiness and full root regression passed. Previous full-runtime run 47642585058 stopped at the now-fixed Test release metadata assertion before reaching runtime-specific tests. Complete Runtime suite rerun pending.",
     "completed": [
       "Core source built",
       "Immutable Test artifacts committed and pushed",
-      "Pinned Test manifest committed and pushed"
+      "Pinned Test manifest committed and pushed",
+      "Release regression workflow 47642811800 passed in full after the Core API v3 Test artifact and Test Loader 0.3.9 metadata corrections.",
+      "Confirmed branch-local Test Core and Runtime package manifests both target 0.3.383; compatibility branch remains at 0.3.382 for both feeds. Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged."
     ],
     "pending": [
-      "Full regression",
-      "Compatibility feed",
-      "Remote byte verification"
+      "Run the complete Runtime incremental suite on the current head",
+      "Local Test channel verification",
+      "Compatibility feed synchronization",
+      "Remote SHA-256 and byte-length verification",
+      "Same-candidate ST/TT acceptance"
     ],
-    "next_step": "Run the full regression suite and local Test channel verifier.",
+    "next_step": "Run the complete Runtime incremental suite using the [full-runtime] trigger. If it passes, resume the existing manifest-pushed Test 0.3.383 candidate; do not rebuild or overwrite immutable artifacts.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",

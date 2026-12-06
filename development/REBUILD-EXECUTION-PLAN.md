@@ -460,3 +460,13 @@ Proceed to the guarded Test release pipeline for **Core 0.3.383 / API v3**, with
 - The candidate is still staged on the rebuild branch: Core and Runtime manifests are **0.3.383**, immutable artifacts are committed, and the durable release phase remains `manifest-pushed`. The compatibility branch remains **0.3.382** for both feeds.
 - **Next:** resume the staged candidate, run full root and runtime regression plus local Test channel verification, then synchronize the compatibility branch and verify remote hashes and byte sizes. No Stable or Bootstrap changes.
 
+
+
+## 19. Full root regression passed; complete Runtime suite still required — 2026-12-06 19:16 +08:00
+
+- Release regression workflow **47642811800 — PASS**. It completed the full root regression suite after the Core API v3 Test artifact version marker and Test Loader 0.3.9 metadata checks were corrected.
+- The previous incremental workflow **47642585058** stopped at the now-fixed Test release metadata assertion before reaching the Runtime-specific tests. It is not evidence that the full Runtime suite passed.
+- Current branch-local Test Core and Runtime package manifests remain at **0.3.383**. The compatibility branch still advertises **0.3.382** for both. Stable Core **0.3.369**, Stable Loader **0.3.9**, and Permanent Bootstrap **1.0.6** remain unchanged.
+- Durable release phase remains `manifest-pushed`; immutable candidate artifacts and manifests are already committed. No compatibility-feed synchronization has occurred.
+
+**Next:** run the full Runtime incremental suite on the current head using the `[full-runtime]` trigger. If it passes, resume the existing candidate, run local Test channel verification, synchronize the compatibility feed, and verify remote hashes and byte sizes. Do not rebuild or overwrite immutable artifacts.

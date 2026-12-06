@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T10:38:56.238Z",
+  "updated_at": "2026-12-06T11:16:10Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.383",
   "task": "Test Core v0.3.383 release",
@@ -10,18 +10,22 @@
   "phase": "manifest-pushed",
   "status": "in-progress",
   "pr": null,
-  "ci": "GitHub Actions run 47639545541",
+  "ci": "PASS · release regression 47642811800. Core API v3 build, Runtime feed wiring, Bootstrap contract, Test Loader readiness and full root regression passed. Previous full-runtime run 47642585058 stopped at the now-fixed Test release metadata assertion before reaching runtime-specific tests. Complete Runtime suite rerun pending.",
   "completed": [
     "Core source built",
     "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed"
+    "Pinned Test manifest committed and pushed",
+    "Release regression workflow 47642811800 passed in full after the Core API v3 Test artifact and Test Loader 0.3.9 metadata corrections.",
+    "Confirmed branch-local Test Core and Runtime package manifests both target 0.3.383; compatibility branch remains at 0.3.382 for both feeds. Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged."
   ],
   "pending": [
-    "Full regression",
-    "Compatibility feed",
-    "Remote byte verification"
+    "Run the complete Runtime incremental suite on the current head",
+    "Local Test channel verification",
+    "Compatibility feed synchronization",
+    "Remote SHA-256 and byte-length verification",
+    "Same-candidate ST/TT acceptance"
   ],
-  "next_step": "Run the full regression suite and local Test channel verifier.",
+  "next_step": "Run the complete Runtime incremental suite using the [full-runtime] trigger. If it passes, resume the existing manifest-pushed Test 0.3.383 candidate; do not rebuild or overwrite immutable artifacts.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
