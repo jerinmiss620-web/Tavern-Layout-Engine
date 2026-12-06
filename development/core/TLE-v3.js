@@ -1771,6 +1771,17 @@
       __TLE_PERFORMANCE_SAMPLER_V1__: rawWindow.__TLE_PERFORMANCE_SAMPLER_V1__ || null
     });
     const legacyStorageKeys = Object.freeze({
+      navigation: /* @__PURE__ */ new Set([
+        "tle.navigationMode",
+        "tle.desktopNavLabels",
+        "tle.navigationDocked",
+        "tle.pcHamburgerEnabled",
+        "tle.globalSearch.enabled"
+      ]),
+      "information-station": /* @__PURE__ */ new Set([
+        "tle.sidebarInfo.v1",
+        "tle.sidebarInfo.reasoningFormat.v1"
+      ]),
       "gallery.home": /* @__PURE__ */ new Set(["tle.home.recordPreview.enabled"]),
       "chat.fade": /* @__PURE__ */ new Set(["tle.chatFade.enabled", "tle.chatFade.bottomPadding"]),
       "chat.scroll-bottom": /* @__PURE__ */ new Set(["tle.scrollBottom.enabled"]),
@@ -1789,6 +1800,7 @@
       getHostKind: (...args) => hostAdapter.getHostKind(...args),
       fetch: (...args) => hostAdapter.fetch(...args),
       getRequestHeaders: (...args) => hostAdapter.getRequestHeaders(...args),
+      importHostModule: (...args) => hostAdapter.importHostModule(...args),
       withThemeControl: (...args) => hostAdapter.withThemeControl(...args),
       getThemeSelect: (...args) => hostAdapter.getThemeSelect(...args),
       listThemes: (...args) => hostAdapter.listThemes(...args),
@@ -2446,9 +2458,105 @@
             }
           }, milliseconds);
         }
+        function createNavigationContext() {
+          assertActive();
+          if (ownerId !== "navigation" && ownerId !== "information-station") {
+            throw fail2("\u6B64\u6A21\u5757\u672A\u83B7\u51C6\u8BFB\u53D6\u5BFC\u822A\u6240\u9700\u7684\u6700\u5C0F Tavern \u4E0A\u4E0B\u6587\u3002");
+          }
+          const context = typeof hostAdapter.getContext === "function" ? hostAdapter.getContext() : null;
+          if (!context) return null;
+          const normalizeRegexRules = (scripts) => Array.isArray(scripts) ? Object.freeze(scripts.map((rule) => Object.freeze({
+            id: String(rule?.id || rule?.scriptName || ""),
+            scriptName: String(rule?.scriptName || "")
+          })).filter((rule) => rule.scriptName)) : Object.freeze([]);
+          const characters = Array.isArray(context.characters) ? context.characters.map((character) => {
+            const world = String(character?.data?.extensions?.world || "").trim();
+            const regexScripts = normalizeRegexRules(character?.data?.extensions?.regex_scripts);
+            const tags = Array.isArray(character?.tags) ? character.tags : Array.isArray(character?.data?.tags) ? character.data.tags : [];
+            return Object.freeze({
+              avatar: String(character?.avatar || ""),
+              name: String(character?.name || ""),
+              tags: Object.freeze(tags.map((tag) => typeof tag === "string" ? tag : String(tag?.name || "")).map((tag) => tag.trim()).filter(Boolean)),
+              data: Object.freeze({ extensions: Object.freeze({ world, regex_scripts: regexScripts }) })
+            });
+          }) : [];
+          const extensionSettings = context.extensionSettings || context.extension_settings || {};
+          const globalRegex = normalizeRegexRules(extensionSettings.regex);
+          const groups = Array.isArray(context.groups) ? context.groups.map((group) => Object.freeze({
+            id: group?.id == null ? "" : String(group.id),
+            name: String(group?.name || ""),
+            avatar: String(group?.avatar || ""),
+            avatar_url: String(group?.avatar_url || "")
+          })) : [];
+          const power = context.powerUserSettings || {};
+          const personas = Object.fromEntries(Object.entries(power.personas || {}).map(([key, value]) => [
+            String(key),
+            String(value || "")
+          ]));
+          const personaDescriptions = Object.fromEntries(Object.entries(power.persona_descriptions || {}).map(([key, value]) => [
+            String(key),
+            Object.freeze({
+              title: String(value?.title || ""),
+              description: String(value?.description || "")
+            })
+          ]));
+          return Object.freeze({
+            name1: String(context.name1 || ""),
+            characterId: context.characterId,
+            groupId: context.groupId ?? null,
+            characters: Object.freeze(characters),
+            groups: Object.freeze(groups),
+            regex: Object.freeze({ global: globalRegex }),
+            powerUserSettings: Object.freeze({
+              theme: String(power.theme || ""),
+              reasoning: Object.freeze({ name: String(power.reasoning?.name || "") }),
+              personas: Object.freeze(personas),
+              persona_descriptions: Object.freeze(personaDescriptions)
+            })
+          });
+        }
+        function subscribeNavigationEvents(listener) {
+          assertActive();
+          if (ownerId !== "navigation" && ownerId !== "information-station") {
+            throw fail2("\u6B64\u6A21\u5757\u672A\u83B7\u51C6\u8BA2\u9605\u5BFC\u822A\u4E0A\u4E0B\u6587\u4E8B\u4EF6\u3002");
+          }
+          if (typeof listener !== "function") throw fail2("\u5BFC\u822A\u4E8B\u4EF6\u8BA2\u9605\u5FC5\u987B\u63D0\u4F9B\u56DE\u8C03\u3002");
+          const context = typeof hostAdapter.getContext === "function" ? hostAdapter.getContext() : null;
+          const source = context?.eventSource;
+          const types = context?.eventTypes || context?.event_types || {};
+          const remove = source?.removeListener || source?.off;
+          if (!source || typeof source.on !== "function" || typeof remove !== "function") return () => false;
+          const subscribed = [];
+          for (const key of ["CHAT_CHANGED", "CHAT_LOADED", "GROUP_CHAT_CHANGED"]) {
+            const type = types[key];
+            if (typeof type !== "string" || !type) continue;
+            source.on(type, listener);
+            subscribed.push(type);
+          }
+          let active = true;
+          const unsubscribe = () => {
+            if (!active) return false;
+            active = false;
+            for (const type of subscribed) {
+              try {
+                remove.call(source, type, listener);
+              } catch {
+              }
+            }
+            return true;
+          };
+          signal.addEventListener("abort", unsubscribe, { once: true });
+          return unsubscribe;
+        }
         const view = {
           hostDocument: hostAdapter.hostDocument,
           hostWindow: hostWindow2,
+          getNavigationContext() {
+            return createNavigationContext();
+          },
+          subscribeNavigationEvents(listener) {
+            return subscribeNavigationEvents(listener);
+          },
           getTavernContext() {
             assertActive();
             if (ownerId !== "session.companion") throw fail2("\u6B64\u6A21\u5757\u672A\u83B7\u51C6\u8BBF\u95EE\u53D7\u9650 Tavern \u4E0A\u4E0B\u6587\u3002");
@@ -5300,6 +5408,66 @@ body.tle-quick-modal-open { overflow: hidden !important; }
   overflow: auto;
   overscroll-behavior: contain;
 }
+
+#${PANEL_ID2} .tle-chat-tools-recent-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+#${PANEL_ID2} .tle-chat-tools-recent-toolbar input { min-width: 0; width: 100%; }
+#${PANEL_ID2} .tle-chat-tools-recent-count { white-space: nowrap; opacity: .65; }
+#${PANEL_ID2} .tle-chat-tools-recent-root { min-height: 0; overflow: auto; }
+#${PANEL_ID2} .tle-recent-chat-list { display: grid; gap: 5px; }
+#${PANEL_ID2} .tle-recent-chat-row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 18%));
+  border-radius: 9px;
+  color: inherit;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+#${PANEL_ID2} .tle-recent-chat-row:hover,
+#${PANEL_ID2} .tle-recent-chat-row:focus-visible,
+#${PANEL_ID2} .tle-recent-chat-row[data-current="true"] {
+  border-color: var(--SmartThemeQuoteColor, currentColor);
+  background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 8%, transparent);
+  outline: none;
+}
+#${PANEL_ID2} .tle-recent-chat-avatar {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--SmartThemeBlurTintColor, rgb(127 127 127 / 12%));
+}
+#${PANEL_ID2} .tle-recent-chat-avatar img { width: 100%; height: 100%; object-fit: cover; }
+#${PANEL_ID2} .tle-recent-chat-copy { display: grid; gap: 3px; min-width: 0; }
+#${PANEL_ID2} .tle-recent-chat-title,
+#${PANEL_ID2} .tle-recent-chat-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#${PANEL_ID2} .tle-recent-chat-title { display: flex; justify-content: space-between; gap: 8px; font-size: .92em; }
+#${PANEL_ID2} .tle-recent-chat-title small { flex: 0 0 auto; opacity: .62; }
+#${PANEL_ID2} .tle-recent-chat-preview { font-size: .82em; opacity: .72; }
+#${PANEL_ID2} .tle-recent-chat-meta { display: flex; gap: 8px; font-size: .72em; opacity: .58; }
+#${PANEL_ID2} .tle-recent-chat-empty { padding: 14px 8px; text-align: center; opacity: .65; }
+@media (max-width: 600px) {
+  #${PANEL_ID2} .tle-chat-tools-recent-toolbar { grid-template-columns: minmax(0, 1fr) auto auto; }
+  #${PANEL_ID2} .tle-chat-tools-recent-count { grid-column: 1 / -1; }
+}
 @media (max-width: 600px) {
   #${PANEL_ID2} {
     inset-inline: 8px;
@@ -5319,6 +5487,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
     const sessionPages = options.sessionPages || null;
     const chatContextService = options.chatContextService || null;
+    const hostAdapter = options.hostAdapter || null;
     const mountTarget = options.mountTarget || hostDocument2?.body || null;
     const onError = typeof options.onError === "function" ? options.onError : null;
     if (!hostWindow2 || !hostDocument2?.createElement || !mountTarget || !sessionPages?.mountUI || !sessionPages?.list || !chatContextService?.createModuleView) {
@@ -5360,7 +5529,33 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       </button>
     </header>
     <nav class="tle-chat-tools-tabs" aria-label="\u4F1A\u8BDD\u4FA0\u9875\u9762"></nav>
+    <section class="tle-chat-tools-page" data-chat-tools-page="recent" hidden>
+      <div class="tle-chat-tools-recent-toolbar">
+        <input type="search" class="text_pole" data-tle-recent-search placeholder="\u641C\u7D22\u89D2\u8272\u540D\u3001\u804A\u5929\u540D\u79F0\u6216\u6D88\u606F" autocomplete="off" spellcheck="false" aria-label="\u641C\u7D22\u6700\u8FD1\u804A\u5929">
+        <button type="button" class="menu_button" data-tle-recent-current aria-pressed="false">\u5F53\u524D\u89D2\u8272</button>
+        <button type="button" class="menu_button menu_button_icon" data-tle-recent-refresh title="\u5237\u65B0\u6700\u8FD1\u804A\u5929" aria-label="\u5237\u65B0\u6700\u8FD1\u804A\u5929">
+          <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+        </button>
+        <small class="tle-chat-tools-recent-count" data-tle-recent-count>\u2014</small>
+      </div>
+      <div class="tle-chat-tools-recent-root">
+        <div class="tle-recent-chat-list" data-tle-recent-list>
+          <div class="tle-recent-chat-empty">\u5207\u6362\u5230\u6B64\u9875\u9762\u540E\u8BFB\u53D6\u6700\u8FD1\u804A\u5929</div>
+        </div>
+      </div>
+    </section>
   `;
+    const recent = {
+      list: panel.querySelector("[data-tle-recent-list]"),
+      search: panel.querySelector("[data-tle-recent-search]"),
+      refreshButton: panel.querySelector("[data-tle-recent-refresh]"),
+      filterButton: panel.querySelector("[data-tle-recent-current]"),
+      count: panel.querySelector("[data-tle-recent-count]"),
+      items: [],
+      onlyCurrent: false,
+      requestId: 0,
+      loading: false
+    };
     let destroyed = false;
     let activePage = "";
     let activeChatKey = "";
@@ -5383,9 +5578,271 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         return [];
       }
     }
+    function getRecentIdentity(context) {
+      const currentId = typeof context?.getCurrentChatId === "function" ? context.getCurrentChatId() : context?.chatId;
+      const characterId = Number(context?.characterId);
+      const character = Number.isInteger(characterId) && characterId >= 0 ? context?.characters?.[characterId] : null;
+      return {
+        chatId: String(currentId || ""),
+        groupId: String(context?.groupId || ""),
+        avatar: String(character?.avatar || "")
+      };
+    }
+    function readRecentChatSettings(accountStorage) {
+      try {
+        const raw = accountStorage?.getItem?.("recentChatsSettings");
+        const parsed = raw ? JSON.parse(raw) : {};
+        const max = Number.parseInt(parsed?.maxDisplayed, 10);
+        return { maxDisplayed: Number.isFinite(max) ? Math.min(1e3, Math.max(1, max)) : 15 };
+      } catch {
+        return { maxDisplayed: 15 };
+      }
+    }
+    function readPinnedRecentChats(accountStorage) {
+      try {
+        const raw = accountStorage?.getItem?.("pinnedChats");
+        const parsed = raw ? JSON.parse(raw) : {};
+        const values = Array.isArray(parsed) ? parsed : Object.values(parsed || {});
+        return values.filter((item) => item && typeof item.file_name === "string");
+      } catch {
+        return [];
+      }
+    }
+    function formatRecentDate(timestamp, context) {
+      try {
+        const value = context?.timestampToMoment?.(timestamp);
+        if (value?.format && (typeof value.isValid !== "function" || value.isValid())) {
+          return { short: value.format("l"), long: value.format("LL LT") };
+        }
+      } catch {
+      }
+      const date = new Date(timestamp);
+      if (Number.isNaN(date.getTime())) return { short: "", long: "" };
+      return { short: date.toLocaleDateString(), long: date.toLocaleString() };
+    }
+    async function fetchRecentChatItems() {
+      if (!hostAdapter?.getContext || !hostAdapter?.getRequestHeaders || !hostAdapter?.fetch) {
+        throw new Error("\u6700\u8FD1\u804A\u5929\u9700\u8981\u53EF\u7528\u7684 ST/TT Host Adapter\u3002");
+      }
+      const context = hostAdapter.getContext();
+      if (!context?.accountStorage) throw new Error("\u5F53\u524D\u9152\u9986\u672A\u63D0\u4F9B\u8D26\u6237\u5B58\u50A8\uFF0C\u65E0\u6CD5\u8BFB\u53D6\u6700\u8FD1\u804A\u5929\u3002");
+      const settings = readRecentChatSettings(context.accountStorage);
+      const pinned = readPinnedRecentChats(context.accountStorage);
+      const response = await hostAdapter.fetch("/api/chats/recent", {
+        method: "POST",
+        headers: hostAdapter.getRequestHeaders(),
+        body: JSON.stringify({ max: settings.maxDisplayed, pinned }),
+        cache: "no-cache",
+        signal
+      });
+      if (!response?.ok) throw new Error("\u6700\u8FD1\u804A\u5929\u8BFB\u53D6\u5931\u8D25\uFF08HTTP " + String(response?.status || 0) + "\uFF09\u3002");
+      const records = await response.json();
+      if (!Array.isArray(records)) throw new Error("\u9152\u9986\u8FD4\u56DE\u7684\u6700\u8FD1\u804A\u5929\u6570\u636E\u683C\u5F0F\u65E0\u6548\u3002");
+      const characters = Array.isArray(context.characters) ? context.characters : [];
+      const groups = Array.isArray(context.groups) ? context.groups : [];
+      return records.map((record) => {
+        const character = record?.avatar ? characters.find((item) => item.avatar === record.avatar) : null;
+        const group = record?.group ? groups.find((item) => String(item.id) === String(record.group)) : null;
+        if (!character && !group) return null;
+        const fileName = String(record.file_name || "");
+        const chatName = String(record.file_id || fileName.replace(/\.jsonl$/i, ""));
+        const isPinned = pinned.some((item) => item.file_name === fileName && String(item.avatar || "") === String(record.avatar || "") && String(item.group || "") === String(record.group || ""));
+        const date = formatRecentDate(record.last_mes, context);
+        return {
+          file_name: fileName,
+          chat_name: chatName,
+          avatar: String(record.avatar || ""),
+          group: String(record.group || ""),
+          is_group: Boolean(record.group),
+          char_name: character?.name || group?.name || "\u672A\u77E5\u89D2\u8272",
+          character_data: character,
+          group_data: group,
+          date_short: date.short,
+          date_long: date.long,
+          pinned: isPinned,
+          mes: String(record.mes || ""),
+          chat_items: Number(record.chat_items) || 0,
+          file_size: String(record.file_size || "")
+        };
+      }).filter(Boolean);
+    }
+    function createRecentChatRow(item, context, currentIdentity) {
+      const row = hostDocument2.createElement("button");
+      row.type = "button";
+      row.className = "tle-recent-chat-row";
+      row.dataset.tleRecentChatItem = "";
+      row.dataset.file = item.chat_name;
+      row.dataset.avatar = item.avatar;
+      row.dataset.group = item.group;
+      row.dataset.searchText = [item.char_name, item.chat_name, item.mes, item.file_name].join(" ").toLocaleLowerCase();
+      const isCurrent = item.chat_name === currentIdentity.chatId && (item.is_group ? item.group === currentIdentity.groupId : !currentIdentity.groupId && item.avatar === currentIdentity.avatar);
+      row.dataset.current = String(isCurrent);
+      row.title = isCurrent ? "\u5F53\u524D\u804A\u5929" : "\u70B9\u51FB\u5207\u6362\u5230\u6B64\u804A\u5929";
+      row.setAttribute("aria-label", (isCurrent ? "\u5F53\u524D\u804A\u5929\uFF1A" : "\u6253\u5F00\u804A\u5929\uFF1A") + item.char_name + " - " + item.chat_name);
+      const avatar = hostDocument2.createElement("span");
+      avatar.className = "tle-recent-chat-avatar";
+      const thumbnail = item.is_group ? item.group_data?.avatar_url || "" : hostAdapter?.getThumbnailUrl?.("avatar", item.avatar, context) || "";
+      if (thumbnail && /^(?:https?:|data:|blob:|\/)/i.test(thumbnail)) {
+        const image = hostDocument2.createElement("img");
+        image.src = thumbnail;
+        image.alt = "";
+        image.loading = "lazy";
+        avatar.appendChild(image);
+      } else {
+        const icon = hostDocument2.createElement("i");
+        icon.className = item.is_group ? "fa-solid fa-users" : "fa-solid fa-user";
+        icon.setAttribute("aria-hidden", "true");
+        avatar.appendChild(icon);
+      }
+      const copy = hostDocument2.createElement("span");
+      copy.className = "tle-recent-chat-copy";
+      const title = hostDocument2.createElement("span");
+      title.className = "tle-recent-chat-title";
+      const name = hostDocument2.createElement("strong");
+      name.textContent = (item.pinned ? "\u{1F4CC} " : "") + item.char_name + " \u2014 " + item.chat_name;
+      const date = hostDocument2.createElement("small");
+      date.textContent = isCurrent ? "\u5F53\u524D" : item.date_short;
+      date.title = isCurrent ? "\u5F53\u524D\u804A\u5929" : item.date_long;
+      title.append(name, date);
+      const preview = hostDocument2.createElement("span");
+      preview.className = "tle-recent-chat-preview";
+      preview.textContent = item.mes || "\uFF08\u6682\u65E0\u6D88\u606F\u9884\u89C8\uFF09";
+      const meta = hostDocument2.createElement("span");
+      meta.className = "tle-recent-chat-meta";
+      meta.textContent = item.chat_items + " \u6761\u6D88\u606F" + (item.file_size ? " \xB7 " + item.file_size : "");
+      copy.append(title, preview, meta);
+      row.append(avatar, copy);
+      return row;
+    }
+    function filterRecentChatRows() {
+      if (!recent.list) return;
+      const term = String(recent.search?.value || "").trim().toLocaleLowerCase();
+      const context = hostAdapter?.getContext?.() || null;
+      const identity = getRecentIdentity(context);
+      const rows = [...recent.list.querySelectorAll("[data-tle-recent-chat-item]")];
+      let visible = 0;
+      for (const row of rows) {
+        const matchesSearch = !term || String(row.dataset.searchText || "").includes(term);
+        const matchesCurrent = !recent.onlyCurrent || (identity.groupId ? row.dataset.group === identity.groupId : Boolean(identity.avatar) && !row.dataset.group && row.dataset.avatar === identity.avatar);
+        const matches = matchesSearch && matchesCurrent;
+        row.hidden = !matches;
+        if (matches) visible++;
+      }
+      const empty = recent.list.querySelector("[data-tle-recent-no-results]");
+      if (empty) empty.hidden = !term && !recent.onlyCurrent || visible > 0;
+      if (recent.count) recent.count.textContent = visible === rows.length ? rows.length + " \u6761" : visible + "/" + rows.length + " \u6761";
+    }
+    function renderRecentChatRows(items, context) {
+      if (!recent.list) return;
+      recent.items = items;
+      recent.list.replaceChildren();
+      if (!items.length) {
+        const empty2 = hostDocument2.createElement("div");
+        empty2.className = "tle-recent-chat-empty";
+        empty2.textContent = "\u6682\u65E0\u6700\u8FD1\u804A\u5929";
+        recent.list.appendChild(empty2);
+        if (recent.count) recent.count.textContent = "0 \u6761";
+        return;
+      }
+      const identity = getRecentIdentity(context);
+      if (recent.filterButton) {
+        recent.filterButton.textContent = identity.groupId ? "\u5F53\u524D\u7FA4\u7EC4" : "\u5F53\u524D\u89D2\u8272";
+        recent.filterButton.disabled = !identity.groupId && !identity.avatar;
+      }
+      for (const item of items) recent.list.appendChild(createRecentChatRow(item, context, identity));
+      const empty = hostDocument2.createElement("div");
+      empty.className = "tle-recent-chat-empty";
+      empty.dataset.tleRecentNoResults = "";
+      empty.textContent = "\u6CA1\u6709\u5339\u914D\u7684\u804A\u5929";
+      empty.hidden = true;
+      recent.list.appendChild(empty);
+      filterRecentChatRows();
+    }
+    async function openRecentChatItem(row) {
+      if (!row || row.dataset.opening === "true" || !hostAdapter?.importHostModule) return;
+      const avatarId = row.dataset.avatar || "";
+      const groupId = row.dataset.group || "";
+      const fileName = row.dataset.file || "";
+      if (!fileName || !avatarId && !groupId) return;
+      const initialSnapshot = getSnapshot();
+      row.dataset.opening = "true";
+      try {
+        const scriptModule = await hostAdapter.importHostModule("/script.js");
+        if (signal.aborted || scriptModule.isGenerating?.()) {
+          throw new Error("\u8BF7\u7B49\u5F85\u5F53\u524D\u751F\u6210\u7ED3\u675F\u540E\u518D\u5207\u6362\u804A\u5929\u3002");
+        }
+        if (initialSnapshot?.chatKey && getSnapshot()?.chatKey !== initialSnapshot.chatKey) {
+          throw new Error("\u5F53\u524D\u804A\u5929\u5DF2\u53D8\u5316\uFF0C\u5DF2\u53D6\u6D88\u5207\u6362\u3002");
+        }
+        const context = hostAdapter.getContext();
+        if (groupId) {
+          const group = context.groups?.find((item) => String(item.id) === groupId);
+          if (!group) throw new Error("\u627E\u4E0D\u5230\u5BF9\u5E94\u7684\u7FA4\u7EC4\uFF0C\u53EF\u80FD\u5DF2\u88AB\u5220\u9664\u3002");
+          const groupModule = await hostAdapter.importHostModule("/scripts/group-chats.js");
+          await groupModule.openGroupById(groupId);
+          if (String(hostAdapter.getContext()?.groupId || "") !== groupId) {
+            throw new Error("\u9152\u9986\u6682\u65F6\u65E0\u6CD5\u5207\u6362\u7FA4\u7EC4\uFF0C\u8BF7\u786E\u8BA4\u5F53\u524D\u804A\u5929\u5DF2\u4FDD\u5B58\u540E\u91CD\u8BD5\u3002");
+          }
+          scriptModule.setActiveGroup(groupId);
+          scriptModule.saveSettingsDebounced();
+          if (scriptModule.getCurrentChatId() !== fileName) await groupModule.openGroupChat(groupId, fileName);
+        } else {
+          const characterId = context.characters?.findIndex((item) => item.avatar === avatarId) ?? -1;
+          if (characterId < 0) throw new Error("\u627E\u4E0D\u5230\u5BF9\u5E94\u7684\u89D2\u8272\uFF0C\u53EF\u80FD\u5DF2\u88AB\u5220\u9664\u3002");
+          await scriptModule.selectCharacterById(characterId);
+          const selectedContext = hostAdapter.getContext();
+          const selectedCharacter = selectedContext?.characters?.[Number(selectedContext.characterId)];
+          if (selectedCharacter?.avatar !== avatarId || selectedContext?.groupId) {
+            throw new Error("\u9152\u9986\u6682\u65F6\u65E0\u6CD5\u5207\u6362\u89D2\u8272\uFF0C\u8BF7\u786E\u8BA4\u5F53\u524D\u804A\u5929\u5DF2\u4FDD\u5B58\u540E\u91CD\u8BD5\u3002");
+          }
+          scriptModule.setActiveCharacter(avatarId);
+          scriptModule.saveSettingsDebounced();
+          if (scriptModule.getCurrentChatId() !== fileName) await scriptModule.openCharacterChat(fileName);
+        }
+        close(false);
+      } catch (error) {
+        delete row.dataset.opening;
+        notify("error", error?.message || "\u5207\u6362\u804A\u5929\u5931\u8D25\u3002");
+      }
+    }
+    async function refreshRecentChats() {
+      if (destroyed || signal.aborted || panel.hidden || activePage !== "recent" || recent.loading) return false;
+      const requestId = ++recent.requestId;
+      recent.loading = true;
+      if (recent.refreshButton) recent.refreshButton.disabled = true;
+      if (recent.list) {
+        const loading = hostDocument2.createElement("div");
+        loading.className = "tle-recent-chat-empty";
+        loading.textContent = "\u6B63\u5728\u8BFB\u53D6\u6700\u8FD1\u804A\u5929\u2026";
+        recent.list.replaceChildren(loading);
+      }
+      try {
+        const context = hostAdapter?.getContext?.();
+        if (!context) throw new Error("\u65E0\u6CD5\u8BFB\u53D6\u9152\u9986\u4E0A\u4E0B\u6587\u3002");
+        const items = await fetchRecentChatItems();
+        if (requestId !== recent.requestId || destroyed || signal.aborted || activePage !== "recent") return false;
+        renderRecentChatRows(items, context);
+        return true;
+      } catch (error) {
+        if (requestId !== recent.requestId || destroyed || signal.aborted || activePage !== "recent") return false;
+        if (recent.list) {
+          const message = hostDocument2.createElement("div");
+          message.className = "tle-recent-chat-empty";
+          message.textContent = error?.message || "\u6700\u8FD1\u804A\u5929\u8BFB\u53D6\u5931\u8D25\u3002";
+          recent.list.replaceChildren(message);
+        }
+        if (recent.count) recent.count.textContent = "\u8BFB\u53D6\u5931\u8D25";
+        return false;
+      } finally {
+        if (requestId === recent.requestId) {
+          recent.loading = false;
+          if (recent.refreshButton) recent.refreshButton.disabled = false;
+        }
+      }
+    }
     function getDefaultPage() {
       const pages = getVisiblePages();
-      return pages.find((page) => page.id === "session.floor")?.id || pages[0]?.id || "";
+      return pages.find((page) => page.id === "recent")?.id || pages.find((page) => page.id === "session.floor")?.id || pages[0]?.id || "";
     }
     function isBlockingSurface() {
       const body = hostDocument2.body;
@@ -5437,6 +5894,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       activePage = page;
       if (!pageUI?.setActive(page)) return false;
       panel.hidden = false;
+      if (activePage === "recent") void refreshRecentChats();
       button.setAttribute("aria-expanded", "true");
       button.setAttribute("aria-label", "\u5173\u95ED\u4F1A\u8BDD\u4FA0");
       button.title = "\u5173\u95ED\u4F1A\u8BDD\u4FA0";
@@ -5524,6 +5982,17 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     }
     button.addEventListener("click", onButtonClick, { signal });
     panel.addEventListener("click", onPanelClick, { signal });
+    recent.search?.addEventListener("input", filterRecentChatRows, { signal });
+    recent.refreshButton?.addEventListener("click", () => void refreshRecentChats(), { signal });
+    recent.filterButton?.addEventListener("click", () => {
+      recent.onlyCurrent = !recent.onlyCurrent;
+      recent.filterButton?.setAttribute("aria-pressed", String(recent.onlyCurrent));
+      filterRecentChatRows();
+    }, { signal });
+    recent.list?.addEventListener("click", (event) => {
+      const row = event.target?.closest?.("[data-tle-recent-chat-item]");
+      if (row && recent.list.contains(row)) void openRecentChatItem(row);
+    }, { signal });
     hostDocument2.addEventListener("pointerdown", onOutsidePointerDown, true);
     hostDocument2.addEventListener("keydown", onEscape);
     hostDocument2.addEventListener("touchstart", onProtectedDrawerPress, true);
@@ -5531,6 +6000,14 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     hostDocument2.addEventListener(SHORTCUTS_EVENT, scheduleRefresh);
     hostWindow2.addEventListener("resize", scheduleRefresh);
     mountTarget.append(style, button, panel);
+    const unregisterRecentPage = sessionPages.register({
+      id: "recent",
+      label: "\u6700\u8FD1\u804A\u5929",
+      order: 0,
+      onActivate() {
+        void refreshRecentChats();
+      }
+    });
     pageUI = sessionPages.mountUI(panel, {
       getActivePage: () => activePage,
       onFallback: (id) => {
@@ -5577,6 +6054,11 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         report(onError, error, { type: "chat-tools-ui-destroy" });
       }
       pageUI = null;
+      recent.requestId++;
+      try {
+        unregisterRecentPage?.();
+      } catch {
+      }
       hostDocument2.removeEventListener("pointerdown", onOutsidePointerDown, true);
       hostDocument2.removeEventListener("keydown", onEscape);
       hostDocument2.removeEventListener("touchstart", onProtectedDrawerPress, true);
@@ -5606,6 +6088,324 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         });
       }
     });
+  }
+
+  // runtime/core/engine-panel.js
+  var STYLE_ID3 = "tle-v3-engine-panel-style";
+  var STYLE2 = `
+.tle-v3-engine-panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(760px, calc(100vw - 28px));
+  max-height: min(86dvh, 820px);
+  margin: 5vh auto;
+  padding: 18px;
+  overflow: auto;
+  box-sizing: border-box;
+  color: var(--SmartThemeBodyColor, inherit);
+  background: var(--SmartThemeBlurTintColor, var(--SmartThemeChatTintColor, #25212a));
+  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 24%));
+  border-radius: 14px;
+  box-shadow: 0 14px 48px rgb(0 0 0 / 28%);
+  z-index: 10050;
+}
+.tle-v3-engine-panel[hidden] { display: none !important; }
+.tle-v3-engine-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tle-v3-engine-panel-header h2 { margin: 0; font-size: 1.12rem; }
+.tle-v3-engine-panel-header p { margin: 3px 0 0; font-size: .82rem; opacity: .68; }
+.tle-v3-engine-panel-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.tle-v3-engine-panel-stat {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px;
+  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 20%));
+  border-radius: 10px;
+}
+.tle-v3-engine-panel-stat small { opacity: .65; }
+.tle-v3-engine-panel-stat strong { overflow-wrap: anywhere; }
+.tle-v3-engine-panel-section { display: grid; gap: 8px; min-width: 0; }
+.tle-v3-engine-panel-section h3 { margin: 0; font-size: .94rem; }
+.tle-v3-engine-panel-field { display: grid; gap: 5px; min-width: 0; }
+.tle-v3-engine-panel-field label { font-size: .82em; opacity: .72; }
+.tle-v3-engine-panel-field select { width: 100%; min-width: 0; }
+.tle-v3-engine-panel-modules { display: grid; gap: 5px; }
+.tle-v3-engine-panel-module {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 16%));
+  border-radius: 8px;
+}
+.tle-v3-engine-panel-module strong { min-width: 0; overflow-wrap: anywhere; }
+.tle-v3-engine-panel-module small { display: block; margin-top: 2px; opacity: .65; }
+.tle-v3-engine-panel-status { min-height: 1.3em; font-size: .82rem; opacity: .75; }
+.tle-v3-engine-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 560px) {
+  .tle-v3-engine-panel { width: calc(100vw - 16px); margin: 8px auto; padding: 12px; }
+  .tle-v3-engine-panel-summary { grid-template-columns: 1fr; }
+}
+`;
+  function makeNode(document, tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== void 0) node.textContent = String(text);
+    return node;
+  }
+  function createEnginePanelUI(options = {}) {
+    const hostWindow2 = options.hostWindow;
+    const hostDocument2 = options.hostDocument || hostWindow2?.document;
+    const uiRoot = options.uiRoot;
+    const surfaces = options.surfaces;
+    const router = options.router;
+    const navigation = options.navigation;
+    if (!hostWindow2 || !hostDocument2?.createElement || !uiRoot?.mount || !surfaces?.register || !surfaces?.acquireExclusive || !router?.register || !navigation?.register) {
+      throw new Error("[TLE Engine Panel] \u7F3A\u5C11 Core UI\u3001Surface \u6216 Navigation \u670D\u52A1\u3002");
+    }
+    const style = hostDocument2.createElement("style");
+    style.id = STYLE_ID3;
+    style.textContent = STYLE2;
+    hostDocument2.head?.appendChild(style);
+    const panel = makeNode(hostDocument2, "section", "tle-v3-engine-panel");
+    panel.hidden = true;
+    panel.setAttribute("role", "dialog");
+    panel.setAttribute("aria-modal", "false");
+    panel.setAttribute("aria-label", "TLE \u63A7\u5236\u4E2D\u5FC3");
+    panel.dataset.tleEnginePanel = "";
+    const header = makeNode(hostDocument2, "header", "tle-v3-engine-panel-header");
+    const heading = hostDocument2.createElement("div");
+    heading.append(
+      makeNode(hostDocument2, "h2", "", "Tavern Layout Engine"),
+      makeNode(hostDocument2, "p", "", "Core API v3 \xB7 Runtime \u63A7\u5236\u4E2D\u5FC3")
+    );
+    const closeButton = makeNode(hostDocument2, "button", "menu_button menu_button_icon");
+    closeButton.type = "button";
+    closeButton.dataset.tleEngineClose = "";
+    closeButton.setAttribute("aria-label", "\u5173\u95ED TLE \u63A7\u5236\u4E2D\u5FC3");
+    closeButton.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+    header.append(heading, closeButton);
+    const summary = makeNode(hostDocument2, "div", "tle-v3-engine-panel-summary");
+    const coreStat = makeNode(hostDocument2, "div", "tle-v3-engine-panel-stat");
+    coreStat.append(makeNode(hostDocument2, "small", "", "Core \u7248\u672C"));
+    const coreVersion = makeNode(hostDocument2, "strong", "", "\u8BFB\u53D6\u4E2D\u2026");
+    coreStat.appendChild(coreVersion);
+    const apiStat = makeNode(hostDocument2, "div", "tle-v3-engine-panel-stat");
+    apiStat.append(makeNode(hostDocument2, "small", "", "Runtime API"));
+    const apiVersion = makeNode(hostDocument2, "strong", "", "v3");
+    apiStat.appendChild(apiVersion);
+    const loaderStat = makeNode(hostDocument2, "div", "tle-v3-engine-panel-stat");
+    loaderStat.append(makeNode(hostDocument2, "small", "", "Loader"));
+    const loaderVersion = makeNode(hostDocument2, "strong", "", "Remote Loader \u7BA1\u7406");
+    loaderStat.appendChild(loaderVersion);
+    summary.append(coreStat, apiStat, loaderStat);
+    const navigationSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
+    navigationSection.appendChild(makeNode(hostDocument2, "h3", "", "\u4FA7\u8FB9\u5BFC\u822A"));
+    const navigationField = makeNode(hostDocument2, "div", "tle-v3-engine-panel-field");
+    const navigationLabel = makeNode(hostDocument2, "label", "", "\u5BFC\u822A\u663E\u793A\u6A21\u5F0F");
+    const navigationMode = hostDocument2.createElement("select");
+    navigationMode.dataset.tleEngineNavigationMode = "";
+    for (const [value, label] of [
+      ["icons", "\u4EC5\u56FE\u6807"],
+      ["labels", "\u56FE\u6807 + \u6587\u5B57"],
+      ["info", "\u4FE1\u606F\u7AD9"]
+    ]) {
+      const option = hostDocument2.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      navigationMode.appendChild(option);
+    }
+    navigationLabel.htmlFor = "tle-v3-engine-navigation-mode";
+    navigationMode.id = "tle-v3-engine-navigation-mode";
+    navigationField.append(navigationLabel, navigationMode);
+    navigationSection.appendChild(navigationField);
+    const section = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
+    section.appendChild(makeNode(hostDocument2, "h3", "", "Runtime \u529F\u80FD\u5305"));
+    const modules = makeNode(hostDocument2, "div", "tle-v3-engine-panel-modules");
+    section.appendChild(modules);
+    const actions = makeNode(hostDocument2, "div", "tle-v3-engine-panel-actions");
+    const refreshButton = makeNode(hostDocument2, "button", "menu_button", "\u5237\u65B0\u72B6\u6001");
+    refreshButton.type = "button";
+    refreshButton.dataset.tleEngineRefresh = "";
+    const updateButton = makeNode(hostDocument2, "button", "menu_button", "\u68C0\u67E5\u5E76\u4FEE\u590D\u529F\u80FD\u5305");
+    updateButton.type = "button";
+    updateButton.dataset.tleEngineUpdate = "";
+    actions.append(refreshButton, updateButton);
+    const status = makeNode(hostDocument2, "div", "tle-v3-engine-panel-status");
+    status.setAttribute("role", "status");
+    panel.append(header, summary, navigationSection, section, actions, status);
+    let destroyed = false;
+    let busy = false;
+    let lease = null;
+    const unmount = uiRoot.mount("engine-hub", panel);
+    const unregisterSurface = surfaces.register("engine-hub", panel);
+    const unregisterRoute = router.register("engine-hub", open);
+    const unregisterNavigation = navigation.register({
+      id: "engine-hub",
+      label: "TLE \u63A7\u5236\u4E2D\u5FC3",
+      icon: "fa-solid fa-gears",
+      routeId: "engine-hub",
+      order: 5
+    });
+    function getLoaderLabel() {
+      try {
+        const testLoader = hostWindow2.__TLE_REMOTE_LOADER_TEST_V1__;
+        const stableLoader = hostWindow2.__TLE_REMOTE_LOADER_STABLE_V1__;
+        const info = testLoader?.getInfo?.() || stableLoader?.getInfo?.() || null;
+        const version2 = info?.version || info?.loaderVersion || info?.diagnostics?.loaderVersion;
+        const channel = info?.channel || info?.diagnostics?.channel;
+        if (version2) return "v" + version2 + (channel ? " \xB7 " + channel : "");
+      } catch {
+      }
+      return "Remote Loader \u7BA1\u7406";
+    }
+    function renderModules() {
+      const result = typeof options.getModuleStatus === "function" ? options.getModuleStatus() : [];
+      const list = Array.isArray(result) ? result : [];
+      modules.replaceChildren();
+      if (!list.length) {
+        modules.appendChild(makeNode(hostDocument2, "div", "tle-v3-engine-panel-status", "\u5F53\u524D\u5C1A\u672A\u8BFB\u53D6\u5230\u529F\u80FD\u5305\u72B6\u6001\u3002"));
+        return;
+      }
+      for (const item of list) {
+        const row = makeNode(hostDocument2, "div", "tle-v3-engine-panel-module");
+        const copy = hostDocument2.createElement("div");
+        const label = makeNode(hostDocument2, "strong", "", item.id || "unknown");
+        const meta = makeNode(hostDocument2, "small", "", [
+          item.version ? "v" + item.version : "",
+          item.enabled === false ? "\u5DF2\u505C\u7528" : ""
+        ].filter(Boolean).join(" \xB7 ") || "\u7248\u672C\u4FE1\u606F\u672A\u63D0\u4F9B");
+        copy.append(label, meta);
+        const state = makeNode(hostDocument2, "span", "", item.status || (item.enabled === false ? "inactive" : "unknown"));
+        row.append(copy, state);
+        modules.appendChild(row);
+      }
+    }
+    function refresh() {
+      if (destroyed) return false;
+      coreVersion.textContent = "v" + String(options.getCoreVersion?.() || "\u2014");
+      apiVersion.textContent = "v" + String(options.getApiVersion?.() || 3);
+      loaderVersion.textContent = getLoaderLabel();
+      navigationMode.value = navigation.getMode();
+      renderModules();
+      return true;
+    }
+    function open() {
+      if (destroyed) return false;
+      if (lease && !lease.released) return true;
+      panel.hidden = false;
+      try {
+        lease = surfaces.acquireExclusive("engine-hub");
+        refresh();
+        status.textContent = "Runtime \u72B6\u6001\u5DF2\u5237\u65B0\u3002";
+        return true;
+      } catch (error) {
+        panel.hidden = true;
+        lease = null;
+        status.textContent = error?.message || "\u65E0\u6CD5\u6253\u5F00 TLE \u63A7\u5236\u4E2D\u5FC3\u3002";
+        return false;
+      }
+    }
+    function close() {
+      if (destroyed) return false;
+      const wasOpen = Boolean(lease && !lease.released);
+      panel.hidden = true;
+      try {
+        lease?.release?.();
+      } catch {
+      }
+      lease = null;
+      return wasOpen;
+    }
+    async function update() {
+      if (destroyed || busy) return false;
+      if (typeof options.updatePackages !== "function") {
+        status.textContent = "Package Updater \u5C1A\u672A\u5C31\u7EEA\u3002";
+        return false;
+      }
+      busy = true;
+      updateButton.disabled = true;
+      refreshButton.disabled = true;
+      status.textContent = "\u6B63\u5728\u68C0\u67E5\u5E76\u4FEE\u590D\u8FDC\u7A0B Runtime \u529F\u80FD\u5305\u2026";
+      try {
+        const result = await options.updatePackages();
+        const failed = Array.isArray(result?.failed) ? result.failed : [];
+        status.textContent = failed.length ? "\u66F4\u65B0\u5B8C\u6210\uFF0C\u4F46\u6709 " + failed.length + " \u4E2A\u529F\u80FD\u5305\u5931\u8D25\uFF1B\u8BF7\u67E5\u770B\u8BCA\u65AD\u4FE1\u606F\u3002" : "\u8FDC\u7A0B Runtime \u68C0\u67E5\u5B8C\u6210\u3002";
+        refresh();
+        return failed.length === 0;
+      } catch (error) {
+        status.textContent = "\u66F4\u65B0\u5931\u8D25\uFF1A" + (error?.message || error);
+        return false;
+      } finally {
+        busy = false;
+        updateButton.disabled = false;
+        refreshButton.disabled = false;
+      }
+    }
+    navigationMode.addEventListener("change", () => {
+      try {
+        navigation.setMode(navigationMode.value);
+        status.textContent = "\u5BFC\u822A\u663E\u793A\u6A21\u5F0F\u5DF2\u66F4\u65B0\u3002";
+      } catch (error) {
+        navigationMode.value = navigation.getMode();
+        status.textContent = error?.message || "\u5BFC\u822A\u663E\u793A\u6A21\u5F0F\u66F4\u65B0\u5931\u8D25\u3002";
+      }
+    });
+    const onClick = (event) => {
+      if (event.target?.closest?.("[data-tle-engine-close]")) {
+        event.preventDefault();
+        close();
+      } else if (event.target?.closest?.("[data-tle-engine-refresh]")) {
+        event.preventDefault();
+        refresh();
+        status.textContent = "Runtime \u72B6\u6001\u5DF2\u5237\u65B0\u3002";
+      } else if (event.target?.closest?.("[data-tle-engine-update]")) {
+        event.preventDefault();
+        void update();
+      }
+    };
+    panel.addEventListener("click", onClick);
+    function destroy() {
+      if (destroyed) return false;
+      close();
+      destroyed = true;
+      panel.removeEventListener("click", onClick);
+      try {
+        unregisterNavigation?.();
+      } catch {
+      }
+      try {
+        unregisterRoute?.();
+      } catch {
+      }
+      try {
+        unregisterSurface?.();
+      } catch {
+      }
+      try {
+        unmount?.();
+      } catch {
+      }
+      style.remove();
+      return true;
+    }
+    return Object.freeze({ open, close, refresh, update, destroy, get element() {
+      return panel;
+    }, get isOpen() {
+      return !panel.hidden;
+    } });
   }
 
   // runtime/core/index.js
@@ -6275,7 +7075,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     root.hidden = options.hidden === true;
     root.dataset.tleRuntimeRoot = "3";
     const slots = /* @__PURE__ */ new Map();
-    for (const name of ["navigation", "information-station", "workspace", "overlay"]) {
+    for (const name of ["navigation", "information-station", "workspace", "engine-hub", "overlay"]) {
       const slot = document.createElement("div");
       slot.dataset.tleSlot = name;
       slot.dataset.tleOwner = "core";
@@ -6388,6 +7188,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       mountTarget: uiRoot.getSlot("overlay"),
       sessionPages: sessionPages.core,
       chatContextService: chatContext,
+      hostAdapter: options.hostAdapter,
       onError: options.onError
     }) : null;
     const nativeNavigation = createNativeNavigationService({ hostAdapter: options.hostAdapter, hostWindow: hostWindow2, hostDocument: hostDocument2 });
@@ -6491,11 +7292,24 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       if (!packageUpdater) throw new Error("[TLE Core] \u5C1A\u672A\u5B89\u88C5 Package updater\u3002");
       return packageUpdater.setEnabled(packageCoreApi, id, enabled);
     }
+    const enginePanelUI = createEnginePanelUI({
+      hostWindow: hostWindow2,
+      hostDocument: hostDocument2,
+      uiRoot,
+      surfaces,
+      router: uiRouter,
+      navigation: uiNavigation,
+      getCoreVersion: () => runtime.version,
+      getApiVersion: () => runtime.apiVersion,
+      getModuleStatus: () => runtime.getStatus(),
+      updatePackages: () => updatePackages()
+    });
     function activate() {
       if (closed || state.destroyed) throw new Error("[TLE Core] \u5DF2\u9500\u6BC1\u7684 Core \u4E0D\u80FD\u6FC0\u6D3B\u3002");
       uiRoot.root.hidden = false;
       uiRoot.root.dataset.tleActive = "true";
       chatToolsUI?.refresh();
+      enginePanelUI.refresh();
       return true;
     }
     async function destroy() {
@@ -6503,6 +7317,10 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       closed = true;
       const updater = packageUpdater;
       packageUpdater = null;
+      try {
+        enginePanelUI.destroy();
+      } catch {
+      }
       try {
         await runtime.destroy();
       } finally {
@@ -6539,6 +7357,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       hostDocument: hostDocument2,
       sessionPages: sessionPages.core,
       chatTools: chatToolsUI,
+      enginePanel: enginePanelUI,
       activate,
       register: runtime.register,
       replace: runtime.replace,
@@ -6771,7 +7590,8 @@ body.tle-quick-modal-open { overflow: hidden !important; }
           "/scripts/personas.js",
           "/scripts/power-user.js",
           "/scripts/preset-manager.js",
-          "/scripts/slash-commands.js"
+          "/scripts/slash-commands.js",
+          "/scripts/group-chats.js"
         ]);
         if (!allowed.has(source)) {
           const error = new Error("[TLE Host Adapter " + id + "] \u4EC5\u5141\u8BB8\u5BFC\u5165\u9152\u9986\u5DF2\u767B\u8BB0\u7684\u5BBF\u4E3B\u6A21\u5757\uFF1A" + source);
@@ -7905,7 +8725,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.383";
+  var version = "0.3.384";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
