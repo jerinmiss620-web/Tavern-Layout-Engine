@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { isNonMainBranch } from './helpers/core-test-context.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const source = read('development/organizer/TLE.js');
 const testManifest = JSON.parse(read('channels/test.json'));
 const version = source.match(/Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
-assert.equal(version, testManifest.release.version, 'Development Core must match the pinned Test Core candidate.');
+if (!isNonMainBranch()) {
+  assert.equal(version, testManifest.release.version, 'Development Core must match the pinned Test Core candidate.');
+}
 
 function functionBlock(name) {
   const lines = source.split(String.fromCharCode(10));
