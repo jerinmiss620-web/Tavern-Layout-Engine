@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T11:59:21.612Z",
+  "updated_at": "2026-12-06T12:00:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.383",
   "task": "Test Core v0.3.383 release",
@@ -8,8 +8,8 @@
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
   "recorded_at_commit": "8c8f78c3a9121e543f9dafb0e0d650fad95ab944",
   "phase": "remote-verified",
-  "status": "complete",
-  "pr": null,
+  "status": "awaiting-host-acceptance",
+  "pr": 125,
   "ci": "GitHub Actions run 47646606163",
   "completed": [
     "Candidate source and immutable artifact commit verified",
@@ -17,10 +17,13 @@
     "Local Test channel verification passed",
     "Compatibility feed pushed",
     "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Remote Loader verification passed",
+    "Draft feature PR #125 opened against main; no merge or Stable promotion performed"
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Same-candidate ST and TT 2.4 host acceptance using Test Core v0.3.383 and Test Loader 0.3.9"
+  ],
+  "next_step": "Complete the same-candidate ST and TT 2.4 host acceptance on draft PR #125. Keep the PR in draft; do not merge or promote Stable until both hosts pass.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
