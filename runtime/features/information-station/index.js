@@ -163,6 +163,12 @@ export function createInformationStationModule(context) {
       provider.id, Object.freeze({ ...providerSettings[provider.key] }),
     ])));
   }
+  function getRenderSettings(id) {
+    const provider = providerById.get(String(id || ''));
+    return provider
+      ? providerSettings[provider.key]
+      : { visible: true, quick: false, jump: true };
+  }
   function persistSettings() {
     context.settings.set('config', providerSettings);
   }
@@ -502,10 +508,7 @@ export function createInformationStationModule(context) {
       station.hidden = true;
       return;
     }
-    const snapshot = uiInfo.snapshot().filter(item => {
-      const provider = providerById.get(item.id);
-      return provider && providerSettings[provider.key].visible;
-    });
+    const snapshot = uiInfo.snapshot().filter(item => getRenderSettings(item.id).visible);
     station.hidden = snapshot.length === 0;
     if (station.hidden) return;
 
@@ -520,10 +523,8 @@ export function createInformationStationModule(context) {
         copy.type = 'button';
         copy.className = 'tle-v3-info-copy';
         copy.addEventListener('click', () => {
-          const provider = providerById.get(item.id);
-          if (!provider) return;
-          const setting = providerSettings[provider.key];
-          if (setting.quick) openQuickPicker(item.id, copy);
+          const setting = getRenderSettings(item.id);
+          if (setting.quick && providerById.has(item.id)) openQuickPicker(item.id, copy);
           else if (setting.jump) activateInfo(item.id);
         });
         const title = doc.createElement('span');
@@ -538,8 +539,7 @@ export function createInformationStationModule(context) {
           jump.className = 'tle-v3-info-jump fa-solid fa-chevron-right';
           jump.setAttribute('aria-label', '跳转到' + item.label);
           jump.addEventListener('click', () => {
-            const provider = providerById.get(item.id);
-            if (provider && providerSettings[provider.key].jump) {
+            if (getRenderSettings(item.id).jump) {
               closeQuickPicker(false);
               activateInfo(item.id);
             }
@@ -548,8 +548,7 @@ export function createInformationStationModule(context) {
         }
         rows.appendChild(row);
       }
-      const provider = providerById.get(item.id);
-      const setting = providerSettings[provider.key];
+      const setting = getRenderSettings(item.id);
       const main = row.querySelector('.tle-v3-info-copy');
       const jump = row.querySelector('.tle-v3-info-jump');
       main.disabled = !setting.quick && !setting.jump;

@@ -261,6 +261,8 @@ test('real navigation rail and Information Station are hidden, inert and restore
     assert.ok(station);
     navigation.setMode('info');
     assert.equal(station.hidden, false);
+    assert.ok(station.querySelector('[data-info-id="test-preset"]'),
+      'externally registered Core Information Station providers remain visible');
     assert.equal(holder.hidden, false);
     assert.equal(topBar.hidden, false);
 
