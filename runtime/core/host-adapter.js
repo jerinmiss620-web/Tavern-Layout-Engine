@@ -213,6 +213,7 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
         '/scripts/power-user.js',
         '/scripts/preset-manager.js',
         '/scripts/slash-commands.js',
+        '/scripts/group-chats.js',
       ]);
       if (!allowed.has(source)) {
         const error = new Error('[TLE Host Adapter ' + id + '] 仅允许导入酒馆已登记的宿主模块：' + source);
