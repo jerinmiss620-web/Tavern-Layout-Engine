@@ -158,3 +158,98 @@ For an interrupted Test release, use `npm run release:test -- resume`. The relea
 - First remediation unit: selections hidden by a search filter remain counted and are included in batch deletion. Focused Organizer CI passed run 47584359117 (7 test files, 22 tests, isolated package build); full regression and clean-main baseline passed run 47584359110.
 
 **Next Organizer step:** complete the source-backed legacy-to-v3 category parity matrix, then implement the missing resource categories as isolated Organizer units with category-specific host contracts and focused tests. Do not wait for all Core v3 cutover work to finish before continuing this package work.
+
+## 9. Re-baselined execution schedule — 2026-12-06
+
+**Status:** ACTIVE PLAN · IMPLEMENTATION NOT YET CUT OVER · STABLE RELEASE BLOCKED
+
+This schedule replaces vague “finish the rebuild first” sequencing. Dates below are target windows, not claims that work has already passed. Every phase has an exit gate. If a gate misses its target, record the exact failing file/test/host capability and a revised estimate in the checkpoint before starting unrelated work. Do not silently roll the date forward.
+
+### What “rebuild” means
+
+Rebuild does **not** mean deleting the repository, wiping browser storage, removing user settings, or re-importing Bootstrap. It means replacing the active TLE-owned runtime **after Permanent Bootstrap 1.0.6**: Loader Runtime, Core lifecycle/registry, package update and rollback path, feature implementations, host adapters and build/release pipeline.
+
+- Permanent Bootstrap 1.0.6 and its public install entry remain byte-identical and immutable.
+- Existing user-visible features and persisted data must be preserved. Legacy source may remain in Git history/reference until parity and rollback are proven; it must not remain an active second runtime after cutover.
+- Core API v3 is the only target API for new feature work. Feature packages have no feature-to-feature dependencies; shared behavior belongs in explicit Core services.
+- Compatibility is limited to existing data schemas and verified ST/TT host capabilities. Do not use API v2 Module Kernel/Loader as a new feature dependency or create new v2 feature implementations.
+- The Bootstrap-required global name `__TAVERN_LAYOUT_ENGINE_V02__` is retained as a frozen Bootstrap-facing compatibility key. Its name does **not** mean the new Core uses API v2; the Core API version remains v3.
+- The previous Core may remain active only while a new v3 Core is staged. After v3 passes readiness, it becomes the sole owner and the previous Core is destroyed. If staging fails, the previous Core remains intact. The two feature runtimes must never run concurrently.
+
+### Verified starting point
+
+- Test Core 0.3.382 is still the legacy API v2 Module Kernel/Module Loader runtime.
+- Ten API v3 feature-package artifacts and their isolated tests exist, but Test Core 0.3.382 does not consume the v3 Runtime feed.
+- `runtime/core/entry.js` already constructs Core API v3 and the Package Updater, but `scripts/build-core.mjs` currently bundles the legacy Module Kernel/Module Loader and does not include this v3 entry in the actual Core artifact.
+- Therefore the rebuild is **not complete**. Package source/CI success is not an active runtime cutover and must never be described as one.
+
+### Milestone A — Actual Core API v3 boot path
+
+**Target window: 2026-12-07 to 2026-12-08. Priority: P0.**
+
+1. Bundle `runtime/core/entry.js` from the authoritative source into the actual Test Core build.
+2. Change the real Core startup path so the new artifact stages Core API v3, restores verified package state, consumes the Test Runtime manifest and checks required package health before activation.
+3. Remove the legacy Module Kernel/Module Loader startup from the new artifact. Do not keep a second v2 feature runtime running beside v3.
+4. Preserve the frozen Bootstrap 1.0.6 global/health contract, including its required global key.
+5. Add artifact-level tests proving the built Test Core—not just source files—contains the v3 entry and Package Updater, loads the pinned API v3 package manifest, and does not invoke legacy `moduleLoader.start()`.
+6. Add failure tests: bad manifest/hash, package initialization failure, cancelled startup and rollback must leave the previous Core usable.
+
+**Exit gate:** one immutable Test artifact starts the v3 Core and loads the pinned packages in the automated host harness; no user installation request before this gate passes.
+
+### Milestone B — Close feature and data parity gaps
+
+**Target window: 2026-12-09 to 2026-12-12. Priority: P0.**
+
+Use the existing Feature Inventory as the checklist; do not restart completed ports. Close and test the remaining source-backed gaps, including:
+
+- Organizer: character cards, World Info, presets, reasoning formats and User identity; background image thumbnails; partial-failure/stale-selection and mobile layout coverage.
+- HD Avatar Engine: preserve the built-in fallback and verified ST/TT-specific behavior in a defined v3 owner.
+- Diagnostics/performance: runtime and host diagnostics, copyable reports, opt-in sampling and attribution behavior.
+- Any remaining legacy Core/feature behavior identified by the row-by-row parity audit.
+
+For every row, record old owner, v3 owner, settings/storage keys, host capability, focused regression test and disposal behavior. No user-data migration or deletion is permitted in this phase. Existing storage is read-only unless a separately approved migration is later accepted.
+
+**Exit gate:** every user-visible feature in `REBUILD-FEATURE-INVENTORY.md` has an explicit v3 owner and passing automated parity evidence; no “package built” shortcut.
+
+### Milestone C — One immutable Test candidate and one ST/TT acceptance round
+
+**Target window: 2026-12-14 to 2026-12-16. Priority: P0.**
+
+1. Publish one immutable Test candidate only after Milestones A and B pass.
+2. Record Core version, Loader version, artifact commit, SHA-256, exact UTF-8 byte length and package manifest commit.
+3. Verify install/update, no-update state, cache/LKG, failed download, invalid hash, failed package start, rollback, settings/data preservation, deletion without page reload, exclusive Organizer surface, repeated enable/disable and disposal.
+4. Run the exact same candidate through ST and TT host acceptance. Do not ask the user to repeat partial tests across different builds.
+5. Keep Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 untouched.
+
+**Exit gate:** automated release guards pass and the same immutable candidate is accepted in both ST and TT. Stable promotion remains a separate decision requiring explicit user approval.
+
+### Milestone D — Prove the efficiency improvement with one real small change
+
+**Target: 2026-12-17, after Milestones A–C.**
+
+Use one small, isolated feature change as a measured proof—not a promise:
+
+- Change one package only; commit its source and regression test together.
+- CI runs only that package's tests/build plus the explicitly affected Core contract tests.
+- Unrelated packages do not rebuild or rerun.
+- A shared Core/Loader/host-contract change triggers the broader suite only when its dependency boundary actually changes.
+- Save a durable checkpoint after the commit and verify resume from that checkpoint without re-explaining the task.
+
+Record changed files, test scopes, CI run, elapsed time and whether any unrelated package was touched. If a module-local change still forces a full rebuild or unrelated retesting, the efficiency gate fails and the pipeline must be corrected before declaring success.
+
+### When efficiency improvement starts
+
+- **Development-side improvement:** after Milestone A, when the actual build consumes v3 packages and the first package-only change proves affected-scope CI. Target: by 2026-12-09.
+- **User-side runtime improvement:** after Milestones B and C, when the same v3 candidate passes ST and TT. Target: 2026-12-16, subject to host-specific blockers and the single acceptance window.
+- **Repeatable maintenance improvement:** after Milestone D proves that a small change is isolated and recoverable. Target: 2026-12-17.
+
+These are explicit targets, not a guarantee that hidden defects cannot occur. The non-negotiable guarantee is about reporting: a phase is not complete without its exit evidence; a missed target is recorded as blocked with the exact reason, never relabelled “done”.
+
+### Work policy until cutover
+
+- Freeze ordinary feature development in API v2. All new feature work and normal maintenance goes to Core API v3 packages/services.
+- Only a production-critical data-loss or unusable-runtime emergency may receive a narrowly scoped v2 hotfix before cutover; it must have a regression test, be labelled temporary, and have a v3 retirement item. This is not a second development path.
+- Do not delete old source or user data to make the rebuild look clean. Retire the old runtime from the active build only after v3 parity, rollback and ST/TT acceptance are proven.
+- No unrelated refactor, bulk merge or new architecture layer is added while Milestone A is in progress.
+- Every meaningful implementation unit ends with: source/test commit, focused CI result, updated WORK-STATE + REBUILD-STATE mirror, and exact next step.
+
