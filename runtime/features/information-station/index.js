@@ -206,8 +206,12 @@ export function createInformationStationModule(context) {
 
   function render() {
     const visible = uiNavigation.getMode() === 'info';
+    if (!visible) {
+      station.hidden = true;
+      return;
+    }
     const snapshot = uiInfo.snapshot();
-    station.hidden = !visible || snapshot.length === 0;
+    station.hidden = snapshot.length === 0;
     if (station.hidden) return;
 
     const existing = new Map([...rows.children].map(node => [node.dataset.infoId, node]));
@@ -254,7 +258,7 @@ export function createInformationStationModule(context) {
   const subscribedEvents = [];
   const removeListener = eventSource?.removeListener || eventSource?.off;
   if (eventSource && typeof eventSource.on === 'function' && typeof removeListener === 'function') {
-    for (const key of ['CHAT_CHANGED', 'CHAT_LOADED', 'CHARACTER_MESSAGE_RENDERED', 'GROUP_CHAT_CHANGED']) {
+    for (const key of ['CHAT_CHANGED', 'CHAT_LOADED', 'GROUP_CHAT_CHANGED']) {
       const type = eventTypes[key];
       if (typeof type !== 'string' || !type) continue;
       eventSource.on(type, onChange);
@@ -264,7 +268,9 @@ export function createInformationStationModule(context) {
   const observer = host.hostWindow.MutationObserver ? new host.hostWindow.MutationObserver(records => {
     if (records.some(record => {
       const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
-      return target && !station.contains(target) && !target.closest?.('.tle-v3-sidebar-info');
+      return target && !station.contains(target)
+        && !target.closest?.('.tle-v3-sidebar-info')
+        && !target.closest?.('#chat, #chat-container, #chat-messages, .mes');
     })) render();
   }) : null;
   observer?.observe(doc.body || doc.documentElement, { childList: true, subtree: true });
