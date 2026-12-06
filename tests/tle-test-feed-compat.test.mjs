@@ -53,7 +53,15 @@ const makeManifest = (version, sha = 'a'.repeat(64), commitChar = 'a') => ({
     sha256: sha,
     size_bytes: 123,
   },
-  loader_release: { version: '0.3.8' },
+  loader_release: {
+    version: '0.3.8',
+    source_path: 'loader/TLE-Remote-Loader-Test-0.3.8.js',
+    source_commit: 'a'.repeat(40),
+    source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
+      'a'.repeat(40) + '/loader/TLE-Remote-Loader-Test-0.3.8.js',
+    sha256: 'b'.repeat(64),
+    size_bytes: 123,
+  },
 });
 const older = makeManifest('0.3.371');
 const newer = makeManifest('0.3.372', 'b'.repeat(64), 'b');
