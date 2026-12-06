@@ -16,6 +16,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   win.confirm = () => true;
   const deletedBackgrounds = [];
   const deletedChats = [];
+  const deletedCharacterCalls = [];
   const urlCreateDescriptor = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
   const urlRevokeDescriptor = Object.getOwnPropertyDescriptor(URL, 'revokeObjectURL');
   const anchorClickDescriptor = Object.getOwnPropertyDescriptor(win.HTMLAnchorElement.prototype, 'click');
@@ -60,6 +61,11 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   };
   const scriptModule = {
     unshallowCharacter: async () => {},
+    async deleteCharacter(avatars, options) {
+      deletedCharacterCalls.push({ avatars, options });
+      context.characters = context.characters.filter(item => !avatars.includes(item.avatar));
+      return true;
+    },
     getCurrentChatId: () => 'main',
     eventSource: { emit: async () => {} },
     event_types: { CHAT_DELETED: 'chat_deleted' },
@@ -363,6 +369,43 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.match(panel.querySelector('.tle-v3-chat-row').textContent, /main/);
     assert.equal([...panel.querySelectorAll('.tle-v3-chat-row')]
       .some(row => row.textContent.includes('old')), false);
+    assert.equal(win.location.href, 'https://tavern.test/');
+
+    // Character-card deletion must use the native API, preserve chats and clear
+    // only the confirmed-deleted card's group assignment.
+    panel.querySelector('[data-category="character"]').click();
+    for (let i = 0; i < 20 && ![...panel.querySelectorAll('.tle-v3-resource-name')].some(node => node.textContent === 'Alice'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    panel.querySelector('[data-action="add-group"]').click();
+    panel.querySelector('[data-role="group-name"]').value = '角色收藏';
+    panel.querySelector('[data-role="group-keyword"]').value = 'alice';
+    panel.querySelector('[data-role="group-icon"]').value = '✦';
+    panel.querySelector('[data-action="save-group"]').click();
+    const characterGroups = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
+    const characterGroup = characterGroups.groupsByModule.character.find(item => item.name === '角色收藏');
+    assert.ok(characterGroup);
+    const characterRow = [...panel.querySelectorAll('.tle-v3-resource-row')]
+      .find(row => row.querySelector('.tle-v3-resource-name')?.textContent === 'Alice');
+    assert.ok(characterRow);
+    const characterCheckbox = characterRow.querySelector('input');
+    characterCheckbox.checked = true;
+    characterCheckbox.dispatchEvent(new win.Event('change', { bubbles: true }));
+    panel.querySelector('[data-role="assign-group"]').value = characterGroup.id;
+    panel.querySelector('[data-action="assign"]').click();
+    const assignedCharacter = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
+    assert.equal(assignedCharacter.assignments.character['alice.png'], characterGroup.id);
+    panel.querySelector('[data-action="delete"]').click();
+    for (let i = 0; i < 20 && !panel.querySelector('[data-role="status"]').textContent.includes('删除完成'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.deepEqual(deletedCharacterCalls, [{
+      avatars: ['alice.png'], options: { deleteChats: false },
+    }]);
+    const afterCharacterDelete = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
+    assert.equal(Object.hasOwn(afterCharacterDelete.assignments.character, 'alice.png'), false);
+    assert.equal([...panel.querySelectorAll('.tle-v3-resource-row')]
+      .some(row => row.querySelector('.tle-v3-resource-name')?.textContent === 'Alice'), false);
     assert.equal(win.location.href, 'https://tavern.test/');
   } finally {
     if (urlCreateDescriptor) Object.defineProperty(URL, 'createObjectURL', urlCreateDescriptor);
