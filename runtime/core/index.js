@@ -780,7 +780,9 @@ export function createTLECoreRuntime(options = {}) {
     onError: options.onError,
     AbortController: options.AbortController || hostWindow?.AbortController,
   });
-  const state = { destroyed: false };
+  const state = options.state && typeof options.state === 'object'
+    ? options.state
+    : { destroyed: false };
   let closed = false;
   let packageUpdater = null;
   const packageCoreApi = Object.freeze({
@@ -845,7 +847,8 @@ export function createTLECoreRuntime(options = {}) {
   }
   return Object.freeze({
     version: runtime.version, apiVersion: runtime.apiVersion, remoteLoaderManaged: true,
-    ready: Promise.resolve(true), state, hostWindow, hostDocument,
+    ready: options.ready && typeof options.ready.then === 'function' ? options.ready : Promise.resolve(true),
+    state, hostWindow, hostDocument,
     sessionPages: sessionPages.core,
     chatTools: chatToolsUI,
     activate,

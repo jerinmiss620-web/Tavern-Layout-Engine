@@ -20,11 +20,19 @@ for (const item of selected) {
   const packageRoot = path.resolve(root, item.root);
   const entry = path.resolve(root, item.entry);
   assert.ok(entry.startsWith(packageRoot + path.sep), 'Package entry must stay inside its package root: ' + item.id);
+  const define = item.id === 'core' ? {
+    __TLE_CORE_VERSION__: JSON.stringify(item.version),
+    __TLE_REQUIRED_PACKAGE_IDS__: JSON.stringify(manifest.packages
+      .filter(pkg => pkg?.api_version === 3 && typeof pkg.globalName === 'string' && pkg.globalName)
+      .sort((a, b) => Number(a.order) - Number(b.order) || a.id.localeCompare(b.id))
+      .map(pkg => pkg.id)),
+  } : undefined;
   const result = await build({
     absWorkingDir: root, entryPoints: [entry], bundle: true, format: item.format || 'esm',
     platform: 'browser', target: ['es2022'], write: false, metafile: true,
     logLevel: 'silent', treeShaking: true,
     ...(item.globalName ? { globalName: item.globalName } : {}),
+    ...(define ? { define } : {}),
   });
   for (const [input, metadata] of Object.entries(result.metafile.inputs)) {
     const absoluteInput = path.resolve(root, input);
