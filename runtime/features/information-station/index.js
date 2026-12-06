@@ -250,7 +250,9 @@ export function createInformationStationModule(context) {
   function render() {
     tavernContextSnapshot = null;
     tavernContextRead = false;
-    const visible = uiNavigation.getMode() === 'info';
+    const ownerId = surfaces.getState().ownerId;
+    const visible = uiNavigation.getMode() === 'info'
+      && (!ownerId || ownerId === 'information-station');
     if (!visible) {
       station.hidden = true;
       return;
