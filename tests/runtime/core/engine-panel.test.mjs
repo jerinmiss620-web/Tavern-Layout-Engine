@@ -59,6 +59,16 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(item.label, 'TLE 控制中心');
   assert.equal(item.order, 5);
   assert.equal(engine.element.hidden, true);
+  const navigationMode = engine.element.querySelector('[data-tle-engine-navigation-mode]');
+  assert.ok(navigationMode);
+  assert.equal(navigationMode.value, 'icons');
+  navigationMode.value = 'info';
+  navigationMode.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(navigation.getMode(), 'info');
+  assert.equal(engine.element.querySelector('.tle-v3-engine-panel-status').textContent, '导航显示模式已更新。');
+  navigationMode.value = 'icons';
+  navigationMode.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(navigation.getMode(), 'icons');
 
   navigation.activate('engine-hub');
   assert.equal(engine.element.hidden, false);
