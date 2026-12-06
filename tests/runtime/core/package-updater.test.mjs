@@ -204,8 +204,7 @@ test('verified Blob fallback registers the exact module source identity only aft
     fetcher: async () => ({ ok: true, status: 200, async text() { return source; } }),
     onVerifiedModuleSource: (url, id, version) => registrations.push([url, id, version]),
   });
-  core.setPackageUpdater(updater);
-  const report = await core.updatePackages(makeManifest([record]));
+  const report = await updater.update(core, makeManifest([record]));
   assert.deepEqual(report.updated, [{ id: 'blobdemo', version: '1.0.0' }]);
   assert.deepEqual(registrations, [[blobUrl, 'blobdemo', '1.0.0']]);
   await core.destroy();
