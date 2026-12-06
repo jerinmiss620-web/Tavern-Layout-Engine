@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { createChatToolsUI } from '../../../runtime/core/chat-tools.js';
 
-test('Chat Tools restores the master toggle and native quick actions', () => {
+test('Chat Tools restores the master toggle and native quick actions', async () => {
   const dom = new JSDOM(`<!doctype html><html><head></head><body>
     <div id="top-settings-holder">
       <div class="drawer">
