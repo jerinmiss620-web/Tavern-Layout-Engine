@@ -97,3 +97,30 @@ Required new/expanded tests:
 6. Run focused ST/TT tests, full regression and a same-candidate host acceptance round.
 
 **Do not publish Test Core 0.3.383 until all rows required for the Organizer are PASS.** A successful package build or isolated service test is not feature parity.
+
+
+## 7. Verification update — 2026-12-06
+
+The category rows above are now superseded by this implementation status. This records automated Core API v3 evidence only; it does not claim real ST/TT host acceptance.
+
+| Category / behavior | Current Core API v3 status |
+|---|---|
+| Character cards | **PASS IN CI:** category tab, native delete with \`deleteChats:false\`, fresh validation, post-delete verification, chat preservation and avatar thumbnail |
+| World Info | **PASS IN CI:** all/bound/unbound/orphan/global filters, explicit shallow-card scan/progress, unknown-state protection, native delete, \`charLore.extraBooks\` cleanup, save and rollback |
+| Presets | **PASS IN CI:** native manager delete, fresh option validation, reserved GUI protection and post-delete verification |
+| Reasoning formats | **PASS IN CI:** native reasoning manager delete, fresh option validation, GUI protection and post-delete verification |
+| User Persona | **PASS IN CI:** native list/apply/delete, slash-command error/abort handling, post-delete verification and avatar thumbnail |
+| UI themes | Existing native delete/fallback implementation remains covered by regression |
+| Background images | Listing, native delete and active-use protection exist; **background preview remains pending** |
+| Character chat files | Separate page, current-chat protection, pointer repair, delete event and Gallery pin cleanup remain implemented |
+| Group operations | **PENDING:** multi-select group deletion; deletion must only ungroup resources |
+| Automatic grouping | **PENDING:** deterministic keyword-first/shared-prefix grouping, never overwriting manual assignments |
+| Theme Manager Lite import | **PENDING:** read-only source import, explicit confirmation, replace only TLE theme grouping slice |
+
+The exact Host Adapter allowlist now includes the required \`/scripts/personas.js\`, \`/scripts/power-user.js\`, \`/scripts/preset-manager.js\` and \`/scripts/slash-commands.js\` paths. It remains an exact allowlist; unrestricted dynamic imports were not reintroduced.
+
+**Bootstrap contract:** Permanent Bootstrap 1.0.6 is byte-identical to \`main\` and unchanged. It is not part of the v3 rewrite. Core v3 retains the existing \`__TAVERN_LAYOUT_ENGINE_V02__\` host-facing global; Loader/manifest/Core bytes are the remote-updatable layers.
+
+**Test channel:** Test Loader 0.3.9 currently still points to the old integration branch and Test manifest 0.3.382/API v2. Repointing this manifest and its pinned Test Runtime feed is a release task after feature parity, not a Bootstrap update.
+
+Latest CI: Core API v3 build 0.3.383, 348,298 bytes, 10 packages; affected Organizer scope workflow 47596798490 PASS; full release regression workflow 47596798390 PASS. No Test or Stable release was published.

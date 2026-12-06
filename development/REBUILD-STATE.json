@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "organizer-worldinfo-parity",
+  "phase": "organizer-group-parity",
   "status": "in_progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -145,15 +145,25 @@
     "Character-card deletion calls the native deleteCharacter(avatars, { deleteChats:false }) API and verifies removal by re-listing; existing chat files are not deleted as a side effect.",
     "Preset and reasoning deletion use the native preset manager, revalidate each option, and skip the reserved GUI preset. Persona deletion uses the native /persona-delete slash command; aborted/error results are reported as failures and every result is verified by re-listing.",
     "Organizer now clears group assignments only for confirmed-deleted resource keys; failed, skipped or unverified items retain their assignments. Character and Persona rows render native avatar thumbnails.",
-    "Added focused service tests for native character deletion, stale-selection revalidation, GUI protection, reasoning-manager routing, persona slash-command success and abort handling; added workspace end-to-end coverage for character deletion, chat preservation and assignment cleanup."
+    "Added focused service tests for native character deletion, stale-selection revalidation, GUI protection, reasoning-manager routing, persona slash-command success and abort handling; added workspace end-to-end coverage for character deletion, chat preservation and assignment cleanup.",
+    "Restored all five missing legacy Organizer category tabs in the Core API v3 workspace: presets, reasoning formats, World Info, character cards and User Persona. API/model remains intentionally excluded from destructive Organizer tabs.",
+    "Verified category-native character-card, preset, reasoning-format and User Persona deletion through Core Resource Management. Character deletion preserves chat files; GUI preset protection and Persona command abort/error handling are covered by focused tests.",
+    "Implemented World Info binding filters (all/bound/unbound/suspected orphan/global) and explicit cancellable shallow-character scan with progress. Unloaded character cards remain unknown and are never misclassified as unbound until scan completes.",
+    "Implemented native World Info deletion through deleteWorldInfo, with charLore.extraBooks cleanup persisted before deletion, fresh catalog revalidation, post-delete verification and restoration of original extra links when deletion is not confirmed.",
+    "Added focused World Info deletion success/rollback tests and an Organizer end-to-end test covering unknown binding state, explicit scan, filters and native deletion.",
+    "Added native avatar thumbnails for character cards and User Persona. Exact Host Adapter import allowlist includes only the additional native modules required by these flows.",
+    "Core API v3 candidate 0.3.383 builds to 348,298 UTF-8 bytes with ten independent packages and no legacy API v2 runtime. Permanent Bootstrap 1.0.6 byte identity and publication contract pass.",
+    "Latest affected-scope rebuild checks passed in workflow 47596798490; full release regression checks passed in workflow 47596798390. Organizer package scope passed; no Test or Stable release was published."
   ],
   "pending": [
-    "Complete World Info parity: five binding filters (all/bound/unbound/orphan/global), explicit unshallow scan with progress and safe unknown-state handling, native deletion, charLore.extraBooks cleanup and save rollback.",
-    "Restore multi-select group deletion, deterministic keyword/prefix auto-grouping and read-only Theme Manager Lite import.",
-    "Add background preview thumbnails using the verified native background path, while preserving current global/chat background deletion protection.",
-    "Add full Test Loader 0.3.9 integration coverage for the Test manifest and pinned Test Runtime package feed, including failed manifest/hash/package startup and LKG rollback.",
-    "Publish immutable Test Core 0.3.383 only after every required parity row and automated update/rollback gate passes; then perform same-candidate ST/TT acceptance.",
-    "Keep Stable Core/Loader/manifests and Permanent Bootstrap 1.0.6 unchanged."
+    "Restore multi-select group deletion with safe ungrouping semantics; deleting groups must never delete underlying resources.",
+    "Implement deterministic keyword-first and shared-prefix auto-grouping; never overwrite manual assignments and require at least two resources for inferred prefixes.",
+    "Implement read-only Theme Manager Lite v2 group import with explicit confirmation; replace only TLE theme grouping data.",
+    "Add background previews from verified native background paths while preserving current global/chat active-background protections.",
+    "Run a same-candidate ST/TT adapter contract suite for every native Organizer API and close remaining host-specific differences.",
+    "Complete Test Loader 0.3.9 integration: its current MANIFEST_URL still points at the older integration branch and Test manifest 0.3.382/API v2. Repoint the remote Test manifest and pinned Test Runtime feed only when the v3 candidate is ready; cover hash, package startup, timeout and LKG rollback.",
+    "Publish immutable Test Core 0.3.383 only after all required parity rows and update/rollback gates pass; then perform same-candidate real ST/TT acceptance.",
+    "Prove package-scoped development efficiency with one package-only change, focused tests, interface-contract checks and a durable resume checkpoint."
   ],
   "guardrails": [
     "Never edit, regenerate, rename, replace or require re-import of Permanent Bootstrap 1.0.6 JS/JSON.",
@@ -167,8 +177,8 @@
     "Do not state that Core API v3 packages are active until the actual TLE Core source instantiates the v3 Core runtime and package updater and demonstrably consumes channels/test-runtime-packages.json.",
     "Do not call the ST UI theme deletion path fixed until the actual Test Core candidate is updated and the ST host acceptance confirms no Tavern page reload."
   ],
-  "next_step": "Implement World Info parity as an isolated slice: expose the legacy binding filters and explicit shallow-character scan in the v3 Resource Catalog/workspace, then add native deleteWorldInfo with charLore.extraBooks cleanup, saveSettingsDebounced failure rollback, fresh catalog revalidation and post-delete verification. Keep delete controls hidden until those checks pass.",
-  "latest_verified_commit": "be87b86f2d51a48bd1430ff365fb4e572fa0b216",
+  "next_step": "Implement Organizer group parity as a bounded slice: multi-select group deletion (ungroup only), deterministic keyword-first/shared-prefix auto-grouping that never overwrites manual assignments, and read-only Theme Manager Lite v2 import that replaces only the TLE theme grouping slice. Add focused tests before touching Test Loader publication.",
+  "latest_verified_commit": "d95bbdd41ca894e8779438d1a0ea9ba668c82ff4",
   "current_rebuild_candidates": {
     "test_core": "0.3.382",
     "test_core_active_api": 2,
@@ -182,10 +192,12 @@
     "bootstrap": "1.0.6",
     "development_core_candidate": "0.3.383",
     "development_core_api": 3,
-    "development_core_artifact_bytes": 340606,
-    "development_core_artifact_status": "Core API v3 build + Bootstrap 1.0.6 integration CI passed; Organizer categories and native deletion slices passed focused CI; not published",
+    "development_core_artifact_bytes": 348298,
+    "development_core_artifact_status": "build-and-Bootstrap-1.0.6-integration-CI-passed; not published",
     "test_loader_candidate": "0.3.9",
-    "test_loader_candidate_status": "source-and-installer-artifact-CI-passed; not published"
+    "test_loader_candidate_status": "source-readiness-gate-passed; MANIFEST_URL still points to old integration branch; not published",
+    "test_loader_manifest_pointer_status": "old-integration-branch-manifest-v0.3.382-api-v2",
+    "bootstrap_immutable": true
   },
   "verified_runs": {
     "session_floor": {
@@ -472,7 +484,7 @@
     }
   },
   "latest_checkpoint_commit": "f0d8391df9bb0c5134af4fe8208afdf58c7f31c1",
-  "latest_verified_run": 47595400441,
+  "latest_verified_run": 47596798490,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
@@ -638,11 +650,11 @@
     "bootstrap_blob_unchanged": true
   },
   "latest_discovered_blockers": [
-    "Published Test Core 0.3.382 remains the legacy API v2 artifact; the v3 0.3.383 development artifact has passed automated build and Bootstrap integration but has not been published.",
-    "Feature parity is incomplete: Organizer legacy categories and background thumbnails; HD Avatar Engine; diagnostics/performance; remaining inventory rows.",
-    "Test Loader 0.3.9 and Test Runtime feed still need a full same-channel integration and immutable candidate release.",
-    "Same-candidate real ST/TT acceptance has not been completed.",
-    "Stable promotion remains blocked."
+    "Published Test Core 0.3.382 remains the legacy API v2 artifact; development Core 0.3.383/API v3 is not a user-installable release.",
+    "Organizer group multi-delete, auto-grouping, Theme Manager Lite import and background previews remain incomplete.",
+    "Test Loader 0.3.9 still points to the old integration branch and Test manifest 0.3.382/API v2; candidate feed integration and LKG rollback tests remain pending.",
+    "Real same-candidate ST/TT acceptance and package-only efficiency proof remain pending.",
+    "Stable Core/Loader/manifests and Permanent Bootstrap 1.0.6 remain unchanged; Stable promotion is blocked."
   ],
   "theme_delete_fix": {
     "branch": "rebuild/tle-runtime-20261206",
@@ -678,21 +690,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-06",
+  "updated_at": "2026-12-06T10:14:00+08:00",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-06",
+    "updated_at": "2026-12-06T10:14:00+08:00",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "organizer-native-delete-20261206",
-    "task": "Implement and verify native Organizer deletion for character, preset, reasoning and User Persona; next close World Info binding/scan/delete parity.",
+    "task_id": "organizer-group-parity-20261206",
+    "task": "Close remaining Organizer group behavior and background preview parity after completing all seven category tabs and World Info binding/delete flow.",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "be87b86f2d51a48bd1430ff365fb4e572fa0b216",
-    "phase": "organizer-worldinfo-parity",
+    "recorded_at_commit": "d95bbdd41ca894e8779438d1a0ea9ba668c82ff4",
+    "phase": "organizer-group-parity",
     "status": "in_progress",
     "pr": null,
-    "ci": "PASS · Core v3 build 340,606 bytes / 10 packages; affected Organizer scope run 47595400441; full release regression run 47595400436. One earlier scoped assertion expected World Info delete too early; corrected to keep that control fail-closed. No Test or Stable release.",
+    "ci": "PASS · Core API v3 0.3.383 artifact 348,298 bytes / 10 independent packages; affected Organizer scope workflow 47596798490 and full release regression workflow 47596798390 passed. Permanent Bootstrap 1.0.6 byte identity passed. Test Core 0.3.382 remains API v2; no Test/Stable release.",
     "completed": [
       "Verified Test Core 0.3.382 still starts the legacy API v2 Module Kernel/Module Loader.",
       "Verified ten Core API v3 package artifacts and isolated tests exist but are not consumed by Test Core 0.3.382.",
@@ -716,17 +728,27 @@
       "Character-card deletion calls the native deleteCharacter(avatars, { deleteChats:false }) API and verifies removal by re-listing; existing chat files are not deleted as a side effect.",
       "Preset and reasoning deletion use the native preset manager, revalidate each option, and skip the reserved GUI preset. Persona deletion uses the native /persona-delete slash command; aborted/error results are reported as failures and every result is verified by re-listing.",
       "Organizer now clears group assignments only for confirmed-deleted resource keys; failed, skipped or unverified items retain their assignments. Character and Persona rows render native avatar thumbnails.",
-      "Added focused service tests for native character deletion, stale-selection revalidation, GUI protection, reasoning-manager routing, persona slash-command success and abort handling; added workspace end-to-end coverage for character deletion, chat preservation and assignment cleanup."
+      "Added focused service tests for native character deletion, stale-selection revalidation, GUI protection, reasoning-manager routing, persona slash-command success and abort handling; added workspace end-to-end coverage for character deletion, chat preservation and assignment cleanup.",
+      "Restored all five missing legacy Organizer category tabs in the Core API v3 workspace: presets, reasoning formats, World Info, character cards and User Persona. API/model remains intentionally excluded from destructive Organizer tabs.",
+      "Verified category-native character-card, preset, reasoning-format and User Persona deletion through Core Resource Management. Character deletion preserves chat files; GUI preset protection and Persona command abort/error handling are covered by focused tests.",
+      "Implemented World Info binding filters (all/bound/unbound/suspected orphan/global) and explicit cancellable shallow-character scan with progress. Unloaded character cards remain unknown and are never misclassified as unbound until scan completes.",
+      "Implemented native World Info deletion through deleteWorldInfo, with charLore.extraBooks cleanup persisted before deletion, fresh catalog revalidation, post-delete verification and restoration of original extra links when deletion is not confirmed.",
+      "Added focused World Info deletion success/rollback tests and an Organizer end-to-end test covering unknown binding state, explicit scan, filters and native deletion.",
+      "Added native avatar thumbnails for character cards and User Persona. Exact Host Adapter import allowlist includes only the additional native modules required by these flows.",
+      "Core API v3 candidate 0.3.383 builds to 348,298 UTF-8 bytes with ten independent packages and no legacy API v2 runtime. Permanent Bootstrap 1.0.6 byte identity and publication contract pass.",
+      "Latest affected-scope rebuild checks passed in workflow 47596798490; full release regression checks passed in workflow 47596798390. Organizer package scope passed; no Test or Stable release was published."
     ],
     "pending": [
-      "Complete World Info parity: five binding filters (all/bound/unbound/orphan/global), explicit unshallow scan with progress and safe unknown-state handling, native deletion, charLore.extraBooks cleanup and save rollback.",
-      "Restore multi-select group deletion, deterministic keyword/prefix auto-grouping and read-only Theme Manager Lite import.",
-      "Add background preview thumbnails using the verified native background path, while preserving current global/chat background deletion protection.",
-      "Add full Test Loader 0.3.9 integration coverage for the Test manifest and pinned Test Runtime package feed, including failed manifest/hash/package startup and LKG rollback.",
-      "Publish immutable Test Core 0.3.383 only after every required parity row and automated update/rollback gate passes; then perform same-candidate ST/TT acceptance.",
-      "Keep Stable Core/Loader/manifests and Permanent Bootstrap 1.0.6 unchanged."
+      "Restore multi-select group deletion with safe ungrouping semantics; deleting groups must never delete underlying resources.",
+      "Implement deterministic keyword-first and shared-prefix auto-grouping; never overwrite manual assignments and require at least two resources for inferred prefixes.",
+      "Implement read-only Theme Manager Lite v2 group import with explicit confirmation; replace only TLE theme grouping data.",
+      "Add background previews from verified native background paths while preserving current global/chat active-background protections.",
+      "Run a same-candidate ST/TT adapter contract suite for every native Organizer API and close remaining host-specific differences.",
+      "Complete Test Loader 0.3.9 integration: its current MANIFEST_URL still points at the older integration branch and Test manifest 0.3.382/API v2. Repoint the remote Test manifest and pinned Test Runtime feed only when the v3 candidate is ready; cover hash, package startup, timeout and LKG rollback.",
+      "Publish immutable Test Core 0.3.383 only after all required parity rows and update/rollback gates pass; then perform same-candidate real ST/TT acceptance.",
+      "Prove package-scoped development efficiency with one package-only change, focused tests, interface-contract checks and a durable resume checkpoint."
     ],
-    "next_step": "Implement World Info parity as an isolated slice: expose the legacy binding filters and explicit shallow-character scan in the v3 Resource Catalog/workspace, then add native deleteWorldInfo with charLore.extraBooks cleanup, saveSettingsDebounced failure rollback, fresh catalog revalidation and post-delete verification. Keep delete controls hidden until those checks pass.",
+    "next_step": "Implement Organizer group parity as a bounded slice: multi-select group deletion (ungroup only), deterministic keyword-first/shared-prefix auto-grouping that never overwrites manual assignments, and read-only Theme Manager Lite v2 import that replaces only the TLE theme grouping slice. Add focused tests before touching Test Loader publication.",
     "guardrails": [
       "Permanent Bootstrap 1.0.6 JavaScript, installer and public install entry are immutable.",
       "Do not modify Stable Core 0.3.369 or Stable Loader 0.3.9 during the rebuild.",
@@ -739,25 +761,31 @@
     ]
   },
   "self_audit": {
-    "audited_at": "2026-12-06T09:20:00+08:00",
+    "audited_at": "2026-12-06T10:14:00+08:00",
     "overall": "NOT_RELEASE_READY",
     "results": {
-      "bootstrap_1_0_6": "PASS_IMMUTABLE",
-      "stable_core_and_loader_pointers": "PASS_BYTE_IDENTICAL_TO_MAIN",
+      "bootstrap_1_0_6": "PASS_BYTE_IDENTICAL_TO_MAIN_AND_UNMODIFIED",
+      "stable_core_and_loader_pointers": "PASS_UNCHANGED",
       "source_feature_packages": "PASS_ISOLATED_CI",
       "actual_core_v3_bootstrap": "PASS_BUILD_AND_IMMUTABLE_BOOTSTRAP_HARNESS",
-      "runtime_package_feed_consumption": "PASS_AUTOMATED_BOOTSTRAP_HARNESS; TEST_CHANNEL_INTEGRATION_PENDING",
+      "runtime_package_feed_consumption": "AUTOMATED_BOOTSTRAP_HARNESS_PASS; TEST_CHANNEL_INTEGRATION_PENDING",
       "feature_parity": "PARTIAL_NOT_HOST_ACCEPTED",
       "storage_inventory": "PASS_STATIC_ONLY_NO_PRODUCTION_MIGRATION",
       "interruption_resume": "BRANCH_ALIGNMENT_AND_ATOMIC_MIRROR_CI_PASS; REAL_LOCAL_CLONE_RESUME_PENDING",
-      "test_update_chain": "TEST_LOADER_0_3_9_SOURCE_READY; IMMUTABLE_CANDIDATE_AND_REAL_ST_TT_INSTALL_PENDING",
+      "test_update_chain": "TEST_LOADER_0_3_9_SOURCE_READY; MANIFEST_AND_RUNTIME_FEED_STILL_OLD",
       "theme_delete": "TEST_CORE_0_3_382_REMOTE_VERIFIED; REAL_HOST_ACCEPTANCE_PENDING",
       "loader_status_ui": "TEST_CORE_0_3_382_REMOTE_VERIFIED; REAL_HOST_ACCEPTANCE_PENDING",
       "real_st_tt_acceptance": "NOT_DONE",
-      "stable_promotion": "BLOCKED"
+      "stable_promotion": "BLOCKED",
+      "bootstrap_v3_contract": "PASS_AUTOMATED_BOOTSTRAP_1_0_6_INTEGRATION",
+      "organizer_categories": "PASS_AUTOMATED_WORKSPACE",
+      "character_preset_reasoning_persona_delete": "PASS_FOCUSED_SERVICE_AND_WORKSPACE_TESTS",
+      "world_info_filters_scan_delete": "PASS_FOCUSED_SERVICE_AND_WORKSPACE_TESTS",
+      "background_previews": "PENDING",
+      "group_multi_delete_auto_group_theme_manager_import": "PENDING"
     },
-    "latest_full_regression_run": 47592303767,
-    "latest_incremental_rebuild_run": 47592303763,
+    "latest_full_regression_run": 47596798390,
+    "latest_incremental_rebuild_run": 47596798490,
     "latest_theme_delete_guard_run": 47578877881,
     "latest_checkpoint_mirror_run": 47582132197,
     "test_release_run": 47583154974
@@ -773,8 +801,8 @@
     "release_resume": "npm run release:test -- resume",
     "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
   },
-  "latest_full_regression_run": 47595400436,
-  "latest_incremental_rebuild_run": 47595400441,
+  "latest_full_regression_run": 47596798390,
+  "latest_incremental_rebuild_run": 47596798490,
   "latest_checkpoint_mirror_run": 47582132197,
   "loader_status_fix": {
     "status": "published-to-Test; awaiting-real-host-acceptance",
@@ -792,7 +820,7 @@
     "remote_verified": true,
     "release_workflow_run": 47583154974
   },
-  "latest_full_regression_commit": "be87b86f2d51a48bd1430ff365fb4e572fa0b216",
+  "latest_full_regression_commit": "d95bbdd41ca894e8779438d1a0ea9ba668c82ff4",
   "latest_organizer_remediation": {
     "branch": "rebuild/tle-runtime-20261206",
     "recorded_at_commit": "f0d8391df9bb0c5134af4fe8208afdf58c7f31c1",

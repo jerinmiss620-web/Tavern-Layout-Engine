@@ -340,3 +340,35 @@ A resource-management-owned, operation-scoped Resource Catalog view is used for 
 - Workspace end-to-end test verifies character deletion, \`deleteChats:false\`, assignment cleanup and chat-file preservation.
 
 **Next:** World Info binding filters, explicit shallow-character scan and native deletion with \`charLore.extraBooks\` cleanup. Save failure must roll back in-memory link edits and block deletion. The World Info delete control remains hidden until this slice passes its focused tests.
+
+
+## 12. Execution update — 2026-12-06 10:14 +08:00
+
+**Permanent Bootstrap 1.0.6 remains immutable. No Bootstrap update is required or authorized for the Core API v3 cutover.**
+
+Verified contract:
+- The Bootstrap 1.0.6 JavaScript on the rebuild branch is byte-identical to \`main\`.
+- Its public install entry and JavaScript were not changed.
+- The existing Bootstrap-facing global \`__TAVERN_LAYOUT_ENGINE_V02__\` remains the compatibility entry. Core API v3 publishes the same host-facing global and the automated immutable-Bootstrap integration harness passes.
+- The fixed Bootstrap loads the remote Stable Loader from GitHub. That Loader fetches the Stable Core manifest and pinned Core source. Users update from the Tavern UI; no re-import is needed.
+- The Test channel is a separate remote-loader/manifest route. Test Loader 0.3.9 currently still points at the old integration branch and Test manifest 0.3.382/API v2. Repoint this remote Test manifest and pinned Runtime feed only when the v3 candidate is feature-complete. This is a Test-channel publication task, not a Bootstrap change.
+
+### Organizer parity update
+
+Completed in Core API v3:
+- All seven legacy delete-capable resource tabs are present: character cards, World Info, presets, reasoning formats, User Persona, UI themes and backgrounds. API/model remains search/group catalog only and cannot be deleted from Organizer.
+- Character/preset/reasoning/Persona native deletion uses fresh Resource Catalog validation and post-delete verification. Character deletion passes \`deleteChats:false\`; GUI preset is protected; Persona slash-command failures and aborts are not reported as success.
+- World Info filters (all/bound/unbound/suspected orphan/global), explicit shallow-character scan with progress, unknown-binding protection, native deletion, \`charLore.extraBooks\` cleanup, persisted save and rollback on unconfirmed deletion are implemented.
+- Character and Persona catalog rows render native avatar thumbnails.
+- Focused Core service tests and Organizer workspace end-to-end tests cover these behaviors.
+
+Latest automated evidence:
+- Core API v3 0.3.383 build: **348,298 UTF-8 bytes**, **10 independent packages**, no legacy API v2 runtime in the artifact.
+- Affected-scope rebuild workflow **47596798490 — PASS**.
+- Full release regression checks **47596798390 — PASS**.
+- Permanent Bootstrap 1.0.6 byte identity and publication contract — **PASS**.
+- No Test or Stable release was published. Published Test Core remains **0.3.382/API v2**.
+
+Next implementation unit: Organizer group parity — multi-select group deletion (ungroup only), deterministic keyword-first/shared-prefix auto-grouping without overwriting manual assignments, and read-only Theme Manager Lite v2 import that only replaces the TLE theme grouping slice. Background previews follow as a separate bounded UI/service slice.
+
+**Release readiness remains false.** Group parity, background previews, Test Loader 0.3.9 manifest/feed integration, LKG rollback integration and real same-candidate ST/TT acceptance are still required. Stable Core/Loader/manifests and Permanent Bootstrap 1.0.6 remain unchanged.
