@@ -69,6 +69,9 @@ const STYLE_TEXT = String.raw`
   white-space: nowrap;
 }
 #${PANEL_ID} .tle-chat-tools-header > [data-chat-tools-close] { flex: 0 0 auto; }
+#${PANEL_ID} .tle-chat-tools-header-actions { display: flex; flex: 0 1 auto; align-items: center; gap: 4px; min-width: 0; }
+#${PANEL_ID} .tle-chat-quick-action { display: inline-flex; align-items: center; gap: 4px; min-width: 0; padding: 4px 6px; font-size: .76em; }
+#${PANEL_ID} .tle-chat-quick-action i { flex: 0 0 auto; }
 #${PANEL_ID} .tle-chat-tools-tabs {
   display: flex;
   flex: 0 0 auto;
@@ -206,6 +209,11 @@ export function createChatToolsUI(options = {}) {
   panel.innerHTML = `
     <header class="tle-chat-tools-header">
       <strong>会话侠</strong>
+      <div class="tle-chat-tools-header-actions" data-chat-quick-actions hidden>
+        <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="new" title="新建聊天" aria-label="新建聊天"><i class="fa-solid fa-comments" aria-hidden="true"></i><span>新建</span></button>
+        <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="close" title="关闭当前聊天" aria-label="关闭当前聊天"><i class="fa-solid fa-times" aria-hidden="true"></i><span>关闭</span></button>
+        <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="files" title="管理聊天文件" aria-label="管理聊天文件"><i class="fa-solid fa-address-book" aria-hidden="true"></i><span>文件</span></button>
+      </div>
       <button type="button" class="menu_button menu_button_icon" data-chat-tools-close aria-label="关闭会话侠">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
@@ -227,6 +235,20 @@ export function createChatToolsUI(options = {}) {
       </div>
     </section>
   `;
+
+  function readStoredBoolean(key, fallback) {
+    try {
+      const value = hostWindow.localStorage.getItem(key);
+      return value === null ? fallback : value === 'true';
+    } catch { return fallback; }
+  }
+  function writeStoredBoolean(key, value) {
+    try { hostWindow.localStorage.setItem(key, String(Boolean(value))); } catch {}
+  }
+  let enabled = readStoredBoolean('tle.chatTools.enabled', true);
+  let quickActionsEnabled = readStoredBoolean('tle.chatQuickActions.enabled', true);
+  const quickActions = panel.querySelector('[data-chat-quick-actions]');
+  if (quickActions) quickActions.hidden = !quickActionsEnabled;
 
   const recent = {
     list: panel.querySelector('[data-tle-recent-list]'),
@@ -563,6 +585,47 @@ export function createChatToolsUI(options = {}) {
     return false;
   }
 
+  function setEnabled(next) {
+    if (destroyed) return false;
+    enabled = Boolean(next);
+    writeStoredBoolean('tle.chatTools.enabled', enabled);
+    if (!enabled) close(false);
+    refreshNow();
+    return enabled;
+  }
+  function setQuickActionsEnabled(next) {
+    if (destroyed) return false;
+    quickActionsEnabled = Boolean(next);
+    writeStoredBoolean('tle.chatQuickActions.enabled', quickActionsEnabled);
+    if (quickActions) quickActions.hidden = !quickActionsEnabled;
+    return quickActionsEnabled;
+  }
+  function getNativeChatMenuActionElement(id) {
+    const candidates = [...hostDocument.querySelectorAll('#options [id="' + id + '"]')];
+    if (!candidates.length) return null;
+    return candidates.find(element => !element.classList.contains('displayNone'))
+      || (id === 'option_close_chat' ? candidates[candidates.length - 1] : candidates[0]);
+  }
+  function runChatQuickAction(actionId) {
+    if (!enabled || !quickActionsEnabled) return;
+    const snapshot = getSnapshot();
+    if (!snapshot?.chatKey) {
+      notify('error', '请先进入一个角色或群聊。');
+      return;
+    }
+    const nativeIds = { new: 'option_start_new_chat', close: 'option_close_chat', files: 'option_select_chat' };
+    const nativeId = nativeIds[actionId];
+    if (!nativeId) return;
+    const target = getNativeChatMenuActionElement(nativeId);
+    if (!target) {
+      notify('error', '当前酒馆未找到对应的原生聊天操作入口。');
+      return;
+    }
+    close(false);
+    try { target.click(); scheduleRefresh(); }
+    catch (error) { notify('error', error?.message || '无法调用酒馆原生聊天操作。'); }
+  }
+
   function close(restoreFocus = false) {
     if (destroyed) return false;
     const wasOpen = !panel.hidden;
@@ -577,7 +640,7 @@ export function createChatToolsUI(options = {}) {
   }
 
   function open() {
-    if (destroyed || signal.aborted) return false;
+    if (destroyed || signal.aborted || !enabled) return false;
     const snapshot = getSnapshot();
     if (!snapshot || isBlockingSurface()) return false;
     const page = getDefaultPage();
@@ -594,7 +657,7 @@ export function createChatToolsUI(options = {}) {
   }
 
   function toggle() {
-    if (destroyed || signal.aborted) return false;
+    if (destroyed || signal.aborted || !enabled) return false;
     return panel.hidden ? open() : close(false);
   }
 
@@ -617,9 +680,9 @@ export function createChatToolsUI(options = {}) {
     if (destroyed || signal.aborted) return false;
     const snapshot = getSnapshot();
     const available = Boolean(snapshot && getVisiblePages().length);
-    const hidden = !available || isBlockingSurface();
+    const hidden = !enabled || !available || isBlockingSurface();
     button.dataset.tleChatContextAvailable = String(Boolean(snapshot));
-    button.dataset.tleChatToolsEnabled = 'true';
+    button.dataset.tleChatToolsEnabled = String(enabled);
     if (button.hidden !== hidden) button.hidden = hidden;
     if (!panel.hidden && (!snapshot || isBlockingSurface()
       || (activeChatKey && String(snapshot.chatKey || '') !== activeChatKey))) {
@@ -649,6 +712,13 @@ export function createChatToolsUI(options = {}) {
   }
 
   function onPanelClick(event) {
+    const quickAction = event.target?.closest?.('[data-chat-quick-action]');
+    if (quickAction) {
+      event.preventDefault();
+      event.stopPropagation();
+      runChatQuickAction(quickAction.dataset.chatQuickAction);
+      return;
+    }
     if (event.target?.closest?.('[data-chat-tools-close]')) {
       event.preventDefault();
       event.stopPropagation();
@@ -757,11 +827,15 @@ export function createChatToolsUI(options = {}) {
     open,
     close,
     toggle,
+    setEnabled,
+    setQuickActionsEnabled,
     refresh: refreshNow,
     destroy,
     getStatus() {
       return Object.freeze({
         destroyed,
+        enabled,
+        quickActionsEnabled,
         open: !panel.hidden,
         visible: !button.hidden,
         activePage: activePage || null,

@@ -288,12 +288,15 @@ export function createCoreRuntime(options = {}) {
         if (record.controller.signal.aborted || destroyed || record.generation !== generation) {
           if (typeof result === 'function') record.disposers.push(result);
           else if (typeof result?.dispose === 'function') record.disposers.push(() => result.dispose());
+          record.api = null;
           await runDisposers(record);
           record.status = 'registered';
           return false;
         }
         if (typeof result === 'function') record.disposers.push(result);
         else if (typeof result?.dispose === 'function') record.disposers.push(() => result.dispose());
+        record.api = result?.api && (typeof result.api === 'object' || typeof result.api === 'function')
+          ? result.api : null;
         record.status = 'active';
         record.startedAt = now();
         record.stoppedAt = null;
@@ -301,6 +304,7 @@ export function createCoreRuntime(options = {}) {
         return true;
       } catch (error) {
         try { record.controller.abort(); } catch {}
+        record.api = null;
         await runDisposers(record);
         record.status = 'failed';
         record.error = String(error?.message || error).slice(0, 1200);
@@ -321,6 +325,7 @@ export function createCoreRuntime(options = {}) {
         if (record.controller && !record.controller.signal.aborted) record.controller.abort();
         await runDisposers(record);
       }
+      record.api = null;
       record.status = 'registered';
       record.error = null;
       record.stoppedAt = now();
@@ -372,7 +377,7 @@ export function createCoreRuntime(options = {}) {
     const record = {
       definition, status: 'registered', enabled: definition.enabledByDefault,
       error: null, startedAt: null, stoppedAt: null,
-      controller: null, generation: 0, disposers: [], startPromise: null, stopPromise: null,
+      controller: null, generation: 0, disposers: [], api: null, startPromise: null, stopPromise: null,
     };
     modules.set(definition.id, record);
     return snapshot(record);
@@ -423,6 +428,10 @@ export function createCoreRuntime(options = {}) {
     }
     return Object.freeze([...modules.values()].map(snapshot));
   }
+  function getAPI(id) {
+    const record = modules.get(String(id || ''));
+    return record?.status === 'active' ? record.api : null;
+  }
   async function destroy() {
     if (destroyed) return true;
     await stopAll();
@@ -432,7 +441,7 @@ export function createCoreRuntime(options = {}) {
   }
 
   return Object.freeze({
-    version: coreVersion, apiVersion, register, replace, start, stop, startAll, stopAll, emit, setEnabledState, getStatus, destroy,
+    version: coreVersion, apiVersion, register, replace, start, stop, startAll, stopAll, emit, setEnabledState, getStatus, getAPI, destroy,
   });
 }
 
@@ -835,6 +844,8 @@ export function createTLECoreRuntime(options = {}) {
     getCoreVersion: () => runtime.version,
     getApiVersion: () => runtime.apiVersion,
     getModuleStatus: () => runtime.getStatus(),
+    getModuleAPI: id => runtime.getAPI(id),
+    chatTools: chatToolsUI,
     updatePackages: () => updatePackages(),
   });
   function activate() {
@@ -872,7 +883,7 @@ export function createTLECoreRuntime(options = {}) {
     activate,
     register: runtime.register, replace: runtime.replace, start: runtime.start, stop: runtime.stop,
     startAll: runtime.startAll, stopAll: runtime.stopAll, emit: runtime.emit,
-    getStatus: runtime.getStatus, setEnabledState: runtime.setEnabledState,
+    getStatus: runtime.getStatus, getAPI: runtime.getAPI, setEnabledState: runtime.setEnabledState,
     setPackageUpdater, restorePackages, updatePackages, setPackageEnabled, destroy,
   });
 }

@@ -62,6 +62,12 @@ const STYLE = `
 .tle-v3-engine-panel-module small { display: block; margin-top: 2px; opacity: .65; }
 .tle-v3-engine-panel-status { min-height: 1.3em; font-size: .82rem; opacity: .75; }
 .tle-v3-engine-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.tle-v3-engine-panel-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px; min-width: 0; }
+.tle-v3-engine-panel-setting { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: .84rem; }
+.tle-v3-engine-panel-setting input { flex: 0 0 auto; margin: 0; accent-color: var(--SmartThemeQuoteColor, currentColor); }
+.tle-v3-engine-panel-setting span { min-width: 0; overflow-wrap: anywhere; }
+.tle-v3-engine-panel-hint { margin: 0; font-size: .76rem; opacity: .68; }
+@media (max-width: 560px) { .tle-v3-engine-panel-settings { grid-template-columns: 1fr; } }
 @media (max-width: 560px) {
   .tle-v3-engine-panel { width: calc(100vw - 16px); margin: 8px auto; padding: 12px; }
   .tle-v3-engine-panel-summary { grid-template-columns: 1fr; }
@@ -95,6 +101,7 @@ export function createEnginePanelUI(options = {}) {
 
   const panel = makeNode(hostDocument, 'section', 'tle-v3-engine-panel');
   panel.hidden = true;
+  panel.id = 'tle-control-panel';
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-modal', 'false');
   panel.setAttribute('aria-label', 'TLE 控制中心');
@@ -149,6 +156,31 @@ export function createEnginePanelUI(options = {}) {
   navigationField.append(navigationLabel, navigationMode);
   navigationSection.appendChild(navigationField);
 
+  const chatSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
+  chatSection.appendChild(makeNode(hostDocument, 'h3', '', '聊天功能'));
+  function makeSetting(key, labelText) {
+    const label = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
+    const input = hostDocument.createElement('input');
+    input.type = 'checkbox';
+    input.dataset.tleSetting = key;
+    label.append(input, makeNode(hostDocument, 'span', '', labelText));
+    return { label, input };
+  }
+  const chatToolsSetting = makeSetting('chat-tools-enabled', '启用会话侠');
+  const chatToolsHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint', '关闭后隐藏会话侠入口，并同时关闭伪装侠');
+  chatSection.append(chatToolsSetting.label, chatToolsHint);
+  const chatSettings = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-settings');
+  const maskSetting = makeSetting('mask-hero-enabled', '伪装侠');
+  const quickActionsSetting = makeSetting('chat-quick-actions-enabled', '会话侠快捷操作');
+  const scrollSetting = makeSetting('scroll-bottom-enabled', '回底侠');
+  const fadeSetting = makeSetting('chat-fade-enabled', '渐隐侠');
+  const fadePaddingSetting = makeSetting('chat-fade-bottom-padding', '渐隐侠底部留白');
+  for (const item of [maskSetting, quickActionsSetting, scrollSetting, fadeSetting, fadePaddingSetting]) chatSettings.appendChild(item.label);
+  chatSection.appendChild(chatSettings);
+  const fadeStatus = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint', '');
+  fadeStatus.dataset.tleFadeStatus = '';
+  chatSection.appendChild(fadeStatus);
+
   const section = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
   section.appendChild(makeNode(hostDocument, 'h3', '', 'Runtime 功能包'));
   const modules = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-modules');
@@ -164,7 +196,7 @@ export function createEnginePanelUI(options = {}) {
   actions.append(refreshButton, updateButton);
   const status = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-status');
   status.setAttribute('role', 'status');
-  panel.append(header, summary, navigationSection, section, actions, status);
+  panel.append(header, summary, navigationSection, chatSection, section, actions, status);
 
   let destroyed = false;
   let busy = false;
@@ -216,12 +248,97 @@ export function createEnginePanelUI(options = {}) {
     }
   }
 
+  function readLegacyBoolean(key, fallback) {
+    try {
+      const value = hostWindow.localStorage.getItem(key);
+      return value === null ? fallback : value === 'true';
+    } catch { return fallback; }
+  }
+  function writeLegacyBoolean(key, value) {
+    try { hostWindow.localStorage.setItem(key, String(Boolean(value))); } catch {}
+  }
+  function refreshSettings() {
+    chatToolsSetting.input.checked = readLegacyBoolean('tle.chatTools.enabled', true);
+    maskSetting.input.checked = readLegacyBoolean('tle.maskHero.enabled', false);
+    quickActionsSetting.input.checked = readLegacyBoolean('tle.chatQuickActions.enabled', true);
+    scrollSetting.input.checked = readLegacyBoolean('tle.scrollBottom.enabled', true);
+    fadeSetting.input.checked = readLegacyBoolean('tle.chatFade.enabled', false);
+    fadePaddingSetting.input.checked = readLegacyBoolean('tle.chatFade.bottomPadding', true);
+    const maskStatus = options.getModuleAPI?.('session.mask')?.getStatus?.();
+    if (typeof maskStatus?.enabled === 'boolean') maskSetting.input.checked = maskStatus.enabled;
+    const fadeState = options.getModuleAPI?.('chat.fade')?.getStatus?.();
+    if (typeof fadeState?.enabled === 'boolean') fadeSetting.input.checked = fadeState.enabled;
+    if (typeof fadeState?.bottomPaddingEnabled === 'boolean') fadePaddingSetting.input.checked = fadeState.bottomPaddingEnabled;
+    const scrollState = options.getModuleAPI?.('chat.scroll-bottom')?.getStatus?.();
+    if (typeof scrollState?.enabled === 'boolean') scrollSetting.input.checked = scrollState.enabled;
+  }
+  function onPanelChange(event) {
+    const input = event.target?.closest?.('[data-tle-setting]');
+    if (!input || input.type !== 'checkbox') return;
+    const enabled = Boolean(input.checked);
+    const key = input.dataset.tleSetting;
+    if (key === 'chat-tools-enabled') {
+      writeLegacyBoolean('tle.chatTools.enabled', enabled);
+      options.chatTools?.setEnabled?.(enabled);
+      if (!enabled) {
+        writeLegacyBoolean('tle.maskHero.enabled', false);
+        maskSetting.input.checked = false;
+        options.getModuleAPI?.('session.mask')?.setEnabled?.(false);
+      }
+    } else if (key === 'mask-hero-enabled') {
+      if (enabled && !readLegacyBoolean('tle.chatTools.enabled', true)) {
+        input.checked = false;
+        status.textContent = '请先启用会话侠，再启用伪装侠。';
+        return;
+      }
+      const api = options.getModuleAPI?.('session.mask');
+      if (typeof api?.setEnabled !== 'function') {
+        input.checked = readLegacyBoolean('tle.maskHero.enabled', false);
+        status.textContent = '伪装侠功能包尚未就绪，设置未更改。';
+        return;
+      }
+      writeLegacyBoolean('tle.maskHero.enabled', enabled);
+      api.setEnabled(enabled);
+    } else if (key === 'chat-quick-actions-enabled') {
+      writeLegacyBoolean('tle.chatQuickActions.enabled', enabled);
+      options.chatTools?.setQuickActionsEnabled?.(enabled);
+    } else if (key === 'scroll-bottom-enabled') {
+      const api = options.getModuleAPI?.('chat.scroll-bottom');
+      if (typeof api?.setEnabled !== 'function') {
+        input.checked = readLegacyBoolean('tle.scrollBottom.enabled', true);
+        status.textContent = '回底侠功能包尚未就绪，设置未更改。';
+        return;
+      }
+      writeLegacyBoolean('tle.scrollBottom.enabled', enabled);
+      api.setEnabled(enabled);
+    } else if (key === 'chat-fade-enabled') {
+      const api = options.getModuleAPI?.('chat.fade');
+      if (typeof api?.setEnabled !== 'function') {
+        input.checked = readLegacyBoolean('tle.chatFade.enabled', false);
+        status.textContent = '渐隐侠功能包尚未就绪，设置未更改。';
+        return;
+      }
+      writeLegacyBoolean('tle.chatFade.enabled', enabled);
+      api.setEnabled(enabled);
+    } else if (key === 'chat-fade-bottom-padding') {
+      const api = options.getModuleAPI?.('chat.fade');
+      if (typeof api?.setBottomPaddingEnabled !== 'function') {
+        input.checked = readLegacyBoolean('tle.chatFade.bottomPadding', true);
+        status.textContent = '渐隐侠功能包尚未就绪，设置未更改。';
+        return;
+      }
+      writeLegacyBoolean('tle.chatFade.bottomPadding', enabled);
+      api.setBottomPaddingEnabled(enabled);
+    }
+    status.textContent = '聊天功能设置已保存。';
+  }
   function refresh() {
     if (destroyed) return false;
     coreVersion.textContent = 'v' + String(options.getCoreVersion?.() || '—');
     apiVersion.textContent = 'v' + String(options.getApiVersion?.() || 3);
     loaderVersion.textContent = getLoaderLabel();
     navigationMode.value = navigation.getMode();
+    refreshSettings();
     renderModules();
     return true;
   }
@@ -280,6 +397,8 @@ export function createEnginePanelUI(options = {}) {
     }
   }
 
+  panel.addEventListener('change', onPanelChange);
+
   navigationMode.addEventListener('change', () => {
     try {
       navigation.setMode(navigationMode.value);
@@ -310,6 +429,7 @@ export function createEnginePanelUI(options = {}) {
     close();
     destroyed = true;
     panel.removeEventListener('click', onClick);
+    panel.removeEventListener('change', onPanelChange);
     try { unregisterNavigation?.(); } catch {}
     try { unregisterRoute?.(); } catch {}
     try { unregisterSurface?.(); } catch {}

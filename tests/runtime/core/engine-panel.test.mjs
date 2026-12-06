@@ -38,6 +38,17 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     },
   };
   let updateCalls = 0;
+  let chatToolsEnabled = true, quickActionsEnabled = true;
+  let maskEnabled = false, fadeEnabled = false, fadePaddingEnabled = true, scrollEnabled = true;
+  const moduleApis = {
+    'session.mask': { setEnabled(value) { maskEnabled = value; }, getStatus: () => ({ enabled: maskEnabled }) },
+    'chat.fade': {
+      setEnabled(value) { fadeEnabled = value; },
+      setBottomPaddingEnabled(value) { fadePaddingEnabled = value; },
+      getStatus: () => ({ enabled: fadeEnabled, bottomPaddingEnabled: fadePaddingEnabled }),
+    },
+    'chat.scroll-bottom': { setEnabled(value) { scrollEnabled = value; }, getStatus: () => ({ enabled: scrollEnabled }) },
+  };
   const engine = createEnginePanelUI({
     hostWindow: window,
     hostDocument: window.document,
@@ -52,6 +63,11 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
       { id: 'organizer', version: '1.0.1', status: 'active', enabled: true },
     ],
     async updatePackages() { updateCalls++; return { failed: [] }; },
+    chatTools: {
+      setEnabled(value) { chatToolsEnabled = value; },
+      setQuickActionsEnabled(value) { quickActionsEnabled = value; },
+    },
+    getModuleAPI(id) { return moduleApis[id] || null; },
   });
 
   const item = navigation.list().find(entry => entry.id === 'engine-hub');
@@ -61,6 +77,38 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(item.placement, 'after-info');
   assert.equal(item.icon, 'tle-engine-mark');
   assert.equal(engine.element.hidden, true);
+  assert.equal(engine.element.id, 'tle-control-panel');
+  for (const key of ['chat-tools-enabled', 'mask-hero-enabled', 'chat-quick-actions-enabled',
+    'scroll-bottom-enabled', 'chat-fade-enabled', 'chat-fade-bottom-padding']) {
+    assert.ok(engine.element.querySelector('[data-tle-setting="' + key + '"]'), 'legacy control restored: ' + key);
+  }
+  const chatToolsToggle = engine.element.querySelector('[data-tle-setting="chat-tools-enabled"]');
+  chatToolsToggle.checked = false;
+  chatToolsToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(chatToolsEnabled, false);
+  assert.equal(maskEnabled, false);
+  chatToolsToggle.checked = true;
+  chatToolsToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  const quickToggle = engine.element.querySelector('[data-tle-setting="chat-quick-actions-enabled"]');
+  quickToggle.checked = false;
+  quickToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(quickActionsEnabled, false);
+  const maskToggle = engine.element.querySelector('[data-tle-setting="mask-hero-enabled"]');
+  maskToggle.checked = true;
+  maskToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(maskEnabled, true);
+  const fadeToggle = engine.element.querySelector('[data-tle-setting="chat-fade-enabled"]');
+  fadeToggle.checked = true;
+  fadeToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(fadeEnabled, true);
+  const fadePaddingToggle = engine.element.querySelector('[data-tle-setting="chat-fade-bottom-padding"]');
+  fadePaddingToggle.checked = false;
+  fadePaddingToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(fadePaddingEnabled, false);
+  const scrollToggle = engine.element.querySelector('[data-tle-setting="scroll-bottom-enabled"]');
+  scrollToggle.checked = false;
+  scrollToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(scrollEnabled, false);
   const navigationMode = engine.element.querySelector('[data-tle-engine-navigation-mode]');
   assert.ok(navigationMode);
   assert.equal(navigationMode.value, 'icons');
@@ -92,6 +140,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(navigation.list().some(entry => entry.id === 'engine-hub'), false);
   assert.equal(window.document.getElementById('tle-v3-engine-panel-style'), null);
   assert.equal(window.document.querySelector('.tle-v3-engine-panel'), null);
+  assert.equal(window.document.getElementById('tle-control-panel'), null);
   surfaces.destroy();
   navigation.destroy();
   dom.window.close();
