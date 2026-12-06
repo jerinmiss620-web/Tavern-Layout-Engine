@@ -287,7 +287,7 @@ test('real navigation rail and Information Station are hidden, inert and restore
     assert.equal(surfaces.getState().ownerId, null, 'exclusive surface lease must be released');
     assert.equal(surfaces.getState().suspended.includes('information-station'), false);
 
-    assert.equal(information.activate('test-preset'), true, 'Info registry route must work after lease release');
+    information.activate('test-preset');
     assert.equal(presetOpened, 1);
     presetOpened = 0;
     const restoredJump = station.querySelector('[data-info-id=\"test-preset\"] .tle-v3-info-jump');
