@@ -193,10 +193,10 @@ export function createInformationStationModule(context) {
   registerProvider('preset', '当前预设', 10, 'preset', readPreset);
   registerProvider('api', 'API 连接与模型', 20, 'api', readApi);
   registerProvider('reasoning', '当前推理格式', 30, 'reasoning', readReasoning);
-  registerProvider('worldInfo', '全局世界书', 40, 'worldInfo', readWorldInfo);
+  registerProvider('world-info', '全局世界书', 40, 'worldInfo', readWorldInfo);
   registerProvider('theme', '当前 UI 主题', 50, 'theme', readTheme);
   registerProvider('character', '当前角色', 60, 'character', readCharacter);
-  registerProvider('characterWorldBook', '当前角色世界书', 70, 'characterWorldBook', readCharacterWorldBook);
+  registerProvider('character-world-book', '当前角色世界书', 70, 'characterWorldBook', readCharacterWorldBook);
   registerProvider('persona', '当前 User 身份', 80, 'persona', readPersona);
 
   function activateInfo(id) {
