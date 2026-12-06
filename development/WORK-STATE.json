@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T12:20:00.000Z",
+  "updated_at": "2026-12-06T12:52:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.383",
   "task": "Test Core v0.3.383 release",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
   "recorded_at_commit": "8c8f78c3a9121e543f9dafb0e0d650fad95ab944",
-  "phase": "remote-verified",
-  "status": "awaiting-host-acceptance",
+  "phase": "functional-parity-audit",
+  "status": "blocked",
   "pr": "125",
-  "ci": "GitHub Actions run 47646606163",
+  "ci": "Release regression 47648781470 passed; affected-runtime check 47648781491 was queued at last inspection.",
   "completed": [
     "Candidate source and immutable artifact commit verified",
     "Full npm test passed",
@@ -18,15 +18,22 @@
     "Compatibility feed pushed",
     "Remote SHA-256 and byte length verified",
     "Remote Loader verification passed",
-    "Draft feature PR #125 opened against main; no merge or Stable promotion performed"
+    "Draft feature PR #125 opened against main; no merge or Stable promotion performed",
+    "P0 source audit completed: missing v3 functional surfaces identified; PR #125 held in draft; no Stable promotion."
   ],
   "pending": [
-    "Same-candidate ST and TT 2.4 host acceptance using Test Core v0.3.383 and Test Loader 0.3.9"
+    "Restore TLE Engine Hub navigation entry and dedicated control panel as Core API v3 surfaces.",
+    "Restore workspace header: Hello, User persona switch, global search trigger, dock toggle, and hamburger control.",
+    "Register Information Station providers and restore its settings/quick-jump behavior; the current registry is empty.",
+    "Restore the Session Recent Chats page inside the existing Core Chat Tools UI.",
+    "Add explicit functional-parity tests for all restored surfaces before ST/TT host acceptance."
   ],
-  "next_step": "Complete the same-candidate ST and TT 2.4 host acceptance on draft PR #125. Keep the PR in draft; do not merge or promote Stable until both hosts pass.",
+  "next_step": "Implement the missing functional parity in isolated Core API v3 packages on this same branch. Add parity tests and rerun CI. Do not request ST/TT host acceptance or promote Stable until those tests pass.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Stay on rebuild/tle-runtime-20261206; do not create a replacement branch.",
+    "Permanent Bootstrap 1.0.6 unchanged.",
+    "Stable Core, Stable Loader, Stable manifests and Stable release pointers unchanged.",
+    "Keep PR #125 in draft; no merge or Stable promotion.",
+    "Do not reintroduce the old monolithic Core as a parallel runtime."
   ]
 }
