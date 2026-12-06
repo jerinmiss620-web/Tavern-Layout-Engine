@@ -289,6 +289,7 @@ export function createCoreRuntime(options = {}) {
           if (typeof result === 'function') record.disposers.push(result);
           else if (typeof result?.dispose === 'function') record.disposers.push(() => result.dispose());
           record.api = null;
+          notifyModuleAPI(record);
           await runDisposers(record);
           record.status = 'registered';
           return false;
@@ -298,6 +299,7 @@ export function createCoreRuntime(options = {}) {
         record.api = result?.api && (typeof result.api === 'object' || typeof result.api === 'function')
           ? result.api : null;
         record.status = 'active';
+        notifyModuleAPI(record);
         record.startedAt = now();
         record.stoppedAt = null;
         if (!activeOrder.includes(record.definition.id)) activeOrder.push(record.definition.id);
@@ -305,6 +307,7 @@ export function createCoreRuntime(options = {}) {
       } catch (error) {
         try { record.controller.abort(); } catch {}
         record.api = null;
+        notifyModuleAPI(record);
         await runDisposers(record);
         record.status = 'failed';
         record.error = String(error?.message || error).slice(0, 1200);
@@ -326,6 +329,7 @@ export function createCoreRuntime(options = {}) {
         await runDisposers(record);
       }
       record.api = null;
+      notifyModuleAPI(record);
       record.status = 'registered';
       record.error = null;
       record.stoppedAt = now();
@@ -428,9 +432,9 @@ export function createCoreRuntime(options = {}) {
     }
     return Object.freeze([...modules.values()].map(snapshot));
   }
-  function getAPI(id) {
-    const record = modules.get(String(id || ''));
-    return record?.status === 'active' ? record.api : null;
+  function notifyModuleAPI(record) {
+    try { options.onModuleAPIChange?.(record.definition.id, record.api); }
+    catch (error) { report(error, { type: 'module-api-change', module: record.definition.id }); }
   }
   async function destroy() {
     if (destroyed) return true;
@@ -441,7 +445,7 @@ export function createCoreRuntime(options = {}) {
   }
 
   return Object.freeze({
-    version: coreVersion, apiVersion, register, replace, start, stop, startAll, stopAll, emit, setEnabledState, getStatus, getAPI, destroy,
+    version: coreVersion, apiVersion, register, replace, start, stop, startAll, stopAll, emit, setEnabledState, getStatus, destroy,
   });
 }
 
@@ -785,11 +789,16 @@ export function createTLECoreRuntime(options = {}) {
     'storage-migrations': storageMigrations,
   };
   if (options.hostAdapter) services.host = createHostService(options.hostAdapter);
+  const moduleApis = new Map();
   const runtime = createCoreRuntime({
     coreVersion: options.version || '0.1.0',
     storage,
     services,
     onError: options.onError,
+    onModuleAPIChange(id, api) {
+      if (api) moduleApis.set(id, api);
+      else moduleApis.delete(id);
+    },
     AbortController: options.AbortController || hostWindow?.AbortController,
   });
   const state = options.state && typeof options.state === 'object'
@@ -844,7 +853,7 @@ export function createTLECoreRuntime(options = {}) {
     getCoreVersion: () => runtime.version,
     getApiVersion: () => runtime.apiVersion,
     getModuleStatus: () => runtime.getStatus(),
-    getModuleAPI: id => runtime.getAPI(id),
+    getModuleAPI: id => moduleApis.get(String(id || '')) || null,
     chatTools: chatToolsUI,
     updatePackages: () => updatePackages(),
   });
@@ -883,7 +892,7 @@ export function createTLECoreRuntime(options = {}) {
     activate,
     register: runtime.register, replace: runtime.replace, start: runtime.start, stop: runtime.stop,
     startAll: runtime.startAll, stopAll: runtime.stopAll, emit: runtime.emit,
-    getStatus: runtime.getStatus, getAPI: runtime.getAPI, setEnabledState: runtime.setEnabledState,
+    getStatus: runtime.getStatus, setEnabledState: runtime.setEnabledState,
     setPackageUpdater, restorePackages, updatePackages, setPackageEnabled, destroy,
   });
 }

@@ -49,6 +49,12 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     },
     'chat.scroll-bottom': { setEnabled(value) { scrollEnabled = value; }, getStatus: () => ({ enabled: scrollEnabled }) },
   };
+  window.document.addEventListener('change', event => {
+    const key = event.target?.dataset?.tleSetting;
+    if (key === 'chat-fade-enabled') moduleApis['chat.fade'].setEnabled(event.target.checked);
+    if (key === 'chat-fade-bottom-padding') moduleApis['chat.fade'].setBottomPaddingEnabled(event.target.checked);
+    if (key === 'scroll-bottom-enabled') moduleApis['chat.scroll-bottom'].setEnabled(event.target.checked);
+  });
   const engine = createEnginePanelUI({
     hostWindow: window,
     hostDocument: window.document,

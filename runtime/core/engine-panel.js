@@ -303,32 +303,11 @@ export function createEnginePanelUI(options = {}) {
       writeLegacyBoolean('tle.chatQuickActions.enabled', enabled);
       options.chatTools?.setQuickActionsEnabled?.(enabled);
     } else if (key === 'scroll-bottom-enabled') {
-      const api = options.getModuleAPI?.('chat.scroll-bottom');
-      if (typeof api?.setEnabled !== 'function') {
-        input.checked = readLegacyBoolean('tle.scrollBottom.enabled', true);
-        status.textContent = '回底侠功能包尚未就绪，设置未更改。';
-        return;
-      }
       writeLegacyBoolean('tle.scrollBottom.enabled', enabled);
-      api.setEnabled(enabled);
     } else if (key === 'chat-fade-enabled') {
-      const api = options.getModuleAPI?.('chat.fade');
-      if (typeof api?.setEnabled !== 'function') {
-        input.checked = readLegacyBoolean('tle.chatFade.enabled', false);
-        status.textContent = '渐隐侠功能包尚未就绪，设置未更改。';
-        return;
-      }
       writeLegacyBoolean('tle.chatFade.enabled', enabled);
-      api.setEnabled(enabled);
     } else if (key === 'chat-fade-bottom-padding') {
-      const api = options.getModuleAPI?.('chat.fade');
-      if (typeof api?.setBottomPaddingEnabled !== 'function') {
-        input.checked = readLegacyBoolean('tle.chatFade.bottomPadding', true);
-        status.textContent = '渐隐侠功能包尚未就绪，设置未更改。';
-        return;
-      }
       writeLegacyBoolean('tle.chatFade.bottomPadding', enabled);
-      api.setBottomPaddingEnabled(enabled);
     }
     status.textContent = '聊天功能设置已保存。';
   }
