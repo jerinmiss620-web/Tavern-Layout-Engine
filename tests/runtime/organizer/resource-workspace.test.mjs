@@ -430,12 +430,16 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
     assert.deepEqual(deletedBackgrounds, ['sky.jpg']);
-    assert.equal(panel.querySelectorAll('.tle-v3-background-row').length, 2,
-      'The resource list must refresh after a successful background deletion.');
+    assert.equal(panel.querySelectorAll('.tle-v3-background-row').length, 1,
+      'the active search filter remains applied after deletion.');
     assert.ok([...panel.querySelectorAll('.tle-v3-background-row')].some(row => row.textContent.includes('active.jpg')));
-    assert.ok([...panel.querySelectorAll('.tle-v3-background-row')].some(row => row.textContent.includes('sky-alt.jpg')));
     assert.equal([...panel.querySelectorAll('.tle-v3-background-row')]
       .some(row => row.textContent.includes('sky.jpg')), false);
+    resourceSearch.value = '';
+    resourceSearch.dispatchEvent(new win.Event('input', { bubbles: true }));
+    assert.equal(panel.querySelectorAll('.tle-v3-background-row').length, 2,
+      'clearing the search must reveal both remaining resources.');
+    assert.ok([...panel.querySelectorAll('.tle-v3-background-row')].some(row => row.textContent.includes('sky-alt.jpg')));
     assert.equal(win.location.href, 'https://tavern.test/');
 
     panel.querySelector('[data-category="chats"]').click();
