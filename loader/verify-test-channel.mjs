@@ -160,7 +160,9 @@ if (isCoreApiV3) {
     const catalogEntry = runtimePackages.find(item => item.id === entry.id);
     assert.ok(catalogEntry, entry.id + ': missing Runtime catalog record');
     assert.equal(catalogEntry.api_version, 3, entry.id + ': package must target Core API v3');
-    assert.equal(catalogEntry.version, entry.version, entry.id + ': Runtime catalog version mismatch');
+    assert.match(catalogEntry.version || '', /^\\d+\\.\\d+\\.\\d+$/);
+    assert.ok(compareVersions(catalogEntry.version, entry.version) >= 0,
+      entry.id + ': working Runtime catalog may be newer than the pinned Test package, but must not be older');
     assert.deepEqual(catalogEntry.dependencies || [], [], entry.id + ': feature packages must not depend on another feature package');
     assert.equal(entry.source_path,
       'runtime/packages/' + entry.id + '/v' + entry.version + '/' + entry.id + '.js',
