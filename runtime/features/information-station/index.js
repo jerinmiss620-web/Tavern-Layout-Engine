@@ -579,7 +579,7 @@ export function createInformationStationModule(context) {
 
   const api = Object.freeze({ getSettings, setProviderSetting, refresh: render });
   function dispose() {
-    closeQuickPicker(false);
+    // Quick UI closes its owned panel on the module AbortSignal before disposers run.
     quickUI.destroy();
     resourceCatalog.destroy();
     observer?.disconnect();
