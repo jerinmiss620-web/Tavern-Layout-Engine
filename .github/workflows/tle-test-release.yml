@@ -14,12 +14,22 @@ on:
           - publish
           - resume
         default: publish
+      version:
+        description: 'Test Core candidate version (must exceed Test and Stable)'
+        required: true
+        type: string
+        default: '0.3.383'
+      notes_path:
+        description: 'Repository path to the candidate release notes'
+        required: true
+        type: string
+        default: 'development/release-notes/test-core-0.3.383.md'
 
 permissions:
   contents: write
 
 concurrency:
-  group: tle-test-core-release-v0-3-382
+  group: tle-test-core-release
   cancel-in-progress: false
 
 jobs:
@@ -47,12 +57,18 @@ jobs:
       - name: Publish or resume the guarded Test-only release
         env:
           RELEASE_ACTION: ${{ inputs.action || 'publish' }}
+          TEST_VERSION: ${{ inputs.version || '0.3.383' }}
+          NOTES_PATH: ${{ inputs.notes_path || 'development/release-notes/test-core-0.3.383.md' }}
         shell: bash
         run: |
           set -euo pipefail
+          if [[ ! "$TEST_VERSION" =~ ^[0-9]+\\.[0-9]+\\.[0-9]+$ ]]; then
+            echo "Invalid Test Core version: $TEST_VERSION" >&2
+            exit 1
+          fi
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$RELEASE_ACTION" == "resume" ]] ||
-             git log -n 20 --format=%s | grep -Fxq "release(test): stage Core v0.3.382 artifacts"; then
+             git log -n 20 --format=%s | grep -Fxq "release(test): stage Core v${TEST_VERSION} artifacts"; then
             npm run release:test -- resume
           else
-            npm run release:test -- 0.3.382 development/release-notes/test-core-0.3.382.md
+            npm run release:test -- "$TEST_VERSION" "$NOTES_PATH"
           fi
