@@ -16,13 +16,12 @@ This audit was triggered by the user's screenshot and report that the TLE/Organi
 
 ### 2. Organizer / Information Station / Engine Hub placement is not deterministic
 
-- Core `startAll()` in `runtime/core/index.js` starts enabled packages with `Promise.allSettled(targets.map(...))`; package initializers run concurrently.
-- Navigation `runtime/features/navigation/index.js` appends `.tle-v3-nav-items` to `#top-settings-holder`.
-- Information Station `runtime/features/information-station/index.js` inserts itself after the navigation container only if that container already exists; otherwise it appends itself.
-- Therefore the final sibling order depends on which package initializes first. There is no shared rail-layout coordinator or post-initialization order normalization.
-- The Core Engine Hub registers at `order: 5`; Organizer registers at `order: 100`. Both are rendered into the same custom navigation container. The legacy layout was explicitly arranged by `syncRail()` as native drawers -> Organizer drawer -> Information Station -> TLE Engine Hub.
-- The current v3 registry sorts only within its own list; it cannot order those items relative to Information Station.
-- The navigation tests assert that both entries exist and can activate, but do not assert the full rail sibling order or both module-start permutations.
+- Core `startAll()` uses `Promise.allSettled(targets.map(...))`. The current Navigation and Information Station initializers are synchronous and the current feed registers Navigation before Information Station, so a clean startup follows that registration order; however, the rail layout is not encoded as a Core-owned mount contract and is fragile to initializer-order changes or late native-drawer insertion by ST/TT.
+- Navigation `runtime/features/navigation/index.js` appends one `.tle-v3-nav-items` container to `#top-settings-holder`.
+- Information Station `runtime/features/information-station/index.js` inserts itself relative to the custom navigation container's current next sibling, otherwise appending itself. Neither module owns a shared rail-layout coordinator or performs final sibling-order normalization after host drawers are inserted.
+- The active v3 code places Engine Hub (`order: 5`) and Organizer (`order: 100`) in the same custom navigation container, before Information Station. That does not match the legacy `syncRail()` sequence: native drawers -> Organizer drawer -> Information Station -> TLE Engine Hub.
+- The current v3 registry sorts only within its own list; it cannot express the required interleaving around Information Station.
+- The navigation tests assert that both entries exist and can activate, but do not assert the full rail sibling order, late native-drawer insertion, or both module registration orders.
 
 ### 3. The active Engine Hub panel is a reduced replacement, not a parity port
 
@@ -70,7 +69,7 @@ Do not describe a setting as functionally migrated merely because its key appear
 
 ## Required remediation order
 
-1. Restore the original TLE SVG mark and the legacy entry sequence. Introduce deterministic rail mount points/placement metadata so Navigation, Organizer and Information Station produce the same order regardless of concurrent package startup. Add tests for both startup orders and exact DOM order.
+1. Restore the original TLE SVG mark and the legacy entry sequence. Introduce deterministic rail mount points/placement metadata so Navigation, Organizer and Information Station produce the same order regardless of package registration order or late host drawer insertion. Add tests for both startup orders and exact DOM order.
 2. Restore the complete Engine Hub panel parity from the v0.3.382 reference. Preserve all prior controls and settings; controls may be grouped into detail pages, but they must not silently disappear. Each control must be wired to its actual active v3 owner, not a decorative checkbox.
 3. Audit every legacy setting key against an active v3 reader/writer and visible control. Record one of: preserved and wired, intentionally retired with user approval, or missing. Do not count migration registration as feature completion.
 4. Audit Organizer entry, workspace mount, exclusive-surface acquisition/release, and all category/page controls against the legacy behavior. Keep existing Organizer implementation work; do not re-port completed grouping/deletion features.
