@@ -108,6 +108,8 @@ assert.equal(chooseTestManifest(sameBase, sameRepin), sameRepin);
 assert.match(channelVerifier, /const isCoreApiV3 = coreSource\.includes\('apiVersion: 3'\) && coreSource\.includes\('startTLECore'\)/);
 assert.match(channelVerifier, /channels\/test-runtime-packages\.json/);
 assert.match(channelVerifier, /runtimeFeed\.api_version, 3/);
+assert.match(channelVerifier, /compareVersions\(coreRuntimeRecord\.version, release\.version\) >= 0/);
+assert.match(channelVerifier, /Working Runtime catalog may be newer than the pinned Test release/);
 assert.match(channelVerifier, /await checkRemoteSource\(entry\.source_url, entry\.sha256, entry\.size_bytes, entry\.id \+ ' Runtime package'\)/);
 assert.match(channelVerifier, /manifest\.minimum_loader_version, loaderRelease\.version/);
 assert.match(channelVerifier, /loaderSource\.includes\("const LOADER_VERSION = '" \+ loaderRelease\.version/);
