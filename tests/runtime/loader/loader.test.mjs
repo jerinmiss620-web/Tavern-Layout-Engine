@@ -23,7 +23,7 @@ const CORE_PACKAGE = RUNTIME_MANIFEST.packages.find(item => item.id === 'core');
 const NAV_PACKAGE = RUNTIME_MANIFEST.packages.find(item => item.id === 'navigation');
 assert.ok(CORE_PACKAGE && NAV_PACKAGE, 'Runtime manifest must declare Core and Navigation packages');
 const VERSION = CORE_PACKAGE.version;
-const CORE_ROOT_SELECTOR = '#tle-v3-root-' + VERSION.replace(/\\./g, '-');
+const CORE_ROOT_SELECTOR = '#tle-v3-root-' + VERSION.split('.').join('-');
 const REQUIRED_PACKAGE_IDS = Object.freeze([NAV_PACKAGE.id]);
 const SOURCE = await buildIife('runtime/core/entry.js', null, {
   __TLE_CORE_VERSION__: JSON.stringify(VERSION),
