@@ -75,3 +75,17 @@ test('Theme Manager Lite v2 conversion validates and preserves unmapped theme na
   assert.throws(() => convertThemeManagerGroups({ ...source, map: { Cloudy: 'missing' } }), /无效的主题分组归属/);
   assert.equal(source.map.Cloudy, 'favorites', 'conversion must not mutate Theme Manager Lite source data');
 });
+
+test('Organizer auto grouping does not create a prefix group for a single matching resource', () => {
+  const result = autoGroupResources({
+    groups: [],
+    assignments: {},
+    entries: [{ key: 'single', label: '[Solo] One resource' }],
+    createId: (name, currentGroups) => createStableResourceGroupId(name, currentGroups),
+  });
+  assert.deepEqual(result.groups, []);
+  assert.deepEqual(result.assignments, {});
+  assert.equal(result.stats.candidates, 0);
+  assert.equal(result.stats.created, 0);
+  assert.equal(result.stats.moved, 0);
+});

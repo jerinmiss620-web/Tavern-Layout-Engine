@@ -79,6 +79,10 @@ jobs:
         run: node tests/tle-test-feed-compat.test.mjs
       - name: Verify durable checkpoint replacement and resume
         run: node tests/tle-work-checkpoint.test.mjs
+      - name: Verify resume from a clean GitHub checkout
+        run: |
+          git fetch --no-tags origin main
+          npm run checkpoint -- resume
       - name: Verify immutable legacy Module Loader manifest pins
         run: node tests/tle-module-manifest.test.mjs
       - name: Verify the actual Core API v3 classic-script artifact
