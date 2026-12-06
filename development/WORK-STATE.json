@@ -6,8 +6,8 @@
   "task": "Wire the actual TLE Test Core to Core API v3 while preserving Permanent Bootstrap 1.0.6 and all existing user data",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "6895ccc291c8eff051ea449f4df7e99ca4bf93a7",
-  "phase": "organizer-parity-implementation",
+  "recorded_at_commit": "55b6ad78f86ceb7ed7451d9021039e0dabf6f0e4",
+  "phase": "organizer-native-deletion",
   "status": "in_progress",
   "pr": null,
   "ci": "PASS · Rebuild incremental workflow 47592303763 and full release regression workflow 47592303767. Core API v3 artifact 0.3.383 built at 329,317 bytes; ten independent packages; actual Bootstrap 1.0.6 harness passed with explicit Core readiness/visible UI. No Test candidate or Stable pointer was published.",
@@ -25,18 +25,22 @@
     "Updated the immutable Bootstrap 1.0.6 integration test to build the Core with the production v3 builder and exercise all ten independent package IIFEs; the test asserts ready state and visible activated UI.",
     "Updated the Test Loader 0.3.9 import JSON to exactly match its JavaScript source and document the real readiness and ST/TT acceptance contract.",
     "Core v3 artifact, Bootstrap 1.0.6 integration, package-feed wiring and readiness-aware Test Loader checks passed in rebuild workflow run 47592303763; full release regression workflow run 47592303767 also passed.",
-    "Created source-backed Organizer parity matrix distinguishing Organizer resource tabs, Information Station quick catalog and separate character chat-file management; identified seven legacy delete-capable Organizer categories and API/model's search-only boundary."
+    "Created source-backed Organizer parity matrix distinguishing Organizer resource tabs, Information Station quick catalog and separate character chat-file management; identified seven legacy delete-capable Organizer categories and API/model's search-only boundary.",
+    "Added all five missing legacy Organizer category tabs (preset, reasoning format, World Info, character card and User Persona) to the Core API v3 workspace, using the existing resource-catalog listForManagement and per-category group storage.",
+    "Kept API/model out of the Organizer delete-capable category tabs; it remains a shared quick-catalog category and is not given a destructive action.",
+    "Added only exact host-module allowlist entries required by the new category catalogs: personas.js, power-user.js, preset-manager.js and slash-commands.js; no unrestricted dynamic imports were reintroduced.",
+    "Added focused workspace coverage for all five categories, native catalog listing, independent grouping, and fail-closed delete controls until native delete services are implemented. Affected host+organizer scopes passed."
   ],
   "pending": [
-    "Implement the five missing Organizer category tabs from resourceCatalog.listGroupModules/listForManagement while excluding API/model from deletable Organizer tabs.",
-    "Implement category-safe native delete operations for character cards, presets, reasoning formats and User Persona; preserve deleteChats:false, GUI protection, fresh revalidation and post-delete verification.",
-    "Implement World Info filter/scan/delete parity including shallow-card uncertainty and extraBooks cleanup.",
-    "Restore multi-select group deletion, deterministic keyword/prefix auto-grouping and read-only Theme Manager Lite group import.",
-    "Add background thumbnails using the verified native background path without changing active-use deletion protection.",
-    "Complete Test Loader 0.3.9 full Test-feed integration and publish immutable Test Core 0.3.383 only after parity gates pass.",
-    "Run same-candidate ST/TT acceptance; keep Stable and Bootstrap 1.0.6 unchanged."
+    "Implement native delete service for character cards, presets, reasoning formats and User Persona. Revalidate current catalog immediately before mutation, verify each deletion afterward, preserve deleteChats:false and GUI protection, and clear only confirmed-deleted group assignments.",
+    "Implement World Info binding filters, explicit unshallow scan, safe delete and charLore.extraBooks cleanup with persistence checks.",
+    "Restore group multi-select deletion, deterministic keyword/prefix auto-grouping and read-only Theme Manager Lite import.",
+    "Add character/persona thumbnails and background previews using verified native thumbnail/path APIs.",
+    "Add full Test Loader 0.3.9 Test-manifest/Test-runtime-feed integration with failure and LKG rollback coverage.",
+    "Publish immutable Test Core 0.3.383 only after all feature parity rows and automated update/rollback gates pass; then perform same-candidate ST/TT acceptance.",
+    "Keep Stable Core/Loader/manifests and Permanent Bootstrap 1.0.6 unchanged."
   ],
-  "next_step": "Implement Organizer parity slice 1: expose the five missing categories (character cards, World Info, presets, reasoning formats and User Persona) in the v3 workspace using the existing Resource Catalog; then add safe native deletion for character/preset/reasoning/persona. Keep World Info binding filters/scan/delete in a separate focused slice.",
+  "next_step": "Implement category-native delete support for character cards, presets, reasoning formats and User Persona in Core resource-management. Use an internally scoped Resource Catalog view for fresh revalidation; call only native Tavern APIs; verify each deletion by re-listing; preserve character chats and the reserved GUI preset; remove group assignments only for confirmed deletions.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 JavaScript, installer and public install entry are immutable.",
     "Do not modify Stable Core 0.3.369 or Stable Loader 0.3.9 during the rebuild.",

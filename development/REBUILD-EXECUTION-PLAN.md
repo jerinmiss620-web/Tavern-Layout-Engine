@@ -295,3 +295,27 @@ Important correction: the seven legacy Organizer resource tabs are character car
 The matrix records each native API, stable identity, delete protection, cleanup behavior, v3 owner, current gap and required test. The v3 Resource Catalog already has much of the listing/apply/group data, but the workspace currently exposes only themes, backgrounds and character chats. Five categories and their delete flows are still missing; World Info also lacks its filters and explicit shallow-card scan. Multi-select group deletion, automatic prefix grouping and read-only Theme Manager Lite import are also outstanding.
 
 **Next:** implement the five missing categories as one bounded UI/catalog slice, then add their safe native deletion in focused service changes. World Info's binding/scan/delete contract stays isolated so it can be tested without coupling every category. No Test candidate is published until the matrix is closed and ST/TT acceptance passes.
+
+
+## 12. Organizer category restoration — 2026-12-06
+
+**PASS: the v3 Organizer now exposes all five missing legacy categories.**
+
+Added:
+- Presets
+- Reasoning formats
+- World Info
+- Character cards
+- User Persona
+
+All five read from the existing Core Resource Catalog and retain independent group assignments. API/model remains excluded from Organizer's destructive tabs; its shared quick-catalog contract is unchanged. The workspace now fails closed by hiding delete controls for categories whose native deletion service has not yet been implemented.
+
+The host adapter gained only the exact native module paths required by these catalogs: \`/scripts/personas.js\`, \`/scripts/power-user.js\`, \`/scripts/preset-manager.js\` and \`/scripts/slash-commands.js\`. No arbitrary import path or raw Tavern global was exposed.
+
+**Verification:**
+- Core API v3 candidate build: **329,517 bytes**, 10 independent packages.
+- Affected host + Organizer scope tests: **PASS**, run **47593975212**.
+- Full release regression: **PASS**, run **47593975215**.
+- The five-category workspace test confirms native catalog rows, per-category group support and no premature delete control.
+
+**Next:** add native delete services for character cards, presets, reasoning formats and User Persona. The deletion service must re-fetch the native catalog before mutation, verify the result afterward, preserve character chats (\`deleteChats:false\`), protect the reserved GUI preset, and remove only the group assignments for resources whose deletion is confirmed. World Info binding filters/scan/delete remain a separate slice.
