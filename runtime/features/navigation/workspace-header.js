@@ -5,7 +5,7 @@ function makeElement(document, tag, className, text) {
   return element;
 }
 
-function createDialog({ document, body, signal, id, title, placeholder, trigger }) {
+function createDialog({ document, body, signal, id, title, placeholder, trigger, autoFocus = true }) {
   const overlay = makeElement(document, 'div', 'tle-v3-command-overlay');
   overlay.id = id + '-overlay';
   overlay.hidden = true;
@@ -37,10 +37,11 @@ function createDialog({ document, body, signal, id, title, placeholder, trigger 
       try { trigger.focus({ preventScroll: true }); } catch { try { trigger.focus(); } catch {} }
     }
   }
-  function show() {
+  function show(options = {}) {
     overlay.hidden = false;
     input.value = '';
-    if (typeof input.focus === 'function') {
+    const focus = options.focus ?? autoFocus;
+    if (focus && typeof input.focus === 'function') {
       if (typeof document.defaultView?.requestAnimationFrame === 'function') {
         document.defaultView.requestAnimationFrame(() => { if (!overlay.hidden) input.focus(); });
       } else input.focus();
@@ -68,7 +69,8 @@ export function createWorkspaceHeader(options = {}) {
   const drawerLabel = options.drawerLabel;
   const win = host?.hostWindow;
   const doc = host?.hostDocument;
-  if (!context?.signal || !host?.importHostModule || !win || !doc || !holder || !body) {
+  if (!context?.signal || !host?.importHostModule || !host?.getNavigationContext
+    || !host?.getLegacyStorageItem || !win || !doc || !holder || !body) {
     throw new Error('[TLE Workspace Header] 缺少已验证的宿主或导航服务。');
   }
   const { signal } = context;
@@ -115,16 +117,29 @@ export function createWorkspaceHeader(options = {}) {
     title: '切换 User 身份', placeholder: '搜索 User 身份…', trigger: greeting,
   });
 
-  let docked = context.settings.get('docked', false) === true || context.settings.get('docked', false) === 'true';
-  const pcHamburgerEnabled = context.settings.get('pcHamburgerEnabled', false) === true
-    || context.settings.get('pcHamburgerEnabled', false) === 'true';
+  function readLegacy(key, fallback = null) {
+    try {
+      const value = host.getLegacyStorageItem(key);
+      return value == null ? fallback : value;
+    } catch { return fallback; }
+  }
+  function readBooleanSetting(name, legacyKey, fallback) {
+    const stored = context.settings.get(name, null);
+    if (stored === true || stored === 'true') return true;
+    if (stored === false || stored === 'false') return false;
+    const legacy = readLegacy(legacyKey, null);
+    return legacy == null ? fallback : legacy === 'true';
+  }
+  let docked = readBooleanSetting('docked', 'tle.navigationDocked', false);
+  const pcHamburgerEnabled = readBooleanSetting('pcHamburgerEnabled', 'tle.pcHamburgerEnabled', false);
+  const globalSearchEnabled = readBooleanSetting('globalSearchEnabled', 'tle.globalSearch.enabled', true);
   let overlayOpen = true;
   let personaData = null;
   let searchEntries = [];
   let searchGeneration = 0;
 
   function getContext() {
-    try { return win.SillyTavern?.getContext?.() || null; }
+    try { return host.getNavigationContext(); }
     catch { return null; }
   }
 
@@ -132,7 +147,7 @@ export function createWorkspaceHeader(options = {}) {
     const current = getContext();
     const name = String(current?.name1 || doc.querySelector('#your_name')?.value
       || doc.querySelector('#your_name')?.textContent || 'User').trim() || 'User';
-    greetingLabel.textContent = 'Hello, ' + name;
+    greetingLabel.textContent = 'Hello, ' + name + '.';
     greeting.title = 'Hello, ' + name + ' · 切换 User 身份';
     greeting.setAttribute('aria-label', 'Hello, ' + name + '，切换 User 身份');
   }
@@ -141,18 +156,27 @@ export function createWorkspaceHeader(options = {}) {
     if (personaData) return personaData;
     const current = getContext();
     let personaModule = {};
-    let powerUser = win.power_user || current?.powerUserSettings || {};
+    let powerUser = current?.powerUserSettings || {};
     try { personaModule = await host.importHostModule('/scripts/personas.js'); } catch {}
     try {
       const powerModule = await host.importHostModule('/scripts/power-user.js');
       powerUser = powerModule?.power_user || powerUser;
     } catch {}
     const raw = powerUser?.personas || current?.powerUserSettings?.personas || {};
-    const entries = Object.entries(raw).map(([key, value]) => ({
-      id: String(key),
-      avatar: String(value?.avatar || key),
-      name: String(value?.name || value?.description || value?.title || key),
-    })).filter(item => item.avatar && item.name);
+    const descriptions = powerUser?.persona_descriptions || current?.powerUserSettings?.persona_descriptions || {};
+    const entries = Object.entries(raw).map(([key, value]) => {
+      const detail = descriptions?.[key] || {};
+      const name = String(value || '未命名身份');
+      const remark = String(detail.title || '').trim();
+      const description = String(detail.description || '');
+      return {
+        id: String(key),
+        avatar: String(key),
+        name,
+        detail: '备注：' + (remark || '未填写'),
+        search: [remark, description].filter(Boolean).join(' '),
+      };
+    }).filter(item => item.avatar && item.name);
     personaData = {
       personaModule,
       powerUser,
@@ -166,6 +190,10 @@ export function createWorkspaceHeader(options = {}) {
     const data = await getPersonaData();
     const setter = data.personaModule?.setUserAvatar;
     if (typeof setter !== 'function') throw new Error('当前酒馆没有提供 User 身份切换接口。');
+    if (!data.entries.some(entry => entry.avatar === item.avatar)) {
+      personaData = null;
+      throw new Error('该 User 身份已不存在，请重新打开列表。');
+    }
     await setter(item.avatar);
     data.current = item.avatar;
     personaDialog.close(true);
@@ -188,7 +216,7 @@ export function createWorkspaceHeader(options = {}) {
       const copy = makeElement(doc, 'span', 'tle-v3-command-result-copy');
       copy.append(
         makeElement(doc, 'strong', '', item.name),
-        makeElement(doc, 'small', '', item.avatar === personaData.current ? '当前身份' : 'User 身份'),
+        makeElement(doc, 'small', '', item.detail || (item.avatar === personaData.current ? '当前身份' : 'User 身份')),
       );
       const icon = makeElement(doc, 'i', item.avatar === personaData.current
         ? 'fa-solid fa-check' : 'fa-solid fa-user');
@@ -283,6 +311,7 @@ export function createWorkspaceHeader(options = {}) {
 
     const presetSelects = [
       '#settings_preset_openai', '#settings_preset_textgenerationwebui', '#settings_preset',
+      '#context_presets', '#instruct_presets', '#sysprompt_select', '#reasoning_select',
     ];
     for (const selector of presetSelects) {
       const select = doc.querySelector(selector);
@@ -300,7 +329,7 @@ export function createWorkspaceHeader(options = {}) {
         });
       }
     }
-    const worldSelect = doc.querySelector('#world_editor_select');
+    const worldSelect = doc.querySelector('#world_editor_select, #WorldInfo #world_info, #world_info');
     if (worldSelect?.tagName === 'SELECT') {
       for (const option of [...worldSelect.options]) {
         if (!option.value || !option.textContent?.trim()) continue;
@@ -310,6 +339,58 @@ export function createWorkspaceHeader(options = {}) {
             openDrawer(worldSelect);
             worldSelect.value = option.value;
             worldSelect.dispatchEvent(new win.Event('change', { bubbles: true }));
+          },
+        });
+      }
+    }
+    for (const row of doc.querySelectorAll('#regex_container .regex-script-label')) {
+      const container = row.closest('#saved_regex_scripts, #saved_scoped_scripts, #saved_preset_scripts');
+      const name = row.querySelector('.regex_script_name')?.textContent?.trim()
+        || row.getAttribute('title') || '';
+      if (!container || !name) continue;
+      entries.push({
+        id: 'regex:' + (container.id || 'regex') + ':' + (row.id || name),
+        label: name,
+        detail: container.id === 'saved_scoped_scripts' ? '当前角色正则'
+          : container.id === 'saved_preset_scripts' ? '当前预设正则' : '全局正则',
+        action: () => {
+          const drawer = doc.querySelector('#rm_extensions_block, #extensions_settings');
+          if (drawer) openDrawer(drawer);
+          row.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+        },
+      });
+    }
+
+    const panelNames = new Map([
+      ['left-nav-panel', '预设管理'],
+      ['rm_api_block', 'API 连接配置'],
+      ['AdvancedFormatting', '高级格式化设置'],
+      ['advanced_formatting', '高级格式化设置'],
+      ['WorldInfo', '世界书管理'],
+      ['user-settings-block', '用户设置'],
+      ['rm_extensions_block', '扩展程序'],
+      ['extensions_settings', '扩展程序'],
+      ['PersonaManagement', 'User 身份管理'],
+      ['right-nav-panel', '角色管理'],
+    ]);
+    for (const [panelId, panelName] of panelNames) {
+      const root = doc.getElementById(panelId);
+      if (!root) continue;
+      for (const control of root.querySelectorAll('input[id]:not([type="hidden"]):not([type="password"]):not([type="file"]), select[id], textarea[id], button[id], [role="button"][id]')) {
+        if (control.closest('.popup, #tle-v3-global-search, #tle-v3-persona-picker')) continue;
+        const label = doc.querySelector('label[for="' + control.id.replace(/"/g, '\\"') + '"]')
+          || control.closest('label');
+        const title = String(label?.textContent || control.getAttribute('aria-label')
+          || control.getAttribute('title') || control.getAttribute('placeholder') || '').replace(/\\s+/g, ' ').trim();
+        if (!title || title.length > 120) continue;
+        entries.push({
+          id: 'setting:' + panelId + ':' + control.id,
+          label: title,
+          detail: panelName + '设置',
+          action: () => {
+            openDrawer(control);
+            control.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+            if (typeof control.focus === 'function') control.focus({ preventScroll: true });
           },
         });
       }
@@ -358,41 +439,67 @@ export function createWorkspaceHeader(options = {}) {
   }
 
   function isMobile() {
-    return Number(win.innerWidth || 0) > 0 && Number(win.innerWidth) <= 821;
+    try {
+      if (typeof win.matchMedia === 'function' && win.matchMedia('(max-width: 1000px)')?.matches) return true;
+    } catch {}
+    return Number(win.innerWidth || 0) > 0 && Number(win.innerWidth) <= 1000;
   }
-  function shouldShowHamburger() {
-    return !docked && (isMobile() || pcHamburgerEnabled);
+  function supportsHamburgerNavigation() {
+    return isMobile() || pcHamburgerEnabled;
+  }
+  function usesHamburger() {
+    return supportsHamburgerNavigation() && !docked;
+  }
+  function closeNativeDrawers() {
+    const openDrawers = holder.querySelectorAll(':scope > .drawer > .drawer-content.openDrawer:not(.pinnedOpen)');
+    for (const content of openDrawers) {
+      content.closest('.drawer')?.querySelector(':scope > .drawer-toggle')?.click();
+    }
   }
   function applyDock() {
     body.dataset.tleV3Docked = String(docked);
+    dockButton.hidden = !(supportsHamburgerNavigation() || docked);
     dockButton.setAttribute('aria-pressed', String(docked));
-    dockButton.title = docked ? '取消停靠侧边导航' : '停靠侧边导航';
-    dockButton.setAttribute('aria-label', dockButton.title);
+    dockButton.title = docked ? '停靠侠：已停靠，点击取消停靠' : '停靠侠：固定侧边导航栏';
+    dockButton.setAttribute('aria-label', docked ? '取消停靠侧边导航栏' : '停靠侧边导航栏');
+    dockButton.classList.toggle('active', docked);
   }
   function applyOverlay(open) {
-    overlayOpen = Boolean(open) || docked;
-    body.dataset.tleV3Overlay = overlayOpen ? 'open' : 'closed';
+    const mode = usesHamburger();
+    overlayOpen = mode ? Boolean(open) : true;
+    if (mode) body.dataset.tleV3Overlay = overlayOpen ? 'open' : 'closed';
+    else body.removeAttribute('data-tle-v3-overlay');
     if (overlayOpen) actions.appendChild(hamburger);
     else body.appendChild(hamburger);
     hamburger.classList.toggle('tle-v3-floating-hamburger', !overlayOpen);
-    hamburger.hidden = !shouldShowHamburger();
+    hamburger.hidden = !mode;
     hamburger.setAttribute('aria-expanded', String(overlayOpen));
-    hamburger.title = overlayOpen ? '收起侧边导航' : '展开侧边导航';
+    hamburger.title = overlayOpen ? '收起导航' : '展开导航';
     hamburger.setAttribute('aria-label', hamburger.title);
+    hamburger.innerHTML = overlayOpen
+      ? '<i class="fa-solid fa-xmark" aria-hidden="true"></i>'
+      : '<i class="fa-solid fa-bars" aria-hidden="true"></i>';
   }
 
   greeting.addEventListener('click', () => void openPersonaPicker(), { signal });
+  searchButton.hidden = !globalSearchEnabled;
   searchButton.addEventListener('click', () => {
+    if (!globalSearchEnabled) return;
     searchDialog.open();
     void renderSearchResults();
+    if (usesHamburger() && overlayOpen) applyOverlay(false);
   }, { signal });
   dockButton.addEventListener('click', () => {
     docked = !docked;
     context.settings.set('docked', docked);
     applyDock();
-    applyOverlay(true);
+    if (docked) closeNativeDrawers();
+    applyOverlay(false);
   }, { signal });
-  hamburger.addEventListener('click', () => applyOverlay(!overlayOpen), { signal });
+  hamburger.addEventListener('click', () => {
+    if (!overlayOpen) closeNativeDrawers();
+    applyOverlay(!overlayOpen);
+  }, { signal });
   searchDialog.input.addEventListener('input', () => void renderSearchResults(), { signal });
   searchDialog.results.addEventListener('click', event => {
     const button = event.target?.closest?.('[data-search-result]');
@@ -401,8 +508,11 @@ export function createWorkspaceHeader(options = {}) {
   }, { signal });
   personaDialog.input.addEventListener('input', renderPersonaResults, { signal });
   win.addEventListener('resize', () => {
-    if (!shouldShowHamburger() && !overlayOpen) applyOverlay(true);
-    else hamburger.hidden = !shouldShowHamburger();
+    if (!usesHamburger() && !overlayOpen) applyOverlay(true);
+    else {
+      applyDock();
+      hamburger.hidden = !usesHamburger();
+    }
   }, { signal });
 
   updateGreeting();
