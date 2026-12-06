@@ -253,3 +253,34 @@ These are explicit targets, not a guarantee that hidden defects cannot occur. Th
 - No unrelated refactor, bulk merge or new architecture layer is added while Milestone A is in progress.
 - Every meaningful implementation unit ends with: source/test commit, focused CI result, updated WORK-STATE + REBUILD-STATE mirror, and exact next step.
 
+
+
+## 10. Execution update — 2026-12-06 09:20 +08:00
+
+**Milestone A implementation status: CODE CUTOVER + AUTOMATED BOOTSTRAP INTEGRATION PASS; IMMUTABLE TEST RELEASE STILL PENDING.**
+
+The actual Core builder now uses \`runtime/core/entry.js\`; it no longer emits the legacy Module Kernel/Module Loader runtime into a new Core artifact. The old assembler remains available only as \`build-core-v2-reference.mjs\` for historical reference and regression fixtures.
+
+Verified development artifact:
+- Core API v3 candidate: \`0.3.383\`
+- Classic-script size: **329,317 UTF-8 bytes**
+- Independent API v3 feature packages: **10**
+- Artifact gate: v3 entry and Test/Stable Runtime package-feed wiring present; legacy \`TLEModuleKernelBundle\`, \`TLEModuleLoaderBundle\`, \`createModuleKernel\` and \`moduleLoader.start()\` absent.
+- Bootstrap-facing global \`__TAVERN_LAYOUT_ENGINE_V02__\` retained exactly for immutable Bootstrap 1.0.6 compatibility; Core's actual API version remains 3.
+
+Startup/Loader corrections:
+- Core is staged with \`state.ready = false\`; it becomes ready only after package checks pass and the UI root is activated.
+- Runtime Loader no longer treats a pending readiness promise as healthy after a 30 ms polling race. It awaits the actual Core readiness promise, bounded by a startup timeout.
+- Test Loader 0.3.9 uses the same ready-state gate and its import JSON is synchronized byte-for-byte with its JavaScript source.
+- Startup failures dispose the staged Core and leave the Loader able to restore its verified Last Known Good artifact.
+
+Automated evidence:
+- Rebuild incremental checks **PASS**, workflow run **47592303763**.
+- Full release regression checks **PASS**, workflow run **47592303767**.
+- The immutable Bootstrap 1.0.6 harness builds the Core with the production v3 builder, executes the ten package bundles and verifies active navigation, Information Station, Organizer, required package status, ready state and visible Core UI.
+- No Test candidate was published. The published Test Core remains **0.3.382 / API v2**; development Core **0.3.383 / API v3** is not yet a user-installable release.
+- Stable Core 0.3.369, Stable Loader 0.3.9, Stable manifests, release pointers and Permanent Bootstrap 1.0.6 remain unchanged.
+
+**Next implementation unit:** source-backed Organizer parity matrix. Enumerate every legacy resource category and its exact host API, data source, storage key, UI operation, protection rule, cleanup behavior and v3 test owner. Then implement each missing category as an independent v3 package change. Background thumbnails, HD Avatar Engine and diagnostics/performance remain explicit parity rows. Do not publish 0.3.383 until these rows and Test Loader 0.3.9 end-to-end update/rollback tests pass.
+
+**Current phase is not release-ready.** Automated boot-path success does not equal completed feature parity or real ST/TT acceptance.

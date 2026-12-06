@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "core-v3-entry-cutover",
+  "phase": "feature-parity-audit",
   "status": "in_progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -128,14 +128,24 @@
     "Confirmed the published Test Core v0.3.381 still forces HOST_WIN.location.reload() 900ms after successful UI theme deletion; this was the direct cause of the ST restart.",
     "Confirmed Core v0.3.381 does not consume the newly built Core API v3 Runtime package feed: its actual startup still uses the legacy Module Kernel/Loader API v2 and main/modules/test.json.",
     "Created a focused fix branch and removed the forced reload from the actual Core theme-deletion path; added a regression guard requiring in-place catalog refresh and forbidding location.reload in that path.",
-    "Added safe Test Loader diagnostics (status, remote script error, script injection capability, cache and load method) to the Engine Diagnostics report for TT update investigation."
+    "Added safe Test Loader diagnostics (status, remote script error, script injection capability, cache and load method) to the Engine Diagnostics report for TT update investigation.",
+    "Wired scripts/build-core.mjs to bundle runtime/core/entry.js as the actual Core API v3 classic-script artifact; frozen API v2 builder retained only as a named reference builder and is not used for new Core releases.",
+    "Core API v3 candidate 0.3.383 builds to 329,317 UTF-8 bytes with ten independent packages; artifact assertions reject legacy Module Kernel/Module Loader startup and verify the Bootstrap-facing __TAVERN_LAYOUT_ENGINE_V02__ contract.",
+    "Implemented a single-owner staged startup: resolve host capabilities, stop the previous owner before v3 package activation, restore/update packages, require enabled package health and active navigation, then activate the UI root; failures clean up and restore the prior Core reference for Loader LKG recovery.",
+    "Added explicit Core state.ready=false during staging and true only after UI activation. Runtime Loader and Test Loader 0.3.9 now wait for the Core ready promise and reject a merely loaded or partially initialized Core.",
+    "Updated the immutable Bootstrap 1.0.6 integration test to build the Core with the production v3 builder and exercise all ten independent package IIFEs; the test asserts ready state and visible activated UI.",
+    "Updated the Test Loader 0.3.9 import JSON to exactly match its JavaScript source and document the real readiness and ST/TT acceptance contract.",
+    "Core v3 artifact, Bootstrap 1.0.6 integration, package-feed wiring and readiness-aware Test Loader checks passed in rebuild workflow run 47592303763; full release regression workflow run 47592303767 also passed."
   ],
   "pending": [
-    "Perform one same-candidate real ST and TT acceptance of Test Core 0.3.382: remote-version display, update/install, theme deletion without Tavern reload and in-place Organizer catalog refresh.",
-    "Record exact Core version, host version, result and any failure diagnostic for ST and TT in REBUILD-STATE.json.",
-    "Complete the row-by-row v2-to-v3 feature, service, setting and persistent-storage parity matrix.",
-    "Integrate Core API v3 bootstrap and Package Updater into the actual Core entry; prove the built Core consumes channels/test-runtime-packages.json and starts the ten pinned packages.",
-    "Run same-candidate ST/TT acceptance for the actual v3 Core, including startup, update, rollback, feature behavior, data preservation, disposal and exclusive UI ownership before considering Stable promotion."
+    "Complete the source-backed legacy-to-v3 feature parity matrix, starting with Organizer resource categories and background thumbnails; identify exact v2 owner, v3 owner, storage keys, ST/TT host capability, tests and disposal behavior for each row.",
+    "Implement missing Organizer categories (character cards, World Info, presets, reasoning formats and User identity) as isolated Core API v3 package changes with category-specific host contracts and focused tests.",
+    "Resolve background thumbnail parity without changing the existing Record Preview home design or introducing a bookshelf/record-player redesign.",
+    "Audit and close HD Avatar Engine parity and diagnostics/performance parity, including report generation/copy, opt-in sampling and attribution.",
+    "Add full Test Loader 0.3.9 integration coverage for the Test manifest and pinned Test Runtime package feed, including failed manifest/hash/package startup and LKG rollback.",
+    "Publish one immutable Test Core 0.3.383 candidate only after feature parity and all automated update/rollback gates pass; the published Test Core 0.3.382 remains API v2 until then.",
+    "Run one same-candidate ST and TT host acceptance round; no partial candidate testing and no Stable promotion.",
+    "Prove affected-scope efficiency with one package-only source/test change and a durable resume checkpoint."
   ],
   "guardrails": [
     "Never edit, regenerate, rename, replace or require re-import of Permanent Bootstrap 1.0.6 JS/JSON.",
@@ -149,19 +159,25 @@
     "Do not state that Core API v3 packages are active until the actual TLE Core source instantiates the v3 Core runtime and package updater and demonstrably consumes channels/test-runtime-packages.json.",
     "Do not call the ST UI theme deletion path fixed until the actual Test Core candidate is updated and the ST host acceptance confirms no Tavern page reload."
   ],
-  "next_step": "Implement the actual Core API v3 build/startup cutover: bundle runtime/core/entry.js from scripts/build-core.mjs, make the built Test Core consume the pinned v3 Runtime feed, and add artifact-level assertions that the new artifact does not start the legacy Module Loader. Preserve the Bootstrap 1.0.6 global contract. Do not publish a user-installable candidate until the artifact gate passes.",
-  "latest_verified_commit": "37e0dccc99cffe87af08895e0453676bc3d9fc3e",
+  "next_step": "Complete the source-backed legacy-to-v3 parity matrix for Organizer. Compare the authoritative legacy Organizer implementation with the v3 package and record each resource category, data/storage key, ST/TT host capability, UI behavior, protection rule, focused test and cleanup owner. Do not publish Test Core 0.3.383 until all parity rows and Test Loader 0.3.9 update/rollback integration pass.",
+  "latest_verified_commit": "0112400fc8c2c6199c81d710dd76c787333da9e9",
   "current_rebuild_candidates": {
     "test_core": "0.3.382",
     "test_core_active_api": 2,
     "staged_runtime_api": 3,
     "runtime_packages": 10,
     "runtime_package_feed_version": "0.3.382",
-    "runtime_package_feed_status": "published-staged-not-consumed-by-active-Test-Core",
+    "runtime_package_feed_status": "published-compatibility-feed; production Test candidate not yet switched",
     "test_loader": "0.3.8",
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "bootstrap": "1.0.6"
+    "bootstrap": "1.0.6",
+    "development_core_candidate": "0.3.383",
+    "development_core_api": 3,
+    "development_core_artifact_bytes": 329317,
+    "development_core_artifact_status": "build-and-Bootstrap-1.0.6-integration-CI-passed; not published",
+    "test_loader_candidate": "0.3.9",
+    "test_loader_candidate_status": "source-and-installer-artifact-CI-passed; not published"
   },
   "verified_runs": {
     "session_floor": {
@@ -448,7 +464,7 @@
     }
   },
   "latest_checkpoint_commit": "f0d8391df9bb0c5134af4fe8208afdf58c7f31c1",
-  "latest_verified_run": 47573542571,
+  "latest_verified_run": 47592303763,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
@@ -614,10 +630,11 @@
     "bootstrap_blob_unchanged": true
   },
   "latest_discovered_blockers": [
-    "Test Core 0.3.382 remains on API v2: the actual built artifact still starts TLEModuleKernelBundle/TLEModuleLoaderBundle.",
-    "The Core API v3 entry and ten package artifacts exist but are not wired into scripts/build-core.mjs or consumed by the active Test Core.",
-    "Core v3 package parity still has documented gaps in Organizer categories/background thumbnails, HD Avatar Engine and diagnostics/performance.",
-    "Same-candidate real ST/TT acceptance has not been completed."
+    "Published Test Core 0.3.382 remains the legacy API v2 artifact; the v3 0.3.383 development artifact has passed automated build and Bootstrap integration but has not been published.",
+    "Feature parity is incomplete: Organizer legacy categories and background thumbnails; HD Avatar Engine; diagnostics/performance; remaining inventory rows.",
+    "Test Loader 0.3.9 and Test Runtime feed still need a full same-channel integration and immutable candidate release.",
+    "Same-candidate real ST/TT acceptance has not been completed.",
+    "Stable promotion remains blocked."
   ],
   "theme_delete_fix": {
     "branch": "rebuild/tle-runtime-20261206",
@@ -653,38 +670,47 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-06T21:00:00-07:00",
+  "updated_at": "2026-12-06T09:20:00+08:00",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-06T21:00:00-07:00",
+    "updated_at": "2026-12-06T09:20:00+08:00",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "core-v3-entry-cutover-20261206",
-    "task": "Wire the actual TLE Test Core to Core API v3 while preserving Permanent Bootstrap 1.0.6 and all existing user data",
+    "task": "Wire the actual TLE Core build and both Loader health gates to Core API v3, then close feature/data parity before publishing one immutable Test candidate",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "2a0fecd54d92fcd1e24f04a34d7509b2b8f73232",
-    "phase": "core-v3-entry-cutover",
+    "recorded_at_commit": "0112400fc8c2c6199c81d710dd76c787333da9e9",
+    "phase": "feature-parity-audit",
     "status": "in_progress",
     "pr": null,
-    "ci": "Checkpoint/plan commit only; no runtime source changed and no new CI result is claimed. Existing package-level CI evidence remains in REBUILD-STATE.json.",
+    "ci": "PASS · Core v3 build 329,317 bytes / 10 independent packages; immutable Bootstrap 1.0.6 integration and full regression passed. Rebuild run 47592303763; release regression run 47592303767. Published Test Core 0.3.382 remains API v2; no new Test artifact was published.",
     "completed": [
       "Verified Test Core 0.3.382 still starts the legacy API v2 Module Kernel/Module Loader.",
       "Verified ten Core API v3 package artifacts and isolated tests exist but are not consumed by Test Core 0.3.382.",
       "Verified runtime/core/entry.js constructs Core API v3 and Package Updater but scripts/build-core.mjs does not bundle that entry into the actual Core artifact.",
       "Verified scripts/build-core.mjs still generates the legacy Module Kernel and Module Loader regions.",
       "Verified the Bootstrap-facing global name __TAVERN_LAYOUT_ENGINE_V02__ is part of the frozen Bootstrap 1.0.6 health contract and must remain even when Core API v3 is active.",
-      "Recorded a gate-based cutover, parity, ST/TT acceptance and efficiency-proof schedule in REBUILD-EXECUTION-PLAN.md."
+      "Recorded a gate-based cutover, parity, ST/TT acceptance and efficiency-proof schedule in REBUILD-EXECUTION-PLAN.md.",
+      "Wired scripts/build-core.mjs to bundle runtime/core/entry.js as the actual Core API v3 classic-script artifact; frozen API v2 builder retained only as a named reference builder and is not used for new Core releases.",
+      "Core API v3 candidate 0.3.383 builds to 329,317 UTF-8 bytes with ten independent packages; artifact assertions reject legacy Module Kernel/Module Loader startup and verify the Bootstrap-facing __TAVERN_LAYOUT_ENGINE_V02__ contract.",
+      "Implemented a single-owner staged startup: resolve host capabilities, stop the previous owner before v3 package activation, restore/update packages, require enabled package health and active navigation, then activate the UI root; failures clean up and restore the prior Core reference for Loader LKG recovery.",
+      "Added explicit Core state.ready=false during staging and true only after UI activation. Runtime Loader and Test Loader 0.3.9 now wait for the Core ready promise and reject a merely loaded or partially initialized Core.",
+      "Updated the immutable Bootstrap 1.0.6 integration test to build the Core with the production v3 builder and exercise all ten independent package IIFEs; the test asserts ready state and visible activated UI.",
+      "Updated the Test Loader 0.3.9 import JSON to exactly match its JavaScript source and document the real readiness and ST/TT acceptance contract.",
+      "Core v3 artifact, Bootstrap 1.0.6 integration, package-feed wiring and readiness-aware Test Loader checks passed in rebuild workflow run 47592303763; full release regression workflow run 47592303767 also passed."
     ],
     "pending": [
-      "Bundle runtime/core/entry.js into the actual Test Core build and remove legacy API v2 Module Kernel/Module Loader startup from the new artifact.",
-      "Add artifact-level tests proving Core API v3 and the pinned Test Runtime feed are actually used, with single-owner startup and rollback.",
-      "Close source-backed parity gaps: Organizer legacy categories and background thumbnails; HD Avatar Engine; diagnostics/performance; any remaining feature-inventory rows.",
-      "Publish one immutable Test candidate only after automated parity and update/rollback gates pass.",
-      "Run one same-candidate ST and TT acceptance round; do not ask the user to repeat partial tests across builds.",
-      "Prove affected-scope development efficiency with one package-only change and a resumable checkpoint."
+      "Complete the source-backed legacy-to-v3 feature parity matrix, starting with Organizer resource categories and background thumbnails; identify exact v2 owner, v3 owner, storage keys, ST/TT host capability, tests and disposal behavior for each row.",
+      "Implement missing Organizer categories (character cards, World Info, presets, reasoning formats and User identity) as isolated Core API v3 package changes with category-specific host contracts and focused tests.",
+      "Resolve background thumbnail parity without changing the existing Record Preview home design or introducing a bookshelf/record-player redesign.",
+      "Audit and close HD Avatar Engine parity and diagnostics/performance parity, including report generation/copy, opt-in sampling and attribution.",
+      "Add full Test Loader 0.3.9 integration coverage for the Test manifest and pinned Test Runtime package feed, including failed manifest/hash/package startup and LKG rollback.",
+      "Publish one immutable Test Core 0.3.383 candidate only after feature parity and all automated update/rollback gates pass; the published Test Core 0.3.382 remains API v2 until then.",
+      "Run one same-candidate ST and TT host acceptance round; no partial candidate testing and no Stable promotion.",
+      "Prove affected-scope efficiency with one package-only source/test change and a durable resume checkpoint."
     ],
-    "next_step": "Implement the actual Core API v3 build/startup cutover: bundle runtime/core/entry.js from scripts/build-core.mjs, make the built Test Core consume the pinned v3 Runtime feed, and add artifact-level assertions that the new artifact does not start the legacy Module Loader. Preserve the Bootstrap 1.0.6 global contract. Do not publish a user-installable candidate until the artifact gate passes.",
+    "next_step": "Complete the source-backed legacy-to-v3 parity matrix for Organizer. Compare the authoritative legacy Organizer implementation with the v3 package and record each resource category, data/storage key, ST/TT host capability, UI behavior, protection rule, focused test and cleanup owner. Do not publish Test Core 0.3.383 until all parity rows and Test Loader 0.3.9 update/rollback integration pass.",
     "guardrails": [
       "Permanent Bootstrap 1.0.6 JavaScript, installer and public install entry are immutable.",
       "Do not modify Stable Core 0.3.369 or Stable Loader 0.3.9 during the rebuild.",
@@ -697,25 +723,25 @@
     ]
   },
   "self_audit": {
-    "audited_at": "2026-12-05T23:41:01.702Z",
+    "audited_at": "2026-12-06T09:20:00+08:00",
     "overall": "NOT_RELEASE_READY",
     "results": {
       "bootstrap_1_0_6": "PASS_IMMUTABLE",
       "stable_core_and_loader_pointers": "PASS_BYTE_IDENTICAL_TO_MAIN",
       "source_feature_packages": "PASS_ISOLATED_CI",
-      "actual_core_v3_bootstrap": "FAIL_NOT_WIRED",
-      "runtime_package_feed_consumption": "FAIL_NOT_CONSUMED_BY_TEST_CORE_0_3_382",
+      "actual_core_v3_bootstrap": "PASS_BUILD_AND_IMMUTABLE_BOOTSTRAP_HARNESS",
+      "runtime_package_feed_consumption": "PASS_AUTOMATED_BOOTSTRAP_HARNESS; TEST_CHANNEL_INTEGRATION_PENDING",
       "feature_parity": "PARTIAL_NOT_HOST_ACCEPTED",
       "storage_inventory": "PASS_STATIC_ONLY_NO_PRODUCTION_MIGRATION",
-      "interruption_resume": "BRANCH_ALIGNMENT_AND_ATOMIC_MIRROR_CI_PASS_LOCAL_CLONE_RESUME_NOT_YET_EXECUTED",
-      "test_update_chain": "TEST_FEED_REMOTE_SHA_AND_BYTES_PASS_REAL_ST_TT_INSTALL_PENDING",
-      "theme_delete": "TEST_ARTIFACT_REMOTE_VERIFIED_HOST_ACCEPTANCE_PENDING",
-      "loader_status_ui": "TEST_ARTIFACT_REMOTE_VERIFIED_HOST_ACCEPTANCE_PENDING",
+      "interruption_resume": "BRANCH_ALIGNMENT_AND_ATOMIC_MIRROR_CI_PASS; REAL_LOCAL_CLONE_RESUME_PENDING",
+      "test_update_chain": "TEST_LOADER_0_3_9_SOURCE_READY; IMMUTABLE_CANDIDATE_AND_REAL_ST_TT_INSTALL_PENDING",
+      "theme_delete": "TEST_CORE_0_3_382_REMOTE_VERIFIED; REAL_HOST_ACCEPTANCE_PENDING",
+      "loader_status_ui": "TEST_CORE_0_3_382_REMOTE_VERIFIED; REAL_HOST_ACCEPTANCE_PENDING",
       "real_st_tt_acceptance": "NOT_DONE",
       "stable_promotion": "BLOCKED"
     },
-    "latest_full_regression_run": 47583155035,
-    "latest_incremental_rebuild_run": 47582792230,
+    "latest_full_regression_run": 47592303767,
+    "latest_incremental_rebuild_run": 47592303763,
     "latest_theme_delete_guard_run": 47578877881,
     "latest_checkpoint_mirror_run": 47582132197,
     "test_release_run": 47583154974
@@ -731,8 +757,8 @@
     "release_resume": "npm run release:test -- resume",
     "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
   },
-  "latest_full_regression_run": 47584359110,
-  "latest_incremental_rebuild_run": 47584359117,
+  "latest_full_regression_run": 47592303767,
+  "latest_incremental_rebuild_run": 47592303763,
   "latest_checkpoint_mirror_run": 47582132197,
   "loader_status_fix": {
     "status": "published-to-Test; awaiting-real-host-acceptance",
@@ -750,7 +776,7 @@
     "remote_verified": true,
     "release_workflow_run": 47583154974
   },
-  "latest_full_regression_commit": "08ea83bff4afb1d9d886c44fccbbc6f00a4a2080",
+  "latest_full_regression_commit": "0112400fc8c2c6199c81d710dd76c787333da9e9",
   "latest_organizer_remediation": {
     "branch": "rebuild/tle-runtime-20261206",
     "recorded_at_commit": "f0d8391df9bb0c5134af4fe8208afdf58c7f31c1",
