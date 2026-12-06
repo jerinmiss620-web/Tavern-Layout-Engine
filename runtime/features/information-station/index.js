@@ -173,12 +173,15 @@ export function createInformationStationModule(context) {
       || typeof value !== 'boolean') return false;
     if (key === 'quick' && !provider.quick) return false;
     if (key === 'jump' && !provider.jump) return false;
+    const previous = providerSettings[provider.key][key];
     providerSettings[provider.key][key] = value;
     try {
       persistSettings();
+      closeQuickPicker(false);
       render();
       return true;
     } catch (error) {
+      providerSettings[provider.key][key] = previous;
       context.reportError(error, { action: 'information.settings.write', item: provider.id, setting: key });
       return false;
     }
