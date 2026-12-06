@@ -181,7 +181,7 @@ test('Stable Loader exposes auto-update, adoption, rollback and Bootstrap-manage
   assert.equal(state.canInstallLoader, true);
   assert.equal(state.canRollback, true);
   assert.equal(state.canAdoptCurrent, false);
-  assert.match(state.bootstrapLabel, /Bootstrap v1\\.0\\.6/);
+  assert.match(state.bootstrapLabel, /Bootstrap v1\.0\.6/);
   assert.match(state.bootstrapLabel, /固定/);
 
   const auto = await service.setAutoUpdateEnabled(false);
@@ -248,7 +248,7 @@ test('Core wires Loader update management into Engine Hub and cleans it up on Co
   assert.equal(core.updateManagement.getStatus().channel, 'test');
   assert.ok(core.enginePanel.element.querySelector('[data-tle-update-section]'));
   core.enginePanel.refresh();
-  assert.match(core.enginePanel.element.querySelector('[data-tle-update-status]').textContent, /Test Loader v0\\.3\\.9/);
+  assert.match(core.enginePanel.element.querySelector('[data-tle-update-status]').textContent, /Test Loader v0\.3\.9/);
   await core.destroy();
   window.dispatchEvent(new window.Event('tle-loader-state-change'));
   assert.equal(loaderDestroyCalls, 0, 'Core must not destroy the independently owned Loader');

@@ -314,12 +314,14 @@ export function createUpdateManagementService(options = {}) {
       return { ok: false, message: '当前 Test Loader 不支持静默自动安装。' };
     }
     try {
-      const result = loader.api.setAutoUpdateEnabled(Boolean(enabled));
+      const requested = Boolean(enabled);
+      const result = loader.api.setAutoUpdateEnabled(requested);
+      const succeeded = result === undefined || result === requested;
       notify();
       return {
-        ok: result !== false,
-        enabled: result !== false ? Boolean(result) : !Boolean(enabled),
-        message: enabled ? '已开启 Stable 自动安装更新。' : '已关闭自动安装；仍可手动检查和安装。',
+        ok: succeeded,
+        enabled: requested,
+        message: requested ? '已开启 Stable 自动安装更新。' : '已关闭自动安装；仍可手动检查和安装。',
       };
     } catch (error) {
       notify();
