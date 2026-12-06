@@ -25,12 +25,12 @@
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
     "test_runtime_package_feed_version": "0.3.382",
     "test_loader_candidate": "0.3.9",
-    "latest_release_regression_run": 47642811800,
+    "latest_release_regression_run": 47643529597,
     "skipped_test_release_workflow_run": 47632871494,
     "organizer_package_candidate": "1.0.1",
-    "last_test_release_workflow_run": 47642811820,
+    "last_test_release_workflow_run": 47643529601,
     "test_branch_runtime_feed_version": "0.3.383",
-    "latest_incremental_run": 47639277470,
+    "latest_incremental_run": 47643529616,
     "test_artifact_commit": "503ceda9a218095e4e3a4727ef2a1f5271a915c7",
     "test_manifest_commit": "61bcacd64694ece33a57657a70b60ec3360146f8",
     "previous_incremental_run": 47642585058,
@@ -197,7 +197,10 @@
     "The previous full-runtime workflow 47642585058 stopped at the now-corrected Test release metadata assertion before reaching runtime-specific checks. A complete Runtime rerun is required before resuming publication.",
     "Compatibility branch remains on Test Core 0.3.382 and Runtime feed 0.3.382; branch-local candidate manifests remain on 0.3.383.",
     "Full root release regression 47642811800 passed. The prior incremental run 47642585058 failed before reaching Runtime-specific tests because the Test release metadata test was not yet v3-aware.",
-    "Aligned the runtime Core Package Channel and Loader integration fixtures to Core 0.3.383, including the version-derived DOM root ID, so the next full-runtime workflow tests the current candidate."
+    "Aligned the runtime Core Package Channel and Loader integration fixtures to Core 0.3.383, including the version-derived DOM root ID, so the next full-runtime workflow tests the current candidate.",
+    "Full root regression 47643529597 passed.",
+    "Runtime workflow 47643529616 reached the full runtime suite; package/channel, Core, storage, Organizer, navigation and other tests passed through the Loader integration file. The sole failure was two stale root-selector strings (#tle-v3-root-0-3-380) in a fixture now running Core 0.3.383.",
+    "Updated both Loader integration selectors to #tle-v3-root-0-3-383. No runtime source or release artifacts changed."
   ],
   "pending": [
     "Start the guarded Test-only publication for Core 0.3.383 and ten Runtime package artifacts; this creates immutable artifact/manifest commits and updates the compatibility feed only.",
@@ -733,7 +736,7 @@
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-06T11:20:00Z",
+    "updated_at": "2026-12-06T11:25:00Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.383",
     "task": "Test Core v0.3.383 release",
@@ -743,7 +746,7 @@
     "phase": "manifest-pushed",
     "status": "in-progress",
     "pr": null,
-    "ci": "PASS · full root release regression 47642811800. Previous full-runtime run 47642585058 stopped at the now-fixed Test release metadata assertion before runtime-specific tests. Runtime loader and package-channel fixtures are being aligned to candidate Core 0.3.383 to trigger and verify the complete Runtime suite.",
+    "ci": "PASS · full root regression 47643529597 and main-baseline validation. Full Runtime workflow 47643529616 passed preflight, all root regression checks and the Runtime package tests up to Loader integration; one Loader assertion still used the stale DOM root selector for 0.3.380 after the fixture version was updated to 0.3.383.",
     "completed": [
       "Core source built",
       "Immutable Test artifacts committed and pushed",
@@ -751,16 +754,18 @@
       "Release regression workflow 47642811800 passed in full after the Core API v3 Test artifact and Test Loader 0.3.9 metadata corrections.",
       "Confirmed branch-local Test Core and Runtime package manifests both target 0.3.383; compatibility branch remains at 0.3.382 for both feeds. Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
       "Full root release regression 47642811800 passed after Core API v3 candidate and Test Loader 0.3.9 metadata corrections.",
-      "Updated the Core Package Channel and Loader integration test fixtures from the old development version 0.3.380 to the active Core API v3 candidate 0.3.383, including the version-derived Runtime root selector. This makes the next incremental run exercise the actual candidate version."
+      "Updated the Core Package Channel and Loader integration test fixtures from the old development version 0.3.380 to the active Core API v3 candidate 0.3.383, including the version-derived Runtime root selector. This makes the next incremental run exercise the actual candidate version.",
+      "Full root release regression 47643529597 passed, including the main development baseline check.",
+      "Full Runtime workflow 47643529616 passed compatibility-feed, checkpoint, immutable manifest, Core API v3 artifact, full root regression, and multiple Runtime package tests. The only failure was the Loader integration assertion querying the old #tle-v3-root-0-3-380 selector while its Core fixture was already 0.3.383."
     ],
     "pending": [
-      "Complete Runtime incremental suite on candidate-aligned fixtures",
+      "Rerun full Runtime suite after correcting both stale Loader root selectors",
       "Local Test channel verification",
       "Compatibility feed synchronization",
       "Remote SHA-256 and byte-length verification",
       "Same-candidate ST/TT acceptance"
     ],
-    "next_step": "Run the complete Runtime incremental suite triggered by the updated tests/runtime fixtures. If all runtime packages and Loader tests pass, resume the existing manifest-pushed Test 0.3.383 candidate.",
+    "next_step": "Rerun the full Runtime incremental suite after updating the Loader integration DOM selector to #tle-v3-root-0-3-383. If all runtime tests pass, resume the already-staged Test Core 0.3.383 candidate.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",

@@ -480,3 +480,13 @@ Proceed to the guarded Test release pipeline for **Core 0.3.383 / API v3**, with
 - This is a test-fixture alignment only; no runtime source, package artifact, Test manifest, compatibility feed, Stable pointer or Bootstrap file was changed.
 
 **Next:** complete the full Runtime incremental suite. After it passes, resume the already-staged Test 0.3.383 candidate, verify local Test metadata and remote hashes/byte lengths, then perform same-candidate ST/TT acceptance.
+
+
+## 21. Runtime Loader fixture selector correction — 2026-12-06 19:25 +08:00
+
+- Full root regression **47643529597 — PASS**, including the clean main-development-baseline validation.
+- Full Runtime workflow **47643529616** passed all preflight checks and executed the complete Runtime suite. Package feed isolation, checkpoint handling, Core startup, storage migration, Organizer, navigation and other runtime tests passed.
+- The only failing assertion was in `tests/runtime/loader/loader.test.mjs`: the Core fixture had correctly moved to **0.3.383**, but two DOM queries still targeted `#tle-v3-root-0-3-380`.
+- Updated both selectors to `#tle-v3-root-0-3-383`. This is test-only; no Runtime source or immutable release artifact changed.
+
+**Next:** rerun the complete Runtime suite. If it passes, resume the existing manifest-pushed Test Core 0.3.383 candidate, run the local Test channel verifier, synchronize the compatibility feed, and verify remote SHA-256 and UTF-8 byte lengths.

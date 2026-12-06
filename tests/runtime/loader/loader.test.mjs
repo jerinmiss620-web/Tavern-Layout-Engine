@@ -200,8 +200,8 @@ test('Loader installs Core, restores independent packages and verifies their act
   assert.equal(core.remoteLoaderManaged, true);
   assert.equal(core.getStatus('navigation').status, 'active');
   assert.ok(h.window.document.querySelector('#tle-v3-navigation-style'));
-  assert.ok(h.window.document.querySelector('#tle-v3-root-0-3-380'));
-  assert.equal(h.window.document.querySelector('#tle-v3-root-0-3-380').hidden, false);
+  assert.ok(h.window.document.querySelector('#tle-v3-root-0-3-383'));
+  assert.equal(h.window.document.querySelector('#tle-v3-root-0-3-383').hidden, false);
   assert.equal((await h.cache.read('lkg')).version, VERSION);
   assert.equal(h.loader.getInfo().currentVersion, VERSION);
   h.loader.destroy();
