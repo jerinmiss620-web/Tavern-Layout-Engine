@@ -337,6 +337,42 @@ export function createResourceCatalogService(options = {}) {
     };
   }
 
+  function readThemeManagerSource() {
+    requireHost();
+    const storage = hostWindow.localStorage;
+    const groupKey = '__ThemeManagerLite_groups_v2';
+    const legacyFavKey = '__ThemeManagerLite_favs';
+    const legacyIconKey = '__ThemeManagerLite_icon';
+    let stored;
+    try { stored = storage.getItem(groupKey); }
+    catch (error) { throw fail('无法读取主题管理分组存储：' + (error?.message || error)); }
+    if (stored !== null) {
+      try { return JSON.parse(stored); }
+      catch (error) { throw fail('主题管理 v2 分组数据不是有效 JSON：' + (error?.message || error)); }
+    }
+    let legacyText;
+    try { legacyText = storage.getItem(legacyFavKey); }
+    catch (error) { throw fail('无法读取主题管理旧版标记：' + (error?.message || error)); }
+    if (legacyText !== null) {
+      let names;
+      try { names = JSON.parse(legacyText); }
+      catch (error) { throw fail('主题管理旧版标记不是有效 JSON：' + (error?.message || error)); }
+      if (!Array.isArray(names) || names.some(name => typeof name !== 'string')) {
+        throw fail('主题管理旧版标记数据格式错误。');
+      }
+      let icon = '★';
+      try { icon = storage.getItem(legacyIconKey) || '★'; } catch {}
+      const map = Object.create(null);
+      names.filter(Boolean).forEach(name => { map[name] = 'legacy'; });
+      return {
+        version: 2, enabled: true,
+        groups: names.length ? [{ id: 'legacy', name: '已标记', icon, keyword: '', collapsed: false }] : [],
+        map,
+      };
+    }
+    throw fail('没有找到 Theme Manager Lite 本机分组数据。请先运行该脚本，或先在它的分组管理中建立分组。');
+  }
+
   function readGroups() {
     requireHost();
     try {
@@ -727,6 +763,11 @@ export function createResourceCatalogService(options = {}) {
       const view = Object.freeze({
         list(id, options = {}) { assertActive(); return quickCatalog(String(id || ''), { ...options, signal }); },
         listForManagement(id) { assertActive(); return quickManagerCatalog(String(id || ''), { signal }); },
+        readThemeManagerSource() {
+          assertActive();
+          if (ownerId !== 'organizer') throw fail('只有 Organizer 模块可以读取 Theme Manager Lite 分组来源。');
+          return readThemeManagerSource();
+        },
         scanWorldInfo(options = {}) { assertActive(); return scanWorldInfoBindings({ ...options, signal }); },
         apply(id, item) { assertActive(); return applyQuickChoice(String(id || ''), item, { signal }); },
         listModules() { assertActive(); return CATALOG_MODULES; },
