@@ -185,7 +185,7 @@ test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature
 
   try {
     win.eval(bootstrapSource);
-    assert.equal(await waitFor(() => {
+    const startupReady = await waitFor(() => {
       const bootstrap = win.__TLE_REMOTE_BOOTSTRAP_V1__;
       const loader = win.__TLE_REMOTE_LOADER_STABLE_V1__;
       const core = win.__TAVERN_LAYOUT_ENGINE_V02__;
@@ -201,7 +201,11 @@ test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature
         core.getStatus?.('session.floor')?.status === 'active' &&
         core.getStatus?.('session.companion')?.status === 'active' &&
         core.getStatus?.('session.mask')?.status === 'active';
-    }), true, 'Bootstrap should finish Loader, Core and feature-package startup before the timeout');
+    });
+    const startupCore = win.__TAVERN_LAYOUT_ENGINE_V02__;
+    assert.equal(startupReady, true,
+      'Bootstrap should finish Loader, Core and feature-package startup before the timeout. Module status: ' +
+      JSON.stringify(startupCore?.getStatus?.() || null));
 
     const bootstrap = win.__TLE_REMOTE_BOOTSTRAP_V1__;
     const loader = win.__TLE_REMOTE_LOADER_STABLE_V1__;
