@@ -197,6 +197,7 @@ test('real navigation rail and Information Station are hidden, inert and restore
   });
   let navigation;
   let information;
+  let surfaces;
   let presetOpened = 0;
   let workspace;
 
@@ -219,6 +220,7 @@ test('real navigation rail and Information Station are hidden, inert and restore
     init(context) {
       navigation = context.services.get('ui-navigation');
       information = context.services.get('ui-info');
+      surfaces = context.services.get('ui-surface');
       const router = context.services.get('ui-router');
       const unregisterRoute = router.register('preset-manager', () => { presetOpened++; });
       const unregisterItem = information.register({
@@ -282,8 +284,16 @@ test('real navigation rail and Information Station are hidden, inert and restore
     assert.equal(station.hidden, false);
     assert.equal(station.hasAttribute('inert'), false);
     assert.equal(win.document.body.dataset.tleV3Nav, 'info');
+    assert.equal(surfaces.getState().ownerId, null, 'exclusive surface lease must be released');
+    assert.equal(surfaces.getState().suspended.includes('information-station'), false);
 
-    station.querySelector('.tle-v3-info-jump').click();
+    assert.equal(information.activate('test-preset'), true, 'Info registry route must work after lease release');
+    assert.equal(presetOpened, 1);
+    presetOpened = 0;
+    const restoredJump = station.querySelector('[data-info-id=\"test-preset\"] .tle-v3-info-jump');
+    assert.ok(restoredJump?.isConnected);
+    assert.equal(restoredJump.disabled, false);
+    restoredJump.click();
     assert.equal(presetOpened, 1, 'Information Station quick-switch must work again after Organizer closes');
   } finally {
     await core.destroy();
