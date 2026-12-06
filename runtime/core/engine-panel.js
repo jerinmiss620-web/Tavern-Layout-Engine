@@ -397,8 +397,8 @@ export function createEnginePanelUI(options = {}) {
       controls.quick.checked = setting?.quick === true;
       controls.jump.checked = setting?.jump === true;
       controls.visible.disabled = !available;
-      controls.quick.disabled = !available || id === 'character-world-book' || controls.visible.checked === false;
-      controls.jump.disabled = !available || controls.visible.checked === false;
+      controls.quick.disabled = !available || id === 'character-world-book';
+      controls.jump.disabled = !available;
     }
     informationHint.textContent = informationApi
       ? '每个项目独立控制显示、快切和原生面板跳转；当前角色世界书不支持快切。'
@@ -415,13 +415,6 @@ export function createEnginePanelUI(options = {}) {
         refreshSettings();
         status.textContent = '信息站设置未能保存；请确认信息站功能包正在运行。';
         return;
-      }
-      const row = infoOption.closest('[data-tle-info-setting]');
-      if (key === 'visible' && row) {
-        for (const control of row.querySelectorAll('[data-tle-info-option="quick"], [data-tle-info-option="jump"]')) {
-          control.disabled = !infoOption.checked
-            || (control.dataset.tleInfoOption === 'quick' && id === 'character-world-book');
-        }
       }
       status.textContent = '信息站「' + id + '」的'
         + ({ visible: '显示', quick: '快切', jump: '跳转' }[key] || key) + '设置已保存。';
