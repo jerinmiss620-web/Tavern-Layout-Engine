@@ -611,7 +611,7 @@ function createUIRoot(options = {}) {
   root.hidden = options.hidden === true;
   root.dataset.tleRuntimeRoot = '3';
   const slots = new Map();
-  for (const name of ['navigation', 'information-station', 'workspace', 'overlay']) {
+  for (const name of ['navigation', 'information-station', 'workspace', 'engine-hub', 'overlay']) {
     const slot = document.createElement('div');
     slot.dataset.tleSlot = name;
     slot.dataset.tleOwner = 'core';
