@@ -175,9 +175,10 @@ export function createEnginePanelUI(options = {}) {
   const unregisterNavigation = navigation.register({
     id: 'engine-hub',
     label: 'TLE 控制中心',
-    icon: 'fa-solid fa-gears',
+    icon: 'tle-engine-mark',
     routeId: 'engine-hub',
     order: 5,
+    placement: 'after-info',
   });
 
   function getLoaderLabel() {

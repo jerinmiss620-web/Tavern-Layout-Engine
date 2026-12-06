@@ -125,12 +125,18 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
 
   const engineHubItem = holder.querySelector('[data-nav-id="engine-hub"]');
   assert.ok(engineHubItem, 'Core registers the dedicated TLE Engine Hub entry');
+  assert.equal(engineHubItem.parentElement.dataset.placement, 'after-info');
+  const engineBrand = engineHubItem.querySelector('.tle-engine-mark svg');
+  assert.ok(engineBrand, 'the proprietary TLE flower SVG brand mark is restored');
+  assert.equal(engineBrand.getAttribute('viewBox'), '0 0 64 64');
+  assert.equal(engineBrand.querySelectorAll('path').length, 4);
   engineHubItem.click();
   assert.equal(core.enginePanel.isOpen, true, 'the Engine Hub navigation entry opens its dedicated panel');
   core.enginePanel.close();
   assert.ok(holder.querySelector(':scope > .drawer > .tle-v3-drawer-label'));
   const item = holder.querySelector('[data-nav-id="organizer"]');
   assert.ok(item);
+  assert.equal(item.parentElement.dataset.placement, 'before-info');
   assert.equal(item.title, '整理侠', 'full navigation label remains available when visual text is truncated');
   const nativeLabel = holder.querySelector(':scope > .drawer > .tle-v3-drawer-label');
   assert.equal(nativeLabel.title, '用户设置', 'native drawer labels retain their full accessible title');
@@ -183,6 +189,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(body.hasAttribute('data-tle-v3-nav'), false);
   assert.equal(win.document.getElementById('tle-v3-navigation-style'), null);
   assert.equal(holder.querySelector('.tle-v3-nav-items'), null);
+  assert.equal(holder.querySelectorAll('.tle-v3-nav-items').length, 0);
   assert.equal(holder.querySelector('.tle-v3-drawer-label'), null);
   assert.equal(holder.querySelector('.tle-v3-workspace-header'), null);
   assert.equal(win.document.getElementById('tle-v3-global-search-overlay'), null);

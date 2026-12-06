@@ -91,6 +91,8 @@ body[data-tle-v3-nav="info"] .tle-v3-drawer-label { display: block; flex: 1 1 au
 body[data-tle-v3-nav="labels"] #top-settings-holder > .drawer,
 body[data-tle-v3-nav="info"] #top-settings-holder > .drawer { justify-content: flex-start !important; }
 .tle-v3-nav-items { display: grid; flex: 0 0 auto; gap: 3px; min-width: 0; margin-top: 4px; }
+.tle-v3-nav-items[data-placement="before-info"],
+.tle-v3-nav-items[data-placement="after-info"] { position: relative; }
 .tle-v3-nav-item {
   display: flex !important;
   flex: 0 0 var(--tle-v3-item-size) !important;
@@ -112,6 +114,8 @@ body[data-tle-v3-nav="info"] #top-settings-holder > .drawer { justify-content: f
   cursor: pointer;
 }
 .tle-v3-nav-item > i { display: grid; flex: 0 0 28px; place-items: center; width: 28px; font-size: 17px; }
+.tle-v3-nav-item > .tle-engine-mark { display: grid; flex: 0 0 30px; place-items: center; width: 30px; height: 30px; }
+.tle-v3-nav-item > .tle-engine-mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .tle-v3-nav-label { display: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body[data-tle-v3-nav="labels"] .tle-v3-nav-item,
 body[data-tle-v3-nav="info"] .tle-v3-nav-item { justify-content: flex-start !important; }
@@ -291,14 +295,36 @@ export function createNavigationModule(context) {
   style.textContent = STYLE;
   (doc.head || doc.documentElement).appendChild(style);
 
-  const customItems = doc.createElement('div');
-  customItems.className = 'tle-v3-nav-items';
-  customItems.dataset.tleOwner = 'navigation';
-  holder.appendChild(customItems);
+  const beforeInfoItems = doc.createElement('div');
+  beforeInfoItems.className = 'tle-v3-nav-items';
+  beforeInfoItems.dataset.tleOwner = 'navigation';
+  beforeInfoItems.dataset.placement = 'before-info';
+  const afterInfoItems = doc.createElement('div');
+  afterInfoItems.className = 'tle-v3-nav-items';
+  afterInfoItems.dataset.tleOwner = 'navigation';
+  afterInfoItems.dataset.placement = 'after-info';
+  holder.append(beforeInfoItems, afterInfoItems);
 
   const workspaceHeader = createWorkspaceHeader({
     context, host, uiNavigation, holder, body, drawerLabel,
   });
+
+  function ensureRailLayout() {
+    const nativeDrawers = [...holder.querySelectorAll(':scope > .drawer')]
+      .filter(drawer => drawer.id !== 'tle-organizer-entry' && drawer.dataset.tleOwner !== 'navigation');
+    const lastNativeDrawer = nativeDrawers.at(-1);
+    const header = holder.querySelector(':scope > .tle-v3-workspace-header');
+    const anchor = lastNativeDrawer || header;
+    const beforeReference = anchor ? anchor.nextSibling : holder.firstChild;
+    if (beforeReference !== beforeInfoItems) holder.insertBefore(beforeInfoItems, beforeReference);
+
+    const station = holder.querySelector(':scope > .tle-v3-sidebar-info');
+    const stationReference = beforeInfoItems.nextSibling;
+    if (station && stationReference !== station) holder.insertBefore(station, stationReference);
+
+    const afterReference = station ? station.nextSibling : beforeInfoItems.nextSibling;
+    if (afterReference !== afterInfoItems) holder.insertBefore(afterInfoItems, afterReference);
+  }
 
   function applyMode(mode) {
     const next = MODE_SET.has(mode) ? mode : 'icons';
@@ -337,36 +363,74 @@ export function createNavigationModule(context) {
     }
   }
 
+  function createTleEngineMark() {
+    const mark = doc.createElement('span');
+    mark.className = 'tle-engine-mark';
+    mark.setAttribute('aria-hidden', 'true');
+    mark.innerHTML = `<svg viewBox="0 0 64 64" focusable="false" aria-hidden="true">
+      <defs>
+        <linearGradient id="tle-v3-engine-petal" x1="20" y1="14" x2="45" y2="51" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="var(--SmartThemeQuoteColor, #E8C7D4)"/>
+          <stop offset=".55" stop-color="var(--SmartThemeQuoteColor, #C994A7)" stop-opacity=".82"/>
+          <stop offset="1" stop-color="var(--SmartThemeBodyColor, #986176)" stop-opacity=".72"/>
+        </linearGradient>
+        <linearGradient id="tle-v3-engine-ring" x1="15" y1="13" x2="49" y2="51" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stop-color="var(--SmartThemeQuoteColor, #E8C7D4)"/>
+          <stop offset="1" stop-color="var(--SmartThemeBodyColor, #89566A)"/>
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="32" r="24" fill="none" stroke="url(#tle-v3-engine-ring)" stroke-width="1.7" opacity=".9"/>
+      <circle cx="32" cy="32" r="18.5" fill="none" stroke="currentColor" stroke-opacity=".16"/>
+      <g transform="translate(32 32)" fill="url(#tle-v3-engine-petal)">
+        <path d="M0-15C7-15 10-8 7-2C5 2 2 4 0 9C-2 4-5 2-7-2C-10-8-7-15 0-15Z"/>
+        <path d="M0-15C7-15 10-8 7-2C5 2 2 4 0 9C-2 4-5 2-7-2C-10-8-7-15 0-15Z" transform="rotate(90)"/>
+        <path d="M0-15C7-15 10-8 7-2C5 2 2 4 0 9C-2 4-5 2-7-2C-10-8-7-15 0-15Z" transform="rotate(180)"/>
+        <path d="M0-15C7-15 10-8 7-2C5 2 2 4 0 9C-2 4-5 2-7-2C-10-8-7-15 0-15Z" transform="rotate(270)"/>
+      </g>
+      <rect x="27.5" y="27.5" width="9" height="9" rx="2" transform="rotate(45 32 32)" fill="var(--SmartThemeBodyColor, #FFF4F8)" stroke="var(--SmartThemeQuoteColor, #A9788B)" stroke-width=".8"/>
+      <circle cx="49" cy="48" r="4.2" fill="var(--SmartThemeBlurTintColor, #21181D)" stroke="var(--SmartThemeQuoteColor, #C994A7)" stroke-width="1.3"/>
+      <circle cx="49" cy="48" r="2" fill="var(--SmartThemeQuoteColor, #E6B5C5)"/>
+    </svg>`;
+    return mark;
+  }
+
   function renderItems() {
     const items = uiNavigation.list();
-    const existing = new Map([...customItems.children].map(node => [node.dataset.navId, node]));
-    for (const item of items) {
-      let button = existing.get(item.id);
-      if (!button) {
-        button = doc.createElement('button');
-        button.type = 'button';
-        button.className = 'tle-v3-nav-item';
-        button.dataset.navId = item.id;
+    for (const [placement, container] of [
+      ['before-info', beforeInfoItems],
+      ['after-info', afterInfoItems],
+    ]) {
+      const existing = new Map([...container.children].map(node => [node.dataset.navId, node]));
+      for (const item of items.filter(entry => entry.placement === placement)) {
+        let button = existing.get(item.id);
+        if (!button) {
+          button = doc.createElement('button');
+          button.type = 'button';
+          button.className = 'tle-v3-nav-item';
+          button.dataset.navId = item.id;
+          button.setAttribute('aria-label', item.label);
+          const icon = item.icon === 'tle-engine-mark'
+            ? createTleEngineMark()
+            : doc.createElement('i');
+          if (icon.tagName.toLowerCase() === 'i') icon.className = item.icon;
+          icon.setAttribute('aria-hidden', 'true');
+          const label = doc.createElement('span');
+          label.className = 'tle-v3-nav-label';
+          button.append(icon, label);
+          button.addEventListener('click', () => {
+            try { uiNavigation.activate(item.id, { source: 'navigation' }); }
+            catch (error) { context.reportError(error, { action: 'navigation.activate', item: item.id }); }
+          });
+          container.appendChild(button);
+        }
+        button.querySelector('.tle-v3-nav-label').textContent = item.label;
         button.setAttribute('aria-label', item.label);
-        const icon = doc.createElement('i');
-        icon.className = item.icon;
-        icon.setAttribute('aria-hidden', 'true');
-        const label = doc.createElement('span');
-        label.className = 'tle-v3-nav-label';
-        button.append(icon, label);
-        button.addEventListener('click', () => {
-          try { uiNavigation.activate(item.id, { source: 'navigation' }); }
-          catch (error) { context.reportError(error, { action: 'navigation.activate', item: item.id }); }
-        });
-        customItems.appendChild(button);
+        button.title = item.label;
+        container.appendChild(button);
+        existing.delete(item.id);
       }
-      button.querySelector('.tle-v3-nav-label').textContent = item.label;
-      button.setAttribute('aria-label', item.label);
-      button.title = item.label;
-      customItems.appendChild(button);
-      existing.delete(item.id);
+      for (const stale of existing.values()) stale.remove();
     }
-    for (const stale of existing.values()) stale.remove();
   }
 
   const unsubscribeItems = uiNavigation.subscribe(change => {
@@ -386,6 +450,7 @@ export function createNavigationModule(context) {
     syncFrame = win.requestAnimationFrame(() => {
       syncFrame = 0;
       if (context.signal.aborted) return;
+      ensureRailLayout();
       syncNativeLabels();
       renderItems();
     });
@@ -393,7 +458,7 @@ export function createNavigationModule(context) {
   const observer = new win.MutationObserver(records => {
     if (records.some(record => {
       const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
-      return target !== customItems && !target?.closest?.('.tle-v3-nav-items');
+      return target !== beforeInfoItems && target !== afterInfoItems && !target?.closest?.('.tle-v3-nav-items');
     })) queueSync();
   });
   observer.observe(holder, { childList: true, subtree: true });
@@ -411,6 +476,7 @@ export function createNavigationModule(context) {
     if (!event.repeat) label.parentElement?.querySelector(':scope > .drawer-toggle')?.click();
   }, { signal: context.signal });
 
+  ensureRailLayout();
   syncNativeLabels();
   renderItems();
 
@@ -421,7 +487,8 @@ export function createNavigationModule(context) {
     unregisterTopBarSurface();
     unregisterNavigationSurface();
     workspaceHeader.destroy();
-    customItems.remove();
+    beforeInfoItems.remove();
+    afterInfoItems.remove();
     holder.querySelectorAll(':scope > .drawer > .tle-v3-drawer-label').forEach(node => node.remove());
     style.remove();
     if (previousMode === null) body.removeAttribute('data-tle-v3-nav');
@@ -435,5 +502,5 @@ export const NAVIGATION_PACKAGE = Object.freeze({
   id: 'navigation',
   apiVersion: 3,
   dependencies: Object.freeze([]),
-  description: 'Native left navigation shell with Core-owned route contributions.',
+  description: 'Native left navigation shell with deterministic pre/post Information Station mount slots.',
 });

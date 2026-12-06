@@ -26,8 +26,13 @@ test('navigation registry sorts independent contributions, dispatches routes and
   });
   const unregisterSession = navigation.register({
     id: 'session', label: '会话', icon: 'fa-regular fa-message', routeId: 'session', order: 10,
+    placement: 'after-info',
   });
   assert.deepEqual(navigation.list().map(item => item.id), ['session', 'organizer']);
+  assert.deepEqual(navigation.list().map(item => item.placement), ['after-info', 'before-info']);
+  assert.throws(() => navigation.register({
+    id: 'invalid-placement', label: '无效位置', icon: 'fa-solid fa-x', placement: 'middle',
+  }), /placement 无效/);
   assert.equal(navigation.activate('organizer', { source: 'rail' }), 'organizer:opened');
   assert.deepEqual(router.calls[0], { routeId: 'organizer', payload: { source: 'rail' } });
   assert.equal(navigation.getMode(), 'icons');

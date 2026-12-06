@@ -58,6 +58,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(item);
   assert.equal(item.label, 'TLE 控制中心');
   assert.equal(item.order, 5);
+  assert.equal(item.placement, 'after-info');
+  assert.equal(item.icon, 'tle-engine-mark');
   assert.equal(engine.element.hidden, true);
   const navigationMode = engine.element.querySelector('[data-tle-engine-navigation-mode]');
   assert.ok(navigationMode);

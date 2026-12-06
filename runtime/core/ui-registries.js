@@ -49,12 +49,14 @@ export function createUINavigationRegistry(router) {
     const routeId = String(input.routeId || id).trim();
     const icon = String(input.icon || '').trim();
     const order = Number(input.order || 0);
+    const placement = String(input.placement || 'before-info');
     if (!ID_PATTERN.test(id) || !ID_PATTERN.test(routeId)) throw new Error('导航项 ID 或 routeId 无效。');
     if (!label || label.length > 64) throw new Error('导航项 label 必须为 1–64 个字符。');
     if (!icon || icon.length > 96 || /[<>]/.test(icon)) throw new Error('导航项 icon 必须是安全的图标 class。');
     if (!Number.isFinite(order)) throw new Error('导航项 order 必须是有限数字。');
+    if (!['before-info', 'after-info'].includes(placement)) throw new Error('导航项 placement 无效：' + placement);
     if (items.has(id)) throw new Error('导航项已注册：' + id);
-    const item = Object.freeze({ id, label, routeId, icon, order });
+    const item = Object.freeze({ id, label, routeId, icon, order, placement });
     items.set(id, item);
     events.emit({ type: 'register', id });
     let active = true;
