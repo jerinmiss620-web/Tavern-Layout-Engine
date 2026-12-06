@@ -1,12 +1,23 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { assertCandidateVersion, buildTestManifest, createTestInstallerInfo, isArtifactReleaseCheckpoint, parseArtifactCommitMessage, shouldResumeTestRelease } from '../scripts/release-test.mjs';
+import { assertCandidateVersion, buildTestManifest, createTestInstallerInfo, isArtifactReleaseCheckpoint, parseArtifactCommitMessage, resolveTestVersionBaseline, shouldResumeTestRelease } from '../scripts/release-test.mjs';
 import { chooseTestManifest, compareVersions } from '../scripts/sync-test-feed-compat.mjs';
 const channelVerifier = readFileSync(
   new URL('../loader/verify-test-channel.mjs', import.meta.url),
   'utf8',
 );
+
+const currentTestManifest = JSON.parse(readFileSync(
+  new URL('../channels/test.json', import.meta.url), 'utf8',
+));
+const currentTestVersion = currentTestManifest.latest_version;
+const [currentMajor, currentMinor, currentPatch] = currentTestVersion.split('.').map(Number);
+const nextTestVersion = [currentMajor, currentMinor, currentPatch + 1].join('.');
+const previousTestVersion = resolveTestVersionBaseline({
+  candidateVersion: currentTestVersion,
+  currentFeedVersion: currentTestVersion,
+});
 
 
 const base = {
@@ -50,23 +61,45 @@ assert.equal(isArtifactReleaseCheckpoint({ task_id: 'other-task', phase: 'artifa
 assert.equal(parseArtifactCommitMessage('release(test): stage Core v0.3.372 artifacts'), '0.3.372');
 assert.equal(parseArtifactCommitMessage('chore(checkpoint): test-release-v0.3.372 · artifacts-pushed'), null);
 
+assert.equal(resolveTestVersionBaseline({
+  candidateVersion: currentTestVersion,
+  currentFeedVersion: currentTestVersion,
+}), previousTestVersion,
+'A candidate already pinned in the working manifest must compare against the previous immutable Test release.');
+assert.equal(resolveTestVersionBaseline({
+  candidateVersion: nextTestVersion,
+  currentFeedVersion: currentTestVersion,
+  artifactVersions: [previousTestVersion, currentTestVersion],
+}), currentTestVersion,
+'A new candidate must use the current published Test feed as its baseline.');
+assert.throws(() => resolveTestVersionBaseline({
+  candidateVersion: currentTestVersion,
+  currentFeedVersion: nextTestVersion,
+  artifactVersions: [previousTestVersion],
+}), /cannot be older than current Test feed/);
+assert.throws(() => resolveTestVersionBaseline({
+  candidateVersion: currentTestVersion,
+  currentFeedVersion: previousTestVersion,
+  artifactVersions: [nextTestVersion],
+}), /cannot be older than existing immutable Test artifact/);
+
 assert.equal(shouldResumeTestRelease({
-  action: 'publish', version: '0.3.383', manifest: { latest_version: '0.3.383' },
-  checkpoint: { task_id: 'test-release-v0.3.383', status: 'in-progress' },
+  action: 'publish', version: currentTestVersion, manifest: { latest_version: currentTestVersion },
+  checkpoint: { task_id: 'test-release-v' + currentTestVersion, status: 'in-progress' },
 }), true, 'An already-staged candidate must resume instead of publishing the same version again.');
 assert.equal(shouldResumeTestRelease({
-  action: 'publish', version: '0.3.384', manifest: { latest_version: '0.3.383' },
-  checkpoint: { task_id: 'test-release-v0.3.383', status: 'in-progress' },
+  action: 'publish', version: nextTestVersion, manifest: { latest_version: currentTestVersion },
+  checkpoint: { task_id: 'test-release-v' + currentTestVersion, status: 'in-progress' },
 }), false, 'A new candidate version must not resume the previous candidate.');
-assert.equal(shouldResumeTestRelease({ action: 'resume', version: '0.3.384' }), true,
+assert.equal(shouldResumeTestRelease({ action: 'resume', version: nextTestVersion }), true,
   'An explicit resume action must always select the resume path.');
 assert.equal(shouldResumeTestRelease({
-  action: 'publish', version: '0.3.383', manifest: { latest_version: '0.3.382' },
-  commitMessages: ['release(test): stage Core v0.3.383 artifacts'],
+  action: 'publish', version: currentTestVersion, manifest: { latest_version: previousTestVersion },
+  commitMessages: ['release(test): stage Core v' + currentTestVersion + ' artifacts'],
 }), true, 'Artifact-stage commits must be detected anywhere in branch history.');
 assert.equal(shouldResumeTestRelease({
-  action: 'publish', version: '0.3.384', manifest: { latest_version: '0.3.383' },
-  commitMessages: ['release(test): stage Core v0.3.383 artifacts'],
+  action: 'publish', version: nextTestVersion, manifest: { latest_version: currentTestVersion },
+  commitMessages: ['release(test): stage Core v' + currentTestVersion + ' artifacts'],
 }), false);
 
 const installer = createTestInstallerInfo('0.3.372', notes, '0.3.369');
