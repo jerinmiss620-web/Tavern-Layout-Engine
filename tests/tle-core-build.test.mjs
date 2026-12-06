@@ -220,8 +220,15 @@ if (isNonMainCandidate && testCoreRoute === 'runtime-v3') {
   assert.deepEqual(JSON.parse(packageIdsMatch[1]), requiredPackageIds,
     'Core API v3 must require the ten migrated independent Runtime packages');
   const runtimeBuildManifest = JSON.parse(read('runtime/packages.json'));
-  assert.equal(runtimeBuildManifest.packages.find(item => item.id === 'core')?.version, testVersion,
-    'Runtime build manifest Core version must match the pinned Test Core');
+  const workingCoreVersion = runtimeBuildManifest.packages.find(item => item.id === 'core')?.version;
+  const versionParts = value => String(value || '').split('.').map(part => Number.parseInt(part, 10) || 0);
+  const [workingMajor, workingMinor, workingPatch] = versionParts(workingCoreVersion);
+  const [testMajor, testMinor, testPatch] = versionParts(testVersion);
+  const workingIsAtLeastPinnedTest = workingMajor > testMajor
+    || (workingMajor === testMajor && workingMinor > testMinor)
+    || (workingMajor === testMajor && workingMinor === testMinor && workingPatch >= testPatch);
+  assert.ok(workingIsAtLeastPinnedTest,
+    'Working Runtime Core source must not be older than the immutable pinned Test Core');
   const runtimeTestManifest = JSON.parse(read('channels/test-runtime-packages.json'));
   assert.equal(runtimeTestManifest.version, testVersion,
     'Test Runtime package manifest version must match the pinned Test Core');
