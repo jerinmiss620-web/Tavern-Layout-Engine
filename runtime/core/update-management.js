@@ -32,6 +32,8 @@ export function createUpdateManagementService(options = {}) {
   const onChange = typeof options.onChange === 'function' ? options.onChange : () => {};
   let destroyed = false;
   let testCandidate = null;
+  let lastCoreCheckAt = null;
+  const now = typeof options.now === 'function' ? options.now : () => new Date().toISOString();
 
   function getActiveLoader() {
     let testLoader = null;
@@ -169,7 +171,7 @@ export function createUpdateManagementService(options = {}) {
       busy,
       lastStatusMessage,
       lastStatusKind: lastStatus?.kind || null,
-      checkedAt: loaderInfo.checkedAt || lastStatus?.at || null,
+      checkedAt: loaderInfo.checkedAt || lastCoreCheckAt || null,
       canCheckCore,
       canInstallCore,
       canAdoptCurrent,
@@ -197,6 +199,7 @@ export function createUpdateManagementService(options = {}) {
     if (!loader) return { ok: false, message: '没有可用的 Stable/Test Loader。' };
     try {
       const candidate = await loader.api.checkRemote();
+      if (!destroyed) lastCoreCheckAt = now();
       if (loader.channel === 'test') {
         testCandidate = candidate && normalizeVersion(candidate.version) ? candidate : null;
       }
@@ -337,6 +340,7 @@ export function createUpdateManagementService(options = {}) {
     if (destroyed) return false;
     destroyed = true;
     testCandidate = null;
+    lastCoreCheckAt = null;
     try { hostWindow?.removeEventListener?.(LOADER_STATE_EVENT, onLoaderStateChange); } catch {}
     try { hostWindow?.removeEventListener?.(BOOTSTRAP_STATE_EVENT, onLoaderStateChange); } catch {}
     return true;

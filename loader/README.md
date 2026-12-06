@@ -1,8 +1,8 @@
 # TLE 自动更新运行时
 
-当前安装入口是 [固定 Bootstrap 1.0.6](bootstrap/TLE-Permanent-Bootstrap-1.0.6.json)。它通过 [独立清单](latest.json) 加载 Loader Runtime v0.3.9；Loader 通过根目录 latest.json 自动维护 Core v0.3.368。
+当前安装入口是 [固定 Bootstrap 1.0.6](bootstrap/TLE-Permanent-Bootstrap-1.0.6.json)。它通过 [独立清单](latest.json) 加载 Stable Loader Runtime v0.3.9；Stable Loader 通过根目录 latest.json 管理 Stable Core，具体版本以当前清单为准。
 
-首次迁移只需最后导入一次 Bootstrap，禁用旧独立 Loader/Core 并保留备份；以后常规更新不再导入 JSON，不需要控制台命令。保留旧数据库、LKG/Previous 和用户设置。两个更新层共用默认开启的自动安装开关。
+首次迁移只需最后导入一次 Bootstrap，禁用旧独立 Loader/Core 并保留备份；以后常规更新不再导入 JSON，不需要控制台命令。保留旧数据库、LKG/Previous 和用户设置。Stable Loader 与 Bootstrap 两层共用默认开启的自动安装开关；Test Loader 0.3.9 是独立测试通道，不参与静默自动安装。
 
 更新信息和操作全部位于原有 TLE「版本与更新」折叠区域。失败保留或回滚旧版；成功以实际运行版本和可读回的持久缓存为准。
 

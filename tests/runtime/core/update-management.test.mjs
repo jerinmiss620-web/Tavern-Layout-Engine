@@ -86,6 +86,7 @@ test('active Test Loader takes precedence and never triggers Stable Loader or Bo
   assert.equal(initial.canInstallLoader, false);
   assert.equal(initial.canRollback, true);
   assert.equal(initial.updateAvailable, false);
+  assert.equal(initial.checkedAt, null, 'Loader startup status is not mistaken for a remote Core check');
   assert.deepEqual(calls, { test: [], stable: [], bootstrap: [] },
     'reading update state must never check or install anything');
 
@@ -93,6 +94,7 @@ test('active Test Loader takes precedence and never triggers Stable Loader or Bo
   assert.equal(checked.ok, true);
   assert.equal(checked.updateAvailable, true);
   assert.equal(checked.remoteVersion, '0.3.397');
+  assert.ok(service.getStatus().checkedAt, 'explicit remote checks receive their own timestamp');
   assert.equal(service.getStatus().canInstallCore, true);
 
   const installed = await service.installCoreUpdate();
