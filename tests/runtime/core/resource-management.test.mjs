@@ -135,13 +135,19 @@ async function createService(dom, adapter) {
     hostWindow: dom.window, hostDocument: dom.window.document, hostAdapter: adapter, version: '0.3.377',
   });
   let resources;
+  let catalog;
   core.register({
     id: 'organizer.resources', version: '1.0.0', apiVersion: 3,
     enabledByDefault: true, permissions: ['service:resource-management'],
     init(context) { resources = context.services.get('resource-management'); },
   });
+  core.register({
+    id: 'test.resource-catalog', version: '1.0.0', apiVersion: 3,
+    permissions: ['service:resource-catalog'],
+    init(context) { catalog = context.services.get('resource-catalog'); },
+  });
   await core.startAll();
-  return { core, get resources() { return resources; } };
+  return { core, get resources() { return resources; }, get catalog() { return catalog; } };
 }
 
 test('resource management lists backgrounds and deletes only fresh, inactive entries without reload', async () => {
@@ -355,13 +361,7 @@ test('resource management deletes character cards through the native API without
     },
   };
   const host = makeHost(dom, { contextBundle: bundle, nativeModules: { '/script.js': native } });
-  const { core, resources } = await createService(dom, host.adapter);
-  let catalog;
-  core.register({
-    id: 'test.resource-catalog', version: '1.0.0', apiVersion: 3,
-    permissions: ['service:resource-catalog'],
-    init(context) { catalog = context.services.get('resource-catalog'); },
-  });
+  const { core, resources, catalog } = await createService(dom, host.adapter);
   try {
     const entries = await catalog.listForManagement('character');
     const result = await resources.deleteQuickResources('character', [entries[0]]);
@@ -387,13 +387,7 @@ test('resource management revalidates character cards and verifies native deleti
     async deleteCharacter() { deleteCalls++; return true; },
   };
   const host = makeHost(dom, { contextBundle: bundle, nativeModules: { '/script.js': native } });
-  const { core, resources } = await createService(dom, host.adapter);
-  let catalog;
-  core.register({
-    id: 'test.resource-catalog', version: '1.0.0', apiVersion: 3,
-    permissions: ['service:resource-catalog'],
-    init(context) { catalog = context.services.get('resource-catalog'); },
-  });
+  const { core, resources, catalog } = await createService(dom, host.adapter);
   try {
     const entries = await catalog.listForManagement('character');
     bundle.context.characters = [];
@@ -422,13 +416,7 @@ test('resource management protects GUI presets and deletes regular presets throu
     },
   });
   const host = makeHost(dom, { contextBundle: bundle });
-  const { core, resources } = await createService(dom, host.adapter);
-  let catalog;
-  core.register({
-    id: 'test.resource-catalog', version: '1.0.0', apiVersion: 3,
-    permissions: ['service:resource-catalog'],
-    init(context) { catalog = context.services.get('resource-catalog'); },
-  });
+  const { core, resources, catalog } = await createService(dom, host.adapter);
   try {
     const entries = await catalog.listForManagement('preset');
     const result = await resources.deleteQuickResources('preset', entries);
@@ -459,13 +447,7 @@ test('resource management deletes reasoning formats with the reasoning preset ma
     },
   });
   const host = makeHost(dom, { contextBundle: bundle });
-  const { core, resources } = await createService(dom, host.adapter);
-  let catalog;
-  core.register({
-    id: 'test.resource-catalog', version: '1.0.0', apiVersion: 3,
-    permissions: ['service:resource-catalog'],
-    init(context) { catalog = context.services.get('resource-catalog'); },
-  });
+  const { core, resources, catalog } = await createService(dom, host.adapter);
   try {
     const entries = await catalog.listForManagement('reasoning');
     const result = await resources.deleteQuickResources('reasoning', entries);
@@ -499,13 +481,7 @@ test('resource management deletes User Persona through the native slash-command 
     contextBundle: bundle,
     nativeModules: { '/scripts/personas.js': { user_avatar: 'writer.png' } },
   });
-  const { core, resources } = await createService(dom, host.adapter);
-  let catalog;
-  core.register({
-    id: 'test.resource-catalog', version: '1.0.0', apiVersion: 3,
-    permissions: ['service:resource-catalog'],
-    init(context) { catalog = context.services.get('resource-catalog'); },
-  });
+  const { core, resources, catalog } = await createService(dom, host.adapter);
   try {
     const entries = await catalog.listForManagement('persona');
     const writer = entries.find(item => item.value === 'writer.png');
@@ -530,13 +506,7 @@ test('resource management reports a failed User Persona deletion instead of clai
     contextBundle: bundle,
     nativeModules: { '/scripts/personas.js': { user_avatar: 'writer.png' } },
   });
-  const { core, resources } = await createService(dom, host.adapter);
-  let catalog;
-  core.register({
-    id: 'test.resource-catalog', version: '1.0.0', apiVersion: 3,
-    permissions: ['service:resource-catalog'],
-    init(context) { catalog = context.services.get('resource-catalog'); },
-  });
+  const { core, resources, catalog } = await createService(dom, host.adapter);
   try {
     const entries = await catalog.listForManagement('persona');
     const result = await resources.deleteQuickResources('persona', entries);
