@@ -55,6 +55,17 @@ export function createHostService(hostAdapter) {
     __TLE_PERFORMANCE_SAMPLER_V1__: rawWindow.__TLE_PERFORMANCE_SAMPLER_V1__ || null,
   });
   const legacyStorageKeys = Object.freeze({
+    navigation: new Set([
+      'tle.navigationMode',
+      'tle.desktopNavLabels',
+      'tle.navigationDocked',
+      'tle.pcHamburgerEnabled',
+      'tle.globalSearch.enabled',
+    ]),
+    'information-station': new Set([
+      'tle.sidebarInfo.v1',
+      'tle.sidebarInfo.reasoningFormat.v1',
+    ]),
     'gallery.home': new Set(['tle.home.recordPreview.enabled']),
     'chat.fade': new Set(['tle.chatFade.enabled', 'tle.chatFade.bottomPadding']),
     'chat.scroll-bottom': new Set(['tle.scrollBottom.enabled']),
@@ -671,9 +682,62 @@ export function createHostService(hostAdapter) {
           try { rawWindow.location.reload(); } catch (error) { methods.notify('error', error?.message || error, '整理侠内容工具'); }
         }, milliseconds);
       }
+      function createNavigationContext() {
+        assertActive();
+        if (ownerId !== 'navigation' && ownerId !== 'information-station') {
+          throw fail('此模块未获准读取导航所需的最小 Tavern 上下文。');
+        }
+        const context = typeof hostAdapter.getContext === 'function' ? hostAdapter.getContext() : null;
+        if (!context) return null;
+        const characters = Array.isArray(context.characters) ? context.characters.map(character => {
+          const world = String(character?.data?.extensions?.world || '').trim();
+          const tags = Array.isArray(character?.tags) ? character.tags
+            : Array.isArray(character?.data?.tags) ? character.data.tags : [];
+          return Object.freeze({
+            avatar: String(character?.avatar || ''),
+            name: String(character?.name || ''),
+            tags: Object.freeze(tags.map(tag => typeof tag === 'string' ? tag : String(tag?.name || ''))
+              .map(tag => tag.trim()).filter(Boolean)),
+            data: Object.freeze({ extensions: Object.freeze({ world }) }),
+          });
+        }) : [];
+        const groups = Array.isArray(context.groups) ? context.groups.map(group => Object.freeze({
+          id: group?.id == null ? '' : String(group.id),
+          name: String(group?.name || ''),
+          avatar: String(group?.avatar || ''),
+          avatar_url: String(group?.avatar_url || ''),
+        })) : [];
+        const power = context.powerUserSettings || {};
+        const personas = Object.fromEntries(Object.entries(power.personas || {}).map(([key, value]) => [
+          String(key), String(value || ''),
+        ]));
+        const personaDescriptions = Object.fromEntries(Object.entries(power.persona_descriptions || {}).map(([key, value]) => [
+          String(key), Object.freeze({
+            title: String(value?.title || ''),
+            description: String(value?.description || ''),
+          }),
+        ]));
+        return Object.freeze({
+          name1: String(context.name1 || ''),
+          characterId: context.characterId,
+          groupId: context.groupId ?? null,
+          characters: Object.freeze(characters),
+          groups: Object.freeze(groups),
+          powerUserSettings: Object.freeze({
+            theme: String(power.theme || ''),
+            reasoning: Object.freeze({ name: String(power.reasoning?.name || '') }),
+            personas: Object.freeze(personas),
+            persona_descriptions: Object.freeze(personaDescriptions),
+          }),
+        });
+      }
+
       const view = {
         hostDocument: hostAdapter.hostDocument,
         hostWindow,
+        getNavigationContext() {
+          return createNavigationContext();
+        },
         getTavernContext() {
           assertActive();
           if (ownerId !== 'session.companion') throw fail('此模块未获准访问受限 Tavern 上下文。');
