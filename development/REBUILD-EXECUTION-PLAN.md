@@ -545,3 +545,41 @@ Next: rerun the guarded Test release. The current Test manifest is already 0.3.3
 - PR **#125** remains Draft. The guarded Test release workflow was skipped on the rebuild branch. No new Test candidate, Stable pointer or Bootstrap byte was changed.
 
 **Only remaining release acceptance gate:** run the same remotely verified Test Core `0.3.384` / Test Loader `0.3.9` candidate in SillyTavern and TavernAI `2.4`, record startup/package loading/Organizer theme deletion without page reload/update recovery, then decide on PR promotion. Do not redo the completed Organizer audit or runtime package ports.
+
+
+## 28. Engine Diagnostics, Performance Sample v6, Loader update management and Core safety — 2026-12-07
+
+Current source candidate: Core **0.3.398**, branch head at this checkpoint `f5b2bffeab45ea33589a58c78473cf74e06f4fcb`, PR #125 remains Draft.
+
+### Implemented
+
+- Core 0.3.395 restores Engine Diagnostics as a separate opt-in service. Error capture is off by default; enabled mode keeps at most 30 sanitized in-memory records, supports clearing, copy/debugger fallback and a floating diagnostics entry. The report schema excludes chat content, prompts, character/world-book text, form values, raw storage and API credentials.
+- Performance Sample v6 is integrated into Core and the Runtime test scope. Core module init/dispose, events and package-scoped measure/wrapObserver/wrapCallback hooks are attributed to their owning module. Verified Blob source identity is registered only after package ID/version validation.
+- Diagnostic privacy was hardened for spaced API-key labels and sensitive chat/prompt markers. The Blob attribution test closes its updater cache in a finally block and is included in the Runtime scope.
+- Core 0.3.397 restores channel-aware Loader update management. Test Loader takes precedence and does not expose Stable Loader self-update or silent auto-install. Stable Loader auto-update/adopt/rollback and Loader self-update are routed through the independently owned fixed Bootstrap 1.0.6. Explicit remote checks, not startup banners, determine remote-check timestamps; explicit auto-update opt-out is preserved.
+- Core 0.3.398 adds pause/resume and emergency restore controls. Pause stops enabled feature packages while retaining Engine Hub; resume restarts enabled packages and reports partial failures; emergency restore requires confirmation and destroys Core-owned services/UI without destroying or replacing Loader or Bootstrap.
+
+### Focused parity coverage
+
+- Added `tests/runtime/core/core-safety.test.mjs`: pause/resume and emergency restore **2/2 PASS**.
+- Engine Hub test verifies the emergency-restore confirmation can be cancelled without action.
+- Engine Hub exclusive surface test verifies an active Organizer lease blocks Engine Hub takeover; opening Engine Hub suspends and inerts Navigation, Information Station, Quick Switch and Organizer; closing restores original hidden/ARIA/inert/style state.
+- The affected Core scope ran **29 test files**. Core safety **2/2** and Engine Hub panel **5/5** passed.
+
+### CI for Core 0.3.398 at `f5b2bffe`
+
+- Push incremental **47708001951 — PASS**.
+- PR incremental **47708006269 — PASS**.
+- Push full release regression **47708001962 — PASS**.
+- PR full release regression **47708006308 — PASS**.
+- Guarded Test release **47708001981 — SKIPPED**.
+- Release regression verified the latest published Test Core **0.3.385**, Test Loader **0.3.9**, Stable Core **0.3.369**, Stable Loader **0.3.9** and Permanent Bootstrap **1.0.6**. Core 0.3.398 remains source-only; no Test publication or Stable/Bootstrap change occurred.
+- An earlier Push incremental run on `153d6a3a` hit the pre-existing Session Floor protected-message deletion timing assertion. Exact job rerun attempt 2 passed; no Session Floor source or test was changed.
+
+### Remaining
+
+- Complete the final Engine Hub parity matrix for settings round-trip, route/overlay lifecycle, full teardown and host-specific capability behavior, reusing existing service tests rather than duplicating them.
+- After source parity and all CI gates pass, prepare one guarded Test candidate above 0.3.385 and run same-candidate real SillyTavern and TavernAI 2.4 acceptance.
+- PR #125 remains Draft. No real ST/TT acceptance is claimed.
+
+Next: continue the focused Engine Hub parity audit on the same branch. Do not modify Stable, do not publish Core 0.3.398 prematurely, and do not update or replace Bootstrap 1.0.6.

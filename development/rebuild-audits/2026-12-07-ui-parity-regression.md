@@ -181,3 +181,56 @@ Validation on Core 0.3.394:
 - No ST / TT 2.4 real-host acceptance is claimed.
 
 Next: restore Engine Diagnostics as a separate opt-in service, including privacy-filtered reports, bounded in-memory error capture, performance sampling, debugger/error controls, and safe Core pause/resume. Then restore Loader update management.
+
+
+## Update 2026-12-07 — Engine Diagnostics and Performance Sample v6
+
+Source candidate Core 0.3.395, later hardened through 0.3.396.
+
+- Restored `runtime/core/engine-diagnostics.js` as an independent Core service. Diagnostic mode defaults off; only explicit opt-in installs window error/unhandled-rejection listeners and the floating diagnostic button.
+- Keeps no more than 30 sanitized error records in page memory. Reports contain bounded Core/module health metadata, viewport/host metadata, diagnostic records and an explicit privacy inventory; they do not read chat text, prompts, character cards, world-book content, form values, raw local/session storage or credentials.
+- Added copy report, debugger textarea fallback, clear errors and floating report entry.
+- Integrated the existing Performance Sample v6 implementation into Core. Runtime init/dispose, Core event listeners and module-scoped instrumentation are attributed by package ID; verified Blob source identity is registered only after the package's ID and version match.
+- Added the sampler to the Runtime test scope and hardened redaction for spaced API-key labels and sensitive chat/prompt markers.
+- Diagnostics privacy tests and Performance Sample v6 Runtime tests passed. No Test release was triggered by this source work.
+
+## Update 2026-12-07 — Loader update management restoration
+
+Source candidate Core 0.3.397.
+
+- Added `runtime/core/update-management.js` as a Core-owned service; Engine Hub only renders status and calls the service.
+- Active Test Loader takes precedence. Test mode can explicitly check/install Test Core and use available rollback, but never offers Stable Loader self-update, Stable Loader installation or silent auto-install.
+- Stable mode exposes auto-update preference, Core check/install, adopt-current and rollback where supported. Stable Loader self-update is delegated to the independently owned Bootstrap API.
+- Bootstrap 1.0.6 remains fixed; Core never replaces, destroys or upgrades Bootstrap.
+- A Loader startup banner is not treated as a remote Core check. Remote check time is set only after an explicit successful check.
+- Explicitly disabled auto-update preference is preserved; opening/refreshing Engine Hub performs no network update check or installation.
+- Update-management service tests cover Test precedence and Stable actions. Engine Hub integration verifies Test-channel controls and action gating.
+
+## Update 2026-12-07 — Core pause/resume and emergency restore
+
+Source candidate Core 0.3.398 at `153d6a3a`.
+
+- Engine Hub exposes pause all enabled packages, resume and confirmed emergency restore.
+- Pause retains Engine Hub so the user can resume without reloading. Resume starts the same enabled packages and exposes partial failure state.
+- Emergency restore destroys the current Core-owned services, feature packages, UI root and host modifications; it does not destroy the independently owned Loader or mutate Bootstrap 1.0.6.
+- Added direct integration coverage for package init/dispose across pause/resume and emergency Core destruction. Added confirmation-cancel coverage.
+
+## Update 2026-12-07 — Engine Hub surface isolation regression
+
+Test commits `2d82bcf2` and `f5b2bffe`.
+
+- Verified an active Organizer exclusive lease prevents Engine Hub from taking over.
+- Verified Engine Hub's exclusive lease hides/inerts Navigation, Information Station, Quick Switch and Organizer and blocks their captured click actions.
+- Closing Engine Hub restores the surfaces' original hidden, ARIA, inert and inline-style values.
+- Core safety tests passed **2/2**; Engine Hub panel tests passed **5/5**; the affected Core scope ran **29 test files**.
+
+Validation on Core 0.3.398 at `f5b2bffe`:
+- Push incremental **47708001951 — PASS**.
+- PR incremental **47708006269 — PASS**.
+- Push release regression **47708001962 — PASS**.
+- PR release regression **47708006308 — PASS**.
+- Guarded Test release **47708001981 — SKIPPED**.
+- Release regression verified published Test Core **0.3.385**, Test Loader **0.3.9**, Stable Core **0.3.369**, Stable Loader **0.3.9** and Permanent Bootstrap **1.0.6**. Core 0.3.398 remains source-only; no Test/Stable/Bootstrap artifact was changed.
+- No same-candidate real ST or TT 2.4 acceptance is claimed.
+
+Remaining: finish the final Engine Hub parity matrix for settings round-trip, route/overlay lifecycle, complete teardown and host-specific capability behavior, then prepare one guarded Test candidate for same-candidate ST/TT acceptance.
