@@ -82,6 +82,12 @@ assert.throws(() => resolveTestVersionBaseline({
   currentFeedVersion: previousTestVersion,
   artifactVersions: [nextTestVersion],
 }), /cannot be older than existing immutable Test artifact/);
+assert.throws(() => resolveTestVersionBaseline({
+  candidateVersion: currentTestVersion,
+  currentFeedVersion: currentTestVersion,
+  previousFeedVersion: currentTestVersion,
+  artifactVersions: [previousTestVersion],
+}), /Previous published Test feed .* must be lower than candidate/);
 
 assert.equal(shouldResumeTestRelease({
   action: 'publish', version: currentTestVersion, manifest: { latest_version: currentTestVersion },
