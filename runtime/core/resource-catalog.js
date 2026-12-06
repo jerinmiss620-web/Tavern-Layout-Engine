@@ -467,22 +467,22 @@ export function createResourceCatalogService(options = {}) {
     const text = String(label || '').trim();
     if (!text) return '';
     const bracketPatterns = [
-      /^\\[([^\\]]{1,32})\\]\\s*/u,
-      /^【([^】]{1,32})】\\s*/u,
-      /^（([^）]{1,32})）\\s*/u,
-      /^\\(([^)]{1,32})\\)\\s*/u,
-      /^《([^》]{1,32})》\\s*/u,
-      /^「([^」]{1,32})」\\s*/u,
-      /^『([^』]{1,32})』\\s*/u,
+      /^\[([^\]]{1,32})\]\s*/u,
+      /^【([^】]{1,32})】\s*/u,
+      /^（([^）]{1,32}）\s*/u,
+      /^\(([^)]{1,32})\)\s*/u,
+      /^《([^》]{1,32})》\s*/u,
+      /^「([^」]{1,32})」\s*/u,
+      /^『([^』]{1,32})』\s*/u,
     ];
     for (const pattern of bracketPatterns) {
       const match = text.match(pattern);
       const prefix = match?.[1]?.trim();
       if (prefix) return prefix;
     }
-    const match = text.match(/^(.{2,28}?)(?=[\\s\\-‐‑‒–—_＿|｜:：/／·•])/u);
+    const match = text.match(/^(.{2,28}?)(?=[\s\-‐‑‒–—_＿|｜:：/／·•])/u);
     const prefix = match?.[1]?.trim() || '';
-    if (Array.from(prefix).length < 2 || /^\\d+$/u.test(prefix)) return '';
+    if (Array.from(prefix).length < 2 || /^\d+$/u.test(prefix)) return '';
     return prefix;
   }
 

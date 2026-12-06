@@ -106,7 +106,7 @@ const STYLE = `
   gap: 3px;
   min-width: 0;
 }
-#tle-v3-organizer-workspace .tle-v3-group-row > button:first-child {
+#tle-v3-organizer-workspace .tle-v3-group-row > button:first-of-type {
   justify-content: flex-start;
   min-width: 0;
   border-color: transparent;
@@ -326,7 +326,7 @@ const STYLE = `
   }
   #tle-v3-organizer-workspace .tle-v3-category-button { flex: 0 0 auto; width: auto; min-height: 34px; }
   #tle-v3-organizer-workspace .tle-v3-group-row { flex: 0 0 auto; display: flex; }
-  #tle-v3-organizer-workspace .tle-v3-group-row > button:first-child { min-width: 90px; }
+  #tle-v3-organizer-workspace .tle-v3-group-row > button:first-of-type { min-width: 90px; }
   #tle-v3-organizer-workspace .tle-v3-pane-title { min-height: 22px; }
   #tle-v3-organizer-workspace .tle-v3-resource-toolbar { gap: 5px; }
   #tle-v3-organizer-workspace .tle-v3-organizer-actions button { padding-inline: 8px; }
