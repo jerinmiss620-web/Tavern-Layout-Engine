@@ -225,7 +225,10 @@ test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature
     assert.ok(requested.some(url => url.includes('/loader/latest.json')));
     assert.ok(requested.some(url => url.includes('/latest.json') && !url.includes('/loader/latest.json') && !url.includes('/runtime/packages/latest.json')));
     assert.ok(requested.some(url => url.includes('/runtime/packages/latest.json')));
-    assert.ok(requested.some(url => url.includes('/runtime/packages/navigation/v1.0.0/TLE-navigation.js')));
+    const navigationPackage = packageRecords.find(item => item.id === 'navigation');
+    assert.ok(navigationPackage, 'Navigation package must be present in the generated Runtime feed');
+    assert.ok(requested.some(url => url.endsWith('/' + navigationPackage.source_path)),
+      'Bootstrap must request the Navigation artifact path declared by the generated Runtime feed');
   } finally {
     try { win.__TLE_REMOTE_BOOTSTRAP_V1__?.destroy?.(); } catch {}
     win.Node.prototype.appendChild = originalAppendChild;
