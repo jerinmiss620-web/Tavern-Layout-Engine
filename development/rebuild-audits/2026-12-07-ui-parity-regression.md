@@ -2,9 +2,9 @@
 
 ## Executive status
 
-Test Core **0.3.385** is the last remotely published Test candidate. Its release bytes and manifest were verified, but the active Engine Hub panel has substantial parity gaps.
+Test Core **0.3.385** is the last remotely published Test candidate. Its release bytes and manifest were verified, but it does not contain the later source fixes.
 
-Source candidate **Core 0.3.386** now restores the TLE brand mark and the legacy rail order. Targeted package builds, the full Core entry-cutover regression suite and the release regression suite passed. Core 0.3.386 has **not** been published to Test and has **not** passed real ST/TT host acceptance.
+Source candidate **Core 0.3.387** now restores the TLE brand mark, legacy rail order, legacy Engine Hub anchor and first set of chat controls. Targeted Core build, the full Core entry-cutover regression suite and the release regression suite passed. Core 0.3.387 has **not** been published to Test and has **not** passed real ST/TT host acceptance.
 
 Keep PR #125 draft. Do not promote Stable.
 
@@ -54,20 +54,20 @@ Legacy panel sections included:
 - Diagnostic mode, performance sampling, copyable diagnostics, debugger and error clearing.
 - Host environment status and author credit.
 
-Active v3 source: `runtime/core/engine-panel.js` still renders only Core/API/Loader summary, navigation mode, Runtime package status, refresh and package-update actions. It does not yet render the legacy settings/diagnostic sections above. Restoring the brand and rail order does not complete panel parity.
+Active v3 source at baseline 0.3.385 rendered only Core/API/Loader summary, navigation mode, Runtime package status, refresh and package-update actions. Source candidate 0.3.387 has restored the `#tle-control-panel` anchor and the first chat feature controls (Session Tools, Mask Hero, Chat Quick Actions, Scroll Bottom, Chat Fade and Chat Fade bottom padding), but the remaining navigation, Information Station, optional-package/fold, compatibility and diagnostic sections are still missing. This is a partial parity restoration, not completion.
 
 ### 4. Confirmed controls that no longer have an active UI hook
 
-- The active Engine Hub panel has no `id="tle-control-panel"` and no legacy `data-tle-setting` controls.
-- `runtime/features/session-shortcuts/index.js` only mounts its custom-shortcut settings block when it finds `#tle-control-panel [data-tle-setting="chat-tools-enabled"]`. That anchor no longer exists, so the settings UI is never attached.
-- Chat Fade and Scroll Bottom still listen for `[data-tle-setting="chat-fade-enabled"]`, `[data-tle-setting="chat-fade-bottom-padding"]` and `[data-tle-setting="scroll-bottom-enabled"]`. The active Engine Hub renders none of them; those controls cannot be changed from the TLE UI.
-- Session Mask exposes `setEnabled()` and uses it to control page visibility, but the active Engine Hub has no Mask Hero toggle and no active bridge calls that setter. With the default disabled state, its page cannot be enabled from the TLE UI.
-- Core Chat Tools currently sets `data-tle-chat-tools-enabled="true"` unconditionally and exposes no enable/disable control. The old Chat Tools master toggle is absent.
-- The old chat quick-actions container `[data-chat-quick-actions]` is not present in active `runtime/core/chat-tools.js`; its old toggle cannot restore the three header actions.
+- Baseline 0.3.385 Engine Hub had no `id="tle-control-panel"` and no legacy `data-tle-setting` controls. Source 0.3.387 restores the ID and the six chat feature controls.
+- `runtime/features/session-shortcuts/index.js` requires `#tle-control-panel [data-tle-setting="chat-tools-enabled"]` to mount its custom-shortcut settings block. That anchor and checkbox now exist in source 0.3.387; this restores the missing mount point.
+- Chat Fade and Scroll Bottom still listen for `[data-tle-setting="chat-fade-enabled"]`, `[data-tle-setting="chat-fade-bottom-padding"]` and `[data-tle-setting="scroll-bottom-enabled"]`. Those controls now exist in Engine Hub and the change events bubble to their owning modules.
+- Session Mask exposes `setEnabled()` and uses it to control page visibility. Source 0.3.387 adds a Core-private module API callback and wires the Mask Hero toggle to the active Session Mask API.
+- Core Chat Tools now has a master enable/disable API wired to the Engine Hub control.
+- The old chat quick-actions container and New / Close / Files buttons are restored in active `runtime/core/chat-tools.js`, with a working enable/disable control.
 - The old chat shortcut destination key `tle.chatShortcutDestination` has no active v3 reader. Session Shortcuts uses a different key for its per-device drawer targets; that is not the same setting.
 - The active Navigation module does not implement the old edge-swipe gesture or read the old `tle.sidebarInfo.navWidth` setting.
 - The active Information Station registers eight built-in providers directly, but does not read the old `tle.sidebarInfo.v1` per-provider visibility/quick-switch configuration.
-- The active v3 Engine Hub has no optional-fold settings, optional wallpaper/override package manager, host-compatibility controls, diagnostic mode or performance-sampling UI.
+- The active v3 Engine Hub still has no optional-fold settings, optional wallpaper/override package manager, host-compatibility controls, diagnostic mode or performance-sampling UI.
 
 ### 5. Behaviors that remain present
 
@@ -110,3 +110,32 @@ These are not being rewritten unless host evidence shows a regression:
 - Continue on `rebuild/tle-runtime-20261206` and PR #125. Do not create a replacement branch or discard prior commits.
 - New immutable package artifacts require new package versions; never overwrite a published package path.
 - Test publication is not proof of host acceptance.
+
+
+## Update 2026-12-07 — Core 0.3.387 source candidate
+
+Restored in source and verified by CI:
+- `#tle-control-panel` compatibility anchor.
+- Session Tools master toggle.
+- Mask Hero toggle wired through the Core-private module API callback.
+- Chat Quick Actions toggle and New / Close / Files native actions.
+- Scroll Bottom, Chat Fade and Chat Fade bottom-padding controls, using the existing owning-module change listeners.
+- Core module APIs are now available to Core-owned controls while their package is active, but are not exposed on the feature-package runtime object.
+
+CI:
+- Full Core entry-cutover regression: PASS.
+- Affected Core scope: 23 test files, PASS.
+- Core build: `core@0.3.387`, 404,150 bytes.
+- Chat Tools master/quick-action test: PASS.
+- Core module API lifecycle/privacy test: PASS.
+- Release regression: PASS.
+
+Still missing from Engine Hub parity:
+- PC hamburger, Organizer/global-search, edge-swipe and adjustable rail-width controls.
+- Chat shortcut destination.
+- Information Station per-provider visibility and quick-switch preferences.
+- Optional packages, optional folds and host-compatibility settings.
+- Diagnostic mode, performance sampling, copyable diagnostics, debugger/error clearing and host environment status.
+- Full automatic-update/Loader controls and emergency Core restore.
+
+Core 0.3.387 is a source candidate only. It has not been published to Test; real ST and TT 2.4 acceptance has not occurred.
