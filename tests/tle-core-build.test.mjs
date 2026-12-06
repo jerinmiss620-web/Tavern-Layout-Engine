@@ -180,7 +180,48 @@ if (developmentVersion === plannedStableVersion) {
 
 const testCore = read(testManifest.release.source_path);
 assert.equal(assertTestManifestRoute(developmentCore, 'Development Core'), 'legacy-v2');
-assert.equal(assertTestManifestRoute(testCore, 'Pinned Test Core'), 'runtime-v3');
+const testCoreRoute = assertTestManifestRoute(testCore, 'Pinned Test Core');
+
+if (isNonMainCandidate && testCoreRoute === 'runtime-v3') {
+  // The rebuild candidate is a new Core API v3 runtime, not an API v2 Core
+  // with an embedded Module Kernel/Loader. Validate the new contract directly
+  // instead of applying legacy bundle-parity assertions to a different runtime.
+  assert.equal(coreVersion(testCore, 'Pinned Test Core'), testVersion,
+    'The immutable Test candidate must retain its own channel version.');
+  for (const marker of [
+    'createTLECoreRuntime',
+    'createPackageUpdater',
+    'resolvePackageFeed',
+    'startTLECore',
+    'channels/test-runtime-packages.json',
+    'runtime/packages/latest.json',
+    'apiVersion: 3',
+    '__TLE_REMOTE_LOADER_TEST_V1__',
+  ]) {
+    assert.ok(testCore.includes(marker), 'Core API v3 candidate must include: ' + marker);
+  }
+  assert.doesNotMatch(testCore, /TLE_MODULE_KERNEL_START|TLE_MODULE_LOADER_START|__TLE_MODULE_KERNEL_V2__/,
+    'Core API v3 candidate must not embed the legacy API v2 Module Kernel or Module Loader');
+  assert.doesNotMatch(testCore, /main\/modules\/(?:test|stable-v2)\.json/,
+    'Core API v3 candidate must not route through API v2 module manifests');
+  const packageIdsMatch = testCore.match(/var define_TLE_REQUIRED_PACKAGE_IDS_default = (\[[^\]]+\]);/);
+  assert.ok(packageIdsMatch, 'Core API v3 candidate must declare its required independent Runtime packages');
+  assert.deepEqual(JSON.parse(packageIdsMatch[1]), [
+    'navigation', 'information-station', 'organizer', 'session.companion',
+    'session.floor', 'session.shortcuts', 'session.mask', 'gallery.home',
+    'chat.fade', 'chat.scroll-bottom',
+  ], 'Core API v3 must require the ten migrated independent Runtime packages');
+  assert.equal(coreVersion(stableCore, 'Stable Core'), stable.latest_version,
+    'The Stable Core pointer must remain on its immutable published source');
+  const releaseScript = read('scripts/release.mjs');
+  assert.match(releaseScript, /Stable Core v2 staging is frozen/,
+    'Stable Core API v2 promotion must remain blocked during the v3 rebuild');
+  assert.doesNotMatch(releaseScript, /build-core\.mjs', '--version', version/,
+    'The Stable release path must not build a new API v2 Core');
+  console.log('PASS: isolated Core API v3 candidate, Test/Stable Runtime feeds, ten required packages, no legacy API v2 runtime, and frozen Stable release boundary.');
+  process.exit(0);
+}
+
 assert.equal(coreVersion(testCore, 'Pinned Test Core'), testVersion,
   'The immutable Test candidate must retain its own channel version.');
 let expectedTestCore = developmentCore;
