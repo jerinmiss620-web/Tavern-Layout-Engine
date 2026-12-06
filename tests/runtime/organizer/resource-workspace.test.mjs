@@ -283,6 +283,11 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const skyRow = [...panel.querySelectorAll('.tle-v3-background-row')]
       .find(row => row.textContent.includes('sky.jpg'));
     assert.ok(skyRow);
+    const skyPreview = skyRow.querySelector('.tle-v3-resource-preview');
+    assert.ok(skyPreview, 'background rows must show a preview from the native verified path.');
+    assert.equal(skyPreview.src, 'https://tavern.test/backgrounds/sky.jpg');
+    assert.equal(activeBackground.querySelector('.tle-v3-resource-preview')?.src,
+      'https://tavern.test/backgrounds/active.jpg');
 
     panel.querySelector('[data-action="add-group"]').click();
     panel.querySelector('[data-role="group-name"]').value = '风景';

@@ -236,6 +236,15 @@ const STYLE = `
 #tle-v3-organizer-workspace .tle-v3-resource-row.has-avatar {
   grid-template-columns: 18px 38px minmax(0, 1fr) auto;
 }
+#tle-v3-organizer-workspace .tle-v3-resource-preview {
+  display: block; width: 58px; height: 42px; flex: 0 0 auto;
+  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 20%));
+  border-radius: 7px; object-fit: cover;
+  background: color-mix(in srgb, var(--SmartThemeBlurTintColor, currentColor) 14%, transparent);
+}
+#tle-v3-organizer-workspace .tle-v3-background-row {
+  grid-template-columns: 18px 58px minmax(0, 1fr) auto;
+}
 #tle-v3-organizer-workspace .tle-v3-resource-avatar {
   display: block;
   width: 38px;
@@ -817,6 +826,17 @@ export function createOrganizerResourceView(options = {}) {
       }
       copy.append(name, detail);
       row.append(checkbox);
+      if (category === 'backgrounds' && item.previewUrl) {
+        const preview = doc.createElement('img');
+        preview.className = 'tle-v3-resource-preview';
+        preview.alt = '';
+        preview.loading = 'lazy';
+        preview.decoding = 'async';
+        preview.referrerPolicy = 'no-referrer';
+        preview.src = String(item.previewUrl);
+        preview.addEventListener('error', () => preview.remove(), { once: true });
+        row.appendChild(preview);
+      }
       if (item.avatarUrl) {
         row.classList.add('has-avatar');
         const avatar = doc.createElement('img');

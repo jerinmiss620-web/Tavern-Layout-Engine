@@ -150,6 +150,39 @@ async function createService(dom, adapter) {
   return { core, get resources() { return resources; }, get catalog() { return catalog; } };
 }
 
+test('resource management exposes only same-origin verified native background preview URLs', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://st.test/', pretendToBeVisual: true,
+  });
+  const host = makeHost(dom);
+  const originalImport = host.adapter.importHostModule;
+  host.adapter = Object.freeze({
+    ...host.adapter,
+    async importHostModule(path) {
+      if (path === '/scripts/backgrounds.js') return {
+        background_settings: { name: 'global-bg.png' },
+        getBackgroundPath(name) {
+          if (name === 'unused-bg.png') return '/backgrounds/' + name;
+          if (name === 'chat-bg.png') return 'https://evil.example/' + name;
+          return 'javascript:alert(1)';
+        },
+      };
+      return originalImport(path);
+    },
+  });
+  const { core, resources } = await createService(dom, host.adapter);
+  try {
+    const entries = await resources.listBackgrounds();
+    assert.equal(entries.find(item => item.value === 'unused-bg.png').previewUrl,
+      'https://st.test/backgrounds/unused-bg.png');
+    assert.equal(entries.find(item => item.value === 'chat-bg.png').previewUrl, '');
+    assert.equal(entries.find(item => item.value === 'global-bg.png').previewUrl, '');
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
 test('resource management lists backgrounds and deletes only fresh, inactive entries without reload', async () => {
   const dom = new JSDOM('<!doctype html><html><head></head><body><div id="bg_menu_content"></div></body></html>', {
     url: 'https://st.test/', pretendToBeVisual: true,

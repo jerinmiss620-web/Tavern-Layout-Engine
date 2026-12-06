@@ -128,9 +128,21 @@ export function createResourceManagementService(options = {}) {
         try { chatActive = activeChatBackgroundUrl === 'url("' + native.getBackgroundPath(filename) + '")'; } catch {}
       }
       const active = globalActive || chatActive;
+      let previewUrl = '';
+      try {
+        const nativePath = String(native.getBackgroundPath(filename) || '').trim();
+        if (nativePath) {
+          const resolved = new URL(nativePath, hostWindow.location.href);
+          if (resolved.origin === hostWindow.location.origin &&
+              (resolved.protocol === 'http:' || resolved.protocol === 'https:')) {
+            previewUrl = resolved.href;
+          }
+        }
+      } catch {}
       return Object.freeze({
         key: JSON.stringify(['background', filename]),
         value: filename, label: filename,
+        previewUrl,
         detail: isAnimated ? '动画背景' : '背景图片',
         search: filename + (isAnimated ? ' 动画' : ''),
         active, disabled: active,
