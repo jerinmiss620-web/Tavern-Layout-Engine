@@ -79,10 +79,17 @@ jobs:
         run: node tests/tle-test-feed-compat.test.mjs
       - name: Verify durable checkpoint replacement and resume
         run: node tests/tle-work-checkpoint.test.mjs
-      - name: Verify resume from a clean GitHub checkout
+      - name: Verify resume from a clean GitHub branch clone
+        env:
+          BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
+          REPOSITORY: ${{ github.repository }}
         run: |
-          git fetch --no-tags origin main
-          npm run checkpoint -- resume
+          set -euo pipefail
+          test -n "$BRANCH_NAME"
+          test "$BRANCH_NAME" != "main"
+          git clone --no-tags --single-branch --branch "$BRANCH_NAME" "https://github.com/$REPOSITORY.git" "$RUNNER_TEMP/tle-resume-clone"
+          git -C "$RUNNER_TEMP/tle-resume-clone" fetch --no-tags origin +refs/heads/main:refs/remotes/origin/main
+          node "$RUNNER_TEMP/tle-resume-clone/scripts/work-checkpoint.mjs" resume
       - name: Verify immutable legacy Module Loader manifest pins
         run: node tests/tle-module-manifest.test.mjs
       - name: Verify the actual Core API v3 classic-script artifact
