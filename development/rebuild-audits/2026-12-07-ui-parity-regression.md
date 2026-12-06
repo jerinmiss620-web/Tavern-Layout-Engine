@@ -4,7 +4,7 @@
 
 - Last remotely published Test Core: 0.3.385. Stable remains 0.3.369.
 - Navigation controls and edge-swipe source were added in Core 0.3.388 / Navigation 1.0.4. The first run exposed a missing `syncEdgeSwipe`; commit `b522b145` added the initializer and the incremental and full release regressions passed (47686225057 / 47686225086).
-- Current source candidate Core 0.3.389 / Navigation 1.0.5 / Organizer 1.0.3 restores the dedicated return-to-chat control and destination setting. CI is pending.
+- Current source candidate Core 0.3.391 / Navigation 1.0.5 / Information Station 1.0.3 / Organizer 1.0.3 restores the Information Station provider preferences and Engine Hub Native Fold controls. Four CI workflows passed for commit c1798158; no Test publication or ST/TT acceptance is claimed.
 - Bootstrap 1.0.6 remains immutable. PR #125 remains Draft. No Test publication or ST/TT acceptance is claimed.
 
 ## Restored so far
@@ -16,10 +16,11 @@
 5. Dedicated return-to-chat button, visible when a TLE surface, native drawer or modal overlay is active.
 6. Return destination setting: current chat preserves the conversation; welcome mode invokes Tavern-native `/closechat` using the captured chat key.
 7. Engine Hub exposes the destination selector; Organizer and Navigation expose narrow close APIs to the Core-owned return control.
+8. Engine Hub restores Fold Hero master control and five independent native-section fold options, preserving the legacy `tle.optionalFolds.v2` preferences.
 
 ## Remaining Engine Hub parity gaps
 
-- Optional wallpaper/override package controls and native-section fold controls remain absent.
+- Optional Theme Wallpaper and Freesia Override package controls remain absent.
 - Host compatibility settings remain absent.
 - Diagnostics/performance sampling, copyable diagnostics, debugger/error clearing, host environment status and emergency Core restore remain absent.
 - Loader automatic-update/adopt/update controls remain absent.
@@ -74,3 +75,30 @@ CI and release:
 - Stable Core `0.3.369`, Stable Loader `0.3.9`, Stable pointers and Bootstrap `1.0.6` unchanged.
 - ST and TT 2.4 host acceptance not performed.
 Next: run targeted Information Station / Engine Panel tests, package builds, Navigation / Organizer / Chat Tools integration and full Core/release regression. Do not publish until all pass.
+
+
+## Update 2026-12-07 — Native Fold restoration
+
+Source commit: `c1798158d582d9a54f4cfbca45fdebeee775ad2a` · Core candidate `0.3.391`.
+
+Restored the Engine Hub Fold Hero section and its native-section fold behavior:
+- Preserved the existing `tle.optionalFolds.v2` storage key and all five independent option keys.
+- Added a Core-owned `native-folds.js` service; the Engine Panel only owns controls and status presentation.
+- Restored four user-settings folds: Interface Behavior, Character Handling, Miscellaneous, and Chat/Message Handling.
+- Restored the Preset Model/Request Options fold using an allowlist of known parameter controls; Continue Postfix and unrelated prompt/name regions are excluded.
+- Preset fold uses in-place attributes and does not rewrite native parameter values, native source visibility, or host control events.
+- Added a bounded observer for late-mounted preset controls, click/keyboard expansion, and deterministic teardown that restores wrapped DOM and removes observer/listener/style state.
+
+Validation:
+- Native Fold tests: 3/3 PASS.
+- Engine Hub controls and independent-option regression: PASS.
+- Full Runtime scope sweep: all 14 scopes PASS.
+- Push incremental run 47695868117: PASS.
+- PR incremental run 47695872040: PASS.
+- Push full release regression run 47695868060: PASS.
+- PR full release regression run 47695871978: PASS.
+- Guarded Test release run 47695868078: SKIPPED; Test 0.3.385 remains the latest published Test Core.
+- Stable Core 0.3.369, Stable Loader 0.3.9, Stable pointers and Permanent Bootstrap 1.0.6 remain unchanged.
+- No ST / TT 2.4 real-host acceptance is claimed.
+
+Next: restore the optional Theme Wallpaper and Freesia Override script controls, then Host Compatibility settings. Keep diagnostics/performance and Loader update management as separate follow-up scopes.
