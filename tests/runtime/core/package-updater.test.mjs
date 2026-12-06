@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHash, webcrypto } from 'node:crypto';
 import { JSDOM } from 'jsdom';
 import { IDBFactory } from 'fake-indexeddb';
-import { createTLECoreRuntime } from '../../../runtime/core/index.js';
+import { createCoreRuntime, createTLECoreRuntime } from '../../../runtime/core/index.js';
 import { createPackageUpdater } from '../../../runtime/core/package-updater.js';
 
 const COMMIT = 'c'.repeat(40);
