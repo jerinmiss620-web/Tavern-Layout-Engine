@@ -19,10 +19,14 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.382",
+    "test_core_candidate": "0.3.383",
     "organizer_pr": 120,
-    "test_release_workflow_run": 47583154974,
-    "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1"
+    "test_release_workflow_run": null,
+    "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+    "test_runtime_package_feed_version": "0.3.382",
+    "test_loader_candidate": "0.3.9",
+    "latest_release_regression_run": 47632871482,
+    "skipped_test_release_workflow_run": 47632871494
   },
   "completed": [
     "Created isolated rebuild branch from exact current main commit; main and published releases were not modified.",
@@ -166,7 +170,10 @@
     "Parameterized the guarded Test release workflow instead of hardcoding v0.3.382. It accepts explicit candidate version and release-notes path, validates the version format, and supports safe resume.",
     "Added Test Core v0.3.383 release notes documenting the API v3 cutover, ten independent Runtime packages, Organizer parity and the immutable Bootstrap/Stable release boundary.",
     "Corrected the guarded release workflow's semantic-version validation regex.",
-    "The full-source release regression workflow 47632697926 passed after the guarded release workflow changes."
+    "The full-source release regression workflow 47632697926 passed after the guarded release workflow changes.",
+    "Reconciled the release checkpoint against the actual branch HEAD 85a732a6d9f2f723710706e57276fe52f1d97359: Test Core candidate is 0.3.383, while the currently published Test Core and Runtime package feed remain 0.3.382; no v0.3.383 artifact directory exists.",
+    "Verified latest push CI: release regression run 47632871482 passed; guarded Test release run 47632871494 was skipped because the checkpoint commit did not include the [release-test] trigger marker. Confirmed the guarded workflow is active and its default publish inputs target 0.3.383.",
+    "Rechecked release boundaries: Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged; Bootstrap JS and installer Git blobs match main exactly."
   ],
   "pending": [
     "Start the guarded Test-only publication for Core 0.3.383 and ten Runtime package artifacts; this creates immutable artifact/manifest commits and updates the compatibility feed only.",
