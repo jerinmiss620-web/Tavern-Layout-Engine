@@ -21,11 +21,42 @@ function makeHarness() {
   });
   let snapshot = null;
   const listeners = new Map();
+  let recentRecords = [];
+  const context = {
+    accountStorage: { getItem() { return null; } },
+    characters: [{ avatar: 'alice.png', name: 'Alice' }],
+    groups: [],
+    characterId: 0,
+    groupId: null,
+    chatId: 'current-chat',
+    getCurrentChatId() { return this.chatId; },
+    getRequestHeaders() { return {}; },
+  };
   const adapter = {
     hostWindow: dom.window,
     hostDocument: dom.window.document,
     getChatSnapshot: () => snapshot,
     getCurrentRole: () => null,
+    getContext: () => context,
+    getRequestHeaders: () => ({}),
+    getThumbnailUrl: () => '',
+    fetch: async () => ({ ok: true, status: 200, json: async () => recentRecords }),
+    importHostModule: async path => {
+      if (path === '/script.js') return {
+        isGenerating: () => false,
+        async selectCharacterById(id) { context.characterId = id; },
+        setActiveCharacter() {},
+        setActiveGroup() {},
+        saveSettingsDebounced() {},
+        getCurrentChatId: () => context.chatId,
+        async openCharacterChat(fileName) { context.chatId = fileName; },
+      };
+      if (path === '/scripts/group-chats.js') return {
+        async openGroupById(id) { context.groupId = id; },
+        async openGroupChat(id, fileName) { context.chatId = fileName; },
+      };
+      throw new Error('Unexpected host module: ' + path);
+    },
     isGenerating: () => false,
     executeSlashCommand: async command => command,
     subscribe(eventKey, handler) {
@@ -70,9 +101,11 @@ function makeHarness() {
     mountTarget: dom.window.document.body,
     sessionPages: pages.core,
     chatContextService,
+    hostAdapter: adapter,
   });
   return {
-    dom, pages, ui, listeners, emit,
+    dom, pages, ui, listeners, emit, adapter, context,
+    setRecentRecords(records) { recentRecords = records; },
     get counts() {
       return {
         floorActivations, floorDeactivations,
@@ -101,6 +134,7 @@ test('Core owns Session Hero button, panel, page navigation and shortcut interce
     assert.equal(button.hidden, true, 'the button remains hidden until a chat context exists');
     assert.equal(panel.hidden, true);
     assert.equal(document.querySelector('.tle-chat-tools-tabs button[data-chat-tools-tab="session.floor"]') !== null, true);
+    assert.equal(document.querySelector('.tle-chat-tools-tabs button[data-chat-tools-tab="recent"]') !== null, true);
 
     harness.setSnapshot({ chatKey: 'character:0:chat-a', chat: [], lastMessageId: -1 });
     harness.emit('CHAT_CHANGED');
@@ -134,9 +168,51 @@ test('Core owns Session Hero button, panel, page navigation and shortcut interce
 
     harness.pages.core.setVisible('session.floor', false);
     harness.pages.core.setVisible('session.companion', false);
+    harness.pages.core.setVisible('recent', false);
     assert.equal(await waitFor(() => button.hidden === true), true,
       'the Core button hides when there is no visible Session Page');
     assert.equal(ui.getStatus().visible, false);
+  } finally {
+    harness.destroy();
+  }
+});
+
+test('Core Chat Tools restores Recent Chats with search, refresh and native character switching', async () => {
+  const harness = makeHarness();
+  try {
+    const { ui, dom, context } = harness;
+    harness.setSnapshot({ chatKey: 'character:0:current-chat', chat: [], lastMessageId: -1 });
+    harness.setRecentRecords([{
+      file_name: 'alice-chat.jsonl',
+      file_id: 'alice-chat',
+      avatar: 'alice.png',
+      last_mes: Date.now(),
+      mes: 'A recent message preview',
+      chat_items: 12,
+      file_size: '2 KB',
+    }]);
+    harness.emit('CHAT_CHANGED');
+    await waitFor(() => dom.window.document.getElementById('tle-chat-tools-toggle').hidden === false);
+    ui.open();
+    const panel = dom.window.document.getElementById('tle-chat-tools-panel');
+    panel.querySelector('[data-chat-tools-tab="recent"]').click();
+    assert.equal(await waitFor(() => panel.querySelector('[data-tle-recent-chat-item]') !== null), true);
+    const row = panel.querySelector('[data-tle-recent-chat-item]');
+    assert.match(row.textContent, /Alice/);
+    assert.match(row.textContent, /A recent message preview/);
+    assert.equal(panel.querySelector('[data-tle-recent-count]').textContent, '1 条');
+
+    const search = panel.querySelector('[data-tle-recent-search]');
+    search.value = 'not found';
+    search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    assert.equal(row.hidden, true);
+    search.value = 'Alice';
+    search.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
+    assert.equal(row.hidden, false);
+
+    row.click();
+    assert.equal(await waitFor(() => panel.hidden === true), true);
+    assert.equal(context.chatId, 'alice-chat');
   } finally {
     harness.destroy();
   }
