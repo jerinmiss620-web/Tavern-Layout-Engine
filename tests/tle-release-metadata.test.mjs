@@ -49,7 +49,9 @@ function checkRelease(channel, version, sourceDir, installerPath) {
   assert.equal(installer.enabled, false, channel + ': importer should be disabled by default');
   assert.ok(installer.id && installer.name, channel + ': missing installer metadata');
   assert.equal(installer.content, source, channel + ': source mismatch');
-  assert.ok(source.includes("version: '" + version + "'"), channel + ': version mismatch');
+  const hasLegacyVersion = source.includes("version: '" + version + "'");
+  const hasRuntimeV3Version = source.includes('var version = "' + version + '"');
+  assert.ok(hasLegacyVersion || hasRuntimeV3Version, channel + ': version mismatch');
   checkInfo(installer.info, channel + ' v' + version);
   assert.ok(existsSync(fileUrl(dir + 'CHANGELOG.md')), channel + ': no changelog');
   assert.match(read(dir + 'CHANGELOG.md'), new RegExp('v' + version.replaceAll('.', '\\.') + '\\b'), channel + ': wrong changelog version');
@@ -69,9 +71,9 @@ checkRelease('test', test.latest_version, 'test-releases/v' + test.latest_versio
 
 const testLoaderRelease = test.loader_release;
 assert.ok(testLoaderRelease, 'Test channel must pin a Test Loader release.');
-assert.equal(testLoaderRelease.version, '0.3.8', 'Only the current Test Loader release is supported.');
-assert.equal(testLoaderRelease.source_path, 'loader/TLE-Remote-Loader-Test-0.3.8.js');
-assert.equal(testLoaderRelease.installer_path, 'loader/TLE-Remote-Loader-Test-0.3.8.json');
+assert.equal(testLoaderRelease.version, '0.3.9', 'Only the current Test Loader release is supported.');
+assert.equal(testLoaderRelease.source_path, 'loader/TLE-Remote-Loader-Test-0.3.9.js');
+assert.equal(testLoaderRelease.installer_path, 'loader/TLE-Remote-Loader-Test-0.3.9.json');
 checkPinnedUrl(testLoaderRelease.source_url, testLoaderRelease.source_commit, testLoaderRelease.source_path, 'Test Loader');
 const testLoaderSource = read(testLoaderRelease.source_path);
 const testLoaderInstaller = json(testLoaderRelease.installer_path);
@@ -81,8 +83,8 @@ assert.equal(testLoaderInstaller.type, 'script');
 assert.equal(testLoaderInstaller.enabled, false);
 assert.equal(testLoaderInstaller.content, testLoaderSource);
 assert.equal(testLoaderInstaller.id, 'a6bbd9ef-0c65-4f43-9c9b-f8f2a0d1c7e4');
-checkInfo(testLoaderInstaller.info, 'Test Loader 0.3.8');
-assert.ok(testLoaderSource.includes("const LOADER_VERSION = '0.3.8';"));
+checkInfo(testLoaderInstaller.info, 'Test Loader 0.3.9');
+assert.ok(testLoaderSource.includes("const LOADER_VERSION = '0.3.9';"));
 assert.match(testLoaderSource, /const CHANNEL = 'test';/);
 assert.ok(testLoaderSource.includes('/integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json'));
 
