@@ -14,6 +14,9 @@ const workflow = read('.github/workflows/sync-test-feed-compat.yml');
 const readme = read('loader/README.md');
 const releaseGuide = read('RELEASING.md');
 const manifest = JSON.parse(read('channels/test.json'));
+const runtimeCatalog = JSON.parse(read('runtime/packages.json'));
+const navigationPackage = runtimeCatalog.packages.find(item => item.id === 'navigation');
+assert.ok(navigationPackage, 'The current Runtime catalog must declare Navigation');
 const branch = 'integration/phase-3.6.3-scroll-bottom-20261130';
 
 assert.match(loader, /const MANIFEST_URL = 'https:\/\/raw\.githubusercontent\.com\/jerinmiss620-web\/Tavern-Layout-Engine\/integration\/phase-3\.6\.3-scroll-bottom-20261130\/channels\/test\.json';/,
@@ -120,9 +123,10 @@ integrationScenario('0.3.373', '0.3.372', '0.3.373');
 
 
 
+// Runtime package fixtures follow the current catalog; Loader 0.3.8 URL checks above remain a deliberate legacy-compatibility test.
 assert.equal(RUNTIME_PACKAGE_FEED_PATH, 'channels/test-runtime-packages.json');
 const makeRuntimePackageManifest = (version, sha = 'a'.repeat(64), commitChar = 'a') => {
-  const sourcePath = 'runtime/packages/navigation/v1.0.0/navigation.js';
+  const sourcePath = 'runtime/packages/navigation/v' + navigationPackage.version + '/navigation.js';
   const sourceCommit = commitChar.repeat(40);
   return {
     schema_version: 1,
@@ -133,19 +137,19 @@ const makeRuntimePackageManifest = (version, sha = 'a'.repeat(64), commitChar = 
     packages: [{
       id: 'navigation',
       name: '侧边导航',
-      version: '1.0.0',
-      api_version: 3,
-      settings_schema_version: 1,
-      enabled_by_default: true,
-      permissions: [],
-      global_name: 'TLEPackages.navigation',
+      version: navigationPackage.version,
+      api_version: navigationPackage.api_version,
+      settings_schema_version: navigationPackage.settings_schema_version,
+      enabled_by_default: navigationPackage.enabled_by_default,
+      permissions: navigationPackage.permissions,
+      global_name: navigationPackage.globalName,
       source_path: sourcePath,
       source_commit: sourceCommit,
       source_url: 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' +
         sourceCommit + '/' + sourcePath,
       sha256: sha,
       size_bytes: 123,
-      order: 10,
+      order: navigationPackage.order,
     }],
   };
 };
