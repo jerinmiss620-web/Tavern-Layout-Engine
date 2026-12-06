@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T15:47:40.976Z",
+  "updated_at": "2026-12-06T16:23:04.381Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.384",
   "task": "Test Core v0.3.384 release",
@@ -9,7 +9,7 @@
   "recorded_at_commit": "b92e27aad1461472dce815d623ff1d9e134391b4",
   "phase": "remote-verified",
   "status": "complete",
-  "pr": null,
+  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
   "ci": "GitHub Actions run 47668959946",
   "completed": [
     "Candidate source and immutable artifact commit verified",
@@ -20,10 +20,19 @@
     "Remote Loader verification passed"
   ],
   "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "next_step": "Keep PR #125 in Draft. Verify this exact Test Core 0.3.384 / Test Loader 0.3.9 candidate in ST and TT 2.4; do not merge or promote Stable until both hosts pass.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
     "Permanent Bootstrap 1.0.6 unchanged"
-  ]
+  ],
+  "previous_test_version": "0.3.383",
+  "test_candidate_version": "0.3.384",
+  "test_feed_version": "0.3.384",
+  "runtime_feed_version": "0.3.384",
+  "test_loader_version": "0.3.9",
+  "stable_core_version": "0.3.369",
+  "stable_loader_version": "0.3.9",
+  "bootstrap_version": "1.0.6",
+  "acceptance_status": "pending-sillytavern-and-tavernai-2.4-host-acceptance"
 }

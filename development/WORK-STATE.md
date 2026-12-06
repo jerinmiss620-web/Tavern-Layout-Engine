@@ -1,17 +1,20 @@
 # Durable development checkpoints · 2026-12-06
 
-## Current checkpoint · Organizer remediation active alongside Core v3 cutover
+## Current checkpoint · Test Core v0.3.384 remote-verified; ST/TT acceptance pending
 
-- Active task: Organizer resource workspace remediation; it is an explicit parallel workstream, not gated on completing every Runtime rebuild phase.
+- Active task: Core API v3 runtime rebuild and Test Core v0.3.384 host acceptance. The release pipeline is complete; the overall rebuild is not.
 - Active branch: `rebuild/tle-runtime-20261206`; main ancestry: `6aa932fb734e074b5b45e7648f2c19315a38a7e1`.
-- Latest remediation commits: search-selection fix and UI regression coverage, followed by multi-chat selection coverage and the test-harness rerender correction; latest test commit `08ea83bff4afb1d9d886c44fccbbc6f00a4a2080`.
-- Fixed behavior: batch deletion now acts on all selected resources even when search filtering hides a selected row.
-- Added UI regression: select and delete two character chat files while preserving the current chat.
-- Organizer focused CI run [47584359117](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47584359117) passed: 7 test files, 22 tests, and isolated `organizer@1.0.0` build (202,347 bytes).
-- Full regression and clean-main baseline passed in run [47584359110](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47584359110).
-- Known gaps: v3 workspace currently exposes UI themes/backgrounds/chat files only; legacy categories still need parity work. Background entries are text-only without thumbnails. Real ST/TT acceptance remains blocked because Test Core 0.3.382 still starts API v2 and does not load the v3 packages.
-- Next step: complete the source-backed legacy-to-v3 Organizer category parity matrix, then implement missing categories as isolated package units with focused tests.
-- Guardrails: Bootstrap 1.0.6 and Stable pointers remain untouched; do not duplicate new Organizer features in API v2; do not run production migrations or promote Stable without explicit approval and verified acceptance.
+- Previous published Test baseline: **0.3.383**. Current Test Core and Test Runtime package feed: **0.3.384**. The candidate is Core API v3 and contains ten independently pinned Runtime packages.
+- Test Loader **0.3.9** and its installer passed remote verification. Navigation **1.0.1**, Information Station **1.0.1**, and Organizer **1.0.1** are pinned in the Test Runtime feed.
+- Test release workflow [47668959946](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47668959946) succeeded. The immutable Core artifact is pinned to `2429b55690afaa468ff22644ed5cae26e29e69cd`, SHA-256 `074d52c49d04100d40044e0d8682f13cfdc9b0b3d171e4234b23308bdb37d925`, UTF-8 size 392,463 bytes. Compatibility Core and Runtime feeds are both remotely verified at 0.3.384.
+- Stable Core **0.3.369**, Stable Loader **0.3.9**, and Permanent Bootstrap **1.0.6** remain unchanged. Bootstrap JS blob `29dc8fe6205153ff808fc18757427c1cf538fd92`; installer blob `4312934ca1bf3c09d281cd50a35162388816d39d`.
+- Version checks now use an explicit prior-Test baseline. Candidate self-comparison is rejected; newer feeds or immutable artifacts also reject an older candidate. The release runner passes the previous published Test version into its candidate suite.
+- Core and Navigation fixtures now derive versions from the Runtime catalog. Resume tests derive current/next versions from the Test manifest. The Test Loader 0.3.8 URL check remains intentionally as a legacy-installed-loader compatibility test.
+- Runtime Loader scope [47671443099](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47671443099) and Core scope [47671512244](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47671512244) passed. Incremental checks [47671542236](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47671542236) and release regression [47671542252](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47671542252) passed. PR checks [47671546697](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47671546697) and [47671546694](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47671546694) passed.
+- PR [#125](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125) remains Draft. No merge or Stable promotion has occurred.
+- Remaining gates: same-candidate ST acceptance, same-candidate TT 2.4 acceptance, a real clean-local-clone resume demonstration, package-only efficiency proof, and the remaining source-backed Organizer parity audit.
+
+**Next:** test the exact Test Core 0.3.384 / Test Loader 0.3.9 candidate in ST and TT 2.4 and record observed startup, package loading, Organizer isolation and theme deletion. Keep PR #125 Draft until both hosts pass; do not move Stable pointers or modify Bootstrap 1.0.6.
 
 
 ## Previous checkpoint · Test Core v0.3.382 remote-verified; awaiting ST/TT acceptance
