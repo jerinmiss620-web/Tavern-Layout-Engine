@@ -228,8 +228,12 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
 
     panel.querySelector('[data-category="worldInfo"]').click();
     const worldToolbar = panel.querySelector('[data-role="world-info-toolbar"]');
-    for (let i = 0; i < 20 && worldToolbar.hidden; i++) await new Promise(resolve => win.setTimeout(resolve, 0));
+    for (let i = 0; i < 30 && (worldToolbar.hidden ||
+      ![...panel.querySelectorAll('.tle-v3-resource-name')].some(node => node.textContent === 'Book A')); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
     assert.equal(worldToolbar.hidden, false);
+    assert.equal([...panel.querySelectorAll('.tle-v3-resource-name')].some(node => node.textContent === 'Book A'), true);
     panel.querySelector('[data-action="world-filter"][data-filter="unbound"]').click();
     assert.equal([...panel.querySelectorAll('.tle-v3-resource-name')].some(node => node.textContent === 'Book C'), false,
       'unknown bindings must not be misclassified while shallow cards remain.');
