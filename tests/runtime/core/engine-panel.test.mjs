@@ -40,7 +40,15 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   let updateCalls = 0;
   let chatToolsEnabled = true, quickActionsEnabled = true;
   let maskEnabled = false, fadeEnabled = false, fadePaddingEnabled = true, scrollEnabled = true;
+  let pcHamburgerEnabled = false, globalSearchEnabled = true, edgeSwipeEnabled = false, railWidth = 220;
   const moduleApis = {
+    navigation: {
+      setPcHamburgerEnabled(value) { pcHamburgerEnabled = value; },
+      setGlobalSearchEnabled(value) { globalSearchEnabled = value; },
+      setEdgeSwipeEnabled(value) { edgeSwipeEnabled = value; },
+      setRailWidth(value) { railWidth = value; return value; },
+      getStatus: () => ({ pcHamburgerEnabled, globalSearchEnabled, edgeSwipeEnabled, railWidth }),
+    },
     'session.mask': { setEnabled(value) { maskEnabled = value; }, getStatus: () => ({ enabled: maskEnabled }) },
     'chat.fade': {
       setEnabled(value) { fadeEnabled = value; },
@@ -84,10 +92,28 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(item.icon, 'tle-engine-mark');
   assert.equal(engine.element.hidden, true);
   assert.equal(engine.element.id, 'tle-control-panel');
-  for (const key of ['chat-tools-enabled', 'mask-hero-enabled', 'chat-quick-actions-enabled',
+  for (const key of ['pc-hamburger', 'global-search', 'nav-edge-swipe', 'nav-width',
+    'chat-tools-enabled', 'mask-hero-enabled', 'chat-quick-actions-enabled',
     'scroll-bottom-enabled', 'chat-fade-enabled', 'chat-fade-bottom-padding']) {
     assert.ok(engine.element.querySelector('[data-tle-setting="' + key + '"]'), 'legacy control restored: ' + key);
   }
+  const pcHamburgerToggle = engine.element.querySelector('[data-tle-setting="pc-hamburger"]');
+  pcHamburgerToggle.checked = true;
+  pcHamburgerToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(pcHamburgerEnabled, true);
+  const globalSearchToggle = engine.element.querySelector('[data-tle-setting="global-search"]');
+  globalSearchToggle.checked = false;
+  globalSearchToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(globalSearchEnabled, false);
+  const edgeSwipeToggle = engine.element.querySelector('[data-tle-setting="nav-edge-swipe"]');
+  edgeSwipeToggle.checked = true;
+  edgeSwipeToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(edgeSwipeEnabled, true);
+  const navWidth = engine.element.querySelector('[data-tle-setting="nav-width"]');
+  navWidth.value = '300';
+  navWidth.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.equal(railWidth, 300);
+  assert.equal(engine.element.querySelector('output').textContent, '300px');
   const chatToolsToggle = engine.element.querySelector('[data-tle-setting="chat-tools-enabled"]');
   chatToolsToggle.checked = false;
   chatToolsToggle.dispatchEvent(new window.Event('change', { bubbles: true }));

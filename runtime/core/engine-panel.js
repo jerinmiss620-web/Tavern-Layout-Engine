@@ -66,6 +66,9 @@ const STYLE = `
 .tle-v3-engine-panel-setting { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: .84rem; }
 .tle-v3-engine-panel-setting input { flex: 0 0 auto; margin: 0; accent-color: var(--SmartThemeQuoteColor, currentColor); }
 .tle-v3-engine-panel-setting span { min-width: 0; overflow-wrap: anywhere; }
+.tle-v3-engine-panel-range { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.tle-v3-engine-panel-range input { flex: 1 1 auto; min-width: 0; }
+.tle-v3-engine-panel-range output { flex: 0 0 48px; text-align: right; font-variant-numeric: tabular-nums; font-size: .82rem; }
 .tle-v3-engine-panel-hint { margin: 0; font-size: .76rem; opacity: .68; }
 @media (max-width: 560px) { .tle-v3-engine-panel-settings { grid-template-columns: 1fr; } }
 @media (max-width: 560px) {
@@ -155,6 +158,33 @@ export function createEnginePanelUI(options = {}) {
   navigationMode.id = 'tle-v3-engine-navigation-mode';
   navigationField.append(navigationLabel, navigationMode);
   navigationSection.appendChild(navigationField);
+  function makeNavigationSetting(key, labelText) {
+    const label = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
+    const input = hostDocument.createElement('input');
+    input.type = 'checkbox';
+    input.dataset.tleSetting = key;
+    label.append(input, makeNode(hostDocument, 'span', '', labelText));
+    return { label, input };
+  }
+  const navigationSettings = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-settings');
+  const pcHamburgerSetting = makeNavigationSetting('pc-hamburger', 'PC 显示折叠按钮');
+  const globalSearchSetting = makeNavigationSetting('global-search', '启用整理侠导航入口');
+  const edgeSwipeSetting = makeNavigationSetting('nav-edge-swipe', '启用侧边缘滑动');
+  for (const item of [pcHamburgerSetting, globalSearchSetting, edgeSwipeSetting]) navigationSettings.appendChild(item.label);
+  navigationSection.appendChild(navigationSettings);
+  const navWidthField = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-field');
+  const navWidthLabel = makeNode(hostDocument, 'label', '', '文字模式导航宽度');
+  const navWidthInput = hostDocument.createElement('input');
+  navWidthInput.type = 'range';
+  navWidthInput.min = '160';
+  navWidthInput.max = '420';
+  navWidthInput.step = '1';
+  navWidthInput.dataset.tleSetting = 'nav-width';
+  const navWidthOutput = hostDocument.createElement('output');
+  navWidthOutput.textContent = '220px';
+  navWidthField.append(navWidthLabel, makeNode(hostDocument, 'div', 'tle-v3-engine-panel-range'));
+  navWidthField.lastElementChild.append(navWidthInput, navWidthOutput);
+  navigationSection.appendChild(navWidthField);
 
   const chatSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
   chatSection.appendChild(makeNode(hostDocument, 'h3', '', '聊天功能'));
@@ -258,6 +288,18 @@ export function createEnginePanelUI(options = {}) {
     try { hostWindow.localStorage.setItem(key, String(Boolean(value))); } catch {}
   }
   function refreshSettings() {
+    const navigationState = options.getModuleAPI?.('navigation')?.getStatus?.();
+    pcHamburgerSetting.input.checked = typeof navigationState?.pcHamburgerEnabled === 'boolean'
+      ? navigationState.pcHamburgerEnabled : readLegacyBoolean('tle.pcHamburgerEnabled', false);
+    globalSearchSetting.input.checked = typeof navigationState?.globalSearchEnabled === 'boolean'
+      ? navigationState.globalSearchEnabled : readLegacyBoolean('tle.globalSearch.enabled', true);
+    edgeSwipeSetting.input.checked = typeof navigationState?.edgeSwipeEnabled === 'boolean'
+      ? navigationState.edgeSwipeEnabled : readLegacyBoolean('tle.navigation.edgeSwipe', false);
+    const width = Number(navigationState?.railWidth) || Number(hostWindow.localStorage.getItem('tle.sidebarInfo.navWidth')) || 220;
+    navWidthInput.value = String(Math.min(420, Math.max(160, width)));
+    navWidthOutput.textContent = navWidthInput.value + 'px';
+    navWidthInput.disabled = navigationMode.value === 'icons';
+
     chatToolsSetting.input.checked = readLegacyBoolean('tle.chatTools.enabled', true);
     maskSetting.input.checked = readLegacyBoolean('tle.maskHero.enabled', false);
     quickActionsSetting.input.checked = readLegacyBoolean('tle.chatQuickActions.enabled', true);
@@ -277,7 +319,31 @@ export function createEnginePanelUI(options = {}) {
     if (!input || input.type !== 'checkbox') return;
     const enabled = Boolean(input.checked);
     const key = input.dataset.tleSetting;
-    if (key === 'chat-tools-enabled') {
+    if (key === 'pc-hamburger') {
+      const api = options.getModuleAPI?.('navigation');
+      if (typeof api?.setPcHamburgerEnabled !== 'function') {
+        input.checked = readLegacyBoolean('tle.pcHamburgerEnabled', false);
+        status.textContent = '导航功能包尚未就绪，设置未更改。';
+        return;
+      }
+      api.setPcHamburgerEnabled(enabled);
+    } else if (key === 'global-search') {
+      const api = options.getModuleAPI?.('navigation');
+      if (typeof api?.setGlobalSearchEnabled !== 'function') {
+        input.checked = readLegacyBoolean('tle.globalSearch.enabled', true);
+        status.textContent = '导航功能包尚未就绪，设置未更改。';
+        return;
+      }
+      api.setGlobalSearchEnabled(enabled);
+    } else if (key === 'nav-edge-swipe') {
+      const api = options.getModuleAPI?.('navigation');
+      if (typeof api?.setEdgeSwipeEnabled !== 'function') {
+        input.checked = readLegacyBoolean('tle.navigation.edgeSwipe', false);
+        status.textContent = '导航功能包尚未就绪，设置未更改。';
+        return;
+      }
+      api.setEdgeSwipeEnabled(enabled);
+    } else if (key === 'chat-tools-enabled') {
       writeLegacyBoolean('tle.chatTools.enabled', enabled);
       options.chatTools?.setEnabled?.(enabled);
       if (!enabled) {
@@ -311,6 +377,23 @@ export function createEnginePanelUI(options = {}) {
     }
     status.textContent = '聊天功能设置已保存。';
   }
+  function onPanelInput(event) {
+    const input = event.target?.closest?.('[data-tle-setting="nav-width"]');
+    if (!input) return;
+    const api = options.getModuleAPI?.('navigation');
+    if (typeof api?.setRailWidth !== 'function') {
+      status.textContent = '导航功能包尚未就绪，宽度设置未更改。';
+      return;
+    }
+    const value = Number(input.value);
+    if (api.setRailWidth(value) === false) {
+      status.textContent = '导航宽度必须在 160–420px 之间。';
+      return;
+    }
+    navWidthOutput.textContent = value + 'px';
+    status.textContent = '导航宽度已更新。';
+  }
+
   function refresh() {
     if (destroyed) return false;
     coreVersion.textContent = 'v' + String(options.getCoreVersion?.() || '—');
@@ -377,10 +460,12 @@ export function createEnginePanelUI(options = {}) {
   }
 
   panel.addEventListener('change', onPanelChange);
+  panel.addEventListener('input', onPanelInput);
 
   navigationMode.addEventListener('change', () => {
     try {
       navigation.setMode(navigationMode.value);
+      refreshSettings();
       status.textContent = '导航显示模式已更新。';
     } catch (error) {
       navigationMode.value = navigation.getMode();
@@ -409,6 +494,7 @@ export function createEnginePanelUI(options = {}) {
     destroyed = true;
     panel.removeEventListener('click', onClick);
     panel.removeEventListener('change', onPanelChange);
+    panel.removeEventListener('input', onPanelInput);
     try { unregisterNavigation?.(); } catch {}
     try { unregisterRoute?.(); } catch {}
     try { unregisterSurface?.(); } catch {}
