@@ -107,6 +107,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
     .find(button => button.textContent.includes('User B'));
   assert.ok(personaChoice, 'the quick User identity picker lists saved personas');
   personaChoice.click();
+  await new Promise(resolve => win.setTimeout(resolve, 0));
   assert.equal(activePersona, 'persona-b.png');
   assert.equal(context.name1, 'User B');
   assert.match(header.querySelector('.tle-v3-header-greeting-label').textContent, /Hello, User B/);
