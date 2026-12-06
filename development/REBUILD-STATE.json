@@ -25,18 +25,18 @@
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
     "test_runtime_package_feed_version": "0.3.384",
     "test_loader_candidate": "0.3.9",
-    "latest_release_regression_run": 47671542252,
+    "latest_release_regression_run": 47672984025,
     "skipped_test_release_workflow_run": 47632871494,
     "organizer_package_candidate": "1.0.1",
     "last_test_release_workflow_run": 47668959946,
     "test_branch_runtime_feed_version": "0.3.384",
-    "latest_incremental_run": 47671542236,
+    "latest_incremental_run": 47672984095,
     "test_artifact_commit": "2429b55690afaa468ff22644ed5cae26e29e69cd",
     "test_manifest_commit": "4b91d3a8265264fd65c8e76a80bbbdda2ca210bc",
     "previous_incremental_run": 47642585058,
     "runtime_test_fixture_version": "0.3.384",
-    "latest_pr_release_regression_run": 47671546694,
-    "latest_pr_incremental_run": 47671546697,
+    "latest_pr_release_regression_run": 47672987921,
+    "latest_pr_incremental_run": 47672987732,
     "runtime_rebuild_pr": 125,
     "previous_published_test_version": "0.3.383"
   },
@@ -223,7 +223,9 @@
     "Verified version ordering: previous published Test baseline 0.3.383; Test Core and Runtime feed 0.3.384; Stable Core remains 0.3.369.",
     "Added a shared Test version-baseline resolver: no candidate self-comparison; newer Test feeds or immutable artifacts reject older candidates; release tests receive the explicit previous published Test version.",
     "Aligned Core-version and Navigation-package test fixtures to the current Runtime catalog; retained the Test Loader 0.3.8 compatibility URL test deliberately as a legacy compatibility case.",
-    "Latest Loader scope (47671443099), Core scope (47671512244), incremental checks (47671542236), release regression (47671542252), and PR checks (47671546697 / 47671546694) passed."
+    "Latest Loader scope (47671443099), Core scope (47671512244), incremental checks (47671542236), release regression (47671542252), and PR checks (47671546697 / 47671546694) passed.",
+    "Strengthened baseline validation: an explicit previous published Test feed must be strictly lower than the candidate; self-referential previous-feed inputs fail fast.",
+    "Final version-baseline checks passed push CI (release regression 47672984025; incremental 47672984095) and PR CI (47672987921 / 47672987732)."
   ],
   "pending": [
     "Run same-candidate host acceptance in SillyTavern using Test Core 0.3.384 and Test Loader 0.3.9.",
@@ -244,7 +246,7 @@
     "Do not call the ST UI theme deletion path fixed until the actual Test Core candidate is updated and the ST host acceptance confirms no Tavern page reload."
   ],
   "next_step": "Verify the exact remotely published Test Core 0.3.384 / Test Loader 0.3.9 candidate in ST and TT 2.4, record observed startup/package loading/Organizer/theme-deletion behavior, and keep PR #125 Draft until both hosts pass.",
-  "latest_verified_commit": "4ee05e05da1193a5583db22dc1aca81f83462fab",
+  "latest_verified_commit": "c89f61647a8c9123a5084b829a4cdc3dfad1e2a5",
   "current_rebuild_candidates": {
     "test_core": "0.3.384",
     "test_core_active_api": 3,
@@ -550,7 +552,7 @@
     }
   },
   "latest_checkpoint_commit": "f008db5d8912ee11e53a609b431de137b3a0608b",
-  "latest_verified_run": 47671542236,
+  "latest_verified_run": 47672984095,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
@@ -757,7 +759,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-06T16:23:04.381Z",
+  "updated_at": "2026-12-06T16:29:45.197Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -798,7 +800,7 @@
     "acceptance_status": "pending-sillytavern-and-tavernai-2.4-host-acceptance"
   },
   "self_audit": {
-    "audited_at": "2026-12-06T16:23:04.381Z",
+    "audited_at": "2026-12-06T16:29:45.197Z",
     "overall": "TEST_0.3.384_REMOTE_VERIFIED_AWAITING_ST_TT_HOST_ACCEPTANCE",
     "results": {
       "bootstrap_1_0_6": "PASS_BYTE_IDENTICAL_TO_MAIN_AND_UNMODIFIED",
@@ -824,14 +826,17 @@
       "theme_manager_lite_v2_import": "PASS_READ_ONLY_SLICE_REPLACEMENT_WORKSPACE_TEST",
       "guarded_test_release_workflow": "PASS_TEST_CORE_0.3.384_REMOTE_VERIFIED_RUN_47668959946",
       "test_release_notes": "PRESENT",
-      "release_regression": "PASS_47671542252",
+      "release_regression": "PASS_47672984025",
       "test_publication": "PASS_TEST_ONLY_REMOTE_VERIFIED_47668959946",
       "version_consistency": "PASS_STABLE_0.3.369_TEST_AND_RUNTIME_FEED_0.3.384_NAVIGATION_INFORMATION_STATION_1.0.1",
-      "version_test_baseline": "PASS_PREVIOUS_PUBLISHED_TEST_0.3.383_NO_SELF_COMPARISON",
-      "test_fixture_sync": "PASS_CATALOG_DERIVED_CORE_AND_NAVIGATION_FIXTURES; LEGACY_TEST_LOADER_0.3.8_COMPATIBILITY_CASE_RETAINED"
+      "version_test_baseline": "PASS_PREVIOUS_PUBLISHED_TEST_0.3.383_STRICTLY_LOWER; SELF_COMPARISON_AND_NEWER_FEED_OR_ARTIFACT_REJECTED",
+      "test_fixture_sync": "PASS_CATALOG_DERIVED_CORE_AND_NAVIGATION_FIXTURES; LEGACY_TEST_LOADER_0.3.8_COMPATIBILITY_CASE_RETAINED",
+      "incremental_rebuild": "PASS_47672984095",
+      "pr_release_regression": "PASS_47672987921",
+      "pr_incremental_rebuild": "PASS_47672987732"
     },
-    "latest_full_regression_run": 47671542252,
-    "latest_incremental_rebuild_run": 47671542236,
+    "latest_full_regression_run": 47672984025,
+    "latest_incremental_rebuild_run": 47672984095,
     "latest_theme_delete_guard_run": 47578877881,
     "latest_checkpoint_mirror_run": 47582132197,
     "test_release_run": 47668959946
@@ -847,8 +852,8 @@
     "release_resume": "npm run release:test -- resume",
     "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
   },
-  "latest_full_regression_run": 47671542252,
-  "latest_incremental_rebuild_run": 47671542236,
+  "latest_full_regression_run": 47672984025,
+  "latest_incremental_rebuild_run": 47672984095,
   "latest_checkpoint_mirror_run": 47582132197,
   "loader_status_fix": {
     "status": "published-to-Test; awaiting-real-host-acceptance",
@@ -866,7 +871,7 @@
     "remote_verified": true,
     "release_workflow_run": 47583154974
   },
-  "latest_full_regression_commit": "4ee05e05da1193a5583db22dc1aca81f83462fab",
+  "latest_full_regression_commit": "c89f61647a8c9123a5084b829a4cdc3dfad1e2a5",
   "latest_organizer_remediation": {
     "branch": "rebuild/tle-runtime-20261206",
     "recorded_at_commit": "f0d8391df9bb0c5134af4fe8208afdf58c7f31c1",
@@ -895,7 +900,7 @@
     ],
     "next_step": "Complete the source-backed legacy-to-v3 Organizer category parity matrix and map each missing category to its owner, host-adapter capability, persistent data and focused acceptance tests before implementing the next category."
   },
-  "latest_release_regression_run": 47671542252,
+  "latest_release_regression_run": 47672984025,
   "version_consistency_audit": {
     "previous_published_test_core": "0.3.383",
     "test_core": "0.3.384",
@@ -908,6 +913,8 @@
     "information_station_package": "1.0.1",
     "organizer_package": "1.0.1",
     "candidate_self_comparison": "rejected",
-    "newer_feed_or_artifact_than_candidate": "rejected"
+    "newer_feed_or_artifact_than_candidate": "rejected",
+    "candidate_test_core": "0.3.384",
+    "previous_feed_must_be_strictly_lower": true
   }
 }

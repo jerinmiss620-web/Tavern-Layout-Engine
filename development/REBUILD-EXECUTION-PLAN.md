@@ -517,7 +517,7 @@ Next: rerun the guarded Test release. The current Test manifest is already 0.3.3
 - Guarded Test release **47668959946 — SUCCESS**. Test Core **0.3.384** and Test Runtime package feed **0.3.384** were published to the fixed Test compatibility branch. The immutable Core artifact is pinned to `2429b55690afaa468ff22644ed5cae26e29e69cd`, SHA-256 `074d52c49d04100d40044e0d8682f13cfdc9b0b3d171e4234b23308bdb37d925`, UTF-8 size 392,463 bytes.
 - The feed contains all ten independently pinned Runtime packages. Navigation **1.0.1**, Information Station **1.0.1**, and Organizer **1.0.1** are the current package versions. Test Loader **0.3.9** and its installer passed remote verification.
 - Stable Core **0.3.369**, Stable Loader **0.3.9**, Stable pointers and Permanent Bootstrap **1.0.6** remain unchanged.
-- Incremental checks **47671542236**, release regression **47671542252**, Loader scope **47671443099**, Core scope **47671512244**, and PR checks **47671546697 / 47671546694** passed.
+- Loader scope **47671443099**, Core scope **47671512244**, final incremental checks **47672984095**, release regression **47672984025**, and PR checks **47672987732 / 47672987921** passed.
 - PR **#125** is open and remains Draft. No merge or Stable promotion has occurred.
 - Same-candidate ST and TT 2.4 acceptance remains pending.
 
@@ -525,7 +525,7 @@ Next: rerun the guarded Test release. The current Test manifest is already 0.3.3
 
 - The previous published Test baseline for candidate **0.3.384** is **0.3.383**. The active Test Core and Runtime package feed are both **0.3.384**; Stable remains **0.3.369**.
 - Added shared `resolveTestVersionBaseline()` logic. The selected baseline is the highest applicable prior Test feed / explicit previous published feed / lower immutable artifact version. A candidate is rejected if a current feed or immutable artifact is newer; candidate self-comparison is rejected.
-- The release runner now passes the exact previous published Test version into the candidate test suite. The resume path uses the compatibility feed version when it is older than the candidate, otherwise the prior immutable artifacts provide the fallback baseline.
+- The release runner now passes the exact previous published Test version into the candidate test suite. The resume path uses the compatibility feed version when it is older than the candidate, otherwise the prior immutable artifacts provide the fallback baseline. The explicit previous-feed input must be strictly lower than the candidate; an equal/self-referential value fails fast.
 - Core-version and Navigation-package test fixtures derive their values from `runtime/packages.json`. Resume tests derive the active and next Test versions from `channels/test.json`. The Test Loader 0.3.8 manifest URL assertion is deliberately retained as a legacy installed-loader compatibility test, not treated as the current Loader version.
 - Synthetic 0.3.371–0.3.381 values in feed-arbitration tests remain intentional ordering fixtures; they do not represent the active Test feed.
 - The next gate is real ST/TT host acceptance, followed by the clean-local-clone resume demonstration, package-only efficiency proof and remaining Organizer parity audit.
