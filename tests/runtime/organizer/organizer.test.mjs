@@ -220,7 +220,6 @@ test('real navigation rail and Information Station are hidden, inert and restore
     init(context) {
       navigation = context.services.get('ui-navigation');
       information = context.services.get('ui-info');
-      surfaces = context.services.get('ui-surface');
       const router = context.services.get('ui-router');
       const unregisterRoute = router.register('preset-manager', () => { presetOpened++; });
       const unregisterItem = information.register({
@@ -236,11 +235,12 @@ test('real navigation rail and Information Station are hidden, inert and restore
     permissions: ['service:ui-root', 'service:ui-surface', 'service:ui-router', 'service:ui-navigation'],
     init(context) {
       const uiRoot = context.services.get('ui-root');
+      surfaces = context.services.get('ui-surface');
       const element = uiRoot.createElement('main');
       element.hidden = true;
       workspace = createOrganizerWorkspace({
         uiRoot,
-        surfaceCoordinator: context.services.get('ui-surface'),
+        surfaceCoordinator: surfaces,
         router: context.services.get('ui-router'),
         navigationRegistry: context.services.get('ui-navigation'),
         element,
