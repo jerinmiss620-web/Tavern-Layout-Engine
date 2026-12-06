@@ -490,3 +490,13 @@ Proceed to the guarded Test release pipeline for **Core 0.3.383 / API v3**, with
 - Updated both selectors to `#tle-v3-root-0-3-383`. This is test-only; no Runtime source or immutable release artifact changed.
 
 **Next:** rerun the complete Runtime suite. If it passes, resume the existing manifest-pushed Test Core 0.3.383 candidate, run the local Test channel verifier, synchronize the compatibility feed, and verify remote SHA-256 and UTF-8 byte lengths.
+
+
+## 22. Full Runtime incremental suite passed — 2026-12-06
+
+- Release regression 47643786232 — PASS.
+- Full Runtime incremental workflow 47643786278 — PASS. Compatibility-feed synchronization checks, durable checkpoint tests, immutable legacy Module Loader pins, actual Core API v3 artifact build, full root regression and affected Runtime package build/tests all passed.
+- The Loader integration fixture now derives its Core root selector from the injected candidate version 0.3.383. The earlier stale 0.3.380 selector failure is resolved.
+- No Runtime source, immutable candidate artifact, Test manifest, compatibility feed, Stable pointer, Stable Loader or Bootstrap was changed by these test-fixture corrections.
+
+Next: resume the existing manifest-pushed Test Core 0.3.383 candidate through the guarded release-test workflow. Run immutable-candidate tests and local Test channel verification, synchronize the compatibility branch, verify remote SHA-256 and UTF-8 byte lengths for the Core and all ten Runtime packages, then perform same-candidate ST/TT acceptance. Do not rebuild or overwrite the immutable candidate.
