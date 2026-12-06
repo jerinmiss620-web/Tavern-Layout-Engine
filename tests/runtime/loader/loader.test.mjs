@@ -7,19 +7,24 @@ import { IDBFactory } from 'fake-indexeddb';
 import { createLoaderRuntime } from '../../../runtime/loader/index.js';
 import { validateCoreManifest, verifyCoreRecord } from '../../../runtime/loader/manifest.js';
 
-async function buildIife(entry, globalName) {
+async function buildIife(entry, globalName, define = undefined) {
   const result = await build({
     absWorkingDir: process.cwd(), entryPoints: [entry], bundle: true,
     format: 'iife', platform: 'browser', target: ['es2022'],
     write: false, logLevel: 'silent',
     ...(globalName ? { globalName } : {}),
+    ...(define ? { define } : {}),
   });
   return result.outputFiles[0].text;
 }
-const SOURCE = await buildIife('runtime/core/entry.js');
+const VERSION = '0.3.380';
+const REQUIRED_PACKAGE_IDS = Object.freeze(['navigation']);
+const SOURCE = await buildIife('runtime/core/entry.js', null, {
+  __TLE_CORE_VERSION__: JSON.stringify(VERSION),
+  __TLE_REQUIRED_PACKAGE_IDS__: JSON.stringify(REQUIRED_PACKAGE_IDS),
+});
 const HASH = createHash('sha256').update(SOURCE, 'utf8').digest('hex');
 const COMMIT = 'b'.repeat(40);
-const VERSION = '0.3.380';
 const SOURCE_PATH = 'releases/v' + VERSION + '/TLE.js';
 const SOURCE_URL = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + COMMIT + '/' + SOURCE_PATH;
 const SIZE = new TextEncoder().encode(SOURCE).byteLength;

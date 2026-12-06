@@ -25,10 +25,14 @@
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
     "test_runtime_package_feed_version": "0.3.382",
     "test_loader_candidate": "0.3.9",
-    "latest_release_regression_run": 47637323441,
+    "latest_release_regression_run": 47638213398,
     "skipped_test_release_workflow_run": 47632871494,
     "organizer_package_candidate": "1.0.1",
-    "last_test_release_workflow_run": 47637323408
+    "last_test_release_workflow_run": 47638213374,
+    "test_branch_runtime_feed_version": "0.3.383",
+    "latest_incremental_run": 47638213350,
+    "test_artifact_commit": "503ceda9a218095e4e3a4727ef2a1f5271a915c7",
+    "test_manifest_commit": "61bcacd64694ece33a57657a70b60ec3360146f8"
   },
   "completed": [
     "Created isolated rebuild branch from exact current main commit; main and published releases were not modified.",
@@ -179,7 +183,11 @@
     "Guarded Test release attempt 47637323408 failed before any artifact commit at scripts/build-runtime-feed.mjs:121: the existing immutable organizer@1.0.0 artifact differs from the current Organizer source. Core API v3 0.3.383 itself built successfully at 352,769 bytes.",
     "Confirmed no v0.3.383 artifact commit or manifest/feed publication occurred: the rebuild branch remained at 8a33593a0caa195ead0a1822f4dd29e7f1ae6d5d, and the compatibility Test Core and Runtime package feeds remained at 0.3.382.",
     "Audited all ten feature-package source histories against the immutable package artifact commit b546450c1fbc99145097f6157fb8c88a8186ecd9. Organizer alone changed afterward (latest source commit 3ea5020af8c79273437f2d25e433838c64e4cfd2); the other nine package sources predate the artifact commit.",
-    "Bumped only the Organizer package version from 1.0.0 to 1.0.1 in runtime/packages.json and its package entry, while preserving the existing organizer@1.0.0 immutable artifact. Updated the two Organizer test fixtures to match."
+    "Bumped only the Organizer package version from 1.0.0 to 1.0.1 in runtime/packages.json and its package entry, while preserving the existing organizer@1.0.0 immutable artifact. Updated the two Organizer test fixtures to match.",
+    "Test Core 0.3.383 and ten immutable Runtime feature package artifacts were committed on the rebuild branch; the branch Test Core Manifest and Runtime package feed now both point to 0.3.383.",
+    "Release workflow 47638213374 failed after manifest publication during the legacy Avatar Engine test because it read channels/test.json (Core API v3) while asserting legacy Core API v2 behavior. Stable Core is the correct fixture for this test.",
+    "Incremental workflow 47638213350 found three loader test failures caused by the test harness building runtime/core/entry.js without the compile-time version and required-package defines used by the production builder. Release regression workflow 47638213398 passed.",
+    "Compatibility branch remains at Test Core 0.3.382 and Runtime feed 0.3.382; no compatibility-feed synchronization or remote verification has occurred."
   ],
   "pending": [
     "Start the guarded Test-only publication for Core 0.3.383 and ten Runtime package artifacts; this creates immutable artifact/manifest commits and updates the compatibility feed only.",
@@ -715,7 +723,7 @@
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-06T10:24:06.244Z",
+    "updated_at": "2026-12-06T10:25:00Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.383",
     "task": "Test Core v0.3.383 release",
@@ -725,18 +733,22 @@
     "phase": "manifest-pushed",
     "status": "in-progress",
     "pr": null,
-    "ci": "GitHub Actions run 47638213374",
+    "ci": "Guarded Test release 47638213374 failed after manifest-pushed at the legacy avatar test; incremental runtime checks 47638213350 failed because the loader test harness omitted Core compile-time defines; release regression 47638213398 passed. Candidate artifacts and manifests remain staged on the rebuild branch; the compatibility feed remains at 0.3.382.",
     "completed": [
       "Core source built",
       "Immutable Test artifacts committed and pushed",
-      "Manifest pinned to the immutable source commit and pushed"
+      "Manifest pinned to the immutable source commit and pushed",
+      "Core 0.3.383 and all ten immutable Runtime package artifacts were committed and pushed; the Test Core Manifest and Runtime package feed were pinned to those immutable artifacts and committed on the rebuild branch.",
+      "Release run 47638213374 stopped during npm test because the legacy Avatar Engine test read the Test Core v3 candidate while asserting API v2 behavior. The Stable Core source is the correct fixture for this legacy module test.",
+      "Incremental run 47638213350 exposed a loader test harness defect: tests/runtime/loader/loader.test.mjs built runtime/core/entry.js without the __TLE_CORE_VERSION__ and __TLE_REQUIRED_PACKAGE_IDS__ defines required by the production Core builder."
     ],
     "pending": [
-      "Full regression",
-      "Compatibility feed",
-      "Remote byte verification"
+      "Full regression after test-harness corrections",
+      "Compatibility feed synchronization",
+      "Remote SHA-256 and byte-length verification",
+      "Remote Test Loader 0.3.9 verification"
     ],
-    "next_step": "Run the full regression suite and local Test channel verifier.",
+    "next_step": "Resume the already-staged Test Core 0.3.383 candidate. Run full regression and local Test channel verification; only after both pass, synchronize the compatibility feed and verify remote immutable bytes.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",

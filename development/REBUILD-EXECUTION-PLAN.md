@@ -438,3 +438,15 @@ Proceed to the guarded Test release pipeline for **Core 0.3.383 / API v3**, with
 - Stable Core **0.3.369**, Stable Loader **0.3.9**, Stable manifests and Permanent Bootstrap **1.0.6** remain outside the release path and unchanged.
 
 **Next:** retry the guarded Test-only publication for Core **0.3.383**. Verify the remote Core manifest, ten Runtime package source pins, SHA-256 values, byte lengths and Test Loader 0.3.9 metadata before requesting same-candidate ST/TT acceptance.
+
+
+## 16. Resume after immutable candidate and manifest staging — 2026-12-06 18:25 +08:00
+
+- The Organizer package version correction succeeded. Guarded release workflow **47638213374** committed the Core **0.3.383** source, ten immutable Runtime package artifacts, and both branch-local Test manifests. The branch Test Core Manifest and Runtime package feed now both read **0.3.383**.
+- Artifact staging commit: `503ceda9a218095e4e3a4727ef2a1f5271a915c7`; manifest commit: `61bcacd64694ece33a57657a70b60ec3360146f8`. The durable release checkpoint is at phase `manifest-pushed`.
+- The release job then stopped during full regression at `tests/tle-avatar-engine.test.mjs:13`. This test exercises the legacy API v2 Avatar Engine and must read `latest.json` / Stable Core, not the Test Core API v3 candidate. The related legacy Chat Fade background test has the same source-selection requirement and is corrected to use Stable as well.
+- Incremental runtime check **47638213350** passed checkpoint, compatibility, legacy manifest, Core artifact and full root regression prechecks, then exposed three failures in `tests/runtime/loader/loader.test.mjs`. Its Core IIFE test builder omitted `__TLE_CORE_VERSION__` and `__TLE_REQUIRED_PACKAGE_IDS__`, although the production builder injects both. The test harness now supplies those defines and a required package list matching its navigation-only test manifest.
+- Release regression workflow **47638213398 — PASS**. Stable Core **0.3.369**, Stable Loader **0.3.9**, Bootstrap **1.0.6** remain unchanged.
+- The compatibility branch still advertises Core and Runtime feed **0.3.382**. No user-facing Test publication has occurred yet.
+
+**Resume path:** the immutable artifact commit and manifest commit already exist, and the durable checkpoint is `manifest-pushed`. The next guarded trigger must use the release script's **resume** path; it must not rebuild or overwrite the immutable candidate. After the corrected tests and local Test channel verifier pass, the script may synchronize the compatibility feed and perform remote SHA-256, UTF-8 byte-size, and Loader 0.3.9 verification.

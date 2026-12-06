@@ -4,13 +4,13 @@ import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const manifest = JSON.parse(read('channels/test.json'));
+const stableManifest = JSON.parse(read('latest.json'));
 const moduleSource = read('development/avatar-engine/avatar-engine.js');
-const core = read(manifest.release.source_path);
+const core = read(stableManifest.release.source_path);
 const maintainedCore = read('development/organizer/TLE.js');
 
-assert.match(manifest.release.version, /^\d+\.\d+\.\d+$/, 'Stable Core version must be valid semantic versioning');
-assert.ok(core.includes(`version: '${manifest.release.version}',`), 'Core API version must match the stable manifest');
+assert.match(stableManifest.release.version, /^\d+\.\d+\.\d+$/, 'Stable Core version must be valid semantic versioning');
+assert.ok(core.includes(`version: '${stableManifest.release.version}',`), 'Stable Core API version must match the stable manifest');
 assert.ok(maintainedCore.includes(moduleSource), 'Maintained Core must embed the maintained avatar engine byte-for-byte');
 assert.ok(core.includes(moduleSource), 'Pinned Test Core must embed the current avatar engine byte-for-byte');
 assert.match(core, /fallbackModules:\s*\[\{\s*id: 'avatar\.hd'/);
