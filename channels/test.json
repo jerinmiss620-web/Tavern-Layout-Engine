@@ -2,29 +2,29 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.385",
+  "latest_version": "0.3.398",
   "minimum_loader_version": "0.3.9",
   "release": {
-    "version": "0.3.385",
-    "source_path": "test-releases/v0.3.385/TLE.js",
-    "source_commit": "e19edd84cc306baa3c7dbb0ebd54788fb454a7d3",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e19edd84cc306baa3c7dbb0ebd54788fb454a7d3/test-releases/v0.3.385/TLE.js",
-    "changelog_path": "test-releases/v0.3.385/CHANGELOG.md",
-    "sha256": "6538642059cd1997453e4e52e5073b7a50f27a763414cbc98778f0ed82338639",
-    "size_bytes": 392463
+    "version": "0.3.398",
+    "source_path": "test-releases/v0.3.398/TLE.js",
+    "source_commit": "54519dd3d26532299dd9a62e1f71aeab13304cdd",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/54519dd3d26532299dd9a62e1f71aeab13304cdd/test-releases/v0.3.398/TLE.js",
+    "changelog_path": "test-releases/v0.3.398/CHANGELOG.md",
+    "sha256": "04ea040a2cb82858cade9c9b80d2430b3a7b282c24ae82728a326df6ed280228",
+    "size_bytes": 626442
   },
-  "status": "TEST Core v0.3.385 · # Test Core 0.3.385 ## Navigation rail layout correction - Keep icon-only navigation at the existing",
+  "status": "TEST Core v0.3.398 · # Test Core 0.3.398 ## Engine Diagnostics and Performance Sample v6 - Restore Engine Diagnostics as ",
   "recommended_loader_version": "0.3.9",
   "loader_release": {
     "version": "0.3.9",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.9.js",
-    "source_commit": "f9973ade8762ba2d127a409e4dfd7f263a75a670",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f9973ade8762ba2d127a409e4dfd7f263a75a670/loader/TLE-Remote-Loader-Test-0.3.9.js",
+    "source_commit": "65f485e72eea5d3debf5a3f67e3d98bae072e899",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/65f485e72eea5d3debf5a3f67e3d98bae072e899/loader/TLE-Remote-Loader-Test-0.3.9.js",
     "sha256": "d892f7a0c414710742e150fb10628d02de00460bb2cf71a2a08b09e1871f4ec9",
     "size_bytes": 41334,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.9.json",
-    "installer_commit": "f9973ade8762ba2d127a409e4dfd7f263a75a670",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/f9973ade8762ba2d127a409e4dfd7f263a75a670/loader/TLE-Remote-Loader-Test-0.3.9.json"
+    "installer_commit": "65f485e72eea5d3debf5a3f67e3d98bae072e899",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/65f485e72eea5d3debf5a3f67e3d98bae072e899/loader/TLE-Remote-Loader-Test-0.3.9.json"
   },
-  "notes": "Test Core v0.3.385：# Test Core 0.3.385 ## Navigation rail layout correction - Keep icon-only navigation at the existing 68px rail width. - Give labels mode a dedicated 184px rail and information mode a dedicated 232px rail, each capped to the available viewport width. - Preserve the fixed-position navigation contract so the reading column does not reflow. - Retain full native/custom navigation labels in title attributes for accessible  Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.9、Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.398：# Test Core 0.3.398 ## Engine Diagnostics and Performance Sample v6 - Restore Engine Diagnostics as an independent, opt-in Core service. Error capture remains off by default; when enabled it keeps at most 30 sanitized in-memory error records and supports clear, copy and debugger fallback. - Diagnostic reports include bounded host, viewport, Core and module-health metadata. They exclude chat messages, prompts, charact Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.9、Bootstrap 1.0.6 不变。"
 }
