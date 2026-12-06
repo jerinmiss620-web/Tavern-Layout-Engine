@@ -131,3 +131,33 @@ test('a previous Core that refuses to stop prevents a second runtime from starti
   assert.equal(harness.order.includes('core.create'), false);
   assert.equal(harness.hostWindow[KEY], harness.previous);
 });
+
+test('cold start installs v3 without requiring an existing Core', async () => {
+  const harness = makeHarness({ previous: false });
+  assert.equal(harness.hostWindow[KEY], harness.pendingApi);
+  const core = await harness.startup;
+  assert.ok(core);
+  await harness.ready;
+  assert.equal(harness.hostWindow[KEY], core);
+  assert.equal(harness.order.includes('previous.destroy'), false);
+  assert.equal(core.state.destroyed, false);
+});
+
+test('cancelling a pending host-adapter start leaves the previous Core untouched', async () => {
+  const gate = deferred();
+  const harness = makeHarness({ resolveHostAdapter: async () => {
+    await gate.promise;
+    return { kind: 'mock' };
+  }});
+  const readyResult = harness.ready.then(() => null, error => error);
+  await harness.cancel();
+  gate.resolve(true);
+  const result = await harness.startup;
+  const error = await readyResult;
+  assert.equal(result, null);
+  assert.equal(error.name, 'AbortError');
+  assert.equal(harness.previousState.destroyed, false);
+  assert.equal(harness.hostWindow[KEY], harness.previous);
+  assert.equal(harness.order.includes('core.create'), false);
+});
+
