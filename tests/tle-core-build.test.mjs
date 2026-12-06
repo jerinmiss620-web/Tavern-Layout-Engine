@@ -23,8 +23,11 @@ const developmentCore = read('development/organizer/TLE.js');
 const stableCore = read(stable.release.source_path);
 
 function coreVersion(source, label) {
-  const match = source.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/);
-  assert.ok(match, label + ': missing Core version header');
+  // API v2 source uses the historical comment header; the bundled API v3
+  // candidate carries its injected version at the Runtime entry point.
+  const match = source.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)
+    || source.match(/\\bvar version = "(\\d+\\.\\d+\\.\\d+)"/);
+  assert.ok(match, label + ': missing Core version marker');
   return match[1];
 }
 
