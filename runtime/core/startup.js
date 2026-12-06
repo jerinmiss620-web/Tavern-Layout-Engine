@@ -16,7 +16,7 @@ export function startTLECore(options = {}) {
 
   const controller = new AbortControllerCtor();
   const previous = hostWindow[globalKey] || null;
-  const pendingState = { destroyed: true };
+  const pendingState = { destroyed: true, ready: false };
   let core = null;
   let exposedCore = null;
   let settled = false;
@@ -34,7 +34,11 @@ export function startTLECore(options = {}) {
   async function destroyPending() {
     if (!controller.signal.aborted) controller.abort();
     pendingState.destroyed = true;
-    if (core) return core.destroy();
+    pendingState.ready = false;
+    if (core) {
+      if (core.state) core.state.ready = false;
+      return core.destroy();
+    }
     return true;
   }
   const pendingApi = Object.freeze({
@@ -61,7 +65,7 @@ export function startTLECore(options = {}) {
           throw new Error('[TLE Core v3] 旧 Core 未确认销毁；拒绝启动第二个运行时。');
         }
       }
-      const coreState = { destroyed: false };
+      const coreState = { destroyed: false, ready: false };
       core = options.createCore({
         hostWindow, hostDocument, hostAdapter, version,
         rootId: 'tle-v3-root-' + version.replaceAll('.', '-'),
@@ -103,11 +107,20 @@ export function startTLECore(options = {}) {
         try { options.onWarning?.('[TLE Core v3] 远程更新未完全成功，已验证的功能包仍然健康：' + detail); } catch {}
       }
       core.activate();
+      core.state.ready = true;
       settled = true;
       resolveReady(true);
       return exposedCore;
     } catch (error) {
-      try { if (core) await core.destroy(); else pendingState.destroyed = true; } catch {}
+      try {
+        if (core) {
+          if (core.state) core.state.ready = false;
+          await core.destroy();
+        } else {
+          pendingState.destroyed = true;
+          pendingState.ready = false;
+        }
+      } catch {}
       if (hostWindow[globalKey] === pendingApi || hostWindow[globalKey] === exposedCore) {
         if (previous) hostWindow[globalKey] = previous;
         else { try { delete hostWindow[globalKey]; } catch { hostWindow[globalKey] = null; } }

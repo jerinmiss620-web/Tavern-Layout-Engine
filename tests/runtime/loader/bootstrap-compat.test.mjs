@@ -192,6 +192,7 @@ test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature
         loader.diagnostics?.activeVersion === CORE_VERSION &&
         core?.version === CORE_VERSION &&
         core.state?.destroyed === false &&
+        core.state?.ready === true &&
         core.getStatus?.('navigation')?.status === 'active' &&
         core.getStatus?.('information-station')?.status === 'active' &&
         core.getStatus?.('organizer')?.status === 'active' &&

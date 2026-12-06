@@ -88,6 +88,7 @@ test('v3 startup publishes a non-healthy placeholder, then stops v2 before loadi
   assert.ok(harness.order.indexOf('core.create') < harness.order.indexOf('packages.restore'));
   assert.ok(harness.order.indexOf('packages.update') < harness.order.indexOf('core.activate'));
   assert.equal(core.state.destroyed, false);
+  assert.equal(core.state.ready, true);
 });
 
 test('v3 startup accepts intentionally disabled packages but requires every enabled package and navigation', async () => {
@@ -96,6 +97,7 @@ test('v3 startup accepts intentionally disabled packages but requires every enab
   assert.ok(core);
   await harness.ready;
   assert.equal(core.state.destroyed, false);
+  assert.equal(core.state.ready, true);
 });
 
 test('v3 startup rejects missing required packages and restores the old Core reference for Loader LKG recovery', async () => {

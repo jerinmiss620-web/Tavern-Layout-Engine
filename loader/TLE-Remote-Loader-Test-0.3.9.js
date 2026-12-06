@@ -100,6 +100,7 @@
       api.ready !== false &&
       typeof api.destroy === 'function' &&
       api.state &&
+      api.state.ready !== false &&
       api.state.destroyed === false &&
       api.hostWindow === HOST_WIN &&
       api.hostDocument === HOST_DOC

@@ -101,7 +101,7 @@ export function createLoaderRuntime(options = {}) {
   }
   function isHealthy(core, expectedVersion) {
     return Boolean(core && core.version === expectedVersion &&
-      core.ready !== false && core.state?.destroyed === false &&
+      core.ready !== false && core.state?.ready !== false && core.state?.destroyed === false &&
       core.hostWindow === hostWindow && core.hostDocument === hostDocument &&
       typeof core.destroy === 'function');
   }
@@ -279,14 +279,17 @@ export function createLoaderRuntime(options = {}) {
         try {
           await Promise.race([
             current.ready,
-            new Promise(resolve => { readinessTimer = setTimer(resolve, 30); }),
+            new Promise((_, reject) => {
+              readinessTimer = setTimer(() => reject(new Error('Core ready 屏障超时。')),
+                Math.max(1, deadline - Date.now()));
+            }),
           ]);
         } catch (error) { lastError = error; }
         finally { if (readinessTimer) clearTimer(readinessTimer); }
       }
       const ready = currentCore();
       if (isHealthy(ready, expectedVersion)) return ready;
-      await new Promise(resolve => setTimer(resolve, 30));
+      await new Promise(resolve => setTimer(resolve, Math.min(30, Math.max(1, deadline - Date.now()))));
     }
     throw new Error('等待 Core v' + expectedVersion + ' 健康启动超时。' +
       (lastError ? ' 最近错误：' + (lastError.message || lastError) : ''));
