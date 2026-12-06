@@ -317,7 +317,12 @@ const STYLE = `
 `;
 
 const CATEGORIES = Object.freeze([
+  { id: 'preset', label: '预设', icon: 'fa-solid fa-sliders' },
+  { id: 'reasoning', label: '推理格式', icon: 'fa-solid fa-brain' },
+  { id: 'worldInfo', label: '世界书', icon: 'fa-solid fa-book-open' },
   { id: 'themes', label: 'UI 主题', icon: 'fa-solid fa-palette' },
+  { id: 'character', label: '角色卡', icon: 'fa-solid fa-user' },
+  { id: 'persona', label: 'User 身份', icon: 'fa-solid fa-id-card' },
   { id: 'backgrounds', label: '背景图片', icon: 'fa-regular fa-image' },
   { id: 'chats', label: '角色聊天', icon: 'fa-regular fa-comments' },
 ]);
@@ -350,6 +355,7 @@ export function createOrganizerResourceView(options = {}) {
   if (!doc?.createElement || !host || typeof host.listThemes !== 'function' ||
       typeof host.confirm !== 'function' || !resourceManagement ||
       typeof resourceManagement.listBackgrounds !== 'function' ||
+      typeof resourceCatalog?.listForManagement !== 'function' ||
       typeof resourceCatalog?.readGroups !== 'function' ||
       typeof deleteThemes !== 'function' || !signal || signal.aborted) {
     throw new Error('Organizer Resources 缺少已验证的宿主、资源目录或分组服务。');
@@ -369,7 +375,7 @@ export function createOrganizerResourceView(options = {}) {
     <header class="tle-v3-organizer-header">
       <div class="tle-v3-organizer-heading">
         <h2>整理侠</h2>
-        <div class="tle-v3-organizer-subtitle">资源管理 · 主题 / 背景 / 角色聊天</div>
+        <div class="tle-v3-organizer-subtitle">资源分组 · 原生资源管理</div>
       </div>
       <div class="tle-v3-organizer-actions">
         <button type="button" data-action="refresh"><i class="fa-solid fa-rotate" aria-hidden="true"></i><span>刷新</span></button>
@@ -458,7 +464,8 @@ export function createOrganizerResourceView(options = {}) {
   let closeHandler = () => {};
 
   function moduleId() {
-    return category === 'themes' ? 'theme' : category === 'backgrounds' ? 'backgrounds' : '';
+    if (category === 'chats') return '';
+    return category === 'themes' ? 'theme' : category;
   }
 
   function contentScopeState(inventory) {
@@ -681,7 +688,19 @@ export function createOrganizerResourceView(options = {}) {
         detail.textContent = item.detail || item.search || '';
       }
       copy.append(name, detail);
-      row.append(checkbox, copy);
+      row.append(checkbox);
+      if (item.avatarUrl) {
+        const avatar = doc.createElement('img');
+        avatar.className = 'tle-v3-resource-avatar';
+        avatar.alt = '';
+        avatar.loading = 'lazy';
+        avatar.decoding = 'async';
+        avatar.referrerPolicy = 'no-referrer';
+        avatar.src = String(item.avatarUrl);
+        avatar.addEventListener('error', () => avatar.remove(), { once: true });
+        row.appendChild(avatar);
+      }
+      row.appendChild(copy);
       const statusLabel = item.statusLabel || (item.isCurrent ? '当前聊天' : item.active ? '正在使用' : '');
       if (statusLabel) {
         const badge = doc.createElement('span');
@@ -702,7 +721,9 @@ export function createOrganizerResourceView(options = {}) {
     selectAll.disabled = busy || selectable.length === 0;
     selectAll.checked = selectable.length > 0 && selectable.every(item => selected.has(item.key));
     count.textContent = filtered.length + ' 项资源 · 已选 ' + selected.size + ' 项';
-    deleteButton.disabled = busy || !selected.size;
+    const deleteSupported = ['themes', 'backgrounds', 'chats'].includes(category);
+    deleteButton.hidden = !deleteSupported;
+    deleteButton.disabled = busy || !selected.size || !deleteSupported;
     assignButton.disabled = busy || !selected.size || !moduleId();
   }
 
@@ -741,6 +762,14 @@ export function createOrganizerResourceView(options = {}) {
           active: item.value === active,
           statusLabel: item.value === active ? '正在使用' : '',
         }));
+        chatFailures = [];
+      } else if (requestedCategory === 'preset' || requestedCategory === 'reasoning' ||
+          requestedCategory === 'worldInfo' || requestedCategory === 'character' ||
+          requestedCategory === 'persona') {
+        const result = await resourceCatalog.listForManagement(requestedCategory);
+        if (signal.aborted) return false;
+        if (category !== requestedCategory) { refreshQueued = true; return false; }
+        resources = [...result];
         chatFailures = [];
       } else if (requestedCategory === 'backgrounds') {
         const result = await resourceManagement.listBackgrounds({ signal });
@@ -865,11 +894,13 @@ export function createOrganizerResourceView(options = {}) {
       } else if (category === 'backgrounds') {
         const result = await resourceManagement.deleteBackgrounds(chosen, { signal });
         summary = '删除完成：成功 ' + result.successfulKeys.length + ' 个，失败 ' + result.failed + ' 个，跳过 ' + result.skipped + ' 个。';
-      } else {
+      } else if (category === 'chats') {
         const result = await resourceManagement.deleteCharacterChats(chosen, { signal });
         summary = '删除完成：成功 ' + result.successfulKeys.length + ' 个，失败 ' + result.failed.length + ' 个，跳过 ' + result.skipped + ' 个。';
         if (result.pointerWarnings.length) summary += ' 默认聊天指针警告 ' + result.pointerWarnings.length + ' 项。';
         if (result.failed.length) summary += ' ' + result.failed[0].label + '：' + result.failed[0].message;
+      } else {
+        summary = '此分类的原生删除接口尚未完成；没有执行任何删除。';
       }
     } catch (error) {
       if (error?.name !== 'AbortError') summary = '删除失败：' + (error?.message || error);

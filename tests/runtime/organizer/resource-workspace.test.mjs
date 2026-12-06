@@ -7,6 +7,9 @@ import { definition as organizerDefinition } from '../../../runtime/features/org
 test('Organizer three-pane workspace preserves groups and safely manages backgrounds and character chat files', async () => {
   const dom = new JSDOM(`<!doctype html><html><head></head><body>
     <div id="top-bar"></div><div id="top-settings-holder"></div>
+    <select id="settings_preset_openai"><option value="default">Default</option><option value="advanced">Advanced</option></select>
+    <select id="reasoning_select"><option value="normal">Normal</option><option value="reasoning">Reasoning</option></select>
+    <div id="WorldInfo"><select id="world_info" multiple><option value="book-a">Book A</option><option value="book-b" selected>Book B</option></select></div>
     <select id="themes"><option value="Default">Default</option><option value="Cloudy">Cloudy</option></select>
   </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
   const win = dom.window;
@@ -31,7 +34,16 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       getItem(key) { return accountValues.get(key) ?? null; },
       setItem(key, value) { accountValues.set(key, String(value)); },
     },
-    characters: [{ avatar: 'alice.png', name: 'Alice', chat: 'main', shallow: false }],
+    characters: [{
+      avatar: 'alice.png', name: 'Alice', chat: 'main', shallow: false,
+      tags: ['fantasy', 'slow burn'], data: { extensions: { world: 'Book B' } },
+    }],
+    powerUserSettings: {
+      theme: 'Default',
+      reasoning: { name: 'Reasoning' },
+      personas: { 'persona-a.png': 'Writer' },
+      persona_descriptions: { 'persona-a.png': { title: 'Novel author', description: 'Long description' } },
+    },
     characterId: 0,
     groupId: null,
     chat: [{ mes: 'current' }],
@@ -63,7 +75,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     getRequestHeaders: () => ({ 'X-Test': '1' }),
     // Resource workspace assertions do not depend on chat lifecycle delivery.
     subscribe() { return () => {}; },
-    getPowerUserSettings: () => ({ theme: activeTheme }),
+    getPowerUserSettings: () => context.powerUserSettings,
     saveSettingsDebounced: async () => {},
     resetActiveTheme() { activeTheme = ''; },
     withThemeControl(action) { return action(themes); },
@@ -78,6 +90,18 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     async importHostModule(path) {
       if (path === '/scripts/backgrounds.js') return backgroundsModule;
       if (path === '/script.js') return scriptModule;
+      if (path === '/scripts/personas.js') return {
+        user_avatar: 'persona-a.png',
+        async setUserAvatar(value) { context.activePersona = value; },
+      };
+      if (path === '/scripts/world-info.js') return {
+        world_names: ['Book A', 'Book B'],
+        world_info: {
+          globalSelect: ['Book B'],
+          charLore: [{ name: 'alice', extraBooks: ['Book A'] }],
+        },
+        selected_world_info: ['Book B'],
+      };
       throw new Error('Unexpected host module ' + path);
     },
     getCurrentRole: () => ({ key: 'alice.png' }),
@@ -154,6 +178,31 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(panel.querySelector('#tle-v3-organizer-content-page'), contentPage);
     assert.equal(win.document.querySelectorAll('#tle-v3-organizer-content-style').length, 1);
     panel.querySelector('[data-page="resources"]').click();
+
+    // The v3 workspace must expose every legacy delete-capable resource category.
+    // API/model remains in the shared quick catalog but is intentionally not an Organizer tab.
+    for (const [id, label] of [
+      ['preset', 'Default'],
+      ['reasoning', 'Normal'],
+      ['worldInfo', 'Book A'],
+      ['character', 'Alice'],
+      ['persona', 'Writer'],
+    ]) {
+      const tab = panel.querySelector('[data-category="' + id + '"]');
+      assert.ok(tab, 'missing Organizer category tab: ' + id);
+      tab.click();
+      for (let i = 0; i < 20 && ![...panel.querySelectorAll('.tle-v3-resource-name')].some(node => node.textContent.includes(label)); i++) {
+        await new Promise(resolve => win.setTimeout(resolve, 0));
+      }
+      assert.ok([...panel.querySelectorAll('.tle-v3-resource-name')].some(node => node.textContent.includes(label)),
+        'category did not load native resource: ' + id);
+      assert.equal(panel.querySelector('[data-role="assign-group"]').hidden, false,
+        'category must retain its own grouping: ' + id);
+      assert.equal(panel.querySelector('[data-action="delete"]').hidden, true,
+        'delete must fail closed until the category-native delete service is implemented: ' + id);
+    }
+    assert.equal(panel.querySelector('[data-category="api"]'), null,
+      'API/model is search-only and must not be shown as a deletable Organizer category.');
 
     panel.querySelector('[data-category="backgrounds"]').click();
     for (let i = 0; i < 20 && !panel.querySelector('.tle-v3-background-row'); i++) {

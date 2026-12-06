@@ -204,7 +204,16 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
     },
     importHostModule(path) {
       const source = String(path || '');
-      const allowed = new Set(['/script.js', '/scripts/backgrounds.js', '/scripts/utils.js', '/scripts/world-info.js']);
+      const allowed = new Set([
+        '/script.js',
+        '/scripts/backgrounds.js',
+        '/scripts/utils.js',
+        '/scripts/world-info.js',
+        '/scripts/personas.js',
+        '/scripts/power-user.js',
+        '/scripts/preset-manager.js',
+        '/scripts/slash-commands.js',
+      ]);
       if (!allowed.has(source)) {
         const error = new Error('[TLE Host Adapter ' + id + '] 仅允许导入酒馆已登记的宿主模块：' + source);
         error.code = 'TLE_HOST_CAPABILITY_UNSUPPORTED';
