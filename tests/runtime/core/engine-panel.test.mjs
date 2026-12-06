@@ -4,6 +4,7 @@ import { JSDOM } from 'jsdom';
 import { createSurfaceCoordinator } from '../../../runtime/core/index.js';
 import { createUINavigationRegistry } from '../../../runtime/core/ui-registries.js';
 import { createEnginePanelUI } from '../../../runtime/core/engine-panel.js';
+import { createEngineDiagnosticsService } from '../../../runtime/core/engine-diagnostics.js';
 
 function makeRouter() {
   const routes = new Map();
@@ -97,6 +98,22 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
       return true;
     },
   };
+  let diagnosticsEnabled = false;
+  let diagnosticErrors = [{ time: '2026-12-07T00:00:00.000Z', type: 'error', message: 'test failure', source: '/app.js', line: 2, column: 3 }];
+  let diagnosticReports = 0;
+  const diagnostics = {
+    getStatus() { return { enabled: diagnosticsEnabled, errorCount: diagnosticErrors.length, errorLimit: 30 }; },
+    setEnabled(value) { diagnosticsEnabled = Boolean(value); return true; },
+    getErrors() { return diagnosticErrors.map(item => ({ ...item })); },
+    clearErrors() { diagnosticErrors = []; return true; },
+    collectReport() { diagnosticReports++; return { reportType: 'test-diagnostic', errors: diagnosticErrors }; },
+  };
+  let sampleActive = false;
+  const performanceSampler = {
+    snapshot() { return { active: sampleActive, startedAt: sampleActive ? '2026-12-07T00:00:00.000Z' : null }; },
+    start() { sampleActive = true; return { active: true, startedAt: '2026-12-07T00:00:00.000Z' }; },
+    stop() { if (!sampleActive) return null; sampleActive = false; return { reportType: 'test-performance', attribution: { sources: [] } }; },
+  };
   const informationSettings = {
     preset: { visible: true, quick: true, jump: true },
     api: { visible: true, quick: true, jump: true },
@@ -153,6 +170,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     nativeFolds,
     optionalScripts,
     hostCompatibility,
+    diagnostics,
+    performanceSampler,
     chatTools: {
       setEnabled(value) { chatToolsEnabled = value; },
       setQuickActionsEnabled(value) { quickActionsEnabled = value; },
@@ -244,6 +263,32 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   structureRepair.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(compatibilitySettings.structureRepair, true);
   assert.ok(compatibilityChanges.some(([key]) => key === 'structureRepair'));
+
+  const diagnosticToggle = engine.element.querySelector('[data-tle-diagnostic-enabled]');
+  const diagnosticStatus = engine.element.querySelector('[data-tle-diagnostics-status]');
+  const diagnosticOutput = engine.element.querySelector('[data-tle-diagnostics-output]');
+  assert.ok(diagnosticToggle && diagnosticStatus && diagnosticOutput, 'Engine Hub exposes Engine Diagnostics controls');
+  assert.equal(diagnosticToggle.checked, false);
+  assert.match(engine.element.querySelector('[data-tle-diagnostics-errors]').textContent, /test failure/);
+  diagnosticToggle.checked = true;
+  diagnosticToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(diagnosticsEnabled, true);
+  engine.element.querySelector('[data-tle-diagnostics-action="copy-diagnostic"]').click();
+  await new Promise(resolve => window.setTimeout(resolve, 0));
+  assert.equal(diagnosticReports, 1);
+  assert.match(diagnosticOutput.value, /test-diagnostic/);
+  assert.equal(engine.element.querySelector('[data-tle-engine-panel-diagnostics-debugger]').open, true,
+    'copy fallback exposes the report in the debugger textarea when Clipboard API is unavailable');
+  engine.element.querySelector('[data-tle-diagnostics-action="start-performance-sample"]').click();
+  assert.equal(sampleActive, true);
+  assert.equal(engine.element.querySelector('[data-tle-diagnostics-action="stop-performance-sample"]').disabled, false);
+  engine.element.querySelector('[data-tle-diagnostics-action="stop-performance-sample"]').click();
+  await new Promise(resolve => window.setTimeout(resolve, 0));
+  assert.equal(sampleActive, false);
+  assert.match(diagnosticOutput.value, /test-performance/);
+  engine.element.querySelector('[data-tle-diagnostics-action="clear-diagnostic-errors"]').click();
+  assert.equal(diagnosticErrors.length, 0);
+  assert.match(diagnosticStatus.textContent, /错误记录已清空/);
 
   const informationHint = engine.element.querySelector('[data-tle-info-hint]');
   assert.match(informationHint.textContent, /每个项目独立控制/);
@@ -394,5 +439,117 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(window.document.getElementById('tle-control-panel'), null);
   surfaces.destroy();
   navigation.destroy();
+  dom.window.close();
+});
+
+
+function makeService(options = {}) {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><div id="chat">PRIVATE CHAT CONTENT</div><input value="PRIVATE FORM VALUE"></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const { window } = dom;
+  const actions = [];
+  const service = createEngineDiagnosticsService({
+    hostWindow: window,
+    hostDocument: window.document,
+    performanceSampler: { snapshot: () => ({ active: false, elapsedMs: 0 }) },
+    getCoreVersion: () => '0.3.395',
+    getCoreStatus: () => [
+      { id: 'navigation', name: '侧边导航', version: '1.0.5', status: 'active', enabled: true, error: 'must not serialize' },
+    ],
+    onFloatingAction: () => actions.push('report'),
+    ...options,
+  });
+  return { dom, window, service, actions };
+}
+
+test('Engine Diagnostics is opt-in and installs no listeners or floating UI until enabled', () => {
+  const { dom, window, service } = makeService();
+  assert.equal(service.getStatus().enabled, false);
+  assert.equal(service.getStatus().listenersAttached, false);
+  assert.equal(window.document.getElementById('tle-engine-diagnostics-float'), null);
+  service.start();
+  assert.equal(service.getStatus().started, true);
+  assert.equal(service.getStatus().listenersAttached, false);
+  assert.equal(window.document.getElementById('tle-engine-diagnostics-float'), null);
+  service.destroy();
+  dom.window.close();
+});
+
+test('diagnostic mode records only bounded sanitized errors and removes its listeners/button when disabled', () => {
+  const { dom, window, service } = makeService();
+  service.start();
+  assert.equal(service.setEnabled(true), true);
+  assert.equal(service.getStatus().listenersAttached, true);
+  assert.ok(window.document.getElementById('tle-engine-diagnostics-float'));
+
+  window.dispatchEvent(new window.ErrorEvent('error', {
+    message: 'Request failed api_key=super-secret Bearer abcdefghijklmnop',
+    filename: 'https://tavern.test/extensions/example.js?token=secret#private',
+    lineno: 12,
+    colno: 4,
+  }));
+  const firstError = service.getErrors()[0];
+  assert.ok(!JSON.stringify(firstError).includes('super-secret'));
+  assert.ok(!JSON.stringify(firstError).includes('abcdefghijklmnop'));
+  assert.ok(!JSON.stringify(firstError).includes('?token='));
+  const rejection = new window.Event('unhandledrejection');
+  Object.defineProperty(rejection, 'reason', { value: 'PRIVATE REJECTION STRING' });
+  window.dispatchEvent(rejection);
+  assert.ok(!JSON.stringify(service.getErrors()).includes('PRIVATE REJECTION STRING'));
+  for (let index = 0; index < 35; index++) service.recordCoreError(new Error('core failure ' + index), { type: 'module-start', module: 'navigation' });
+
+  const errors = service.getErrors();
+  assert.equal(errors.length, 30);
+  assert.ok(errors.every(item => item.message.length <= 500));
+  assert.equal(service.clearErrors(), true);
+  assert.equal(service.getStatus().errorCount, 0);
+
+  service.setEnabled(false);
+  assert.equal(service.getStatus().listenersAttached, false);
+  assert.equal(window.document.getElementById('tle-engine-diagnostics-float'), null);
+  service.destroy();
+  dom.window.close();
+});
+
+test('diagnostic report is privacy-filtered and contains only bounded module health metadata', () => {
+  const { dom, window, service } = makeService();
+  window.localStorage.setItem('unrelated.private', 'PRIVATE STORAGE CONTENT');
+  service.start();
+  service.setEnabled(true);
+  service.recordCoreError(new Error('API key=top-secret failure'), { type: 'module-start', module: 'navigation' });
+  const report = service.collectReport();
+  const serialized = JSON.stringify(report);
+  assert.equal(report.reportType, 'Tavern Layout Engine Diagnostics');
+  assert.equal(report.reportVersion, 1);
+  assert.equal(report.core.version, '0.3.395');
+  assert.equal(report.core.modules[0].id, 'navigation');
+  assert.equal(report.core.modules[0].error, undefined);
+  assert.ok(!serialized.includes('PRIVATE CHAT CONTENT'));
+  assert.ok(!serialized.includes('PRIVATE FORM VALUE'));
+  assert.ok(!serialized.includes('PRIVATE STORAGE CONTENT'));
+  assert.ok(!serialized.includes('top-secret'));
+  assert.ok(!serialized.includes('tavern.test/'));
+  assert.deepEqual(report.privacy.excluded.includes('聊天正文、消息内容、角色卡、世界书正文、提示词'), true);
+  service.destroy();
+  dom.window.close();
+});
+
+test('legacy diagnostic preference is restored on start and the floating button invokes the report callback', () => {
+  const { dom, window, service } = makeService();
+  service.destroy();
+  window.localStorage.setItem('tle.diagnosticMode', 'true');
+  const actions = [];
+  const restored = createEngineDiagnosticsService({
+    hostWindow: window,
+    hostDocument: window.document,
+    onFloatingAction: () => actions.push('report'),
+  });
+  restored.start();
+  assert.equal(restored.getStatus().enabled, true);
+  assert.equal(restored.getStatus().listenersAttached, true);
+  window.document.getElementById('tle-engine-diagnostics-float').click();
+  assert.deepEqual(actions, ['report']);
+  restored.destroy();
   dom.window.close();
 });

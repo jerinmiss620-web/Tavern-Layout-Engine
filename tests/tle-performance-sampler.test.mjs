@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { createTLEPerformanceSampler } from '../development/core/performance-sampler.js';
+import { createTLEPerformanceSampler } from '../runtime/core/performance-sampler.js';
 
 let clock = 10;
 const observers = [];

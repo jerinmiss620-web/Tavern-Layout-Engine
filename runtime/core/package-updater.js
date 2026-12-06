@@ -218,6 +218,7 @@ export function createPackageUpdater(options = {}) {
   const TextEncoderCtor = options.TextEncoder || hostWindow?.TextEncoder || globalThis.TextEncoder;
   const cache = options.cache || createPackageCache(hostWindow?.indexedDB);
   const executeOverride = typeof options.executeSource === 'function' ? options.executeSource : null;
+  const onVerifiedModuleSource = typeof options.onVerifiedModuleSource === 'function' ? options.onVerifiedModuleSource : null;
   const now = typeof options.now === 'function' ? options.now : () => new Date().toISOString();
   let destroyed = false;
   let updatePromise = null;
@@ -361,12 +362,15 @@ export function createPackageUpdater(options = {}) {
       const url = hostWindow.URL.createObjectURL(new hostWindow.Blob([source], { type: 'text/javascript' }));
       try {
         await appendScript(url, null, signal);
+        const module = resolveGlobal(record.global_name);
+        if (module?.definition?.id === record.id && module.definition.version === record.version) {
+          try { onVerifiedModuleSource?.(url, record.id, record.version); } catch {}
+          return module;
+        }
+        throw new Error('Verified cached Package did not expose its definition.');
       } finally {
         try { hostWindow.URL.revokeObjectURL(url); } catch {}
       }
-      const module = resolveGlobal(record.global_name);
-      if (module?.definition?.id === record.id && module.definition.version === record.version) return module;
-      throw new Error('Verified cached Package did not expose its definition.');
     } catch (error) {
       if (error?.name === 'AbortError') throw error;
       throw new Error('Package script execution failed: ' + record.id + ' · ' + safeString(error?.message || lastError?.message || error));

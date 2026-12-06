@@ -15,6 +15,8 @@ import { createEnginePanelUI } from './engine-panel.js';
 import { createNativeFoldService } from './native-folds.js';
 import { createOptionalScriptManager } from './optional-script-manager.js';
 import { createHostCompatibilityService } from './host-compatibility.js';
+import { createTLEPerformanceSampler } from './performance-sampler.js';
+import { createEngineDiagnosticsService } from './engine-diagnostics.js';
 const ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const SERVICE_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
@@ -27,6 +29,9 @@ export function createCoreRuntime(options = {}) {
   const AbortControllerCtor = options.AbortController || globalThis.AbortController;
   const storage = options.storage || null;
   const onError = typeof options.onError === 'function' ? options.onError : () => {};
+  const performanceSampler = options.performanceSampler || null;
+  const measurePerformance = (label, callback) => performanceSampler?.measure
+    ? performanceSampler.measure(label, callback) : callback();
   const now = typeof options.now === 'function' ? options.now : () => new Date().toISOString();
   const modules = new Map();
   const listeners = new Map();
@@ -266,7 +271,7 @@ export function createCoreRuntime(options = {}) {
   async function runDisposers(record) {
     const disposers = record.disposers.splice(0).reverse();
     for (const disposer of disposers) {
-      try { await disposer(); }
+      try { await measurePerformance('core.module.' + record.definition.id + '.dispose', () => disposer()); }
       catch (error) { report(error, { type: 'module-dispose', module: record.definition.id }); }
     }
   }
@@ -287,7 +292,7 @@ export function createCoreRuntime(options = {}) {
     record.startPromise = (async () => {
       let result;
       try {
-        result = await record.definition.init(context);
+        result = await measurePerformance('core.module.' + record.definition.id + '.init', () => record.definition.init(context));
         if (record.controller.signal.aborted || destroyed || record.generation !== generation) {
           if (typeof result === 'function') record.disposers.push(result);
           else if (typeof result?.dispose === 'function') record.disposers.push(() => result.dispose());
@@ -372,7 +377,7 @@ export function createCoreRuntime(options = {}) {
     let delivered = 0;
     for (const listener of [...set]) {
       if (!listener.active) continue;
-      try { listener.handler(payload, Object.freeze({ event: eventName })); delivered += 1; }
+      try { measurePerformance('core.event.' + eventName + '.' + listener.owner, () => listener.handler(payload, Object.freeze({ event: eventName }))); delivered += 1; }
       catch (error) { report(error, { type: 'event-listener', event: eventName, module: listener.owner }); }
     }
     return delivered;
@@ -735,6 +740,18 @@ export function createTLECoreRuntime(options = {}) {
   const chatContext = createChatContextService({ hostAdapter: options.hostAdapter, onError: options.onError });
   const moduleApis = new Map();
   let enginePanelUI = null;
+  let runtime = null;
+  const performanceSampler = options.performanceSampler
+    || createTLEPerformanceSampler(hostWindow, () => runtime?.version || options.version || null);
+  const diagnostics = createEngineDiagnosticsService({
+    hostWindow,
+    hostDocument,
+    storage,
+    performanceSampler,
+    getCoreVersion: () => runtime?.version || options.version || null,
+    getCoreStatus: () => runtime?.getStatus?.() || [],
+    onFloatingAction: () => enginePanelUI?.copyDiagnosticsReport?.(),
+  });
   const chatToolsUI = options.hostAdapter ? createChatToolsUI({
     hostWindow,
     hostDocument,
@@ -806,11 +823,15 @@ export function createTLECoreRuntime(options = {}) {
     'storage-migrations': storageMigrations,
   };
   if (options.hostAdapter) services.host = createHostService(options.hostAdapter);
-  const runtime = createCoreRuntime({
+  runtime = createCoreRuntime({
     coreVersion: options.version || '0.1.0',
     storage,
     services,
-    onError: options.onError,
+    performanceSampler,
+    onError(error, details) {
+      diagnostics.recordCoreError(error, details);
+      try { options.onError?.(error, details); } catch {}
+    },
     onModuleAPIChange(id, api) {
       if (api) moduleApis.set(id, api);
       else moduleApis.delete(id);
@@ -874,12 +895,15 @@ export function createTLECoreRuntime(options = {}) {
     nativeFolds,
     optionalScripts,
     hostCompatibility,
+    diagnostics,
+    performanceSampler,
     updatePackages: () => updatePackages(),
   });
   function activate() {
     if (closed || state.destroyed) throw new Error('[TLE Core] 已销毁的 Core 不能激活。');
     nativeFolds.start();
     hostCompatibility.start();
+    diagnostics.start();
     uiRoot.root.hidden = false;
     uiRoot.root.dataset.tleActive = 'true';
     chatToolsUI?.refresh();
@@ -895,9 +919,11 @@ export function createTLECoreRuntime(options = {}) {
     try { nativeFolds.destroy(); } catch {}
     try { optionalScripts.destroy(); } catch {}
     try { hostCompatibility.destroy(); } catch {}
+    try { diagnostics.destroy(); } catch {}
     try { await runtime.destroy(); }
     finally {
       try { await updater?.destroy?.(); } catch {}
+      try { performanceSampler.destroy(); } catch {}
       chatToolsUI?.destroy();
       storageInventory.destroy(); chatVisibilityStore.destroy(); storageMigrations.destroy(); chatContext.destroy(); nativeNavigation.destroy(); resourceCatalog.destroy(); quickUI.destroy(); resourceManagement?.destroy();
       sessionPages.core.destroy(); surfaces.destroy();
@@ -913,6 +939,8 @@ export function createTLECoreRuntime(options = {}) {
     sessionPages: sessionPages.core,
     chatTools: chatToolsUI,
     enginePanel: enginePanelUI,
+    diagnostics,
+    performanceSampler,
     activate,
     register: runtime.register, replace: runtime.replace, start: runtime.start, stop: runtime.stop,
     startAll: runtime.startAll, stopAll: runtime.stopAll, emit: runtime.emit,

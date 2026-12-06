@@ -1,3 +1,5 @@
+import { createTLEPerformanceSampler } from './performance-sampler.js';
+
 export function startTLECore(options = {}) {
   const hostWindow = options.hostWindow || null;
   const hostDocument = options.hostDocument || hostWindow?.document || null;
@@ -15,6 +17,8 @@ export function startTLECore(options = {}) {
       typeof options.resolvePackageFeed !== 'function') throw new Error('[TLE Core v3] 启动参数或宿主能力不完整。');
 
   const controller = new AbortControllerCtor();
+  const performanceSampler = options.performanceSampler
+    || createTLEPerformanceSampler(hostWindow, () => version);
   const previous = hostWindow[globalKey] || null;
   const pendingState = { destroyed: true, ready: false };
   let core = null;
@@ -37,8 +41,10 @@ export function startTLECore(options = {}) {
     pendingState.ready = false;
     if (core) {
       if (core.state) core.state.ready = false;
-      return core.destroy();
+      try { await core.destroy(); } finally { try { performanceSampler.destroy(); } catch {} }
+      return true;
     }
+    try { performanceSampler.destroy(); } catch {}
     return true;
   }
   const pendingApi = Object.freeze({
@@ -54,7 +60,14 @@ export function startTLECore(options = {}) {
       const hostAdapter = await options.resolveHostAdapter(hostWindow, hostDocument);
       assertActive();
       const packageFeed = options.resolvePackageFeed(hostWindow);
-      const packageUpdater = options.createPackageUpdater({ hostWindow, hostDocument, ...packageFeed });
+      const packageUpdater = options.createPackageUpdater({
+        hostWindow,
+        hostDocument,
+        ...packageFeed,
+        onVerifiedModuleSource: (url, id, moduleVersion) => {
+          performanceSampler.registerVerifiedModuleSource(url, id, moduleVersion);
+        },
+      });
       // Retire the old owner before starting any v3 package. On failure, the
       // channel Loader restores its verified LKG artifact; runtimes never overlap.
       if (previous && previous.state?.destroyed !== true) {
@@ -69,7 +82,7 @@ export function startTLECore(options = {}) {
       core = options.createCore({
         hostWindow, hostDocument, hostAdapter, version,
         rootId: 'tle-v3-root-' + version.replaceAll('.', '-'),
-        staged: true, ready, state: coreState,
+        staged: true, ready, state: coreState, performanceSampler,
       });
       if (!core || typeof core.setPackageUpdater !== 'function' ||
           typeof core.restorePackages !== 'function' || typeof core.updatePackages !== 'function' ||
@@ -121,6 +134,7 @@ export function startTLECore(options = {}) {
           pendingState.ready = false;
         }
       } catch {}
+      try { performanceSampler.destroy(); } catch {}
       if (hostWindow[globalKey] === pendingApi || hostWindow[globalKey] === exposedCore) {
         if (previous) hostWindow[globalKey] = previous;
         else { try { delete hostWindow[globalKey]; } catch { hostWindow[globalKey] = null; } }

@@ -163,3 +163,51 @@ test('unlisted installed packages are retained and reported, not silently remove
   await harness.core.destroy();
   harness.dom.window.close();
 });
+
+
+test('verified Blob fallback registers the exact module source identity only after the package definition matches', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  Object.defineProperty(win, 'indexedDB', { configurable: true, value: new IDBFactory() });
+  Object.defineProperty(win, 'crypto', { configurable: true, value: webcrypto });
+  win.TextEncoder = TextEncoder;
+  const source = 'verified-blob-module-source';
+  const record = makeRecord('blobdemo', '1.0.0', source);
+  const blobUrl = 'blob:https://tavern.test/verified-module';
+  const registrations = [];
+  Object.defineProperty(win.URL, 'createObjectURL', { configurable: true, value: () => blobUrl });
+  Object.defineProperty(win.URL, 'revokeObjectURL', { configurable: true, value: () => {} });
+  const originalAppend = win.document.head.appendChild.bind(win.document.head);
+  win.document.head.appendChild = node => {
+    if (String(node?.tagName || '').toUpperCase() === 'SCRIPT') {
+      const isBlob = node.src === blobUrl;
+      win.setTimeout(() => {
+        if (isBlob) {
+          win.TLEPackages ||= {};
+          win.TLEPackages.blobdemo = { definition: makeDefinition(record) };
+          node.onload?.();
+        } else {
+          node.onerror?.();
+        }
+      }, 0);
+      return node;
+    }
+    return originalAppend(node);
+  };
+  const core = createCoreRuntime({ coreVersion: '0.3.395' });
+  const updater = createPackageUpdater({
+    hostWindow: win,
+    hostDocument: win.document,
+    channel: 'test',
+    fetcher: async () => ({ ok: true, status: 200, async text() { return source; } }),
+    onVerifiedModuleSource: (url, id, version) => registrations.push([url, id, version]),
+  });
+  core.setPackageUpdater(updater);
+  const report = await core.updatePackages(makeManifest([record]));
+  assert.deepEqual(report.updated, [{ id: 'blobdemo', version: '1.0.0' }]);
+  assert.deepEqual(registrations, [[blobUrl, 'blobdemo', '1.0.0']]);
+  await core.destroy();
+  dom.window.close();
+});

@@ -101,6 +101,13 @@ const STYLE = `
 .tle-v3-engine-panel-compat-range input { flex: 1 1 auto; min-width: 0; }
 .tle-v3-engine-panel-compat-range output { min-width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; }
 .tle-v3-engine-panel-compat-details > summary { cursor: pointer; font-size: .94rem; font-weight: 700; }
+.tle-v3-engine-panel-diagnostics-groups { display:grid; gap:8px; min-width:0; }
+.tle-v3-engine-panel-diagnostics-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.tle-v3-engine-panel-diagnostics-actions button { font-size:.8rem; }
+.tle-v3-engine-panel-diagnostics-output { width:100%; min-height:130px; max-height:36dvh; resize:vertical; box-sizing:border-box; font:12px/1.45 ui-monospace,monospace; }
+.tle-v3-engine-panel-diagnostics-errors { max-height:160px; overflow:auto; padding-left:22px; margin:6px 0 0; font-size:.76rem; }
+.tle-v3-engine-panel-diagnostics-errors li { overflow-wrap:anywhere; margin:3px 0; }
+.tle-v3-engine-panel-diagnostics-debugger > summary, .tle-v3-engine-panel-diagnostics-error-details > summary { cursor:pointer; font-size:.8rem; opacity:.78; }
 @media (max-width: 560px) { .tle-v3-engine-panel-info-row { grid-template-columns: 1fr; gap: 5px; } .tle-v3-engine-panel-info-options { justify-content: flex-start; } }
 @media (max-width: 560px) { .tle-v3-engine-panel-settings { grid-template-columns: 1fr; } }
 @media (max-width: 560px) {
@@ -531,6 +538,54 @@ export function createEnginePanelUI(options = {}) {
   compatibilityDetails.append(compatibilitySummary, compatibilityHint, compatibilityGroups);
   compatibilitySection.appendChild(compatibilityDetails);
 
+  const diagnosticsSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
+  const diagnosticsDetails = makeNode(hostDocument, 'details', 'tle-v3-engine-panel-diagnostics-details');
+  const diagnosticsSummary = makeNode(hostDocument, 'summary', '', '引擎体检仪');
+  const diagnosticsHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
+    '诊断模式默认关闭；启用后才会监听错误，并在内存中保留最近 30 条脱敏记录。性能采样必须手动开始和停止。');
+  const diagnosticsGroups = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-diagnostics-groups');
+  const diagnosticModeLabel = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
+  const diagnosticModeInput = hostDocument.createElement('input');
+  diagnosticModeInput.type = 'checkbox';
+  diagnosticModeInput.dataset.tleDiagnosticEnabled = '';
+  diagnosticModeLabel.append(diagnosticModeInput, makeNode(hostDocument, 'span', '', '启用错误诊断模式'));
+  const diagnosticsStatus = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint');
+  diagnosticsStatus.dataset.tleDiagnosticsStatus = '';
+  const diagnosticsActions = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-diagnostics-actions');
+  const diagnosticButtons = [
+    ['copy-diagnostic', '复制诊断报告'],
+    ['open-debugger', '打开调试台'],
+    ['clear-diagnostic-errors', '清空错误记录'],
+    ['start-performance-sample', '开始性能采样'],
+    ['stop-performance-sample', '停止并导出性能报告'],
+  ];
+  const diagnosticActionButtons = new Map();
+  for (const [action, label] of diagnosticButtons) {
+    const button = makeNode(hostDocument, 'button', 'menu_button', label);
+    button.type = 'button';
+    button.dataset.tleDiagnosticsAction = action;
+    diagnosticsActions.appendChild(button);
+    diagnosticActionButtons.set(action, button);
+  }
+  const diagnosticErrorDetails = makeNode(hostDocument, 'details', 'tle-v3-engine-panel-diagnostics-error-details');
+  const diagnosticErrorSummary = makeNode(hostDocument, 'summary', '', '错误记录（0）');
+  const diagnosticErrorList = makeNode(hostDocument, 'ol', 'tle-v3-engine-panel-diagnostics-errors');
+  diagnosticErrorList.dataset.tleDiagnosticsErrors = '';
+  diagnosticErrorDetails.append(diagnosticErrorSummary, diagnosticErrorList);
+  const diagnosticDebuggerDetails = makeNode(hostDocument, 'details', 'tle-v3-engine-panel-diagnostics-debugger');
+  const diagnosticDebuggerSummary = makeNode(hostDocument, 'summary', '', '报告输出 / 调试台');
+  const diagnosticOutput = hostDocument.createElement('textarea');
+  diagnosticOutput.readOnly = true;
+  diagnosticOutput.rows = 8;
+  diagnosticOutput.spellcheck = false;
+  diagnosticOutput.className = 'text_pole textarea_compact tle-v3-engine-panel-diagnostics-output';
+  diagnosticOutput.dataset.tleDiagnosticsOutput = '';
+  diagnosticOutput.placeholder = '诊断报告或性能报告会在此处提供；如果浏览器不允许自动复制，可在这里手动选择复制。';
+  diagnosticDebuggerDetails.append(diagnosticDebuggerSummary, diagnosticOutput);
+  diagnosticsGroups.append(diagnosticModeLabel, diagnosticsStatus, diagnosticsActions, diagnosticErrorDetails, diagnosticDebuggerDetails);
+  diagnosticsDetails.append(diagnosticsSummary, diagnosticsHint, diagnosticsGroups);
+  diagnosticsSection.appendChild(diagnosticsDetails);
+
   const section = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
   section.appendChild(makeNode(hostDocument, 'h3', '', 'Runtime 功能包'));
   const modules = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-modules');
@@ -546,7 +601,7 @@ export function createEnginePanelUI(options = {}) {
   actions.append(refreshButton, updateButton);
   const status = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-status');
   status.setAttribute('role', 'status');
-  panel.append(header, summary, navigationSection, informationSection, chatSection, foldSection, optionalSection, compatibilitySection, section, actions, status);
+  panel.append(header, summary, navigationSection, informationSection, chatSection, foldSection, optionalSection, compatibilitySection, diagnosticsSection, section, actions, status);
 
   let destroyed = false;
   let busy = false;
@@ -736,8 +791,90 @@ export function createEnginePanelUI(options = {}) {
     compatibilityHint.textContent = compatibilityState
       ? '所有修复默认关闭。只在遇到对应宿主或主题问题时单独开启；切换主题会自动关闭临时聊天结构修复。'
       : '宿主兼容性服务尚未就绪；当前不能修改兼容性设置。';
+    refreshDiagnosticsUI();
   }
+
+  function refreshDiagnosticsUI() {
+    const diagnosticsState = options.diagnostics?.getStatus?.() || null;
+    diagnosticModeInput.checked = diagnosticsState?.enabled === true;
+    diagnosticModeInput.disabled = !diagnosticsState;
+    diagnosticsHint.textContent = diagnosticsState
+      ? '诊断模式默认关闭；启用后才会监听错误，并在内存中保留最近 30 条脱敏记录。性能采样必须手动开始和停止。'
+      : '引擎诊断服务尚未就绪。';
+    const errors = options.diagnostics?.getErrors?.() || [];
+    diagnosticErrorSummary.textContent = '错误记录（' + errors.length + '）';
+    diagnosticErrorList.replaceChildren();
+    if (!errors.length) {
+      diagnosticErrorList.appendChild(makeNode(hostDocument, 'li', '', '暂无错误记录'));
+    } else {
+      for (const item of errors) {
+        const location = item.source ? ' · ' + item.source : '';
+        const position = item.line ? ':' + item.line + (item.column ? ':' + item.column : '') : '';
+        diagnosticErrorList.appendChild(makeNode(hostDocument, 'li', '',
+          '[' + item.time + '] ' + item.type + '：' + item.message + location + position));
+      }
+    }
+    const sampleState = options.performanceSampler?.snapshot?.() || { active: false };
+    diagnosticActionButtons.get('start-performance-sample').disabled = !options.performanceSampler || sampleState.active === true;
+    diagnosticActionButtons.get('stop-performance-sample').disabled = !options.performanceSampler || sampleState.active !== true;
+    diagnosticActionButtons.get('copy-diagnostic').disabled = !diagnosticsState;
+    diagnosticActionButtons.get('clear-diagnostic-errors').disabled = !diagnosticsState;
+    diagnosticActionButtons.get('open-debugger').disabled = !diagnosticsState;
+    diagnosticsStatus.textContent = diagnosticsState
+      ? (diagnosticsState.enabled ? '诊断模式已开启' : '诊断模式已关闭')
+        + ' · 错误 ' + errors.length + '/' + (diagnosticsState.errorLimit || 30)
+        + ' · 性能采样 ' + (sampleState.active ? '进行中' : '未开始')
+      : '诊断服务未连接。';
+  }
+
+  async function copyDiagnosticsText(value, label) {
+    const output = String(value || '');
+    diagnosticOutput.value = output;
+    let copied = false;
+    try {
+      if (hostWindow.navigator?.clipboard?.writeText) {
+        await hostWindow.navigator.clipboard.writeText(output);
+        copied = true;
+      }
+    } catch {}
+    if (copied) {
+      diagnosticsStatus.textContent = label + '已复制。';
+      return true;
+    }
+    diagnosticDebuggerDetails.open = true;
+    diagnosticsStatus.textContent = '浏览器未允许自动复制；' + label + '已放入调试台文本框，可手动选择复制。';
+    return false;
+  }
+
+  async function copyDiagnosticsReport() {
+    try {
+      const report = options.diagnostics?.collectReport?.();
+      if (!report) {
+        diagnosticsStatus.textContent = '引擎诊断服务尚未就绪。';
+        return false;
+      }
+      return await copyDiagnosticsText(JSON.stringify(report, null, 2), '诊断报告');
+    } catch (error) {
+      diagnosticsStatus.textContent = '诊断报告生成失败：' + (error?.message || error);
+      return false;
+    }
+  }
+
   function onPanelChange(event) {
+    const diagnosticToggle = event.target?.closest?.('[data-tle-diagnostic-enabled]');
+    if (diagnosticToggle) {
+      const saved = options.diagnostics?.setEnabled?.(Boolean(diagnosticToggle.checked));
+      if (saved !== true) {
+        refreshSettings();
+        status.textContent = '诊断模式设置未能保存。';
+        return;
+      }
+      refreshSettings();
+      status.textContent = diagnosticToggle.checked
+        ? '诊断模式已开启；现在开始记录脱敏错误。'
+        : '诊断模式已关闭；错误监听与悬浮按钮已移除。';
+      return;
+    }
     const compatibilityInput = event.target?.closest?.('[data-tle-compat-setting]');
     if (compatibilityInput && compatibilityInput.type !== 'range') {
       const key = compatibilityInput.dataset.tleCompatSetting;
@@ -978,6 +1115,40 @@ export function createEnginePanelUI(options = {}) {
   });
 
   const onClick = event => {
+    const diagnosticsAction = event.target?.closest?.('[data-tle-diagnostics-action]')?.dataset.tleDiagnosticsAction;
+    if (diagnosticsAction) {
+      event.preventDefault();
+      if (diagnosticsAction === 'copy-diagnostic') {
+        void copyDiagnosticsReport();
+      } else if (diagnosticsAction === 'open-debugger') {
+        diagnosticDebuggerDetails.open = true;
+        diagnosticOutput.scrollIntoView?.({ block: 'nearest' });
+      } else if (diagnosticsAction === 'clear-diagnostic-errors') {
+        const cleared = options.diagnostics?.clearErrors?.();
+        refreshDiagnosticsUI();
+        diagnosticsStatus.textContent = cleared === true ? '当前页面内存中的错误记录已清空。' : '错误记录清理失败。';
+      } else if (diagnosticsAction === 'start-performance-sample') {
+        try {
+          const sample = options.performanceSampler?.start?.();
+          refreshDiagnosticsUI();
+          diagnosticsStatus.textContent = sample?.active
+            ? '性能采样已开始（' + sample.startedAt + '）。建议正常使用酒馆 2–5 分钟后停止。'
+            : '性能采样未能启动。';
+        } catch (error) {
+          diagnosticsStatus.textContent = '性能采样启动失败：' + (error?.message || error);
+        }
+      } else if (diagnosticsAction === 'stop-performance-sample') {
+        try {
+          const report = options.performanceSampler?.stop?.();
+          refreshDiagnosticsUI();
+          if (!report) diagnosticsStatus.textContent = '当前没有正在进行的性能采样。';
+          else void copyDiagnosticsText(JSON.stringify(report, null, 2), '性能报告');
+        } catch (error) {
+          diagnosticsStatus.textContent = '性能报告生成失败：' + (error?.message || error);
+        }
+      }
+      return;
+    }
     const optionalButton = event.target?.closest?.('[data-tle-optional-action]');
     if (optionalButton) {
       event.preventDefault();
@@ -1016,5 +1187,5 @@ export function createEnginePanelUI(options = {}) {
     return true;
   }
 
-  return Object.freeze({ open, close, refresh, refreshOptionalScripts, update, destroy, get element() { return panel; }, get isOpen() { return !panel.hidden; } });
+  return Object.freeze({ open, close, refresh, refreshOptionalScripts, update, copyDiagnosticsReport, destroy, get element() { return panel; }, get isOpen() { return !panel.hidden; } });
 }
