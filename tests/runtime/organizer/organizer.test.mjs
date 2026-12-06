@@ -263,6 +263,10 @@ test('real navigation rail and Information Station are hidden, inert and restore
     assert.equal(station.hidden, false);
     assert.ok(station.querySelector('[data-info-id="test-preset"]'),
       'externally registered Core Information Station providers remain visible');
+    assert.equal(information.list().find(item => item.id === 'test-preset')?.routeId, 'preset-manager',
+      'the external provider retains its native jump route');
+    assert.ok(station.querySelector('[data-info-id="test-preset"] .tle-v3-info-jump'),
+      'the jump control is present even if the provider row was created before its route became available');
     assert.equal(holder.hidden, false);
     assert.equal(topBar.hidden, false);
 

@@ -533,19 +533,17 @@ export function createInformationStationModule(context) {
         value.className = 'tle-v3-info-value';
         copy.append(title, value);
         row.appendChild(copy);
-        if (item.routeId) {
-          const jump = doc.createElement('button');
-          jump.type = 'button';
-          jump.className = 'tle-v3-info-jump fa-solid fa-chevron-right';
-          jump.setAttribute('aria-label', '跳转到' + item.label);
-          jump.addEventListener('click', () => {
-            if (getRenderSettings(item.id).jump) {
-              closeQuickPicker(false);
-              activateInfo(item.id);
-            }
-          });
-          row.appendChild(jump);
-        }
+        const jump = doc.createElement('button');
+        jump.type = 'button';
+        jump.className = 'tle-v3-info-jump fa-solid fa-chevron-right';
+        jump.setAttribute('aria-label', '跳转到' + item.label);
+        jump.addEventListener('click', () => {
+          if (item.routeId && getRenderSettings(item.id).jump) {
+            closeQuickPicker(false);
+            activateInfo(item.id);
+          }
+        });
+        row.appendChild(jump);
         rows.appendChild(row);
       }
       const setting = getRenderSettings(item.id);
@@ -554,7 +552,7 @@ export function createInformationStationModule(context) {
       main.disabled = !setting.quick && !setting.jump;
       main.setAttribute('aria-haspopup', setting.quick ? 'dialog' : 'false');
       main.setAttribute('aria-expanded', String(quickUI.getCurrentPanelModule() === 'information.quick.' + item.id));
-      if (jump) jump.hidden = !setting.jump;
+      if (jump) jump.hidden = !item.routeId || !setting.jump;
       row.dataset.quick = String(setting.quick);
       row.dataset.jump = String(setting.jump);
       row.querySelector('.tle-v3-info-title').textContent = item.label;
