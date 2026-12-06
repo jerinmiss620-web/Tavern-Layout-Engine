@@ -4,9 +4,17 @@ const STYLE_ID = 'tle-v3-navigation-style';
 const MODE_SET = new Set(['icons', 'labels', 'info']);
 
 const STYLE = `
+/* Keep the 68px rail for icon-only mode. Text modes must allocate real label space.
+   The rail is fixed-position, so widening it does not reflow the reading column. */
 body[data-tle-v3-nav] {
   --tle-v3-rail-width: min(var(--layout-nav-width, 68px), calc(100vw - 16px));
   --tle-v3-item-size: 44px;
+}
+body[data-tle-v3-nav="labels"] {
+  --tle-v3-rail-width: min(var(--layout-nav-label-width, 184px), calc(100vw - 16px));
+}
+body[data-tle-v3-nav="info"] {
+  --tle-v3-rail-width: min(var(--layout-nav-info-width, 232px), calc(100vw - 16px));
 }
 body[data-tle-v3-nav] :is(#top-bar, #top-settings-holder) {
   position: fixed !important;
@@ -325,6 +333,7 @@ export function createNavigationModule(context) {
       }
       const value = drawerLabel(drawer, index);
       if (label.textContent !== value) label.textContent = value;
+      if (label.title !== value) label.title = value;
     }
   }
 
@@ -353,6 +362,7 @@ export function createNavigationModule(context) {
       }
       button.querySelector('.tle-v3-nav-label').textContent = item.label;
       button.setAttribute('aria-label', item.label);
+      button.title = item.label;
       customItems.appendChild(button);
       existing.delete(item.id);
     }
