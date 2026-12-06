@@ -218,7 +218,7 @@ test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature
     assert.equal(core.hostWindow, win);
     assert.equal(core.hostDocument, win.document);
     assert.equal(core.state.destroyed, false);
-    assert.equal(win.document.querySelector('#tle-v3-root-0-3-383')?.hidden, false);
+    assert.equal(win.document.querySelector('#tle-v3-root-' + coreVersion.split('.').join('-'))?.hidden, false);
     assert.ok(win.document.getElementById('tle-v3-navigation-style'));
     assert.ok(win.document.querySelector('[data-nav-id="organizer"]'));
     assert.ok(win.document.querySelector('.tle-v3-sidebar-info'));
