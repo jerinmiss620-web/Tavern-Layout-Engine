@@ -270,9 +270,14 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(corePauseState, 'running');
   assert.equal(pauseCoreButton.disabled, false);
+  window.confirm = () => false;
   emergencyRestoreButton.click();
   await new Promise(resolve => setImmediate(resolve));
-  assert.equal(emergencyRestoreCalls, 1, 'emergency restore action is wired after confirmation');
+  assert.equal(emergencyRestoreCalls, 0, 'emergency restore must not run when the user cancels confirmation');
+  window.confirm = () => true;
+  emergencyRestoreButton.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(emergencyRestoreCalls, 1, 'emergency restore action is wired only after confirmation');
 
   const updateSection = engine.element.querySelector('[data-tle-update-section]');
   const autoUpdateToggle = engine.element.querySelector('[data-tle-update-auto]');
