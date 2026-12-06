@@ -42,6 +42,23 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   let maskEnabled = false, fadeEnabled = false, fadePaddingEnabled = true, scrollEnabled = true;
   let pcHamburgerEnabled = false, globalSearchEnabled = true, edgeSwipeEnabled = false, railWidth = 220;
   let chatShortcutDestination = 'chat';
+  let foldEnabled = false;
+  const foldOptions = {
+    'user-theme-toggles': false,
+    'user-character': false,
+    'user-misc': false,
+    'user-chat': false,
+    'preset-model-settings': false,
+  };
+  const nativeFolds = {
+    getStatus() { return { enabled: foldEnabled, options: { ...foldOptions } }; },
+    setEnabled(value) { foldEnabled = Boolean(value); return true; },
+    setOption(key, value) {
+      if (!Object.prototype.hasOwnProperty.call(foldOptions, key)) return false;
+      foldOptions[key] = Boolean(value);
+      return true;
+    },
+  };
   let informationAvailable = true;
   const informationSettings = {
     preset: { visible: true, quick: true, jump: true },
@@ -96,6 +113,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
       { id: 'organizer', version: '1.0.1', status: 'active', enabled: true },
     ],
     async updatePackages() { updateCalls++; return { failed: [] }; },
+    nativeFolds,
     chatTools: {
       setEnabled(value) { chatToolsEnabled = value; },
       setQuickActionsEnabled(value) { quickActionsEnabled = value; },
@@ -180,6 +198,29 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   widthMode.value = 'icons';
   widthMode.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(navWidth.disabled, true);
+  const foldMaster = engine.element.querySelector('[data-tle-fold-master]');
+  assert.ok(foldMaster, 'Engine Hub exposes the Fold Hero master setting');
+  assert.equal(foldMaster.checked, false);
+  const foldOptionKeys = ['user-theme-toggles', 'user-character', 'user-misc', 'user-chat', 'preset-model-settings'];
+  for (const key of foldOptionKeys) {
+    const input = engine.element.querySelector('[data-tle-fold-option="' + key + '"]');
+    assert.ok(input, 'Engine Hub exposes the independent fold option: ' + key);
+    assert.equal(input.disabled, true, 'per-area settings remain disabled until Fold Hero is enabled');
+  }
+  foldMaster.checked = true;
+  foldMaster.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(foldEnabled, true);
+  const themeFold = engine.element.querySelector('[data-tle-fold-option="user-theme-toggles"]');
+  assert.equal(themeFold.disabled, false);
+  themeFold.checked = true;
+  themeFold.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(foldOptions['user-theme-toggles'], true);
+  foldMaster.checked = false;
+  foldMaster.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(foldEnabled, false);
+  assert.equal(themeFold.checked, true, 'disabling the master retains each independent area preference');
+  assert.equal(themeFold.disabled, true);
+
   const shortcutDestination = engine.element.querySelector('[data-tle-setting="chat-shortcut-destination"]');
   assert.equal(shortcutDestination.value, 'chat');
   shortcutDestination.value = 'welcome';

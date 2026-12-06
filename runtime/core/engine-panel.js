@@ -77,6 +77,9 @@ const STYLE = `
 .tle-v3-engine-panel-info-option { display: inline-flex; align-items: center; gap: 4px; font-size: .76rem; white-space: nowrap; }
 .tle-v3-engine-panel-info-option input { margin: 0; accent-color: var(--SmartThemeQuoteColor, currentColor); }
 .tle-v3-engine-panel-info-option:has(input:disabled) { opacity: .45; }
+.tle-v3-engine-panel-fold-groups { display: grid; gap: 10px; }
+.tle-v3-engine-panel-fold-group { display: grid; gap: 6px; min-width: 0; }
+.tle-v3-engine-panel-fold-group > strong { font-size: .8rem; opacity: .68; }
 @media (max-width: 560px) { .tle-v3-engine-panel-info-row { grid-template-columns: 1fr; gap: 5px; } .tle-v3-engine-panel-info-options { justify-content: flex-start; } }
 @media (max-width: 560px) { .tle-v3-engine-panel-settings { grid-template-columns: 1fr; } }
 @media (max-width: 560px) {
@@ -282,6 +285,49 @@ export function createEnginePanelUI(options = {}) {
   fadeStatus.dataset.tleFadeStatus = '';
   chatSection.appendChild(fadeStatus);
 
+  const foldSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
+  foldSection.appendChild(makeNode(hostDocument, 'h3', '', '折叠侠设置'));
+  const foldMasterLabel = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
+  const foldMasterInput = hostDocument.createElement('input');
+  foldMasterInput.type = 'checkbox';
+  foldMasterInput.dataset.tleFoldMaster = '';
+  foldMasterLabel.append(foldMasterInput, makeNode(hostDocument, 'span', '', '启用折叠侠'));
+  foldSection.appendChild(foldMasterLabel);
+  const foldHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
+    '仅为勾选区域增加酒馆原生折叠标题，不修改内部控件值、事件或设置逻辑。');
+  foldHint.dataset.tleFoldHint = '';
+  foldSection.appendChild(foldHint);
+  const foldGroups = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-fold-groups');
+  const foldOptionInputs = new Map();
+  const foldOptionGroups = [
+    ['用户设置', [
+      ['user-theme-toggles', '界面行为设置（19 项复选框）'],
+      ['user-character', '角色处理'],
+      ['user-misc', '杂项'],
+      ['user-chat', '聊天/消息处理'],
+    ]],
+    ['对话补全预设', [
+      ['preset-model-settings', '模型与请求选项（续写预填充、思维链、推理强度等）'],
+    ]],
+  ];
+  for (const [groupTitle, entries] of foldOptionGroups) {
+    const group = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-fold-group');
+    group.appendChild(makeNode(hostDocument, 'strong', '', groupTitle));
+    const settings = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-settings');
+    for (const [key, labelText] of entries) {
+      const label = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
+      const input = hostDocument.createElement('input');
+      input.type = 'checkbox';
+      input.dataset.tleFoldOption = key;
+      label.append(input, makeNode(hostDocument, 'span', '', labelText));
+      settings.appendChild(label);
+      foldOptionInputs.set(key, input);
+    }
+    group.appendChild(settings);
+    foldGroups.appendChild(group);
+  }
+  foldSection.appendChild(foldGroups);
+
   const section = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
   section.appendChild(makeNode(hostDocument, 'h3', '', 'Runtime 功能包'));
   const modules = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-modules');
@@ -297,7 +343,7 @@ export function createEnginePanelUI(options = {}) {
   actions.append(refreshButton, updateButton);
   const status = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-status');
   status.setAttribute('role', 'status');
-  panel.append(header, summary, navigationSection, informationSection, chatSection, section, actions, status);
+  panel.append(header, summary, navigationSection, informationSection, chatSection, foldSection, section, actions, status);
 
   let destroyed = false;
   let busy = false;
@@ -403,8 +449,46 @@ export function createEnginePanelUI(options = {}) {
     informationHint.textContent = informationApi
       ? '每个项目独立控制显示、快切和原生面板跳转；当前角色世界书不支持快切。'
       : '信息站功能包尚未就绪；启动后可读取并修改各项目设置。';
+
+    const foldState = options.nativeFolds?.getStatus?.() || null;
+    foldMasterInput.checked = foldState?.enabled === true;
+    foldMasterInput.disabled = !foldState;
+    for (const [key, input] of foldOptionInputs) {
+      input.checked = foldState?.options?.[key] === true;
+      input.disabled = !foldState || foldState.enabled !== true;
+    }
+    foldHint.textContent = foldState
+      ? '仅为勾选区域增加酒馆原生折叠标题，不修改内部控件值、事件或设置逻辑。'
+      : '折叠侠服务尚未就绪；当前不能修改折叠设置。';
   }
   function onPanelChange(event) {
+    const foldMaster = event.target?.closest?.('[data-tle-fold-master]');
+    if (foldMaster) {
+      const saved = options.nativeFolds?.setEnabled?.(Boolean(foldMaster.checked));
+      if (saved !== true) {
+        refreshSettings();
+        status.textContent = '折叠侠设置未能保存；请确认 Core 存储可用。';
+        return;
+      }
+      refreshSettings();
+      status.textContent = foldMaster.checked
+        ? '折叠侠已启用。'
+        : '折叠侠已关闭，原生区域已恢复。';
+      return;
+    }
+    const foldOption = event.target?.closest?.('[data-tle-fold-option]');
+    if (foldOption) {
+      const key = foldOption.dataset.tleFoldOption;
+      const saved = options.nativeFolds?.setOption?.(key, Boolean(foldOption.checked));
+      if (saved !== true) {
+        refreshSettings();
+        status.textContent = '折叠侠区域设置未能保存；请确认 Core 存储可用。';
+        return;
+      }
+      refreshSettings();
+      status.textContent = '折叠侠「' + (foldOption.checked ? '已启用' : '已关闭') + '」区域设置已保存。';
+      return;
+    }
     const infoOption = event.target?.closest?.('[data-tle-info-option]');
     if (infoOption) {
       const id = infoOption.dataset.tleInfoId;

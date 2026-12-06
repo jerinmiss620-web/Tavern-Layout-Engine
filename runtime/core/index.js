@@ -12,6 +12,7 @@ import { createResourceManagementService } from './resource-management.js';
 import { createChatVisibilityStore } from './chat-visibility-store.js';
 import { createChatToolsUI } from './chat-tools.js';
 import { createEnginePanelUI } from './engine-panel.js';
+import { createNativeFoldService } from './native-folds.js';
 const ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const SERVICE_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
@@ -772,6 +773,7 @@ export function createTLECoreRuntime(options = {}) {
   let chatVisibilityIndexedDB = null;
   try { chatVisibilityIndexedDB = hostWindow?.indexedDB || null; } catch {}
   const chatVisibilityStore = createChatVisibilityStore({ indexedDB: chatVisibilityIndexedDB });
+  const nativeFolds = createNativeFoldService({ hostWindow, hostDocument });
   const storageInventory = createStorageInventoryService({
     hostWindow,
     hostAdapter: options.hostAdapter || null,
@@ -865,10 +867,12 @@ export function createTLECoreRuntime(options = {}) {
     getModuleStatus: () => runtime.getStatus(),
     getModuleAPI: id => moduleApis.get(String(id || '')) || null,
     chatTools: chatToolsUI,
+    nativeFolds,
     updatePackages: () => updatePackages(),
   });
   function activate() {
     if (closed || state.destroyed) throw new Error('[TLE Core] 已销毁的 Core 不能激活。');
+    nativeFolds.start();
     uiRoot.root.hidden = false;
     uiRoot.root.dataset.tleActive = 'true';
     chatToolsUI?.refresh();
@@ -881,6 +885,7 @@ export function createTLECoreRuntime(options = {}) {
     const updater = packageUpdater;
     packageUpdater = null;
     try { enginePanelUI.destroy(); } catch {}
+    try { nativeFolds.destroy(); } catch {}
     try { await runtime.destroy(); }
     finally {
       try { await updater?.destroy?.(); } catch {}
