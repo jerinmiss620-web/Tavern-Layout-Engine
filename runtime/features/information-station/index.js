@@ -237,8 +237,14 @@ export function createInformationStationModule(context) {
   registerProvider('persona', '当前 User 身份', 80, 'persona', readPersona);
 
   function activateInfo(id) {
-    try { uiInfo.activate(id, { source: 'information-station' }); }
-    catch (error) { context.reportError(error, { action: 'information.activate', item: id }); }
+    const state = surfaces.getState();
+    if (station.hidden || station.hasAttribute('inert')
+      || (state.ownerId && state.ownerId !== 'information-station')) return false;
+    try { return uiInfo.activate(id, { source: 'information-station' }); }
+    catch (error) {
+      context.reportError(error, { action: 'information.activate', item: id });
+      return false;
+    }
   }
 
   function render() {
