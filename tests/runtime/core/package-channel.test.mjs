@@ -1,11 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { IDBFactory } from 'fake-indexeddb';
 import { createTLECoreRuntime } from '../../../runtime/core/index.js';
 import { createPackageUpdater } from '../../../runtime/core/package-updater.js';
 import { PACKAGE_MANIFEST_URLS, resolvePackageFeed } from '../../../runtime/core/package-channel.js';
+
+const runtimeManifest = JSON.parse(readFileSync(
+  new URL('../../../runtime/packages.json', import.meta.url), 'utf8',
+));
+const CORE_VERSION = runtimeManifest.packages.find(item => item.id === 'core')?.version;
+assert.ok(CORE_VERSION, 'Runtime catalog must declare the active Core version');
 
 function activeTestLoader() {
   return {
@@ -90,7 +97,7 @@ async function assertResolvedManifestRoute(testLoader, expectedChannel, expected
   const core = createTLECoreRuntime({
     hostWindow: win,
     hostDocument: win.document,
-    version: '0.3.383',
+    version: CORE_VERSION,
   });
   const updater = createPackageUpdater({
     hostWindow: win,
