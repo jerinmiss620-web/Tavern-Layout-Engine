@@ -11,9 +11,14 @@ import {
 } from '../../../scripts/sync-test-feed-compat.mjs';
 
 const RAW = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
+const runtimeCatalog = JSON.parse(readFileSync(
+  new URL('../../../runtime/packages.json', import.meta.url), 'utf8',
+));
+const navigationPackage = runtimeCatalog.packages.find(item => item.id === 'navigation');
+assert.ok(navigationPackage, 'The current Runtime catalog must declare Navigation');
 
 function runtimeManifest(version, shaChar = 'a', commitChar = 'a') {
-  const sourcePath = 'runtime/packages/navigation/v1.0.0/navigation.js';
+  const sourcePath = 'runtime/packages/navigation/v' + navigationPackage.version + '/navigation.js';
   const sourceCommit = commitChar.repeat(40);
   return {
     schema_version: 1,
@@ -24,18 +29,18 @@ function runtimeManifest(version, shaChar = 'a', commitChar = 'a') {
     packages: [{
       id: 'navigation',
       name: '侧边导航',
-      version: '1.0.0',
-      api_version: 3,
-      settings_schema_version: 1,
-      enabled_by_default: true,
-      permissions: ['service:host'],
-      global_name: 'TLEPackages.navigation',
+      version: navigationPackage.version,
+      api_version: navigationPackage.api_version,
+      settings_schema_version: navigationPackage.settings_schema_version,
+      enabled_by_default: navigationPackage.enabled_by_default,
+      permissions: navigationPackage.permissions,
+      global_name: navigationPackage.globalName,
       source_path: sourcePath,
       source_commit: sourceCommit,
       source_url: RAW + sourceCommit + '/' + sourcePath,
       sha256: shaChar.repeat(64),
       size_bytes: 123,
-      order: 10,
+      order: navigationPackage.order,
     }],
   };
 }
