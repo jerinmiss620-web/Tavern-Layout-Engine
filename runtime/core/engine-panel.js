@@ -70,6 +70,14 @@ const STYLE = `
 .tle-v3-engine-panel-range input { flex: 1 1 auto; min-width: 0; }
 .tle-v3-engine-panel-range output { flex: 0 0 48px; text-align: right; font-variant-numeric: tabular-nums; font-size: .82rem; }
 .tle-v3-engine-panel-hint { margin: 0; font-size: .76rem; opacity: .68; }
+.tle-v3-engine-panel-info-settings { display: grid; gap: 6px; min-width: 0; }
+.tle-v3-engine-panel-info-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 16%)); border-radius: 8px; }
+.tle-v3-engine-panel-info-row > strong { min-width: 0; font-size: .82rem; overflow-wrap: anywhere; }
+.tle-v3-engine-panel-info-options { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.tle-v3-engine-panel-info-option { display: inline-flex; align-items: center; gap: 4px; font-size: .76rem; white-space: nowrap; }
+.tle-v3-engine-panel-info-option input { margin: 0; accent-color: var(--SmartThemeQuoteColor, currentColor); }
+.tle-v3-engine-panel-info-option:has(input:disabled) { opacity: .45; }
+@media (max-width: 560px) { .tle-v3-engine-panel-info-row { grid-template-columns: 1fr; gap: 5px; } .tle-v3-engine-panel-info-options { justify-content: flex-start; } }
 @media (max-width: 560px) { .tle-v3-engine-panel-settings { grid-template-columns: 1fr; } }
 @media (max-width: 560px) {
   .tle-v3-engine-panel { width: calc(100vw - 16px); margin: 8px auto; padding: 12px; }
@@ -186,6 +194,48 @@ export function createEnginePanelUI(options = {}) {
   navWidthField.lastElementChild.append(navWidthInput, navWidthOutput);
   navigationSection.appendChild(navWidthField);
 
+  const informationSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
+  informationSection.appendChild(makeNode(hostDocument, 'h3', '', '信息站项目设置'));
+  const informationSettings = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-info-settings');
+  const informationSettingRows = new Map();
+  const informationProviders = [
+    ['preset', '当前预设', true],
+    ['api', 'API 连接与模型', true],
+    ['reasoning', '当前推理格式', true],
+    ['world-info', '全局世界书', true],
+    ['theme', '当前 UI 主题', true],
+    ['character', '当前角色', true],
+    ['character-world-book', '当前角色世界书', false],
+  ];
+  for (const [id, labelText, supportsQuick] of informationProviders) {
+    const row = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-info-row');
+    row.dataset.tleInfoSetting = id;
+    row.appendChild(makeNode(hostDocument, 'strong', '', labelText));
+    const controls = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-info-options');
+    const rowControls = {};
+    for (const [key, caption] of [['visible', '显示'], ['quick', '快切'], ['jump', '跳转']]) {
+      const label = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-info-option');
+      const input = hostDocument.createElement('input');
+      input.type = 'checkbox';
+      input.dataset.tleInfoId = id;
+      input.dataset.tleInfoOption = key;
+      if (key === 'quick' && !supportsQuick) {
+        input.disabled = true;
+        input.title = '当前角色世界书仅支持跳转';
+      }
+      label.append(input, makeNode(hostDocument, 'span', '', caption));
+      controls.appendChild(label);
+      rowControls[key] = input;
+    }
+    row.appendChild(controls);
+    informationSettings.appendChild(row);
+    informationSettingRows.set(id, rowControls);
+  }
+  informationSection.appendChild(informationSettings);
+  const informationHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
+    '每个项目独立控制显示、快切和原生面板跳转；当前角色世界书不支持快切。');
+  informationSection.appendChild(informationHint);
+
   const chatSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
   chatSection.appendChild(makeNode(hostDocument, 'h3', '', '聊天功能'));
   function makeSetting(key, labelText) {
@@ -246,7 +296,7 @@ export function createEnginePanelUI(options = {}) {
   actions.append(refreshButton, updateButton);
   const status = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-status');
   status.setAttribute('role', 'status');
-  panel.append(header, summary, navigationSection, chatSection, section, actions, status);
+  panel.append(header, summary, navigationSection, informationSection, chatSection, section, actions, status);
 
   let destroyed = false;
   let busy = false;
@@ -336,8 +386,46 @@ export function createEnginePanelUI(options = {}) {
     if (typeof fadeState?.bottomPaddingEnabled === 'boolean') fadePaddingSetting.input.checked = fadeState.bottomPaddingEnabled;
     const scrollState = options.getModuleAPI?.('chat.scroll-bottom')?.getStatus?.();
     if (typeof scrollState?.enabled === 'boolean') scrollSetting.input.checked = scrollState.enabled;
+
+    const informationApi = options.getModuleAPI?.('information-station');
+    const informationState = informationApi?.getSettings?.() || null;
+    for (const [id, controls] of informationSettingRows) {
+      const setting = informationState?.[id];
+      const available = Boolean(informationApi && setting);
+      controls.visible.checked = setting?.visible !== false;
+      controls.quick.checked = setting?.quick === true;
+      controls.jump.checked = setting?.jump === true;
+      controls.visible.disabled = !available;
+      controls.quick.disabled = !available || id === 'character-world-book' || controls.visible.checked === false;
+      controls.jump.disabled = !available || controls.visible.checked === false;
+    }
+    informationHint.textContent = informationApi
+      ? '每个项目独立控制显示、快切和原生面板跳转；当前角色世界书不支持快切。'
+      : '信息站功能包尚未就绪；启动后可读取并修改各项目设置。';
   }
   function onPanelChange(event) {
+    const infoOption = event.target?.closest?.('[data-tle-info-option]');
+    if (infoOption) {
+      const id = infoOption.dataset.tleInfoId;
+      const key = infoOption.dataset.tleInfoOption;
+      const api = options.getModuleAPI?.('information-station');
+      const result = api?.setProviderSetting?.(id, key, Boolean(infoOption.checked));
+      if (result !== true) {
+        refreshSettings();
+        status.textContent = '信息站设置未能保存；请确认信息站功能包正在运行。';
+        return;
+      }
+      const row = infoOption.closest('[data-tle-info-setting]');
+      if (key === 'visible' && row) {
+        for (const control of row.querySelectorAll('[data-tle-info-option="quick"], [data-tle-info-option="jump"]')) {
+          control.disabled = !infoOption.checked
+            || (control.dataset.tleInfoOption === 'quick' && id === 'character-world-book');
+        }
+      }
+      status.textContent = '信息站「' + id + '」的'
+        + ({ visible: '显示', quick: '快切', jump: '跳转' }[key] || key) + '设置已保存。';
+      return;
+    }
     const destination = event.target?.closest?.('[data-tle-setting="chat-shortcut-destination"]');
     if (destination) {
       const result = options.chatTools?.setChatShortcutDestination?.(destination.value);
