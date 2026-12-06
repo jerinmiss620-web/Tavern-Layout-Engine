@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "engine-hub-parity-core-0.3.398-source-candidate",
+  "phase": "test-0.3.398-published-awaiting-current-head-pr-ci-and-host-acceptance",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,32 +19,38 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.385",
+    "test_core_candidate": "0.3.398",
     "organizer_pr": 120,
-    "test_release_workflow_run": 47668959946,
+    "test_release_workflow_run": 47710005348,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "test_runtime_package_feed_version": "0.3.385",
+    "test_runtime_package_feed_version": "0.3.398",
     "test_loader_candidate": "0.3.9",
-    "latest_release_regression_run": 47708001962,
+    "latest_release_regression_run": 47710005342,
     "skipped_test_release_workflow_run": 47708001981,
     "organizer_package_candidate": "1.0.1",
-    "last_test_release_workflow_run": 47668959946,
-    "test_branch_runtime_feed_version": "0.3.385",
+    "last_test_release_workflow_run": 47710005348,
+    "test_branch_runtime_feed_version": "0.3.398",
     "latest_incremental_run": 47708001951,
-    "test_artifact_commit": "2429b55690afaa468ff22644ed5cae26e29e69cd",
-    "test_manifest_commit": "4b91d3a8265264fd65c8e76a80bbbdda2ca210bc",
+    "test_artifact_commit": "54519dd3d26532299dd9a62e1f71aeab13304cdd",
+    "test_manifest_commit": "017ade7da63ec897af00cd03820c8f2f1c5b6a31",
     "previous_incremental_run": 47642585058,
-    "runtime_test_fixture_version": "0.3.384",
-    "latest_pr_release_regression_run": 47708006308,
-    "latest_pr_incremental_run": 47708006269,
+    "runtime_test_fixture_version": "0.3.398",
+    "latest_pr_release_regression_run": 47710140075,
+    "latest_pr_incremental_run": 47710140070,
     "runtime_rebuild_pr": 125,
-    "previous_published_test_version": "0.3.384",
+    "previous_published_test_version": "0.3.385",
     "source_core_candidate": "0.3.398",
     "source_commit": "f5b2bffeab45ea33589a58c78473cf74e06f4fcb",
     "bootstrap": "1.0.6",
     "navigation_package": "1.0.5",
     "information_station_package": "1.0.3",
-    "organizer_package": "1.0.3"
+    "organizer_package": "1.0.3",
+    "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "test_manifest_blob_sha": "86f24199753fa93eaf6f758a32247aa78ac2632c",
+    "test_runtime_feed_blob_sha": "0ba0a2a3a19798626d68b1c72c908afb955d831b",
+    "test_loader_source_commit": "65f485e72eea5d3debf5a3f67e3d98bae072e899",
+    "test_core_artifact_sha256": "04ea040a2cb82858cade9c9b80d2430b3a7b282c24ae82728a326df6ed280228",
+    "test_loader_artifact_sha256": "d892f7a0c414710742e150fb10628d02de00460bb2cf71a2a08b09e1871f4ec9"
   },
   "completed": [
     "Created isolated rebuild branch from exact current main commit; main and published releases were not modified.",
@@ -249,9 +255,10 @@
     "The earlier 0.3.398 Push incremental run 47706237191 initially hit the pre-existing Session Floor protected-message deletion timing assertion; exact job rerun attempt 2 passed. No Session Floor production or test code was changed."
   ],
   "pending": [
-    "Finish the remaining Engine Hub parity matrix: verify settings round-trip through real Core services, route/overlay lifecycle, complete teardown and host-specific capability behavior without duplicating already-passing service tests.",
-    "Complete the final ST and TT 2.4 compatibility acceptance plan for one coherent Test candidate; record startup, package loading, UI theme deletion without Tavern reload, Loader/Core update and recovery behavior.",
-    "Only after source parity and all CI gates pass, publish a guarded Test candidate above 0.3.385 and remotely verify immutable Core/package bytes and SHA-256 before same-candidate ST/TT acceptance."
+    "Run the PR incremental and full release-regression workflows against the current branch HEAD; GitHub currently marks runs 47710140070 and 47710140075 action_required with no jobs created.",
+    "Complete same-candidate Test Core 0.3.398 / Test Loader 0.3.9 acceptance in SillyTavern.",
+    "Complete same-candidate Test Core 0.3.398 / Test Loader 0.3.9 acceptance in TavernAI 2.4.",
+    "Record host evidence for startup, package activation, Engine Hub behavior, theme deletion without Tavern reload, pause/resume, emergency restore and update recovery; keep PR Draft and Stable frozen until both hosts pass."
   ],
   "guardrails": [
     "Never edit, regenerate, rename, replace or require re-import of Permanent Bootstrap 1.0.6 JS/JSON.",
@@ -265,7 +272,7 @@
     "Do not state that Core API v3 packages are active until the actual TLE Core source instantiates the v3 Core runtime and package updater and demonstrably consumes channels/test-runtime-packages.json.",
     "Do not call the ST UI theme deletion path fixed until the actual Test Core candidate is updated and the ST host acceptance confirms no Tavern page reload."
   ],
-  "next_step": "Run CI for Core 0.3.390 / Information Station 1.0.3. Inspect targeted test logs, fix any failures, then run full Core and release regression.",
+  "next_step": "This owner-authored checkpoint is intended to retrigger the path-filtered PR workflows after the prior GitHub Actions bot checkpoint. Inspect the new Push/PR incremental and full release-regression runs against the new HEAD. If GitHub still marks PR runs action_required with no jobs, approve those runs in the repository Actions UI. Then complete the same-candidate ST and TT 2.4 acceptance; do not promote Stable.",
   "latest_verified_commit": "f5b2bffeab45ea33589a58c78473cf74e06f4fcb",
   "current_rebuild_candidates": {
     "test_core": "0.3.384",
@@ -285,7 +292,11 @@
     "test_loader_candidate": "0.3.9",
     "test_loader_candidate_status": "published-in-Test-manifest; source and installer remotely verified",
     "test_loader_manifest_pointer_status": "Test Core and Runtime feeds synchronized at 0.3.384 on the fixed compatibility branch; no Stable pointer moved",
-    "bootstrap_immutable": true
+    "bootstrap_immutable": true,
+    "core": "0.3.398",
+    "source_commit": "f5b2bffeab45ea33589a58c78473cf74e06f4fcb",
+    "test_published": true,
+    "test_artifact_commit": "54519dd3d26532299dd9a62e1f71aeab13304cdd"
   },
   "verified_runs": {
     "session_floor": {
@@ -571,7 +582,7 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "f5b2bffeab45ea33589a58c78473cf74e06f4fcb",
+  "latest_checkpoint_commit": "d5df76bab60e031ac2169cdf8756cf7ceeecb81c",
   "latest_verified_run": 47708006308,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
@@ -689,35 +700,37 @@
     "runtime_package_build": "PASS on 240c6354 · loader@1.0.0 · 40,330 bytes"
   },
   "test_release_candidate": {
-    "version": "0.3.384",
-    "notes_path": "development/release-notes/test-core-0.3.384.md",
+    "version": "0.3.398",
+    "notes_path": "development/release-notes/test-core-0.3.398.md",
     "pipeline": "npm run release:test -- resume",
     "target": "Test Loader 0.3.9 compatibility branch only",
     "stable_promotion": false,
     "status": "remote-verified-awaiting-same-candidate-ST-TT-acceptance",
-    "artifact_commit": "2429b55690afaa468ff22644ed5cae26e29e69cd",
-    "source_commit": "2429b55690afaa468ff22644ed5cae26e29e69cd",
-    "manifest_commit": "4b91d3a8265264fd65c8e76a80bbbdda2ca210bc",
-    "workflow_run": 47668959946,
+    "source_commit": "f5b2bffeab45ea33589a58c78473cf74e06f4fcb",
+    "artifact_commit": "54519dd3d26532299dd9a62e1f71aeab13304cdd",
+    "manifest_commit": "017ade7da63ec897af00cd03820c8f2f1c5b6a31",
+    "workflow_run": 47710005348,
     "runtime_packages": 10,
-    "artifact_sha256": "074d52c49d04100d40044e0d8682f13cfdc9b0b3d171e4234b23308bdb37d925",
-    "artifact_size_bytes": 392463,
+    "artifact_sha256": "04ea040a2cb82858cade9c9b80d2430b3a7b282c24ae82728a326df6ed280228",
+    "artifact_size_bytes": 626442,
     "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
-    "compatibility_core_version": "0.3.384",
-    "compatibility_runtime_version": "0.3.384",
+    "compatibility_core_version": "0.3.398",
+    "compatibility_runtime_version": "0.3.398",
     "compatibility_runtime_package_count": 10,
-    "remote_sha256_and_size": "VERIFIED_CORE_AND_ALL_10_RUNTIME_PACKAGES; TEST_LOADER_0.3.9_REMOTE_VERIFIED",
-    "previous_published_test_version": "0.3.383",
-    "test_loader_version": "0.3.9"
+    "remote_sha256_and_size": "VERIFIED_TEST_CORE_AND_ALL_10_RUNTIME_PACKAGES; TEST_LOADER_0.3.9_REMOTE_VERIFIED",
+    "previous_published_test_version": "0.3.385",
+    "test_loader_version": "0.3.9",
+    "test_loader_artifact_sha256": "d892f7a0c414710742e150fb10628d02de00460bb2cf71a2a08b09e1871f4ec9",
+    "test_loader_artifact_size_bytes": 41334
   },
   "test_release_baseline": {
-    "previous_published_test_core": "0.3.383",
-    "local_test_core": "0.3.384",
-    "compatibility_test_core": "0.3.384",
-    "test_runtime_package_feed": "0.3.384",
+    "previous_published_test_core": "0.3.385",
+    "local_test_core": "0.3.398",
+    "compatibility_test_core": "0.3.398",
+    "test_runtime_package_feed": "0.3.398",
     "stable_core": "0.3.369",
-    "development_source": "0.3.384",
-    "candidate": "0.3.384",
+    "development_source": "0.3.398",
+    "candidate": "0.3.398",
     "test_loader": "0.3.9",
     "stable_loader": "0.3.9",
     "bootstrap": "1.0.6",
@@ -737,9 +750,9 @@
     "bootstrap_blob_unchanged": true
   },
   "latest_discovered_blockers": [
-    "Information Station provider preferences and quick-switch source candidate has not yet passed CI.",
-    "Real ST and TT 2.4 acceptance remains pending.",
-    "Engine Hub still lacks optional package/fold controls, host compatibility settings, diagnostics/performance UI and full Loader management controls."
+    "The current-head PR incremental and full release-regression runs 47710140070 / 47710140075 are marked action_required and have no jobs; they must execute successfully against the current head.",
+    "Same-candidate real SillyTavern acceptance for Test Core 0.3.398 / Test Loader 0.3.9 remains pending.",
+    "Same-candidate real TavernAI 2.4 acceptance for Test Core 0.3.398 / Test Loader 0.3.9 remains pending."
   ],
   "theme_delete_fix": {
     "branch": "rebuild/tle-runtime-20261206",
@@ -775,61 +788,70 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-06T22:26:43.558Z",
+  "updated_at": "2026-12-07T05:56:00+08:00",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-06T22:26:43.558Z",
+    "updated_at": "2026-12-07T05:56:00+08:00",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.398",
-    "task": "Test Core v0.3.398 release",
+    "task_id": "tle-runtime-test-0.3.398-acceptance-20261207",
+    "task": "Complete current-head PR validation and same-candidate SillyTavern / TavernAI 2.4 acceptance for Test Core 0.3.398",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "e66cb09e994081d7dc981cc8ea8df7a157c2761f",
-    "phase": "remote-verified",
-    "status": "complete",
-    "pr": null,
-    "ci": "GitHub Actions run 47710005348",
+    "recorded_at_commit": "d5df76bab60e031ac2169cdf8756cf7ceeecb81c",
+    "phase": "test-0.3.398-published-awaiting-current-head-pr-ci-and-host-acceptance",
+    "status": "in-progress",
+    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
+    "ci": "Source CI at f5b2bffe: Push incremental 47708001951 PASS; PR incremental 47708006269 PASS; Push release regression 47708001962 PASS; PR release regression 47708006308 PASS. Guarded Test release 47710005348 SUCCESS. Current-head PR runs 47710140070 and 47710140075 are action_required with zero jobs created.",
     "completed": [
-      "Core source built",
-      "Immutable Test artifacts committed and pushed",
-      "Pinned Test manifest committed and pushed",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Core 0.3.398 source candidate built and passed all four Push/PR incremental and full release regression workflows at f5b2bffe.",
+      "Automated Engine Hub parity covers settings refresh on reopen, route registration/removal, exclusive surface ownership, prior state restoration, and teardown while open.",
+      "Core safety tests passed 2/2 for pause/resume and emergency restore; cancellation confirmation and open-panel teardown are covered.",
+      "Engine Hub panel tests passed 5/5; Host Compatibility tests passed 5/5; Loader update-management tests passed 3/3.",
+      "Guarded Test release workflow 47710005348 succeeded; Test Core 0.3.398 was published to the Test compatibility feed.",
+      "Remote Test Core artifact 626442 bytes and SHA-256 04ea040a2cb82858cade9c9b80d2430b3a7b282c24ae82728a326df6ed280228 verified.",
+      "Test Runtime package feed 0.3.398 and all 10 immutable package entries remotely verified.",
+      "Test Loader 0.3.9 artifact 41334 bytes and SHA-256 d892f7a0c414710742e150fb10628d02de00460bb2cf71a2a08b09e1871f4ec9 verified; installer synchronization passed.",
+      "Stable Core 0.3.369, Stable Loader 0.3.9 and their published pointers remain unchanged.",
+      "Permanent Bootstrap 1.0.6 JS and installer blobs match the frozen baseline exactly.",
+      "PR #125 title and description updated to the actual 0.3.398 publication and remaining acceptance gates."
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "Run the PR incremental and full release-regression workflows against the current branch HEAD; GitHub currently marks runs 47710140070 and 47710140075 action_required with no jobs created.",
+      "Complete same-candidate Test Core 0.3.398 / Test Loader 0.3.9 acceptance in SillyTavern.",
+      "Complete same-candidate Test Core 0.3.398 / Test Loader 0.3.9 acceptance in TavernAI 2.4.",
+      "Record host evidence for startup, package activation, Engine Hub behavior, theme deletion without Tavern reload, pause/resume, emergency restore and update recovery; keep PR Draft and Stable frozen until both hosts pass."
+    ],
+    "next_step": "This owner-authored checkpoint is intended to retrigger the path-filtered PR workflows after the prior GitHub Actions bot checkpoint. Inspect the new Push/PR incremental and full release-regression runs against the new HEAD. If GitHub still marks PR runs action_required with no jobs, approve those runs in the repository Actions UI. Then complete the same-candidate ST and TT 2.4 acceptance; do not promote Stable.",
     "guardrails": [
-      "Stable Core unchanged",
-      "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Continue only on rebuild/tle-runtime-20261206 and PR #125; do not create another branch.",
+      "Permanent Bootstrap 1.0.6 remains byte-identical, frozen and never re-imported or upgraded.",
+      "Stable Core 0.3.369, Stable Loader 0.3.9 and all Stable pointers remain unchanged.",
+      "Test Core 0.3.398 and its immutable artifact path are already published; never overwrite or republish that path.",
+      "Do not merge PR #125 or promote Stable before same-candidate ST and TT 2.4 acceptance passes.",
+      "Do not redo completed Organizer, Navigation, Information Station, Native Fold, optional-script, Host Compatibility, diagnostics, performance-sampler or Engine Hub work unless a verified regression requires it.",
+      "Do not report action_required workflows as PASS or as test failures; they have no jobs until approved."
     ]
   },
   "self_audit": {
-    "audited_at": "2026-12-06T22:06:17Z",
-    "overall": "CORE_0.3.398_SOURCE_CANDIDATE_PUSH_PR_INCREMENTAL_AND_RELEASE_CI_PASS_ENGINE_HUB_PARITY_AND_REAL_HOST_ACCEPTANCE_PENDING",
+    "overall": "TEST_CORE_0.3.398_REMOTE_VERIFIED_SOURCE_CI_PASS_CURRENT_HEAD_PR_CHECKS_ACTION_REQUIRED_REAL_ST_TT_ACCEPTANCE_PENDING",
+    "audited_at": "2026-12-07T05:56:00+08:00",
     "results": {
-      "bootstrap_1_0_6": "PASS_BYTE_IDENTICAL_AND_FROZEN",
-      "stable_core_and_loader_pointers": "PASS_STABLE_0.3.369_AND_LOADER_0.3.9_UNCHANGED",
+      "bootstrap_1_0_6": "PASS_BYTE_IDENTICAL_TO_FROZEN_BASELINE_JS_AND_INSTALLER",
+      "stable_core_and_loader_pointers": "PASS_STABLE_CORE_0.3.369_AND_STABLE_LOADER_0.3.9_POINTERS_UNCHANGED",
+      "source_ci": "PASS_F5B2BFFE_PUSH_AND_PR_INCREMENTAL_AND_FULL_RELEASE_REGRESSION",
       "diagnostics": "PASS_OPT_IN_BOUNDED_PRIVACY_FILTERED",
-      "performance_sampler": "PASS_V6_INTEGRATED_AND_RUNTIME_TESTED",
+      "performance_sampler": "PASS_V6_INTEGRATED_RUNTIME_TESTED_AND_BLOB_SOURCE_ATTRIBUTION_VERIFIED",
       "loader_update_management": "PASS_TEST_STABLE_CHANNEL_GATING_AND_BOOTSTRAP_1.0.6_BOUNDARY",
       "core_safety": "PASS_PAUSE_RESUME_AND_EMERGENCY_RESTORE_TESTS_2_OF_2",
-      "engine_hub_surface_isolation": "PASS_EXCLUSIVE_LEASE_BLOCKS_COMPETING_OWNER_AND_RESTORES_SURFACES",
-      "incremental_ci": "PASS_PUSH_47708001951_AND_PR_47708006269",
-      "release_regression": "PASS_PUSH_47708001962_AND_PR_47708006308",
-      "test_publication": "SKIPPED; LATEST_REMOTE_TEST_CORE_0.3.385; SOURCE_CANDIDATE_0.3.398_NOT_PUBLISHED",
+      "engine_hub_parity": "PASS_AUTOMATED_SETTINGS_REFRESH_ROUTE_SURFACE_ISOLATION_AND_TEARDOWN_TESTS",
+      "test_publication": "PASS_TEST_CORE_0.3.398_REMOTE_SHA256_AND_BYTE_LENGTH_VERIFIED",
+      "test_runtime_feed": "PASS_VERSION_0.3.398_ALL_10_IMMUTABLE_PACKAGES",
+      "test_loader": "PASS_TEST_LOADER_0.3.9_REMOTE_SHA256_BYTE_LENGTH_AND_INSTALLER_SYNC",
+      "current_head_pr_workflows": "ACTION_REQUIRED_RUNS_47710140070_AND_47710140075_ZERO_JOBS_CREATED_NOT_A_TEST_FAILURE_OR_PASS",
       "real_st_tt_acceptance": "NOT_DONE",
       "stable_promotion": "BLOCKED"
-    },
-    "latest_full_regression_run": 47708006308,
-    "latest_incremental_rebuild_run": 47708001951,
-    "latest_pr_incremental_run": 47708006269,
-    "latest_checkpoint_mirror_run": 47708006269,
-    "test_release_run": 47708001981
+    }
   },
   "resume_protocol": {
     "authoritative_files": [
@@ -893,7 +915,7 @@
     ],
     "next_step": "Verify the exact Test Core 0.3.384 / Test Loader 0.3.9 candidate in both SillyTavern and TavernAI 2.4; record startup, ten-package loading, Organizer theme deletion without a Tavern reload, and update recovery. Keep PR #125 Draft and Stable frozen until both hosts pass."
   },
-  "latest_release_regression_run": 47708001962,
+  "latest_release_regression_run": 47710005342,
   "version_consistency_audit": {
     "previous_published_test_core": "0.3.384",
     "test_core": "0.3.385",
@@ -912,34 +934,38 @@
     "candidate_published": false,
     "previous_feed_must_be_strictly_lower": true
   },
-  "next": "Continue the final Engine Hub parity audit on the current branch and Core 0.3.398 source candidate. Reuse existing service and package tests; add only missing integration coverage for settings round-trip, route/overlay lifecycle and teardown. After those checks, run the full CI matrix, then prepare one guarded Test candidate for same-candidate ST and TT 2.4 acceptance. Do not modify Stable or Bootstrap and do not ask for manual host testing before the candidate and compact test plan are ready.",
-  "latest_pr_release_regression_run": 47708006308,
-  "latest_pr_incremental_run": 47708006269,
+  "next": "This owner-authored checkpoint is intended to retrigger the path-filtered PR workflows after the prior GitHub Actions bot checkpoint. Inspect the new Push/PR incremental and full release-regression runs against the new HEAD. If GitHub still marks PR runs action_required with no jobs, approve those runs in the repository Actions UI. Then complete the same-candidate ST and TT 2.4 acceptance; do not promote Stable.",
+  "latest_pr_release_regression_run": 47710140075,
+  "latest_pr_incremental_run": 47710140070,
   "latest_test_candidate": {
     "core": "0.3.398",
-    "published": false,
+    "published": true,
     "source_ci": true,
     "source_commit": "f5b2bffeab45ea33589a58c78473cf74e06f4fcb",
-    "last_published_test_core": "0.3.385",
+    "artifact_commit": "54519dd3d26532299dd9a62e1f71aeab13304cdd",
+    "artifact_sha256": "04ea040a2cb82858cade9c9b80d2430b3a7b282c24ae82728a326df6ed280228",
+    "artifact_size_bytes": 626442,
+    "last_published_test_core": "0.3.398",
+    "previous_published_test_core": "0.3.385",
     "test_loader": "0.3.9",
+    "release_workflow_run": 47710005348,
     "stable_promotion": false
   },
   "latest_engine_hub_parity": {
     "source_core": "0.3.398",
     "source_commit": "f5b2bffeab45ea33589a58c78473cf74e06f4fcb",
     "completed": [
-      "diagnostics and privacy",
-      "Performance Sample v6 integration",
-      "Test/Stable Loader update management",
-      "Core pause/resume",
-      "emergency Core restore",
-      "exclusive Engine Hub surface isolation"
+      "Engine Hub integration verifies dedicated route registration and route removal on destroy.",
+      "Reopening Engine Hub refreshes persisted Host Compatibility settings and Information Station provider preferences from their owning services.",
+      "Exclusive surface regression verifies Organizer lease blocks Engine Hub takeover; Engine Hub suspends Navigation, Information Station, Quick Switch and Organizer and restores their prior hidden, ARIA, inert and inline-style state.",
+      "Destroying an open Engine Hub releases the exclusive lease, restores competing surfaces, unregisters the route and removes the owned style/root.",
+      "Core pause/resume and emergency restore are covered; emergency restore while Engine Hub is open removes Core-owned UI and preserves independent Loader and Bootstrap.",
+      "Core safety tests 2/2; Engine Hub panel tests 5/5; Host Compatibility tests 5/5; Loader update-management tests 3/3.",
+      "Affected Core scope ran 29 test files; all 14 Runtime scopes and the four source-candidate Push/PR incremental/full-release workflows passed at f5b2bffe."
     ],
     "pending": [
-      "settings round-trip integration audit",
-      "route/overlay lifecycle audit",
-      "complete teardown audit",
-      "real ST and TT 2.4 acceptance"
+      "Same-candidate real SillyTavern acceptance.",
+      "Same-candidate real TavernAI 2.4 acceptance."
     ]
   }
 }

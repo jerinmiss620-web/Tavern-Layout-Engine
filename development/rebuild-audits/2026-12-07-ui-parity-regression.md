@@ -234,3 +234,17 @@ Validation on Core 0.3.398 at `f5b2bffe`:
 - No same-candidate real ST or TT 2.4 acceptance is claimed.
 
 Remaining: finish the final Engine Hub parity matrix for settings round-trip, route/overlay lifecycle, complete teardown and host-specific capability behavior, then prepare one guarded Test candidate for same-candidate ST/TT acceptance.
+
+
+## Update 2026-12-07 — Test Core 0.3.398 remote publication and acceptance gate
+
+- Current source candidate: Core **0.3.398**, source commit `f5b2bffeab45ea33589a58c78473cf74e06f4fcb`; branch checkpoint before this update: `d5df76bab60e031ac2169cdf8756cf7ceeecb81c`.
+- Guarded Test release workflow **47710005348 — SUCCESS**. The workflow built Core 0.3.398, passed full npm regression and local Test-channel verification, pushed the compatibility feed, and verified remote Core/Loader SHA-256 and byte lengths.
+- Test Core artifact: immutable commit `54519dd3d26532299dd9a62e1f71aeab13304cdd`, 626,442 bytes, SHA-256 `04ea040a2cb82858cade9c9b80d2430b3a7b282c24ae82728a326df6ed280228`.
+- Test Loader 0.3.9 artifact: immutable commit `65f485e72eea5d3debf5a3f67e3d98bae072e899`, 41,334 bytes, SHA-256 `d892f7a0c414710742e150fb10628d02de00460bb2cf71a2a08b09e1871f4ec9`; installer synchronization passed.
+- Test manifest and Runtime feed on `integration/phase-3.6.3-scroll-bottom-20261130` report version **0.3.398**; Runtime feed contains ten immutable packages. Stable Core **0.3.369**, Stable Loader **0.3.9**, their pointers and Bootstrap 1.0.6 JS/installer blobs remain unchanged.
+- Automated Engine Hub parity is covered: settings refresh on reopen, route registration/removal, exclusive surface ownership and restoration, teardown while open, Core pause/resume, and emergency restore. Core safety 2/2, Engine Hub panel 5/5, Host Compatibility 5/5 and update-management 3/3 passed. The affected Core scope ran 29 test files.
+- Source candidate at `f5b2bffe`: Push incremental **47708001951 PASS**, PR incremental **47708006269 PASS**, Push release regression **47708001962 PASS**, PR release regression **47708006308 PASS**.
+- PR #125 description and title were updated to current 0.3.398 status. Latest checkpoint HEAD `d5df76ba` has PR incremental **47710140070** and PR release regression **47710140075** marked `action_required`, both with zero jobs created. They are not test failures and must not be reported as PASS. An owner-authored checkpoint commit is being used to retrigger the path-filtered PR workflows; if GitHub still requires approval, approve the runs in Actions.
+- No same-candidate real ST or TT 2.4 acceptance is claimed. PR #125 remains Draft; Stable promotion remains blocked.
+- Next: current-head PR CI, then same-candidate ST and TT 2.4 acceptance. Do not modify Stable or Bootstrap and do not overwrite the immutable Test 0.3.398 artifact.

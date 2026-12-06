@@ -583,3 +583,38 @@ Current source candidate: Core **0.3.398**, branch head at this checkpoint `f5b2
 - PR #125 remains Draft. No real ST/TT acceptance is claimed.
 
 Next: continue the focused Engine Hub parity audit on the same branch. Do not modify Stable, do not publish Core 0.3.398 prematurely, and do not update or replace Bootstrap 1.0.6.
+
+
+## 29. Test Core 0.3.398 publication and current-head acceptance — 2026-12-07
+
+### Published Test candidate
+
+- Source candidate: Core **0.3.398**, source commit `f5b2bffeab45ea33589a58c78473cf74e06f4fcb`.
+- Guarded Test release workflow **47710005348 — SUCCESS**. Full npm regression, local Test-channel verification, compatibility feed synchronization, remote SHA-256/byte-length verification and Loader verification passed.
+- Test Core immutable artifact commit: `54519dd3d26532299dd9a62e1f71aeab13304cdd`; **626,442 bytes**; SHA-256 `04ea040a2cb82858cade9c9b80d2430b3a7b282c24ae82728a326df6ed280228`.
+- Test channel manifest is on `integration/phase-3.6.3-scroll-bottom-20261130`, points to Test Core **0.3.398**, and is pinned to the immutable artifact commit. Manifest blob: `86f24199753fa93eaf6f758a32247aa78ac2632c`.
+- Test Runtime package feed is **0.3.398**, with ten independently pinned feature packages; feed blob: `0ba0a2a3a19798626d68b1c72c908afb955d831b`.
+- Test Loader **0.3.9** artifact: **41,334 bytes**, SHA-256 `d892f7a0c414710742e150fb10628d02de00460bb2cf71a2a08b09e1871f4ec9`; installer sync verified.
+- Stable Core pointer remains **0.3.369**; Stable Loader pointer remains **0.3.9**. Permanent Bootstrap 1.0.6 JS/installer blobs match the frozen baseline exactly.
+- Test Core 0.3.385 was not overwritten; 0.3.398 uses its own immutable version path. No Stable promotion occurred.
+
+### Final automated Engine Hub parity
+
+- Engine Hub integration verifies dedicated route registration/removal, settings refresh after reopen, and complete route/style/root cleanup.
+- Surface ownership tests verify Organizer prevents Engine Hub takeover; Engine Hub suspends Navigation, Information Station, Quick Switch and Organizer, then restores their prior hidden/ARIA/inert/style state.
+- Destroying or emergency-restoring an open Engine Hub releases the surface lease and removes Core-owned UI while preserving the independently owned Loader and Bootstrap.
+- Core pause/resume tests **2/2**; Engine Hub panel tests **5/5**; Host Compatibility tests **5/5**; Loader update-management tests **3/3**.
+- Affected Core scope ran **29 test files**. At source commit `f5b2bffe`, Push incremental **47708001951**, PR incremental **47708006269**, Push release regression **47708001962**, and PR release regression **47708006308** all passed.
+
+### Current PR workflow gate
+
+- PR #125 title and body were updated to reflect the actual Test 0.3.398 publication and the remaining acceptance gates.
+- On checkpoint HEAD `d5df76bab60e031ac2169cdf8756cf7ceeecb81c`, PR incremental run **47710140070** and PR full release-regression run **47710140075** are marked `action_required`; GitHub created **zero jobs** for both.
+- These runs are neither PASS nor code-test failures: the workflows did not execute. This checkpoint is authored by the repository owner to retrigger the path-filtered PR workflows. If GitHub still reports `action_required`, approve the runs in the repository Actions UI before interpreting CI status.
+
+### Remaining gates
+
+1. Obtain successful current-head PR incremental and full release-regression results.
+2. Run this exact Test Core **0.3.398** / Test Loader **0.3.9** candidate in SillyTavern and record startup, ten-package activation, Engine Hub settings/routes/surface isolation, theme deletion without Tavern reload, pause/resume, emergency restore and update recovery.
+3. Run the same exact candidate in TavernAI **2.4** and record the same acceptance evidence.
+4. Keep PR #125 Draft and Stable pointers frozen until both hosts pass. Do not re-publish or overwrite Test Core 0.3.398; do not update Bootstrap 1.0.6.
