@@ -78,7 +78,7 @@ test('Organizer workspace acquires exclusive ownership and makes navigation and 
   });
 
   core.register({
-    id: 'organizer', version: '1.0.0', apiVersion: 3, enabledByDefault: true,
+    id: 'organizer', version: '1.0.1', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:ui-root', 'service:ui-surface', 'service:ui-router', 'service:ui-navigation'],
     init(context) {
       const uiRoot = context.services.get('ui-root');
@@ -227,7 +227,7 @@ test('real navigation rail and Information Station are hidden, inert and restore
     },
   });
   core.register({
-    id: 'organizer', version: '1.0.0', apiVersion: 3, enabledByDefault: true,
+    id: 'organizer', version: '1.0.1', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:ui-root', 'service:ui-surface', 'service:ui-router', 'service:ui-navigation'],
     init(context) {
       const uiRoot = context.services.get('ui-root');

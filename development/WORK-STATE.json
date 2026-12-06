@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T17:27:00+08:00",
+  "updated_at": "2026-12-06T18:05:00+08:00",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "core-v3-entry-cutover-20261206",
   "task": "Wire the actual TLE Test Core to Core API v3 while preserving Permanent Bootstrap 1.0.6 and all existing user data",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "f18610a386a3666c152b4aa60ffab797a8442281",
+  "recorded_at_commit": "8a33593a0caa195ead0a1822f4dd29e7f1ae6d5d",
   "phase": "test-feed-release-readiness",
   "status": "in_progress",
   "pr": null,
-  "ci": "PASS · full rebuild regression 47632215131; release regression 47632215158; guarded release workflow validation 47632697926. Test release not published.",
+  "ci": "PASS · full release regression 47632215131; release regression 47637323441. Guarded Test release 47637323408 failed before artifact commit because organizer@1.0.0 immutable bytes differ from current source; no Test feed was published.",
   "completed": [
     "Verified Test Core 0.3.382 still starts the legacy API v2 Module Kernel/Module Loader.",
     "Verified ten Core API v3 package artifacts and isolated tests exist but are not consumed by Test Core 0.3.382.",
@@ -55,7 +55,10 @@
     "Parameterized the guarded Test release workflow instead of hardcoding v0.3.382. It accepts explicit candidate version and release-notes path, validates the version format, and supports safe resume.",
     "Added Test Core v0.3.383 release notes documenting the API v3 cutover, ten independent Runtime packages, Organizer parity and the immutable Bootstrap/Stable release boundary.",
     "Corrected the guarded release workflow's semantic-version validation regex.",
-    "The full-source release regression workflow 47632697926 passed after the guarded release workflow changes."
+    "The full-source release regression workflow 47632697926 passed after the guarded release workflow changes.",
+    "Triggered guarded Test Core 0.3.383 release. Core v3 build passed (352,769 bytes), but immutable Runtime package generation correctly stopped before artifact commit when organizer@1.0.0 source bytes differed from the already-published immutable package.",
+    "Verified the failed release left the rebuild branch and compatibility Test feeds unchanged at 0.3.382. Full release regression run 47637323441 passed.",
+    "Audited package source histories: Organizer is the only feature package changed after the v1.0.0 artifact commit. Bumped Organizer to 1.0.1 in both the runtime manifest and entry definition; retained v1.0.0 artifact unchanged."
   ],
   "pending": [
     "Start the guarded Test-only publication for Core 0.3.383 and ten Runtime package artifacts; this creates immutable artifact/manifest commits and updates the compatibility feed only.",
@@ -63,7 +66,7 @@
     "Install the same immutable Test candidate on ST and TT; verify ready barrier, package activation, UI root and rollback behavior on both.",
     "Complete package-only efficiency proof and record the measured affected scope."
   ],
-  "next_step": "Trigger the guarded Test-only release for v0.3.383, then verify the remote Core and Runtime package feeds before asking for ST/TT acceptance. Stable and Bootstrap remain out of scope.",
+  "next_step": "Retry the guarded Test-only release for Core 0.3.383 with organizer@1.0.1. After publication, verify the remote Core manifest, all ten Runtime package hashes/byte sizes, Test Loader 0.3.9 metadata, and then perform same-candidate ST/TT acceptance.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 JavaScript, installer and public install entry are immutable.",
     "Do not modify Stable Core 0.3.369 or Stable Loader 0.3.9 during the rebuild.",

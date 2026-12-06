@@ -425,3 +425,16 @@ Proceed to the guarded Test release pipeline for **Core 0.3.383 / API v3**, with
 - Full-source release regression workflow **47632697926 — PASS**.
 
 **Publication status:** Test Core 0.3.383 and the ten Runtime package feed have not yet been published. The guarded workflow is ready; publication is the next explicit external action. Stable Core, Stable Loader, Stable manifests and Permanent Bootstrap 1.0.6 remain unchanged.
+
+
+## 15. Guarded Test release attempt and immutable Organizer package correction — 2026-12-06 18:05 +08:00
+
+- Triggered the guarded Test-only release for Core **0.3.383** on the original rebuild branch.
+- Release workflow **47637323408** built Core API v3 successfully (**352,769 bytes**) but stopped during Runtime package staging at `scripts/build-runtime-feed.mjs:121`: the existing immutable `organizer@1.0.0` artifact did not match the current Organizer source bytes.
+- The failure occurred inside `stageCandidate()`, before `commitCandidateArtifacts()`. No v0.3.383 artifact commit, Test manifest update, Runtime feed update, or compatibility-branch push occurred. The rebuild branch remained at `8a33593a0caa195ead0a1822f4dd29e7f1ae6d5d`; the published compatibility Core and Runtime feed both remained at **0.3.382**.
+- Full release regression workflow **47637323441 — PASS**.
+- Audited all ten feature-package source histories against immutable artifact commit `b546450c1fbc99145097f6157fb8c88a8186ecd9`. Organizer alone had source changes after that artifact commit; its latest source change was `3ea5020af8c79273437f2d25e433838c64e4cfd2`. The other nine feature-package sources predate the artifact commit.
+- Corrected the version contract by bumping Organizer from **1.0.0** to **1.0.1** in both `runtime/packages.json` and `runtime/features/organizer/entry.js`. The old `organizer@1.0.0` artifact is preserved and will not be overwritten. Updated the two Organizer test fixtures to 1.0.1.
+- Stable Core **0.3.369**, Stable Loader **0.3.9**, Stable manifests and Permanent Bootstrap **1.0.6** remain outside the release path and unchanged.
+
+**Next:** retry the guarded Test-only publication for Core **0.3.383**. Verify the remote Core manifest, ten Runtime package source pins, SHA-256 values, byte lengths and Test Loader 0.3.9 metadata before requesting same-candidate ST/TT acceptance.
