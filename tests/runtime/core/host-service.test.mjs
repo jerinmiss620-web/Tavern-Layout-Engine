@@ -76,6 +76,7 @@ test('Navigation Host Service exposes only the minimal context, migrated setting
       persona_descriptions: { 'user-a.png': { title: 'Primary', description: 'Main identity', privateField: 'secret' } },
       privateField: 'secret',
     },
+    extensionSettings: { regex: [{ id: 'regex-1', scriptName: 'Global Rule', code: 'must not escape' }] },
     accountStorage: { getItem() { return 'private'; } },
     getRequestHeaders: () => ({ Authorization: 'private' }),
     eventTypes: { CHAT_CHANGED: 'chat-changed', CHAT_LOADED: 'chat-loaded', GROUP_CHAT_CHANGED: 'group-chat-changed' },
@@ -109,6 +110,8 @@ test('Navigation Host Service exposes only the minimal context, migrated setting
   assert.equal(safe.powerUserSettings.reasoning.name, 'Balanced');
   assert.equal(safe.powerUserSettings.personas['user-a.png'], 'User A');
   assert.equal(safe.powerUserSettings.persona_descriptions['user-a.png'].title, 'Primary');
+  assert.deepEqual(safe.regex.global, [{ id: 'regex-1', scriptName: 'Global Rule' }]);
+  assert.equal(safe.regex.global[0].code, undefined);
   assert.equal(safe.accountStorage, undefined);
   assert.equal(safe.eventSource, undefined);
   assert.equal(safe.getRequestHeaders, undefined);
