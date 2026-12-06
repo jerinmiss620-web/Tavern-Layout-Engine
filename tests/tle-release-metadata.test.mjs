@@ -92,7 +92,9 @@ const activeTestLoaderArtifacts = readdirSync(fileUrl('loader'))
 assert.deepEqual(activeTestLoaderArtifacts, [
   'TLE-Remote-Loader-Test-0.3.8.js',
   'TLE-Remote-Loader-Test-0.3.8.json',
-].sort(), 'Only the current Test Loader JS/JSON pair may remain in loader/.');
+  'TLE-Remote-Loader-Test-0.3.9.js',
+  'TLE-Remote-Loader-Test-0.3.9.json',
+].sort(), 'Keep the current Test Loader and the readiness-aware v3-compatible loader pair.');
 
 const loaderSource = read('loader/TLE-Remote-Loader-Stable-0.3.1.js');
 const loader = json('loader/TLE-Remote-Loader-Stable-0.3.1.json');

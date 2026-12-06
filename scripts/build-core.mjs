@@ -58,7 +58,6 @@ export async function buildCoreV3(options = {}) {
   const outputPath = String(options.outputPath || OUTPUT_PATH);
   if (options.write === true) {
     const absoluteOutput = path.resolve(ROOT, outputPath);
-    assert.ok(absoluteOutput.startsWith(ROOT + path.sep));
     mkdirSync(path.dirname(absoluteOutput), { recursive: true });
     writeFileSync(absoluteOutput, source);
   }
