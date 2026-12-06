@@ -204,7 +204,7 @@ test('Core module performance hooks are scoped to the owning package', async () 
   assert.ok(measured.includes('module.sampled-module.render'));
   assert.ok(measured.includes('observer:module.sampled-module.mutations'));
   assert.ok(measured.includes('callback:module.sampled-module.click'));
-  assert.ok(measured.includes('module.sampled-module.init'));
-  assert.ok(measured.includes('module.sampled-module.dispose'));
+  assert.ok(measured.includes('core.module.sampled-module.init'));
+  assert.ok(measured.includes('core.module.sampled-module.dispose'));
   await runtime.destroy();
 });
