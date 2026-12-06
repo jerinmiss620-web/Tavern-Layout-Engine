@@ -139,3 +139,8 @@ Still missing from Engine Hub parity:
 - Full automatic-update/Loader controls and emergency Core restore.
 
 Core 0.3.387 is a source candidate only. It has not been published to Test; real ST and TT 2.4 acceptance has not occurred.
+
+
+## Correction to the affected-scope diagnosis
+
+The affected-scope script already maps `runtime/features/navigation/` and `tests/runtime/navigation/` to the Navigation scope. The earlier Navigation test did not appear in the log because `runtime/packages.json` changed, which intentionally selected all scopes, and the Organizer integration test stopped the suite before the later Navigation scope. This was not a missing path mapping. The actual startup defect was the Navigation module calling `syncEdgeSwipe()` before that function had been inserted. The missing implementation is now added; the full suite must pass before this source candidate is considered valid.

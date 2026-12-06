@@ -470,6 +470,101 @@ export function createNavigationModule(context) {
     }
   }
 
+  function edgeSwipeDirection(start, end, elapsed) {
+    if (!start || !end || elapsed > 800 || elapsed < 0) return false;
+    const dx = end.clientX - start.clientX, dy = end.clientY - start.clientY;
+    return (start.open ? dx <= -64 : dx >= 64)
+      && Math.abs(dy) <= 38 && Math.abs(dx) >= Math.abs(dy) * 1.8;
+  }
+  function edgeSwipeAllowed() {
+    if (!edgeSwipeEnabled || !workspaceHeader.isHamburgerActive()
+      || workspaceHeader.getSettings().docked || workspaceHeader.isSearchOpen()) return false;
+    if (body.hasAttribute('data-tle-external-surface')
+      || body.classList.contains('tle-global-search-open')
+      || body.classList.contains('tle-quick-modal-open')
+      || doc.querySelector('dialog[open], .popup.openDrawer')) return false;
+    const nativeGesture = doc.querySelector('#swipe_navigation, [data-setting="swipe_navigation"]');
+    if (nativeGesture?.checked) return false;
+    for (const drawer of doc.querySelectorAll('.drawer-content.openDrawer:not(.pinnedOpen)')) {
+      if (drawer.closest('#top-settings-holder')) continue;
+      const style = win.getComputedStyle(drawer);
+      if (drawer.getClientRects().length && style.display !== 'none' && style.visibility !== 'hidden') return false;
+    }
+    const viewport = win.visualViewport;
+    if (viewport && (viewport.scale > 1.05 || viewport.height < doc.documentElement.clientHeight * .75)) return false;
+    return true;
+  }
+  function blockedSwipeTarget(target) {
+    if (!target?.closest) return true;
+    if (target.closest('input, textarea, select, button, a, [contenteditable], pre, code, table, .swipe_left, .swipe_right, [role="slider"], [data-tle-quick-panel], .popup, dialog, #form_sheld')) return true;
+    for (let element = target; element && element !== body; element = element.parentElement) {
+      if (element.scrollWidth <= element.clientWidth + 2) continue;
+      const overflow = win.getComputedStyle(element).overflowX;
+      if (overflow === 'auto' || overflow === 'scroll') return true;
+    }
+    return false;
+  }
+  function syncEdgeSwipe() {
+    edgeSwipeController?.abort();
+    edgeSwipeController = null;
+    if (!edgeSwipeEnabled || context.signal.aborted) return;
+    const controller = new win.AbortController();
+    edgeSwipeController = controller;
+    const listenerOptions = { capture: true, passive: true, signal: controller.signal };
+    let start = null;
+    const clear = () => { start = null; };
+    const findTouch = (list, identifier) => Array.from(list || []).find(touch => touch.identifier === identifier);
+    doc.addEventListener('touchstart', event => {
+      clear();
+      if (!edgeSwipeAllowed() || event.touches.length !== 1) return;
+      const touch = event.touches[0];
+      const open = workspaceHeader.isOverlayOpen();
+      if (open) {
+        if (!event.target?.closest?.('#top-settings-holder')) return;
+      } else if (touch.clientX < 0 || touch.clientX > 28) return;
+      if (blockedSwipeTarget(event.target)) return;
+      start = { identifier: touch.identifier, clientX: touch.clientX, clientY: touch.clientY,
+        open, time: win.performance?.now?.() ?? Date.now() };
+    }, listenerOptions);
+    doc.addEventListener('touchmove', event => {
+      if (!start) return;
+      const touch = findTouch(event.touches, start.identifier);
+      if (event.touches.length !== 1 || !touch) return clear();
+      const dx = touch.clientX - start.clientX, dy = touch.clientY - start.clientY;
+      if (Math.abs(dy) > 38 || (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx) * 1.2)
+        || (start.open ? dx > 16 : dx < -16)) clear();
+    }, listenerOptions);
+    doc.addEventListener('touchend', event => {
+      const origin = start;
+      clear();
+      if (!origin || event.touches.length || !edgeSwipeAllowed()
+        || origin.open !== workspaceHeader.isOverlayOpen()) return;
+      const touch = findTouch(event.changedTouches, origin.identifier);
+      const elapsed = (win.performance?.now?.() ?? Date.now()) - origin.time;
+      if (edgeSwipeDirection(origin, touch, elapsed)) workspaceHeader.setOverlayOpen(!origin.open);
+    }, listenerOptions);
+    doc.addEventListener('touchcancel', clear, listenerOptions);
+    win.addEventListener('blur', clear, listenerOptions);
+    context.signal.addEventListener('abort', () => controller.abort(), { once: true });
+  }
+  function setEdgeSwipeEnabled(value) {
+    edgeSwipeEnabled = Boolean(value);
+    try { host.setLegacyStorageItem(NAV_EDGE_SWIPE_KEY, String(edgeSwipeEnabled)); } catch {}
+    syncEdgeSwipe();
+    return edgeSwipeEnabled;
+  }
+  function setGlobalSearchEnabled(value) {
+    const enabled = workspaceHeader.setGlobalSearchEnabled(value);
+    renderItems();
+    return enabled;
+  }
+  function setPcHamburgerEnabled(value) {
+    return workspaceHeader.setPcHamburgerEnabled(value);
+  }
+  function getStatus() {
+    return Object.freeze({ mode: uiNavigation.getMode(), ...workspaceHeader.getSettings(), edgeSwipeEnabled, railWidth });
+  }
+
   const unsubscribeItems = uiNavigation.subscribe(change => {
     if (change.type === 'mode') {
       applyMode(change.mode);

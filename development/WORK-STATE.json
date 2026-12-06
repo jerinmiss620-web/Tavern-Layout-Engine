@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T18:25:22.423Z",
+  "updated_at": "2026-12-06T18:35:22.172Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "tle-v3-engine-panel-parity-20261207",
   "task": "Restore TLE Core API v3 Engine Hub panel and legacy feature-control parity",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "46f7ff35d189c5acad4200c84200b9c5b78c6730",
-  "phase": "chat-control-parity-first-pass-ci-passed",
+  "recorded_at_commit": "e2ba634ded75416f3a5763f1c2eec9966ec1df49",
+  "phase": "navigation-settings-source-implementation-under-regression",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Core 0.3.387 build and affected Core scope PASS (23 test files; 404150 bytes); full Core entry-cutover regression PASS; release regression PASS. Run IDs 47684870517 and 47684870480. Source-only; not published.",
+  "ci": "Core 0.3.388 / Navigation 1.0.4 first incremental run 47685735141 FAILED: navigation init referenced missing syncEdgeSwipe. The edge-swipe implementation and explicit regression tests have now been inserted; re-run required.",
   "completed": [
     "Screenshot root cause confirmed in runtime/features/navigation/index.js: fixed 68px rail was used for labels and info modes, leaving only about 7px for text.",
     "Navigation source fixed: icons 68px, labels 184px, information 232px; text widths are viewport-capped and the fixed-position reading column is not reflowed.",
@@ -40,19 +40,18 @@
     "Engine Hub now has Session Tools, Mask Hero, Chat Quick Actions, Scroll Bottom, Chat Fade and bottom-padding controls.",
     "Core-private module API lifecycle callback lets Engine Hub control active Mask Hero module without exposing a module API graph to feature packages.",
     "Core Chat Tools now supports master enable/disable and New / Close / Files native quick actions.",
-    "Chat Tools and module API tests pass; Core 23-file affected scope and full release regression pass."
+    "Chat Tools and module API tests pass; Core 23-file affected scope and full release regression pass.",
+    "Navigation module now has source-level API for PC hamburger, Organizer/global-search visibility, edge swipe and adjustable rail width; edge-swipe initialization function added after CI exposed missing function reference."
   ],
   "pending": [
-    "Restore PC hamburger, Organizer/global-search availability, edge-swipe and adjustable navigation width controls.",
-    "Restore chat shortcut destination behavior.",
-    "Restore Information Station per-provider visibility and quick-switch preferences.",
-    "Restore optional package/fold controls and host compatibility settings.",
-    "Restore diagnostics/performance sampling, copyable diagnostics, debugger/error clearing, host environment status and emergency Core restore.",
-    "Restore Loader automatic-update/adopt/update controls and ensure settings remain owned by the correct runtime layer.",
-    "Add panel parity tests for every restored control, settings persistence, route behavior, cleanup and ST/TT host compatibility.",
-    "Only after source parity, publish a guarded Test candidate and run same-candidate real ST and TT 2.4 acceptance."
+    "Run full Navigation/Organizer/Core integration regression after inserting syncEdgeSwipe; fix any further initialization or touch-gesture defects.",
+    "Verify the Navigation package 1.0.4 build and the Core 0.3.388 build in isolated scopes.",
+    "Complete Engine Hub navigation controls and confirm settings persistence/Organizer entry visibility.",
+    "Restore Information Station per-provider visibility, quick-switch and jump settings.",
+    "Restore chat shortcut destination, optional packages/folds, compatibility controls and diagnostics/performance UI.",
+    "Run final full Core/release regressions, then same-candidate real ST and TT 2.4 host acceptance."
   ],
-  "next_step": "Continue Engine Hub parity with navigation controls: PC hamburger, Organizer/global-search availability, edge-swipe and adjustable rail width; wire each control to the Navigation module API and test persistence.",
+  "next_step": "Run the corrected full runtime scope suite. The previous failure was a missing syncEdgeSwipe implementation; verify Navigation now initializes and the Organizer surface isolation test passes before further feature work.",
   "guardrails": [
     "Continue only on rebuild/tle-runtime-20261206 and PR #125.",
     "Permanent Bootstrap 1.0.6 remains byte-identical and must never be replaced or re-imported.",

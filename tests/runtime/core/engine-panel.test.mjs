@@ -110,10 +110,17 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   edgeSwipeToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(edgeSwipeEnabled, true);
   const navWidth = engine.element.querySelector('[data-tle-setting="nav-width"]');
+  const widthMode = engine.element.querySelector('[data-tle-engine-navigation-mode]');
+  widthMode.value = 'labels';
+  widthMode.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(navWidth.disabled, false);
   navWidth.value = '300';
   navWidth.dispatchEvent(new window.Event('input', { bubbles: true }));
   assert.equal(railWidth, 300);
   assert.equal(engine.element.querySelector('output').textContent, '300px');
+  widthMode.value = 'icons';
+  widthMode.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(navWidth.disabled, true);
   const chatToolsToggle = engine.element.querySelector('[data-tle-setting="chat-tools-enabled"]');
   chatToolsToggle.checked = false;
   chatToolsToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
