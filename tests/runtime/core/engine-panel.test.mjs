@@ -32,7 +32,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   const surfaces = createSurfaceCoordinator({ document: window.document });
   const uiRoot = {
     mount(slot, element) {
-      assert.equal(slot, 'workspace');
+      assert.equal(slot, 'engine-hub');
       window.document.body.appendChild(element);
       return () => element.remove();
     },
