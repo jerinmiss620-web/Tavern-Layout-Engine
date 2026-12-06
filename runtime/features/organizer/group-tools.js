@@ -21,6 +21,21 @@ export function inferResourceGroupPrefix(label) {
   return prefix;
 }
 
+export function createStableResourceGroupId(name, groups = []) {
+  const normalized = String(name || '').trim().toLocaleLowerCase();
+  let hash = 2166136261;
+  for (const character of normalized) {
+    hash ^= character.codePointAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  const base = 'auto-' + (hash >>> 0).toString(36);
+  const existing = new Set((Array.isArray(groups) ? groups : []).map(group => String(group?.id || '')));
+  let candidate = base;
+  let suffix = 2;
+  while (existing.has(candidate)) candidate = base + '-' + suffix++;
+  return candidate;
+}
+
 export function autoGroupResources(options = {}) {
   const groups = Array.isArray(options.groups) ? options.groups.map(group => ({ ...group })) : [];
   const assignments = Object.assign(Object.create(null),
@@ -58,7 +73,9 @@ export function autoGroupResources(options = {}) {
   }
   const candidates = [...buckets.values()]
     .filter(bucket => bucket.entries.length >= 2)
-    .sort((a, b) => b.entries.length - a.entries.length);
+    .sort((a, b) => b.entries.length - a.entries.length ||
+      (a.name.toLocaleLowerCase() < b.name.toLocaleLowerCase() ? -1 :
+        a.name.toLocaleLowerCase() > b.name.toLocaleLowerCase() ? 1 : 0));
 
   for (const bucket of candidates) {
     let group = groups.find(item =>
@@ -70,7 +87,7 @@ export function autoGroupResources(options = {}) {
       continue;
     }
     if (!group) {
-      const id = String(createId(bucket.name) || '');
+      const id = String(createId(bucket.name, groups) || '');
       if (!id) throw new Error('自动分组无法生成稳定的分组 ID。');
       group = { id, name: bucket.name, keyword: '', icon: '', collapsed: false };
       groups.push(group);
@@ -105,13 +122,13 @@ export function convertThemeManagerGroups(raw) {
   const names = new Set();
   const groups = raw.groups.map(group => {
     if (!group || typeof group.id !== 'string' || !group.id || ids.has(group.id) ||
-        typeof group.name !== 'string' || !group.name.trim() || names.has(group.name.trim())) {
+        typeof group.name !== 'string' || !group.name.trim() || names.has(group.name.trim().toLocaleLowerCase())) {
       throw new Error('主题管理分组名称或 ID 无效、重复。');
     }
     if (group.icon !== undefined && typeof group.icon !== 'string') throw new Error('主题管理分组图标格式错误。');
     if (group.keyword !== undefined && typeof group.keyword !== 'string') throw new Error('主题管理分组关键词格式错误。');
     ids.add(group.id);
-    names.add(group.name.trim());
+    names.add(group.name.trim().toLocaleLowerCase());
     return {
       id: group.id, name: group.name.trim(),
       keyword: typeof group.keyword === 'string' ? group.keyword : '',
@@ -121,10 +138,11 @@ export function convertThemeManagerGroups(raw) {
   });
   const assignments = Object.create(null);
   for (const [themeName, groupId] of Object.entries(raw.map)) {
-    if (!themeName || typeof groupId !== 'string' || !ids.has(groupId)) {
+    const normalizedThemeName = String(themeName || '').trim();
+    if (!normalizedThemeName || typeof groupId !== 'string' || !ids.has(groupId)) {
       throw new Error('主题管理中存在无效的主题分组归属。');
     }
-    assignments[JSON.stringify(['themes', themeName])] = groupId;
+    assignments[JSON.stringify(['themes', normalizedThemeName])] = groupId;
   }
   return Object.freeze({
     groups: Object.freeze(groups.map(group => Object.freeze(group))),

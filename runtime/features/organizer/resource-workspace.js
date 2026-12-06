@@ -1,5 +1,10 @@
 import { createOrganizerContentPage } from './content/page.js';
 import { resolveOrganizerContentScopeState } from './content/workspace-scope.js';
+import {
+  autoGroupResources as runAutoGroupResources,
+  convertThemeManagerGroups,
+  createStableResourceGroupId,
+} from './group-tools.js';
 
 const STYLE_ID = 'tle-v3-organizer-style';
 
@@ -397,8 +402,6 @@ export function createOrganizerResourceView(options = {}) {
       typeof resourceCatalog?.listForManagement !== 'function' ||
       typeof resourceCatalog?.readGroups !== 'function' ||
       typeof resourceCatalog?.deleteGroups !== 'function' ||
-      typeof resourceCatalog?.autoGroup !== 'function' ||
-      typeof resourceCatalog?.importThemeManagerGroups !== 'function' ||
       typeof resourceCatalog?.readThemeManagerSource !== 'function' ||
       typeof deleteThemes !== 'function' || !signal || signal.aborted) {
     throw new Error('Organizer Resources 缺少已验证的宿主、资源目录或分组服务。');
@@ -1012,20 +1015,29 @@ export function createOrganizerResourceView(options = {}) {
   function autoGroupResources() {
     const module = moduleId();
     if (!module || busy || !resources.length) return false;
-    const result = resourceCatalog.autoGroup(groups, module, resources.map(item => ({
-      key: item.key,
-      label: item.label || item.value || item.fileName || item.chatName || '',
-    })));
-    if (!result.changed) {
+    const result = runAutoGroupResources({
+      groups: resourceCatalog.groupsFor(groups, module),
+      assignments: groups.assignments?.[module] || {},
+      entries: resources.map(item => ({
+        key: item.key,
+        label: item.label || item.value || item.fileName || item.chatName || '',
+      })),
+      createId: (name, currentGroups) => createStableResourceGroupId(name, currentGroups),
+    });
+    const stats = result.stats;
+    if (!stats.keywordMoved && !stats.created && !stats.moved) {
       setStatus('没有可自动归组的新资源；已有手动归属保持不变。');
       return false;
     }
-    groups = resourceCatalog.saveGroups(result.data);
+    const next = cloneGroups(groups);
+    next.groupsByModule[module] = result.groups.map(group => ({ ...group }));
+    next.assignments[module] = { ...result.assignments };
+    groups = resourceCatalog.saveGroups(next);
     selected.clear();
     groupFilter = 'all';
-    setStatus('自动分组完成：关键词归入 ' + result.keywordMoved + ' 项；识别 ' +
-      result.prefixGroups + ' 组共同前缀，创建 ' + result.created + ' 个分组，按前缀归入 ' +
-      result.moved + ' 项；保留已有归属 ' + result.preserved + ' 项。');
+    setStatus('自动分组完成：关键词归入 ' + stats.keywordMoved + ' 项；识别 ' +
+      stats.candidates + ' 组共同前缀，创建 ' + stats.created + ' 个分组，按前缀归入 ' +
+      stats.moved + ' 项；保留已有归属 ' + stats.preserved + ' 项。');
     render();
     return true;
   }
@@ -1034,12 +1046,16 @@ export function createOrganizerResourceView(options = {}) {
     if (moduleId() !== 'theme' || busy) return false;
     try {
       const source = resourceCatalog.readThemeManagerSource();
-      const result = resourceCatalog.importThemeManagerGroups(groups, source);
+      const converted = convertThemeManagerGroups(source);
+      if (!converted.groups.length) throw new Error('Theme Manager Lite v2 中没有可导入的主题分组。');
       const currentCount = resourceCatalog.groupsFor(groups, 'theme').length;
+      const next = cloneGroups(groups);
+      next.groupsByModule.theme = converted.groups.map(group => ({ ...group }));
+      next.assignments.theme = { ...converted.assignments };
       const present = new Set(resources.map(item => item.key));
-      const missing = Object.keys(result.data.assignments.theme).filter(key => !present.has(key)).length;
+      const missing = Object.keys(next.assignments.theme).filter(key => !present.has(key)).length;
       const message = [
-        '检测到 ' + result.groups.length + ' 个 Theme Manager Lite 分组、' + result.assignmentCount + ' 条主题归属。',
+        '检测到 ' + converted.groups.length + ' 个 Theme Manager Lite 分组、' + Object.keys(converted.assignments).length + ' 条主题归属。',
         '确认后只替换 TLE「UI 主题」分类的 ' + currentCount + ' 个分组及归属，其他分类完全不变。',
         missing
           ? missing + ' 个主题当前未安装或不可见，归属会保留，之后可匹配同名主题。'
@@ -1047,11 +1063,12 @@ export function createOrganizerResourceView(options = {}) {
         '此操作只读取 Theme Manager Lite 数据，不会修改来源脚本或其本地设置。',
       ].join('\n');
       if (!host.confirm(message)) return false;
-      groups = resourceCatalog.saveGroups(result.data);
+      groups = resourceCatalog.saveGroups(next);
       groupFilter = 'all';
       selectedGroupIds.clear();
       selected.clear();
-      setStatus('已导入 ' + result.groups.length + ' 个主题分组、' + result.assignmentCount + ' 条主题归属；其他分类未改变。');
+      setStatus('已导入 ' + converted.groups.length + ' 个主题分组、' +
+        Object.keys(converted.assignments).length + ' 条主题归属；其他分类未改变。');
       render();
       return true;
     } catch (error) {
