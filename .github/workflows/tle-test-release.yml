@@ -67,7 +67,7 @@ jobs:
             exit 1
           fi
           if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$RELEASE_ACTION" == "resume" ]] ||
-             git log -n 20 --format=%s | grep -Fxq "release(test): stage Core v${TEST_VERSION} artifacts"; then
+             git log --format=%s | grep -Fxq "release(test): stage Core v${TEST_VERSION} artifacts"; then
             npm run release:test -- resume
           else
             npm run release:test -- "$TEST_VERSION" "$NOTES_PATH"

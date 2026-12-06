@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { assertCandidateVersion, buildTestManifest, createTestInstallerInfo, isArtifactReleaseCheckpoint, parseArtifactCommitMessage } from '../scripts/release-test.mjs';
+import { assertCandidateVersion, buildTestManifest, createTestInstallerInfo, isArtifactReleaseCheckpoint, parseArtifactCommitMessage, shouldResumeTestRelease } from '../scripts/release-test.mjs';
 import { chooseTestManifest, compareVersions } from '../scripts/sync-test-feed-compat.mjs';
 
 const base = {
@@ -44,6 +44,25 @@ assert.equal(isArtifactReleaseCheckpoint({ task_id: 'test-release-v0.3.372', pha
 assert.equal(isArtifactReleaseCheckpoint({ task_id: 'other-task', phase: 'artifacts-pushed', recorded_at_commit: 'b'.repeat(40) }), false);
 assert.equal(parseArtifactCommitMessage('release(test): stage Core v0.3.372 artifacts'), '0.3.372');
 assert.equal(parseArtifactCommitMessage('chore(checkpoint): test-release-v0.3.372 · artifacts-pushed'), null);
+
+assert.equal(shouldResumeTestRelease({
+  action: 'publish', version: '0.3.383', manifest: { latest_version: '0.3.383' },
+  checkpoint: { task_id: 'test-release-v0.3.383', status: 'in-progress' },
+}), true, 'An already-staged candidate must resume instead of publishing the same version again.');
+assert.equal(shouldResumeTestRelease({
+  action: 'publish', version: '0.3.384', manifest: { latest_version: '0.3.383' },
+  checkpoint: { task_id: 'test-release-v0.3.383', status: 'in-progress' },
+}), false, 'A new candidate version must not resume the previous candidate.');
+assert.equal(shouldResumeTestRelease({ action: 'resume', version: '0.3.384' }), true,
+  'An explicit resume action must always select the resume path.');
+assert.equal(shouldResumeTestRelease({
+  action: 'publish', version: '0.3.383', manifest: { latest_version: '0.3.382' },
+  commitMessages: ['release(test): stage Core v0.3.383 artifacts'],
+}), true, 'Artifact-stage commits must be detected anywhere in branch history.');
+assert.equal(shouldResumeTestRelease({
+  action: 'publish', version: '0.3.384', manifest: { latest_version: '0.3.383' },
+  commitMessages: ['release(test): stage Core v0.3.383 artifacts'],
+}), false);
 
 const installer = createTestInstallerInfo('0.3.372', notes, '0.3.369');
 assert.equal(installer.name, 'TLE 0.3.372 Test Core');

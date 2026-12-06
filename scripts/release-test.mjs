@@ -126,6 +126,13 @@ export function parseArtifactCommitMessage(message) {
   return String(message || '').match(/^release\(test\): stage Core v(\d+\.\d+\.\d+) artifacts$/)?.[1] || null;
 }
 
+export function shouldResumeTestRelease({ action = 'publish', version, manifest, checkpoint, commitMessages = [] } = {}) {
+  if (action === 'resume') return true;
+  if (manifest?.latest_version === version) return true;
+  if (checkpoint?.task_id === 'test-release-v' + version) return true;
+  return commitMessages.some(message => parseArtifactCommitMessage(message) === version);
+}
+
 export function isArtifactReleaseCheckpoint(checkpoint) {
   return Boolean(checkpoint
     && typeof checkpoint.task_id === 'string'
@@ -326,7 +333,7 @@ async function verifyRemoteFeed(manifest) {
 }
 
 function recoverUncheckpointedArtifactCommit() {
-  const history = git('log', '-n', '20', '--format=%H%x09%s').split('\n');
+  const history = git('log', '--format=%H%x09%s').split('\n');
   const artifactEntry = history.map(line => {
     const [sha, ...parts] = line.split('\t');
     return { sha, version: parseArtifactCommitMessage(parts.join('\t')) };
@@ -478,6 +485,24 @@ async function publish(version, notesPath) {
 async function main() {
   const [first, second] = process.argv.slice(2);
   if (first === 'sync' || first === 'resume') return syncExistingCandidate();
+  if (first === 'resolve-action') {
+    assert.match(second || '', versionRE, 'resolve-action requires a valid Test Core version.');
+    const requestedAction = process.argv[4] || 'publish';
+    const checkpointPath = join(ROOT, 'development/WORK-STATE.json');
+    const checkpoint = existsSync(checkpointPath)
+      ? JSON.parse(readFileSync(checkpointPath, 'utf8'))
+      : null;
+    const commitMessages = git('log', '--format=%s').split('\\n');
+    const mode = shouldResumeTestRelease({
+      action: requestedAction,
+      version: second,
+      manifest: json('channels/test.json'),
+      checkpoint,
+      commitMessages,
+    }) ? 'resume' : 'publish';
+    console.log(mode);
+    return mode;
+  }
   assert.ok(first && second, 'Usage: npm run release:test -- X.Y.Z notes.md  |  npm run release:test -- resume');
   return publish(first, second);
 }
