@@ -138,6 +138,8 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   navigationApi.setPcHamburgerEnabled(true);
   assert.equal(header.querySelector('[aria-label="收起导航"]').hidden, false);
   navigationApi.setPcHamburgerEnabled(false);
+  navigationApi.setOverlayOpen(false);
+  assert.equal(body.dataset.tleV3Overlay, 'closed', 'Core can close the navigation overlay for return-to-chat');
   navigationApi.setEdgeSwipeEnabled(true);
   assert.equal(navigationApi.getStatus().edgeSwipeEnabled, true);
   navigationApi.setEdgeSwipeEnabled(false);

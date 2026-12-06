@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "navigation-settings-source-implementation-under-regression",
+  "phase": "chat-shortcut-return-control-source-candidate",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -228,12 +228,13 @@
     "Final version-baseline checks passed push CI (release regression 47672984025; incremental 47672984095) and PR CI (47672987921 / 47672987732)."
   ],
   "pending": [
-    "Run full Navigation/Organizer/Core integration regression after inserting syncEdgeSwipe; fix any further initialization or touch-gesture defects.",
-    "Verify the Navigation package 1.0.4 build and the Core 0.3.388 build in isolated scopes.",
-    "Complete Engine Hub navigation controls and confirm settings persistence/Organizer entry visibility.",
+    "Run Core Chat Tools, Engine Panel, Organizer, Navigation and full Core/release regressions for Core 0.3.389 / Navigation 1.0.5 / Organizer 1.0.3.",
     "Restore Information Station per-provider visibility, quick-switch and jump settings.",
-    "Restore chat shortcut destination, optional packages/folds, compatibility controls and diagnostics/performance UI.",
-    "Run final full Core/release regressions, then same-candidate real ST and TT 2.4 host acceptance."
+    "Restore optional package/fold controls and host compatibility settings.",
+    "Restore diagnostics/performance sampling, copyable diagnostics, debugger/error clearing, host environment status and emergency Core restore.",
+    "Restore Loader automatic-update/adopt/update controls and ensure settings remain owned by the correct runtime layer.",
+    "Complete remaining panel parity tests for settings persistence, route behavior, surface isolation, cleanup and ST/TT host compatibility.",
+    "Only after source parity, publish a guarded Test candidate and run same-candidate real ST and TT 2.4 acceptance."
   ],
   "guardrails": [
     "Never edit, regenerate, rename, replace or require re-import of Permanent Bootstrap 1.0.6 JS/JSON.",
@@ -247,8 +248,8 @@
     "Do not state that Core API v3 packages are active until the actual TLE Core source instantiates the v3 Core runtime and package updater and demonstrably consumes channels/test-runtime-packages.json.",
     "Do not call the ST UI theme deletion path fixed until the actual Test Core candidate is updated and the ST host acceptance confirms no Tavern page reload."
   ],
-  "next_step": "Run the corrected full runtime scope suite. The previous failure was a missing syncEdgeSwipe implementation; verify Navigation now initializes and the Organizer surface isolation test passes before further feature work.",
-  "latest_verified_commit": "46f7ff35d189c5acad4200c84200b9c5b78c6730",
+  "next_step": "Run the affected Core Chat Tools, Engine Panel, Organizer and Navigation tests plus full Core/release regressions. Fix any integration failures before starting Information Station provider settings.",
+  "latest_verified_commit": "b522b14567f6bcb4c41d86de3045a3772e9a6e43",
   "current_rebuild_candidates": {
     "test_core": "0.3.384",
     "test_core_active_api": 3,
@@ -719,8 +720,8 @@
     "bootstrap_blob_unchanged": true
   },
   "latest_discovered_blockers": [
-    "The first Core 0.3.388 / Navigation 1.0.4 integration run failed because syncEdgeSwipe was referenced but not defined; the function is now inserted and awaits rerun.",
-    "Information Station per-provider preferences and remaining legacy Engine Hub sections are still missing.",
+    "The old dedicated return-to-chat button and its destination setting were absent from active Core API v3 Chat Tools and Engine Hub.",
+    "This source candidate restores the button and current-chat/welcome-screen behavior; CI and host acceptance are pending.",
     "Real ST and TT 2.4 host acceptance remains pending."
   ],
   "theme_delete_fix": {
@@ -757,21 +758,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-06T18:35:22.172Z",
+  "updated_at": "2026-12-06T18:48:54.873Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-06T18:35:22.172Z",
+    "updated_at": "2026-12-06T18:48:54.873Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "tle-v3-engine-panel-parity-20261207",
-    "task": "Restore TLE Core API v3 Engine Hub panel and legacy feature-control parity",
+    "task_id": "tle-v3-chat-shortcut-destination-20261207",
+    "task": "Restore the Core return-to-chat shortcut and destination setting",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "e2ba634ded75416f3a5763f1c2eec9966ec1df49",
-    "phase": "navigation-settings-source-implementation-under-regression",
+    "recorded_at_commit": "b522b14567f6bcb4c41d86de3045a3772e9a6e43",
+    "phase": "chat-shortcut-return-control-source-candidate",
     "status": "in-progress",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-    "ci": "Core 0.3.388 / Navigation 1.0.4 first incremental run 47685735141 FAILED: navigation init referenced missing syncEdgeSwipe. The edge-swipe implementation and explicit regression tests have now been inserted; re-run required.",
+    "ci": "Previous navigation-control candidate b522b14: incremental 47686225057 PASS; full release regression 47686225086 PASS. New return-to-chat candidate pending CI.",
     "completed": [
       "Screenshot root cause confirmed in runtime/features/navigation/index.js: fixed 68px rail was used for labels and info modes, leaving only about 7px for text.",
       "Navigation source fixed: icons 68px, labels 184px, information 232px; text widths are viewport-capped and the fixed-position reading column is not reflowed.",
@@ -802,17 +803,23 @@
       "Core-private module API lifecycle callback lets Engine Hub control active Mask Hero module without exposing a module API graph to feature packages.",
       "Core Chat Tools now supports master enable/disable and New / Close / Files native quick actions.",
       "Chat Tools and module API tests pass; Core 23-file affected scope and full release regression pass.",
-      "Navigation module now has source-level API for PC hamburger, Organizer/global-search visibility, edge swipe and adjustable rail width; edge-swipe initialization function added after CI exposed missing function reference."
+      "Navigation module now has source-level API for PC hamburger, Organizer/global-search visibility, edge swipe and adjustable rail width; edge-swipe initialization function added after CI exposed missing function reference.",
+      "Navigation 1.0.4 edge-swipe implementation was completed and the missing syncEdgeSwipe regression was fixed in commit b522b14; incremental and full release regressions passed.",
+      "Engine Hub exposes PC hamburger, Organizer/global-search, edge-swipe and rail-width controls connected to Navigation API.",
+      "Restored the dedicated return-to-chat button with visibility tied to TLE surfaces, native drawers and overlays.",
+      "Restored current-chat vs welcome-screen destination behavior; welcome mode invokes Tavern-native /closechat with the captured chat key.",
+      "Added Engine Hub destination selector and narrow Organizer/Navigation close APIs for the Core-owned return shortcut."
     ],
     "pending": [
-      "Run full Navigation/Organizer/Core integration regression after inserting syncEdgeSwipe; fix any further initialization or touch-gesture defects.",
-      "Verify the Navigation package 1.0.4 build and the Core 0.3.388 build in isolated scopes.",
-      "Complete Engine Hub navigation controls and confirm settings persistence/Organizer entry visibility.",
+      "Run Core Chat Tools, Engine Panel, Organizer, Navigation and full Core/release regressions for Core 0.3.389 / Navigation 1.0.5 / Organizer 1.0.3.",
       "Restore Information Station per-provider visibility, quick-switch and jump settings.",
-      "Restore chat shortcut destination, optional packages/folds, compatibility controls and diagnostics/performance UI.",
-      "Run final full Core/release regressions, then same-candidate real ST and TT 2.4 host acceptance."
+      "Restore optional package/fold controls and host compatibility settings.",
+      "Restore diagnostics/performance sampling, copyable diagnostics, debugger/error clearing, host environment status and emergency Core restore.",
+      "Restore Loader automatic-update/adopt/update controls and ensure settings remain owned by the correct runtime layer.",
+      "Complete remaining panel parity tests for settings persistence, route behavior, surface isolation, cleanup and ST/TT host compatibility.",
+      "Only after source parity, publish a guarded Test candidate and run same-candidate real ST and TT 2.4 acceptance."
     ],
-    "next_step": "Run the corrected full runtime scope suite. The previous failure was a missing syncEdgeSwipe implementation; verify Navigation now initializes and the Organizer surface isolation test passes before further feature work.",
+    "next_step": "Run the affected Core Chat Tools, Engine Panel, Organizer and Navigation tests plus full Core/release regressions. Fix any integration failures before starting Information Station provider settings.",
     "guardrails": [
       "Continue only on rebuild/tle-runtime-20261206 and PR #125.",
       "Permanent Bootstrap 1.0.6 remains byte-identical and must never be replaced or re-imported.",
@@ -946,16 +953,16 @@
     "candidate_test_core": "0.3.384",
     "previous_feed_must_be_strictly_lower": true
   },
-  "next": "Run the corrected full runtime scope suite. The previous failure was a missing syncEdgeSwipe implementation; verify Navigation now initializes and the Organizer surface isolation test passes before further feature work.",
+  "next": "Run the affected Core Chat Tools, Engine Panel, Organizer and Navigation tests plus full Core/release regressions. Fix any integration failures before starting Information Station provider settings.",
   "latest_pr_release_regression_run": 47677425386,
   "latest_pr_incremental_run": 47677425667,
   "latest_test_candidate": {
-    "core": "0.3.387",
+    "core": "0.3.389",
     "loader": "0.3.9",
-    "navigation": "1.0.3",
+    "navigation": "1.0.5",
     "information_station": "1.0.2",
-    "organizer": "1.0.2",
+    "organizer": "1.0.3",
     "published": false,
-    "source_ci": true
+    "source_ci": false
   }
 }

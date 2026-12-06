@@ -199,6 +199,26 @@ export function createEnginePanelUI(options = {}) {
   const chatToolsSetting = makeSetting('chat-tools-enabled', '启用会话侠');
   const chatToolsHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint', '关闭后隐藏会话侠入口，并同时关闭伪装侠');
   chatSection.append(chatToolsSetting.label, chatToolsHint);
+  const chatShortcutField = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-field');
+  const chatShortcutLabel = makeNode(hostDocument, 'label', '', '快捷聊天按钮点击后的目标');
+  const chatShortcutDestination = hostDocument.createElement('select');
+  chatShortcutDestination.id = 'tle-v3-engine-chat-shortcut-destination';
+  chatShortcutDestination.dataset.tleSetting = 'chat-shortcut-destination';
+  for (const [value, label] of [
+    ['chat', '当前聊天界面（保留当前对话）'],
+    ['welcome', '欢迎界面（关闭当前聊天）'],
+  ]) {
+    const option = hostDocument.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    chatShortcutDestination.appendChild(option);
+  }
+  chatShortcutLabel.htmlFor = chatShortcutDestination.id;
+  chatShortcutField.append(chatShortcutLabel, chatShortcutDestination);
+  chatSection.appendChild(chatShortcutField);
+  const chatShortcutHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
+    '当前聊天模式只关闭抽屉和面板；欢迎界面模式会调用酒馆原生关闭聊天操作，不会删除聊天记录。');
+  chatSection.appendChild(chatShortcutHint);
   const chatSettings = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-settings');
   const maskSetting = makeSetting('mask-hero-enabled', '伪装侠');
   const quickActionsSetting = makeSetting('chat-quick-actions-enabled', '会话侠快捷操作');
@@ -300,6 +320,9 @@ export function createEnginePanelUI(options = {}) {
     navWidthOutput.textContent = navWidthInput.value + 'px';
     navWidthInput.disabled = navigationMode.value === 'icons';
 
+    const chatToolsState = options.chatTools?.getStatus?.();
+    chatShortcutDestination.value = chatToolsState?.chatShortcutDestination === 'welcome'
+      ? 'welcome' : 'chat';
     chatToolsSetting.input.checked = readLegacyBoolean('tle.chatTools.enabled', true);
     maskSetting.input.checked = readLegacyBoolean('tle.maskHero.enabled', false);
     quickActionsSetting.input.checked = readLegacyBoolean('tle.chatQuickActions.enabled', true);
@@ -315,6 +338,19 @@ export function createEnginePanelUI(options = {}) {
     if (typeof scrollState?.enabled === 'boolean') scrollSetting.input.checked = scrollState.enabled;
   }
   function onPanelChange(event) {
+    const destination = event.target?.closest?.('[data-tle-setting="chat-shortcut-destination"]');
+    if (destination) {
+      const result = options.chatTools?.setChatShortcutDestination?.(destination.value);
+      if (result === false || result == null) {
+        destination.value = options.chatTools?.getStatus?.()?.chatShortcutDestination === 'welcome' ? 'welcome' : 'chat';
+        status.textContent = '快捷聊天按钮设置未能保存。';
+        return;
+      }
+      status.textContent = result === 'welcome'
+        ? '快捷聊天按钮将返回欢迎界面。'
+        : '快捷聊天按钮将保留当前对话。';
+      return;
+    }
     const input = event.target?.closest?.('[data-tle-setting]');
     if (!input || input.type !== 'checkbox') return;
     const enabled = Boolean(input.checked);

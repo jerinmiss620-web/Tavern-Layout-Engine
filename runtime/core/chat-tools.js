@@ -1,10 +1,37 @@
 const STYLE_ID = 'tle-v3-chat-tools-style';
 const BUTTON_ID = 'tle-chat-tools-toggle';
 const PANEL_ID = 'tle-chat-tools-panel';
+const RETURN_BUTTON_ID = 'tle-chat-shortcut';
+const CHAT_SHORTCUT_DESTINATION_KEY = 'tle.chatShortcutDestination';
 const SHORTCUTS_EVENT = 'tle-session-shortcuts-config-change';
 const BEFORE_TOGGLE_EVENT = 'tle-chat-tools-before-toggle';
 
 const STYLE_TEXT = String.raw`
+#${RETURN_BUTTON_ID} {
+  position: fixed;
+  inset: calc(env(safe-area-inset-top, 0px) + 4px) 8px auto auto;
+  z-index: 10040;
+  display: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-sizing: border-box;
+  color: var(--SmartThemeBodyColor, inherit);
+  background: var(--SmartThemeBlurTintColor, #282027);
+  box-shadow: 0 0 2px rgb(0 0 0 / 22%);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
+#${RETURN_BUTTON_ID}:hover,
+#${RETURN_BUTTON_ID}:focus-visible { color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit)); outline: none; }
+#${RETURN_BUTTON_ID}:active { transform: translateY(1px); }
+
 #${BUTTON_ID} {
   position: fixed;
   inset: calc(env(safe-area-inset-top, 0px) + 4px) 8px auto auto;
@@ -171,6 +198,7 @@ export function createChatToolsUI(options = {}) {
   const hostAdapter = options.hostAdapter || null;
   const mountTarget = options.mountTarget || hostDocument?.body || null;
   const onError = typeof options.onError === 'function' ? options.onError : null;
+  const surfaceRoot = options.surfaceRoot || null;
   if (!hostWindow || !hostDocument?.createElement || !mountTarget
     || !sessionPages?.mountUI || !sessionPages?.list || !chatContextService?.createModuleView) {
     throw new Error('[TLE Chat Tools] 缺少宿主 UI、Session Pages 或 Chat Context 服务。');
@@ -186,6 +214,14 @@ export function createChatToolsUI(options = {}) {
   const style = hostDocument.createElement('style');
   style.id = STYLE_ID;
   style.textContent = STYLE_TEXT;
+
+  const returnButton = hostDocument.createElement('button');
+  returnButton.id = RETURN_BUTTON_ID;
+  returnButton.type = 'button';
+  returnButton.hidden = true;
+  returnButton.title = '返回聊天界面';
+  returnButton.setAttribute('aria-label', '返回聊天界面');
+  returnButton.innerHTML = '<i class="fa-regular fa-message" aria-hidden="true"></i>';
 
   const button = hostDocument.createElement('button');
   button.id = BUTTON_ID;
@@ -269,6 +305,8 @@ export function createChatToolsUI(options = {}) {
   let unsubscribePages = null;
   let unsubscribeChat = null;
   let pageUI = null;
+  let overlayObserver = null;
+  let surfaceObserver = null;
 
   function getSnapshot() {
     try { return chatContext.getActive() || null; }
@@ -569,9 +607,105 @@ export function createChatToolsUI(options = {}) {
       || pages[0]?.id || '';
   }
 
+  function getActiveSurfaceOwner() {
+    try { return String(options.getActiveSurfaceOwner?.() || ''); } catch { return ''; }
+  }
   function isBlockingSurface() {
     const body = hostDocument.body;
-    return body?.dataset?.tleOverlay === 'open' || body?.hasAttribute('data-tle-external-surface') === true;
+    return body?.dataset?.tleOverlay === 'open'
+      || body?.dataset?.tleV3Overlay === 'open'
+      || body?.hasAttribute('data-tle-external-surface') === true
+      || Boolean(getActiveSurfaceOwner());
+  }
+  function isVisibleOverlay(element) {
+    if (!element?.isConnected || element.hidden) return false;
+    let style = null;
+    try { style = hostWindow.getComputedStyle(element); } catch {}
+    return !style || (style.display !== 'none' && style.visibility !== 'hidden' && style.contentVisibility !== 'hidden');
+  }
+  function hasOpenChatOverlay() {
+    if (isBlockingSurface()) return true;
+    const selectors = [
+      '#top-settings-holder > .drawer > .drawer-content.openDrawer',
+      '#left-nav-panel.openDrawer',
+      '#right-nav-panel.openDrawer',
+      'dialog[open]',
+      '.popup.openDrawer',
+      '#completion_prompt_manager_popup:not([hidden])',
+    ];
+    for (const selector of selectors) {
+      for (const element of hostDocument.querySelectorAll(selector)) {
+        if (element.closest?.('#' + PANEL_ID)) continue;
+        if (isVisibleOverlay(element)) return true;
+      }
+    }
+    return false;
+  }
+  function readChatShortcutDestination() {
+    try { return hostWindow.localStorage.getItem(CHAT_SHORTCUT_DESTINATION_KEY) === 'welcome' ? 'welcome' : 'chat'; }
+    catch { return 'chat'; }
+  }
+  let chatShortcutDestination = readChatShortcutDestination();
+  function setChatShortcutDestination(value) {
+    if (destroyed || signal.aborted) return false;
+    chatShortcutDestination = value === 'welcome' ? 'welcome' : 'chat';
+    try { hostWindow.localStorage.setItem(CHAT_SHORTCUT_DESTINATION_KEY, chatShortcutDestination); } catch {}
+    return chatShortcutDestination;
+  }
+  function closePromptEditorSafely(element) {
+    if (!element?.isConnected) return;
+    const closeControl = element.querySelector(
+      '.fa-xmark.interactable, .fa-times.interactable, [aria-label="关闭"], [title="关闭"], [aria-label="Close"], [title="Close"]'
+    );
+    closeControl?.click();
+  }
+  function closeNativeDrawers() {
+    const openContents = [...hostDocument.querySelectorAll(
+      '#top-settings-holder > .drawer > .drawer-content.openDrawer, #left-nav-panel.openDrawer, #right-nav-panel.openDrawer'
+    )];
+    for (const content of openContents) {
+      const drawer = content.closest('.drawer');
+      const toggle = drawer?.querySelector(':scope > .drawer-toggle .drawer-icon')
+        || drawer?.querySelector(':scope > .drawer-toggle');
+      if (toggle) toggle.click();
+    }
+  }
+  function returnToChat() {
+    if (destroyed || signal.aborted) return false;
+    close(false);
+    try { options.closeOwnedSurfaces?.(); } catch (error) { report(onError, error, { type: 'chat-shortcut-close-surfaces' }); }
+    closeNativeDrawers();
+    closePromptEditorSafely(hostDocument.getElementById('completion_prompt_manager_popup'));
+    try {
+      hostDocument.dispatchEvent(new hostWindow.KeyboardEvent('keydown', {
+        key: 'Escape', code: 'Escape', bubbles: true, cancelable: true,
+      }));
+    } catch {}
+    const finish = () => {
+      if (destroyed || signal.aborted) return;
+      try { options.closeNavigationOverlay?.(); } catch (error) { report(onError, error, { type: 'chat-shortcut-close-navigation' }); }
+      if (chatShortcutDestination === 'welcome') {
+        const snapshot = getSnapshot();
+        if (!snapshot?.chatKey) {
+          notify('warning', '当前没有可关闭的角色或群聊。');
+        } else if (typeof hostAdapter?.executeSlashCommand === 'function') {
+          Promise.resolve(hostAdapter.executeSlashCommand('/closechat', snapshot.chatKey, { signal }))
+            .then(scheduleRefresh)
+            .catch(error => notify('error', error?.message || '无法返回欢迎界面。'));
+        } else {
+          const candidates = [...hostDocument.querySelectorAll('#options [id="option_close_chat"]')];
+          const target = candidates.find(element => !element.classList.contains('displayNone'))
+            || candidates[candidates.length - 1];
+          if (target) target.click();
+          else notify('error', '当前酒馆没有可用的原生关闭聊天入口。');
+        }
+      }
+      hostDocument.getElementById('send_textarea')?.blur();
+      scheduleRefresh();
+    };
+    if (typeof hostWindow.requestAnimationFrame === 'function') hostWindow.requestAnimationFrame(finish);
+    else hostWindow.setTimeout(finish, 16);
+    return true;
   }
 
   function notify(type, message) {
@@ -681,6 +815,7 @@ export function createChatToolsUI(options = {}) {
     const snapshot = getSnapshot();
     const available = Boolean(snapshot && getVisiblePages().length);
     const hidden = !enabled || !available || isBlockingSurface();
+    returnButton.hidden = !hasOpenChatOverlay();
     button.dataset.tleChatContextAvailable = String(Boolean(snapshot));
     button.dataset.tleChatToolsEnabled = String(enabled);
     if (button.hidden !== hidden) button.hidden = hidden;
@@ -726,10 +861,16 @@ export function createChatToolsUI(options = {}) {
     }
   }
 
+  function onReturnButtonClick(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    returnToChat();
+  }
+
   function onOutsidePointerDown(event) {
     if (panel.hidden) return;
     const target = event.target;
-    if (target?.closest?.('#' + PANEL_ID + ', #' + BUTTON_ID)) return;
+    if (target?.closest?.('#' + PANEL_ID + ', #' + BUTTON_ID + ', #' + RETURN_BUTTON_ID)) return;
     close(false);
   }
 
@@ -740,7 +881,7 @@ export function createChatToolsUI(options = {}) {
   function onProtectedDrawerPress(event) {
     const target = event.target;
     if (!target?.closest) return;
-    if (target.closest('#' + BUTTON_ID + ', #' + PANEL_ID + ', .tle-session-shortcuts-rail, [data-tle-session-shortcut]')) {
+    if (target.closest('#' + RETURN_BUTTON_ID + ', #' + BUTTON_ID + ', #' + PANEL_ID + ', .tle-session-shortcuts-rail, [data-tle-session-shortcut]')) {
       event.stopPropagation();
     }
   }
@@ -754,6 +895,7 @@ export function createChatToolsUI(options = {}) {
   }
 
   button.addEventListener('click', onButtonClick, { signal });
+  returnButton.addEventListener('click', onReturnButtonClick, { signal });
   panel.addEventListener('click', onPanelClick, { signal });
   recent.search?.addEventListener('input', filterRecentChatRows, { signal });
   recent.refreshButton?.addEventListener('click', () => void refreshRecentChats(), { signal });
@@ -773,7 +915,42 @@ export function createChatToolsUI(options = {}) {
   hostDocument.addEventListener(SHORTCUTS_EVENT, scheduleRefresh);
   hostWindow.addEventListener('resize', scheduleRefresh);
 
-  mountTarget.append(style, button, panel);
+  const observeOverlayChanges = records => {
+    const relevant = records.some(record => {
+      const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
+      if (!target) return false;
+      if (target === hostDocument.body) return true;
+      return Boolean(target.closest?.(
+        '#top-settings-holder, #left-nav-panel, #right-nav-panel, #completion_prompt_manager_popup, dialog, .popup'
+      ));
+    });
+    if (relevant) scheduleRefresh();
+  };
+  if (typeof hostWindow.MutationObserver === 'function' && hostDocument.body) {
+    overlayObserver = new hostWindow.MutationObserver(observeOverlayChanges);
+    overlayObserver.observe(hostDocument.body, {
+      childList: true,
+      attributes: true,
+      attributeFilter: ['data-tle-v3-overlay', 'data-tle-overlay', 'data-tle-external-surface'],
+    });
+    const nativeHolder = hostDocument.getElementById('top-settings-holder');
+    if (nativeHolder) overlayObserver.observe(nativeHolder, {
+      childList: true, subtree: true, attributes: true,
+      attributeFilter: ['class', 'style', 'hidden', 'aria-hidden'],
+    });
+    for (const id of ['left-nav-panel', 'right-nav-panel', 'completion_prompt_manager_popup']) {
+      const element = hostDocument.getElementById(id);
+      if (element) overlayObserver.observe(element, {
+        attributes: true, attributeFilter: ['class', 'style', 'hidden', 'aria-hidden', 'open'],
+      });
+    }
+  }
+  if (surfaceRoot && typeof hostWindow.MutationObserver === 'function') {
+    surfaceObserver = new hostWindow.MutationObserver(scheduleRefresh);
+    surfaceObserver.observe(surfaceRoot, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+  }
+
+  mountTarget.append(style, returnButton, button, panel);
   const unregisterRecentPage = sessionPages.register({
     id: 'recent',
     label: '最近聊天',
@@ -811,10 +988,15 @@ export function createChatToolsUI(options = {}) {
     try { unregisterRecentPage?.(); } catch {}
     hostDocument.removeEventListener('pointerdown', onOutsidePointerDown, true);
     hostDocument.removeEventListener('keydown', onEscape);
+    overlayObserver?.disconnect();
+    overlayObserver = null;
+    surfaceObserver?.disconnect();
+    surfaceObserver = null;
     hostDocument.removeEventListener('touchstart', onProtectedDrawerPress, true);
     hostDocument.removeEventListener('mousedown', onProtectedDrawerPress, true);
     hostDocument.removeEventListener(SHORTCUTS_EVENT, scheduleRefresh);
     hostWindow.removeEventListener('resize', scheduleRefresh);
+    returnButton.remove();
     button.remove();
     panel.remove();
     style.remove();
@@ -823,12 +1005,14 @@ export function createChatToolsUI(options = {}) {
 
   return Object.freeze({
     button,
+    returnButton,
     panel,
     open,
     close,
     toggle,
     setEnabled,
     setQuickActionsEnabled,
+    setChatShortcutDestination,
     refresh: refreshNow,
     destroy,
     getStatus() {
@@ -838,6 +1022,8 @@ export function createChatToolsUI(options = {}) {
         quickActionsEnabled,
         open: !panel.hidden,
         visible: !button.hidden,
+        chatShortcutVisible: !returnButton.hidden,
+        chatShortcutDestination,
         activePage: activePage || null,
         chatKey: activeChatKey || null,
       });

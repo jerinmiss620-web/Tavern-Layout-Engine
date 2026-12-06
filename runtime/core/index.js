@@ -730,6 +730,8 @@ export function createTLECoreRuntime(options = {}) {
   const uiInfo = createUIInfoRegistry(uiRouter);
   const sessionPages = createSessionPageRegistry({ onError: options.onError });
   const chatContext = createChatContextService({ hostAdapter: options.hostAdapter, onError: options.onError });
+  const moduleApis = new Map();
+  let enginePanelUI = null;
   const chatToolsUI = options.hostAdapter ? createChatToolsUI({
     hostWindow,
     hostDocument,
@@ -737,6 +739,15 @@ export function createTLECoreRuntime(options = {}) {
     sessionPages: sessionPages.core,
     chatContextService: chatContext,
     hostAdapter: options.hostAdapter,
+    surfaceRoot: uiRoot.root,
+    getActiveSurfaceOwner: () => surfaces.getState().ownerId,
+    closeOwnedSurfaces: () => {
+      try { enginePanelUI?.close?.(); } catch {}
+      try { moduleApis.get('organizer')?.close?.(); } catch {}
+    },
+    closeNavigationOverlay: () => {
+      try { moduleApis.get('navigation')?.setOverlayOpen?.(false); } catch {}
+    },
     onError: options.onError,
   }) : null;
   const nativeNavigation = createNativeNavigationService({ hostAdapter: options.hostAdapter, hostWindow, hostDocument });
@@ -789,7 +800,6 @@ export function createTLECoreRuntime(options = {}) {
     'storage-migrations': storageMigrations,
   };
   if (options.hostAdapter) services.host = createHostService(options.hostAdapter);
-  const moduleApis = new Map();
   const runtime = createCoreRuntime({
     coreVersion: options.version || '0.1.0',
     storage,
@@ -843,7 +853,7 @@ export function createTLECoreRuntime(options = {}) {
     if (!packageUpdater) throw new Error('[TLE Core] 尚未安装 Package updater。');
     return packageUpdater.setEnabled(packageCoreApi, id, enabled);
   }
-  const enginePanelUI = createEnginePanelUI({
+  enginePanelUI = createEnginePanelUI({
     hostWindow,
     hostDocument,
     uiRoot,

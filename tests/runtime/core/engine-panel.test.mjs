@@ -41,6 +41,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   let chatToolsEnabled = true, quickActionsEnabled = true;
   let maskEnabled = false, fadeEnabled = false, fadePaddingEnabled = true, scrollEnabled = true;
   let pcHamburgerEnabled = false, globalSearchEnabled = true, edgeSwipeEnabled = false, railWidth = 220;
+  let chatShortcutDestination = 'chat';
   const moduleApis = {
     navigation: {
       setPcHamburgerEnabled(value) { pcHamburgerEnabled = value; },
@@ -80,6 +81,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     chatTools: {
       setEnabled(value) { chatToolsEnabled = value; },
       setQuickActionsEnabled(value) { quickActionsEnabled = value; },
+      setChatShortcutDestination(value) { chatShortcutDestination = value; return value; },
+      getStatus() { return { chatShortcutDestination }; },
     },
     getModuleAPI(id) { return moduleApis[id] || null; },
   });
@@ -93,7 +96,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(engine.element.hidden, true);
   assert.equal(engine.element.id, 'tle-control-panel');
   for (const key of ['pc-hamburger', 'global-search', 'nav-edge-swipe', 'nav-width',
-    'chat-tools-enabled', 'mask-hero-enabled', 'chat-quick-actions-enabled',
+    'chat-shortcut-destination', 'chat-tools-enabled', 'mask-hero-enabled', 'chat-quick-actions-enabled',
     'scroll-bottom-enabled', 'chat-fade-enabled', 'chat-fade-bottom-padding']) {
     assert.ok(engine.element.querySelector('[data-tle-setting="' + key + '"]'), 'legacy control restored: ' + key);
   }
@@ -121,6 +124,16 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   widthMode.value = 'icons';
   widthMode.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(navWidth.disabled, true);
+  const shortcutDestination = engine.element.querySelector('[data-tle-setting="chat-shortcut-destination"]');
+  assert.equal(shortcutDestination.value, 'chat');
+  shortcutDestination.value = 'welcome';
+  shortcutDestination.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(chatShortcutDestination, 'welcome');
+  assert.match(engine.element.querySelector('.tle-v3-engine-panel-status').textContent, /欢迎界面/);
+  shortcutDestination.value = 'chat';
+  shortcutDestination.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(chatShortcutDestination, 'chat');
+
   const chatToolsToggle = engine.element.querySelector('[data-tle-setting="chat-tools-enabled"]');
   chatToolsToggle.checked = false;
   chatToolsToggle.dispatchEvent(new window.Event('change', { bubbles: true }));

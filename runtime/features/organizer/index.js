@@ -205,8 +205,14 @@ export function createOrganizerModule(context) {
     uiRoot, surfaceCoordinator, router, navigationRegistry, element: view.element,
   });
   view.setCloseHandler(workspace.close);
-  return () => {
+  const dispose = () => {
     view.dispose();
     workspace.dispose();
   };
+  const api = Object.freeze({
+    open: workspace.open,
+    close: workspace.close,
+    get isOpen() { return workspace.isOpen; },
+  });
+  return Object.freeze({ api, dispose });
 }

@@ -561,6 +561,9 @@ export function createNavigationModule(context) {
   function setPcHamburgerEnabled(value) {
     return workspaceHeader.setPcHamburgerEnabled(value);
   }
+  function setOverlayOpen(open) {
+    return workspaceHeader.setOverlayOpen(Boolean(open));
+  }
   function getStatus() {
     return Object.freeze({ mode: uiNavigation.getMode(), ...workspaceHeader.getSettings(), edgeSwipeEnabled, railWidth });
   }
@@ -615,7 +618,7 @@ export function createNavigationModule(context) {
   applyRailWidth();
   syncEdgeSwipe();
 
-  const api = Object.freeze({ setGlobalSearchEnabled, setPcHamburgerEnabled, setEdgeSwipeEnabled, setRailWidth, getStatus });
+  const api = Object.freeze({ setGlobalSearchEnabled, setPcHamburgerEnabled, setEdgeSwipeEnabled, setRailWidth, setOverlayOpen, getStatus });
   const dispose = () => {
     edgeSwipeController?.abort();
     edgeSwipeController = null;
