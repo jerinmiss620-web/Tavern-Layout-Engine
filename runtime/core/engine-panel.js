@@ -45,6 +45,9 @@ const STYLE = `
 .tle-v3-engine-panel-stat strong { overflow-wrap: anywhere; }
 .tle-v3-engine-panel-section { display: grid; gap: 8px; min-width: 0; }
 .tle-v3-engine-panel-section h3 { margin: 0; font-size: .94rem; }
+.tle-v3-engine-panel-field { display: grid; gap: 5px; min-width: 0; }
+.tle-v3-engine-panel-field label { font-size: .82em; opacity: .72; }
+.tle-v3-engine-panel-field select { width: 100%; min-width: 0; }
 .tle-v3-engine-panel-modules { display: grid; gap: 5px; }
 .tle-v3-engine-panel-module {
   display: grid;
@@ -125,6 +128,27 @@ export function createEnginePanelUI(options = {}) {
   loaderStat.appendChild(loaderVersion);
   summary.append(coreStat, apiStat, loaderStat);
 
+  const navigationSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
+  navigationSection.appendChild(makeNode(hostDocument, 'h3', '', '侧边导航'));
+  const navigationField = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-field');
+  const navigationLabel = makeNode(hostDocument, 'label', '', '导航显示模式');
+  const navigationMode = hostDocument.createElement('select');
+  navigationMode.dataset.tleEngineNavigationMode = '';
+  for (const [value, label] of [
+    ['icons', '仅图标'],
+    ['labels', '图标 + 文字'],
+    ['info', '信息站'],
+  ]) {
+    const option = hostDocument.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    navigationMode.appendChild(option);
+  }
+  navigationLabel.htmlFor = 'tle-v3-engine-navigation-mode';
+  navigationMode.id = 'tle-v3-engine-navigation-mode';
+  navigationField.append(navigationLabel, navigationMode);
+  navigationSection.appendChild(navigationField);
+
   const section = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
   section.appendChild(makeNode(hostDocument, 'h3', '', 'Runtime 功能包'));
   const modules = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-modules');
@@ -140,7 +164,7 @@ export function createEnginePanelUI(options = {}) {
   actions.append(refreshButton, updateButton);
   const status = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-status');
   status.setAttribute('role', 'status');
-  panel.append(header, summary, section, actions, status);
+  panel.append(header, summary, navigationSection, section, actions, status);
 
   let destroyed = false;
   let busy = false;
@@ -196,6 +220,7 @@ export function createEnginePanelUI(options = {}) {
     coreVersion.textContent = 'v' + String(options.getCoreVersion?.() || '—');
     apiVersion.textContent = 'v' + String(options.getApiVersion?.() || 3);
     loaderVersion.textContent = getLoaderLabel();
+    navigationMode.value = navigation.getMode();
     renderModules();
     return true;
   }
@@ -253,6 +278,16 @@ export function createEnginePanelUI(options = {}) {
       refreshButton.disabled = false;
     }
   }
+
+  navigationMode.addEventListener('change', () => {
+    try {
+      navigation.setMode(navigationMode.value);
+      status.textContent = '导航显示模式已更新。';
+    } catch (error) {
+      navigationMode.value = navigation.getMode();
+      status.textContent = error?.message || '导航显示模式更新失败。';
+    }
+  });
 
   const onClick = event => {
     if (event.target?.closest?.('[data-tle-engine-close]')) {
