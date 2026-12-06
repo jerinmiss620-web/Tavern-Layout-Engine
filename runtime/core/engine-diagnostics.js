@@ -24,7 +24,7 @@ function safeText(value, limit = 300) {
 
 function safeErrorMessage(value) {
   const raw = String(value ?? 'Unknown error');
-  if (raw.length > 240 || /\\b(?:chat|prompt|message|content|character|world.?book|user.?input|form.?value)\\b/i.test(raw)) {
+  if (raw.length > 240 || /\b(?:chat|prompt|message|content|character|world.?book|user.?input|form.?value)\b/i.test(raw)) {
     return '[error message omitted for privacy]';
   }
   return safeText(raw, 240);
