@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T17:35:24.780Z",
+  "updated_at": "2026-12-06T17:48:58.637Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "tle-runtime-host-acceptance-20261207",
-  "task": "TLE Core API v3 rebuild, navigation regression repair, and real-host acceptance",
+  "task_id": "tle-v3-ui-parity-regression-20261207",
+  "task": "TLE Core API v3 systematic UI/feature parity recovery after rebuild regressions",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "f4da09900525aa8e8aede22542ffbd0e7873f7f2",
-  "phase": "test-0.3.385-remote-verified-awaiting-real-host-acceptance",
+  "recorded_at_commit": "97b1ea103ebb8815e19f13e6dca68b2b0c92bf5d",
+  "phase": "systematic-ui-parity-audit-confirmed-remediation-starting",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Test release 47679735262 PASS; navigation/full regression 47679496240 PASS; release regression 47679496384 PASS.",
+  "ci": "Prior Test Core 0.3.385 release run 47679735262 PASS; full/release regressions 47679496240 and 47679496384 PASS. These are automated checks only and do not prove UI parity or ST/TT host acceptance.",
   "completed": [
     "Screenshot root cause confirmed in runtime/features/navigation/index.js: fixed 68px rail was used for labels and info modes, leaving only about 7px for text.",
     "Navigation source fixed: icons 68px, labels 184px, information 232px; text widths are viewport-capped and the fixed-position reading column is not reflowed.",
@@ -20,18 +20,31 @@
     "Full Core/runtime regression and release regression passed.",
     "Test Core 0.3.385 and ten-package Test Runtime feed 0.3.385 were published and remotely SHA-256/byte-length verified.",
     "Navigation 1.0.2 immutable package artifact was remotely pinned and verified.",
-    "Test Loader 0.3.9 was remotely verified. Stable Core 0.3.369, Stable Loader 0.3.9, Stable pointers and Permanent Bootstrap 1.0.6 remain unchanged."
+    "Test Loader 0.3.9 was remotely verified. Stable Core 0.3.369, Stable Loader 0.3.9, Stable pointers and Permanent Bootstrap 1.0.6 remain unchanged.",
+    "Systematic comparison of the active v3 rail, Engine Hub and Organizer against the v0.3.382 legacy panel and rail implementation is recorded in development/rebuild-audits/2026-12-07-ui-parity-regression.md.",
+    "Confirmed the TLE proprietary flower SVG mark was replaced by fa-solid fa-gears in the active Core Engine Hub registration.",
+    "Confirmed a deterministic DOM-order race: Core startAll uses Promise.allSettled while Navigation and Information Station independently append/insert rail nodes; their final order depends on initializer timing.",
+    "Confirmed legacy rail order (native drawers -> Organizer -> Information Station -> TLE Engine Hub) is not representable by the current single custom navigation list; Engine Hub order 5 and Organizer order 100 only sort within that list.",
+    "Confirmed the active v3 Engine Hub panel omits most legacy v0.3.382 controls, including chat feature toggles, edge-swipe, adjustable width, chat shortcut destination, per-provider Information Station preferences, optional folds and diagnostics/performance controls.",
+    "Confirmed legacy setting migration mappings alone do not restore the old UI or runtime behavior; some settings are migrated but lack active v3 controls/readers.",
+    "Confirmed current navigation tests do not assert the branded SVG mark or deterministic cross-module DOM order; Engine Panel tests cover only the reduced panel behavior."
   ],
   "pending": [
-    "Real ST host acceptance of the same Test Core 0.3.385 / Test Loader 0.3.9 candidate.",
-    "Real TT 2.4 host acceptance of the same Test Core 0.3.385 / Test Loader 0.3.9 candidate.",
-    "Classify the user's remaining reported functional failures using Engine Hub package statuses and host diagnostics; no claim that all features are fixed."
+    "Implement deterministic rail mount slots/placement metadata and restore legacy Organizer -> Information Station -> TLE Engine Hub order, independent of concurrent package startup.",
+    "Restore the original theme-aware TLE flower SVG mark in the active Engine Hub navigation entry.",
+    "Build a complete legacy-to-v3 panel/settings parity matrix and restore the missing Engine Hub sections/controls using the correct active v3 owners.",
+    "Audit all legacy setting keys against active v3 readers/writers and visible controls; classify preserved, missing or intentionally retired.",
+    "Add regression tests for both module startup orders, exact rail DOM order, original brand icon, panel sections, settings round-trip and lifecycle cleanup.",
+    "Run targeted package CI, full Core/release regression, then same-candidate real ST and TT 2.4 host acceptance. Keep PR #125 draft and Stable unchanged."
   ],
-  "next_step": "On the affected ST/TT host, install Test Core 0.3.385 through Test Loader 0.3.9, open the bottom gear icon (TLE Control Center), and capture the complete panel showing Core/Loader versions and all Runtime package statuses. Use that one diagnostic to classify the remaining reported failures before changing more modules.",
+  "next_step": "Implement deterministic rail placement and restore the original TLE SVG mark first; then complete the active Engine Hub legacy-panel parity map before declaring any feature restored.",
   "guardrails": [
-    "Permanent Bootstrap 1.0.6 is immutable and is not to be re-imported or replaced.",
-    "Stable Core 0.3.369 and Stable Loader 0.3.9 remain unchanged.",
-    "Test-only release is not permission to promote Stable.",
-    "Do not repeat completed Organizer ports or parity work unless host evidence identifies a regression."
+    "Continue only on rebuild/tle-runtime-20261206 and PR #125.",
+    "Permanent Bootstrap 1.0.6 remains byte-identical and must never be replaced or re-imported.",
+    "Stable Core 0.3.369, Stable Loader 0.3.9, Stable manifests and Stable pointers remain unchanged.",
+    "Test Core 0.3.385 is already remotely published; do not overwrite immutable artifacts. Any source fix needs new Core/package versions and a guarded Test release.",
+    "Do not repeat Organizer grouping/deletion work already completed and recorded; only fix verified regressions or parity gaps.",
+    "Do not call CI success, source compilation or remote publication real-host acceptance.",
+    "Do not ask the user to repeat manual tests until one coherent candidate and one compact diagnostic plan are ready."
   ]
 }
