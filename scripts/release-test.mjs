@@ -61,11 +61,13 @@ export function assertCandidateVersion(version, testVersion, stableVersion, deve
   for (const [label, baseline] of [
     ['Test feed', testVersion],
     ['Stable Core', stableVersion],
-    ['Development Core', developmentVersion],
+
   ]) {
     assert.ok(compareVersions(version, baseline) > 0,
       'Test candidate must be higher than ' + label + ' v' + baseline + '.');
   }
+  assert.ok(compareVersions(version, developmentVersion) >= 0,
+    'Test candidate must match or exceed the Core API v3 development version ' + developmentVersion + '.');
 }
 
 export function buildTestManifest(base, version, source, sourceCommit, notes, stableVersion) {
@@ -85,10 +87,11 @@ export function buildTestManifest(base, version, source, sourceCommit, notes, st
   return {
     ...base,
     latest_version: version,
+    minimum_loader_version: '0.3.9',
     release,
     status: 'TEST Core v' + version + ' · ' + summary.slice(0, 100),
     notes: 'Test Core v' + version + '：' + summary
-      + ' Stable Core ' + stableVersion + '、Stable Loader 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6 不变。',
+      + ' Stable Core ' + stableVersion + '、Stable Loader 0.3.9、Test Loader 0.3.9、Bootstrap 1.0.6 不变。',
   };
 }
 
@@ -111,7 +114,7 @@ export function createTestInstallerInfo(version, notes, stableVersion) {
     name,
     info: '**简介：** TLE Test Core v' + version + '。' + summary
       + '\n\n**使用方式：** 正常安装与更新仍由 Bootstrap 管理；本文件仅作为禁用状态的独立备份，不要额外启用。'
-      + '\n\n**注意事项：** Test Loader 0.3.8；Stable Core ' + stableVersion
+      + '\n\n**注意事项：** Test Loader 0.3.9；Stable Core ' + stableVersion
       + '、Stable Loader 0.3.9 与 Bootstrap 1.0.6 不变；不要同时启用多个 Core。'
       + '\n\n**作者：** 小松鼠 & ChatGPT（小松7）。',
   };
@@ -143,6 +146,9 @@ function verifyCandidateCommit(manifest) {
   const pinnedSource = readPinnedGitSource(release.source_commit, release.source_path);
   assert.equal(pinnedSource, read(release.source_path),
     'Pinned Test artifact commit must contain the exact candidate bytes.');
+  assert.match(pinnedSource, /__TAVERN_LAYOUT_ENGINE_V02__/);
+  assert.doesNotMatch(pinnedSource, /TLEModuleKernelBundle|TLEModuleLoaderBundle|createModuleKernel|moduleLoader\.start\s*\(/,
+    'Pinned Test Core must be Core API v3, not the legacy API v2 runtime.');
 
   const runtimeFeed = validateRuntimePackageManifest(json(RUNTIME_PACKAGE_FEED_PATH));
   assert.equal(runtimeFeed.version, manifest.latest_version,
@@ -153,9 +159,8 @@ function verifyCandidateCommit(manifest) {
 async function stageCandidate(version, notesPath, baseline) {
   assert.match(version || '', versionRE, 'Usage: npm run release:test -- X.Y.Z notes.md');
   const stable = json('latest.json');
-  const developmentVersion = read('development/organizer/TLE.js')
-    .match(/Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
-  assert.ok(developmentVersion, 'Cannot determine the current Development Core version.');
+  const developmentVersion = json('runtime/packages.json').packages.find(item => item.id === 'core')?.version;
+  assert.ok(developmentVersion, 'Cannot determine the Core API v3 development version.');
   assertCandidateVersion(version, baseline.latest_version, stable.latest_version, developmentVersion);
   const directory = 'test-releases/v' + version;
   assert.equal(existsSync(join(ROOT, directory)), false,
@@ -164,9 +169,11 @@ async function stageCandidate(version, notesPath, baseline) {
   assert.ok(notes.trim(), 'Test release notes must not be empty.');
 
   run(process.execPath, ['scripts/build-core.mjs', '--version', version]);
-  const source = read('development/organizer/TLE.js');
-  assert.ok(source.includes('Host Diagnostics 2.0 · v' + version),
-    'Unified Core builder did not advance the development version.');
+  const source = read('development/core/TLE-v3.js');
+  assert.ok(source.includes(version) && source.includes('__TAVERN_LAYOUT_ENGINE_V02__'),
+    'Core API v3 builder did not produce the requested Bootstrap-compatible artifact.');
+  assert.doesNotMatch(source, /TLEModuleKernelBundle|TLEModuleLoaderBundle|createModuleKernel|moduleLoader\.start\s*\(/,
+    'Test Core artifact must not contain the legacy API v2 runtime.');
   mkdirSync(join(ROOT, directory), { recursive: true });
   writeFileSync(join(ROOT, directory, 'TLE.js'), source);
   writeFileSync(join(ROOT, directory, 'CHANGELOG.md'), '# v' + version + '\n\n' + notes.trim() + '\n');
@@ -188,7 +195,7 @@ async function stageCandidate(version, notesPath, baseline) {
 }
 
 function commitCandidateArtifacts(version) {
-  git('add', 'development/organizer/TLE.js', 'test-releases/v' + version, 'runtime/packages');
+  git('add', 'development/core/TLE-v3.js', 'test-releases/v' + version, 'runtime/packages');
   git('commit', '-m', 'release(test): stage Core v' + version + ' artifacts');
   const commit = git('rev-parse', 'HEAD');
   git('push', '-u', 'origin', 'HEAD');
@@ -344,9 +351,8 @@ async function resumeManifestAfterArtifactCommit() {
     const compatibility = JSON.parse(git('show', 'origin/' + COMPAT_BRANCH + ':channels/test.json'));
     const baseline = chooseTestManifest(manifest, compatibility);
     const stableVersion = json('latest.json').latest_version;
-    const developmentVersion = read('development/organizer/TLE.js')
-      .match(/Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
-    assert.ok(developmentVersion, 'Cannot determine the Development Core version while resuming.');
+    const developmentVersion = json('runtime/packages.json').packages.find(item => item.id === 'core')?.version;
+    assert.ok(developmentVersion, 'Cannot determine the Core API v3 development version while resuming.');
     assert.ok(compareVersions(version, baseline.latest_version) > 0,
       'Resumed Test candidate must be newer than the current Test feed.');
     assert.ok(compareVersions(version, stableVersion) > 0,
@@ -387,7 +393,7 @@ async function syncExistingCandidate() {
   checkpointRelease(manifest.latest_version, 'local-regression-passed', 'in-progress',
     ['Candidate source and immutable artifact commit verified', 'Full npm test passed', 'Local Test channel verification passed'],
     ['Compatibility feed synchronization', 'Remote byte verification', 'Remote Loader verification'],
-    'Synchronize the Test Loader 0.3.8 compatibility feed and verify the immutable remote source bytes.');
+    'Synchronize the Test Loader 0.3.9 compatibility feed and verify the immutable remote source bytes.');
   git('push', '-u', 'origin', 'HEAD');
   syncCompatibilityFeed(manifest);
   checkpointRelease(manifest.latest_version, 'compatibility-feed-pushed', 'in-progress',
@@ -400,7 +406,7 @@ async function syncExistingCandidate() {
     ['Candidate source and immutable artifact commit verified', 'Full npm test passed', 'Local Test channel verification passed', 'Compatibility feed pushed', 'Remote SHA-256 and byte length verified', 'Remote Loader verification passed'],
     [],
     'Open or update the feature PR; do not promote Stable until required host acceptance is complete.');
-  console.log('Test Core v' + manifest.latest_version + ' is pinned, remotely verified and available through Test Loader 0.3.8.');
+  console.log('Test Core v' + manifest.latest_version + ' is pinned, remotely verified and available through Test Loader 0.3.9.');
 }
 
 async function publish(version, notesPath) {
@@ -427,7 +433,7 @@ async function publish(version, notesPath) {
   checkpointRelease(version, 'local-regression-passed', 'in-progress',
     ['Core source built', 'Immutable Test artifacts committed and pushed', 'Pinned Test manifest committed and pushed', 'Full npm test passed', 'Local Test channel verification passed'],
     ['Compatibility feed', 'Remote byte verification', 'Remote Loader verification'],
-    'Synchronize the Test Loader 0.3.8 compatibility feed.');
+    'Synchronize the Test Loader 0.3.9 compatibility feed.');
   syncCompatibilityFeed(manifest);
   checkpointRelease(version, 'compatibility-feed-pushed', 'in-progress',
     ['Core source built', 'Immutable Test artifacts committed and pushed', 'Pinned Test manifest committed and pushed', 'Full npm test passed', 'Local Test channel verification passed', 'Compatibility feed pushed'],
@@ -439,7 +445,7 @@ async function publish(version, notesPath) {
     ['Core source built', 'Immutable Test artifacts committed and pushed', 'Pinned Test manifest committed and pushed', 'Full npm test passed', 'Local Test channel verification passed', 'Compatibility feed pushed', 'Remote SHA-256 and byte length verified', 'Remote Loader verification passed'],
     [],
     'Open or update the feature PR; do not promote Stable until required host acceptance is complete.');
-  console.log('Published Test Core v' + version + ' to the Test Loader 0.3.8 compatibility feed. Stable and Bootstrap were not changed.');
+  console.log('Published Test Core v' + version + ' to the Test Loader 0.3.9 compatibility feed. Stable and Bootstrap were not changed.');
 }
 
 async function main() {

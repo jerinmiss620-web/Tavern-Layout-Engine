@@ -1,0 +1,61 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import { existsSync, readFileSync } from 'node:fs';
+import { buildCoreV3 } from '../scripts/build-core.mjs';
+import { assertCandidateVersion, buildTestManifest } from '../scripts/release-test.mjs';
+const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
+const runtimeManifest = JSON.parse(read('runtime/packages.json'));
+const testManifest = JSON.parse(read('channels/test.json'));
+const stableManifest = JSON.parse(read('latest.json'));
+const built = await buildCoreV3({ version: '0.3.383' });
+assert.equal(built.version, '0.3.383');
+assert.equal(built.requiredPackageIds.length, 10);
+assert.deepEqual(
+  built.requiredPackageIds,
+  runtimeManifest.packages
+    .filter(item => item.api_version === 3 && item.globalName)
+    .sort((a, b) => Number(a.order) - Number(b.order) || a.id.localeCompare(b.id))
+    .map(item => item.id),
+);
+assert.ok(built.inputFiles.every(path => path.startsWith('runtime/core/')));
+assert.match(built.source, /__TAVERN_LAYOUT_ENGINE_V02__/);
+assert.match(built.source, /channels\/test-runtime-packages\.json/);
+assert.doesNotMatch(built.source, /TLEModuleKernelBundle|TLEModuleLoaderBundle|createModuleKernel|moduleLoader\.start\s*\(/);
+assert.match(built.source, /TLE_Core_Module_Cache/);
+new vm.Script(built.source, { filename: 'TLE-Core-API-v3-test.js' });
+const entry = read('runtime/core/entry.js');
+const startup = read('runtime/core/startup.js');
+const coreIndex = read('runtime/core/index.js');
+assert.match(entry, /startTLECore\(/);
+assert.match(entry, /__TLE_CORE_VERSION__/);
+assert.match(entry, /__TLE_REQUIRED_PACKAGE_IDS__/);
+assert.match(startup, /hostWindow\[globalKey\] = pendingApi/);
+assert.match(startup, /await previous\.destroy\(\)/);
+assert.match(startup, /requiredPackageIds\.filter/);
+assert.match(startup, /resolveReady\(true\)/);
+assert.match(coreIndex, /ready: options\.ready && typeof options\.ready\.then === 'function'/);
+const testLoader = read('loader/TLE-Remote-Loader-Test-0.3.9.js');
+const testLoaderImport = JSON.parse(read('loader/TLE-Remote-Loader-Test-0.3.9.json'));
+assert.match(testLoader, /const LOADER_VERSION = '0\.3\.9'/);
+assert.match(testLoader, /async function waitForCore\(expectedVersion/);
+assert.match(testLoader, /await waitForCore\(record\.version\)/);
+assert.match(testLoader, /api\.ready !== false/);
+assert.equal(testLoaderImport.name, 'TLE Remote Loader Test 0.3.9');
+assert.equal(testLoaderImport.content, testLoader);
+assert.match(testLoaderImport.info, /0\.3\.9/);
+assertCandidateVersion('0.3.383', '0.3.382', stableManifest.latest_version, '0.3.383');
+assert.throws(
+  () => assertCandidateVersion('0.3.382', '0.3.382', stableManifest.latest_version, '0.3.383'),
+  /higher than Test feed/,
+);
+const nextManifest = buildTestManifest(
+  testManifest, '0.3.383', built.source, 'a'.repeat(40),
+  'Core API v3 runtime cutover', stableManifest.latest_version,
+);
+assert.equal(nextManifest.minimum_loader_version, '0.3.9');
+assert.equal(nextManifest.release.size_bytes, Buffer.byteLength(built.source, 'utf8'));
+const candidatePath = 'test-releases/v' + built.version + '/TLE.js';
+if (existsSync(new URL('../' + candidatePath, import.meta.url))) {
+  assert.equal(read(candidatePath), built.source);
+}
+console.log('Core API v3 build, package-feed wiring, Bootstrap contract and readiness-aware Test Loader checks passed.');

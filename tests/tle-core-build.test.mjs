@@ -262,16 +262,11 @@ assert.equal(
 );
 
 const releaseScript = read('scripts/release.mjs');
-assert.match(releaseScript, /if \(arg === 'core'\) writeFileSync\('development\/organizer\/TLE\.js', source\)/,
-  'Core staging must advance the authoritative development source to the candidate version');
-assert.match(releaseScript, /const authoritativeSourcePath = arg === 'core' \? 'development\/organizer\/TLE\.js' : sourcePath\(arg\)/,
-  'Core staging must originate from the development source');
-assert.match(releaseScript, /Staged Core must be generated from the authoritative development source/);
-assert.match(releaseScript, /build-core\.mjs', '--version', version/,
-  'Core staging must use explicit version anchors rather than global string replacement');
-assert.match(releaseScript, /const source = arg === 'core'\s*\?\s*read\(authoritativeSourcePath\)\s*:\s*read\(authoritativeSourcePath\)\.replaceAll\(plan\[arg\], version\)/,
-  'Only Loader staging may retain version replacement; Core staging must use explicit builder anchors');
+assert.match(releaseScript, /Stable Core v2 staging is frozen/,
+  'Stable Core API v2 promotion must remain blocked during the v3 rebuild.');
+assert.doesNotMatch(releaseScript, /build-core\.mjs', '--version', version/,
+  'The Stable release path must not build a new API v2 Core.');
 
-execFileSync(process.execPath, ['scripts/build-core.mjs', '--check'], { stdio: 'inherit' });
+execFileSync(process.execPath, ['scripts/build-core-v2-reference.mjs', '--check'], { stdio: 'inherit' });
 
 console.log('TLE Core source-of-truth checks passed: stable artifact and development modules match.');

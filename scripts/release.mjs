@@ -151,19 +151,17 @@ else if (command === 'pin') pin(arg);
 else if (command === 'verify') await verify({ remote: process.argv.includes('--remote'), candidate: process.argv.includes('--candidate') });
 else if (command === 'stage') {
   assert.ok(['core','loader'].includes(arg), 'Usage: stage core|loader X.Y.Z notes.md');
+  assert.ok(arg === 'loader',
+    'Stable Core v2 staging is frozen. Core API v3 must pass feature parity and same-candidate ST/TT acceptance before Stable promotion.');
   assert.match(version || '', versionRE); assert.ok(compare(version, plan[arg]) > 0);
   const target = sourcePath(arg, version);
   const targetDirectory = target.slice(0, target.lastIndexOf('/'));
   assert.ok(!existsSync(targetDirectory), 'Never reuse or overwrite an existing version directory');
   const notes = read(notesPath); assert.ok(notes.trim());
-  if (arg === 'core') execFileSync(process.execPath, ['scripts/build-core.mjs', '--version', version], { stdio: 'inherit' });
-  const authoritativeSourcePath = arg === 'core' ? 'development/organizer/TLE.js' : sourcePath(arg);
-  const source = arg === 'core'
-    ? read(authoritativeSourcePath)
-    : read(authoritativeSourcePath).replaceAll(plan[arg], version);
+  const authoritativeSourcePath = sourcePath(arg);
+  const source = read(authoritativeSourcePath).replaceAll(plan[arg], version);
   mkdirSync(targetDirectory, { recursive: true });
   writeFileSync(target, source);
-  if (arg === 'core') writeFileSync('development/organizer/TLE.js', source);
   writeFileSync(target.replace(/[^/]+$/, 'CHANGELOG.md'), `# v${version}\n\n${notes}\n`);
   plan[arg] = version; write('release-plan.json', plan); prepare();
   console.log(`Staged ${arg} v${version}. Generated sources are immutable; review them, run npm test, then publish from a dedicated main checkout.`);
