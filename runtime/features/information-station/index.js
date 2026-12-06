@@ -94,10 +94,9 @@ export function createInformationStationModule(context) {
   const uiRouter = context.services.get('ui-router');
   const nativeNavigation = context.services.get('native-navigation');
   const surfaces = context.services.get('ui-surface');
-  const resourceCatalog = context.services.get('resource-catalog')
-    .createModuleView({ id: 'information-station', signal: context.signal });
-  const quickUI = context.services.get('quick-ui')
-    .createModuleView({ id: 'information-station', signal: context.signal });
+  // Core already injects module-scoped service views bound to this package's AbortSignal.
+  const resourceCatalog = context.services.get('resource-catalog');
+  const quickUI = context.services.get('quick-ui');
   const doc = host.hostDocument;
   const holder = doc?.getElementById('top-settings-holder');
   if (!holder) throw new Error('信息站初始化失败：未找到原生 #top-settings-holder。');
@@ -598,9 +597,7 @@ export function createInformationStationModule(context) {
 
   const api = Object.freeze({ getSettings, setProviderSetting, refresh: render });
   function dispose() {
-    // Quick UI closes its owned panel on the module AbortSignal before disposers run.
-    quickUI.destroy();
-    resourceCatalog.destroy();
+    // Core invalidates service views and closes Quick UI through the module AbortSignal.
     observer?.disconnect();
     doc.removeEventListener('change', onChange);
     doc.removeEventListener('input', onChange);
