@@ -137,6 +137,41 @@ test('optional script manager fails closed on name/ID collisions and untrusted m
   assert.equal(invalid.getTrees().length, 0);
   invalid.manager.destroy();
   invalid.dom.window.close();
+
+  const changedHash = createHarness();
+  changedHash.window.fetch = async url => {
+    if (String(url).endsWith('/manifest.json')) {
+      const manifest = JSON.parse(manifestText);
+      manifest.packages.find(item => item.key === 'theme-wallpaper').sha256 = '0'.repeat(64);
+      return makeResponse(JSON.stringify(manifest));
+    }
+    return makeResponse('', 404);
+  };
+  const changedHashInstall = await changedHash.manager.perform('theme-wallpaper', 'install');
+  assert.equal(changedHashInstall.ok, false);
+  assert.match(changedHashInstall.message, /可信镜像|清单不合法|所有/);
+  assert.equal(changedHash.fetched.some(url => url.includes('theme-wallpaper-v4.1.json')), false,
+    'a changed manifest hash is rejected before any script payload is downloaded');
+  changedHash.manager.destroy();
+  changedHash.dom.window.close();
+
+  const changedCommit = createHarness();
+  changedCommit.window.fetch = async url => {
+    if (String(url).endsWith('/manifest.json')) {
+      const manifest = JSON.parse(manifestText);
+      manifest.packages.find(item => item.key === 'freesia-override').sources[0].url =
+        'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/optional-modules/freesia-override/freesia-override-v1.88.7.json';
+      return makeResponse(JSON.stringify(manifest));
+    }
+    return makeResponse('', 404);
+  };
+  const changedCommitInstall = await changedCommit.manager.perform('freesia-override', 'install');
+  assert.equal(changedCommitInstall.ok, false);
+  assert.match(changedCommitInstall.message, /可信镜像|清单不合法|所有/);
+  assert.equal(changedCommit.fetched.some(url => url.includes('freesia-override-v1.88.7.json')), false,
+    'a different Git commit is rejected before the script payload is downloaded');
+  changedCommit.manager.destroy();
+  changedCommit.dom.window.close();
 });
 
 test('optional script manager handles nested script folders and confirms final status before reporting success', async () => {

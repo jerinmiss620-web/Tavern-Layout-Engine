@@ -17,6 +17,9 @@ const PACKAGE_DEFINITIONS = Object.freeze({
     version: '4.1',
     folder: 'theme-wallpaper',
     filename: 'theme-wallpaper-v4.1.json',
+    sourceCommit: '0dce101ee37f53dbc1e324bb4f027ffba7908105',
+    sizeBytes: 42582,
+    sha256: 'e51d1a5be296a67d2c3d120e294111cc43b5830fd940f651d7f2c8ee64a608d8',
     minBytes: 1000,
     maxBytes: 200000,
     summary: '主题绑定壁纸／多图随机切换／跨文件夹选图／配套侠联动',
@@ -33,6 +36,9 @@ const PACKAGE_DEFINITIONS = Object.freeze({
     version: '1.88.7',
     folder: 'freesia-override',
     filename: 'freesia-override-v1.88.7.json',
+    sourceCommit: '9d48d95b115a45489093c564b77ae6b8b2bd0121',
+    sizeBytes: 234373,
+    sha256: '42602b507ce4b7d789820576d310f1f817cec6605a48ae1a93fe69312c116554',
     minBytes: 10000,
     maxBytes: 400000,
     summary: '气泡居中／自定义字体／行高与字间距／滚动条与头像定位',
@@ -137,19 +143,14 @@ function isManifestUrlAllowed(url) {
   try {
     const parsed = new URL(url);
     if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.port || parsed.search || parsed.hash) return false;
-    const parts = parsed.pathname.split('/');
+    const rawMain = '/' + OWNER + '/' + REPOSITORY + '/refs/heads/main/optional-modules/manifest.json';
+    const rawPinned = '/' + OWNER + '/' + REPOSITORY + '/' + MANIFEST_COMMIT + '/optional-modules/manifest.json';
+    const cdnPinned = '/gh/' + OWNER + '/' + REPOSITORY + '@' + MANIFEST_COMMIT + '/optional-modules/manifest.json';
     if (parsed.hostname === 'raw.githubusercontent.com') {
-      const mainPath = '/' + OWNER + '/' + REPOSITORY + '/refs/heads/main/optional-modules/manifest.json';
-      const pinnedPath = new RegExp('^/' + OWNER + '/' + REPOSITORY + '/[a-f0-9]{40}/optional-modules/manifest\\\\.json$');
-      return parsed.pathname === mainPath || pinnedPath.test(parsed.pathname);
+      return parsed.pathname === rawMain || parsed.pathname === rawPinned;
     }
-    if (['cdn.jsdelivr.net', 'fastly.jsdelivr.net', 'testingcf.jsdelivr.net'].includes(parsed.hostname)) {
-      return parts.length === 7 && parts[1] === 'gh' && parts[2] === OWNER &&
-        parts[3].startsWith(REPOSITORY + '@') &&
-        /^[a-f0-9]{40}$/.test(parts[3].slice(REPOSITORY.length + 1)) &&
-        parts[4] === 'optional-modules' && parts[5] === 'manifest.json';
-    }
-    return false;
+    return ['cdn.jsdelivr.net', 'fastly.jsdelivr.net', 'testingcf.jsdelivr.net'].includes(parsed.hostname) &&
+      parsed.pathname === cdnPinned;
   } catch {
     return false;
   }
@@ -163,12 +164,12 @@ function isPackageUrlAllowed(url, definition) {
     const parts = parsed.pathname.split('/');
     if (parsed.hostname === 'raw.githubusercontent.com') {
       return parts.length === 7 && parts[1] === OWNER && parts[2] === REPOSITORY &&
-        /^[a-f0-9]{40}$/.test(parts[3]) && parts[4] === 'optional-modules' &&
+        parts[3] === definition.sourceCommit && parts[4] === 'optional-modules' &&
         parts[5] === definition.folder && parts[6] === definition.filename;
     }
     return parts.length === 7 && parts[1] === 'gh' && parts[2] === OWNER &&
       parts[3].startsWith(REPOSITORY + '@') &&
-      /^[a-f0-9]{40}$/.test(parts[3].slice(REPOSITORY.length + 1)) &&
+      parts[3].slice(REPOSITORY.length + 1) === definition.sourceCommit &&
       parts[4] === 'optional-modules' && parts[5] === definition.folder &&
       parts[6] === definition.filename;
   } catch {
@@ -375,12 +376,15 @@ export function createOptionalScriptManager(options = {}) {
   }
 
   async function getManifestEntry(definition) {
-    return trySources(MANIFEST_SOURCES, async text => {
+    const trustedSources = MANIFEST_SOURCES.filter(item => isManifestUrlAllowed(item.url));
+    if (!trustedSources.length) throw new Error('没有可用的可信清单地址。');
+    return trySources(trustedSources, async text => {
       const manifest = JSON.parse(text);
       const entry = manifest?.packages?.find(item => item?.key === definition.key);
       if (manifest?.schema !== 1 || !entry || entry.script_id !== definition.id ||
         entry.filename !== definition.filename || String(entry.version) !== definition.version ||
-        entry.independent !== true || !/^[a-f0-9]{64}$/.test(entry.sha256 || '') ||
+        entry.name !== definition.displayName || entry.independent !== true ||
+        entry.sha256 !== definition.sha256 || entry.size_bytes !== definition.sizeBytes ||
         !Number.isInteger(entry.size_bytes) || entry.size_bytes < definition.minBytes ||
         entry.size_bytes > definition.maxBytes || !Array.isArray(entry.sources) ||
         entry.sources.length < 2 || entry.sources.some(item =>
