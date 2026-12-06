@@ -188,6 +188,7 @@ test('auto-hide subscribes only while enabled, applies after AI receive, and uns
     hostWindow: win, hostDocument: win.document, hostAdapter, version: '0.3.377',
   });
   let mounted = null;
+  t.after(async () => { await boundedCleanup(core, mounted, dom); });
   core.register(sessionFloorDefinition);
   await core.startAll();
   assert.equal(hostAdapter.listenerCount('MESSAGE_DELETED'), 1, 'deletion reconciliation stays active independently of auto-hide');
