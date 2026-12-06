@@ -80,6 +80,16 @@ const STYLE = `
 .tle-v3-engine-panel-fold-groups { display: grid; gap: 10px; }
 .tle-v3-engine-panel-fold-group { display: grid; gap: 6px; min-width: 0; }
 .tle-v3-engine-panel-fold-group > strong { font-size: .8rem; opacity: .68; }
+.tle-v3-engine-panel-optional-list { display: grid; gap: 8px; }
+.tle-v3-engine-panel-optional-card { display: grid; gap: 7px; min-width: 0; padding: 10px; border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 18%)); border-radius: 9px; }
+.tle-v3-engine-panel-optional-header { display: grid; gap: 3px; min-width: 0; }
+.tle-v3-engine-panel-optional-header strong { overflow-wrap: anywhere; }
+.tle-v3-engine-panel-optional-header small, .tle-v3-engine-panel-optional-meta, .tle-v3-engine-panel-optional-status { font-size: .78rem; opacity: .7; }
+.tle-v3-engine-panel-optional-meta { overflow-wrap: anywhere; }
+.tle-v3-engine-panel-optional-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.tle-v3-engine-panel-optional-actions button { font-size: .78rem; }
+.tle-v3-engine-panel-optional-details summary { cursor: pointer; font-size: .78rem; opacity: .7; }
+.tle-v3-engine-panel-optional-details p { margin: 5px 0 0; font-size: .78rem; opacity: .72; }
 @media (max-width: 560px) { .tle-v3-engine-panel-info-row { grid-template-columns: 1fr; gap: 5px; } .tle-v3-engine-panel-info-options { justify-content: flex-start; } }
 @media (max-width: 560px) { .tle-v3-engine-panel-settings { grid-template-columns: 1fr; } }
 @media (max-width: 560px) {
@@ -328,6 +338,72 @@ export function createEnginePanelUI(options = {}) {
   }
   foldSection.appendChild(foldGroups);
 
+  const optionalSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
+  optionalSection.appendChild(makeNode(hostDocument, 'h3', '', '可选功能包'));
+  const optionalHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
+    '仅在此处手动安装、启用、停用或卸载；两个脚本相互独立。卸载不会主动清除脚本保存的壁纸绑定、字体或主题数据。');
+  optionalSection.appendChild(optionalHint);
+  const optionalList = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-optional-list');
+  const optionalCards = new Map();
+  const optionalDefinitions = [
+    {
+      key: 'theme-wallpaper',
+      title: '主题绑定壁纸',
+      version: 'v4.1',
+      summary: '主题绑定壁纸／多图随机切换／跨文件夹选图／配套侠联动',
+      entry: '酒馆原生「背景」面板 → 顶部工具栏 → 主题壁纸绑定管理器',
+      description: '为不同 UI 主题绑定酒馆原生图库中的一张或多张背景图片；切换主题时可自动应用对应壁纸。',
+    },
+    {
+      key: 'freesia-override',
+      title: 'Freesia 覆盖侠',
+      version: 'v1.88.7',
+      summary: '气泡居中／自定义字体／行高与字间距／滚动条与头像定位',
+      entry: '酒馆底栏 → 扩展菜单（魔法棒）→ Freesia 覆盖侠',
+      description: '独立的主题调校工具，可调整聊天排版、字体、滚动条、Gutter 和头像定位。',
+    },
+  ];
+  for (const definition of optionalDefinitions) {
+    const card = makeNode(hostDocument, 'article', 'tle-v3-engine-panel-optional-card');
+    card.dataset.tleOptionalCard = definition.key;
+    const copy = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-optional-header');
+    copy.append(
+      makeNode(hostDocument, 'strong', '', definition.title),
+      makeNode(hostDocument, 'small', '', definition.summary),
+    );
+    const meta = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-optional-meta',
+      definition.version + ' · 入口：' + definition.entry);
+    const statusNode = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-optional-status', '正在检查酒馆助手脚本库…');
+    statusNode.dataset.tleOptionalStatus = '';
+    statusNode.setAttribute('aria-live', 'polite');
+    const actionGroup = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-optional-actions');
+    const actionButtons = new Map();
+    for (const [action, labelText] of [
+      ['install', '安装并启用'],
+      ['enable', '启用'],
+      ['disable', '停用'],
+      ['remove', '卸载脚本'],
+      ['refresh', '刷新状态'],
+    ]) {
+      const button = makeNode(hostDocument, 'button', 'menu_button', labelText);
+      button.type = 'button';
+      button.dataset.tleOptionalKey = definition.key;
+      button.dataset.tleOptionalAction = action;
+      button.hidden = action !== 'refresh';
+      actionGroup.appendChild(button);
+      actionButtons.set(action, button);
+    }
+    const details = hostDocument.createElement('details');
+    details.className = 'tle-v3-engine-panel-optional-details';
+    const detailsSummary = makeNode(hostDocument, 'summary', '', '功能与入口说明');
+    const detailsText = makeNode(hostDocument, 'p', '', definition.description + ' 入口：' + definition.entry);
+    details.append(detailsSummary, detailsText);
+    card.append(copy, meta, statusNode, actionGroup, details);
+    optionalList.appendChild(card);
+    optionalCards.set(definition.key, { card, statusNode, actionButtons });
+  }
+  optionalSection.appendChild(optionalList);
+
   const section = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
   section.appendChild(makeNode(hostDocument, 'h3', '', 'Runtime 功能包'));
   const modules = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-modules');
@@ -343,7 +419,7 @@ export function createEnginePanelUI(options = {}) {
   actions.append(refreshButton, updateButton);
   const status = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-status');
   status.setAttribute('role', 'status');
-  panel.append(header, summary, navigationSection, informationSection, chatSection, foldSection, section, actions, status);
+  panel.append(header, summary, navigationSection, informationSection, chatSection, foldSection, optionalSection, section, actions, status);
 
   let destroyed = false;
   let busy = false;
@@ -404,6 +480,59 @@ export function createEnginePanelUI(options = {}) {
   function writeLegacyBoolean(key, value) {
     try { hostWindow.localStorage.setItem(key, String(Boolean(value))); } catch {}
   }
+  function refreshOptionalScriptUI() {
+    const managerState = options.optionalScripts?.getStatus?.() || null;
+    for (const [key, record] of optionalCards) {
+      const packageState = managerState?.packages?.[key] || null;
+      const mode = packageState?.mode || 'unavailable';
+      record.card.dataset.optionalMode = mode;
+      record.statusNode.textContent = packageState?.message ||
+        (managerState ? '脚本状态尚未读取。' : '可选功能包管理服务尚未就绪。');
+      for (const [action, button] of record.actionButtons) {
+        const visible = action === 'refresh' || action === 'install' && mode === 'uninstalled' ||
+          action === 'enable' && mode === 'disabled' ||
+          action === 'disable' && mode === 'enabled' ||
+          action === 'remove' && (mode === 'enabled' || mode === 'disabled');
+        button.hidden = !visible;
+        button.disabled = !managerState || managerState.busy || mode === 'unavailable' ||
+          mode === 'error' || mode === 'collision';
+      }
+    }
+  }
+
+  async function refreshOptionalScripts() {
+    if (destroyed) return false;
+    refreshOptionalScriptUI();
+    if (typeof options.optionalScripts?.refresh !== 'function') return false;
+    try {
+      await options.optionalScripts.refresh();
+      refreshOptionalScriptUI();
+      return true;
+    } catch (error) {
+      refreshOptionalScriptUI();
+      status.textContent = '可选功能包状态刷新失败：' + (error?.message || error);
+      return false;
+    }
+  }
+
+  async function performOptionalScriptAction(key, action) {
+    if (destroyed || typeof options.optionalScripts?.perform !== 'function') {
+      status.textContent = '可选功能包管理服务尚未就绪。';
+      return false;
+    }
+    refreshOptionalScriptUI();
+    try {
+      const result = await options.optionalScripts.perform(key, action);
+      refreshOptionalScriptUI();
+      status.textContent = result?.message || (result?.ok ? '可选功能包操作完成。' : '可选功能包操作未完成。');
+      return result?.ok === true;
+    } catch (error) {
+      refreshOptionalScriptUI();
+      status.textContent = '可选功能包操作失败：' + (error?.message || error);
+      return false;
+    }
+  }
+
   function refreshSettings() {
     const navigationState = options.getModuleAPI?.('navigation')?.getStatus?.();
     pcHamburgerSetting.input.checked = typeof navigationState?.pcHamburgerEnabled === 'boolean'
@@ -604,6 +733,7 @@ export function createEnginePanelUI(options = {}) {
     navigationMode.value = navigation.getMode();
     refreshSettings();
     renderModules();
+    void refreshOptionalScripts();
     return true;
   }
 
@@ -676,6 +806,15 @@ export function createEnginePanelUI(options = {}) {
   });
 
   const onClick = event => {
+    const optionalButton = event.target?.closest?.('[data-tle-optional-action]');
+    if (optionalButton) {
+      event.preventDefault();
+      const key = optionalButton.dataset.tleOptionalKey;
+      const action = optionalButton.dataset.tleOptionalAction;
+      if (action === 'refresh') void refreshOptionalScripts();
+      else void performOptionalScriptAction(key, action);
+      return;
+    }
     if (event.target?.closest?.('[data-tle-engine-close]')) {
       event.preventDefault();
       close();
@@ -705,5 +844,5 @@ export function createEnginePanelUI(options = {}) {
     return true;
   }
 
-  return Object.freeze({ open, close, refresh, update, destroy, get element() { return panel; }, get isOpen() { return !panel.hidden; } });
+  return Object.freeze({ open, close, refresh, refreshOptionalScripts, update, destroy, get element() { return panel; }, get isOpen() { return !panel.hidden; } });
 }

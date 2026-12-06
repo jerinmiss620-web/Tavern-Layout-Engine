@@ -60,6 +60,22 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     },
   };
   let informationAvailable = true;
+  const optionalStates = {
+    'theme-wallpaper': { mode: 'uninstalled', message: '未安装 · 只有点击安装才会下载脚本源码' },
+    'freesia-override': { mode: 'disabled', message: '已安装但未启用' },
+  };
+  const optionalActions = [];
+  const optionalScripts = {
+    getStatus() { return { busy: false, packages: structuredClone(optionalStates) }; },
+    async refresh() { return this.getStatus(); },
+    async perform(key, action) {
+      optionalActions.push([key, action]);
+      if (action === 'install' || action === 'enable') optionalStates[key] = { mode: 'enabled', message: '已安装并启用' };
+      else if (action === 'disable') optionalStates[key] = { mode: 'disabled', message: '已安装但未启用' };
+      else if (action === 'remove') optionalStates[key] = { mode: 'uninstalled', message: '未安装' };
+      return { ok: true, message: '模拟操作成功' };
+    },
+  };
   const informationSettings = {
     preset: { visible: true, quick: true, jump: true },
     api: { visible: true, quick: true, jump: true },
@@ -114,6 +130,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     ],
     async updatePackages() { updateCalls++; return { failed: [] }; },
     nativeFolds,
+    optionalScripts,
     chatTools: {
       setEnabled(value) { chatToolsEnabled = value; },
       setQuickActionsEnabled(value) { quickActionsEnabled = value; },
@@ -143,6 +160,24 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   }
   assert.equal(engine.element.querySelector('[data-tle-info-id="character-world-book"][data-tle-info-option="quick"]').disabled, true);
   engine.refresh();
+  await engine.refreshOptionalScripts();
+  const wallpaperCard = engine.element.querySelector('[data-tle-optional-card="theme-wallpaper"]');
+  const overrideCard = engine.element.querySelector('[data-tle-optional-card="freesia-override"]');
+  assert.ok(wallpaperCard, 'Engine Hub exposes Theme Wallpaper package controls');
+  assert.ok(overrideCard, 'Engine Hub exposes Freesia Override package controls');
+  assert.equal(wallpaperCard.querySelector('[data-tle-optional-action="install"]').hidden, false);
+  assert.equal(wallpaperCard.querySelector('[data-tle-optional-action="enable"]').hidden, true);
+  assert.equal(overrideCard.querySelector('[data-tle-optional-action="enable"]').hidden, false);
+  assert.equal(overrideCard.querySelector('[data-tle-optional-action="disable"]').hidden, true);
+  assert.equal(optionalActions.length, 0, 'refreshing Engine Hub never auto-installs optional scripts');
+  wallpaperCard.querySelector('[data-tle-optional-action="install"]').click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(optionalActions[0], ['theme-wallpaper', 'install']);
+  assert.equal(wallpaperCard.querySelector('[data-tle-optional-action="disable"]').hidden, false);
+  overrideCard.querySelector('[data-tle-optional-action="enable"]').click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(optionalActions[1], ['freesia-override', 'enable']);
+
   const informationHint = engine.element.querySelector('[data-tle-info-hint]');
   assert.match(informationHint.textContent, /每个项目独立控制/);
   informationAvailable = false;
