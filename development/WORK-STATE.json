@@ -1,39 +1,30 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T12:52:00.000Z",
+  "updated_at": "2026-12-06T15:37:45.575Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.383",
-  "task": "Test Core v0.3.383 release",
+  "task_id": "test-release-v0.3.384",
+  "task": "Test Core v0.3.384 release",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "8c8f78c3a9121e543f9dafb0e0d650fad95ab944",
-  "phase": "functional-parity-audit",
-  "status": "blocked",
-  "pr": "125",
-  "ci": "Release regression 47648781470 passed; affected-runtime check 47648781491 was queued at last inspection.",
+  "recorded_at_commit": "2429b55690afaa468ff22644ed5cae26e29e69cd",
+  "phase": "artifacts-pushed",
+  "status": "in-progress",
+  "pr": null,
+  "ci": "GitHub Actions run 47668064817",
   "completed": [
-    "Candidate source and immutable artifact commit verified",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed",
-    "Draft feature PR #125 opened against main; no merge or Stable promotion performed",
-    "P0 source audit completed: missing v3 functional surfaces identified; PR #125 held in draft; no Stable promotion."
+    "Core source built",
+    "Ten immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Restore TLE Engine Hub navigation entry and dedicated control panel as Core API v3 surfaces.",
-    "Restore workspace header: Hello, User persona switch, global search trigger, dock toggle, and hamburger control.",
-    "Register Information Station providers and restore its settings/quick-jump behavior; the current registry is empty.",
-    "Restore the Session Recent Chats page inside the existing Core Chat Tools UI.",
-    "Add explicit functional-parity tests for all restored surfaces before ST/TT host acceptance."
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Implement the missing functional parity in isolated Core API v3 packages on this same branch. Add parity tests and rerun CI. Do not request ST/TT host acceptance or promote Stable until those tests pass.",
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 2429b55690afaa468ff22644ed5cae26e29e69cd.",
   "guardrails": [
-    "Stay on rebuild/tle-runtime-20261206; do not create a replacement branch.",
-    "Permanent Bootstrap 1.0.6 unchanged.",
-    "Stable Core, Stable Loader, Stable manifests and Stable release pointers unchanged.",
-    "Keep PR #125 in draft; no merge or Stable promotion.",
-    "Do not reintroduce the old monolithic Core as a parallel runtime."
+    "Stable Core unchanged",
+    "Stable Loader unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged"
   ]
 }
