@@ -518,3 +518,80 @@ test('resource management reports a failed User Persona deletion instead of clai
     dom.window.close();
   }
 });
+
+
+test('resource management deletes World Info through the native API and persists extra-link cleanup before reporting success', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><select id="world_info" multiple><option value="a">Book A</option><option value="b">Book B</option></select></body></html>', {
+    url: 'https://st.test/', pretendToBeVisual: true,
+  });
+  const bundle = makeContext();
+  bundle.context.characters = [{ avatar: 'alice.png', name: 'Alice', shallow: false, data: { extensions: { world: 'Book B' } } }];
+  let saves = 0;
+  bundle.context.saveSettingsDebounced = async () => { saves++; return true; };
+  const worldNames = ['Book A', 'Book B'];
+  const worldInfo = {
+    globalSelect: ['Book B'],
+    charLore: [
+      { name: 'alice', extraBooks: ['Book A', 'Book C'] },
+      { name: 'orphan', extraBooks: ['Book A'] },
+    ],
+  };
+  const deleted = [];
+  const native = {
+    world_names: worldNames, world_info: worldInfo, selected_world_info: ['Book B'],
+    async deleteWorldInfo(name) {
+      deleted.push(name);
+      const index = worldNames.indexOf(name);
+      if (index >= 0) worldNames.splice(index, 1);
+      return true;
+    },
+  };
+  const host = makeHost(dom, { contextBundle: bundle, nativeModules: { '/scripts/world-info.js': native } });
+  const { core, resources, catalog } = await createService(dom, host.adapter);
+  try {
+    const entries = await catalog.listForManagement('worldInfo');
+    const bookA = entries.find(item => item.value === 'Book A');
+    assert.ok(bookA);
+    const result = await resources.deleteQuickResources('worldInfo', [bookA]);
+    assert.deepEqual(deleted, ['Book A']);
+    assert.deepEqual(result.successfulKeys, [bookA.key]);
+    assert.equal(result.failed, 0);
+    assert.equal(saves, 1);
+    assert.deepEqual(worldInfo.charLore, [{ name: 'alice', extraBooks: ['Book C'] }]);
+    assert.deepEqual(result.refreshed.map(item => item.value), ['Book B']);
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+test('resource management restores World Info extra links when native deletion is not confirmed', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><select id="world_info" multiple><option value="a">Book A</option></select></body></html>', {
+    url: 'https://st.test/', pretendToBeVisual: true,
+  });
+  const bundle = makeContext();
+  bundle.context.characters = [{ avatar: 'alice.png', name: 'Alice', shallow: false, data: { extensions: { world: 'Book A' } } }];
+  let saves = 0;
+  bundle.context.saveSettingsDebounced = async () => { saves++; return true; };
+  const worldNames = ['Book A'];
+  const originalLinks = [{ name: 'alice', extraBooks: ['Book A'] }];
+  const worldInfo = { globalSelect: [], charLore: originalLinks.map(item => ({ ...item, extraBooks: [...item.extraBooks] })) };
+  const native = {
+    world_names: worldNames, world_info: worldInfo, selected_world_info: [],
+    async deleteWorldInfo() { return false; },
+  };
+  const host = makeHost(dom, { contextBundle: bundle, nativeModules: { '/scripts/world-info.js': native } });
+  const { core, resources, catalog } = await createService(dom, host.adapter);
+  try {
+    const entries = await catalog.listForManagement('worldInfo');
+    const result = await resources.deleteQuickResources('worldInfo', entries);
+    assert.deepEqual(result.successfulKeys, []);
+    assert.equal(result.failed, 1);
+    assert.match(result.failures[0].message, /未确认删除|仍存在/);
+    assert.deepEqual(worldInfo.charLore, originalLinks);
+    assert.equal(saves, 2, 'cleanup and rollback must both be persisted');
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});

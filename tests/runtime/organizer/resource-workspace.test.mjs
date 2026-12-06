@@ -9,7 +9,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     <div id="top-bar"></div><div id="top-settings-holder"></div>
     <select id="settings_preset_openai"><option value="default">Default</option><option value="advanced">Advanced</option></select>
     <select id="reasoning_select"><option value="normal">Normal</option><option value="reasoning">Reasoning</option></select>
-    <div id="WorldInfo"><select id="world_info" multiple><option value="book-a">Book A</option><option value="book-b" selected>Book B</option></select></div>
+    <div id="WorldInfo"><select id="world_info" multiple><option value="book-a">Book A</option><option value="book-b" selected>Book B</option><option value="book-c">Book C</option></select></div>
     <select id="themes"><option value="Default">Default</option><option value="Cloudy">Cloudy</option></select>
   </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
   const win = dom.window;
@@ -25,6 +25,10 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   const revokedUrls = [];
   let backgroundNames = ['sky.jpg', 'active.jpg'];
   let chatNames = ['main', 'old', 'older'];
+  let worldInfoSaveCalls = 0;
+  const worldNames = ['Book A', 'Book B', 'Book C'];
+  const worldInfo = { globalSelect: ['Book B'], charLore: [{ name: 'alice', extraBooks: ['Book A'] }] };
+  const deletedWorldInfo = [];
   const themes = win.document.getElementById('themes');
   let activeTheme = 'Default';
   const accountValues = new Map();
@@ -36,7 +40,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       setItem(key, value) { accountValues.set(key, String(value)); },
     },
     characters: [{
-      avatar: 'alice.png', name: 'Alice', chat: 'main', shallow: false,
+      avatar: 'alice.png', name: 'Alice', chat: 'main', shallow: true,
       tags: ['fantasy', 'slow burn'], data: { extensions: { world: 'Book B' } },
     }],
     powerUserSettings: {
@@ -51,6 +55,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     chatId: 'main',
     chatMetadata: {},
     getCurrentChatId: () => 'main',
+    async unshallowCharacter(index) { context.characters[index].shallow = false; },
+    async saveSettingsDebounced() { worldInfoSaveCalls++; return true; },
     eventSource: { emit: async () => {} },
     eventTypes: { CHAT_DELETED: 'chat_deleted' },
   };
@@ -102,12 +108,15 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
         async setUserAvatar(value) { context.activePersona = value; },
       };
       if (path === '/scripts/world-info.js') return {
-        world_names: ['Book A', 'Book B'],
-        world_info: {
-          globalSelect: ['Book B'],
-          charLore: [{ name: 'alice', extraBooks: ['Book A'] }],
-        },
+        world_names: worldNames,
+        world_info: worldInfo,
         selected_world_info: ['Book B'],
+        async deleteWorldInfo(name) {
+          deletedWorldInfo.push(name);
+          const index = worldNames.indexOf(name);
+          if (index >= 0) worldNames.splice(index, 1);
+          return true;
+        },
       };
       throw new Error('Unexpected host module ' + path);
     },
@@ -205,8 +214,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
         'category did not load native resource: ' + id);
       assert.equal(panel.querySelector('[data-role="assign-group"]').hidden, false,
         'category must retain its own grouping: ' + id);
-      assert.equal(panel.querySelector('[data-action="delete"]').hidden, id === 'worldInfo',
-        'delete control must remain fail-closed for World Info until its binding cleanup service is implemented: ' + id);
+      assert.equal(panel.querySelector('[data-action="delete"]').hidden, false,
+        'all legacy delete-capable categories must expose their native delete action: ' + id);
       if (id === 'character' || id === 'persona') {
         const row = [...panel.querySelectorAll('.tle-v3-resource-row')]
           .find(item => item.querySelector('.tle-v3-resource-name')?.textContent.includes(label));
@@ -216,6 +225,40 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     }
     assert.equal(panel.querySelector('[data-category="api"]'), null,
       'API/model is search-only and must not be shown as a deletable Organizer category.');
+
+    panel.querySelector('[data-category="worldInfo"]').click();
+    const worldToolbar = panel.querySelector('[data-role="world-info-toolbar"]');
+    for (let i = 0; i < 20 && worldToolbar.hidden; i++) await new Promise(resolve => win.setTimeout(resolve, 0));
+    assert.equal(worldToolbar.hidden, false);
+    panel.querySelector('[data-action="world-filter"][data-filter="unbound"]').click();
+    assert.equal([...panel.querySelectorAll('.tle-v3-resource-name')].some(node => node.textContent === 'Book C'), false,
+      'unknown bindings must not be misclassified while shallow cards remain.');
+    const scanButton = panel.querySelector('[data-action="scan-world-info"]');
+    assert.equal(scanButton.hidden, false);
+    scanButton.click();
+    for (let i = 0; i < 30 && !panel.querySelector('[data-action="scan-world-info"]').hidden; i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.equal(context.characters[0].shallow, false);
+    assert.equal([...panel.querySelectorAll('.tle-v3-resource-name')].some(node => node.textContent === 'Book C'), true,
+      'after explicit scan, truly unbound World Info becomes visible.');
+    panel.querySelector('[data-action="world-filter"][data-filter="global"]').click();
+    assert.deepEqual([...panel.querySelectorAll('.tle-v3-resource-name')].map(node => node.textContent), ['Book B']);
+    panel.querySelector('[data-action="world-filter"][data-filter="all"]').click();
+    const bookARow = [...panel.querySelectorAll('.tle-v3-resource-row')]
+      .find(row => row.querySelector('.tle-v3-resource-name')?.textContent === 'Book A');
+    assert.ok(bookARow);
+    const bookACheckbox = bookARow.querySelector('input');
+    bookACheckbox.checked = true;
+    bookACheckbox.dispatchEvent(new win.Event('change', { bubbles: true }));
+    panel.querySelector('[data-action="delete"]').click();
+    for (let i = 0; i < 30 && !panel.querySelector('[data-role="status"]').textContent.includes('删除完成'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.deepEqual(deletedWorldInfo, ['Book A']);
+    assert.deepEqual(worldInfo.charLore, []);
+    assert.equal(worldInfoSaveCalls, 1);
+    assert.equal(worldNames.includes('Book A'), false);
 
     panel.querySelector('[data-category="backgrounds"]').click();
     for (let i = 0; i < 20 && !panel.querySelector('.tle-v3-background-row'); i++) {
