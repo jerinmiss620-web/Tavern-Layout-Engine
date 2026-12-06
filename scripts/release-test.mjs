@@ -99,8 +99,13 @@ export function resolveTestVersionBaseline({
     if (!version) continue;
     assert.match(String(version), versionRE, 'Invalid ' + label + ' version.');
     const order = compareVersions(version, candidateVersion);
-    assert.ok(order <= 0,
-      'Test candidate v' + candidateVersion + ' cannot be older than ' + label + ' v' + version + '.');
+    if (label === 'previous published Test feed') {
+      assert.ok(order < 0,
+        'Previous published Test feed v' + version + ' must be lower than candidate v' + candidateVersion + '.');
+    } else {
+      assert.ok(order <= 0,
+        'Test candidate v' + candidateVersion + ' cannot be older than ' + label + ' v' + version + '.');
+    }
     if (order < 0) baselines.push(version);
   }
   for (const version of artifactVersions) {
