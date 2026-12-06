@@ -87,6 +87,66 @@ const STYLE_TEXT = String.raw`
   overflow: auto;
   overscroll-behavior: contain;
 }
+
+#${PANEL_ID} .tle-chat-tools-recent-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+#${PANEL_ID} .tle-chat-tools-recent-toolbar input { min-width: 0; width: 100%; }
+#${PANEL_ID} .tle-chat-tools-recent-count { white-space: nowrap; opacity: .65; }
+#${PANEL_ID} .tle-chat-tools-recent-root { min-height: 0; overflow: auto; }
+#${PANEL_ID} .tle-recent-chat-list { display: grid; gap: 5px; }
+#${PANEL_ID} .tle-recent-chat-row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  padding: 7px;
+  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 18%));
+  border-radius: 9px;
+  color: inherit;
+  background: transparent;
+  text-align: start;
+  cursor: pointer;
+}
+#${PANEL_ID} .tle-recent-chat-row:hover,
+#${PANEL_ID} .tle-recent-chat-row:focus-visible,
+#${PANEL_ID} .tle-recent-chat-row[data-current="true"] {
+  border-color: var(--SmartThemeQuoteColor, currentColor);
+  background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 8%, transparent);
+  outline: none;
+}
+#${PANEL_ID} .tle-recent-chat-avatar {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--SmartThemeBlurTintColor, rgb(127 127 127 / 12%));
+}
+#${PANEL_ID} .tle-recent-chat-avatar img { width: 100%; height: 100%; object-fit: cover; }
+#${PANEL_ID} .tle-recent-chat-copy { display: grid; gap: 3px; min-width: 0; }
+#${PANEL_ID} .tle-recent-chat-title,
+#${PANEL_ID} .tle-recent-chat-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#${PANEL_ID} .tle-recent-chat-title { display: flex; justify-content: space-between; gap: 8px; font-size: .92em; }
+#${PANEL_ID} .tle-recent-chat-title small { flex: 0 0 auto; opacity: .62; }
+#${PANEL_ID} .tle-recent-chat-preview { font-size: .82em; opacity: .72; }
+#${PANEL_ID} .tle-recent-chat-meta { display: flex; gap: 8px; font-size: .72em; opacity: .58; }
+#${PANEL_ID} .tle-recent-chat-empty { padding: 14px 8px; text-align: center; opacity: .65; }
+@media (max-width: 600px) {
+  #${PANEL_ID} .tle-chat-tools-recent-toolbar { grid-template-columns: minmax(0, 1fr) auto auto; }
+  #${PANEL_ID} .tle-chat-tools-recent-count { grid-column: 1 / -1; }
+}
 @media (max-width: 600px) {
   #${PANEL_ID} {
     inset-inline: 8px;
@@ -150,8 +210,34 @@ export function createChatToolsUI(options = {}) {
       </button>
     </header>
     <nav class="tle-chat-tools-tabs" aria-label="会话侠页面"></nav>
+    <section class="tle-chat-tools-page" data-chat-tools-page="recent" hidden>
+      <div class="tle-chat-tools-recent-toolbar">
+        <input type="search" class="text_pole" data-tle-recent-search placeholder="搜索角色名、聊天名称或消息" autocomplete="off" spellcheck="false" aria-label="搜索最近聊天">
+        <button type="button" class="menu_button" data-tle-recent-current aria-pressed="false">当前角色</button>
+        <button type="button" class="menu_button menu_button_icon" data-tle-recent-refresh title="刷新最近聊天" aria-label="刷新最近聊天">
+          <i class="fa-solid fa-rotate" aria-hidden="true"></i>
+        </button>
+        <small class="tle-chat-tools-recent-count" data-tle-recent-count>—</small>
+      </div>
+      <div class="tle-chat-tools-recent-root">
+        <div class="tle-recent-chat-list" data-tle-recent-list>
+          <div class="tle-recent-chat-empty">切换到此页面后读取最近聊天</div>
+        </div>
+      </div>
+    </section>
   `;
 
+  const recent = {
+    list: panel.querySelector('[data-tle-recent-list]'),
+    search: panel.querySelector('[data-tle-recent-search]'),
+    refreshButton: panel.querySelector('[data-tle-recent-refresh]'),
+    filterButton: panel.querySelector('[data-tle-recent-current]'),
+    count: panel.querySelector('[data-tle-recent-count]'),
+    items: [],
+    onlyCurrent: false,
+    requestId: 0,
+    loading: false,
+  };
   let destroyed = false;
   let activePage = '';
   let activeChatKey = '';
@@ -171,9 +257,297 @@ export function createChatToolsUI(options = {}) {
     catch { return []; }
   }
 
+  function getRecentIdentity(context) {
+    const currentId = typeof context?.getCurrentChatId === 'function'
+      ? context.getCurrentChatId() : context?.chatId;
+    const characterId = Number(context?.characterId);
+    const character = Number.isInteger(characterId) && characterId >= 0
+      ? context?.characters?.[characterId] : null;
+    return {
+      chatId: String(currentId || ''),
+      groupId: String(context?.groupId || ''),
+      avatar: String(character?.avatar || ''),
+    };
+  }
+
+  function readRecentChatSettings(accountStorage) {
+    try {
+      const raw = accountStorage?.getItem?.('recentChatsSettings');
+      const parsed = raw ? JSON.parse(raw) : {};
+      const max = Number.parseInt(parsed?.maxDisplayed, 10);
+      return { maxDisplayed: Number.isFinite(max) ? Math.min(1000, Math.max(1, max)) : 15 };
+    } catch { return { maxDisplayed: 15 }; }
+  }
+
+  function readPinnedRecentChats(accountStorage) {
+    try {
+      const raw = accountStorage?.getItem?.('pinnedChats');
+      const parsed = raw ? JSON.parse(raw) : {};
+      const values = Array.isArray(parsed) ? parsed : Object.values(parsed || {});
+      return values.filter(item => item && typeof item.file_name === 'string');
+    } catch { return []; }
+  }
+
+  function formatRecentDate(timestamp, context) {
+    try {
+      const value = context?.timestampToMoment?.(timestamp);
+      if (value?.format && (typeof value.isValid !== 'function' || value.isValid())) {
+        return { short: value.format('l'), long: value.format('LL LT') };
+      }
+    } catch {}
+    const date = new Date(timestamp);
+    if (Number.isNaN(date.getTime())) return { short: '', long: '' };
+    return { short: date.toLocaleDateString(), long: date.toLocaleString() };
+  }
+
+  async function fetchRecentChatItems() {
+    if (!hostAdapter?.getContext || !hostAdapter?.getRequestHeaders || !hostAdapter?.fetch) {
+      throw new Error('最近聊天需要可用的 ST/TT Host Adapter。');
+    }
+    const context = hostAdapter.getContext();
+    if (!context?.accountStorage) throw new Error('当前酒馆未提供账户存储，无法读取最近聊天。');
+    const settings = readRecentChatSettings(context.accountStorage);
+    const pinned = readPinnedRecentChats(context.accountStorage);
+    const response = await hostAdapter.fetch('/api/chats/recent', {
+      method: 'POST',
+      headers: hostAdapter.getRequestHeaders(),
+      body: JSON.stringify({ max: settings.maxDisplayed, pinned }),
+      cache: 'no-cache',
+      signal,
+    });
+    if (!response?.ok) throw new Error('最近聊天读取失败（HTTP ' + String(response?.status || 0) + '）。');
+    const records = await response.json();
+    if (!Array.isArray(records)) throw new Error('酒馆返回的最近聊天数据格式无效。');
+    const characters = Array.isArray(context.characters) ? context.characters : [];
+    const groups = Array.isArray(context.groups) ? context.groups : [];
+    return records.map(record => {
+      const character = record?.avatar ? characters.find(item => item.avatar === record.avatar) : null;
+      const group = record?.group ? groups.find(item => String(item.id) === String(record.group)) : null;
+      if (!character && !group) return null;
+      const fileName = String(record.file_name || '');
+      const chatName = String(record.file_id || fileName.replace(/\.jsonl$/i, ''));
+      const isPinned = pinned.some(item => item.file_name === fileName
+        && String(item.avatar || '') === String(record.avatar || '')
+        && String(item.group || '') === String(record.group || ''));
+      const date = formatRecentDate(record.last_mes, context);
+      return {
+        file_name: fileName,
+        chat_name: chatName,
+        avatar: String(record.avatar || ''),
+        group: String(record.group || ''),
+        is_group: Boolean(record.group),
+        char_name: character?.name || group?.name || '未知角色',
+        character_data: character,
+        group_data: group,
+        date_short: date.short,
+        date_long: date.long,
+        pinned: isPinned,
+        mes: String(record.mes || ''),
+        chat_items: Number(record.chat_items) || 0,
+        file_size: String(record.file_size || ''),
+      };
+    }).filter(Boolean);
+  }
+
+  function createRecentChatRow(item, context, currentIdentity) {
+    const row = hostDocument.createElement('button');
+    row.type = 'button';
+    row.className = 'tle-recent-chat-row';
+    row.dataset.tleRecentChatItem = '';
+    row.dataset.file = item.chat_name;
+    row.dataset.avatar = item.avatar;
+    row.dataset.group = item.group;
+    row.dataset.searchText = [item.char_name, item.chat_name, item.mes, item.file_name]
+      .join(' ').toLocaleLowerCase();
+    const isCurrent = item.chat_name === currentIdentity.chatId
+      && (item.is_group
+        ? item.group === currentIdentity.groupId
+        : !currentIdentity.groupId && item.avatar === currentIdentity.avatar);
+    row.dataset.current = String(isCurrent);
+    row.title = isCurrent ? '当前聊天' : '点击切换到此聊天';
+    row.setAttribute('aria-label', (isCurrent ? '当前聊天：' : '打开聊天：') + item.char_name + ' - ' + item.chat_name);
+
+    const avatar = hostDocument.createElement('span');
+    avatar.className = 'tle-recent-chat-avatar';
+    const thumbnail = item.is_group
+      ? (item.group_data?.avatar_url || '')
+      : (hostAdapter?.getThumbnailUrl?.('avatar', item.avatar, context) || '');
+    if (thumbnail && /^(?:https?:|data:|blob:|\/)/i.test(thumbnail)) {
+      const image = hostDocument.createElement('img');
+      image.src = thumbnail;
+      image.alt = '';
+      image.loading = 'lazy';
+      avatar.appendChild(image);
+    } else {
+      const icon = hostDocument.createElement('i');
+      icon.className = item.is_group ? 'fa-solid fa-users' : 'fa-solid fa-user';
+      icon.setAttribute('aria-hidden', 'true');
+      avatar.appendChild(icon);
+    }
+
+    const copy = hostDocument.createElement('span');
+    copy.className = 'tle-recent-chat-copy';
+    const title = hostDocument.createElement('span');
+    title.className = 'tle-recent-chat-title';
+    const name = hostDocument.createElement('strong');
+    name.textContent = (item.pinned ? '📌 ' : '') + item.char_name + ' — ' + item.chat_name;
+    const date = hostDocument.createElement('small');
+    date.textContent = isCurrent ? '当前' : item.date_short;
+    date.title = isCurrent ? '当前聊天' : item.date_long;
+    title.append(name, date);
+    const preview = hostDocument.createElement('span');
+    preview.className = 'tle-recent-chat-preview';
+    preview.textContent = item.mes || '（暂无消息预览）';
+    const meta = hostDocument.createElement('span');
+    meta.className = 'tle-recent-chat-meta';
+    meta.textContent = item.chat_items + ' 条消息' + (item.file_size ? ' · ' + item.file_size : '');
+    copy.append(title, preview, meta);
+    row.append(avatar, copy);
+    return row;
+  }
+
+  function filterRecentChatRows() {
+    if (!recent.list) return;
+    const term = String(recent.search?.value || '').trim().toLocaleLowerCase();
+    const context = hostAdapter?.getContext?.() || null;
+    const identity = getRecentIdentity(context);
+    const rows = [...recent.list.querySelectorAll('[data-tle-recent-chat-item]')];
+    let visible = 0;
+    for (const row of rows) {
+      const matchesSearch = !term || String(row.dataset.searchText || '').includes(term);
+      const matchesCurrent = !recent.onlyCurrent || (identity.groupId
+        ? row.dataset.group === identity.groupId
+        : Boolean(identity.avatar) && !row.dataset.group && row.dataset.avatar === identity.avatar);
+      const matches = matchesSearch && matchesCurrent;
+      row.hidden = !matches;
+      if (matches) visible++;
+    }
+    const empty = recent.list.querySelector('[data-tle-recent-no-results]');
+    if (empty) empty.hidden = (!term && !recent.onlyCurrent) || visible > 0;
+    if (recent.count) recent.count.textContent = visible === rows.length
+      ? rows.length + ' 条' : visible + '/' + rows.length + ' 条';
+  }
+
+  function renderRecentChatRows(items, context) {
+    if (!recent.list) return;
+    recent.items = items;
+    recent.list.replaceChildren();
+    if (!items.length) {
+      const empty = hostDocument.createElement('div');
+      empty.className = 'tle-recent-chat-empty';
+      empty.textContent = '暂无最近聊天';
+      recent.list.appendChild(empty);
+      if (recent.count) recent.count.textContent = '0 条';
+      return;
+    }
+    const identity = getRecentIdentity(context);
+    if (recent.filterButton) {
+      recent.filterButton.textContent = identity.groupId ? '当前群组' : '当前角色';
+      recent.filterButton.disabled = !identity.groupId && !identity.avatar;
+    }
+    for (const item of items) recent.list.appendChild(createRecentChatRow(item, context, identity));
+    const empty = hostDocument.createElement('div');
+    empty.className = 'tle-recent-chat-empty';
+    empty.dataset.tleRecentNoResults = '';
+    empty.textContent = '没有匹配的聊天';
+    empty.hidden = true;
+    recent.list.appendChild(empty);
+    filterRecentChatRows();
+  }
+
+  async function openRecentChatItem(row) {
+    if (!row || row.dataset.opening === 'true' || !hostAdapter?.importHostModule) return;
+    const avatarId = row.dataset.avatar || '';
+    const groupId = row.dataset.group || '';
+    const fileName = row.dataset.file || '';
+    if (!fileName || (!avatarId && !groupId)) return;
+    const initialSnapshot = getSnapshot();
+    if (hostDocument.querySelector('#mes_stop:not([hidden])')) {
+      notify('info', '请等待当前生成结束后再切换聊天。');
+      return;
+    }
+    row.dataset.opening = 'true';
+    try {
+      const scriptModule = await hostAdapter.importHostModule('/script.js');
+      if (signal.aborted || scriptModule.isGenerating?.()) {
+        throw new Error('请等待当前生成结束后再切换聊天。');
+      }
+      if (initialSnapshot?.chatKey && getSnapshot()?.chatKey !== initialSnapshot.chatKey) {
+        throw new Error('当前聊天已变化，已取消切换。');
+      }
+      const context = hostAdapter.getContext();
+      if (groupId) {
+        const group = context.groups?.find(item => String(item.id) === groupId);
+        if (!group) throw new Error('找不到对应的群组，可能已被删除。');
+        const groupModule = await hostAdapter.importHostModule('/scripts/group-chats.js');
+        await groupModule.openGroupById(groupId);
+        if (String(hostAdapter.getContext()?.groupId || '') !== groupId) {
+          throw new Error('酒馆暂时无法切换群组，请确认当前聊天已保存后重试。');
+        }
+        scriptModule.setActiveGroup(groupId);
+        scriptModule.saveSettingsDebounced();
+        if (scriptModule.getCurrentChatId() !== fileName) await groupModule.openGroupChat(groupId, fileName);
+      } else {
+        const characterId = context.characters?.findIndex(item => item.avatar === avatarId) ?? -1;
+        if (characterId < 0) throw new Error('找不到对应的角色，可能已被删除。');
+        await scriptModule.selectCharacterById(characterId);
+        const selectedContext = hostAdapter.getContext();
+        const selectedCharacter = selectedContext?.characters?.[Number(selectedContext.characterId)];
+        if (selectedCharacter?.avatar !== avatarId || selectedContext?.groupId) {
+          throw new Error('酒馆暂时无法切换角色，请确认当前聊天已保存后重试。');
+        }
+        scriptModule.setActiveCharacter(avatarId);
+        scriptModule.saveSettingsDebounced();
+        if (scriptModule.getCurrentChatId() !== fileName) await scriptModule.openCharacterChat(fileName);
+      }
+      close(false);
+    } catch (error) {
+      delete row.dataset.opening;
+      notify('error', error?.message || '切换聊天失败。');
+    }
+  }
+
+  async function refreshRecentChats() {
+    if (destroyed || signal.aborted || activePage !== 'recent' || recent.loading) return false;
+    const requestId = ++recent.requestId;
+    recent.loading = true;
+    if (recent.refreshButton) recent.refreshButton.disabled = true;
+    if (recent.list) {
+      const loading = hostDocument.createElement('div');
+      loading.className = 'tle-recent-chat-empty';
+      loading.textContent = '正在读取最近聊天…';
+      recent.list.replaceChildren(loading);
+    }
+    try {
+      const context = hostAdapter?.getContext?.();
+      if (!context) throw new Error('无法读取酒馆上下文。');
+      const items = await fetchRecentChatItems();
+      if (requestId !== recent.requestId || destroyed || signal.aborted || activePage !== 'recent') return false;
+      renderRecentChatRows(items, context);
+      return true;
+    } catch (error) {
+      if (requestId !== recent.requestId || destroyed || signal.aborted || activePage !== 'recent') return false;
+      if (recent.list) {
+        const message = hostDocument.createElement('div');
+        message.className = 'tle-recent-chat-empty';
+        message.textContent = error?.message || '最近聊天读取失败。';
+        recent.list.replaceChildren(message);
+      }
+      if (recent.count) recent.count.textContent = '读取失败';
+      return false;
+    } finally {
+      if (requestId === recent.requestId) {
+        recent.loading = false;
+        if (recent.refreshButton) recent.refreshButton.disabled = false;
+      }
+    }
+  }
+
   function getDefaultPage() {
     const pages = getVisiblePages();
-    return pages.find(page => page.id === 'session.floor')?.id || pages[0]?.id || '';
+    return pages.find(page => page.id === 'session.floor')?.id
+      || pages.find(page => page.id === 'recent')?.id
+      || pages[0]?.id || '';
   }
 
   function isBlockingSurface() {
@@ -313,6 +687,17 @@ export function createChatToolsUI(options = {}) {
 
   button.addEventListener('click', onButtonClick, { signal });
   panel.addEventListener('click', onPanelClick, { signal });
+  recent.search?.addEventListener('input', filterRecentChatRows, { signal });
+  recent.refreshButton?.addEventListener('click', () => void refreshRecentChats(), { signal });
+  recent.filterButton?.addEventListener('click', () => {
+    recent.onlyCurrent = !recent.onlyCurrent;
+    recent.filterButton?.setAttribute('aria-pressed', String(recent.onlyCurrent));
+    filterRecentChatRows();
+  }, { signal });
+  recent.list?.addEventListener('click', event => {
+    const row = event.target?.closest?.('[data-tle-recent-chat-item]');
+    if (row && recent.list.contains(row)) void openRecentChatItem(row);
+  }, { signal });
   hostDocument.addEventListener('pointerdown', onOutsidePointerDown, true);
   hostDocument.addEventListener('keydown', onEscape);
   hostDocument.addEventListener('touchstart', onProtectedDrawerPress, true);
@@ -321,6 +706,12 @@ export function createChatToolsUI(options = {}) {
   hostWindow.addEventListener('resize', scheduleRefresh);
 
   mountTarget.append(style, button, panel);
+  const unregisterRecentPage = sessionPages.register({
+    id: 'recent',
+    label: '最近聊天',
+    order: 0,
+    onActivate() { void refreshRecentChats(); },
+  });
   pageUI = sessionPages.mountUI(panel, {
     getActivePage: () => activePage,
     onFallback: id => { activePage = id; },
@@ -348,6 +739,8 @@ export function createChatToolsUI(options = {}) {
     unsubscribeChat = null;
     try { pageUI?.destroy(); } catch (error) { report(onError, error, { type: 'chat-tools-ui-destroy' }); }
     pageUI = null;
+    recent.requestId++;
+    try { unregisterRecentPage?.(); } catch {}
     hostDocument.removeEventListener('pointerdown', onOutsidePointerDown, true);
     hostDocument.removeEventListener('keydown', onEscape);
     hostDocument.removeEventListener('touchstart', onProtectedDrawerPress, true);
