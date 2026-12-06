@@ -35,5 +35,6 @@
   "navigation_package_version": "1.0.2",
   "stable_core_version": "0.3.369",
   "stable_loader_version": "0.3.9",
-  "bootstrap_version": "1.0.6"
+  "bootstrap_version": "1.0.6",
+  "ci": null
 }

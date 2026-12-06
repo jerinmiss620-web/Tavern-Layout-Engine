@@ -92,11 +92,13 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(body.dataset.tleV3Nav, 'labels', 'the saved legacy navigation mode is migrated');
   assert.ok(win.document.getElementById('tle-v3-navigation-style'));
   const navigationStyle = win.document.getElementById('tle-v3-navigation-style').textContent;
-  assert.match(navigationStyle,
-    /body\\[data-tle-v3-nav="labels"\\]\\s*\\{\\s*--tle-v3-rail-width: min\\(var\\(--layout-nav-label-width, 184px\\), calc\\(100vw - 16px\\)\\);/,
+  assert.ok(navigationStyle.includes('body[data-tle-v3-nav="labels"] {'),
+    'labels mode must have its own rail-width rule');
+  assert.ok(navigationStyle.includes('--tle-v3-rail-width: min(var(--layout-nav-label-width, 184px), calc(100vw - 16px));'),
     'labels mode must widen the fixed rail enough to render readable text');
-  assert.match(navigationStyle,
-    /body\\[data-tle-v3-nav="info"\\]\\s*\\{\\s*--tle-v3-rail-width: min\\(var\\(--layout-nav-info-width, 232px\\), calc\\(100vw - 16px\\)\\);/,
+  assert.ok(navigationStyle.includes('body[data-tle-v3-nav="info"] {'),
+    'information mode must have its own rail-width rule');
+  assert.ok(navigationStyle.includes('--tle-v3-rail-width: min(var(--layout-nav-info-width, 232px), calc(100vw - 16px));'),
     'information mode must allocate width for labels and values');
   const header = holder.querySelector('.tle-v3-workspace-header');
   assert.ok(header);

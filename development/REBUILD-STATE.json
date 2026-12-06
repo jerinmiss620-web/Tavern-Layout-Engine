@@ -755,7 +755,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-06T17:28:40.657Z",
+  "updated_at": "2026-12-06T17:29:58.575Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -794,7 +794,8 @@
     "navigation_package_version": "1.0.2",
     "stable_core_version": "0.3.369",
     "stable_loader_version": "0.3.9",
-    "bootstrap_version": "1.0.6"
+    "bootstrap_version": "1.0.6",
+    "ci": null
   },
   "self_audit": {
     "audited_at": "2026-12-06T17:14:31.116Z",
