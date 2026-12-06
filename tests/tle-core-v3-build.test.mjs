@@ -76,6 +76,10 @@ const testBaselineVersion = process.env.TLE_PREVIOUS_TEST_VERSION
   || (testManifest.latest_version === built.version
     ? priorTestVersions.at(-1) || testManifest.latest_version
     : testManifest.latest_version);
+if (testManifest.latest_version === built.version) {
+  assert.notEqual(testBaselineVersion, testManifest.latest_version,
+    'A staged candidate must be compared against the previous published Test release, not itself');
+}
 assertCandidateVersion(
   built.version, testBaselineVersion, stableManifest.latest_version, built.version,
 );
