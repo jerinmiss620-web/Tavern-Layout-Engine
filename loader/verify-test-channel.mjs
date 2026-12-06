@@ -132,7 +132,7 @@ if (isCoreApiV3) {
   const coreRuntimeRecord = runtimePackageManifest.packages.find(item => item.id === 'core');
   const loaderRuntimeRecord = runtimePackageManifest.packages.find(item => item.id === 'loader');
   assert.ok(coreRuntimeRecord, 'Runtime catalog must declare the Core package');
-  assert.match(coreRuntimeRecord.version || '', /^\\d+\\.\\d+\\.\\d+$/);
+  assert.match(coreRuntimeRecord.version || '', /^\d+\.\d+\.\d+$/);
   assert.ok(compareVersions(coreRuntimeRecord.version, release.version) >= 0,
     'Working Runtime catalog may be newer than the pinned Test release, but must not be older');
   assert.equal(coreRuntimeRecord.entry, 'runtime/core/entry.js');
