@@ -104,19 +104,19 @@ export function createInformationStationModule(context) {
 
   const style = doc.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = STYLE;
+  style.textContent = STYLE + "#top-settings-holder > .tle-sidebar-info[hidden] { display: none !important; }\n      #top-settings-holder > .tle-sidebar-info {\n        pointer-events: auto;\n        display: grid;\n        flex: 0 1 auto;\n        align-content: start;\n        gap: 2px;\n        width: 100%;\n        min-width: 0;\n        min-height: 0;\n        max-height: none;\n        overflow-x: hidden;\n        overflow-y: auto;\n        overscroll-behavior: contain;\n        -webkit-overflow-scrolling: touch;\n        margin: 2px 0 0;\n        padding: 2px 0 0;\n        box-sizing: border-box;\n      }\n      #top-settings-holder > .tle-sidebar-info .tle-info-item {\n        display: grid;\n        grid-template-columns: minmax(0, 1fr) 22px;\n        align-items: center;\n        gap: 6px;\n        width: 100%;\n        min-width: 0;\n        padding: 5px 2px;\n        margin: 0;\n        border: 0;\n        border-radius: 0;\n        color: inherit;\n        background: transparent;\n        text-align: left;\n        font: inherit;\n        box-shadow: none;\n      }\n      #top-settings-holder > .tle-sidebar-info button.tle-info-copy {\n        display: flex;\n        flex-direction: row;\n        align-items: baseline;\n        justify-content: flex-start;\n        gap: 6px;\n        width: 100%;\n        min-width: 0;\n        margin: 0;\n        padding: 1px 0;\n        border: 0 !important;\n        border-radius: 0 !important;\n        color: inherit;\n        background: transparent !important;\n        box-shadow: none !important;\n        font: inherit;\n        text-align: left;\n        cursor: default;\n      }\n      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:enabled { cursor: pointer; }\n      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:hover,\n      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:focus-visible {\n        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));\n        background: transparent !important;\n        box-shadow: none !important;\n      }\n      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:disabled {\n        opacity: 1;\n      }\n      #top-settings-holder > .tle-sidebar-info .tle-info-copy { min-width: 0; }\n      #top-settings-holder > .tle-sidebar-info .tle-info-title {\n        display: block;\n        flex: 0 1 auto;\n        min-width: 0;\n        max-width: 44%;\n        margin: 0;\n        overflow: hidden;\n        font-size: .80em;\n        line-height: 1.25;\n        letter-spacing: .015em;\n        opacity: .58;\n        white-space: nowrap;\n        text-overflow: ellipsis;\n      }\n      #top-settings-holder > .tle-sidebar-info .tle-info-value {\n        display: block;\n        flex: 1 1 auto;\n        min-width: 0;\n        overflow: hidden;\n        font-size: .95em;\n        line-height: 1.3;\n        white-space: nowrap;\n        text-overflow: ellipsis;\n      }\n\n      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow {\n        display: grid;\n        place-items: center;\n        width: 22px;\n        min-width: 22px;\n        height: 26px;\n        margin: 0;\n        padding: 0;\n        border: 0 !important;\n        border-radius: 5px !important;\n        color: inherit;\n        background: transparent !important;\n        box-shadow: none !important;\n        font-size: .8em;\n        line-height: 1;\n        opacity: .52;\n        cursor: pointer;\n        transition: color .16s ease, opacity .16s ease, transform .16s ease;\n      }\n      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow:hover,\n      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow:focus-visible {\n        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));\n        background: transparent !important;\n        opacity: 1;\n      }\n      #top-settings-holder > .tle-sidebar-info .tle-info-item[data-jump=\"false\"] .tle-info-arrow { display: none; }\n      #top-settings-holder > .tle-sidebar-info .tle-info-empty {\n        margin: 2px 6px;\n        font-size: .8em;\n        opacity: .65;\n      }\n";
   (doc.head || doc.documentElement).appendChild(style);
 
   const station = doc.createElement('section');
-  station.className = 'tle-v3-sidebar-info';
+  station.className = 'tle-sidebar-info tle-v3-sidebar-info';
   station.setAttribute('aria-label', '侧栏信息站');
   station.hidden = true;
   station.dataset.tleOwner = 'information-station';
   const rows = doc.createElement('div');
   rows.className = 'tle-v3-info-list';
   station.appendChild(rows);
-  const afterInfoItems = holder.querySelector(':scope > .tle-v3-nav-items[data-placement="after-info"]');
-  if (afterInfoItems) holder.insertBefore(station, afterInfoItems);
+  const engineHubEntry = holder.querySelector(':scope > #tle-nav-entry');
+  if (engineHubEntry) holder.insertBefore(station, engineHubEntry);
   else holder.appendChild(station);
 
   const unregisterSurface = surfaces.register('information-station', station);
@@ -517,25 +517,25 @@ export function createInformationStationModule(context) {
       let row = existing.get(item.id);
       if (!row) {
         row = doc.createElement('div');
-        row.className = 'tle-v3-info-row';
+        row.className = 'tle-info-item tle-v3-info-row';
         row.dataset.infoId = item.id;
         const copy = doc.createElement('button');
         copy.type = 'button';
-        copy.className = 'tle-v3-info-copy';
+        copy.className = 'tle-info-copy tle-v3-info-copy';
         copy.addEventListener('click', () => {
           const setting = getRenderSettings(item.id);
           if (setting.quick && providerById.has(item.id)) openQuickPicker(item.id, copy);
           else if (setting.jump) activateInfo(item.id);
         });
         const title = doc.createElement('span');
-        title.className = 'tle-v3-info-title';
+        title.className = 'tle-info-title tle-v3-info-title';
         const value = doc.createElement('span');
-        value.className = 'tle-v3-info-value';
+        value.className = 'tle-info-value tle-v3-info-value';
         copy.append(title, value);
         row.appendChild(copy);
         const jump = doc.createElement('button');
         jump.type = 'button';
-        jump.className = 'tle-v3-info-jump fa-solid fa-chevron-right';
+        jump.className = 'tle-info-arrow tle-v3-info-jump fa-solid fa-chevron-right';
         jump.setAttribute('aria-label', '跳转到' + item.label);
         jump.addEventListener('click', () => {
           if (item.routeId && getRenderSettings(item.id).jump) {

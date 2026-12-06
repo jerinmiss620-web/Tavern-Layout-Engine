@@ -7,32 +7,33 @@ function makeElement(document, tag, className, text) {
 
 function createDialog({ document, body, signal, id, title, placeholder, trigger, autoFocus = true, onClose }) {
   const overlay = makeElement(document, 'div', 'tle-v3-command-overlay');
-  overlay.id = id + '-overlay';
+  overlay.id = id === 'tle-v3-global-search' ? 'tle-global-search-panel' : id + '-overlay';
   overlay.hidden = true;
-  const dialog = makeElement(document, 'section', 'tle-v3-command-dialog');
+  const dialog = makeElement(document, 'section', 'tle-v3-command-dialog tle-search-surface');
   dialog.id = id;
   dialog.setAttribute('role', 'dialog');
   dialog.setAttribute('aria-modal', 'true');
   dialog.setAttribute('aria-label', title);
-  const header = makeElement(document, 'header', 'tle-v3-command-header');
-  header.appendChild(makeElement(document, 'strong', '', title));
+  const header = makeElement(document, 'header', 'tle-v3-command-header tle-search-heading');
+  header.appendChild(makeElement(document, 'strong', 'tle-search-title', title));
   const close = makeElement(document, 'button', 'menu_button menu_button_icon');
   close.type = 'button';
   close.setAttribute('aria-label', '关闭');
   close.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
   header.appendChild(close);
-  const input = makeElement(document, 'input', 'text_pole tle-v3-command-input');
+  const input = makeElement(document, 'input', 'text_pole tle-v3-command-input tle-search-field');
   input.type = 'search';
   input.placeholder = placeholder;
   input.autocomplete = 'off';
   input.spellcheck = false;
-  const results = makeElement(document, 'div', 'tle-v3-command-results');
+  const results = makeElement(document, 'div', 'tle-v3-command-results tle-search-results');
   dialog.append(header, input, results);
   overlay.appendChild(dialog);
   body.appendChild(overlay);
 
   function hide(restoreFocus = false) {
     overlay.hidden = true;
+    if (id === 'tle-v3-global-search') body.classList.remove('tle-global-search-open');
     try { onClose?.(); } catch {}
     if (restoreFocus && trigger?.isConnected) {
       try { trigger.focus({ preventScroll: true }); } catch { try { trigger.focus(); } catch {} }
@@ -40,6 +41,7 @@ function createDialog({ document, body, signal, id, title, placeholder, trigger,
   }
   function show(options = {}) {
     overlay.hidden = false;
+    if (id === 'tle-v3-global-search') body.classList.add('tle-global-search-open');
     input.value = '';
     const focus = options.focus ?? autoFocus;
     if (focus && typeof input.focus === 'function') {
@@ -77,36 +79,47 @@ export function createWorkspaceHeader(options = {}) {
   const { signal } = context;
   const previousOverlay = body.getAttribute('data-tle-v3-overlay');
   const previousDocked = body.getAttribute('data-tle-v3-docked');
+  const previousLegacyOverlay = body.getAttribute('data-tle-overlay');
+  const previousLegacyDocked = body.getAttribute('data-tle-docked');
 
-  const header = makeElement(doc, 'header', 'tle-v3-workspace-header');
+  const header = makeElement(doc, 'header', 'tle-v3-workspace-header tle-workspace-header');
+  header.id = 'tle-workspace-header';
   header.dataset.tleOwner = 'navigation';
-  const greeting = makeElement(doc, 'button', 'tle-v3-header-greeting');
+  const greeting = makeElement(doc, 'button', 'tle-workspace-greeting tle-v3-header-greeting');
+  greeting.id = 'tle-workspace-greeting-toggle';
   greeting.type = 'button';
   greeting.setAttribute('aria-haspopup', 'dialog');
   greeting.title = 'Hello, User · 切换 User 身份';
   const greetingLabel = makeElement(doc, 'span', 'tle-v3-header-greeting-label', 'Hello, User.');
+  greetingLabel.setAttribute('data-tle-greeting-text', '');
   const greetingIcon = makeElement(doc, 'i', 'fa-solid fa-chevron-down');
   greetingIcon.setAttribute('aria-hidden', 'true');
   greeting.append(greetingLabel, greetingIcon);
+  const subtitle = makeElement(doc, 'span', 'tle-workspace-subtitle', 'SILLYTAVERN WORKSPACE');
+  const brand = makeElement(doc, 'div', 'tle-workspace-brand');
+  brand.append(greeting, subtitle);
 
-  const actions = makeElement(doc, 'div', 'tle-v3-header-actions');
-  const searchButton = makeElement(doc, 'button', 'tle-v3-header-action');
+  const actions = makeElement(doc, 'div', 'tle-workspace-actions tle-v3-header-actions');
+  const searchButton = makeElement(doc, 'button', 'tle-workspace-icon-button tle-v3-header-action');
+  searchButton.id = 'tle-workspace-search';
   searchButton.type = 'button';
   searchButton.title = '全局搜索';
   searchButton.setAttribute('aria-label', '全局搜索');
   searchButton.innerHTML = '<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>';
-  const dockButton = makeElement(doc, 'button', 'tle-v3-header-action');
+  const dockButton = makeElement(doc, 'button', 'tle-workspace-icon-button tle-v3-header-action');
+  dockButton.id = 'tle-navigation-dock-toggle';
   dockButton.type = 'button';
   dockButton.title = '停靠侧边导航';
   dockButton.setAttribute('aria-label', '停靠侧边导航');
   dockButton.innerHTML = '<i class="fa-solid fa-thumbtack" aria-hidden="true"></i>';
-  const hamburger = makeElement(doc, 'button', 'tle-v3-header-action');
+  const hamburger = makeElement(doc, 'button', 'tle-workspace-icon-button tle-v3-header-action');
+  hamburger.id = 'tle-mobile-hamburger';
   hamburger.type = 'button';
   hamburger.title = '展开或收起侧边导航';
   hamburger.setAttribute('aria-label', '展开或收起侧边导航');
   hamburger.innerHTML = '<i class="fa-solid fa-bars" aria-hidden="true"></i>';
   actions.append(searchButton, dockButton, hamburger);
-  header.append(greeting, actions);
+  header.append(brand, actions);
   holder.insertBefore(header, holder.firstChild);
 
   const searchDialog = createDialog({
@@ -214,7 +227,7 @@ export function createWorkspaceHeader(options = {}) {
       return;
     }
     for (const item of entries) {
-      const button = makeElement(doc, 'button', 'tle-v3-command-result');
+      const button = makeElement(doc, 'button', 'tle-v3-command-result tle-search-result');
       button.type = 'button';
       const copy = makeElement(doc, 'span', 'tle-v3-command-result-copy');
       copy.append(
@@ -498,8 +511,13 @@ export function createWorkspaceHeader(options = {}) {
   function applyOverlay(open) {
     const mode = usesHamburger();
     overlayOpen = mode ? Boolean(open) : true;
-    if (mode) body.dataset.tleV3Overlay = overlayOpen ? 'open' : 'closed';
-    else body.removeAttribute('data-tle-v3-overlay');
+    if (mode) {
+      body.dataset.tleV3Overlay = overlayOpen ? 'open' : 'closed';
+      body.dataset.tleOverlay = overlayOpen ? 'open' : 'closed';
+    } else {
+      body.removeAttribute('data-tle-v3-overlay');
+      body.removeAttribute('data-tle-overlay');
+    }
     if (overlayOpen) actions.appendChild(hamburger);
     else body.appendChild(hamburger);
     hamburger.classList.toggle('tle-v3-floating-hamburger', !overlayOpen);

@@ -146,10 +146,10 @@ export function createEnginePanelUI(options = {}) {
 
   const style = hostDocument.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = STYLE;
+  style.textContent = STYLE + "/* Core panel layer: TLE itself must always stay above the 3005 navigation rail.\n   This is part of the normal engine baseline, not an optional compatibility repair. */\nbody[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content {\n  position: absolute !important;\n  inset: var(--tle-panel-top) auto auto var(--tle-panel-left) !important;\n  display: none !important;\n  width: min(420px, calc(100vw - var(--tle-panel-left) - 12px)) !important;\n  min-width: 0 !important;\n  max-width: none !important;\n  height: calc(100dvh - var(--tle-panel-top) - var(--tle-panel-bottom)) !important;\n  min-height: 0 !important;\n  max-height: none !important;\n  margin: 0 !important;\n  overflow: auto !important;\n  padding: 14px !important;\n  box-sizing: border-box !important;\n  z-index: 3006 !important;\n}\nbody[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content.openDrawer {\n  display: block !important;\n  z-index: 3006 !important;\n}\nbody[data-tle-nav] :is(.TH-popup[role=\"dialog\"], .vfm[role=\"dialog\"], .modal-overlay) { z-index: 10020 !important; }\n\n      #tle-control-panel .tle-header {\n        display: flex; align-items: center; justify-content: space-between;\n        gap: 12px; margin-bottom: 14px;\n      }\n      #tle-control-panel .tle-title { margin: 0; font-size: 1.15rem; font-weight: 700; }\n      #tle-control-panel .tle-update-heading {\n        display: flex; flex: 1 1 auto; align-items: center; flex-wrap: wrap;\n        gap: 4px 9px; min-width: 0;\n      }\n      #tle-control-panel .tle-update-summary { font-size: .85em; opacity: .76; overflow-wrap: anywhere; }\n      #tle-control-panel .tle-update-alert { font-size: .79em; font-weight: 650; color: #63ae84; border-radius: 999px; padding: 2px 7px; background: color-mix(in srgb, #63ae84 12%, transparent); }\n      #tle-control-panel .tle-update-alert[hidden] { display: none !important; }\n      #tle-control-panel .tle-update-content {\n        display: grid; gap: 9px; padding: 10px 0 2px; min-width: 0;\n      }\n      #tle-control-panel .tle-update-content .tle-row { min-width: 0; flex-wrap: wrap; }\n      #tle-control-panel .tle-update-content .tle-row > :last-child { overflow-wrap: anywhere; }\n      #tle-control-panel .tle-module-health { margin-top: 8px; min-width: 0; font-size: 12px; }\n      #tle-control-panel .tle-module-health > .inline-drawer { border-top: 1px solid var(--SmartThemeBorderColor, rgba(128,128,128,.2)); padding-top: 8px; }\n      #tle-control-panel .tle-module-health .inline-drawer-toggle { display: flex; align-items: center; gap: 8px; min-width: 0; cursor: pointer; }\n      #tle-control-panel .tle-module-health .inline-drawer-toggle > b { font-size: 12px; font-weight: 600; }\n      #tle-control-panel .tle-module-health-summary { margin-left: auto; min-width: 0; font-size: 12px; text-align: right; opacity: .72; }\n      #tle-control-panel .tle-module-health .inline-drawer-content { padding-top: 6px; }\n      #tle-control-panel .tle-module-health [data-tle-module-health-items] { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; }\n      #tle-control-panel .tle-module-health .tle-module-health-row { display: grid; grid-template-columns: minmax(108px, .8fr) minmax(0, 1.2fr); gap: 8px; align-items: start; min-width: 0; padding: 4px 0; border-bottom: 1px solid var(--SmartThemeBorderColor, rgba(128,128,128,.16)); font-size: 12px; line-height: 1.4; }\n      #tle-control-panel .tle-module-health .tle-module-health-row > span { min-width: 0; overflow-wrap: anywhere; }\n      #tle-control-panel .tle-module-health [data-tle-module-health-updated] { margin: 6px 0 0; font-size: 12px; line-height: 1.4; }\n      #tle-control-panel .tle-update-toggle { padding: 5px 0; cursor: pointer; }\n      #tle-control-panel .tle-update-toggle input { flex: 0 0 auto; margin: 0; }\n      #tle-control-panel .tle-update-policy { margin: -5px 0 2px; }\n      #tle-control-panel .tle-version-meta { display: flex; flex-wrap: wrap; gap: 6px 9px; align-items: center; min-width: 0; margin-top: 3px; }\n      #tle-control-panel .tle-version-meta [hidden] { display: none !important; }\n      #tle-control-panel .tle-version-meta > button { white-space: nowrap; }\n      #tle-nav-entry .tle-engine-update-dot { position: absolute; top: 2px; right: 2px; width: 7px; height: 7px; border-radius: 50%; background: #63ae84; pointer-events: none; box-shadow: 0 0 0 1px var(--SmartThemeBlurTintColor, #282027); }\n      #tle-nav-entry .tle-engine-update-dot[hidden] { display: none !important; }\n      #tle-control-panel .tle-section {\n        padding: 12px 0;\n        border-top: 1px solid var(--SmartThemeBorderColor, rgba(127,127,127,.3));\n      }\n      #tle-control-panel .tle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }\n      #tle-control-panel .tle-muted { opacity: .72; font-size: .88em; }\n      #tle-control-panel .tle-author-credit { font-size: .76em; opacity: .5; letter-spacing: .015em; }\n      #tle-control-panel footer.tle-author-credit { margin-top: 8px; padding-top: 7px; text-align: right; border-top: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, rgba(127,127,127,.3)) 45%, transparent); }\n      #tle-control-panel .tle-select-heading {\n        display: flex;\n        flex-wrap: wrap;\n        align-items: baseline;\n        gap: 2px 10px;\n      }\n      #tle-control-panel .tle-select-heading label { margin: 0; }\n      #tle-control-panel .tle-section-select {\n        display: block;\n        width: 100%;\n        min-width: 0;\n        max-width: 100%;\n        margin: 6px 0;\n        box-sizing: border-box;\n      }\n      #tle-control-panel .tle-action-group {\n        display: flex;\n        flex-wrap: wrap;\n        align-items: center;\n        gap: 6px 8px;\n        margin-block: 7px 12px;\n      }\n      #tle-control-panel .tle-action-group + .tle-muted,\n      #tle-control-panel .tle-muted:has(+ .tle-action-group) { margin: 0; }\n      #tle-control-panel .tle-action-group .tle-action { margin: 0; max-width: 100%; }\n      #tle-control-panel .tle-action[data-tle-action=\"emergency-restore\"] {\n        border-color: var(--toast-error, #a44);\n      }\n      #tle-control-panel button { cursor: pointer; }\n      #tle-control-panel .tle-action {\n        padding: 7px 12px; border: 1px solid var(--SmartThemeBorderColor, rgba(127,127,127,.4));\n        border-radius: 7px; color: inherit; background: var(--SmartThemeBlurTintColor, transparent);\n      }\n            #tle-control-panel .tle-info-settings {\n        display: grid;\n        gap: 8px;\n        margin-top: 10px;\n      }\n      #tle-control-panel .tle-info-setting {\n        display: grid;\n        grid-template-columns: minmax(0,1fr) repeat(3,48px);\n        align-items: center;\n        gap: 8px 6px;\n        min-width: 0;\n        font-size: .9em;\n      }\n      #tle-control-panel .tle-info-setting > span:first-child {\n        min-width: 0;\n        line-height: 1.35;\n        overflow-wrap: anywhere;\n      }\n      #tle-control-panel .tle-info-setting > label,\n      #tle-control-panel .tle-info-setting > .tle-info-option-disabled {\n        display: flex;\n        flex-direction: column;\n        align-items: center;\n        justify-content: center;\n        gap: 3px;\n        width: 48px;\n        min-height: 34px;\n        margin: 0;\n        padding: 0;\n      }\n      #tle-control-panel .tle-info-setting small { opacity: .65; line-height: 1.2; }\n      #tle-control-panel .tle-info-setting input { margin: 0; flex: 0 0 auto; }\n      #tle-control-panel .tle-info-option-disabled {\n        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, currentColor));\n        opacity: .42;\n        pointer-events: none;\n        user-select: none;\n      }\n      #tle-control-panel .tle-info-option-disabled > i { font-size: .86em; line-height: 1; }\n      #tle-control-panel .tle-info-subheading {\n        display: block;\n        margin-top: 14px;\n      }\n      #tle-control-panel .tle-info-width-setting {\n        display: grid;\n        grid-template-columns: minmax(0,1fr) auto;\n        gap: 6px 12px;\n        margin-top: 12px;\n        align-items: center;\n      }\n      #tle-control-panel .tle-info-width-setting input { grid-column: 1 / -1; width: 100%; }\n      #tle-control-panel .tle-info-width-setting small { grid-column: 1 / -1; opacity: .65; }\n      #tle-control-panel [data-tle-compat-nav-opacity][hidden] { display: none !important; }\n\n      /* Optional packages are separate, theme-aware cards; actions stay in each card footer. */\n      #tle-control-panel .tle-optional-package-list {\n        display: grid;\n        gap: 12px;\n        min-width: 0;\n        margin-top: 12px;\n      }\n      #tle-control-panel .tle-optional-card {\n        display: grid;\n        grid-template-columns: minmax(0, 1fr);\n        gap: 9px;\n        min-width: 0;\n        padding: 12px;\n        border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 70%, transparent);\n        border-radius: 12px;\n        background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 16%, transparent);\n      }\n      #tle-control-panel .tle-optional-card-header {\n        display: flex;\n        align-items: flex-start;\n        justify-content: space-between;\n        gap: 8px;\n        min-width: 0;\n      }\n      #tle-control-panel .tle-optional-heading-copy {\n        display: grid;\n        flex: 1 1 auto;\n        gap: 5px;\n        min-width: 0;\n      }\n      #tle-control-panel .tle-optional-title-line {\n        display: flex;\n        flex-wrap: wrap;\n        align-items: center;\n        gap: 5px 8px;\n        min-width: 0;\n      }\n      #tle-control-panel .tle-optional-title-line > strong {\n        min-width: 0;\n        font-size: .98em;\n        line-height: 1.35;\n        overflow-wrap: anywhere;\n      }\n      #tle-control-panel .tle-optional-version {\n        display: block;\n        min-width: 0;\n        font-size: .78em;\n        line-height: 1.45;\n        opacity: .72;\n        overflow-wrap: anywhere;\n      }\n      #tle-control-panel .tle-optional-summary {\n        display: block;\n        margin: 0;\n        font-size: .84em;\n        line-height: 1.45;\n        opacity: .78;\n        overflow-wrap: anywhere;\n      }\n      #tle-control-panel .tle-optional-meta {\n        display: grid;\n        gap: 4px;\n        min-width: 0;\n        font-size: .78em;\n        line-height: 1.45;\n        opacity: .72;\n      }\n      #tle-control-panel .tle-optional-entry { display: block; overflow-wrap: anywhere; }\n      #tle-control-panel .tle-optional-more {\n        display: grid !important;\n        flex: 0 0 32px;\n        place-items: center;\n        width: 32px !important;\n        min-width: 32px !important;\n        height: 30px;\n        margin: 0 !important;\n        padding: 0 !important;\n        border-radius: 8px;\n      }\n      #tle-control-panel .tle-optional-status {\n        margin: 0;\n        padding: 7px 9px;\n        border-radius: 8px;\n        background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 18%, transparent);\n        font-size: .78em;\n        line-height: 1.4;\n        overflow-wrap: anywhere;\n      }\n      #tle-control-panel .tle-optional-card .tle-optional-actions {\n        display: flex !important;\n        flex-flow: row wrap !important;\n        align-items: center;\n        justify-content: flex-start;\n        gap: 7px;\n        min-width: 0;\n        padding-top: 8px;\n        border-top: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 55%, transparent);\n      }\n      #tle-control-panel .tle-optional-card .tle-optional-actions > .menu_button {\n        display: inline-flex !important;\n        flex: 0 0 auto;\n        align-items: center;\n        justify-content: center;\n        width: auto !important;\n        min-width: 0;\n        max-width: 100%;\n        margin: 0 !important;\n      }\n      #tle-control-panel .tle-optional-card .tle-optional-actions > .menu_button[hidden] {\n        display: none !important;\n      }\n      @media (max-width: 480px) {\n        #tle-control-panel .tle-optional-card { gap: 8px; padding: 10px; }\n        #tle-control-panel .tle-optional-card .tle-optional-actions { gap: 6px; }\n      }\n\n      \n      [data-tle-fold-wrapper] { width: 100%; }\n      [data-tle-fold-wrapper] > .inline-drawer-toggle { cursor: pointer; }\n      [data-tle-fold-wrapper] > .inline-drawer-content { min-width: 0; }\n      #tle-control-panel .tle-fold-options {\n        display: grid;\n        gap: 8px;\n        margin-top: 12px;\n      }\n      #tle-control-panel .tle-fold-options > strong {\n        margin-top: 5px;\n        font-size: .88em;\n        opacity: .72;\n      }\n\n      /* Mobile debugger uses native dialog Top Layer; its body scrolls independently. */\n      #tle-mobile-debugger {\n        position: fixed !important;\n        inset: calc(env(safe-area-inset-top, 0px) + 8px) 8px calc(env(safe-area-inset-bottom, 0px) + 8px) 8px !important;\n        width: min(920px, calc(100vw - 16px)) !important;\n        height: min(84dvh, 820px) !important;\n        max-width: calc(100vw - 16px) !important;\n        max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px) !important;\n        min-width: 0 !important;\n        min-height: 0 !important;\n        margin: auto !important;\n        padding: 0 !important;\n        display: none !important;\n        flex-direction: column !important;\n        background: #171518 !important;\n        color: #f2e9e8 !important;\n        border: 1px solid #75636b !important;\n        border-radius: 14px !important;\n        box-shadow: 0 8px 32px #0009 !important;\n        overflow: hidden !important;\n        font: 14px/1.45 system-ui, sans-serif !important;\n      }\n      #tle-mobile-debugger[open] { display: flex !important; }\n      #tle-mobile-debugger::backdrop { background: rgb(8 7 9 / 58%); }\n      #tle-mobile-debugger .tle-debug-head {\n        display: flex; flex: 0 0 auto; align-items: center; gap: 9px; padding: 12px;\n        border-bottom: 1px solid #51454a;\n      }\n      #tle-mobile-debugger .tle-debug-head span { opacity: .7; font-size: 12px; }\n      #tle-mobile-debugger .tle-debug-head button {\n        margin-left: auto; font-size: 24px; background: transparent;\n        color: inherit; border: 0; padding: 0 8px;\n      }\n      #tle-mobile-debugger .tle-debug-body {\n        display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column;\n        gap: 9px; padding: 10px; overflow: auto; overscroll-behavior: contain;\n        -webkit-overflow-scrolling: touch;\n      }\n      #tle-mobile-debugger .tle-debug-hint { margin: 0; font-size: 12px; opacity: .75; }\n      #tle-mobile-debugger textarea {\n        width: 100%; min-height: 150px; max-height: 34vh; resize: vertical;\n        box-sizing: border-box; background: #242126; color: #f5eeee;\n        border: 1px solid #62545c; border-radius: 8px; padding: 10px;\n        font: 12px/1.5 ui-monospace, monospace;\n      }\n      #tle-mobile-debugger .tle-debug-actions { display: flex; flex-wrap: wrap; gap: 7px; flex: 0 0 auto; }\n      #tle-mobile-debugger button {\n        background: #393038; color: #f7eeee; border: 1px solid #796670;\n        border-radius: 7px; padding: 8px 10px; font-size: 12px;\n      }\n      #tle-mobile-debugger .tle-debug-label { font-weight: 650; font-size: 12px; opacity: .85; }\n      #tle-mobile-debugger pre {\n        margin: 0; min-height: 100px; max-height: 34vh; overflow: auto;\n        white-space: pre-wrap; overflow-wrap: anywhere; background: #100f12;\n        border: 1px solid #40383e; border-radius: 8px; padding: 10px;\n        font: 11px/1.5 ui-monospace, monospace; user-select: text;\n      }\n      @media (max-width: 480px) {\n        #tle-mobile-debugger {\n          width: calc(100vw - 16px) !important;\n          height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px) !important;\n          max-width: calc(100vw - 16px) !important;\n          max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px) !important;\n        }\n      }\n\n      ";
   hostDocument.head?.appendChild(style);
 
-  const panel = makeNode(hostDocument, 'section', 'tle-v3-engine-panel');
+  const panel = makeNode(hostDocument, 'section', 'drawer-content tle-v3-engine-panel');
   panel.hidden = true;
   panel.id = 'tle-control-panel';
   panel.setAttribute('role', 'dialog');
@@ -157,11 +157,11 @@ export function createEnginePanelUI(options = {}) {
   panel.setAttribute('aria-label', 'TLE 控制中心');
   panel.dataset.tleEnginePanel = '';
 
-  const header = makeNode(hostDocument, 'header', 'tle-v3-engine-panel-header');
+  const header = makeNode(hostDocument, 'header', 'tle-v3-engine-panel-header tle-header');
   const heading = hostDocument.createElement('div');
   heading.append(
-    makeNode(hostDocument, 'h2', '', 'Tavern Layout Engine'),
-    makeNode(hostDocument, 'p', '', 'Core API v3 · Runtime 控制中心'),
+    makeNode(hostDocument, 'h2', 'tle-title', 'Tavern Layout Engine'),
+    makeNode(hostDocument, 'p', 'tle-muted tle-author-credit', 'Core API v3 · Runtime 控制中心'),
   );
   const closeButton = makeNode(hostDocument, 'button', 'menu_button menu_button_icon');
   closeButton.type = 'button';
@@ -185,7 +185,7 @@ export function createEnginePanelUI(options = {}) {
   loaderStat.appendChild(loaderVersion);
   summary.append(coreStat, apiStat, loaderStat);
 
-  const updateSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
+  const updateSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
   const updateDetails = makeNode(hostDocument, 'details', 'tle-v3-engine-panel-update-details');
   updateDetails.dataset.tleUpdateSection = '';
   const updateDetailsSummary = makeNode(hostDocument, 'summary', '', '版本与更新');
@@ -234,7 +234,7 @@ export function createEnginePanelUI(options = {}) {
   updateDetails.append(updateDetailsSummary, updateGrid);
   updateSection.appendChild(updateDetails);
 
-  const navigationSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
+  const navigationSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
   navigationSection.appendChild(makeNode(hostDocument, 'h3', '', '侧边导航'));
   const navigationField = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-field');
   const navigationLabel = makeNode(hostDocument, 'label', '', '导航显示模式');
@@ -282,7 +282,7 @@ export function createEnginePanelUI(options = {}) {
   navWidthField.lastElementChild.append(navWidthInput, navWidthOutput);
   navigationSection.appendChild(navWidthField);
 
-  const informationSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
+  const informationSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
   informationSection.appendChild(makeNode(hostDocument, 'h3', '', '信息站项目设置'));
   const informationSettings = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-info-settings');
   const informationSettingRows = new Map();
@@ -325,7 +325,7 @@ export function createEnginePanelUI(options = {}) {
   informationHint.dataset.tleInfoHint = '';
   informationSection.appendChild(informationHint);
 
-  const chatSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
+  const chatSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
   chatSection.appendChild(makeNode(hostDocument, 'h3', '', '聊天功能'));
   function makeSetting(key, labelText) {
     const label = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
@@ -370,7 +370,7 @@ export function createEnginePanelUI(options = {}) {
   fadeStatus.dataset.tleFadeStatus = '';
   chatSection.appendChild(fadeStatus);
 
-  const foldSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
+  const foldSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
   foldSection.appendChild(makeNode(hostDocument, 'h3', '', '折叠侠设置'));
   const foldMasterLabel = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
   const foldMasterInput = hostDocument.createElement('input');
@@ -413,7 +413,7 @@ export function createEnginePanelUI(options = {}) {
   }
   foldSection.appendChild(foldGroups);
 
-  const optionalSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
+  const optionalSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
   optionalSection.appendChild(makeNode(hostDocument, 'h3', '', '可选功能包'));
   const optionalHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
     '仅在此处手动安装、启用、停用或卸载；两个脚本相互独立。卸载不会主动清除脚本保存的壁纸绑定、字体或主题数据。');
@@ -479,7 +479,7 @@ export function createEnginePanelUI(options = {}) {
   }
   optionalSection.appendChild(optionalList);
 
-  const compatibilitySection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
+  const compatibilitySection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
   const compatibilityDetails = makeNode(hostDocument, 'details', 'tle-v3-engine-panel-compat-details');
   const compatibilitySummary = makeNode(hostDocument, 'summary', '', '宿主兼容性修复');
   const compatibilityHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
@@ -595,7 +595,7 @@ export function createEnginePanelUI(options = {}) {
   compatibilityDetails.append(compatibilitySummary, compatibilityHint, compatibilityGroups);
   compatibilitySection.appendChild(compatibilityDetails);
 
-  const diagnosticsSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
+  const diagnosticsSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
   const diagnosticsDetails = makeNode(hostDocument, 'details', 'tle-v3-engine-panel-diagnostics-details');
   const diagnosticsSummary = makeNode(hostDocument, 'summary', '', '引擎体检仪');
   const diagnosticsHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
@@ -661,12 +661,12 @@ export function createEnginePanelUI(options = {}) {
   diagnosticsDetails.append(diagnosticsSummary, diagnosticsHint, diagnosticsGroups);
   diagnosticsSection.appendChild(diagnosticsDetails);
 
-  const section = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
+  const section = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
   section.appendChild(makeNode(hostDocument, 'h3', '', 'Runtime 功能包'));
   const modules = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-modules');
   section.appendChild(modules);
 
-  const actions = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-actions');
+  const actions = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-actions tle-action-group');
   const refreshButton = makeNode(hostDocument, 'button', 'menu_button', '刷新状态');
   refreshButton.type = 'button';
   refreshButton.dataset.tleEngineRefresh = '';
@@ -674,9 +674,10 @@ export function createEnginePanelUI(options = {}) {
   updateButton.type = 'button';
   updateButton.dataset.tleEngineUpdate = '';
   actions.append(refreshButton, updateButton);
-  const status = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-status');
+  const status = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-status tle-muted');
   status.setAttribute('role', 'status');
-  panel.append(header, summary, updateSection, navigationSection, informationSection, chatSection, foldSection, optionalSection, compatibilitySection, diagnosticsSection, section, actions, status);
+  summary.hidden = true;
+  panel.append(header, updateSection, navigationSection, informationSection, chatSection, foldSection, optionalSection, compatibilitySection, diagnosticsSection, section, actions, status);
 
   let destroyed = false;
   let busy = false;
@@ -1246,6 +1247,8 @@ export function createEnginePanelUI(options = {}) {
     if (destroyed) return false;
     if (lease && !lease.released) return true;
     panel.hidden = false;
+    panel.classList.add('openDrawer');
+    panel.classList.remove('closedDrawer');
     try {
       lease = surfaces.acquireExclusive('engine-hub');
       refresh();
@@ -1263,6 +1266,8 @@ export function createEnginePanelUI(options = {}) {
     if (destroyed) return false;
     const wasOpen = Boolean(lease && !lease.released);
     panel.hidden = true;
+    panel.classList.remove('openDrawer');
+    panel.classList.add('closedDrawer');
     try { lease?.release?.(); } catch {}
     lease = null;
     return wasOpen;
