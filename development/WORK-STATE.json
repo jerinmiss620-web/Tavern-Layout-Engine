@@ -1,31 +1,37 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T17:33:46.612Z",
+  "updated_at": "2026-12-06T17:35:24.780Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.385",
-  "task": "Test Core v0.3.385 release",
+  "task_id": "tle-runtime-host-acceptance-20261207",
+  "task": "TLE Core API v3 rebuild, navigation regression repair, and real-host acceptance",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "240db61838174e0cd68a8787c419c7eb13048e0d",
-  "phase": "remote-verified",
-  "status": "complete",
-  "pr": null,
-  "ci": "GitHub Actions run 47679735262",
+  "recorded_at_commit": "f4da09900525aa8e8aede22542ffbd0e7873f7f2",
+  "phase": "test-0.3.385-remote-verified-awaiting-real-host-acceptance",
+  "status": "in-progress",
+  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
+  "ci": "Test release 47679735262 PASS; navigation/full regression 47679496240 PASS; release regression 47679496384 PASS.",
   "completed": [
-    "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Screenshot root cause confirmed in runtime/features/navigation/index.js: fixed 68px rail was used for labels and info modes, leaving only about 7px for text.",
+    "Navigation source fixed: icons 68px, labels 184px, information 232px; text widths are viewport-capped and the fixed-position reading column is not reflowed.",
+    "Custom and native drawer labels retain full title text.",
+    "Navigation regression test verifies mode-specific widths and full label accessibility.",
+    "Affected-scope CI passed: only Navigation scope ran; navigation@1.0.2 built independently at 46,700 bytes.",
+    "Full Core/runtime regression and release regression passed.",
+    "Test Core 0.3.385 and ten-package Test Runtime feed 0.3.385 were published and remotely SHA-256/byte-length verified.",
+    "Navigation 1.0.2 immutable package artifact was remotely pinned and verified.",
+    "Test Loader 0.3.9 was remotely verified. Stable Core 0.3.369, Stable Loader 0.3.9, Stable pointers and Permanent Bootstrap 1.0.6 remain unchanged."
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Real ST host acceptance of the same Test Core 0.3.385 / Test Loader 0.3.9 candidate.",
+    "Real TT 2.4 host acceptance of the same Test Core 0.3.385 / Test Loader 0.3.9 candidate.",
+    "Classify the user's remaining reported functional failures using Engine Hub package statuses and host diagnostics; no claim that all features are fixed."
+  ],
+  "next_step": "On the affected ST/TT host, install Test Core 0.3.385 through Test Loader 0.3.9, open the bottom gear icon (TLE Control Center), and capture the complete panel showing Core/Loader versions and all Runtime package statuses. Use that one diagnostic to classify the remaining reported failures before changing more modules.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Permanent Bootstrap 1.0.6 is immutable and is not to be re-imported or replaced.",
+    "Stable Core 0.3.369 and Stable Loader 0.3.9 remain unchanged.",
+    "Test-only release is not permission to promote Stable.",
+    "Do not repeat completed Organizer ports or parity work unless host evidence identifies a regression."
   ]
 }
