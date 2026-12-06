@@ -165,6 +165,7 @@ export function createChatToolsUI(options = {}) {
   const hostDocument = options.hostDocument || hostWindow?.document || null;
   const sessionPages = options.sessionPages || null;
   const chatContextService = options.chatContextService || null;
+  const hostAdapter = options.hostAdapter || null;
   const mountTarget = options.mountTarget || hostDocument?.body || null;
   const onError = typeof options.onError === 'function' ? options.onError : null;
   if (!hostWindow || !hostDocument?.createElement || !mountTarget
