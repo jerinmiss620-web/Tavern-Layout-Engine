@@ -102,3 +102,11 @@ Validation:
 - No ST / TT 2.4 real-host acceptance is claimed.
 
 Next: restore the optional Theme Wallpaper and Freesia Override script controls, then Host Compatibility settings. Keep diagnostics/performance and Loader update management as separate follow-up scopes.
+
+
+## Checkpoint mirror follow-up
+
+- Documentation commit `d3987329` updated `WORK-STATE.json` but initially omitted the matching `REBUILD-STATE.json` mirror. The clean-branch resume test correctly rejected the split task IDs; this was not a Runtime or Native Fold failure.
+- Commit `f2320e6a` synchronized `REBUILD-STATE.json.latest_checkpoint` with `WORK-STATE.json`. The clean GitHub branch clone and resume check passed.
+- On `f2320e6a`, Push incremental (47696390104), PR incremental (47696395333), Push full release regression (47696390057) and PR full release regression (47696395462) all passed.
+- Guarded Test release was skipped. No Test or Stable artifact was changed.
