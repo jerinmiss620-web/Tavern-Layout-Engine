@@ -154,13 +154,13 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(body.dataset.tleV3Docked, 'true');
   dockButton.click();
   assert.equal(body.dataset.tleV3Docked, 'false');
-  const currentHamburger = holder.querySelector('.tle-v3-workspace-header [aria-label="收起导航"]');
-  currentHamburger.click();
+  const floatingHamburger = body.querySelector('.tle-v3-floating-hamburger[aria-label="展开导航"]');
+  assert.ok(floatingHamburger, 'collapsed mobile navigation moves its hamburger into the floating layer');
   assert.equal(body.dataset.tleV3Overlay, 'closed');
-  const floatingHamburger = body.querySelector('.tle-v3-floating-hamburger');
-  assert.ok(floatingHamburger);
   floatingHamburger.click();
   assert.equal(body.dataset.tleV3Overlay, 'open');
+  assert.ok(holder.querySelector('.tle-v3-workspace-header [aria-label="收起导航"]'),
+    'opening mobile navigation returns the hamburger to the workspace header');
 
   navigation.setMode('labels');
   assert.equal(body.dataset.tleV3Nav, 'labels');
