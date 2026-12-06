@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash, webcrypto } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { JSDOM } from 'jsdom';
 import { build } from 'esbuild';
 import { IDBFactory } from 'fake-indexeddb';
@@ -17,8 +18,13 @@ async function buildIife(entry, globalName, define = undefined) {
   });
   return result.outputFiles[0].text;
 }
-const VERSION = '0.3.383';
-const REQUIRED_PACKAGE_IDS = Object.freeze(['navigation']);
+const RUNTIME_MANIFEST = JSON.parse(await readFile(new URL('../../../runtime/packages.json', import.meta.url), 'utf8'));
+const CORE_PACKAGE = RUNTIME_MANIFEST.packages.find(item => item.id === 'core');
+const NAV_PACKAGE = RUNTIME_MANIFEST.packages.find(item => item.id === 'navigation');
+assert.ok(CORE_PACKAGE && NAV_PACKAGE, 'Runtime manifest must declare Core and Navigation packages');
+const VERSION = CORE_PACKAGE.version;
+const CORE_ROOT_SELECTOR = '#tle-v3-root-' + VERSION.replace(/\\./g, '-');
+const REQUIRED_PACKAGE_IDS = Object.freeze([NAV_PACKAGE.id]);
 const SOURCE = await buildIife('runtime/core/entry.js', null, {
   __TLE_CORE_VERSION__: JSON.stringify(VERSION),
   __TLE_REQUIRED_PACKAGE_IDS__: JSON.stringify(REQUIRED_PACKAGE_IDS),
@@ -29,21 +35,21 @@ const SOURCE_PATH = 'releases/v' + VERSION + '/TLE.js';
 const SOURCE_URL = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + COMMIT + '/' + SOURCE_PATH;
 const SIZE = new TextEncoder().encode(SOURCE).byteLength;
 
-const NAV_SOURCE = await buildIife('runtime/features/navigation/entry.js', 'TLEPackages.navigation');
+const NAV_SOURCE = await buildIife(NAV_PACKAGE.entry, NAV_PACKAGE.globalName);
 const NAV_COMMIT = 'c'.repeat(40);
-const NAV_PATH = 'runtime/packages/navigation/v1.0.0/navigation.js';
+const NAV_PATH = 'runtime/packages/' + NAV_PACKAGE.id + '/v' + NAV_PACKAGE.version + '/' + NAV_PACKAGE.id + '.js';
 const NAV_URL = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/' + NAV_COMMIT + '/' + NAV_PATH;
 const NAV_RECORD = {
-  id: 'navigation', name: '侧边导航', version: '1.0.0', api_version: 3,
-  settings_schema_version: 1, enabled_by_default: true,
-  permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'settings:read', 'settings:write'],
-  global_name: 'TLEPackages.navigation', source_path: NAV_PATH, source_commit: NAV_COMMIT,
+  id: NAV_PACKAGE.id, name: NAV_PACKAGE.name, version: NAV_PACKAGE.version, api_version: NAV_PACKAGE.api_version,
+  settings_schema_version: NAV_PACKAGE.settings_schema_version, enabled_by_default: NAV_PACKAGE.enabled_by_default,
+  permissions: NAV_PACKAGE.permissions, global_name: NAV_PACKAGE.globalName,
+  source_path: NAV_PATH, source_commit: NAV_COMMIT,
   source_url: NAV_URL, sha256: createHash('sha256').update(NAV_SOURCE, 'utf8').digest('hex'),
-  size_bytes: new TextEncoder().encode(NAV_SOURCE).byteLength, order: 10,
+  size_bytes: new TextEncoder().encode(NAV_SOURCE).byteLength, order: Number(NAV_PACKAGE.order) || 0,
 };
 const PACKAGE_MANIFEST = {
   schema_version: 1, project: 'Tavern Layout Engine', api_version: 3,
-  version: '1.0.0', channel: 'stable', packages: [NAV_RECORD],
+  version: VERSION, channel: 'stable', packages: [NAV_RECORD],
 };
 const TEST_PACKAGE_MANIFEST = { ...PACKAGE_MANIFEST, channel: 'test' };
 
@@ -95,7 +101,7 @@ function makeLoader(options = {}) {
     if (url.includes('/runtime/packages/latest.json')) {
       return { ok: true, status: 200, async text() { return JSON.stringify(PACKAGE_MANIFEST); } };
     }
-    if (url.includes('/runtime/packages/navigation/v1.0.0/navigation.js')) {
+    if (url.includes('/' + NAV_PATH)) {
       return { ok: true, status: 200, async text() { return NAV_SOURCE; } };
     }
     return { ok: false, status: 404, async text() { return ''; } };
@@ -103,7 +109,7 @@ function makeLoader(options = {}) {
   const originalAppendChild = window.Node.prototype.appendChild;
   window.Node.prototype.appendChild = function(node) {
     if (node?.tagName === 'SCRIPT' && node.src &&
-        new URL(node.src).pathname.includes('/runtime/packages/navigation/v1.0.0/navigation.js')) {
+        new URL(node.src).pathname.endsWith('/' + NAV_PATH)) {
       try {
         window.eval(NAV_SOURCE);
         queueMicrotask(() => node.onload?.());
@@ -200,8 +206,8 @@ test('Loader installs Core, restores independent packages and verifies their act
   assert.equal(core.remoteLoaderManaged, true);
   assert.equal(core.getStatus('navigation').status, 'active');
   assert.ok(h.window.document.querySelector('#tle-v3-navigation-style'));
-  assert.ok(h.window.document.querySelector('#tle-v3-root-0-3-383'));
-  assert.equal(h.window.document.querySelector('#tle-v3-root-0-3-383').hidden, false);
+  assert.ok(h.window.document.querySelector(CORE_ROOT_SELECTOR));
+  assert.equal(h.window.document.querySelector(CORE_ROOT_SELECTOR).hidden, false);
   assert.equal((await h.cache.read('lkg')).version, VERSION);
   assert.equal(h.loader.getInfo().currentVersion, VERSION);
   h.loader.destroy();
