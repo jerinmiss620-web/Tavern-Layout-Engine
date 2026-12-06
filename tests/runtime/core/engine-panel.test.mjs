@@ -76,6 +76,27 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
       return { ok: true, message: '模拟操作成功' };
     },
   };
+  const compatibilitySettings = {
+    layerRepair: false,
+    navigationRepair: false,
+    navIconOpacity: 0.7,
+    structureRepair: false,
+    panelBackground: false,
+    panelBackgroundMode: 'smart',
+    panelBackgroundColor: '#282027',
+    navTextEnabled: false,
+    navTextColor: '#ffffff',
+  };
+  const compatibilityChanges = [];
+  const hostCompatibility = {
+    getStatus() { return { settings: { ...compatibilitySettings } }; },
+    setSetting(key, value) {
+      if (!Object.prototype.hasOwnProperty.call(compatibilitySettings, key)) return false;
+      compatibilitySettings[key] = key === 'navIconOpacity' ? Number(value) : value;
+      compatibilityChanges.push([key, compatibilitySettings[key]]);
+      return true;
+    },
+  };
   const informationSettings = {
     preset: { visible: true, quick: true, jump: true },
     api: { visible: true, quick: true, jump: true },
@@ -131,6 +152,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     async updatePackages() { updateCalls++; return { failed: [] }; },
     nativeFolds,
     optionalScripts,
+    hostCompatibility,
     chatTools: {
       setEnabled(value) { chatToolsEnabled = value; },
       setQuickActionsEnabled(value) { quickActionsEnabled = value; },
@@ -177,6 +199,51 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   overrideCard.querySelector('[data-tle-optional-action="enable"]').click();
   await new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(optionalActions[1], ['freesia-override', 'enable']);
+
+  const layerRepair = engine.element.querySelector('[data-tle-compat-setting="layerRepair"]');
+  const navigationRepair = engine.element.querySelector('[data-tle-compat-setting="navigationRepair"]');
+  const navOpacity = engine.element.querySelector('[data-tle-compat-setting="navIconOpacity"]');
+  const structureRepair = engine.element.querySelector('[data-tle-compat-setting="structureRepair"]');
+  const panelBackground = engine.element.querySelector('[data-tle-compat-setting="panelBackground"]');
+  const backgroundMode = engine.element.querySelector('[data-tle-compat-setting="panelBackgroundMode"]');
+  const backgroundColor = engine.element.querySelector('[data-tle-compat-setting="panelBackgroundColor"]');
+  const navTextEnabled = engine.element.querySelector('[data-tle-compat-setting="navTextEnabled"]');
+  const navTextColor = engine.element.querySelector('[data-tle-compat-setting="navTextColor"]');
+  for (const control of [layerRepair, navigationRepair, navOpacity, structureRepair, panelBackground, backgroundMode, backgroundColor, navTextEnabled, navTextColor]) {
+    assert.ok(control, 'Engine Hub exposes every Host Compatibility control');
+  }
+  assert.equal(layerRepair.checked, false);
+  assert.equal(navigationRepair.checked, false);
+  assert.equal(structureRepair.checked, false);
+  assert.equal(navOpacity.disabled, true);
+  layerRepair.checked = true;
+  layerRepair.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(compatibilitySettings.layerRepair, true);
+  navigationRepair.checked = true;
+  navigationRepair.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(navOpacity.disabled, false);
+  navOpacity.value = '0.85';
+  navOpacity.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.equal(compatibilitySettings.navIconOpacity, 0.85);
+  panelBackground.checked = true;
+  panelBackground.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(backgroundMode.disabled, false);
+  backgroundMode.value = 'custom';
+  backgroundMode.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(backgroundColor.disabled, false);
+  backgroundColor.value = '#aabbcc';
+  backgroundColor.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(compatibilitySettings.panelBackgroundColor, '#aabbcc');
+  navTextEnabled.checked = true;
+  navTextEnabled.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(navTextColor.disabled, false);
+  navTextColor.value = '#123456';
+  navTextColor.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(compatibilitySettings.navTextColor, '#123456');
+  structureRepair.checked = true;
+  structureRepair.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(compatibilitySettings.structureRepair, true);
+  assert.ok(compatibilityChanges.some(([key]) => key === 'structureRepair'));
 
   const informationHint = engine.element.querySelector('[data-tle-info-hint]');
   assert.match(informationHint.textContent, /每个项目独立控制/);

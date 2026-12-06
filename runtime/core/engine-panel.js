@@ -90,6 +90,17 @@ const STYLE = `
 .tle-v3-engine-panel-optional-actions button { font-size: .78rem; }
 .tle-v3-engine-panel-optional-details summary { cursor: pointer; font-size: .78rem; opacity: .7; }
 .tle-v3-engine-panel-optional-details p { margin: 5px 0 0; font-size: .78rem; opacity: .72; }
+.tle-v3-engine-panel-compat-groups { display: grid; gap: 10px; }
+.tle-v3-engine-panel-compat-group { display: grid; gap: 6px; min-width: 0; }
+.tle-v3-engine-panel-compat-group > strong { font-size: .8rem; opacity: .68; }
+.tle-v3-engine-panel-compat-setting { display: grid; gap: 3px; min-width: 0; }
+.tle-v3-engine-panel-compat-setting > small { font-size: .76rem; opacity: .65; }
+.tle-v3-engine-panel-compat-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; }
+.tle-v3-engine-panel-compat-field input[type="color"] { width: 42px; min-width: 42px; height: 28px; padding: 0; }
+.tle-v3-engine-panel-compat-range { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tle-v3-engine-panel-compat-range input { flex: 1 1 auto; min-width: 0; }
+.tle-v3-engine-panel-compat-range output { min-width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; }
+.tle-v3-engine-panel-compat-details > summary { cursor: pointer; font-size: .94rem; font-weight: 700; }
 @media (max-width: 560px) { .tle-v3-engine-panel-info-row { grid-template-columns: 1fr; gap: 5px; } .tle-v3-engine-panel-info-options { justify-content: flex-start; } }
 @media (max-width: 560px) { .tle-v3-engine-panel-settings { grid-template-columns: 1fr; } }
 @media (max-width: 560px) {
@@ -404,6 +415,122 @@ export function createEnginePanelUI(options = {}) {
   }
   optionalSection.appendChild(optionalList);
 
+  const compatibilitySection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
+  const compatibilityDetails = makeNode(hostDocument, 'details', 'tle-v3-engine-panel-compat-details');
+  const compatibilitySummary = makeNode(hostDocument, 'summary', '', '宿主兼容性修复');
+  const compatibilityHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
+    '所有修复默认关闭。只在遇到对应宿主或主题问题时单独开启；关闭或卸载 Core 会恢复原有 DOM/CSS 状态。');
+  compatibilityHint.dataset.tleCompatHint = '';
+  const compatibilityGroups = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-compat-groups');
+  const compatibilityInputs = new Map();
+  const compatibilityOutputs = new Map();
+
+  function makeCompatibilityCheckbox(key, labelText, helpText) {
+    const wrapper = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-compat-setting');
+    const label = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
+    const input = hostDocument.createElement('input');
+    input.type = 'checkbox';
+    input.dataset.tleCompatSetting = key;
+    label.append(input, makeNode(hostDocument, 'span', '', labelText));
+    wrapper.append(label, makeNode(hostDocument, 'small', '', helpText));
+    compatibilityInputs.set(key, input);
+    return wrapper;
+  }
+
+  function makeCompatibilityField(key, labelText, inputType, value, helpText) {
+    const wrapper = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-compat-setting');
+    const label = makeNode(hostDocument, 'label', '', labelText);
+    const field = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-compat-field');
+    const input = hostDocument.createElement('input');
+    input.type = inputType;
+    input.value = value;
+    input.dataset.tleCompatSetting = key;
+    field.appendChild(input);
+    wrapper.append(label, field, makeNode(hostDocument, 'small', '', helpText));
+    compatibilityInputs.set(key, input);
+    return { wrapper, field, input };
+  }
+
+  function addCompatibilityGroup(title) {
+    const group = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-compat-group');
+    group.appendChild(makeNode(hostDocument, 'strong', '', title));
+    compatibilityGroups.appendChild(group);
+    return group;
+  }
+
+  const layerGroup = addCompatibilityGroup('层级与聊天结构');
+  layerGroup.appendChild(makeCompatibilityCheckbox(
+    'layerRepair', '层级修复',
+    '修正酒馆顶栏、侧栏、弹窗与抽屉之间的 z-index 冲突。'
+  ));
+  layerGroup.appendChild(makeCompatibilityCheckbox(
+    'structureRepair', '聊天结构修复（仅当前会话）',
+    '将 #chat 与 #form_sheld 恢复为 #sheld 下的正常布局项；切换 UI 主题后自动关闭。'
+  ));
+
+  const navigationGroup = addCompatibilityGroup('导航兼容');
+  navigationGroup.appendChild(makeCompatibilityCheckbox(
+    'navigationRepair', '导航点击区域与图标修复',
+    '修复主题对原生导航按钮尺寸、图标可见性和点击区域的覆盖。'
+  ));
+  const opacityField = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-compat-setting');
+  opacityField.appendChild(makeNode(hostDocument, 'label', '', '导航图标透明度'));
+  const opacityRow = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-compat-range');
+  const opacityInput = hostDocument.createElement('input');
+  opacityInput.type = 'range';
+  opacityInput.min = '0.4';
+  opacityInput.max = '1';
+  opacityInput.step = '0.05';
+  opacityInput.value = '0.7';
+  opacityInput.dataset.tleCompatSetting = 'navIconOpacity';
+  const opacityOutput = makeNode(hostDocument, 'output', '', '0.70');
+  opacityRow.append(opacityInput, opacityOutput);
+  opacityField.appendChild(opacityRow);
+  opacityField.appendChild(makeNode(hostDocument, 'small', '', '仅在启用导航兼容修复时生效。'));
+  navigationGroup.appendChild(opacityField);
+  compatibilityInputs.set('navIconOpacity', opacityInput);
+  compatibilityOutputs.set('navIconOpacity', opacityOutput);
+
+  const appearanceGroup = addCompatibilityGroup('侧栏外观');
+  appearanceGroup.appendChild(makeCompatibilityCheckbox(
+    'panelBackground', 'TLE 面板不透明背景',
+    '只影响 TLE 导航栏和控制中心，不修改聊天区或其他插件面板。'
+  ));
+  const backgroundMode = hostDocument.createElement('select');
+  backgroundMode.dataset.tleCompatSetting = 'panelBackgroundMode';
+  for (const [value, label] of [['smart', '跟随主题智能背景'], ['custom', '自定义纯色']]) {
+    const option = hostDocument.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    backgroundMode.appendChild(option);
+  }
+  const backgroundModeField = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-compat-setting');
+  backgroundModeField.append(
+    makeNode(hostDocument, 'label', '', '面板背景模式'),
+    backgroundMode,
+  );
+  appearanceGroup.appendChild(backgroundModeField);
+  compatibilityInputs.set('panelBackgroundMode', backgroundMode);
+
+  const backgroundColor = makeCompatibilityField(
+    'panelBackgroundColor', '自定义背景颜色', 'color', '#282027',
+    '仅在选择「自定义纯色」时使用。'
+  );
+  appearanceGroup.appendChild(backgroundColor.wrapper);
+
+  appearanceGroup.appendChild(makeCompatibilityCheckbox(
+    'navTextEnabled', '侧栏文字颜色覆盖',
+    '只修改导航标签与信息站文字，不改变图标和原生控件颜色。'
+  ));
+  const navTextColor = makeCompatibilityField(
+    'navTextColor', '侧栏文字颜色', 'color', '#ffffff',
+    '仅在启用侧栏文字颜色覆盖时使用。'
+  );
+  appearanceGroup.appendChild(navTextColor.wrapper);
+
+  compatibilityDetails.append(compatibilitySummary, compatibilityHint, compatibilityGroups);
+  compatibilitySection.appendChild(compatibilityDetails);
+
   const section = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
   section.appendChild(makeNode(hostDocument, 'h3', '', 'Runtime 功能包'));
   const modules = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-modules');
@@ -419,7 +546,7 @@ export function createEnginePanelUI(options = {}) {
   actions.append(refreshButton, updateButton);
   const status = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-status');
   status.setAttribute('role', 'status');
-  panel.append(header, summary, navigationSection, informationSection, chatSection, foldSection, optionalSection, section, actions, status);
+  panel.append(header, summary, navigationSection, informationSection, chatSection, foldSection, optionalSection, compatibilitySection, section, actions, status);
 
   let destroyed = false;
   let busy = false;
@@ -589,8 +716,42 @@ export function createEnginePanelUI(options = {}) {
     foldHint.textContent = foldState
       ? '仅为勾选区域增加酒馆原生折叠标题，不修改内部控件值、事件或设置逻辑。'
       : '折叠侠服务尚未就绪；当前不能修改折叠设置。';
+
+    const compatibilityState = options.hostCompatibility?.getStatus?.() || null;
+    const compatibilitySettings = compatibilityState?.settings || {};
+    for (const key of ['layerRepair', 'navigationRepair', 'structureRepair', 'panelBackground', 'navTextEnabled']) {
+      const input = compatibilityInputs.get(key);
+      if (input) input.checked = compatibilitySettings[key] === true;
+    }
+    for (const key of ['panelBackgroundMode', 'panelBackgroundColor', 'navTextColor']) {
+      const input = compatibilityInputs.get(key);
+      if (input) input.value = compatibilitySettings[key] || (key === 'panelBackgroundMode' ? 'smart' : '#ffffff');
+    }
+    opacityInput.value = String(compatibilitySettings.navIconOpacity ?? 0.7);
+    opacityOutput.textContent = Number(opacityInput.value).toFixed(2);
+    opacityInput.disabled = !compatibilitySettings.navigationRepair;
+    backgroundMode.disabled = !compatibilitySettings.panelBackground;
+    backgroundColor.input.disabled = !compatibilitySettings.panelBackground || compatibilitySettings.panelBackgroundMode !== 'custom';
+    navTextColor.input.disabled = !compatibilitySettings.navTextEnabled;
+    compatibilityHint.textContent = compatibilityState
+      ? '所有修复默认关闭。只在遇到对应宿主或主题问题时单独开启；切换主题会自动关闭临时聊天结构修复。'
+      : '宿主兼容性服务尚未就绪；当前不能修改兼容性设置。';
   }
   function onPanelChange(event) {
+    const compatibilityInput = event.target?.closest?.('[data-tle-compat-setting]');
+    if (compatibilityInput && compatibilityInput.type !== 'range') {
+      const key = compatibilityInput.dataset.tleCompatSetting;
+      const value = compatibilityInput.type === 'checkbox' ? Boolean(compatibilityInput.checked) : compatibilityInput.value;
+      const saved = options.hostCompatibility?.setSetting?.(key, value);
+      if (saved !== true) {
+        refreshSettings();
+        status.textContent = '宿主兼容性设置未能保存；请确认 Core 存储可用。';
+        return;
+      }
+      refreshSettings();
+      status.textContent = '宿主兼容性设置已更新。';
+      return;
+    }
     const foldMaster = event.target?.closest?.('[data-tle-fold-master]');
     if (foldMaster) {
       const saved = options.nativeFolds?.setEnabled?.(Boolean(foldMaster.checked));
@@ -709,6 +870,17 @@ export function createEnginePanelUI(options = {}) {
     status.textContent = '聊天功能设置已保存。';
   }
   function onPanelInput(event) {
+    const compatibilityOpacity = event.target?.closest?.('[data-tle-compat-setting="navIconOpacity"]');
+    if (compatibilityOpacity) {
+      const saved = options.hostCompatibility?.setSetting?.('navIconOpacity', Number(compatibilityOpacity.value));
+      if (saved !== true) {
+        refreshSettings();
+        status.textContent = '导航图标透明度设置未能保存。';
+        return;
+      }
+      opacityOutput.textContent = Number(compatibilityOpacity.value).toFixed(2);
+      return;
+    }
     const input = event.target?.closest?.('[data-tle-setting="nav-width"]');
     if (!input) return;
     const api = options.getModuleAPI?.('navigation');

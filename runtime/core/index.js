@@ -14,6 +14,7 @@ import { createChatToolsUI } from './chat-tools.js';
 import { createEnginePanelUI } from './engine-panel.js';
 import { createNativeFoldService } from './native-folds.js';
 import { createOptionalScriptManager } from './optional-script-manager.js';
+import { createHostCompatibilityService } from './host-compatibility.js';
 const ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const SERVICE_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
@@ -776,6 +777,7 @@ export function createTLECoreRuntime(options = {}) {
   const chatVisibilityStore = createChatVisibilityStore({ indexedDB: chatVisibilityIndexedDB });
   const nativeFolds = createNativeFoldService({ hostWindow, hostDocument });
   const optionalScripts = createOptionalScriptManager({ hostWindow });
+  const hostCompatibility = createHostCompatibilityService({ hostWindow, hostDocument });
   const storageInventory = createStorageInventoryService({
     hostWindow,
     hostAdapter: options.hostAdapter || null,
@@ -871,11 +873,13 @@ export function createTLECoreRuntime(options = {}) {
     chatTools: chatToolsUI,
     nativeFolds,
     optionalScripts,
+    hostCompatibility,
     updatePackages: () => updatePackages(),
   });
   function activate() {
     if (closed || state.destroyed) throw new Error('[TLE Core] 已销毁的 Core 不能激活。');
     nativeFolds.start();
+    hostCompatibility.start();
     uiRoot.root.hidden = false;
     uiRoot.root.dataset.tleActive = 'true';
     chatToolsUI?.refresh();
@@ -890,6 +894,7 @@ export function createTLECoreRuntime(options = {}) {
     try { enginePanelUI.destroy(); } catch {}
     try { nativeFolds.destroy(); } catch {}
     try { optionalScripts.destroy(); } catch {}
+    try { hostCompatibility.destroy(); } catch {}
     try { await runtime.destroy(); }
     finally {
       try { await updater?.destroy?.(); } catch {}
