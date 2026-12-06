@@ -69,7 +69,7 @@ function compareVersions(left, right) {
 }
 const priorTestVersions = readdirSync(new URL('../test-releases/', import.meta.url), { withFileTypes: true })
   .filter(item => item.isDirectory())
-  .map(item => item.name.match(/^v(\\d+\\.\\d+\\.\\d+)$/)?.[1])
+  .map(item => item.name.match(/^v(\d+\.\d+\.\d+)$/)?.[1])
   .filter(version => version && compareVersions(version, built.version) < 0)
   .sort(compareVersions);
 const testBaselineVersion = process.env.TLE_PREVIOUS_TEST_VERSION
