@@ -363,6 +363,7 @@ export function createNavigationModule(context) {
     if (change.type === 'mode') {
       applyMode(change.mode);
       context.settings.set('mode', change.mode);
+      try { host.setLegacyStorageItem('tle.navigationMode', change.mode); } catch {}
     }
     renderItems();
   });
