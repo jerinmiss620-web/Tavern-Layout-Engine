@@ -722,6 +722,7 @@ export function createTLECoreRuntime(options = {}) {
     mountTarget: uiRoot.getSlot('overlay'),
     sessionPages: sessionPages.core,
     chatContextService: chatContext,
+    hostAdapter: options.hostAdapter,
     onError: options.onError,
   }) : null;
   const nativeNavigation = createNativeNavigationService({ hostAdapter: options.hostAdapter, hostWindow, hostDocument });
