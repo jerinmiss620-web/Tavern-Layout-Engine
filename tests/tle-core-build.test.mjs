@@ -29,10 +29,24 @@ function coreVersion(source, label) {
 }
 
 function assertTestManifestRoute(source, label) {
-  const match = source.match(/const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ '([^']+)'\s*:\s*ROOT \+ 'main\/modules\/stable-v2\.json';/);
-  assert.ok(match, label + ': explicit Test module manifest route must exist');
-  assert.equal(match[1], 'main/modules/test.json',
-    label + ': Test Core must not pin a historical module manifest Commit');
+  const legacyMatch = source.match(/const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ '([^']+)'\s*:\s*ROOT \+ 'main\/modules\/stable-v2\.json';/);
+  if (legacyMatch) {
+    assert.equal(legacyMatch[1], 'main/modules/test.json',
+      label + ': legacy API v2 Test Core must use the moving Test module manifest');
+    return 'legacy-v2';
+  }
+
+  // Core API v3 no longer consumes the API v2 module manifest. It resolves a
+  // separate immutable Runtime package feed, selected by the active Test Loader.
+  const runtimeMatch = source.match(/test:\s*TEST_RAW \+ "([^"]+)"/);
+  assert.ok(runtimeMatch, label + ': Core API v3 Test Runtime package feed route must exist');
+  assert.equal(runtimeMatch[1], 'channels/test-runtime-packages.json',
+    label + ': Core API v3 must use the Test Runtime package manifest');
+  assert.match(source, /stable:\s*RAW \+ "runtime\/packages\/latest\.json"/,
+    label + ': Stable Runtime package feed must remain separate');
+  assert.match(source, /function resolvePackageFeed\(/,
+    label + ': Runtime package feed must be selected through the Loader channel capability');
+  return 'runtime-v3';
 }
 
 function galleryForVersion(version) {
@@ -162,8 +176,8 @@ if (developmentVersion === plannedStableVersion) {
 }
 
 const testCore = read(testManifest.release.source_path);
-assertTestManifestRoute(developmentCore, 'Development Core');
-assertTestManifestRoute(testCore, 'Pinned Test Core');
+assert.equal(assertTestManifestRoute(developmentCore, 'Development Core'), 'legacy-v2');
+assert.equal(assertTestManifestRoute(testCore, 'Pinned Test Core'), 'runtime-v3');
 assert.equal(coreVersion(testCore, 'Pinned Test Core'), testVersion,
   'The immutable Test candidate must retain its own channel version.');
 let expectedTestCore = developmentCore;
