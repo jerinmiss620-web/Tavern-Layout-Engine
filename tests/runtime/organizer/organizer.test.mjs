@@ -94,7 +94,7 @@ test('Organizer workspace acquires exclusive ownership and makes navigation and 
 
   const started = await core.startAll();
   assert.deepEqual(started.map(item => item.status), ['fulfilled', 'fulfilled']);
-  assert.deepEqual(navigationRegistry.list().map(item => item.id), ['organizer']);
+  assert.deepEqual(navigationRegistry.list().map(item => item.id), ['engine-hub', 'organizer']);
   navigationRegistry.activate('organizer');
   assert.equal(workspace.isOpen, true);
   assert.equal(workspace.element.hidden, false);
@@ -219,7 +219,7 @@ test('real navigation rail and Information Station are hidden, inert and restore
       const router = context.services.get('ui-router');
       const unregisterRoute = router.register('preset-manager', () => { presetOpened++; });
       const unregisterItem = information.register({
-        id: 'preset', label: '当前预设', order: 10,
+        id: 'test-preset', label: '测试预设', order: 90,
         read: () => 'Dreamy Sweets', routeId: 'preset-manager',
       });
       context.onDispose(unregisterItem);
@@ -267,7 +267,7 @@ test('real navigation rail and Information Station are hidden, inert and restore
     assert.equal(station.hidden, true);
     assert.equal(station.hasAttribute('inert'), true);
 
-    station.querySelector('.tle-v3-info-jump').click();
+    station.querySelector('[data-info-id="test-preset"] .tle-v3-info-jump').click();
     assert.equal(presetOpened, 0, 'Information Station quick-switch must not dispatch while Organizer owns the UI');
 
     assert.equal(workspace.close(), true);
