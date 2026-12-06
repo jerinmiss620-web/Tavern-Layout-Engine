@@ -319,3 +319,24 @@ The host adapter gained only the exact native module paths required by these cat
 - The five-category workspace test confirms native catalog rows, per-category group support and no premature delete control.
 
 **Next:** add native delete services for character cards, presets, reasoning formats and User Persona. The deletion service must re-fetch the native catalog before mutation, verify the result afterward, preserve character chats (\`deleteChats:false\`), protect the reserved GUI preset, and remove only the group assignments for resources whose deletion is confirmed. World Info binding filters/scan/delete remain a separate slice.
+
+
+## 13. Native Organizer deletion — 2026-12-06
+
+**PASS: four legacy resource categories now use verified native deletion in Core API v3.**
+
+- **Character cards:** revalidate the selected avatar against the current catalog, call the native \`deleteCharacter(avatars, { deleteChats: false })\`, re-list and report success only when the card is gone. Character chat files are preserved.
+- **Presets / reasoning formats:** route to the correct native preset manager (\`openai\` vs \`reasoning\`), revalidate before each deletion and protect the reserved \`GUI\` preset.
+- **User Persona:** call the native \`/persona-delete\` command. Aborted and error results are failures, not optimistic success.
+- **Group assignments:** remove only keys confirmed absent after native deletion; failed, skipped and unverified resources retain their assignments.
+- Character and Persona resource rows now render native avatar thumbnails.
+
+A resource-management-owned, operation-scoped Resource Catalog view is used for fresh revalidation. The new deletion operations do not write credentials or invent alternate data stores.
+
+**Verification:**
+- Core API v3 build: **340,606 bytes**, 10 independent packages, no legacy Module Kernel/Loader runtime.
+- Focused Organizer scope: **PASS**, run **47595400441**.
+- Full release regression: **PASS**, run **47595400436**.
+- Workspace end-to-end test verifies character deletion, \`deleteChats:false\`, assignment cleanup and chat-file preservation.
+
+**Next:** World Info binding filters, explicit shallow-character scan and native deletion with \`charLore.extraBooks\` cleanup. Save failure must roll back in-memory link edits and block deletion. The World Info delete control remains hidden until this slice passes its focused tests.
