@@ -732,11 +732,45 @@ export function createHostService(hostAdapter) {
         });
       }
 
+      function subscribeNavigationEvents(listener) {
+        assertActive();
+        if (ownerId !== 'navigation' && ownerId !== 'information-station') {
+          throw fail('此模块未获准订阅导航上下文事件。');
+        }
+        if (typeof listener !== 'function') throw fail('导航事件订阅必须提供回调。');
+        const context = typeof hostAdapter.getContext === 'function' ? hostAdapter.getContext() : null;
+        const source = context?.eventSource;
+        const types = context?.eventTypes || context?.event_types || {};
+        const remove = source?.removeListener || source?.off;
+        if (!source || typeof source.on !== 'function' || typeof remove !== 'function') return () => false;
+        const subscribed = [];
+        for (const key of ['CHAT_CHANGED', 'CHAT_LOADED', 'GROUP_CHAT_CHANGED']) {
+          const type = types[key];
+          if (typeof type !== 'string' || !type) continue;
+          source.on(type, listener);
+          subscribed.push(type);
+        }
+        let active = true;
+        const unsubscribe = () => {
+          if (!active) return false;
+          active = false;
+          for (const type of subscribed) {
+            try { remove.call(source, type, listener); } catch {}
+          }
+          return true;
+        };
+        signal.addEventListener('abort', unsubscribe, { once: true });
+        return unsubscribe;
+      }
+
       const view = {
         hostDocument: hostAdapter.hostDocument,
         hostWindow,
         getNavigationContext() {
           return createNavigationContext();
+        },
+        subscribeNavigationEvents(listener) {
+          return subscribeNavigationEvents(listener);
         },
         getTavernContext() {
           assertActive();
