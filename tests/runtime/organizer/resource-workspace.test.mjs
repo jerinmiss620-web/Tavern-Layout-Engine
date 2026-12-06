@@ -205,8 +205,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
         'category did not load native resource: ' + id);
       assert.equal(panel.querySelector('[data-role="assign-group"]').hidden, false,
         'category must retain its own grouping: ' + id);
-      assert.equal(panel.querySelector('[data-action="delete"]').hidden, false,
-        'category-native delete control must be available for ' + id);
+      assert.equal(panel.querySelector('[data-action="delete"]').hidden, id === 'worldInfo',
+        'delete control must remain fail-closed for World Info until its binding cleanup service is implemented: ' + id);
       if (id === 'character' || id === 'persona') {
         const row = [...panel.querySelectorAll('.tle-v3-resource-row')]
           .find(item => item.querySelector('.tle-v3-resource-name')?.textContent.includes(label));
