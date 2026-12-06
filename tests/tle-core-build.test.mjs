@@ -49,6 +49,12 @@ function assertTestManifestRoute(source, label) {
     label + ': Stable Runtime package feed must remain separate');
   assert.match(source, /function resolvePackageFeed\(/,
     label + ': Runtime package feed must be selected through the Loader channel capability');
+  assert.ok(source.includes('testLoader?.channel === "test"'),
+    label + ': Test feed selection must require the active Test Loader channel');
+  assert.ok(source.includes('testLoader.diagnostics.destroyed !== true'),
+    label + ': a destroyed Test Loader must not select the Test Runtime feed');
+  assert.ok(source.includes('isActiveTestLoader ? "test" : "stable"'),
+    label + ': invalid Test Loader state must fail closed to the Stable Runtime feed');
   return 'runtime-v3';
 }
 
