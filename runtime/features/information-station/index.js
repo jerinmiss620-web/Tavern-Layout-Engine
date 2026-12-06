@@ -81,6 +81,8 @@ export function createInformationStationModule(context) {
   const host = context.services.get('host');
   const uiInfo = context.services.get('ui-info');
   const uiNavigation = context.services.get('ui-navigation');
+  const uiRouter = context.services.get('ui-router');
+  const nativeNavigation = context.services.get('native-navigation');
   const surfaces = context.services.get('ui-surface');
   const doc = host.hostDocument;
   const holder = doc?.getElementById('top-settings-holder');
@@ -105,6 +107,103 @@ export function createInformationStationModule(context) {
   else holder.appendChild(station);
 
   const unregisterSurface = surfaces.register('information-station', station);
+  const unregisterProviders = [];
+  function selectedLabel(selectorList) {
+    for (const selector of selectorList) {
+      const node = doc.querySelector(selector);
+      if (!node) continue;
+      if (node.tagName === 'SELECT') {
+        const option = node.selectedOptions?.[0];
+        const value = String(option?.textContent || option?.label || node.value || '').trim();
+        if (value) return value;
+      }
+      const value = String(node.value || node.textContent || node.getAttribute('aria-label') || '').trim();
+      if (value) return value;
+    }
+    return '';
+  }
+  function getTavernContext() {
+    try { return host.hostWindow.SillyTavern?.getContext?.() || null; }
+    catch { return null; }
+  }
+  function readPreset() {
+    return selectedLabel(['#settings_preset_openai', '#settings_preset_textgenerationwebui', '#settings_preset', '[data-preset-name]'])
+      || '未读取';
+  }
+  function readApi() {
+    const source = selectedLabel(['#chat_completion_source', '#main_api', '#api_type']);
+    const profile = selectedLabel(['#connection_profiles', '#connection_profile_select']);
+    const model = selectedLabel([
+      '#openai_model', '#model', '#textgenerationwebui_model', '#claude_model',
+      '#google_model', '#mistral_model', '#custom_model',
+    ]);
+    return [profile, source, model].filter(Boolean).join(' · ') || '未读取';
+  }
+  function readReasoning() {
+    return selectedLabel([
+      '#reasoning_format_select', '#reasoning_format', '#reasoning_select',
+      '#reasoning_effort', '#reasoning_format_dropdown',
+    ]) || '未读取';
+  }
+  function readWorldInfo() {
+    return selectedLabel(['#world_info_select', '#world_editor_select', '#WorldInfo #world_info']) || '未选择';
+  }
+  function readTheme() {
+    const context = getTavernContext();
+    return selectedLabel(['#themes']) || String(
+      context?.powerUserSettings?.theme || host.hostWindow.power_user?.theme || '',
+    ).trim() || '未读取';
+  }
+  function readCharacter() {
+    const context = getTavernContext();
+    if (!context) return '未读取';
+    if (context.groupId != null) {
+      const group = context.groups?.find(item => String(item.id) === String(context.groupId));
+      return group?.name ? '群组：' + group.name : '当前群聊';
+    }
+    const character = context.characters?.[Number(context.characterId)];
+    return String(character?.name || '未选择角色');
+  }
+  function readCharacterWorldBook() {
+    const context = getTavernContext();
+    if (!context) return '未读取';
+    if (context.groupId != null) return '群聊不适用';
+    const character = context.characters?.[Number(context.characterId)];
+    const world = String(character?.data?.extensions?.world || '').trim();
+    return world || '未绑定';
+  }
+  function readPersona() {
+    const context = getTavernContext();
+    return String(context?.name1 || doc.querySelector('#your_name')?.value || doc.querySelector('#your_name')?.textContent || 'User').trim();
+  }
+  function registerProvider(id, label, order, panelId, read) {
+    const routeId = 'information.' + id;
+    const unregisterRoute = uiRouter.register(routeId, () => {
+      if (panelId === 'characterWorldBook') return nativeNavigation.openCharacterWorldBook();
+      return nativeNavigation.openPanel(panelId);
+    });
+    try {
+      const unregisterInfo = uiInfo.register({ id, label, order, routeId, read });
+      unregisterProviders.push(() => { unregisterInfo(); unregisterRoute(); });
+    } catch (error) {
+      unregisterRoute();
+      throw error;
+    }
+  }
+  registerProvider('preset', '当前预设', 10, 'preset', readPreset);
+  registerProvider('api', 'API 连接与模型', 20, 'api', readApi);
+  registerProvider('reasoning', '当前推理格式', 30, 'reasoning', readReasoning);
+  registerProvider('worldInfo', '全局世界书', 40, 'worldInfo', readWorldInfo);
+  registerProvider('theme', '当前 UI 主题', 50, 'theme', readTheme);
+  registerProvider('character', '当前角色', 60, 'character', readCharacter);
+  registerProvider('characterWorldBook', '当前角色世界书', 70, 'characterWorldBook', readCharacterWorldBook);
+  registerProvider('persona', '当前 User 身份', 80, 'persona', readPersona);
+
+  function activateInfo(id) {
+    try { uiInfo.activate(id, { source: 'information-station' }); }
+    catch (error) { context.reportError(error, { action: 'information.activate', item: id }); }
+  }
+
   function render() {
     const visible = uiNavigation.getMode() === 'info';
     const snapshot = uiInfo.snapshot();
@@ -118,8 +217,10 @@ export function createInformationStationModule(context) {
         row = doc.createElement('div');
         row.className = 'tle-v3-info-row';
         row.dataset.infoId = item.id;
-        const copy = doc.createElement('div');
+        const copy = doc.createElement('button');
+        copy.type = 'button';
         copy.className = 'tle-v3-info-copy';
+        copy.addEventListener('click', () => activateInfo(item.id));
         const title = doc.createElement('span');
         title.className = 'tle-v3-info-title';
         const value = doc.createElement('span');
@@ -131,10 +232,7 @@ export function createInformationStationModule(context) {
           jump.type = 'button';
           jump.className = 'tle-v3-info-jump fa-solid fa-chevron-right';
           jump.setAttribute('aria-label', '打开' + item.label);
-          jump.addEventListener('click', () => {
-            try { uiInfo.activate(item.id, { source: 'information-station' }); }
-            catch (error) { context.reportError(error, { action: 'information.activate', item: item.id }); }
-          });
+          jump.addEventListener('click', () => activateInfo(item.id));
           row.appendChild(jump);
         }
         rows.appendChild(row);
@@ -148,9 +246,39 @@ export function createInformationStationModule(context) {
 
   const unsubscribeInfo = uiInfo.subscribe(render);
   const unsubscribeNavigation = uiNavigation.subscribe(render);
+  const onChange = () => render();
+  doc.addEventListener('change', onChange, { signal: context.signal });
+  const hostContext = getTavernContext();
+  const eventSource = hostContext?.eventSource;
+  const eventTypes = hostContext?.eventTypes || hostContext?.event_types || {};
+  const subscribedEvents = [];
+  const removeListener = eventSource?.removeListener || eventSource?.off;
+  if (eventSource && typeof eventSource.on === 'function' && typeof removeListener === 'function') {
+    for (const key of ['CHAT_CHANGED', 'CHAT_LOADED', 'CHARACTER_MESSAGE_RENDERED', 'GROUP_CHAT_CHANGED']) {
+      const type = eventTypes[key];
+      if (typeof type !== 'string' || !type) continue;
+      eventSource.on(type, onChange);
+      subscribedEvents.push(type);
+    }
+  }
+  const observer = host.hostWindow.MutationObserver ? new host.hostWindow.MutationObserver(records => {
+    if (records.some(record => {
+      const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+      return target && !station.contains(target) && !target.closest?.('.tle-v3-sidebar-info');
+    })) render();
+  }) : null;
+  observer?.observe(doc.body || doc.documentElement, { childList: true, subtree: true });
   render();
 
   return () => {
+    observer?.disconnect();
+    doc.removeEventListener('change', onChange);
+    for (const type of subscribedEvents) {
+      try { removeListener.call(eventSource, type, onChange); } catch {}
+    }
+    for (const unregister of unregisterProviders.reverse()) {
+      try { unregister(); } catch {}
+    }
     unsubscribeNavigation();
     unsubscribeInfo();
     unregisterSurface();
