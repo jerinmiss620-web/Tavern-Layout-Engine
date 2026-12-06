@@ -75,6 +75,16 @@ const STYLE = `
   opacity: 1;
   outline: none;
 }
+.tle-v3-info-quick-search { width: 100%; min-width: 0; box-sizing: border-box; }
+.tle-v3-info-quick-list { display: flex; flex-direction: column; gap: 5px; min-height: 0; max-height: min(56dvh, 520px); overflow: auto; }
+.tle-v3-info-quick-section { margin: 8px 0 2px; font-size: .76em; opacity: .65; }
+.tle-v3-info-quick-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-width: 0; padding: 8px 10px; text-align: start; }
+.tle-v3-info-quick-option[aria-pressed="true"] { border-color: var(--SmartThemeQuoteColor, currentColor); }
+.tle-v3-info-quick-option-copy { display: grid; gap: 2px; min-width: 0; }
+.tle-v3-info-quick-option-copy span { overflow-wrap: anywhere; }
+.tle-v3-info-quick-option-copy small { opacity: .65; overflow-wrap: anywhere; }
+.tle-v3-info-quick-option:disabled { opacity: .48; }
+.tle-v3-info-quick-footer { display: flex; flex-wrap: wrap; gap: 7px; }
 `;
 
 export function createInformationStationModule(context) {
@@ -84,6 +94,10 @@ export function createInformationStationModule(context) {
   const uiRouter = context.services.get('ui-router');
   const nativeNavigation = context.services.get('native-navigation');
   const surfaces = context.services.get('ui-surface');
+  const resourceCatalog = context.services.get('resource-catalog')
+    .createModuleView({ id: 'information-station', signal: context.signal });
+  const quickUI = context.services.get('quick-ui')
+    .createModuleView({ id: 'information-station', signal: context.signal });
   const doc = host.hostDocument;
   const holder = doc?.getElementById('top-settings-holder');
   if (!holder) throw new Error('信息站初始化失败：未找到原生 #top-settings-holder。');
@@ -108,6 +122,67 @@ export function createInformationStationModule(context) {
 
   const unregisterSurface = surfaces.register('information-station', station);
   const unregisterProviders = [];
+  const PROVIDERS = Object.freeze([
+    { id: 'preset', key: 'preset', label: '当前预设', order: 10, panelId: 'preset', catalogId: 'preset', quick: true, jump: true },
+    { id: 'api', key: 'api', label: 'API 连接与模型', order: 20, panelId: 'api', catalogId: 'api', quick: true, jump: true },
+    { id: 'reasoning', key: 'reasoning', label: '当前推理格式', order: 30, panelId: 'reasoning', catalogId: 'reasoning', quick: true, jump: true },
+    { id: 'world-info', key: 'worldInfo', label: '全局世界书', order: 40, panelId: 'worldInfo', catalogId: 'worldInfo', quick: true, jump: true },
+    { id: 'theme', key: 'theme', label: '当前 UI 主题', order: 50, panelId: 'theme', catalogId: 'theme', quick: true, jump: true },
+    { id: 'character', key: 'character', label: '当前角色', order: 60, panelId: 'character', catalogId: 'character', quick: true, jump: true },
+    { id: 'character-world-book', key: 'characterWorldBook', label: '当前角色世界书', order: 70, panelId: 'characterWorldBook', catalogId: null, quick: false, jump: true },
+  ]);
+  const providerById = new Map(PROVIDERS.map(item => [item.id, item]));
+  function normalizeSettings(raw) {
+    const result = Object.create(null);
+    for (const provider of PROVIDERS) {
+      const saved = raw && typeof raw === 'object' ? raw[provider.key] : null;
+      result[provider.key] = saved && typeof saved === 'object'
+        ? {
+          visible: saved.visible !== false,
+          jump: provider.jump && saved.jump !== false,
+          quick: provider.quick && saved.quick === true,
+        }
+        : { visible: true, jump: provider.jump, quick: provider.quick };
+    }
+    return result;
+  }
+  function readLegacySettings() {
+    try {
+      const raw = host.getLegacyStorageItem('tle.sidebarInfo.v1');
+      return raw ? JSON.parse(raw) : null;
+    } catch (error) {
+      context.reportError(error, { action: 'information.settings.legacy-read' });
+      return null;
+    }
+  }
+  const migratedSettings = context.settings.get('config', null);
+  const providerSettings = normalizeSettings(
+    migratedSettings && typeof migratedSettings === 'object' ? migratedSettings : readLegacySettings(),
+  );
+  function getSettings() {
+    return Object.freeze(Object.fromEntries(PROVIDERS.map(provider => [
+      provider.id, Object.freeze({ ...providerSettings[provider.key] }),
+    ])));
+  }
+  function persistSettings() {
+    context.settings.set('config', providerSettings);
+  }
+  function setProviderSetting(id, key, value) {
+    const provider = providerById.get(String(id || ''));
+    if (!provider || !['visible', 'quick', 'jump'].includes(String(key || ''))
+      || typeof value !== 'boolean') return false;
+    if (key === 'quick' && !provider.quick) return false;
+    if (key === 'jump' && !provider.jump) return false;
+    providerSettings[provider.key][key] = value;
+    try {
+      persistSettings();
+      render();
+      return true;
+    } catch (error) {
+      context.reportError(error, { action: 'information.settings.write', item: provider.id, setting: key });
+      return false;
+    }
+  }
   function selectedLabel(selectorList) {
     for (const selector of selectorList) {
       const nodes = [...doc.querySelectorAll(selector)];
@@ -234,7 +309,6 @@ export function createInformationStationModule(context) {
   registerProvider('theme', '当前 UI 主题', 50, 'theme', readTheme);
   registerProvider('character', '当前角色', 60, 'character', readCharacter);
   registerProvider('character-world-book', '当前角色世界书', 70, 'characterWorldBook', readCharacterWorldBook);
-  registerProvider('persona', '当前 User 身份', 80, 'persona', readPersona);
 
   function activateInfo(id) {
     const state = surfaces.getState();
@@ -247,6 +321,159 @@ export function createInformationStationModule(context) {
     }
   }
 
+  let activeQuickPanel = null;
+  function closeQuickPicker(restoreFocus = false) {
+    activeQuickPanel = null;
+    return quickUI.closePanel(restoreFocus);
+  }
+  function openQuickPicker(id, trigger) {
+    const provider = providerById.get(String(id || ''));
+    if (!provider?.quick || !provider.catalogId || !providerSettings[provider.key].quick) return false;
+    const moduleName = 'information.quick.' + provider.id;
+    if (quickUI.getCurrentPanelModule() === moduleName) {
+      closeQuickPicker();
+      return true;
+    }
+    closeQuickPicker(false);
+    const current = quickUI.makePanel(provider.label + ' · 快速切换', trigger, moduleName);
+    activeQuickPanel = current;
+    current.abort.signal.addEventListener('abort', () => {
+      if (activeQuickPanel === current) activeQuickPanel = null;
+    }, { once: true });
+
+    const search = doc.createElement('input');
+    search.type = 'search';
+    search.className = 'text_pole tle-v3-info-quick-search';
+    search.placeholder = provider.id === 'character' ? '搜索角色…' : '搜索选项…';
+    search.setAttribute('aria-label', search.placeholder);
+    search.autocomplete = 'off';
+    const list = doc.createElement('div');
+    list.className = 'tle-v3-info-quick-list';
+    list.setAttribute('role', 'list');
+    const status = doc.createElement('small');
+    status.setAttribute('role', 'status');
+    status.textContent = '正在读取…';
+    const footer = doc.createElement('div');
+    footer.className = 'tle-v3-info-quick-footer';
+    let entries = [];
+    let busy = false;
+    let request = 0;
+    let load = async () => false;
+    const refreshButton = quickUI.button('刷新', () => { void load(); });
+    footer.appendChild(refreshButton);
+    if (providerSettings[provider.key].jump) {
+      const jumpButton = quickUI.button('跳转原面板', () => {
+        closeQuickPicker(false);
+        activateInfo(provider.id);
+      });
+      footer.appendChild(jumpButton);
+    }
+    current.body.append(search, list, status, footer);
+
+    function renderChoices() {
+      if (!quickUI.isCurrentPanel(current)) return;
+      const query = search.value.trim().toLocaleLowerCase();
+      const matches = entries.filter(item => !query
+        || [item.label, item.detail, item.section, item.search].filter(Boolean)
+          .join(' ').toLocaleLowerCase().includes(query));
+      list.replaceChildren();
+      let previousSection = null;
+      for (const item of matches) {
+        const section = String(item.section || '');
+        if (section && section !== previousSection) {
+          const heading = doc.createElement('small');
+          heading.className = 'tle-v3-info-quick-section';
+          heading.textContent = section;
+          list.appendChild(heading);
+        }
+        previousSection = section;
+        const button = doc.createElement('button');
+        button.type = 'button';
+        button.className = 'menu_button tle-v3-info-quick-option';
+        button.dataset.quickKey = String(item.key || '');
+        button.disabled = busy || item.disabled === true;
+        button.setAttribute('aria-pressed', String(item.selected === true));
+        const copy = doc.createElement('span');
+        copy.className = 'tle-v3-info-quick-option-copy';
+        const label = doc.createElement('span');
+        label.textContent = (item.selected ? '✓ ' : '') + String(item.label || item.value || '未命名选项');
+        copy.appendChild(label);
+        if (item.detail) {
+          const detail = doc.createElement('small');
+          detail.textContent = String(item.detail);
+          copy.appendChild(detail);
+        }
+        const marker = doc.createElement('span');
+        marker.setAttribute('aria-hidden', 'true');
+        marker.textContent = item.selected ? '✓' : '›';
+        button.append(copy, marker);
+        button.addEventListener('click', () => { void choose(item); }, { signal: current.abort.signal });
+        list.appendChild(button);
+      }
+      if (!matches.length) {
+        const empty = doc.createElement('p');
+        empty.textContent = entries.length ? '没有匹配的选项。' : '没有可用选项。';
+        list.appendChild(empty);
+      }
+      status.textContent = busy ? '正在处理…'
+        : entries.length ? String(matches.length) + ' / ' + String(entries.length) + ' 项'
+        : '未读取到可用选项，可刷新或跳转原面板。';
+    }
+
+    async function choose(item) {
+      if (busy || item.disabled || !quickUI.isCurrentPanel(current)) return;
+      busy = true;
+      renderChoices();
+      try {
+        const fresh = await resourceCatalog.list(provider.catalogId, { mount: false });
+        if (!quickUI.isCurrentPanel(current)) return;
+        const choice = fresh.find(candidate => candidate.key === item.key
+          && candidate.value === item.value && candidate.disabled !== true);
+        if (!choice) throw new Error('选项已变化或不可用，请刷新列表。');
+        await resourceCatalog.apply(provider.catalogId, choice);
+        if (!quickUI.isCurrentPanel(current)) return;
+        if (choice.multiple === true || provider.catalogId === 'api') {
+          busy = false;
+          await load();
+        } else {
+          closeQuickPicker(false);
+        }
+      } catch (error) {
+        busy = false;
+        context.reportError(error, { action: 'information.quick.apply', item: provider.id });
+        renderChoices();
+        if (quickUI.isCurrentPanel(current)) status.textContent = '切换失败：' + (error?.message || error);
+      }
+    }
+
+    load = async () => {
+      if (!quickUI.isCurrentPanel(current)) return false;
+      const token = ++request;
+      busy = true;
+      status.textContent = '正在读取…';
+      try {
+        const result = await resourceCatalog.list(provider.catalogId, { mount: true });
+        if (!quickUI.isCurrentPanel(current) || token !== request) return false;
+        entries = Array.isArray(result) ? result : [];
+        busy = false;
+        renderChoices();
+        return true;
+      } catch (error) {
+        if (!quickUI.isCurrentPanel(current) || token !== request) return false;
+        busy = false;
+        entries = [];
+        status.textContent = '读取失败：' + (error?.message || error);
+        return false;
+      }
+    };
+    search.addEventListener('input', event => {
+      if (!event.isComposing) renderChoices();
+    }, { signal: current.abort.signal });
+    search.addEventListener('compositionend', renderChoices, { signal: current.abort.signal });
+    void load();
+    return true;
+  }
+
   function render() {
     tavernContextSnapshot = null;
     tavernContextRead = false;
@@ -257,7 +484,10 @@ export function createInformationStationModule(context) {
       station.hidden = true;
       return;
     }
-    const snapshot = uiInfo.snapshot();
+    const snapshot = uiInfo.snapshot().filter(item => {
+      const provider = providerById.get(item.id);
+      return provider && providerSettings[provider.key].visible;
+    });
     station.hidden = snapshot.length === 0;
     if (station.hidden) return;
 
@@ -271,7 +501,13 @@ export function createInformationStationModule(context) {
         const copy = doc.createElement('button');
         copy.type = 'button';
         copy.className = 'tle-v3-info-copy';
-        copy.addEventListener('click', () => activateInfo(item.id));
+        copy.addEventListener('click', () => {
+          const provider = providerById.get(item.id);
+          if (!provider) return;
+          const setting = providerSettings[provider.key];
+          if (setting.quick) openQuickPicker(item.id, copy);
+          else if (setting.jump) activateInfo(item.id);
+        });
         const title = doc.createElement('span');
         title.className = 'tle-v3-info-title';
         const value = doc.createElement('span');
@@ -282,12 +518,28 @@ export function createInformationStationModule(context) {
           const jump = doc.createElement('button');
           jump.type = 'button';
           jump.className = 'tle-v3-info-jump fa-solid fa-chevron-right';
-          jump.setAttribute('aria-label', '打开' + item.label);
-          jump.addEventListener('click', () => activateInfo(item.id));
+          jump.setAttribute('aria-label', '跳转到' + item.label);
+          jump.addEventListener('click', () => {
+            const provider = providerById.get(item.id);
+            if (provider && providerSettings[provider.key].jump) {
+              closeQuickPicker(false);
+              activateInfo(item.id);
+            }
+          });
           row.appendChild(jump);
         }
         rows.appendChild(row);
       }
+      const provider = providerById.get(item.id);
+      const setting = providerSettings[provider.key];
+      const main = row.querySelector('.tle-v3-info-copy');
+      const jump = row.querySelector('.tle-v3-info-jump');
+      main.disabled = !setting.quick && !setting.jump;
+      main.setAttribute('aria-haspopup', setting.quick ? 'dialog' : 'false');
+      main.setAttribute('aria-expanded', String(quickUI.getCurrentPanelModule() === 'information.quick.' + item.id));
+      if (jump) jump.hidden = !setting.jump;
+      row.dataset.quick = String(setting.quick);
+      row.dataset.jump = String(setting.jump);
       row.querySelector('.tle-v3-info-title').textContent = item.label;
       row.querySelector('.tle-v3-info-value').textContent = item.error ? '暂不可用' : (item.value || '—');
       existing.delete(item.id);
@@ -325,7 +577,11 @@ export function createInformationStationModule(context) {
   }
   render();
 
-  return () => {
+  const api = Object.freeze({ getSettings, setProviderSetting, refresh: render });
+  function dispose() {
+    closeQuickPicker(false);
+    quickUI.destroy();
+    resourceCatalog.destroy();
     observer?.disconnect();
     doc.removeEventListener('change', onChange);
     doc.removeEventListener('input', onChange);
@@ -338,7 +594,8 @@ export function createInformationStationModule(context) {
     unregisterSurface();
     station.remove();
     style.remove();
-  };
+  }
+  return Object.freeze({ api, dispose });
 }
 
 export const INFORMATION_STATION_PACKAGE = Object.freeze({
