@@ -101,6 +101,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   const greeting = header.querySelector('.tle-v3-header-greeting');
   greeting.click();
   const personaOverlay = win.document.getElementById('tle-v3-persona-picker-overlay');
+  await new Promise(resolve => win.setTimeout(resolve, 0));
   assert.equal(personaOverlay.hidden, false);
   const personaChoice = [...personaOverlay.querySelectorAll('.tle-v3-command-result')]
     .find(button => button.textContent.includes('User B'));
