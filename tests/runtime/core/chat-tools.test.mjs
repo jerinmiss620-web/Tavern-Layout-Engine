@@ -143,13 +143,13 @@ test('Core owns Session Hero button, panel, page navigation and shortcut interce
     button.click();
     assert.equal(panel.hidden, false);
     assert.equal(button.getAttribute('aria-expanded'), 'true');
-    assert.equal(panel.dataset.page, 'session.floor', 'the default page remains Session Floor when available');
-    assert.equal(harness.counts.floorActivations, 1);
+    assert.equal(panel.dataset.page, 'recent', 'Recent Chats remains the default Session page');
+    assert.equal(harness.counts.floorActivations, 0);
 
     panel.querySelector('[data-chat-tools-tab="session.companion"]').click();
     assert.equal(panel.dataset.page, 'session.companion');
-    assert.equal(harness.counts.floorDeactivations, 1);
-    assert.equal(harness.counts.companionActivations, 1, 'the recent page is the initial registry fallback; selecting Companion activates it once');
+    assert.equal(harness.counts.floorDeactivations, 0);
+    assert.equal(harness.counts.companionActivations, 1, 'selecting Companion activates it once after Recent Chats');
 
     const intercept = event => {
       event.preventDefault();
