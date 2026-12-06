@@ -126,26 +126,26 @@ body[data-tle-v3-nav][data-tle-v3-overlay="closed"] #top-bar {
 body[data-tle-v3-nav][data-tle-v3-docked="true"] #top-settings-holder { transform: none !important; }
 .tle-v3-workspace-header {
   display: flex;
-  flex: 0 0 36px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 3px;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 2px;
   width: 100%;
   min-width: 0;
-  height: 36px;
-  padding: 0 1px 2px;
+  padding: 0 1px 3px;
   box-sizing: border-box;
 }
 .tle-v3-header-greeting,
 .tle-v3-header-action {
   display: flex;
-  flex: 0 0 28px;
+  flex: 1 1 0;
   align-items: center;
   justify-content: center;
   gap: 5px;
-  width: 28px;
-  min-width: 28px;
-  height: 30px;
+  width: auto;
+  min-width: 0;
+  height: 24px;
   padding: 0;
   border: 0;
   border-radius: 8px;
@@ -153,9 +153,11 @@ body[data-tle-v3-nav][data-tle-v3-docked="true"] #top-settings-holder { transfor
   background: transparent;
   cursor: pointer;
 }
-.tle-v3-header-greeting { flex: 1 1 auto; justify-content: flex-start; min-width: 0; width: auto; padding: 0 4px; }
+.tle-v3-header-greeting { flex: 0 0 25px; justify-content: flex-start; min-width: 0; width: 100%; height: 25px; padding: 0 4px; }
 .tle-v3-header-greeting > i,
-.tle-v3-header-action > i { display: grid; flex: 0 0 20px; place-items: center; font-size: 15px; }
+.tle-v3-header-action > i { display: grid; flex: 0 0 18px; place-items: center; font-size: 14px; }
+.tle-v3-header-action[hidden],
+.tle-v3-floating-hamburger[hidden] { display: none !important; }
 .tle-v3-header-greeting-label {
   display: none;
   min-width: 0;
@@ -166,7 +168,7 @@ body[data-tle-v3-nav][data-tle-v3-docked="true"] #top-settings-holder { transfor
 }
 body[data-tle-v3-nav="labels"] .tle-v3-header-greeting-label,
 body[data-tle-v3-nav="info"] .tle-v3-header-greeting-label { display: block; }
-.tle-v3-header-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 1px; }
+.tle-v3-header-actions { display: flex; flex: 0 0 24px; align-items: center; justify-content: space-between; gap: 1px; width: 100%; }
 .tle-v3-header-greeting:hover,
 .tle-v3-header-action:hover,
 .tle-v3-header-greeting:focus-visible,
