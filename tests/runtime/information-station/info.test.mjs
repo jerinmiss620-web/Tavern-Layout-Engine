@@ -16,7 +16,7 @@ test('Information Station restores its built-in providers, visibility and native
     </div>
     <select id="settings_preset_openai"><option value="sweets" selected>Dreamy Sweets</option></select>
     <select id="themes"><option value="cloudy" selected>Cloudy Sky</option></select>
-    <select id="world_info_select"><option value="global" selected>Global Book</option></select>
+    <select id="world_info"><option value="global" selected>Global Book</option></select>
   </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
   const win = dom.window;
   const drawer = win.document.querySelector('.drawer');
@@ -41,6 +41,8 @@ test('Information Station restores its built-in providers, visibility and native
   const hostAdapter = {
     hostWindow: win,
     hostDocument: win.document,
+    getContext: () => win.SillyTavern.getContext(),
+    getRequestHeaders: () => ({}),
     subscribe() { return () => {}; },
   };
   const core = createTLECoreRuntime({
