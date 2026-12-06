@@ -41,7 +41,7 @@
     },
     {
       "id": "information-station",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "root": "runtime/features/information-station",
       "entry": "runtime/features/information-station/entry.js",
       "format": "iife",
@@ -55,6 +55,8 @@
         "service:host",
         "service:ui-info",
         "service:ui-navigation",
+        "service:ui-router",
+        "service:native-navigation",
         "service:ui-surface"
       ],
       "order": 20
