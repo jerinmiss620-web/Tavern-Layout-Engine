@@ -64,7 +64,7 @@ export async function buildCoreV3(options = {}) {
   }
   return Object.freeze({
     version, source, outputPath, requiredPackageIds: Object.freeze(ids),
-    inputFiles: Object.freeze(Object.keys(result.metafile.inputs)),
+    inputFiles: Object.freeze(Object.keys(result.metafile.inputs).filter(input => !input.startsWith('<define:'))),
     sizeBytes: Buffer.byteLength(source, 'utf8'),
   });
 }
