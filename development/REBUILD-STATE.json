@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "organizer-group-parity",
+  "phase": "test-feed-release-readiness",
   "status": "in_progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -153,17 +153,24 @@
     "Added focused World Info deletion success/rollback tests and an Organizer end-to-end test covering unknown binding state, explicit scan, filters and native deletion.",
     "Added native avatar thumbnails for character cards and User Persona. Exact Host Adapter import allowlist includes only the additional native modules required by these flows.",
     "Core API v3 candidate 0.3.383 builds to 348,298 UTF-8 bytes with ten independent packages and no legacy API v2 runtime. Permanent Bootstrap 1.0.6 byte identity and publication contract pass.",
-    "Latest affected-scope rebuild checks passed in workflow 47596798490; full release regression checks passed in workflow 47596798390. Organizer package scope passed; no Test or Stable release was published."
+    "Latest affected-scope rebuild checks passed in workflow 47596798490; full release regression checks passed in workflow 47596798390. Organizer package scope passed; no Test or Stable release was published.",
+    "Completed Organizer group workflow in Core API v3: multi-select group deletion only removes group metadata and returns assignments to ungrouped; underlying resource files remain.",
+    "Completed deterministic keyword-first and shared-prefix auto-grouping. Existing manual assignments are immutable; inferred groups require at least two eligible resources; IDs are deterministic.",
+    "Completed read-only Theme Manager Lite v2 import with explicit confirmation and replacement limited to the TLE UI theme grouping slice; source localStorage and other resource-category groups remain unchanged.",
+    "Added same-origin-only native background preview URLs from the verified Tavern background manager path. Cross-origin, javascript: and other non-http(s) paths are rejected; preview is lazy-loaded and independent of deletion/active-background protections.",
+    "Organizer group and Theme Manager behavior has end-to-end workspace tests; safe background preview URL and rendering have focused tests.",
+    "Full regression and affected-scope CI passed after background preview: rebuild workflow 47631623740.",
+    "Test Loader 0.3.9 compatibility validator now accepts the legacy 0.3.8 and readiness-aware 0.3.9 pins, requires the pinned loader version to match minimum_loader_version, and validates immutable loader URL/hash/byte metadata.",
+    "Updated Test feed fixtures to carry complete immutable Loader metadata. Release automation and compatibility arbitration tests now cover the 0.3.9 candidate pin while preserving the currently published 0.3.8 feed.",
+    "After validator/fixture fixes, full rebuild regression passed workflow 47632215131 and release regression passed workflow 47632215158."
   ],
   "pending": [
-    "Restore multi-select group deletion with safe ungrouping semantics; deleting groups must never delete underlying resources.",
-    "Implement deterministic keyword-first and shared-prefix auto-grouping; never overwrite manual assignments and require at least two resources for inferred prefixes.",
-    "Implement read-only Theme Manager Lite v2 group import with explicit confirmation; replace only TLE theme grouping data.",
-    "Add background previews from verified native background paths while preserving current global/chat active-background protections.",
-    "Run a same-candidate ST/TT adapter contract suite for every native Organizer API and close remaining host-specific differences.",
-    "Complete Test Loader 0.3.9 integration: its current MANIFEST_URL still points at the older integration branch and Test manifest 0.3.382/API v2. Repoint the remote Test manifest and pinned Test Runtime feed only when the v3 candidate is ready; cover hash, package startup, timeout and LKG rollback.",
-    "Publish immutable Test Core 0.3.383 only after all required parity rows and update/rollback gates pass; then perform same-candidate real ST/TT acceptance.",
-    "Prove package-scoped development efficiency with one package-only change, focused tests, interface-contract checks and a durable resume checkpoint."
+    "Run the guarded Test release pipeline for Core 0.3.383 only after verifying the immutable Core artifact and all ten independently built Runtime package artifacts are staged at the candidate commit.",
+    "Publish Test Core 0.3.383 and its Runtime package manifest as separate immutable commits, then run the compatibility-branch sync workflow. Do not modify Stable Core, Stable Loader or Bootstrap 1.0.6.",
+    "Verify the Test Loader 0.3.9 manifest pin and installer JSON are pinned to the exact source commit and match the source bytes; the Loader's compatibility-branch MANIFEST_URL is intentional and should remain because that branch arbitrates the newest Test Core and Runtime manifests against main.",
+    "Verify remote compatibility Test Core manifest and Runtime package feed both resolve to 0.3.383, all source URLs use immutable commits, and SHA-256/UTF-8 byte counts match.",
+    "Run ST and TT on the same Test Core 0.3.383 and package feed; verify ready barrier, UI root activation, package startup, failure timeout and LKG rollback on both hosts.",
+    "Demonstrate one package-only code change using affected-package tests plus interface-contract checks, without rebuilding unrelated feature packages; record measured scope and time in the checkpoint."
   ],
   "guardrails": [
     "Never edit, regenerate, rename, replace or require re-import of Permanent Bootstrap 1.0.6 JS/JSON.",
@@ -177,8 +184,8 @@
     "Do not state that Core API v3 packages are active until the actual TLE Core source instantiates the v3 Core runtime and package updater and demonstrably consumes channels/test-runtime-packages.json.",
     "Do not call the ST UI theme deletion path fixed until the actual Test Core candidate is updated and the ST host acceptance confirms no Tavern page reload."
   ],
-  "next_step": "Implement Organizer group parity as a bounded slice: multi-select group deletion (ungroup only), deterministic keyword-first/shared-prefix auto-grouping that never overwrites manual assignments, and read-only Theme Manager Lite v2 import that replaces only the TLE theme grouping slice. Add focused tests before touching Test Loader publication.",
-  "latest_verified_commit": "d95bbdd41ca894e8779438d1a0ea9ba668c82ff4",
+  "next_step": "Run the guarded Test release pipeline for Core 0.3.383. First verify the candidate's built Core and ten pinned Runtime package artifacts; then stage immutable artifact and manifest commits, sync the compatibility branch, and verify remote Test Core/Runtime feeds. Do not publish Stable or change Bootstrap 1.0.6.",
+  "latest_verified_commit": "cd2797e29aa60e463a01f7a24b112c6f778adcbf",
   "current_rebuild_candidates": {
     "test_core": "0.3.382",
     "test_core_active_api": 2,
@@ -193,10 +200,10 @@
     "development_core_candidate": "0.3.383",
     "development_core_api": 3,
     "development_core_artifact_bytes": 348298,
-    "development_core_artifact_status": "build-and-Bootstrap-1.0.6-integration-CI-passed; not published",
+    "development_core_artifact_status": "build-and-immutable-Bootstrap-1.0.6-integration-CI-passed; not published",
     "test_loader_candidate": "0.3.9",
-    "test_loader_candidate_status": "source-readiness-gate-passed; MANIFEST_URL still points to old integration branch; not published",
-    "test_loader_manifest_pointer_status": "old-integration-branch-manifest-v0.3.382-api-v2",
+    "test_loader_candidate_status": "source-and-feed-validator-CI-passed; not published",
+    "test_loader_manifest_pointer_status": "intentional fixed compatibility branch integration/phase-3.6.3-scroll-bottom-20261130; automation arbitrates newest manifest against main",
     "bootstrap_immutable": true
   },
   "verified_runs": {
@@ -650,11 +657,10 @@
     "bootstrap_blob_unchanged": true
   },
   "latest_discovered_blockers": [
-    "Published Test Core 0.3.382 remains the legacy API v2 artifact; development Core 0.3.383/API v3 is not a user-installable release.",
-    "Organizer group multi-delete, auto-grouping, Theme Manager Lite import and background previews remain incomplete.",
-    "Test Loader 0.3.9 still points to the old integration branch and Test manifest 0.3.382/API v2; candidate feed integration and LKG rollback tests remain pending.",
-    "Real same-candidate ST/TT acceptance and package-only efficiency proof remain pending.",
-    "Stable Core/Loader/manifests and Permanent Bootstrap 1.0.6 remain unchanged; Stable promotion is blocked."
+    "Test Core 0.3.383/API v3 and ten Runtime package artifacts have passed local/CI build and regression but have not been published to the Test channel.",
+    "ST and TT real-host acceptance of the same v3 candidate remains outstanding.",
+    "Package-only efficiency proof remains outstanding; CI scope tests are not a substitute for a measured end-to-end small-change cycle.",
+    "Stable Core/Loader/manifests and Permanent Bootstrap 1.0.6 must remain unchanged."
   ],
   "theme_delete_fix": {
     "branch": "rebuild/tle-runtime-20261206",
@@ -690,21 +696,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-06T10:14:00+08:00",
+  "updated_at": "2026-12-06T17:20:00+08:00",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-06T10:14:00+08:00",
+    "updated_at": "2026-12-06T17:20:00+08:00",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "organizer-group-parity-20261206",
-    "task": "Close remaining Organizer group behavior and background preview parity after completing all seven category tabs and World Info binding/delete flow.",
+    "task_id": "test-feed-release-readiness-20261206",
+    "task": "Prepare guarded Test Core 0.3.383 API v3 release with ten independent Runtime packages; verify remote Test feeds and same-candidate ST/TT acceptance. Permanent Bootstrap 1.0.6 and Stable remain immutable.",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "d95bbdd41ca894e8779438d1a0ea9ba668c82ff4",
-    "phase": "organizer-group-parity",
+    "recorded_at_commit": "cd2797e29aa60e463a01f7a24b112c6f778adcbf",
+    "phase": "test-feed-release-readiness",
     "status": "in_progress",
     "pr": null,
-    "ci": "PASS · Core API v3 0.3.383 artifact 348,298 bytes / 10 independent packages; affected Organizer scope workflow 47596798490 and full release regression workflow 47596798390 passed. Permanent Bootstrap 1.0.6 byte identity passed. Test Core 0.3.382 remains API v2; no Test/Stable release.",
+    "ci": "PASS · affected-scope rebuild workflow 47631623740; latest full rebuild regression 47632215131; latest full release regression 47632215158. Organizer groups, Theme Manager Lite import and same-origin background previews covered. Test release not published.",
     "completed": [
       "Verified Test Core 0.3.382 still starts the legacy API v2 Module Kernel/Module Loader.",
       "Verified ten Core API v3 package artifacts and isolated tests exist but are not consumed by Test Core 0.3.382.",
@@ -736,19 +742,26 @@
       "Added focused World Info deletion success/rollback tests and an Organizer end-to-end test covering unknown binding state, explicit scan, filters and native deletion.",
       "Added native avatar thumbnails for character cards and User Persona. Exact Host Adapter import allowlist includes only the additional native modules required by these flows.",
       "Core API v3 candidate 0.3.383 builds to 348,298 UTF-8 bytes with ten independent packages and no legacy API v2 runtime. Permanent Bootstrap 1.0.6 byte identity and publication contract pass.",
-      "Latest affected-scope rebuild checks passed in workflow 47596798490; full release regression checks passed in workflow 47596798390. Organizer package scope passed; no Test or Stable release was published."
+      "Latest affected-scope rebuild checks passed in workflow 47596798490; full release regression checks passed in workflow 47596798390. Organizer package scope passed; no Test or Stable release was published.",
+      "Completed Organizer group workflow in Core API v3: multi-select group deletion only removes group metadata and returns assignments to ungrouped; underlying resource files remain.",
+      "Completed deterministic keyword-first and shared-prefix auto-grouping. Existing manual assignments are immutable; inferred groups require at least two eligible resources; IDs are deterministic.",
+      "Completed read-only Theme Manager Lite v2 import with explicit confirmation and replacement limited to the TLE UI theme grouping slice; source localStorage and other resource-category groups remain unchanged.",
+      "Added same-origin-only native background preview URLs from the verified Tavern background manager path. Cross-origin, javascript: and other non-http(s) paths are rejected; preview is lazy-loaded and independent of deletion/active-background protections.",
+      "Organizer group and Theme Manager behavior has end-to-end workspace tests; safe background preview URL and rendering have focused tests.",
+      "Full regression and affected-scope CI passed after background preview: rebuild workflow 47631623740.",
+      "Test Loader 0.3.9 compatibility validator now accepts the legacy 0.3.8 and readiness-aware 0.3.9 pins, requires the pinned loader version to match minimum_loader_version, and validates immutable loader URL/hash/byte metadata.",
+      "Updated Test feed fixtures to carry complete immutable Loader metadata. Release automation and compatibility arbitration tests now cover the 0.3.9 candidate pin while preserving the currently published 0.3.8 feed.",
+      "After validator/fixture fixes, full rebuild regression passed workflow 47632215131 and release regression passed workflow 47632215158."
     ],
     "pending": [
-      "Restore multi-select group deletion with safe ungrouping semantics; deleting groups must never delete underlying resources.",
-      "Implement deterministic keyword-first and shared-prefix auto-grouping; never overwrite manual assignments and require at least two resources for inferred prefixes.",
-      "Implement read-only Theme Manager Lite v2 group import with explicit confirmation; replace only TLE theme grouping data.",
-      "Add background previews from verified native background paths while preserving current global/chat active-background protections.",
-      "Run a same-candidate ST/TT adapter contract suite for every native Organizer API and close remaining host-specific differences.",
-      "Complete Test Loader 0.3.9 integration: its current MANIFEST_URL still points at the older integration branch and Test manifest 0.3.382/API v2. Repoint the remote Test manifest and pinned Test Runtime feed only when the v3 candidate is ready; cover hash, package startup, timeout and LKG rollback.",
-      "Publish immutable Test Core 0.3.383 only after all required parity rows and update/rollback gates pass; then perform same-candidate real ST/TT acceptance.",
-      "Prove package-scoped development efficiency with one package-only change, focused tests, interface-contract checks and a durable resume checkpoint."
+      "Run the guarded Test release pipeline for Core 0.3.383 only after verifying the immutable Core artifact and all ten independently built Runtime package artifacts are staged at the candidate commit.",
+      "Publish Test Core 0.3.383 and its Runtime package manifest as separate immutable commits, then run the compatibility-branch sync workflow. Do not modify Stable Core, Stable Loader or Bootstrap 1.0.6.",
+      "Verify the Test Loader 0.3.9 manifest pin and installer JSON are pinned to the exact source commit and match the source bytes; the Loader's compatibility-branch MANIFEST_URL is intentional and should remain because that branch arbitrates the newest Test Core and Runtime manifests against main.",
+      "Verify remote compatibility Test Core manifest and Runtime package feed both resolve to 0.3.383, all source URLs use immutable commits, and SHA-256/UTF-8 byte counts match.",
+      "Run ST and TT on the same Test Core 0.3.383 and package feed; verify ready barrier, UI root activation, package startup, failure timeout and LKG rollback on both hosts.",
+      "Demonstrate one package-only code change using affected-package tests plus interface-contract checks, without rebuilding unrelated feature packages; record measured scope and time in the checkpoint."
     ],
-    "next_step": "Implement Organizer group parity as a bounded slice: multi-select group deletion (ungroup only), deterministic keyword-first/shared-prefix auto-grouping that never overwrites manual assignments, and read-only Theme Manager Lite v2 import that replaces only the TLE theme grouping slice. Add focused tests before touching Test Loader publication.",
+    "next_step": "Run the guarded Test release pipeline for Core 0.3.383. First verify the candidate's built Core and ten pinned Runtime package artifacts; then stage immutable artifact and manifest commits, sync the compatibility branch, and verify remote Test Core/Runtime feeds. Do not publish Stable or change Bootstrap 1.0.6.",
     "guardrails": [
       "Permanent Bootstrap 1.0.6 JavaScript, installer and public install entry are immutable.",
       "Do not modify Stable Core 0.3.369 or Stable Loader 0.3.9 during the rebuild.",
@@ -761,18 +774,18 @@
     ]
   },
   "self_audit": {
-    "audited_at": "2026-12-06T10:14:00+08:00",
+    "audited_at": "2026-12-06T17:20:00+08:00",
     "overall": "NOT_RELEASE_READY",
     "results": {
       "bootstrap_1_0_6": "PASS_BYTE_IDENTICAL_TO_MAIN_AND_UNMODIFIED",
       "stable_core_and_loader_pointers": "PASS_UNCHANGED",
       "source_feature_packages": "PASS_ISOLATED_CI",
       "actual_core_v3_bootstrap": "PASS_BUILD_AND_IMMUTABLE_BOOTSTRAP_HARNESS",
-      "runtime_package_feed_consumption": "AUTOMATED_BOOTSTRAP_HARNESS_PASS; TEST_CHANNEL_INTEGRATION_PENDING",
+      "runtime_package_feed_consumption": "AUTOMATED_BOOTSTRAP_HARNESS_PASS; REMOTE_TEST_RELEASE_PENDING",
       "feature_parity": "PARTIAL_NOT_HOST_ACCEPTED",
       "storage_inventory": "PASS_STATIC_ONLY_NO_PRODUCTION_MIGRATION",
       "interruption_resume": "BRANCH_ALIGNMENT_AND_ATOMIC_MIRROR_CI_PASS; REAL_LOCAL_CLONE_RESUME_PENDING",
-      "test_update_chain": "TEST_LOADER_0_3_9_SOURCE_READY; MANIFEST_AND_RUNTIME_FEED_STILL_OLD",
+      "test_update_chain": "TEST_LOADER_0_3_9_SOURCE_AND_VALIDATOR_PASS; RELEASE_AND_REMOTE_FEED_VERIFICATION_PENDING",
       "theme_delete": "TEST_CORE_0_3_382_REMOTE_VERIFIED; REAL_HOST_ACCEPTANCE_PENDING",
       "loader_status_ui": "TEST_CORE_0_3_382_REMOTE_VERIFIED; REAL_HOST_ACCEPTANCE_PENDING",
       "real_st_tt_acceptance": "NOT_DONE",
@@ -781,11 +794,13 @@
       "organizer_categories": "PASS_AUTOMATED_WORKSPACE",
       "character_preset_reasoning_persona_delete": "PASS_FOCUSED_SERVICE_AND_WORKSPACE_TESTS",
       "world_info_filters_scan_delete": "PASS_FOCUSED_SERVICE_AND_WORKSPACE_TESTS",
-      "background_previews": "PENDING",
-      "group_multi_delete_auto_group_theme_manager_import": "PENDING"
+      "background_previews": "PASS_SAME_ORIGIN_URL_VALIDATION_AND_WORKSPACE_RENDER_TEST",
+      "group_multi_delete_auto_group_theme_manager_import": "PENDING",
+      "organizer_group_delete_auto_group": "PASS_FOCUSED_AND_WORKSPACE_TESTS",
+      "theme_manager_lite_v2_import": "PASS_READ_ONLY_SLICE_REPLACEMENT_WORKSPACE_TEST"
     },
-    "latest_full_regression_run": 47596798390,
-    "latest_incremental_rebuild_run": 47596798490,
+    "latest_full_regression_run": 47632215158,
+    "latest_incremental_rebuild_run": 47632215131,
     "latest_theme_delete_guard_run": 47578877881,
     "latest_checkpoint_mirror_run": 47582132197,
     "test_release_run": 47583154974
@@ -801,8 +816,8 @@
     "release_resume": "npm run release:test -- resume",
     "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
   },
-  "latest_full_regression_run": 47596798390,
-  "latest_incremental_rebuild_run": 47596798490,
+  "latest_full_regression_run": 47632215158,
+  "latest_incremental_rebuild_run": 47632215131,
   "latest_checkpoint_mirror_run": 47582132197,
   "loader_status_fix": {
     "status": "published-to-Test; awaiting-real-host-acceptance",
@@ -820,7 +835,7 @@
     "remote_verified": true,
     "release_workflow_run": 47583154974
   },
-  "latest_full_regression_commit": "d95bbdd41ca894e8779438d1a0ea9ba668c82ff4",
+  "latest_full_regression_commit": "cd2797e29aa60e463a01f7a24b112c6f778adcbf",
   "latest_organizer_remediation": {
     "branch": "rebuild/tle-runtime-20261206",
     "recorded_at_commit": "f0d8391df9bb0c5134af4fe8208afdf58c7f31c1",

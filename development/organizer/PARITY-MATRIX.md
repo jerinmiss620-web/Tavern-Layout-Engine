@@ -124,3 +124,15 @@ The exact Host Adapter allowlist now includes the required \`/scripts/personas.j
 **Test channel:** Test Loader 0.3.9 currently still points to the old integration branch and Test manifest 0.3.382/API v2. Repointing this manifest and its pinned Test Runtime feed is a release task after feature parity, not a Bootstrap update.
 
 Latest CI: Core API v3 build 0.3.383, 348,298 bytes, 10 packages; affected Organizer scope workflow 47596798490 PASS; full release regression workflow 47596798390 PASS. No Test or Stable release was published.
+
+
+## 8. Organizer group and preview verification — 2026-12-06
+
+| Feature | Core API v3 implementation | Evidence |
+|---|---|---|
+| Multi-select group deletion | Removes selected group records; affected resource assignments become ungrouped. It does not call any resource deletion API. | Organizer workspace end-to-end test verifies all underlying background resources remain after deleting multiple groups. |
+| Automatic grouping | Keyword rules execute first; then shared-prefix buckets. Existing assignments are preserved; inferred new groups require at least two unassigned resources; IDs are deterministic. | \`group-tools.test.mjs\` and Organizer workspace test. |
+| Theme Manager Lite v2 import | Reads the source key without writing to it; explicit confirmation; replaces only \`groupsByModule.theme\` and \`assignments.theme\`. | Organizer workspace test verifies source key and background grouping remain unchanged. |
+| Background previews | Uses native \`getBackgroundPath(filename)\`; only same-origin HTTP(S) paths are exposed to the UI. Cross-origin and non-HTTP(S) URLs are rejected. Lazy image rendering; no change to active-background delete protection. | Resource Management URL validation test and Organizer workspace preview-render test. |
+
+Affected-scope rebuild workflow **47631623740 — PASS**. Latest full rebuild regression **47632215131 — PASS**. Latest full release regression **47632215158 — PASS**. These are automated tests; same-candidate ST/TT real-host acceptance remains pending.

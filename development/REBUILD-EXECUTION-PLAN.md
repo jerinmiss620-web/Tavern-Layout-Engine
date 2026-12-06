@@ -372,3 +372,46 @@ Latest automated evidence:
 Next implementation unit: Organizer group parity — multi-select group deletion (ungroup only), deterministic keyword-first/shared-prefix auto-grouping without overwriting manual assignments, and read-only Theme Manager Lite v2 import that only replaces the TLE theme grouping slice. Background previews follow as a separate bounded UI/service slice.
 
 **Release readiness remains false.** Group parity, background previews, Test Loader 0.3.9 manifest/feed integration, LKG rollback integration and real same-candidate ST/TT acceptance are still required. Stable Core/Loader/manifests and Permanent Bootstrap 1.0.6 remain unchanged.
+
+
+## 13. Execution update — 2026-12-06 17:20 +08:00
+
+### Organizer parity is complete in the v3 source candidate
+
+The following were already present on the branch and have now been audited with focused and workspace tests:
+- Multi-select group deletion removes only group records and assignments; underlying resources are never deleted.
+- Keyword-first and shared-prefix automatic grouping; existing assignments are immutable; a new inferred prefix group requires at least two eligible resources; IDs are deterministic.
+- Theme Manager Lite v2 import is read-only, requires explicit confirmation, and replaces only the TLE UI-theme grouping slice.
+- World Info filters/scan/delete and the other native resource tabs are covered by the earlier Core API v3 tests.
+
+This turn added safe background previews:
+- Resource Management obtains the image path only through the native Tavern background manager's \`getBackgroundPath(filename)\`.
+- The path is resolved against the Tavern origin. Only same-origin HTTP(S) URLs become preview URLs; cross-origin, \`javascript:\`, and other protocols are rejected.
+- The workspace uses lazy-loaded preview thumbnails. Active global/chat background protection and native deletion semantics are unchanged.
+
+### Test Loader 0.3.9 feed-contract repair
+
+The release builder already generated Test manifests with minimum/recommended Loader 0.3.9, but the feed-arbitration validator still hard-coded 0.3.8. This was a real release blocker: a correctly generated 0.3.9 candidate manifest would fail compatibility validation.
+
+Fixed:
+- Validator accepts legacy 0.3.8 and candidate 0.3.9 manifests.
+- The manifest's pinned Loader version must equal its minimum Loader version.
+- Immutable Loader source path, URL, SHA-256 and UTF-8 byte-size metadata are validated.
+- Updated integration fixtures to include the complete immutable Loader metadata.
+- Existing published 0.3.8 feed remains valid and unchanged; candidate release metadata uses 0.3.9.
+
+The Test Loader's MANIFEST_URL points to the fixed compatibility branch \`integration/phase-3.6.3-scroll-bottom-20261130\`. This is intentional, not a stale abandoned pointer: the compatibility workflow merges main and arbitrates the higher Test Core and Runtime package feed versions. Current main is 0.3.372 while this compatibility branch retains 0.3.382; it is the compatibility branch's job to preserve the newer Test feed. Do not switch the Loader to main or repoint this branch during this repair.
+
+### CI evidence
+
+- Background preview + affected Organizer rebuild workflow **47631623740 — PASS**.
+- Latest full Core/rebuild regression workflow **47632215131 — PASS**.
+- Latest full release/compatibility regression workflow **47632215158 — PASS**.
+- Bootstrap 1.0.6 remains byte-identical to main and unchanged.
+- No Test or Stable release has been published in this step.
+
+### Next gate
+
+Proceed to the guarded Test release pipeline for **Core 0.3.383 / API v3**, with ten independently built Runtime packages. Stage immutable artifacts, publish the Core and package manifests, synchronize the compatibility branch, verify remote hashes/byte sizes, then perform same-candidate ST/TT acceptance.
+
+**Release readiness remains false until remote feed verification and real ST/TT acceptance pass.** Stable Core, Stable Loader, Stable manifests and Permanent Bootstrap 1.0.6 remain unchanged.
