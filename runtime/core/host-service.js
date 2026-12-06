@@ -689,8 +689,13 @@ export function createHostService(hostAdapter) {
         }
         const context = typeof hostAdapter.getContext === 'function' ? hostAdapter.getContext() : null;
         if (!context) return null;
+        const normalizeRegexRules = scripts => Array.isArray(scripts) ? Object.freeze(scripts.map(rule => Object.freeze({
+          id: String(rule?.id || rule?.scriptName || ''),
+          scriptName: String(rule?.scriptName || ''),
+        })).filter(rule => rule.scriptName)) : Object.freeze([]);
         const characters = Array.isArray(context.characters) ? context.characters.map(character => {
           const world = String(character?.data?.extensions?.world || '').trim();
+          const regexScripts = normalizeRegexRules(character?.data?.extensions?.regex_scripts);
           const tags = Array.isArray(character?.tags) ? character.tags
             : Array.isArray(character?.data?.tags) ? character.data.tags : [];
           return Object.freeze({
@@ -698,9 +703,11 @@ export function createHostService(hostAdapter) {
             name: String(character?.name || ''),
             tags: Object.freeze(tags.map(tag => typeof tag === 'string' ? tag : String(tag?.name || ''))
               .map(tag => tag.trim()).filter(Boolean)),
-            data: Object.freeze({ extensions: Object.freeze({ world }) }),
+            data: Object.freeze({ extensions: Object.freeze({ world, regex_scripts: regexScripts }) }),
           });
         }) : [];
+        const extensionSettings = context.extensionSettings || context.extension_settings || {};
+        const globalRegex = normalizeRegexRules(extensionSettings.regex);
         const groups = Array.isArray(context.groups) ? context.groups.map(group => Object.freeze({
           id: group?.id == null ? '' : String(group.id),
           name: String(group?.name || ''),
@@ -723,6 +730,7 @@ export function createHostService(hostAdapter) {
           groupId: context.groupId ?? null,
           characters: Object.freeze(characters),
           groups: Object.freeze(groups),
+          regex: Object.freeze({ global: globalRegex }),
           powerUserSettings: Object.freeze({
             theme: String(power.theme || ''),
             reasoning: Object.freeze({ name: String(power.reasoning?.name || '') }),
