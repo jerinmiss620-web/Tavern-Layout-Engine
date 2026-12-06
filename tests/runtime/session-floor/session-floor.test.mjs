@@ -253,16 +253,23 @@ test('Session Floor registers an isolated page, supports mesid 0 jump/range acti
     const keepInput = page.querySelector('[data-quick-hide-count]');
     keepInput.value = '2';
     keepInput.dispatchEvent(new harness.win.Event('input', { bubbles: true }));
-    page.querySelector('[data-quick-hide-submit]').click();
+    const quickHideButton = page.querySelector('[data-quick-hide-submit]');
+    quickHideButton.click();
     assert.equal(await waitFor(() => harness.commands.includes('/hide 0-2') &&
       harness.messages.slice(0, 3).every(item => item.is_system) &&
       page.querySelector('[data-tle-hidden-range]').textContent === '0–2'), true);
     assert.equal(harness.messages.slice(3).some(item => item.is_system), false,
       'the latest two messages must remain visible');
     assert.equal(page.querySelector('[data-tle-hidden-range]').textContent, '0–2');
-    assert.equal(await waitFor(() =>
-      page.querySelector('[data-tle-hidden-protection-status]')?.textContent.includes('当前记录 3 条')), true,
-    'quick-hide protection records must be persisted before simulating message deletion');
+    const quickHideSettled = await waitFor(() => !quickHideButton.dataset.busy);
+    assert.equal(quickHideSettled, true,
+      'quick-hide must finish its asynchronous backup before deletion; status=' +
+      (page.querySelector('[data-tle-hidden-protection-status]')?.textContent || '') +
+      '; notices=' + JSON.stringify(harness.notices.slice(-5)));
+    const protectionStatus = page.querySelector('[data-tle-hidden-protection-status]')?.textContent || '';
+    assert.ok(protectionStatus.includes('当前记录 3 条'),
+      'three protected messages must be persisted before deletion; status=' + protectionStatus +
+      '; notices=' + JSON.stringify(harness.notices.slice(-5)));
 
     harness.messages.splice(1, 1);
     harness.syncChatDOM();
