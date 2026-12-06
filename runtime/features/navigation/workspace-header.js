@@ -5,7 +5,7 @@ function makeElement(document, tag, className, text) {
   return element;
 }
 
-function createDialog({ document, body, signal, id, title, placeholder, trigger, autoFocus = true }) {
+function createDialog({ document, body, signal, id, title, placeholder, trigger, autoFocus = true, onClose }) {
   const overlay = makeElement(document, 'div', 'tle-v3-command-overlay');
   overlay.id = id + '-overlay';
   overlay.hidden = true;
@@ -33,6 +33,7 @@ function createDialog({ document, body, signal, id, title, placeholder, trigger,
 
   function hide(restoreFocus = false) {
     overlay.hidden = true;
+    try { onClose?.(); } catch {}
     if (restoreFocus && trigger?.isConnected) {
       try { trigger.focus({ preventScroll: true }); } catch { try { trigger.focus(); } catch {} }
     }
@@ -111,6 +112,7 @@ export function createWorkspaceHeader(options = {}) {
   const searchDialog = createDialog({
     document: doc, body, signal, id: 'tle-v3-global-search',
     title: '全局搜索', placeholder: '搜索功能、面板、角色、User 身份或预设…', trigger: searchButton,
+    onClose: () => searchButton.setAttribute('aria-expanded', 'false'),
   });
   const personaDialog = createDialog({
     document: doc, body, signal, id: 'tle-v3-persona-picker',
@@ -492,11 +494,6 @@ export function createWorkspaceHeader(options = {}) {
     void renderSearchResults();
     if (usesHamburger() && overlayOpen) applyOverlay(false);
   }, { signal });
-  const closeSearch = searchDialog.close;
-  searchDialog.close = restoreFocus => {
-    closeSearch(restoreFocus);
-    searchButton.setAttribute('aria-expanded', 'false');
-  };
   dockButton.addEventListener('click', () => {
     docked = !docked;
     context.settings.set('docked', docked);
