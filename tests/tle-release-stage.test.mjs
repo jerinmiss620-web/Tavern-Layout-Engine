@@ -5,6 +5,9 @@ import { buildCoreV3 } from '../scripts/build-core.mjs';
 
 const root = process.cwd();
 const read = path => readFileSync(path, 'utf8');
+const runtimeManifest = JSON.parse(read('runtime/packages.json'));
+const developmentCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
+assert.ok(developmentCoreVersion, 'Runtime catalog must declare the active Core version');
 const stableManifestBefore = read('latest.json');
 const releasePlanBefore = read('release-plan.json');
 const developmentV2ReferenceBefore = read('development/organizer/TLE.js');
@@ -15,7 +18,7 @@ const bootstrapJsonBefore = read('loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6
 let failure;
 try {
   execFileSync(process.execPath, [
-    'scripts/release.mjs', 'stage', 'core', '0.3.383', 'notes.md',
+    'scripts/release.mjs', 'stage', 'core', developmentCoreVersion, 'notes.md',
   ], { cwd: root, encoding: 'utf8', stdio: 'pipe' });
 } catch (error) {
   failure = error;
@@ -29,11 +32,11 @@ assert.equal(read('development/organizer/TLE.js'), developmentV2ReferenceBefore,
 assert.equal(read('releases/v0.3.369/TLE.js'), stableCoreBefore);
 assert.equal(read('loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js'), bootstrapJsBefore);
 assert.equal(read('loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.json'), bootstrapJsonBefore);
-assert.equal(existsSync('releases/v0.3.383'), false,
+assert.equal(existsSync('releases/v' + developmentCoreVersion), false,
   'A blocked Stable stage must not create a candidate directory.');
 
-const built = await buildCoreV3({ version: '0.3.383' });
-assert.equal(built.version, '0.3.383');
+const built = await buildCoreV3({ version: developmentCoreVersion });
+assert.equal(built.version, developmentCoreVersion);
 assert.equal(built.requiredPackageIds.length, 10);
 assert.match(built.source, /__TAVERN_LAYOUT_ENGINE_V02__/);
 assert.doesNotMatch(built.source, /TLEModuleKernelBundle|TLEModuleLoaderBundle|createModuleKernel|moduleLoader\.start\s*\(/);
