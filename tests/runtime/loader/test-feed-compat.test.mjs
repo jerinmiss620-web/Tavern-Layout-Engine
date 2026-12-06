@@ -48,7 +48,7 @@ function coreManifest(version, shaChar = 'a', commitChar = 'a') {
     project: 'Tavern Layout Engine',
     channel: 'test',
     latest_version: version,
-    minimum_loader_version: '0.3.8',
+    minimum_loader_version: '0.3.9',
     release: {
       version,
       source_path: sourcePath,
@@ -57,7 +57,8 @@ function coreManifest(version, shaChar = 'a', commitChar = 'a') {
       sha256: shaChar.repeat(64),
       size_bytes: 123,
     },
-    loader_release: { version: '0.3.8' },
+    recommended_loader_version: '0.3.9',
+    loader_release: { version: '0.3.9', source_path: 'loader/TLE-Remote-Loader-Test-0.3.9.js', source_commit: 'a'.repeat(40), source_url: RAW + 'a'.repeat(40) + '/loader/TLE-Remote-Loader-Test-0.3.9.js', sha256: 'b'.repeat(64), size_bytes: 123 },
   };
 }
 

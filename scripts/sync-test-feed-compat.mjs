@@ -43,8 +43,20 @@ export function validateTestManifest(manifest, label = 'Test manifest') {
   assert.match(release?.sha256 || '', /^[a-f0-9]{64}$/, label + ': SHA-256');
   assert.ok(Number.isInteger(release?.size_bytes) && release.size_bytes > 0, label + ': byte size');
   assert.equal(release?.source_url, REPO_RAW + release.source_commit + '/' + release.source_path, label + ': immutable URL');
-  assert.equal(manifest.minimum_loader_version, '0.3.8', label + ': minimum Test Loader');
-  assert.equal(manifest.loader_release?.version, '0.3.8', label + ': pinned Test Loader');
+  const minimumLoader = String(manifest.minimum_loader_version || '');
+  const pinnedLoader = String(manifest.loader_release?.version || '');
+  assert.ok(['0.3.8', '0.3.9'].includes(minimumLoader), label + ': supported Test Loader minimum');
+  assert.equal(pinnedLoader, minimumLoader, label + ': pinned Test Loader must match minimum_loader_version');
+  assert.equal(manifest.recommended_loader_version || minimumLoader, minimumLoader,
+    label + ': recommended Test Loader must match the pinned release');
+  assert.equal(manifest.loader_release?.source_path,
+    'loader/TLE-Remote-Loader-Test-' + pinnedLoader + '.js', label + ': Test Loader source path');
+  assert.equal(manifest.loader_release?.source_url,
+    REPO_RAW + manifest.loader_release.source_commit + '/' + manifest.loader_release.source_path,
+    label + ': immutable Test Loader URL');
+  assert.match(manifest.loader_release?.sha256 || '', /^[a-f0-9]{64}$/, label + ': Test Loader SHA-256');
+  assert.ok(Number.isInteger(manifest.loader_release?.size_bytes) && manifest.loader_release.size_bytes > 0,
+    label + ': Test Loader byte size');
   return manifest;
 }
 

@@ -13,7 +13,7 @@ const releaseScript = readFileSync(
   'utf8',
 );
 
-test('Test release metadata remains independent from Stable and pins the existing Test Loader', () => {
+test('Test release metadata remains independent from Stable and pins the readiness-aware Test Loader 0.3.9', () => {
   assertCandidateVersion('0.3.381', '0.3.372', '0.3.369', '0.3.380');
   const source = '/* Test Core artifact */';
   const commit = 'a'.repeat(40);
@@ -21,13 +21,15 @@ test('Test release metadata remains independent from Stable and pins the existin
     schema_version: 1,
     project: 'Tavern Layout Engine',
     channel: 'test',
-    minimum_loader_version: '0.3.8',
-    loader_release: { version: '0.3.8' },
+    minimum_loader_version: '0.3.9',
+    recommended_loader_version: '0.3.9',
+    loader_release: { version: '0.3.9' },
   };
   const manifest = buildTestManifest(base, '0.3.381', source, commit, 'Runtime package feed', '0.3.369');
   assert.equal(manifest.latest_version, '0.3.381');
   assert.equal(manifest.release.source_commit, commit);
-  assert.equal(manifest.minimum_loader_version, '0.3.8');
+  assert.equal(manifest.minimum_loader_version, '0.3.9');
+  assert.equal(manifest.loader_release.version, '0.3.9');
   assert.equal(createTestInstallerInfo('0.3.381', 'Runtime package feed', '0.3.369').name,
     'TLE 0.3.381 Test Core');
 });
