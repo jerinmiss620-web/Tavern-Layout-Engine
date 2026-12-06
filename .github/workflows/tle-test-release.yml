@@ -66,8 +66,9 @@ jobs:
             echo "Invalid Test Core version: $TEST_VERSION" >&2
             exit 1
           fi
-          if [[ "$GITHUB_EVENT_NAME" == "workflow_dispatch" && "$RELEASE_ACTION" == "resume" ]] ||
-             git log --format=%s | grep -Fxq "release(test): stage Core v${TEST_VERSION} artifacts"; then
+          RELEASE_MODE="$(node scripts/release-test.mjs resolve-action "$TEST_VERSION" "$RELEASE_ACTION")"
+          echo "Resolved guarded Test release action: $RELEASE_MODE"
+          if [[ "$RELEASE_MODE" == "resume" ]]; then
             npm run release:test -- resume
           else
             npm run release:test -- "$TEST_VERSION" "$NOTES_PATH"

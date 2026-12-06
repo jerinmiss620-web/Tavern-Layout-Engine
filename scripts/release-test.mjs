@@ -492,7 +492,7 @@ async function main() {
     const checkpoint = existsSync(checkpointPath)
       ? JSON.parse(readFileSync(checkpointPath, 'utf8'))
       : null;
-    const commitMessages = git('log', '--format=%s').split('\\n');
+    const commitMessages = git('log', '--format=%s').split('\n');
     const mode = shouldResumeTestRelease({
       action: requestedAction,
       version: second,

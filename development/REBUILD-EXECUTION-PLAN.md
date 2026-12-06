@@ -500,3 +500,13 @@ Proceed to the guarded Test release pipeline for **Core 0.3.383 / API v3**, with
 - No Runtime source, immutable candidate artifact, Test manifest, compatibility feed, Stable pointer, Stable Loader or Bootstrap was changed by these test-fixture corrections.
 
 Next: resume the existing manifest-pushed Test Core 0.3.383 candidate through the guarded release-test workflow. Run immutable-candidate tests and local Test channel verification, synchronize the compatibility branch, verify remote SHA-256 and UTF-8 byte lengths for the Core and all ten Runtime packages, then perform same-candidate ST/TT acceptance. Do not rebuild or overwrite the immutable candidate.
+
+
+## 24. Guarded release resume resolver hardened — 2026-12-06
+
+- Release regression 47644831392 — PASS and full Runtime incremental 47644831321 — PASS.
+- Guarded release attempt 47644831407 failed before changing any feed. The shell history-match path still selected publish for the already-staged Core 0.3.383 candidate, so the release script rejected the duplicate version.
+- The release script now resolves resume versus publish from the requested action, current Test manifest version, durable checkpoint and full branch history. The workflow calls that resolver directly; unit tests cover staged-candidate resume, explicit resume, new-version publish and artifact-history fallback.
+- No Test compatibility feed, Runtime package feed, Stable pointer, Stable Loader or Bootstrap was changed by the failed attempt.
+
+Next: rerun the guarded Test release. The current Test manifest is already 0.3.383, so the resolver must choose resume; then run immutable-candidate tests, local channel verification, compatibility-feed synchronization and remote SHA-256/byte-length verification before ST/TT acceptance.
