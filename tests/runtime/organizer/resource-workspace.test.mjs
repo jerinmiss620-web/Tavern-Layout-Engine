@@ -23,7 +23,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   const exportedBlobs = [];
   const downloadedFiles = [];
   const revokedUrls = [];
-  let backgroundNames = ['sky.jpg', 'active.jpg'];
+  let backgroundNames = ['sky.jpg', 'sky-alt.jpg', 'active.jpg'];
   let chatNames = ['main', 'old', 'older'];
   let worldInfoSaveCalls = 0;
   const worldNames = ['Book A', 'Book B', 'Book C'];
@@ -33,6 +33,13 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   let activeTheme = 'Default';
   const accountValues = new Map();
   win.crypto.randomUUID = () => 'organizer-content-test';
+  const themeManagerSource = {
+    version: 2,
+    enabled: true,
+    groups: [{ id: 'tm-favorites', name: '主题收藏', icon: '✦', keyword: 'Cloudy', collapsed: false }],
+    map: { Cloudy: 'tm-favorites', 'Not Installed': 'tm-favorites' },
+  };
+  win.localStorage.setItem('__ThemeManagerLite_groups_v2', JSON.stringify(themeManagerSource));
   const context = {
     getRequestHeaders: () => ({ 'X-Test': '1' }),
     accountStorage: {
@@ -298,7 +305,22 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const saved = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
     assert.equal(saved.assignments.backgrounds[JSON.stringify(['background', 'sky.jpg'])], group.id);
 
-    // Exercise the actual workspace export -> delete group -> import workflow.
+    panel.querySelector('[data-action="auto-group"]').click();
+    const autoGrouped = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
+    assert.equal(autoGrouped.assignments.backgrounds[JSON.stringify(['background', 'sky-alt.jpg'])], group.id,
+      'keyword rules should assign new matching resources without overwriting the existing manual assignment.');
+    assert.equal(autoGrouped.assignments.backgrounds[JSON.stringify(['background', 'sky.jpg'])], group.id);
+
+    panel.querySelector('[data-action="add-group"]').click();
+    panel.querySelector('[data-role="group-name"]').value = '临时分组';
+    panel.querySelector('[data-role="group-keyword"]').value = '';
+    panel.querySelector('[data-role="group-icon"]').value = '';
+    panel.querySelector('[data-action="save-group"]').click();
+    const withSecondGroup = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
+    const secondGroup = withSecondGroup.groupsByModule.backgrounds.find(item => item.name === '临时分组');
+    assert.ok(secondGroup);
+
+    // Exercise export -> multi-select group deletion (ungroup only) -> import.
     Object.defineProperty(URL, 'createObjectURL', {
       configurable: true,
       writable: true,
@@ -326,12 +348,19 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(exportedBackup.assignments.backgrounds[JSON.stringify(['background', 'sky.jpg'])], group.id);
     assert.deepEqual(revokedUrls, ['blob:organizer-group-backup']);
 
-    panel.querySelector('[data-action="delete-group"][data-group-id="' + group.id + '"]').click();
+    for (const id of [group.id, secondGroup.id]) {
+      const checkbox = panel.querySelector('[data-role="groups"] [data-group-select-id="' + id + '"]');
+      assert.ok(checkbox);
+      checkbox.checked = true;
+      checkbox.dispatchEvent(new win.Event('change', { bubbles: true }));
+    }
+    assert.equal(panel.querySelector('[data-action="delete-selected-groups"]').disabled, false);
+    panel.querySelector('[data-action="delete-selected-groups"]').click();
     const afterGroupDelete = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
-    assert.equal(afterGroupDelete.groupsByModule.backgrounds.some(item => item.id === group.id), false);
-    assert.equal(Object.hasOwn(afterGroupDelete.assignments.backgrounds, JSON.stringify(['background', 'sky.jpg'])), false);
-    assert.equal(panel.querySelectorAll('.tle-v3-background-row').length, 2,
-      'Deleting a group must not delete its underlying resources.');
+    assert.deepEqual(afterGroupDelete.groupsByModule.backgrounds, []);
+    assert.equal(Object.keys(afterGroupDelete.assignments.backgrounds).length, 0);
+    assert.equal(panel.querySelectorAll('.tle-v3-background-row').length, 3,
+      'Deleting multiple groups must only ungroup resources; underlying files must remain.');
 
     const importInput = panel.querySelector('[data-role="import-file"]');
     panel.querySelector('[data-action="import"]').click();
@@ -345,11 +374,39 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     }
     const afterGroupImport = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
     assert.equal(afterGroupImport.groupsByModule.backgrounds.find(item => item.id === group.id).name, '风景');
+    assert.equal(afterGroupImport.groupsByModule.backgrounds.find(item => item.id === secondGroup.id).name, '临时分组');
     assert.equal(afterGroupImport.assignments.backgrounds[JSON.stringify(['background', 'sky.jpg'])], group.id);
+    assert.equal(afterGroupImport.assignments.backgrounds[JSON.stringify(['background', 'sky-alt.jpg'])], group.id);
     assert.match(panel.querySelector('[data-role="status"]').textContent, /分组备份已导入/);
 
+    // Theme Manager Lite import replaces only the theme grouping slice and
+    // never writes to the source script's localStorage keys.
+    panel.querySelector('[data-category="themes"]').click();
+    for (let i = 0; i < 20 && ![...panel.querySelectorAll('.tle-v3-resource-name')].some(node => node.textContent === 'Cloudy'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    panel.querySelector('[data-action="add-group"]').click();
+    panel.querySelector('[data-role="group-name"]').value = '旧主题分组';
+    panel.querySelector('[data-role="group-keyword"]').value = '';
+    panel.querySelector('[data-role="group-icon"]').value = '';
+    panel.querySelector('[data-action="save-group"]').click();
+    assert.equal(panel.querySelector('[data-action="import-theme-manager"]').hidden, false);
+    panel.querySelector('[data-action="import-theme-manager"]').click();
+    const afterThemeImport = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
+    assert.deepEqual(afterThemeImport.groupsByModule.theme.map(item => item.id), ['tm-favorites']);
+    assert.equal(afterThemeImport.assignments.theme[JSON.stringify(['themes', 'Cloudy'])], 'tm-favorites');
+    assert.equal(afterThemeImport.assignments.theme[JSON.stringify(['themes', 'Not Installed'])], 'tm-favorites');
+    assert.deepEqual(afterThemeImport.groupsByModule.backgrounds.map(item => item.id),
+      [group.id, secondGroup.id], 'Theme Manager import must leave background groups untouched.');
+    assert.equal(win.localStorage.getItem('__ThemeManagerLite_groups_v2'), JSON.stringify(themeManagerSource),
+      'Theme Manager Lite source storage must remain read-only.');
+
+    panel.querySelector('[data-category="backgrounds"]').click();
+    for (let i = 0; i < 20 && !panel.querySelector('.tle-v3-background-row'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
     panel.querySelector('[data-action="select-group"][data-group-id="' + group.id + '"]').click();
-    assert.equal(panel.querySelectorAll('.tle-v3-background-row').length, 1);
+    assert.equal(panel.querySelectorAll('.tle-v3-background-row').length, 2);
     panel.querySelector('[data-action="select-group"][data-group-id="all"]').click();
     const skyForDelete = [...panel.querySelectorAll('.tle-v3-background-row')]
       .find(row => row.textContent.includes('sky.jpg'));
@@ -372,9 +429,10 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
     assert.deepEqual(deletedBackgrounds, ['sky.jpg']);
-    assert.equal(panel.querySelectorAll('.tle-v3-background-row').length, 1,
+    assert.equal(panel.querySelectorAll('.tle-v3-background-row').length, 2,
       'The resource list must refresh after a successful background deletion.');
-    assert.match(panel.querySelector('.tle-v3-background-row').textContent, /active\.jpg/);
+    assert.ok([...panel.querySelectorAll('.tle-v3-background-row')].some(row => row.textContent.includes('active.jpg')));
+    assert.ok([...panel.querySelectorAll('.tle-v3-background-row')].some(row => row.textContent.includes('sky-alt.jpg')));
     assert.equal([...panel.querySelectorAll('.tle-v3-background-row')]
       .some(row => row.textContent.includes('sky.jpg')), false);
     assert.equal(win.location.href, 'https://tavern.test/');
