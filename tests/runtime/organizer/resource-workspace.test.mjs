@@ -32,7 +32,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   const themes = win.document.getElementById('themes');
   let activeTheme = 'Default';
   const accountValues = new Map();
-  win.crypto.randomUUID = () => 'organizer-content-test';
+  let groupSequence = 0;
+  win.crypto.randomUUID = () => 'organizer-content-test-' + (++groupSequence);
   const themeManagerSource = {
     version: 2,
     enabled: true,
