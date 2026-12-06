@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.389",
+      "version": "0.3.390",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -41,7 +41,7 @@
     },
     {
       "id": "information-station",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "root": "runtime/features/information-station",
       "entry": "runtime/features/information-station/entry.js",
       "format": "iife",
@@ -57,7 +57,11 @@
         "service:ui-navigation",
         "service:ui-router",
         "service:native-navigation",
-        "service:ui-surface"
+        "service:ui-surface",
+        "service:resource-catalog",
+        "service:quick-ui",
+        "settings:read",
+        "settings:write"
       ],
       "order": 20
     },
