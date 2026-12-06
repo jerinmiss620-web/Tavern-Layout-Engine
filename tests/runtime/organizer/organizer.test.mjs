@@ -207,7 +207,10 @@ test('real navigation rail and Information Station are hidden, inert and restore
   });
   core.register({
     id: 'information-station', version: '1.0.0', apiVersion: 3, enabledByDefault: true,
-    permissions: ['service:host', 'service:ui-info', 'service:ui-navigation', 'service:ui-surface'],
+    permissions: [
+      'service:host', 'service:ui-info', 'service:ui-navigation',
+      'service:ui-router', 'service:native-navigation', 'service:ui-surface',
+    ],
     init: createInformationStationModule,
   });
   core.register({
