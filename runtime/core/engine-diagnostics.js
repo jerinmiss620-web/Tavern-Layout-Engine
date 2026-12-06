@@ -15,7 +15,7 @@ function safeText(value, limit = 300) {
         return '[URL redacted]';
       }
     })
-    .replace(/(["']?(?:api[_-]?key|access[_-]?token|refresh[_-]?token|authorization|password|passwd|secret|cookie|token)["']?\s*[:=]\s*["']?)[^\s,;"}']+/gi, '$1[REDACTED]')
+    .replace(/(["']?(?:api[\s_-]?key|access[\s_-]?token|refresh[\s_-]?token|authorization|password|passwd|secret|cookie|token)["']?\s*[:=]\s*["']?)[^\s,;"}']+/gi, '$1[REDACTED]')
     .replace(/Bearer\s+[A-Za-z0-9._~+\/-]+=*/gi, 'Bearer [REDACTED]')
     .replace(/\bsk-[A-Za-z0-9_-]{16,}\b/g, '[REDACTED_KEY]')
     .replace(/(["'])[^"'\r\n]{60,}\1/g, '$1[LONG_TEXT_REDACTED]$1')

@@ -277,7 +277,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   await new Promise(resolve => window.setTimeout(resolve, 0));
   assert.equal(diagnosticReports, 1);
   assert.match(diagnosticOutput.value, /test-diagnostic/);
-  assert.equal(engine.element.querySelector('[data-tle-engine-panel-diagnostics-debugger]').open, true,
+  assert.equal(engine.element.querySelector('.tle-v3-engine-panel-diagnostics-debugger').open, true,
     'copy fallback exposes the report in the debugger textarea when Clipboard API is unavailable');
   engine.element.querySelector('[data-tle-diagnostics-action="start-performance-sample"]').click();
   assert.equal(sampleActive, true);
