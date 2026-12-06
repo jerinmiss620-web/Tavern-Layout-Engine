@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T17:57:54.488Z",
+  "updated_at": "2026-12-06T18:09:27.137Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "tle-v3-rail-brand-order-repair-20261207",
-  "task": "Restore TLE Engine Hub brand icon and deterministic legacy rail ordering",
+  "task_id": "tle-v3-engine-panel-parity-20261207",
+  "task": "Restore TLE Core API v3 Engine Hub panel and legacy feature-control parity",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "2411a9cbde7478ba36e2b00f509271d2c777c671",
-  "phase": "rail-brand-and-placement-fix-staged",
+  "recorded_at_commit": "35e24b17bdea7e05ca8fea6acda7fd51c1533ea3",
+  "phase": "rail-brand-order-source-fixed-panel-parity-audit-complete",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": null,
+  "ci": "Targeted/full Core regression 47682726606 PASS; release regression 47682726591 PASS. Core 0.3.386 and Navigation 1.0.3 / Information Station 1.0.2 / Organizer 1.0.2 built; rail order tests passed both registration orders. Source candidate not published to Test.",
   "completed": [
     "Screenshot root cause confirmed in runtime/features/navigation/index.js: fixed 68px rail was used for labels and info modes, leaving only about 7px for text.",
     "Navigation source fixed: icons 68px, labels 184px, information 232px; text widths are viewport-capped and the fixed-position reading column is not reflowed.",
@@ -31,23 +31,31 @@
     "Added explicit before-info/after-info placement metadata to the Core navigation registry.",
     "Restored the original theme-aware TLE flower SVG mark in the active Engine Hub navigation entry.",
     "Separated Organizer and Engine Hub into explicit pre/post Information Station navigation slots.",
-    "Information Station now mounts into the stable after-info gap; Navigation normalizes slot placement after native drawer mutations."
+    "Information Station now mounts into the stable after-info gap; Navigation normalizes slot placement after native drawer mutations.",
+    "Core 0.3.386 source candidate restores the original TLE flower SVG mark and legacy rail order using before-info/after-info slots.",
+    "Information Station and Organizer package placement updated to preserve Organizer -> Information Station -> Engine Hub.",
+    "Targeted package builds, full Core entry-cutover regression, both rail-order permutation tests and release regression passed in CI 47682726606 / 47682726591.",
+    "Added detailed legacy-vs-v3 UI parity audit with preserved, missing and corrected behavior."
   ],
   "pending": [
-    "Run affected Core, Navigation, Information Station and Organizer package tests/builds for Core 0.3.386 / package versions 1.0.3, 1.0.2, 1.0.2.",
-    "Verify both Navigation/Information Station registration orders produce native drawers -> Organizer -> Information Station -> TLE Engine Hub.",
-    "Complete the full Engine Hub legacy panel parity restoration; do not stop after icon/order repair.",
-    "Audit every legacy setting key against active v3 readers/writers and visible controls; wire or explicitly mark missing.",
-    "After source parity, run same-candidate real ST and TT 2.4 host acceptance."
+    "Restore active Engine Hub legacy panel sections and controls; do not leave inert/decorative toggles.",
+    "Add the legacy panel compatibility anchor required by Session Shortcuts, and wire Chat Tools enable/disable.",
+    "Wire Mask Hero, Chat Fade, Chat Fade bottom padding, Scroll Bottom and Chat Quick Actions controls to active module APIs/events.",
+    "Restore chat shortcut destination, edge-swipe and adjustable rail-width settings.",
+    "Restore Information Station per-provider visibility/quick-switch settings and Companion actions in the appropriate panel/page.",
+    "Restore optional package/fold controls, compatibility settings and diagnostics/performance sampling UI.",
+    "Add settings round-trip and panel control integration tests; run full Core/release regressions.",
+    "Only after source parity, publish a new guarded Test candidate and perform same-candidate real ST and TT 2.4 host acceptance."
   ],
-  "next_step": "Run targeted CI for Core 0.3.386 and Navigation 1.0.3 / Information Station 1.0.2 / Organizer 1.0.2, then continue the Engine Hub panel parity port.",
+  "next_step": "Port the Engine Hub panel parity in small, owner-scoped sections. Start with the legacy panel anchor and chat feature controls because existing modules still listen for the original data-tle-setting selectors.",
   "guardrails": [
     "Continue only on rebuild/tle-runtime-20261206 and PR #125.",
     "Permanent Bootstrap 1.0.6 remains byte-identical and must never be replaced or re-imported.",
     "Stable Core 0.3.369, Stable Loader 0.3.9, Stable manifests and Stable pointers remain unchanged.",
-    "Test Core 0.3.385 is already remotely published; do not overwrite immutable artifacts. Any source fix needs new Core/package versions and a guarded Test release.",
-    "Do not repeat Organizer grouping/deletion work already completed and recorded; only fix verified regressions or parity gaps.",
-    "Do not call CI success, source compilation or remote publication real-host acceptance.",
-    "Do not ask the user to repeat manual tests until one coherent candidate and one compact diagnostic plan are ready."
+    "Test Core 0.3.385 is the last remote Test release. Source Core 0.3.386 is not published; do not tell the user to install it before panel parity and host acceptance.",
+    "New immutable package artifacts require new package versions; never overwrite a published package path.",
+    "Do not repeat Organizer grouping/deletion work already completed and tested.",
+    "Do not treat CI, source compilation or remote publication as ST/TT host acceptance.",
+    "Do not ask the user to manually test until one coherent candidate and one compact diagnostic plan are ready."
   ]
 }

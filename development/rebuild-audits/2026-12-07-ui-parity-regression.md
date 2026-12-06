@@ -1,84 +1,110 @@
 # TLE Core API v3 UI parity and navigation regression audit — 2026-12-07
 
-## Decision
+## Executive status
 
-Test Core 0.3.385 is remotely published and integrity-verified, but the UI parity rebuild is not functionally complete. Keep PR #125 draft. Do not promote Stable or treat CI as host acceptance.
+Test Core **0.3.385** is the last remotely published Test candidate. Its release bytes and manifest were verified, but the active Engine Hub panel has substantial parity gaps.
 
-This audit was triggered by the user's screenshot and report that the TLE/Organizer entries, proprietary icons and previously completed control-panel changes are missing or disordered.
+Source candidate **Core 0.3.386** now restores the TLE brand mark and the legacy rail order. Targeted package builds, the full Core entry-cutover regression suite and the release regression suite passed. Core 0.3.386 has **not** been published to Test and has **not** passed real ST/TT host acceptance.
 
-## Confirmed source-level regressions
+Keep PR #125 draft. Do not promote Stable.
 
-### 1. The TLE brand mark was replaced
+## Confirmed regressions and current fixes
 
-- Legacy source: `development/organizer/TLE.js`, `createRailControls()` around line 15130. The TLE Engine Hub entry contains a custom SVG flower/petal mark with theme-aware gradients and a ring.
-- Active v3 source: `runtime/core/engine-panel.js`, navigation registration around line 174. The entry now uses `fa-solid fa-gears`.
-- Result: the TLE-owned brand mark is not present in the active Core API v3 navigation entry. This is a source replacement, not merely a CSS visibility failure.
+### 1. TLE brand mark
 
-### 2. Organizer / Information Station / Engine Hub placement is not deterministic
+Baseline 0.3.385:
+- Legacy source `development/organizer/TLE.js`, `createRailControls()` around line 15130, contains the theme-aware flower/petal SVG mark.
+- Active v3 `runtime/core/engine-panel.js` replaced it with `fa-solid fa-gears`.
 
-- Core `startAll()` uses `Promise.allSettled(targets.map(...))`. The current Navigation and Information Station initializers are synchronous and the current feed registers Navigation before Information Station, so a clean startup follows that registration order; however, the rail layout is not encoded as a Core-owned mount contract and is fragile to initializer-order changes or late native-drawer insertion by ST/TT.
-- Navigation `runtime/features/navigation/index.js` appends one `.tle-v3-nav-items` container to `#top-settings-holder`.
-- Information Station `runtime/features/information-station/index.js` inserts itself relative to the custom navigation container's current next sibling, otherwise appending itself. Neither module owns a shared rail-layout coordinator or performs final sibling-order normalization after host drawers are inserted.
-- The active v3 code places Engine Hub (`order: 5`) and Organizer (`order: 100`) in the same custom navigation container, before Information Station. That does not match the legacy `syncRail()` sequence: native drawers -> Organizer drawer -> Information Station -> TLE Engine Hub.
-- The current v3 registry sorts only within its own list; it cannot express the required interleaving around Information Station.
-- The navigation tests assert that both entries exist and can activate, but do not assert the full rail sibling order, late native-drawer insertion, or both module registration orders.
+Source correction in 0.3.386:
+- Restored the original SVG geometry, gradients and theme variables.
+- Engine Hub registers the explicit icon token `tle-engine-mark`; Navigation renders the SVG instead of treating it as a Font Awesome class.
+- Regression test asserts the SVG and viewBox.
 
-### 3. The active Engine Hub panel is a reduced replacement, not a parity port
+### 2. Organizer / Information Station / Engine Hub order
+
+Baseline 0.3.385:
+- Legacy `syncRail()` explicitly arranged: native Tavern drawers -> Organizer drawer -> Information Station -> TLE Engine Hub.
+- The v3 registry sorted only within one custom navigation container. Engine Hub (`order: 5`) and Organizer (`order: 100`) shared that container, while Information Station was inserted as a sibling. That structure could not represent the legacy interleaving.
+- Navigation and Information Station each modified `#top-settings-holder` directly, with no explicit cross-module placement contract. The layout was also vulnerable to host-native drawers being inserted late.
+
+Source correction in 0.3.386:
+- Core navigation registry now supports explicit `before-info` / `after-info` placement.
+- Organizer renders in the before-info slot; Information Station occupies the middle; Engine Hub renders in the after-info slot.
+- Navigation normalizes slot placement after native drawer mutations.
+- Information Station mounts into the after-info gap when present and has a stable fallback when it starts first.
+- New tests exercise both Navigation/Information Station registration orders and assert exact DOM order.
+- CI verified both registration-order tests.
+
+### 3. The active Engine Hub panel is a reduced replacement
 
 Legacy source: `development/organizer/TLE.js`, `createPanel()` around lines 11302–11623 (v0.3.382 reference).
 
-Legacy panel sections include:
-- Remote Core/Loader update status, automatic update preference, check/install/adopt Loader actions, and nested module health.
-- Engine status, pause and emergency layout restore.
+Legacy panel sections included:
+- Core/Loader update status, automatic update preference, check/install/adopt Loader actions, and nested module health.
+- Engine pause and emergency layout restore.
 - Navigation interaction settings: PC hamburger and edge-swipe.
 - Chat shortcut destination.
 - Chat feature controls: Session tools, Mask Hero, chat quick actions, Scroll Bottom, Chat Fade and Chat Fade bottom padding.
-- Navigation mode, global-search/Organizer entry visibility and adjustable rail width.
-- Information Station per-provider display/quick-switch settings and Companion save/manage actions.
-- Optional package management.
+- Navigation mode, Organizer/global-search availability and adjustable PC/tablet rail width.
+- Information Station per-provider visibility/quick-switch preferences and Companion save/manage actions.
+- Optional wallpaper/override packages.
 - Optional native-section folding settings.
 - Layout module status.
 - Diagnostic mode, performance sampling, copyable diagnostics, debugger and error clearing.
 - Host environment status and author credit.
 
-Active v3 source: `runtime/core/engine-panel.js` (322 lines). It currently renders only Core/API/Loader summary, navigation mode, a Runtime package list, refresh and package-update actions. It does not render the legacy settings/diagnostic sections above.
+Active v3 source: `runtime/core/engine-panel.js` still renders only Core/API/Loader summary, navigation mode, Runtime package status, refresh and package-update actions. It does not yet render the legacy settings/diagnostic sections above. Restoring the brand and rail order does not complete panel parity.
 
-Some behaviors have moved into feature modules (for example, the workspace header still reads PC-hamburger and global-search settings; Information Station has eight built-in providers; Chat Fade and Mask Hero expose internal setters). That does not restore the missing user-facing controls or prove full parity.
+### 4. Confirmed controls that no longer have an active UI hook
 
-### 4. Migrated setting keys are being confused with migrated behavior
+- The active Engine Hub panel has no `id="tle-control-panel"` and no legacy `data-tle-setting` controls.
+- `runtime/features/session-shortcuts/index.js` only mounts its custom-shortcut settings block when it finds `#tle-control-panel [data-tle-setting="chat-tools-enabled"]`. That anchor no longer exists, so the settings UI is never attached.
+- Chat Fade and Scroll Bottom still listen for `[data-tle-setting="chat-fade-enabled"]`, `[data-tle-setting="chat-fade-bottom-padding"]` and `[data-tle-setting="scroll-bottom-enabled"]`. The active Engine Hub renders none of them; those controls cannot be changed from the TLE UI.
+- Session Mask exposes `setEnabled()` and uses it to control page visibility, but the active Engine Hub has no Mask Hero toggle and no active bridge calls that setter. With the default disabled state, its page cannot be enabled from the TLE UI.
+- Core Chat Tools currently sets `data-tle-chat-tools-enabled="true"` unconditionally and exposes no enable/disable control. The old Chat Tools master toggle is absent.
+- The old chat quick-actions container `[data-chat-quick-actions]` is not present in active `runtime/core/chat-tools.js`; its old toggle cannot restore the three header actions.
+- The old chat shortcut destination key `tle.chatShortcutDestination` has no active v3 reader. Session Shortcuts uses a different key for its per-device drawer targets; that is not the same setting.
+- The active Navigation module does not implement the old edge-swipe gesture or read the old `tle.sidebarInfo.navWidth` setting.
+- The active Information Station registers eight built-in providers directly, but does not read the old `tle.sidebarInfo.v1` per-provider visibility/quick-switch configuration.
+- The active v3 Engine Hub has no optional-fold settings, optional wallpaper/override package manager, host-compatibility controls, diagnostic mode or performance-sampling UI.
 
-`runtime/core/legacy-settings-migrations.js` contains mappings for legacy keys including edge-swipe, rail width, chat shortcut destination, diagnostic mode, host compatibility and optional folds. These mappings preserve/move settings data; they do not themselves recreate the old controls or apply the old runtime behavior.
+### 5. Behaviors that remain present
 
-Confirmed active-path observations:
-- PC hamburger and global search are read by `runtime/features/navigation/workspace-header.js`.
-- Navigation mode is read/written by `runtime/features/navigation/index.js`.
-- The active Navigation module has no edge-swipe or adjustable-width implementation.
-- The active Engine Hub has no chat shortcut destination, chat feature toggles, compatibility controls, optional-fold controls or diagnostics/performance UI.
-- Chat Fade's v3 module still listens for the legacy `[data-tle-setting="chat-fade-bottom-padding"]` checkbox, but the active Engine Hub does not render that checkbox.
-- Mask Hero has a `setEnabled()` path and reads the legacy enabled key, but the active Engine Hub does not expose its old toggle.
-- The old panel's per-provider Information Station preferences are not represented in the current eight-provider renderer; the current renderer registers the eight built-in providers directly.
+These are not being rewritten unless host evidence shows a regression:
+- PC hamburger and global-search visibility preferences are read by the active workspace header.
+- Navigation display mode is persisted and applied by Navigation.
+- Information Station's eight built-in providers and native jump routes are present.
+- Session Companion still contains Save Current / Manage Plans actions in its Chat Tools page.
+- Organizer's three-pane workspace, resource grouping, background catalog, batch deletion and content processing modules remain in the active feature tree and have dedicated tests.
+- Session Floor, Session Companion, Session Mask, Session Shortcuts, Gallery Home, Chat Fade and Scroll Bottom packages remain in the Test package manifest.
 
-Do not describe a setting as functionally migrated merely because its key appears in the migration registry.
+## CI evidence for source candidate 0.3.386
 
-## What is not yet proven
-
-- The screenshot and source audit prove layout/brand/control-panel regressions, but do not by themselves identify every reported inactive feature.
-- Real SillyTavern and TavernAI 2.4 acceptance for Test Core 0.3.385 has not been performed in this audit.
-- The current exclusive-surface coordinator has unit coverage, but its real-host interaction with all ST/TT native drawers still needs host acceptance.
-- No claim is made that all 90% of reported failures share one root cause.
+- Full Core entry-cutover regression: PASS.
+- Core package build: `core@0.3.386`, 392,711 bytes.
+- Navigation package build: `navigation@1.0.3`, 50,993 bytes.
+- Information Station package build: `information-station@1.0.2`, 16,966 bytes.
+- Organizer package build: `organizer@1.0.2`, 229,726 bytes.
+- Both rail-order registration-order tests: PASS.
+- Release regression: PASS.
+- These are automated tests; they do not prove ST/TT host acceptance.
 
 ## Required remediation order
 
-1. Restore the original TLE SVG mark and the legacy entry sequence. Introduce deterministic rail mount points/placement metadata so Navigation, Organizer and Information Station produce the same order regardless of package registration order or late host drawer insertion. Add tests for both startup orders and exact DOM order.
-2. Restore the complete Engine Hub panel parity from the v0.3.382 reference. Preserve all prior controls and settings; controls may be grouped into detail pages, but they must not silently disappear. Each control must be wired to its actual active v3 owner, not a decorative checkbox.
-3. Audit every legacy setting key against an active v3 reader/writer and visible control. Record one of: preserved and wired, intentionally retired with user approval, or missing. Do not count migration registration as feature completion.
-4. Audit Organizer entry, workspace mount, exclusive-surface acquisition/release, and all category/page controls against the legacy behavior. Keep existing Organizer implementation work; do not re-port completed grouping/deletion features.
-5. Add explicit UI parity tests for branded icon, nav order, panel sections, settings round-trip, route activation, surface isolation and cleanup.
-6. Run targeted package tests, full Core regression and release regression. Then run the same Test candidate in real ST and TT 2.4. Only after both hosts pass may PR #125 leave draft or Stable be considered.
+1. [x] Restore the TLE flower SVG mark and legacy rail sequence in source candidate 0.3.386.
+2. [ ] Restore Engine Hub panel parity, retaining the old controls and wiring each one to a real active v3 owner. A compact settings/detail-page layout is acceptable; decorative or inert toggles are not.
+3. [ ] Audit every legacy setting key against an active v3 reader/writer and visible control. Classify each as preserved and wired, missing, or intentionally retired only with user approval.
+4. [ ] Restore the chat-tools master toggle, Mask Hero toggle, chat quick actions, Scroll Bottom, Chat Fade and custom-shortcut settings UI.
+5. [ ] Restore edge-swipe, adjustable rail width, chat shortcut destination, per-provider Information Station preferences, optional packages/folds and diagnostics/performance tools.
+6. [ ] Audit Organizer entry, workspace mount, exclusive-surface acquisition/release and all page controls against legacy behavior. Do not re-port already-completed grouping/deletion features.
+7. [ ] Add panel parity tests for all controls, settings round-trip, route activation, surface isolation and cleanup.
+8. [ ] Run targeted package tests, full Core/release regressions, then the same Test candidate in real ST and TT 2.4. Keep PR #125 draft until both hosts pass.
 
 ## Release and architecture guardrails
 
-- Current remote Test candidate: Core 0.3.385, Test Loader 0.3.9, Runtime feed 0.3.385, Navigation 1.0.2, Organizer 1.0.1, Information Station 1.0.1.
+- Last remote Test candidate: Core 0.3.385, Test Loader 0.3.9, Runtime feed 0.3.385, Navigation 1.0.2, Information Station 1.0.1, Organizer 1.0.1.
+- Source candidate 0.3.386: Navigation 1.0.3, Information Station 1.0.2, Organizer 1.0.2. Not yet published.
 - Permanent Bootstrap 1.0.6 remains immutable.
 - Stable Core 0.3.369, Stable Loader 0.3.9, Stable manifests and Stable pointers remain unchanged.
 - Continue on `rebuild/tle-runtime-20261206` and PR #125. Do not create a replacement branch or discard prior commits.
