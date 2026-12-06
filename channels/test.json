@@ -2,29 +2,29 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.382",
-  "minimum_loader_version": "0.3.8",
+  "latest_version": "0.3.383",
+  "minimum_loader_version": "0.3.9",
   "release": {
-    "version": "0.3.382",
-    "source_path": "test-releases/v0.3.382/TLE.js",
-    "source_commit": "37e0dccc99cffe87af08895e0453676bc3d9fc3e",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/37e0dccc99cffe87af08895e0453676bc3d9fc3e/test-releases/v0.3.382/TLE.js",
-    "changelog_path": "test-releases/v0.3.382/CHANGELOG.md",
-    "sha256": "3123c1fc7bf8ac13945fff27aebd30a102ecfbe6da780f94255d99fb59792606",
-    "size_bytes": 1023796
+    "version": "0.3.383",
+    "source_path": "test-releases/v0.3.383/TLE.js",
+    "source_commit": "503ceda9a218095e4e3a4727ef2a1f5271a915c7",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/503ceda9a218095e4e3a4727ef2a1f5271a915c7/test-releases/v0.3.383/TLE.js",
+    "changelog_path": "test-releases/v0.3.383/CHANGELOG.md",
+    "sha256": "c1914829c4603a6f098e01d8e2f7cf06c7a7beb8a999fb088d7c3a44e03cc9ee",
+    "size_bytes": 352769
   },
-  "status": "TEST Core v0.3.382 · # Test Core v0.3.382 · Theme deletion no-reload candidate ## Included - Remove the unconditional del",
-  "recommended_loader_version": "0.3.8",
+  "status": "TEST Core v0.3.383 · # Test Core v0.3.383 — Core API v3 rebuild candidate This is a Test-only candidate. Stable Core, Sta",
+  "recommended_loader_version": "0.3.9",
   "loader_release": {
-    "version": "0.3.8",
-    "source_path": "loader/TLE-Remote-Loader-Test-0.3.8.js",
-    "source_commit": "708546746f911738f59cfb2984ab4039cf7c9466",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/708546746f911738f59cfb2984ab4039cf7c9466/loader/TLE-Remote-Loader-Test-0.3.8.js",
-    "sha256": "7a48ed75a0d12f861aa330924aa05aa2d02ce03edc035b8f691694ed67bd3d1d",
-    "size_bytes": 39879,
-    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.8.json",
-    "installer_commit": "405070a81960ee7cf77c7e2dd2b5cc79dbe365f4",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/405070a81960ee7cf77c7e2dd2b5cc79dbe365f4/loader/TLE-Remote-Loader-Test-0.3.8.json"
+    "version": "0.3.9",
+    "source_path": "loader/TLE-Remote-Loader-Test-0.3.9.js",
+    "source_commit": "adabd1164a22a0cd6922bee706aba2adf56d7ba4",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/adabd1164a22a0cd6922bee706aba2adf56d7ba4/loader/TLE-Remote-Loader-Test-0.3.9.js",
+    "sha256": "d892f7a0c414710742e150fb10628d02de00460bb2cf71a2a08b09e1871f4ec9",
+    "size_bytes": 41334,
+    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.9.json",
+    "installer_commit": "adabd1164a22a0cd6922bee706aba2adf56d7ba4",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/adabd1164a22a0cd6922bee706aba2adf56d7ba4/loader/TLE-Remote-Loader-Test-0.3.9.json"
   },
-  "notes": "Test Core v0.3.382：# Test Core v0.3.382 · Theme deletion no-reload candidate ## Included - Remove the unconditional delayed Tavern page reload after successful UI theme deletion. - Refresh the Organizer resource catalog in place after deletion and verify the deleted entry is absent. - Preserve the native theme deletion API, active-theme fallback selection and resource-group cleanup. - Correct the Test Loader 0.3.8/Core remote-version d Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.8、Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.383：# Test Core v0.3.383 — Core API v3 rebuild candidate This is a Test-only candidate. Stable Core, Stable Loader, Stable manifests and Permanent Bootstrap 1.0.6 are unchanged. ## Runtime architecture - Replace the Core API v2 runtime implementation with the Core API v3 runtime while retaining the existing `__TAVERN_LAYOUT_ENGINE_V02__` host-facing compatibility entry. - Keep the ten feature packages independently built Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.9、Bootstrap 1.0.6 不变。"
 }
