@@ -58,7 +58,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.ok(header);
   assert.ok(header.querySelector('[aria-label="全局搜索"]'));
   assert.ok(header.querySelector('[aria-label="停靠侧边导航"]'));
-  const hamburger = header.querySelector('[aria-label="收起侧边导航"]');
+  const hamburger = header.querySelector('[aria-label="收起导航"]');
   assert.ok(hamburger, 'the mobile hamburger is restored in the rail header');
   assert.ok(holder.querySelector('[data-nav-id="engine-hub"]'), 'Core registers the dedicated TLE Engine Hub entry');
   assert.ok(holder.querySelector(':scope > .drawer > .tle-v3-drawer-label'));
@@ -86,7 +86,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(body.dataset.tleV3Docked, 'true');
   dockButton.click();
   assert.equal(body.dataset.tleV3Docked, 'false');
-  const currentHamburger = holder.querySelector('.tle-v3-workspace-header [aria-label="收起侧边导航"]');
+  const currentHamburger = holder.querySelector('.tle-v3-workspace-header [aria-label="收起导航"]');
   currentHamburger.click();
   assert.equal(body.dataset.tleV3Overlay, 'closed');
   const floatingHamburger = body.querySelector('.tle-v3-floating-hamburger');
