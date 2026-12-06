@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T10:35:50.607Z",
+  "updated_at": "2026-12-06T10:36:00Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.383",
   "task": "Test Core v0.3.383 release",
@@ -10,18 +10,21 @@
   "phase": "manifest-pushed",
   "status": "in-progress",
   "pr": null,
-  "ci": "GitHub Actions run 47639277471",
+  "ci": "Guarded Test release 47639277471 and release regression 47639277410 stopped on a leftover manifest variable in the renamed Stable legacy avatar test; incremental runtime 47639277470 also stopped at that root npm test. Candidate artifacts and Test manifests remain staged at manifest-pushed; compatibility feed synchronization has not occurred.",
   "completed": [
     "Core source built",
     "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed"
+    "Pinned Test manifest committed and pushed",
+    "Corrected the legacy Avatar Engine and Chat Fade test sources to read the Stable Core manifest rather than the Test Core API v3 candidate.",
+    "Added the production Core builder's compile-time version and required-package definitions to the runtime Loader test harness. This harness change has not yet been reached by CI because the root avatar test stopped first."
   ],
   "pending": [
-    "Full regression",
-    "Compatibility feed",
-    "Remote byte verification"
+    "Re-run full regression and runtime tests after correcting the two remaining Stable fixture variable references",
+    "Local Test channel verification",
+    "Compatibility feed synchronization",
+    "Remote SHA-256 and byte-length verification"
   ],
-  "next_step": "Run the full regression suite and local Test channel verifier.",
+  "next_step": "Finish the two remaining stableManifest variable references in the legacy tests, then resume the staged Test 0.3.383 release. Confirm the runtime Loader tests now pass before compatibility-feed synchronization.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",

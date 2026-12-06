@@ -211,4 +211,4 @@ assert.match(source, /主题明确设置 CSS 背景图（包括渐变）时优�
 assert.doesNotMatch(create + bind + schedule, /setInterval\(/,
   'background recognition must not add polling');
 
-console.log('TLE fade background source detection and no-wallpaper theme checks passed: v' + manifest.release.version + '.');
+console.log('TLE fade background source detection and no-wallpaper theme checks passed: v' + stableManifest.release.version + '.');

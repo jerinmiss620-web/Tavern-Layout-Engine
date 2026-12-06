@@ -25,12 +25,12 @@
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
     "test_runtime_package_feed_version": "0.3.382",
     "test_loader_candidate": "0.3.9",
-    "latest_release_regression_run": 47638213398,
+    "latest_release_regression_run": 47639277410,
     "skipped_test_release_workflow_run": 47632871494,
     "organizer_package_candidate": "1.0.1",
-    "last_test_release_workflow_run": 47638213374,
+    "last_test_release_workflow_run": 47639277471,
     "test_branch_runtime_feed_version": "0.3.383",
-    "latest_incremental_run": 47638213350,
+    "latest_incremental_run": 47639277470,
     "test_artifact_commit": "503ceda9a218095e4e3a4727ef2a1f5271a915c7",
     "test_manifest_commit": "61bcacd64694ece33a57657a70b60ec3360146f8"
   },
@@ -187,7 +187,10 @@
     "Test Core 0.3.383 and ten immutable Runtime feature package artifacts were committed on the rebuild branch; the branch Test Core Manifest and Runtime package feed now both point to 0.3.383.",
     "Release workflow 47638213374 failed after manifest publication during the legacy Avatar Engine test because it read channels/test.json (Core API v3) while asserting legacy Core API v2 behavior. Stable Core is the correct fixture for this test.",
     "Incremental workflow 47638213350 found three loader test failures caused by the test harness building runtime/core/entry.js without the compile-time version and required-package defines used by the production builder. Release regression workflow 47638213398 passed.",
-    "Compatibility branch remains at Test Core 0.3.382 and Runtime feed 0.3.382; no compatibility-feed synchronization or remote verification has occurred."
+    "Compatibility branch remains at Test Core 0.3.382 and Runtime feed 0.3.382; no compatibility-feed synchronization or remote verification has occurred.",
+    "Resume run 47639277471 re-entered the manifest-pushed candidate without rebuilding immutable artifacts, but stopped at tests/tle-avatar-engine.test.mjs:35 because one filename label still referenced the old manifest variable after switching the fixture to latest.json.",
+    "The related Chat Fade test had one remaining log-label reference to the old manifest variable; both are being corrected. The incremental workflow 47639277470 stopped at the same root npm test before reaching the updated runtime Loader test harness.",
+    "Compatibility feed remains at Core 0.3.382 and Runtime feed 0.3.382. The rebuild branch already contains Core and Runtime candidate manifests at 0.3.383; compatibility synchronization remains pending."
   ],
   "pending": [
     "Start the guarded Test-only publication for Core 0.3.383 and ten Runtime package artifacts; this creates immutable artifact/manifest commits and updates the compatibility feed only.",
@@ -723,7 +726,7 @@
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-06T10:35:50.607Z",
+    "updated_at": "2026-12-06T10:36:00Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.383",
     "task": "Test Core v0.3.383 release",
@@ -733,18 +736,21 @@
     "phase": "manifest-pushed",
     "status": "in-progress",
     "pr": null,
-    "ci": "GitHub Actions run 47639277471",
+    "ci": "Guarded Test release 47639277471 and release regression 47639277410 stopped on a leftover manifest variable in the renamed Stable legacy avatar test; incremental runtime 47639277470 also stopped at that root npm test. Candidate artifacts and Test manifests remain staged at manifest-pushed; compatibility feed synchronization has not occurred.",
     "completed": [
       "Core source built",
       "Immutable Test artifacts committed and pushed",
-      "Pinned Test manifest committed and pushed"
+      "Pinned Test manifest committed and pushed",
+      "Corrected the legacy Avatar Engine and Chat Fade test sources to read the Stable Core manifest rather than the Test Core API v3 candidate.",
+      "Added the production Core builder's compile-time version and required-package definitions to the runtime Loader test harness. This harness change has not yet been reached by CI because the root avatar test stopped first."
     ],
     "pending": [
-      "Full regression",
-      "Compatibility feed",
-      "Remote byte verification"
+      "Re-run full regression and runtime tests after correcting the two remaining Stable fixture variable references",
+      "Local Test channel verification",
+      "Compatibility feed synchronization",
+      "Remote SHA-256 and byte-length verification"
     ],
-    "next_step": "Run the full regression suite and local Test channel verifier.",
+    "next_step": "Finish the two remaining stableManifest variable references in the legacy tests, then resume the staged Test 0.3.383 release. Confirm the runtime Loader tests now pass before compatibility-feed synchronization.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",

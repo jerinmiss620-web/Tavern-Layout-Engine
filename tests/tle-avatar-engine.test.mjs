@@ -32,7 +32,7 @@ assert.doesNotMatch(moduleSource, /window\.fetch\s*=|createElement\(['"]canvas|s
 assert.match(moduleSource, /new WIN\.MutationObserver/);
 assert.match(moduleSource, /requestAnimationFrame/);
 new vm.Script(moduleSource, { filename: 'development/avatar-engine/avatar-engine.js' });
-new vm.Script(core, { filename: manifest.release.source_path });
+new vm.Script(core, { filename: stableManifest.release.source_path });
 new vm.Script(maintainedCore, { filename: 'development/organizer/TLE.js' });
 
 function makeDom(body, head = '') {

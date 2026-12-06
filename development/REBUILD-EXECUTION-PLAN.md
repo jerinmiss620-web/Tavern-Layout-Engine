@@ -450,3 +450,13 @@ Proceed to the guarded Test release pipeline for **Core 0.3.383 / API v3**, with
 - The compatibility branch still advertises Core and Runtime feed **0.3.382**. No user-facing Test publication has occurred yet.
 
 **Resume path:** the immutable artifact commit and manifest commit already exist, and the durable checkpoint is `manifest-pushed`. The next guarded trigger must use the release script's **resume** path; it must not rebuild or overwrite the immutable candidate. After the corrected tests and local Test channel verifier pass, the script may synchronize the compatibility feed and perform remote SHA-256, UTF-8 byte-size, and Loader 0.3.9 verification.
+
+
+## 17. Final Stable-fixture identifier correction — 2026-12-06 18:36 +08:00
+
+- Resume workflow **47639277471** correctly used the existing `manifest-pushed` checkpoint and did not rebuild or overwrite the immutable candidate.
+- The legacy Avatar Engine test had been redirected to `latest.json`, but one VM filename label at line 35 still referenced the removed `manifest` variable. The related Chat Fade test also retained one old variable in its final log label. Both references are corrected to `stableManifest`.
+- Release regression **47639277410** and incremental runtime run **47639277470** stopped at the same root test failure before the updated runtime Loader test harness could be exercised. The Loader harness now injects the exact compile-time Core version and required package IDs used by the production builder; its validation remains pending.
+- The candidate is still staged on the rebuild branch: Core and Runtime manifests are **0.3.383**, immutable artifacts are committed, and the durable release phase remains `manifest-pushed`. The compatibility branch remains **0.3.382** for both feeds.
+- **Next:** resume the staged candidate, run full root and runtime regression plus local Test channel verification, then synchronize the compatibility branch and verify remote hashes and byte sizes. No Stable or Bootstrap changes.
+
