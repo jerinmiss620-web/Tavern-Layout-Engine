@@ -42,7 +42,24 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   let maskEnabled = false, fadeEnabled = false, fadePaddingEnabled = true, scrollEnabled = true;
   let pcHamburgerEnabled = false, globalSearchEnabled = true, edgeSwipeEnabled = false, railWidth = 220;
   let chatShortcutDestination = 'chat';
+  const informationSettings = {
+    preset: { visible: true, quick: true, jump: true },
+    api: { visible: true, quick: true, jump: true },
+    reasoning: { visible: true, quick: true, jump: true },
+    'world-info': { visible: true, quick: true, jump: true },
+    theme: { visible: true, quick: true, jump: true },
+    character: { visible: true, quick: true, jump: true },
+    'character-world-book': { visible: true, quick: false, jump: true },
+  };
   const moduleApis = {
+    'information-station': {
+      getSettings() { return structuredClone(informationSettings); },
+      setProviderSetting(id, key, value) {
+        if (!informationSettings[id] || (key === 'quick' && id === 'character-world-book')) return false;
+        informationSettings[id][key] = value;
+        return true;
+      },
+    },
     navigation: {
       setPcHamburgerEnabled(value) { pcHamburgerEnabled = value; },
       setGlobalSearchEnabled(value) { globalSearchEnabled = value; },
@@ -95,6 +112,32 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(item.icon, 'tle-engine-mark');
   assert.equal(engine.element.hidden, true);
   assert.equal(engine.element.id, 'tle-control-panel');
+  for (const id of ['preset', 'api', 'reasoning', 'world-info', 'theme', 'character', 'character-world-book']) {
+    const row = engine.element.querySelector('[data-tle-info-setting="' + id + '"]');
+    assert.ok(row, 'information setting row restored: ' + id);
+    for (const key of ['visible', 'quick', 'jump']) {
+      assert.ok(row.querySelector('[data-tle-info-option="' + key + '"]'), 'information setting: ' + id + '/' + key);
+    }
+  }
+  assert.equal(engine.element.querySelector('[data-tle-info-id="character-world-book"][data-tle-info-option="quick"]').disabled, true);
+  engine.refresh();
+  const presetVisible = engine.element.querySelector('[data-tle-info-id="preset"][data-tle-info-option="visible"]');
+  presetVisible.checked = false;
+  presetVisible.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(informationSettings.preset.visible, false);
+  assert.equal(engine.element.querySelector('[data-tle-info-id="preset"][data-tle-info-option="quick"]').disabled, true);
+  assert.equal(engine.element.querySelector('[data-tle-info-id="preset"][data-tle-info-option="jump"]').disabled, true);
+  presetVisible.checked = true;
+  presetVisible.dispatchEvent(new window.Event('change', { bubbles: true }));
+  const presetQuick = engine.element.querySelector('[data-tle-info-id="preset"][data-tle-info-option="quick"]');
+  presetQuick.checked = false;
+  presetQuick.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(informationSettings.preset.quick, false);
+  const presetJump = engine.element.querySelector('[data-tle-info-id="preset"][data-tle-info-option="jump"]');
+  presetJump.checked = false;
+  presetJump.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(informationSettings.preset.jump, false);
+
   for (const key of ['pc-hamburger', 'global-search', 'nav-edge-swipe', 'nav-width',
     'chat-shortcut-destination', 'chat-tools-enabled', 'mask-hero-enabled', 'chat-quick-actions-enabled',
     'scroll-bottom-enabled', 'chat-fade-enabled', 'chat-fade-bottom-padding']) {

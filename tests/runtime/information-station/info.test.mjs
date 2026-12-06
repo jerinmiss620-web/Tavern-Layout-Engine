@@ -19,6 +19,16 @@ test('Information Station restores its built-in providers, visibility and native
     <select id="world_info"><option value="global" selected>Global Book</option></select>
   </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
   const win = dom.window;
+  win.localStorage.setItem('tle.sidebarInfo.v1', JSON.stringify({
+    preset: { visible: false, jump: true, quick: true },
+    api: { visible: true, jump: true, quick: false },
+    reasoning: { visible: true, jump: false, quick: true },
+    characterWorldBook: { visible: true, jump: true, quick: true },
+  }));
+  const presetSelect = win.document.getElementById('settings_preset_openai');
+  presetSelect.innerHTML = '<option value="sweets" selected>Dreamy Sweets</option><option value="cloudy">Cloudy Sky</option>';
+  let presetChanges = 0;
+  presetSelect.addEventListener('change', () => presetChanges++);
   const drawer = win.document.querySelector('.drawer');
   const drawerPanel = win.document.getElementById('left-nav-panel');
   drawer.querySelector('.drawer-toggle').addEventListener('click', () => {
@@ -65,6 +75,7 @@ test('Information Station restores its built-in providers, visibility and native
     permissions: [
       'service:host', 'service:ui-info', 'service:ui-navigation',
       'service:ui-router', 'service:native-navigation', 'service:ui-surface',
+      'service:resource-catalog', 'service:quick-ui', 'settings:read', 'settings:write',
     ],
     init: createInformationStationModule,
   });
@@ -88,24 +99,55 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(station.hidden, false);
     const titles = [...station.querySelectorAll('.tle-v3-info-title')].map(node => node.textContent);
     assert.deepEqual(titles, [
-      '当前预设',
       'API 连接与模型',
       '当前推理格式',
       '全局世界书',
       '当前 UI 主题',
       '当前角色',
       '当前角色世界书',
-      '当前 User 身份',
-    ]);
-    assert.equal(station.querySelector('[data-info-id="preset"] .tle-v3-info-value').textContent, 'Dreamy Sweets');
-    assert.equal(station.querySelector('[data-info-id="theme"] .tle-v3-info-value').textContent, 'Cloudy Sky');
-    assert.equal(station.querySelector('[data-info-id="character"] .tle-v3-info-value').textContent, 'Alice');
-    assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-v3-info-value').textContent, 'Alice World');
-    assert.equal(station.querySelector('[data-info-id="persona"] .tle-v3-info-value').textContent, 'User');
+    ], 'legacy per-provider visibility is restored and User Persona remains outside the station');
+    const informationApi = core.getModuleAPI('information-station');
+    assert.ok(informationApi);
+    assert.equal(informationApi.getSettings().preset.visible, false);
+    assert.equal(informationApi.getSettings().api.quick, false);
+    assert.equal(informationApi.getSettings()['character-world-book'].quick, false,
+      'Character World Book never supports quick switching');
+    assert.equal(station.querySelector('[data-info-id="api"] .tle-v3-info-jump').hidden, false);
+    assert.equal(station.querySelector('[data-info-id="reasoning"] .tle-v3-info-jump').hidden, true);
+    assert.equal(station.querySelector('[data-info-id="reasoning"] .tle-v3-info-copy').getAttribute('aria-haspopup'), 'dialog');
+    assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-v3-info-copy').disabled, false);
+
+    assert.equal(informationApi.setProviderSetting('preset', 'visible', true), true);
+    assert.equal(informationApi.setProviderSetting('preset', 'quick', true), true);
+    assert.equal(informationApi.setProviderSetting('preset', 'jump', true), true);
+    assert.ok(station.querySelector('[data-info-id="preset"]'));
+    const presetMain = station.querySelector('[data-info-id="preset"] .tle-v3-info-copy');
+    presetMain.click();
+    await new Promise(resolve => win.setTimeout(resolve, 0));
+    const picker = win.document.querySelector('[data-tle-quick-panel="information.quick.preset"]');
+    assert.ok(picker, 'quick=true opens the Core Quick UI picker instead of jumping');
+    const cloudyChoice = [...picker.querySelectorAll('.tle-v3-info-quick-option')]
+      .find(button => button.textContent.includes('Cloudy Sky'));
+    assert.ok(cloudyChoice);
+    cloudyChoice.click();
+    await new Promise(resolve => win.setTimeout(resolve, 0));
+    assert.equal(presetSelect.value, 'cloudy');
+    assert.equal(presetChanges, 1);
+    assert.equal(win.document.querySelector('[data-tle-quick-panel="information.quick.preset"]'), null);
 
     station.querySelector('[data-info-id="preset"] .tle-v3-info-jump').click();
     assert.equal(drawerPanel.classList.contains('openDrawer'), true,
-      'Information Station routes to the verified native preset drawer');
+      'jump arrow opens the native preset drawer independently of quick switching');
+    assert.equal(informationApi.setProviderSetting('preset', 'jump', false), true);
+    assert.equal(station.querySelector('[data-info-id="preset"] .tle-v3-info-jump').hidden, true);
+    assert.equal(informationApi.setProviderSetting('preset', 'visible', false), true);
+    assert.equal(station.querySelector('[data-info-id="preset"]'), null);
+    const persisted = JSON.parse(win.localStorage.getItem('tle.v3.module.information-station.settings.v1.config'));
+    assert.equal(persisted.preset.visible, false);
+    assert.equal(persisted.preset.jump, false);
+    assert.equal(station.querySelector('[data-info-id="theme"] .tle-v3-info-value').textContent, 'Cloudy Sky');
+    assert.equal(station.querySelector('[data-info-id="character"] .tle-v3-info-value').textContent, 'Alice');
+    assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-v3-info-value').textContent, 'Alice World');
 
     navigation.setMode('icons');
     assert.equal(station.hidden, true);
