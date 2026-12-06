@@ -19,11 +19,12 @@
 
 ## Remaining Engine Hub parity gaps
 
-- Information Station per-provider visibility and quick-switch settings from `tle.sidebarInfo.v1` are not yet wired into the active v3 provider registry.
-- Optional wallpaper/override packages and native-section fold controls remain absent.
+- Optional wallpaper/override package controls and native-section fold controls remain absent.
 - Host compatibility settings remain absent.
 - Diagnostics/performance sampling, copyable diagnostics, debugger/error clearing, host environment status and emergency Core restore remain absent.
-- Loader automatic-update/adopt/update controls remain absent from the active Engine Hub.
+- Loader automatic-update/adopt/update controls remain absent.
+
+Information Station provider preferences are no longer a remaining gap: the v3 Engine Hub now exposes all seven providers' independent visibility, quick-switch and jump controls, with quick-switch disabled only for Character World Book.
 
 ## Regression scope
 
@@ -64,9 +65,12 @@ Package changes:
 - Organizer `1.0.3` unchanged
 
 CI and release:
-- CI has not yet run for this source checkpoint.
-- No Test release publication.
+- The previous candidate's Information Station, Navigation, Organizer, affected package builds and full release regression passed.
+- The PR incremental run then timed out in the Session Floor integration test after its assertions had passed. Source inspection found that the second test omitted the bounded Core/JSDOM cleanup used by the first test.
+- Added the missing cleanup in commit `d99e44d7`.
+- Follow-up source review found the Engine Hub was disabling quick-switch and jump controls whenever visibility was off. This coupled three settings that must remain independent. Removed that coupling and added regression coverage in commits `9eaacf58` and `24035518`.
+- CI for the latest candidate is running; earlier PASS results do not validate these newest commits.
+- No new Test release publication.
 - Stable Core `0.3.369`, Stable Loader `0.3.9`, Stable pointers and Bootstrap `1.0.6` unchanged.
 - ST and TT 2.4 host acceptance not performed.
-
 Next: run targeted Information Station / Engine Panel tests, package builds, Navigation / Organizer / Chat Tools integration and full Core/release regression. Do not publish until all pass.
