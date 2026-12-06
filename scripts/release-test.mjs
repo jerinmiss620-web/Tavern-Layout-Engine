@@ -70,6 +70,31 @@ export function assertCandidateVersion(version, testVersion, stableVersion, deve
     'Test candidate must match or exceed the Core API v3 development version ' + developmentVersion + '.');
 }
 
+function buildTestLoaderRelease() {
+  const version = '0.3.9';
+  const sourcePath = 'loader/TLE-Remote-Loader-Test-0.3.9.js';
+  const installerPath = 'loader/TLE-Remote-Loader-Test-0.3.9.json';
+  const source = read(sourcePath);
+  const installer = read(installerPath);
+  const sourceCommit = git('rev-parse', 'HEAD');
+  assert.match(sourceCommit, /^[a-f0-9]{40}$/);
+  assert.equal(readPinnedGitSource(sourceCommit, sourcePath), source,
+    'Readiness-aware Test Loader source must exist at the pinned commit.');
+  assert.equal(readPinnedGitSource(sourceCommit, installerPath), installer,
+    'Test Loader import JSON must exist at the pinned commit.');
+  return {
+    version,
+    source_path: sourcePath,
+    source_commit: sourceCommit,
+    source_url: RAW + sourceCommit + '/' + sourcePath,
+    sha256: createHash('sha256').update(source, 'utf8').digest('hex'),
+    size_bytes: Buffer.byteLength(source, 'utf8'),
+    installer_path: installerPath,
+    installer_commit: sourceCommit,
+    installer_url: 'https://github.com/' + REPO + '/blob/' + sourceCommit + '/' + installerPath,
+  };
+}
+
 export function buildTestManifest(base, version, source, sourceCommit, notes, stableVersion) {
   assert.match(version || '', versionRE);
   assert.match(sourceCommit || '', /^[a-f0-9]{40}$/);
@@ -88,6 +113,8 @@ export function buildTestManifest(base, version, source, sourceCommit, notes, st
     ...base,
     latest_version: version,
     minimum_loader_version: '0.3.9',
+    recommended_loader_version: '0.3.9',
+    loader_release: buildTestLoaderRelease(),
     release,
     status: 'TEST Core v' + version + ' · ' + summary.slice(0, 100),
     notes: 'Test Core v' + version + '：' + summary

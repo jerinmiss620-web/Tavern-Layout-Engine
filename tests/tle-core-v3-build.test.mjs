@@ -53,6 +53,9 @@ const nextManifest = buildTestManifest(
   'Core API v3 runtime cutover', stableManifest.latest_version,
 );
 assert.equal(nextManifest.minimum_loader_version, '0.3.9');
+assert.equal(nextManifest.recommended_loader_version, '0.3.9');
+assert.equal(nextManifest.loader_release.version, '0.3.9');
+assert.equal(nextManifest.loader_release.source_path, 'loader/TLE-Remote-Loader-Test-0.3.9.js');
 assert.equal(nextManifest.release.size_bytes, Buffer.byteLength(built.source, 'utf8'));
 const candidatePath = 'test-releases/v' + built.version + '/TLE.js';
 if (existsSync(new URL('../' + candidatePath, import.meta.url))) {
