@@ -35,6 +35,7 @@ for (const item of selected) {
     ...(define ? { define } : {}),
   });
   for (const [input, metadata] of Object.entries(result.metafile.inputs)) {
+    if (input.startsWith('<define:')) continue;
     const absoluteInput = path.resolve(root, input);
     assert.ok(absoluteInput === packageRoot || absoluteInput.startsWith(packageRoot + path.sep),
       'Package ' + item.id + ' imported code outside its own boundary: ' + input);

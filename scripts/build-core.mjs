@@ -37,6 +37,7 @@ export async function buildCoreV3(options = {}) {
   });
   assert.equal(result.outputFiles.length, 1);
   for (const [input, metadata] of Object.entries(result.metafile.inputs)) {
+    if (input.startsWith('<define:')) continue;
     const absolute = path.resolve(ROOT, input);
     const coreRoot = path.resolve(ROOT, 'runtime/core');
     assert.ok(absolute === coreRoot || absolute.startsWith(coreRoot + path.sep),
