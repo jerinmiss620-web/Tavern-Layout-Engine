@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { existsSync, readFileSync } from 'node:fs';
 import { buildCoreV3 } from '../scripts/build-core.mjs';
@@ -7,8 +8,21 @@ const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8'
 const runtimeManifest = JSON.parse(read('runtime/packages.json'));
 const testManifest = JSON.parse(read('channels/test.json'));
 const stableManifest = JSON.parse(read('latest.json'));
-const built = await buildCoreV3({ version: '0.3.383' });
-assert.equal(built.version, '0.3.383');
+const workingCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
+assert.ok(workingCoreVersion, 'Runtime build manifest must declare a working Core version');
+const pinnedTestSource = read(testManifest.release.source_path);
+assert.equal(
+  createHash('sha256').update(pinnedTestSource, 'utf8').digest('hex'),
+  testManifest.release.sha256,
+  'The previously published Test Core must remain byte-identical to its immutable SHA-256 pin',
+);
+assert.equal(
+  Buffer.byteLength(pinnedTestSource, 'utf8'),
+  testManifest.release.size_bytes,
+  'The previously published Test Core must retain its pinned UTF-8 byte size',
+);
+const built = await buildCoreV3({ version: workingCoreVersion });
+assert.equal(built.version, workingCoreVersion);
 assert.equal(built.requiredPackageIds.length, 10);
 assert.deepEqual(
   built.requiredPackageIds,
@@ -45,14 +59,18 @@ assert.match(testLoader, /Branch Headless Remote Loader TEST 0\.3\.9/);
 assert.equal(testLoaderImport.name, 'TLE Remote Loader Test 0.3.9');
 assert.equal(testLoaderImport.content, testLoader);
 assert.match(testLoaderImport.info, /0\.3\.9/);
-assertCandidateVersion('0.3.383', '0.3.382', stableManifest.latest_version, '0.3.383');
+assertCandidateVersion(
+  built.version, testManifest.latest_version, stableManifest.latest_version, built.version,
+);
 assert.throws(
-  () => assertCandidateVersion('0.3.382', '0.3.382', stableManifest.latest_version, '0.3.383'),
+  () => assertCandidateVersion(
+    testManifest.latest_version, testManifest.latest_version, stableManifest.latest_version, built.version,
+  ),
   /higher than Test feed/,
 );
 const nextManifest = buildTestManifest(
-  testManifest, '0.3.383', built.source, 'a'.repeat(40),
-  'Core API v3 runtime cutover', stableManifest.latest_version,
+  testManifest, built.version, built.source, 'a'.repeat(40),
+  'Core API v3 functional parity restoration', stableManifest.latest_version,
 );
 assert.equal(nextManifest.minimum_loader_version, '0.3.9');
 assert.equal(nextManifest.recommended_loader_version, '0.3.9');
