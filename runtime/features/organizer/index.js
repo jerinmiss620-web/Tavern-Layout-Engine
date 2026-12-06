@@ -170,7 +170,7 @@ export function createOrganizerWorkspace(options = {}) {
     unregisterRoute = router.register('organizer', open);
     unregisterNavigation = navigationRegistry.register({
       id: 'organizer', label: '整理侠', icon: 'fa-solid fa-layer-group',
-      routeId: 'organizer', order: 100,
+      routeId: 'organizer', order: 100, placement: 'before-info',
     });
   } catch (error) {
     unregisterNavigation?.();

@@ -74,6 +74,14 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(results.every(result => result.status === 'fulfilled'), true);
     const station = win.document.querySelector('.tle-v3-sidebar-info');
     assert.ok(station);
+    const holder = win.document.getElementById('top-settings-holder');
+    const beforeInfo = holder.querySelector(':scope > .tle-v3-nav-items[data-placement="before-info"]');
+    const afterInfo = holder.querySelector(':scope > .tle-v3-nav-items[data-placement="after-info"]');
+    assert.ok(beforeInfo);
+    assert.ok(afterInfo);
+    const children = [...holder.children];
+    assert.equal(children.indexOf(station), children.indexOf(beforeInfo) + 1);
+    assert.equal(children.indexOf(afterInfo), children.indexOf(station) + 1);
     assert.equal(station.hidden, true, 'the station is hidden outside Information mode');
 
     navigation.setMode('info');

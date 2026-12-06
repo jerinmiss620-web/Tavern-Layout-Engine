@@ -102,8 +102,8 @@ export function createInformationStationModule(context) {
   const rows = doc.createElement('div');
   rows.className = 'tle-v3-info-list';
   station.appendChild(rows);
-  const customNavigation = holder.querySelector(':scope > .tle-v3-nav-items');
-  if (customNavigation?.nextSibling) holder.insertBefore(station, customNavigation.nextSibling);
+  const afterInfoItems = holder.querySelector(':scope > .tle-v3-nav-items[data-placement="after-info"]');
+  if (afterInfoItems) holder.insertBefore(station, afterInfoItems);
   else holder.appendChild(station);
 
   const unregisterSurface = surfaces.register('information-station', station);
