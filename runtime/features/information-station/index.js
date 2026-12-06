@@ -110,49 +110,81 @@ export function createInformationStationModule(context) {
   const unregisterProviders = [];
   function selectedLabel(selectorList) {
     for (const selector of selectorList) {
-      const node = doc.querySelector(selector);
-      if (!node) continue;
-      if (node.tagName === 'SELECT') {
-        const option = node.selectedOptions?.[0];
-        const value = String(option?.textContent || option?.label || node.value || '').trim();
-        if (value) return value;
-      }
-      const value = String(node.value || node.textContent || node.getAttribute('aria-label') || '').trim();
-      if (value) return value;
+      const nodes = [...doc.querySelectorAll(selector)];
+      if (!nodes.length) continue;
+      const ranked = nodes.map((node, index) => {
+        const value = node.tagName === 'SELECT'
+          ? String(node.selectedOptions?.[0]?.textContent || node.selectedOptions?.[0]?.label || node.value || '').trim()
+          : String(node.value || node.textContent || node.getAttribute('aria-label') || '').trim();
+        let visible = false;
+        try {
+          const rect = node.getBoundingClientRect();
+          const style = host.hostWindow.getComputedStyle?.(node);
+          visible = Boolean(node.getClientRects().length && rect.width > 0 && rect.height > 0
+            && style?.display !== 'none' && style?.visibility !== 'hidden');
+        } catch {}
+        return { value, visible, index };
+      }).filter(item => item.value);
+      ranked.sort((a, b) => Number(b.visible) - Number(a.visible) || a.index - b.index);
+      if (ranked[0]?.value) return ranked[0].value;
     }
     return '';
   }
   function getTavernContext() {
-    try { return host.hostWindow.SillyTavern?.getContext?.() || null; }
+    try { return host.getNavigationContext(); }
     catch { return null; }
   }
   function readPreset() {
-    return selectedLabel(['#settings_preset_openai', '#settings_preset_textgenerationwebui', '#settings_preset', '[data-preset-name]'])
-      || '未读取';
-  }
-  function readApi() {
-    const source = selectedLabel(['#chat_completion_source', '#main_api', '#api_type']);
-    const profile = selectedLabel(['#connection_profiles', '#connection_profile_select']);
-    const model = selectedLabel([
-      '#openai_model', '#model', '#textgenerationwebui_model', '#claude_model',
-      '#google_model', '#mistral_model', '#custom_model',
-    ]);
-    return [profile, source, model].filter(Boolean).join(' · ') || '未读取';
-  }
-  function readReasoning() {
     return selectedLabel([
-      '#reasoning_format_select', '#reasoning_format', '#reasoning_select',
-      '#reasoning_effort', '#reasoning_format_dropdown',
+      '#settings_preset_openai', '#settings_preset_textgenerationwebui',
+      '#settings_preset', '[data-preset-name]',
     ]) || '未读取';
   }
+  function readApi() {
+    const profile = selectedLabel(['#rm_api_block #connection_profiles', '#connection_profiles']);
+    const source = selectedLabel(['#rm_api_block #chat_completion_source', '#chat_completion_source']);
+    const apiPanel = doc.querySelector('#rm_api_block');
+    let model = '';
+    if (apiPanel) {
+      const candidates = [...apiPanel.querySelectorAll('select')].filter(select => {
+        if (select.id === 'connection_profiles' || select.id === 'chat_completion_source' || select.disabled) return false;
+        const id = String(select.id || '').toLowerCase();
+        const label = select.labels?.[0]?.textContent || select.getAttribute('aria-label') || '';
+        if (!/model/i.test(id) && !/model|模型/i.test(label)) return false;
+        for (let node = select; node && node !== apiPanel; node = node.parentElement) {
+          if (node.hidden) return false;
+          try { if (host.hostWindow.getComputedStyle?.(node)?.display === 'none') return false; } catch {}
+        }
+        return true;
+      });
+      const active = candidates.find(select => {
+        try { return Boolean(select.getClientRects().length && select.getBoundingClientRect().width > 0); }
+        catch { return false; }
+      }) || candidates[0];
+      model = String(active?.selectedOptions?.[0]?.textContent || '').trim();
+    }
+    return [profile || '未读取到连接配置', model || source || '未读取到模型'].join(' · ');
+  }
+  function readReasoning() {
+    const current = selectedLabel(['#reasoning_select', '#reasoning_format_select', '#reasoning_format']);
+    if (current) {
+      try { host.setLegacyStorageItem('tle.sidebarInfo.reasoningFormat.v1', current); } catch {}
+      return current;
+    }
+    const context = getTavernContext();
+    const active = String(context?.powerUserSettings?.reasoning?.name || '').trim();
+    if (active) return active;
+    try {
+      return String(host.getLegacyStorageItem('tle.sidebarInfo.reasoningFormat.v1') || '').trim() || '未读取';
+    } catch { return '未读取'; }
+  }
   function readWorldInfo() {
-    return selectedLabel(['#world_info_select', '#world_editor_select', '#WorldInfo #world_info']) || '未选择';
+    return selectedLabel(['#WorldInfo #world_info', '#world_info', '#world_editor_select']) || '未选择全局世界书';
   }
   function readTheme() {
     const context = getTavernContext();
-    return selectedLabel(['#themes']) || String(
-      context?.powerUserSettings?.theme || host.hostWindow.power_user?.theme || '',
-    ).trim() || '未读取';
+    const active = String(context?.powerUserSettings?.theme || '').trim();
+    return active || selectedLabel(['#themes']) || '未读取';
   }
   function readCharacter() {
     const context = getTavernContext();
@@ -252,36 +284,37 @@ export function createInformationStationModule(context) {
   const unsubscribeNavigation = uiNavigation.subscribe(render);
   const onChange = () => render();
   doc.addEventListener('change', onChange, { signal: context.signal });
-  const hostContext = getTavernContext();
-  const eventSource = hostContext?.eventSource;
-  const eventTypes = hostContext?.eventTypes || hostContext?.event_types || {};
-  const subscribedEvents = [];
-  const removeListener = eventSource?.removeListener || eventSource?.off;
-  if (eventSource && typeof eventSource.on === 'function' && typeof removeListener === 'function') {
-    for (const key of ['CHAT_CHANGED', 'CHAT_LOADED', 'GROUP_CHAT_CHANGED']) {
-      const type = eventTypes[key];
-      if (typeof type !== 'string' || !type) continue;
-      eventSource.on(type, onChange);
-      subscribedEvents.push(type);
-    }
-  }
+  doc.addEventListener('input', onChange, { signal: context.signal });
+  let unsubscribeHostEvents = () => false;
+  try { unsubscribeHostEvents = host.subscribeNavigationEvents(onChange); } catch {}
   const observer = host.hostWindow.MutationObserver ? new host.hostWindow.MutationObserver(records => {
-    if (records.some(record => {
+    const relevant = records.some(record => {
       const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
-      return target && !station.contains(target)
-        && !target.closest?.('.tle-v3-sidebar-info')
-        && !target.closest?.('#chat, #chat-container, #chat-messages, .mes');
-    })) render();
+      if (!target || station.contains(target) || target.closest?.('.tle-v3-sidebar-info')
+        || target.closest?.('#chat, #chat-container, #chat-messages, .mes')) return false;
+      if (target.closest?.('#top-settings-holder, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement')) return true;
+      return [...(record.addedNodes || [])].some(node => {
+        if (node.nodeType !== 1) return false;
+        return node.matches?.('.drawer, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement')
+          || Boolean(node.querySelector?.('#rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement'));
+      });
+    });
+    if (relevant) render();
   }) : null;
-  observer?.observe(doc.body || doc.documentElement, { childList: true, subtree: true });
+  const observedRoots = new Set([
+    holder,
+    ...doc.querySelectorAll('#rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement'),
+  ]);
+  for (const root of observedRoots) {
+    try { observer?.observe(root, { childList: true, subtree: true }); } catch {}
+  }
   render();
 
   return () => {
     observer?.disconnect();
     doc.removeEventListener('change', onChange);
-    for (const type of subscribedEvents) {
-      try { removeListener.call(eventSource, type, onChange); } catch {}
-    }
+    doc.removeEventListener('input', onChange);
+    try { unsubscribeHostEvents?.(); } catch {}
     for (const unregister of unregisterProviders.reverse()) {
       try { unregister(); } catch {}
     }
