@@ -147,7 +147,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   regexInput.dispatchEvent(new win.Event('input', { bubbles: true }));
   await new Promise(resolve => win.setTimeout(resolve, 0));
   assert.match(regexOverlay.textContent, /Global Rule/, 'global search indexes hidden regex rules from the safe context snapshot');
-  searchOverlay.querySelector('.tle-v3-command-overlay-close')?.click();
+  regexOverlay.querySelector('.tle-v3-command-header button')?.click();
 
   const dockButton = header.querySelector('[aria-label="停靠侧边导航栏"]');
   dockButton.click();
