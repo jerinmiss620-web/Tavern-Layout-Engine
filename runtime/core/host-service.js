@@ -74,6 +74,7 @@ export function createHostService(hostAdapter) {
     getHostKind: (...args) => hostAdapter.getHostKind(...args),
     fetch: (...args) => hostAdapter.fetch(...args),
     getRequestHeaders: (...args) => hostAdapter.getRequestHeaders(...args),
+    importHostModule: (...args) => hostAdapter.importHostModule(...args),
     withThemeControl: (...args) => hostAdapter.withThemeControl(...args),
     getThemeSelect: (...args) => hostAdapter.getThemeSelect(...args),
     listThemes: (...args) => hostAdapter.listThemes(...args),
