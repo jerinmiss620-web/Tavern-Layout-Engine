@@ -55,10 +55,24 @@ const pinnedTle = verifyPinnedRelease(
   tlePath,
   /^\/jerinmiss620-web\/Tavern-Layout-Engine\/([a-f0-9]{40})\/test-releases\/v(\d+\.\d+\.\d+)\/TLE\.js$/
 );
-const coreApiStart = pinnedTle.indexOf('  const api = {');
-const coreApiEnd = pinnedTle.indexOf('\n  };', coreApiStart);
-assert.ok(coreApiStart >= 0 && coreApiEnd > coreApiStart, 'Runtime instance API object must exist');
-assert.ok(pinnedTle.slice(coreApiStart, coreApiEnd).includes(`version: '${manifest.release.version}'`), 'Runtime instance API version must match the release manifest');
+if (isNonMainBranch() && pinnedTle.includes('channels/test-runtime-packages.json')) {
+  // The v0.3.383 candidate uses the Core API v3 Runtime instance and package
+  // updater; it intentionally has no legacy API v2 "const api" object.
+  assert.ok(pinnedTle.includes('createTLECoreRuntime'), 'Core API v3 runtime factory must exist');
+  assert.ok(pinnedTle.includes('createPackageUpdater'), 'Core API v3 package updater must exist');
+  assert.ok(pinnedTle.includes('resolvePackageFeed'), 'Core API v3 must resolve the Test Runtime package feed');
+  assert.ok(pinnedTle.includes('apiVersion: 3'), 'Core API v3 service contract must be present');
+  assert.ok(pinnedTle.includes('var version = "' + manifest.release.version + '"'),
+    'Core API v3 runtime version must match the release manifest');
+  assert.doesNotMatch(pinnedTle, /TLE_MODULE_KERNEL_START|TLE_MODULE_LOADER_START|__TLE_MODULE_KERNEL_V2__/,
+    'Core API v3 must not embed the legacy API v2 runtime');
+} else {
+  const coreApiStart = pinnedTle.indexOf('  const api = {');
+  const coreApiEnd = pinnedTle.indexOf('\n  };', coreApiStart);
+  assert.ok(coreApiStart >= 0 && coreApiEnd > coreApiStart, 'Runtime instance API object must exist');
+  assert.ok(pinnedTle.slice(coreApiStart, coreApiEnd).includes(`version: '${manifest.release.version}'`),
+    'Runtime instance API version must match the release manifest');
+}
 
 const plan = JSON.parse(read('release-plan.json'));
 // The pinned test channel is validated above; feature regressions target the current stable Core.
