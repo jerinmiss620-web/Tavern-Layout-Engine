@@ -27,6 +27,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
       personas: { 'persona-a.png': 'User A', 'persona-b.png': 'User B' },
       persona_descriptions: { 'persona-a.png': { title: 'Primary', description: 'Main identity' } },
     },
+    extensionSettings: { regex: [{ id: 'global-1', scriptName: 'Global Rule' }] },
   };
   let activePersona = 'persona-a.png';
   const hostAdapter = {
@@ -137,6 +138,16 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   searchResult.click();
   await new Promise(resolve => win.setTimeout(resolve, 0));
   assert.equal(opened, 2, 'global search activates the matching Core navigation route');
+
+  searchButton.click();
+  const regexOverlay = win.document.getElementById('tle-v3-global-search-overlay');
+  await new Promise(resolve => win.setTimeout(resolve, 0));
+  const regexInput = regexOverlay.querySelector('input');
+  regexInput.value = 'Global Rule';
+  regexInput.dispatchEvent(new win.Event('input', { bubbles: true }));
+  await new Promise(resolve => win.setTimeout(resolve, 0));
+  assert.match(regexOverlay.textContent, /Global Rule/, 'global search indexes hidden regex rules from the safe context snapshot');
+  searchOverlay.querySelector('.tle-v3-command-overlay-close')?.click();
 
   const dockButton = header.querySelector('[aria-label="停靠侧边导航栏"]');
   dockButton.click();
