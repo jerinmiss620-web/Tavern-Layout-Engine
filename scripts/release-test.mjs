@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
 import {
-  existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+  existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -25,14 +25,19 @@ const writeJson = (path, value) => writeFileSync(join(ROOT, path), JSON.stringif
 const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim();
 const gitAt = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 const run = (command, args, cwd = ROOT) => execFileSync(command, args, { cwd, stdio: 'inherit' });
-function runCandidateTests() {
-  const previous = process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE;
+function runCandidateTests(previousTestVersion = null) {
+  const previousVerify = process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE;
+  const previousBaseline = process.env.TLE_PREVIOUS_TEST_VERSION;
   process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE = '1';
+  if (previousTestVersion) process.env.TLE_PREVIOUS_TEST_VERSION = previousTestVersion;
+  else delete process.env.TLE_PREVIOUS_TEST_VERSION;
   try {
     execFileSync(process.execPath, ['scripts/test.mjs'], { cwd: ROOT, stdio: 'inherit' });
   } finally {
-    if (previous === undefined) delete process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE;
-    else process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE = previous;
+    if (previousVerify === undefined) delete process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE;
+    else process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE = previousVerify;
+    if (previousBaseline === undefined) delete process.env.TLE_PREVIOUS_TEST_VERSION;
+    else process.env.TLE_PREVIOUS_TEST_VERSION = previousBaseline;
   }
 }
 
@@ -68,6 +73,47 @@ export function assertCandidateVersion(version, testVersion, stableVersion, deve
   }
   assert.ok(compareVersions(version, developmentVersion) >= 0,
     'Test candidate must match or exceed the Core API v3 development version ' + developmentVersion + '.');
+}
+
+export function listTestArtifactVersions() {
+  const directory = join(ROOT, 'test-releases');
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory, { withFileTypes: true })
+    .filter(item => item.isDirectory())
+    .map(item => item.name.match(/^v(\\d+\\.\\d+\\.\\d+)$/)?.[1])
+    .filter(Boolean);
+}
+
+export function resolveTestVersionBaseline({
+  candidateVersion,
+  currentFeedVersion,
+  previousFeedVersion = null,
+  artifactVersions = listTestArtifactVersions(),
+} = {}) {
+  assert.match(candidateVersion || '', versionRE, 'Invalid Test candidate version.');
+  const baselines = [];
+  for (const [label, version] of [
+    ['current Test feed', currentFeedVersion],
+    ['previous published Test feed', previousFeedVersion],
+  ]) {
+    if (!version) continue;
+    assert.match(String(version), versionRE, 'Invalid ' + label + ' version.');
+    const order = compareVersions(version, candidateVersion);
+    assert.ok(order <= 0,
+      'Test candidate v' + candidateVersion + ' cannot be older than ' + label + ' v' + version + '.');
+    if (order < 0) baselines.push(version);
+  }
+  for (const version of artifactVersions) {
+    assert.match(String(version), versionRE, 'Invalid immutable Test artifact version.');
+    const order = compareVersions(version, candidateVersion);
+    assert.ok(order <= 0,
+      'Test candidate v' + candidateVersion + ' cannot be older than existing immutable Test artifact v' + version + '.');
+    if (order < 0) baselines.push(version);
+  }
+  const baseline = baselines.sort(compareVersions).at(-1);
+  assert.ok(baseline,
+    'Cannot determine a prior Test version baseline for candidate v' + candidateVersion + '.');
+  return baseline;
 }
 
 function buildTestLoaderRelease() {
@@ -422,7 +468,12 @@ async function syncExistingCandidate() {
   await resumeManifestAfterArtifactCommit();
   const manifest = json('channels/test.json');
   verifyCandidateCommit(manifest);
-  runCandidateTests();
+  const compatibility = JSON.parse(git('show', 'origin/' + COMPAT_BRANCH + ':channels/test.json'));
+  assert.ok(compareVersions(compatibility.latest_version, manifest.latest_version) <= 0,
+    'The compatibility Test feed is newer than the staged candidate; refusing to resume an obsolete release.');
+  const previousTestVersion = compareVersions(compatibility.latest_version, manifest.latest_version) < 0
+    ? compatibility.latest_version : null;
+  runCandidateTests(previousTestVersion);
   run(process.execPath, ['loader/verify-test-channel.mjs']);
   checkpointRelease(manifest.latest_version, 'local-regression-passed', 'in-progress',
     ['Candidate source and immutable artifact commit verified', 'Full npm test passed', 'Local Test channel verification passed'],
@@ -462,7 +513,7 @@ async function publish(version, notesPath) {
     ['Core source built', 'Immutable Test artifacts committed and pushed', 'Manifest pinned to the immutable source commit and pushed'],
     ['Full regression', 'Compatibility feed', 'Remote byte verification'],
     'Run the full regression suite and local Test channel verifier.');
-  runCandidateTests();
+  runCandidateTests(baseline.latest_version);
   run(process.execPath, ['loader/verify-test-channel.mjs']);
   checkpointRelease(version, 'local-regression-passed', 'in-progress',
     ['Core source built', 'Immutable Test artifacts committed and pushed', 'Pinned Test manifest committed and pushed', 'Full npm test passed', 'Local Test channel verification passed'],
