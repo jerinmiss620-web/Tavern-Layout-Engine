@@ -12,7 +12,6 @@ const BOOTSTRAP_JSON_PATH = '../../../loader/bootstrap/TLE-Permanent-Bootstrap-1
 const BOOTSTRAP_JS_BLOB = '29dc8fe6205153ff808fc18757427c1cf538fd92';
 const BOOTSTRAP_JSON_BLOB = '4312934ca1bf3c09d281cd50a35162388816d39d';
 const LOADER_VERSION = '1.0.0';
-const CORE_VERSION = '0.3.383';
 const LOADER_COMMIT = 'a'.repeat(40);
 const CORE_COMMIT = 'b'.repeat(40);
 const PACKAGE_COMMIT = 'c'.repeat(40);
@@ -58,9 +57,12 @@ test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature
   assert.equal(gitBlobSha1(bootstrapInstaller), BOOTSTRAP_JSON_BLOB, 'Bootstrap installer must remain byte-identical');
 
   const loaderSource = await buildIife('runtime/loader/entry.js');
-  const coreBuild = await buildCoreV3({ version: CORE_VERSION });
-  const coreSource = coreBuild.source;
   const buildManifest = JSON.parse(buildManifestSource);
+  const corePackage = buildManifest.packages.find(item => item.id === 'core');
+  assert.ok(corePackage, 'Runtime build manifest must declare Core');
+  const coreVersion = corePackage.version;
+  const coreBuild = await buildCoreV3({ version: coreVersion });
+  const coreSource = coreBuild.source;
   const packageSources = new Map();
   const packageRecords = [];
   for (const item of buildManifest.packages.filter(value => value.globalName)) {
@@ -85,13 +87,13 @@ test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature
   }
   const packageManifest = {
     schema_version: 1, project: 'Tavern Layout Engine', api_version: 3,
-    version: '1.0.0', channel: 'stable', packages: packageRecords,
+    version: coreVersion, channel: 'stable', packages: packageRecords,
   };
 
   const loaderPath = 'loader/runtime/v' + LOADER_VERSION + '/TLE-Remote-Loader.js';
-  const corePath = 'releases/v' + CORE_VERSION + '/TLE.js';
+  const corePath = 'releases/v' + coreVersion + '/TLE.js';
   const loaderRecord = recordFor(LOADER_VERSION, loaderSource, LOADER_COMMIT, loaderPath);
-  const coreRecord = recordFor(CORE_VERSION, coreSource, CORE_COMMIT, corePath);
+  const coreRecord = recordFor(coreVersion, coreSource, CORE_COMMIT, corePath);
   const loaderManifest = {
     schema_version: 1, project: 'Tavern Layout Engine',
     channel: 'stable-loader', latest_version: LOADER_VERSION,
@@ -99,7 +101,7 @@ test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature
   };
   const coreManifest = {
     schema_version: 1, project: 'Tavern Layout Engine',
-    channel: 'stable', latest_version: CORE_VERSION,
+    channel: 'stable', latest_version: coreVersion,
     minimum_loader_version: LOADER_VERSION, release: coreRecord,
   };
 
@@ -150,7 +152,7 @@ test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature
     if (url.includes('/loader/runtime/v' + LOADER_VERSION + '/TLE-Remote-Loader.js')) {
       return { ok: true, status: 200, async text() { return loaderSource; } };
     }
-    if (url.includes('/releases/v' + CORE_VERSION + '/TLE.js')) {
+    if (url.includes('/releases/v' + coreVersion + '/TLE.js')) {
       return { ok: true, status: 200, async text() { return coreSource; } };
     }
     throw new Error('Unexpected bootstrap test request: ' + url);
@@ -189,8 +191,8 @@ test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature
       const core = win.__TAVERN_LAYOUT_ENGINE_V02__;
       return bootstrap?.getInfo?.().hasCachedLoader === true &&
         loader?.version === LOADER_VERSION &&
-        loader.diagnostics?.activeVersion === CORE_VERSION &&
-        core?.version === CORE_VERSION &&
+        loader.diagnostics?.activeVersion === coreVersion &&
+        core?.version === coreVersion &&
         core.state?.destroyed === false &&
         core.state?.ready === true &&
         core.getStatus?.('navigation')?.status === 'active' &&
@@ -210,7 +212,7 @@ test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature
     assert.equal(loader.bootstrapManaged, true);
     assert.equal(loader.channel, 'stable');
     assert.equal(loader.diagnostics.destroyed, false);
-    assert.equal(loader.getInfo().currentVersion, CORE_VERSION);
+    assert.equal(loader.getInfo().currentVersion, coreVersion);
     assert.equal(loader.diagnostics.cache.lkg, true);
     assert.equal(core.remoteLoaderManaged, true);
     assert.equal(core.hostWindow, win);
