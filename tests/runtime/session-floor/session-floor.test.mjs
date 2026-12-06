@@ -260,6 +260,9 @@ test('Session Floor registers an isolated page, supports mesid 0 jump/range acti
     assert.equal(harness.messages.slice(3).some(item => item.is_system), false,
       'the latest two messages must remain visible');
     assert.equal(page.querySelector('[data-tle-hidden-range]').textContent, '0–2');
+    assert.equal(await waitFor(() =>
+      page.querySelector('[data-tle-hidden-protection-status]')?.textContent.includes('当前记录 3 条')), true,
+    'quick-hide protection records must be persisted before simulating message deletion');
 
     harness.messages.splice(1, 1);
     harness.syncChatDOM();
