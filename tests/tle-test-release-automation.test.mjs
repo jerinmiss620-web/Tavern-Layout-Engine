@@ -109,6 +109,8 @@ assert.match(channelVerifier, /const isCoreApiV3 = coreSource\.includes\('apiVer
 assert.match(channelVerifier, /channels\/test-runtime-packages\.json/);
 assert.match(channelVerifier, /runtimeFeed\.api_version, 3/);
 assert.match(channelVerifier, /compareVersions\(coreRuntimeRecord\.version, release\.version\) >= 0/);
+assert.match(channelVerifier, /compareVersions\(catalogEntry\.version, entry\.version\) >= 0/);
+assert.match(channelVerifier, /working Runtime catalog may be newer than the pinned Test package/);
 assert.match(channelVerifier, /Working Runtime catalog may be newer than the pinned Test release/);
 assert.match(channelVerifier, /await checkRemoteSource\(entry\.source_url, entry\.sha256, entry\.size_bytes, entry\.id \+ ' Runtime package'\)/);
 assert.match(channelVerifier, /manifest\.minimum_loader_version, loaderRelease\.version/);
