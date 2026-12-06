@@ -143,7 +143,7 @@ async function createService(dom, adapter) {
   });
   core.register({
     id: 'test.resource-catalog', version: '1.0.0', apiVersion: 3,
-    permissions: ['service:resource-catalog'],
+    enabledByDefault: true, permissions: ['service:resource-catalog'],
     init(context) { catalog = context.services.get('resource-catalog'); },
   });
   await core.startAll();
