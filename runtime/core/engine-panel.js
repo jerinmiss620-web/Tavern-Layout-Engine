@@ -45,6 +45,14 @@ const STYLE = `
 .tle-v3-engine-panel-stat strong { overflow-wrap: anywhere; }
 .tle-v3-engine-panel-section { display: grid; gap: 8px; min-width: 0; }
 .tle-v3-engine-panel-section h3 { margin: 0; font-size: .94rem; }
+.tle-v3-engine-panel-update-details { display: grid; gap: 8px; padding: 9px 10px; border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 18%)); border-radius: 9px; }
+.tle-v3-engine-panel-update-details > summary { cursor: pointer; font-size: .9rem; font-weight: 700; }
+.tle-v3-engine-panel-update-grid { display: grid; gap: 7px; min-width: 0; }
+.tle-v3-engine-panel-update-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: start; gap: 8px; font-size: .8rem; }
+.tle-v3-engine-panel-update-row > span:last-child { min-width: 0; text-align: right; overflow-wrap: anywhere; opacity: .78; }
+.tle-v3-engine-panel-update-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.tle-v3-engine-panel-update-actions button { font-size: .78rem; }
+.tle-v3-engine-panel-update-policy, .tle-v3-engine-panel-update-status { margin: 0; font-size: .76rem; opacity: .72; overflow-wrap: anywhere; }
 .tle-v3-engine-panel-field { display: grid; gap: 5px; min-width: 0; }
 .tle-v3-engine-panel-field label { font-size: .82em; opacity: .72; }
 .tle-v3-engine-panel-field select { width: 100%; min-width: 0; }
@@ -176,6 +184,55 @@ export function createEnginePanelUI(options = {}) {
   const loaderVersion = makeNode(hostDocument, 'strong', '', 'Remote Loader 管理');
   loaderStat.appendChild(loaderVersion);
   summary.append(coreStat, apiStat, loaderStat);
+
+  const updateSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
+  const updateDetails = makeNode(hostDocument, 'details', 'tle-v3-engine-panel-update-details');
+  updateDetails.dataset.tleUpdateSection = '';
+  const updateDetailsSummary = makeNode(hostDocument, 'summary', '', '版本与更新');
+  const updateGrid = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-update-grid');
+  function makeUpdateRow(labelText, key) {
+    const row = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-update-row');
+    row.appendChild(makeNode(hostDocument, 'span', '', labelText));
+    const value = makeNode(hostDocument, 'span', '', '读取中…');
+    value.dataset.tleUpdateValue = key;
+    row.appendChild(value);
+    updateGrid.appendChild(row);
+    return value;
+  }
+  const updateCoreVersion = makeUpdateRow('当前 Core', 'core-version');
+  const updateRemoteCoreVersion = makeUpdateRow('远程 Core', 'remote-core-version');
+  const updateLoaderVersion = makeUpdateRow('Loader', 'loader-version');
+  const updateBootstrapVersion = makeUpdateRow('Bootstrap', 'bootstrap-version');
+  const updateAutoLabel = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
+  const updateAutoInput = hostDocument.createElement('input');
+  updateAutoInput.type = 'checkbox';
+  updateAutoInput.dataset.tleUpdateAuto = '';
+  updateAutoLabel.append(updateAutoInput, makeNode(hostDocument, 'span', '', '自动安装已验证的更新（仅 Stable Loader）'));
+  updateGrid.appendChild(updateAutoLabel);
+  const updatePolicy = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-update-policy',
+    'Stable Loader 支持自动更新；Test Loader 使用手动确认。Bootstrap 1.0.6 为固定契约。');
+  updatePolicy.dataset.tleUpdatePolicy = '';
+  const updateStatus = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-update-status', '正在读取 Loader 状态…');
+  updateStatus.dataset.tleUpdateStatus = '';
+  const updateActions = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-update-actions');
+  const updateActionButtons = new Map();
+  for (const [action, labelText] of [
+    ['check-core', '检查 Core 更新'],
+    ['install-core', '安装 Core 更新'],
+    ['adopt-current', '启用 Loader 接管'],
+    ['rollback', '恢复上一版本'],
+    ['check-loader', '检查 Loader 更新'],
+    ['install-loader', '更新 Loader'],
+  ]) {
+    const button = makeNode(hostDocument, 'button', 'menu_button', labelText);
+    button.type = 'button';
+    button.dataset.tleUpdateAction = action;
+    updateActions.appendChild(button);
+    updateActionButtons.set(action, button);
+  }
+  updateGrid.append(updatePolicy, updateStatus, updateActions);
+  updateDetails.append(updateDetailsSummary, updateGrid);
+  updateSection.appendChild(updateDetails);
 
   const navigationSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section');
   navigationSection.appendChild(makeNode(hostDocument, 'h3', '', '侧边导航'));
@@ -601,7 +658,7 @@ export function createEnginePanelUI(options = {}) {
   actions.append(refreshButton, updateButton);
   const status = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-status');
   status.setAttribute('role', 'status');
-  panel.append(header, summary, navigationSection, informationSection, chatSection, foldSection, optionalSection, compatibilitySection, diagnosticsSection, section, actions, status);
+  panel.append(header, summary, updateSection, navigationSection, informationSection, chatSection, foldSection, optionalSection, compatibilitySection, diagnosticsSection, section, actions, status);
 
   let destroyed = false;
   let busy = false;
@@ -619,15 +676,76 @@ export function createEnginePanelUI(options = {}) {
   });
 
   function getLoaderLabel() {
+    return options.updateManagement?.getStatus?.()?.loaderLabel || '未连接';
+  }
+
+  function refreshUpdateManagement() {
+    if (destroyed) return false;
+    const updateState = options.updateManagement?.getStatus?.() || null;
+    updateCoreVersion.textContent = updateState?.coreVersion ? 'v' + updateState.coreVersion : '未识别';
+    updateRemoteCoreVersion.textContent = updateState?.remoteCoreVersion
+      ? 'v' + updateState.remoteCoreVersion
+      : updateState?.checkedAt ? '暂无更新' : '尚未检查';
+    updateLoaderVersion.textContent = updateState?.loaderLabel || '未连接';
+    updateBootstrapVersion.textContent = updateState?.bootstrapLabel || '未连接';
+    updateAutoInput.checked = updateState?.autoUpdateEnabled === true;
+    updateAutoInput.disabled = !updateState?.autoUpdateSupported || updateState?.busy === true;
+    updatePolicy.textContent = updateState?.policyText || '更新管理服务尚未连接。';
+    updateStatus.textContent = updateState?.statusText || '没有可用的 Loader 状态。';
+    const visibility = {
+      'check-core': updateState?.canCheckCore === true,
+      'install-core': updateState?.canInstallCore === true,
+      'adopt-current': updateState?.canAdoptCurrent === true,
+      rollback: updateState?.canRollback === true,
+      'check-loader': updateState?.canCheckLoader === true,
+      'install-loader': updateState?.canInstallLoader === true,
+    };
+    for (const [action, button] of updateActionButtons) {
+      button.hidden = visibility[action] !== true;
+      button.disabled = !updateState || updateState.busy === true;
+    }
+    updateActionButtons.get('check-core').textContent = updateState?.coreCheckLabel || '检查 Core 更新';
+    updateActionButtons.get('install-core').textContent = updateState?.coreInstallLabel || '安装 Core 更新';
+    updateActionButtons.get('check-loader').textContent = updateState?.loaderCheckLabel || '检查 Loader 更新';
+    updateActionButtons.get('install-loader').textContent = updateState?.loaderInstallLabel || '更新 Loader';
+    loaderVersion.textContent = getLoaderLabel();
+    return true;
+  }
+
+  async function performUpdateAction(action) {
+    if (destroyed) return false;
+    const methods = {
+      'check-core': 'checkCoreUpdate',
+      'install-core': 'installCoreUpdate',
+      'adopt-current': 'adoptCurrent',
+      rollback: 'rollback',
+      'check-loader': 'checkLoaderUpdate',
+      'install-loader': 'installLoaderUpdate',
+    };
+    const method = methods[action];
+    if (!method || typeof options.updateManagement?.[method] !== 'function') {
+      updateStatus.textContent = '当前 Loader 不支持此操作。';
+      return false;
+    }
+    for (const button of updateActionButtons.values()) button.disabled = true;
+    updateStatus.textContent = '正在执行更新管理操作…';
     try {
-      const testLoader = hostWindow.__TLE_REMOTE_LOADER_TEST_V1__;
-      const stableLoader = hostWindow.__TLE_REMOTE_LOADER_STABLE_V1__;
-      const info = testLoader?.getInfo?.() || stableLoader?.getInfo?.() || null;
-      const version = info?.version || info?.loaderVersion || info?.diagnostics?.loaderVersion;
-      const channel = info?.channel || info?.diagnostics?.channel;
-      if (version) return 'v' + version + (channel ? ' · ' + channel : '');
-    } catch {}
-    return 'Remote Loader 管理';
+      const result = await options.updateManagement[method]();
+      if (destroyed) return false;
+      refreshUpdateManagement();
+      updateStatus.textContent = result?.message || (result?.ok ? '操作完成。' : '操作未完成。');
+      status.textContent = updateStatus.textContent;
+      return result?.ok === true;
+    } catch (error) {
+      if (!destroyed) {
+        refreshUpdateManagement();
+        updateStatus.textContent = '更新管理操作失败：' + (error?.message || error);
+        status.textContent = updateStatus.textContent;
+      }
+      return false;
+    } finally {
+      if (!destroyed) refreshUpdateManagement();
+    }
   }
 
   function renderModules() {
@@ -861,6 +979,18 @@ export function createEnginePanelUI(options = {}) {
   }
 
   function onPanelChange(event) {
+    const autoUpdateToggle = event.target?.closest?.('[data-tle-update-auto]');
+    if (autoUpdateToggle) {
+      const result = options.updateManagement?.setAutoUpdateEnabled?.(Boolean(autoUpdateToggle.checked));
+      if (result?.ok !== true) {
+        refreshUpdateManagement();
+        status.textContent = result?.message || '当前 Loader 不支持自动更新设置。';
+        return;
+      }
+      refreshUpdateManagement();
+      status.textContent = result.message || '自动更新设置已保存。';
+      return;
+    }
     const diagnosticToggle = event.target?.closest?.('[data-tle-diagnostic-enabled]');
     if (diagnosticToggle) {
       const saved = options.diagnostics?.setEnabled?.(Boolean(diagnosticToggle.checked));
@@ -1039,6 +1169,7 @@ export function createEnginePanelUI(options = {}) {
     coreVersion.textContent = 'v' + String(options.getCoreVersion?.() || '—');
     apiVersion.textContent = 'v' + String(options.getApiVersion?.() || 3);
     loaderVersion.textContent = getLoaderLabel();
+    refreshUpdateManagement();
     navigationMode.value = navigation.getMode();
     refreshSettings();
     renderModules();
@@ -1115,6 +1246,12 @@ export function createEnginePanelUI(options = {}) {
   });
 
   const onClick = event => {
+    const updateAction = event.target?.closest?.('[data-tle-update-action]')?.dataset.tleUpdateAction;
+    if (updateAction) {
+      event.preventDefault();
+      void performUpdateAction(updateAction);
+      return;
+    }
     const diagnosticsAction = event.target?.closest?.('[data-tle-diagnostics-action]')?.dataset.tleDiagnosticsAction;
     if (diagnosticsAction) {
       event.preventDefault();
@@ -1187,5 +1324,5 @@ export function createEnginePanelUI(options = {}) {
     return true;
   }
 
-  return Object.freeze({ open, close, refresh, refreshOptionalScripts, update, copyDiagnosticsReport, destroy, get element() { return panel; }, get isOpen() { return !panel.hidden; } });
+  return Object.freeze({ open, close, refresh, refreshUpdateManagement, refreshOptionalScripts, update, copyDiagnosticsReport, destroy, get element() { return panel; }, get isOpen() { return !panel.hidden; } });
 }

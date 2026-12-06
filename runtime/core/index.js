@@ -17,6 +17,7 @@ import { createOptionalScriptManager } from './optional-script-manager.js';
 import { createHostCompatibilityService } from './host-compatibility.js';
 import { createTLEPerformanceSampler } from './performance-sampler.js';
 import { createEngineDiagnosticsService } from './engine-diagnostics.js';
+import { createUpdateManagementService } from './update-management.js';
 const ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
 const VERSION_PATTERN = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
 const SERVICE_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
@@ -773,6 +774,11 @@ export function createTLECoreRuntime(options = {}) {
     getCoreStatus: () => runtime?.getStatus?.() || [],
     onFloatingAction: () => enginePanelUI?.copyDiagnosticsReport?.(),
   });
+  const updateManagement = createUpdateManagementService({
+    hostWindow,
+    getCoreVersion: () => runtime?.version || options.version || null,
+    onChange: () => enginePanelUI?.refreshUpdateManagement?.(),
+  });
   const chatToolsUI = options.hostAdapter ? createChatToolsUI({
     hostWindow,
     hostDocument,
@@ -918,6 +924,7 @@ export function createTLECoreRuntime(options = {}) {
     hostCompatibility,
     diagnostics,
     performanceSampler,
+    updateManagement,
     updatePackages: () => updatePackages(),
   });
   function activate() {
@@ -936,6 +943,7 @@ export function createTLECoreRuntime(options = {}) {
     closed = true;
     const updater = packageUpdater;
     packageUpdater = null;
+    try { updateManagement.destroy(); } catch {}
     try { enginePanelUI.destroy(); } catch {}
     try { nativeFolds.destroy(); } catch {}
     try { optionalScripts.destroy(); } catch {}
@@ -962,6 +970,7 @@ export function createTLECoreRuntime(options = {}) {
     enginePanel: enginePanelUI,
     diagnostics,
     performanceSampler,
+    updateManagement,
     activate,
     register: runtime.register, replace: runtime.replace, start: runtime.start, stop: runtime.stop,
     startAll: runtime.startAll, stopAll: runtime.stopAll, emit: runtime.emit,

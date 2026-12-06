@@ -39,6 +39,53 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     },
   };
   let updateCalls = 0;
+  const updateManagementCalls = [];
+  let coreUpdateAvailable = true;
+  const updateManagement = {
+    getStatus() {
+      return {
+        channel: 'test',
+        coreVersion: '0.3.396',
+        remoteCoreVersion: coreUpdateAvailable ? '0.3.397' : null,
+        updateAvailable: coreUpdateAvailable,
+        loaderLabel: 'Test Loader v0.3.9',
+        bootstrapLabel: 'Bootstrap v1.0.6（固定）',
+        autoUpdateSupported: false,
+        autoUpdateEnabled: null,
+        autoRestoreAuthorized: true,
+        hasLastKnownGood: true,
+        hasPrevious: true,
+        busy: false,
+        canCheckCore: true,
+        canInstallCore: coreUpdateAvailable,
+        canAdoptCurrent: false,
+        canRollback: true,
+        canCheckLoader: false,
+        canInstallLoader: false,
+        coreCheckLabel: '检查／安装 Test Core',
+        coreInstallLabel: '安装 Test Core v0.3.397',
+        policyText: 'Test Loader 需要手动确认；Bootstrap 1.0.6 固定。',
+        statusText: 'Test Loader v0.3.9 · Test 通道 · Core v0.3.396',
+      };
+    },
+    async checkCoreUpdate() {
+      updateManagementCalls.push('check-core');
+      return { ok: true, message: 'Test Core 更新检查完成。' };
+    },
+    async installCoreUpdate() {
+      updateManagementCalls.push('install-core');
+      coreUpdateAvailable = false;
+      return { ok: true, message: 'Test Core 更新已交由 Loader 执行。' };
+    },
+    async rollback() {
+      updateManagementCalls.push('rollback');
+      return { ok: true, message: '已请求恢复上一版本。' };
+    },
+    setAutoUpdateEnabled() {
+      updateManagementCalls.push('auto-update');
+      return { ok: false, message: 'Test Loader 不支持静默自动安装。' };
+    },
+  };
   let chatToolsEnabled = true, quickActionsEnabled = true;
   let maskEnabled = false, fadeEnabled = false, fadePaddingEnabled = true, scrollEnabled = true;
   let pcHamburgerEnabled = false, globalSearchEnabled = true, edgeSwipeEnabled = false, railWidth = 220;
@@ -172,6 +219,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     hostCompatibility,
     diagnostics,
     performanceSampler,
+    updateManagement,
     chatTools: {
       setEnabled(value) { chatToolsEnabled = value; },
       setQuickActionsEnabled(value) { quickActionsEnabled = value; },
@@ -201,6 +249,37 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   }
   assert.equal(engine.element.querySelector('[data-tle-info-id="character-world-book"][data-tle-info-option="quick"]').disabled, true);
   engine.refresh();
+  const updateSection = engine.element.querySelector('[data-tle-update-section]');
+  const autoUpdateToggle = engine.element.querySelector('[data-tle-update-auto]');
+  const checkCoreUpdate = engine.element.querySelector('[data-tle-update-action="check-core"]');
+  const installCoreUpdate = engine.element.querySelector('[data-tle-update-action="install-core"]');
+  const rollbackUpdate = engine.element.querySelector('[data-tle-update-action="rollback"]');
+  assert.ok(updateSection && autoUpdateToggle && checkCoreUpdate && installCoreUpdate && rollbackUpdate,
+    'Engine Hub exposes Loader update, auto-update and rollback controls');
+  assert.match(updateSection.textContent, /Test Loader v0\.3\.9/);
+  assert.match(updateSection.textContent, /Bootstrap v1\.0\.6/);
+  assert.equal(autoUpdateToggle.disabled, true, 'Test Loader must not expose unsupported silent auto-install');
+  assert.equal(checkCoreUpdate.hidden, false);
+  assert.equal(installCoreUpdate.hidden, false);
+  assert.equal(rollbackUpdate.hidden, false);
+  assert.equal(engine.element.querySelector('[data-tle-update-action="check-loader"]').hidden, true,
+    'Test channel must not run Stable Loader self-update');
+  assert.equal(engine.element.querySelector('[data-tle-update-action="install-loader"]').hidden, true,
+    'Test channel must not install Stable Loader over the Test Loader');
+  assert.equal(engine.element.querySelector('[data-tle-update-action="adopt-current"]').hidden, true);
+  assert.deepEqual(updateManagementCalls, [], 'refreshing Engine Hub never checks or installs updates');
+
+  checkCoreUpdate.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(updateManagementCalls, ['check-core']);
+  installCoreUpdate.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(updateManagementCalls, ['check-core', 'install-core']);
+  assert.equal(installCoreUpdate.hidden, true, 'installed Core candidate is no longer offered');
+  rollbackUpdate.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(updateManagementCalls, ['check-core', 'install-core', 'rollback']);
+
   await engine.refreshOptionalScripts();
   const wallpaperCard = engine.element.querySelector('[data-tle-optional-card="theme-wallpaper"]');
   const overrideCard = engine.element.querySelector('[data-tle-optional-card="freesia-override"]');
