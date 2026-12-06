@@ -267,7 +267,7 @@ test('Session Floor registers an isolated page, supports mesid 0 jump/range acti
       (page.querySelector('[data-tle-hidden-protection-status]')?.textContent || '') +
       '; notices=' + JSON.stringify(harness.notices.slice(-5)));
     const protectionStatus = page.querySelector('[data-tle-hidden-protection-status]')?.textContent || '';
-    assert.ok(protectionStatus.includes('当前记录 3 条'),
+    assert.ok(protectionStatus.includes('当前保护 3 条隐藏消息'),
       'three protected messages must be persisted before deletion; status=' + protectionStatus +
       '; notices=' + JSON.stringify(harness.notices.slice(-5)));
 
