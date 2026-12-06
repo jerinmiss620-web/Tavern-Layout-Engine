@@ -90,7 +90,7 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(station.querySelector('[data-info-id="preset"] .tle-v3-info-value').textContent, 'Dreamy Sweets');
     assert.equal(station.querySelector('[data-info-id="theme"] .tle-v3-info-value').textContent, 'Cloudy Sky');
     assert.equal(station.querySelector('[data-info-id="character"] .tle-v3-info-value').textContent, 'Alice');
-    assert.equal(station.querySelector('[data-info-id="characterWorldBook"] .tle-v3-info-value').textContent, 'Alice World');
+    assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-v3-info-value').textContent, 'Alice World');
     assert.equal(station.querySelector('[data-info-id="persona"] .tle-v3-info-value').textContent, 'User');
 
     station.querySelector('[data-info-id="preset"] .tle-v3-info-jump').click();
