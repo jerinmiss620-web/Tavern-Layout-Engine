@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T17:20:00+08:00",
+  "updated_at": "2026-12-06T17:27:00+08:00",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "core-v3-entry-cutover-20261206",
   "task": "Wire the actual TLE Test Core to Core API v3 while preserving Permanent Bootstrap 1.0.6 and all existing user data",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "cd2797e29aa60e463a01f7a24b112c6f778adcbf",
+  "recorded_at_commit": "f18610a386a3666c152b4aa60ffab797a8442281",
   "phase": "test-feed-release-readiness",
   "status": "in_progress",
   "pr": null,
-  "ci": "PASS · Organizer/background preview affected scope workflow 47631623740; latest full rebuild regression 47632215131; latest full release regression 47632215158. Test release and ST/TT acceptance not yet done.",
+  "ci": "PASS · full rebuild regression 47632215131; release regression 47632215158; guarded release workflow validation 47632697926. Test release not published.",
   "completed": [
     "Verified Test Core 0.3.382 still starts the legacy API v2 Module Kernel/Module Loader.",
     "Verified ten Core API v3 package artifacts and isolated tests exist but are not consumed by Test Core 0.3.382.",
@@ -51,17 +51,19 @@
     "Full regression and affected-scope CI passed after background preview: rebuild workflow 47631623740.",
     "Test Loader 0.3.9 compatibility validator now accepts the legacy 0.3.8 and readiness-aware 0.3.9 pins, requires the pinned loader version to match minimum_loader_version, and validates immutable loader URL/hash/byte metadata.",
     "Updated Test feed fixtures to carry complete immutable Loader metadata. Release automation and compatibility arbitration tests now cover the 0.3.9 candidate pin while preserving the currently published 0.3.8 feed.",
-    "After validator/fixture fixes, full rebuild regression passed workflow 47632215131 and release regression passed workflow 47632215158."
+    "After validator/fixture fixes, full rebuild regression passed workflow 47632215131 and release regression passed workflow 47632215158.",
+    "Parameterized the guarded Test release workflow instead of hardcoding v0.3.382. It accepts explicit candidate version and release-notes path, validates the version format, and supports safe resume.",
+    "Added Test Core v0.3.383 release notes documenting the API v3 cutover, ten independent Runtime packages, Organizer parity and the immutable Bootstrap/Stable release boundary.",
+    "Corrected the guarded release workflow's semantic-version validation regex.",
+    "The full-source release regression workflow 47632697926 passed after the guarded release workflow changes."
   ],
   "pending": [
-    "Run the guarded Test release pipeline for Core 0.3.383 only after verifying the immutable Core artifact and all ten independently built Runtime package artifacts are staged at the candidate commit.",
-    "Publish Test Core 0.3.383 and its Runtime package manifest as separate immutable commits, then run the compatibility-branch sync workflow. Do not modify Stable Core, Stable Loader or Bootstrap 1.0.6.",
-    "Verify the Test Loader 0.3.9 manifest pin and installer JSON are pinned to the exact source commit and match the source bytes; the Loader's compatibility-branch MANIFEST_URL is intentional and should remain because that branch arbitrates the newest Test Core and Runtime manifests against main.",
-    "Verify remote compatibility Test Core manifest and Runtime package feed both resolve to 0.3.383, all source URLs use immutable commits, and SHA-256/UTF-8 byte counts match.",
-    "Run ST and TT on the same Test Core 0.3.383 and package feed; verify ready barrier, UI root activation, package startup, failure timeout and LKG rollback on both hosts.",
-    "Demonstrate one package-only code change using affected-package tests plus interface-contract checks, without rebuilding unrelated feature packages; record measured scope and time in the checkpoint."
+    "Start the guarded Test-only publication for Core 0.3.383 and ten Runtime package artifacts; this creates immutable artifact/manifest commits and updates the compatibility feed only.",
+    "Verify remote Test manifest, Runtime package feed, Core artifact, ten package source pins, Loader 0.3.9 source and installer SHA-256/UTF-8 byte sizes.",
+    "Install the same immutable Test candidate on ST and TT; verify ready barrier, package activation, UI root and rollback behavior on both.",
+    "Complete package-only efficiency proof and record the measured affected scope."
   ],
-  "next_step": "Run the guarded Test release pipeline for Core 0.3.383. First verify the candidate's built Core and ten pinned Runtime package artifacts; then stage immutable artifact and manifest commits, sync the compatibility branch, and verify remote Test Core/Runtime feeds. Do not publish Stable or change Bootstrap 1.0.6.",
+  "next_step": "Trigger the guarded Test-only release for v0.3.383, then verify the remote Core and Runtime package feeds before asking for ST/TT acceptance. Stable and Bootstrap remain out of scope.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 JavaScript, installer and public install entry are immutable.",
     "Do not modify Stable Core 0.3.369 or Stable Loader 0.3.9 during the rebuild.",

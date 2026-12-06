@@ -415,3 +415,13 @@ The Test Loader's MANIFEST_URL points to the fixed compatibility branch \`integr
 Proceed to the guarded Test release pipeline for **Core 0.3.383 / API v3**, with ten independently built Runtime packages. Stage immutable artifacts, publish the Core and package manifests, synchronize the compatibility branch, verify remote hashes/byte sizes, then perform same-candidate ST/TT acceptance.
 
 **Release readiness remains false until remote feed verification and real ST/TT acceptance pass.** Stable Core, Stable Loader, Stable manifests and Permanent Bootstrap 1.0.6 remain unchanged.
+
+
+## 14. Guarded Test release preparation — 2026-12-06 17:27 +08:00
+
+- Replaced the hard-coded v0.3.382 release workflow with a parameterized guarded workflow for explicit Test Core version and release-notes path.
+- Added \`development/release-notes/test-core-0.3.383.md\`.
+- Added semantic-version input validation and resumable interrupted-release behavior.
+- Full-source release regression workflow **47632697926 — PASS**.
+
+**Publication status:** Test Core 0.3.383 and the ten Runtime package feed have not yet been published. The guarded workflow is ready; publication is the next explicit external action. Stable Core, Stable Loader, Stable manifests and Permanent Bootstrap 1.0.6 remain unchanged.

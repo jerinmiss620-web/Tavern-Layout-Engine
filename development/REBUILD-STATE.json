@@ -162,15 +162,17 @@
     "Full regression and affected-scope CI passed after background preview: rebuild workflow 47631623740.",
     "Test Loader 0.3.9 compatibility validator now accepts the legacy 0.3.8 and readiness-aware 0.3.9 pins, requires the pinned loader version to match minimum_loader_version, and validates immutable loader URL/hash/byte metadata.",
     "Updated Test feed fixtures to carry complete immutable Loader metadata. Release automation and compatibility arbitration tests now cover the 0.3.9 candidate pin while preserving the currently published 0.3.8 feed.",
-    "After validator/fixture fixes, full rebuild regression passed workflow 47632215131 and release regression passed workflow 47632215158."
+    "After validator/fixture fixes, full rebuild regression passed workflow 47632215131 and release regression passed workflow 47632215158.",
+    "Parameterized the guarded Test release workflow instead of hardcoding v0.3.382. It accepts explicit candidate version and release-notes path, validates the version format, and supports safe resume.",
+    "Added Test Core v0.3.383 release notes documenting the API v3 cutover, ten independent Runtime packages, Organizer parity and the immutable Bootstrap/Stable release boundary.",
+    "Corrected the guarded release workflow's semantic-version validation regex.",
+    "The full-source release regression workflow 47632697926 passed after the guarded release workflow changes."
   ],
   "pending": [
-    "Run the guarded Test release pipeline for Core 0.3.383 only after verifying the immutable Core artifact and all ten independently built Runtime package artifacts are staged at the candidate commit.",
-    "Publish Test Core 0.3.383 and its Runtime package manifest as separate immutable commits, then run the compatibility-branch sync workflow. Do not modify Stable Core, Stable Loader or Bootstrap 1.0.6.",
-    "Verify the Test Loader 0.3.9 manifest pin and installer JSON are pinned to the exact source commit and match the source bytes; the Loader's compatibility-branch MANIFEST_URL is intentional and should remain because that branch arbitrates the newest Test Core and Runtime manifests against main.",
-    "Verify remote compatibility Test Core manifest and Runtime package feed both resolve to 0.3.383, all source URLs use immutable commits, and SHA-256/UTF-8 byte counts match.",
-    "Run ST and TT on the same Test Core 0.3.383 and package feed; verify ready barrier, UI root activation, package startup, failure timeout and LKG rollback on both hosts.",
-    "Demonstrate one package-only code change using affected-package tests plus interface-contract checks, without rebuilding unrelated feature packages; record measured scope and time in the checkpoint."
+    "Start the guarded Test-only publication for Core 0.3.383 and ten Runtime package artifacts; this creates immutable artifact/manifest commits and updates the compatibility feed only.",
+    "Verify remote Test manifest, Runtime package feed, Core artifact, ten package source pins, Loader 0.3.9 source and installer SHA-256/UTF-8 byte sizes.",
+    "Install the same immutable Test candidate on ST and TT; verify ready barrier, package activation, UI root and rollback behavior on both.",
+    "Complete package-only efficiency proof and record the measured affected scope."
   ],
   "guardrails": [
     "Never edit, regenerate, rename, replace or require re-import of Permanent Bootstrap 1.0.6 JS/JSON.",
@@ -184,8 +186,8 @@
     "Do not state that Core API v3 packages are active until the actual TLE Core source instantiates the v3 Core runtime and package updater and demonstrably consumes channels/test-runtime-packages.json.",
     "Do not call the ST UI theme deletion path fixed until the actual Test Core candidate is updated and the ST host acceptance confirms no Tavern page reload."
   ],
-  "next_step": "Run the guarded Test release pipeline for Core 0.3.383. First verify the candidate's built Core and ten pinned Runtime package artifacts; then stage immutable artifact and manifest commits, sync the compatibility branch, and verify remote Test Core/Runtime feeds. Do not publish Stable or change Bootstrap 1.0.6.",
-  "latest_verified_commit": "cd2797e29aa60e463a01f7a24b112c6f778adcbf",
+  "next_step": "Trigger the guarded Test-only release for v0.3.383, then verify the remote Core and Runtime package feeds before asking for ST/TT acceptance. Stable and Bootstrap remain out of scope.",
+  "latest_verified_commit": "f18610a386a3666c152b4aa60ffab797a8442281",
   "current_rebuild_candidates": {
     "test_core": "0.3.382",
     "test_core_active_api": 2,
@@ -657,10 +659,10 @@
     "bootstrap_blob_unchanged": true
   },
   "latest_discovered_blockers": [
-    "Test Core 0.3.383/API v3 and ten Runtime package artifacts have passed local/CI build and regression but have not been published to the Test channel.",
-    "ST and TT real-host acceptance of the same v3 candidate remains outstanding.",
-    "Package-only efficiency proof remains outstanding; CI scope tests are not a substitute for a measured end-to-end small-change cycle.",
-    "Stable Core/Loader/manifests and Permanent Bootstrap 1.0.6 must remain unchanged."
+    "Test Core 0.3.383/API v3 is built and all code/release regression gates pass, but Test manifest and immutable package feed have not yet been published.",
+    "Same-candidate ST/TT real-host acceptance remains outstanding.",
+    "Package-only efficiency proof remains outstanding.",
+    "Stable Core/Loader/manifests and Permanent Bootstrap 1.0.6 remain immutable."
   ],
   "theme_delete_fix": {
     "branch": "rebuild/tle-runtime-20261206",
@@ -696,21 +698,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-06T17:20:00+08:00",
+  "updated_at": "2026-12-06T17:27:00+08:00",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-06T17:20:00+08:00",
+    "updated_at": "2026-12-06T17:27:00+08:00",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-feed-release-readiness-20261206",
-    "task": "Prepare guarded Test Core 0.3.383 API v3 release with ten independent Runtime packages; verify remote Test feeds and same-candidate ST/TT acceptance. Permanent Bootstrap 1.0.6 and Stable remain immutable.",
+    "task": "Publish Test Core 0.3.383/API v3 and ten pinned Runtime packages through the guarded Test-only release pipeline; verify remote feeds and same-candidate ST/TT acceptance.",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "cd2797e29aa60e463a01f7a24b112c6f778adcbf",
+    "recorded_at_commit": "f18610a386a3666c152b4aa60ffab797a8442281",
     "phase": "test-feed-release-readiness",
     "status": "in_progress",
     "pr": null,
-    "ci": "PASS · affected-scope rebuild workflow 47631623740; latest full rebuild regression 47632215131; latest full release regression 47632215158. Organizer groups, Theme Manager Lite import and same-origin background previews covered. Test release not published.",
+    "ci": "PASS · rebuild workflow 47632215131; release regression 47632215158; guarded release workflow validation regression 47632697926. Test publication not triggered.",
     "completed": [
       "Verified Test Core 0.3.382 still starts the legacy API v2 Module Kernel/Module Loader.",
       "Verified ten Core API v3 package artifacts and isolated tests exist but are not consumed by Test Core 0.3.382.",
@@ -751,17 +753,19 @@
       "Full regression and affected-scope CI passed after background preview: rebuild workflow 47631623740.",
       "Test Loader 0.3.9 compatibility validator now accepts the legacy 0.3.8 and readiness-aware 0.3.9 pins, requires the pinned loader version to match minimum_loader_version, and validates immutable loader URL/hash/byte metadata.",
       "Updated Test feed fixtures to carry complete immutable Loader metadata. Release automation and compatibility arbitration tests now cover the 0.3.9 candidate pin while preserving the currently published 0.3.8 feed.",
-      "After validator/fixture fixes, full rebuild regression passed workflow 47632215131 and release regression passed workflow 47632215158."
+      "After validator/fixture fixes, full rebuild regression passed workflow 47632215131 and release regression passed workflow 47632215158.",
+      "Parameterized the guarded Test release workflow instead of hardcoding v0.3.382. It accepts explicit candidate version and release-notes path, validates the version format, and supports safe resume.",
+      "Added Test Core v0.3.383 release notes documenting the API v3 cutover, ten independent Runtime packages, Organizer parity and the immutable Bootstrap/Stable release boundary.",
+      "Corrected the guarded release workflow's semantic-version validation regex.",
+      "The full-source release regression workflow 47632697926 passed after the guarded release workflow changes."
     ],
     "pending": [
-      "Run the guarded Test release pipeline for Core 0.3.383 only after verifying the immutable Core artifact and all ten independently built Runtime package artifacts are staged at the candidate commit.",
-      "Publish Test Core 0.3.383 and its Runtime package manifest as separate immutable commits, then run the compatibility-branch sync workflow. Do not modify Stable Core, Stable Loader or Bootstrap 1.0.6.",
-      "Verify the Test Loader 0.3.9 manifest pin and installer JSON are pinned to the exact source commit and match the source bytes; the Loader's compatibility-branch MANIFEST_URL is intentional and should remain because that branch arbitrates the newest Test Core and Runtime manifests against main.",
-      "Verify remote compatibility Test Core manifest and Runtime package feed both resolve to 0.3.383, all source URLs use immutable commits, and SHA-256/UTF-8 byte counts match.",
-      "Run ST and TT on the same Test Core 0.3.383 and package feed; verify ready barrier, UI root activation, package startup, failure timeout and LKG rollback on both hosts.",
-      "Demonstrate one package-only code change using affected-package tests plus interface-contract checks, without rebuilding unrelated feature packages; record measured scope and time in the checkpoint."
+      "Start the guarded Test-only publication for Core 0.3.383 and ten Runtime package artifacts; this creates immutable artifact/manifest commits and updates the compatibility feed only.",
+      "Verify remote Test manifest, Runtime package feed, Core artifact, ten package source pins, Loader 0.3.9 source and installer SHA-256/UTF-8 byte sizes.",
+      "Install the same immutable Test candidate on ST and TT; verify ready barrier, package activation, UI root and rollback behavior on both.",
+      "Complete package-only efficiency proof and record the measured affected scope."
     ],
-    "next_step": "Run the guarded Test release pipeline for Core 0.3.383. First verify the candidate's built Core and ten pinned Runtime package artifacts; then stage immutable artifact and manifest commits, sync the compatibility branch, and verify remote Test Core/Runtime feeds. Do not publish Stable or change Bootstrap 1.0.6.",
+    "next_step": "Trigger the guarded Test-only release for v0.3.383, then verify the remote Core and Runtime package feeds before asking for ST/TT acceptance. Stable and Bootstrap remain out of scope.",
     "guardrails": [
       "Permanent Bootstrap 1.0.6 JavaScript, installer and public install entry are immutable.",
       "Do not modify Stable Core 0.3.369 or Stable Loader 0.3.9 during the rebuild.",
@@ -774,8 +778,8 @@
     ]
   },
   "self_audit": {
-    "audited_at": "2026-12-06T17:20:00+08:00",
-    "overall": "NOT_RELEASE_READY",
+    "audited_at": "2026-12-06T17:27:00+08:00",
+    "overall": "TEST_RELEASE_READY_NOT_PUBLISHED",
     "results": {
       "bootstrap_1_0_6": "PASS_BYTE_IDENTICAL_TO_MAIN_AND_UNMODIFIED",
       "stable_core_and_loader_pointers": "PASS_UNCHANGED",
@@ -797,7 +801,11 @@
       "background_previews": "PASS_SAME_ORIGIN_URL_VALIDATION_AND_WORKSPACE_RENDER_TEST",
       "group_multi_delete_auto_group_theme_manager_import": "PENDING",
       "organizer_group_delete_auto_group": "PASS_FOCUSED_AND_WORKSPACE_TESTS",
-      "theme_manager_lite_v2_import": "PASS_READ_ONLY_SLICE_REPLACEMENT_WORKSPACE_TEST"
+      "theme_manager_lite_v2_import": "PASS_READ_ONLY_SLICE_REPLACEMENT_WORKSPACE_TEST",
+      "guarded_test_release_workflow": "PARAMETERIZED_FOR_0.3.383_AND_CI_PASS",
+      "test_release_notes": "PRESENT",
+      "release_regression": "PASS_47632697926",
+      "test_publication": "NOT_TRIGGERED"
     },
     "latest_full_regression_run": 47632215158,
     "latest_incremental_rebuild_run": 47632215131,
@@ -816,7 +824,7 @@
     "release_resume": "npm run release:test -- resume",
     "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
   },
-  "latest_full_regression_run": 47632215158,
+  "latest_full_regression_run": 47632697926,
   "latest_incremental_rebuild_run": 47632215131,
   "latest_checkpoint_mirror_run": 47582132197,
   "loader_status_fix": {
@@ -835,7 +843,7 @@
     "remote_verified": true,
     "release_workflow_run": 47583154974
   },
-  "latest_full_regression_commit": "cd2797e29aa60e463a01f7a24b112c6f778adcbf",
+  "latest_full_regression_commit": "f18610a386a3666c152b4aa60ffab797a8442281",
   "latest_organizer_remediation": {
     "branch": "rebuild/tle-runtime-20261206",
     "recorded_at_commit": "f0d8391df9bb0c5134af4fe8208afdf58c7f31c1",
