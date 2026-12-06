@@ -31,6 +31,36 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   const router = makeRouter();
   const navigation = createUINavigationRegistry(router);
   const surfaces = createSurfaceCoordinator({ document: window.document });
+  const navigationSurface = window.document.createElement('nav');
+  navigationSurface.id = 'test-navigation-surface';
+  navigationSurface.setAttribute('aria-hidden', 'false');
+  navigationSurface.style.setProperty('display', 'grid', 'important');
+  navigationSurface.style.setProperty('pointer-events', 'auto');
+  navigationSurface.style.setProperty('visibility', 'visible');
+  const navigationAction = window.document.createElement('button');
+  navigationAction.textContent = 'navigation';
+  navigationSurface.appendChild(navigationAction);
+  const informationSurface = window.document.createElement('aside');
+  informationSurface.id = 'test-information-surface';
+  const informationAction = window.document.createElement('button');
+  informationAction.textContent = 'information';
+  informationSurface.appendChild(informationAction);
+  const quickSwitchSurface = window.document.createElement('div');
+  quickSwitchSurface.id = 'test-quick-switch-surface';
+  const quickSwitchAction = window.document.createElement('button');
+  quickSwitchAction.textContent = 'quick switch';
+  quickSwitchSurface.appendChild(quickSwitchAction);
+  const organizerSurface = window.document.createElement('main');
+  organizerSurface.id = 'test-organizer-surface';
+  window.document.body.append(navigationSurface, informationSurface, quickSwitchSurface, organizerSurface);
+  let suspendedSurfaceClicks = 0;
+  for (const target of [navigationAction, informationAction, quickSwitchAction]) {
+    target.addEventListener('click', () => { suspendedSurfaceClicks += 1; });
+  }
+  surfaces.register('navigation', navigationSurface);
+  surfaces.register('information-station', informationSurface);
+  surfaces.register('quick-switch', quickSwitchSurface);
+  surfaces.register('organizer', organizerSurface);
   const uiRoot = {
     mount(slot, element) {
       assert.equal(slot, 'engine-hub');
@@ -525,9 +555,25 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   navigationMode.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(navigation.getMode(), 'icons');
 
+  const organizerLease = surfaces.acquireExclusive('organizer');
+  assert.equal(engine.open(), false, 'Engine Hub must not steal an active Organizer exclusive surface');
+  assert.equal(engine.element.hidden, true);
+  assert.equal(surfaces.getState().ownerId, 'organizer');
+  organizerLease.release();
+
   navigation.activate('engine-hub');
   assert.equal(engine.element.hidden, false);
   assert.equal(surfaces.getState().ownerId, 'engine-hub');
+  assert.deepEqual(surfaces.getState().suspended,
+    ['navigation', 'information-station', 'quick-switch', 'organizer']);
+  for (const surface of [navigationSurface, informationSurface, quickSwitchSurface, organizerSurface]) {
+    assert.equal(surface.hidden, true, 'Engine Hub suspends other TLE surfaces while open');
+    assert.equal(surface.hasAttribute('inert'), true);
+  }
+  for (const target of [navigationAction, informationAction, quickSwitchAction]) {
+    target.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
+  }
+  assert.equal(suspendedSurfaceClicks, 0, 'hidden Navigation, Information Station and Quick Switch cannot receive actions');
   assert.match(engine.element.textContent, /0\.3\.384/);
   assert.match(engine.element.textContent, /navigation/);
   assert.match(engine.element.textContent, /organizer/);
@@ -540,6 +586,14 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   engine.element.querySelector('[data-tle-engine-close]').click();
   assert.equal(engine.element.hidden, true);
   assert.equal(surfaces.getState().ownerId, null);
+  assert.equal(navigationSurface.hidden, false);
+  assert.equal(navigationSurface.getAttribute('aria-hidden'), 'false');
+  assert.equal(navigationSurface.hasAttribute('inert'), false);
+  assert.equal(navigationSurface.style.getPropertyValue('display'), 'grid');
+  assert.equal(navigationSurface.style.getPropertyPriority('display'), 'important');
+  assert.equal(informationSurface.hidden, false);
+  assert.equal(quickSwitchSurface.hidden, false);
+  assert.equal(organizerSurface.hidden, false);
 
   engine.destroy();
   assert.equal(navigation.list().some(entry => entry.id === 'engine-hub'), false);
