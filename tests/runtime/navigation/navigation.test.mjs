@@ -94,7 +94,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.ok(header);
   assert.match(header.querySelector('.tle-v3-header-greeting-label').textContent, /Hello, Katherine/);
   assert.ok(header.querySelector('[aria-label="全局搜索"]'));
-  assert.ok(header.querySelector('[aria-label="停靠侧边导航"]'));
+  assert.ok(header.querySelector('[aria-label="停靠侧边导航栏"]'));
   const hamburger = header.querySelector('[aria-label="收起导航"]');
   assert.ok(hamburger, 'the mobile hamburger is restored in the rail header');
 
@@ -132,7 +132,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   await new Promise(resolve => win.setTimeout(resolve, 0));
   assert.equal(opened, 2, 'global search activates the matching Core navigation route');
 
-  const dockButton = header.querySelector('[aria-label="停靠侧边导航"]');
+  const dockButton = header.querySelector('[aria-label="停靠侧边导航栏"]');
   dockButton.click();
   assert.equal(body.dataset.tleV3Docked, 'true');
   dockButton.click();
