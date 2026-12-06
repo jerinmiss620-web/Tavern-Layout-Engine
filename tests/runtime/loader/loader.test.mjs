@@ -17,7 +17,7 @@ async function buildIife(entry, globalName, define = undefined) {
   });
   return result.outputFiles[0].text;
 }
-const VERSION = '0.3.380';
+const VERSION = '0.3.383';
 const REQUIRED_PACKAGE_IDS = Object.freeze(['navigation']);
 const SOURCE = await buildIife('runtime/core/entry.js', null, {
   __TLE_CORE_VERSION__: JSON.stringify(VERSION),

@@ -470,3 +470,13 @@ Proceed to the guarded Test release pipeline for **Core 0.3.383 / API v3**, with
 - Durable release phase remains `manifest-pushed`; immutable candidate artifacts and manifests are already committed. No compatibility-feed synchronization has occurred.
 
 **Next:** run the full Runtime incremental suite on the current head using the `[full-runtime]` trigger. If it passes, resume the existing candidate, run local Test channel verification, synchronize the compatibility feed, and verify remote hashes and byte sizes. Do not rebuild or overwrite immutable artifacts.
+
+
+## 20. Candidate-aligned Runtime test fixtures — 2026-12-06 19:20 +08:00
+
+- Root release regression **47642811800 — PASS**.
+- Previous full-runtime run **47642585058** stopped at the Test release metadata assertion before the runtime-specific tests were reached. That metadata test has since been corrected for the compiled Core API v3 version marker.
+- Updated `tests/runtime/core/package-channel.test.mjs` and `tests/runtime/loader/loader.test.mjs` to use Core **0.3.383** instead of the stale **0.3.380** fixture. The Loader test's version-derived DOM root selector now checks `#tle-v3-root-0-3-383`.
+- This is a test-fixture alignment only; no runtime source, package artifact, Test manifest, compatibility feed, Stable pointer or Bootstrap file was changed.
+
+**Next:** complete the full Runtime incremental suite. After it passes, resume the already-staged Test 0.3.383 candidate, verify local Test metadata and remote hashes/byte lengths, then perform same-candidate ST/TT acceptance.

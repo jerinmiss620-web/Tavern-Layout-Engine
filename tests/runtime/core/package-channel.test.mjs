@@ -90,7 +90,7 @@ async function assertResolvedManifestRoute(testLoader, expectedChannel, expected
   const core = createTLECoreRuntime({
     hostWindow: win,
     hostDocument: win.document,
-    version: '0.3.380',
+    version: '0.3.383',
   });
   const updater = createPackageUpdater({
     hostWindow: win,
