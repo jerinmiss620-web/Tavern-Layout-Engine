@@ -111,7 +111,7 @@ export function createWorkspaceHeader(options = {}) {
 
   const searchDialog = createDialog({
     document: doc, body, signal, id: 'tle-v3-global-search',
-    title: '全局搜索', placeholder: '搜索功能、面板、角色、User 身份或预设…', trigger: searchButton,
+    title: '全局搜索', placeholder: '搜索设置、功能、角色、User 身份、预设与正则…', trigger: searchButton,
     onClose: () => searchButton.setAttribute('aria-expanded', 'false'),
   });
   const personaDialog = createDialog({
@@ -346,6 +346,31 @@ export function createWorkspaceHeader(options = {}) {
         });
       }
     }
+    const currentCharacter = current?.characters?.[Number(current?.characterId)] || null;
+    const regexGroups = [
+      ['saved_regex_scripts', '全局正则', current?.regex?.global],
+      ['saved_scoped_scripts', '当前角色正则', currentCharacter?.data?.extensions?.regex_scripts],
+    ];
+    for (const [container, detail, rules] of regexGroups) {
+      for (const rule of Array.isArray(rules) ? rules : []) {
+        const name = String(rule?.scriptName || '').trim();
+        if (!name) continue;
+        const row = [...doc.querySelectorAll('#' + container + ' .regex-script-label')]
+          .find(node => (node.querySelector('.regex_script_name')?.textContent || '').trim() === name);
+        entries.push({
+          id: 'regex:' + container + ':' + String(rule.id || name),
+          label: name,
+          detail,
+          search: 'regex 正则表达式',
+          action: () => {
+            const drawer = doc.querySelector('#rm_extensions_block, #extensions_settings');
+            if (drawer) openDrawer(drawer);
+            row?.scrollIntoView?.({ block: 'center', behavior: 'instant' });
+          },
+        });
+      }
+    }
+
     for (const row of doc.querySelectorAll('#regex_container .regex-script-label')) {
       const container = row.closest('#saved_regex_scripts, #saved_scoped_scripts, #saved_preset_scripts');
       const name = row.querySelector('.regex_script_name')?.textContent?.trim()
@@ -407,9 +432,11 @@ export function createWorkspaceHeader(options = {}) {
     try {
       const entries = await buildSearchEntries();
       if (generation !== searchGeneration || searchDialog.overlay.hidden) return;
-      searchEntries = entries.filter(item =>
-        !query || (item.label + ' ' + item.detail + ' ' + (item.search || ''))
-          .toLocaleLowerCase().includes(query));
+      const tokens = query.split(/\s+/).filter(Boolean);
+      searchEntries = entries.filter(item => {
+        const haystack = (item.label + ' ' + item.detail + ' ' + (item.search || '')).toLocaleLowerCase();
+        return !tokens.length || tokens.every(token => haystack.includes(token));
+      });
       searchDialog.results.replaceChildren();
       if (!searchEntries.length) {
         searchDialog.results.appendChild(makeElement(doc, 'div', 'tle-v3-command-empty', '没有匹配的功能或项目。'));
@@ -489,6 +516,8 @@ export function createWorkspaceHeader(options = {}) {
   searchButton.hidden = !globalSearchEnabled;
   searchButton.addEventListener('click', () => {
     if (!globalSearchEnabled) return;
+    if (!personaDialog.overlay.hidden) personaDialog.close(false);
+    closeNativeDrawers();
     searchButton.setAttribute('aria-expanded', 'true');
     searchDialog.open();
     void renderSearchResults();
