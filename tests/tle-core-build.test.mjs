@@ -150,8 +150,12 @@ const coreWithoutFadeFactory = developmentCore.replace(
 assert.doesNotMatch(coreWithoutFadeFactory, /state\.chatFade\./,
   'Core integration must not access the Fade module private runtime state outside the authoritative factory');
 const developmentVersion = coreVersion(developmentCore, 'Development Core');
-assert.ok([plannedStableVersion, testVersion].includes(developmentVersion),
-  'Development Core must match either the staged Stable release plan or the active Test candidate.');
+// The rebuild branch keeps the legacy API v2 Core source as a compatibility
+// fixture; the v0.3.383 candidate is built from runtime/core/entry.js.
+if (!isNonMainCandidate) {
+  assert.ok([plannedStableVersion, testVersion].includes(developmentVersion),
+    'Development Core must match either the staged Stable release plan or the active Test candidate.');
+}
 if (developmentVersion === plannedStableVersion) {
   assert.match(developmentCore, /main\/modules\/stable-v2\.json/,
     'Stable Core must use the versioned manifest so older Core versions retain their legacy manifest.');

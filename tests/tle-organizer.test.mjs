@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { isNonMainBranch } from './helpers/core-test-context.mjs';
 
 const plan = JSON.parse(readFileSync('release-plan.json', 'utf8'));
 const stableManifest = JSON.parse(readFileSync('latest.json', 'utf8'));
@@ -18,14 +19,15 @@ const coreApiEnd = source.indexOf('\n  };', coreApiStart);
 assert.ok(coreApiStart >= 0 && coreApiEnd > coreApiStart, 'Core API object must expose the Module Kernel');
 assert.match(source.slice(coreApiStart, coreApiEnd), /moduleApiVersion: moduleKernel.apiVersion/);
 const actualVersion = source.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
-const branchRef = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF || '';
-const isFeatureBranch = Boolean(branchRef) && branchRef !== 'main' && branchRef !== 'refs/heads/main';
+const isFeatureBranch = isNonMainBranch();
 // Main remains the development source of truth. When the Test channel carries
 // an unreleased candidate, development Core must match that candidate while
 // the Stable release plan and published Stable artifacts remain unchanged.
 if (!isFeatureBranch) assert.equal(stableManifest.latest_version, plan.core, 'stable manifest and release plan must agree on main');
-assert.ok([testManifest.release.version, plan.core].includes(actualVersion),
-  'development Core version must match either the immutable Test candidate or the staged Stable release plan');
+if (!isFeatureBranch) {
+  assert.ok([testManifest.release.version, plan.core].includes(actualVersion),
+    'development Core version must match either the immutable Test candidate or the staged Stable release plan');
+}
 new vm.Script(source, { filename: sourcePath });
 
 const managerStart = source.indexOf('async function openQuickGroupManager(');

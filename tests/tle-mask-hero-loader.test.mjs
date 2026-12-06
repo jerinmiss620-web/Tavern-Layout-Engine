@@ -32,25 +32,30 @@ assert.equal(manifest.latest_version, '0.3.302');
 assert.equal(manifest.release.version, manifest.latest_version);
 assert.equal(manifest.minimum_loader_version, '0.3.0');
 const developmentVersion = development.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
-assert.ok([plan.core, testVersion].includes(developmentVersion), 'development Core must match either the staged Stable release plan or the active Test candidate');
-if (developmentVersion === plan.core) {
-  if (plan.core === stable.latest_version) {
-    // Skip historical-format normalization when the published and development Stable Core are byte-identical.
-    if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1' && development !== stableCore) {
-      assert.equal(normalizeCoreSource(development, stableCore), normalizeCoreSource(stableCore),
-        'Main development Core must preserve the Stable implementation apart from explicit module-build formatting');
+// The archived Mask Hero test channel is independent of the new Runtime candidate.
+// On the isolated rebuild branch, the legacy API v2 development source is retained
+// for compatibility tests and must not be compared with the v0.3.383 API v3 candidate.
+if (!isNonMainBranch()) {
+  assert.ok([plan.core, testVersion].includes(developmentVersion), 'development Core must match either the staged Stable release plan or the active Test candidate');
+  if (developmentVersion === plan.core) {
+    if (plan.core === stable.latest_version) {
+      // Skip historical-format normalization when the published and development Stable Core are byte-identical.
+      if (!isNonMainBranch() && process.env.TLE_ALLOW_DEV_SOURCE_DIVERGENCE !== '1' && development !== stableCore) {
+        assert.equal(normalizeCoreSource(development, stableCore), normalizeCoreSource(stableCore),
+          'Main development Core must preserve the Stable implementation apart from explicit module-build formatting');
+      }
+    } else {
+      assert.equal(development, read('releases/v' + plan.core + '/TLE.js'),
+        'A staged Stable Core candidate must match the authoritative Development Core byte-for-byte');
     }
   } else {
-    assert.equal(development, read('releases/v' + plan.core + '/TLE.js'),
-      'A staged Stable Core candidate must match the authoritative Development Core byte-for-byte');
-  }
-} else {
-  assert.equal(developmentVersion, testVersion);
-  // Exact equality is reserved for explicit clean-main candidate verification;
-  // ordinary development can advance while the published Test artifact stays pinned.
-  if (process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE === '1') {
-    assert.equal(development, read(currentTest.release.source_path),
-      'Development Core must match the immutable Test artifact during explicit candidate verification');
+    assert.equal(developmentVersion, testVersion);
+    // Exact equality is reserved for explicit clean-main candidate verification;
+    // ordinary development can advance while the published Test artifact stays pinned.
+    if (process.env.TLE_VERIFY_IMMUTABLE_TEST_CANDIDATE === '1') {
+      assert.equal(development, read(currentTest.release.source_path),
+        'Development Core must match the immutable Test artifact during explicit candidate verification');
+    }
   }
 }
 assert.notEqual(core, stableCore, 'the archived test channel must remain separate from the current stable release');
