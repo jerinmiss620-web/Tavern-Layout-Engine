@@ -599,7 +599,7 @@ export function createEnginePanelUI(options = {}) {
   const diagnosticsDetails = makeNode(hostDocument, 'details', 'tle-v3-engine-panel-diagnostics-details');
   const diagnosticsSummary = makeNode(hostDocument, 'summary', '', '引擎体检仪');
   const diagnosticsHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
-    '诊断模式默认关闭；启用后才会监听错误，并在内存中保留最近 30 条脱敏记录。性能采样必须手动开始和停止。');
+    '诊断模式默认关闭；启用后才会监听错误，并在内存中保留最近 30 条脱敏记录。性能采样必须手动开始和停止。Core 可暂停／恢复；紧急恢复只卸载当前页面 Core，不修改 Loader 或 Bootstrap。');
   const diagnosticsGroups = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-diagnostics-groups');
   const diagnosticModeLabel = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
   const diagnosticModeInput = hostDocument.createElement('input');
@@ -639,7 +639,25 @@ export function createEnginePanelUI(options = {}) {
   diagnosticOutput.dataset.tleDiagnosticsOutput = '';
   diagnosticOutput.placeholder = '诊断报告或性能报告会在此处提供；如果浏览器不允许自动复制，可在这里手动选择复制。';
   diagnosticDebuggerDetails.append(diagnosticDebuggerSummary, diagnosticOutput);
-  diagnosticsGroups.append(diagnosticModeLabel, diagnosticsStatus, diagnosticsActions, diagnosticErrorDetails, diagnosticDebuggerDetails);
+
+  const coreSafetyGroup = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-diagnostics-safety');
+  coreSafetyGroup.appendChild(makeNode(hostDocument, 'strong', '', 'Core 安全控制'));
+  const coreSafetyStatus = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint', 'Core 功能包正常运行。');
+  const coreSafetyActions = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-diagnostics-actions');
+  const coreSafetyButtons = new Map();
+  for (const [action, label] of [
+    ['pause-core', '暂停全部功能包'],
+    ['resume-core', '恢复全部功能包'],
+    ['emergency-restore', '紧急恢复原生界面'],
+  ]) {
+    const button = makeNode(hostDocument, 'button', 'menu_button', label);
+    button.type = 'button';
+    button.dataset.tleDiagnosticsAction = action;
+    coreSafetyActions.appendChild(button);
+    coreSafetyButtons.set(action, button);
+  }
+  coreSafetyGroup.append(coreSafetyStatus, coreSafetyActions);
+  diagnosticsGroups.append(diagnosticModeLabel, diagnosticsStatus, diagnosticsActions, diagnosticErrorDetails, diagnosticDebuggerDetails, coreSafetyGroup);
   diagnosticsDetails.append(diagnosticsSummary, diagnosticsHint, diagnosticsGroups);
   diagnosticsSection.appendChild(diagnosticsDetails);
 
@@ -943,6 +961,25 @@ export function createEnginePanelUI(options = {}) {
         + ' · 错误 ' + errors.length + '/' + (diagnosticsState.errorLimit || 30)
         + ' · 性能采样 ' + (sampleState.active ? '进行中' : '未开始')
       : '诊断服务未连接。';
+
+    const coreState = options.getCoreState?.() || { state: 'running', paused: false, destroyed: false };
+    const corePauseState = coreState.state || (coreState.paused ? 'paused' : 'running');
+    coreSafetyStatus.textContent = corePauseState === 'paused'
+      ? '全部功能包已暂停；控制中心仍保持可用，可在此恢复。'
+      : corePauseState === 'partial'
+        ? '部分功能包暂停或恢复失败；建议复制诊断报告检查。'
+        : corePauseState === 'pausing'
+          ? '正在暂停功能包…'
+          : corePauseState === 'resuming'
+            ? '正在恢复功能包…'
+            : coreState.destroyed
+              ? 'Core 已卸载；Loader 与 Bootstrap 保持原样。'
+              : 'Core 功能包正常运行。';
+    coreSafetyButtons.get('pause-core').disabled = !options.pauseCore || coreState.destroyed === true ||
+      ['paused', 'pausing', 'resuming'].includes(corePauseState);
+    coreSafetyButtons.get('resume-core').disabled = !options.resumeCore || coreState.destroyed === true ||
+      !['paused', 'partial'].includes(corePauseState);
+    coreSafetyButtons.get('emergency-restore').disabled = !options.emergencyRestore || coreState.destroyed === true;
   }
 
   async function copyDiagnosticsText(value, label) {
@@ -974,6 +1011,34 @@ export function createEnginePanelUI(options = {}) {
       return await copyDiagnosticsText(JSON.stringify(report, null, 2), '诊断报告');
     } catch (error) {
       diagnosticsStatus.textContent = '诊断报告生成失败：' + (error?.message || error);
+      return false;
+    }
+  }
+
+  async function performCoreSafetyAction(action) {
+    if (destroyed) return false;
+    if (action === 'emergency-restore') {
+      const confirmed = hostWindow?.confirm?.(
+        '紧急恢复会卸载当前页面的 TLE Core，停止功能包并恢复 Core 管理的原生 DOM/CSS。Loader 与 Bootstrap 1.0.6 不会被修改；刷新页面后，Loader 仍可能按现有授权恢复 Core。确定继续？'
+      ) === true;
+      if (!confirmed) return false;
+      await options.emergencyRestore?.();
+      return true;
+    }
+    try {
+      const result = action === 'pause-core'
+        ? await options.pauseCore?.()
+        : action === 'resume-core'
+          ? await options.resumeCore?.()
+          : false;
+      if (destroyed) return false;
+      refreshDiagnosticsUI();
+      diagnosticsStatus.textContent = result === true
+        ? (action === 'pause-core' ? '全部功能包已暂停；控制中心仍可用于恢复。' : 'Core 功能包已恢复。')
+        : 'Core 安全操作未能完整完成；请检查诊断报告。';
+      return result === true;
+    } catch (error) {
+      if (!destroyed) diagnosticsStatus.textContent = 'Core 安全操作失败：' + (error?.message || error);
       return false;
     }
   }
@@ -1283,6 +1348,8 @@ export function createEnginePanelUI(options = {}) {
         } catch (error) {
           diagnosticsStatus.textContent = '性能报告生成失败：' + (error?.message || error);
         }
+      } else if (['pause-core', 'resume-core', 'emergency-restore'].includes(diagnosticsAction)) {
+        void performCoreSafetyAction(diagnosticsAction);
       }
       return;
     }

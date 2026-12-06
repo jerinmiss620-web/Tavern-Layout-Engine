@@ -251,6 +251,10 @@ test('Core wires Loader update management into Engine Hub and cleans it up on Co
   assert.ok(core.enginePanel.element.querySelector('[data-tle-update-section]'));
   core.enginePanel.refresh();
   assert.match(core.enginePanel.element.querySelector('[data-tle-update-status]').textContent, /Test Loader v0\.3\.9/);
+  assert.equal((await core.pauseCore()), true);
+  assert.equal(core.getCoreState().state, 'paused');
+  assert.equal((await core.resumeCore()), true);
+  assert.equal(core.getCoreState().state, 'running');
   await core.destroy();
   window.dispatchEvent(new window.Event('tle-loader-state-change'));
   assert.equal(loaderDestroyCalls, 0, 'Core must not destroy the independently owned Loader');

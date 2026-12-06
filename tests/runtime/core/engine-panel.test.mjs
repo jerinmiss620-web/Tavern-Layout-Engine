@@ -156,6 +156,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     collectReport() { diagnosticReports++; return { reportType: 'test-diagnostic', errors: diagnosticErrors }; },
   };
   let sampleActive = false;
+  let corePauseState = 'running';
+  let emergencyRestoreCalls = 0;
   const performanceSampler = {
     snapshot() { return { active: sampleActive, startedAt: sampleActive ? '2026-12-07T00:00:00.000Z' : null }; },
     start() { sampleActive = true; return { active: true, startedAt: '2026-12-07T00:00:00.000Z' }; },
@@ -220,6 +222,10 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     diagnostics,
     performanceSampler,
     updateManagement,
+    getCoreState: () => ({ state: corePauseState, paused: corePauseState === 'paused', destroyed: false }),
+    async pauseCore() { corePauseState = 'paused'; return true; },
+    async resumeCore() { corePauseState = 'running'; return true; },
+    async emergencyRestore() { emergencyRestoreCalls += 1; return true; },
     chatTools: {
       setEnabled(value) { chatToolsEnabled = value; },
       setQuickActionsEnabled(value) { quickActionsEnabled = value; },
@@ -248,7 +254,26 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     }
   }
   assert.equal(engine.element.querySelector('[data-tle-info-id="character-world-book"][data-tle-info-option="quick"]').disabled, true);
+  window.confirm = () => true;
   engine.refresh();
+  const pauseCoreButton = engine.element.querySelector('[data-tle-diagnostics-action="pause-core"]');
+  const resumeCoreButton = engine.element.querySelector('[data-tle-diagnostics-action="resume-core"]');
+  const emergencyRestoreButton = engine.element.querySelector('[data-tle-diagnostics-action="emergency-restore"]');
+  assert.ok(pauseCoreButton && resumeCoreButton && emergencyRestoreButton, 'Engine Diagnostics exposes Core safety controls');
+  assert.equal(pauseCoreButton.disabled, false);
+  assert.equal(resumeCoreButton.disabled, true);
+  pauseCoreButton.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(corePauseState, 'paused');
+  assert.equal(resumeCoreButton.disabled, false);
+  resumeCoreButton.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(corePauseState, 'running');
+  assert.equal(pauseCoreButton.disabled, false);
+  emergencyRestoreButton.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(emergencyRestoreCalls, 1, 'emergency restore action is wired after confirmation');
+
   const updateSection = engine.element.querySelector('[data-tle-update-section]');
   const autoUpdateToggle = engine.element.querySelector('[data-tle-update-auto]');
   const checkCoreUpdate = engine.element.querySelector('[data-tle-update-action="check-core"]');

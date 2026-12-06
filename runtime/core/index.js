@@ -869,6 +869,7 @@ export function createTLECoreRuntime(options = {}) {
     ? options.state
     : { destroyed: false };
   let closed = false;
+  let corePauseState = 'running';
   let packageUpdater = null;
   const packageCoreApi = Object.freeze({
     register: runtime.register,
@@ -907,6 +908,48 @@ export function createTLECoreRuntime(options = {}) {
     if (!packageUpdater) throw new Error('[TLE Core] 尚未安装 Package updater。');
     return packageUpdater.setEnabled(packageCoreApi, id, enabled);
   }
+  async function pauseCore() {
+    if (closed || state.destroyed) return false;
+    if (corePauseState === 'paused') return true;
+    corePauseState = 'pausing';
+    try {
+      await runtime.stopAll();
+      corePauseState = 'paused';
+      return true;
+    } catch (error) {
+      corePauseState = 'partial';
+      reportError(error, { type: 'core-pause' });
+      return false;
+    }
+  }
+  async function resumeCore() {
+    if (closed || state.destroyed) return false;
+    if (corePauseState === 'running') return true;
+    corePauseState = 'resuming';
+    try {
+      const results = await runtime.startAll();
+      const failures = results.filter(item => item.status === 'rejected');
+      for (const failure of failures) {
+        reportError(new Error('Core 功能包恢复失败：' + failure.id + (failure.error ? ' · ' + failure.error : '')), {
+          type: 'core-resume',
+          module: failure.id,
+        });
+      }
+      corePauseState = failures.length ? 'partial' : 'running';
+      return failures.length === 0;
+    } catch (error) {
+      corePauseState = 'partial';
+      reportError(error, { type: 'core-resume' });
+      return false;
+    }
+  }
+  function getCoreState() {
+    return Object.freeze({
+      state: corePauseState,
+      paused: corePauseState === 'paused',
+      destroyed: closed || state.destroyed === true,
+    });
+  }
   enginePanelUI = createEnginePanelUI({
     hostWindow,
     hostDocument,
@@ -925,6 +968,10 @@ export function createTLECoreRuntime(options = {}) {
     diagnostics,
     performanceSampler,
     updateManagement,
+    pauseCore,
+    resumeCore,
+    getCoreState,
+    emergencyRestore: () => destroy(),
     updatePackages: () => updatePackages(),
   });
   function activate() {
@@ -971,6 +1018,9 @@ export function createTLECoreRuntime(options = {}) {
     diagnostics,
     performanceSampler,
     updateManagement,
+    pauseCore,
+    resumeCore,
+    getCoreState,
     activate,
     register: runtime.register, replace: runtime.replace, start: runtime.start, stop: runtime.stop,
     startAll: runtime.startAll, stopAll: runtime.stopAll, emit: runtime.emit,
