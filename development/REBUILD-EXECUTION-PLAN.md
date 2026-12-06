@@ -284,3 +284,14 @@ Automated evidence:
 **Next implementation unit:** source-backed Organizer parity matrix. Enumerate every legacy resource category and its exact host API, data source, storage key, UI operation, protection rule, cleanup behavior and v3 test owner. Then implement each missing category as an independent v3 package change. Background thumbnails, HD Avatar Engine and diagnostics/performance remain explicit parity rows. Do not publish 0.3.383 until these rows and Test Loader 0.3.9 end-to-end update/rollback tests pass.
 
 **Current phase is not release-ready.** Automated boot-path success does not equal completed feature parity or real ST/TT acceptance.
+
+
+## 11. Organizer parity audit — 2026-12-06
+
+The source-backed matrix is now recorded at \`development/organizer/PARITY-MATRIX.md\`.
+
+Important correction: the seven legacy Organizer resource tabs are character cards, World Info, presets, reasoning formats, User Persona, UI themes and backgrounds. API/model is part of the shared quick catalog/group schema but is deliberately excluded from the legacy Organizer's delete-capable tabs; it remains search/select only. Character World Book is also excluded. Character chat files remain a separate page.
+
+The matrix records each native API, stable identity, delete protection, cleanup behavior, v3 owner, current gap and required test. The v3 Resource Catalog already has much of the listing/apply/group data, but the workspace currently exposes only themes, backgrounds and character chats. Five categories and their delete flows are still missing; World Info also lacks its filters and explicit shallow-card scan. Multi-select group deletion, automatic prefix grouping and read-only Theme Manager Lite import are also outstanding.
+
+**Next:** implement the five missing categories as one bounded UI/catalog slice, then add their safe native deletion in focused service changes. World Info's binding/scan/delete contract stays isolated so it can be tested without coupling every category. No Test candidate is published until the matrix is closed and ST/TT acceptance passes.

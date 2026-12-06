@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T09:20:00+08:00",
+  "updated_at": "2026-12-06",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "core-v3-entry-cutover-20261206",
   "task": "Wire the actual TLE Test Core to Core API v3 while preserving Permanent Bootstrap 1.0.6 and all existing user data",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "0112400fc8c2c6199c81d710dd76c787333da9e9",
-  "phase": "feature-parity-audit",
+  "recorded_at_commit": "6895ccc291c8eff051ea449f4df7e99ca4bf93a7",
+  "phase": "organizer-parity-implementation",
   "status": "in_progress",
   "pr": null,
   "ci": "PASS · Rebuild incremental workflow 47592303763 and full release regression workflow 47592303767. Core API v3 artifact 0.3.383 built at 329,317 bytes; ten independent packages; actual Bootstrap 1.0.6 harness passed with explicit Core readiness/visible UI. No Test candidate or Stable pointer was published.",
@@ -24,19 +24,19 @@
     "Added explicit Core state.ready=false during staging and true only after UI activation. Runtime Loader and Test Loader 0.3.9 now wait for the Core ready promise and reject a merely loaded or partially initialized Core.",
     "Updated the immutable Bootstrap 1.0.6 integration test to build the Core with the production v3 builder and exercise all ten independent package IIFEs; the test asserts ready state and visible activated UI.",
     "Updated the Test Loader 0.3.9 import JSON to exactly match its JavaScript source and document the real readiness and ST/TT acceptance contract.",
-    "Core v3 artifact, Bootstrap 1.0.6 integration, package-feed wiring and readiness-aware Test Loader checks passed in rebuild workflow run 47592303763; full release regression workflow run 47592303767 also passed."
+    "Core v3 artifact, Bootstrap 1.0.6 integration, package-feed wiring and readiness-aware Test Loader checks passed in rebuild workflow run 47592303763; full release regression workflow run 47592303767 also passed.",
+    "Created source-backed Organizer parity matrix distinguishing Organizer resource tabs, Information Station quick catalog and separate character chat-file management; identified seven legacy delete-capable Organizer categories and API/model's search-only boundary."
   ],
   "pending": [
-    "Complete the source-backed legacy-to-v3 feature parity matrix, starting with Organizer resource categories and background thumbnails; identify exact v2 owner, v3 owner, storage keys, ST/TT host capability, tests and disposal behavior for each row.",
-    "Implement missing Organizer categories (character cards, World Info, presets, reasoning formats and User identity) as isolated Core API v3 package changes with category-specific host contracts and focused tests.",
-    "Resolve background thumbnail parity without changing the existing Record Preview home design or introducing a bookshelf/record-player redesign.",
-    "Audit and close HD Avatar Engine parity and diagnostics/performance parity, including report generation/copy, opt-in sampling and attribution.",
-    "Add full Test Loader 0.3.9 integration coverage for the Test manifest and pinned Test Runtime package feed, including failed manifest/hash/package startup and LKG rollback.",
-    "Publish one immutable Test Core 0.3.383 candidate only after feature parity and all automated update/rollback gates pass; the published Test Core 0.3.382 remains API v2 until then.",
-    "Run one same-candidate ST and TT host acceptance round; no partial candidate testing and no Stable promotion.",
-    "Prove affected-scope efficiency with one package-only source/test change and a durable resume checkpoint."
+    "Implement the five missing Organizer category tabs from resourceCatalog.listGroupModules/listForManagement while excluding API/model from deletable Organizer tabs.",
+    "Implement category-safe native delete operations for character cards, presets, reasoning formats and User Persona; preserve deleteChats:false, GUI protection, fresh revalidation and post-delete verification.",
+    "Implement World Info filter/scan/delete parity including shallow-card uncertainty and extraBooks cleanup.",
+    "Restore multi-select group deletion, deterministic keyword/prefix auto-grouping and read-only Theme Manager Lite group import.",
+    "Add background thumbnails using the verified native background path without changing active-use deletion protection.",
+    "Complete Test Loader 0.3.9 full Test-feed integration and publish immutable Test Core 0.3.383 only after parity gates pass.",
+    "Run same-candidate ST/TT acceptance; keep Stable and Bootstrap 1.0.6 unchanged."
   ],
-  "next_step": "Complete the source-backed legacy-to-v3 parity matrix for Organizer. Compare the authoritative legacy Organizer implementation with the v3 package and record each resource category, data/storage key, ST/TT host capability, UI behavior, protection rule, focused test and cleanup owner. Do not publish Test Core 0.3.383 until all parity rows and Test Loader 0.3.9 update/rollback integration pass.",
+  "next_step": "Implement Organizer parity slice 1: expose the five missing categories (character cards, World Info, presets, reasoning formats and User Persona) in the v3 workspace using the existing Resource Catalog; then add safe native deletion for character/preset/reasoning/persona. Keep World Info binding filters/scan/delete in a separate focused slice.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 JavaScript, installer and public install entry are immutable.",
     "Do not modify Stable Core 0.3.369 or Stable Loader 0.3.9 during the rebuild.",
