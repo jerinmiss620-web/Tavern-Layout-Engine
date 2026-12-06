@@ -1,0 +1,447 @@
+function makeElement(document, tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text !== undefined) element.textContent = String(text);
+  return element;
+}
+
+function createDialog({ document, body, signal, id, title, placeholder, trigger }) {
+  const overlay = makeElement(document, 'div', 'tle-v3-command-overlay');
+  overlay.id = id + '-overlay';
+  overlay.hidden = true;
+  const dialog = makeElement(document, 'section', 'tle-v3-command-dialog');
+  dialog.id = id;
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('aria-label', title);
+  const header = makeElement(document, 'header', 'tle-v3-command-header');
+  header.appendChild(makeElement(document, 'strong', '', title));
+  const close = makeElement(document, 'button', 'menu_button menu_button_icon');
+  close.type = 'button';
+  close.setAttribute('aria-label', '关闭');
+  close.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+  header.appendChild(close);
+  const input = makeElement(document, 'input', 'text_pole tle-v3-command-input');
+  input.type = 'search';
+  input.placeholder = placeholder;
+  input.autocomplete = 'off';
+  input.spellcheck = false;
+  const results = makeElement(document, 'div', 'tle-v3-command-results');
+  dialog.append(header, input, results);
+  overlay.appendChild(dialog);
+  body.appendChild(overlay);
+
+  function hide(restoreFocus = false) {
+    overlay.hidden = true;
+    if (restoreFocus && trigger?.isConnected) {
+      try { trigger.focus({ preventScroll: true }); } catch { try { trigger.focus(); } catch {} }
+    }
+  }
+  function show() {
+    overlay.hidden = false;
+    input.value = '';
+    if (typeof input.focus === 'function') {
+      if (typeof document.defaultView?.requestAnimationFrame === 'function') {
+        document.defaultView.requestAnimationFrame(() => { if (!overlay.hidden) input.focus(); });
+      } else input.focus();
+    }
+  }
+  close.addEventListener('click', () => hide(true), { signal });
+  overlay.addEventListener('click', event => {
+    if (event.target === overlay) hide(true);
+  }, { signal });
+  dialog.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      hide(true);
+    }
+  }, { signal });
+  return Object.freeze({ overlay, dialog, input, results, open: show, close: hide, destroy() { overlay.remove(); } });
+}
+
+export function createWorkspaceHeader(options = {}) {
+  const context = options.context;
+  const host = options.host;
+  const uiNavigation = options.uiNavigation;
+  const holder = options.holder;
+  const body = options.body;
+  const drawerLabel = options.drawerLabel;
+  const win = host?.hostWindow;
+  const doc = host?.hostDocument;
+  if (!context?.signal || !host?.importHostModule || !win || !doc || !holder || !body) {
+    throw new Error('[TLE Workspace Header] 缺少已验证的宿主或导航服务。');
+  }
+  const { signal } = context;
+  const previousOverlay = body.getAttribute('data-tle-v3-overlay');
+  const previousDocked = body.getAttribute('data-tle-v3-docked');
+
+  const header = makeElement(doc, 'header', 'tle-v3-workspace-header');
+  header.dataset.tleOwner = 'navigation';
+  const greeting = makeElement(doc, 'button', 'tle-v3-header-greeting');
+  greeting.type = 'button';
+  greeting.setAttribute('aria-haspopup', 'dialog');
+  greeting.title = 'Hello, User · 切换 User 身份';
+  const greetingIcon = makeElement(doc, 'i', 'fa-solid fa-user');
+  greetingIcon.setAttribute('aria-hidden', 'true');
+  const greetingLabel = makeElement(doc, 'span', 'tle-v3-header-greeting-label', 'Hello, User');
+  greeting.append(greetingIcon, greetingLabel);
+
+  const actions = makeElement(doc, 'div', 'tle-v3-header-actions');
+  const searchButton = makeElement(doc, 'button', 'tle-v3-header-action');
+  searchButton.type = 'button';
+  searchButton.title = '全局搜索';
+  searchButton.setAttribute('aria-label', '全局搜索');
+  searchButton.innerHTML = '<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>';
+  const dockButton = makeElement(doc, 'button', 'tle-v3-header-action');
+  dockButton.type = 'button';
+  dockButton.title = '停靠侧边导航';
+  dockButton.setAttribute('aria-label', '停靠侧边导航');
+  dockButton.innerHTML = '<i class="fa-solid fa-thumbtack" aria-hidden="true"></i>';
+  const hamburger = makeElement(doc, 'button', 'tle-v3-header-action');
+  hamburger.type = 'button';
+  hamburger.title = '展开或收起侧边导航';
+  hamburger.setAttribute('aria-label', '展开或收起侧边导航');
+  hamburger.innerHTML = '<i class="fa-solid fa-bars" aria-hidden="true"></i>';
+  actions.append(searchButton, dockButton, hamburger);
+  header.append(greeting, actions);
+  holder.insertBefore(header, holder.firstChild);
+
+  const searchDialog = createDialog({
+    document: doc, body, signal, id: 'tle-v3-global-search',
+    title: '全局搜索', placeholder: '搜索功能、面板、角色、User 身份或预设…', trigger: searchButton,
+  });
+  const personaDialog = createDialog({
+    document: doc, body, signal, id: 'tle-v3-persona-picker',
+    title: '切换 User 身份', placeholder: '搜索 User 身份…', trigger: greeting,
+  });
+
+  let docked = context.settings.get('docked', false) === true || context.settings.get('docked', false) === 'true';
+  const pcHamburgerEnabled = context.settings.get('pcHamburgerEnabled', false) === true
+    || context.settings.get('pcHamburgerEnabled', false) === 'true';
+  let overlayOpen = true;
+  let personaData = null;
+  let searchEntries = [];
+  let searchGeneration = 0;
+
+  function getContext() {
+    try { return win.SillyTavern?.getContext?.() || null; }
+    catch { return null; }
+  }
+
+  function updateGreeting() {
+    const current = getContext();
+    const name = String(current?.name1 || doc.querySelector('#your_name')?.value
+      || doc.querySelector('#your_name')?.textContent || 'User').trim() || 'User';
+    greetingLabel.textContent = 'Hello, ' + name;
+    greeting.title = 'Hello, ' + name + ' · 切换 User 身份';
+    greeting.setAttribute('aria-label', 'Hello, ' + name + '，切换 User 身份');
+  }
+
+  async function getPersonaData() {
+    if (personaData) return personaData;
+    const current = getContext();
+    let personaModule = {};
+    let powerUser = win.power_user || current?.powerUserSettings || {};
+    try { personaModule = await host.importHostModule('/scripts/personas.js'); } catch {}
+    try {
+      const powerModule = await host.importHostModule('/scripts/power-user.js');
+      powerUser = powerModule?.power_user || powerUser;
+    } catch {}
+    const raw = powerUser?.personas || current?.powerUserSettings?.personas || {};
+    const entries = Object.entries(raw).map(([key, value]) => ({
+      id: String(key),
+      avatar: String(value?.avatar || key),
+      name: String(value?.name || value?.description || value?.title || key),
+    })).filter(item => item.avatar && item.name);
+    personaData = {
+      personaModule,
+      powerUser,
+      entries,
+      current: String(personaModule?.user_avatar || powerUser?.user_avatar || ''),
+    };
+    return personaData;
+  }
+
+  async function choosePersona(item) {
+    const data = await getPersonaData();
+    const setter = data.personaModule?.setUserAvatar;
+    if (typeof setter !== 'function') throw new Error('当前酒馆没有提供 User 身份切换接口。');
+    await setter(item.avatar);
+    data.current = item.avatar;
+    personaDialog.close(true);
+    updateGreeting();
+  }
+
+  function renderPersonaResults() {
+    const query = String(personaDialog.input.value || '').trim().toLocaleLowerCase();
+    const entries = (personaData?.entries || []).filter(item =>
+      !query || (item.name + ' ' + item.avatar).toLocaleLowerCase().includes(query));
+    personaDialog.results.replaceChildren();
+    if (!entries.length) {
+      personaDialog.results.appendChild(makeElement(doc, 'div', 'tle-v3-command-empty',
+        personaData?.entries?.length ? '没有匹配的 User 身份。' : '当前酒馆没有可用的 User 身份。'));
+      return;
+    }
+    for (const item of entries) {
+      const button = makeElement(doc, 'button', 'tle-v3-command-result');
+      button.type = 'button';
+      const copy = makeElement(doc, 'span', 'tle-v3-command-result-copy');
+      copy.append(
+        makeElement(doc, 'strong', '', item.name),
+        makeElement(doc, 'small', '', item.avatar === personaData.current ? '当前身份' : 'User 身份'),
+      );
+      const icon = makeElement(doc, 'i', item.avatar === personaData.current
+        ? 'fa-solid fa-check' : 'fa-solid fa-user');
+      icon.setAttribute('aria-hidden', 'true');
+      button.append(copy, icon);
+      button.addEventListener('click', () => {
+        void choosePersona(item).catch(error => host.notify?.('error', error?.message || '切换 User 身份失败。'));
+      }, { signal });
+      personaDialog.results.appendChild(button);
+    }
+  }
+
+  async function openPersonaPicker() {
+    try {
+      await getPersonaData();
+      renderPersonaResults();
+      personaDialog.open();
+      renderPersonaResults();
+    } catch (error) {
+      host.notify?.('error', error?.message || '无法读取 User 身份列表。');
+    }
+  }
+
+  function openDrawer(target) {
+    const node = typeof target === 'string' ? doc.querySelector(target) : target;
+    const drawer = node?.closest?.('.drawer');
+    const toggle = drawer?.querySelector(':scope > .drawer-toggle');
+    if (!toggle) return false;
+    const panel = drawer.querySelector(':scope > .drawer-content');
+    if (panel?.classList.contains('openDrawer')) return true;
+    toggle.click();
+    return true;
+  }
+
+  async function buildSearchEntries() {
+    const entries = [];
+    for (const item of uiNavigation.list()) {
+      entries.push({
+        id: 'nav:' + item.id, label: item.label, detail: 'TLE 功能',
+        action: () => uiNavigation.activate(item.id, { source: 'global-search' }),
+      });
+    }
+    const drawers = [...holder.querySelectorAll(':scope > .drawer')];
+    for (const [index, drawer] of drawers.entries()) {
+      const label = drawerLabel(drawer, index);
+      entries.push({
+        id: 'drawer:' + index, label, detail: '酒馆原生面板',
+        action: () => openDrawer(drawer.querySelector(':scope > .drawer-content')),
+      });
+    }
+
+    const current = getContext();
+    const characters = Array.isArray(current?.characters) ? current.characters : [];
+    for (const [index, character] of characters.entries()) {
+      if (!character?.name || !character?.avatar) continue;
+      entries.push({
+        id: 'character:' + index, label: character.name, detail: '角色',
+        action: async () => {
+          const script = await host.importHostModule('/script.js');
+          if (script.isGenerating?.()) throw new Error('请等待当前生成结束后再切换角色。');
+          await script.selectCharacterById(index);
+          script.setActiveCharacter?.(character.avatar);
+          script.saveSettingsDebounced?.();
+        },
+      });
+    }
+    const groups = Array.isArray(current?.groups) ? current.groups : [];
+    for (const group of groups) {
+      if (!group?.name || group.id == null) continue;
+      entries.push({
+        id: 'group:' + group.id, label: group.name, detail: '群组',
+        action: async () => {
+          const script = await host.importHostModule('/script.js');
+          if (script.isGenerating?.()) throw new Error('请等待当前生成结束后再切换群组。');
+          const groupModule = await host.importHostModule('/scripts/group-chats.js');
+          await groupModule.openGroupById(String(group.id));
+          script.setActiveGroup?.(String(group.id));
+          script.saveSettingsDebounced?.();
+        },
+      });
+    }
+
+    try {
+      const data = await getPersonaData();
+      for (const persona of data.entries) {
+        entries.push({
+          id: 'persona:' + persona.id, label: persona.name, detail: 'User 身份',
+          action: () => choosePersona(persona),
+        });
+      }
+    } catch {}
+
+    const presetSelects = [
+      '#settings_preset_openai', '#settings_preset_textgenerationwebui', '#settings_preset',
+    ];
+    for (const selector of presetSelects) {
+      const select = doc.querySelector(selector);
+      if (!select || select.tagName !== 'SELECT') continue;
+      for (const option of [...select.options]) {
+        if (!option.value || !option.textContent?.trim()) continue;
+        entries.push({
+          id: 'preset:' + selector + ':' + option.value,
+          label: option.textContent.trim(), detail: '预设',
+          action: () => {
+            openDrawer(select);
+            select.value = option.value;
+            select.dispatchEvent(new win.Event('change', { bubbles: true }));
+          },
+        });
+      }
+    }
+    const worldSelect = doc.querySelector('#world_editor_select');
+    if (worldSelect?.tagName === 'SELECT') {
+      for (const option of [...worldSelect.options]) {
+        if (!option.value || !option.textContent?.trim()) continue;
+        entries.push({
+          id: 'world:' + option.value, label: option.textContent.trim(), detail: '世界书',
+          action: () => {
+            openDrawer(worldSelect);
+            worldSelect.value = option.value;
+            worldSelect.dispatchEvent(new win.Event('change', { bubbles: true }));
+          },
+        });
+      }
+    }
+    return entries;
+  }
+
+  async function renderSearchResults() {
+    const generation = ++searchGeneration;
+    const query = String(searchDialog.input.value || '').trim().toLocaleLowerCase();
+    try {
+      const entries = await buildSearchEntries();
+      if (generation !== searchGeneration || searchDialog.overlay.hidden) return;
+      searchEntries = entries.filter(item =>
+        !query || (item.label + ' ' + item.detail).toLocaleLowerCase().includes(query));
+      searchDialog.results.replaceChildren();
+      if (!searchEntries.length) {
+        searchDialog.results.appendChild(makeElement(doc, 'div', 'tle-v3-command-empty', '没有匹配的功能或项目。'));
+        return;
+      }
+      for (const [index, item] of searchEntries.entries()) {
+        const button = makeElement(doc, 'button', 'tle-v3-command-result');
+        button.type = 'button';
+        button.dataset.searchResult = String(index);
+        const copy = makeElement(doc, 'span', 'tle-v3-command-result-copy');
+        copy.append(
+          makeElement(doc, 'strong', '', item.label),
+          makeElement(doc, 'small', '', item.detail),
+        );
+        button.append(copy, makeElement(doc, 'i', 'fa-solid fa-arrow-up-right-from-square'));
+        searchDialog.results.appendChild(button);
+      }
+    } catch (error) {
+      searchDialog.results.replaceChildren(makeElement(doc, 'div', 'tle-v3-command-empty',
+        error?.message || '搜索索引暂时不可用。'));
+    }
+  }
+
+  async function activateSearchResult(index) {
+    const item = searchEntries[index];
+    if (!item) return;
+    searchDialog.close(true);
+    try { await item.action(); }
+    catch (error) { host.notify?.('error', error?.message || '执行搜索结果失败。'); }
+    updateGreeting();
+  }
+
+  function isMobile() {
+    return Number(win.innerWidth || 0) > 0 && Number(win.innerWidth) <= 821;
+  }
+  function shouldShowHamburger() {
+    return !docked && (isMobile() || pcHamburgerEnabled);
+  }
+  function applyDock() {
+    body.dataset.tleV3Docked = String(docked);
+    dockButton.setAttribute('aria-pressed', String(docked));
+    dockButton.title = docked ? '取消停靠侧边导航' : '停靠侧边导航';
+    dockButton.setAttribute('aria-label', dockButton.title);
+  }
+  function applyOverlay(open) {
+    overlayOpen = Boolean(open) || docked;
+    body.dataset.tleV3Overlay = overlayOpen ? 'open' : 'closed';
+    if (overlayOpen) actions.appendChild(hamburger);
+    else body.appendChild(hamburger);
+    hamburger.classList.toggle('tle-v3-floating-hamburger', !overlayOpen);
+    hamburger.hidden = !shouldShowHamburger();
+    hamburger.setAttribute('aria-expanded', String(overlayOpen));
+    hamburger.title = overlayOpen ? '收起侧边导航' : '展开侧边导航';
+    hamburger.setAttribute('aria-label', hamburger.title);
+  }
+
+  greeting.addEventListener('click', () => void openPersonaPicker(), { signal });
+  searchButton.addEventListener('click', () => {
+    searchDialog.open();
+    void renderSearchResults();
+  }, { signal });
+  dockButton.addEventListener('click', () => {
+    docked = !docked;
+    context.settings.set('docked', docked);
+    applyDock();
+    applyOverlay(true);
+  }, { signal });
+  hamburger.addEventListener('click', () => applyOverlay(!overlayOpen), { signal });
+  searchDialog.input.addEventListener('input', () => void renderSearchResults(), { signal });
+  searchDialog.results.addEventListener('click', event => {
+    const button = event.target?.closest?.('[data-search-result]');
+    if (!button || !searchDialog.results.contains(button)) return;
+    void activateSearchResult(Number(button.dataset.searchResult));
+  }, { signal });
+  personaDialog.input.addEventListener('input', renderPersonaResults, { signal });
+  personaDialog.results.addEventListener('click', event => {
+    const button = event.target?.closest?.('[data-persona-index]');
+    if (!button) return;
+  }, { signal });
+  win.addEventListener('resize', () => {
+    if (!shouldShowHamburger() && !overlayOpen) applyOverlay(true);
+    else hamburger.hidden = !shouldShowHamburger();
+  }, { signal });
+
+  // Re-render persona results with stable indices after each search edit.
+  function updatePersonaResultIndices() {
+    [...personaDialog.results.querySelectorAll('.tle-v3-command-result')].forEach((button, index) => {
+      button.dataset.personaIndex = String(index);
+    });
+  }
+  const originalRenderPersonaResults = renderPersonaResults;
+  personaDialog.input.addEventListener('input', () => {
+    originalRenderPersonaResults();
+    updatePersonaResultIndices();
+  }, { signal });
+  const initialPersonaRender = renderPersonaResults;
+  void initialPersonaRender;
+
+  updateGreeting();
+  applyDock();
+  applyOverlay(true);
+
+  return Object.freeze({
+    header,
+    updateGreeting,
+    openSearch() { searchDialog.open(); void renderSearchResults(); },
+    openPersonaPicker,
+    destroy() {
+      searchGeneration++;
+      searchDialog.destroy();
+      personaDialog.destroy();
+      header.remove();
+      hamburger.remove();
+      if (previousOverlay === null) body.removeAttribute('data-tle-v3-overlay');
+      else body.setAttribute('data-tle-v3-overlay', previousOverlay);
+      if (previousDocked === null) body.removeAttribute('data-tle-v3-docked');
+      else body.setAttribute('data-tle-v3-docked', previousDocked);
+    },
+  });
+}
