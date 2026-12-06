@@ -133,8 +133,8 @@ export function createWorkspaceHeader(options = {}) {
     return legacy == null ? fallback : legacy === 'true';
   }
   let docked = readBooleanSetting('docked', 'tle.navigationDocked', false);
-  const pcHamburgerEnabled = readBooleanSetting('pcHamburgerEnabled', 'tle.pcHamburgerEnabled', false);
-  const globalSearchEnabled = readBooleanSetting('globalSearchEnabled', 'tle.globalSearch.enabled', true);
+  let pcHamburgerEnabled = readBooleanSetting('pcHamburgerEnabled', 'tle.pcHamburgerEnabled', false);
+  let globalSearchEnabled = readBooleanSetting('globalSearchEnabled', 'tle.globalSearch.enabled', true);
   let overlayOpen = true;
   let personaData = null;
   let searchEntries = [];
@@ -512,8 +512,31 @@ export function createWorkspaceHeader(options = {}) {
       : '<i class="fa-solid fa-bars" aria-hidden="true"></i>';
   }
 
+  function setPcHamburgerEnabled(enabled) {
+    pcHamburgerEnabled = Boolean(enabled);
+    context.settings.set('pcHamburgerEnabled', pcHamburgerEnabled);
+    try { host.setLegacyStorageItem('tle.pcHamburgerEnabled', String(pcHamburgerEnabled)); } catch {}
+    if (!pcHamburgerEnabled && !isMobile()) overlayOpen = false;
+    applyDock();
+    applyOverlay(overlayOpen);
+    return pcHamburgerEnabled;
+  }
+  function setGlobalSearchEnabled(enabled) {
+    globalSearchEnabled = Boolean(enabled);
+    context.settings.set('globalSearchEnabled', globalSearchEnabled);
+    try { host.setLegacyStorageItem('tle.globalSearch.enabled', String(globalSearchEnabled)); } catch {}
+    searchButton.hidden = !globalSearchEnabled;
+    body.toggleAttribute('data-tle-search-available', globalSearchEnabled);
+    if (!globalSearchEnabled && !searchDialog.overlay.hidden) searchDialog.close(false);
+    return globalSearchEnabled;
+  }
+  function getSettings() {
+    return Object.freeze({ pcHamburgerEnabled, globalSearchEnabled, docked, overlayOpen });
+  }
+
   greeting.addEventListener('click', () => void openPersonaPicker(), { signal });
   searchButton.hidden = !globalSearchEnabled;
+  body.toggleAttribute('data-tle-search-available', globalSearchEnabled);
   searchButton.addEventListener('click', () => {
     if (!globalSearchEnabled) return;
     if (!personaDialog.overlay.hidden) personaDialog.close(false);
@@ -556,6 +579,13 @@ export function createWorkspaceHeader(options = {}) {
     updateGreeting,
     openSearch() { searchDialog.open(); void renderSearchResults(); },
     openPersonaPicker,
+    setPcHamburgerEnabled,
+    setGlobalSearchEnabled,
+    getSettings,
+    isHamburgerActive: usesHamburger,
+    isOverlayOpen() { return overlayOpen; },
+    setOverlayOpen(open) { applyOverlay(open); return overlayOpen; },
+    isSearchOpen() { return !searchDialog.overlay.hidden; },
     destroy() {
       searchGeneration++;
       searchDialog.destroy();

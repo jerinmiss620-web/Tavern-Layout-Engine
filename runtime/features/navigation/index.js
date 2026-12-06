@@ -309,6 +309,41 @@ export function createNavigationModule(context) {
     context, host, uiNavigation, holder, body, drawerLabel,
   });
 
+  const NAV_EDGE_SWIPE_KEY = 'tle.navigation.edgeSwipe';
+  const NAV_WIDTH_KEY = 'tle.sidebarInfo.navWidth';
+  function readStoredBoolean(key, fallback) {
+    try {
+      const value = host.getLegacyStorageItem(key);
+      return value == null ? fallback : value === 'true';
+    } catch { return fallback; }
+  }
+  function readStoredWidth() {
+    try {
+      const value = Number(host.getLegacyStorageItem(NAV_WIDTH_KEY));
+      return Number.isFinite(value) && value >= 160 && value <= 420 ? value : 220;
+    } catch { return 220; }
+  }
+  let railWidth = readStoredWidth();
+  let edgeSwipeEnabled = readStoredBoolean(NAV_EDGE_SWIPE_KEY, false);
+  let edgeSwipeController = null;
+  const previousLabelWidth = body.style.getPropertyValue('--layout-nav-label-width');
+  const previousInfoWidth = body.style.getPropertyValue('--layout-nav-info-width');
+  const previousRequestedWidth = body.style.getPropertyValue('--tle-requested-width');
+
+  function applyRailWidth() {
+    body.style.setProperty('--layout-nav-label-width', railWidth + 'px');
+    body.style.setProperty('--layout-nav-info-width', railWidth + 'px');
+    body.style.setProperty('--tle-requested-width', uiNavigation.getMode() === 'icons' ? '68px' : railWidth + 'px');
+  }
+  function setRailWidth(value) {
+    const next = Number(value);
+    if (!Number.isFinite(next) || next < 160 || next > 420) return false;
+    railWidth = Math.round(next);
+    try { host.setLegacyStorageItem(NAV_WIDTH_KEY, String(railWidth)); } catch {}
+    applyRailWidth();
+    return railWidth;
+  }
+
   function ensureRailLayout() {
     const nativeDrawers = [...holder.querySelectorAll(':scope > .drawer')]
       .filter(drawer => drawer.id !== 'tle-organizer-entry' && drawer.dataset.tleOwner !== 'navigation');
@@ -396,12 +431,14 @@ export function createNavigationModule(context) {
 
   function renderItems() {
     const items = uiNavigation.list();
+    const globalSearchEnabled = workspaceHeader.getSettings().globalSearchEnabled;
     for (const [placement, container] of [
       ['before-info', beforeInfoItems],
       ['after-info', afterInfoItems],
     ]) {
       const existing = new Map([...container.children].map(node => [node.dataset.navId, node]));
-      for (const item of items.filter(entry => entry.placement === placement)) {
+      for (const item of items.filter(entry => entry.placement === placement
+        && (entry.id !== 'organizer' || globalSearchEnabled))) {
         let button = existing.get(item.id);
         if (!button) {
           button = doc.createElement('button');
@@ -438,6 +475,7 @@ export function createNavigationModule(context) {
       applyMode(change.mode);
       context.settings.set('mode', change.mode);
       try { host.setLegacyStorageItem('tle.navigationMode', change.mode); } catch {}
+      applyRailWidth();
     }
     renderItems();
   });
@@ -479,8 +517,13 @@ export function createNavigationModule(context) {
   ensureRailLayout();
   syncNativeLabels();
   renderItems();
+  applyRailWidth();
+  syncEdgeSwipe();
 
-  return () => {
+  const api = Object.freeze({ setGlobalSearchEnabled, setPcHamburgerEnabled, setEdgeSwipeEnabled, setRailWidth, getStatus });
+  const dispose = () => {
+    edgeSwipeController?.abort();
+    edgeSwipeController = null;
     observer.disconnect();
     if (syncFrame) win.cancelAnimationFrame(syncFrame);
     unsubscribeItems();
@@ -495,7 +538,14 @@ export function createNavigationModule(context) {
     else body.setAttribute('data-tle-v3-nav', previousMode);
     if (previousWidth) body.style.setProperty('--tle-v3-rail-width', previousWidth);
     else body.style.removeProperty('--tle-v3-rail-width');
+    if (previousLabelWidth) body.style.setProperty('--layout-nav-label-width', previousLabelWidth);
+    else body.style.removeProperty('--layout-nav-label-width');
+    if (previousInfoWidth) body.style.setProperty('--layout-nav-info-width', previousInfoWidth);
+    else body.style.removeProperty('--layout-nav-info-width');
+    if (previousRequestedWidth) body.style.setProperty('--tle-requested-width', previousRequestedWidth);
+    else body.style.removeProperty('--tle-requested-width');
   };
+  return Object.freeze({ api, dispose });
 }
 
 export const NAVIGATION_PACKAGE = Object.freeze({

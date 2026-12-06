@@ -892,7 +892,9 @@ export function createTLECoreRuntime(options = {}) {
     activate,
     register: runtime.register, replace: runtime.replace, start: runtime.start, stop: runtime.stop,
     startAll: runtime.startAll, stopAll: runtime.stopAll, emit: runtime.emit,
-    getStatus: runtime.getStatus, setEnabledState: runtime.setEnabledState,
+    getStatus: runtime.getStatus,
+    getModuleAPI: id => moduleApis.get(String(id || '')) || null,
+    setEnabledState: runtime.setEnabledState,
     setPackageUpdater, restorePackages, updatePackages, setPackageEnabled, destroy,
   });
 }

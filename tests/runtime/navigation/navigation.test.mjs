@@ -125,6 +125,23 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
 
   const engineHubItem = holder.querySelector('[data-nav-id="engine-hub"]');
   assert.ok(engineHubItem, 'Core registers the dedicated TLE Engine Hub entry');
+  const navigationApi = core.getModuleAPI('navigation');
+  assert.ok(navigationApi, 'Core-owned Navigation API is available to Engine Hub controls');
+  assert.equal(navigationApi.getStatus().railWidth, 220);
+  navigationApi.setRailWidth(300);
+  assert.equal(win.document.body.style.getPropertyValue('--layout-nav-info-width'), '300px');
+  navigationApi.setGlobalSearchEnabled(false);
+  assert.equal(holder.querySelector('[data-nav-id="organizer"]'), null, 'global-search setting hides Organizer entry');
+  assert.equal(header.querySelector('[aria-label="全局搜索"]').hidden, true);
+  navigationApi.setGlobalSearchEnabled(true);
+  assert.ok(holder.querySelector('[data-nav-id="organizer"]'));
+  navigationApi.setPcHamburgerEnabled(true);
+  assert.equal(header.querySelector('[aria-label="收起导航"]').hidden, false);
+  navigationApi.setPcHamburgerEnabled(false);
+  navigationApi.setEdgeSwipeEnabled(true);
+  assert.equal(navigationApi.getStatus().edgeSwipeEnabled, true);
+  navigationApi.setEdgeSwipeEnabled(false);
+  navigationApi.setRailWidth(220);
   assert.equal(engineHubItem.parentElement.dataset.placement, 'after-info');
   const engineBrand = engineHubItem.querySelector('.tle-engine-mark svg');
   assert.ok(engineBrand, 'the proprietary TLE flower SVG brand mark is restored');
