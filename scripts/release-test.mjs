@@ -80,7 +80,7 @@ export function listTestArtifactVersions() {
   if (!existsSync(directory)) return [];
   return readdirSync(directory, { withFileTypes: true })
     .filter(item => item.isDirectory())
-    .map(item => item.name.match(/^v(\\d+\\.\\d+\\.\\d+)$/)?.[1])
+    .map(item => item.name.match(/^v(\d+\.\d+\.\d+)$/)?.[1])
     .filter(Boolean);
 }
 
