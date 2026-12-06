@@ -469,7 +469,7 @@ export function createResourceCatalogService(options = {}) {
     const bracketPatterns = [
       /^\[([^\]]{1,32})\]\s*/u,
       /^【([^】]{1,32})】\s*/u,
-      /^（([^）]{1,32}）\s*/u,
+      /^（([^）]{1,32})）\s*/u,
       /^\(([^)]{1,32})\)\s*/u,
       /^《([^》]{1,32})》\s*/u,
       /^「([^」]{1,32})」\s*/u,
