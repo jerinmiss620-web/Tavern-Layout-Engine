@@ -463,10 +463,6 @@ export function createChatToolsUI(options = {}) {
     const fileName = row.dataset.file || '';
     if (!fileName || (!avatarId && !groupId)) return;
     const initialSnapshot = getSnapshot();
-    if (hostDocument.querySelector('#mes_stop:not([hidden])')) {
-      notify('info', '请等待当前生成结束后再切换聊天。');
-      return;
-    }
     row.dataset.opening = 'true';
     try {
       const scriptModule = await hostAdapter.importHostModule('/script.js');
