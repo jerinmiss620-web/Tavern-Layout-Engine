@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { startTLECore } from '../../../runtime/core/startup.js';
+
+const KEY = '__TAVERN_LAYOUT_ENGINE_V02__';
+function deferred() {
+  let resolve;
+  const promise = new Promise(yes => { resolve = yes; });
+  return { promise, resolve };
+}
+function makeHarness(options = {}) {
+  const order = [];
+  const hostWindow = { document: {}, AbortController };
+  const previousState = { destroyed: false };
+  const previous = options.previous === false ? null : {
+    version: '0.3.382',
+    state: previousState,
+    async destroy() {
+      order.push('previous.destroy');
+      if (options.previousDestroyFails) throw new Error('old runtime could not stop');
+      previousState.destroyed = true;
+    },
+  };
+  if (previous) hostWindow[KEY] = previous;
+  let coreState = null;
+  let destroyed = false;
+  const statuses = new Map();
+  const startup = startTLECore({
+    hostWindow, hostDocument: hostWindow.document,
+    version: '0.3.383', requiredPackageIds: ['navigation', 'organizer'],
+    resolveHostAdapter: async (...args) => {
+      order.push('host.resolve');
+      return options.resolveHostAdapter ? options.resolveHostAdapter(...args) : { kind: 'mock' };
+    },
+    resolvePackageFeed: () => ({ channel: 'test', manifestUrl: 'https://example.invalid/feed.json' }),
+    createPackageUpdater: () => ({ destroy() { order.push('updater.destroy'); } }),
+    createCore: coreOptions => {
+      order.push('core.create');
+      coreState = coreOptions.state;
+      return {
+        version: coreOptions.version, apiVersion: 3, remoteLoaderManaged: true,
+        ready: coreOptions.ready, state: coreOptions.state,
+        hostWindow, hostDocument: hostWindow.document,
+        setPackageUpdater() { order.push('updater.attach'); },
+        async restorePackages() { order.push('packages.restore'); return { failed: [] }; },
+        async updatePackages() {
+          order.push('packages.update');
+          statuses.set('navigation', { status: 'active', enabled: true });
+          if (!options.missingOrganizer) {
+            statuses.set('organizer', options.disabledOrganizer
+              ? { status: 'inactive', enabled: false }
+              : { status: 'active', enabled: true });
+          }
+          return { failed: [] };
+        },
+        getStatus(id) { return statuses.get(id) || null; },
+        activate() { order.push('core.activate'); },
+        async destroy() {
+          destroyed = true;
+          coreState.destroyed = true;
+          order.push('core.destroy');
+          return true;
+        },
+      };
+    },
+    onError: error => order.push('error:' + error.message),
+  });
+  return { ...startup, hostWindow, previous, previousState, order, get coreDestroyed() { return destroyed; } };
+}
+
+test('v3 startup publishes a non-healthy placeholder, then stops v2 before loading packages', async () => {
+  const gate = deferred();
+  const harness = makeHarness({ resolveHostAdapter: async () => {
+    await gate.promise;
+    return { kind: 'mock' };
+  }});
+  assert.equal(harness.hostWindow[KEY], harness.pendingApi);
+  assert.equal(harness.pendingApi.state.destroyed, true);
+  assert.equal(typeof harness.pendingApi.ready.then, 'function');
+  assert.equal(harness.previousState.destroyed, false);
+  gate.resolve(true);
+  const core = await harness.startup;
+  assert.ok(core);
+  await harness.ready;
+  assert.equal(harness.hostWindow[KEY], core);
+  assert.equal(harness.previousState.destroyed, true);
+  assert.ok(harness.order.indexOf('previous.destroy') < harness.order.indexOf('core.create'));
+  assert.ok(harness.order.indexOf('core.create') < harness.order.indexOf('packages.restore'));
+  assert.ok(harness.order.indexOf('packages.update') < harness.order.indexOf('core.activate'));
+  assert.equal(core.state.destroyed, false);
+});
+
+test('v3 startup accepts intentionally disabled packages but requires every enabled package and navigation', async () => {
+  const harness = makeHarness({ disabledOrganizer: true });
+  const core = await harness.startup;
+  assert.ok(core);
+  await harness.ready;
+  assert.equal(core.state.destroyed, false);
+});
+
+test('v3 startup rejects missing required packages and restores the old Core reference for Loader LKG recovery', async () => {
+  const harness = makeHarness({ missingOrganizer: true });
+  const readyResult = harness.ready.then(() => null, error => error);
+  const core = await harness.startup;
+  const error = await readyResult;
+  assert.equal(core, null);
+  assert.match(error.message, /未就绪功能包：organizer/);
+  assert.equal(harness.coreDestroyed, true);
+  assert.equal(harness.hostWindow[KEY], harness.previous);
+  assert.equal(harness.previousState.destroyed, true);
+});
+
+test('host-adapter failure leaves the old Core untouched', async () => {
+  const harness = makeHarness({ resolveHostAdapter: async () => { throw new Error('host adapter unavailable'); } });
+  const readyResult = harness.ready.then(() => null, error => error);
+  const result = await harness.startup;
+  const error = await readyResult;
+  assert.equal(result, null);
+  assert.match(error.message, /host adapter unavailable/);
+  assert.equal(harness.previousState.destroyed, false);
+  assert.equal(harness.hostWindow[KEY], harness.previous);
+});
+
+test('a previous Core that refuses to stop prevents a second runtime from starting', async () => {
+  const harness = makeHarness({ previousDestroyFails: true });
+  const readyResult = harness.ready.then(() => null, error => error);
+  const result = await harness.startup;
+  const error = await readyResult;
+  assert.equal(result, null);
+  assert.match(error.message, /old runtime could not stop/);
+  assert.equal(harness.order.includes('core.create'), false);
+  assert.equal(harness.hostWindow[KEY], harness.previous);
+});
