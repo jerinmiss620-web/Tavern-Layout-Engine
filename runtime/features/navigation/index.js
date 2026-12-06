@@ -159,10 +159,10 @@ body[data-tle-v3-nav][data-tle-v3-docked="true"] #top-settings-holder { transfor
 .tle-v3-header-action[hidden],
 .tle-v3-floating-hamburger[hidden] { display: none !important; }
 .tle-v3-header-greeting-label {
-  display: none;
+  display: block;
   min-width: 0;
   overflow: hidden;
-  font-size: .72em;
+  font-size: .68em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -298,10 +298,15 @@ export function createNavigationModule(context) {
     return next;
   }
   const storedMode = context.settings.get('mode', null);
-  const legacyDesktopLabels = context.settings.get('desktopLabels', false);
+  let legacyMode = null;
+  let legacyDesktopLabels = false;
+  try { legacyMode = host.getLegacyStorageItem('tle.navigationMode'); } catch {}
+  try { legacyDesktopLabels = host.getLegacyStorageItem('tle.desktopNavLabels') === 'true'; } catch {}
   const initialMode = MODE_SET.has(storedMode)
     ? storedMode
-    : (legacyDesktopLabels === true || legacyDesktopLabels === 'true' ? 'labels' : 'icons');
+    : MODE_SET.has(legacyMode)
+      ? legacyMode
+      : (legacyDesktopLabels ? 'labels' : 'icons');
   uiNavigation.setMode(initialMode);
   applyMode(uiNavigation.getMode());
 
