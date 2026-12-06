@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T17:28:40.657Z",
+  "updated_at": "2026-12-06T17:32:21.760Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "tle-navigation-rail-regression-20261207",
   "task": "Repair the TLE navigation rail layout regression and verify the same Test candidate.",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "2c99256e656a52820336aea1bdda9d632236fcb1",
+  "recorded_at_commit": "1ec90d6d4af0b35bcaa2dcb0bfc3e666ce7e9491",
   "phase": "navigation-width-root-cause-confirmed-fix-staged",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
@@ -15,15 +15,16 @@
     "Confirmed 68px icon rail was incorrectly reused in labels/info modes while text was forcibly displayed; after padding, icon and gap, only about 7px remained for label text.",
     "Added explicit 184px labels rail and 232px information rail (both capped to viewport width); icon-only mode remains 68px. The navigation is fixed-position and does not reflow the reading column.",
     "Added full-text title attributes for custom navigation entries and native drawer labels.",
-    "Added regression assertions for labels/info mode widths and accessible full labels."
+    "Added regression assertions for labels/info mode widths and accessible full labels.",
+    "Navigation width correction passed Core full regression and isolated navigation@1.0.2 build (46700 bytes) in CI 47679496240; release regression passed in CI 47679496384."
   ],
   "pending": [
     "Publish and remotely verify Test Core 0.3.385 with navigation@1.0.2.",
     "Run real ST host acceptance for the same Test Core 0.3.385 / Test Loader 0.3.9 candidate.",
     "Run real TT 2.4 host acceptance for the same Test Core 0.3.385 / Test Loader 0.3.9 candidate.",
-    "Audit reported non-navigation failures against real host diagnostics; do not mark them fixed from unit tests alone."
+    "Audit remaining reported failures using the TLE Engine Hub runtime status and host diagnostics."
   ],
-  "next_step": "Complete Core 0.3.385 release CI; then verify the exact Test candidate in ST and TT 2.4, including navigation label readability, information station, Engine Hub, recent chats, native drawer routes, and theme deletion without host reload.",
+  "next_step": "Publish Test Core 0.3.385 to the Test channel through the guarded release workflow; then verify navigation and remaining Runtime features in ST and TT 2.4.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 unchanged.",
     "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable pointers unchanged.",
@@ -36,5 +37,5 @@
   "stable_core_version": "0.3.369",
   "stable_loader_version": "0.3.9",
   "bootstrap_version": "1.0.6",
-  "ci": null
+  "ci": "Navigation source regression passed: incremental CI 47679496240; release regression 47679496384."
 }

@@ -231,7 +231,7 @@
     "Publish and remotely verify Test Core 0.3.385 with navigation@1.0.2.",
     "Run real ST host acceptance for the same Test Core 0.3.385 / Test Loader 0.3.9 candidate.",
     "Run real TT 2.4 host acceptance for the same Test Core 0.3.385 / Test Loader 0.3.9 candidate.",
-    "Audit reported non-navigation failures against real host diagnostics; do not mark them fixed from unit tests alone."
+    "Audit remaining reported failures using the TLE Engine Hub runtime status and host diagnostics."
   ],
   "guardrails": [
     "Never edit, regenerate, rename, replace or require re-import of Permanent Bootstrap 1.0.6 JS/JSON.",
@@ -245,8 +245,8 @@
     "Do not state that Core API v3 packages are active until the actual TLE Core source instantiates the v3 Core runtime and package updater and demonstrably consumes channels/test-runtime-packages.json.",
     "Do not call the ST UI theme deletion path fixed until the actual Test Core candidate is updated and the ST host acceptance confirms no Tavern page reload."
   ],
-  "next_step": "Complete Core 0.3.385 release CI; then verify the exact Test candidate in ST and TT 2.4, including navigation label readability, information station, Engine Hub, recent chats, native drawer routes, and theme deletion without host reload.",
-  "latest_verified_commit": "2c99256e656a52820336aea1bdda9d632236fcb1",
+  "next_step": "Publish Test Core 0.3.385 to the Test channel through the guarded release workflow; then verify navigation and remaining Runtime features in ST and TT 2.4.",
+  "latest_verified_commit": "1ec90d6d4af0b35bcaa2dcb0bfc3e666ce7e9491",
   "current_rebuild_candidates": {
     "test_core": "0.3.384",
     "test_core_active_api": 3,
@@ -552,7 +552,7 @@
     }
   },
   "latest_checkpoint_commit": "f008db5d8912ee11e53a609b431de137b3a0608b",
-  "latest_verified_run": 47677425667,
+  "latest_verified_run": 47679496240,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
@@ -717,9 +717,8 @@
     "bootstrap_blob_unchanged": true
   },
   "latest_discovered_blockers": [
-    "User reports broad real-host TLE functional failure; only navigation clipping has a source-confirmed root cause so far.",
-    "Same-candidate real ST and TT 2.4 acceptance for Test Core 0.3.385 is pending.",
-    "Do not treat automated CI as proof of real-host function."
+    "Same-candidate ST and TT 2.4 host acceptance for Test Core 0.3.385 remains pending.",
+    "User reports additional real-host failures beyond the confirmed navigation layout defect; these require Engine Hub package-status evidence and targeted host reproduction."
   ],
   "theme_delete_fix": {
     "branch": "rebuild/tle-runtime-20261206",
@@ -755,17 +754,17 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-06T17:29:58.575Z",
+  "updated_at": "2026-12-06T17:32:21.760Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-06T17:28:40.657Z",
+    "updated_at": "2026-12-06T17:32:21.760Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "tle-navigation-rail-regression-20261207",
     "task": "Repair the TLE navigation rail layout regression and verify the same Test candidate.",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "2c99256e656a52820336aea1bdda9d632236fcb1",
+    "recorded_at_commit": "1ec90d6d4af0b35bcaa2dcb0bfc3e666ce7e9491",
     "phase": "navigation-width-root-cause-confirmed-fix-staged",
     "status": "in-progress",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
@@ -774,15 +773,16 @@
       "Confirmed 68px icon rail was incorrectly reused in labels/info modes while text was forcibly displayed; after padding, icon and gap, only about 7px remained for label text.",
       "Added explicit 184px labels rail and 232px information rail (both capped to viewport width); icon-only mode remains 68px. The navigation is fixed-position and does not reflow the reading column.",
       "Added full-text title attributes for custom navigation entries and native drawer labels.",
-      "Added regression assertions for labels/info mode widths and accessible full labels."
+      "Added regression assertions for labels/info mode widths and accessible full labels.",
+      "Navigation width correction passed Core full regression and isolated navigation@1.0.2 build (46700 bytes) in CI 47679496240; release regression passed in CI 47679496384."
     ],
     "pending": [
       "Publish and remotely verify Test Core 0.3.385 with navigation@1.0.2.",
       "Run real ST host acceptance for the same Test Core 0.3.385 / Test Loader 0.3.9 candidate.",
       "Run real TT 2.4 host acceptance for the same Test Core 0.3.385 / Test Loader 0.3.9 candidate.",
-      "Audit reported non-navigation failures against real host diagnostics; do not mark them fixed from unit tests alone."
+      "Audit remaining reported failures using the TLE Engine Hub runtime status and host diagnostics."
     ],
-    "next_step": "Complete Core 0.3.385 release CI; then verify the exact Test candidate in ST and TT 2.4, including navigation label readability, information station, Engine Hub, recent chats, native drawer routes, and theme deletion without host reload.",
+    "next_step": "Publish Test Core 0.3.385 to the Test channel through the guarded release workflow; then verify navigation and remaining Runtime features in ST and TT 2.4.",
     "guardrails": [
       "Permanent Bootstrap 1.0.6 unchanged.",
       "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable pointers unchanged.",
@@ -795,7 +795,7 @@
     "stable_core_version": "0.3.369",
     "stable_loader_version": "0.3.9",
     "bootstrap_version": "1.0.6",
-    "ci": null
+    "ci": "Navigation source regression passed: incremental CI 47679496240; release regression 47679496384."
   },
   "self_audit": {
     "audited_at": "2026-12-06T17:14:31.116Z",
@@ -851,9 +851,9 @@
     "release_resume": "npm run release:test -- resume",
     "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
   },
-  "latest_full_regression_run": 47677425386,
+  "latest_full_regression_run": 47679496384,
   "latest_incremental_rebuild_run": 47677425667,
-  "latest_checkpoint_mirror_run": 47677425667,
+  "latest_checkpoint_mirror_run": 47679496240,
   "loader_status_fix": {
     "status": "published-to-Test; awaiting-real-host-acceptance",
     "source_commit": "7ffd4ad0542bb4aa2b02a690c349e878518b9467",
@@ -919,7 +919,7 @@
     "candidate_test_core": "0.3.384",
     "previous_feed_must_be_strictly_lower": true
   },
-  "next": "Complete Core 0.3.385 release CI; then verify the exact Test candidate in ST and TT 2.4, including navigation label readability, information station, Engine Hub, recent chats, native drawer routes, and theme deletion without host reload.",
+  "next": "Publish Test Core 0.3.385 to the Test channel through the guarded release workflow; then verify navigation and remaining Runtime features in ST and TT 2.4.",
   "latest_pr_release_regression_run": 47677425386,
   "latest_pr_incremental_run": 47677425667
 }
