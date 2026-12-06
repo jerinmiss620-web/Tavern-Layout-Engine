@@ -497,6 +497,7 @@ export function createWorkspaceHeader(options = {}) {
   dockButton.addEventListener('click', () => {
     docked = !docked;
     context.settings.set('docked', docked);
+    try { host.setLegacyStorageItem('tle.navigationDocked', String(docked)); } catch {}
     applyDock();
     if (docked) closeNativeDrawers();
     applyOverlay(false);
