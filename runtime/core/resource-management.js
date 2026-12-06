@@ -50,6 +50,7 @@ export function createResourceManagementService(options = {}) {
   const hostAdapter = options.hostAdapter || null;
   const hostWindow = options.hostWindow || hostAdapter?.hostWindow || null;
   const hostDocument = options.hostDocument || hostAdapter?.hostDocument || null;
+  const resourceCatalogService = options.resourceCatalogService || null;
   const AbortControllerCtor = options.AbortController || hostWindow?.AbortController;
   let destroyed = false;
 
@@ -212,6 +213,211 @@ export function createResourceManagementService(options = {}) {
       successfulKeys: Object.freeze(successfulKeys), failed, skipped,
       refreshed: Object.freeze([...refreshed]),
     });
+  }
+
+
+  const QUICK_DELETE_CATEGORIES = new Set(['character', 'preset', 'reasoning', 'persona']);
+
+  async function deleteQuickResourcesImpl(category, entries, signal) {
+    assertAlive();
+    assertSignal(signal);
+    const id = String(category || '');
+    if (!QUICK_DELETE_CATEGORIES.has(id)) throw fail('不允许从 Organizer 删除此资源类别：' + id);
+    if (!resourceCatalogService || typeof resourceCatalogService.createModuleView !== 'function') {
+      throw fail('Core Resource Catalog 不可用，拒绝执行资源删除。');
+    }
+    const selected = Array.isArray(entries) ? entries : [];
+    if (!selected.length) return Object.freeze({
+      successfulKeys: Object.freeze([]), failed: 0, failures: Object.freeze([]),
+      skipped: 0, refreshed: Object.freeze([]),
+    });
+
+    const catalog = resourceCatalogService.createModuleView({ id: 'resource-management', signal });
+    try {
+      const listFresh = async () => {
+        assertSignal(signal);
+        const result = await catalog.listForManagement(id);
+        assertSignal(signal);
+        return Array.isArray(result) ? result : [];
+      };
+      const first = await listFresh();
+      const firstByKey = new Map(first.map(item => [String(item.key || ''), item]));
+      const unique = new Set();
+      const chosen = [];
+      let skipped = 0;
+      for (const item of selected) {
+        const key = String(item?.key || '');
+        if (!key || unique.has(key)) { skipped++; continue; }
+        unique.add(key);
+        const current = firstByKey.get(key);
+        if (!current || current.disabled === true) { skipped++; continue; }
+        chosen.push(current);
+      }
+      if (!chosen.length) return Object.freeze({
+        successfulKeys: Object.freeze([]), failed: 0, failures: Object.freeze([]),
+        skipped, refreshed: Object.freeze(first),
+      });
+
+      const failures = new Map();
+      const attempted = new Map();
+      const successfulKeys = [];
+      if (id === 'character') {
+        const native = await importHostModule('/script.js', signal);
+        if (typeof native?.deleteCharacter !== 'function') {
+          throw fail('当前酒馆未提供可用的原生角色卡删除接口，未执行删除。');
+        }
+        const latest = await listFresh();
+        const latestByKey = new Map(latest.map(item => [String(item.key || ''), item]));
+        const freshChosen = chosen.filter(item => latestByKey.has(String(item.key)));
+        skipped += chosen.length - freshChosen.length;
+        if (!freshChosen.length) return Object.freeze({
+          successfulKeys: Object.freeze([]), failed: 0, failures: Object.freeze([]),
+          skipped, refreshed: Object.freeze(latest),
+        });
+        for (const item of freshChosen) attempted.set(String(item.key), item);
+        let operationError = null;
+        try {
+          const result = await native.deleteCharacter(
+            freshChosen.map(item => String(item.value)),
+            { deleteChats: false },
+          );
+          assertSignal(signal);
+          if (result === false) operationError = '酒馆原生接口未确认角色卡删除。';
+        } catch (error) {
+          if (error?.name === 'AbortError' || signal?.aborted) throw abortedError();
+          operationError = error?.message || String(error);
+        }
+        const after = await listFresh();
+        const afterKeys = new Set(after.map(item => String(item.key || '')));
+        for (const [key, item] of attempted) {
+          if (!afterKeys.has(key)) successfulKeys.push(key);
+          else failures.set(key, {
+            label: String(item.label || item.value || '角色卡'),
+            message: operationError || '删除后角色卡仍存在，未确认删除。',
+          });
+        }
+        return Object.freeze({
+          successfulKeys: Object.freeze(successfulKeys),
+          failed: failures.size,
+          failures: Object.freeze([...failures.values()].map(item => Object.freeze(item))),
+          skipped,
+          refreshed: Object.freeze(after),
+        });
+      }
+
+      if (id === 'preset' || id === 'reasoning') {
+        const apiId = id === 'preset' ? 'openai' : 'reasoning';
+        const currentContext = context();
+        let manager = currentContext.getPresetManager?.(apiId) || null;
+        if (!manager) {
+          const module = await importHostModule('/scripts/preset-manager.js', signal);
+          manager = module?.getPresetManager?.(apiId) || null;
+        }
+        if (typeof manager?.deletePreset !== 'function') {
+          throw fail('当前酒馆未提供可用的原生预设删除接口，未执行删除。');
+        }
+        for (const item of chosen) {
+          assertSignal(signal);
+          const value = String(item.value || '');
+          const label = String(item.label || value).trim();
+          if (value.toLocaleLowerCase() === 'gui' || label.toLocaleLowerCase() === 'gui') {
+            skipped++;
+            continue;
+          }
+          const latest = await listFresh();
+          const current = latest.find(candidate => String(candidate.key || '') === String(item.key));
+          if (!current || current.disabled === true) { skipped++; continue; }
+          const latestLabel = String(current.label || current.value || '').trim();
+          if (!latestLabel || latestLabel.toLocaleLowerCase() === 'gui') { skipped++; continue; }
+          const key = String(current.key);
+          attempted.set(key, current);
+          try {
+            const result = await manager.deletePreset(latestLabel);
+            assertSignal(signal);
+            if (result === false) failures.set(key, {
+              label: latestLabel, message: '酒馆原生预设管理器未确认删除。',
+            });
+          } catch (error) {
+            if (error?.name === 'AbortError' || signal?.aborted) throw abortedError();
+            failures.set(key, { label: latestLabel, message: error?.message || String(error) });
+          }
+        }
+        const after = await listFresh();
+        const afterKeys = new Set(after.map(item => String(item.key || '')));
+        for (const [key, item] of attempted) {
+          if (!afterKeys.has(key)) {
+            successfulKeys.push(key);
+            failures.delete(key);
+          } else if (!failures.has(key)) {
+            failures.set(key, {
+              label: String(item.label || item.value || '预设'),
+              message: '删除后资源仍存在，未确认删除。',
+            });
+          }
+        }
+        return Object.freeze({
+          successfulKeys: Object.freeze(successfulKeys),
+          failed: failures.size,
+          failures: Object.freeze([...failures.values()].map(item => Object.freeze(item))),
+          skipped,
+          refreshed: Object.freeze(after),
+        });
+      }
+
+      const currentContext = context();
+      let executor = currentContext.executeSlashCommandsWithOptions;
+      if (typeof executor !== 'function') {
+        const slashModule = await importHostModule('/scripts/slash-commands.js', signal);
+        executor = slashModule?.executeSlashCommandsWithOptions || slashModule?.executeSlashCommands;
+      }
+      if (typeof executor !== 'function') {
+        throw fail('当前酒馆未提供可用的原生斜杠命令执行接口，未执行身份删除。');
+      }
+      for (const item of chosen) {
+        assertSignal(signal);
+        const latest = await listFresh();
+        const current = latest.find(candidate => String(candidate.key || '') === String(item.key));
+        if (!current || current.disabled === true) { skipped++; continue; }
+        const avatar = String(current.value || '');
+        if (!avatar) { skipped++; continue; }
+        const key = String(current.key);
+        attempted.set(key, current);
+        try {
+          const command = '/persona-delete persona=' + JSON.stringify(avatar) + ' silent=true';
+          const result = await executor.call(currentContext, command);
+          assertSignal(signal);
+          if (result?.isError) throw new Error(result.errorMessage || '酒馆原生身份删除命令执行失败。');
+          if (result?.isAborted || result?.isQuietlyAborted) {
+            throw new Error(result.abortReason || '身份删除命令已中止。');
+          }
+        } catch (error) {
+          if (error?.name === 'AbortError' || signal?.aborted) throw abortedError();
+          failures.set(key, { label: String(current.label || avatar), message: error?.message || String(error) });
+        }
+      }
+      const after = await listFresh();
+      const afterKeys = new Set(after.map(item => String(item.key || '')));
+      for (const [key, item] of attempted) {
+        if (!afterKeys.has(key)) {
+          successfulKeys.push(key);
+          failures.delete(key);
+        } else if (!failures.has(key)) {
+          failures.set(key, {
+            label: String(item.label || item.value || 'User 身份'),
+            message: '删除后身份仍存在，未确认删除。',
+          });
+        }
+      }
+      return Object.freeze({
+        successfulKeys: Object.freeze(successfulKeys),
+        failed: failures.size,
+        failures: Object.freeze([...failures.values()].map(item => Object.freeze(item))),
+        skipped,
+        refreshed: Object.freeze(after),
+      });
+    } finally {
+      catalog.destroy();
+    }
   }
 
   async function listCharacterChatsImpl(avatar, signal) {
@@ -481,6 +687,9 @@ export function createResourceManagementService(options = {}) {
       },
       deleteCharacterChats(entries, options = {}) {
         return run(innerSignal => deleteCharacterChatsImpl(entries, innerSignal), options?.signal);
+      },
+      deleteQuickResources(category, entries, options = {}) {
+        return run(innerSignal => deleteQuickResourcesImpl(category, entries, innerSignal), options?.signal);
       },
       destroy() {
         if (viewDestroyed) return false;

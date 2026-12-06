@@ -76,6 +76,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     // Resource workspace assertions do not depend on chat lifecycle delivery.
     subscribe() { return () => {}; },
     getPowerUserSettings: () => context.powerUserSettings,
+    getThumbnailUrl: (type, file) => '/thumbnails/' + type + '/' + file,
     saveSettingsDebounced: async () => {},
     resetActiveTheme() { activeTheme = ''; },
     withThemeControl(action) { return action(themes); },
@@ -198,8 +199,14 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
         'category did not load native resource: ' + id);
       assert.equal(panel.querySelector('[data-role="assign-group"]').hidden, false,
         'category must retain its own grouping: ' + id);
-      assert.equal(panel.querySelector('[data-action="delete"]').hidden, true,
-        'delete must fail closed until the category-native delete service is implemented: ' + id);
+      assert.equal(panel.querySelector('[data-action="delete"]').hidden, false,
+        'category-native delete control must be available for ' + id);
+      if (id === 'character' || id === 'persona') {
+        const row = [...panel.querySelectorAll('.tle-v3-resource-row')]
+          .find(item => item.querySelector('.tle-v3-resource-name')?.textContent.includes(label));
+        assert.ok(row?.querySelector('.tle-v3-resource-avatar'),
+          'character/persona rows must render their native thumbnail: ' + id);
+      }
     }
     assert.equal(panel.querySelector('[data-category="api"]'), null,
       'API/model is search-only and must not be shown as a deletable Organizer category.');

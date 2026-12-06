@@ -92,6 +92,7 @@ function makeHost(dom, options = {}) {
         };
       }
       if (path === '/script.js') {
+        if (options.nativeModules?.['/script.js']) return options.nativeModules['/script.js'];
         return {
           async unshallowCharacter(index) {
             unshallowCalls++;
@@ -101,6 +102,7 @@ function makeHost(dom, options = {}) {
           getCurrentChatId() { return currentChatId; },
         };
       }
+      if (options.nativeModules?.[path]) return options.nativeModules[path];
       throw new Error('unexpected script ' + path);
     },
     getCurrentRole() {
@@ -328,6 +330,219 @@ test('resource management skips duplicate chat identities without issuing duplic
     assert.equal(result.skipped, 1);
     assert.equal(result.failed.length, 0);
     assert.equal(host.calls.filter(call => call.path === '/api/chats/delete').length, 1);
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+
+test('resource management deletes character cards through the native API without deleting their chats', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://st.test/', pretendToBeVisual: true,
+  });
+  const bundle = makeContext();
+  bundle.context.characters = [
+    { avatar: 'alice.png', name: 'Alice', chat: 'main', shallow: false },
+    { avatar: 'bob.png', name: 'Bob', chat: 'main', shallow: false },
+  ];
+  const calls = [];
+  const native = {
+    async deleteCharacter(avatars, options) {
+      calls.push({ avatars, options });
+      bundle.context.characters = bundle.context.characters.filter(item => !avatars.includes(item.avatar));
+      return true;
+    },
+  };
+  const host = makeHost(dom, { contextBundle: bundle, nativeModules: { '/script.js': native } });
+  const { core, resources } = await createService(dom, host.adapter);
+  let catalog;
+  core.register({
+    id: 'test.resource-catalog', version: '1.0.0', apiVersion: 3,
+    permissions: ['service:resource-catalog'],
+    init(context) { catalog = context.services.get('resource-catalog'); },
+  });
+  try {
+    const entries = await catalog.listForManagement('character');
+    const result = await resources.deleteQuickResources('character', [entries[0]]);
+    assert.deepEqual(calls, [{ avatars: ['alice.png'], options: { deleteChats: false } }]);
+    assert.deepEqual(result.successfulKeys, ['alice.png']);
+    assert.equal(result.failed, 0);
+    assert.equal(bundle.context.characters.some(item => item.avatar === 'alice.png'), false);
+    assert.equal(bundle.context.characters.some(item => item.avatar === 'bob.png'), true);
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+test('resource management revalidates character cards and verifies native deletion before reporting success', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://st.test/', pretendToBeVisual: true,
+  });
+  const bundle = makeContext();
+  bundle.context.characters = [{ avatar: 'alice.png', name: 'Alice', shallow: false }];
+  let deleteCalls = 0;
+  const native = {
+    async deleteCharacter() { deleteCalls++; return true; },
+  };
+  const host = makeHost(dom, { contextBundle: bundle, nativeModules: { '/script.js': native } });
+  const { core, resources } = await createService(dom, host.adapter);
+  let catalog;
+  core.register({
+    id: 'test.resource-catalog', version: '1.0.0', apiVersion: 3,
+    permissions: ['service:resource-catalog'],
+    init(context) { catalog = context.services.get('resource-catalog'); },
+  });
+  try {
+    const entries = await catalog.listForManagement('character');
+    bundle.context.characters = [];
+    const result = await resources.deleteQuickResources('character', entries);
+    assert.equal(deleteCalls, 0);
+    assert.deepEqual(result.successfulKeys, []);
+    assert.equal(result.skipped, 1);
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+test('resource management protects GUI presets and deletes regular presets through the native manager', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body>' +
+    '<select id="settings_preset_openai"><option value="GUI">GUI</option><option value="Custom">Custom</option></select>' +
+    '</body></html>', { url: 'https://st.test/', pretendToBeVisual: true });
+  const bundle = makeContext();
+  const select = dom.window.document.getElementById('settings_preset_openai');
+  const deleted = [];
+  bundle.context.getPresetManager = apiId => ({
+    async deletePreset(name) {
+      deleted.push([apiId, name]);
+      [...select.options].find(option => option.textContent.trim() === name)?.remove();
+      return true;
+    },
+  });
+  const host = makeHost(dom, { contextBundle: bundle });
+  const { core, resources } = await createService(dom, host.adapter);
+  let catalog;
+  core.register({
+    id: 'test.resource-catalog', version: '1.0.0', apiVersion: 3,
+    permissions: ['service:resource-catalog'],
+    init(context) { catalog = context.services.get('resource-catalog'); },
+  });
+  try {
+    const entries = await catalog.listForManagement('preset');
+    const result = await resources.deleteQuickResources('preset', entries);
+    assert.deepEqual(deleted, [['openai', 'Custom']]);
+    assert.equal(result.successfulKeys.length, 1);
+    assert.equal(result.skipped, 1);
+    assert.equal(result.failed, 0);
+    assert.deepEqual([...select.options].map(option => option.textContent.trim()), ['GUI']);
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+test('resource management deletes reasoning formats with the reasoning preset manager', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body>' +
+    '<div id="AdvancedFormatting"><select id="reasoning_select">' +
+    '<option value="GUI">GUI</option><option value="Chain">Chain of Thought</option>' +
+    '</select></div></body></html>', { url: 'https://st.test/', pretendToBeVisual: true });
+  const bundle = makeContext();
+  const select = dom.window.document.getElementById('reasoning_select');
+  const deleted = [];
+  bundle.context.getPresetManager = apiId => ({
+    async deletePreset(name) {
+      deleted.push([apiId, name]);
+      [...select.options].find(option => option.textContent.trim() === name)?.remove();
+      return true;
+    },
+  });
+  const host = makeHost(dom, { contextBundle: bundle });
+  const { core, resources } = await createService(dom, host.adapter);
+  let catalog;
+  core.register({
+    id: 'test.resource-catalog', version: '1.0.0', apiVersion: 3,
+    permissions: ['service:resource-catalog'],
+    init(context) { catalog = context.services.get('resource-catalog'); },
+  });
+  try {
+    const entries = await catalog.listForManagement('reasoning');
+    const result = await resources.deleteQuickResources('reasoning', entries);
+    assert.deepEqual(deleted, [['reasoning', 'Chain of Thought']]);
+    assert.equal(result.successfulKeys.length, 1);
+    assert.equal(result.skipped, 1);
+    assert.equal(result.failed, 0);
+    assert.deepEqual([...select.options].map(option => option.value), ['GUI']);
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+test('resource management deletes User Persona through the native slash-command executor and verifies removal', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://st.test/', pretendToBeVisual: true,
+  });
+  const bundle = makeContext();
+  bundle.context.powerUserSettings = {
+    personas: { 'writer.png': 'Writer', 'editor.png': 'Editor' },
+    persona_descriptions: {},
+  };
+  const commands = [];
+  bundle.context.executeSlashCommandsWithOptions = async command => {
+    commands.push(command);
+    delete bundle.context.powerUserSettings.personas['writer.png'];
+    return { isError: false };
+  };
+  const host = makeHost(dom, {
+    contextBundle: bundle,
+    nativeModules: { '/scripts/personas.js': { user_avatar: 'writer.png' } },
+  });
+  const { core, resources } = await createService(dom, host.adapter);
+  let catalog;
+  core.register({
+    id: 'test.resource-catalog', version: '1.0.0', apiVersion: 3,
+    permissions: ['service:resource-catalog'],
+    init(context) { catalog = context.services.get('resource-catalog'); },
+  });
+  try {
+    const entries = await catalog.listForManagement('persona');
+    const writer = entries.find(item => item.value === 'writer.png');
+    const result = await resources.deleteQuickResources('persona', [writer]);
+    assert.deepEqual(commands, ['/persona-delete persona="writer.png" silent=true']);
+    assert.deepEqual(result.successfulKeys, ['writer.png']);
+    assert.equal(result.failed, 0);
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
+
+test('resource management reports a failed User Persona deletion instead of claiming success', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://st.test/', pretendToBeVisual: true,
+  });
+  const bundle = makeContext();
+  bundle.context.powerUserSettings = { personas: { 'writer.png': 'Writer' }, persona_descriptions: {} };
+  bundle.context.executeSlashCommandsWithOptions = async () => ({ isAborted: true, abortReason: 'cancelled' });
+  const host = makeHost(dom, {
+    contextBundle: bundle,
+    nativeModules: { '/scripts/personas.js': { user_avatar: 'writer.png' } },
+  });
+  const { core, resources } = await createService(dom, host.adapter);
+  let catalog;
+  core.register({
+    id: 'test.resource-catalog', version: '1.0.0', apiVersion: 3,
+    permissions: ['service:resource-catalog'],
+    init(context) { catalog = context.services.get('resource-catalog'); },
+  });
+  try {
+    const entries = await catalog.listForManagement('persona');
+    const result = await resources.deleteQuickResources('persona', entries);
+    assert.deepEqual(result.successfulKeys, []);
+    assert.equal(result.failed, 1);
+    assert.match(result.failures[0].message, /cancelled/);
   } finally {
     await core.destroy();
     dom.window.close();

@@ -739,6 +739,7 @@ export function createTLECoreRuntime(options = {}) {
       hostAdapter: options.hostAdapter,
       hostWindow,
       hostDocument,
+      resourceCatalogService: resourceCatalog,
       AbortController: options.AbortController || hostWindow?.AbortController,
     })
     : null;

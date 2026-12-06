@@ -201,6 +201,18 @@ const STYLE = `
   background: color-mix(in srgb, var(--SmartThemeBlurTintColor, currentColor) 12%, transparent);
 }
 #tle-v3-organizer-workspace .tle-v3-resource-row[aria-disabled="true"] { opacity: .55; }
+#tle-v3-organizer-workspace .tle-v3-resource-row.has-avatar {
+  grid-template-columns: 18px 38px minmax(0, 1fr) auto;
+}
+#tle-v3-organizer-workspace .tle-v3-resource-avatar {
+  display: block;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 20%));
+  border-radius: 8px;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--SmartThemeBlurTintColor, currentColor) 14%, transparent);
+}
 #tle-v3-organizer-workspace .tle-v3-resource-check {
   appearance: none;
   -webkit-appearance: none;
@@ -690,6 +702,7 @@ export function createOrganizerResourceView(options = {}) {
       copy.append(name, detail);
       row.append(checkbox);
       if (item.avatarUrl) {
+        row.classList.add('has-avatar');
         const avatar = doc.createElement('img');
         avatar.className = 'tle-v3-resource-avatar';
         avatar.alt = '';
@@ -721,9 +734,16 @@ export function createOrganizerResourceView(options = {}) {
     selectAll.disabled = busy || selectable.length === 0;
     selectAll.checked = selectable.length > 0 && selectable.every(item => selected.has(item.key));
     count.textContent = filtered.length + ' 项资源 · 已选 ' + selected.size + ' 项';
-    const deleteSupported = ['themes', 'backgrounds', 'chats'].includes(category);
+    const deleteSupported = ['themes', 'backgrounds', 'chats', 'character', 'preset', 'reasoning', 'persona'].includes(category);
+    const selectedResources = resources.filter(item => selected.has(item.key));
+    const reservedOnly = ['preset', 'reasoning'].includes(category) && selectedResources.length > 0 &&
+      selectedResources.every(item =>
+        String(item.value || '').toLocaleLowerCase() === 'gui' ||
+        String(item.label || '').toLocaleLowerCase() === 'gui'
+      );
     deleteButton.hidden = !deleteSupported;
-    deleteButton.disabled = busy || !selected.size || !deleteSupported;
+    deleteButton.disabled = busy || !selected.size || !deleteSupported || reservedOnly;
+    deleteButton.title = reservedOnly ? 'GUI 预设是酒馆原生保留项，不能删除。' : '删除选中资源';
     assignButton.disabled = busy || !selected.size || !moduleId();
   }
 
@@ -881,26 +901,52 @@ export function createOrganizerResourceView(options = {}) {
     if (busy || signal.aborted) return false;
     const chosen = resources.filter(item => selected.has(item.key) && !item.disabled && !item.isCurrent);
     if (!chosen.length) return false;
-    const title = category === 'themes' ? 'UI 主题' : category === 'backgrounds' ? '背景图片' : '角色聊天文件';
+    const categoryLabels = {
+      themes: 'UI 主题', backgrounds: '背景图片', chats: '角色聊天文件',
+      character: '角色卡', preset: '预设', reasoning: '推理格式', persona: 'User 身份',
+    };
+    const title = categoryLabels[category] || '资源';
     if (!host.confirm('确定删除选中的 ' + chosen.length + ' 个' + title + '吗？此操作不可撤销。')) return false;
     busy = true;
     render();
     setStatus('正在删除资源…');
     let summary = '';
+    let deletionResult = null;
     try {
       if (category === 'themes') {
         const result = await deleteThemes(host, chosen, { signal });
+        deletionResult = result;
         summary = '删除完成：成功 ' + result.successfulKeys.length + ' 个，失败 ' + result.failed + ' 个，跳过 ' + result.skipped + ' 个。';
       } else if (category === 'backgrounds') {
         const result = await resourceManagement.deleteBackgrounds(chosen, { signal });
+        deletionResult = result;
         summary = '删除完成：成功 ' + result.successfulKeys.length + ' 个，失败 ' + result.failed + ' 个，跳过 ' + result.skipped + ' 个。';
       } else if (category === 'chats') {
         const result = await resourceManagement.deleteCharacterChats(chosen, { signal });
+        deletionResult = result;
         summary = '删除完成：成功 ' + result.successfulKeys.length + ' 个，失败 ' + result.failed.length + ' 个，跳过 ' + result.skipped + ' 个。';
         if (result.pointerWarnings.length) summary += ' 默认聊天指针警告 ' + result.pointerWarnings.length + ' 项。';
         if (result.failed.length) summary += ' ' + result.failed[0].label + '：' + result.failed[0].message;
+      } else if (['character', 'preset', 'reasoning', 'persona'].includes(category)) {
+        const result = await resourceManagement.deleteQuickResources(category, chosen, { signal });
+        deletionResult = result;
+        summary = '删除完成：成功 ' + result.successfulKeys.length + ' 个，失败 ' + result.failed + ' 个，跳过 ' + result.skipped + ' 个。';
+        if (result.failures?.length) summary += ' ' + result.failures[0].label + '：' + result.failures[0].message;
       } else {
         summary = '此分类的原生删除接口尚未完成；没有执行任何删除。';
+      }
+      const groupModule = moduleId();
+      const successfulKeys = Array.isArray(deletionResult?.successfulKeys) ? deletionResult.successfulKeys : [];
+      if (groupModule && successfulKeys.length) {
+        const next = cloneGroups(groups);
+        const assignments = next.assignments[groupModule] || {};
+        for (const key of successfulKeys) delete assignments[key];
+        next.assignments[groupModule] = assignments;
+        try {
+          saveGroups(next);
+        } catch (error) {
+          summary += ' 资源已删除，但分组归属清理失败：' + (error?.message || error);
+        }
       }
     } catch (error) {
       if (error?.name !== 'AbortError') summary = '删除失败：' + (error?.message || error);
