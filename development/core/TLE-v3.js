@@ -996,12 +996,14 @@
       const routeId = String(input.routeId || id).trim();
       const icon = String(input.icon || "").trim();
       const order = Number(input.order || 0);
+      const placement = String(input.placement || "before-info");
       if (!ID_PATTERN2.test(id) || !ID_PATTERN2.test(routeId)) throw new Error("\u5BFC\u822A\u9879 ID \u6216 routeId \u65E0\u6548\u3002");
       if (!label || label.length > 64) throw new Error("\u5BFC\u822A\u9879 label \u5FC5\u987B\u4E3A 1\u201364 \u4E2A\u5B57\u7B26\u3002");
       if (!icon || icon.length > 96 || /[<>]/.test(icon)) throw new Error("\u5BFC\u822A\u9879 icon \u5FC5\u987B\u662F\u5B89\u5168\u7684\u56FE\u6807 class\u3002");
       if (!Number.isFinite(order)) throw new Error("\u5BFC\u822A\u9879 order \u5FC5\u987B\u662F\u6709\u9650\u6570\u5B57\u3002");
+      if (!["before-info", "after-info"].includes(placement)) throw new Error("\u5BFC\u822A\u9879 placement \u65E0\u6548\uFF1A" + placement);
       if (items.has(id)) throw new Error("\u5BFC\u822A\u9879\u5DF2\u6CE8\u518C\uFF1A" + id);
-      const item = Object.freeze({ id, label, routeId, icon, order });
+      const item = Object.freeze({ id, label, routeId, icon, order, placement });
       items.set(id, item);
       events.emit({ type: "register", id });
       let active = true;
@@ -5323,9 +5325,36 @@ body.tle-quick-modal-open { overflow: hidden !important; }
   var STYLE_ID2 = "tle-v3-chat-tools-style";
   var BUTTON_ID = "tle-chat-tools-toggle";
   var PANEL_ID2 = "tle-chat-tools-panel";
+  var RETURN_BUTTON_ID = "tle-chat-shortcut";
+  var CHAT_SHORTCUT_DESTINATION_KEY = "tle.chatShortcutDestination";
   var SHORTCUTS_EVENT = "tle-session-shortcuts-config-change";
   var BEFORE_TOGGLE_EVENT = "tle-chat-tools-before-toggle";
   var STYLE_TEXT = String.raw`
+#${RETURN_BUTTON_ID} {
+  position: fixed;
+  inset: calc(env(safe-area-inset-top, 0px) + 4px) 8px auto auto;
+  z-index: 10040;
+  display: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-sizing: border-box;
+  color: var(--SmartThemeBodyColor, inherit);
+  background: var(--SmartThemeBlurTintColor, #282027);
+  box-shadow: 0 0 2px rgb(0 0 0 / 22%);
+  font-size: 15px;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+#${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
+#${RETURN_BUTTON_ID}:hover,
+#${RETURN_BUTTON_ID}:focus-visible { color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit)); outline: none; }
+#${RETURN_BUTTON_ID}:active { transform: translateY(1px); }
+
 #${BUTTON_ID} {
   position: fixed;
   inset: calc(env(safe-area-inset-top, 0px) + 4px) 8px auto auto;
@@ -5390,6 +5419,9 @@ body.tle-quick-modal-open { overflow: hidden !important; }
   white-space: nowrap;
 }
 #${PANEL_ID2} .tle-chat-tools-header > [data-chat-tools-close] { flex: 0 0 auto; }
+#${PANEL_ID2} .tle-chat-tools-header-actions { display: flex; flex: 0 1 auto; align-items: center; gap: 4px; min-width: 0; }
+#${PANEL_ID2} .tle-chat-quick-action { display: inline-flex; align-items: center; gap: 4px; min-width: 0; padding: 4px 6px; font-size: .76em; }
+#${PANEL_ID2} .tle-chat-quick-action i { flex: 0 0 auto; }
 #${PANEL_ID2} .tle-chat-tools-tabs {
   display: flex;
   flex: 0 0 auto;
@@ -5490,6 +5522,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     const hostAdapter = options.hostAdapter || null;
     const mountTarget = options.mountTarget || hostDocument2?.body || null;
     const onError = typeof options.onError === "function" ? options.onError : null;
+    const surfaceRoot = options.surfaceRoot || null;
     if (!hostWindow2 || !hostDocument2?.createElement || !mountTarget || !sessionPages?.mountUI || !sessionPages?.list || !chatContextService?.createModuleView) {
       throw new Error("[TLE Chat Tools] \u7F3A\u5C11\u5BBF\u4E3B UI\u3001Session Pages \u6216 Chat Context \u670D\u52A1\u3002");
     }
@@ -5503,6 +5536,13 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     const style = hostDocument2.createElement("style");
     style.id = STYLE_ID2;
     style.textContent = STYLE_TEXT;
+    const returnButton = hostDocument2.createElement("button");
+    returnButton.id = RETURN_BUTTON_ID;
+    returnButton.type = "button";
+    returnButton.hidden = true;
+    returnButton.title = "\u8FD4\u56DE\u804A\u5929\u754C\u9762";
+    returnButton.setAttribute("aria-label", "\u8FD4\u56DE\u804A\u5929\u754C\u9762");
+    returnButton.innerHTML = '<i class="fa-regular fa-message" aria-hidden="true"></i>';
     const button = hostDocument2.createElement("button");
     button.id = BUTTON_ID;
     button.type = "button";
@@ -5524,6 +5564,11 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     panel.innerHTML = `
     <header class="tle-chat-tools-header">
       <strong>\u4F1A\u8BDD\u4FA0</strong>
+      <div class="tle-chat-tools-header-actions" data-chat-quick-actions hidden>
+        <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="new" title="\u65B0\u5EFA\u804A\u5929" aria-label="\u65B0\u5EFA\u804A\u5929"><i class="fa-solid fa-comments" aria-hidden="true"></i><span>\u65B0\u5EFA</span></button>
+        <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="close" title="\u5173\u95ED\u5F53\u524D\u804A\u5929" aria-label="\u5173\u95ED\u5F53\u524D\u804A\u5929"><i class="fa-solid fa-times" aria-hidden="true"></i><span>\u5173\u95ED</span></button>
+        <button type="button" class="menu_button tle-chat-quick-action" data-chat-quick-action="files" title="\u7BA1\u7406\u804A\u5929\u6587\u4EF6" aria-label="\u7BA1\u7406\u804A\u5929\u6587\u4EF6"><i class="fa-solid fa-address-book" aria-hidden="true"></i><span>\u6587\u4EF6</span></button>
+      </div>
       <button type="button" class="menu_button menu_button_icon" data-chat-tools-close aria-label="\u5173\u95ED\u4F1A\u8BDD\u4FA0">
         <i class="fa-solid fa-xmark" aria-hidden="true"></i>
       </button>
@@ -5545,6 +5590,24 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       </div>
     </section>
   `;
+    function readStoredBoolean(key, fallback) {
+      try {
+        const value = hostWindow2.localStorage.getItem(key);
+        return value === null ? fallback : value === "true";
+      } catch {
+        return fallback;
+      }
+    }
+    function writeStoredBoolean(key, value) {
+      try {
+        hostWindow2.localStorage.setItem(key, String(Boolean(value)));
+      } catch {
+      }
+    }
+    let enabled = readStoredBoolean("tle.chatTools.enabled", true);
+    let quickActionsEnabled = readStoredBoolean("tle.chatQuickActions.enabled", true);
+    const quickActions = panel.querySelector("[data-chat-quick-actions]");
+    if (quickActions) quickActions.hidden = !quickActionsEnabled;
     const recent = {
       list: panel.querySelector("[data-tle-recent-list]"),
       search: panel.querySelector("[data-tle-recent-search]"),
@@ -5564,6 +5627,8 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     let unsubscribePages = null;
     let unsubscribeChat = null;
     let pageUI = null;
+    let overlayObserver = null;
+    let surfaceObserver = null;
     function getSnapshot() {
       try {
         return chatContext.getActive() || null;
@@ -5844,9 +5909,123 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       const pages = getVisiblePages();
       return pages.find((page) => page.id === "recent")?.id || pages.find((page) => page.id === "session.floor")?.id || pages[0]?.id || "";
     }
+    function getActiveSurfaceOwner() {
+      try {
+        return String(options.getActiveSurfaceOwner?.() || "");
+      } catch {
+        return "";
+      }
+    }
     function isBlockingSurface() {
       const body = hostDocument2.body;
-      return body?.dataset?.tleOverlay === "open" || body?.hasAttribute("data-tle-external-surface") === true;
+      return body?.dataset?.tleOverlay === "open" || body?.dataset?.tleV3Overlay === "open" || body?.hasAttribute("data-tle-external-surface") === true || Boolean(getActiveSurfaceOwner());
+    }
+    function isVisibleOverlay(element) {
+      if (!element?.isConnected || element.hidden) return false;
+      let style2 = null;
+      try {
+        style2 = hostWindow2.getComputedStyle(element);
+      } catch {
+      }
+      return !style2 || style2.display !== "none" && style2.visibility !== "hidden" && style2.contentVisibility !== "hidden";
+    }
+    function hasOpenChatOverlay() {
+      if (isBlockingSurface()) return true;
+      const selectors = [
+        "#top-settings-holder > .drawer > .drawer-content.openDrawer",
+        "#left-nav-panel.openDrawer",
+        "#right-nav-panel.openDrawer",
+        "dialog[open]",
+        ".popup.openDrawer",
+        "#completion_prompt_manager_popup:not([hidden])"
+      ];
+      for (const selector of selectors) {
+        for (const element of hostDocument2.querySelectorAll(selector)) {
+          if (element.closest?.("#" + PANEL_ID2)) continue;
+          if (isVisibleOverlay(element)) return true;
+        }
+      }
+      return false;
+    }
+    function readChatShortcutDestination() {
+      try {
+        return hostWindow2.localStorage.getItem(CHAT_SHORTCUT_DESTINATION_KEY) === "welcome" ? "welcome" : "chat";
+      } catch {
+        return "chat";
+      }
+    }
+    let chatShortcutDestination = readChatShortcutDestination();
+    function setChatShortcutDestination(value) {
+      if (destroyed || signal.aborted) return false;
+      chatShortcutDestination = value === "welcome" ? "welcome" : "chat";
+      try {
+        hostWindow2.localStorage.setItem(CHAT_SHORTCUT_DESTINATION_KEY, chatShortcutDestination);
+      } catch {
+      }
+      return chatShortcutDestination;
+    }
+    function closePromptEditorSafely(element) {
+      if (!element?.isConnected) return;
+      const closeControl = element.querySelector(
+        '.fa-xmark.interactable, .fa-times.interactable, [aria-label="\u5173\u95ED"], [title="\u5173\u95ED"], [aria-label="Close"], [title="Close"]'
+      );
+      closeControl?.click();
+    }
+    function closeNativeDrawers() {
+      const openContents = [...hostDocument2.querySelectorAll(
+        "#top-settings-holder > .drawer > .drawer-content.openDrawer, #left-nav-panel.openDrawer, #right-nav-panel.openDrawer"
+      )];
+      for (const content of openContents) {
+        const drawer = content.closest(".drawer");
+        const toggle2 = drawer?.querySelector(":scope > .drawer-toggle .drawer-icon") || drawer?.querySelector(":scope > .drawer-toggle");
+        if (toggle2) toggle2.click();
+      }
+    }
+    function returnToChat() {
+      if (destroyed || signal.aborted) return false;
+      close(false);
+      try {
+        options.closeOwnedSurfaces?.();
+      } catch (error) {
+        report(onError, error, { type: "chat-shortcut-close-surfaces" });
+      }
+      closeNativeDrawers();
+      closePromptEditorSafely(hostDocument2.getElementById("completion_prompt_manager_popup"));
+      try {
+        hostDocument2.dispatchEvent(new hostWindow2.KeyboardEvent("keydown", {
+          key: "Escape",
+          code: "Escape",
+          bubbles: true,
+          cancelable: true
+        }));
+      } catch {
+      }
+      const finish = () => {
+        if (destroyed || signal.aborted) return;
+        try {
+          options.closeNavigationOverlay?.();
+        } catch (error) {
+          report(onError, error, { type: "chat-shortcut-close-navigation" });
+        }
+        if (chatShortcutDestination === "welcome") {
+          const snapshot = getSnapshot();
+          if (!snapshot?.chatKey) {
+            notify("warning", "\u5F53\u524D\u6CA1\u6709\u53EF\u5173\u95ED\u7684\u89D2\u8272\u6216\u7FA4\u804A\u3002");
+          } else if (typeof hostAdapter?.executeSlashCommand === "function") {
+            Promise.resolve(hostAdapter.executeSlashCommand("/closechat", snapshot.chatKey, { signal })).then(scheduleRefresh).catch((error) => notify("error", error?.message || "\u65E0\u6CD5\u8FD4\u56DE\u6B22\u8FCE\u754C\u9762\u3002"));
+          } else {
+            const candidates = [...hostDocument2.querySelectorAll('#options [id="option_close_chat"]')];
+            const target = candidates.find((element) => !element.classList.contains("displayNone")) || candidates[candidates.length - 1];
+            if (target) target.click();
+            else notify("error", "\u5F53\u524D\u9152\u9986\u6CA1\u6709\u53EF\u7528\u7684\u539F\u751F\u5173\u95ED\u804A\u5929\u5165\u53E3\u3002");
+          }
+        }
+        hostDocument2.getElementById("send_textarea")?.blur();
+        scheduleRefresh();
+      };
+      if (typeof hostWindow2.requestAnimationFrame === "function") hostWindow2.requestAnimationFrame(finish);
+      else hostWindow2.setTimeout(finish, 16);
+      return true;
     }
     function notify(type, message) {
       const text = String(message || "");
@@ -5864,6 +6043,49 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       } catch {
       }
       return false;
+    }
+    function setEnabled(next) {
+      if (destroyed) return false;
+      enabled = Boolean(next);
+      writeStoredBoolean("tle.chatTools.enabled", enabled);
+      if (!enabled) close(false);
+      refreshNow();
+      return enabled;
+    }
+    function setQuickActionsEnabled(next) {
+      if (destroyed) return false;
+      quickActionsEnabled = Boolean(next);
+      writeStoredBoolean("tle.chatQuickActions.enabled", quickActionsEnabled);
+      if (quickActions) quickActions.hidden = !quickActionsEnabled;
+      return quickActionsEnabled;
+    }
+    function getNativeChatMenuActionElement(id) {
+      const candidates = [...hostDocument2.querySelectorAll('#options [id="' + id + '"]')];
+      if (!candidates.length) return null;
+      return candidates.find((element) => !element.classList.contains("displayNone")) || (id === "option_close_chat" ? candidates[candidates.length - 1] : candidates[0]);
+    }
+    function runChatQuickAction(actionId) {
+      if (!enabled || !quickActionsEnabled) return;
+      const snapshot = getSnapshot();
+      if (!snapshot?.chatKey) {
+        notify("error", "\u8BF7\u5148\u8FDB\u5165\u4E00\u4E2A\u89D2\u8272\u6216\u7FA4\u804A\u3002");
+        return;
+      }
+      const nativeIds = { new: "option_start_new_chat", close: "option_close_chat", files: "option_select_chat" };
+      const nativeId = nativeIds[actionId];
+      if (!nativeId) return;
+      const target = getNativeChatMenuActionElement(nativeId);
+      if (!target) {
+        notify("error", "\u5F53\u524D\u9152\u9986\u672A\u627E\u5230\u5BF9\u5E94\u7684\u539F\u751F\u804A\u5929\u64CD\u4F5C\u5165\u53E3\u3002");
+        return;
+      }
+      close(false);
+      try {
+        target.click();
+        scheduleRefresh();
+      } catch (error) {
+        notify("error", error?.message || "\u65E0\u6CD5\u8C03\u7528\u9152\u9986\u539F\u751F\u804A\u5929\u64CD\u4F5C\u3002");
+      }
     }
     function close(restoreFocus = false) {
       if (destroyed) return false;
@@ -5885,7 +6107,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       return wasOpen;
     }
     function open() {
-      if (destroyed || signal.aborted) return false;
+      if (destroyed || signal.aborted || !enabled) return false;
       const snapshot = getSnapshot();
       if (!snapshot || isBlockingSurface()) return false;
       const page = getDefaultPage();
@@ -5901,7 +6123,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       return true;
     }
     function toggle() {
-      if (destroyed || signal.aborted) return false;
+      if (destroyed || signal.aborted || !enabled) return false;
       return panel.hidden ? open() : close(false);
     }
     function scheduleRefresh() {
@@ -5922,9 +6144,10 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       if (destroyed || signal.aborted) return false;
       const snapshot = getSnapshot();
       const available = Boolean(snapshot && getVisiblePages().length);
-      const hidden = !available || isBlockingSurface();
+      const hidden = !enabled || !available || isBlockingSurface();
+      returnButton.hidden = !hasOpenChatOverlay();
       button.dataset.tleChatContextAvailable = String(Boolean(snapshot));
-      button.dataset.tleChatToolsEnabled = "true";
+      button.dataset.tleChatToolsEnabled = String(enabled);
       if (button.hidden !== hidden) button.hidden = hidden;
       if (!panel.hidden && (!snapshot || isBlockingSurface() || activeChatKey && String(snapshot.chatKey || "") !== activeChatKey)) {
         close(false);
@@ -5951,16 +6174,28 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       toggle();
     }
     function onPanelClick(event) {
+      const quickAction = event.target?.closest?.("[data-chat-quick-action]");
+      if (quickAction) {
+        event.preventDefault();
+        event.stopPropagation();
+        runChatQuickAction(quickAction.dataset.chatQuickAction);
+        return;
+      }
       if (event.target?.closest?.("[data-chat-tools-close]")) {
         event.preventDefault();
         event.stopPropagation();
         close(true);
       }
     }
+    function onReturnButtonClick(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      returnToChat();
+    }
     function onOutsidePointerDown(event) {
       if (panel.hidden) return;
       const target = event.target;
-      if (target?.closest?.("#" + PANEL_ID2 + ", #" + BUTTON_ID)) return;
+      if (target?.closest?.("#" + PANEL_ID2 + ", #" + BUTTON_ID + ", #" + RETURN_BUTTON_ID)) return;
       close(false);
     }
     function onEscape(event) {
@@ -5969,7 +6204,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     function onProtectedDrawerPress(event) {
       const target = event.target;
       if (!target?.closest) return;
-      if (target.closest("#" + BUTTON_ID + ", #" + PANEL_ID2 + ", .tle-session-shortcuts-rail, [data-tle-session-shortcut]")) {
+      if (target.closest("#" + RETURN_BUTTON_ID + ", #" + BUTTON_ID + ", #" + PANEL_ID2 + ", .tle-session-shortcuts-rail, [data-tle-session-shortcut]")) {
         event.stopPropagation();
       }
     }
@@ -5981,6 +6216,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       scheduleRefresh();
     }
     button.addEventListener("click", onButtonClick, { signal });
+    returnButton.addEventListener("click", onReturnButtonClick, { signal });
     panel.addEventListener("click", onPanelClick, { signal });
     recent.search?.addEventListener("input", filterRecentChatRows, { signal });
     recent.refreshButton?.addEventListener("click", () => void refreshRecentChats(), { signal });
@@ -5999,7 +6235,44 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     hostDocument2.addEventListener("mousedown", onProtectedDrawerPress, true);
     hostDocument2.addEventListener(SHORTCUTS_EVENT, scheduleRefresh);
     hostWindow2.addEventListener("resize", scheduleRefresh);
-    mountTarget.append(style, button, panel);
+    const observeOverlayChanges = (records) => {
+      const relevant = records.some((record) => {
+        const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
+        if (!target) return false;
+        if (target === hostDocument2.body) return true;
+        return Boolean(target.closest?.(
+          "#top-settings-holder, #left-nav-panel, #right-nav-panel, #completion_prompt_manager_popup, dialog, .popup"
+        ));
+      });
+      if (relevant) scheduleRefresh();
+    };
+    if (typeof hostWindow2.MutationObserver === "function" && hostDocument2.body) {
+      overlayObserver = new hostWindow2.MutationObserver(observeOverlayChanges);
+      overlayObserver.observe(hostDocument2.body, {
+        childList: true,
+        attributes: true,
+        attributeFilter: ["data-tle-v3-overlay", "data-tle-overlay", "data-tle-external-surface"]
+      });
+      const nativeHolder = hostDocument2.getElementById("top-settings-holder");
+      if (nativeHolder) overlayObserver.observe(nativeHolder, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ["class", "style", "hidden", "aria-hidden"]
+      });
+      for (const id of ["left-nav-panel", "right-nav-panel", "completion_prompt_manager_popup"]) {
+        const element = hostDocument2.getElementById(id);
+        if (element) overlayObserver.observe(element, {
+          attributes: true,
+          attributeFilter: ["class", "style", "hidden", "aria-hidden", "open"]
+        });
+      }
+    }
+    if (surfaceRoot && typeof hostWindow2.MutationObserver === "function") {
+      surfaceObserver = new hostWindow2.MutationObserver(scheduleRefresh);
+      surfaceObserver.observe(surfaceRoot, { subtree: true, attributes: true, attributeFilter: ["hidden"] });
+    }
+    mountTarget.append(style, returnButton, button, panel);
     const unregisterRecentPage = sessionPages.register({
       id: "recent",
       label: "\u6700\u8FD1\u804A\u5929",
@@ -6061,10 +6334,15 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       }
       hostDocument2.removeEventListener("pointerdown", onOutsidePointerDown, true);
       hostDocument2.removeEventListener("keydown", onEscape);
+      overlayObserver?.disconnect();
+      overlayObserver = null;
+      surfaceObserver?.disconnect();
+      surfaceObserver = null;
       hostDocument2.removeEventListener("touchstart", onProtectedDrawerPress, true);
       hostDocument2.removeEventListener("mousedown", onProtectedDrawerPress, true);
       hostDocument2.removeEventListener(SHORTCUTS_EVENT, scheduleRefresh);
       hostWindow2.removeEventListener("resize", scheduleRefresh);
+      returnButton.remove();
       button.remove();
       panel.remove();
       style.remove();
@@ -6072,17 +6350,25 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     }
     return Object.freeze({
       button,
+      returnButton,
       panel,
       open,
       close,
       toggle,
+      setEnabled,
+      setQuickActionsEnabled,
+      setChatShortcutDestination,
       refresh: refreshNow,
       destroy,
       getStatus() {
         return Object.freeze({
           destroyed,
+          enabled,
+          quickActionsEnabled,
           open: !panel.hidden,
           visible: !button.hidden,
+          chatShortcutVisible: !returnButton.hidden,
+          chatShortcutDestination,
           activePage: activePage || null,
           chatKey: activeChatKey || null
         });
@@ -6137,6 +6423,14 @@ body.tle-quick-modal-open { overflow: hidden !important; }
 .tle-v3-engine-panel-stat strong { overflow-wrap: anywhere; }
 .tle-v3-engine-panel-section { display: grid; gap: 8px; min-width: 0; }
 .tle-v3-engine-panel-section h3 { margin: 0; font-size: .94rem; }
+.tle-v3-engine-panel-update-details { display: grid; gap: 8px; padding: 9px 10px; border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 18%)); border-radius: 9px; }
+.tle-v3-engine-panel-update-details > summary { cursor: pointer; font-size: .9rem; font-weight: 700; }
+.tle-v3-engine-panel-update-grid { display: grid; gap: 7px; min-width: 0; }
+.tle-v3-engine-panel-update-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: start; gap: 8px; font-size: .8rem; }
+.tle-v3-engine-panel-update-row > span:last-child { min-width: 0; text-align: right; overflow-wrap: anywhere; opacity: .78; }
+.tle-v3-engine-panel-update-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.tle-v3-engine-panel-update-actions button { font-size: .78rem; }
+.tle-v3-engine-panel-update-policy, .tle-v3-engine-panel-update-status { margin: 0; font-size: .76rem; opacity: .72; overflow-wrap: anywhere; }
 .tle-v3-engine-panel-field { display: grid; gap: 5px; min-width: 0; }
 .tle-v3-engine-panel-field label { font-size: .82em; opacity: .72; }
 .tle-v3-engine-panel-field select { width: 100%; min-width: 0; }
@@ -6154,6 +6448,54 @@ body.tle-quick-modal-open { overflow: hidden !important; }
 .tle-v3-engine-panel-module small { display: block; margin-top: 2px; opacity: .65; }
 .tle-v3-engine-panel-status { min-height: 1.3em; font-size: .82rem; opacity: .75; }
 .tle-v3-engine-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.tle-v3-engine-panel-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px; min-width: 0; }
+.tle-v3-engine-panel-setting { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: .84rem; }
+.tle-v3-engine-panel-setting input { flex: 0 0 auto; margin: 0; accent-color: var(--SmartThemeQuoteColor, currentColor); }
+.tle-v3-engine-panel-setting span { min-width: 0; overflow-wrap: anywhere; }
+.tle-v3-engine-panel-range { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.tle-v3-engine-panel-range input { flex: 1 1 auto; min-width: 0; }
+.tle-v3-engine-panel-range output { flex: 0 0 48px; text-align: right; font-variant-numeric: tabular-nums; font-size: .82rem; }
+.tle-v3-engine-panel-hint { margin: 0; font-size: .76rem; opacity: .68; }
+.tle-v3-engine-panel-info-settings { display: grid; gap: 6px; min-width: 0; }
+.tle-v3-engine-panel-info-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 16%)); border-radius: 8px; }
+.tle-v3-engine-panel-info-row > strong { min-width: 0; font-size: .82rem; overflow-wrap: anywhere; }
+.tle-v3-engine-panel-info-options { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
+.tle-v3-engine-panel-info-option { display: inline-flex; align-items: center; gap: 4px; font-size: .76rem; white-space: nowrap; }
+.tle-v3-engine-panel-info-option input { margin: 0; accent-color: var(--SmartThemeQuoteColor, currentColor); }
+.tle-v3-engine-panel-info-option:has(input:disabled) { opacity: .45; }
+.tle-v3-engine-panel-fold-groups { display: grid; gap: 10px; }
+.tle-v3-engine-panel-fold-group { display: grid; gap: 6px; min-width: 0; }
+.tle-v3-engine-panel-fold-group > strong { font-size: .8rem; opacity: .68; }
+.tle-v3-engine-panel-optional-list { display: grid; gap: 8px; }
+.tle-v3-engine-panel-optional-card { display: grid; gap: 7px; min-width: 0; padding: 10px; border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 18%)); border-radius: 9px; }
+.tle-v3-engine-panel-optional-header { display: grid; gap: 3px; min-width: 0; }
+.tle-v3-engine-panel-optional-header strong { overflow-wrap: anywhere; }
+.tle-v3-engine-panel-optional-header small, .tle-v3-engine-panel-optional-meta, .tle-v3-engine-panel-optional-status { font-size: .78rem; opacity: .7; }
+.tle-v3-engine-panel-optional-meta { overflow-wrap: anywhere; }
+.tle-v3-engine-panel-optional-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.tle-v3-engine-panel-optional-actions button { font-size: .78rem; }
+.tle-v3-engine-panel-optional-details summary { cursor: pointer; font-size: .78rem; opacity: .7; }
+.tle-v3-engine-panel-optional-details p { margin: 5px 0 0; font-size: .78rem; opacity: .72; }
+.tle-v3-engine-panel-compat-groups { display: grid; gap: 10px; }
+.tle-v3-engine-panel-compat-group { display: grid; gap: 6px; min-width: 0; }
+.tle-v3-engine-panel-compat-group > strong { font-size: .8rem; opacity: .68; }
+.tle-v3-engine-panel-compat-setting { display: grid; gap: 3px; min-width: 0; }
+.tle-v3-engine-panel-compat-setting > small { font-size: .76rem; opacity: .65; }
+.tle-v3-engine-panel-compat-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; }
+.tle-v3-engine-panel-compat-field input[type="color"] { width: 42px; min-width: 42px; height: 28px; padding: 0; }
+.tle-v3-engine-panel-compat-range { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tle-v3-engine-panel-compat-range input { flex: 1 1 auto; min-width: 0; }
+.tle-v3-engine-panel-compat-range output { min-width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; }
+.tle-v3-engine-panel-compat-details > summary { cursor: pointer; font-size: .94rem; font-weight: 700; }
+.tle-v3-engine-panel-diagnostics-groups { display:grid; gap:8px; min-width:0; }
+.tle-v3-engine-panel-diagnostics-actions { display:flex; flex-wrap:wrap; gap:6px; }
+.tle-v3-engine-panel-diagnostics-actions button { font-size:.8rem; }
+.tle-v3-engine-panel-diagnostics-output { width:100%; min-height:130px; max-height:36dvh; resize:vertical; box-sizing:border-box; font:12px/1.45 ui-monospace,monospace; }
+.tle-v3-engine-panel-diagnostics-errors { max-height:160px; overflow:auto; padding-left:22px; margin:6px 0 0; font-size:.76rem; }
+.tle-v3-engine-panel-diagnostics-errors li { overflow-wrap:anywhere; margin:3px 0; }
+.tle-v3-engine-panel-diagnostics-debugger > summary, .tle-v3-engine-panel-diagnostics-error-details > summary { cursor:pointer; font-size:.8rem; opacity:.78; }
+@media (max-width: 560px) { .tle-v3-engine-panel-info-row { grid-template-columns: 1fr; gap: 5px; } .tle-v3-engine-panel-info-options { justify-content: flex-start; } }
+@media (max-width: 560px) { .tle-v3-engine-panel-settings { grid-template-columns: 1fr; } }
 @media (max-width: 560px) {
   .tle-v3-engine-panel { width: calc(100vw - 16px); margin: 8px auto; padding: 12px; }
   .tle-v3-engine-panel-summary { grid-template-columns: 1fr; }
@@ -6181,6 +6523,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     hostDocument2.head?.appendChild(style);
     const panel = makeNode(hostDocument2, "section", "tle-v3-engine-panel");
     panel.hidden = true;
+    panel.id = "tle-control-panel";
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-modal", "false");
     panel.setAttribute("aria-label", "TLE \u63A7\u5236\u4E2D\u5FC3");
@@ -6211,6 +6554,58 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     const loaderVersion = makeNode(hostDocument2, "strong", "", "Remote Loader \u7BA1\u7406");
     loaderStat.appendChild(loaderVersion);
     summary.append(coreStat, apiStat, loaderStat);
+    const updateSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
+    const updateDetails = makeNode(hostDocument2, "details", "tle-v3-engine-panel-update-details");
+    updateDetails.dataset.tleUpdateSection = "";
+    const updateDetailsSummary = makeNode(hostDocument2, "summary", "", "\u7248\u672C\u4E0E\u66F4\u65B0");
+    const updateGrid = makeNode(hostDocument2, "div", "tle-v3-engine-panel-update-grid");
+    function makeUpdateRow(labelText, key) {
+      const row = makeNode(hostDocument2, "div", "tle-v3-engine-panel-update-row");
+      row.appendChild(makeNode(hostDocument2, "span", "", labelText));
+      const value = makeNode(hostDocument2, "span", "", "\u8BFB\u53D6\u4E2D\u2026");
+      value.dataset.tleUpdateValue = key;
+      row.appendChild(value);
+      updateGrid.appendChild(row);
+      return value;
+    }
+    const updateCoreVersion = makeUpdateRow("\u5F53\u524D Core", "core-version");
+    const updateRemoteCoreVersion = makeUpdateRow("\u8FDC\u7A0B Core", "remote-core-version");
+    const updateLoaderVersion = makeUpdateRow("Loader", "loader-version");
+    const updateBootstrapVersion = makeUpdateRow("Bootstrap", "bootstrap-version");
+    const updateAutoLabel = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
+    const updateAutoInput = hostDocument2.createElement("input");
+    updateAutoInput.type = "checkbox";
+    updateAutoInput.dataset.tleUpdateAuto = "";
+    updateAutoLabel.append(updateAutoInput, makeNode(hostDocument2, "span", "", "\u81EA\u52A8\u5B89\u88C5\u5DF2\u9A8C\u8BC1\u7684\u66F4\u65B0\uFF08\u4EC5 Stable Loader\uFF09"));
+    updateGrid.appendChild(updateAutoLabel);
+    const updatePolicy = makeNode(
+      hostDocument2,
+      "small",
+      "tle-v3-engine-panel-update-policy",
+      "Stable Loader \u652F\u6301\u81EA\u52A8\u66F4\u65B0\uFF1BTest Loader \u4F7F\u7528\u624B\u52A8\u786E\u8BA4\u3002Bootstrap 1.0.6 \u4E3A\u56FA\u5B9A\u5951\u7EA6\u3002"
+    );
+    updatePolicy.dataset.tleUpdatePolicy = "";
+    const updateStatus = makeNode(hostDocument2, "small", "tle-v3-engine-panel-update-status", "\u6B63\u5728\u8BFB\u53D6 Loader \u72B6\u6001\u2026");
+    updateStatus.dataset.tleUpdateStatus = "";
+    const updateActions = makeNode(hostDocument2, "div", "tle-v3-engine-panel-update-actions");
+    const updateActionButtons = /* @__PURE__ */ new Map();
+    for (const [action, labelText] of [
+      ["check-core", "\u68C0\u67E5 Core \u66F4\u65B0"],
+      ["install-core", "\u5B89\u88C5 Core \u66F4\u65B0"],
+      ["adopt-current", "\u542F\u7528 Loader \u63A5\u7BA1"],
+      ["rollback", "\u6062\u590D\u4E0A\u4E00\u7248\u672C"],
+      ["check-loader", "\u68C0\u67E5 Loader \u66F4\u65B0"],
+      ["install-loader", "\u66F4\u65B0 Loader"]
+    ]) {
+      const button = makeNode(hostDocument2, "button", "menu_button", labelText);
+      button.type = "button";
+      button.dataset.tleUpdateAction = action;
+      updateActions.appendChild(button);
+      updateActionButtons.set(action, button);
+    }
+    updateGrid.append(updatePolicy, updateStatus, updateActions);
+    updateDetails.append(updateDetailsSummary, updateGrid);
+    updateSection.appendChild(updateDetails);
     const navigationSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
     navigationSection.appendChild(makeNode(hostDocument2, "h3", "", "\u4FA7\u8FB9\u5BFC\u822A"));
     const navigationField = makeNode(hostDocument2, "div", "tle-v3-engine-panel-field");
@@ -6231,6 +6626,435 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     navigationMode.id = "tle-v3-engine-navigation-mode";
     navigationField.append(navigationLabel, navigationMode);
     navigationSection.appendChild(navigationField);
+    function makeNavigationSetting(key, labelText) {
+      const label = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
+      const input = hostDocument2.createElement("input");
+      input.type = "checkbox";
+      input.dataset.tleSetting = key;
+      label.append(input, makeNode(hostDocument2, "span", "", labelText));
+      return { label, input };
+    }
+    const navigationSettings = makeNode(hostDocument2, "div", "tle-v3-engine-panel-settings");
+    const pcHamburgerSetting = makeNavigationSetting("pc-hamburger", "PC \u663E\u793A\u6298\u53E0\u6309\u94AE");
+    const globalSearchSetting = makeNavigationSetting("global-search", "\u542F\u7528\u6574\u7406\u4FA0\u5BFC\u822A\u5165\u53E3");
+    const edgeSwipeSetting = makeNavigationSetting("nav-edge-swipe", "\u542F\u7528\u4FA7\u8FB9\u7F18\u6ED1\u52A8");
+    for (const item of [pcHamburgerSetting, globalSearchSetting, edgeSwipeSetting]) navigationSettings.appendChild(item.label);
+    navigationSection.appendChild(navigationSettings);
+    const navWidthField = makeNode(hostDocument2, "div", "tle-v3-engine-panel-field");
+    const navWidthLabel = makeNode(hostDocument2, "label", "", "\u6587\u5B57\u6A21\u5F0F\u5BFC\u822A\u5BBD\u5EA6");
+    const navWidthInput = hostDocument2.createElement("input");
+    navWidthInput.type = "range";
+    navWidthInput.min = "160";
+    navWidthInput.max = "420";
+    navWidthInput.step = "1";
+    navWidthInput.dataset.tleSetting = "nav-width";
+    const navWidthOutput = hostDocument2.createElement("output");
+    navWidthOutput.textContent = "220px";
+    navWidthField.append(navWidthLabel, makeNode(hostDocument2, "div", "tle-v3-engine-panel-range"));
+    navWidthField.lastElementChild.append(navWidthInput, navWidthOutput);
+    navigationSection.appendChild(navWidthField);
+    const informationSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
+    informationSection.appendChild(makeNode(hostDocument2, "h3", "", "\u4FE1\u606F\u7AD9\u9879\u76EE\u8BBE\u7F6E"));
+    const informationSettings = makeNode(hostDocument2, "div", "tle-v3-engine-panel-info-settings");
+    const informationSettingRows = /* @__PURE__ */ new Map();
+    const informationProviders = [
+      ["preset", "\u5F53\u524D\u9884\u8BBE", true],
+      ["api", "API \u8FDE\u63A5\u4E0E\u6A21\u578B", true],
+      ["reasoning", "\u5F53\u524D\u63A8\u7406\u683C\u5F0F", true],
+      ["world-info", "\u5168\u5C40\u4E16\u754C\u4E66", true],
+      ["theme", "\u5F53\u524D UI \u4E3B\u9898", true],
+      ["character", "\u5F53\u524D\u89D2\u8272", true],
+      ["character-world-book", "\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66", false]
+    ];
+    for (const [id, labelText, supportsQuick] of informationProviders) {
+      const row = makeNode(hostDocument2, "div", "tle-v3-engine-panel-info-row");
+      row.dataset.tleInfoSetting = id;
+      row.appendChild(makeNode(hostDocument2, "strong", "", labelText));
+      const controls = makeNode(hostDocument2, "div", "tle-v3-engine-panel-info-options");
+      const rowControls = {};
+      for (const [key, caption] of [["visible", "\u663E\u793A"], ["quick", "\u5FEB\u5207"], ["jump", "\u8DF3\u8F6C"]]) {
+        const label = makeNode(hostDocument2, "label", "tle-v3-engine-panel-info-option");
+        const input = hostDocument2.createElement("input");
+        input.type = "checkbox";
+        input.dataset.tleInfoId = id;
+        input.dataset.tleInfoOption = key;
+        if (key === "quick" && !supportsQuick) {
+          input.disabled = true;
+          input.title = "\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C";
+        }
+        label.append(input, makeNode(hostDocument2, "span", "", caption));
+        controls.appendChild(label);
+        rowControls[key] = input;
+      }
+      row.appendChild(controls);
+      informationSettings.appendChild(row);
+      informationSettingRows.set(id, rowControls);
+    }
+    informationSection.appendChild(informationSettings);
+    const informationHint = makeNode(
+      hostDocument2,
+      "small",
+      "tle-v3-engine-panel-hint",
+      "\u6BCF\u4E2A\u9879\u76EE\u72EC\u7ACB\u63A7\u5236\u663E\u793A\u3001\u5FEB\u5207\u548C\u539F\u751F\u9762\u677F\u8DF3\u8F6C\uFF1B\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66\u4E0D\u652F\u6301\u5FEB\u5207\u3002"
+    );
+    informationHint.dataset.tleInfoHint = "";
+    informationSection.appendChild(informationHint);
+    const chatSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
+    chatSection.appendChild(makeNode(hostDocument2, "h3", "", "\u804A\u5929\u529F\u80FD"));
+    function makeSetting(key, labelText) {
+      const label = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
+      const input = hostDocument2.createElement("input");
+      input.type = "checkbox";
+      input.dataset.tleSetting = key;
+      label.append(input, makeNode(hostDocument2, "span", "", labelText));
+      return { label, input };
+    }
+    const chatToolsSetting = makeSetting("chat-tools-enabled", "\u542F\u7528\u4F1A\u8BDD\u4FA0");
+    const chatToolsHint = makeNode(hostDocument2, "small", "tle-v3-engine-panel-hint", "\u5173\u95ED\u540E\u9690\u85CF\u4F1A\u8BDD\u4FA0\u5165\u53E3\uFF0C\u5E76\u540C\u65F6\u5173\u95ED\u4F2A\u88C5\u4FA0");
+    chatSection.append(chatToolsSetting.label, chatToolsHint);
+    const chatShortcutField = makeNode(hostDocument2, "div", "tle-v3-engine-panel-field");
+    const chatShortcutLabel = makeNode(hostDocument2, "label", "", "\u5FEB\u6377\u804A\u5929\u6309\u94AE\u70B9\u51FB\u540E\u7684\u76EE\u6807");
+    const chatShortcutDestination = hostDocument2.createElement("select");
+    chatShortcutDestination.id = "tle-v3-engine-chat-shortcut-destination";
+    chatShortcutDestination.dataset.tleSetting = "chat-shortcut-destination";
+    for (const [value, label] of [
+      ["chat", "\u5F53\u524D\u804A\u5929\u754C\u9762\uFF08\u4FDD\u7559\u5F53\u524D\u5BF9\u8BDD\uFF09"],
+      ["welcome", "\u6B22\u8FCE\u754C\u9762\uFF08\u5173\u95ED\u5F53\u524D\u804A\u5929\uFF09"]
+    ]) {
+      const option = hostDocument2.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      chatShortcutDestination.appendChild(option);
+    }
+    chatShortcutLabel.htmlFor = chatShortcutDestination.id;
+    chatShortcutField.append(chatShortcutLabel, chatShortcutDestination);
+    chatSection.appendChild(chatShortcutField);
+    const chatShortcutHint = makeNode(
+      hostDocument2,
+      "small",
+      "tle-v3-engine-panel-hint",
+      "\u5F53\u524D\u804A\u5929\u6A21\u5F0F\u53EA\u5173\u95ED\u62BD\u5C49\u548C\u9762\u677F\uFF1B\u6B22\u8FCE\u754C\u9762\u6A21\u5F0F\u4F1A\u8C03\u7528\u9152\u9986\u539F\u751F\u5173\u95ED\u804A\u5929\u64CD\u4F5C\uFF0C\u4E0D\u4F1A\u5220\u9664\u804A\u5929\u8BB0\u5F55\u3002"
+    );
+    chatSection.appendChild(chatShortcutHint);
+    const chatSettings = makeNode(hostDocument2, "div", "tle-v3-engine-panel-settings");
+    const maskSetting = makeSetting("mask-hero-enabled", "\u4F2A\u88C5\u4FA0");
+    const quickActionsSetting = makeSetting("chat-quick-actions-enabled", "\u4F1A\u8BDD\u4FA0\u5FEB\u6377\u64CD\u4F5C");
+    const scrollSetting = makeSetting("scroll-bottom-enabled", "\u56DE\u5E95\u4FA0");
+    const fadeSetting = makeSetting("chat-fade-enabled", "\u6E10\u9690\u4FA0");
+    const fadePaddingSetting = makeSetting("chat-fade-bottom-padding", "\u6E10\u9690\u4FA0\u5E95\u90E8\u7559\u767D");
+    for (const item of [maskSetting, quickActionsSetting, scrollSetting, fadeSetting, fadePaddingSetting]) chatSettings.appendChild(item.label);
+    chatSection.appendChild(chatSettings);
+    const fadeStatus = makeNode(hostDocument2, "small", "tle-v3-engine-panel-hint", "");
+    fadeStatus.dataset.tleFadeStatus = "";
+    chatSection.appendChild(fadeStatus);
+    const foldSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
+    foldSection.appendChild(makeNode(hostDocument2, "h3", "", "\u6298\u53E0\u4FA0\u8BBE\u7F6E"));
+    const foldMasterLabel = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
+    const foldMasterInput = hostDocument2.createElement("input");
+    foldMasterInput.type = "checkbox";
+    foldMasterInput.dataset.tleFoldMaster = "";
+    foldMasterLabel.append(foldMasterInput, makeNode(hostDocument2, "span", "", "\u542F\u7528\u6298\u53E0\u4FA0"));
+    foldSection.appendChild(foldMasterLabel);
+    const foldHint = makeNode(
+      hostDocument2,
+      "small",
+      "tle-v3-engine-panel-hint",
+      "\u4EC5\u4E3A\u52FE\u9009\u533A\u57DF\u589E\u52A0\u9152\u9986\u539F\u751F\u6298\u53E0\u6807\u9898\uFF0C\u4E0D\u4FEE\u6539\u5185\u90E8\u63A7\u4EF6\u503C\u3001\u4E8B\u4EF6\u6216\u8BBE\u7F6E\u903B\u8F91\u3002"
+    );
+    foldHint.dataset.tleFoldHint = "";
+    foldSection.appendChild(foldHint);
+    const foldGroups = makeNode(hostDocument2, "div", "tle-v3-engine-panel-fold-groups");
+    const foldOptionInputs = /* @__PURE__ */ new Map();
+    const foldOptionGroups = [
+      ["\u7528\u6237\u8BBE\u7F6E", [
+        ["user-theme-toggles", "\u754C\u9762\u884C\u4E3A\u8BBE\u7F6E\uFF0819 \u9879\u590D\u9009\u6846\uFF09"],
+        ["user-character", "\u89D2\u8272\u5904\u7406"],
+        ["user-misc", "\u6742\u9879"],
+        ["user-chat", "\u804A\u5929/\u6D88\u606F\u5904\u7406"]
+      ]],
+      ["\u5BF9\u8BDD\u8865\u5168\u9884\u8BBE", [
+        ["preset-model-settings", "\u6A21\u578B\u4E0E\u8BF7\u6C42\u9009\u9879\uFF08\u7EED\u5199\u9884\u586B\u5145\u3001\u601D\u7EF4\u94FE\u3001\u63A8\u7406\u5F3A\u5EA6\u7B49\uFF09"]
+      ]]
+    ];
+    for (const [groupTitle, entries] of foldOptionGroups) {
+      const group = makeNode(hostDocument2, "div", "tle-v3-engine-panel-fold-group");
+      group.appendChild(makeNode(hostDocument2, "strong", "", groupTitle));
+      const settings = makeNode(hostDocument2, "div", "tle-v3-engine-panel-settings");
+      for (const [key, labelText] of entries) {
+        const label = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
+        const input = hostDocument2.createElement("input");
+        input.type = "checkbox";
+        input.dataset.tleFoldOption = key;
+        label.append(input, makeNode(hostDocument2, "span", "", labelText));
+        settings.appendChild(label);
+        foldOptionInputs.set(key, input);
+      }
+      group.appendChild(settings);
+      foldGroups.appendChild(group);
+    }
+    foldSection.appendChild(foldGroups);
+    const optionalSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
+    optionalSection.appendChild(makeNode(hostDocument2, "h3", "", "\u53EF\u9009\u529F\u80FD\u5305"));
+    const optionalHint = makeNode(
+      hostDocument2,
+      "small",
+      "tle-v3-engine-panel-hint",
+      "\u4EC5\u5728\u6B64\u5904\u624B\u52A8\u5B89\u88C5\u3001\u542F\u7528\u3001\u505C\u7528\u6216\u5378\u8F7D\uFF1B\u4E24\u4E2A\u811A\u672C\u76F8\u4E92\u72EC\u7ACB\u3002\u5378\u8F7D\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u811A\u672C\u4FDD\u5B58\u7684\u58C1\u7EB8\u7ED1\u5B9A\u3001\u5B57\u4F53\u6216\u4E3B\u9898\u6570\u636E\u3002"
+    );
+    optionalSection.appendChild(optionalHint);
+    const optionalList = makeNode(hostDocument2, "div", "tle-v3-engine-panel-optional-list");
+    const optionalCards = /* @__PURE__ */ new Map();
+    const optionalDefinitions = [
+      {
+        key: "theme-wallpaper",
+        title: "\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8",
+        version: "v4.1",
+        summary: "\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8\uFF0F\u591A\u56FE\u968F\u673A\u5207\u6362\uFF0F\u8DE8\u6587\u4EF6\u5939\u9009\u56FE\uFF0F\u914D\u5957\u4FA0\u8054\u52A8",
+        entry: "\u9152\u9986\u539F\u751F\u300C\u80CC\u666F\u300D\u9762\u677F \u2192 \u9876\u90E8\u5DE5\u5177\u680F \u2192 \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u7BA1\u7406\u5668",
+        description: "\u4E3A\u4E0D\u540C UI \u4E3B\u9898\u7ED1\u5B9A\u9152\u9986\u539F\u751F\u56FE\u5E93\u4E2D\u7684\u4E00\u5F20\u6216\u591A\u5F20\u80CC\u666F\u56FE\u7247\uFF1B\u5207\u6362\u4E3B\u9898\u65F6\u53EF\u81EA\u52A8\u5E94\u7528\u5BF9\u5E94\u58C1\u7EB8\u3002"
+      },
+      {
+        key: "freesia-override",
+        title: "Freesia \u8986\u76D6\u4FA0",
+        version: "v1.88.7",
+        summary: "\u6C14\u6CE1\u5C45\u4E2D\uFF0F\u81EA\u5B9A\u4E49\u5B57\u4F53\uFF0F\u884C\u9AD8\u4E0E\u5B57\u95F4\u8DDD\uFF0F\u6EDA\u52A8\u6761\u4E0E\u5934\u50CF\u5B9A\u4F4D",
+        entry: "\u9152\u9986\u5E95\u680F \u2192 \u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u2192 Freesia \u8986\u76D6\u4FA0",
+        description: "\u72EC\u7ACB\u7684\u4E3B\u9898\u8C03\u6821\u5DE5\u5177\uFF0C\u53EF\u8C03\u6574\u804A\u5929\u6392\u7248\u3001\u5B57\u4F53\u3001\u6EDA\u52A8\u6761\u3001Gutter \u548C\u5934\u50CF\u5B9A\u4F4D\u3002"
+      }
+    ];
+    for (const definition of optionalDefinitions) {
+      const card = makeNode(hostDocument2, "article", "tle-v3-engine-panel-optional-card");
+      card.dataset.tleOptionalCard = definition.key;
+      const copy = makeNode(hostDocument2, "div", "tle-v3-engine-panel-optional-header");
+      copy.append(
+        makeNode(hostDocument2, "strong", "", definition.title),
+        makeNode(hostDocument2, "small", "", definition.summary)
+      );
+      const meta = makeNode(
+        hostDocument2,
+        "small",
+        "tle-v3-engine-panel-optional-meta",
+        definition.version + " \xB7 \u5165\u53E3\uFF1A" + definition.entry
+      );
+      const statusNode = makeNode(hostDocument2, "small", "tle-v3-engine-panel-optional-status", "\u6B63\u5728\u68C0\u67E5\u9152\u9986\u52A9\u624B\u811A\u672C\u5E93\u2026");
+      statusNode.dataset.tleOptionalStatus = "";
+      statusNode.setAttribute("aria-live", "polite");
+      const actionGroup = makeNode(hostDocument2, "div", "tle-v3-engine-panel-optional-actions");
+      const actionButtons = /* @__PURE__ */ new Map();
+      for (const [action, labelText] of [
+        ["install", "\u5B89\u88C5\u5E76\u542F\u7528"],
+        ["enable", "\u542F\u7528"],
+        ["disable", "\u505C\u7528"],
+        ["remove", "\u5378\u8F7D\u811A\u672C"],
+        ["refresh", "\u5237\u65B0\u72B6\u6001"]
+      ]) {
+        const button = makeNode(hostDocument2, "button", "menu_button", labelText);
+        button.type = "button";
+        button.dataset.tleOptionalKey = definition.key;
+        button.dataset.tleOptionalAction = action;
+        button.hidden = action !== "refresh";
+        actionGroup.appendChild(button);
+        actionButtons.set(action, button);
+      }
+      const details = hostDocument2.createElement("details");
+      details.className = "tle-v3-engine-panel-optional-details";
+      const detailsSummary = makeNode(hostDocument2, "summary", "", "\u529F\u80FD\u4E0E\u5165\u53E3\u8BF4\u660E");
+      const detailsText = makeNode(hostDocument2, "p", "", definition.description + " \u5165\u53E3\uFF1A" + definition.entry);
+      details.append(detailsSummary, detailsText);
+      card.append(copy, meta, statusNode, actionGroup, details);
+      optionalList.appendChild(card);
+      optionalCards.set(definition.key, { card, statusNode, actionButtons });
+    }
+    optionalSection.appendChild(optionalList);
+    const compatibilitySection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
+    const compatibilityDetails = makeNode(hostDocument2, "details", "tle-v3-engine-panel-compat-details");
+    const compatibilitySummary = makeNode(hostDocument2, "summary", "", "\u5BBF\u4E3B\u517C\u5BB9\u6027\u4FEE\u590D");
+    const compatibilityHint = makeNode(
+      hostDocument2,
+      "small",
+      "tle-v3-engine-panel-hint",
+      "\u6240\u6709\u4FEE\u590D\u9ED8\u8BA4\u5173\u95ED\u3002\u53EA\u5728\u9047\u5230\u5BF9\u5E94\u5BBF\u4E3B\u6216\u4E3B\u9898\u95EE\u9898\u65F6\u5355\u72EC\u5F00\u542F\uFF1B\u5173\u95ED\u6216\u5378\u8F7D Core \u4F1A\u6062\u590D\u539F\u6709 DOM/CSS \u72B6\u6001\u3002"
+    );
+    compatibilityHint.dataset.tleCompatHint = "";
+    const compatibilityGroups = makeNode(hostDocument2, "div", "tle-v3-engine-panel-compat-groups");
+    const compatibilityInputs = /* @__PURE__ */ new Map();
+    const compatibilityOutputs = /* @__PURE__ */ new Map();
+    function makeCompatibilityCheckbox(key, labelText, helpText) {
+      const wrapper = makeNode(hostDocument2, "div", "tle-v3-engine-panel-compat-setting");
+      const label = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
+      const input = hostDocument2.createElement("input");
+      input.type = "checkbox";
+      input.dataset.tleCompatSetting = key;
+      label.append(input, makeNode(hostDocument2, "span", "", labelText));
+      wrapper.append(label, makeNode(hostDocument2, "small", "", helpText));
+      compatibilityInputs.set(key, input);
+      return wrapper;
+    }
+    function makeCompatibilityField(key, labelText, inputType, value, helpText) {
+      const wrapper = makeNode(hostDocument2, "div", "tle-v3-engine-panel-compat-setting");
+      const label = makeNode(hostDocument2, "label", "", labelText);
+      const field = makeNode(hostDocument2, "div", "tle-v3-engine-panel-compat-field");
+      const input = hostDocument2.createElement("input");
+      input.type = inputType;
+      input.value = value;
+      input.dataset.tleCompatSetting = key;
+      field.appendChild(input);
+      wrapper.append(label, field, makeNode(hostDocument2, "small", "", helpText));
+      compatibilityInputs.set(key, input);
+      return { wrapper, field, input };
+    }
+    function addCompatibilityGroup(title) {
+      const group = makeNode(hostDocument2, "div", "tle-v3-engine-panel-compat-group");
+      group.appendChild(makeNode(hostDocument2, "strong", "", title));
+      compatibilityGroups.appendChild(group);
+      return group;
+    }
+    const layerGroup = addCompatibilityGroup("\u5C42\u7EA7\u4E0E\u804A\u5929\u7ED3\u6784");
+    layerGroup.appendChild(makeCompatibilityCheckbox(
+      "layerRepair",
+      "\u5C42\u7EA7\u4FEE\u590D",
+      "\u4FEE\u6B63\u9152\u9986\u9876\u680F\u3001\u4FA7\u680F\u3001\u5F39\u7A97\u4E0E\u62BD\u5C49\u4E4B\u95F4\u7684 z-index \u51B2\u7A81\u3002"
+    ));
+    layerGroup.appendChild(makeCompatibilityCheckbox(
+      "structureRepair",
+      "\u804A\u5929\u7ED3\u6784\u4FEE\u590D\uFF08\u4EC5\u5F53\u524D\u4F1A\u8BDD\uFF09",
+      "\u5C06 #chat \u4E0E #form_sheld \u6062\u590D\u4E3A #sheld \u4E0B\u7684\u6B63\u5E38\u5E03\u5C40\u9879\uFF1B\u5207\u6362 UI \u4E3B\u9898\u540E\u81EA\u52A8\u5173\u95ED\u3002"
+    ));
+    const navigationGroup = addCompatibilityGroup("\u5BFC\u822A\u517C\u5BB9");
+    navigationGroup.appendChild(makeCompatibilityCheckbox(
+      "navigationRepair",
+      "\u5BFC\u822A\u70B9\u51FB\u533A\u57DF\u4E0E\u56FE\u6807\u4FEE\u590D",
+      "\u4FEE\u590D\u4E3B\u9898\u5BF9\u539F\u751F\u5BFC\u822A\u6309\u94AE\u5C3A\u5BF8\u3001\u56FE\u6807\u53EF\u89C1\u6027\u548C\u70B9\u51FB\u533A\u57DF\u7684\u8986\u76D6\u3002"
+    ));
+    const opacityField = makeNode(hostDocument2, "div", "tle-v3-engine-panel-compat-setting");
+    opacityField.appendChild(makeNode(hostDocument2, "label", "", "\u5BFC\u822A\u56FE\u6807\u900F\u660E\u5EA6"));
+    const opacityRow = makeNode(hostDocument2, "div", "tle-v3-engine-panel-compat-range");
+    const opacityInput = hostDocument2.createElement("input");
+    opacityInput.type = "range";
+    opacityInput.min = "0.4";
+    opacityInput.max = "1";
+    opacityInput.step = "0.05";
+    opacityInput.value = "0.7";
+    opacityInput.dataset.tleCompatSetting = "navIconOpacity";
+    const opacityOutput = makeNode(hostDocument2, "output", "", "0.70");
+    opacityRow.append(opacityInput, opacityOutput);
+    opacityField.appendChild(opacityRow);
+    opacityField.appendChild(makeNode(hostDocument2, "small", "", "\u4EC5\u5728\u542F\u7528\u5BFC\u822A\u517C\u5BB9\u4FEE\u590D\u65F6\u751F\u6548\u3002"));
+    navigationGroup.appendChild(opacityField);
+    compatibilityInputs.set("navIconOpacity", opacityInput);
+    compatibilityOutputs.set("navIconOpacity", opacityOutput);
+    const appearanceGroup = addCompatibilityGroup("\u4FA7\u680F\u5916\u89C2");
+    appearanceGroup.appendChild(makeCompatibilityCheckbox(
+      "panelBackground",
+      "TLE \u9762\u677F\u4E0D\u900F\u660E\u80CC\u666F",
+      "\u53EA\u5F71\u54CD TLE \u5BFC\u822A\u680F\u548C\u63A7\u5236\u4E2D\u5FC3\uFF0C\u4E0D\u4FEE\u6539\u804A\u5929\u533A\u6216\u5176\u4ED6\u63D2\u4EF6\u9762\u677F\u3002"
+    ));
+    const backgroundMode = hostDocument2.createElement("select");
+    backgroundMode.dataset.tleCompatSetting = "panelBackgroundMode";
+    for (const [value, label] of [["smart", "\u8DDF\u968F\u4E3B\u9898\u667A\u80FD\u80CC\u666F"], ["custom", "\u81EA\u5B9A\u4E49\u7EAF\u8272"]]) {
+      const option = hostDocument2.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      backgroundMode.appendChild(option);
+    }
+    const backgroundModeField = makeNode(hostDocument2, "div", "tle-v3-engine-panel-compat-setting");
+    backgroundModeField.append(
+      makeNode(hostDocument2, "label", "", "\u9762\u677F\u80CC\u666F\u6A21\u5F0F"),
+      backgroundMode
+    );
+    appearanceGroup.appendChild(backgroundModeField);
+    compatibilityInputs.set("panelBackgroundMode", backgroundMode);
+    const backgroundColor = makeCompatibilityField(
+      "panelBackgroundColor",
+      "\u81EA\u5B9A\u4E49\u80CC\u666F\u989C\u8272",
+      "color",
+      "#282027",
+      "\u4EC5\u5728\u9009\u62E9\u300C\u81EA\u5B9A\u4E49\u7EAF\u8272\u300D\u65F6\u4F7F\u7528\u3002"
+    );
+    appearanceGroup.appendChild(backgroundColor.wrapper);
+    appearanceGroup.appendChild(makeCompatibilityCheckbox(
+      "navTextEnabled",
+      "\u4FA7\u680F\u6587\u5B57\u989C\u8272\u8986\u76D6",
+      "\u53EA\u4FEE\u6539\u5BFC\u822A\u6807\u7B7E\u4E0E\u4FE1\u606F\u7AD9\u6587\u5B57\uFF0C\u4E0D\u6539\u53D8\u56FE\u6807\u548C\u539F\u751F\u63A7\u4EF6\u989C\u8272\u3002"
+    ));
+    const navTextColor = makeCompatibilityField(
+      "navTextColor",
+      "\u4FA7\u680F\u6587\u5B57\u989C\u8272",
+      "color",
+      "#ffffff",
+      "\u4EC5\u5728\u542F\u7528\u4FA7\u680F\u6587\u5B57\u989C\u8272\u8986\u76D6\u65F6\u4F7F\u7528\u3002"
+    );
+    appearanceGroup.appendChild(navTextColor.wrapper);
+    compatibilityDetails.append(compatibilitySummary, compatibilityHint, compatibilityGroups);
+    compatibilitySection.appendChild(compatibilityDetails);
+    const diagnosticsSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
+    const diagnosticsDetails = makeNode(hostDocument2, "details", "tle-v3-engine-panel-diagnostics-details");
+    const diagnosticsSummary = makeNode(hostDocument2, "summary", "", "\u5F15\u64CE\u4F53\u68C0\u4EEA");
+    const diagnosticsHint = makeNode(
+      hostDocument2,
+      "small",
+      "tle-v3-engine-panel-hint",
+      "\u8BCA\u65AD\u6A21\u5F0F\u9ED8\u8BA4\u5173\u95ED\uFF1B\u542F\u7528\u540E\u624D\u4F1A\u76D1\u542C\u9519\u8BEF\uFF0C\u5E76\u5728\u5185\u5B58\u4E2D\u4FDD\u7559\u6700\u8FD1 30 \u6761\u8131\u654F\u8BB0\u5F55\u3002\u6027\u80FD\u91C7\u6837\u5FC5\u987B\u624B\u52A8\u5F00\u59CB\u548C\u505C\u6B62\u3002Core \u53EF\u6682\u505C\uFF0F\u6062\u590D\uFF1B\u7D27\u6025\u6062\u590D\u53EA\u5378\u8F7D\u5F53\u524D\u9875\u9762 Core\uFF0C\u4E0D\u4FEE\u6539 Loader \u6216 Bootstrap\u3002"
+    );
+    const diagnosticsGroups = makeNode(hostDocument2, "div", "tle-v3-engine-panel-diagnostics-groups");
+    const diagnosticModeLabel = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
+    const diagnosticModeInput = hostDocument2.createElement("input");
+    diagnosticModeInput.type = "checkbox";
+    diagnosticModeInput.dataset.tleDiagnosticEnabled = "";
+    diagnosticModeLabel.append(diagnosticModeInput, makeNode(hostDocument2, "span", "", "\u542F\u7528\u9519\u8BEF\u8BCA\u65AD\u6A21\u5F0F"));
+    const diagnosticsStatus = makeNode(hostDocument2, "small", "tle-v3-engine-panel-hint");
+    diagnosticsStatus.dataset.tleDiagnosticsStatus = "";
+    const diagnosticsActions = makeNode(hostDocument2, "div", "tle-v3-engine-panel-diagnostics-actions");
+    const diagnosticButtons = [
+      ["copy-diagnostic", "\u590D\u5236\u8BCA\u65AD\u62A5\u544A"],
+      ["open-debugger", "\u6253\u5F00\u8C03\u8BD5\u53F0"],
+      ["clear-diagnostic-errors", "\u6E05\u7A7A\u9519\u8BEF\u8BB0\u5F55"],
+      ["start-performance-sample", "\u5F00\u59CB\u6027\u80FD\u91C7\u6837"],
+      ["stop-performance-sample", "\u505C\u6B62\u5E76\u5BFC\u51FA\u6027\u80FD\u62A5\u544A"]
+    ];
+    const diagnosticActionButtons = /* @__PURE__ */ new Map();
+    for (const [action, label] of diagnosticButtons) {
+      const button = makeNode(hostDocument2, "button", "menu_button", label);
+      button.type = "button";
+      button.dataset.tleDiagnosticsAction = action;
+      diagnosticsActions.appendChild(button);
+      diagnosticActionButtons.set(action, button);
+    }
+    const diagnosticErrorDetails = makeNode(hostDocument2, "details", "tle-v3-engine-panel-diagnostics-error-details");
+    const diagnosticErrorSummary = makeNode(hostDocument2, "summary", "", "\u9519\u8BEF\u8BB0\u5F55\uFF080\uFF09");
+    const diagnosticErrorList = makeNode(hostDocument2, "ol", "tle-v3-engine-panel-diagnostics-errors");
+    diagnosticErrorList.dataset.tleDiagnosticsErrors = "";
+    diagnosticErrorDetails.append(diagnosticErrorSummary, diagnosticErrorList);
+    const diagnosticDebuggerDetails = makeNode(hostDocument2, "details", "tle-v3-engine-panel-diagnostics-debugger");
+    const diagnosticDebuggerSummary = makeNode(hostDocument2, "summary", "", "\u62A5\u544A\u8F93\u51FA / \u8C03\u8BD5\u53F0");
+    const diagnosticOutput = hostDocument2.createElement("textarea");
+    diagnosticOutput.readOnly = true;
+    diagnosticOutput.rows = 8;
+    diagnosticOutput.spellcheck = false;
+    diagnosticOutput.className = "text_pole textarea_compact tle-v3-engine-panel-diagnostics-output";
+    diagnosticOutput.dataset.tleDiagnosticsOutput = "";
+    diagnosticOutput.placeholder = "\u8BCA\u65AD\u62A5\u544A\u6216\u6027\u80FD\u62A5\u544A\u4F1A\u5728\u6B64\u5904\u63D0\u4F9B\uFF1B\u5982\u679C\u6D4F\u89C8\u5668\u4E0D\u5141\u8BB8\u81EA\u52A8\u590D\u5236\uFF0C\u53EF\u5728\u8FD9\u91CC\u624B\u52A8\u9009\u62E9\u590D\u5236\u3002";
+    diagnosticDebuggerDetails.append(diagnosticDebuggerSummary, diagnosticOutput);
+    const coreSafetyGroup = makeNode(hostDocument2, "div", "tle-v3-engine-panel-diagnostics-safety");
+    coreSafetyGroup.appendChild(makeNode(hostDocument2, "strong", "", "Core \u5B89\u5168\u63A7\u5236"));
+    const coreSafetyStatus = makeNode(hostDocument2, "small", "tle-v3-engine-panel-hint", "Core \u529F\u80FD\u5305\u6B63\u5E38\u8FD0\u884C\u3002");
+    const coreSafetyActions = makeNode(hostDocument2, "div", "tle-v3-engine-panel-diagnostics-actions");
+    const coreSafetyButtons = /* @__PURE__ */ new Map();
+    for (const [action, label] of [
+      ["pause-core", "\u6682\u505C\u5168\u90E8\u529F\u80FD\u5305"],
+      ["resume-core", "\u6062\u590D\u5168\u90E8\u529F\u80FD\u5305"],
+      ["emergency-restore", "\u7D27\u6025\u6062\u590D\u539F\u751F\u754C\u9762"]
+    ]) {
+      const button = makeNode(hostDocument2, "button", "menu_button", label);
+      button.type = "button";
+      button.dataset.tleDiagnosticsAction = action;
+      coreSafetyActions.appendChild(button);
+      coreSafetyButtons.set(action, button);
+    }
+    coreSafetyGroup.append(coreSafetyStatus, coreSafetyActions);
+    diagnosticsGroups.append(diagnosticModeLabel, diagnosticsStatus, diagnosticsActions, diagnosticErrorDetails, diagnosticDebuggerDetails, coreSafetyGroup);
+    diagnosticsDetails.append(diagnosticsSummary, diagnosticsHint, diagnosticsGroups);
+    diagnosticsSection.appendChild(diagnosticsDetails);
     const section = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
     section.appendChild(makeNode(hostDocument2, "h3", "", "Runtime \u529F\u80FD\u5305"));
     const modules = makeNode(hostDocument2, "div", "tle-v3-engine-panel-modules");
@@ -6245,7 +7069,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     actions.append(refreshButton, updateButton);
     const status = makeNode(hostDocument2, "div", "tle-v3-engine-panel-status");
     status.setAttribute("role", "status");
-    panel.append(header, summary, navigationSection, section, actions, status);
+    panel.append(header, summary, updateSection, navigationSection, informationSection, chatSection, foldSection, optionalSection, compatibilitySection, diagnosticsSection, section, actions, status);
     let destroyed = false;
     let busy = false;
     let lease = null;
@@ -6255,21 +7079,78 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     const unregisterNavigation = navigation.register({
       id: "engine-hub",
       label: "TLE \u63A7\u5236\u4E2D\u5FC3",
-      icon: "fa-solid fa-gears",
+      icon: "tle-engine-mark",
       routeId: "engine-hub",
-      order: 5
+      order: 5,
+      placement: "after-info"
     });
     function getLoaderLabel() {
-      try {
-        const testLoader = hostWindow2.__TLE_REMOTE_LOADER_TEST_V1__;
-        const stableLoader = hostWindow2.__TLE_REMOTE_LOADER_STABLE_V1__;
-        const info = testLoader?.getInfo?.() || stableLoader?.getInfo?.() || null;
-        const version2 = info?.version || info?.loaderVersion || info?.diagnostics?.loaderVersion;
-        const channel = info?.channel || info?.diagnostics?.channel;
-        if (version2) return "v" + version2 + (channel ? " \xB7 " + channel : "");
-      } catch {
+      return options.updateManagement?.getStatus?.()?.loaderLabel || "\u672A\u8FDE\u63A5";
+    }
+    function refreshUpdateManagement() {
+      if (destroyed) return false;
+      const updateState = options.updateManagement?.getStatus?.() || null;
+      updateCoreVersion.textContent = updateState?.coreVersion ? "v" + updateState.coreVersion : "\u672A\u8BC6\u522B";
+      updateRemoteCoreVersion.textContent = updateState?.remoteCoreVersion ? "v" + updateState.remoteCoreVersion : updateState?.checkedAt ? "\u6682\u65E0\u66F4\u65B0" : "\u5C1A\u672A\u68C0\u67E5";
+      updateLoaderVersion.textContent = updateState?.loaderLabel || "\u672A\u8FDE\u63A5";
+      updateBootstrapVersion.textContent = updateState?.bootstrapLabel || "\u672A\u8FDE\u63A5";
+      updateAutoInput.checked = updateState?.autoUpdateEnabled === true;
+      updateAutoInput.disabled = !updateState?.autoUpdateSupported || updateState?.busy === true;
+      updatePolicy.textContent = updateState?.policyText || "\u66F4\u65B0\u7BA1\u7406\u670D\u52A1\u5C1A\u672A\u8FDE\u63A5\u3002";
+      updateStatus.textContent = updateState?.statusText || "\u6CA1\u6709\u53EF\u7528\u7684 Loader \u72B6\u6001\u3002";
+      const visibility = {
+        "check-core": updateState?.canCheckCore === true,
+        "install-core": updateState?.canInstallCore === true,
+        "adopt-current": updateState?.canAdoptCurrent === true,
+        rollback: updateState?.canRollback === true,
+        "check-loader": updateState?.canCheckLoader === true,
+        "install-loader": updateState?.canInstallLoader === true
+      };
+      for (const [action, button] of updateActionButtons) {
+        button.hidden = visibility[action] !== true;
+        button.disabled = !updateState || updateState.busy === true;
       }
-      return "Remote Loader \u7BA1\u7406";
+      updateActionButtons.get("check-core").textContent = updateState?.coreCheckLabel || "\u68C0\u67E5 Core \u66F4\u65B0";
+      updateActionButtons.get("install-core").textContent = updateState?.coreInstallLabel || "\u5B89\u88C5 Core \u66F4\u65B0";
+      updateActionButtons.get("check-loader").textContent = updateState?.loaderCheckLabel || "\u68C0\u67E5 Loader \u66F4\u65B0";
+      updateActionButtons.get("install-loader").textContent = updateState?.loaderInstallLabel || "\u66F4\u65B0 Loader";
+      loaderVersion.textContent = getLoaderLabel();
+      return true;
+    }
+    async function performUpdateAction(action) {
+      if (destroyed) return false;
+      const methods = {
+        "check-core": "checkCoreUpdate",
+        "install-core": "installCoreUpdate",
+        "adopt-current": "adoptCurrent",
+        rollback: "rollback",
+        "check-loader": "checkLoaderUpdate",
+        "install-loader": "installLoaderUpdate"
+      };
+      const method = methods[action];
+      if (!method || typeof options.updateManagement?.[method] !== "function") {
+        updateStatus.textContent = "\u5F53\u524D Loader \u4E0D\u652F\u6301\u6B64\u64CD\u4F5C\u3002";
+        return false;
+      }
+      for (const button of updateActionButtons.values()) button.disabled = true;
+      updateStatus.textContent = "\u6B63\u5728\u6267\u884C\u66F4\u65B0\u7BA1\u7406\u64CD\u4F5C\u2026";
+      try {
+        const result = await options.updateManagement[method]();
+        if (destroyed) return false;
+        refreshUpdateManagement();
+        updateStatus.textContent = result?.message || (result?.ok ? "\u64CD\u4F5C\u5B8C\u6210\u3002" : "\u64CD\u4F5C\u672A\u5B8C\u6210\u3002");
+        status.textContent = updateStatus.textContent;
+        return result?.ok === true;
+      } catch (error) {
+        if (!destroyed) {
+          refreshUpdateManagement();
+          updateStatus.textContent = "\u66F4\u65B0\u7BA1\u7406\u64CD\u4F5C\u5931\u8D25\uFF1A" + (error?.message || error);
+          status.textContent = updateStatus.textContent;
+        }
+        return false;
+      } finally {
+        if (!destroyed) refreshUpdateManagement();
+      }
     }
     function renderModules() {
       const result = typeof options.getModuleStatus === "function" ? options.getModuleStatus() : [];
@@ -6293,13 +7174,406 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         modules.appendChild(row);
       }
     }
+    function readLegacyBoolean(key, fallback) {
+      try {
+        const value = hostWindow2.localStorage.getItem(key);
+        return value === null ? fallback : value === "true";
+      } catch {
+        return fallback;
+      }
+    }
+    function writeLegacyBoolean(key, value) {
+      try {
+        hostWindow2.localStorage.setItem(key, String(Boolean(value)));
+      } catch {
+      }
+    }
+    function refreshOptionalScriptUI() {
+      const managerState = options.optionalScripts?.getStatus?.() || null;
+      for (const [key, record] of optionalCards) {
+        const packageState = managerState?.packages?.[key] || null;
+        const mode = packageState?.mode || "unavailable";
+        record.card.dataset.optionalMode = mode;
+        record.statusNode.textContent = packageState?.message || (managerState ? "\u811A\u672C\u72B6\u6001\u5C1A\u672A\u8BFB\u53D6\u3002" : "\u53EF\u9009\u529F\u80FD\u5305\u7BA1\u7406\u670D\u52A1\u5C1A\u672A\u5C31\u7EEA\u3002");
+        for (const [action, button] of record.actionButtons) {
+          const visible = action === "refresh" || action === "install" && mode === "uninstalled" || action === "enable" && mode === "disabled" || action === "disable" && mode === "enabled" || action === "remove" && (mode === "enabled" || mode === "disabled");
+          button.hidden = !visible;
+          button.disabled = !managerState || managerState.busy || mode === "unavailable" || mode === "error" || mode === "collision";
+        }
+      }
+    }
+    async function refreshOptionalScripts() {
+      if (destroyed) return false;
+      refreshOptionalScriptUI();
+      if (typeof options.optionalScripts?.refresh !== "function") return false;
+      try {
+        await options.optionalScripts.refresh();
+        refreshOptionalScriptUI();
+        return true;
+      } catch (error) {
+        refreshOptionalScriptUI();
+        status.textContent = "\u53EF\u9009\u529F\u80FD\u5305\u72B6\u6001\u5237\u65B0\u5931\u8D25\uFF1A" + (error?.message || error);
+        return false;
+      }
+    }
+    async function performOptionalScriptAction(key, action) {
+      if (destroyed || typeof options.optionalScripts?.perform !== "function") {
+        status.textContent = "\u53EF\u9009\u529F\u80FD\u5305\u7BA1\u7406\u670D\u52A1\u5C1A\u672A\u5C31\u7EEA\u3002";
+        return false;
+      }
+      refreshOptionalScriptUI();
+      try {
+        const result = await options.optionalScripts.perform(key, action);
+        refreshOptionalScriptUI();
+        status.textContent = result?.message || (result?.ok ? "\u53EF\u9009\u529F\u80FD\u5305\u64CD\u4F5C\u5B8C\u6210\u3002" : "\u53EF\u9009\u529F\u80FD\u5305\u64CD\u4F5C\u672A\u5B8C\u6210\u3002");
+        return result?.ok === true;
+      } catch (error) {
+        refreshOptionalScriptUI();
+        status.textContent = "\u53EF\u9009\u529F\u80FD\u5305\u64CD\u4F5C\u5931\u8D25\uFF1A" + (error?.message || error);
+        return false;
+      }
+    }
+    function refreshSettings() {
+      const navigationState = options.getModuleAPI?.("navigation")?.getStatus?.();
+      pcHamburgerSetting.input.checked = typeof navigationState?.pcHamburgerEnabled === "boolean" ? navigationState.pcHamburgerEnabled : readLegacyBoolean("tle.pcHamburgerEnabled", false);
+      globalSearchSetting.input.checked = typeof navigationState?.globalSearchEnabled === "boolean" ? navigationState.globalSearchEnabled : readLegacyBoolean("tle.globalSearch.enabled", true);
+      edgeSwipeSetting.input.checked = typeof navigationState?.edgeSwipeEnabled === "boolean" ? navigationState.edgeSwipeEnabled : readLegacyBoolean("tle.navigation.edgeSwipe", false);
+      const width = Number(navigationState?.railWidth) || Number(hostWindow2.localStorage.getItem("tle.sidebarInfo.navWidth")) || 220;
+      navWidthInput.value = String(Math.min(420, Math.max(160, width)));
+      navWidthOutput.textContent = navWidthInput.value + "px";
+      navWidthInput.disabled = navigationMode.value === "icons";
+      const chatToolsState = options.chatTools?.getStatus?.();
+      chatShortcutDestination.value = chatToolsState?.chatShortcutDestination === "welcome" ? "welcome" : "chat";
+      chatToolsSetting.input.checked = readLegacyBoolean("tle.chatTools.enabled", true);
+      maskSetting.input.checked = readLegacyBoolean("tle.maskHero.enabled", false);
+      quickActionsSetting.input.checked = readLegacyBoolean("tle.chatQuickActions.enabled", true);
+      scrollSetting.input.checked = readLegacyBoolean("tle.scrollBottom.enabled", true);
+      fadeSetting.input.checked = readLegacyBoolean("tle.chatFade.enabled", false);
+      fadePaddingSetting.input.checked = readLegacyBoolean("tle.chatFade.bottomPadding", true);
+      const maskStatus = options.getModuleAPI?.("session.mask")?.getStatus?.();
+      if (typeof maskStatus?.enabled === "boolean") maskSetting.input.checked = maskStatus.enabled;
+      const fadeState = options.getModuleAPI?.("chat.fade")?.getStatus?.();
+      if (typeof fadeState?.enabled === "boolean") fadeSetting.input.checked = fadeState.enabled;
+      if (typeof fadeState?.bottomPaddingEnabled === "boolean") fadePaddingSetting.input.checked = fadeState.bottomPaddingEnabled;
+      const scrollState = options.getModuleAPI?.("chat.scroll-bottom")?.getStatus?.();
+      if (typeof scrollState?.enabled === "boolean") scrollSetting.input.checked = scrollState.enabled;
+      const informationApi = options.getModuleAPI?.("information-station");
+      const informationState = informationApi?.getSettings?.() || null;
+      for (const [id, controls] of informationSettingRows) {
+        const setting = informationState?.[id];
+        const available = Boolean(informationApi && setting);
+        controls.visible.checked = setting?.visible !== false;
+        controls.quick.checked = setting?.quick === true;
+        controls.jump.checked = setting?.jump === true;
+        controls.visible.disabled = !available;
+        controls.quick.disabled = !available || id === "character-world-book";
+        controls.jump.disabled = !available;
+      }
+      informationHint.textContent = informationApi ? "\u6BCF\u4E2A\u9879\u76EE\u72EC\u7ACB\u63A7\u5236\u663E\u793A\u3001\u5FEB\u5207\u548C\u539F\u751F\u9762\u677F\u8DF3\u8F6C\uFF1B\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66\u4E0D\u652F\u6301\u5FEB\u5207\u3002" : "\u4FE1\u606F\u7AD9\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF1B\u542F\u52A8\u540E\u53EF\u8BFB\u53D6\u5E76\u4FEE\u6539\u5404\u9879\u76EE\u8BBE\u7F6E\u3002";
+      const foldState = options.nativeFolds?.getStatus?.() || null;
+      foldMasterInput.checked = foldState?.enabled === true;
+      foldMasterInput.disabled = !foldState;
+      for (const [key, input] of foldOptionInputs) {
+        input.checked = foldState?.options?.[key] === true;
+        input.disabled = !foldState || foldState.enabled !== true;
+      }
+      foldHint.textContent = foldState ? "\u4EC5\u4E3A\u52FE\u9009\u533A\u57DF\u589E\u52A0\u9152\u9986\u539F\u751F\u6298\u53E0\u6807\u9898\uFF0C\u4E0D\u4FEE\u6539\u5185\u90E8\u63A7\u4EF6\u503C\u3001\u4E8B\u4EF6\u6216\u8BBE\u7F6E\u903B\u8F91\u3002" : "\u6298\u53E0\u4FA0\u670D\u52A1\u5C1A\u672A\u5C31\u7EEA\uFF1B\u5F53\u524D\u4E0D\u80FD\u4FEE\u6539\u6298\u53E0\u8BBE\u7F6E\u3002";
+      const compatibilityState = options.hostCompatibility?.getStatus?.() || null;
+      const compatibilitySettings = compatibilityState?.settings || {};
+      for (const key of ["layerRepair", "navigationRepair", "structureRepair", "panelBackground", "navTextEnabled"]) {
+        const input = compatibilityInputs.get(key);
+        if (input) input.checked = compatibilitySettings[key] === true;
+      }
+      for (const key of ["panelBackgroundMode", "panelBackgroundColor", "navTextColor"]) {
+        const input = compatibilityInputs.get(key);
+        if (input) input.value = compatibilitySettings[key] || (key === "panelBackgroundMode" ? "smart" : "#ffffff");
+      }
+      opacityInput.value = String(compatibilitySettings.navIconOpacity ?? 0.7);
+      opacityOutput.textContent = Number(opacityInput.value).toFixed(2);
+      opacityInput.disabled = !compatibilitySettings.navigationRepair;
+      backgroundMode.disabled = !compatibilitySettings.panelBackground;
+      backgroundColor.input.disabled = !compatibilitySettings.panelBackground || compatibilitySettings.panelBackgroundMode !== "custom";
+      navTextColor.input.disabled = !compatibilitySettings.navTextEnabled;
+      compatibilityHint.textContent = compatibilityState ? "\u6240\u6709\u4FEE\u590D\u9ED8\u8BA4\u5173\u95ED\u3002\u53EA\u5728\u9047\u5230\u5BF9\u5E94\u5BBF\u4E3B\u6216\u4E3B\u9898\u95EE\u9898\u65F6\u5355\u72EC\u5F00\u542F\uFF1B\u5207\u6362\u4E3B\u9898\u4F1A\u81EA\u52A8\u5173\u95ED\u4E34\u65F6\u804A\u5929\u7ED3\u6784\u4FEE\u590D\u3002" : "\u5BBF\u4E3B\u517C\u5BB9\u6027\u670D\u52A1\u5C1A\u672A\u5C31\u7EEA\uFF1B\u5F53\u524D\u4E0D\u80FD\u4FEE\u6539\u517C\u5BB9\u6027\u8BBE\u7F6E\u3002";
+      refreshDiagnosticsUI();
+    }
+    function refreshDiagnosticsUI() {
+      const diagnosticsState = options.diagnostics?.getStatus?.() || null;
+      diagnosticModeInput.checked = diagnosticsState?.enabled === true;
+      diagnosticModeInput.disabled = !diagnosticsState;
+      diagnosticsHint.textContent = diagnosticsState ? "\u8BCA\u65AD\u6A21\u5F0F\u9ED8\u8BA4\u5173\u95ED\uFF1B\u542F\u7528\u540E\u624D\u4F1A\u76D1\u542C\u9519\u8BEF\uFF0C\u5E76\u5728\u5185\u5B58\u4E2D\u4FDD\u7559\u6700\u8FD1 30 \u6761\u8131\u654F\u8BB0\u5F55\u3002\u6027\u80FD\u91C7\u6837\u5FC5\u987B\u624B\u52A8\u5F00\u59CB\u548C\u505C\u6B62\u3002" : "\u5F15\u64CE\u8BCA\u65AD\u670D\u52A1\u5C1A\u672A\u5C31\u7EEA\u3002";
+      const errors = options.diagnostics?.getErrors?.() || [];
+      diagnosticErrorSummary.textContent = "\u9519\u8BEF\u8BB0\u5F55\uFF08" + errors.length + "\uFF09";
+      diagnosticErrorList.replaceChildren();
+      if (!errors.length) {
+        diagnosticErrorList.appendChild(makeNode(hostDocument2, "li", "", "\u6682\u65E0\u9519\u8BEF\u8BB0\u5F55"));
+      } else {
+        for (const item of errors) {
+          const location = item.source ? " \xB7 " + item.source : "";
+          const position = item.line ? ":" + item.line + (item.column ? ":" + item.column : "") : "";
+          diagnosticErrorList.appendChild(makeNode(
+            hostDocument2,
+            "li",
+            "",
+            "[" + item.time + "] " + item.type + "\uFF1A" + item.message + location + position
+          ));
+        }
+      }
+      const sampleState = options.performanceSampler?.snapshot?.() || { active: false };
+      diagnosticActionButtons.get("start-performance-sample").disabled = !options.performanceSampler || sampleState.active === true;
+      diagnosticActionButtons.get("stop-performance-sample").disabled = !options.performanceSampler || sampleState.active !== true;
+      diagnosticActionButtons.get("copy-diagnostic").disabled = !diagnosticsState;
+      diagnosticActionButtons.get("clear-diagnostic-errors").disabled = !diagnosticsState;
+      diagnosticActionButtons.get("open-debugger").disabled = !diagnosticsState;
+      diagnosticsStatus.textContent = diagnosticsState ? (diagnosticsState.enabled ? "\u8BCA\u65AD\u6A21\u5F0F\u5DF2\u5F00\u542F" : "\u8BCA\u65AD\u6A21\u5F0F\u5DF2\u5173\u95ED") + " \xB7 \u9519\u8BEF " + errors.length + "/" + (diagnosticsState.errorLimit || 30) + " \xB7 \u6027\u80FD\u91C7\u6837 " + (sampleState.active ? "\u8FDB\u884C\u4E2D" : "\u672A\u5F00\u59CB") : "\u8BCA\u65AD\u670D\u52A1\u672A\u8FDE\u63A5\u3002";
+      const coreState = options.getCoreState?.() || { state: "running", paused: false, destroyed: false };
+      const corePauseState = coreState.state || (coreState.paused ? "paused" : "running");
+      coreSafetyStatus.textContent = corePauseState === "paused" ? "\u5168\u90E8\u529F\u80FD\u5305\u5DF2\u6682\u505C\uFF1B\u63A7\u5236\u4E2D\u5FC3\u4ECD\u4FDD\u6301\u53EF\u7528\uFF0C\u53EF\u5728\u6B64\u6062\u590D\u3002" : corePauseState === "partial" ? "\u90E8\u5206\u529F\u80FD\u5305\u6682\u505C\u6216\u6062\u590D\u5931\u8D25\uFF1B\u5EFA\u8BAE\u590D\u5236\u8BCA\u65AD\u62A5\u544A\u68C0\u67E5\u3002" : corePauseState === "pausing" ? "\u6B63\u5728\u6682\u505C\u529F\u80FD\u5305\u2026" : corePauseState === "resuming" ? "\u6B63\u5728\u6062\u590D\u529F\u80FD\u5305\u2026" : coreState.destroyed ? "Core \u5DF2\u5378\u8F7D\uFF1BLoader \u4E0E Bootstrap \u4FDD\u6301\u539F\u6837\u3002" : "Core \u529F\u80FD\u5305\u6B63\u5E38\u8FD0\u884C\u3002";
+      coreSafetyButtons.get("pause-core").disabled = !options.pauseCore || coreState.destroyed === true || ["paused", "pausing", "resuming"].includes(corePauseState);
+      coreSafetyButtons.get("resume-core").disabled = !options.resumeCore || coreState.destroyed === true || !["paused", "partial"].includes(corePauseState);
+      coreSafetyButtons.get("emergency-restore").disabled = !options.emergencyRestore || coreState.destroyed === true;
+    }
+    async function copyDiagnosticsText(value, label) {
+      const output = String(value || "");
+      diagnosticOutput.value = output;
+      let copied = false;
+      try {
+        if (hostWindow2.navigator?.clipboard?.writeText) {
+          await hostWindow2.navigator.clipboard.writeText(output);
+          copied = true;
+        }
+      } catch {
+      }
+      if (copied) {
+        diagnosticsStatus.textContent = label + "\u5DF2\u590D\u5236\u3002";
+        return true;
+      }
+      diagnosticDebuggerDetails.open = true;
+      diagnosticsStatus.textContent = "\u6D4F\u89C8\u5668\u672A\u5141\u8BB8\u81EA\u52A8\u590D\u5236\uFF1B" + label + "\u5DF2\u653E\u5165\u8C03\u8BD5\u53F0\u6587\u672C\u6846\uFF0C\u53EF\u624B\u52A8\u9009\u62E9\u590D\u5236\u3002";
+      return false;
+    }
+    async function copyDiagnosticsReport() {
+      try {
+        const report2 = options.diagnostics?.collectReport?.();
+        if (!report2) {
+          diagnosticsStatus.textContent = "\u5F15\u64CE\u8BCA\u65AD\u670D\u52A1\u5C1A\u672A\u5C31\u7EEA\u3002";
+          return false;
+        }
+        return await copyDiagnosticsText(JSON.stringify(report2, null, 2), "\u8BCA\u65AD\u62A5\u544A");
+      } catch (error) {
+        diagnosticsStatus.textContent = "\u8BCA\u65AD\u62A5\u544A\u751F\u6210\u5931\u8D25\uFF1A" + (error?.message || error);
+        return false;
+      }
+    }
+    async function performCoreSafetyAction(action) {
+      if (destroyed) return false;
+      if (action === "emergency-restore") {
+        const confirmed = hostWindow2?.confirm?.(
+          "\u7D27\u6025\u6062\u590D\u4F1A\u5378\u8F7D\u5F53\u524D\u9875\u9762\u7684 TLE Core\uFF0C\u505C\u6B62\u529F\u80FD\u5305\u5E76\u6062\u590D Core \u7BA1\u7406\u7684\u539F\u751F DOM/CSS\u3002Loader \u4E0E Bootstrap 1.0.6 \u4E0D\u4F1A\u88AB\u4FEE\u6539\uFF1B\u5237\u65B0\u9875\u9762\u540E\uFF0CLoader \u4ECD\u53EF\u80FD\u6309\u73B0\u6709\u6388\u6743\u6062\u590D Core\u3002\u786E\u5B9A\u7EE7\u7EED\uFF1F"
+        ) === true;
+        if (!confirmed) return false;
+        await options.emergencyRestore?.();
+        return true;
+      }
+      try {
+        const result = action === "pause-core" ? await options.pauseCore?.() : action === "resume-core" ? await options.resumeCore?.() : false;
+        if (destroyed) return false;
+        refreshDiagnosticsUI();
+        diagnosticsStatus.textContent = result === true ? action === "pause-core" ? "\u5168\u90E8\u529F\u80FD\u5305\u5DF2\u6682\u505C\uFF1B\u63A7\u5236\u4E2D\u5FC3\u4ECD\u53EF\u7528\u4E8E\u6062\u590D\u3002" : "Core \u529F\u80FD\u5305\u5DF2\u6062\u590D\u3002" : "Core \u5B89\u5168\u64CD\u4F5C\u672A\u80FD\u5B8C\u6574\u5B8C\u6210\uFF1B\u8BF7\u68C0\u67E5\u8BCA\u65AD\u62A5\u544A\u3002";
+        return result === true;
+      } catch (error) {
+        if (!destroyed) diagnosticsStatus.textContent = "Core \u5B89\u5168\u64CD\u4F5C\u5931\u8D25\uFF1A" + (error?.message || error);
+        return false;
+      }
+    }
+    function onPanelChange(event) {
+      const autoUpdateToggle = event.target?.closest?.("[data-tle-update-auto]");
+      if (autoUpdateToggle) {
+        const result = options.updateManagement?.setAutoUpdateEnabled?.(Boolean(autoUpdateToggle.checked));
+        if (result?.ok !== true) {
+          refreshUpdateManagement();
+          status.textContent = result?.message || "\u5F53\u524D Loader \u4E0D\u652F\u6301\u81EA\u52A8\u66F4\u65B0\u8BBE\u7F6E\u3002";
+          return;
+        }
+        refreshUpdateManagement();
+        status.textContent = result.message || "\u81EA\u52A8\u66F4\u65B0\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u3002";
+        return;
+      }
+      const diagnosticToggle = event.target?.closest?.("[data-tle-diagnostic-enabled]");
+      if (diagnosticToggle) {
+        const saved = options.diagnostics?.setEnabled?.(Boolean(diagnosticToggle.checked));
+        if (saved !== true) {
+          refreshSettings();
+          status.textContent = "\u8BCA\u65AD\u6A21\u5F0F\u8BBE\u7F6E\u672A\u80FD\u4FDD\u5B58\u3002";
+          return;
+        }
+        refreshSettings();
+        status.textContent = diagnosticToggle.checked ? "\u8BCA\u65AD\u6A21\u5F0F\u5DF2\u5F00\u542F\uFF1B\u73B0\u5728\u5F00\u59CB\u8BB0\u5F55\u8131\u654F\u9519\u8BEF\u3002" : "\u8BCA\u65AD\u6A21\u5F0F\u5DF2\u5173\u95ED\uFF1B\u9519\u8BEF\u76D1\u542C\u4E0E\u60AC\u6D6E\u6309\u94AE\u5DF2\u79FB\u9664\u3002";
+        return;
+      }
+      const compatibilityInput = event.target?.closest?.("[data-tle-compat-setting]");
+      if (compatibilityInput && compatibilityInput.type !== "range") {
+        const key2 = compatibilityInput.dataset.tleCompatSetting;
+        const value = compatibilityInput.type === "checkbox" ? Boolean(compatibilityInput.checked) : compatibilityInput.value;
+        const saved = options.hostCompatibility?.setSetting?.(key2, value);
+        if (saved !== true) {
+          refreshSettings();
+          status.textContent = "\u5BBF\u4E3B\u517C\u5BB9\u6027\u8BBE\u7F6E\u672A\u80FD\u4FDD\u5B58\uFF1B\u8BF7\u786E\u8BA4 Core \u5B58\u50A8\u53EF\u7528\u3002";
+          return;
+        }
+        refreshSettings();
+        status.textContent = "\u5BBF\u4E3B\u517C\u5BB9\u6027\u8BBE\u7F6E\u5DF2\u66F4\u65B0\u3002";
+        return;
+      }
+      const foldMaster = event.target?.closest?.("[data-tle-fold-master]");
+      if (foldMaster) {
+        const saved = options.nativeFolds?.setEnabled?.(Boolean(foldMaster.checked));
+        if (saved !== true) {
+          refreshSettings();
+          status.textContent = "\u6298\u53E0\u4FA0\u8BBE\u7F6E\u672A\u80FD\u4FDD\u5B58\uFF1B\u8BF7\u786E\u8BA4 Core \u5B58\u50A8\u53EF\u7528\u3002";
+          return;
+        }
+        refreshSettings();
+        status.textContent = foldMaster.checked ? "\u6298\u53E0\u4FA0\u5DF2\u542F\u7528\u3002" : "\u6298\u53E0\u4FA0\u5DF2\u5173\u95ED\uFF0C\u539F\u751F\u533A\u57DF\u5DF2\u6062\u590D\u3002";
+        return;
+      }
+      const foldOption = event.target?.closest?.("[data-tle-fold-option]");
+      if (foldOption) {
+        const key2 = foldOption.dataset.tleFoldOption;
+        const saved = options.nativeFolds?.setOption?.(key2, Boolean(foldOption.checked));
+        if (saved !== true) {
+          refreshSettings();
+          status.textContent = "\u6298\u53E0\u4FA0\u533A\u57DF\u8BBE\u7F6E\u672A\u80FD\u4FDD\u5B58\uFF1B\u8BF7\u786E\u8BA4 Core \u5B58\u50A8\u53EF\u7528\u3002";
+          return;
+        }
+        refreshSettings();
+        status.textContent = "\u6298\u53E0\u4FA0\u300C" + (foldOption.checked ? "\u5DF2\u542F\u7528" : "\u5DF2\u5173\u95ED") + "\u300D\u533A\u57DF\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u3002";
+        return;
+      }
+      const infoOption = event.target?.closest?.("[data-tle-info-option]");
+      if (infoOption) {
+        const id = infoOption.dataset.tleInfoId;
+        const key2 = infoOption.dataset.tleInfoOption;
+        const api = options.getModuleAPI?.("information-station");
+        const result = api?.setProviderSetting?.(id, key2, Boolean(infoOption.checked));
+        if (result !== true) {
+          refreshSettings();
+          status.textContent = "\u4FE1\u606F\u7AD9\u8BBE\u7F6E\u672A\u80FD\u4FDD\u5B58\uFF1B\u8BF7\u786E\u8BA4\u4FE1\u606F\u7AD9\u529F\u80FD\u5305\u6B63\u5728\u8FD0\u884C\u3002";
+          return;
+        }
+        status.textContent = "\u4FE1\u606F\u7AD9\u300C" + id + "\u300D\u7684" + ({ visible: "\u663E\u793A", quick: "\u5FEB\u5207", jump: "\u8DF3\u8F6C" }[key2] || key2) + "\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u3002";
+        return;
+      }
+      const destination = event.target?.closest?.('[data-tle-setting="chat-shortcut-destination"]');
+      if (destination) {
+        const result = options.chatTools?.setChatShortcutDestination?.(destination.value);
+        if (result === false || result == null) {
+          destination.value = options.chatTools?.getStatus?.()?.chatShortcutDestination === "welcome" ? "welcome" : "chat";
+          status.textContent = "\u5FEB\u6377\u804A\u5929\u6309\u94AE\u8BBE\u7F6E\u672A\u80FD\u4FDD\u5B58\u3002";
+          return;
+        }
+        status.textContent = result === "welcome" ? "\u5FEB\u6377\u804A\u5929\u6309\u94AE\u5C06\u8FD4\u56DE\u6B22\u8FCE\u754C\u9762\u3002" : "\u5FEB\u6377\u804A\u5929\u6309\u94AE\u5C06\u4FDD\u7559\u5F53\u524D\u5BF9\u8BDD\u3002";
+        return;
+      }
+      const input = event.target?.closest?.("[data-tle-setting]");
+      if (!input || input.type !== "checkbox") return;
+      const enabled = Boolean(input.checked);
+      const key = input.dataset.tleSetting;
+      if (key === "pc-hamburger") {
+        const api = options.getModuleAPI?.("navigation");
+        if (typeof api?.setPcHamburgerEnabled !== "function") {
+          input.checked = readLegacyBoolean("tle.pcHamburgerEnabled", false);
+          status.textContent = "\u5BFC\u822A\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BBE\u7F6E\u672A\u66F4\u6539\u3002";
+          return;
+        }
+        api.setPcHamburgerEnabled(enabled);
+      } else if (key === "global-search") {
+        const api = options.getModuleAPI?.("navigation");
+        if (typeof api?.setGlobalSearchEnabled !== "function") {
+          input.checked = readLegacyBoolean("tle.globalSearch.enabled", true);
+          status.textContent = "\u5BFC\u822A\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BBE\u7F6E\u672A\u66F4\u6539\u3002";
+          return;
+        }
+        api.setGlobalSearchEnabled(enabled);
+      } else if (key === "nav-edge-swipe") {
+        const api = options.getModuleAPI?.("navigation");
+        if (typeof api?.setEdgeSwipeEnabled !== "function") {
+          input.checked = readLegacyBoolean("tle.navigation.edgeSwipe", false);
+          status.textContent = "\u5BFC\u822A\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BBE\u7F6E\u672A\u66F4\u6539\u3002";
+          return;
+        }
+        api.setEdgeSwipeEnabled(enabled);
+      } else if (key === "chat-tools-enabled") {
+        writeLegacyBoolean("tle.chatTools.enabled", enabled);
+        options.chatTools?.setEnabled?.(enabled);
+        if (!enabled) {
+          writeLegacyBoolean("tle.maskHero.enabled", false);
+          maskSetting.input.checked = false;
+          options.getModuleAPI?.("session.mask")?.setEnabled?.(false);
+        }
+      } else if (key === "mask-hero-enabled") {
+        if (enabled && !readLegacyBoolean("tle.chatTools.enabled", true)) {
+          input.checked = false;
+          status.textContent = "\u8BF7\u5148\u542F\u7528\u4F1A\u8BDD\u4FA0\uFF0C\u518D\u542F\u7528\u4F2A\u88C5\u4FA0\u3002";
+          return;
+        }
+        const api = options.getModuleAPI?.("session.mask");
+        if (typeof api?.setEnabled !== "function") {
+          input.checked = readLegacyBoolean("tle.maskHero.enabled", false);
+          status.textContent = "\u4F2A\u88C5\u4FA0\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BBE\u7F6E\u672A\u66F4\u6539\u3002";
+          return;
+        }
+        writeLegacyBoolean("tle.maskHero.enabled", enabled);
+        api.setEnabled(enabled);
+      } else if (key === "chat-quick-actions-enabled") {
+        writeLegacyBoolean("tle.chatQuickActions.enabled", enabled);
+        options.chatTools?.setQuickActionsEnabled?.(enabled);
+      } else if (key === "scroll-bottom-enabled") {
+        writeLegacyBoolean("tle.scrollBottom.enabled", enabled);
+      } else if (key === "chat-fade-enabled") {
+        writeLegacyBoolean("tle.chatFade.enabled", enabled);
+      } else if (key === "chat-fade-bottom-padding") {
+        writeLegacyBoolean("tle.chatFade.bottomPadding", enabled);
+      }
+      status.textContent = "\u804A\u5929\u529F\u80FD\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u3002";
+    }
+    function onPanelInput(event) {
+      const compatibilityOpacity = event.target?.closest?.('[data-tle-compat-setting="navIconOpacity"]');
+      if (compatibilityOpacity) {
+        const saved = options.hostCompatibility?.setSetting?.("navIconOpacity", Number(compatibilityOpacity.value));
+        if (saved !== true) {
+          refreshSettings();
+          status.textContent = "\u5BFC\u822A\u56FE\u6807\u900F\u660E\u5EA6\u8BBE\u7F6E\u672A\u80FD\u4FDD\u5B58\u3002";
+          return;
+        }
+        opacityOutput.textContent = Number(compatibilityOpacity.value).toFixed(2);
+        return;
+      }
+      const input = event.target?.closest?.('[data-tle-setting="nav-width"]');
+      if (!input) return;
+      const api = options.getModuleAPI?.("navigation");
+      if (typeof api?.setRailWidth !== "function") {
+        status.textContent = "\u5BFC\u822A\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u5BBD\u5EA6\u8BBE\u7F6E\u672A\u66F4\u6539\u3002";
+        return;
+      }
+      const value = Number(input.value);
+      if (api.setRailWidth(value) === false) {
+        status.textContent = "\u5BFC\u822A\u5BBD\u5EA6\u5FC5\u987B\u5728 160\u2013420px \u4E4B\u95F4\u3002";
+        return;
+      }
+      navWidthOutput.textContent = value + "px";
+      status.textContent = "\u5BFC\u822A\u5BBD\u5EA6\u5DF2\u66F4\u65B0\u3002";
+    }
     function refresh() {
       if (destroyed) return false;
       coreVersion.textContent = "v" + String(options.getCoreVersion?.() || "\u2014");
       apiVersion.textContent = "v" + String(options.getApiVersion?.() || 3);
       loaderVersion.textContent = getLoaderLabel();
+      refreshUpdateManagement();
       navigationMode.value = navigation.getMode();
+      refreshSettings();
       renderModules();
+      void refreshOptionalScripts();
       return true;
     }
     function open() {
@@ -6354,9 +7628,12 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         refreshButton.disabled = false;
       }
     }
+    panel.addEventListener("change", onPanelChange);
+    panel.addEventListener("input", onPanelInput);
     navigationMode.addEventListener("change", () => {
       try {
         navigation.setMode(navigationMode.value);
+        refreshSettings();
         status.textContent = "\u5BFC\u822A\u663E\u793A\u6A21\u5F0F\u5DF2\u66F4\u65B0\u3002";
       } catch (error) {
         navigationMode.value = navigation.getMode();
@@ -6364,6 +7641,55 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       }
     });
     const onClick = (event) => {
+      const updateAction = event.target?.closest?.("[data-tle-update-action]")?.dataset.tleUpdateAction;
+      if (updateAction) {
+        event.preventDefault();
+        void performUpdateAction(updateAction);
+        return;
+      }
+      const diagnosticsAction = event.target?.closest?.("[data-tle-diagnostics-action]")?.dataset.tleDiagnosticsAction;
+      if (diagnosticsAction) {
+        event.preventDefault();
+        if (diagnosticsAction === "copy-diagnostic") {
+          void copyDiagnosticsReport();
+        } else if (diagnosticsAction === "open-debugger") {
+          diagnosticDebuggerDetails.open = true;
+          diagnosticOutput.scrollIntoView?.({ block: "nearest" });
+        } else if (diagnosticsAction === "clear-diagnostic-errors") {
+          const cleared = options.diagnostics?.clearErrors?.();
+          refreshDiagnosticsUI();
+          diagnosticsStatus.textContent = cleared === true ? "\u5F53\u524D\u9875\u9762\u5185\u5B58\u4E2D\u7684\u9519\u8BEF\u8BB0\u5F55\u5DF2\u6E05\u7A7A\u3002" : "\u9519\u8BEF\u8BB0\u5F55\u6E05\u7406\u5931\u8D25\u3002";
+        } else if (diagnosticsAction === "start-performance-sample") {
+          try {
+            const sample = options.performanceSampler?.start?.();
+            refreshDiagnosticsUI();
+            diagnosticsStatus.textContent = sample?.active ? "\u6027\u80FD\u91C7\u6837\u5DF2\u5F00\u59CB\uFF08" + sample.startedAt + "\uFF09\u3002\u5EFA\u8BAE\u6B63\u5E38\u4F7F\u7528\u9152\u9986 2\u20135 \u5206\u949F\u540E\u505C\u6B62\u3002" : "\u6027\u80FD\u91C7\u6837\u672A\u80FD\u542F\u52A8\u3002";
+          } catch (error) {
+            diagnosticsStatus.textContent = "\u6027\u80FD\u91C7\u6837\u542F\u52A8\u5931\u8D25\uFF1A" + (error?.message || error);
+          }
+        } else if (diagnosticsAction === "stop-performance-sample") {
+          try {
+            const report2 = options.performanceSampler?.stop?.();
+            refreshDiagnosticsUI();
+            if (!report2) diagnosticsStatus.textContent = "\u5F53\u524D\u6CA1\u6709\u6B63\u5728\u8FDB\u884C\u7684\u6027\u80FD\u91C7\u6837\u3002";
+            else void copyDiagnosticsText(JSON.stringify(report2, null, 2), "\u6027\u80FD\u62A5\u544A");
+          } catch (error) {
+            diagnosticsStatus.textContent = "\u6027\u80FD\u62A5\u544A\u751F\u6210\u5931\u8D25\uFF1A" + (error?.message || error);
+          }
+        } else if (["pause-core", "resume-core", "emergency-restore"].includes(diagnosticsAction)) {
+          void performCoreSafetyAction(diagnosticsAction);
+        }
+        return;
+      }
+      const optionalButton = event.target?.closest?.("[data-tle-optional-action]");
+      if (optionalButton) {
+        event.preventDefault();
+        const key = optionalButton.dataset.tleOptionalKey;
+        const action = optionalButton.dataset.tleOptionalAction;
+        if (action === "refresh") void refreshOptionalScripts();
+        else void performOptionalScriptAction(key, action);
+        return;
+      }
       if (event.target?.closest?.("[data-tle-engine-close]")) {
         event.preventDefault();
         close();
@@ -6382,6 +7708,8 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       close();
       destroyed = true;
       panel.removeEventListener("click", onClick);
+      panel.removeEventListener("change", onPanelChange);
+      panel.removeEventListener("input", onPanelInput);
       try {
         unregisterNavigation?.();
       } catch {
@@ -6401,16 +7729,2860 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       style.remove();
       return true;
     }
-    return Object.freeze({ open, close, refresh, update, destroy, get element() {
+    return Object.freeze({ open, close, refresh, refreshUpdateManagement, refreshOptionalScripts, update, copyDiagnosticsReport, destroy, get element() {
       return panel;
     }, get isOpen() {
       return !panel.hidden;
     } });
   }
 
+  // runtime/core/native-folds.js
+  var STORAGE_KEY = "tle.optionalFolds.v2";
+  var STYLE_ID4 = "tle-v3-native-folds-style";
+  var OPTION_KEYS = Object.freeze([
+    "user-theme-toggles",
+    "user-character",
+    "user-misc",
+    "user-chat",
+    "preset-model-settings"
+  ]);
+  var FOLD_LABELS = Object.freeze({
+    "user-theme-toggles": "\u754C\u9762\u884C\u4E3A\u8BBE\u7F6E",
+    "user-character": "\u89D2\u8272\u5904\u7406",
+    "user-misc": "\u6742\u9879",
+    "user-chat": "\u804A\u5929/\u6D88\u606F\u5904\u7406",
+    "preset-model-settings": "\u6A21\u578B\u4E0E\u8BF7\u6C42\u9009\u9879"
+  });
+  var TARGET_SELECTORS = Object.freeze({
+    "user-theme-toggles": '#UI-Theme-Block [name="themeToggles"]',
+    "user-character": '[name="CharacterHandlingToggles"]',
+    "user-misc": '[name="MiscellaneousToggles"]',
+    "user-chat": '[name="ChatMessageHandlingToggles"]'
+  });
+  var PRESET_OPTION_IDS = Object.freeze([
+    "continue_prefill",
+    "squash_system_messages",
+    "use_sysprompt",
+    "claude_fast_mode",
+    "openai_enable_web_search",
+    "openai_function_calling",
+    "tool_reasoning_mode",
+    "openai_media_inlining",
+    "openai_request_images",
+    "openai_show_thoughts",
+    "openai_reasoning_effort",
+    "openai_verbosity"
+  ]);
+  var PRESET_OPTION_SELECTOR = PRESET_OPTION_IDS.map((id) => "#" + id).join(",");
+  var STYLE3 = [
+    "[data-tle-fold-wrapper] { width: 100%; }",
+    "[data-tle-fold-wrapper] > .inline-drawer-toggle { cursor: pointer; }",
+    "[data-tle-fold-wrapper] > .inline-drawer-content { min-width: 0; }",
+    "[data-tle-preset-folded] { display: none !important; }"
+  ].join("\n");
+  function defaultConfig() {
+    return {
+      enabled: false,
+      options: Object.fromEntries(OPTION_KEYS.map((key) => [key, false]))
+    };
+  }
+  function normalizeConfig(value) {
+    const source = value && typeof value === "object" && !Array.isArray(value) ? value : {};
+    return {
+      enabled: source.enabled === true,
+      options: Object.fromEntries(OPTION_KEYS.map((key) => [key, source.options?.[key] === true]))
+    };
+  }
+  function createNativeFoldService(options = {}) {
+    const hostWindow2 = options.hostWindow || null;
+    const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
+    let config = defaultConfig();
+    let started = false;
+    let destroyed = false;
+    let style = null;
+    let observer = null;
+    let frame = 0;
+    let timer = 0;
+    const foldRecords = /* @__PURE__ */ new Map();
+    function getStorage() {
+      try {
+        return hostWindow2?.localStorage || null;
+      } catch {
+        return null;
+      }
+    }
+    function readConfig() {
+      try {
+        const raw = getStorage()?.getItem(STORAGE_KEY);
+        return raw === null || raw === void 0 ? defaultConfig() : normalizeConfig(JSON.parse(raw));
+      } catch {
+        return defaultConfig();
+      }
+    }
+    function persist(next) {
+      const storage = getStorage();
+      if (!storage || typeof storage.setItem !== "function") return false;
+      try {
+        storage.setItem(STORAGE_KEY, JSON.stringify(next));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    config = readConfig();
+    function getStatus() {
+      return Object.freeze({
+        enabled: config.enabled,
+        options: Object.freeze({ ...config.options }),
+        activeFoldCount: foldRecords.size,
+        started,
+        observerActive: Boolean(observer),
+        storageAvailable: Boolean(getStorage())
+      });
+    }
+    function cancelScheduledApply() {
+      if (frame) {
+        try {
+          hostWindow2?.cancelAnimationFrame?.(frame);
+        } catch {
+        }
+        frame = 0;
+      }
+      if (timer) {
+        try {
+          hostWindow2?.clearTimeout?.(timer);
+        } catch {
+        }
+        timer = 0;
+      }
+    }
+    function scheduleApply() {
+      if (!started || destroyed || frame || timer) return;
+      if (typeof hostWindow2?.requestAnimationFrame === "function") {
+        frame = hostWindow2.requestAnimationFrame(() => {
+          frame = 0;
+          applyAll();
+        });
+        return;
+      }
+      if (typeof hostWindow2?.setTimeout === "function") {
+        timer = hostWindow2.setTimeout(() => {
+          timer = 0;
+          applyAll();
+        }, 0);
+      }
+    }
+    function isPresetMutationRelevant(record) {
+      const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
+      if (target?.closest?.("#openai_settings")) return true;
+      return [...record.addedNodes, ...record.removedNodes].some((node) => {
+        if (node.nodeType !== 1) return false;
+        return node.matches?.("#openai_settings") || Boolean(node.querySelector?.("#openai_settings"));
+      });
+    }
+    function syncObserver() {
+      const shouldObserve = started && !destroyed && config.enabled && config.options["preset-model-settings"] && typeof hostWindow2?.MutationObserver === "function" && Boolean(hostDocument2?.body);
+      if (!shouldObserve) {
+        observer?.disconnect();
+        observer = null;
+        return;
+      }
+      if (observer) return;
+      observer = new hostWindow2.MutationObserver((records) => {
+        if (!started || destroyed || !config.enabled || !config.options["preset-model-settings"]) return;
+        if (records.some(isPresetMutationRelevant)) scheduleApply();
+      });
+      observer.observe(hostDocument2.body, { childList: true, subtree: true });
+    }
+    function makeNativeFold(key, target) {
+      if (!target?.parentElement || target.closest?.("[data-tle-fold-wrapper]")) return false;
+      if (target.classList?.contains("inline-drawer")) return false;
+      const previousHeading = target.previousElementSibling?.matches?.("h4") ? target.previousElementSibling : null;
+      const headingText = previousHeading?.textContent?.trim() || FOLD_LABELS[key];
+      const wrapper = hostDocument2.createElement("div");
+      wrapper.className = "inline-drawer wide100p flexFlowColumn";
+      wrapper.dataset.tleFoldWrapper = key;
+      const header = hostDocument2.createElement("div");
+      header.className = "inline-drawer-toggle inline-drawer-header interactable";
+      header.tabIndex = 0;
+      header.setAttribute("role", "button");
+      header.setAttribute("aria-expanded", "false");
+      const title = hostDocument2.createElement("b");
+      title.textContent = headingText;
+      const icon = hostDocument2.createElement("div");
+      icon.className = "fa-solid fa-circle-chevron-down inline-drawer-icon down interactable";
+      icon.setAttribute("aria-hidden", "true");
+      header.append(title, icon);
+      const content = hostDocument2.createElement("div");
+      content.className = "inline-drawer-content";
+      const parent = target.parentElement;
+      parent.insertBefore(wrapper, previousHeading || target);
+      wrapper.append(header, content);
+      if (previousHeading) previousHeading.remove();
+      content.appendChild(target);
+      foldRecords.set(key, { wrapper, target, previousHeading });
+      return true;
+    }
+    function presetOptionBlocks() {
+      const root = hostDocument2?.querySelector?.("#left-nav-panel #openai_settings");
+      if (!root) return [];
+      const blocks = /* @__PURE__ */ new Set();
+      for (const control of root.querySelectorAll(PRESET_OPTION_SELECTOR)) {
+        const block = control.closest(".tt-gp-block") || control.closest(".range-block") || control.closest(".flexFlowColumn");
+        if (!block || block === root || !root.contains(block)) continue;
+        if (block.querySelector("#continue_postfix, #names_behavior, #completion_prompt_manager")) continue;
+        blocks.add(block);
+      }
+      return [...blocks];
+    }
+    function syncPresetOptionsFold() {
+      const key = "preset-model-settings";
+      const blocks = presetOptionBlocks();
+      let record = foldRecords.get(key);
+      if (!blocks.length) {
+        removeNativeFold(key);
+        return;
+      }
+      if (!record) {
+        const header = hostDocument2.createElement("div");
+        header.className = "inline-drawer-toggle inline-drawer-header interactable";
+        header.setAttribute("role", "button");
+        header.tabIndex = 0;
+        header.dataset.tlePresetFoldHeader = key;
+        const title = hostDocument2.createElement("b");
+        title.textContent = FOLD_LABELS[key];
+        const icon = hostDocument2.createElement("div");
+        icon.setAttribute("aria-hidden", "true");
+        header.append(title, icon);
+        record = {
+          presetOptions: true,
+          header,
+          icon,
+          blocks: /* @__PURE__ */ new Set(),
+          expanded: false,
+          onClick: null,
+          onKeydown: null
+        };
+        record.onClick = (event) => {
+          event.stopImmediatePropagation();
+          record.expanded = !record.expanded;
+          syncPresetOptionsFold();
+        };
+        record.onKeydown = (event) => {
+          if (event.key !== "Enter" && event.key !== " ") return;
+          event.preventDefault();
+          event.stopPropagation();
+          if (!event.repeat) header.click();
+        };
+        header.addEventListener("click", record.onClick, true);
+        header.addEventListener("keydown", record.onKeydown);
+        foldRecords.set(key, record);
+      }
+      const nextBlocks = new Set(blocks);
+      for (const block of record.blocks) {
+        if (!nextBlocks.has(block)) block.removeAttribute("data-tle-preset-folded");
+      }
+      record.blocks = nextBlocks;
+      const first = blocks[0];
+      if (record.header.nextElementSibling !== first) first.before(record.header);
+      record.header.setAttribute("aria-expanded", String(record.expanded));
+      record.header.title = record.expanded ? "\u6536\u8D77\u6A21\u578B\u4E0E\u8BF7\u6C42\u9009\u9879\uFF0C\u9632\u6B62\u8BEF\u89E6" : "\u5C55\u5F00\u6A21\u578B\u4E0E\u8BF7\u6C42\u9009\u9879";
+      record.icon.className = "fa-solid inline-drawer-icon interactable " + (record.expanded ? "fa-circle-chevron-up up" : "fa-circle-chevron-down down");
+      for (const block of blocks) block.toggleAttribute("data-tle-preset-folded", !record.expanded);
+    }
+    function removeNativeFold(key) {
+      const record = foldRecords.get(key);
+      if (!record) return;
+      if (record.presetOptions) {
+        for (const block of record.blocks) block.removeAttribute("data-tle-preset-folded");
+        record.header.removeEventListener("click", record.onClick, true);
+        record.header.removeEventListener("keydown", record.onKeydown);
+        record.header.remove();
+        foldRecords.delete(key);
+        return;
+      }
+      const { wrapper, target, previousHeading } = record;
+      if (wrapper.parentNode) {
+        const content = wrapper.querySelector(":scope > .inline-drawer-content");
+        const children = content ? [...content.childNodes] : [];
+        for (const child of children) wrapper.before(child);
+        if (previousHeading && target?.parentNode) target.before(previousHeading);
+        wrapper.remove();
+      }
+      foldRecords.delete(key);
+    }
+    function applyAll() {
+      if (!started || destroyed || !hostDocument2) return;
+      for (const key of OPTION_KEYS) {
+        const shouldFold = config.enabled && config.options[key];
+        if (!shouldFold) {
+          removeNativeFold(key);
+          continue;
+        }
+        if (key === "preset-model-settings") {
+          syncPresetOptionsFold();
+          continue;
+        }
+        const existing = foldRecords.get(key);
+        if (existing && existing.target?.isConnected && existing.wrapper?.isConnected) continue;
+        if (existing) removeNativeFold(key);
+        const target = hostDocument2.querySelector(TARGET_SELECTORS[key]);
+        if (target) makeNativeFold(key, target);
+      }
+    }
+    function onNativeOpen(event) {
+      const target = event.target?.nodeType === 1 ? event.target : event.target?.parentElement;
+      if (!target?.closest?.("#top-settings-holder .drawer-toggle, #openai_settings, #user-settings-block")) return;
+      scheduleApply();
+    }
+    function start() {
+      if (destroyed || !hostWindow2 || !hostDocument2?.createElement) return false;
+      if (started) return true;
+      started = true;
+      style = hostDocument2.getElementById(STYLE_ID4);
+      if (!style) {
+        style = hostDocument2.createElement("style");
+        style.id = STYLE_ID4;
+        (hostDocument2.head || hostDocument2.documentElement).appendChild(style);
+      }
+      style.textContent = STYLE3;
+      hostDocument2.addEventListener("click", onNativeOpen, true);
+      syncObserver();
+      applyAll();
+      return true;
+    }
+    function refresh() {
+      if (!started || destroyed) return false;
+      syncObserver();
+      applyAll();
+      return true;
+    }
+    function setEnabled(enabled) {
+      if (destroyed) return false;
+      const next = { enabled: Boolean(enabled), options: { ...config.options } };
+      if (!persist(next)) return false;
+      config = next;
+      if (started) {
+        syncObserver();
+        applyAll();
+      }
+      return true;
+    }
+    function setOption(key, enabled) {
+      if (destroyed || !OPTION_KEYS.includes(String(key))) return false;
+      const next = {
+        enabled: config.enabled,
+        options: { ...config.options, [key]: Boolean(enabled) }
+      };
+      if (!persist(next)) return false;
+      config = next;
+      if (started) {
+        syncObserver();
+        applyAll();
+      }
+      return true;
+    }
+    function destroy() {
+      if (destroyed) return false;
+      destroyed = true;
+      if (started) hostDocument2?.removeEventListener("click", onNativeOpen, true);
+      observer?.disconnect();
+      observer = null;
+      cancelScheduledApply();
+      for (const key of [...foldRecords.keys()]) removeNativeFold(key);
+      style?.remove();
+      style = null;
+      started = false;
+      return true;
+    }
+    return Object.freeze({ start, refresh, setEnabled, setOption, getStatus, destroy });
+  }
+
+  // runtime/core/optional-script-manager.js
+  var OWNER = "jerinmiss620-web";
+  var REPOSITORY = "Tavern-Layout-Engine";
+  var MANIFEST_COMMIT = "bcbb981fd097b67117b4206ae9dc9ad4a436b729";
+  var MANIFEST_SOURCES = Object.freeze([
+    { label: "GitHub Raw \xB7 \u6B63\u5F0F\u6E05\u5355", url: "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/refs/heads/main/optional-modules/manifest.json" },
+    { label: "GitHub Raw \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/bcbb981fd097b67117b4206ae9dc9ad4a436b729/optional-modules/manifest.json" },
+    { label: "jsDelivr \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://cdn.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bcbb981fd097b67117b4206ae9dc9ad4a436b729/optional-modules/manifest.json" },
+    { label: "Fastly \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://fastly.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bcbb981fd097b67117b4206ae9dc9ad4a436b729/optional-modules/manifest.json" },
+    { label: "TestingCF \xB7 \u56FA\u5B9A\u5FEB\u7167", url: "https://testingcf.jsdelivr.net/gh/jerinmiss620-web/Tavern-Layout-Engine@bcbb981fd097b67117b4206ae9dc9ad4a436b729/optional-modules/manifest.json" }
+  ]);
+  var PACKAGE_DEFINITIONS = Object.freeze({
+    "theme-wallpaper": Object.freeze({
+      key: "theme-wallpaper",
+      id: "d354e7f5-1719-4942-a63d-71f6db16c059",
+      displayName: "\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8",
+      scriptName: "\u{1F3A8} \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A (\u7EC8\u6781\u5B58\u50A8\u7248) \xB7 \u539F\u751F\u56FE\u5E93\u591A\u9009 v4.1",
+      version: "4.1",
+      folder: "theme-wallpaper",
+      filename: "theme-wallpaper-v4.1.json",
+      sourceCommit: "0dce101ee37f53dbc1e324bb4f027ffba7908105",
+      sizeBytes: 42582,
+      sha256: "e51d1a5be296a67d2c3d120e294111cc43b5830fd940f651d7f2c8ee64a608d8",
+      minBytes: 1e3,
+      maxBytes: 2e5,
+      summary: "\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8\uFF0F\u591A\u56FE\u968F\u673A\u5207\u6362\uFF0F\u8DE8\u6587\u4EF6\u5939\u9009\u56FE\uFF0F\u914D\u5957\u4FA0\u8054\u52A8",
+      entry: "\u9152\u9986\u539F\u751F\u300C\u80CC\u666F\u300D\u9762\u677F \u2192 \u9876\u90E8\u5DE5\u5177\u680F \u2192 \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u7BA1\u7406\u5668",
+      description: "\u4E3A\u4E0D\u540C UI \u4E3B\u9898\u7ED1\u5B9A\u9152\u9986\u539F\u751F\u56FE\u5E93\u4E2D\u7684\u4E00\u5F20\u6216\u591A\u5F20\u80CC\u666F\u56FE\u7247\uFF1B\u5207\u6362\u4E3B\u9898\u65F6\u53EF\u81EA\u52A8\u5E94\u7528\u5BF9\u5E94\u58C1\u7EB8\u3002",
+      removeConfirm: "\u786E\u8BA4\u4ECE\u9152\u9986\u52A9\u624B\u5378\u8F7D\u300C\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8\u300D\uFF1F\u4E0D\u4F1A\u5220\u9664\u539F\u751F\u56FE\u5E93\u56FE\u7247\uFF0C\u4E5F\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u7A7A\u5DF2\u4FDD\u5B58\u7684\u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u6570\u636E\u3002",
+      cleanup(runtimeWindow) {
+        try {
+          runtimeWindow["theme-bg-binder"]?.cleanup?.();
+        } catch {
+        }
+      }
+    }),
+    "freesia-override": Object.freeze({
+      key: "freesia-override",
+      id: "66c0243c-e963-48a3-a960-ed641bbb332e",
+      displayName: "Freesia \u8986\u76D6\u4FA0",
+      scriptName: "Freesia \u8986\u76D6\u4FA0 v1.88.7",
+      version: "1.88.7",
+      folder: "freesia-override",
+      filename: "freesia-override-v1.88.7.json",
+      sourceCommit: "9d48d95b115a45489093c564b77ae6b8b2bd0121",
+      sizeBytes: 234373,
+      sha256: "42602b507ce4b7d789820576d310f1f817cec6605a48ae1a93fe69312c116554",
+      minBytes: 1e4,
+      maxBytes: 4e5,
+      summary: "\u6C14\u6CE1\u5C45\u4E2D\uFF0F\u81EA\u5B9A\u4E49\u5B57\u4F53\uFF0F\u884C\u9AD8\u4E0E\u5B57\u95F4\u8DDD\uFF0F\u6EDA\u52A8\u6761\u4E0E\u5934\u50CF\u5B9A\u4F4D",
+      entry: "\u9152\u9986\u5E95\u680F \u2192 \u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u2192 Freesia \u8986\u76D6\u4FA0",
+      description: "\u72EC\u7ACB\u7684\u4E3B\u9898\u8C03\u6821\u5DE5\u5177\uFF0C\u53EF\u8C03\u6574\u804A\u5929\u6392\u7248\u3001\u5B57\u4F53\u3001\u6EDA\u52A8\u6761\u3001Gutter \u548C\u5934\u50CF\u5B9A\u4F4D\u3002",
+      removeConfirm: "\u786E\u8BA4\u5378\u8F7D Freesia \u8986\u76D6\u4FA0\uFF1F\u5DF2\u4FDD\u5B58\u7684\u5B57\u4F53\u3001\u4E3B\u9898 CSS \u548C\u5E03\u5C40\u6570\u636E\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u3002",
+      cleanup(runtimeWindow) {
+        try {
+          runtimeWindow.__FreesiaOverrideRuntime?.cleanup?.();
+        } catch {
+        }
+      }
+    })
+  });
+  var ALLOWED_PACKAGE_HOSTS = /* @__PURE__ */ new Set([
+    "raw.githubusercontent.com",
+    "cdn.jsdelivr.net",
+    "fastly.jsdelivr.net",
+    "testingcf.jsdelivr.net"
+  ]);
+  function runtimeWindowOf(hostWindow2) {
+    try {
+      return hostWindow2?.parent && hostWindow2.parent !== hostWindow2 ? hostWindow2.parent : hostWindow2;
+    } catch {
+      return hostWindow2;
+    }
+  }
+  function utf8Bytes(text, hostWindow2) {
+    const runtimeWindow = runtimeWindowOf(hostWindow2);
+    const Encoder = hostWindow2?.TextEncoder || runtimeWindow?.TextEncoder || (typeof TextEncoder === "function" ? TextEncoder : null);
+    if (typeof Encoder === "function") return new Encoder().encode(text);
+    const output = [];
+    for (const character of text) {
+      let codePoint = character.codePointAt(0);
+      if (codePoint >= 55296 && codePoint <= 57343) codePoint = 65533;
+      if (codePoint < 128) output.push(codePoint);
+      else if (codePoint < 2048) output.push(192 | codePoint >> 6, 128 | codePoint & 63);
+      else if (codePoint < 65536) output.push(224 | codePoint >> 12, 128 | codePoint >> 6 & 63, 128 | codePoint & 63);
+      else output.push(240 | codePoint >> 18, 128 | codePoint >> 12 & 63, 128 | codePoint >> 6 & 63, 128 | codePoint & 63);
+    }
+    return new Uint8Array(output);
+  }
+  function sha256Fallback(bytes) {
+    const constants = [
+      1116352408,
+      1899447441,
+      3049323471,
+      3921009573,
+      961987163,
+      1508970993,
+      2453635748,
+      2870763221,
+      3624381080,
+      310598401,
+      607225278,
+      1426881987,
+      1925078388,
+      2162078206,
+      2614888103,
+      3248222580,
+      3835390401,
+      4022224774,
+      264347078,
+      604807628,
+      770255983,
+      1249150122,
+      1555081692,
+      1996064986,
+      2554220882,
+      2821834349,
+      2952996808,
+      3210313671,
+      3336571891,
+      3584528711,
+      113926993,
+      338241895,
+      666307205,
+      773529912,
+      1294757372,
+      1396182291,
+      1695183700,
+      1986661051,
+      2177026350,
+      2456956037,
+      2730485921,
+      2820302411,
+      3259730800,
+      3345764771,
+      3516065817,
+      3600352804,
+      4094571909,
+      275423344,
+      430227734,
+      506948616,
+      659060556,
+      883997877,
+      958139571,
+      1322822218,
+      1537002063,
+      1747873779,
+      1955562222,
+      2024104815,
+      2227730452,
+      2361852424,
+      2428436474,
+      2756734187,
+      3204031479,
+      3329325298
+    ];
+    const hash = [1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225];
+    const length = bytes.length;
+    const totalLength = Math.ceil((length + 9) / 64) * 64;
+    const data = new Uint8Array(totalLength);
+    data.set(bytes);
+    data[length] = 128;
+    const view = new DataView(data.buffer);
+    view.setUint32(totalLength - 8, Math.floor(length / 536870912) >>> 0);
+    view.setUint32(totalLength - 4, length * 8 >>> 0);
+    const rotateRight = (value, bits) => value >>> bits | value << 32 - bits;
+    for (let offset = 0; offset < totalLength; offset += 64) {
+      const words = new Uint32Array(64);
+      for (let index = 0; index < 16; index++) words[index] = view.getUint32(offset + 4 * index);
+      for (let index = 16; index < 64; index++) {
+        const x = words[index - 15], y = words[index - 2];
+        const s0 = rotateRight(x, 7) ^ rotateRight(x, 18) ^ x >>> 3;
+        const s1 = rotateRight(y, 17) ^ rotateRight(y, 19) ^ y >>> 10;
+        words[index] = words[index - 16] + s0 + words[index - 7] + s1 >>> 0;
+      }
+      let [a, b, c, d, e, f, g, h] = hash;
+      for (let index = 0; index < 64; index++) {
+        const s1 = rotateRight(e, 6) ^ rotateRight(e, 11) ^ rotateRight(e, 25);
+        const choice = e & f ^ ~e & g;
+        const t1 = h + s1 + choice + constants[index] + words[index] >>> 0;
+        const s0 = rotateRight(a, 2) ^ rotateRight(a, 13) ^ rotateRight(a, 22);
+        const majority = a & b ^ a & c ^ b & c;
+        const t2 = s0 + majority >>> 0;
+        h = g;
+        g = f;
+        f = e;
+        e = d + t1 >>> 0;
+        d = c;
+        c = b;
+        b = a;
+        a = t1 + t2 >>> 0;
+      }
+      const next = [a, b, c, d, e, f, g, h];
+      for (let index = 0; index < 8; index++) hash[index] = hash[index] + next[index] >>> 0;
+    }
+    return hash.map((value) => value.toString(16).padStart(8, "0")).join("");
+  }
+  async function sha256(bytes, hostWindow2) {
+    const runtimeWindow = runtimeWindowOf(hostWindow2);
+    const subtle = hostWindow2?.crypto?.subtle || runtimeWindow?.crypto?.subtle;
+    if (subtle) {
+      try {
+        const digest = await subtle.digest("SHA-256", bytes);
+        return [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join("");
+      } catch {
+      }
+    }
+    return sha256Fallback(bytes);
+  }
+  function isManifestUrlAllowed(url) {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port || parsed.search || parsed.hash) return false;
+      const rawMain = "/" + OWNER + "/" + REPOSITORY + "/refs/heads/main/optional-modules/manifest.json";
+      const rawPinned = "/" + OWNER + "/" + REPOSITORY + "/" + MANIFEST_COMMIT + "/optional-modules/manifest.json";
+      const cdnPinned = "/gh/" + OWNER + "/" + REPOSITORY + "@" + MANIFEST_COMMIT + "/optional-modules/manifest.json";
+      if (parsed.hostname === "raw.githubusercontent.com") {
+        return parsed.pathname === rawMain || parsed.pathname === rawPinned;
+      }
+      return ["cdn.jsdelivr.net", "fastly.jsdelivr.net", "testingcf.jsdelivr.net"].includes(parsed.hostname) && parsed.pathname === cdnPinned;
+    } catch {
+      return false;
+    }
+  }
+  function isPackageUrlAllowed(url, definition) {
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol !== "https:" || parsed.username || parsed.password || parsed.port || parsed.search || parsed.hash || !ALLOWED_PACKAGE_HOSTS.has(parsed.hostname)) return false;
+      const parts = parsed.pathname.split("/");
+      if (parsed.hostname === "raw.githubusercontent.com") {
+        return parts.length === 7 && parts[1] === OWNER && parts[2] === REPOSITORY && parts[3] === definition.sourceCommit && parts[4] === "optional-modules" && parts[5] === definition.folder && parts[6] === definition.filename;
+      }
+      return parts.length === 7 && parts[1] === "gh" && parts[2] === OWNER && parts[3].startsWith(REPOSITORY + "@") && parts[3].slice(REPOSITORY.length + 1) === definition.sourceCommit && parts[4] === "optional-modules" && parts[5] === definition.folder && parts[6] === definition.filename;
+    } catch {
+      return false;
+    }
+  }
+  function walkScripts(trees, visit) {
+    for (const item of trees || []) {
+      if (item?.type === "script") visit(item);
+      else if (item?.type === "folder" && Array.isArray(item.scripts)) walkScripts(item.scripts, visit);
+    }
+  }
+  function findScripts(trees, definition) {
+    const ids = [];
+    const names = [];
+    walkScripts(trees, (item) => {
+      if (item.id === definition.id) ids.push(item);
+      else if (item.name === definition.scriptName) names.push(item);
+    });
+    return { ids, names };
+  }
+  function rewriteTrees(trees, definition, action) {
+    let changed = 0;
+    const rewrite = (items) => items.flatMap((item) => {
+      if (item?.type === "script" && item.id === definition.id) {
+        changed++;
+        if (action === "remove") return [];
+        return [{ ...item, enabled: action === "enable" }];
+      }
+      if (item?.type === "folder" && Array.isArray(item.scripts)) {
+        return [{ ...item, scripts: rewrite(item.scripts) }];
+      }
+      return [item];
+    });
+    const result = rewrite(trees);
+    if (changed !== 1) throw new Error("\u76EE\u6807\u811A\u672C ID \u4E0D\u552F\u4E00\u6216\u5DF2\u88AB\u79FB\u9664\uFF0C\u64CD\u4F5C\u53D6\u6D88\u3002");
+    return result;
+  }
+  function describeState(mode, definition, script) {
+    if (mode === "enabled") {
+      return script?.name === definition.scriptName ? "\u5DF2\u5B89\u88C5\u5E76\u542F\u7528 \xB7 \u811A\u672C\u7531\u9152\u9986\u52A9\u624B\u72EC\u7ACB\u7BA1\u7406" : "\u5DF2\u5B89\u88C5\u5E76\u542F\u7528 \xB7 \u811A\u672C\u5DF2\u6539\u540D";
+    }
+    if (mode === "disabled") {
+      return script?.name === definition.scriptName ? "\u5DF2\u5B89\u88C5\u4F46\u672A\u542F\u7528 \xB7 \u53EF\u901A\u8FC7 TLE \u542F\u7528" : "\u5DF2\u5B89\u88C5\u4F46\u672A\u542F\u7528 \xB7 \u811A\u672C\u5DF2\u6539\u540D";
+    }
+    if (mode === "uninstalled") return "\u672A\u5B89\u88C5 \xB7 \u53EA\u6709\u70B9\u51FB\u300C\u5B89\u88C5\u5E76\u542F\u7528\u300D\u624D\u4F1A\u4E0B\u8F7D\u811A\u672C\u6E90\u7801";
+    if (mode === "collision") return "\u68C0\u6D4B\u5230\u540C\u540D\u6216\u91CD\u590D ID \u51B2\u7A81\uFF1B\u4E3A\u907F\u514D\u8986\u76D6\uFF0CTLE \u5DF2\u505C\u7528\u7BA1\u7406\u64CD\u4F5C";
+    if (mode === "unavailable") return "\u672A\u68C0\u6D4B\u5230\u9152\u9986\u52A9\u624B\u5168\u5C40\u811A\u672C\u7BA1\u7406\u63A5\u53E3\uFF0C\u8BF7\u786E\u8BA4\u9152\u9986\u52A9\u624B\u5DF2\u542F\u7528";
+    return "\u8BFB\u53D6\u9152\u9986\u52A9\u624B\u811A\u672C\u5E93\u5931\u8D25";
+  }
+  function createOptionalScriptManager(options = {}) {
+    const hostWindow2 = options.hostWindow || null;
+    let busy = false;
+    let destroyed = false;
+    let source = "";
+    let lastError = "";
+    let controller = null;
+    const states = new Map(Object.entries(PACKAGE_DEFINITIONS).map(([key, definition]) => [
+      key,
+      { mode: "unknown", message: "\u7B49\u5F85\u8BFB\u53D6\u9152\u9986\u52A9\u624B\u811A\u672C\u5E93" }
+    ]));
+    function getRuntimeWindow() {
+      return runtimeWindowOf(hostWindow2);
+    }
+    function getBridge() {
+      if (!hostWindow2) return null;
+      let lexicalRead = null;
+      let lexicalWrite = null;
+      try {
+        if (typeof getScriptTrees === "function") lexicalRead = getScriptTrees;
+      } catch {
+      }
+      try {
+        if (typeof updateScriptTreesWith === "function") lexicalWrite = updateScriptTreesWith;
+      } catch {
+      }
+      const runtimeWindow = getRuntimeWindow();
+      let candidates = [hostWindow2];
+      try {
+        candidates.push(hostWindow2.TavernHelper, runtimeWindow, runtimeWindow?.TavernHelper);
+      } catch {
+      }
+      for (const candidate of candidates) {
+        const read = lexicalRead || candidate?.getScriptTrees;
+        const write = lexicalWrite || candidate?.updateScriptTreesWith;
+        if (typeof read === "function" && typeof write === "function") {
+          const owner = lexicalRead || lexicalWrite ? hostWindow2 : candidate;
+          return { read: read.bind(owner), write: write.bind(owner) };
+        }
+      }
+      return null;
+    }
+    function getStatus() {
+      const packages = {};
+      for (const [key, definition] of Object.entries(PACKAGE_DEFINITIONS)) {
+        const state = states.get(key) || {};
+        packages[key] = Object.freeze({
+          key,
+          name: definition.displayName,
+          version: definition.version,
+          mode: state.mode || "unknown",
+          message: state.message || ""
+        });
+      }
+      return Object.freeze({
+        busy,
+        destroyed,
+        source,
+        lastError,
+        packages: Object.freeze(packages)
+      });
+    }
+    async function readTrees(bridge) {
+      const trees = await Promise.resolve(bridge.read({ type: "global" }));
+      if (!Array.isArray(trees)) throw new Error("\u9152\u9986\u52A9\u624B\u5168\u5C40\u811A\u672C\u5217\u8868\u4E0D\u53EF\u7528\u3002");
+      return trees;
+    }
+    function setAllUnavailable(message) {
+      for (const [key, definition] of Object.entries(PACKAGE_DEFINITIONS)) {
+        states.set(key, { mode: "unavailable", message: message || describeState("unavailable", definition) });
+      }
+    }
+    async function refresh() {
+      if (destroyed) return getStatus();
+      const bridge = getBridge();
+      if (!bridge) {
+        setAllUnavailable();
+        return getStatus();
+      }
+      try {
+        const trees = await readTrees(bridge);
+        for (const [key, definition] of Object.entries(PACKAGE_DEFINITIONS)) {
+          const matches = findScripts(trees, definition);
+          let mode = "uninstalled";
+          let script = null;
+          if (matches.ids.length > 1 || matches.names.length > 0) mode = "collision";
+          else if (matches.ids.length === 1) {
+            script = matches.ids[0];
+            mode = script.enabled === true ? "enabled" : "disabled";
+          }
+          states.set(key, { mode, message: describeState(mode, definition, script) });
+        }
+      } catch (error) {
+        const message = "\u8BFB\u53D6\u9152\u9986\u52A9\u624B\u811A\u672C\u5E93\u5931\u8D25\uFF1A" + String(error?.message || error).slice(0, 220);
+        for (const [key, definition] of Object.entries(PACKAGE_DEFINITIONS)) {
+          states.set(key, { mode: "error", message });
+        }
+        lastError = message;
+      }
+      return getStatus();
+    }
+    function getFetchContext() {
+      const runtimeWindow = getRuntimeWindow();
+      if (typeof hostWindow2?.fetch === "function") return { fetcher: hostWindow2.fetch.bind(hostWindow2), window: hostWindow2 };
+      if (typeof runtimeWindow?.fetch === "function") return { fetcher: runtimeWindow.fetch.bind(runtimeWindow), window: runtimeWindow };
+      return null;
+    }
+    async function trySources(sources, validate) {
+      const errors = [];
+      for (let index = 0; index < sources.length; index++) {
+        if (destroyed) throw new Error("TLE \u5DF2\u9500\u6BC1\uFF0C\u53D6\u6D88\u4E0B\u8F7D\u3002");
+        const sourceRecord = sources[index];
+        const context = getFetchContext();
+        if (!context) throw new Error("\u5F53\u524D\u5BBF\u4E3B\u4E0D\u652F\u6301 fetch\uFF0C\u65E0\u6CD5\u4E0B\u8F7D\u53EF\u9009\u529F\u80FD\u5305\u3002");
+        const Controller = hostWindow2?.AbortController || getRuntimeWindow()?.AbortController || (typeof AbortController === "function" ? AbortController : null);
+        const requestController = typeof Controller === "function" ? new Controller() : null;
+        controller = requestController;
+        const setTimer = hostWindow2?.setTimeout?.bind(hostWindow2) || getRuntimeWindow()?.setTimeout?.bind(getRuntimeWindow());
+        const clearTimer = hostWindow2?.clearTimeout?.bind(hostWindow2) || getRuntimeWindow()?.clearTimeout?.bind(getRuntimeWindow());
+        const timeout = setTimer ? setTimer(() => requestController?.abort?.(), 8e3) : null;
+        try {
+          const response = await context.fetcher(sourceRecord.url, {
+            method: "GET",
+            redirect: "follow",
+            cache: "no-store",
+            credentials: "omit",
+            ...requestController ? { signal: requestController.signal } : {}
+          });
+          if (!response?.ok) throw new Error("HTTP " + String(response?.status || "\u672A\u77E5"));
+          const text = await response.text();
+          if (text.length > 5e5) throw new Error("\u54CD\u5E94\u5185\u5BB9\u8D85\u8FC7 500 KB \u9650\u5236\u3002");
+          const value = await validate(text, sourceRecord);
+          source = sourceRecord.label;
+          return value;
+        } catch (error) {
+          errors.push(sourceRecord.label + "\uFF1A" + String(error?.message || error));
+        } finally {
+          if (timeout !== null && clearTimer) clearTimer(timeout);
+          if (controller === requestController) controller = null;
+        }
+      }
+      throw new Error("\u6240\u6709\u53EF\u4FE1\u955C\u50CF\u5747\u5931\u8D25\u3002" + errors.join("\uFF1B"));
+    }
+    async function getManifestEntry(definition) {
+      const trustedSources = MANIFEST_SOURCES.filter((item) => isManifestUrlAllowed(item.url));
+      if (!trustedSources.length) throw new Error("\u6CA1\u6709\u53EF\u7528\u7684\u53EF\u4FE1\u6E05\u5355\u5730\u5740\u3002");
+      return trySources(trustedSources, async (text) => {
+        const manifest = JSON.parse(text);
+        const entry = manifest?.packages?.find((item) => item?.key === definition.key);
+        if (manifest?.schema !== 1 || !entry || entry.script_id !== definition.id || entry.filename !== definition.filename || String(entry.version) !== definition.version || entry.name !== definition.displayName || entry.independent !== true || entry.sha256 !== definition.sha256 || entry.size_bytes !== definition.sizeBytes || !Number.isInteger(entry.size_bytes) || entry.size_bytes < definition.minBytes || entry.size_bytes > definition.maxBytes || !Array.isArray(entry.sources) || entry.sources.length < 2 || entry.sources.some((item) => !item?.label || !isPackageUrlAllowed(item.url, definition))) {
+          throw new Error("\u529F\u80FD\u5305\u6E05\u5355\u4E0D\u5408\u6CD5\u6216\u5305\u542B\u975E\u53D7\u4FE1\u4EFB\u4E0B\u8F7D\u5730\u5740\u3002");
+        }
+        return entry;
+      });
+    }
+    async function getVerifiedPackage(definition) {
+      const entry = await getManifestEntry(definition);
+      return trySources(entry.sources, async (text) => {
+        const bytes = utf8Bytes(text, hostWindow2);
+        if (bytes.length !== entry.size_bytes) throw new Error("\u6587\u4EF6\u5B57\u8282\u957F\u5EA6\u4E0E\u6E05\u5355\u4E0D\u7B26\u3002");
+        if (await sha256(bytes, hostWindow2) !== entry.sha256) throw new Error("SHA-256 \u6821\u9A8C\u5931\u8D25\u3002");
+        const file = JSON.parse(text);
+        if (file.type !== "script" || file.id !== definition.id || file.name !== definition.scriptName || typeof file.content !== "string" || file.content.length < 100 || !file.button || !file.data || !file.export_with) {
+          throw new Error("\u4E0B\u8F7D\u5185\u5BB9\u4E0D\u662F\u6E05\u5355\u6307\u5B9A\u7684\u539F\u7248\u9152\u9986\u52A9\u624B\u811A\u672C\u3002");
+        }
+        return file;
+      });
+    }
+    async function perform(key, action) {
+      if (destroyed) return { ok: false, message: "\u53EF\u9009\u529F\u80FD\u5305\u7BA1\u7406\u5668\u5DF2\u9500\u6BC1\u3002" };
+      const definition = PACKAGE_DEFINITIONS[String(key || "")];
+      if (!definition || !["install", "enable", "disable", "remove"].includes(action)) {
+        return { ok: false, message: "\u672A\u77E5\u7684\u53EF\u9009\u529F\u80FD\u5305\u6216\u64CD\u4F5C\u3002" };
+      }
+      if (busy) return { ok: false, message: "\u53E6\u4E00\u4E2A\u53EF\u9009\u529F\u80FD\u5305\u64CD\u4F5C\u6B63\u5728\u6267\u884C\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002" };
+      const bridge = getBridge();
+      if (!bridge) return { ok: false, message: describeState("unavailable", definition) };
+      if (action === "remove") {
+        const confirm = getRuntimeWindow()?.confirm;
+        if (typeof confirm !== "function" || !confirm.call(getRuntimeWindow(), definition.removeConfirm)) {
+          return { ok: false, cancelled: true, message: "\u5DF2\u53D6\u6D88\u5378\u8F7D\u3002" };
+        }
+      }
+      busy = true;
+      lastError = "";
+      source = "";
+      try {
+        const trees = await readTrees(bridge);
+        const matches = findScripts(trees, definition);
+        if (matches.ids.length > 1 || matches.names.length > 0) {
+          throw new Error("\u811A\u672C ID \u6216\u540D\u79F0\u51B2\u7A81\uFF1B\u4E3A\u907F\u514D\u8986\u76D6\u5176\u4ED6\u811A\u672C\uFF0C\u64CD\u4F5C\u5DF2\u53D6\u6D88\u3002");
+        }
+        if (action === "install") {
+          if (matches.ids.length) throw new Error("\u8BE5\u811A\u672C\u5DF2\u7ECF\u5B89\u88C5\uFF0C\u4E0D\u4F1A\u91CD\u590D\u5BFC\u5165\u3002");
+          const file = await getVerifiedPackage(definition);
+          if (destroyed) throw new Error("TLE \u5DF2\u9500\u6BC1\uFF0C\u53D6\u6D88\u5BFC\u5165\u3002");
+          await Promise.resolve(bridge.write((existing) => {
+            const current = findScripts(existing, definition);
+            if (current.ids.length || current.names.length) {
+              throw new Error("\u5B89\u88C5\u671F\u95F4\u68C0\u6D4B\u5230\u91CD\u590D\u811A\u672C\uFF0C\u4E0D\u4F1A\u8986\u76D6\u73B0\u6709\u5185\u5BB9\u3002");
+            }
+            return [...existing, { ...file, enabled: true }];
+          }, { type: "global" }));
+        } else {
+          if (matches.ids.length !== 1) throw new Error("\u6CA1\u6709\u68C0\u6D4B\u5230\u76EE\u6807\u811A\u672C\u3002");
+          await Promise.resolve(bridge.write((existing) => {
+            const current = findScripts(existing, definition);
+            if (current.ids.length !== 1 || current.names.length) {
+              throw new Error("\u811A\u672C\u5E93\u5728\u64CD\u4F5C\u671F\u95F4\u53D1\u751F\u53D8\u5316\uFF1B\u8BF7\u5237\u65B0\u540E\u91CD\u8BD5\u3002");
+            }
+            return rewriteTrees(existing, definition, action);
+          }, { type: "global" }));
+        }
+        const after = await readTrees(bridge);
+        const finalMatches = findScripts(after, definition);
+        const success = action === "remove" ? finalMatches.ids.length === 0 : finalMatches.ids.length === 1 && finalMatches.ids[0].enabled === (action !== "disable");
+        if (!success) throw new Error("\u9152\u9986\u52A9\u624B\u5C1A\u672A\u786E\u8BA4\u6700\u7EC8\u811A\u672C\u72B6\u6001\uFF0C\u8BF7\u5237\u65B0\u811A\u672C\u5E93\u68C0\u67E5\u3002");
+        if (action === "disable" || action === "remove") definition.cleanup(getRuntimeWindow());
+        const label = action === "install" ? "\u5B89\u88C5\u5E76\u542F\u7528" : action === "enable" ? "\u542F\u7528" : action === "disable" ? "\u505C\u7528" : "\u5378\u8F7D";
+        const message = definition.displayName + "\u5DF2" + label + (action === "remove" ? "\uFF1B\u4FDD\u5B58\u7684\u6570\u636E\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u3002" : "\uFF1B\u5EFA\u8BAE\u5237\u65B0\u9152\u9986\u786E\u8BA4\u811A\u672C\u8FD0\u884C\u72B6\u6001\u3002");
+        try {
+          getRuntimeWindow()?.toastr?.success?.(message, "TLE \u53EF\u9009\u529F\u80FD");
+        } catch {
+        }
+        return { ok: true, message, mode: action === "remove" ? "uninstalled" : action === "disable" ? "disabled" : "enabled" };
+      } catch (error) {
+        lastError = String(error?.message || error).slice(0, 340);
+        const message = "\u64CD\u4F5C\u672A\u5B8C\u6210\uFF1A" + lastError;
+        try {
+          getRuntimeWindow()?.toastr?.error?.(message, "TLE \u53EF\u9009\u529F\u80FD");
+        } catch {
+        }
+        return { ok: false, message, error: lastError };
+      } finally {
+        busy = false;
+        await refresh();
+      }
+    }
+    function destroy() {
+      if (destroyed) return false;
+      destroyed = true;
+      try {
+        controller?.abort?.();
+      } catch {
+      }
+      controller = null;
+      return true;
+    }
+    return Object.freeze({ getStatus, refresh, perform, destroy });
+  }
+
+  // runtime/core/host-compatibility.js
+  var STORAGE_KEYS = Object.freeze({
+    layerRepair: "tle.compatibility.layerRepair",
+    navigationRepair: "tle.compatibility.navigationRepair",
+    navIconOpacity: "tle.navigation.iconOpacity",
+    panelBackground: "tle.compatibility.panelBackground",
+    panelBackgroundMode: "tle.compatibility.panelBackgroundMode",
+    panelBackgroundColor: "tle.compatibility.panelBackgroundColor",
+    navTextEnabled: "tle.compatibility.navTextEnabled",
+    navTextColor: "tle.compatibility.navTextColor"
+  });
+  var BODY_ATTRIBUTES = Object.freeze([
+    "data-tle-compat-layer-repair",
+    "data-tle-compat-nav-repair",
+    "data-tle-compat-structure-repair",
+    "data-tle-compat-panel-bg",
+    "data-tle-compat-panel-bg-mode",
+    "data-tle-compat-nav-text"
+  ]);
+  var STYLE_PROPERTIES = Object.freeze([
+    "--tle-nav-icon-opacity",
+    "--tle-compat-panel-bg-custom",
+    "--tle-nav-text-color"
+  ]);
+  var STYLE_ID5 = "tle-v3-host-compatibility-style";
+  var STYLE4 = [
+    "/* Layer repair: restore host stacking without overriding the TLE Engine Hub. */",
+    'body[data-tle-compat-layer-repair="true"] #top-settings-holder#top-settings-holder#top-settings-holder { z-index: 3005 !important; }',
+    'body[data-tle-compat-layer-repair="true"] #top-bar#top-bar#top-bar { z-index: 3005 !important; }',
+    'body[data-tle-compat-layer-repair="true"] #left-nav-panel#left-nav-panel#left-nav-panel, body[data-tle-compat-layer-repair="true"] .fillRight.fillRight.fillRight { z-index: 3000 !important; }',
+    'body[data-tle-compat-layer-repair="true"] .popup { z-index: auto !important; }',
+    'body[data-tle-compat-layer-repair="true"] .drawer-content.openDrawer:not(#tle-control-panel):not(#completion_prompt_manager_popup) { z-index: auto !important; }',
+    'body[data-tle-compat-layer-repair="true"] #completion_prompt_manager_popup#completion_prompt_manager_popup#completion_prompt_manager_popup { z-index: 3010 !important; }',
+    "/* Native and TLE v3 navigation hitbox repair. */",
+    'body[data-tle-v3-nav][data-tle-compat-nav-repair="true"] #top-settings-holder#top-settings-holder > .drawer > .drawer-toggle { display:flex !important; position:relative !important; flex:0 0 min(44px,var(--tle-v3-item-size,44px)) !important; width:min(44px,var(--tle-v3-item-size,44px)) !important; min-width:min(44px,var(--tle-v3-item-size,44px)) !important; max-width:min(44px,var(--tle-v3-item-size,44px)) !important; height:min(44px,var(--tle-v3-item-size,44px)) !important; min-height:min(44px,var(--tle-v3-item-size,44px)) !important; max-height:min(44px,var(--tle-v3-item-size,44px)) !important; align-self:center !important; align-items:center !important; justify-content:center !important; padding:0 !important; margin:0 !important; box-sizing:border-box !important; pointer-events:auto !important; touch-action:manipulation !important; }',
+    'body[data-tle-v3-nav][data-tle-compat-nav-repair="true"] #top-settings-holder#top-settings-holder > .drawer > .drawer-toggle .drawer-icon { display:flex !important; position:relative !important; flex:0 0 100% !important; width:100% !important; min-width:100% !important; max-width:100% !important; height:100% !important; min-height:100% !important; max-height:100% !important; align-items:center !important; justify-content:center !important; padding:0 !important; margin:0 !important; box-sizing:border-box !important; pointer-events:auto !important; visibility:visible !important; opacity:var(--tle-nav-icon-opacity,.7) !important; }',
+    'body[data-tle-v3-nav][data-tle-compat-nav-repair="true"] #top-settings-holder#top-settings-holder > .drawer > .drawer-toggle .drawer-icon > *, body[data-tle-v3-nav][data-tle-compat-nav-repair="true"] #top-settings-holder#top-settings-holder > .drawer > .drawer-toggle .drawer-icon::before { display:inline-block !important; visibility:visible !important; opacity:1 !important; }',
+    'body[data-tle-v3-nav][data-tle-compat-nav-repair="true"] .tle-v3-nav-item { position:relative !important; min-width:44px !important; min-height:44px !important; pointer-events:auto !important; touch-action:manipulation !important; }',
+    'body[data-tle-v3-nav][data-tle-compat-nav-repair="true"] .tle-v3-nav-item > i { opacity:var(--tle-nav-icon-opacity,.7) !important; }',
+    "/* Nav text color is limited to text nodes; icon trees are not recolored. */",
+    'body[data-tle-v3-nav][data-tle-compat-nav-text="true"] #top-settings-holder .tle-v3-drawer-label, body[data-tle-v3-nav][data-tle-compat-nav-text="true"] #top-settings-holder .tle-v3-nav-item > :is(span,strong,small), body[data-tle-v3-nav][data-tle-compat-nav-text="true"] #top-settings-holder :is(.tle-v3-workspace-greeting,.tle-v3-workspace-subtitle,.tle-v3-info-title,.tle-v3-info-value,.tle-v3-info-copy,.tle-v3-info-arrow,.tle-v3-info-empty) { color:var(--tle-nav-text-color,#fff) !important; }',
+    "/* Structural repair is opt-in and only restores #chat and #form_sheld under #sheld. */",
+    'body[data-tle-compat-structure-repair="true"] #sheld#sheld#sheld #chat#chat { position:relative !important; inset:auto !important; flex:1 1 auto !important; height:auto !important; min-height:0 !important; max-height:none !important; overflow-y:auto !important; }',
+    'body[data-tle-compat-structure-repair="true"] #sheld#sheld#sheld #form_sheld#form_sheld { position:relative !important; inset:auto !important; flex:0 0 auto !important; }',
+    "/* Solid surface repair is scoped to TLE rail and Engine Hub only. */",
+    'body[data-tle-compat-panel-bg="true"] #top-settings-holder#top-settings-holder#top-settings-holder, body[data-tle-compat-panel-bg="true"] #tle-control-panel#tle-control-panel#tle-control-panel { background-color:var(--SmartThemeBlurTintColor,#282027) !important; background-color:rgb(from var(--SmartThemeBlurTintColor,#282027) r g b / 1) !important; }',
+    'body[data-tle-compat-panel-bg="true"][data-tle-compat-panel-bg-mode="custom"] #top-settings-holder#top-settings-holder#top-settings-holder, body[data-tle-compat-panel-bg="true"][data-tle-compat-panel-bg-mode="custom"] #tle-control-panel#tle-control-panel#tle-control-panel { background-color:var(--tle-compat-panel-bg-custom,#282027) !important; }'
+  ].join("\n");
+  function createDefaultSettings() {
+    return {
+      layerRepair: false,
+      navigationRepair: false,
+      navIconOpacity: 0.7,
+      structureRepair: false,
+      panelBackground: false,
+      panelBackgroundMode: "smart",
+      panelBackgroundColor: "#282027",
+      navTextEnabled: false,
+      navTextColor: "#ffffff"
+    };
+  }
+  function normalizeColor(value, fallback) {
+    const text = String(value || "").trim();
+    return /^#[0-9a-fA-F]{6}$/.test(text) ? text.toLowerCase() : fallback;
+  }
+  function normalizeOpacity(value, fallback = 0.7) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return fallback;
+    return Math.round(Math.min(1, Math.max(0.4, number)) * 100) / 100;
+  }
+  function createHostCompatibilityService(options = {}) {
+    const hostWindow2 = options.hostWindow || null;
+    const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
+    const storage = (() => {
+      try {
+        return hostWindow2?.localStorage || null;
+      } catch {
+        return null;
+      }
+    })();
+    let settings = createDefaultSettings();
+    let started = false;
+    let destroyed = false;
+    let style = null;
+    const previousAttributes = /* @__PURE__ */ new Map();
+    const previousProperties = /* @__PURE__ */ new Map();
+    function readBoolean(key, fallback) {
+      try {
+        const value = storage?.getItem(STORAGE_KEYS[key]);
+        return value === null || value === void 0 ? fallback : value === "true";
+      } catch {
+        return fallback;
+      }
+    }
+    function readString(key, fallback) {
+      try {
+        const value = storage?.getItem(STORAGE_KEYS[key]);
+        return value === null || value === void 0 ? fallback : value;
+      } catch {
+        return fallback;
+      }
+    }
+    function readSettings() {
+      const defaults = createDefaultSettings();
+      const mode = readString("panelBackgroundMode", defaults.panelBackgroundMode);
+      const opacity = normalizeOpacity(readString("navIconOpacity", String(defaults.navIconOpacity)), defaults.navIconOpacity);
+      return {
+        layerRepair: readBoolean("layerRepair", defaults.layerRepair),
+        navigationRepair: readBoolean("navigationRepair", defaults.navigationRepair),
+        navIconOpacity: opacity,
+        structureRepair: false,
+        panelBackground: readBoolean("panelBackground", defaults.panelBackground),
+        panelBackgroundMode: mode === "custom" ? "custom" : "smart",
+        panelBackgroundColor: normalizeColor(readString("panelBackgroundColor", defaults.panelBackgroundColor), defaults.panelBackgroundColor),
+        navTextEnabled: readBoolean("navTextEnabled", defaults.navTextEnabled),
+        navTextColor: normalizeColor(readString("navTextColor", defaults.navTextColor), defaults.navTextColor)
+      };
+    }
+    settings = readSettings();
+    function persist(key, value) {
+      const storageKey = STORAGE_KEYS[key];
+      if (!storageKey || !storage || typeof storage.setItem !== "function") return false;
+      try {
+        storage.setItem(storageKey, String(value));
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    function snapshotHostState() {
+      const body = hostDocument2?.body;
+      if (!body) return false;
+      for (const name of BODY_ATTRIBUTES) previousAttributes.set(name, body.hasAttribute(name) ? body.getAttribute(name) : null);
+      for (const name of STYLE_PROPERTIES) {
+        previousProperties.set(name, {
+          value: body.style.getPropertyValue(name),
+          priority: body.style.getPropertyPriority(name)
+        });
+      }
+      return true;
+    }
+    function restoreAttribute(name) {
+      const body = hostDocument2?.body;
+      if (!body || !previousAttributes.has(name)) return;
+      const value = previousAttributes.get(name);
+      if (value === null) body.removeAttribute(name);
+      else body.setAttribute(name, value);
+    }
+    function restoreProperty(name) {
+      const body = hostDocument2?.body;
+      const previous = previousProperties.get(name);
+      if (!body || !previous) return;
+      if (previous.value) body.style.setProperty(name, previous.value, previous.priority);
+      else body.style.removeProperty(name);
+    }
+    function setAttribute(name, enabled) {
+      const body = hostDocument2?.body;
+      if (!body) return;
+      if (enabled) body.setAttribute(name, "true");
+      else body.removeAttribute(name);
+    }
+    function setProperty(name, value, enabled) {
+      const body = hostDocument2?.body;
+      if (!body) return;
+      if (enabled) body.style.setProperty(name, String(value));
+      else restoreProperty(name);
+    }
+    function apply() {
+      if (!started || destroyed || !hostDocument2?.body) return false;
+      setAttribute("data-tle-compat-layer-repair", settings.layerRepair);
+      setAttribute("data-tle-compat-nav-repair", settings.navigationRepair);
+      setAttribute("data-tle-compat-structure-repair", settings.structureRepair);
+      setAttribute("data-tle-compat-panel-bg", settings.panelBackground);
+      setAttribute("data-tle-compat-nav-text", settings.navTextEnabled);
+      const body = hostDocument2.body;
+      if (settings.panelBackground) body.setAttribute("data-tle-compat-panel-bg-mode", settings.panelBackgroundMode);
+      else body.removeAttribute("data-tle-compat-panel-bg-mode");
+      setProperty("--tle-nav-icon-opacity", settings.navIconOpacity, settings.navigationRepair);
+      setProperty(
+        "--tle-compat-panel-bg-custom",
+        settings.panelBackgroundColor,
+        settings.panelBackground && settings.panelBackgroundMode === "custom"
+      );
+      setProperty("--tle-nav-text-color", settings.navTextColor, settings.navTextEnabled);
+      return true;
+    }
+    function getStatus() {
+      return Object.freeze({
+        started,
+        destroyed,
+        storageAvailable: Boolean(storage),
+        settings: Object.freeze({ ...settings })
+      });
+    }
+    function setSetting(key, value) {
+      if (destroyed) return false;
+      const next = { ...settings };
+      let persistValue = value;
+      switch (key) {
+        case "layerRepair":
+        case "navigationRepair":
+        case "structureRepair":
+        case "panelBackground":
+        case "navTextEnabled":
+          next[key] = Boolean(value);
+          persistValue = next[key];
+          break;
+        case "navIconOpacity":
+          next.navIconOpacity = normalizeOpacity(value, NaN);
+          if (!Number.isFinite(next.navIconOpacity)) return false;
+          persistValue = String(next.navIconOpacity);
+          break;
+        case "panelBackgroundMode":
+          if (value !== "smart" && value !== "custom") return false;
+          next.panelBackgroundMode = value;
+          persistValue = value;
+          break;
+        case "panelBackgroundColor":
+          next.panelBackgroundColor = normalizeColor(value, "");
+          if (!next.panelBackgroundColor) return false;
+          persistValue = next.panelBackgroundColor;
+          break;
+        case "navTextColor":
+          next.navTextColor = normalizeColor(value, "");
+          if (!next.navTextColor) return false;
+          persistValue = next.navTextColor;
+          break;
+        default:
+          return false;
+      }
+      if (key !== "structureRepair" && !persist(key, persistValue)) return false;
+      settings = next;
+      if (started) apply();
+      return true;
+    }
+    function onThemeChange(event) {
+      const target = event.target?.nodeType === 1 ? event.target : event.target?.parentElement;
+      if (!target?.matches?.("#themes")) return;
+      if (settings.structureRepair) setSetting("structureRepair", false);
+    }
+    function start() {
+      if (destroyed || !hostWindow2 || !hostDocument2?.body) return false;
+      if (started) return true;
+      if (!snapshotHostState()) return false;
+      style = hostDocument2.getElementById(STYLE_ID5);
+      if (!style) {
+        style = hostDocument2.createElement("style");
+        style.id = STYLE_ID5;
+        (hostDocument2.head || hostDocument2.documentElement).appendChild(style);
+      }
+      style.textContent = STYLE4;
+      hostDocument2.addEventListener("change", onThemeChange, true);
+      started = true;
+      apply();
+      return true;
+    }
+    function refresh() {
+      if (!started || destroyed) return false;
+      return apply();
+    }
+    function destroy() {
+      if (destroyed) return false;
+      destroyed = true;
+      if (started) hostDocument2?.removeEventListener("change", onThemeChange, true);
+      for (const name of BODY_ATTRIBUTES) restoreAttribute(name);
+      for (const name of STYLE_PROPERTIES) restoreProperty(name);
+      style?.remove();
+      style = null;
+      started = false;
+      return true;
+    }
+    return Object.freeze({ start, refresh, getStatus, setSetting, destroy });
+  }
+
+  // runtime/core/performance-sampler.js
+  function createTLEPerformanceSampler(hostWindow2, getCoreVersion = () => null) {
+    const win = hostWindow2 || {};
+    const perf = win.performance || null;
+    let active = null;
+    let longTaskObserver = null;
+    let longAnimationFrameObserver = null;
+    let generationCleanups = [];
+    let consumeLongTasks = null;
+    let consumeLongFrames = null;
+    const verifiedModuleSources = /* @__PURE__ */ new Map();
+    const MAX_LONG_TASK_DETAILS = 200;
+    const MAX_LONG_ANIMATION_FRAMES = 200;
+    const MAX_TLE_ACTIVITY = 3e3;
+    const MAX_GENERATION_INTERVALS = 200;
+    const MAX_GENERATION_SESSIONS = 100;
+    const MAX_SOURCE_IDENTITIES = 256;
+    const MAX_RANK_ROWS = 512;
+    const MAX_WORST_DETAILS = 20;
+    function now() {
+      try {
+        const value = Number(perf?.now?.());
+        return Number.isFinite(value) ? value : Date.now();
+      } catch {
+        return Date.now();
+      }
+    }
+    function round(value) {
+      return Math.round((Number(value) || 0) * 100) / 100;
+    }
+    function readMemory() {
+      try {
+        const memory = perf?.memory;
+        if (!memory) return null;
+        return {
+          usedJSHeapSize: Number(memory.usedJSHeapSize) || 0,
+          totalJSHeapSize: Number(memory.totalJSHeapSize) || 0,
+          jsHeapSizeLimit: Number(memory.jsHeapSizeLimit) || 0
+        };
+      } catch {
+        return null;
+      }
+    }
+    function safeText2(value, limit = 120) {
+      return String(value || "").replace(/[\r\n\t]+/g, " ").slice(0, limit);
+    }
+    function safeScriptSource(value) {
+      if (!value) return "";
+      try {
+        const url = new URL(String(value), win.location?.href);
+        if (/^(?:chrome|moz|safari-web|ms-browser)-extension:$/.test(url.protocol)) return "[browser-extension]";
+        if (url.protocol === "blob:") return "[blob-script]";
+        if (url.protocol === "data:") return "[inline-script]";
+        if (url.protocol === "file:") return "[local-file-script]";
+        if (url.protocol === "http:" || url.protocol === "https:") {
+          const segments = url.pathname.split("/").filter(Boolean);
+          const filename = segments.pop() || "";
+          if (!/^[A-Za-z0-9_.-]{1,100}\.(?:js|mjs|cjs)$/i.test(filename)) return "[web-script]";
+          const path = segments.slice(-3).filter((part) => /^[A-Za-z0-9_.-]{1,64}$/.test(part) && !/[a-f0-9]{16,}/i.test(part));
+          return "/" + [...path, filename].join("/");
+        }
+        return "[" + url.protocol.replace(":", "") + "-script]";
+      } catch {
+        return "[unavailable-script]";
+      }
+    }
+    function safeInvoker(value) {
+      const text = String(value || "");
+      if (/^(?:https?:|blob:|data:|file:|chrome-extension:|moz-extension:|safari-web-extension:|ms-browser-extension:)/i.test(text)) return safeScriptSource(text);
+      return /^[A-Za-z_$][A-Za-z0-9_$.:-]{0,80}$/.test(text) ? text : "[redacted-invoker]";
+    }
+    function safeFunctionName(value) {
+      const name = String(value || "");
+      return /^[A-Za-z_$][A-Za-z0-9_$.]{0,100}$/.test(name) ? name : "[anonymous-or-redacted]";
+    }
+    function registerVerifiedModuleSource(url, id, version2) {
+      if (typeof url !== "string" || !url.startsWith("blob:") || url.length > 2048 || !/^[a-z0-9][a-z0-9._-]{0,99}$/i.test(id) || !/^\d+\.\d+\.\d+$/.test(version2)) return;
+      if (verifiedModuleSources.size >= 256 && !verifiedModuleSources.has(url)) verifiedModuleSources.delete(verifiedModuleSources.keys().next().value);
+      verifiedModuleSources.set(url, { moduleId: id, moduleVersion: version2 });
+    }
+    function identifySource(value) {
+      const raw = String(value || "");
+      if (!raw) return { id: "unavailable", source: "", owner: "unknown", evidence: "source-not-exposed" };
+      const key = (/^https?:/i.test(raw) ? raw.split(/[?#]/, 1)[0] : raw).slice(0, 2048);
+      const known = active.sourceIdentities.get(key);
+      if (known) return known;
+      if (active.sourceIdentities.size >= MAX_SOURCE_IDENTITIES) {
+        active.sourceIdentityOverflow += 1;
+        return { id: "overflow", source: "[source-limit]", owner: "unknown", evidence: "identity-limit" };
+      }
+      const verified = verifiedModuleSources.get(raw);
+      let source = safeScriptSource(raw);
+      let owner = "unknown", evidence = "unresolved";
+      try {
+        const url = new URL(raw, win.location?.href);
+        const path = url.pathname || "";
+        if (url.protocol === "http:" || url.protocol === "https:") {
+          const sameOrigin = Boolean(url.origin && url.origin === new URL(win.location?.href).origin);
+          if (/(?:^|\/)jerinmiss620-web\/Tavern-Layout-Engine(?:@[^/]+)?\//i.test(path) && /^(?:raw\.githubusercontent\.com|cdn\.jsdelivr\.net|github\.com)$/i.test(url.hostname || "")) {
+            owner = "tle-repository";
+            evidence = "repository-path";
+          } else if (sameOrigin && /\/third-party\/JS-Slash-Runner\//i.test(path)) {
+            owner = "tavern-helper";
+            evidence = "same-origin-helper-path";
+          } else if (sameOrigin && /\/(?:extensions\/third-party|third-party|lighttavern\/modules)\//i.test(path)) {
+            owner = "extension";
+            evidence = "same-origin-extension-path";
+          } else if (sameOrigin && /^(?:\/scripts\/|\/lib\/|\/script\.js$|\/lib\.js$)/i.test(path)) {
+            owner = "host-or-library";
+            evidence = "same-origin-host-path";
+          } else {
+            owner = "web-script";
+            evidence = "url-path-only";
+          }
+        } else if (url.protocol === "blob:") {
+          evidence = "opaque-blob-identity";
+        } else if (/extension:$/.test(url.protocol)) {
+          owner = "browser-extension";
+          evidence = "extension-protocol";
+        }
+      } catch {
+      }
+      if (verified) {
+        source = "[TLE module] " + verified.moduleId;
+        owner = "tle-module";
+        evidence = "verified-loader-registration";
+      }
+      const identity = { id: "s" + (active.sourceIdentities.size + 1), source, owner, evidence, ...verified || {} };
+      active.sourceIdentities.set(key, identity);
+      return identity;
+    }
+    function sourcePosition(script, key) {
+      const value = script?.[key];
+      return Number.isInteger(value) && value >= 0 ? value : null;
+    }
+    function addRank(map, key, meta, duration, forced = 0, pause = 0, during = null) {
+      let row = map.get(key);
+      if (!row) {
+        if (map.size >= MAX_RANK_ROWS) {
+          key = "[overflow]";
+          row = map.get(key);
+          meta = { label: "[overflow]", evidence: "rank-limit" };
+        }
+        if (!row) {
+          row = {
+            ...meta,
+            calls: 0,
+            totalDurationMs: 0,
+            maxDurationMs: 0,
+            forcedStyleAndLayoutMs: 0,
+            pauseMs: 0,
+            duringGenerationMs: 0,
+            outsideGenerationMs: 0,
+            unknownGenerationMs: 0
+          };
+          map.set(key, row);
+        }
+      }
+      row.calls += 1;
+      row.totalDurationMs += duration;
+      row.maxDurationMs = Math.max(row.maxDurationMs, duration);
+      row.forcedStyleAndLayoutMs += forced;
+      row.pauseMs += pause;
+      row[during === true ? "duringGenerationMs" : during === false ? "outsideGenerationMs" : "unknownGenerationMs"] += duration;
+    }
+    function rankRows(map, resolved) {
+      return Array.from(map.values(), (row) => ({
+        ...row,
+        totalDurationMs: round(row.totalDurationMs),
+        maxDurationMs: round(row.maxDurationMs),
+        forcedStyleAndLayoutMs: round(row.forcedStyleAndLayoutMs),
+        pauseMs: round(row.pauseMs),
+        duringGenerationMs: round(row.duringGenerationMs),
+        outsideGenerationMs: round(row.outsideGenerationMs + (resolved ? row.unknownGenerationMs : 0)),
+        unknownGenerationMs: round(resolved ? 0 : row.unknownGenerationMs)
+      })).sort((a, b) => b.totalDurationMs - a.totalDurationMs);
+    }
+    function worstCandidate(rows, duration) {
+      return rows.length < MAX_WORST_DETAILS || duration > rows[rows.length - 1].durationMs;
+    }
+    function retainWorst(rows, item) {
+      rows.push(item);
+      rows.sort((a, b) => b.durationMs - a.durationMs);
+      if (rows.length > MAX_WORST_DETAILS) rows.pop();
+    }
+    function aggregateFrame(entry, during, keepScripts) {
+      const started = now();
+      const scripts = [];
+      let attributed = 0, count = 0;
+      for (const script of entry.scripts || []) {
+        const identity = identifySource(script?.sourceURL);
+        const fn = safeFunctionName(script?.sourceFunctionName);
+        const position = sourcePosition(script, "sourceCharPosition");
+        const line = sourcePosition(script, "sourceLineNumber");
+        const column = sourcePosition(script, "sourceColumnNumber");
+        const invokerType = safeText2(script?.invokerType || "unknown", 40);
+        const invoker = safeInvoker(script?.invoker);
+        const duration = Math.max(0, Number(script?.duration) || 0);
+        const forced = Math.max(0, Number(script?.forcedStyleAndLayoutDuration) || 0);
+        const pause = Math.max(0, Number(script?.pauseDuration) || 0);
+        const meta = { sourceId: identity.id, source: identity.source, owner: identity.owner, evidence: identity.evidence, ...identity.moduleId ? { moduleId: identity.moduleId, moduleVersion: identity.moduleVersion } : {} };
+        const functionMeta = { ...meta, function: fn, sourceCharPosition: position, sourceLineNumber: line, sourceColumnNumber: column };
+        const functionKey = JSON.stringify([identity.id, fn, position, line, column]);
+        addRank(active.sourceRanks, identity.id, meta, duration, forced, pause, during);
+        addRank(active.ownerRanks, identity.owner, { owner: identity.owner }, duration, forced, pause, during);
+        addRank(active.functionRanks, functionKey, functionMeta, duration, forced, pause, during);
+        addRank(active.invokerRanks, JSON.stringify([identity.id, invokerType, invoker]), { ...meta, invokerType, invoker }, duration, forced, pause, during);
+        attributed += duration;
+        count += 1;
+        active.attributionScriptCount += 1;
+        active.attributionForcedLayoutMs += forced;
+        active.attributionPauseMs += pause;
+        if (keepScripts && (scripts.length < 8 || duration > scripts[scripts.length - 1].durationMs)) {
+          scripts.push({
+            ...functionMeta,
+            invokerType,
+            invoker,
+            durationMs: round(duration),
+            executionOffsetMs: round((Number(script?.executionStart) || 0) - active.startedAtPerformance),
+            forcedStyleAndLayoutDurationMs: round(forced),
+            pauseDurationMs: round(pause)
+          });
+          scripts.sort((a, b) => b.durationMs - a.durationMs);
+          if (scripts.length > 8) scripts.pop();
+        }
+      }
+      active.attributionFramesProcessed += 1;
+      if (count) active.attributionFramesWithScripts += 1;
+      else active.attributionFramesWithoutScripts += 1;
+      active.attributionScriptDurationMs += attributed;
+      const renderStart = Number(entry.renderStart) || 0;
+      const layoutStart = Number(entry.styleAndLayoutStart) || 0;
+      const end = (Number(entry.startTime) || 0) + Math.max(0, Number(entry.duration) || 0);
+      const render = renderStart > 0 ? Math.max(0, end - renderStart) : 0;
+      const layout = layoutStart > 0 ? Math.max(0, end - layoutStart) : 0;
+      active.attributionRenderMs += render;
+      active.attributionLayoutMs += layout;
+      active.attributionBlockingMs += Math.max(0, Number(entry.blockingDuration) || 0);
+      active.attributionProcessingMs += Math.max(0, now() - started);
+      return { scripts, count, attributed, render, layout };
+    }
+    function getRow(collection, label) {
+      const key = String(label || "unnamed").slice(0, 100);
+      if (!collection[key]) {
+        collection[key] = { calls: 0, totalDurationMs: 0, maxDurationMs: 0, records: 0, addedNodes: 0, removedNodes: 0 };
+      }
+      return collection[key];
+    }
+    function record(collectionName, label, duration, details = {}) {
+      if (!active) return;
+      const row = getRow(active[collectionName], label);
+      const elapsed = Math.max(0, Number(duration) || 0);
+      row.calls += 1;
+      row.totalDurationMs += elapsed;
+      row.maxDurationMs = Math.max(row.maxDurationMs, elapsed);
+      row.records += Math.max(0, Number(details.records) || 0);
+      row.addedNodes += Math.max(0, Number(details.addedNodes) || 0);
+      row.removedNodes += Math.max(0, Number(details.removedNodes) || 0);
+    }
+    function recordActivity(kind, label, startTime, duration) {
+      if (!active) return;
+      const elapsed = Math.max(0, Number(duration) || 0);
+      addRank(
+        active.tleSyncRanks,
+        kind + ":" + String(label || "unnamed"),
+        { kind, label: String(label || "unnamed").slice(0, 100) },
+        elapsed,
+        0,
+        0,
+        isDuringGeneration(Number(startTime) || 0, (Number(startTime) || 0) + elapsed)
+      );
+      if (!elapsed) return;
+      const item = {
+        kind,
+        label: String(label || "unnamed").slice(0, 100),
+        startTime: Number(startTime) || 0,
+        duration: elapsed
+      };
+      if (active.tleActivity.length < MAX_TLE_ACTIVITY) active.tleActivity.push(item);
+      else {
+        active.tleActivity[active.tleActivityCursor] = item;
+        active.tleActivityCursor = (active.tleActivityCursor + 1) % MAX_TLE_ACTIVITY;
+        active.tleActivityDroppedCount += 1;
+      }
+    }
+    function summarizeOverlappingTLEActivity(startTime, endTime) {
+      if (!active || endTime <= startTime) return [];
+      active.overlapAnalysisCalls += 1;
+      const groups = /* @__PURE__ */ Object.create(null);
+      for (const item of active.tleActivity) {
+        active.overlapActivityEntriesInspected += 1;
+        const overlap = Math.max(0, Math.min(endTime, item.startTime + item.duration) - Math.max(startTime, item.startTime));
+        if (!overlap) continue;
+        const key = item.kind + ":" + item.label;
+        const row = groups[key] || (groups[key] = {
+          kind: item.kind,
+          label: item.label,
+          calls: 0,
+          overlapDurationMs: 0,
+          maxOverlapDurationMs: 0
+        });
+        row.calls += 1;
+        row.overlapDurationMs += overlap;
+        row.maxOverlapDurationMs = Math.max(row.maxOverlapDurationMs, overlap);
+      }
+      return Object.values(groups).map((row) => ({
+        ...row,
+        overlapDurationMs: round(row.overlapDurationMs),
+        maxOverlapDurationMs: round(row.maxOverlapDurationMs)
+      })).sort((a, b) => b.overlapDurationMs - a.overlapDurationMs).slice(0, 12);
+    }
+    function isDuringGeneration(startTime, endTime) {
+      if (!active?.generationEventSubscriptionAvailable || active.generationStartedCount === 0) return null;
+      for (const interval of active.generationIntervals) {
+        if (interval.startTime < endTime && interval.endTime > startTime) return true;
+      }
+      if (active.generationStartTime !== null) {
+        return active.generationStartTime < endTime && now() > startTime;
+      }
+      return false;
+    }
+    function closeGenerationInterval(endTime, completion = "ended") {
+      if (!active || active.generationStartTime === null) return;
+      const startTime = active.generationStartTime;
+      const end = Math.max(startTime, Number(endTime) || startTime);
+      active.generationDurationMs += end - startTime;
+      active.generationIntervals.push({ startTime, endTime: end });
+      if (active.generationIntervals.length > MAX_GENERATION_INTERVALS) active.generationIntervals.shift();
+      const current = active.currentGenerationSession;
+      if (current) {
+        current.endOffsetMs = round(end - active.startedAtPerformance);
+        current.durationMs = round(end - startTime);
+        current.completion = completion;
+        active.generationSessions.push(current);
+        if (active.generationSessions.length > MAX_GENERATION_SESSIONS) {
+          active.generationSessions.shift();
+          active.generationSessionsDropped += 1;
+        }
+      }
+      active.generationStartTime = null;
+      active.currentGenerationSession = null;
+      if (completion === "ended") active.generationEndedCount += 1;
+      else if (completion === "stopped") active.generationStoppedCount += 1;
+      else active.generationInterruptedCount += 1;
+    }
+    function startGenerationInterval(type, dryRun) {
+      if (!active) return;
+      const generationType = String(type || "unknown").toLowerCase();
+      if (dryRun || generationType === "quiet" || generationType === "impersonate") return;
+      const startTime = now();
+      if (active.generationStartTime !== null) closeGenerationInterval(startTime, "superseded");
+      active.generationStartTime = startTime;
+      active.generationStartedCount += 1;
+      active.currentGenerationSession = {
+        index: active.generationStartedCount,
+        generationType: safeText2(generationType, 32),
+        startOffsetMs: round(startTime - active.startedAtPerformance),
+        endOffsetMs: null,
+        durationMs: null,
+        streamEventCount: 0,
+        firstStreamEventOffsetMs: null,
+        lastStreamEventOffsetMs: null,
+        completion: "in-progress"
+      };
+    }
+    function bindGenerationEvents() {
+      generationCleanups = [];
+      let context = null;
+      try {
+        context = win.SillyTavern?.getContext?.() || null;
+      } catch {
+      }
+      const source = context?.eventSource;
+      const types = context?.eventTypes || context?.event_types;
+      const remove = source?.removeListener || source?.off;
+      if (!source || typeof source.on !== "function" || typeof remove !== "function" || !types) return false;
+      const add = (key, handler) => {
+        const type = types[key];
+        if (typeof type !== "string" || !type) return false;
+        try {
+          source.on(type, handler);
+          generationCleanups.push(() => {
+            try {
+              remove.call(source, type, handler);
+            } catch {
+            }
+          });
+          return true;
+        } catch {
+          return false;
+        }
+      };
+      const started = add("GENERATION_STARTED", (type, _details, dryRun) => {
+        startGenerationInterval(type, dryRun);
+      });
+      const ended = add("GENERATION_ENDED", () => {
+        if (active) closeGenerationInterval(now(), "ended");
+      });
+      const stopped = add("GENERATION_STOPPED", () => {
+        if (active) closeGenerationInterval(now(), "stopped");
+      });
+      active.streamEventTrackingAvailable = add("STREAM_TOKEN_RECEIVED", () => {
+        if (!active) return;
+        const time = now();
+        active.streamEventCount += 1;
+        if (active.firstStreamEventTime === null) active.firstStreamEventTime = time;
+        active.lastStreamEventTime = time;
+        const current = active.currentGenerationSession;
+        if (current) {
+          current.streamEventCount += 1;
+          if (current.firstStreamEventOffsetMs === null) current.firstStreamEventOffsetMs = round(time - active.startedAtPerformance);
+          current.lastStreamEventOffsetMs = round(time - active.startedAtPerformance);
+        } else {
+          active.streamEventsOutsideGenerationCount += 1;
+        }
+      });
+      active.generationEventSubscriptionAvailable = started && (ended || stopped);
+      active.generationTrackingAvailable = active.generationEventSubscriptionAvailable;
+      if (!active.generationEventSubscriptionAvailable && !active.streamEventTrackingAvailable) clearGenerationEvents();
+      return active.generationEventSubscriptionAvailable;
+    }
+    function clearGenerationEvents() {
+      for (const cleanup of generationCleanups.splice(0)) {
+        try {
+          cleanup();
+        } catch {
+        }
+      }
+    }
+    function wrapObserver(label, callback) {
+      if (typeof callback !== "function") return callback;
+      return function tleMeasuredObserverCallback(records, ...args) {
+        if (!active) return callback.call(this, records, ...args);
+        const started = now();
+        let addedNodes = 0;
+        let removedNodes = 0;
+        if (Array.isArray(records)) {
+          for (const item of records) {
+            addedNodes += item?.addedNodes?.length || 0;
+            removedNodes += item?.removedNodes?.length || 0;
+          }
+        }
+        try {
+          return callback.call(this, records, ...args);
+        } finally {
+          const elapsed = now() - started;
+          record("observers", label, elapsed, {
+            records: Array.isArray(records) ? records.length : 0,
+            addedNodes,
+            removedNodes
+          });
+          recordActivity("observer", label, started, elapsed);
+        }
+      };
+    }
+    function wrapCallback(label, callback) {
+      return function tleMeasuredCallback(...args) {
+        if (!active) return callback.apply(this, args);
+        return measure(label, () => callback.apply(this, args));
+      };
+    }
+    function measure(label, callback) {
+      if (typeof callback !== "function") throw new TypeError("Performance measure requires a callback.");
+      if (!active) return callback();
+      const session = active;
+      const started = now();
+      let result;
+      try {
+        result = callback();
+      } catch (error) {
+        const elapsed = now() - started;
+        record("operations", label, elapsed);
+        recordActivity("operation", label, started, elapsed);
+        throw error;
+      }
+      const synchronousDuration = Math.max(0, now() - started);
+      recordActivity("operation", label, started, synchronousDuration);
+      const finish = () => {
+        if (active === session) record("operations", label, now() - started);
+      };
+      if (result && typeof result.then === "function") return result.then(
+        (value) => {
+          finish();
+          return value;
+        },
+        (error) => {
+          finish();
+          throw error;
+        }
+      );
+      finish();
+      return result;
+    }
+    function getResources(startTime) {
+      const entries = [];
+      try {
+        for (const item of perf?.getEntriesByType?.("resource") || []) {
+          if (Number(item.startTime) < startTime) continue;
+          let resourceUrl;
+          try {
+            resourceUrl = new URL(item.name, win.location?.href);
+          } catch {
+            continue;
+          }
+          const pathname = resourceUrl.pathname;
+          const isTleRepositoryAsset = /(?:^|\/)jerinmiss620-web\/Tavern-Layout-Engine(?:@[^/]+)?\//i.test(pathname);
+          const isTleNamedAsset = /(?:^|\/)TLE(?:[._/-]|$)/i.test(pathname);
+          if (!isTleRepositoryAsset && !isTleNamedAsset) continue;
+          entries.push({
+            path: pathname.slice(-180),
+            durationMs: round(item.duration),
+            transferSize: Number(item.transferSize) || 0,
+            decodedBodySize: Number(item.decodedBodySize) || 0
+          });
+        }
+      } catch {
+      }
+      return entries.slice(-80);
+    }
+    function navigationTiming() {
+      try {
+        const item = perf?.getEntriesByType?.("navigation")?.[0];
+        if (!item) return null;
+        return {
+          responseEndMs: Math.round(Number(item.responseEnd) || 0),
+          domContentLoadedMs: Math.round(Number(item.domContentLoadedEventEnd) || 0),
+          loadEventMs: Math.round(Number(item.loadEventEnd) || 0),
+          transferSize: Number(item.transferSize) || 0
+        };
+      } catch {
+        return null;
+      }
+    }
+    function pushBounded(collection, item, limit, overflowKey) {
+      collection.push(item);
+      if (collection.length > limit) {
+        collection.shift();
+        active[overflowKey] += 1;
+      }
+    }
+    function observeLongTasks() {
+      try {
+        const Observer = win.PerformanceObserver;
+        if (typeof Observer !== "function") return;
+        if (Array.isArray(Observer.supportedEntryTypes) && !Observer.supportedEntryTypes.includes("longtask")) return;
+        consumeLongTasks = (list) => {
+          if (!active) return;
+          const processingSession = active, processingStart = now();
+          try {
+            for (const entry of list.getEntries()) {
+              const duration = Math.max(0, Number(entry.duration) || 0);
+              const startTime = Number(entry.startTime) || 0;
+              const endTime = startTime + duration;
+              if (entry.attribution?.length) active.longTaskAttributionAvailable = true;
+              active.longTaskCount += 1;
+              active.longTaskDurationMs += duration;
+              active.longTaskMaxDurationMs = Math.max(active.longTaskMaxDurationMs, duration);
+              const duringGeneration = isDuringGeneration(startTime, endTime);
+              if (duringGeneration === true) {
+                active.longTasksDuringGenerationCount += 1;
+                active.longTaskDurationDuringGenerationMs += duration;
+              } else if (duringGeneration === false) {
+                active.longTasksOutsideGenerationCount += 1;
+                active.longTaskDurationOutsideGenerationMs += duration;
+              }
+              const taskContext = safeText2(entry.name || "unknown", 40);
+              addRank(active.taskContextRanks, taskContext, { context: taskContext }, duration, 0, 0, duringGeneration);
+              if (worstCandidate(active.worstTasks, duration)) retainWorst(active.worstTasks, { offsetMs: round(startTime - active.startedAtPerformance), durationMs: round(duration), context: taskContext, duringGeneration });
+              if (active.longTasks.length >= MAX_LONG_TASK_DETAILS) {
+                active.longTaskDetailsDropped += 1;
+                continue;
+              }
+              const attribution = Array.from(entry.attribution || []);
+              pushBounded(active.longTasks, {
+                offsetMs: round(startTime - active.startedAtPerformance),
+                durationMs: round(duration),
+                context: safeText2(entry.name || "unknown", 40),
+                containerTypes: [...new Set(attribution.map((item) => safeText2(item?.containerType, 32)).filter(Boolean))],
+                duringGeneration,
+                tleActivity: summarizeOverlappingTLEActivity(startTime, endTime)
+              }, MAX_LONG_TASK_DETAILS, "longTaskDetailsDropped");
+            }
+          } finally {
+            processingSession.longTaskObserverProcessingMs += Math.max(0, now() - processingStart);
+          }
+        };
+        longTaskObserver = new Observer(consumeLongTasks);
+        longTaskObserver.observe({ type: "longtask", buffered: false });
+        active.longTaskApiAvailable = true;
+      } catch {
+        try {
+          longTaskObserver?.disconnect();
+        } catch {
+        }
+        longTaskObserver = null;
+      }
+    }
+    function observeLongAnimationFrames() {
+      try {
+        const Observer = win.PerformanceObserver;
+        if (typeof Observer !== "function") return;
+        const supported = Observer.supportedEntryTypes;
+        if (Array.isArray(supported) && !supported.includes("long-animation-frame")) return;
+        consumeLongFrames = (list) => {
+          if (!active) return;
+          const processingSession = active, processingStart = now();
+          try {
+            for (const entry of list.getEntries()) {
+              const duration = Math.max(0, Number(entry.duration) || 0);
+              const startTime = Number(entry.startTime) || 0;
+              const endTime = startTime + duration;
+              active.longAnimationFrameCount += 1;
+              active.longAnimationFrameDurationMs += duration;
+              active.longAnimationFrameMaxDurationMs = Math.max(active.longAnimationFrameMaxDurationMs, duration);
+              const duringGeneration = isDuringGeneration(startTime, endTime);
+              if (duringGeneration === true) {
+                active.longAnimationFramesDuringGenerationCount += 1;
+                active.longAnimationFrameDurationDuringGenerationMs += duration;
+              } else if (duringGeneration === false) {
+                active.longAnimationFramesOutsideGenerationCount += 1;
+                active.longAnimationFrameDurationOutsideGenerationMs += duration;
+              }
+              const retainDetail = active.longAnimationFrames.length < MAX_LONG_ANIMATION_FRAMES;
+              const retainWorstDetail = worstCandidate(active.worstFrames, duration);
+              const data = aggregateFrame(entry, duringGeneration, retainDetail || retainWorstDetail);
+              if (!retainDetail) active.longAnimationFrameDetailsDropped += 1;
+              if (!retainDetail && !retainWorstDetail) continue;
+              const detail = {
+                offsetMs: round(startTime - active.startedAtPerformance),
+                durationMs: round(duration),
+                blockingDurationMs: round(entry.blockingDuration),
+                renderDurationMs: round(data.render),
+                styleAndLayoutDurationMs: round(data.layout),
+                attributedScriptDurationMs: round(data.attributed),
+                scriptDetailsDropped: Math.max(0, data.count - data.scripts.length),
+                workHint: data.count ? "javascript-attribution-present" : data.render > 0 ? "render-phase-without-script-attribution" : "no-script-attribution",
+                duringGeneration,
+                scripts: data.scripts
+              };
+              if (retainWorstDetail) retainWorst(active.worstFrames, detail);
+              if (retainDetail) active.longAnimationFrames.push({
+                ...detail,
+                tleActivity: summarizeOverlappingTLEActivity(startTime, endTime)
+              });
+            }
+          } finally {
+            processingSession.longFrameObserverProcessingMs += Math.max(0, now() - processingStart);
+          }
+        };
+        longAnimationFrameObserver = new Observer(consumeLongFrames);
+        longAnimationFrameObserver.observe({ type: "long-animation-frame", buffered: false });
+        active.longAnimationFrameApiAvailable = true;
+      } catch {
+        try {
+          longAnimationFrameObserver?.disconnect();
+        } catch {
+        }
+        longAnimationFrameObserver = null;
+      }
+    }
+    function start() {
+      if (active) return snapshot();
+      const startedAt = (/* @__PURE__ */ new Date()).toISOString();
+      const startedAtPerformance = now();
+      active = {
+        startedAt,
+        startedAtPerformance,
+        memoryBefore: readMemory(),
+        observers: /* @__PURE__ */ Object.create(null),
+        operations: /* @__PURE__ */ Object.create(null),
+        sourceIdentities: /* @__PURE__ */ new Map(),
+        sourceIdentityOverflow: 0,
+        sourceRanks: /* @__PURE__ */ new Map(),
+        ownerRanks: /* @__PURE__ */ new Map(),
+        functionRanks: /* @__PURE__ */ new Map(),
+        invokerRanks: /* @__PURE__ */ new Map(),
+        taskContextRanks: /* @__PURE__ */ new Map(),
+        tleSyncRanks: /* @__PURE__ */ new Map(),
+        worstTasks: [],
+        worstFrames: [],
+        attributionFramesProcessed: 0,
+        attributionFramesWithScripts: 0,
+        attributionFramesWithoutScripts: 0,
+        attributionScriptCount: 0,
+        attributionScriptDurationMs: 0,
+        attributionForcedLayoutMs: 0,
+        attributionPauseMs: 0,
+        attributionRenderMs: 0,
+        attributionLayoutMs: 0,
+        attributionBlockingMs: 0,
+        attributionProcessingMs: 0,
+        longTaskObserverProcessingMs: 0,
+        longFrameObserverProcessingMs: 0,
+        tleActivity: [],
+        tleActivityCursor: 0,
+        tleActivityDroppedCount: 0,
+        overlapAnalysisCalls: 0,
+        overlapActivityEntriesInspected: 0,
+        longTaskCount: 0,
+        longTaskDurationMs: 0,
+        longTaskMaxDurationMs: 0,
+        longTaskDurationDuringGenerationMs: 0,
+        longTaskDurationOutsideGenerationMs: 0,
+        longTaskApiAvailable: false,
+        longTaskAttributionAvailable: false,
+        longTasks: [],
+        longTaskDetailsDropped: 0,
+        longTasksDuringGenerationCount: 0,
+        longTasksOutsideGenerationCount: 0,
+        longAnimationFrameApiAvailable: false,
+        longAnimationFrameCount: 0,
+        longAnimationFrameDurationMs: 0,
+        longAnimationFrameMaxDurationMs: 0,
+        longAnimationFrameDurationDuringGenerationMs: 0,
+        longAnimationFrameDurationOutsideGenerationMs: 0,
+        longAnimationFrames: [],
+        longAnimationFrameDetailsDropped: 0,
+        longAnimationFramesDuringGenerationCount: 0,
+        longAnimationFramesOutsideGenerationCount: 0,
+        generationTrackingAvailable: false,
+        generationEventSubscriptionAvailable: false,
+        generationStartTime: null,
+        currentGenerationSession: null,
+        generationIntervals: [],
+        generationSessions: [],
+        generationSessionsDropped: 0,
+        generationDurationMs: 0,
+        generationStoppedCount: 0,
+        generationInterruptedCount: 0,
+        streamEventsOutsideGenerationCount: 0,
+        streamEventTrackingAvailable: false,
+        streamEventCount: 0,
+        firstStreamEventTime: null,
+        lastStreamEventTime: null,
+        generationStartedCount: 0,
+        generationEndedCount: 0
+      };
+      bindGenerationEvents();
+      observeLongTasks();
+      observeLongAnimationFrames();
+      return snapshot();
+    }
+    function summarize(collection) {
+      return Object.entries(collection || {}).map(([label, row]) => ({
+        label,
+        calls: row.calls,
+        totalDurationMs: round(row.totalDurationMs),
+        averageDurationMs: row.calls ? round(row.totalDurationMs / row.calls) : 0,
+        maxDurationMs: round(row.maxDurationMs),
+        records: row.records,
+        addedNodes: row.addedNodes,
+        removedNodes: row.removedNodes
+      })).sort((a, b) => b.totalDurationMs - a.totalDurationMs);
+    }
+    function summarizeGeneration(session) {
+      const totalDurationMs = session.generationDurationMs;
+      const duringLongTasks = session.longTasksDuringGenerationCount;
+      const rawOutsideLongTasks = session.longTasksOutsideGenerationCount;
+      const rawUnknownLongTasks = Math.max(0, session.longTaskCount - duringLongTasks - rawOutsideLongTasks);
+      const duringFrames = session.longAnimationFramesDuringGenerationCount;
+      const rawOutsideFrames = session.longAnimationFramesOutsideGenerationCount;
+      const rawUnknownFrames = Math.max(0, session.longAnimationFrameCount - duringFrames - rawOutsideFrames);
+      const preGenerationResolved = session.generationStartedCount > 0;
+      const outsideLongTasks = rawOutsideLongTasks + (preGenerationResolved ? rawUnknownLongTasks : 0);
+      const unknownLongTasks = preGenerationResolved ? 0 : rawUnknownLongTasks;
+      const unknownLongTaskDurationMs = Math.max(
+        0,
+        session.longTaskDurationMs - session.longTaskDurationDuringGenerationMs - session.longTaskDurationOutsideGenerationMs
+      );
+      const outsideLongTaskDurationMs = session.longTaskDurationOutsideGenerationMs + (preGenerationResolved ? unknownLongTaskDurationMs : 0);
+      const outsideFrames = rawOutsideFrames + (preGenerationResolved ? rawUnknownFrames : 0);
+      const unknownFrames = preGenerationResolved ? 0 : rawUnknownFrames;
+      const unknownFrameDurationMs = Math.max(
+        0,
+        session.longAnimationFrameDurationMs - session.longAnimationFrameDurationDuringGenerationMs - session.longAnimationFrameDurationOutsideGenerationMs
+      );
+      const outsideFrameDurationMs = session.longAnimationFrameDurationOutsideGenerationMs + (preGenerationResolved ? unknownFrameDurationMs : 0);
+      const sessions = session.generationSessions.map((item) => ({
+        ...item,
+        streamEvidence: item.streamEventCount > 0 ? "stream-events-observed" : session.streamEventTrackingAvailable ? "no-stream-events-observed" : "tracking-unavailable"
+      }));
+      const streamingObserved = sessions.filter((item) => item.streamEventCount > 0).length;
+      const noStreamObserved = sessions.filter((item) => item.streamEventCount === 0 && session.streamEventTrackingAvailable).length;
+      const streamUnknown = sessions.filter((item) => !session.streamEventTrackingAvailable).length;
+      const streamingStatus = !session.streamEventTrackingAvailable ? "tracking-unavailable" : !sessions.length ? "no-generation-observed" : streamingObserved > 0 ? "stream-events-observed" : "no-stream-events-observed";
+      return {
+        eventSubscriptionAvailable: session.generationEventSubscriptionAvailable,
+        eventsObserved: preGenerationResolved,
+        preGenerationEventsReclassifiedAsOutside: preGenerationResolved,
+        startedCount: session.generationStartedCount,
+        endedCount: session.generationEndedCount,
+        stoppedCount: session.generationStoppedCount,
+        interruptedCount: session.generationInterruptedCount,
+        activeDurationMs: round(totalDurationMs),
+        sessions,
+        sessionsDropped: session.generationSessionsDropped,
+        streamEventTrackingAvailable: session.streamEventTrackingAvailable,
+        streamEventCount: session.streamEventCount,
+        streamEventsOutsideGenerationCount: session.streamEventsOutsideGenerationCount,
+        firstStreamEventOffsetMs: session.firstStreamEventTime === null ? null : round(session.firstStreamEventTime - session.startedAtPerformance),
+        lastStreamEventOffsetMs: session.lastStreamEventTime === null ? null : round(session.lastStreamEventTime - session.startedAtPerformance),
+        streamingEvidence: {
+          status: streamingStatus,
+          streamingObservedGenerationCount: streamingObserved,
+          noStreamEventsObservedGenerationCount: noStreamObserved,
+          trackingUnknownGenerationCount: streamUnknown,
+          note: "\u89C2\u5BDF\u5230 STREAM_TOKEN_RECEIVED \u662F\u6D41\u5F0F\u4E8B\u4EF6\u7684\u6B63\u5411\u8BC1\u636E\uFF1B\u672A\u89C2\u5BDF\u5230\u4E8B\u4EF6\u4E0D\u7B49\u4E8E\u5DF2\u8BC1\u660E\u5173\u95ED\u6D41\u5F0F\u8F93\u51FA\u3002"
+        },
+        longTasksDuringGeneration: duringLongTasks,
+        longTaskDurationDuringGenerationMs: round(session.longTaskDurationDuringGenerationMs),
+        longTasksOutsideGeneration: outsideLongTasks,
+        longTaskDurationOutsideGenerationMs: round(outsideLongTaskDurationMs),
+        longTasksGenerationUnknown: unknownLongTasks,
+        longAnimationFramesDuringGeneration: duringFrames,
+        longAnimationFrameDurationDuringGenerationMs: round(session.longAnimationFrameDurationDuringGenerationMs),
+        longAnimationFramesOutsideGeneration: outsideFrames,
+        longAnimationFrameDurationOutsideGenerationMs: round(outsideFrameDurationMs),
+        longAnimationFramesGenerationUnknown: unknownFrames,
+        classificationNote: "\u89C2\u5BDF\u5230\u9996\u8F6E\u771F\u5B9E\u751F\u6210\u4E8B\u4EF6\u540E\uFF0C\u9996\u8F6E\u751F\u6210\u5F00\u59CB\u524D\u7684\u957F\u4EFB\u52A1/\u957F\u5E27\u56DE\u6EAF\u5F52\u7C7B\u4E3A\u751F\u6210\u4E4B\u5916\uFF1B\u82E5\u6574\u6B21\u91C7\u6837\u672A\u89C2\u5BDF\u5230\u751F\u6210\u4E8B\u4EF6\u5219\u4FDD\u7559\u672A\u77E5\u3002\u751F\u6210\u671F\u95F4\u4EC5\u8868\u793A\u65F6\u95F4\u91CD\u53E0\uFF0C\u4E0D\u8BC1\u660E\u751F\u6210\u6216\u6D41\u5F0F\u8F93\u51FA\u662F\u957F\u4EFB\u52A1\u7684\u539F\u56E0\u3002"
+      };
+    }
+    function perMinute(value, durationMs) {
+      return durationMs > 0 ? round((Number(value) || 0) * 6e4 / durationMs) : null;
+    }
+    function snapshot() {
+      if (!active) return { active: false };
+      return {
+        active: true,
+        startedAt: active.startedAt,
+        elapsedMs: Math.round(Math.max(0, now() - active.startedAtPerformance)),
+        longTaskApiAvailable: active.longTaskApiAvailable,
+        longAnimationFrameApiAvailable: active.longAnimationFrameApiAvailable,
+        generationEventSubscriptionAvailable: active.generationEventSubscriptionAvailable,
+        generationEventsObserved: active.generationStartedCount > 0,
+        longTaskCount: active.longTaskCount,
+        longTaskDurationMs: round(active.longTaskDurationMs),
+        longAnimationFrameCount: active.longAnimationFrameCount,
+        observerCount: Object.values(active.observers).reduce((sum, row) => sum + row.calls, 0),
+        operationCount: Object.values(active.operations).reduce((sum, row) => sum + row.calls, 0)
+      };
+    }
+    function stop() {
+      if (!active) return null;
+      const session = active;
+      const stoppedAt = (/* @__PURE__ */ new Date()).toISOString();
+      const stoppedAtPerformance = now();
+      for (const [observer, consume] of [[longTaskObserver, consumeLongTasks], [longAnimationFrameObserver, consumeLongFrames]]) {
+        try {
+          const entries = observer?.takeRecords?.() || [];
+          if (entries.length && consume) consume({ getEntries: () => entries });
+        } catch {
+        }
+      }
+      consumeLongTasks = null;
+      consumeLongFrames = null;
+      if (session.generationStartTime !== null) closeGenerationInterval(stoppedAtPerformance, "sample-stopped");
+      const generation = summarizeGeneration(session);
+      clearGenerationEvents();
+      try {
+        longTaskObserver?.disconnect();
+      } catch {
+      }
+      try {
+        longAnimationFrameObserver?.disconnect();
+      } catch {
+      }
+      longTaskObserver = null;
+      longAnimationFrameObserver = null;
+      const memoryAfter = readMemory();
+      const resources = getResources(session.startedAtPerformance);
+      const sampleDurationMs = round(Math.max(0, stoppedAtPerformance - session.startedAtPerformance));
+      const observerRows = summarize(session.observers);
+      const operationRows = summarize(session.operations);
+      const observerTotalDurationMs = observerRows.reduce((sum, item) => sum + item.totalDurationMs, 0);
+      const operationTotalDurationMs = operationRows.reduce((sum, item) => sum + item.totalDurationMs, 0);
+      const comparison = {
+        sampleDurationMs,
+        generationDurationMs: generation.activeDurationMs,
+        sampleWindow: {
+          longTasksPerMinute: perMinute(session.longTaskCount, sampleDurationMs),
+          longTaskDurationMsPerMinute: perMinute(session.longTaskDurationMs, sampleDurationMs),
+          longAnimationFramesPerMinute: perMinute(session.longAnimationFrameCount, sampleDurationMs),
+          longAnimationFrameDurationMsPerMinute: perMinute(session.longAnimationFrameDurationMs, sampleDurationMs),
+          observerCallbacksPerMinute: perMinute(observerRows.reduce((sum, item) => sum + item.calls, 0), sampleDurationMs),
+          observerCallbackDurationMsPerMinute: perMinute(observerTotalDurationMs, sampleDurationMs),
+          operationWaitDurationMsPerMinute: perMinute(operationTotalDurationMs, sampleDurationMs)
+        },
+        generationWindow: {
+          longTasksPerMinute: perMinute(generation.longTasksDuringGeneration, generation.activeDurationMs),
+          longTaskDurationMsPerMinute: perMinute(generation.longTaskDurationDuringGenerationMs, generation.activeDurationMs),
+          longAnimationFramesPerMinute: perMinute(generation.longAnimationFramesDuringGeneration, generation.activeDurationMs),
+          longAnimationFrameDurationMsPerMinute: perMinute(generation.longAnimationFrameDurationDuringGenerationMs, generation.activeDurationMs)
+        },
+        note: "\u4F18\u5148\u6BD4\u8F83 generationWindow\uFF1BsampleWindow \u8FD8\u5305\u542B\u91C7\u6837\u671F\u95F4\u7684\u95F2\u7F6E\u53CA\u5176\u4ED6\u64CD\u4F5C\u3002"
+      };
+      const resolveGenerationDetails = (rows) => generation.preGenerationEventsReclassifiedAsOutside ? rows.map((item) => item.duringGeneration === null ? { ...item, duringGeneration: false } : item) : rows;
+      const report2 = {
+        reportType: "Tavern Layout Engine Performance Sample",
+        reportVersion: 6,
+        coreVersion: getCoreVersion() || null,
+        startedAt: session.startedAt,
+        stoppedAt,
+        sampleDurationMs,
+        privacy: {
+          collected: [
+            "\u91C7\u6837\u671F\u95F4 TLE \u6807\u8BB0\u7684\u89C2\u5BDF\u5668\u56DE\u8C03\u6B21\u6570\u4E0E\u8017\u65F6",
+            "\u663E\u5F0F\u6D4B\u91CF\u7684 TLE \u64CD\u4F5C\u8017\u65F6\uFF08\u5F02\u6B65\u64CD\u4F5C\u540C\u65F6\u4FDD\u7559\u603B\u7B49\u5F85\u8017\u65F6\uFF09",
+            "\u6D4F\u89C8\u5668 Long Task \u5355\u6B21\u8BB0\u5F55\u3001\u65F6\u95F4\u4F4D\u7F6E\u4E0E\u53EF\u7528\u7684\u5BB9\u5668\u5F52\u56E0",
+            "\u6D4F\u89C8\u5668\u652F\u6301\u65F6\u7684 Long Animation Frame \u811A\u672C\u6765\u6E90\u3001\u51FD\u6570\u540D\u79F0\u3001\u6E90\u7801\u4F4D\u7F6E\u3001\u6267\u884C\u8017\u65F6\u53CA\u5E03\u5C40\u8017\u65F6\uFF1B\u5168\u5468\u671F\u805A\u5408\u4E0E\u672C\u6B21\u91C7\u6837\u533F\u540D\u6765\u6E90 ID",
+            "TLE \u540C\u6B65\u56DE\u8C03/\u64CD\u4F5C\u4E0E\u957F\u4EFB\u52A1\u65F6\u95F4\u7A97\u7684\u91CD\u53E0\u7EDF\u8BA1",
+            "\u6BCF\u6B21\u751F\u6210\u72EC\u7ACB\u7684\u5F00\u59CB/\u7ED3\u675F\u65F6\u95F4\u7A97\u53CA\u6D41\u5F0F\u4E8B\u4EF6\u8BC1\u636E\uFF08\u4E0D\u8BFB\u53D6\u4E8B\u4EF6\u5185\u5BB9\uFF09",
+            "\u6309\u91C7\u6837\u7A97\u53E3\u548C\u751F\u6210\u7A97\u53E3\u5F52\u4E00\u5316\u7684\u957F\u4EFB\u52A1\u3001\u957F\u5E27\u4E0E TLE \u89C2\u5BDF\u5668\u6307\u6807",
+            "\u6D4F\u89C8\u5668\u53EF\u7528\u65F6\u7684 JS Heap \u524D\u540E\u5FEB\u7167",
+            "TLE \u76F8\u5173\u8D44\u6E90\u7684\u8DEF\u5F84\u3001\u52A0\u8F7D\u8017\u65F6\u4E0E\u5B57\u8282\u6570"
+          ],
+          excluded: [
+            "\u804A\u5929\u6B63\u6587\u3001\u6D88\u606F\u5185\u5BB9\u3001\u89D2\u8272\u5361\u3001\u4E16\u754C\u4E66\u6B63\u6587\u3001\u63D0\u793A\u8BCD",
+            "\u8F93\u5165\u6846\u5185\u5BB9\u3001\u8868\u5355\u503C\u3001API Key\u3001\u4EE4\u724C\u3001Cookie\u3001\u5BC6\u7801",
+            "\u8D44\u6E90 URL \u67E5\u8BE2\u53C2\u6570\u4E0E\u7247\u6BB5\u3001\u6D4F\u89C8\u5668\u6269\u5C55 ID\u3001\u672C\u5730\u6587\u4EF6\u5B8C\u6574\u8DEF\u5F84",
+            "\u4EFB\u610F DOM \u6587\u672C\u6216 HTML"
+          ]
+        },
+        runtime: {
+          longTaskApiAvailable: session.longTaskApiAvailable,
+          longTaskAttributionAvailable: session.longTaskAttributionAvailable,
+          longTaskCount: session.longTaskCount,
+          longTaskDurationMs: round(session.longTaskDurationMs),
+          longTaskMaxDurationMs: round(session.longTaskMaxDurationMs),
+          longTaskDetailsCount: session.longTasks.length,
+          longTaskDetailsDropped: session.longTaskDetailsDropped,
+          longAnimationFrameApiAvailable: session.longAnimationFrameApiAvailable,
+          longAnimationFrameCount: session.longAnimationFrameCount,
+          longAnimationFrameDurationMs: round(session.longAnimationFrameDurationMs),
+          longAnimationFrameMaxDurationMs: round(session.longAnimationFrameMaxDurationMs),
+          longAnimationFrameDetailsCount: session.longAnimationFrames.length,
+          longAnimationFrameDetailsDropped: session.longAnimationFrameDetailsDropped,
+          generationEventSubscriptionAvailable: session.generationEventSubscriptionAvailable,
+          generationEventsObserved: session.generationStartedCount > 0,
+          tleActivityDetailsDropped: session.tleActivityDroppedCount,
+          samplerDiagnostics: {
+            longTaskDetailLimit: MAX_LONG_TASK_DETAILS,
+            longAnimationFrameDetailLimit: MAX_LONG_ANIMATION_FRAMES,
+            generationSessionDetailLimit: MAX_GENERATION_SESSIONS,
+            overlapAnalysisCalls: session.overlapAnalysisCalls,
+            overlapActivityEntriesInspected: session.overlapActivityEntriesInspected,
+            overlapScansOnlyForRetainedDetails: true
+          },
+          memoryBefore: session.memoryBefore,
+          memoryAfter,
+          memoryDeltaBytes: session.memoryBefore && memoryAfter ? memoryAfter.usedJSHeapSize - session.memoryBefore.usedJSHeapSize : null
+        },
+        generation,
+        comparison,
+        attribution: {
+          status: !session.longAnimationFrameApiAvailable ? "loaf-unavailable" : !session.attributionFramesProcessed ? "no-frames-observed" : !session.attributionFramesWithScripts ? "no-script-evidence" : "partial-browser-script-evidence",
+          framesProcessed: session.attributionFramesProcessed,
+          framesWithScriptEvidence: session.attributionFramesWithScripts,
+          framesWithoutScriptEvidence: session.attributionFramesWithoutScripts,
+          scriptEvidenceFramePercent: session.attributionFramesProcessed ? round(100 * session.attributionFramesWithScripts / session.attributionFramesProcessed) : null,
+          scriptEntries: session.attributionScriptCount,
+          scriptDurationMs: round(session.attributionScriptDurationMs),
+          forcedStyleAndLayoutMs: round(session.attributionForcedLayoutMs),
+          scriptPauseMs: round(session.attributionPauseMs),
+          renderPhaseMs: round(session.attributionRenderMs),
+          styleAndLayoutPhaseMs: round(session.attributionLayoutMs),
+          blockingDurationMs: round(session.attributionBlockingMs),
+          sourceIdentityLimit: MAX_SOURCE_IDENTITIES,
+          sourceIdentityOverflowEntries: session.sourceIdentityOverflow,
+          rankRowLimit: MAX_RANK_ROWS,
+          owners: rankRows(session.ownerRanks, generation.eventsObserved),
+          sources: rankRows(session.sourceRanks, generation.eventsObserved),
+          functions: rankRows(session.functionRanks, generation.eventsObserved),
+          invokers: rankRows(session.invokerRanks, generation.eventsObserved),
+          longTaskContexts: rankRows(session.taskContextRanks, generation.eventsObserved),
+          tleSynchronousWork: rankRows(session.tleSyncRanks, generation.eventsObserved),
+          worstLongTasks: resolveGenerationDetails(session.worstTasks),
+          worstLongFrames: resolveGenerationDetails(session.worstFrames),
+          aggregationProcessingMs: round(session.attributionProcessingMs),
+          longTaskObserverProcessingMs: round(session.longTaskObserverProcessingMs),
+          longFrameObserverProcessingMs: round(session.longFrameObserverProcessingMs),
+          overheadNote: "\u89C2\u5BDF\u5668\u5904\u7406\u8017\u65F6\u5305\u542B\u5404\u81EA\u660E\u7EC6\u53CA\u805A\u5408\u5904\u7406\uFF1BaggregationProcessingMs \u662F\u957F\u5E27\u5904\u7406\u7684\u5B50\u9879\uFF0C\u4E0D\u5F97\u76F8\u52A0\u3002\u4E0D\u542B\u5168\u90E8\u57CB\u70B9\u5F00\u9500\u6216\u5BFC\u51FA\u5E8F\u5217\u5316\u65F6\u95F4\u3002",
+          note: "\u6765\u6E90\u6392\u540D\u4EC5\u7EDF\u8BA1\u6D4F\u89C8\u5668\u63D0\u4F9B\u7684\u811A\u672C\u8BC1\u636E\uFF1B\u4E0D\u540C\u53E3\u5F84\u53EF\u80FD\u91CD\u53E0\uFF0C\u4E0D\u4EE3\u8868 CPU \u5360\u6BD4\u3002Blob ID \u4EC5\u5728\u672C\u6B21\u91C7\u6837\u6709\u6548\uFF0C\u4E0D\u80FD\u8BC1\u660E\u811A\u672C\u5F52\u5C5E\u3002\u8DEF\u5F84\u5F52\u7C7B\u662F\u8BC1\u636E\u63D0\u793A\u800C\u975E\u8C03\u7528\u8005\u8BC1\u660E\uFF1B\u672A\u66B4\u9732\u811A\u672C\u4FDD\u6301\u672A\u77E5\u3002TLE \u540C\u6B65\u57CB\u70B9\u53EF\u80FD\u5D4C\u5957\uFF0C\u4E0D\u80FD\u4E0E LoAF \u6216\u5F02\u6B65\u7B49\u5F85\u76F8\u52A0\u3002"
+        },
+        longTasks: resolveGenerationDetails(session.longTasks),
+        longAnimationFrames: resolveGenerationDetails(session.longAnimationFrames),
+        observers: observerRows,
+        operations: operationRows,
+        resources,
+        navigation: navigationTiming(),
+        notes: [
+          "\u91C7\u6837\u4E3A\u7528\u6237\u4E3B\u52A8\u5F00\u59CB/\u505C\u6B62\uFF1B\u672A\u4F7F\u7528 setInterval\u3001\u6301\u7EED requestAnimationFrame \u6216\u989D\u5916 DOM \u8F6E\u8BE2\u3002",
+          "Long Tasks API \u901A\u5E38\u53EA\u80FD\u63D0\u4F9B\u4EFB\u52A1\u8017\u65F6\u548C\u6D4F\u89C8\u4E0A\u4E0B\u6587\u5F52\u56E0\uFF0C\u4E0D\u80FD\u5355\u72EC\u8BC6\u522B\u5177\u4F53 JS \u51FD\u6570\u3002",
+          "Long Animation Frames API \u4EC5\u5728\u6D4F\u89C8\u5668\u652F\u6301\u65F6\u63D0\u4F9B\u811A\u672C\u7EA7\u5F52\u56E0\uFF1B\u7F3A\u5C11\u811A\u672C\u6761\u76EE\u4E0D\u7B49\u4E8E\u6CA1\u6709 JavaScript \u5DE5\u4F5C\u3002",
+          "\u751F\u6210\u4E8B\u4EF6\u76D1\u542C\u6CE8\u518C\u6210\u529F\u4E0D\u7B49\u4E8E\u5B9E\u9645\u6536\u5230\u4E8B\u4EF6\uFF1B\u6574\u6B21\u91C7\u6837\u672A\u89C2\u5BDF\u5230\u751F\u6210\u4E8B\u4EF6\u65F6\uFF0C\u76F8\u5173\u957F\u4EFB\u52A1\u5F52\u4E3A\u672A\u77E5\u3002",
+          "\u4E00\u65E6\u89C2\u5BDF\u5230\u9996\u8F6E\u771F\u5B9E\u751F\u6210\u4E8B\u4EF6\uFF0C\u9996\u8F6E\u751F\u6210\u5F00\u59CB\u524D\u7684\u957F\u4EFB\u52A1/\u957F\u5E27\u4F1A\u56DE\u6EAF\u5F52\u7C7B\u4E3A\u751F\u6210\u4E4B\u5916\u3002",
+          "\u6BCF\u6B21\u751F\u6210\u72EC\u7ACB\u8BB0\u5F55\uFF1B\u89C2\u5BDF\u5230\u6D41\u5F0F\u4E8B\u4EF6\u662F\u6B63\u5411\u8BC1\u636E\uFF0C\u672A\u89C2\u5BDF\u5230\u4E8B\u4EF6\u4E0D\u80FD\u8BC1\u660E\u5173\u95ED\u4E86\u6D41\u5F0F\u8F93\u51FA\u3002",
+          "\u6D41\u5F0F\u4E8B\u4EF6\u6B21\u6570\u4E0D\u662F token \u6570\u3001\u5B57\u6570\u6216\u539F\u56E0\u8BC1\u660E\uFF1B\u751F\u6210\u65F6\u95F4\u91CD\u53E0\u4E0D\u8BC1\u660E\u751F\u6210\u6216\u6D41\u5F0F\u8F93\u51FA\u662F\u957F\u4EFB\u52A1\u7684\u539F\u56E0\u3002",
+          "LoAF \u811A\u672C\u5F52\u56E0\u8986\u76D6\u6240\u6709\u5DF2\u4EA4\u4ED8\u957F\u5E27\uFF0C\u660E\u7EC6\u4E0E\u91CD\u53E0\u626B\u63CF\u4ECD\u6709\u4E0A\u9650\uFF1B\u53E6\u4FDD\u7559\u6700\u4E25\u91CD\u957F\u4EFB\u52A1\u548C\u957F\u5E27\u3002\u6392\u540D\u6709\u754C\uFF0C\u8D85\u9650\u5F52\u5165\u663E\u5F0F overflow\u3002",
+          "comparison.generationWindow \u6309\u5B9E\u9645\u751F\u6210\u65F6\u95F4\u5F52\u4E00\u5316\uFF1BsampleWindow \u5305\u542B\u91C7\u6837\u671F\u95F4\u7684\u95F2\u7F6E\u548C\u5176\u4ED6\u64CD\u4F5C\u3002",
+          "TLE \u6D3B\u52A8\u91CD\u53E0\u53EA\u7EDF\u8BA1\u5DF2\u63A5\u5165\u5305\u88C5\u5668\u7684\u540C\u6B65\u56DE\u8C03/\u64CD\u4F5C\uFF0C\u4E0D\u4EE3\u8868\u9875\u9762\u5168\u90E8 JavaScript\u3002",
+          "\u5F02\u6B65 TLE \u64CD\u4F5C\u7684\u7B49\u5F85\u8017\u65F6\u4E0D\u8BA1\u5165\u540C\u6B65\u6D3B\u52A8\u91CD\u53E0\uFF0C\u907F\u514D\u628A IndexedDB \u7B49\u5F85\u8BEF\u5224\u4E3A\u4E3B\u7EBF\u7A0B\u6267\u884C\u3002",
+          "\u957F\u4EFB\u52A1\u4E0E\u957F\u52A8\u753B\u5E27\u662F\u4E0D\u540C\u89C2\u6D4B\u53E3\u5F84\uFF0C\u53EF\u80FD\u91CD\u53E0\uFF0C\u4E0D\u5E94\u5C06\u4E24\u8005\u8017\u65F6\u76F8\u52A0\u3002",
+          "\u811A\u672C\u6765\u6E90\u4EC5\u4FDD\u7559\u6709\u9650\u7684 JS \u6587\u4EF6\u8DEF\u5F84\uFF0C\u4E0D\u542B\u57DF\u540D\u3001\u67E5\u8BE2\u53C2\u6570\u3001\u7247\u6BB5\u3001\u6269\u5C55 ID\u3001\u672C\u5730\u6587\u4EF6\u5B8C\u6574\u8DEF\u5F84\u6216\u539F\u59CB DOM \u8C03\u7528\u5165\u53E3\u3002",
+          "Long Task\u3001Long Animation Frame\u3001\u751F\u6210\u4E8B\u4EF6\u548C JS Heap \u7684\u53EF\u7528\u6027\u53D6\u51B3\u4E8E\u6D4F\u89C8\u5668\u53CA\u5BBF\u4E3B\u3002",
+          "\u8D44\u6E90\u5217\u8868\u4EC5\u4FDD\u7559 TLE \u76F8\u5173\u8DEF\u5F84\uFF0C\u4E0D\u5305\u542B URL \u67E5\u8BE2\u53C2\u6570\u3002"
+        ]
+      };
+      active = null;
+      return report2;
+    }
+    function destroy() {
+      const report2 = stop();
+      try {
+        longTaskObserver?.disconnect();
+      } catch {
+      }
+      try {
+        longAnimationFrameObserver?.disconnect();
+      } catch {
+      }
+      longTaskObserver = null;
+      longAnimationFrameObserver = null;
+      clearGenerationEvents();
+      active = null;
+      verifiedModuleSources.clear();
+      return report2;
+    }
+    return Object.freeze({ start, stop, snapshot, wrapObserver, wrapCallback, measure, registerVerifiedModuleSource, destroy, isActive: () => Boolean(active) });
+  }
+
+  // runtime/core/engine-diagnostics.js
+  var STORAGE_KEY2 = "tle.diagnosticMode";
+  var ERROR_LIMIT = 30;
+  var FLOAT_BUTTON_ID = "tle-engine-diagnostics-float";
+  var FLOAT_STYLE_ID = "tle-engine-diagnostics-float-style";
+  var SAFE_ID = /^[a-z0-9][a-z0-9._-]{0,99}$/i;
+  function safeText(value, limit = 300) {
+    return String(value ?? "").replace(/[\r\n\t]+/g, " ").replace(/https?:\/\/[^\s"'<>]+/gi, (raw) => {
+      try {
+        const url = new URL(raw);
+        return url.origin + url.pathname;
+      } catch {
+        return "[URL redacted]";
+      }
+    }).replace(/(["']?(?:api[\s_-]?key|access[\s_-]?token|refresh[\s_-]?token|authorization|password|passwd|secret|cookie|token)["']?\s*[:=]\s*["']?)[^\s,;"}']+/gi, "$1[REDACTED]").replace(/Bearer\s+[A-Za-z0-9._~+\/-]+=*/gi, "Bearer [REDACTED]").replace(/\bsk-[A-Za-z0-9_-]{16,}\b/g, "[REDACTED_KEY]").replace(/(["'])[^"'\r\n]{60,}\1/g, "$1[LONG_TEXT_REDACTED]$1").slice(0, limit);
+  }
+  function safeErrorMessage(value) {
+    const raw = String(value ?? "Unknown error");
+    if (raw.length > 240 || /\b(?:chat|prompt|message|content|character|world.?book|user.?input|form.?value)\b/i.test(raw)) {
+      return "[error message omitted for privacy]";
+    }
+    return safeText(raw, 240);
+  }
+  function safeSource(value, hostWindow2) {
+    if (!value) return "";
+    try {
+      const url = new URL(String(value), hostWindow2?.location?.href);
+      if (url.protocol === "blob:") return "[blob-script]";
+      if (url.protocol === "data:") return "[inline-script]";
+      if (url.protocol === "file:") return "[local-file]";
+      if (/^(?:chrome|moz|safari-web|ms-browser)-extension:$/.test(url.protocol)) return "[browser-extension]";
+      if (url.protocol === "http:" || url.protocol === "https:") return url.origin + url.pathname;
+    } catch {
+    }
+    return "[source-redacted]";
+  }
+  function readEnabled(storage) {
+    try {
+      return storage?.getItem(STORAGE_KEY2) === "true";
+    } catch {
+      return false;
+    }
+  }
+  function safeModuleSnapshot(value) {
+    if (!Array.isArray(value)) return [];
+    return value.slice(0, 64).map((item) => {
+      const id = String(item?.id || "");
+      if (!SAFE_ID.test(id)) return null;
+      const version2 = String(item?.version || "");
+      return {
+        id,
+        name: safeText(item?.name || id, 80),
+        version: /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(version2) ? version2 : null,
+        status: ["registered", "starting", "active", "stopping", "failed", "inactive"].includes(item?.status) ? item.status : "unknown",
+        enabled: typeof item?.enabled === "boolean" ? item.enabled : null
+      };
+    }).filter(Boolean);
+  }
+  function createEngineDiagnosticsService(options = {}) {
+    const hostWindow2 = options.hostWindow || null;
+    const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
+    let storage = options.storage || null;
+    if (!storage && hostWindow2) {
+      try {
+        storage = hostWindow2.localStorage;
+      } catch {
+      }
+    }
+    const performanceSampler = options.performanceSampler || null;
+    const errors = [];
+    let enabled = readEnabled(storage);
+    let started = false;
+    let destroyed = false;
+    let listenersAttached = false;
+    let floatingButton = null;
+    let floatingStyle = null;
+    function persistEnabled() {
+      try {
+        storage?.setItem(STORAGE_KEY2, String(enabled));
+      } catch {
+      }
+    }
+    function recordError(type, message, source = "", line = 0, column = 0, module = "") {
+      if (!enabled || destroyed) return false;
+      const entry = {
+        time: (/* @__PURE__ */ new Date()).toISOString(),
+        type: safeText(type || "error", 64),
+        message: safeErrorMessage(message || "Unknown error"),
+        source: safeSource(source, hostWindow2),
+        line: Number.isSafeInteger(Number(line)) && Number(line) > 0 ? Number(line) : 0,
+        column: Number.isSafeInteger(Number(column)) && Number(column) > 0 ? Number(column) : 0
+      };
+      if (SAFE_ID.test(String(module || ""))) entry.module = String(module);
+      errors.push(entry);
+      if (errors.length > ERROR_LIMIT) errors.splice(0, errors.length - ERROR_LIMIT);
+      return true;
+    }
+    function handleWindowError(event) {
+      const target = event?.target;
+      const resourceError = target && target !== hostWindow2 && target.nodeType === 1 && /^(SCRIPT|IMG|LINK)$/.test(String(target.tagName || "").toUpperCase());
+      const message = event?.message || event?.error?.message || (resourceError ? "Resource load failed" : "Uncaught error");
+      const source = event?.filename || (resourceError ? target.currentSrc || target.src || target.href || "" : "");
+      recordError(resourceError ? "resource-error" : "error", message, source, event?.lineno, event?.colno);
+    }
+    function handleUnhandledRejection(event) {
+      const reason = event?.reason;
+      const message = reason instanceof Error && typeof reason.message === "string" ? reason.message : typeof reason === "string" ? "[string rejection omitted for privacy]" : "Unhandled Promise rejection";
+      recordError("unhandledrejection", message);
+    }
+    function onFloatingButtonClick(event) {
+      event?.preventDefault?.();
+      event?.stopPropagation?.();
+      try {
+        options.onFloatingAction?.();
+      } catch {
+      }
+    }
+    function createFloatingButton() {
+      if (!enabled || destroyed || !hostDocument2?.documentElement) return;
+      if (floatingButton?.isConnected) return;
+      const stale = hostDocument2.getElementById(FLOAT_BUTTON_ID);
+      if (stale && stale !== floatingButton) stale.remove();
+      if (!floatingStyle || !floatingStyle.isConnected) {
+        floatingStyle = hostDocument2.getElementById(FLOAT_STYLE_ID);
+        if (!floatingStyle) {
+          floatingStyle = hostDocument2.createElement("style");
+          floatingStyle.id = FLOAT_STYLE_ID;
+          floatingStyle.textContent = [
+            "#" + FLOAT_BUTTON_ID + "{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:2147483647;",
+            "display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid var(--SmartThemeBorderColor,rgba(127,127,127,.4));",
+            "border-radius:50%;color:var(--SmartThemeBodyColor,#fff);background:var(--SmartThemeBlurTintColor,#282027);",
+            "box-shadow:0 3px 14px rgba(0,0,0,.22);font:700 13px/1 sans-serif;cursor:pointer;touch-action:manipulation}",
+            "#" + FLOAT_BUTTON_ID + ":focus-visible{outline:2px solid var(--SmartThemeQuoteColor,currentColor);outline-offset:3px}"
+          ].join("");
+          (hostDocument2.head || hostDocument2.documentElement).appendChild(floatingStyle);
+        }
+      }
+      const button = hostDocument2.createElement("button");
+      button.id = FLOAT_BUTTON_ID;
+      button.type = "button";
+      button.textContent = "\u8BCA";
+      button.title = "TLE \u4E00\u952E\u91C7\u96C6\u8BCA\u65AD\u62A5\u544A";
+      button.setAttribute("aria-label", "TLE \u4E00\u952E\u91C7\u96C6\u8BCA\u65AD\u62A5\u544A");
+      button.addEventListener("click", onFloatingButtonClick);
+      hostDocument2.documentElement.appendChild(button);
+      floatingButton = button;
+    }
+    function removeFloatingButton() {
+      try {
+        floatingButton?.removeEventListener("click", onFloatingButtonClick);
+      } catch {
+      }
+      try {
+        floatingButton?.remove();
+      } catch {
+      }
+      floatingButton = null;
+      try {
+        floatingStyle?.remove();
+      } catch {
+      }
+      floatingStyle = null;
+    }
+    function attachListeners() {
+      if (listenersAttached || !hostWindow2?.addEventListener) return;
+      hostWindow2.addEventListener("error", handleWindowError, true);
+      hostWindow2.addEventListener("unhandledrejection", handleUnhandledRejection);
+      listenersAttached = true;
+      createFloatingButton();
+    }
+    function detachListeners() {
+      if (listenersAttached && hostWindow2?.removeEventListener) {
+        hostWindow2.removeEventListener("error", handleWindowError, true);
+        hostWindow2.removeEventListener("unhandledrejection", handleUnhandledRejection);
+      }
+      listenersAttached = false;
+      removeFloatingButton();
+    }
+    function start() {
+      if (destroyed) return false;
+      if (started) return true;
+      started = true;
+      if (enabled) attachListeners();
+      return true;
+    }
+    function setEnabled(value) {
+      if (destroyed) return false;
+      enabled = Boolean(value);
+      persistEnabled();
+      if (started) {
+        if (enabled) attachListeners();
+        else detachListeners();
+      }
+      return true;
+    }
+    function getErrors() {
+      return Object.freeze(errors.map((item) => Object.freeze({ ...item })));
+    }
+    function clearErrors() {
+      if (destroyed) return false;
+      errors.length = 0;
+      return true;
+    }
+    function getStatus() {
+      let performanceStatus = { active: false };
+      try {
+        performanceStatus = performanceSampler?.snapshot?.() || performanceStatus;
+      } catch {
+      }
+      return Object.freeze({
+        enabled,
+        started,
+        destroyed,
+        listenersAttached,
+        errorCount: errors.length,
+        errorLimit: ERROR_LIMIT,
+        storageAvailable: Boolean(storage),
+        floatingButtonPresent: Boolean(floatingButton?.isConnected),
+        performanceSamplingActive: performanceStatus.active === true
+      });
+    }
+    function collectReport() {
+      const nav = hostWindow2?.navigator || {};
+      const screen = hostWindow2?.screen || {};
+      const doc = hostDocument2?.documentElement;
+      const isTT = Boolean(hostWindow2?.__TAURITAVERN_PANEL_RUNTIME__ || hostWindow2?.__TAURITAVERN__ || hostWindow2?.__TAURI_RUNNING__);
+      const isST = Boolean(hostWindow2?.SillyTavern);
+      let modules = [];
+      try {
+        modules = safeModuleSnapshot(options.getCoreStatus?.());
+      } catch {
+      }
+      let sampleStatus = { active: false };
+      try {
+        sampleStatus = performanceSampler?.snapshot?.() || sampleStatus;
+      } catch {
+      }
+      let memoryAvailable = false;
+      try {
+        memoryAvailable = Boolean(hostWindow2?.performance?.memory);
+      } catch {
+      }
+      let supportedEntryTypes = [];
+      try {
+        supportedEntryTypes = Array.isArray(hostWindow2?.PerformanceObserver?.supportedEntryTypes) ? hostWindow2.PerformanceObserver.supportedEntryTypes.filter((value) => ["longtask", "long-animation-frame"].includes(value)) : [];
+      } catch {
+      }
+      return {
+        reportType: "Tavern Layout Engine Diagnostics",
+        reportVersion: 1,
+        generatedAt: (/* @__PURE__ */ new Date()).toISOString(),
+        core: {
+          version: safeText(options.getCoreVersion?.() || "unknown", 40),
+          apiVersion: 3,
+          modules
+        },
+        environment: {
+          host: isTT ? "TauriTavern" : isST ? "SillyTavern" : "unknown",
+          userAgent: safeText(nav.userAgent || "", 260),
+          platform: safeText(nav.platform || "", 80),
+          language: safeText(nav.language || "", 40),
+          online: typeof nav.onLine === "boolean" ? nav.onLine : null,
+          viewport: {
+            width: Number(doc?.clientWidth || hostWindow2?.innerWidth) || null,
+            height: Number(doc?.clientHeight || hostWindow2?.innerHeight) || null,
+            devicePixelRatio: Number(hostWindow2?.devicePixelRatio) || 1,
+            screenWidth: Number(screen.width) || null,
+            screenHeight: Number(screen.height) || null
+          },
+          performance: {
+            performanceObserverAvailable: typeof hostWindow2?.PerformanceObserver === "function",
+            supportedEntryTypes,
+            memoryAvailable
+          }
+        },
+        diagnostics: {
+          modeEnabled: enabled,
+          errorCount: errors.length,
+          errors: getErrors()
+        },
+        performanceSampling: sampleStatus,
+        privacy: {
+          collected: [
+            "\u6D4F\u89C8\u5668\u4E0E\u5BBF\u4E3B\u7C7B\u578B\u7684\u53EF\u7528\u6807\u8BC6\u3001\u89C6\u53E3\u5C3A\u5BF8\u3001TLE Core \u7248\u672C\u53CA\u529F\u80FD\u5305\u72B6\u6001",
+            "\u7528\u6237\u4E3B\u52A8\u5F00\u542F\u8BCA\u65AD\u6A21\u5F0F\u540E\uFF0C\u672C\u9875\u9762\u751F\u547D\u5468\u671F\u5185\u6700\u8FD1 30 \u6761\u8131\u654F\u9519\u8BEF\u8BB0\u5F55",
+            "\u7528\u6237\u4E3B\u52A8\u5F00\u59CB\u6027\u80FD\u91C7\u6837\u65F6\u4EA7\u751F\u7684\u6027\u80FD\u62A5\u544A\u6458\u8981"
+          ],
+          excluded: [
+            "\u804A\u5929\u6B63\u6587\u3001\u6D88\u606F\u5185\u5BB9\u3001\u89D2\u8272\u5361\u3001\u4E16\u754C\u4E66\u6B63\u6587\u3001\u63D0\u793A\u8BCD",
+            "\u8F93\u5165\u6846\u5185\u5BB9\u3001\u8868\u5355\u503C\u3001API Key\u3001\u8BBF\u95EE\u4EE4\u724C\u3001Cookie\u3001\u5BC6\u7801",
+            "localStorage/sessionStorage \u539F\u59CB\u6570\u636E\u53CA\u4EFB\u610F DOM \u6587\u672C/HTML",
+            "\u5B8C\u6574\u9875\u9762 URL\u3001\u8D44\u6E90\u67E5\u8BE2\u53C2\u6570\u3001\u7247\u6BB5\u3001\u6D4F\u89C8\u5668\u6269\u5C55 ID\u3001\u672C\u5730\u6587\u4EF6\u5B8C\u6574\u8DEF\u5F84"
+          ]
+        }
+      };
+    }
+    function recordCoreError(error, details = {}) {
+      if (!enabled || destroyed) return false;
+      const module = String(details?.module || "");
+      return recordError(
+        details?.type || "core-error",
+        error instanceof Error ? error.message : String(error || "Core error"),
+        details?.source || "",
+        details?.line,
+        details?.column,
+        module
+      );
+    }
+    function destroy() {
+      if (destroyed) return false;
+      detachListeners();
+      errors.length = 0;
+      started = false;
+      destroyed = true;
+      return true;
+    }
+    return Object.freeze({ start, setEnabled, getStatus, getErrors, clearErrors, collectReport, recordCoreError, destroy });
+  }
+
+  // runtime/core/update-management.js
+  var VERSION_PATTERN2 = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
+  var LOADER_STATE_EVENT = "tle-loader-state-change";
+  var BOOTSTRAP_STATE_EVENT = "tle-loader-bootstrap-state-change";
+  function normalizeVersion(value) {
+    const version2 = String(value || "").trim();
+    return VERSION_PATTERN2.test(version2) ? version2 : null;
+  }
+  function compareVersions2(left, right) {
+    const a = String(left || "").split(/[+-]/, 1)[0].split(".").map((value) => Number(value) || 0);
+    const b = String(right || "").split(/[+-]/, 1)[0].split(".").map((value) => Number(value) || 0);
+    for (let index = 0; index < 3; index += 1) {
+      if ((a[index] || 0) !== (b[index] || 0)) return (a[index] || 0) > (b[index] || 0) ? 1 : -1;
+    }
+    return 0;
+  }
+  function safeCall(callback, fallback = null) {
+    try {
+      return typeof callback === "function" ? callback() : fallback;
+    } catch {
+      return fallback;
+    }
+  }
+  function safeStatusText(value, limit = 240) {
+    return String(value ?? "").replace(/[\r\n\t]+/g, " ").slice(0, limit);
+  }
+  function createUpdateManagementService(options = {}) {
+    const hostWindow2 = options.hostWindow || null;
+    const getCoreVersion = typeof options.getCoreVersion === "function" ? options.getCoreVersion : () => hostWindow2?.__TAVERN_LAYOUT_ENGINE_V02__?.version || null;
+    const onChange = typeof options.onChange === "function" ? options.onChange : () => {
+    };
+    let destroyed = false;
+    let testCandidate = null;
+    let lastCoreCheckAt = null;
+    const now = typeof options.now === "function" ? options.now : () => (/* @__PURE__ */ new Date()).toISOString();
+    function getActiveLoader() {
+      let testLoader = null;
+      let stableLoader = null;
+      try {
+        testLoader = hostWindow2?.__TLE_REMOTE_LOADER_TEST_V1__ || null;
+      } catch {
+      }
+      try {
+        stableLoader = hostWindow2?.__TLE_REMOTE_LOADER_STABLE_V1__ || null;
+      } catch {
+      }
+      if (testLoader?.channel === "test" && typeof testLoader.checkRemote === "function" && typeof testLoader.destroy === "function" && testLoader.diagnostics && testLoader.diagnostics.destroyed !== true) {
+        return { channel: "test", api: testLoader, diagnostics: testLoader.diagnostics };
+      }
+      if (stableLoader?.channel === "stable" && typeof stableLoader.getInfo === "function" && typeof stableLoader.checkRemote === "function") {
+        return { channel: "stable", api: stableLoader, diagnostics: stableLoader.diagnostics || null };
+      }
+      return null;
+    }
+    function getBootstrap() {
+      try {
+        const bootstrap = hostWindow2?.__TLE_REMOTE_BOOTSTRAP_V1__ || null;
+        return bootstrap && typeof bootstrap.getInfo === "function" ? bootstrap : null;
+      } catch {
+        return null;
+      }
+    }
+    function getStatus() {
+      const loader = getActiveLoader();
+      const bootstrap = getBootstrap();
+      const loaderInfo = loader?.channel === "stable" ? safeCall(loader.api.getInfo?.bind(loader.api), {}) : loader?.diagnostics || {};
+      const bootstrapInfo = bootstrap ? safeCall(bootstrap.getInfo.bind(bootstrap), {}) || {} : {};
+      const coreVersion = normalizeVersion(
+        safeCall(getCoreVersion, null) || hostWindow2?.__TAVERN_LAYOUT_ENGINE_V02__?.version || loaderInfo.currentVersion || loaderInfo.activeVersion
+      );
+      const loaderVersion = normalizeVersion(
+        loader?.api?.version || loaderInfo.loaderVersion || loaderInfo.version
+      );
+      const remoteCoreVersion = loader?.channel === "test" ? normalizeVersion(testCandidate?.version) : normalizeVersion(loaderInfo.availableVersion);
+      const updateAvailable = loader?.channel === "test" ? Boolean(remoteCoreVersion && coreVersion && compareVersions2(remoteCoreVersion, coreVersion) > 0) : loader?.channel === "stable" && loaderInfo.updateAvailable === true;
+      const autoUpdateSupported = Boolean(loader?.channel === "stable" && typeof loader.api.setAutoUpdateEnabled === "function");
+      const autoUpdateEnabled = autoUpdateSupported ? loaderInfo.autoUpdateEnabled !== false : null;
+      const autoRestoreAuthorized = loader?.channel === "stable" ? loaderInfo.autoRestoreAuthorized === true : loader?.channel === "test" && loaderInfo.autoRestoreAuthorized === true;
+      const hasLastKnownGood = loader?.channel === "stable" ? loaderInfo.hasLastKnownGood === true || loader.diagnostics?.cache?.lkg === true : loader?.channel === "test" && loaderInfo.cache?.lkg === true;
+      const hasPrevious = Boolean(loader?.diagnostics?.cache?.previous || loaderInfo.cache?.previous);
+      const busy = Boolean(loaderInfo.busy || loader?.channel === "stable" && bootstrapInfo.busy);
+      const bootstrapVersion = normalizeVersion(bootstrapInfo.bootstrapVersion || bootstrap?.version);
+      const bootstrapCurrentLoaderVersion = normalizeVersion(bootstrapInfo.currentLoaderVersion);
+      const bootstrapAvailableLoaderVersion = normalizeVersion(bootstrapInfo.availableLoaderVersion);
+      const bootstrapUpdateAvailable = bootstrapInfo.updateAvailable === true;
+      const canCheckCore = Boolean(loader && typeof loader.api.checkRemote === "function");
+      const canInstallCore = Boolean(updateAvailable && loader && typeof loader.api.loadRemote === "function");
+      const canAdoptCurrent = Boolean(loader?.channel === "stable" && typeof loader.api.adoptCurrent === "function" && !autoRestoreAuthorized && remoteCoreVersion && coreVersion && remoteCoreVersion === coreVersion);
+      const canRollback = Boolean(loader && typeof loader.api.rollback === "function" && hasPrevious);
+      const canCheckLoader = Boolean(loader?.channel === "stable" && bootstrap && typeof bootstrap.checkRemote === "function");
+      const canInstallLoader = Boolean(loader?.channel === "stable" && bootstrapUpdateAvailable && typeof bootstrap?.loadRemote === "function");
+      const loaderLabel = loader ? (loader.channel === "test" ? "Test Loader v" : "Stable Loader v") + (loaderVersion || "\u672A\u77E5") : "\u672A\u8FDE\u63A5";
+      let bootstrapLabel = bootstrap ? "Bootstrap v" + (bootstrapVersion || "\u672A\u77E5") + "\uFF08\u56FA\u5B9A\uFF09" : "\u672A\u8FDE\u63A5";
+      if (bootstrap && loader?.channel === "test") {
+        bootstrapLabel += " \xB7 Test Loader \u72EC\u7ACB\u8FD0\u884C";
+      } else if (bootstrap && loader?.channel === "stable") {
+        bootstrapLabel += " \xB7 Stable Loader " + (bootstrapCurrentLoaderVersion ? "v" + bootstrapCurrentLoaderVersion : "\u672A\u8FD0\u884C");
+        if (bootstrapAvailableLoaderVersion) bootstrapLabel += " \xB7 GitHub v" + bootstrapAvailableLoaderVersion;
+      }
+      const lastStatus = loaderInfo.lastStatus || null;
+      const lastStatusMessage = safeStatusText(lastStatus?.message || "", 220);
+      const bootstrapStatusMessage = safeStatusText(bootstrapInfo.lastStatus?.message || "", 180);
+      const statusParts = [
+        loaderLabel,
+        coreVersion ? "Core v" + coreVersion : "Core \u7248\u672C\u672A\u8BC6\u522B",
+        loader?.channel === "test" ? "Test \u901A\u9053" : loader?.channel === "stable" ? "Stable \u901A\u9053" : "Loader \u672A\u8FDE\u63A5",
+        autoRestoreAuthorized ? "\u81EA\u52A8\u6062\u590D\u5DF2\u6388\u6743" : "\u81EA\u52A8\u6062\u590D\u672A\u6388\u6743",
+        hasLastKnownGood ? "LKG \u5DF2\u7F13\u5B58" : "LKG \u672A\u7F13\u5B58",
+        hasPrevious ? "\u6709\u4E0A\u4E00\u7248\u672C\u56DE\u6EDA\u7F13\u5B58" : "\u65E0\u4E0A\u4E00\u7248\u672C\u56DE\u6EDA\u7F13\u5B58",
+        lastStatusMessage,
+        loader?.channel === "stable" && bootstrapStatusMessage ? "Bootstrap\uFF1A" + bootstrapStatusMessage : ""
+      ].filter(Boolean);
+      let policyText = "\u672A\u68C0\u6D4B\u5230\u6D3B\u52A8 Loader\u3002\u4E0D\u4F1A\u81EA\u52A8\u5B89\u88C5\u3001\u5207\u6362\u901A\u9053\u6216\u4FEE\u6539 Bootstrap\u3002";
+      if (loader?.channel === "test") {
+        policyText = "Test Loader 0.3.9 \u4E0D\u652F\u6301\u9759\u9ED8\u81EA\u52A8\u5B89\u88C5\u6216\u81EA\u66F4\u65B0\uFF1B\u68C0\u67E5 Test Core \u65F6\u53EF\u80FD\u5F39\u51FA\u539F\u751F\u786E\u8BA4\u6846\u3002\u5F53\u524D\u4E0D\u63D0\u4F9B Stable Loader \u66F4\u65B0\u64CD\u4F5C\u3002Bootstrap 1.0.6 \u4FDD\u6301\u56FA\u5B9A\u3002";
+      } else if (loader?.channel === "stable") {
+        policyText = "Stable Loader \u53EF\u81EA\u52A8\u5B89\u88C5\u5DF2\u6821\u9A8C\u7684 Stable Core \u66F4\u65B0\uFF08\u9ED8\u8BA4\u5F00\u542F\uFF09\uFF1B\u5173\u95ED\u540E\u4ECD\u53EF\u624B\u52A8\u68C0\u67E5\u4E0E\u5B89\u88C5\u3002Loader \u81EA\u66F4\u65B0\u7531\u56FA\u5B9A Bootstrap 1.0.6 \u6267\u884C\uFF1BBootstrap \u672C\u8EAB\u4E0D\u4F1A\u66F4\u65B0\u3002";
+      }
+      return Object.freeze({
+        channel: loader?.channel || "unavailable",
+        coreVersion,
+        remoteCoreVersion,
+        updateAvailable,
+        loaderVersion,
+        loaderLabel,
+        bootstrapVersion,
+        bootstrapLabel,
+        bootstrapCurrentLoaderVersion,
+        bootstrapAvailableLoaderVersion,
+        bootstrapUpdateAvailable,
+        autoUpdateSupported,
+        autoUpdateEnabled,
+        autoRestoreAuthorized,
+        hasLastKnownGood,
+        hasPrevious,
+        busy,
+        lastStatusMessage,
+        lastStatusKind: lastStatus?.kind || null,
+        checkedAt: loaderInfo.checkedAt || lastCoreCheckAt || null,
+        canCheckCore,
+        canInstallCore,
+        canAdoptCurrent,
+        canRollback,
+        canCheckLoader,
+        canInstallLoader,
+        coreCheckLabel: loader?.channel === "test" ? "\u68C0\u67E5\uFF0F\u5B89\u88C5 Test Core" : "\u68C0\u67E5 Core \u66F4\u65B0",
+        coreInstallLabel: remoteCoreVersion ? "\u5B89\u88C5 Core v" + remoteCoreVersion : "\u5B89\u88C5 Core \u66F4\u65B0",
+        loaderCheckLabel: "\u68C0\u67E5 Stable Loader \u66F4\u65B0",
+        loaderInstallLabel: bootstrapAvailableLoaderVersion ? "\u66F4\u65B0 Stable Loader v" + bootstrapAvailableLoaderVersion : "\u66F4\u65B0 Stable Loader",
+        policyText,
+        statusText: statusParts.join(" \xB7 ").slice(0, 700)
+      });
+    }
+    function notify() {
+      if (destroyed) return;
+      try {
+        onChange(getStatus());
+      } catch {
+      }
+    }
+    async function checkCoreUpdate() {
+      if (destroyed) return { ok: false, message: "\u66F4\u65B0\u7BA1\u7406\u670D\u52A1\u5DF2\u9500\u6BC1\u3002" };
+      const loader = getActiveLoader();
+      if (!loader) return { ok: false, message: "\u6CA1\u6709\u53EF\u7528\u7684 Stable/Test Loader\u3002" };
+      try {
+        const candidate = await loader.api.checkRemote();
+        if (!destroyed) lastCoreCheckAt = now();
+        if (loader.channel === "test") {
+          testCandidate = candidate && normalizeVersion(candidate.version) ? candidate : null;
+        }
+        notify();
+        const status = getStatus();
+        return {
+          ok: true,
+          updateAvailable: status.updateAvailable,
+          remoteVersion: status.remoteCoreVersion,
+          message: status.updateAvailable ? "\u53D1\u73B0 Core v" + status.remoteCoreVersion + " \u66F4\u65B0\u3002" : "Core \u66F4\u65B0\u68C0\u67E5\u5B8C\u6210\uFF1B\u5F53\u524D\u6CA1\u6709\u53EF\u7528\u7684\u65B0\u7248\u672C\u3002"
+        };
+      } catch (error) {
+        notify();
+        return { ok: false, message: "Core \u66F4\u65B0\u68C0\u67E5\u5931\u8D25\uFF1A" + safeStatusText(error?.message || error, 220) };
+      }
+    }
+    async function installCoreUpdate() {
+      if (destroyed) return { ok: false, message: "\u66F4\u65B0\u7BA1\u7406\u670D\u52A1\u5DF2\u9500\u6BC1\u3002" };
+      const loader = getActiveLoader();
+      if (!loader || !getStatus().canInstallCore) {
+        return { ok: false, message: "\u5F53\u524D\u6CA1\u6709\u53EF\u5B89\u88C5\u7684 Core \u66F4\u65B0\u3002" };
+      }
+      try {
+        const result = await loader.api.loadRemote();
+        if (loader.channel === "test" && result !== false) testCandidate = null;
+        notify();
+        return {
+          ok: result !== false,
+          message: result === false ? "Loader \u672A\u5B8C\u6210 Core \u66F4\u65B0\u3002" : "Core \u66F4\u65B0\u5DF2\u4EA4\u7531 Loader \u6267\u884C\u3002"
+        };
+      } catch (error) {
+        notify();
+        return { ok: false, message: "Core \u66F4\u65B0\u5931\u8D25\uFF1A" + safeStatusText(error?.message || error, 220) };
+      }
+    }
+    async function adoptCurrent() {
+      if (destroyed) return { ok: false, message: "\u66F4\u65B0\u7BA1\u7406\u670D\u52A1\u5DF2\u9500\u6BC1\u3002" };
+      const loader = getActiveLoader();
+      if (loader?.channel !== "stable" || !getStatus().canAdoptCurrent) {
+        return { ok: false, message: "\u5F53\u524D Stable Core \u4E0D\u6EE1\u8DB3\u63A5\u7BA1\u6761\u4EF6\uFF1B\u4E0D\u4F1A\u4FEE\u6539\u6B63\u5728\u8FD0\u884C\u7684 Core\u3002" };
+      }
+      try {
+        const result = await loader.api.adoptCurrent();
+        notify();
+        return { ok: result === true, message: result === true ? "\u5F53\u524D Core \u5DF2\u4EA4\u7ED9 Stable Loader \u7BA1\u7406\u3002" : "Loader \u672A\u5B8C\u6210\u63A5\u7BA1\u3002" };
+      } catch (error) {
+        notify();
+        return { ok: false, message: "Loader \u63A5\u7BA1\u5931\u8D25\uFF1A" + safeStatusText(error?.message || error, 220) };
+      }
+    }
+    async function checkLoaderUpdate() {
+      if (destroyed) return { ok: false, message: "\u66F4\u65B0\u7BA1\u7406\u670D\u52A1\u5DF2\u9500\u6BC1\u3002" };
+      const loader = getActiveLoader();
+      const bootstrap = getBootstrap();
+      if (loader?.channel !== "stable" || !bootstrap || typeof bootstrap.checkRemote !== "function") {
+        return { ok: false, message: "\u5F53\u524D Test \u901A\u9053\u4E0D\u6267\u884C Stable Loader \u66F4\u65B0\u68C0\u67E5\u3002" };
+      }
+      try {
+        await bootstrap.checkRemote();
+        notify();
+        const status = getStatus();
+        return {
+          ok: true,
+          updateAvailable: status.bootstrapUpdateAvailable,
+          message: status.bootstrapUpdateAvailable ? "\u53D1\u73B0 Stable Loader v" + status.bootstrapAvailableLoaderVersion + " \u66F4\u65B0\u3002" : "Stable Loader \u66F4\u65B0\u68C0\u67E5\u5B8C\u6210\uFF1B\u5F53\u524D\u6CA1\u6709\u53EF\u7528\u7684\u65B0\u7248\u672C\u3002"
+        };
+      } catch (error) {
+        notify();
+        return { ok: false, message: "Loader \u66F4\u65B0\u68C0\u67E5\u5931\u8D25\uFF1A" + safeStatusText(error?.message || error, 220) };
+      }
+    }
+    async function installLoaderUpdate() {
+      if (destroyed) return { ok: false, message: "\u66F4\u65B0\u7BA1\u7406\u670D\u52A1\u5DF2\u9500\u6BC1\u3002" };
+      const loader = getActiveLoader();
+      const bootstrap = getBootstrap();
+      if (loader?.channel !== "stable" || !bootstrap || !getStatus().canInstallLoader) {
+        return { ok: false, message: "\u5F53\u524D\u6CA1\u6709\u53EF\u5B89\u88C5\u7684 Stable Loader \u66F4\u65B0\u3002" };
+      }
+      try {
+        const result = await bootstrap.loadRemote();
+        notify();
+        return { ok: result !== false, message: result === false ? "Bootstrap \u672A\u5B8C\u6210 Loader \u66F4\u65B0\u3002" : "Loader \u66F4\u65B0\u5DF2\u4EA4\u7531\u56FA\u5B9A Bootstrap \u6267\u884C\u3002" };
+      } catch (error) {
+        notify();
+        return { ok: false, message: "Loader \u66F4\u65B0\u5931\u8D25\uFF1A" + safeStatusText(error?.message || error, 220) };
+      }
+    }
+    async function rollback() {
+      if (destroyed) return { ok: false, message: "\u66F4\u65B0\u7BA1\u7406\u670D\u52A1\u5DF2\u9500\u6BC1\u3002" };
+      const loader = getActiveLoader();
+      if (!loader || !getStatus().canRollback) return { ok: false, message: "\u6CA1\u6709\u53EF\u9A8C\u8BC1\u7684\u4E0A\u4E00\u7248\u672C\u7F13\u5B58\u3002" };
+      try {
+        const result = await loader.api.rollback();
+        notify();
+        return { ok: result !== false, message: result === false ? "Loader \u672A\u5B8C\u6210\u56DE\u6EDA\u3002" : "\u5DF2\u8BF7\u6C42 Loader \u6062\u590D\u4E0A\u4E00\u4EFD\u5DF2\u9A8C\u8BC1\u7248\u672C\u3002" };
+      } catch (error) {
+        notify();
+        return { ok: false, message: "Core \u56DE\u6EDA\u5931\u8D25\uFF1A" + safeStatusText(error?.message || error, 220) };
+      }
+    }
+    function setAutoUpdateEnabled(enabled) {
+      if (destroyed) return { ok: false, message: "\u66F4\u65B0\u7BA1\u7406\u670D\u52A1\u5DF2\u9500\u6BC1\u3002" };
+      const loader = getActiveLoader();
+      if (loader?.channel !== "stable" || typeof loader.api.setAutoUpdateEnabled !== "function") {
+        return { ok: false, message: "\u5F53\u524D Test Loader \u4E0D\u652F\u6301\u9759\u9ED8\u81EA\u52A8\u5B89\u88C5\u3002" };
+      }
+      try {
+        const requested = Boolean(enabled);
+        const result = loader.api.setAutoUpdateEnabled(requested);
+        const succeeded = result === void 0 || result === requested;
+        notify();
+        return {
+          ok: succeeded,
+          enabled: requested,
+          message: requested ? "\u5DF2\u5F00\u542F Stable \u81EA\u52A8\u5B89\u88C5\u66F4\u65B0\u3002" : "\u5DF2\u5173\u95ED\u81EA\u52A8\u5B89\u88C5\uFF1B\u4ECD\u53EF\u624B\u52A8\u68C0\u67E5\u548C\u5B89\u88C5\u3002"
+        };
+      } catch (error) {
+        notify();
+        return { ok: false, message: "\u81EA\u52A8\u66F4\u65B0\u8BBE\u7F6E\u5931\u8D25\uFF1A" + safeStatusText(error?.message || error, 220) };
+      }
+    }
+    function onLoaderStateChange() {
+      notify();
+    }
+    try {
+      hostWindow2?.addEventListener?.(LOADER_STATE_EVENT, onLoaderStateChange);
+    } catch {
+    }
+    try {
+      hostWindow2?.addEventListener?.(BOOTSTRAP_STATE_EVENT, onLoaderStateChange);
+    } catch {
+    }
+    function destroy() {
+      if (destroyed) return false;
+      destroyed = true;
+      testCandidate = null;
+      lastCoreCheckAt = null;
+      try {
+        hostWindow2?.removeEventListener?.(LOADER_STATE_EVENT, onLoaderStateChange);
+      } catch {
+      }
+      try {
+        hostWindow2?.removeEventListener?.(BOOTSTRAP_STATE_EVENT, onLoaderStateChange);
+      } catch {
+      }
+      return true;
+    }
+    return Object.freeze({
+      getStatus,
+      checkCoreUpdate,
+      installCoreUpdate,
+      adoptCurrent,
+      checkLoaderUpdate,
+      installLoaderUpdate,
+      rollback,
+      setAutoUpdateEnabled,
+      destroy
+    });
+  }
+
   // runtime/core/index.js
   var ID_PATTERN3 = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
-  var VERSION_PATTERN2 = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+  var VERSION_PATTERN3 = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
   var SERVICE_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
   var EVENT_PATTERN = /^(?:core|host):[a-z][a-z0-9:._-]{0,120}$/;
   var PERMISSION_PATTERN = /^(?:settings:(?:read|write)|events:subscribe|service:[a-z][a-z0-9.-]{0,95})$/;
@@ -6421,6 +10593,8 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     const storage = options.storage || null;
     const onError = typeof options.onError === "function" ? options.onError : () => {
     };
+    const performanceSampler = options.performanceSampler || null;
+    const measurePerformance = (label, callback) => performanceSampler?.measure ? performanceSampler.measure(label, callback) : callback();
     const now = typeof options.now === "function" ? options.now : () => (/* @__PURE__ */ new Date()).toISOString();
     const modules = /* @__PURE__ */ new Map();
     const listeners = /* @__PURE__ */ new Map();
@@ -6484,7 +10658,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       const settingsSchemaVersion = input.settingsSchemaVersion === void 0 ? 1 : Number(input.settingsSchemaVersion);
       if (!ID_PATTERN3.test(id)) throw makeError("\u65E0\u6548\u529F\u80FD\u5305 ID\uFF1A" + id);
       if (!name || name.length > 100) throw makeError("\u529F\u80FD\u5305\u540D\u79F0\u5FC5\u987B\u4E3A 1\u2013100 \u4E2A\u5B57\u7B26\uFF1A" + id);
-      if (!VERSION_PATTERN2.test(version2)) throw makeError("\u529F\u80FD\u5305\u7248\u672C\u53F7\u65E0\u6548\uFF1A" + id + "@" + version2);
+      if (!VERSION_PATTERN3.test(version2)) throw makeError("\u529F\u80FD\u5305\u7248\u672C\u53F7\u65E0\u6548\uFF1A" + id + "@" + version2);
       if (input.apiVersion !== apiVersion) throw makeError("\u529F\u80FD\u5305 " + id + " \u5FC5\u987B\u4F7F\u7528 Core API v" + apiVersion + "\u3002");
       if (!Array.isArray(permissions) || permissions.some((value) => !PERMISSION_PATTERN.test(String(value)))) {
         throw makeError("\u529F\u80FD\u5305 " + id + " \u58F0\u660E\u4E86\u65E0\u6548\u6743\u9650\u3002");
@@ -6621,6 +10795,26 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     }
     function createContext(record) {
       const generation = record.generation;
+      const moduleId = record.definition.id;
+      const performance = Object.freeze({
+        measure(label, callback) {
+          if (typeof callback !== "function") throw makeError("performance.measure \u9700\u8981\u51FD\u6570\u3002");
+          const safeLabel = /^[a-z0-9_.:-]{1,80}$/i.test(String(label || "")) ? String(label) : "operation";
+          return measurePerformance("module." + moduleId + "." + safeLabel, callback);
+        },
+        wrapObserver(label, callback) {
+          if (typeof callback !== "function") throw makeError("performance.wrapObserver \u9700\u8981\u51FD\u6570\u3002");
+          const safeLabel = /^[a-z0-9_.:-]{1,80}$/i.test(String(label || "")) ? String(label) : "observer";
+          const wrapped = performanceSampler?.wrapObserver?.("module." + moduleId + "." + safeLabel, callback);
+          return typeof wrapped === "function" ? wrapped : callback;
+        },
+        wrapCallback(label, callback) {
+          if (typeof callback !== "function") throw makeError("performance.wrapCallback \u9700\u8981\u51FD\u6570\u3002");
+          const safeLabel = /^[a-z0-9_.:-]{1,80}$/i.test(String(label || "")) ? String(label) : "callback";
+          const wrapped = performanceSampler?.wrapCallback?.("module." + moduleId + "." + safeLabel, callback);
+          return typeof wrapped === "function" ? wrapped : callback;
+        }
+      });
       return Object.freeze({
         id: record.definition.id,
         name: record.definition.name,
@@ -6643,6 +10837,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         events: Object.freeze({ on(name, handler) {
           return subscribe(record, String(name), handler);
         } }),
+        performance,
         onDispose(disposer) {
           if (typeof disposer !== "function") throw makeError("onDispose \u9700\u8981\u51FD\u6570\u3002");
           if (record.controller.signal.aborted || record.status === "stopping") {
@@ -6671,7 +10866,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       const disposers = record.disposers.splice(0).reverse();
       for (const disposer of disposers) {
         try {
-          await disposer();
+          await measurePerformance("core.module." + record.definition.id + ".dispose", () => disposer());
         } catch (error) {
           report2(error, { type: "module-dispose", module: record.definition.id });
         }
@@ -6694,17 +10889,21 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       record.startPromise = (async () => {
         let result;
         try {
-          result = await record.definition.init(context);
+          result = await measurePerformance("core.module." + record.definition.id + ".init", () => record.definition.init(context));
           if (record.controller.signal.aborted || destroyed || record.generation !== generation) {
             if (typeof result === "function") record.disposers.push(result);
             else if (typeof result?.dispose === "function") record.disposers.push(() => result.dispose());
+            record.api = null;
+            notifyModuleAPI(record);
             await runDisposers(record);
             record.status = "registered";
             return false;
           }
           if (typeof result === "function") record.disposers.push(result);
           else if (typeof result?.dispose === "function") record.disposers.push(() => result.dispose());
+          record.api = result?.api && (typeof result.api === "object" || typeof result.api === "function") ? result.api : null;
           record.status = "active";
+          notifyModuleAPI(record);
           record.startedAt = now();
           record.stoppedAt = null;
           if (!activeOrder.includes(record.definition.id)) activeOrder.push(record.definition.id);
@@ -6714,6 +10913,8 @@ body.tle-quick-modal-open { overflow: hidden !important; }
             record.controller.abort();
           } catch {
           }
+          record.api = null;
+          notifyModuleAPI(record);
           await runDisposers(record);
           record.status = "failed";
           record.error = String(error?.message || error).slice(0, 1200);
@@ -6741,6 +10942,8 @@ body.tle-quick-modal-open { overflow: hidden !important; }
           if (record.controller && !record.controller.signal.aborted) record.controller.abort();
           await runDisposers(record);
         }
+        record.api = null;
+        notifyModuleAPI(record);
         record.status = "registered";
         record.error = null;
         record.stoppedAt = now();
@@ -6783,7 +10986,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       for (const listener of [...set]) {
         if (!listener.active) continue;
         try {
-          listener.handler(payload, Object.freeze({ event: eventName }));
+          measurePerformance("core.event." + eventName + "." + listener.owner, () => listener.handler(payload, Object.freeze({ event: eventName })));
           delivered += 1;
         } catch (error) {
           report2(error, { type: "event-listener", event: eventName, module: listener.owner });
@@ -6805,6 +11008,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         controller: null,
         generation: 0,
         disposers: [],
+        api: null,
         startPromise: null,
         stopPromise: null
       };
@@ -6860,6 +11064,13 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       }
       return Object.freeze([...modules.values()].map(snapshot));
     }
+    function notifyModuleAPI(record) {
+      try {
+        options.onModuleAPIChange?.(record.definition.id, record.api);
+      } catch (error) {
+        report2(error, { type: "module-api-change", module: record.definition.id });
+      }
+    }
     async function destroy() {
       if (destroyed) return true;
       await stopAll();
@@ -6883,7 +11094,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     });
   }
   var SURFACE_ID = /^[a-z][a-z0-9.-]{0,95}$/;
-  var STYLE_PROPERTIES = ["display", "pointer-events", "visibility"];
+  var STYLE_PROPERTIES2 = ["display", "pointer-events", "visibility"];
   var GUARDED_EVENTS = [
     "click",
     "dblclick",
@@ -6899,7 +11110,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
   ];
   function snapshotSurface(element) {
     const styles = /* @__PURE__ */ Object.create(null);
-    for (const property of STYLE_PROPERTIES) {
+    for (const property of STYLE_PROPERTIES2) {
       styles[property] = {
         value: element.style.getPropertyValue(property),
         priority: element.style.getPropertyPriority(property)
@@ -6919,7 +11130,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     else element.setAttribute("aria-hidden", snapshot.ariaHidden);
     if (snapshot.inert) element.setAttribute("inert", "");
     else element.removeAttribute("inert");
-    for (const property of STYLE_PROPERTIES) {
+    for (const property of STYLE_PROPERTIES2) {
       const item = snapshot.styles[property];
       if (item.value) element.style.setProperty(property, item.value, item.priority);
       else element.style.removeProperty(property);
@@ -7182,6 +11393,24 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     const uiInfo = createUIInfoRegistry(uiRouter);
     const sessionPages = createSessionPageRegistry({ onError: options.onError });
     const chatContext = createChatContextService({ hostAdapter: options.hostAdapter, onError: options.onError });
+    const moduleApis = /* @__PURE__ */ new Map();
+    let enginePanelUI = null;
+    let runtime = null;
+    const performanceSampler = options.performanceSampler || createTLEPerformanceSampler(hostWindow2, () => runtime?.version || options.version || null);
+    const diagnostics = createEngineDiagnosticsService({
+      hostWindow: hostWindow2,
+      hostDocument: hostDocument2,
+      storage,
+      performanceSampler,
+      getCoreVersion: () => runtime?.version || options.version || null,
+      getCoreStatus: () => runtime?.getStatus?.() || [],
+      onFloatingAction: () => enginePanelUI?.copyDiagnosticsReport?.()
+    });
+    const updateManagement = createUpdateManagementService({
+      hostWindow: hostWindow2,
+      getCoreVersion: () => runtime?.version || options.version || null,
+      onChange: () => enginePanelUI?.refreshUpdateManagement?.()
+    });
     const chatToolsUI = options.hostAdapter ? createChatToolsUI({
       hostWindow: hostWindow2,
       hostDocument: hostDocument2,
@@ -7189,6 +11418,24 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       sessionPages: sessionPages.core,
       chatContextService: chatContext,
       hostAdapter: options.hostAdapter,
+      surfaceRoot: uiRoot.root,
+      getActiveSurfaceOwner: () => surfaces.getState().ownerId,
+      closeOwnedSurfaces: () => {
+        try {
+          enginePanelUI?.close?.();
+        } catch {
+        }
+        try {
+          moduleApis.get("organizer")?.close?.();
+        } catch {
+        }
+      },
+      closeNavigationOverlay: () => {
+        try {
+          moduleApis.get("navigation")?.setOverlayOpen?.(false);
+        } catch {
+        }
+      },
       onError: options.onError
     }) : null;
     const nativeNavigation = createNativeNavigationService({ hostAdapter: options.hostAdapter, hostWindow: hostWindow2, hostDocument: hostDocument2 });
@@ -7218,6 +11465,9 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     } catch {
     }
     const chatVisibilityStore = createChatVisibilityStore({ indexedDB: chatVisibilityIndexedDB });
+    const nativeFolds = createNativeFoldService({ hostWindow: hostWindow2, hostDocument: hostDocument2 });
+    const optionalScripts = createOptionalScriptManager({ hostWindow: hostWindow2 });
+    const hostCompatibility = createHostCompatibilityService({ hostWindow: hostWindow2, hostDocument: hostDocument2 });
     const storageInventory = createStorageInventoryService({
       hostWindow: hostWindow2,
       hostAdapter: options.hostAdapter || null
@@ -7246,15 +11496,27 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       "storage-migrations": storageMigrations
     };
     if (options.hostAdapter) services.host = createHostService(options.hostAdapter);
-    const runtime = createCoreRuntime({
+    runtime = createCoreRuntime({
       coreVersion: options.version || "0.1.0",
       storage,
       services,
-      onError: options.onError,
+      performanceSampler,
+      onError(error, details) {
+        diagnostics.recordCoreError(error, details);
+        try {
+          options.onError?.(error, details);
+        } catch {
+        }
+      },
+      onModuleAPIChange(id, api) {
+        if (api) moduleApis.set(id, api);
+        else moduleApis.delete(id);
+      },
       AbortController: options.AbortController || hostWindow2?.AbortController
     });
     const state = options.state && typeof options.state === "object" ? options.state : { destroyed: false };
     let closed = false;
+    let corePauseState = "running";
     let packageUpdater = null;
     const packageCoreApi = Object.freeze({
       register: runtime.register,
@@ -7292,7 +11554,49 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       if (!packageUpdater) throw new Error("[TLE Core] \u5C1A\u672A\u5B89\u88C5 Package updater\u3002");
       return packageUpdater.setEnabled(packageCoreApi, id, enabled);
     }
-    const enginePanelUI = createEnginePanelUI({
+    async function pauseCore() {
+      if (closed || state.destroyed) return false;
+      if (corePauseState === "paused") return true;
+      corePauseState = "pausing";
+      try {
+        await runtime.stopAll();
+        corePauseState = "paused";
+        return true;
+      } catch (error) {
+        corePauseState = "partial";
+        reportError(error, { type: "core-pause" });
+        return false;
+      }
+    }
+    async function resumeCore() {
+      if (closed || state.destroyed) return false;
+      if (corePauseState === "running") return true;
+      corePauseState = "resuming";
+      try {
+        const results = await runtime.startAll();
+        const failures = results.filter((item) => item.status === "rejected");
+        for (const failure of failures) {
+          reportError(new Error("Core \u529F\u80FD\u5305\u6062\u590D\u5931\u8D25\uFF1A" + failure.id + (failure.error ? " \xB7 " + failure.error : "")), {
+            type: "core-resume",
+            module: failure.id
+          });
+        }
+        corePauseState = failures.length ? "partial" : "running";
+        return failures.length === 0;
+      } catch (error) {
+        corePauseState = "partial";
+        reportError(error, { type: "core-resume" });
+        return false;
+      }
+    }
+    function getCoreState() {
+      return Object.freeze({
+        state: corePauseState,
+        paused: corePauseState === "paused",
+        destroyed: closed || state.destroyed === true
+      });
+    }
+    enginePanelUI = createEnginePanelUI({
       hostWindow: hostWindow2,
       hostDocument: hostDocument2,
       uiRoot,
@@ -7302,10 +11606,25 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       getCoreVersion: () => runtime.version,
       getApiVersion: () => runtime.apiVersion,
       getModuleStatus: () => runtime.getStatus(),
+      getModuleAPI: (id) => moduleApis.get(String(id || "")) || null,
+      chatTools: chatToolsUI,
+      nativeFolds,
+      optionalScripts,
+      hostCompatibility,
+      diagnostics,
+      performanceSampler,
+      updateManagement,
+      pauseCore,
+      resumeCore,
+      getCoreState,
+      emergencyRestore: () => destroy(),
       updatePackages: () => updatePackages()
     });
     function activate() {
       if (closed || state.destroyed) throw new Error("[TLE Core] \u5DF2\u9500\u6BC1\u7684 Core \u4E0D\u80FD\u6FC0\u6D3B\u3002");
+      nativeFolds.start();
+      hostCompatibility.start();
+      diagnostics.start();
       uiRoot.root.hidden = false;
       uiRoot.root.dataset.tleActive = "true";
       chatToolsUI?.refresh();
@@ -7318,7 +11637,27 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       const updater = packageUpdater;
       packageUpdater = null;
       try {
+        updateManagement.destroy();
+      } catch {
+      }
+      try {
         enginePanelUI.destroy();
+      } catch {
+      }
+      try {
+        nativeFolds.destroy();
+      } catch {
+      }
+      try {
+        optionalScripts.destroy();
+      } catch {
+      }
+      try {
+        hostCompatibility.destroy();
+      } catch {
+      }
+      try {
+        diagnostics.destroy();
       } catch {
       }
       try {
@@ -7326,6 +11665,10 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       } finally {
         try {
           await updater?.destroy?.();
+        } catch {
+        }
+        try {
+          performanceSampler.destroy();
         } catch {
         }
         chatToolsUI?.destroy();
@@ -7358,6 +11701,12 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       sessionPages: sessionPages.core,
       chatTools: chatToolsUI,
       enginePanel: enginePanelUI,
+      diagnostics,
+      performanceSampler,
+      updateManagement,
+      pauseCore,
+      resumeCore,
+      getCoreState,
       activate,
       register: runtime.register,
       replace: runtime.replace,
@@ -7367,6 +11716,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       stopAll: runtime.stopAll,
       emit: runtime.emit,
       getStatus: runtime.getStatus,
+      getModuleAPI: (id) => moduleApis.get(String(id || "")) || null,
       setEnabledState: runtime.setEnabledState,
       setPackageUpdater,
       restorePackages,
@@ -7785,9 +12135,9 @@ body.tle-quick-modal-open { overflow: hidden !important; }
   }
 
   // runtime/core/package-channel.js
-  var REPOSITORY = "jerinmiss620-web/Tavern-Layout-Engine";
-  var RAW = "https://raw.githubusercontent.com/" + REPOSITORY + "/main/";
-  var TEST_RAW = "https://raw.githubusercontent.com/" + REPOSITORY + "/integration/phase-3.6.3-scroll-bottom-20261130/";
+  var REPOSITORY2 = "jerinmiss620-web/Tavern-Layout-Engine";
+  var RAW = "https://raw.githubusercontent.com/" + REPOSITORY2 + "/main/";
+  var TEST_RAW = "https://raw.githubusercontent.com/" + REPOSITORY2 + "/integration/phase-3.6.3-scroll-bottom-20261130/";
   var PACKAGE_MANIFEST_URLS = Object.freeze({
     stable: RAW + "runtime/packages/latest.json",
     test: TEST_RAW + "channels/test-runtime-packages.json"
@@ -7807,7 +12157,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
   var STORE_STATES = "states";
   var MAX_PACKAGE_BYTES = 10 * 1024 * 1024;
   var ID_PATTERN4 = /^[a-z][a-z0-9.-]{0,95}$/;
-  var VERSION_PATTERN3 = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
+  var VERSION_PATTERN4 = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-[0-9A-Za-z.-]+)?(?:\+[0-9A-Za-z.-]+)?$/;
   var PERMISSION_PATTERN2 = /^(?:settings:(?:read|write)|events:subscribe|service:[a-z][a-z0-9.-]{0,95})$/;
   function safeString(value, limit = 160) {
     return String(value ?? "").slice(0, limit);
@@ -7836,7 +12186,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     ];
   }
   function validateManifest(input) {
-    if (!input || typeof input !== "object" || Array.isArray(input) || input.schema_version !== 1 || input.project !== "Tavern Layout Engine" || input.api_version !== 3 || !VERSION_PATTERN3.test(String(input.version || "")) || !["stable", "test"].includes(input.channel) || !Array.isArray(input.packages) || input.packages.length > 64) {
+    if (!input || typeof input !== "object" || Array.isArray(input) || input.schema_version !== 1 || input.project !== "Tavern Layout Engine" || input.api_version !== 3 || !VERSION_PATTERN4.test(String(input.version || "")) || !["stable", "test"].includes(input.channel) || !Array.isArray(input.packages) || input.packages.length > 64) {
       throw new Error("[TLE Package Updater] Package manifest schema/channel/API version is invalid.");
     }
     const ids = /* @__PURE__ */ new Set();
@@ -7855,7 +12205,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       const sha = String(item.sha256 || "").toLowerCase();
       if (!ID_PATTERN4.test(id) || ids.has(id)) throw new Error("Package ID is invalid or duplicated: " + id);
       ids.add(id);
-      if (!VERSION_PATTERN3.test(version2)) throw new Error("Package version is invalid: " + id);
+      if (!VERSION_PATTERN4.test(version2)) throw new Error("Package version is invalid: " + id);
       if (!name || name.length > 64) throw new Error("Package name is invalid: " + id);
       if (item.api_version !== 3) throw new Error("Package API version must be 3: " + id);
       if (!Number.isInteger(settingsVersion) || settingsVersion < 1) throw new Error("Package settings schema version is invalid: " + id);
@@ -8022,6 +12372,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     const TextEncoderCtor = options.TextEncoder || hostWindow2?.TextEncoder || globalThis.TextEncoder;
     const cache = options.cache || createPackageCache(hostWindow2?.indexedDB);
     const executeOverride = typeof options.executeSource === "function" ? options.executeSource : null;
+    const onVerifiedModuleSource = typeof options.onVerifiedModuleSource === "function" ? options.onVerifiedModuleSource : null;
     const now = typeof options.now === "function" ? options.now : () => (/* @__PURE__ */ new Date()).toISOString();
     let destroyed = false;
     let updatePromise = null;
@@ -8043,8 +12394,8 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       }
       const bytes = new TextEncoderCtor().encode(source);
       const digest = await hostWindow2.crypto.subtle.digest("SHA-256", bytes);
-      const sha256 = [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join("");
-      return { bytes, sha256 };
+      const sha2562 = [...new Uint8Array(digest)].map((value) => value.toString(16).padStart(2, "0")).join("");
+      return { bytes, sha256: sha2562 };
     }
     async function fetchSource(record, signal) {
       if (typeof fetcher !== "function") throw new Error("Package \u6E90\u7801\u4E0B\u8F7D\u63A5\u53E3\u4E0D\u53EF\u7528\u3002");
@@ -8108,8 +12459,8 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       }
       return definition;
     }
-    function integrityFor(sha256) {
-      return "sha256-" + hexToBase64(sha256, hostWindow2);
+    function integrityFor(sha2562) {
+      return "sha256-" + hexToBase64(sha2562, hostWindow2);
     }
     function appendScript(url, integrity, signal) {
       if (!hostDocument2?.createElement || !hostDocument2.head) return Promise.reject(new Error("\u5BBF\u4E3B document.head \u4E0D\u53EF\u7528\u3002"));
@@ -8171,15 +12522,21 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         const url = hostWindow2.URL.createObjectURL(new hostWindow2.Blob([source], { type: "text/javascript" }));
         try {
           await appendScript(url, null, signal);
+          const module = resolveGlobal(record.global_name);
+          if (module?.definition?.id === record.id && module.definition.version === record.version) {
+            try {
+              onVerifiedModuleSource?.(url, record.id, record.version);
+            } catch {
+            }
+            return module;
+          }
+          throw new Error("Verified cached Package did not expose its definition.");
         } finally {
           try {
             hostWindow2.URL.revokeObjectURL(url);
           } catch {
           }
         }
-        const module = resolveGlobal(record.global_name);
-        if (module?.definition?.id === record.id && module.definition.version === record.version) return module;
-        throw new Error("Verified cached Package did not expose its definition.");
       } catch (error) {
         if (error?.name === "AbortError") throw error;
         throw new Error("Package script execution failed: " + record.id + " \xB7 " + safeString(error?.message || lastError?.message || error));
@@ -8573,6 +12930,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     const AbortControllerCtor = options.AbortController || hostWindow2?.AbortController || globalThis.AbortController;
     if (!hostWindow2 || !hostDocument2 || !version2 || !requiredPackageIds2.length || typeof AbortControllerCtor !== "function" || typeof options.resolveHostAdapter !== "function" || typeof options.createCore !== "function" || typeof options.createPackageUpdater !== "function" || typeof options.resolvePackageFeed !== "function") throw new Error("[TLE Core v3] \u542F\u52A8\u53C2\u6570\u6216\u5BBF\u4E3B\u80FD\u529B\u4E0D\u5B8C\u6574\u3002");
     const controller = new AbortControllerCtor();
+    const performanceSampler = options.performanceSampler || createTLEPerformanceSampler(hostWindow2, () => version2);
     const previous = hostWindow2[globalKey] || null;
     const pendingState = { destroyed: true, ready: false };
     let core = null;
@@ -8599,7 +12957,19 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       pendingState.ready = false;
       if (core) {
         if (core.state) core.state.ready = false;
-        return core.destroy();
+        try {
+          await core.destroy();
+        } finally {
+          try {
+            performanceSampler.destroy();
+          } catch {
+          }
+        }
+        return true;
+      }
+      try {
+        performanceSampler.destroy();
+      } catch {
       }
       return true;
     }
@@ -8620,7 +12990,14 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         const hostAdapter = await options.resolveHostAdapter(hostWindow2, hostDocument2);
         assertActive();
         const packageFeed = options.resolvePackageFeed(hostWindow2);
-        const packageUpdater = options.createPackageUpdater({ hostWindow: hostWindow2, hostDocument: hostDocument2, ...packageFeed });
+        const packageUpdater = options.createPackageUpdater({
+          hostWindow: hostWindow2,
+          hostDocument: hostDocument2,
+          ...packageFeed,
+          onVerifiedModuleSource: (url, id, moduleVersion) => {
+            performanceSampler.registerVerifiedModuleSource(url, id, moduleVersion);
+          }
+        });
         if (previous && previous.state?.destroyed !== true) {
           if (typeof previous.destroy !== "function") throw new Error("[TLE Core v3] \u65E7 Core \u7F3A\u5C11 destroy()\uFF1B\u62D2\u7EDD\u5E76\u884C\u542F\u52A8\u4E24\u4E2A\u8FD0\u884C\u65F6\u3002");
           await previous.destroy();
@@ -8638,7 +13015,8 @@ body.tle-quick-modal-open { overflow: hidden !important; }
           rootId: "tle-v3-root-" + version2.replaceAll(".", "-"),
           staged: true,
           ready,
-          state: coreState
+          state: coreState,
+          performanceSampler
         });
         if (!core || typeof core.setPackageUpdater !== "function" || typeof core.restorePackages !== "function" || typeof core.updatePackages !== "function" || typeof core.getStatus !== "function" || typeof core.activate !== "function" || typeof core.destroy !== "function") throw new Error("[TLE Core v3] Core runtime \u672A\u63D0\u4F9B\u5B8C\u6574\u7684\u542F\u52A8\u5951\u7EA6\u3002");
         exposedCore = Object.freeze({
@@ -8697,6 +13075,10 @@ body.tle-quick-modal-open { overflow: hidden !important; }
           }
         } catch {
         }
+        try {
+          performanceSampler.destroy();
+        } catch {
+        }
         if (hostWindow2[globalKey] === pendingApi || hostWindow2[globalKey] === exposedCore) {
           if (previous) hostWindow2[globalKey] = previous;
           else {
@@ -8725,7 +13107,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.385";
+  var version = "0.3.398";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
