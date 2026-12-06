@@ -3,6 +3,11 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { assertCandidateVersion, buildTestManifest, createTestInstallerInfo, isArtifactReleaseCheckpoint, parseArtifactCommitMessage, shouldResumeTestRelease } from '../scripts/release-test.mjs';
 import { chooseTestManifest, compareVersions } from '../scripts/sync-test-feed-compat.mjs';
+const channelVerifier = readFileSync(
+  new URL('../loader/verify-test-channel.mjs', import.meta.url),
+  'utf8',
+);
+
 
 const base = {
   schema_version: 1,
@@ -99,5 +104,12 @@ const makeManifest = (version, sha, commitChar) => ({
 const sameBase = makeManifest('0.3.371', 'a'.repeat(64), 'a');
 const sameRepin = makeManifest('0.3.371', 'a'.repeat(64), 'c');
 assert.equal(chooseTestManifest(sameBase, sameRepin), sameRepin);
+
+assert.match(channelVerifier, /const isCoreApiV3 = coreSource\.includes\('apiVersion: 3'\) && coreSource\.includes\('startTLECore'\)/);
+assert.match(channelVerifier, /channels\/test-runtime-packages\.json/);
+assert.match(channelVerifier, /runtimeFeed\.api_version, 3/);
+assert.match(channelVerifier, /await checkRemoteSource\(entry\.source_url, entry\.sha256, entry\.size_bytes, entry\.id \+ ' Runtime package'\)/);
+assert.match(channelVerifier, /manifest\.minimum_loader_version, loaderRelease\.version/);
+assert.match(channelVerifier, /loaderSource\.includes\("const LOADER_VERSION = '" \+ loaderRelease\.version/);
 
 console.log('TLE Test release automation: manifest pinning, exact bytes, installer metadata and version ordering pass.');

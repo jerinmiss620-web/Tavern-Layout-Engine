@@ -1,27 +1,31 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T11:42:34.802Z",
+  "updated_at": "2026-12-06T11:53:05.547Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.383",
   "task": "Test Core v0.3.383 release",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "733e28b7b56c49c7b741f54076bc6693d3dbdec4",
-  "phase": "manifest-pushed",
+  "recorded_at_commit": "8eed2cbfecd7ac881420636dac6c3e0046f90f79",
+  "phase": "test-channel-verifier-core-v3",
   "status": "in-progress",
   "pr": null,
-  "ci": "GitHub Actions run 47645222748",
+  "ci": "PASS · release regression 47645222746 and Runtime incremental 47645222726. The guarded release correctly resumed the already-pinned Core 0.3.383 candidate, ran the full npm test suite and Stable verification, then stopped at the local Test channel verifier's obsolete hard-coded Loader 0.3.8 assertion. The verifier also contains API v2-only Module Kernel and diagnostics assumptions; this change adds a separate Core API v3 Runtime-feed verification path while preserving the legacy v2 path.",
   "completed": [
     "Core source built",
     "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed"
+    "Pinned Test manifest committed and pushed",
+    "Guarded release resolver selected resume for the existing Core 0.3.383 manifest; no duplicate candidate was built.",
+    "Full npm test suite and Stable Core 0.3.369 verification passed during the resumed Test release.",
+    "Identified the local Test channel verifier as an API v2-only gate: it hard-coded Test Loader 0.3.8 and validates retired Module Kernel/Loader structures."
   ],
   "pending": [
-    "Full regression",
-    "Compatibility feed",
-    "Remote byte verification"
+    "Run the Core API v3-aware local Test channel verifier and immutable candidate checks.",
+    "Synchronize Test Core and Runtime package compatibility feeds to the 0.3.383 candidate and Test Loader 0.3.9.",
+    "Verify remote Core, Test Loader, installer and ten Runtime package SHA-256 values and UTF-8 byte lengths.",
+    "Complete same-candidate ST and TT host acceptance."
   ],
-  "next_step": "Run the full regression suite and local Test channel verifier.",
+  "next_step": "Run the resumed Test release workflow again. The verifier must validate Core API v3, the exact ten required Runtime package IDs, each immutable source URL/hash/byte length, Test Loader 0.3.9 and the installer; then continue compatibility-feed synchronization and remote verification.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
