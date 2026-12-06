@@ -149,7 +149,7 @@ test('Core owns Session Hero button, panel, page navigation and shortcut interce
     panel.querySelector('[data-chat-tools-tab="session.companion"]').click();
     assert.equal(panel.dataset.page, 'session.companion');
     assert.equal(harness.counts.floorDeactivations, 1);
-    assert.equal(harness.counts.companionActivations, 2, 'the first registered page is initially active, then tab selection activates it again');
+    assert.equal(harness.counts.companionActivations, 1, 'the recent page is the initial registry fallback; selecting Companion activates it once');
 
     const intercept = event => {
       event.preventDefault();
