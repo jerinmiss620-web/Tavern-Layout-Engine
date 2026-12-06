@@ -509,7 +509,7 @@ export function createChatToolsUI(options = {}) {
   }
 
   async function refreshRecentChats() {
-    if (destroyed || signal.aborted || activePage !== 'recent' || recent.loading) return false;
+    if (destroyed || signal.aborted || panel.hidden || activePage !== 'recent' || recent.loading) return false;
     const requestId = ++recent.requestId;
     recent.loading = true;
     if (recent.refreshButton) recent.refreshButton.disabled = true;
@@ -590,6 +590,7 @@ export function createChatToolsUI(options = {}) {
     activePage = page;
     if (!pageUI?.setActive(page)) return false;
     panel.hidden = false;
+    if (activePage === 'recent') void refreshRecentChats();
     button.setAttribute('aria-expanded', 'true');
     button.setAttribute('aria-label', '关闭会话侠');
     button.title = '关闭会话侠';
