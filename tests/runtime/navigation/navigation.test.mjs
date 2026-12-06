@@ -16,14 +16,50 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
   const win = dom.window;
   Object.defineProperty(win, 'innerWidth', { value: 390, configurable: true });
+  win.localStorage.setItem('tle.navigationMode', 'labels');
+  const context = {
+    name1: 'Katherine',
+    characterId: 0,
+    groupId: null,
+    characters: [{ avatar: 'alice.png', name: 'Alice', tags: ['comfort'] }],
+    groups: [],
+    powerUserSettings: {
+      personas: { 'persona-a.png': 'User A', 'persona-b.png': 'User B' },
+      persona_descriptions: { 'persona-a.png': { title: 'Primary', description: 'Main identity' } },
+    },
+  };
+  let activePersona = 'persona-a.png';
+  const hostAdapter = {
+    hostWindow: win,
+    hostDocument: win.document,
+    getContext: () => context,
+    getRequestHeaders: () => ({}),
+    importHostModule: async path => {
+      if (path === '/scripts/personas.js') return {
+        get user_avatar() { return activePersona; },
+        async setUserAvatar(avatar) {
+          activePersona = avatar;
+          context.name1 = context.powerUserSettings.personas[avatar] || 'User';
+        },
+      };
+      if (path === '/scripts/power-user.js') return { power_user: context.powerUserSettings };
+      if (path === '/script.js') return {
+        isGenerating: () => false,
+        async selectCharacterById(index) { context.characterId = index; },
+        setActiveCharacter() {},
+        setActiveGroup() {},
+        saveSettingsDebounced() {},
+      };
+      if (path === '/scripts/group-chats.js') return {
+        async openGroupById(id) { context.groupId = id; },
+      };
+      throw new Error('Unexpected host module: ' + path);
+    },
+    subscribe() { return () => {}; },
+  };
   const core = createTLECoreRuntime({
     hostWindow: win, hostDocument: win.document,
-    hostAdapter: {
-      hostWindow: win,
-      hostDocument: win.document,
-      // This test covers navigation DOM ownership, not chat lifecycle delivery.
-      subscribe() { return () => {}; },
-    },
+    hostAdapter,
     version: '0.3.377',
   });
   let navigation;
@@ -52,14 +88,29 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(results.every(result => result.status === 'fulfilled'), true);
   const body = win.document.body;
   const holder = win.document.getElementById('top-settings-holder');
-  assert.equal(body.dataset.tleV3Nav, 'icons');
+  assert.equal(body.dataset.tleV3Nav, 'labels', 'the saved legacy navigation mode is migrated');
   assert.ok(win.document.getElementById('tle-v3-navigation-style'));
   const header = holder.querySelector('.tle-v3-workspace-header');
   assert.ok(header);
+  assert.match(header.querySelector('.tle-v3-header-greeting-label').textContent, /Hello, Katherine/);
   assert.ok(header.querySelector('[aria-label="全局搜索"]'));
   assert.ok(header.querySelector('[aria-label="停靠侧边导航"]'));
   const hamburger = header.querySelector('[aria-label="收起导航"]');
   assert.ok(hamburger, 'the mobile hamburger is restored in the rail header');
+
+  const greeting = header.querySelector('.tle-v3-header-greeting');
+  greeting.click();
+  const personaOverlay = win.document.getElementById('tle-v3-persona-picker-overlay');
+  assert.equal(personaOverlay.hidden, false);
+  const personaChoice = [...personaOverlay.querySelectorAll('.tle-v3-command-result')]
+    .find(button => button.textContent.includes('User B'));
+  assert.ok(personaChoice, 'the quick User identity picker lists saved personas');
+  personaChoice.click();
+  assert.equal(activePersona, 'persona-b.png');
+  assert.equal(context.name1, 'User B');
+  assert.match(header.querySelector('.tle-v3-header-greeting-label').textContent, /Hello, User B/);
+  assert.equal(personaOverlay.hidden, true);
+
   assert.ok(holder.querySelector('[data-nav-id="engine-hub"]'), 'Core registers the dedicated TLE Engine Hub entry');
   assert.ok(holder.querySelector(':scope > .drawer > .tle-v3-drawer-label'));
   const item = holder.querySelector('[data-nav-id="organizer"]');
