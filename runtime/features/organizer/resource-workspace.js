@@ -164,6 +164,22 @@ const STYLE = `
   box-sizing: border-box;
 }
 #tle-v3-organizer-workspace .tle-v3-group-editor-actions { display: flex; justify-content: flex-end; gap: 5px; }
+#tle-v3-organizer-workspace .tle-v3-group-tools {
+  display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: 5px;
+  min-width: 0; font-size: .76em;
+}
+#tle-v3-organizer-workspace .tle-v3-group-tools[hidden] { display: none !important; }
+#tle-v3-organizer-workspace .tle-v3-group-tools label {
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+#tle-v3-organizer-workspace .tle-v3-group-tools input { margin: 0; }
+#tle-v3-organizer-workspace .tle-v3-group-tools button {
+  min-height: 27px; padding: 3px 7px; font-size: inherit;
+}
+#tle-v3-organizer-workspace .tle-v3-group-tools-count { opacity: .65; white-space: nowrap; }
+#tle-v3-organizer-workspace .tle-v3-group-row.has-group-select {
+  grid-template-columns: 18px minmax(0, 1fr) auto auto;
+}
 #tle-v3-organizer-workspace .tle-v3-world-info-toolbar {
   display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between;
   flex-wrap: wrap; gap: 7px; min-width: 0;
@@ -380,6 +396,10 @@ export function createOrganizerResourceView(options = {}) {
       typeof resourceManagement.listBackgrounds !== 'function' ||
       typeof resourceCatalog?.listForManagement !== 'function' ||
       typeof resourceCatalog?.readGroups !== 'function' ||
+      typeof resourceCatalog?.deleteGroups !== 'function' ||
+      typeof resourceCatalog?.autoGroup !== 'function' ||
+      typeof resourceCatalog?.importThemeManagerGroups !== 'function' ||
+      typeof resourceCatalog?.readThemeManagerSource !== 'function' ||
       typeof deleteThemes !== 'function' || !signal || signal.aborted) {
     throw new Error('Organizer Resources 缺少已验证的宿主、资源目录或分组服务。');
   }
@@ -430,6 +450,13 @@ export function createOrganizerResourceView(options = {}) {
             <button type="button" data-action="save-group">保存</button>
           </div>
         </div>
+        <div class="tle-v3-group-tools" data-role="group-tools" hidden>
+          <label><input data-role="select-all-groups" type="checkbox">全选</label>
+          <span class="tle-v3-group-tools-count" data-role="selected-group-count">已选 0 个</span>
+          <button type="button" data-action="delete-selected-groups" disabled>删除分组</button>
+          <button type="button" data-action="auto-group" disabled>自动分组</button>
+          <button type="button" data-action="import-theme-manager" hidden>读取主题管理分组</button>
+        </div>
         <div class="tle-v3-group-list" data-role="groups"></div>
       </aside>
       <section class="tle-v3-organizer-pane" aria-label="资源列表">
@@ -460,6 +487,12 @@ export function createOrganizerResourceView(options = {}) {
   const groupName = element.querySelector('[data-role="group-name"]');
   const groupKeyword = element.querySelector('[data-role="group-keyword"]');
   const groupIcon = element.querySelector('[data-role="group-icon"]');
+  const groupTools = element.querySelector('[data-role="group-tools"]');
+  const selectAllGroups = element.querySelector('[data-role="select-all-groups"]');
+  const selectedGroupCount = element.querySelector('[data-role="selected-group-count"]');
+  const deleteSelectedGroupsButton = element.querySelector('[data-action="delete-selected-groups"]');
+  const autoGroupButton = element.querySelector('[data-action="auto-group"]');
+  const importThemeManagerButton = element.querySelector('[data-action="import-theme-manager"]');
   const searchInput = element.querySelector('[data-role="search"]');
   const selectAll = element.querySelector('[data-role="select-all"]');
   const count = element.querySelector('[data-role="count"]');
@@ -495,6 +528,7 @@ export function createOrganizerResourceView(options = {}) {
   let busy = false;
   let refreshQueued = false;
   let editingGroupId = null;
+  let selectedGroupIds = new Set();
   let closeHandler = () => {};
 
   function moduleId() {
@@ -623,11 +657,14 @@ export function createOrganizerResourceView(options = {}) {
     const grouped = Boolean(moduleId());
     groupTitle.textContent = category === 'chats' ? '角色' : '资源分组';
     element.querySelector('[data-action="add-group"]').hidden = !grouped;
+    groupTools.hidden = !grouped;
+    importThemeManagerButton.hidden = category !== 'themes';
     groupEditor.hidden = true;
     groupsRoot.replaceChildren();
-    const makeRow = (id, label, meta, selectedState, actions = null) => {
+    const makeRow = (id, label, meta, selectedState, actions = null, groupSelect = null) => {
       const row = doc.createElement('div');
       row.className = 'tle-v3-group-row';
+      if (groupSelect) row.classList.add('has-group-select');
       const choose = doc.createElement('button');
       choose.type = 'button';
       choose.dataset.action = category === 'chats' ? 'select-character' : 'select-group';
@@ -647,6 +684,7 @@ export function createOrganizerResourceView(options = {}) {
         copy.appendChild(detail);
       }
       choose.appendChild(copy);
+      if (groupSelect) row.appendChild(groupSelect);
       row.appendChild(choose);
       if (actions) row.appendChild(actions);
       groupsRoot.appendChild(row);
@@ -673,6 +711,12 @@ export function createOrganizerResourceView(options = {}) {
 
     const module = moduleId();
     const groupsForModule = resourceCatalog.groupsFor(groups, module);
+    selectedGroupIds = new Set([...selectedGroupIds].filter(id => groupsForModule.some(group => group.id === id)));
+    selectAllGroups.disabled = busy || !groupsForModule.length;
+    selectAllGroups.checked = groupsForModule.length > 0 && groupsForModule.every(group => selectedGroupIds.has(group.id));
+    selectedGroupCount.textContent = '已选 ' + selectedGroupIds.size + ' 个';
+    deleteSelectedGroupsButton.disabled = busy || selectedGroupIds.size === 0;
+    autoGroupButton.disabled = busy || resources.length === 0;
     const assigned = Object.values(groups.assignments?.[module] || {});
     const ungroupedCount = resources.filter(item =>
       !resourceCatalog.assignmentFor(groups, module, item.key)).length;
@@ -698,9 +742,16 @@ export function createOrganizerResourceView(options = {}) {
       remove.title = '删除分组';
       remove.innerHTML = '<i class="fa-regular fa-trash-can" aria-hidden="true"></i>';
       actions.append(edit, remove);
+      const groupSelect = doc.createElement('input');
+      groupSelect.type = 'checkbox';
+      groupSelect.className = 'tle-v3-group-check';
+      groupSelect.dataset.groupSelectId = group.id;
+      groupSelect.checked = selectedGroupIds.has(group.id);
+      groupSelect.disabled = busy;
+      groupSelect.setAttribute('aria-label', '选择分组 ' + group.name);
       makeRow(group.id, (group.icon ? group.icon + ' ' : '') + group.name,
         [group.keyword, assignedCount + ' 项'].filter(Boolean).join(' · '),
-        groupFilter === group.id, actions);
+        groupFilter === group.id, actions, groupSelect);
     }
   }
 
@@ -936,19 +987,77 @@ export function createOrganizerResourceView(options = {}) {
     return true;
   }
 
-  function deleteGroup(groupId) {
+  function deleteGroups(groupIds) {
     const module = moduleId();
-    const group = resourceCatalog.groupsFor(groups, module).find(item => item.id === groupId);
-    if (!group || !host.confirm('删除分组「' + group.name + '」？资源本身不会删除，只会变为未分组。')) return false;
-    const next = cloneGroups(groups);
-    next.groupsByModule[module] = next.groupsByModule[module].filter(item => item.id !== groupId);
-    for (const [key, assigned] of Object.entries(next.assignments[module] || {})) {
-      if (assigned === groupId) delete next.assignments[module][key];
-    }
-    saveGroups(next);
-    if (groupFilter === groupId) groupFilter = 'all';
-    setStatus('分组已删除，资源未删除。');
+    if (!module || !Array.isArray(groupIds) || !groupIds.length) return false;
+    const result = resourceCatalog.deleteGroups(groups, module, groupIds);
+    if (!result.deletedGroups.length) return false;
+    const names = result.deletedGroups.slice(0, 5).map(group => group.name).join('、');
+    const extra = result.deletedGroups.length > 5 ? ' 等另外 ' + (result.deletedGroups.length - 5) + ' 个分组' : '';
+    const message = '确定删除 ' + result.deletedGroups.length + ' 个分组（' + names + extra + '）？' +
+      '将有 ' + result.ungroupedCount + ' 项资源移回「未分组」。资源文件本身不会删除。';
+    if (!host.confirm(message)) return false;
+    groups = resourceCatalog.saveGroups(result.data);
+    if (result.deletedGroups.some(group => group.id === groupFilter)) groupFilter = 'all';
+    selectedGroupIds.clear();
+    setStatus('已删除 ' + result.deletedGroups.length + ' 个分组；' + result.ungroupedCount + ' 项资源已移回未分组，资源文件未删除。');
+    render();
     return true;
+  }
+
+  function deleteGroup(groupId) {
+    return deleteGroups([groupId]);
+  }
+
+  function autoGroupResources() {
+    const module = moduleId();
+    if (!module || busy || !resources.length) return false;
+    const result = resourceCatalog.autoGroup(groups, module, resources.map(item => ({
+      key: item.key,
+      label: item.label || item.value || item.fileName || item.chatName || '',
+    })));
+    if (!result.changed) {
+      setStatus('没有可自动归组的新资源；已有手动归属保持不变。');
+      return false;
+    }
+    groups = resourceCatalog.saveGroups(result.data);
+    selected.clear();
+    groupFilter = 'all';
+    setStatus('自动分组完成：关键词归入 ' + result.keywordMoved + ' 项；识别 ' +
+      result.prefixGroups + ' 组共同前缀，创建 ' + result.created + ' 个分组，按前缀归入 ' +
+      result.moved + ' 项；保留已有归属 ' + result.preserved + ' 项。');
+    render();
+    return true;
+  }
+
+  function importThemeManagerGroups() {
+    if (moduleId() !== 'theme' || busy) return false;
+    try {
+      const source = resourceCatalog.readThemeManagerSource();
+      const result = resourceCatalog.importThemeManagerGroups(groups, source);
+      const currentCount = resourceCatalog.groupsFor(groups, 'theme').length;
+      const present = new Set(resources.map(item => item.key));
+      const missing = Object.keys(result.data.assignments.theme).filter(key => !present.has(key)).length;
+      const message = [
+        '检测到 ' + result.groups.length + ' 个 Theme Manager Lite 分组、' + result.assignmentCount + ' 条主题归属。',
+        '确认后只替换 TLE「UI 主题」分类的 ' + currentCount + ' 个分组及归属，其他分类完全不变。',
+        missing
+          ? missing + ' 个主题当前未安装或不可见，归属会保留，之后可匹配同名主题。'
+          : '所有主题归属均能在当前主题列表中找到。',
+        '此操作只读取 Theme Manager Lite 数据，不会修改来源脚本或其本地设置。',
+      ].join('\n');
+      if (!host.confirm(message)) return false;
+      groups = resourceCatalog.saveGroups(result.data);
+      groupFilter = 'all';
+      selectedGroupIds.clear();
+      selected.clear();
+      setStatus('已导入 ' + result.groups.length + ' 个主题分组、' + result.assignmentCount + ' 条主题归属；其他分类未改变。');
+      render();
+      return true;
+    } catch (error) {
+      setStatus('读取主题管理分组失败：' + (error?.message || error));
+      return false;
+    }
   }
 
   function assignSelected() {
@@ -1113,6 +1222,7 @@ export function createOrganizerResourceView(options = {}) {
       worldInfoFilter = 'all';
       searchInput.value = '';
       selected.clear();
+      selectedGroupIds.clear();
       resources = [];
       chatFailures = [];
       render();
@@ -1136,6 +1246,9 @@ export function createOrganizerResourceView(options = {}) {
       const group = resourceCatalog.groupsFor(groups, moduleId()).find(item => item.id === button.dataset.groupId);
       if (group) openGroupEditor(group);
     } else if (action === 'delete-group') deleteGroup(button.dataset.groupId);
+    else if (action === 'delete-selected-groups') deleteGroups([...selectedGroupIds]);
+    else if (action === 'auto-group') autoGroupResources();
+    else if (action === 'import-theme-manager') importThemeManagerGroups();
     else if (action === 'save-group') saveGroupEditor();
     else if (action === 'cancel-group') { groupEditor.hidden = true; editingGroupId = null; }
     else if (action === 'export') exportGroups();
@@ -1154,6 +1267,21 @@ export function createOrganizerResourceView(options = {}) {
   element.addEventListener('change', event => {
     const target = event.target;
     if (target === importFile) { void importGroups(); return; }
+    if (target === selectAllGroups) {
+      const module = moduleId();
+      const allGroups = module ? resourceCatalog.groupsFor(groups, module) : [];
+      if (selectAllGroups.checked) selectedGroupIds = new Set(allGroups.map(group => group.id));
+      else selectedGroupIds.clear();
+      renderGroupList();
+      return;
+    }
+    const selectedGroupId = target?.dataset?.groupSelectId;
+    if (selectedGroupId) {
+      if (target.checked) selectedGroupIds.add(selectedGroupId);
+      else selectedGroupIds.delete(selectedGroupId);
+      renderGroupList();
+      return;
+    }
     if (target === selectAll) {
       const visible = visibleResources().filter(item => !item.disabled && !item.isCurrent);
       if (selectAll.checked) for (const item of visible) selected.add(item.key);
@@ -1193,6 +1321,7 @@ export function createOrganizerResourceView(options = {}) {
       element.remove();
       resources = [];
       selected.clear();
+      selectedGroupIds.clear();
       chatFailures = [];
       return true;
     },
