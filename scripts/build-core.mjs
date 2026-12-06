@@ -42,7 +42,11 @@ export async function buildCoreV3(options = {}) {
     const coreRoot = path.resolve(ROOT, 'runtime/core');
     assert.ok(absolute === coreRoot || absolute.startsWith(coreRoot + path.sep),
       'Core imported code outside runtime/core: ' + input);
-    for (const imported of metadata.imports || []) assert.equal(imported.external, false);
+  }
+  for (const [output, metadata] of Object.entries(result.metafile.outputs)) {
+    for (const imported of metadata.imports || []) {
+      assert.equal(imported.external, false, 'Core output contains an external runtime import: ' + imported.path);
+    }
   }
   const source = result.outputFiles[0].text;
   assert.ok(Buffer.byteLength(source, 'utf8') > 0 && Buffer.byteLength(source, 'utf8') <= 8 * 1024 * 1024);

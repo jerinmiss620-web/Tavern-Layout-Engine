@@ -39,7 +39,8 @@ for (const item of selected) {
     const absoluteInput = path.resolve(root, input);
     assert.ok(absoluteInput === packageRoot || absoluteInput.startsWith(packageRoot + path.sep),
       'Package ' + item.id + ' imported code outside its own boundary: ' + input);
-    for (const imported of metadata.imports) {
+    for (const imported of metadata.imports || []) {
+      if (imported.external) continue;
       const candidates = [
         path.resolve(root, imported.path),
         path.resolve(path.dirname(absoluteInput), imported.path),
