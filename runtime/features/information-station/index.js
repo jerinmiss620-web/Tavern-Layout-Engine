@@ -373,50 +373,66 @@ export function createInformationStationModule(context) {
     function renderChoices() {
       if (!quickUI.isCurrentPanel(current)) return;
       const query = search.value.trim().toLocaleLowerCase();
-      const matches = entries.filter(item => !query
-        || [item.label, item.detail, item.section, item.search].filter(Boolean)
-          .join(' ').toLocaleLowerCase().includes(query));
-      list.replaceChildren();
-      let previousSection = null;
-      for (const item of matches) {
-        const section = String(item.section || '');
-        if (section && section !== previousSection) {
-          const heading = doc.createElement('small');
-          heading.className = 'tle-v3-info-quick-section';
-          heading.textContent = section;
-          list.appendChild(heading);
-        }
-        previousSection = section;
-        const button = doc.createElement('button');
-        button.type = 'button';
-        button.className = 'menu_button tle-v3-info-quick-option';
-        button.dataset.quickKey = String(item.key || '');
-        button.disabled = busy || item.disabled === true;
-        button.setAttribute('aria-pressed', String(item.selected === true));
-        const copy = doc.createElement('span');
-        copy.className = 'tle-v3-info-quick-option-copy';
-        const label = doc.createElement('span');
-        label.textContent = (item.selected ? '✓ ' : '') + String(item.label || item.value || '未命名选项');
-        copy.appendChild(label);
-        if (item.detail) {
-          const detail = doc.createElement('small');
-          detail.textContent = String(item.detail);
-          copy.appendChild(detail);
-        }
-        const marker = doc.createElement('span');
-        marker.setAttribute('aria-hidden', 'true');
-        marker.textContent = item.selected ? '✓' : '›';
-        button.append(copy, marker);
-        button.addEventListener('click', () => { void choose(item); }, { signal: current.abort.signal });
-        list.appendChild(button);
+      const groupData = resourceCatalog.readGroups();
+      const groups = resourceCatalog.groupsFor(groupData, provider.catalogId);
+      const sections = [...groups, { id: '', name: '未分组', icon: '', collapsed: false }];
+      const sectionsById = new Map(sections.map(group => [group.id, group]));
+      const grouped = new Map();
+      let matchCount = 0;
+      for (const item of entries) {
+        const groupId = resourceCatalog.assignmentFor(groupData, provider.catalogId, item.key, item.legacyKey);
+        const group = sectionsById.get(groupId) || sectionsById.get('');
+        const haystack = [item.label, item.detail, item.section, item.search, group.name]
+          .filter(Boolean).join(' ').toLocaleLowerCase();
+        if (query && !haystack.includes(query)) continue;
+        if (!grouped.has(group.id)) grouped.set(group.id, []);
+        grouped.get(group.id).push(item);
+        matchCount++;
       }
-      if (!matches.length) {
+      list.replaceChildren();
+      for (const group of sections) {
+        const matches = grouped.get(group.id) || [];
+        if (!matches.length) continue;
+        const details = doc.createElement('details');
+        details.className = 'tle-v3-info-quick-group';
+        details.open = Boolean(query) || group.collapsed !== true;
+        const summary = doc.createElement('summary');
+        summary.className = 'tle-v3-info-quick-section';
+        summary.textContent = resourceCatalog.groupLabel(group) + '（' + matches.length + '）';
+        details.appendChild(summary);
+        for (const item of matches) {
+          const button = doc.createElement('button');
+          button.type = 'button';
+          button.className = 'menu_button tle-v3-info-quick-option';
+          button.dataset.quickKey = String(item.key || '');
+          button.disabled = busy || item.disabled === true;
+          button.setAttribute('aria-pressed', String(item.selected === true));
+          const copy = doc.createElement('span');
+          copy.className = 'tle-v3-info-quick-option-copy';
+          const label = doc.createElement('span');
+          label.textContent = (item.selected ? '✓ ' : '') + String(item.label || item.value || '未命名选项');
+          copy.appendChild(label);
+          if (item.detail) {
+            const detail = doc.createElement('small');
+            detail.textContent = String(item.detail);
+            copy.appendChild(detail);
+          }
+          const marker = doc.createElement('span');
+          marker.setAttribute('aria-hidden', 'true');
+          marker.textContent = item.selected ? '✓' : '›';
+          button.append(copy, marker);
+          button.addEventListener('click', () => { void choose(item); }, { signal: current.abort.signal });
+          details.appendChild(button);
+        }
+        list.appendChild(details);
+      }
+      if (!matchCount) {
         const empty = doc.createElement('p');
         empty.textContent = entries.length ? '没有匹配的选项。' : '没有可用选项。';
         list.appendChild(empty);
       }
       status.textContent = busy ? '正在处理…'
-        : entries.length ? String(matches.length) + ' / ' + String(entries.length) + ' 项'
+        : entries.length ? String(matchCount) + ' / ' + String(entries.length) + ' 项'
         : '未读取到可用选项，可刷新或跳转原面板。';
     }
 

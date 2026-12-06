@@ -25,6 +25,15 @@ test('Information Station restores its built-in providers, visibility and native
     reasoning: { visible: true, jump: false, quick: true },
     characterWorldBook: { visible: true, jump: true, quick: true },
   }));
+  win.localStorage.setItem('tle.quickGroups.v2', JSON.stringify({
+    schema: 2,
+    groupsByModule: {
+      preset: [{ id: 'desserts', name: '甜点', keyword: '', icon: '🍓', collapsed: false }],
+    },
+    assignments: {
+      preset: { [JSON.stringify(['settings_preset_openai', 'cloudy'])]: 'desserts' },
+    },
+  }));
   const presetSelect = win.document.getElementById('settings_preset_openai');
   presetSelect.innerHTML = '<option value="sweets" selected>Dreamy Sweets</option><option value="cloudy">Cloudy Sky</option>';
   let presetChanges = 0;
@@ -126,6 +135,8 @@ test('Information Station restores its built-in providers, visibility and native
     await new Promise(resolve => win.setTimeout(resolve, 0));
     const picker = win.document.querySelector('[data-tle-quick-panel="information.quick.preset"]');
     assert.ok(picker, 'quick=true opens the Core Quick UI picker instead of jumping');
+    assert.match(picker.querySelector('summary').textContent, /🍓 甜点/,
+      'quick picker preserves existing Organizer resource groups');
     const cloudyChoice = [...picker.querySelectorAll('.tle-v3-info-quick-option')]
       .find(button => button.textContent.includes('Cloudy Sky'));
     assert.ok(cloudyChoice);
