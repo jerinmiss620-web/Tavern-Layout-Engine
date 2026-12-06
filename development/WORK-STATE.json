@@ -1,27 +1,27 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-06T15:44:31.528Z",
+  "updated_at": "2026-12-06T15:46:40.173Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.384",
   "task": "Test Core v0.3.384 release",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "d08bdc10db59a079a9833ee7d49b10578bec3cb6",
-  "phase": "manifest-pushed",
+  "recorded_at_commit": "68eae9b4bad5afbd92b0dc5f473fa1b9096038b5",
+  "phase": "artifacts-pushed",
   "status": "in-progress",
   "pr": null,
-  "ci": "GitHub Actions run 47668737212",
+  "ci": "GitHub Actions run 47668959946",
   "completed": [
     "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed"
+    "Ten immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
+    "Pinned Test manifest",
     "Full regression",
     "Compatibility feed",
     "Remote byte verification"
   ],
-  "next_step": "Run the full regression suite and local Test channel verifier.",
+  "next_step": "Create and push the Test manifest pinned to source commit 68eae9b4bad5afbd92b0dc5f473fa1b9096038b5, which contains immutable artifact commit 2429b55690afaa468ff22644ed5cae26e29e69cd.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
