@@ -138,18 +138,18 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   presetVisible.checked = false;
   presetVisible.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(informationSettings.preset.visible, false);
-  assert.equal(engine.element.querySelector('[data-tle-info-id="preset"][data-tle-info-option="quick"]').disabled, true);
-  assert.equal(engine.element.querySelector('[data-tle-info-id="preset"][data-tle-info-option="jump"]').disabled, true);
-  presetVisible.checked = true;
-  presetVisible.dispatchEvent(new window.Event('change', { bubbles: true }));
   const presetQuick = engine.element.querySelector('[data-tle-info-id="preset"][data-tle-info-option="quick"]');
+  assert.equal(presetQuick.disabled, false, 'quick-switch preference remains independently configurable while the provider is hidden');
   presetQuick.checked = false;
   presetQuick.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(informationSettings.preset.quick, false);
   const presetJump = engine.element.querySelector('[data-tle-info-id="preset"][data-tle-info-option="jump"]');
+  assert.equal(presetJump.disabled, false, 'jump preference remains independently configurable while the provider is hidden');
   presetJump.checked = false;
   presetJump.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(informationSettings.preset.jump, false);
+  presetVisible.checked = true;
+  presetVisible.dispatchEvent(new window.Event('change', { bubbles: true }));
 
   for (const key of ['pc-hamburger', 'global-search', 'nav-edge-swipe', 'nav-width',
     'chat-shortcut-destination', 'chat-tools-enabled', 'mask-hero-enabled', 'chat-quick-actions-enabled',
