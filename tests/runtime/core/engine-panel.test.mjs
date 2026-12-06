@@ -19,6 +19,7 @@ function makeRouter() {
       if (!handler) throw new Error('missing route: ' + id);
       return handler(payload);
     },
+    list() { return [...routes.keys()]; },
   };
 }
 
@@ -268,6 +269,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     },
   });
 
+  assert.deepEqual(router.list(), ['engine-hub'], 'Engine Hub registers its dedicated Core route');
   const item = navigation.list().find(entry => entry.id === 'engine-hub');
   assert.ok(item);
   assert.equal(item.label, 'TLE 控制中心');
@@ -595,7 +597,20 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(quickSwitchSurface.hidden, false);
   assert.equal(organizerSurface.hidden, false);
 
+  navigation.activate('engine-hub');
+  assert.equal(engine.element.hidden, false, 'Engine Hub can be reopened through its registered route');
+  assert.equal(surfaces.getState().ownerId, 'engine-hub');
+  assert.equal(engine.element.querySelector('[data-tle-compat-setting="layerRepair"]').checked, true,
+    'reopening refreshes persisted Host Compatibility settings');
+  assert.equal(engine.element.querySelector('[data-tle-compat-setting="navIconOpacity"]').value, '0.85');
+  assert.equal(engine.element.querySelector('[data-tle-diagnostic-enabled]').checked, true);
+  assert.equal(engine.element.querySelector('[data-tle-fold-option="user-theme-toggles"]').checked, true);
+  assert.equal(engine.element.querySelector('[data-tle-engine-navigation-mode]').value, 'icons');
+  engine.close();
+  assert.equal(surfaces.getState().ownerId, null);
+
   engine.destroy();
+  assert.equal(router.list().includes('engine-hub'), false, 'Engine Hub route is removed during teardown');
   assert.equal(navigation.list().some(entry => entry.id === 'engine-hub'), false);
   assert.equal(window.document.getElementById('tle-v3-engine-panel-style'), null);
   assert.equal(window.document.querySelector('.tle-v3-engine-panel'), null);
