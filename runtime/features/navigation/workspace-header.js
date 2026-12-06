@@ -114,7 +114,7 @@ export function createWorkspaceHeader(options = {}) {
   });
   const personaDialog = createDialog({
     document: doc, body, signal, id: 'tle-v3-persona-picker',
-    title: '切换 User 身份', placeholder: '搜索 User 身份…', trigger: greeting,
+    title: '切换 User 身份', placeholder: '搜索 User 身份…', trigger: greeting, autoFocus: false,
   });
 
   function readLegacy(key, fallback = null) {
@@ -203,7 +203,8 @@ export function createWorkspaceHeader(options = {}) {
   function renderPersonaResults() {
     const query = String(personaDialog.input.value || '').trim().toLocaleLowerCase();
     const entries = (personaData?.entries || []).filter(item =>
-      !query || (item.name + ' ' + item.avatar).toLocaleLowerCase().includes(query));
+      !query || (item.name + ' ' + item.avatar + ' ' + (item.detail || '') + ' ' + (item.search || ''))
+        .toLocaleLowerCase().includes(query));
     personaDialog.results.replaceChildren();
     if (!entries.length) {
       personaDialog.results.appendChild(makeElement(doc, 'div', 'tle-v3-command-empty',
@@ -381,7 +382,7 @@ export function createWorkspaceHeader(options = {}) {
         const label = doc.querySelector('label[for="' + control.id.replace(/"/g, '\\"') + '"]')
           || control.closest('label');
         const title = String(label?.textContent || control.getAttribute('aria-label')
-          || control.getAttribute('title') || control.getAttribute('placeholder') || '').replace(/\\s+/g, ' ').trim();
+          || control.getAttribute('title') || control.getAttribute('placeholder') || '').replace(/\s+/g, ' ').trim();
         if (!title || title.length > 120) continue;
         entries.push({
           id: 'setting:' + panelId + ':' + control.id,
@@ -405,7 +406,8 @@ export function createWorkspaceHeader(options = {}) {
       const entries = await buildSearchEntries();
       if (generation !== searchGeneration || searchDialog.overlay.hidden) return;
       searchEntries = entries.filter(item =>
-        !query || (item.label + ' ' + item.detail).toLocaleLowerCase().includes(query));
+        !query || (item.label + ' ' + item.detail + ' ' + (item.search || ''))
+          .toLocaleLowerCase().includes(query));
       searchDialog.results.replaceChildren();
       if (!searchEntries.length) {
         searchDialog.results.appendChild(makeElement(doc, 'div', 'tle-v3-command-empty', '没有匹配的功能或项目。'));
@@ -485,10 +487,16 @@ export function createWorkspaceHeader(options = {}) {
   searchButton.hidden = !globalSearchEnabled;
   searchButton.addEventListener('click', () => {
     if (!globalSearchEnabled) return;
+    searchButton.setAttribute('aria-expanded', 'true');
     searchDialog.open();
     void renderSearchResults();
     if (usesHamburger() && overlayOpen) applyOverlay(false);
   }, { signal });
+  const closeSearch = searchDialog.close;
+  searchDialog.close = restoreFocus => {
+    closeSearch(restoreFocus);
+    searchButton.setAttribute('aria-expanded', 'false');
+  };
   dockButton.addEventListener('click', () => {
     docked = !docked;
     context.settings.set('docked', docked);
@@ -508,11 +516,8 @@ export function createWorkspaceHeader(options = {}) {
   }, { signal });
   personaDialog.input.addEventListener('input', renderPersonaResults, { signal });
   win.addEventListener('resize', () => {
-    if (!usesHamburger() && !overlayOpen) applyOverlay(true);
-    else {
-      applyDock();
-      hamburger.hidden = !usesHamburger();
-    }
+    applyDock();
+    applyOverlay(overlayOpen);
   }, { signal });
 
   updateGreeting();
