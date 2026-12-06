@@ -742,11 +742,11 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-06T12:00:00.000Z",
+  "updated_at": "2026-12-06T12:20:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-06T12:00:00.000Z",
+    "updated_at": "2026-12-06T12:20:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.383",
     "task": "Test Core v0.3.383 release",
@@ -755,7 +755,7 @@
     "recorded_at_commit": "8c8f78c3a9121e543f9dafb0e0d650fad95ab944",
     "phase": "remote-verified",
     "status": "awaiting-host-acceptance",
-    "pr": 125,
+    "pr": "125",
     "ci": "GitHub Actions run 47646606163",
     "completed": [
       "Candidate source and immutable artifact commit verified",
