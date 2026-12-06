@@ -400,28 +400,10 @@ export function createWorkspaceHeader(options = {}) {
     void activateSearchResult(Number(button.dataset.searchResult));
   }, { signal });
   personaDialog.input.addEventListener('input', renderPersonaResults, { signal });
-  personaDialog.results.addEventListener('click', event => {
-    const button = event.target?.closest?.('[data-persona-index]');
-    if (!button) return;
-  }, { signal });
   win.addEventListener('resize', () => {
     if (!shouldShowHamburger() && !overlayOpen) applyOverlay(true);
     else hamburger.hidden = !shouldShowHamburger();
   }, { signal });
-
-  // Re-render persona results with stable indices after each search edit.
-  function updatePersonaResultIndices() {
-    [...personaDialog.results.querySelectorAll('.tle-v3-command-result')].forEach((button, index) => {
-      button.dataset.personaIndex = String(index);
-    });
-  }
-  const originalRenderPersonaResults = renderPersonaResults;
-  personaDialog.input.addEventListener('input', () => {
-    originalRenderPersonaResults();
-    updatePersonaResultIndices();
-  }, { signal });
-  const initialPersonaRender = renderPersonaResults;
-  void initialPersonaRender;
 
   updateGreeting();
   applyDock();
