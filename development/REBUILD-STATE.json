@@ -719,36 +719,32 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-06T10:24:06.244Z",
+  "updated_at": "2026-12-06T10:35:49.097Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-06T10:25:00Z",
+    "updated_at": "2026-12-06T10:35:49.097Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.383",
     "task": "Test Core v0.3.383 release",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "61bcacd64694ece33a57657a70b60ec3360146f8",
-    "phase": "manifest-pushed",
+    "recorded_at_commit": "0993828441c12058adff59295e72a64aeb54de66",
+    "phase": "artifacts-pushed",
     "status": "in-progress",
     "pr": null,
-    "ci": "Guarded Test release 47638213374 failed after manifest-pushed at the legacy avatar test; incremental runtime checks 47638213350 failed because the loader test harness omitted Core compile-time defines; release regression 47638213398 passed. Candidate artifacts and manifests remain staged on the rebuild branch; the compatibility feed remains at 0.3.382.",
+    "ci": "GitHub Actions run 47639277471",
     "completed": [
       "Core source built",
-      "Immutable Test artifacts committed and pushed",
-      "Manifest pinned to the immutable source commit and pushed",
-      "Core 0.3.383 and all ten immutable Runtime package artifacts were committed and pushed; the Test Core Manifest and Runtime package feed were pinned to those immutable artifacts and committed on the rebuild branch.",
-      "Release run 47638213374 stopped during npm test because the legacy Avatar Engine test read the Test Core v3 candidate while asserting API v2 behavior. The Stable Core source is the correct fixture for this legacy module test.",
-      "Incremental run 47638213350 exposed a loader test harness defect: tests/runtime/loader/loader.test.mjs built runtime/core/entry.js without the __TLE_CORE_VERSION__ and __TLE_REQUIRED_PACKAGE_IDS__ defines required by the production Core builder."
+      "Ten immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
     "pending": [
-      "Full regression after test-harness corrections",
-      "Compatibility feed synchronization",
-      "Remote SHA-256 and byte-length verification",
-      "Remote Test Loader 0.3.9 verification"
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
     ],
-    "next_step": "Resume the already-staged Test Core 0.3.383 candidate. Run full regression and local Test channel verification; only after both pass, synchronize the compatibility feed and verify remote immutable bytes.",
+    "next_step": "Create and push the Test manifest pinned to source commit 0993828441c12058adff59295e72a64aeb54de66, which contains immutable artifact commit 503ceda9a218095e4e3a4727ef2a1f5271a915c7.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
