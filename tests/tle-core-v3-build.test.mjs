@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { buildCoreV3 } from '../scripts/build-core.mjs';
-import { assertCandidateVersion, buildTestManifest } from '../scripts/release-test.mjs';
+import { assertCandidateVersion, buildTestManifest, resolveTestVersionBaseline } from '../scripts/release-test.mjs';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const runtimeManifest = JSON.parse(read('runtime/packages.json'));
 const testManifest = JSON.parse(read('channels/test.json'));
@@ -59,27 +59,13 @@ assert.match(testLoader, /Branch Headless Remote Loader TEST 0\.3\.9/);
 assert.equal(testLoaderImport.name, 'TLE Remote Loader Test 0.3.9');
 assert.equal(testLoaderImport.content, testLoader);
 assert.match(testLoaderImport.info, /0\.3\.9/);
-function compareVersions(left, right) {
-  const a = String(left).split('.').map(Number);
-  const b = String(right).split('.').map(Number);
-  for (let index = 0; index < 3; index++) {
-    if ((a[index] || 0) !== (b[index] || 0)) return (a[index] || 0) - (b[index] || 0);
-  }
-  return 0;
-}
-const priorTestVersions = readdirSync(new URL('../test-releases/', import.meta.url), { withFileTypes: true })
-  .filter(item => item.isDirectory())
-  .map(item => item.name.match(/^v(\d+\.\d+\.\d+)$/)?.[1])
-  .filter(version => version && compareVersions(version, built.version) < 0)
-  .sort(compareVersions);
-const testBaselineVersion = process.env.TLE_PREVIOUS_TEST_VERSION
-  || (testManifest.latest_version === built.version
-    ? priorTestVersions.at(-1) || testManifest.latest_version
-    : testManifest.latest_version);
-if (testManifest.latest_version === built.version) {
-  assert.notEqual(testBaselineVersion, testManifest.latest_version,
-    'A staged candidate must be compared against the previous published Test release, not itself');
-}
+const testBaselineVersion = resolveTestVersionBaseline({
+  candidateVersion: built.version,
+  currentFeedVersion: testManifest.latest_version,
+  previousFeedVersion: process.env.TLE_PREVIOUS_TEST_VERSION || null,
+});
+assert.notEqual(testBaselineVersion, built.version,
+  'A staged candidate must be compared against a prior Test baseline, never against itself');
 assertCandidateVersion(
   built.version, testBaselineVersion, stableManifest.latest_version, built.version,
 );
