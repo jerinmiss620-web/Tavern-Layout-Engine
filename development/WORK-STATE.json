@@ -1,36 +1,37 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-07T05:56:00+08:00",
+  "updated_at": "2026-12-07T06:02:00+08:00",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "tle-runtime-test-0.3.398-acceptance-20261207",
-  "task": "Complete current-head PR validation and same-candidate SillyTavern / TavernAI 2.4 acceptance for Test Core 0.3.398",
+  "task_id": "tle-runtime-test-0.3.398-host-acceptance-20261207",
+  "task": "Complete same-candidate SillyTavern and TavernAI 2.4 acceptance for published Test Core 0.3.398",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "d5df76bab60e031ac2169cdf8756cf7ceeecb81c",
-  "phase": "test-0.3.398-published-awaiting-current-head-pr-ci-and-host-acceptance",
+  "recorded_at_commit": "70c1cdd3bd1d5cfe8fe48eda97e0da0e5c8d16fb",
+  "phase": "automated-validation-pass-awaiting-real-st-tt-acceptance",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Source CI at f5b2bffe: Push incremental 47708001951 PASS; PR incremental 47708006269 PASS; Push release regression 47708001962 PASS; PR release regression 47708006308 PASS. Guarded Test release 47710005348 SUCCESS. Current-head PR runs 47710140070 and 47710140075 are action_required with zero jobs created.",
+  "ci": "Source/Test candidate 70c1cdd3: Push incremental 47713351927 PASS; PR incremental 47713355823 PASS; Push full release regression 47713351951 PASS; PR full release regression 47713355904 PASS. Session Floor 6/6 PASS. Test release 47710005348 SUCCESS; follow-up guarded Test release 47713351946 SKIPPED.",
   "completed": [
-    "Core 0.3.398 source candidate built and passed all four Push/PR incremental and full release regression workflows at f5b2bffe.",
-    "Automated Engine Hub parity covers settings refresh on reopen, route registration/removal, exclusive surface ownership, prior state restoration, and teardown while open.",
-    "Core safety tests passed 2/2 for pause/resume and emergency restore; cancellation confirmation and open-panel teardown are covered.",
-    "Engine Hub panel tests passed 5/5; Host Compatibility tests passed 5/5; Loader update-management tests passed 3/3.",
-    "Guarded Test release workflow 47710005348 succeeded; Test Core 0.3.398 was published to the Test compatibility feed.",
-    "Remote Test Core artifact 626442 bytes and SHA-256 04ea040a2cb82858cade9c9b80d2430b3a7b282c24ae82728a326df6ed280228 verified.",
-    "Test Runtime package feed 0.3.398 and all 10 immutable package entries remotely verified.",
+    "Core 0.3.398 source candidate passed all four source-candidate Push/PR incremental and full release regression workflows at f5b2bffe.",
+    "Test Core 0.3.398 was published to the Test compatibility feed by guarded release workflow 47710005348 and remotely verified.",
+    "Test Core artifact 626442 bytes and SHA-256 04ea040a2cb82858cade9c9b80d2430b3a7b282c24ae82728a326df6ed280228 verified against immutable artifact commit 54519dd3d26532299dd9a62e1f71aeab13304cdd.",
+    "Test Runtime package feed 0.3.398 and all ten immutable feature packages verified.",
     "Test Loader 0.3.9 artifact 41334 bytes and SHA-256 d892f7a0c414710742e150fb10628d02de00460bb2cf71a2a08b09e1871f4ec9 verified; installer synchronization passed.",
+    "Automated Engine Hub parity verifies settings refresh on reopen, route registration/removal, exclusive surface ownership, restoration of competing surfaces, teardown while open, pause/resume and emergency restore.",
+    "Core safety tests 2/2, Engine Hub panel tests 5/5, Host Compatibility tests 5/5 and Loader update-management tests 3/3 passed.",
+    "The repeated Session Floor deletion assertion was traced to the test not awaiting quick-hide completion and then checking the wrong persisted-status label. The test now waits for the async operation to settle and verifies the actual '当前保护 3 条隐藏消息' status before simulating deletion.",
+    "Session Floor tests passed 6/6 on current source/test commit 70c1cdd3; no Session Floor production code changed and the original protected-message deletion assertion remains enabled.",
+    "Current source/test commit 70c1cdd3 passed Push incremental 47713351927, PR incremental 47713355823, Push release regression 47713351951 and PR release regression 47713355904.",
     "Stable Core 0.3.369, Stable Loader 0.3.9 and their published pointers remain unchanged.",
     "Permanent Bootstrap 1.0.6 JS and installer blobs match the frozen baseline exactly.",
-    "PR #125 title and description updated to the actual 0.3.398 publication and remaining acceptance gates."
+    "PR #125 title and description updated to reflect Test Core 0.3.398 publication, current-head CI and the remaining ST/TT acceptance gates."
   ],
   "pending": [
-    "Run the PR incremental and full release-regression workflows against the current branch HEAD; GitHub currently marks runs 47710140070 and 47710140075 action_required with no jobs created.",
-    "Complete same-candidate Test Core 0.3.398 / Test Loader 0.3.9 acceptance in SillyTavern.",
-    "Complete same-candidate Test Core 0.3.398 / Test Loader 0.3.9 acceptance in TavernAI 2.4.",
-    "Record host evidence for startup, package activation, Engine Hub behavior, theme deletion without Tavern reload, pause/resume, emergency restore and update recovery; keep PR Draft and Stable frozen until both hosts pass."
+    "Complete same-candidate Test Core 0.3.398 / Test Loader 0.3.9 acceptance in SillyTavern and record evidence.",
+    "Complete same-candidate Test Core 0.3.398 / Test Loader 0.3.9 acceptance in TavernAI 2.4 and record evidence.",
+    "For both hosts, verify startup, all ten Runtime package activations, Engine Hub settings/routes/surface isolation, theme deletion without Tavern reload, pause/resume, emergency restore and update recovery."
   ],
-  "next_step": "This owner-authored checkpoint is intended to retrigger the path-filtered PR workflows after the prior GitHub Actions bot checkpoint. Inspect the new Push/PR incremental and full release-regression runs against the new HEAD. If GitHub still marks PR runs action_required with no jobs, approve those runs in the repository Actions UI. Then complete the same-candidate ST and TT 2.4 acceptance; do not promote Stable.",
+  "next_step": "Run the already-published Test Core 0.3.398 / Test Loader 0.3.9 candidate in SillyTavern and TavernAI 2.4. Record the same compact acceptance evidence for each host: startup, ten Runtime packages, Engine Hub settings refresh/routes/surface isolation/teardown, theme deletion without Tavern reload, pause/resume, emergency restore and update recovery. Keep PR #125 Draft and Stable frozen until both hosts pass.",
   "guardrails": [
     "Continue only on rebuild/tle-runtime-20261206 and PR #125; do not create another branch.",
     "Permanent Bootstrap 1.0.6 remains byte-identical, frozen and never re-imported or upgraded.",
@@ -38,6 +39,6 @@
     "Test Core 0.3.398 and its immutable artifact path are already published; never overwrite or republish that path.",
     "Do not merge PR #125 or promote Stable before same-candidate ST and TT 2.4 acceptance passes.",
     "Do not redo completed Organizer, Navigation, Information Station, Native Fold, optional-script, Host Compatibility, diagnostics, performance-sampler or Engine Hub work unless a verified regression requires it.",
-    "Do not report action_required workflows as PASS or as test failures; they have no jobs until approved."
+    "Do not modify Session Floor production code to work around the test harness; the protected-message deletion assertion must remain enabled."
   ]
 }

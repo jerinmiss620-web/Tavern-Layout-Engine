@@ -248,3 +248,15 @@ Remaining: finish the final Engine Hub parity matrix for settings round-trip, ro
 - PR #125 description and title were updated to current 0.3.398 status. Latest checkpoint HEAD `d5df76ba` has PR incremental **47710140070** and PR release regression **47710140075** marked `action_required`, both with zero jobs created. They are not test failures and must not be reported as PASS. An owner-authored checkpoint commit is being used to retrigger the path-filtered PR workflows; if GitHub still requires approval, approve the runs in Actions.
 - No same-candidate real ST or TT 2.4 acceptance is claimed. PR #125 remains Draft; Stable promotion remains blocked.
 - Next: current-head PR CI, then same-candidate ST and TT 2.4 acceptance. Do not modify Stable or Bootstrap and do not overwrite the immutable Test 0.3.398 artifact.
+
+
+## Update 2026-12-07 — Current-head CI pass and host acceptance gate
+
+- Current source/test commit `70c1cdd3bd1d5cfe8fe48eda97e0da0e5c8d16fb`, Core **0.3.398**.
+- Current-head Push incremental **47713351927 PASS**; PR incremental **47713355823 PASS**; Push full release regression **47713351951 PASS**; PR full release regression **47713355904 PASS**.
+- Test-only follow-up guarded release **47713351946 SKIPPED**; no new Test publication.
+- Session Floor protected-message test now waits for quick-hide async completion and checks the actual status label `当前保护 3 条隐藏消息` before simulating deletion. Session Floor tests **6/6 PASS**. Only the test file changed; no Session Floor production code changed, and the protected-message deletion assertion remains active.
+- Test Core **0.3.398** remains remotely verified (626,442 bytes; SHA-256 `04ea040a2cb82858cade9c9b80d2430b3a7b282c24ae82728a326df6ed280228`). Test Loader **0.3.9** remains remotely verified (41,334 bytes; SHA-256 `d892f7a0c414710742e150fb10628d02de00460bb2cf71a2a08b09e1871f4ec9`). Ten immutable Runtime package pins remain on Test feed 0.3.398.
+- Stable Core **0.3.369**, Stable Loader **0.3.9**, all Stable pointers and Bootstrap 1.0.6 JS/installer blobs remain unchanged.
+- PR #125 description now reflects current HEAD and all four PASS results; PR remains Draft.
+- Remaining: same-candidate real ST and TT 2.4 acceptance. No real-host acceptance or Stable promotion is claimed.

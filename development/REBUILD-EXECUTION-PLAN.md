@@ -618,3 +618,44 @@ Next: continue the focused Engine Hub parity audit on the same branch. Do not mo
 2. Run this exact Test Core **0.3.398** / Test Loader **0.3.9** candidate in SillyTavern and record startup, ten-package activation, Engine Hub settings/routes/surface isolation, theme deletion without Tavern reload, pause/resume, emergency restore and update recovery.
 3. Run the same exact candidate in TavernAI **2.4** and record the same acceptance evidence.
 4. Keep PR #125 Draft and Stable pointers frozen until both hosts pass. Do not re-publish or overwrite Test Core 0.3.398; do not update Bootstrap 1.0.6.
+
+
+## 30. Current-head CI closure and final host acceptance checkpoint — 2026-12-07
+
+Current source/test commit: `70c1cdd3bd1d5cfe8fe48eda97e0da0e5c8d16fb`; Core **0.3.398** remains the published Test candidate.
+
+### Current-head CI
+
+All four current-head Push/PR workflows passed:
+
+- Push incremental **47713351927 — PASS**.
+- PR incremental **47713355823 — PASS**.
+- Push full release regression **47713351951 — PASS**.
+- PR full release regression **47713355904 — PASS**.
+- Guarded Test release on the test-only follow-up commit **47713351946 — SKIPPED**; no new Test publication was attempted.
+
+The earlier PR `action_required` state on bot-authored checkpoint commits was resolved by an owner-authored checkpoint. The current-head PR workflows executed normally.
+
+### Session Floor test-only stabilization
+
+- Repeated failure was isolated to the test's asynchronous quick-hide/backup precondition and an incorrect expected status string.
+- The test now waits for the quick-hide button to leave its busy state, then verifies the actual persisted UI status `当前保护 3 条隐藏消息` before simulating deletion.
+- The original protected-message deletion reconciliation assertion remains enabled.
+- Session Floor tests passed **6/6** in current-head Push and PR incremental regression.
+- Only `tests/runtime/session-floor/session-floor.test.mjs` changed. No Session Floor production source was modified.
+
+### Test release and frozen boundaries
+
+- Test Core **0.3.398** remains remotely verified: 626,442 bytes, SHA-256 `04ea040a2cb82858cade9c9b80d2430b3a7b282c24ae82728a326df6ed280228`.
+- Test Loader **0.3.9** remains remotely verified: 41,334 bytes, SHA-256 `d892f7a0c414710742e150fb10628d02de00460bb2cf71a2a08b09e1871f4ec9`.
+- Test Runtime feed remains **0.3.398** with ten immutable packages.
+- Stable Core **0.3.369**, Stable Loader **0.3.9**, their pointers and Bootstrap **1.0.6** remain unchanged.
+- PR #125 remains Draft and unmerged.
+
+### Remaining work
+
+Only same-candidate real-host acceptance remains:
+1. SillyTavern with Test Core 0.3.398 / Test Loader 0.3.9.
+2. TavernAI 2.4 with the same exact candidate.
+
+For each host, record startup, ten Runtime package activations, Engine Hub settings refresh/routes/surface isolation/teardown, theme deletion without Tavern reload, pause/resume, emergency restore and update recovery. Do not promote Stable or modify Bootstrap until both pass.
