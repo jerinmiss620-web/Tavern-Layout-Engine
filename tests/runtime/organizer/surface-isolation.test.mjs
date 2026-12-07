@@ -118,15 +118,15 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'Organizer must suppress drawer animation while closed');
     assert.ok(workspaceStyle.includes('#tle-organizer-panel .menu_button {\n  white-space: nowrap;'),
       'only Organizer menu-button text receives the no-wrap rule');
-    assert.equal(workspaceStyle.includes('#tle-organizer-panel button {\\n  white-space: nowrap !important;'), false,
+    assert.equal(workspaceStyle.includes('#tle-organizer-panel button {\n  white-space: nowrap !important;'), false,
       'Organizer must not apply no-wrap to every button indiscriminately');
-    assert.equal(workspaceStyle.includes('#tle-organizer-panel :is(\\n  .tle-search-heading-tools'), false,
+    assert.equal(workspaceStyle.includes('#tle-organizer-panel :is(\n  .tle-search-heading-tools'), false,
       'menu-button text wrapping must not override Organizer flex/grid layout');
-    assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-heading {\\n  display: flex;\\n  flex: 0 0 auto;\\n  flex-wrap: nowrap;'),
+    assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-heading {\n  display: flex;\n  flex: 0 0 auto;\n  flex-wrap: nowrap;'),
       'the original Organizer heading layout must remain unchanged');
-    assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-tabs {\\n  flex-wrap: nowrap;\\n  overflow-x: auto;'),
+    assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-tabs {\n  flex-wrap: nowrap;\n  overflow-x: auto;'),
       'the original Organizer tabs scrolling behavior must remain unchanged');
-    assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-group-bar {\\n  flex: 0 0 auto;\\n  flex-wrap: nowrap;'),
+    assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-group-bar {\n  flex: 0 0 auto;\n  flex-wrap: nowrap;'),
       'the original Organizer group-bar layout must remain unchanged');
     assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-heading'),
       'Stable Organizer manager heading styling must be restored');
