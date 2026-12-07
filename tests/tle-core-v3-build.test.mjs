@@ -65,10 +65,10 @@ assert.match(testLoader, /function destroy\(options = \{\}\)/);
 assert.match(testLoader, /stable_baseline_version/);
 assert.match(testLoader, /api\.ready !== false/);
 assert.match(testLoader, /api\.state\.ready !== false/);
-assert.match(testLoader, /Branch Headless Remote Loader TEST 0\.3\.10/);
+assert.match(testLoader, /Branch Headless Remote Loader TEST 0\.3\.11/);
 assert.equal(testLoaderImport.name, 'TLE Remote Loader Test 0.3.11');
 assert.equal(testLoaderImport.content, testLoader);
-assert.match(testLoaderImport.info, /0\.3\.10/);
+assert.match(testLoaderImport.info, /0\.3\.11/);
 const testBaselineVersion = resolveTestVersionBaseline({
   candidateVersion: built.version,
   currentFeedVersion: testManifest.latest_version,
