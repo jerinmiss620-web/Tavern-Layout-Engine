@@ -31,10 +31,10 @@ if (isNonMainBranch()) {
   assert.equal(core.includes('TLEModuleKernelBundle'), false);
   assert.equal(core.includes('TLEModuleLoaderBundle'), false);
 } else {
-  assert.match(core, /id: 'avatar\\.hd'/);
+  assert.match(core, /id: 'avatar\.hd'/);
   assert.match(core, /name: 'HD Avatar Engine'/);
-  assert.match(core, /permissions: \\['host:script-window', 'host:window', 'host:document'\\]/);
-  assert.match(core, /moduleLoader\\.start\\(\\)/);
+  assert.match(core, /permissions: \['host:script-window', 'host:window', 'host:document'\]/);
+  assert.match(core, /moduleLoader\.start\(\)/);
 }
 assert.equal(stable.core_api_version, 2);
 assert.deepEqual(stableV2.modules.map(module => module.id), [
@@ -84,11 +84,11 @@ if (isNonMainBranch()) {
   assert.ok(core.includes('createTLEHDAvatarEngine'));
   assert.ok(core.includes('channels/test-runtime-packages.json'));
 } else {
-  assert.match(core, /sessionPageRegistry\\.core\\.mountUI\\(panel/);
-  assert.match(core, /sessionPageRegistry\\.service/);
-  assert.match(core, /subscribeLifecycle\\(handler\\)/);
-  assert.match(core, /emitChatContextLifecycle\\('chat-root-changed'\\)/);
-  assert.doesNotMatch(core, /hiddenFloorGuard|CHAT_ACTIONS|COMPANION_KEY|companionApply\\(/);
+  assert.match(core, /sessionPageRegistry\.core\.mountUI\(panel/);
+  assert.match(core, /sessionPageRegistry\.service/);
+  assert.match(core, /subscribeLifecycle\(handler\)/);
+  assert.match(core, /emitChatContextLifecycle\('chat-root-changed'\)/);
+  assert.doesNotMatch(core, /hiddenFloorGuard|CHAT_ACTIONS|COMPANION_KEY|companionApply\(/);
   assert.ok(core.includes('main/modules/test.json'));
 }
 assert.match(pilot.source_commit, /^[a-f0-9]{40}$/);
