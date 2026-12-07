@@ -154,7 +154,7 @@ export function createOrganizerWorkspace(options = {}) {
     setToggleExpanded(true);
     try {
       lease = surfaceCoordinator.acquireExclusive('organizer', {
-        preserve: ['top-bar', 'navigation', 'information-station'],
+        preserve: ['top-bar', 'navigation', 'information-station', 'quick-switch'],
       });
       return true;
     } catch (error) {

@@ -1,4 +1,5 @@
 const STYLE_ID = 'tle-v3-information-station-style';
+const PERSISTENT_DRAWER_OWNERS = new Set(['organizer', 'engine-hub']);
 
 const STYLE = `
 .tle-v3-sidebar-info {
@@ -321,7 +322,8 @@ export function createInformationStationModule(context) {
   function activateInfo(id) {
     const state = surfaces.getState();
     if (station.hidden || station.hasAttribute('inert')
-      || (state.ownerId && state.ownerId !== 'information-station')) return false;
+      || (state.ownerId && state.ownerId !== 'information-station'
+        && !PERSISTENT_DRAWER_OWNERS.has(state.ownerId))) return false;
     try { return uiInfo.activate(id, { source: 'information-station' }); }
     catch (error) {
       context.reportError(error, { action: 'information.activate', item: id });

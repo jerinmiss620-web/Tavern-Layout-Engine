@@ -71,11 +71,13 @@ test('Information Station restores its built-in providers, visibility and native
     version: '0.3.384',
   });
   let navigation;
+  let surfaces;
   core.register({
     id: 'navigation', version: '1.0.1', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'settings:read', 'settings:write'],
     init(context) {
       navigation = context.services.get('ui-navigation');
+      surfaces = context.services.get('ui-surface');
       return createNavigationModule(context);
     },
   });
@@ -151,6 +153,25 @@ test('Information Station restores its built-in providers, visibility and native
     station.querySelector('[data-info-id="preset"] .tle-v3-info-jump').click();
     assert.equal(drawerPanel.classList.contains('openDrawer'), true,
       'jump arrow opens the native preset drawer independently of quick switching');
+    drawerPanel.classList.remove('openDrawer');
+
+    for (const ownerId of ['organizer', 'engine-hub']) {
+      const ownerSurface = win.document.createElement('section');
+      win.document.body.appendChild(ownerSurface);
+      const unregisterOwner = surfaces.register(ownerId, ownerSurface);
+      const lease = surfaces.acquireExclusive(ownerId, {
+        preserve: ['top-bar', 'navigation', 'information-station'],
+      });
+      assert.equal(station.hidden, false);
+      assert.equal(station.hasAttribute('inert'), false);
+      station.querySelector('[data-info-id="preset"] .tle-v3-info-jump').click();
+      assert.equal(drawerPanel.classList.contains('openDrawer'), true,
+        'Information Station jumps remain actionable while ' + ownerId + ' owns the drawer');
+      drawerPanel.classList.remove('openDrawer');
+      lease.release();
+      unregisterOwner();
+      ownerSurface.remove();
+    }
     assert.equal(informationApi.setProviderSetting('preset', 'jump', false), true);
     assert.equal(station.querySelector('[data-info-id="preset"] .tle-v3-info-jump').hidden, true);
     assert.equal(informationApi.setProviderSetting('preset', 'visible', false), true);

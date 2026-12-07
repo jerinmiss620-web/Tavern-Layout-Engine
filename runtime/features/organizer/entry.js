@@ -3,7 +3,7 @@ import { createOrganizerModule } from './index.js';
 export const definition = Object.freeze({
   id: 'organizer',
   name: '整理侠',
-  version: '1.0.7',
+  version: '1.0.8',
   apiVersion: 3,
   settingsSchemaVersion: 1,
   enabledByDefault: true,
