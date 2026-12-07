@@ -9,7 +9,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
     <div id="top-bar"></div>
     <div id="top-settings-holder">
       <div class="drawer">
-        <button class="drawer-toggle" title="用户设置"></button>
+        <div class="drawer-toggle interactable" role="button" tabindex="0" title="用户设置"><div class="drawer-icon fa-solid fa-user interactable closedIcon"></div></div>
         <div class="drawer-content" id="user-settings-block"></div>
       </div>
     </div>
@@ -66,7 +66,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   let navigation;
   let opened = 0;
   core.register({
-    id: 'navigation', version: '1.0.0', apiVersion: 3, enabledByDefault: true,
+    id: 'navigation', version: '1.0.8', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'settings:read', 'settings:write'],
     init: createNavigationModule,
   });
@@ -154,7 +154,15 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   const item = holder.querySelector(':scope > .drawer[data-nav-id="organizer"]');
   assert.ok(item);
   assert.equal(item.dataset.placement, 'before-info');
-  assert.equal(item.querySelector('.drawer-toggle').title, '整理侠', 'full navigation label remains available when visual text is truncated');
+  const organizerToggle = item.querySelector(':scope > .drawer-toggle');
+  const organizerIcon = organizerToggle.querySelector(':scope > .drawer-icon');
+  assert.equal(organizerToggle.tagName, 'DIV', 'Organizer uses Tavern native drawer-toggle DOM');
+  assert.equal(organizerIcon.tagName, 'DIV', 'Organizer uses Tavern native drawer-icon DOM');
+  assert.ok(organizerToggle.classList.contains('interactable'));
+  assert.ok(organizerIcon.classList.contains('interactable'));
+  assert.ok(organizerIcon.classList.contains('closedIcon'));
+  assert.equal(organizerIcon.id, 'tle-organizer-toggle');
+  assert.equal(organizerToggle.title, '整理侠', 'full navigation label remains available when visual text is truncated');
   const nativeLabel = holder.querySelector(':scope > .drawer:not([data-tle-owner="navigation"]) > .tle-drawer-label');
   assert.equal(nativeLabel.title, '用户设置', 'native drawer labels retain their full accessible title');
   item.querySelector('.drawer-toggle').click();

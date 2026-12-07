@@ -10,7 +10,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     <div id="top-bar"></div>
     <div id="top-settings-holder">
       <div class="drawer">
-        <button class="drawer-toggle" title="用户设置"></button>
+        <div class="drawer-toggle interactable" role="button" tabindex="0" title="用户设置"><div class="drawer-icon fa-solid fa-user interactable closedIcon"></div></div>
         <div class="drawer-content" id="left-nav-panel"></div>
       </div>
     </div>

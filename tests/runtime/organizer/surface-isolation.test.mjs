@@ -101,6 +101,9 @@ test('Organizer restores the original drawer layout while Navigation and Informa
     const panel = win.document.getElementById('tle-organizer-panel');
     assert.ok(panel);
     assert.equal(panel.hidden, false);
+    const organizerToggle = holder.querySelector('#tle-organizer-entry > .drawer-toggle');
+    assert.equal(organizerToggle.getAttribute('aria-expanded'), 'true');
+    assert.ok(organizerToggle.querySelector('.drawer-icon').classList.contains('openIcon'));
     assert.equal(holder.hidden, false);
     assert.equal(topBar.hidden, false);
     assert.equal(station.hidden, false);
@@ -118,6 +121,8 @@ test('Organizer restores the original drawer layout while Navigation and Informa
 
     panel.querySelector('[data-action="close"]').click();
     assert.equal(panel.hidden, true);
+    assert.equal(organizerToggle.getAttribute('aria-expanded'), 'false');
+    assert.ok(organizerToggle.querySelector('.drawer-icon').classList.contains('closedIcon'));
     assert.equal(holder.hidden, false);
     assert.equal(topBar.hidden, false);
     assert.equal(station.hidden, false);

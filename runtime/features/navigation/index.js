@@ -215,15 +215,28 @@ export function createNavigationModule(context) {
     drawer.dataset.tleOwner = 'navigation';
     drawer.dataset.navId = item.id;
     drawer.dataset.placement = placement;
-    const toggle = doc.createElement('button');
-    toggle.type = 'button';
-    toggle.className = 'drawer-toggle';
+    if (item.id === 'organizer') drawer.id = 'tle-organizer-entry';
+
+    // Match Tavern's native Drawer contract: a div toggle and div icon,
+    // not a button/i pair with a different sizing and alignment model.
+    const toggle = doc.createElement('div');
+    toggle.className = 'drawer-toggle interactable';
+    toggle.tabIndex = 0;
+    toggle.setAttribute('role', 'button');
     toggle.title = item.label;
     toggle.setAttribute('aria-label', item.label);
-    const icon = doc.createElement('i');
-    icon.className = 'drawer-icon ' + String(item.icon || 'fa-solid fa-circle');
+    toggle.setAttribute('aria-expanded', 'false');
+    const icon = doc.createElement('div');
+    icon.className = 'drawer-icon ' + String(item.icon || 'fa-solid fa-circle') + ' interactable closedIcon';
+    if (item.id === 'organizer') icon.id = 'tle-organizer-toggle';
     icon.setAttribute('aria-hidden', 'true');
     toggle.appendChild(icon);
+    toggle.addEventListener('keydown', event => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      event.stopPropagation();
+      toggle.click();
+    });
     toggle.addEventListener('click', event => {
       event.preventDefault();
       event.stopPropagation();
@@ -260,8 +273,17 @@ export function createNavigationModule(context) {
           const toggle = node.querySelector(':scope > .drawer-toggle');
           const icon = toggle?.querySelector(':scope > .drawer-icon');
           if (label) { label.textContent = item.label; label.title = item.label; }
-          if (toggle) { toggle.title = item.label; toggle.setAttribute('aria-label', item.label); }
-          if (icon) icon.className = 'drawer-icon ' + String(item.icon || 'fa-solid fa-circle');
+          const expanded = Boolean(node.querySelector(':scope > .drawer-content.openDrawer'));
+          if (toggle) {
+            toggle.title = item.label;
+            toggle.setAttribute('aria-label', item.label);
+            toggle.setAttribute('aria-expanded', String(expanded));
+          }
+          if (icon) {
+            icon.className = 'drawer-icon ' + String(item.icon || 'fa-solid fa-circle')
+              + ' interactable ' + (expanded ? 'openIcon' : 'closedIcon');
+            if (item.id === 'organizer') icon.id = 'tle-organizer-toggle';
+          }
         }
       }
       if (node.parentElement !== holder) holder.appendChild(node);
@@ -297,7 +319,7 @@ export function createNavigationModule(context) {
   }
   function blockedSwipeTarget(target) {
     if (!target?.closest) return true;
-    if (target.closest('input, textarea, select, button, a, [contenteditable], pre, code, table, .swipe_left, .swipe_right, [role="slider"], [data-tle-quick-panel], .popup, dialog, #form_sheld')) return true;
+    if (target.closest('input, textarea, select, button, a, [role="button"], [contenteditable], pre, code, table, .swipe_left, .swipe_right, [role="slider"], [data-tle-quick-panel], .popup, dialog, #form_sheld')) return true;
     for (let element = target; element && element !== body; element = element.parentElement) {
       if (element.scrollWidth <= element.clientWidth + 2) continue;
       const overflow = win.getComputedStyle(element).overflowX;

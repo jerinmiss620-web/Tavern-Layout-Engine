@@ -37,7 +37,7 @@
     },
     {
       "id": "navigation",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "root": "runtime/features/navigation",
       "entry": "runtime/features/navigation/entry.js",
       "format": "iife",
@@ -84,7 +84,7 @@
     },
     {
       "id": "organizer",
-      "version": "1.0.9",
+      "version": "1.0.10",
       "root": "runtime/features/organizer",
       "entry": "runtime/features/organizer/entry.js",
       "dependencies": [],

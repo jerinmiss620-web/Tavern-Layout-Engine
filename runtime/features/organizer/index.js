@@ -142,6 +142,9 @@ export function createOrganizerWorkspace(options = {}) {
 
   function setToggleExpanded(value) {
     toggle?.setAttribute('aria-expanded', String(Boolean(value)));
+    const icon = toggle?.querySelector(':scope > .drawer-icon');
+    icon?.classList.toggle('openIcon', Boolean(value));
+    icon?.classList.toggle('closedIcon', !value);
   }
 
   function open() {
@@ -237,9 +240,15 @@ export function createOrganizerModule(context) {
   const view = createOrganizerResourceView({
     host, resourceManagement, resourceCatalog, deleteThemes, signal: context.signal,
   });
-  const workspace = createOrganizerWorkspace({
-    hostDocument: host?.hostDocument, surfaceCoordinator, router, navigationRegistry, element: view.element,
-  });
+  let workspace;
+  try {
+    workspace = createOrganizerWorkspace({
+      hostDocument: host?.hostDocument, surfaceCoordinator, router, navigationRegistry, element: view.element,
+    });
+  } catch (error) {
+    view.dispose();
+    throw error;
+  }
   view.setCloseHandler(workspace.close);
   let disposed = false;
   const dispose = () => {
@@ -252,6 +261,7 @@ export function createOrganizerModule(context) {
     }
     return true;
   };
+  context.signal.addEventListener('abort', dispose, { once: true });
   const api = Object.freeze({
     open: workspace.open,
     close: workspace.close,

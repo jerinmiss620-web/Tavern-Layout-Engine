@@ -41,7 +41,7 @@ function makeHarness(options = {}) {
 }
 
 test('Organizer drawer preserves navigation, Information Station and quick-switch', async () => {
-  const dom = new JSDOM('<!doctype html><html><body><div id="top-bar"></div><div id="top-settings-holder"><div class="drawer" data-nav-id="organizer"><button type="button" class="drawer-toggle"></button></div></div></body></html>', { pretendToBeVisual: true });
+  const dom = new JSDOM('<!doctype html><html><body><div id="top-bar"></div><div id="top-settings-holder"><div class="drawer" data-nav-id="organizer"><div class="drawer-toggle interactable" role="button" tabindex="0"><div class="drawer-icon fa-solid fa-layer-group interactable closedIcon"></div></div></div></div></body></html>', { pretendToBeVisual: true });
   const core = createTLECoreRuntime({
     hostWindow: dom.window, hostDocument: dom.window.document, version: '0.1.0',
   });
@@ -78,7 +78,7 @@ test('Organizer drawer preserves navigation, Information Station and quick-switc
   });
 
   core.register({
-    id: 'organizer', version: '1.0.8', apiVersion: 3, enabledByDefault: true,
+    id: 'organizer', version: '1.0.10', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:ui-surface', 'service:ui-router', 'service:ui-navigation'],
     init(context) {
       const surfaceCoordinator = context.services.get('ui-surface');
@@ -99,9 +99,11 @@ test('Organizer drawer preserves navigation, Information Station and quick-switc
   assert.equal(workspace.element.hidden, false);
   assert.equal(workspace.element.parentElement.dataset.navId, 'organizer');
   assert.equal(workspace.drawer.querySelector(':scope > .drawer-toggle').getAttribute('aria-expanded'), 'true');
+  assert.ok(workspace.drawer.querySelector('.drawer-icon').classList.contains('openIcon'));
   assert.equal(navigationRegistry.activate('organizer'), true, 'the native Drawer toggle closes the active Organizer');
   assert.equal(workspace.isOpen, false);
   assert.equal(workspace.drawer.querySelector(':scope > .drawer-toggle').getAttribute('aria-expanded'), 'false');
+  assert.ok(workspace.drawer.querySelector('.drawer-icon').classList.contains('closedIcon'));
   assert.equal(navigationRegistry.activate('organizer'), true, 'the native Drawer toggle can reopen Organizer');
   assert.equal(workspace.isOpen, true);
   assert.equal(dom.window.document.querySelector('[data-tle-slot="workspace"]').children.length, 0,
