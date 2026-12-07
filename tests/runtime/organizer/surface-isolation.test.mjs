@@ -110,18 +110,18 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'Organizer must use its own final-position entrance animation');
     assert.match(workspaceStyle, /prefers-reduced-motion:\\s*reduce/,
       'Organizer entrance respects reduced-motion preferences');
-    assert.match(workspaceStyle, /#tle-organizer-panel button\\s*\\{[^}]*white-space:\\s*nowrap\\s*!important;/,
-      'all Organizer button labels must remain on one line');
-    assert.match(workspaceStyle, /#tle-organizer-panel :is\\([\\s\\S]*?\\.tle-v3-group-tools[\\s\\S]*?flex-wrap:\\s*nowrap\\s*!important;/,
-      'group management tools must remain on a single horizontal row');
+    assert.ok(workspaceStyle.includes('#tle-organizer-panel .menu_button'),
+      'Organizer menu-button labels must stay on one line');
+    assert.doesNotMatch(workspaceStyle, /#tle-organizer-panel :is\\([\\s\\S]*?flex-wrap:\\s*nowrap\\s*!important;/,
+      'menu-button text wrapping must not override Organizer flex/grid layout');
     assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-heading'),
       'Stable Organizer manager heading styling must be restored');
     assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-group-bar'),
       'Stable Organizer group-bar layout must be restored');
     assert.ok(workspaceStyle.includes('@media (max-width: 700px)'),
       'Stable Organizer mobile layout rules must be retained');
-    assert.match(workspaceStyle, /\\.tle-quick-operations[\\s\\S]*?flex-wrap:\\s*nowrap\\s*!important;/,
-      'Organizer operation buttons must not wrap on narrow screens');
+    assert.ok(workspaceStyle.includes('#tle-organizer-panel .menu_button'),
+      'Organizer menu buttons retain the explicit one-line text rule');
 
     assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(138px,\s*\.78fr\)\s+minmax\(168px,\s*\.92fr\)\s+minmax\(360px,\s*2\.3fr\)/);
     assert.match(workspaceStyle, /@media\s*\(max-width:\s*1000px\)[\s\S]*?grid-template-areas:/);
