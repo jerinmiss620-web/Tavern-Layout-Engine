@@ -333,6 +333,6 @@ test('Organizer runtime package build contains the active-theme no-reload guard'
         'the bundled Organizer package must mark the active theme non-selectable');
     assert.ok(artifact.source.includes('正在使用 · 请先切换后删除'),
         'the bundled Organizer package must contain the explicit active-theme status');
-    assert.doesNotMatch(artifact.source, /dispatchEvent\\(new EventCtor\\('change'/,
+    assert.equal(artifact.source.includes("dispatchEvent(new EventCtor('change'"), false,
         'the bundled Organizer package must not dispatch a reload-triggering theme change event');
 });
