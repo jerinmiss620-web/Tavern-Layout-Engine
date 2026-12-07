@@ -234,6 +234,17 @@ export function createEnginePanelUI(options = {}) {
   updateDetails.append(updateDetailsSummary, updateGrid);
   updateSection.appendChild(updateDetails);
 
+  const homeSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
+  homeSection.appendChild(makeNode(hostDocument, 'h3', '', '首页功能'));
+  const recordPreviewSetting = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
+  const recordPreviewInput = hostDocument.createElement('input');
+  recordPreviewInput.type = 'checkbox';
+  recordPreviewInput.dataset.tleSetting = 'record-preview-enabled';
+  recordPreviewSetting.append(recordPreviewInput, makeNode(hostDocument, 'span', '', '启用记录预览'));
+  const recordPreviewHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
+    '默认开启。关闭后仅停用首页记录预览，不删除记录、聊天文件或角色数据。');
+  homeSection.append(recordPreviewSetting, recordPreviewHint);
+
   const navigationSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
   navigationSection.appendChild(makeNode(hostDocument, 'h3', '', '侧边导航'));
   const navigationField = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-field');
@@ -324,6 +335,14 @@ export function createEnginePanelUI(options = {}) {
     '每个项目独立控制显示、快切和原生面板跳转；当前角色世界书不支持快切。');
   informationHint.dataset.tleInfoHint = '';
   informationSection.appendChild(informationHint);
+  const companionActions = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-actions tle-action-group');
+  for (const [action, labelText] of [['new', '配套侠 · 保存当前'], ['manage', '配套侠 · 管理方案']]) {
+    const button = makeNode(hostDocument, 'button', 'menu_button', labelText);
+    button.type = 'button';
+    button.dataset.tleCompanionOpen = action;
+    companionActions.appendChild(button);
+  }
+  informationSection.appendChild(companionActions);
 
   const chatSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
   chatSection.appendChild(makeNode(hostDocument, 'h3', '', '聊天功能'));
@@ -412,6 +431,20 @@ export function createEnginePanelUI(options = {}) {
     foldGroups.appendChild(group);
   }
   foldSection.appendChild(foldGroups);
+
+  const layoutSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
+  layoutSection.appendChild(makeNode(hostDocument, 'h3', '', '布局模块'));
+  const presetLayoutRow = makeNode(hostDocument, 'div', 'tle-row');
+  presetLayoutRow.append(makeNode(hostDocument, 'span', '', '预设双栏工作区'));
+  const presetLayoutStatus = makeNode(hostDocument, 'span', 'tle-v3-engine-panel-status', '等待预设面板');
+  presetLayoutStatus.dataset.tlePresetStatus = '';
+  presetLayoutRow.appendChild(presetLayoutStatus);
+  const characterLayoutRow = makeNode(hostDocument, 'div', 'tle-row');
+  characterLayoutRow.append(makeNode(hostDocument, 'span', '', '角色浏览 / 编辑双栏'));
+  const characterLayoutStatus = makeNode(hostDocument, 'span', 'tle-v3-engine-panel-status', '等待角色面板');
+  characterLayoutStatus.dataset.tleCharacterStatus = '';
+  characterLayoutRow.appendChild(characterLayoutStatus);
+  layoutSection.append(presetLayoutRow, characterLayoutRow);
 
   const optionalSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
   optionalSection.appendChild(makeNode(hostDocument, 'h3', '', '可选功能包'));
@@ -661,6 +694,20 @@ export function createEnginePanelUI(options = {}) {
   diagnosticsDetails.append(diagnosticsSummary, diagnosticsHint, diagnosticsGroups);
   diagnosticsSection.appendChild(diagnosticsDetails);
 
+  const hostEnvironmentSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
+  hostEnvironmentSection.appendChild(makeNode(hostDocument, 'h3', '', '宿主环境'));
+  const iframeHostRow = makeNode(hostDocument, 'div', 'tle-row');
+  iframeHostRow.append(makeNode(hostDocument, 'span', '', 'iframe 宿主访问'));
+  const iframeHostStatus = makeNode(hostDocument, 'span', '', hostWindow ? '已连接' : '未连接');
+  iframeHostStatus.dataset.tleHostWindowStatus = '';
+  iframeHostRow.appendChild(iframeHostStatus);
+  const mainDocumentRow = makeNode(hostDocument, 'div', 'tle-row');
+  mainDocumentRow.append(makeNode(hostDocument, 'span', '', '主页面 document'));
+  const mainDocumentStatus = makeNode(hostDocument, 'span', '', hostDocument?.documentElement ? '已连接' : '未连接');
+  mainDocumentStatus.dataset.tleHostDocumentStatus = '';
+  mainDocumentRow.appendChild(mainDocumentStatus);
+  hostEnvironmentSection.append(iframeHostRow, mainDocumentRow);
+
   const section = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
   section.appendChild(makeNode(hostDocument, 'h3', '', 'Runtime 功能包'));
   const modules = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-modules');
@@ -677,7 +724,7 @@ export function createEnginePanelUI(options = {}) {
   const status = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-status tle-muted');
   status.setAttribute('role', 'status');
   summary.hidden = true;
-  panel.append(header, updateSection, navigationSection, informationSection, chatSection, foldSection, optionalSection, compatibilitySection, diagnosticsSection, section, actions, status);
+  panel.append(header, updateSection, homeSection, navigationSection, informationSection, chatSection, foldSection, layoutSection, optionalSection, compatibilitySection, diagnosticsSection, hostEnvironmentSection, section, actions, status);
 
   let destroyed = false;
   let busy = false;
@@ -897,6 +944,23 @@ export function createEnginePanelUI(options = {}) {
     informationHint.textContent = informationApi
       ? '每个项目独立控制显示、快切和原生面板跳转；当前角色世界书不支持快切。'
       : '信息站功能包尚未就绪；启动后可读取并修改各项目设置。';
+
+    const galleryHomeApi = options.getModuleAPI?.('gallery.home');
+    recordPreviewInput.checked = readLegacyBoolean('tle.home.recordPreview.enabled', true);
+    recordPreviewInput.disabled = typeof galleryHomeApi?.setEnabled !== 'function';
+    recordPreviewHint.textContent = galleryHomeApi
+      ? '默认开启。关闭后仅停用首页记录预览，不删除记录、聊天文件或角色数据。'
+      : '记录预览功能包尚未就绪；当前不能修改启停状态。';
+
+    const workspaceStatus = options.getModuleAPI?.('host.workspaces')?.getStatus?.() || null;
+    presetLayoutStatus.textContent = !workspaceStatus
+      ? '工作区模块未就绪'
+      : workspaceStatus.desktop === false ? '仅桌面端可用'
+        : workspaceStatus.presetApplied ? '已应用' : '等待预设面板';
+    characterLayoutStatus.textContent = !workspaceStatus
+      ? '工作区模块未就绪'
+      : workspaceStatus.desktop === false ? '仅桌面端可用'
+        : workspaceStatus.characterApplied ? '已应用' : '等待角色面板';
 
     const foldState = options.nativeFolds?.getStatus?.() || null;
     foldMasterInput.checked = foldState?.enabled === true;
@@ -1144,6 +1208,18 @@ export function createEnginePanelUI(options = {}) {
     if (!input || input.type !== 'checkbox') return;
     const enabled = Boolean(input.checked);
     const key = input.dataset.tleSetting;
+    if (key === 'record-preview-enabled') {
+      const api = options.getModuleAPI?.('gallery.home');
+      if (typeof api?.setEnabled !== 'function') {
+        input.checked = readLegacyBoolean('tle.home.recordPreview.enabled', true);
+        status.textContent = '记录预览功能包尚未就绪，设置未更改。';
+        return;
+      }
+      writeLegacyBoolean('tle.home.recordPreview.enabled', enabled);
+      api.setEnabled(enabled);
+      status.textContent = enabled ? '记录预览已启用。' : '记录预览已关闭；原有记录与聊天文件均保留。';
+      return;
+    }
     if (key === 'pc-hamburger') {
       const api = options.getModuleAPI?.('navigation');
       if (typeof api?.setPcHamburgerEnabled !== 'function') {

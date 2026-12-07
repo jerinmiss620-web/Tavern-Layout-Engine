@@ -121,6 +121,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   let maskEnabled = false, fadeEnabled = false, fadePaddingEnabled = true, scrollEnabled = true;
   let pcHamburgerEnabled = false, globalSearchEnabled = true, edgeSwipeEnabled = false, railWidth = 220;
   let chatShortcutDestination = 'chat';
+  let galleryHomeEnabled = true;
+  const workspaceStatus = { presetApplied: true, characterApplied: false, desktop: true };
   let foldEnabled = false;
   const foldOptions = {
     'user-theme-toggles': false,
@@ -226,6 +228,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
       getStatus: () => ({ enabled: fadeEnabled, bottomPaddingEnabled: fadePaddingEnabled }),
     },
     'chat.scroll-bottom': { setEnabled(value) { scrollEnabled = value; }, getStatus: () => ({ enabled: scrollEnabled }) },
+    'gallery.home': { setEnabled(value) { galleryHomeEnabled = Boolean(value); return galleryHomeEnabled; } },
+    'host.workspaces': { getStatus() { return { ...workspaceStatus }; } },
   };
   window.document.addEventListener('change', event => {
     const key = event.target?.dataset?.tleSetting;
@@ -240,11 +244,14 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     surfaces,
     router,
     navigation,
-    getCoreVersion: () => '0.3.396',
+    getCoreVersion: () => '0.3.406',
     getApiVersion: () => 3,
     getModuleStatus: () => [
-      { id: 'navigation', version: '1.0.1', status: 'active', enabled: true },
-      { id: 'organizer', version: '1.0.1', status: 'active', enabled: true },
+      { id: 'navigation', version: '1.0.12', status: 'active', enabled: true },
+      { id: 'organizer', version: '1.0.11', status: 'active', enabled: true },
+      { id: 'gallery.home', version: '1.0.0', status: 'active', enabled: true },
+      { id: 'host.workspaces', version: '1.0.2', status: 'active', enabled: true },
+      { id: 'session-companion', version: '1.0.1', status: 'active', enabled: true },
     ],
     async updatePackages() { updateCalls++; return { failed: [] }; },
     nativeFolds,
@@ -295,6 +302,38 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     }
   }
   assert.equal(engine.element.querySelector('[data-tle-info-id="character-world-book"][data-tle-info-option="quick"]').disabled, true);
+
+  const recordPreviewToggle = engine.element.querySelector('[data-tle-setting="record-preview-enabled"]');
+  assert.ok(recordPreviewToggle, 'Engine Hub restores the Record Preview enable toggle');
+  assert.equal(recordPreviewToggle.checked, true);
+  assert.equal(recordPreviewToggle.disabled, false);
+  recordPreviewToggle.checked = false;
+  recordPreviewToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(galleryHomeEnabled, false);
+  assert.equal(window.localStorage.getItem('tle.home.recordPreview.enabled'), 'false');
+  recordPreviewToggle.checked = true;
+  recordPreviewToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(galleryHomeEnabled, true);
+  assert.equal(window.localStorage.getItem('tle.home.recordPreview.enabled'), 'true');
+
+  const companionSave = engine.element.querySelector('[data-tle-companion-open="new"]');
+  const companionManage = engine.element.querySelector('[data-tle-companion-open="manage"]');
+  assert.ok(companionSave && companionManage, 'Engine Hub restores the Companion save/manage shortcuts');
+
+  const presetLayoutStatus = engine.element.querySelector('[data-tle-preset-status]');
+  const characterLayoutStatus = engine.element.querySelector('[data-tle-character-status]');
+  assert.equal(presetLayoutStatus?.textContent, '已应用');
+  assert.equal(characterLayoutStatus?.textContent, '等待角色面板');
+  workspaceStatus.characterApplied = true;
+  engine.refresh();
+  assert.equal(characterLayoutStatus?.textContent, '已应用',
+    'layout status refresh reflects the live Host Workspaces API');
+
+  assert.equal(engine.element.querySelector('[data-tle-host-window-status]')?.textContent, '已连接');
+  assert.equal(engine.element.querySelector('[data-tle-host-document-status]')?.textContent, '已连接');
+  assert.ok([...engine.element.querySelectorAll('.tle-v3-engine-panel-module')].some(row => row.textContent.includes('session-companion') && row.textContent.includes('1.0.1')),
+    'Runtime feature package versions remain available in the module health list');
+
   window.confirm = () => true;
   engine.refresh();
   const pauseCoreButton = engine.element.querySelector('[data-tle-diagnostics-action="pause-core"]');
