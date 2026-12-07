@@ -109,3 +109,172 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     dom.window.close();
   }
 });
+
+
+test('Recent Chats restores search, current identity filter, refresh, pinning and native chat switching', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  let currentChatId = 'alpha';
+  let activeCharacter = 'alpha.png';
+  let activeGroup = '';
+  let savedSettings = 0;
+  const accountStorage = {
+    getItem(key) {
+      if (key === 'recentChatsSettings') return JSON.stringify({ maxDisplayed: 7 });
+      if (key === 'pinnedChats') return JSON.stringify([
+        { file_name: 'alpha.jsonl', avatar: 'alpha.png', group: '' },
+      ]);
+      return null;
+    },
+  };
+  const context = {
+    accountStorage,
+    characters: [
+      { avatar: 'alpha.png', name: 'Alpha' },
+      { avatar: 'beta.png', name: 'Beta' },
+    ],
+    groups: [{ id: 'group-1', name: 'Group One' }],
+    characterId: 0,
+    groupId: '',
+    getCurrentChatId: () => currentChatId,
+  };
+  const records = [
+    { file_name: 'alpha.jsonl', file_id: 'alpha', avatar: 'alpha.png', last_mes: Date.now(), mes: 'Alpha message', chat_items: 3, file_size: '1 KB' },
+    { file_name: 'beta.jsonl', file_id: 'beta', avatar: 'beta.png', last_mes: Date.now(), mes: 'Beta message', chat_items: 5, file_size: '2 KB' },
+    { file_name: 'group-chat.jsonl', file_id: 'group-chat', group: 'group-1', last_mes: Date.now(), mes: 'Group message', chat_items: 8, file_size: '3 KB' },
+  ];
+  const requests = [];
+  const scriptModule = {
+    isGenerating: () => false,
+    getCurrentChatId: () => currentChatId,
+    async selectCharacterById(id) {
+      context.characterId = id;
+      context.groupId = '';
+    },
+    setActiveCharacter(avatar) { activeCharacter = avatar; },
+    setActiveGroup(id) { activeGroup = id; },
+    saveSettingsDebounced() { savedSettings++; },
+    async openCharacterChat(file) { currentChatId = file; },
+  };
+  const groupModule = {
+    async openGroupById(id) { context.groupId = id; },
+    async openGroupChat(id, file) { currentChatId = file; },
+  };
+  const hostAdapter = {
+    getContext: () => context,
+    getRequestHeaders: () => ({ 'X-CSRF-Token': 'test-token' }),
+    async fetch(url, options) {
+      requests.push({ url, method: options.method, headers: options.headers, body: JSON.parse(options.body) });
+      return { ok: true, status: 200, async json() { return records; } };
+    },
+    async importHostModule(path) {
+      if (path === '/script.js') return scriptModule;
+      if (path === '/scripts/group-chats.js') return groupModule;
+      throw new Error('Unexpected host module: ' + path);
+    },
+  };
+  let activePage = '';
+  const sessionPages = {
+    list: () => [{ id: 'recent', label: '最近聊天', visible: true }],
+    register: () => () => true,
+    mountUI: (_root, handlers) => ({
+      setActive(id) { activePage = id; handlers.onSelect?.(id); return true; },
+      destroy: () => true,
+    }),
+    subscribe: () => () => true,
+  };
+  const chatContextService = {
+    createModuleView: () => ({
+      getActive: () => ({ chatKey: 'active-chat-session' }),
+      subscribeLifecycle: () => () => true,
+      destroy: () => true,
+    }),
+  };
+  const ui = createChatToolsUI({
+    hostWindow: win, hostDocument: win.document, sessionPages, chatContextService, hostAdapter,
+    getActiveSurfaceOwner: () => '',
+  });
+  const settle = async () => {
+    for (let i = 0; i < 3; i++) {
+      await Promise.resolve();
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+  };
+  try {
+    assert.equal(ui.open(), true);
+    await settle();
+    assert.equal(activePage, 'recent');
+    assert.equal(requests.length, 1);
+    assert.equal(requests[0].url, '/api/chats/recent');
+    assert.equal(requests[0].method, 'POST');
+    assert.equal(requests[0].headers['X-CSRF-Token'], 'test-token');
+    assert.equal(requests[0].body.max, 7);
+    assert.deepEqual(requests[0].body.pinned, [
+      { file_name: 'alpha.jsonl', avatar: 'alpha.png', group: '' },
+    ]);
+
+    const list = ui.panel.querySelector('[data-tle-recent-list]');
+    const rows = () => [...list.querySelectorAll('[data-tle-recent-chat-item]')];
+    assert.equal(rows().length, 3);
+    const alpha = rows().find(row => row.dataset.file === 'alpha');
+    const beta = rows().find(row => row.dataset.file === 'beta');
+    const group = rows().find(row => row.dataset.group === 'group-1');
+    assert.ok(alpha?.querySelector('.recentChatPinned'), 'pinned chats retain the native pin marker');
+    assert.equal(alpha?.dataset.current, 'true', 'the active chat keeps its current marker');
+    assert.ok(list.querySelector('.recentChatList'), 'rows remain inside the native recentChatList');
+
+    const search = ui.panel.querySelector('[data-tle-recent-search]');
+    search.value = 'Beta';
+    search.dispatchEvent(new win.Event('input', { bubbles: true }));
+    assert.equal(alpha.classList.contains('hidden'), true);
+    assert.equal(beta.classList.contains('hidden'), false);
+    assert.equal(group.classList.contains('hidden'), true);
+    search.value = '';
+    search.dispatchEvent(new win.Event('input', { bubbles: true }));
+
+    const currentFilter = ui.panel.querySelector('[data-tle-recent-current]');
+    currentFilter.click();
+    assert.equal(currentFilter.getAttribute('aria-pressed'), 'true');
+    assert.equal(alpha.classList.contains('hidden'), false);
+    assert.equal(beta.classList.contains('hidden'), true);
+    assert.equal(group.classList.contains('hidden'), true);
+    currentFilter.click();
+
+    const refreshButton = ui.panel.querySelector('[data-tle-recent-refresh]');
+    refreshButton.click();
+    await settle();
+    assert.equal(requests.length, 2, 'manual refresh requests a fresh recent-chat snapshot');
+
+    beta.click();
+    await settle();
+    assert.equal(context.characterId, 1);
+    assert.equal(context.groupId, '');
+    assert.equal(activeCharacter, 'beta.png');
+    assert.equal(currentChatId, 'beta');
+    assert.equal(savedSettings, 1);
+    assert.equal(ui.panel.hidden, true, 'successful character switching closes the picker');
+
+    context.groupId = 'group-1';
+    assert.equal(ui.open(), true);
+    await settle();
+    assert.equal(ui.panel.querySelector('[data-tle-recent-current]').textContent, '当前群组');
+    const groupRow = rows().find(row => row.dataset.group === 'group-1');
+    const characterRow = rows().find(row => row.dataset.avatar === 'alpha.png');
+    ui.panel.querySelector('[data-tle-recent-current]').click();
+    assert.equal(groupRow.classList.contains('hidden'), false);
+    assert.equal(characterRow.classList.contains('hidden'), true);
+    ui.panel.querySelector('[data-tle-recent-current]').click();
+    groupRow.click();
+    await settle();
+    assert.equal(context.groupId, 'group-1');
+    assert.equal(activeGroup, 'group-1');
+    assert.equal(currentChatId, 'group-chat');
+    assert.equal(savedSettings, 2);
+    assert.equal(ui.panel.hidden, true, 'successful group switching closes the picker');
+  } finally {
+    ui.destroy();
+    dom.window.close();
+  }
+});
