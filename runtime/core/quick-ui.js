@@ -72,6 +72,40 @@ body.tle-quick-modal-open { overflow: hidden !important; }
 }
 .tle-v3-quick-surface .tle-quick-close:hover { background: rgb(127 127 127 / 22%); }
 .tle-v3-quick-surface .tle-quick-heading-actions[hidden] { display: none !important; }
+.tle-v3-quick-surface .tle-quick-heading-actions:not([hidden]) {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+.tle-v3-quick-surface .tle-quick-stream-toggle {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 28%));
+  border-radius: 8px;
+  color: inherit;
+  font-size: .8em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.tle-v3-quick-surface .tle-quick-stream-toggle input {
+  width: 14px;
+  min-width: 14px;
+  height: 14px;
+  margin: 0;
+  padding: 0;
+}
+.tle-v3-quick-surface .tle-quick-stream-toggle small {
+  font-size: 1em;
+  opacity: .72;
+}
 @media (max-width: 700px) {
   .tle-v3-quick-overlay { padding: 8px; }
   .tle-v3-quick-surface {
