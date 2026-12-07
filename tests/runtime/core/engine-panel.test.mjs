@@ -330,7 +330,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(engineStyle.includes('@media (prefers-reduced-motion: reduce)'),
     'the TLE control center entrance respects reduced-motion preferences');
   const menuButtonSelectors = [
-    '[id^="tle-"] .menu_button',
+    "[id^='tle-'] .menu_button",
     '[data-tle-quick-panel] .menu_button',
     '.tle-sidebar-info .menu_button',
     '#tle-mobile-hamburger.menu_button',
