@@ -114,3 +114,22 @@ The previous implementation was incomplete. It used a hand-maintained list of 15
 - `95d56bb0`: add computed-style regression checks for arbitrary TLE panel roots and Quick UI markers.
 - Core API v3 build passed after the string-escaping correction. The PR release-regression workflow completed successfully on the preceding code checkpoint. One incremental workflow's generated-bundle push raced with the parallel workflow that had already committed the same generated bundle; the incremental affected-runtime job was skipped, so it is not counted as a passing test.
 - A fresh incremental/affected-runtime run is required for the latest test commit. This no-wrap item is not marked fully verified until that run passes.
+
+
+## Final verification — 2026-12-08: panel button no-wrap
+
+**The no-wrap requirement is now implemented and its automated regression checks pass.**
+
+- Authoritative runtime rule: `[id^='tle-'] .menu_button, [data-tle-quick-panel] .menu_button, .tle-sidebar-info .menu_button { white-space: nowrap; }` plus explicit selectors for standalone TLE buttons.
+- The test creates an arbitrary `tle-future-panel` and a Quick UI marker panel, then verifies each button's computed `white-space` is `nowrap`.
+- Tests also verify that this rule does not introduce parent `flex-wrap` or `flex-flow` overrides.
+- Verified the generated `development/organizer/TLE.js` bundle contains the same generic selectors.
+- Final code/test commits: `5875086d` (generic selector), `14bb5ae5` (contract test), `95d56bb0` (computed-style coverage), `4abfd2f6` (comment assertion), `bb5d0525` (Quick UI marker assertion).
+- Full Core API v3 build and affected-runtime package tests: PASS.
+- Full Core entry-cutover regression: PASS.
+- Push incremental workflow `47937530249`: PASS.
+- PR incremental workflow `47937541873`: PASS.
+- Push release-regression workflow `47937530171`: PASS.
+- PR release-regression workflow `47937541910`: PASS.
+
+This closes only the menu-button no-wrap requirement. It does **not** close the separate full Stable 0.3.369 visual-parity work or the all-panel Drawer animation issue. PR #125 remains Draft; no Stable release pointer or Bootstrap 1.0.6 was changed.
