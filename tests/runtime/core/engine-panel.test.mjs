@@ -710,11 +710,6 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   navigation.activate('engine-hub');
   assert.equal(engine.element.hidden, false, 'the same navigation route opens Engine Hub again after closing');
   assert.equal(surfaces.getState().ownerId, 'engine-hub');
-  stopTestButton.click();
-  await new Promise(resolve => window.setTimeout(resolve, 0));
-  assert.equal(stopTestCalls, 1, 'the Engine Hub stop action delegates to the Test Loader shutdown API');
-  assert.equal(engine.element.parentElement, null, 'successful Test shutdown removes the Engine Hub surface');
-  assert.match(engine.element.querySelector('[data-tle-update-status]').textContent, /酒馆原始布局已恢复/);
   // Native host closure does not invoke TLE's close button.
   engine.element.classList.remove('openDrawer');
   engine.element.classList.add('closedDrawer');
@@ -729,6 +724,11 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   navigation.activate('engine-hub');
   assert.equal(engine.element.style.display, '');
   assert.equal(engine.element.hidden, false);
+  stopTestButton.click();
+  await new Promise(resolve => window.setTimeout(resolve, 0));
+  assert.equal(stopTestCalls, 1, 'the Engine Hub stop action delegates to the Test Loader shutdown API');
+  assert.equal(engine.element.parentElement, null, 'successful Test shutdown removes the Engine Hub surface');
+  assert.match(engine.element.querySelector('[data-tle-update-status]').textContent, /酒馆原始布局已恢复/);
   engine.destroy();
   assert.equal(surfaces.getState().ownerId, null,
     'destroying an open Engine Hub must release its exclusive surface lease');
