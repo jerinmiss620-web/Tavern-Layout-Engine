@@ -726,6 +726,11 @@ export function createHostService(hostAdapter) {
         ]));
         return Object.freeze({
           name1: String(context.name1 || ''),
+          getThumbnailUrl(type, file) {
+            assertActive();
+            return typeof hostAdapter.getThumbnailUrl === 'function'
+              ? hostAdapter.getThumbnailUrl(String(type || ''), String(file || '')) : '';
+          },
           characterId: context.characterId,
           groupId: context.groupId ?? null,
           characters: Object.freeze(characters),

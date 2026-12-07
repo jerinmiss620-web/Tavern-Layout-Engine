@@ -93,12 +93,14 @@ test('Navigation Host Service exposes only the minimal context, migrated setting
   dom.window.fetch = async () => ({ ok: true });
   dom.window.localStorage.setItem('tle.navigationMode', 'info');
   dom.window.localStorage.setItem('tle.navigationDocked', 'true');
+  dom.window.getThumbnailUrl = (type, file) => 'thumb://' + type + '/' + file;
   const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
   const service = createHostService(adapter);
   const controller = new dom.window.AbortController();
   const view = service.createModuleView({ id: 'navigation', signal: controller.signal });
 
   const safe = view.getNavigationContext();
+  assert.equal(safe.getThumbnailUrl('persona', 'user-a.png'), 'thumb://persona/user-a.png');
   assert.equal(safe.name1, 'Katherine');
   assert.equal(safe.characters[0].avatar, 'alice.png');
   assert.deepEqual(safe.characters[0].tags, ['comfort', 'slow burn']);
@@ -133,6 +135,7 @@ test('Navigation Host Service exposes only the minimal context, migrated setting
   assert.equal(changes, 2);
 
   controller.abort();
+  assert.throws(() => safe.getThumbnailUrl('persona', 'user-a.png'), /模块服务引用已失效/);
   assert.throws(() => view.getNavigationContext(), /模块服务引用已失效/);
   assert.throws(() => view.getLegacyStorageItem('tle.navigationMode'), /模块服务引用已失效/);
   dom.window.close();

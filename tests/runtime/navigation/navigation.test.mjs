@@ -39,6 +39,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
     hostDocument: win.document,
     getContext: () => context,
     getRequestHeaders: () => ({}),
+    getThumbnailUrl: (type, file) => win.getThumbnailUrl(type, file),
     importHostModule: async path => {
       if (path === '/scripts/personas.js') return {
         get user_avatar() { return activePersona; },
