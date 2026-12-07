@@ -243,7 +243,7 @@ export function createResourceCatalogService(options = {}) {
           const panel = hostDocument.querySelector('#AdvancedFormatting, #advanced_formatting');
           disclosure = [...(panel?.querySelectorAll('details') || [])].find(item => {
             const summary = item.querySelector(':scope > summary');
-            return /reasoning\\s*format|推理.{0,8}格式/i.test(
+            return /reasoning\s*format|推理.{0,8}格式/i.test(
               (summary?.getAttribute('data-i18n') || '') + ' ' + (summary?.textContent || ''));
           });
           wasOpen = disclosure?.open === true;
