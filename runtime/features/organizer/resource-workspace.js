@@ -69,7 +69,7 @@ export function createOrganizerResourceView(options = {}) {
   element.setAttribute('role', 'dialog');
   element.setAttribute('aria-label', '整理侠');
   element.setAttribute('aria-hidden', 'true');
-  element.innerHTML = \`
+  element.innerHTML = `
     <header class="tle-search-heading">
       <div class="tle-search-heading-copy">
         <h2 class="tle-search-title">整理侠</h2>
@@ -150,7 +150,7 @@ export function createOrganizerResourceView(options = {}) {
     </div>
     <div data-role="content-slot" hidden></div>
     <input class="tle-v3-hidden-file" data-role="import-file" type="file" accept="application/json,.json">
-  \`;
+  `;
 
     const categoriesRoot = element.querySelector('[data-role="categories"]');
   const groupsRoot = element.querySelector('[data-role="groups"]');
