@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { createTLECoreRuntime } from '../../../runtime/core/index.js';
+import { createResourceCatalogService } from '../../../runtime/core/resource-catalog.js';
 
 function makeHost(dom) {
   const context = {
@@ -272,7 +273,9 @@ test('Organizer background groups survive v2 normalization, assignment edits and
     assert.equal(summary.groupCounts.backgrounds, 1);
     assert.equal(summary.assignmentCounts.backgrounds, 2);
   } finally {
-    await core.destroy();
+    controller.abort();
+    catalog.destroy();
+    service.destroy();
     dom.window.close();
   }
 });
@@ -393,20 +396,12 @@ test('Reasoning control mounts lazily, restores its disclosure and writes only c
     },
   });
 
-  const core = createTLECoreRuntime({
-    hostWindow: dom.window, hostDocument: document, hostAdapter: adapter, version: '0.3.411',
-    services: { 'native-navigation': nativeNavigation },
+  const service = createResourceCatalogService({
+    hostWindow: dom.window, hostDocument: document, hostAdapter: adapter, nativeNavigation,
   });
-  let catalog;
-  core.register({
-    id: 'organizer.resources',
-    version: '1.0.0',
-    apiVersion: 3,
-    permissions: ['service:resource-catalog'],
-    init(context) { catalog = context.services.get('resource-catalog'); },
-  });
+  const controller = new dom.window.AbortController();
+  const catalog = service.createModuleView({ id: 'organizer.resources', signal: controller.signal });
   try {
-    await core.start('organizer.resources');
     const choices = await catalog.list('reasoning');
     assert.equal(panelOpens, 1);
     assert.equal(mounted, 1);
