@@ -41,7 +41,7 @@ test('All engine update actions inherit the native Tavern menu_button class', ()
         assert.ok(group.includes("['" + action + "'"),
             'missing Core v3 update action: ' + action);
     }
-    assert.ok(group.includes("makeNode(hostDocument, 'button', 'menu_button', labelText)"),
+    assert.ok(group.includes("makeNode(hostDocument, 'button', 'menu_button tle-action', labelText)"),
         'all generated Core v3 update actions must use Tavern menu_button');
 
 });
