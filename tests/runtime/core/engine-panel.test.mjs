@@ -339,7 +339,10 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   const menuButtonRule = engineStyle.slice(menuButtonRuleStart, menuButtonRuleEnd);
   assert.ok(menuButtonRule.includes('white-space: nowrap;'),
     'TLE-owned menu-button labels must remain on one line.');
-  assert.doesNotMatch(menuButtonRule, /flex-wrap:\s*nowrap|flex-flow:\s*row nowrap/,
+  assert.equal(menuButtonRule.includes('flex-wrap:'), false,
+    'The no-wrap contract must not change parent flex wrapping.');
+  assert.equal(menuButtonRule.includes('flex-flow:'), false,
+    'The no-wrap contract must not change parent flex flow.');
     'The no-wrap contract must not change any parent flex layout.');
   assert.doesNotMatch(engineStyle, /flex-flow:\s*row nowrap\s*!important;/,
     'menu-button text wrapping must not alter parent flex-row layout');
