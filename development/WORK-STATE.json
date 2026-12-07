@@ -1,27 +1,27 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-07T16:39:42.669Z",
+  "updated_at": "2026-12-07T16:42:06.741Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.410",
   "task": "Test Core v0.3.410 release",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "58702450b8d9c9448820e2df648878b11cb0d6c0",
-  "phase": "local-regression-passed",
+  "recorded_at_commit": "85804009f95c1a45172b8ac01480fc07bc6234ce",
+  "phase": "artifacts-pushed",
   "status": "in-progress",
   "pr": null,
-  "ci": "GitHub Actions run 47868971626",
+  "ci": "GitHub Actions run 47869634234",
   "completed": [
-    "Candidate source and immutable artifact commit verified",
-    "Full npm test passed",
-    "Local Test channel verification passed"
+    "Core source built",
+    "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Compatibility feed synchronization",
-    "Remote byte verification",
-    "Remote Loader verification"
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Synchronize the Test Loader 0.3.10 compatibility feed and verify the immutable remote source bytes.",
+  "next_step": "Create and push the Test manifest pinned to source commit 85804009f95c1a45172b8ac01480fc07bc6234ce, which contains immutable artifact commit 56b3c6a1605c455fc1ec6a384fb64dfd77ce5220.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
