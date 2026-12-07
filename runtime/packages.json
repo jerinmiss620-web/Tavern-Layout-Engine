@@ -84,7 +84,7 @@
     },
     {
       "id": "organizer",
-      "version": "1.0.10",
+      "version": "1.0.11",
       "root": "runtime/features/organizer",
       "entry": "runtime/features/organizer/entry.js",
       "dependencies": [],
