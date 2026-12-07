@@ -54,17 +54,21 @@ assert.match(startup, /await previous\.destroy\(\)/);
 assert.match(startup, /requiredPackageIds\.filter/);
 assert.match(startup, /resolveReady\(true\)/);
 assert.match(coreIndex, /ready: options\.ready && typeof options\.ready\.then === 'function'/);
-const testLoader = read('loader/TLE-Remote-Loader-Test-0.3.9.js');
-const testLoaderImport = JSON.parse(read('loader/TLE-Remote-Loader-Test-0.3.9.json'));
-assert.match(testLoader, /const LOADER_VERSION = '0\.3\.9'/);
+const testLoader = read('loader/TLE-Remote-Loader-Test-0.3.10.js');
+const testLoaderImport = JSON.parse(read('loader/TLE-Remote-Loader-Test-0.3.10.json'));
+assert.match(testLoader, /const LOADER_VERSION = '0\.3\.10'/);
 assert.match(testLoader, /async function waitForCore\(expectedVersion/);
 assert.match(testLoader, /await waitForCore\(record\.version\)/);
+assert.match(testLoader, /async function stopRuntime\(\)/);
+assert.match(testLoader, /await target\.destroy\(\)/);
+assert.match(testLoader, /function destroy\(options = \{\}\)/);
+assert.match(testLoader, /stable_baseline_version/);
 assert.match(testLoader, /api\.ready !== false/);
 assert.match(testLoader, /api\.state\.ready !== false/);
-assert.match(testLoader, /Branch Headless Remote Loader TEST 0\.3\.9/);
-assert.equal(testLoaderImport.name, 'TLE Remote Loader Test 0.3.9');
+assert.match(testLoader, /Branch Headless Remote Loader TEST 0\.3\.10/);
+assert.equal(testLoaderImport.name, 'TLE Remote Loader Test 0.3.10');
 assert.equal(testLoaderImport.content, testLoader);
-assert.match(testLoaderImport.info, /0\.3\.9/);
+assert.match(testLoaderImport.info, /0\.3\.10/);
 const testBaselineVersion = resolveTestVersionBaseline({
   candidateVersion: built.version,
   currentFeedVersion: testManifest.latest_version,
@@ -85,10 +89,11 @@ const nextManifest = buildTestManifest(
   testManifest, built.version, built.source, 'a'.repeat(40),
   'Core API v3 functional parity restoration', stableManifest.latest_version,
 );
-assert.equal(nextManifest.minimum_loader_version, '0.3.9');
-assert.equal(nextManifest.recommended_loader_version, '0.3.9');
-assert.equal(nextManifest.loader_release.version, '0.3.9');
-assert.equal(nextManifest.loader_release.source_path, 'loader/TLE-Remote-Loader-Test-0.3.9.js');
+assert.equal(nextManifest.minimum_loader_version, '0.3.10');
+assert.equal(nextManifest.recommended_loader_version, '0.3.10');
+assert.equal(nextManifest.loader_release.version, '0.3.10');
+assert.equal(nextManifest.loader_release.source_path, 'loader/TLE-Remote-Loader-Test-0.3.10.js');
+assert.equal(nextManifest.stable_baseline_version, stableManifest.latest_version);
 assert.equal(nextManifest.release.size_bytes, Buffer.byteLength(built.source, 'utf8'));
 const candidatePath = 'test-releases/v' + built.version + '/TLE.js';
 if (existsSync(new URL('../' + candidatePath, import.meta.url))) {
