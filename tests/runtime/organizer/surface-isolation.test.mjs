@@ -44,9 +44,11 @@ test('Organizer restores the original drawer layout while Navigation and Informa
 
   let navigation;
   let activated = 0;
-  core.register(organizerDefinition);
+  // Mirror runtime/packages.json: Navigation and Information Station own
+  // their surfaces before Organizer mounts its native drawer-content child.
   core.register(navigationDefinition);
   core.register(informationStationDefinition);
+  core.register(organizerDefinition);
   core.register({
     id: 'test.info.provider',
     version: '1.0.0',
