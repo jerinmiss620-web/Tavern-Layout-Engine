@@ -106,6 +106,10 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'Organizer resource workspace remains scoped to the native drawer-content surface.');
     assert.match(workspaceStyle, /#tle-organizer-panel\\.drawer-content[\\s\\S]*?transition:\\s*none\\s*!important;[\\s\\S]*?transform:\\s*none\\s*!important;/,
       'Organizer must not inherit Tavern native drawer transition or transform');
+    assert.match(workspaceStyle, /@keyframes tle-organizer-panel-enter[\\s\\S]*?animation:\\s*tle-organizer-panel-enter/,
+      'Organizer must use its own final-position entrance animation');
+    assert.match(workspaceStyle, /prefers-reduced-motion:\\s*reduce/,
+      'Organizer entrance respects reduced-motion preferences');
     assert.match(workspaceStyle, /#tle-organizer-panel button\\s*\\{[^}]*white-space:\\s*nowrap\\s*!important;/,
       'all Organizer button labels must remain on one line');
     assert.match(workspaceStyle, /#tle-organizer-panel :is\\([\\s\\S]*?\\.tle-v3-group-tools[\\s\\S]*?flex-wrap:\\s*nowrap\\s*!important;/,
