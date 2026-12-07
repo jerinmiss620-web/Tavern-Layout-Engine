@@ -360,7 +360,6 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'The no-wrap contract must not change parent flex wrapping.');
   assert.equal(menuButtonRule.includes('flex-flow:'), false,
     'The no-wrap contract must not change parent flex flow.');
-    'The no-wrap contract must not change any parent flex layout.');
   assert.doesNotMatch(engineStyle, /flex-flow:\s*row nowrap\s*!important;/,
     'menu-button text wrapping must not alter parent flex-row layout');
   assert.doesNotMatch(engineStyle, /flex-wrap:\s*nowrap\s*!important;/,
