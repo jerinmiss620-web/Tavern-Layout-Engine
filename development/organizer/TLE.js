@@ -6100,6 +6100,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       return detected || body.hasAttribute("data-tle-external-surface");
     }
     function isBlockingSurface() {
+      syncExternalSurfaceAttribute();
       const body = hostDocument2.body;
       return body?.dataset?.tleOverlay === "open" || body?.dataset?.tleV3Overlay === "open" || body?.hasAttribute("data-tle-external-surface") === true || Boolean(getActiveSurfaceOwner());
     }
