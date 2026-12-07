@@ -315,6 +315,16 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'legacy navigation entry styling must target the real navigation node');
   assert.ok(engineStyle.includes('#tle-workspace-header button'),
     'legacy workspace header button styling must target the real header');
+  assert.match(engineStyle, /#tle-control-panel\\.drawer-content[\\s\\S]*?transition:\\s*none\\s*!important;[\\s\\S]*?transform:\\s*none\\s*!important;/,
+    'the TLE control center must not inherit Tavern native drawer motion');
+  assert.match(engineStyle, /#tle-control-panel :is\\([\\s\\S]*?\\.tle-v3-engine-panel-actions[\\s\\S]*?flex-flow:\\s*row nowrap\\s*!important;/,
+    'all control-center action groups must remain on one horizontal row');
+  for (const root of ['#tle-control-panel', '#tle-chat-tools-panel', '#tle-global-search-panel', '#tle-quick-picker', '#tle-mobile-debugger']) {
+    assert.ok(engineStyle.includes(root + ' button'), 'no-wrap button contract is present for ' + root);
+  }
+  assert.ok(engine.element.querySelector('.tle-update-content'), 'Stable update-content styling is attached to the Core v3 update grid');
+  assert.ok(engine.element.querySelector('.tle-optional-card'), 'Stable optional-package card styling is attached to the Core v3 cards');
+  assert.ok(engine.element.querySelector('.tle-module-health-row'), 'Stable module-health row styling is attached to Core v3 module rows');
   assert.equal(engineStyle.includes('${ID.'), false,
     'the Engine Hub stylesheet must not contain unresolved legacy ID placeholders');
   for (const id of ['preset', 'api', 'reasoning', 'world-info', 'theme', 'character', 'character-world-book']) {
