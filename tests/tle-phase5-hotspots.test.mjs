@@ -109,7 +109,7 @@ if (isNonMainBranch()) {
     },
   };
   const returnButton = { id: 'tle-chat-shortcut', isConnected: false };
-  const panel = { id: 'tle-chat-tools-panel', isConnected: false };
+  const chatToolsPanel = { id: 'tle-chat-tools-panel', isConnected: false };
   const ordinary = {
     id: 'ordinary',
     style: { position: 'static', display: 'block', visibility: 'visible', opacity: '1' },
@@ -165,7 +165,7 @@ if (isNonMainBranch()) {
     ownsExternalSurfaceAttribute: false,
     button,
     returnButton,
-    panel,
+    panel: chatToolsPanel,
     PANEL_ID: 'tle-chat-tools-panel',
   };
   vm.runInNewContext(
@@ -222,12 +222,12 @@ if (isNonMainBranch()) {
   assert.equal(styleReads, 1, 'fixed-surface visibility reuses its computed style');
   assert.equal(surface.rectReads, 1, 'fixed-surface visibility reuses its measured rect');
 
+  hostDocument.elementFromPoint = () => ordinary;
+  assert.equal(surfaceFixture.syncExternal(), false);
   activeOwner = 'engine-hub';
   assert.equal(surfaceFixture.blocking(), true,
     'the explicit Core surface owner also blocks Chat Tools');
   activeOwner = '';
-  hostDocument.elementFromPoint = () => ordinary;
-  assert.equal(surfaceFixture.syncExternal(), false);
   assert.equal(surfaceFixture.hasOverlay(false), false);
 
   const popup = {
