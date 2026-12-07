@@ -273,6 +273,8 @@ export function createChatToolsUI(options = {}) {
   let pageUI = null;
   let overlayObserver = null;
   let surfaceObserver = null;
+  const initialExternalSurfaceAttribute = hostDocument.body?.hasAttribute('data-tle-external-surface') === true;
+  let ownsExternalSurfaceAttribute = false;
 
   function getSnapshot() {
     try { return chatContext.getActive() || null; }
@@ -666,6 +668,169 @@ export function createChatToolsUI(options = {}) {
   function getActiveSurfaceOwner() {
     try { return String(options.getActiveSurfaceOwner?.() || ''); } catch { return ''; }
   }
+  const TLE_OWNED_OVERLAY_SELECTOR = [
+    '#tle-chat-tools-toggle',
+    '#tle-chat-tools-return',
+    '#tle-chat-tools-panel',
+    '#tle-chat-shortcut',
+    '#tle-nav-entry',
+    '#tle-organizer-entry',
+    '#tle-organizer-panel',
+    '#tle-workspace-header',
+    '#tle-mobile-hamburger',
+    '#tle-navigation-dock-toggle',
+    '#tle-diagnostic-float',
+    '#tle-scroll-bottom',
+    '#tle-global-search-panel',
+    '#tle-mobile-debugger',
+    '#tle-quick-picker',
+    '#tle-sidebar-info',
+  ].join(',');
+
+  function isTleOwnedOverlayElement(element) {
+    return Boolean(
+      element?.matches?.(TLE_OWNED_OVERLAY_SELECTOR) ||
+      element?.closest?.(TLE_OWNED_OVERLAY_SELECTOR)
+    );
+  }
+
+  function isActuallyVisible(element, elementStyle = null, elementRect = null) {
+    if (!element || element.hidden) return false;
+    const initialStyle = elementStyle || hostWindow.getComputedStyle(element);
+    if (initialStyle.visibility !== 'visible') return false;
+    let node = element;
+    while (node && node !== hostDocument) {
+      const style = node === element ? initialStyle : hostWindow.getComputedStyle(node);
+      if (style.display === 'none' || (style.opacity !== '' && Number(style.opacity) === 0)) return false;
+      node = node.parentElement;
+    }
+    const rect = elementRect || element.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0;
+  }
+
+  function isViewportCoveringFixedSurface(element, viewportWidth, viewportHeight) {
+    if (!element || element.id === 'bg1' || element.closest?.('#bg1')
+      || isTleOwnedOverlayElement(element)) return false;
+    const style = hostWindow.getComputedStyle(element);
+    if (style.position !== 'fixed' || style.display === 'none'
+      || style.visibility === 'hidden' || Number(style.opacity || 1) <= 0.01) return false;
+    const rect = element.getBoundingClientRect();
+    const horizontalTolerance = Math.max(8, viewportWidth * 0.08);
+    const verticalTolerance = Math.max(8, viewportHeight * 0.08);
+    return rect.width >= viewportWidth * 0.84
+      && rect.height >= viewportHeight * 0.84
+      && rect.left <= horizontalTolerance
+      && rect.top <= verticalTolerance
+      && rect.right >= viewportWidth - horizontalTolerance
+      && rect.bottom >= viewportHeight - verticalTolerance
+      && isActuallyVisible(element, style, rect);
+  }
+
+  function isExternalFullscreenSurface(element, viewportWidth, viewportHeight) {
+    let node = element;
+    while (node && node !== hostDocument.body && node !== hostDocument.documentElement) {
+      if (isViewportCoveringFixedSurface(node, viewportWidth, viewportHeight)) return true;
+      node = node.parentElement;
+    }
+    return false;
+  }
+
+  function hasExternalFullscreenSurfaceInShadowTree(shadowRoot, viewportWidth, viewportHeight) {
+    if (!shadowRoot?.querySelectorAll) return false;
+    // Inspect only a hit element's open Shadow DOM; never scan every shadow root on the page.
+    const pendingRoots = [shadowRoot];
+    while (pendingRoots.length) {
+      const root = pendingRoots.pop();
+      for (const candidate of root.querySelectorAll('*')) {
+        if (candidate.shadowRoot) pendingRoots.push(candidate.shadowRoot);
+        if (isViewportCoveringFixedSurface(candidate, viewportWidth, viewportHeight)) return true;
+      }
+    }
+    return false;
+  }
+
+  function hasExternalFullscreenSurfaceAtChatToolsButton() {
+    if (!button?.isConnected) return false;
+    const viewportWidth = hostDocument.documentElement.clientWidth || hostWindow.innerWidth;
+    const viewportHeight = hostDocument.documentElement.clientHeight || hostWindow.innerHeight;
+    if (!viewportWidth || !viewportHeight) return false;
+
+    // Read the actual CSS position so safe-area insets and theme overrides are respected.
+    const buttonStyle = hostWindow.getComputedStyle(button);
+    const readPx = (value, fallback) => {
+      const parsed = Number.parseFloat(value);
+      return Number.isFinite(parsed) ? parsed : fallback;
+    };
+    const width = readPx(buttonStyle.width, 36);
+    const height = readPx(buttonStyle.height, 36);
+    const right = readPx(buttonStyle.right, 8);
+    const top = readPx(buttonStyle.top, 4);
+    const x = Math.min(viewportWidth - 1, Math.max(0, viewportWidth - right - width / 2));
+    const y = Math.min(viewportHeight - 1, Math.max(0, top + height / 2));
+
+    const temporarilyDisabled = [
+      button,
+      returnButton,
+      panel,
+      hostDocument.getElementById('tle-chat-shortcut'),
+    ].filter(element => element?.isConnected);
+    const inspectHit = hit => Boolean(hit && (
+      isExternalFullscreenSurface(hit, viewportWidth, viewportHeight)
+      || hasExternalFullscreenSurfaceInShadowTree(hit.shadowRoot, viewportWidth, viewportHeight)
+    ));
+
+    if (typeof hostDocument.elementsFromPoint === 'function') {
+      try {
+        const hits = hostDocument.elementsFromPoint(x, y);
+        for (const hit of hits) {
+          if (temporarilyDisabled.some(control => control === hit || control.contains(hit))) continue;
+          return inspectHit(hit);
+        }
+        return false;
+      } catch {
+        // Incomplete host implementations use the exact-style-restoring fallback below.
+      }
+    }
+
+    const previousPointerEvents = temporarilyDisabled.map(element => ({
+      element,
+      value: element.style.getPropertyValue('pointer-events'),
+      priority: element.style.getPropertyPriority('pointer-events'),
+    }));
+    try {
+      for (const element of temporarilyDisabled) {
+        element.style.setProperty('pointer-events', 'none', 'important');
+      }
+      return inspectHit(hostDocument.elementFromPoint(x, y));
+    } catch {
+      return false;
+    } finally {
+      for (const previous of previousPointerEvents) {
+        if (previous.value) {
+          previous.element.style.setProperty('pointer-events', previous.value, previous.priority);
+        } else {
+          previous.element.style.removeProperty('pointer-events');
+        }
+      }
+    }
+  }
+
+  function syncExternalSurfaceAttribute() {
+    const body = hostDocument.body;
+    if (!body) return false;
+    if (initialExternalSurfaceAttribute) return true;
+    const current = body.hasAttribute('data-tle-external-surface');
+    const detected = hasExternalFullscreenSurfaceAtChatToolsButton();
+    if (current && !ownsExternalSurfaceAttribute && !detected) return true;
+    if (current !== detected) {
+      body.toggleAttribute('data-tle-external-surface', detected);
+      ownsExternalSurfaceAttribute = detected;
+    } else if (!current) {
+      ownsExternalSurfaceAttribute = false;
+    }
+    return detected || body.hasAttribute('data-tle-external-surface');
+  }
+
   function isBlockingSurface() {
     const body = hostDocument.body;
     return body?.dataset?.tleOverlay === 'open'
@@ -679,8 +844,8 @@ export function createChatToolsUI(options = {}) {
     try { style = hostWindow.getComputedStyle(element); } catch {}
     return !style || (style.display !== 'none' && style.visibility !== 'hidden' && style.contentVisibility !== 'hidden');
   }
-  function hasOpenChatOverlay() {
-    if (isBlockingSurface()) return true;
+  function hasOpenChatOverlay(blockingSurface = null) {
+    if (blockingSurface === null ? isBlockingSurface() : blockingSurface) return true;
     const selectors = [
       '#top-settings-holder > .drawer > .drawer-content.openDrawer',
       '#left-nav-panel.openDrawer',
@@ -875,12 +1040,13 @@ export function createChatToolsUI(options = {}) {
     if (destroyed || signal.aborted) return false;
     const snapshot = getSnapshot();
     const available = Boolean(snapshot && getVisiblePages().length);
-    const hidden = !enabled || !available || isBlockingSurface();
-    returnButton.hidden = !hasOpenChatOverlay();
+    const blockingSurface = isBlockingSurface();
+    const hidden = !enabled || !available || blockingSurface;
+    returnButton.hidden = !hasOpenChatOverlay(blockingSurface);
     button.dataset.tleChatContextAvailable = String(Boolean(snapshot));
     button.dataset.tleChatToolsEnabled = String(enabled);
     if (button.hidden !== hidden) button.hidden = hidden;
-    if (!panel.hidden && (!snapshot || isBlockingSurface()
+    if (!panel.hidden && (!snapshot || blockingSurface
       || (activeChatKey && String(snapshot.chatKey || '') !== activeChatKey))) {
       close(false);
     }
@@ -1052,6 +1218,10 @@ export function createChatToolsUI(options = {}) {
     hostDocument.removeEventListener('keydown', onEscape);
     overlayObserver?.disconnect();
     overlayObserver = null;
+    if (ownsExternalSurfaceAttribute && !initialExternalSurfaceAttribute) {
+      hostDocument.body?.removeAttribute('data-tle-external-surface');
+    }
+    ownsExternalSurfaceAttribute = false;
     surfaceObserver?.disconnect();
     surfaceObserver = null;
     hostDocument.removeEventListener('touchstart', onProtectedDrawerPress, true);
