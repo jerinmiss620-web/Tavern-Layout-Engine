@@ -34,10 +34,16 @@ for (const item of selected) {
     ...(item.globalName ? { globalName: item.globalName } : {}),
     ...(define ? { define } : {}),
   });
+  // Core has one explicit shared-source dependency: the maintained HD avatar engine.
+  // No other package may import outside its own runtime package boundary.
+  const sharedInputAllowlist = item.id === 'core'
+    ? new Set([path.resolve(root, 'development/avatar-engine/avatar-engine.js')])
+    : new Set();
   for (const [input, metadata] of Object.entries(result.metafile.inputs)) {
     if (input.startsWith('<define:')) continue;
     const absoluteInput = path.resolve(root, input);
-    assert.ok(absoluteInput === packageRoot || absoluteInput.startsWith(packageRoot + path.sep),
+    const staysInside = absoluteInput === packageRoot || absoluteInput.startsWith(packageRoot + path.sep);
+    assert.ok(staysInside || sharedInputAllowlist.has(absoluteInput),
       'Package ' + item.id + ' imported code outside its own boundary: ' + input);
     for (const imported of metadata.imports || []) {
       if (imported.external) continue;
@@ -47,7 +53,8 @@ for (const item of selected) {
       ];
       const staysInside = candidates.some(candidate =>
         candidate === packageRoot || candidate.startsWith(packageRoot + path.sep));
-      assert.ok(staysInside,
+      const isAllowedSharedImport = candidates.some(candidate => sharedInputAllowlist.has(candidate));
+      assert.ok(staysInside || isAllowedSharedImport,
         'Package ' + item.id + ' imports outside its own boundary: ' + imported.path);
     }
   }
