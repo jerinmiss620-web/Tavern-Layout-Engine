@@ -329,19 +329,19 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'the TLE control center must use its own final-position entrance animation');
   assert.match(engineStyle, /prefers-reduced-motion:\\s*reduce/,
     'the TLE control center entrance respects reduced-motion preferences');
-  assert.match(engineStyle, /#tle-control-panel :is\\([\\s\\S]*?\\.tle-v3-engine-panel-actions[\\s\\S]*?flex-flow:\\s*row nowrap\\s*!important;/,
-    'all control-center action groups must remain on one horizontal row');
-  for (const root of ['#tle-control-panel', '#tle-chat-tools-panel', '#tle-global-search-panel', '#tle-quick-picker', '#tle-mobile-debugger']) {
-    assert.ok(engineStyle.includes(root + ' button'), 'no-wrap button contract is present for ' + root);
+  for (const root of ['#tle-control-panel', '#tle-organizer-panel', '#tle-nav-entry', '#tle-workspace-header', '#tle-chat-tools-panel', '#tle-global-search-panel', '#tle-quick-picker', '#tle-mobile-debugger']) {
+    assert.ok(engineStyle.includes(root + ' .menu_button'), 'menu-button text rule is present for ' + root);
   }
+  assert.doesNotMatch(engineStyle, /flex-flow:\\s*row nowrap\\s*!important;/,
+    'menu-button text wrapping must not alter parent flex-row layout');
   assert.ok(engine.element.querySelector('.tle-update-content'), 'Stable update-content styling is attached to the Core v3 update grid');
   assert.ok(engine.element.querySelector('.tle-optional-card'), 'Stable optional-package card styling is attached to the Core v3 cards');
   assert.ok(engine.element.querySelector('.tle-module-health-row'), 'Stable module-health row styling is attached to Core v3 module rows');
   assert.ok(engine.element.querySelector('.tle-update-summary'), 'Stable update summary is restored in the disclosure header');
   assert.ok(engine.element.querySelector('.tle-update-alert'), 'Stable update availability badge is restored');
   assert.ok(engine.element.querySelector('.inline-drawer-icon'), 'Stable inline-drawer disclosure icon is restored');
-  assert.ok(engine.element.querySelectorAll('.tle-action').length >= 5, 'Stable action-button styling is attached to Engine Hub controls');
-  assert.ok(engineStyle.includes('#tle-quick-picker .tle-quick-operations'), 'quick picker operation buttons receive the no-wrap contract');
+  assert.ok(engine.element.querySelectorAll('.menu_button').length >= 5, 'Tavern menu-button class is retained on Engine Hub controls');
+  assert.ok(engineStyle.includes('#tle-quick-picker .menu_button'), 'quick picker menu-button text receives the no-wrap contract');
   assert.equal(engineStyle.includes('${ID.'), false,
     'the Engine Hub stylesheet must not contain unresolved legacy ID placeholders');
   for (const id of ['preset', 'api', 'reasoning', 'world-info', 'theme', 'character', 'character-world-book']) {
