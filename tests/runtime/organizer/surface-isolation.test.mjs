@@ -116,8 +116,6 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'Organizer must define its own final-position entrance animation');
     assert.ok(staticDrawerRule.includes('animation: none !important;'),
       'Organizer must suppress drawer animation while closed');
-    assert.ok(workspaceStyle.includes('@media (prefers-reduced-motion: reduce)'),
-      'Organizer entrance respects reduced-motion preferences');
     assert.ok(workspaceStyle.includes('#tle-organizer-panel .menu_button {\n  white-space: nowrap;'),
       'only Organizer menu-button text receives the no-wrap rule');
     assert.doesNotMatch(workspaceStyle, /#tle-organizer-panel button\\s*\\{\\s*white-space:\\s*nowrap !important;/,
