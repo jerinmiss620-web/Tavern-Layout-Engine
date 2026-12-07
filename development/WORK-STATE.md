@@ -6,7 +6,7 @@
 - Branch: `rebuild/issue-130-organizer-theme-delete-no-reload-20261208`
 - Base ancestry: `6aa932fb734e074b5b45e7648f2c19315a38a7e1` (current main at rebuild start)
 - PR: [#140](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/140), Draft, based on `rebuild/tle-runtime-20261206`
-- Current source checkpoint: `b12c15eb1224626de21d1b6a85049335bf589973`
+- Current source checkpoint: `f12c0c3d6d7a0ae00151a42ba6fca5af53885e9e`
 - PR #139 was closed as superseded because its `fix/*` branch name did not activate the Core API v3 CI gate.
 
 ## Root cause
@@ -27,15 +27,16 @@
 
 - Core API v3 bundle build passed before the checkpoint identity gate.
 - The first PR incremental run stopped at the clean-clone resume check because this branch inherited PR #125's checkpoint branch name. The runtime tests were skipped; this was a checkpoint identity failure, not a source/test result.
-- The branch-local checkpoint is now being aligned. Re-run CI before claiming Runtime tests passed.
+- Branch-local checkpoint and clean-clone resume now pass. A new package-build assertion initially failed due to a regex syntax error; corrected in `f12c0c3`. Fresh CI is pending.
 
 ## Pending
 
 - Pass the clean-clone checkpoint resume gate.
 - Pass focused Organizer Runtime tests and full Core API v3 regression.
-- Confirm generated Core bundle contains the active-theme guard.
+- Confirm the built Organizer feature package bundle contains the active-theme guard.
 - Verify the same Test candidate in ST and TT.
 - Add future virtual-group deletion tests without deleting wallpaper or script files.
+- Current Test Runtime feed still pins Organizer 1.0.14 to immutable source commit `557494a`; no new Test release has been published. A future guarded Test release must bump Organizer to 1.0.15 and advance the Test candidate version. Do not publish before the full UI acceptance gate is ready.
 
 ## Invariants
 
