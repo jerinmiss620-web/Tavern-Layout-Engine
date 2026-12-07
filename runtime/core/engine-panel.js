@@ -215,6 +215,10 @@ export function createEnginePanelUI(options = {}) {
     updateActions.appendChild(button);
     updateActionButtons.set(action, button);
   }
+  const stopTestButton = makeNode(hostDocument, 'button', 'menu_button', '停止 Test 并恢复酒馆原始布局');
+  stopTestButton.type = 'button';
+  stopTestButton.dataset.tleTestStop = '';
+  updateActions.appendChild(stopTestButton);
   updateGrid.append(updatePolicy, updateStatus, updateActions);
   updateDetails.append(updateDetailsSummary, updateGrid);
   updateSection.appendChild(updateDetails);
@@ -741,6 +745,9 @@ export function createEnginePanelUI(options = {}) {
     updateAutoInput.disabled = !updateState?.autoUpdateSupported || updateState?.busy === true;
     updatePolicy.textContent = updateState?.policyText || '更新管理服务尚未连接。';
     updateStatus.textContent = updateState?.statusText || '没有可用的 Loader 状态。';
+    const testLoader = hostWindow.__TLE_REMOTE_LOADER_TEST_V1__;
+    stopTestButton.hidden = typeof testLoader?.stopRuntime !== 'function';
+    stopTestButton.disabled = stopTestButton.hidden || updateState?.busy === true;
     const visibility = {
       'check-core': updateState?.canCheckCore === true,
       'install-core': updateState?.canInstallCore === true,
@@ -791,6 +798,30 @@ export function createEnginePanelUI(options = {}) {
         updateStatus.textContent = '更新管理操作失败：' + (error?.message || error);
         status.textContent = updateStatus.textContent;
       }
+      return false;
+    } finally {
+      if (!destroyed) refreshUpdateManagement();
+    }
+  }
+
+  async function stopTestRuntime() {
+    const testLoader = hostWindow.__TLE_REMOTE_LOADER_TEST_V1__;
+    if (typeof testLoader?.stopRuntime !== 'function') {
+      updateStatus.textContent = '当前 Test Loader 不支持停止并恢复布局；请先更新 Test Loader。';
+      return false;
+    }
+    stopTestButton.disabled = true;
+    updateStatus.textContent = '正在停止 Test Core 并恢复酒馆原始布局…';
+    try {
+      const result = await testLoader.stopRuntime();
+      const message = result?.message || (result?.ok ? 'Test Core 已停止，酒馆原始布局已恢复。' : 'Test Core 停止失败。');
+      updateStatus.textContent = message;
+      status.textContent = message;
+      return result?.ok === true;
+    } catch (error) {
+      const message = '停止 Test Core 失败：' + (error?.message || error);
+      updateStatus.textContent = message;
+      status.textContent = message;
       return false;
     } finally {
       if (!destroyed) refreshUpdateManagement();
@@ -1452,6 +1483,9 @@ export function createEnginePanelUI(options = {}) {
       event.preventDefault();
       refresh();
       status.textContent = 'Runtime 状态已刷新。';
+    } else if (event.target?.closest?.('[data-tle-test-stop]')) {
+      event.preventDefault();
+      void stopTestRuntime();
     } else if (event.target?.closest?.('[data-tle-engine-update]')) {
       event.preventDefault();
       void update();
