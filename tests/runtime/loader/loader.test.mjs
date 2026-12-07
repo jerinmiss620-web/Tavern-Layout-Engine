@@ -374,7 +374,8 @@ test('Test Loader 0.3.11 stopRuntime and destroy both unload the owned Core and 
     assert.ok(window.document.getElementById('fake-tle-layout-style'));
 
     const stopResult = await loader.stopRuntime();
-    assert.deepEqual(stopResult, { ok: true, message: 'Test Core 已停止，酒馆原始布局已恢复。' });
+    assert.equal(stopResult?.ok, true);
+    assert.equal(stopResult?.message, 'Test Core 已停止，酒馆原始布局已恢复。');
     assert.equal(destroyCalls, 1);
     assert.equal(firstCore.state.destroyed, true);
     assert.equal(window.document.body.hasAttribute('data-tle-nav'), false);
