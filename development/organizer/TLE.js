@@ -1087,9 +1087,10 @@
       assertAlive();
       return Object.freeze([...items.values()].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id)).map(({ id, label, routeId, order }) => Object.freeze({ id, label, routeId, order })));
     }
-    function snapshot() {
+    function snapshot({ ids = null } = {}) {
       assertAlive();
-      return Object.freeze([...items.values()].sort((a, b) => a.order - b.order || a.id.localeCompare(b.id)).map((item) => {
+      const included = Array.isArray(ids) ? new Set(ids.map((id) => String(id || ""))) : null;
+      return Object.freeze([...items.values()].filter((item) => !included || included.has(item.id)).sort((a, b) => a.order - b.order || a.id.localeCompare(b.id)).map((item) => {
         let value = "";
         let error = false;
         try {
