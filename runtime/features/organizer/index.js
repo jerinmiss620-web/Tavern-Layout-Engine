@@ -112,28 +112,37 @@ export const ORGANIZER_PACKAGE = Object.freeze({
 
 
 export function createOrganizerWorkspace(options = {}) {
-  const uiRoot = options.uiRoot;
+  const hostDocument = options.hostDocument;
   const surfaceCoordinator = options.surfaceCoordinator;
   const router = options.router;
   const navigationRegistry = options.navigationRegistry;
   const element = options.element;
-  if (!uiRoot || typeof uiRoot.mount !== 'function' ||
+  if (!hostDocument?.querySelector ||
       !surfaceCoordinator || typeof surfaceCoordinator.register !== 'function' ||
       typeof surfaceCoordinator.acquireExclusive !== 'function' ||
       !router || typeof router.register !== 'function' ||
       !navigationRegistry || typeof navigationRegistry.register !== 'function' ||
       !element || element.nodeType !== 1) {
-    throw new Error('Organizer Workspace 缺少 Core UI service 或工作区 DOM。');
+    throw new Error('Organizer Workspace 缺少宿主文档、Core UI service 或工作区 DOM。');
   }
 
-  const unmount = uiRoot.mount('workspace', element);
+  const holder = hostDocument.getElementById('top-settings-holder');
+  if (!holder) throw new Error('Organizer Workspace 未找到原生 #top-settings-holder。');
+
   let unregisterSurface;
   let unregisterRoute;
   let unregisterNavigation;
+  let drawer = null;
+  let toggle = null;
   let lease = null;
   let disposed = false;
   element.classList.add('drawer-content', 'closedDrawer');
   element.setAttribute('aria-hidden', 'true');
+  element.hidden = true;
+
+  function setToggleExpanded(value) {
+    toggle?.setAttribute('aria-expanded', String(Boolean(value)));
+  }
 
   function open() {
     if (disposed) throw new Error('Organizer Workspace 已销毁。');
@@ -142,6 +151,7 @@ export function createOrganizerWorkspace(options = {}) {
     element.classList.add('openDrawer');
     element.classList.remove('closedDrawer');
     element.setAttribute('aria-hidden', 'false');
+    setToggleExpanded(true);
     try {
       lease = surfaceCoordinator.acquireExclusive('organizer', {
         preserve: ['top-bar', 'navigation', 'information-station'],
@@ -152,6 +162,7 @@ export function createOrganizerWorkspace(options = {}) {
       element.classList.remove('openDrawer');
       element.classList.add('closedDrawer');
       element.setAttribute('aria-hidden', 'true');
+      setToggleExpanded(false);
       throw error;
     }
   }
@@ -162,6 +173,7 @@ export function createOrganizerWorkspace(options = {}) {
     element.classList.remove('openDrawer');
     element.classList.add('closedDrawer');
     element.setAttribute('aria-hidden', 'true');
+    setToggleExpanded(false);
     lease.release();
     lease = null;
     return true;
@@ -170,10 +182,10 @@ export function createOrganizerWorkspace(options = {}) {
   function dispose() {
     if (disposed) return false;
     close();
+    element.remove();
     unregisterNavigation?.();
     unregisterRoute?.();
     unregisterSurface?.();
-    unmount();
     disposed = true;
     return true;
   }
@@ -185,11 +197,22 @@ export function createOrganizerWorkspace(options = {}) {
       id: 'organizer', label: '整理侠', icon: 'fa-solid fa-layer-group',
       routeId: 'organizer', order: 100, placement: 'before-info',
     });
+
+    // The navigation feature owns the native Drawer node. Organizer only owns
+    // its drawer-content child; it never mounts into the fullscreen workspace slot.
+    drawer = holder.querySelector(':scope > .drawer[data-nav-id="organizer"]');
+    toggle = drawer?.querySelector(':scope > .drawer-toggle') || null;
+    if (!drawer || !toggle) {
+      throw new Error('Organizer Workspace 未找到导航模块创建的原生整理侠 Drawer。');
+    }
+    toggle.setAttribute('aria-controls', element.id || 'tle-organizer-panel');
+    setToggleExpanded(false);
+    drawer.appendChild(element);
   } catch (error) {
+    element.remove();
     unregisterNavigation?.();
     unregisterRoute?.();
     unregisterSurface?.();
-    unmount();
     throw error;
   }
 
@@ -199,15 +222,14 @@ export function createOrganizerWorkspace(options = {}) {
     dispose,
     get isOpen() { return Boolean(lease && !lease.released); },
     element,
+    drawer,
   });
 }
-
 
 export function createOrganizerModule(context) {
   const host = context.services.get('host');
   const resourceManagement = context.services.get('resource-management');
   const resourceCatalog = context.services.get('resource-catalog');
-  const uiRoot = context.services.get('ui-root');
   const surfaceCoordinator = context.services.get('ui-surface');
   const router = context.services.get('ui-router');
   const navigationRegistry = context.services.get('ui-navigation');
@@ -215,7 +237,7 @@ export function createOrganizerModule(context) {
     host, resourceManagement, resourceCatalog, deleteThemes, signal: context.signal,
   });
   const workspace = createOrganizerWorkspace({
-    uiRoot, surfaceCoordinator, router, navigationRegistry, element: view.element,
+    hostDocument: host?.hostDocument, surfaceCoordinator, router, navigationRegistry, element: view.element,
   });
   view.setCloseHandler(workspace.close);
   const dispose = () => {

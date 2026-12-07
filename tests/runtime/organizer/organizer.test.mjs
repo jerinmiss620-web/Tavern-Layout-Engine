@@ -41,7 +41,7 @@ function makeHarness(options = {}) {
 }
 
 test('Organizer drawer preserves navigation and Information Station while suspending quick-switch', async () => {
-  const dom = new JSDOM('<!doctype html><html><body></body></html>', { pretendToBeVisual: true });
+  const dom = new JSDOM('<!doctype html><html><body><div id="top-bar"></div><div id="top-settings-holder"><div class="drawer" data-nav-id="organizer"><button type="button" class="drawer-toggle"></button></div></div></body></html>', { pretendToBeVisual: true });
   const core = createTLECoreRuntime({
     hostWindow: dom.window, hostDocument: dom.window.document, version: '0.1.0',
   });
@@ -81,13 +81,12 @@ test('Organizer drawer preserves navigation and Information Station while suspen
     id: 'organizer', version: '1.0.1', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:ui-root', 'service:ui-surface', 'service:ui-router', 'service:ui-navigation'],
     init(context) {
-      const uiRoot = context.services.get('ui-root');
       const surfaceCoordinator = context.services.get('ui-surface');
       router = context.services.get('ui-router');
       navigationRegistry = context.services.get('ui-navigation');
       const panel = uiRoot.createElement('main');
       panel.hidden = true;
-      workspace = createOrganizerWorkspace({ uiRoot, surfaceCoordinator, router, navigationRegistry, element: panel });
+      workspace = createOrganizerWorkspace({ hostDocument: dom.window.document, surfaceCoordinator, router, navigationRegistry, element: panel });
       context.onDispose(workspace.dispose);
     },
   });
@@ -98,6 +97,10 @@ test('Organizer drawer preserves navigation and Information Station while suspen
   navigationRegistry.activate('organizer');
   assert.equal(workspace.isOpen, true);
   assert.equal(workspace.element.hidden, false);
+  assert.equal(workspace.element.parentElement.dataset.navId, 'organizer');
+  assert.equal(workspace.drawer.querySelector(':scope > .drawer-toggle').getAttribute('aria-expanded'), 'true');
+  assert.equal(dom.window.document.querySelector('[data-tle-slot="workspace"]').children.length, 0,
+    'Organizer must not occupy the fullscreen workspace slot');
   assert.equal(dom.window.document.querySelector('[data-tle-slot="navigation"] nav').hidden, false);
   assert.equal(dom.window.document.querySelector('[data-tle-slot="information-station"] aside').hidden, false);
   assert.equal(dom.window.document.querySelector('[data-tle-slot="information-station"] button').hidden, true);
@@ -108,6 +111,7 @@ test('Organizer drawer preserves navigation and Information Station while suspen
   assert.equal(clickCount, 1, 'navigation remains active while the quick-switch control is suspended');
   assert.equal(workspace.close(), true);
   assert.equal(workspace.isOpen, false);
+  assert.equal(workspace.drawer.querySelector(':scope > .drawer-toggle').getAttribute('aria-expanded'), 'false');
   assert.equal(dom.window.document.querySelector('[data-tle-slot="navigation"] nav').hidden, false);
   assert.equal(dom.window.document.querySelector('[data-tle-slot="information-station"] aside').hidden, false);
   await core.destroy();
@@ -234,14 +238,13 @@ test('real navigation rail and Information Station remain visible and actionable
   });
   core.register({
     id: 'organizer', version: '1.0.1', apiVersion: 3, enabledByDefault: true,
-    permissions: ['service:ui-root', 'service:ui-surface', 'service:ui-router', 'service:ui-navigation'],
+    permissions: ['service:ui-surface', 'service:ui-router', 'service:ui-navigation'],
     init(context) {
-      const uiRoot = context.services.get('ui-root');
       surfaces = context.services.get('ui-surface');
-      const element = uiRoot.createElement('main');
+      const element = win.document.createElement('main');
       element.hidden = true;
       workspace = createOrganizerWorkspace({
-        uiRoot,
+        hostDocument: win.document,
         surfaceCoordinator: surfaces,
         router: context.services.get('ui-router'),
         navigationRegistry: context.services.get('ui-navigation'),
@@ -274,6 +277,12 @@ test('real navigation rail and Information Station remain visible and actionable
     navigation.activate('organizer');
     assert.equal(workspace.isOpen, true);
     assert.equal(workspace.element.hidden, false);
+    const organizerDrawer = holder.querySelector(':scope > .drawer[data-nav-id="organizer"]');
+    assert.equal(workspace.element.parentElement, organizerDrawer,
+      'Organizer content must be mounted inside the navigation-owned native Drawer');
+    assert.equal(organizerDrawer.querySelector(':scope > .drawer-toggle').getAttribute('aria-controls'), 'tle-organizer-panel');
+    assert.equal(organizerDrawer.querySelector(':scope > .drawer-toggle').getAttribute('aria-expanded'), 'true');
+    assert.equal(win.document.querySelector('[data-tle-slot="workspace"]').children.length, 0);
     assert.equal(holder.hidden, false);
     assert.equal(holder.hasAttribute('inert'), false);
     assert.equal(topBar.hidden, false);
@@ -285,6 +294,7 @@ test('real navigation rail and Information Station remain visible and actionable
     assert.equal(presetOpened, 1, 'Information Station quick-switch remains available beside the Organizer drawer');
 
     assert.equal(workspace.close(), true);
+    assert.equal(organizerDrawer.querySelector(':scope > .drawer-toggle').getAttribute('aria-expanded'), 'false');
     assert.equal(holder.hidden, false);
     assert.equal(holder.hasAttribute('inert'), false);
     assert.equal(holder.getAttribute('aria-hidden'), null);
