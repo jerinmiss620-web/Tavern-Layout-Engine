@@ -6,6 +6,8 @@ import { createTLECoreRuntime } from '../runtime/core/index.js';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const stableManifest = JSON.parse(read('latest.json'));
+const testManifest = JSON.parse(read('channels/test.json'));
+const testCore = read(testManifest.release.source_path);
 const moduleSource = read('development/avatar-engine/avatar-engine.js');
 const engineSource = moduleSource.replace('export function createTLEHDAvatarEngine(', 'function createTLEHDAvatarEngine(');
 const core = read(stableManifest.release.source_path);
@@ -15,6 +17,14 @@ assert.match(stableManifest.release.version, /^\d+\.\d+\.\d+$/, 'Stable Core ver
 assert.ok(core.includes(`version: '${stableManifest.release.version}',`), 'Stable Core API version must match the stable manifest');
 assert.ok(maintainedCore.includes(engineSource), 'Maintained Core must embed the maintained avatar engine source byte-for-byte');
 assert.ok(core.includes(engineSource), 'Stable Core must embed the maintained avatar engine source byte-for-byte');
+assert.equal(testManifest.latest_version, testManifest.release.version, 'Test channel latest version must match its pinned release');
+assert.match(testCore, /function createTLEHDAvatarEngine\\(/, 'The published Test Core must include the HD Avatar Engine implementation');
+assert.match(testCore, /const VERSION = ["']4\\.5\\.14["']/, 'The published Test Core must retain 桃mini 4.5.14');
+assert.match(testCore, /moduleApis\\.set\\(["']avatar\\.hd["'], avatarEngine\\)/, 'The published Test Core must register avatar.hd in Core API v3');
+assert.match(testCore, /avatarEngine\\.stop/, 'The published Test Core must stop the HD Avatar Engine during teardown');
+for (const selector of ['.mesAvatarWrapper img', '#right-nav-panel #avatar-and-name-block .expander #avatar_div img', '.freesia-gallery-avatar img']) {
+  assert.ok(testCore.includes(selector), 'Published Test Core is missing HD Avatar support for ' + selector);
+}
 assert.match(core, /fallbackModules:\s*\[\{\s*id: 'avatar\.hd'/);
 assert.match(core, /init\(context\)\s*\{\s*const engine = createTLEHDAvatarEngine\(context\.host\.scriptWindow, context\.host\.window, context\.host\.document\)/);
 assert.match(core, /moduleLoader\.start\(\)/);
