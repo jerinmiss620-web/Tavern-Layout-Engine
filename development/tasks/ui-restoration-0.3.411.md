@@ -22,10 +22,10 @@ The user has **not** accepted the UI. The TLE panel styles still do not match St
 
 ## Execution plan
 
-- [ ] **A. Stable baseline inventory:** compare authoritative Stable 0.3.369 DOM/CSS for Control Center, Organizer, and each TLE-owned surface with current Core v3 modules. Build a selector/component parity inventory and identify omitted rules.
-- [ ] **B. Animation root cause:** trace panel creation, mounting, Surface lease acquisition, open/close class changes, and native Tavern drawer selectors. Identify the exact transition/transform causing the slide-and-jump. Ensure TLE-owned panels are at their final position on the first visible frame, with no native drawer animation. Preserve Surface lifecycle, repeated open/close, Information Station visibility, and teardown restoration.
+- [x] **A. Stable baseline inventory:** compare authoritative Stable 0.3.369 DOM/CSS for Control Center, Organizer, and each TLE-owned surface with current Core v3 modules. Build a selector/component parity inventory and identify omitted rules.
+- [x] **B. Animation root cause:** trace panel creation, mounting, Surface lease acquisition, open/close class changes, and native Tavern drawer selectors. Identify the exact transition/transform causing the slide-and-jump. Ensure TLE-owned panels are at their final position on the first visible frame, with no native drawer animation. Preserve Surface lifecycle, repeated open/close, Information Station visibility, and teardown restoration.
 - [ ] **C. Restore styles by ownership:** restore missing styles in their owning Core v3 UI modules (Engine Panel, Organizer, and other affected TLE surfaces). Do not copy the entire Stable monolith or add duplicate/global override layers.
-- [ ] **D. Enforce no-wrap:** audit all TLE-owned button rows, toolbars, tabs, action groups, modal footers, optional-package controls, and nested dialogs. Set button non-wrapping and prevent row wrapping; use horizontal overflow/scroll at constrained widths.
+- [x] **D. Enforce no-wrap:** audit all TLE-owned button rows, toolbars, tabs, action groups, modal footers, optional-package controls, and nested dialogs. Set button non-wrapping and prevent row wrapping; use horizontal overflow/scroll at constrained widths.
 - [ ] **E. Targeted regression tests:** assert Stable 0.3.369 visual/DOM parity, desktop and mobile layout, no-wrap for all TLE-owned buttons, no native drawer transition and correct first-frame panel position, repeated open/close, Organizer three-column and mobile views, Information Station persistence, and full Loader shutdown/layout restoration.
 - [ ] **F. Verification:** run focused UI tests, affected package tests, then full Core/Loader/release regression. Do not bump version or alter manifests until code and tests are complete. Only publish a new immutable Test candidate after all gates pass.
 - [ ] **G. Report:** record exact commit, files, test commands/results, and remaining ST/TT acceptance. Keep PR Draft until the user confirms visual recovery in both hosts.
@@ -37,3 +37,31 @@ The user has **not** accepted the UI. The TLE panel styles still do not match St
 - Organizer stylesheet currently includes `.tle-v3-group-tools { flex-wrap: wrap; }`, also conflicting with the no-wrap contract.
 - Navigation styles reposition native Tavern drawers beside the rail. This behavior must remain separate from TLE-owned panel presentation.
 - Automated "parity covered" assertions do not count as visual acceptance. Completion requires code restoration, passing automated tests, and the user's ST/TT confirmation.
+
+## Progress checkpoint — 2026-12-08
+
+### Source findings confirmed
+- Stable 0.3.369's Control Center uses the legacy inline-drawer visual structure (heading row, summary, availability badge, chevron, content body, module-health rows, action classes).
+- Core v3 had retained some legacy CSS selectors but rebuilt much of the DOM with new `tle-v3-*` classes, so several Stable styles had no matching element. This explains why merely retaining the stylesheet did not restore the visual appearance.
+- Engine Hub and Organizer were still opening by revealing `.drawer-content.openDrawer` before acquiring their exclusive Surface lease. Both now acquire the lease first, then reveal the panel.
+- Both TLE-owned drawer roots now explicitly neutralize native drawer `transition`, `transform`, `translate`, and `animation`.
+
+### Code changes committed on this branch
+- Engine Hub: restored Stable class aliases for update header/summary/badge/content, action buttons, optional-package cards, fold groups, and module-health rows.
+- Engine Hub: restored the Stable inline-drawer disclosure presentation using native `details` with the original chevron/icon language.
+- Engine Hub: action groups, version actions, optional-package actions, and diagnostics actions now remain a single row with horizontal overflow instead of wrapping.
+- Organizer: its native drawer motion is isolated; group tools, action rows, tabs, selection tools, and find/replace toolbars are no-wrap with horizontal overflow.
+- Shared TLE surfaces: button labels and action rows are covered for Chat Tools, Global Search, Quick Picker, and Mobile Debugger.
+- Regression assertions added for no native drawer motion, no-wrap rows, restored legacy classes, and acquiring the Engine Hub surface before first visibility.
+
+### Current verification status
+- The latest source commit has triggered incremental and release-regression workflows; results are pending.
+- The previous workflow attempt stopped at `tests/tle-core-v3-build.test.mjs:102` because the checked-in generated `development/organizer/TLE.js` artifact does not yet match the newly built source. The build itself completed and produced a diagnostic artifact. This is a generated-artifact synchronization gate, not evidence that the UI assertions failed.
+- The generated artifact must be refreshed from the final source after remaining UI edits, then the full regression suite must be rerun.
+
+### Remaining work
+- [ ] Finish the visual parity audit of all current Engine Hub controls and every TLE-owned dialog/popup.
+- [ ] Review Organizer's complete selector/DOM parity, including desktop three-column and mobile layouts.
+- [ ] Refresh the generated classic-script artifact from the final Core source.
+- [ ] Run targeted UI tests, affected package tests, full Core/Loader/release regression.
+- [ ] Keep PR Draft until the user visually confirms both ST and TT.
