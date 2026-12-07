@@ -1,6 +1,6 @@
 # Issue #130 — Organizer theme deletion without Tavern reload
 
-**Status:** implementation in progress; automated PR validation pending  
+**Status:** implementation in progress; affected Organizer Runtime tests pass; top-level package-build assertion corrected; fresh full regression pending  
 **Branch:** `fix/organizer-theme-delete-no-reload-20261208`  
 **Base:** `rebuild/tle-runtime-20261206`  
 **Related work:** Core API v3 UI restoration PR #125 remains separate and is not modified by this task.
@@ -50,3 +50,17 @@ These binding requirements are not claimed complete by this patch.
 ## Next step
 
 Run the focused Organizer Runtime tests and full PR regression. Inspect the actual changed-file diff, then update Issue #130 with CI evidence. Do not close the issue until the exact Test candidate is verified in both ST and TT.
+
+
+## Independent package publication boundary
+
+Organizer is an independently managed Runtime package. Its entrypoint is `runtime/features/organizer/entry.js`, which imports `runtime/features/organizer/index.js`. The Core bundle `development/organizer/TLE.js` is not expected to contain `deleteThemes`.
+
+The current Test feed still pins Organizer `1.0.14` to immutable source commit `557494a27761c9737c92382eae3268ce733b6804`. The source fix will not reach ST/TT until a new immutable Organizer package is built and the Test Runtime feed is advanced.
+
+A top-level regression now builds the Organizer package through `buildRuntimeArtifacts({ write: false })` and checks the actual bundled output for:
+- `activeSkipped` and the active-theme `isCurrent` guard
+- the explicit active-theme status label
+- absence of the native theme-change dispatch
+
+Do not overwrite the immutable `1.0.14` artifact. When the complete UI restoration is ready for its acceptance gate, bump Organizer to `1.0.15` and use the guarded Test release pipeline with the next Test Core version. No Test/Stable release has been triggered by this task.
