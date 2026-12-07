@@ -67,32 +67,32 @@ test('Organizer workspace deletes a UI theme through the native API and switches
   try {
     const results = await core.startAll();
     assert.equal(results.every(result => result.status === 'fulfilled'), true,
-      JSON.stringify(results.map(result => ({ id: result.id, status: result.status, reason: result.reason?.message })));
-  assert.deepEqual(navigation.list().map(item => item.id), ['engine-hub', 'organizer']);
+      JSON.stringify(results.map(result => ({ id: result.id, status: result.status, reason: result.reason?.message }))));
+    assert.deepEqual(navigation.list().map(item => item.id), ['engine-hub', 'organizer']);
 
-  navigation.activate('organizer');
-  const panel = win.document.getElementById('tle-organizer-panel');
-  assert.ok(panel);
-  assert.equal(panel.hidden, false);
-  await new Promise(resolve => win.setTimeout(resolve, 0));
-  const rows = [...panel.querySelectorAll('.tle-v3-theme-row')];
-  assert.equal(rows.length, 2);
-  const cloudyRow = rows.find(row => row.textContent.includes('Cloudy'));
-  const checkbox = cloudyRow.querySelector('input[type="checkbox"]');
-  checkbox.checked = true;
-  checkbox.dispatchEvent(new win.Event('change', { bubbles: true }));
-  panel.querySelector('[data-action="delete"]').click();
-
-  for (let attempt = 0; attempt < 10 && !panel.querySelector('[data-role="status"]').textContent.includes('删除完成'); attempt++) {
+    navigation.activate('organizer');
+    const panel = win.document.getElementById('tle-organizer-panel');
+    assert.ok(panel);
+    assert.equal(panel.hidden, false);
     await new Promise(resolve => win.setTimeout(resolve, 0));
-  }
-  assert.equal(requestCount, 1);
-  assert.equal(select.querySelector('option[value="Cloudy"]'), null);
-  assert.equal(select.value, 'Vanilla');
-  assert.equal(activeTheme, 'Vanilla');
-  assert.match(panel.querySelector('[data-role="status"]').textContent, /成功 1 个，失败 0 个/);
-  assert.equal(win.location.href, 'https://tavern.test/');
-  assert.equal(saved, 0, 'an available fallback theme should not require a power_user reset save');
+    const rows = [...panel.querySelectorAll('.tle-v3-theme-row')];
+    assert.equal(rows.length, 2);
+    const cloudyRow = rows.find(row => row.textContent.includes('Cloudy'));
+    const checkbox = cloudyRow.querySelector('input[type="checkbox"]');
+    checkbox.checked = true;
+    checkbox.dispatchEvent(new win.Event('change', { bubbles: true }));
+    panel.querySelector('[data-action="delete"]').click();
+
+    for (let attempt = 0; attempt < 10 && !panel.querySelector('[data-role="status"]').textContent.includes('删除完成'); attempt++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.equal(requestCount, 1);
+    assert.equal(select.querySelector('option[value="Cloudy"]'), null);
+    assert.equal(select.value, 'Vanilla');
+    assert.equal(activeTheme, 'Vanilla');
+    assert.match(panel.querySelector('[data-role="status"]').textContent, /成功 1 个，失败 0 个/);
+    assert.equal(win.location.href, 'https://tavern.test/');
+    assert.equal(saved, 0, 'an available fallback theme should not require a power_user reset save');
 
     panel.querySelector('[data-action="close"]').click();
     assert.equal(panel.hidden, true);
