@@ -806,6 +806,7 @@ export function createEnginePanelUI(options = {}) {
     }
   }
 
+  // A successful Test stop destroys Core and detaches this panel; retain the status node reference for the final result.
   async function stopTestRuntime() {
     const testLoader = hostWindow.__TLE_REMOTE_LOADER_TEST_V1__;
     if (typeof testLoader?.stopRuntime !== 'function') {
