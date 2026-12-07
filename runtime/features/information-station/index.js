@@ -148,6 +148,22 @@ const STYLE = `
   border-radius: 999px; background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 8%, transparent);
   font-size: .72em; line-height: 1.35; overflow-wrap: anywhere;
 }
+
+/* Quick-pick footer actions stay in one row; only informational tags may wrap. */
+.tle-v3-info-quick-footer {
+  flex-wrap: nowrap !important;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
+}
+.tle-v3-info-quick-footer > button {
+  flex: 0 0 auto !important;
+  white-space: nowrap !important;
+}
 `;
 
 export function createInformationStationModule(context) {
