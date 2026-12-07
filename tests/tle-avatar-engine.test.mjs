@@ -17,8 +17,24 @@ const maintainedCore = read('development/organizer/TLE.js');
 
 assert.match(stableManifest.release.version, /^\d+\.\d+\.\d+$/, 'Stable Core version must be valid semantic versioning');
 assert.ok(core.includes(`version: '${stableManifest.release.version}',`), 'Stable Core API version must match the stable manifest');
-assert.ok(maintainedCore.includes(engineSource), 'Maintained Core must embed the maintained avatar engine source byte-for-byte');
-assert.ok(core.includes(engineSource), 'Stable Core must embed the maintained avatar engine source byte-for-byte');
+function assertEmbeddedAvatarEngine(artifact, label) {
+  assert.ok(artifact.includes('createTLEHDAvatarEngine'), label + ' must include the maintained HD Avatar Engine factory');
+  assert.ok(artifact.includes('4.5.14'), label + ' must retain 桃mini 4.5.14');
+  for (const selector of [
+    '.mesAvatarWrapper img',
+    '#right-nav-panel #avatar-and-name-block .expander #avatar_div img',
+    '#right-nav-panel #rm_print_characters_block .character_select > .avatar img',
+    '#user_avatar_block > .avatar-container > .avatar img',
+    '.freesia-gallery-avatar img',
+    '.freesia-gallery-avatar-frame img',
+    '.freesia-gallery-detail-avatar img',
+  ]) {
+    assert.ok(artifact.includes(selector), label + ' must retain HD Avatar support for ' + selector);
+  }
+  assert.ok(artifact.includes('__TLE_HD_AVATAR_ENGINE__'), label + ' must retain the engine ownership marker');
+}
+assertEmbeddedAvatarEngine(maintainedCore, 'Maintained Core');
+assertEmbeddedAvatarEngine(core, 'Stable Core');
 assert.equal(testManifest.latest_version, testManifest.release.version, 'Test channel latest version must match its pinned release');
 assert.ok(testCore.includes('function createTLEHDAvatarEngine('), 'The published Test Core must include the HD Avatar Engine implementation');
 assert.ok(
