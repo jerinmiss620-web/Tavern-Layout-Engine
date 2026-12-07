@@ -72,7 +72,7 @@ checkRelease('test', test.latest_version, 'test-releases/v' + test.latest_versio
 const testLoaderRelease = test.loader_release;
 assert.ok(testLoaderRelease, 'Test channel must pin a Test Loader release.');
 const testLoaderVersion = testLoaderRelease.version;
-assert.ok(['0.3.9', '0.3.10'].includes(testLoaderVersion), 'Test channel must use a supported immutable Test Loader.');
+assert.ok(['0.3.9', '0.3.10', '0.3.11'].includes(testLoaderVersion), 'Test channel must use a supported immutable Test Loader.');
 assert.equal(testLoaderRelease.source_path, 'loader/TLE-Remote-Loader-Test-' + testLoaderVersion + '.js');
 assert.equal(testLoaderRelease.installer_path, 'loader/TLE-Remote-Loader-Test-' + testLoaderVersion + '.json');
 assert.equal(test.minimum_loader_version, testLoaderVersion);
@@ -90,17 +90,17 @@ checkInfo(testLoaderInstaller.info, 'Test Loader ' + testLoaderVersion);
 assert.ok(testLoaderSource.includes("const LOADER_VERSION = '" + testLoaderVersion + "';"));
 assert.match(testLoaderSource, /const CHANNEL = 'test';/);
 assert.ok(testLoaderSource.includes('/integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json'));
-if (testLoaderVersion === '0.3.10') {
+if (['0.3.10', '0.3.11'].includes(testLoaderVersion)) {
   assert.match(testLoaderSource, /async function stopRuntime\(\)/);
   assert.match(testLoaderSource, /await target\.destroy\(\)/);
   assert.match(testLoaderSource, /function destroy\(options = \{\}\)/);
   assert.ok(testLoaderSource.includes('stable_baseline_version'));
 }
 
-const stagedTestLoaderSource = read('loader/TLE-Remote-Loader-Test-0.3.10.js');
-const stagedTestLoaderInstaller = json('loader/TLE-Remote-Loader-Test-0.3.10.json');
+const stagedTestLoaderSource = read('loader/TLE-Remote-Loader-Test-0.3.11.js');
+const stagedTestLoaderInstaller = json('loader/TLE-Remote-Loader-Test-0.3.11.json');
 assert.equal(stagedTestLoaderInstaller.content, stagedTestLoaderSource);
-assert.match(stagedTestLoaderSource, /const LOADER_VERSION = '0\.3\.10'/);
+assert.match(stagedTestLoaderSource, /const LOADER_VERSION = '0\.3\.11'/);
 assert.match(stagedTestLoaderSource, /async function stopRuntime\(\)/);
 assert.match(stagedTestLoaderSource, /await target\.destroy\(\)/);
 
@@ -114,6 +114,8 @@ assert.deepEqual(activeTestLoaderArtifacts, [
   'TLE-Remote-Loader-Test-0.3.9.json',
   'TLE-Remote-Loader-Test-0.3.10.js',
   'TLE-Remote-Loader-Test-0.3.10.json',
+  'TLE-Remote-Loader-Test-0.3.11.js',
+  'TLE-Remote-Loader-Test-0.3.11.json',
 ].sort(), 'Keep historical Test Loader releases and the staged shutdown-capable candidate.');
 
 const loaderSource = read('loader/TLE-Remote-Loader-Stable-0.3.1.js');
