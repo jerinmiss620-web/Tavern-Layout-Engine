@@ -6,7 +6,7 @@
 - Branch: `rebuild/issue-130-organizer-theme-delete-no-reload-20261208`
 - Base ancestry: `6aa932fb734e074b5b45e7648f2c19315a38a7e1` (current main at rebuild start)
 - PR: [#140](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/140), Draft, based on `rebuild/tle-runtime-20261206`
-- Current source checkpoint: `06a09b41bc336b47fb89f561c9c56de13aefe70d`
+- Current source checkpoint: `b12c15eb1224626de21d1b6a85049335bf589973`
 - PR #139 was closed as superseded because its `fix/*` branch name did not activate the Core API v3 CI gate.
 
 ## Root cause
