@@ -333,6 +333,11 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(engine.element.querySelector('.tle-update-content'), 'Stable update-content styling is attached to the Core v3 update grid');
   assert.ok(engine.element.querySelector('.tle-optional-card'), 'Stable optional-package card styling is attached to the Core v3 cards');
   assert.ok(engine.element.querySelector('.tle-module-health-row'), 'Stable module-health row styling is attached to Core v3 module rows');
+  assert.ok(engine.element.querySelector('.tle-update-summary'), 'Stable update summary is restored in the disclosure header');
+  assert.ok(engine.element.querySelector('.tle-update-alert'), 'Stable update availability badge is restored');
+  assert.ok(engine.element.querySelector('.inline-drawer-icon'), 'Stable inline-drawer disclosure icon is restored');
+  assert.ok(engine.element.querySelectorAll('.tle-action').length >= 5, 'Stable action-button styling is attached to Engine Hub controls');
+  assert.ok(engineStyle.includes('#tle-quick-picker .tle-quick-operations'), 'quick picker operation buttons receive the no-wrap contract');
   assert.equal(engineStyle.includes('${ID.'), false,
     'the Engine Hub stylesheet must not contain unresolved legacy ID placeholders');
   for (const id of ['preset', 'api', 'reasoning', 'world-info', 'theme', 'character', 'character-world-book']) {
