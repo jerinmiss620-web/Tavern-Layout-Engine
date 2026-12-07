@@ -91,11 +91,10 @@ export function createNavigationModule(context) {
     const children = [...holder.children];
     const afterAnchor = anchor ? children.slice(children.indexOf(anchor) + 1) : children;
     const items = uiNavigation.list();
-    const globalSearchEnabled = workspaceHeader.getSettings().globalSearchEnabled;
-    const before = items.filter(item => item.placement !== 'after-info'
-      && (item.id !== 'organizer' || globalSearchEnabled));
-    const after = items.filter(item => item.placement === 'after-info'
-      && (item.id !== 'organizer' || globalSearchEnabled));
+    // Global Search is a workspace-header action, not a navigation permission.
+    // Keep every registered navigation item present regardless of search visibility.
+    const before = items.filter(item => item.placement !== 'after-info');
+    const after = items.filter(item => item.placement === 'after-info');
     const findNode = item => holder.querySelector(':scope > [data-nav-id="' + item.id + '"]');
     const station = holder.querySelector(':scope > .tle-sidebar-info');
     const desired = [
@@ -257,12 +256,10 @@ export function createNavigationModule(context) {
 
   function renderItems() {
     const items = uiNavigation.list();
-    const globalSearchEnabled = workspaceHeader.getSettings().globalSearchEnabled;
-    const visibleItems = items.filter(item => item.id !== 'organizer' || globalSearchEnabled);
     const existing = new Map([...holder.children]
       .filter(node => node.dataset?.navId)
       .map(node => [node.dataset.navId, node]));
-    for (const item of visibleItems) {
+    for (const item of items) {
       let node = existing.get(item.id);
       if (!node) node = createNavigationNode(item);
       else {
