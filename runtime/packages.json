@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.407",
+      "version": "0.3.408",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -37,7 +37,7 @@
     },
     {
       "id": "navigation",
-      "version": "1.0.12",
+      "version": "1.0.13",
       "root": "runtime/features/navigation",
       "entry": "runtime/features/navigation/entry.js",
       "format": "iife",
@@ -85,7 +85,7 @@
     },
     {
       "id": "organizer",
-      "version": "1.0.11",
+      "version": "1.0.12",
       "root": "runtime/features/organizer",
       "entry": "runtime/features/organizer/entry.js",
       "dependencies": [],
