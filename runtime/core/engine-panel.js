@@ -241,13 +241,13 @@ export function createEnginePanelUI(options = {}) {
     ['check-loader', '检查 Loader 更新'],
     ['install-loader', '更新 Loader'],
   ]) {
-    const button = makeNode(hostDocument, 'button', 'menu_button', labelText);
+    const button = makeNode(hostDocument, 'button', 'menu_button tle-action', labelText);
     button.type = 'button';
     button.dataset.tleUpdateAction = action;
     updateActions.appendChild(button);
     updateActionButtons.set(action, button);
   }
-  const stopTestButton = makeNode(hostDocument, 'button', 'menu_button', '停止 Test 并恢复酒馆原始布局');
+  const stopTestButton = makeNode(hostDocument, 'button', 'menu_button tle-action', '停止 Test 并恢复酒馆原始布局');
   stopTestButton.type = 'button';
   stopTestButton.dataset.tleTestStop = '';
   updateActions.appendChild(stopTestButton);
@@ -357,7 +357,7 @@ export function createEnginePanelUI(options = {}) {
   informationSection.appendChild(informationHint);
   const companionActions = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-actions tle-action-group');
   for (const [action, labelText] of [['new', '配套侠 · 保存当前'], ['manage', '配套侠 · 管理方案']]) {
-    const button = makeNode(hostDocument, 'button', 'menu_button', labelText);
+    const button = makeNode(hostDocument, 'button', 'menu_button tle-action', labelText);
     button.type = 'button';
     button.dataset.tleCompanionOpen = action;
     companionActions.appendChild(button);
@@ -516,7 +516,7 @@ export function createEnginePanelUI(options = {}) {
       ['remove', '卸载脚本'],
       ['refresh', '刷新状态'],
     ]) {
-      const button = makeNode(hostDocument, 'button', 'menu_button', labelText);
+      const button = makeNode(hostDocument, 'button', 'menu_button tle-action', labelText);
       button.type = 'button';
       button.dataset.tleOptionalKey = definition.key;
       button.dataset.tleOptionalAction = action;
@@ -681,7 +681,7 @@ export function createEnginePanelUI(options = {}) {
   ];
   const diagnosticActionButtons = new Map();
   for (const [action, label] of diagnosticButtons) {
-    const button = makeNode(hostDocument, 'button', 'menu_button', label);
+    const button = makeNode(hostDocument, 'button', 'menu_button tle-action', label);
     button.type = 'button';
     button.dataset.tleDiagnosticsAction = action;
     diagnosticsActions.appendChild(button);
@@ -717,7 +717,7 @@ export function createEnginePanelUI(options = {}) {
     ['resume-core', '恢复全部功能包'],
     ['emergency-restore', '紧急恢复原生界面'],
   ]) {
-    const button = makeNode(hostDocument, 'button', 'menu_button', label);
+    const button = makeNode(hostDocument, 'button', 'menu_button tle-action', label);
     button.type = 'button';
     button.dataset.tleDiagnosticsAction = action;
     coreSafetyActions.appendChild(button);
@@ -752,10 +752,10 @@ export function createEnginePanelUI(options = {}) {
   section.appendChild(modules);
 
   const actions = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-actions tle-action-group');
-  const refreshButton = makeNode(hostDocument, 'button', 'menu_button', '刷新状态');
+  const refreshButton = makeNode(hostDocument, 'button', 'menu_button tle-action', '刷新状态');
   refreshButton.type = 'button';
   refreshButton.dataset.tleEngineRefresh = '';
-  const updateButton = makeNode(hostDocument, 'button', 'menu_button', '检查并修复功能包');
+  const updateButton = makeNode(hostDocument, 'button', 'menu_button tle-action', '检查并修复功能包');
   updateButton.type = 'button';
   updateButton.dataset.tleEngineUpdate = '';
   actions.append(refreshButton, updateButton);
