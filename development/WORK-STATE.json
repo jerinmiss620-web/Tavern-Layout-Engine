@@ -20,7 +20,7 @@
     "Remote Loader verification passed"
   ],
   "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "next_step": "Run same-candidate SillyTavern and TavernAI 2.4 acceptance; do not promote Stable until both pass.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
