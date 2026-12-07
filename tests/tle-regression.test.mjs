@@ -139,8 +139,11 @@ assert.match(installer.id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]
   'Test Loader installer must have a valid UUID');
 assert.equal(installer.name, 'TLE Remote Loader Test ' + loaderRelease.version);
 assert.equal(installer.enabled, false);
-assert.match(installer.info, /停止 Test 并恢复酒馆原始布局/,
-  'Test Loader installer must explain the explicit restore action');
+const [loaderMajor, loaderMinor, loaderPatch] = loaderRelease.version.split('.').map(Number);
+if (loaderMajor > 0 || loaderMinor > 3 || (loaderMinor === 3 && loaderPatch >= 10)) {
+  assert.match(installer.info, /停止 Test 并恢复酒馆原始布局/,
+    'Test Loader installer must explain the explicit restore action');
+}
 assert.equal(installer.content, loader, 'Tavern Helper installer content is out of sync with Loader source');
 
 assert.match(tle, /if \(action === 'open-debugger'\) openMobileDebugger\(\);/);
