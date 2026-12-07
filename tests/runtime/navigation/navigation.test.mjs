@@ -216,8 +216,11 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   navigationApi.setRailWidth(300);
   assert.equal(win.document.body.style.getPropertyValue('--layout-nav-info-width'), '300px');
   navigationApi.setGlobalSearchEnabled(false);
-  assert.equal(holder.querySelector('[data-nav-id="organizer"]'), null, 'global-search setting hides Organizer entry');
+  const organizerWithoutSearch = holder.querySelector(':scope > .drawer[data-nav-id="organizer"]');
+  assert.ok(organizerWithoutSearch, 'disabling global search must not remove the independent Organizer navigation entry');
   assert.equal(header.querySelector('[aria-label="全局搜索"]').hidden, true);
+  organizerWithoutSearch.querySelector(':scope > .drawer-toggle').click();
+  assert.equal(opened, 1, 'Organizer remains actionable while global search is disabled');
   navigationApi.setGlobalSearchEnabled(true);
   assert.ok(holder.querySelector('[data-nav-id="organizer"]'));
   navigationApi.setPcHamburgerEnabled(true);
@@ -254,7 +257,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   const nativeLabel = holder.querySelector(':scope > .drawer:not([data-tle-owner="navigation"]) > .tle-drawer-label');
   assert.equal(nativeLabel.title, '用户设置', 'native drawer labels retain their full accessible title');
   item.querySelector('.drawer-toggle').click();
-  assert.equal(opened, 1);
+  assert.equal(opened, 2);
 
   const searchButton = header.querySelector('[aria-label="全局搜索"]');
   searchButton.click();
@@ -268,7 +271,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.ok(searchResult);
   searchResult.click();
   await new Promise(resolve => win.setTimeout(resolve, 0));
-  assert.equal(opened, 2, 'global search activates the matching Core navigation route');
+  assert.equal(opened, 3, 'global search activates the matching Core navigation route');
 
   searchButton.click();
   const regexOverlay = win.document.getElementById('tle-global-search-panel');
