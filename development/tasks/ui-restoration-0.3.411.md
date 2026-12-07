@@ -133,3 +133,20 @@ The previous implementation was incomplete. It used a hand-maintained list of 15
 - PR release-regression workflow `47937541910`: PASS.
 
 This closes only the menu-button no-wrap requirement. It does **not** close the separate full Stable 0.3.369 visual-parity work or the all-panel Drawer animation issue. PR #125 remains Draft; no Stable release pointer or Bootstrap 1.0.6 was changed.
+
+
+## User correction — 2026-12-08: shared TLE Drawer motion contract
+
+A source/test audit found that the previous Drawer animation fix was incomplete:
+- Engine Hub disabled host motion only in its closed state and retained a TLE slide transform when open.
+- Organizer disabled host motion only under `:not(.openDrawer)`; the open state had no override, so Tavern's native Drawer transition could still run.
+- Existing tests inspected only the closed-state CSS and did not apply a competing Tavern-style transition/transform rule to an open TLE panel.
+
+Correction being applied on this branch:
+- One Core-owned selector, `[id^='tle-'].drawer-content`, covers current and future TLE-owned Drawer roots.
+- Host `transition`, `transform` and individual `translate` are neutralized in both open and closed states.
+- The only optional entrance feedback is opacity-only; the panel is at its final position from the first visible frame.
+- Organizer no longer carries a separate closed-only animation workaround.
+- Regression fixtures inject competing Tavern Drawer CSS and verify computed styles for both open and closed TLE drawers.
+
+This closes only the shared Drawer motion defect. It does not close the remaining full Stable 0.3.369 visual parity audit, generated-artifact synchronization, complete Core/Loader/release regression, or ST/TT host acceptance.
