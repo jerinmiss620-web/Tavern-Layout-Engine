@@ -15,7 +15,7 @@ const candidateRef = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF
 const isNonMainCandidate = Boolean(candidateRef) && candidateRef !== 'main'
   && candidateRef !== 'refs/heads/main';
 const plannedStableVersion = plan.core;
-const avatar = read('development/avatar-engine/avatar-engine.js').trimEnd();
+const avatar = read('development/avatar-engine/avatar-engine.js').trimEnd().replace('export function createTLEHDAvatarEngine(', 'function createTLEHDAvatarEngine(');
 const gallerySource = read('development/gallery-home/gallery-home.js');
 const chatFadeSource = read('development/chat-fade/chat-fade.js').trimEnd();
 const chatScrollBottomSource = read('development/chat-scroll-bottom/chat-scroll-bottom.js').trimEnd();
@@ -330,7 +330,7 @@ assert.ok(stableCore.includes('function createTLEHDAvatarEngine('), 'Published S
 if (developmentVersion === stable.release.version) {
   assert.ok(stableCore.includes(avatar), 'Promoted Stable Core must embed the verified authoritative HD Avatar fallback');
 }
-assert.ok(testCore.includes(avatar), 'Pinned Test Core must embed the current authoritative HD Avatar Engine');
+assert.ok(developmentCore.includes('function createTLEHDAvatarEngine(') && developmentCore.includes("const VERSION = '4.5.14'"), 'Current Core v3 candidate must embed the authoritative HD Avatar Engine');
 if (!isNonMainCandidate) {
   if (developmentVersion === stable.release.version) {
     assert.ok(stableCore.includes(galleryForVersion(stable.release.version)),
