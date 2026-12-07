@@ -8,7 +8,13 @@ import { definition as navigationDefinition } from '../../../runtime/features/na
 import { definition as informationStationDefinition } from '../../../runtime/features/information-station/entry.js';
 
 test('Organizer restores the original drawer layout while Navigation and Information Station remain active', async () => {
-  const dom = new JSDOM(`<!doctype html><html><head></head><body>
+  const dom = new JSDOM(`<!doctype html><html><head>
+    <style>
+      .drawer-content { transition: transform 240ms ease !important; transform: translateX(-100%) !important; }
+      .drawer-content.openDrawer { transform: translateX(0) !important; animation: tavern-drawer-slide 240ms ease both !important; }
+      @keyframes tavern-drawer-slide { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+    </style>
+  </head><body>
     <div id="top-bar"></div>
     <div id="top-settings-holder"></div>
     <select id="themes"><option value="Default">Default</option><option value="Cloudy">Cloudy</option></select>
@@ -104,18 +110,11 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'Organizer heading layout remains scoped to the native drawer-content surface.');
     assert.match(workspaceStyle, /#tle-organizer-panel\.drawer-content\s*>\s*\.tle-organizer-resources/,
       'Organizer resource workspace remains scoped to the native drawer-content surface.');
-    const staticDrawerStart = workspaceStyle.indexOf('#tle-organizer-panel.drawer-content:not(.openDrawer) {');
-    assert.ok(staticDrawerStart >= 0, 'Organizer has an explicit static drawer rule');
-    const staticDrawerEnd = workspaceStyle.indexOf('}', staticDrawerStart);
-    const staticDrawerRule = workspaceStyle.slice(staticDrawerStart, staticDrawerEnd + 1);
-    assert.ok(staticDrawerRule.includes('transition: none !important;'),
-      'Organizer must not inherit Tavern native drawer transitions');
-    assert.ok(staticDrawerRule.includes('transform: none !important;'),
-      'Organizer must not inherit Tavern native drawer transforms');
-    assert.ok(workspaceStyle.includes('@keyframes tle-organizer-panel-enter'),
-      'Organizer must define its own final-position entrance animation');
-    assert.ok(staticDrawerRule.includes('animation: none !important;'),
-      'Organizer must suppress drawer animation while closed');
+    const engineStyle = win.document.getElementById('tle-v3-engine-panel-style')?.textContent || '';
+    assert.ok(engineStyle.includes("[id^='tle-'].drawer-content {"),
+      'Core installs one shared motion contract for every TLE-owned drawer');
+    assert.doesNotMatch(workspaceStyle, /#tle-organizer-panel\.drawer-content:not\(\.openDrawer\)/,
+      'Organizer must not keep a closed-only animation workaround');
     assert.ok(workspaceStyle.includes('#tle-organizer-panel .menu_button {\n  white-space: nowrap;'),
       'only Organizer menu-button text receives the no-wrap rule');
     assert.equal(workspaceStyle.includes('#tle-organizer-panel button {\n  white-space: nowrap !important;'), false,
@@ -147,6 +146,11 @@ test('Organizer restores the original drawer layout while Navigation and Informa
     const panel = win.document.getElementById('tle-organizer-panel');
     assert.ok(panel);
     assert.equal(panel.hidden, false);
+    const organizerDrawerStyle = win.getComputedStyle(panel);
+    assert.equal(organizerDrawerStyle.getPropertyValue('transition'), 'none',
+      'Organizer must override Tavern native drawer transitions while open');
+    assert.equal(organizerDrawerStyle.getPropertyValue('transform'), 'none',
+      'Organizer must stay at its final position instead of inheriting Tavern slide transforms');
     const organizerToggle = holder.querySelector('#tle-organizer-entry > .drawer-toggle');
     assert.equal(organizerToggle.getAttribute('aria-expanded'), 'true');
     assert.ok(organizerToggle.querySelector('.drawer-icon').classList.contains('openIcon'));
@@ -167,6 +171,11 @@ test('Organizer restores the original drawer layout while Navigation and Informa
 
     panel.querySelector('[data-action="close"]').click();
     assert.equal(panel.hidden, true);
+    const closedOrganizerDrawerStyle = win.getComputedStyle(panel);
+    assert.equal(closedOrganizerDrawerStyle.getPropertyValue('transition'), 'none',
+      'Organizer must override Tavern native drawer transitions while closed');
+    assert.equal(closedOrganizerDrawerStyle.getPropertyValue('transform'), 'none',
+      'Organizer must stay at its final position while closed');
     assert.equal(organizerToggle.getAttribute('aria-expanded'), 'false');
     assert.ok(organizerToggle.querySelector('.drawer-icon').classList.contains('closedIcon'));
     assert.equal(holder.hidden, false);
