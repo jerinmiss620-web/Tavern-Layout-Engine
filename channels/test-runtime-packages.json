@@ -41,7 +41,7 @@
       "global_name": "TLEPackages.navigation",
       "source_path": "runtime/packages/navigation/v1.0.13/navigation.js",
       "source_commit": "8d2cc03d6ce03e0ff3a6f050529b5d732f3faf03",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8d2cc03d6ce03e0ff3a6f050529b5d732f3faf03/runtime/packages/navigation/v1.0.12/navigation.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8d2cc03d6ce03e0ff3a6f050529b5d732f3faf03/runtime/packages/navigation/v1.0.13/navigation.js",
       "sha256": "dfb87ba626c6cb401ee57a2baf6869dc1224193bf117359593db680a2afd1284",
       "size_bytes": 90251,
       "order": 10
@@ -91,7 +91,7 @@
       "global_name": "TLEPackages.organizer",
       "source_path": "runtime/packages/organizer/v1.0.12/organizer.js",
       "source_commit": "8d2cc03d6ce03e0ff3a6f050529b5d732f3faf03",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8d2cc03d6ce03e0ff3a6f050529b5d732f3faf03/runtime/packages/organizer/v1.0.11/organizer.js",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8d2cc03d6ce03e0ff3a6f050529b5d732f3faf03/runtime/packages/organizer/v1.0.12/organizer.js",
       "sha256": "c926eaae3d437b7bd8efd2c2f9bc7685b59a045e5dff529dc808f319df6beb11",
       "size_bytes": 254384,
       "order": 30
