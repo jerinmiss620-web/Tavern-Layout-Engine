@@ -273,9 +273,7 @@ test('Organizer background groups survive v2 normalization, assignment edits and
     assert.equal(summary.groupCounts.backgrounds, 1);
     assert.equal(summary.assignmentCounts.backgrounds, 2);
   } finally {
-    controller.abort();
-    catalog.destroy();
-    service.destroy();
+    await core.destroy();
     dom.window.close();
   }
 });
@@ -419,7 +417,9 @@ test('Reasoning control mounts lazily, restores its disclosure and writes only c
     assert.equal(catalog.getReasoningFormat(), 'Normal',
       'the last selected reasoning format remains readable after Tavern parks its native control');
   } finally {
-    await core.destroy();
+    controller.abort();
+    catalog.destroy();
+    service.destroy();
     dom.window.close();
   }
 });
