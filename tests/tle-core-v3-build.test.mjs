@@ -56,7 +56,7 @@ assert.match(startup, /resolveReady\(true\)/);
 assert.match(coreIndex, /ready: options\.ready && typeof options\.ready\.then === 'function'/);
 const testLoader = read('loader/TLE-Remote-Loader-Test-0.3.11.js');
 const testLoaderImport = JSON.parse(read('loader/TLE-Remote-Loader-Test-0.3.11.json'));
-assert.match(testLoader, /const LOADER_VERSION = '0\.3\.10'/);
+assert.match(testLoader, /const LOADER_VERSION = '0\.3\.11'/);
 assert.match(testLoader, /async function waitForCore\(expectedVersion/);
 assert.match(testLoader, /await waitForCore\(record\.version\)/);
 assert.match(testLoader, /async function stopRuntime\(\)/);
