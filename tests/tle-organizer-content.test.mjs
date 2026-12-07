@@ -266,8 +266,17 @@ test('development build preserves a single Organizer, protected resource deletio
         assert.ok(moduleSource.includes("context.services.get('resource-management')"));
         assert.ok(moduleSource.includes("context.services.get('resource-catalog')"));
         assert.ok(moduleSource.includes("const freshEntries = await listThemes()"));
-        assert.ok(moduleSource.includes('const wasActive = getActiveTheme() === name'));
-        assert.ok(moduleSource.includes('await resetActiveTheme()'));
+        assert.ok(moduleSource.includes("if (String(getActiveTheme() || '') === name)"));
+        assert.ok(moduleSource.includes('activeSkipped += 1'));
+        assert.ok(moduleSource.includes('activeSkipped,'));
+        assert.doesNotMatch(moduleSource, /dispatchEvent\(new EventCtor\('change'/,
+            'theme deletion must not dispatch the native theme-change event');
+        assert.doesNotMatch(moduleSource, /await resetActiveTheme\(\)/,
+            'theme deletion must not reset native preferences as a reload workaround');
+        assert.ok(workspace.includes('isCurrent: item.value === active'),
+            'the active theme must be marked non-selectable in the Organizer resource list');
+        assert.ok(workspace.includes('正在使用 · 请先切换后删除'),
+            'the active theme must explain why deletion is unavailable');
         assert.ok(resourceStyles.includes('.tle-content-rule-toolbar > .text_pole'));
         assert.ok(resourceStyles.includes('.tle-content-rule-toolbar > button'));
         assert.ok(resourceStyles.includes('.tle-content-rule-paths { width: 100%'));
