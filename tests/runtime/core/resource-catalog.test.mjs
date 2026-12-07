@@ -386,12 +386,14 @@ test('Reasoning control mounts lazily, restores its disclosure and writes only c
   const cacheKey = 'tle.sidebarInfo.reasoningFormat.v1';
   let cacheWrites = 0;
   const storage = dom.window.localStorage;
-  const originalSetItem = storage.setItem.bind(storage);
-  Object.defineProperty(storage, 'setItem', {
+  const storagePrototype = Object.getPrototypeOf(storage);
+  const originalSetItem = storagePrototype.setItem;
+  Object.defineProperty(storagePrototype, 'setItem', {
     configurable: true,
+    writable: true,
     value(key, value) {
       if (key === cacheKey) cacheWrites++;
-      return originalSetItem(key, value);
+      return originalSetItem.call(this, key, value);
     },
   });
 
