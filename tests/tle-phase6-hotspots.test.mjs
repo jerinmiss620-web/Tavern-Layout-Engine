@@ -13,6 +13,13 @@ if (isNonMainBranch()) {
   const uiRegistries = read('runtime/core/ui-registries.js');
   const companionSource = read('modules/src/session-companion.js');
 
+  function section(source, startMarker, endMarker) {
+    const start = source.indexOf(startMarker);
+    const end = source.indexOf(endMarker, start + startMarker.length);
+    assert.ok(start >= 0 && end > start, 'Missing Companion source section: ' + startMarker);
+    return source.slice(start, end);
+  }
+
   // Dock and greeting behavior now belongs to the Navigation workspace header.
   assert.ok(workspaceHeader.includes('function applyDock()'));
   assert.ok(workspaceHeader.includes("body.dataset.tleV3Docked = String(docked)"));
