@@ -17,6 +17,7 @@ test('Information Station restores its built-in providers, visibility and native
     <select id="settings_preset_openai"><option value="sweets" selected>Dreamy Sweets</option></select>
     <select id="themes"><option value="cloudy" selected>Cloudy Sky</option></select>
     <select id="world_info"><option value="global" selected>Global Book</option></select>
+    <input id="stream_toggle" type="checkbox" checked>
   </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
   const win = dom.window;
   win.localStorage.setItem('tle.sidebarInfo.v1', JSON.stringify({
@@ -43,21 +44,26 @@ test('Information Station restores its built-in providers, visibility and native
   drawer.querySelector('.drawer-toggle').addEventListener('click', () => {
     drawerPanel.classList.toggle('openDrawer');
   });
-  win.SillyTavern = {
-    getContext: () => ({
-      name1: 'User',
-      characterId: 0,
-      groupId: null,
-      characters: [{
-        avatar: 'alice.png',
-        name: 'Alice',
-        tags: ['comfort', 'gentle', 'sweet'],
-        data: { extensions: { world: 'Alice World' } },
-      }],
-      groups: [],
-      powerUserSettings: { theme: 'Cloudy Sky' },
-    }),
+  let streamSaves = 0;
+  let nativeStreamChanges = 0;
+  const nativeStreamControl = win.document.getElementById('stream_toggle');
+  nativeStreamControl.addEventListener('change', () => { nativeStreamChanges++; });
+  const tavernContext = {
+    name1: 'User',
+    characterId: 0,
+    groupId: null,
+    characters: [{
+      avatar: 'alice.png',
+      name: 'Alice',
+      tags: ['comfort', 'gentle', 'sweet'],
+      data: { extensions: { world: 'Alice World' } },
+    }],
+    groups: [],
+    powerUserSettings: { theme: 'Cloudy Sky' },
+    chatCompletionSettings: { stream_openai: true },
+    saveSettingsDebounced: async () => { streamSaves++; return true; },
   };
+  win.SillyTavern = { getContext: () => tavernContext };
   const hostAdapter = {
     hostWindow: win,
     hostDocument: win.document,
@@ -117,6 +123,9 @@ test('Information Station restores its built-in providers, visibility and native
       'the original information value typography is preserved');
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info button\.tle-info-arrow\s*\{[\s\S]*?height:\s*26px;/,
       'the original jump control geometry is preserved');
+    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-item\[data-info-id="preset"\]\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto 22px;/,
+      'the preset row reserves a compact native streaming control without changing other rows');
+
     assert.ok(station.classList.contains('tle-sidebar-info'));
     const holder = win.document.getElementById('top-settings-holder');
     const nativeDrawers = [...holder.querySelectorAll(':scope > .drawer:not([data-tle-owner="navigation"])')];
@@ -175,6 +184,24 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(informationApi.setProviderSetting('preset', 'quick', true), true);
     assert.equal(informationApi.setProviderSetting('preset', 'jump', true), true);
     assert.ok(station.querySelector('[data-info-id="preset"]'));
+    const streamToggle = station.querySelector('[data-info-id="preset"] [data-tle-stream-toggle]');
+    assert.ok(streamToggle, 'the preset row restores its native streaming toggle');
+    assert.equal(streamToggle.checked, true);
+    assert.equal(streamToggle.disabled, false);
+    streamToggle.checked = false;
+    streamToggle.dispatchEvent(new win.Event('change', { bubbles: true }));
+    assert.equal(tavernContext.chatCompletionSettings.stream_openai, false);
+    assert.equal(nativeStreamControl.checked, false);
+    assert.equal(nativeStreamChanges, 1);
+
+    const noOpMutations = [];
+    const noOpObserver = new win.MutationObserver(records => noOpMutations.push(...records));
+    noOpObserver.observe(station, { subtree: true, attributes: true, childList: true, characterData: true });
+    informationApi.refresh();
+    await new Promise(resolve => win.setTimeout(resolve, 0));
+    assert.equal(noOpMutations.length, 0, 'an unchanged Information Station refresh must not write DOM');
+    noOpObserver.disconnect();
+
     const presetMain = station.querySelector('[data-info-id="preset"] .tle-v3-info-copy');
     presetMain.click();
     await new Promise(resolve => win.setTimeout(resolve, 0));
