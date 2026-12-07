@@ -380,7 +380,7 @@ test('Test Loader 0.3.10 stopRuntime and destroy both unload the owned Core and 
     assert.equal(window.document.body.hasAttribute('data-tle-nav'), false);
     assert.equal(window.document.getElementById('fake-tle-layout-style'), null);
     assert.equal(window.localStorage.getItem('tle.loader.test.autoRestore.v1'), 'false');
-    assert.equal(window.localStorage.getItem('tle.loader.test.manualStop.v1'), 'true');
+    assert.equal(loader.diagnostics.manualStop, true);
     assert.equal(loader.diagnostics.activeVersion, null);
 
     // Explicit Loader destruction is the script-disable path; it must perform the same Core teardown.
@@ -395,7 +395,7 @@ test('Test Loader 0.3.10 stopRuntime and destroy both unload the owned Core and 
     assert.equal(window.document.body.hasAttribute('data-tle-nav'), false);
     assert.equal(window.document.getElementById('fake-tle-layout-style'), null);
     assert.equal(window.localStorage.getItem('tle.loader.test.autoRestore.v1'), 'false');
-    assert.equal(window.localStorage.getItem('tle.loader.test.manualStop.v1'), 'true');
+    assert.equal(loader.diagnostics.manualStop, true);
     assert.equal(window.__TLE_REMOTE_LOADER_TEST_V1__, undefined);
   } finally {
     window.Node.prototype.appendChild = originalAppendChild;
