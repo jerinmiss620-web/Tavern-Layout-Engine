@@ -715,6 +715,7 @@ function createUIRoot(options = {}) {
       return true;
     };
   }
+  // Native Tavern drawers rely on body-level placement for their built-in styles and dismissal behavior.
   function mountToBody(element) {
     assertAlive();
     if (!element || element.nodeType !== 1) throw new Error('[TLE UI Root] 只能挂载 DOM Element。');
