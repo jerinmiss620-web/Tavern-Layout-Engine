@@ -225,7 +225,7 @@
     if (manifest.minimum_loader_version && compareVersions(LOADER_VERSION, manifest.minimum_loader_version) < 0) {
       throw new Error(`当前 Loader v${LOADER_VERSION} 低于清单要求的 v${manifest.minimum_loader_version}`);
     }
-    if (manifest.stable_baseline_version && !/^\\d+\\.\\d+\\.\\d+$/.test(manifest.stable_baseline_version)) {
+    if (manifest.stable_baseline_version && !/^[0-9]+\.[0-9]+\.[0-9]+$/.test(manifest.stable_baseline_version)) {
       throw new Error('Stable 基线版本字段无效');
     }
     const release = manifest.release;
