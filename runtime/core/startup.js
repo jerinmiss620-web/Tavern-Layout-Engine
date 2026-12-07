@@ -80,7 +80,7 @@ export function startTLECore(options = {}) {
       }
       const coreState = { destroyed: false, ready: false };
       core = options.createCore({
-        hostWindow, hostDocument, hostAdapter, version,
+        hostWindow, hostDocument, hostAdapter, scriptWindow: options.scriptWindow || hostWindow, version,
         rootId: 'tle-v3-root-' + version.replaceAll('.', '-'),
         staged: true, ready, state: coreState, performanceSampler,
       });

@@ -16,6 +16,7 @@ import { createNativeFoldService } from './native-folds.js';
 import { createOptionalScriptManager } from './optional-script-manager.js';
 import { createHostCompatibilityService } from './host-compatibility.js';
 import { createTLEPerformanceSampler } from './performance-sampler.js';
+import { createTLEHDAvatarEngine } from '../../development/avatar-engine/avatar-engine.js';
 import { createEngineDiagnosticsService } from './engine-diagnostics.js';
 import { createUpdateManagementService } from './update-management.js';
 const ID_PATTERN = /^[a-z][a-z0-9]*(?:[.-][a-z0-9]+)*$/;
@@ -775,8 +776,23 @@ export function createTLECoreRuntime(options = {}) {
   const sessionPages = createSessionPageRegistry({ onError: options.onError });
   const chatContext = createChatContextService({ hostAdapter: options.hostAdapter, onError: options.onError });
   const moduleApis = new Map();
+  const avatarEngine = createTLEHDAvatarEngine(options.scriptWindow || hostWindow, hostWindow, hostDocument);
+  moduleApis.set('avatar.hd', avatarEngine);
   let enginePanelUI = null;
   let runtime = null;
+  const getModuleStatus = () => {
+    const moduleStatus = runtime?.getStatus?.() || [];
+    const avatarStatus = avatarEngine.getStatus?.() || {};
+    return Object.freeze([
+      ...moduleStatus,
+      Object.freeze({
+        id: 'avatar.hd',
+        version: avatarStatus.version || avatarEngine.version || '4.5.14',
+        status: avatarStatus.active ? 'active' : avatarStatus.owner === 'TT-native' ? 'native' : 'inactive',
+        enabled: true,
+      }),
+    ]);
+  };
   const performanceSampler = options.performanceSampler
     || createTLEPerformanceSampler(hostWindow, () => runtime?.version || options.version || null);
   const diagnostics = createEngineDiagnosticsService({
@@ -785,7 +801,7 @@ export function createTLECoreRuntime(options = {}) {
     storage,
     performanceSampler,
     getCoreVersion: () => runtime?.version || options.version || null,
-    getCoreStatus: () => runtime?.getStatus?.() || [],
+    getCoreStatus: getModuleStatus,
     onFloatingAction: () => enginePanelUI?.copyDiagnosticsReport?.(),
   });
   const updateManagement = createUpdateManagementService({
@@ -973,7 +989,7 @@ export function createTLECoreRuntime(options = {}) {
     navigation: uiNavigation,
     getCoreVersion: () => runtime.version,
     getApiVersion: () => runtime.apiVersion,
-    getModuleStatus: () => runtime.getStatus(),
+    getModuleStatus,
     getModuleAPI: id => moduleApis.get(String(id || '')) || null,
     chatTools: chatToolsUI,
     nativeFolds,
@@ -1005,6 +1021,8 @@ export function createTLECoreRuntime(options = {}) {
     const updater = packageUpdater;
     packageUpdater = null;
     try { updateManagement.destroy(); } catch {}
+    try { avatarEngine.stop?.(); } catch {}
+    moduleApis.delete('avatar.hd');
     try { enginePanelUI.destroy(); } catch {}
     try { nativeFolds.destroy(); } catch {}
     try { optionalScripts.destroy(); } catch {}

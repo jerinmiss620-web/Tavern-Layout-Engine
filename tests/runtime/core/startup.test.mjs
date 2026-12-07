@@ -36,6 +36,7 @@ function makeHarness(options = {}) {
     createPackageUpdater: () => ({ destroy() { order.push('updater.destroy'); } }),
     createCore: coreOptions => {
       order.push('core.create');
+      assert.equal(coreOptions.scriptWindow, hostWindow, 'Core receives the original script realm, defaulting to hostWindow in this harness');
       coreState = coreOptions.state;
       return {
         version: coreOptions.version, apiVersion: 3, remoteLoaderManaged: true,

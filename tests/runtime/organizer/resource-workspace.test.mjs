@@ -174,6 +174,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     hostWindow: win, hostDocument: win.document, hostAdapter, version: '0.3.377',
   });
   let navigation;
+  let surfaces;
   core.register({
     id: 'navigation', version: '1.0.12', apiVersion: 3, enabledByDefault: true,
     permissions: [
@@ -182,6 +183,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     ],
     init(context) {
       navigation = context.services.get('ui-navigation');
+      surfaces = context.services.get('ui-surface');
       return createNavigationModule(context);
     },
   });
@@ -205,6 +207,11 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     await new Promise(resolve => win.setTimeout(resolve, 0));
 
     // The content processor is an internal page of the same Organizer workspace.
+    const groupTools = panel.querySelector('[data-role="group-tools"]');
+    assert.ok(groupTools, 'Organizer must render the group-management toolbar');
+    assert.equal(groupTools.hidden, false, 'group management is visible in the default Themes category');
+    assert.equal(panel.querySelector('[data-action="delete-selected-groups"]').hidden, false);
+    assert.equal(panel.querySelector('[data-action="auto-group"]').hidden, false);
     const contentTab = panel.querySelector('[data-page="content"]');
     contentTab.click();
     for (let i = 0; i < 20 && (!panel.querySelector('.tle-content-controls') || contentTab.disabled); i++) {
@@ -545,6 +552,22 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       .some(row => row.querySelector('.tle-v3-resource-name')?.textContent === 'Alice'), false);
     assert.equal(win.location.href, 'https://tavern.test/');
   } finally {
+    const organizerApi = core.getModuleAPI('organizer');
+    assert.ok(organizerApi);
+    assert.equal(organizerApi.isOpen, true);
+    assert.equal(surfaces.getState().ownerId, 'organizer');
+    for (let cycle = 0; cycle < 3; cycle++) {
+      navigation.activate('organizer');
+      assert.equal(panel.hidden, true, 'Organizer closes on navigation activation ' + (cycle + 1));
+      assert.equal(organizerApi.isOpen, false);
+      assert.equal(surfaces.getState().ownerId, null, 'Organizer releases its lease after closing');
+      navigation.activate('organizer');
+      assert.equal(panel.hidden, false, 'Organizer reopens on navigation activation ' + (cycle + 1));
+      assert.equal(organizerApi.isOpen, true);
+      assert.equal(surfaces.getState().ownerId, 'organizer');
+      assert.equal(panel.querySelector('[data-role="group-tools"]').hidden, false,
+        'group operations remain visible after each reopen');
+    }
     if (urlCreateDescriptor) Object.defineProperty(URL, 'createObjectURL', urlCreateDescriptor);
     else delete URL.createObjectURL;
     if (urlRevokeDescriptor) Object.defineProperty(URL, 'revokeObjectURL', urlRevokeDescriptor);

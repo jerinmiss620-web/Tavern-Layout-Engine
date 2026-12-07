@@ -597,13 +597,15 @@ export function createInformationStationModule(context) {
     tavernContextRead = false;
     const ownerId = surfaces.getState().ownerId;
     const visible = uiNavigation.getMode() === 'info'
-      && (!ownerId || ownerId === 'information-station');
+      && (!ownerId || ownerId === 'information-station' || PERSISTENT_DRAWER_OWNERS.has(ownerId));
     if (!visible) {
       station.hidden = true;
+      station.setAttribute('aria-hidden', 'true');
       return;
     }
     const snapshot = uiInfo.snapshot().filter(item => getRenderSettings(item.id).visible);
     station.hidden = snapshot.length === 0;
+    station.setAttribute('aria-hidden', String(station.hidden));
     if (station.hidden) return;
 
     const existing = new Map([...rows.children].map(node => [node.dataset.infoId, node]));

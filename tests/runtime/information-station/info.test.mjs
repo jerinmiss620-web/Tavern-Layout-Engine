@@ -197,6 +197,8 @@ test('Information Station restores its built-in providers, visibility and native
         preserve: ['top-bar', 'navigation', 'information-station'],
       });
       try {
+        informationApi.refresh();
+        assert.equal(station.hidden, false, 'a render during Organizer ownership must not hide the preserved Information Station');
         assert.equal(station.hidden, false);
         assert.equal(station.hasAttribute('inert'), false);
         station.querySelector('[data-info-id="preset"] .tle-v3-info-jump').click();
@@ -213,6 +215,8 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(core.enginePanel.open(), true,
       'the real Core Engine Hub opens through its already-registered surface');
     assert.equal(surfaces.getState().ownerId, 'engine-hub');
+    informationApi.refresh();
+    assert.equal(station.hidden, false, 'a render during Engine Hub ownership must not hide the preserved Information Station');
     assert.equal(station.hidden, false);
     assert.equal(station.hasAttribute('inert'), false);
     station.querySelector('[data-info-id="preset"] .tle-v3-info-jump').click();
@@ -221,6 +225,8 @@ test('Information Station restores its built-in providers, visibility and native
     drawerPanel.classList.remove('openDrawer');
     core.enginePanel.close();
     assert.equal(surfaces.getState().ownerId, null);
+    informationApi.refresh();
+    assert.equal(station.hidden, false, 'Information Station remains visible after the exclusive surface is released');
     assert.equal(informationApi.setProviderSetting('preset', 'jump', false), true);
     assert.equal(station.querySelector('[data-info-id="preset"] .tle-v3-info-jump').hidden, true);
     assert.equal(informationApi.setProviderSetting('preset', 'visible', false), true);

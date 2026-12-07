@@ -31,7 +31,10 @@ assert.deepEqual(
     .sort((a, b) => Number(a.order) - Number(b.order) || a.id.localeCompare(b.id))
     .map(item => item.id),
 );
-assert.ok(built.inputFiles.every(path => path.startsWith('runtime/core/')));
+assert.ok(built.inputFiles.every(path => path.startsWith('runtime/core/') || path === 'development/avatar-engine/avatar-engine.js'));
+assert.ok(built.inputFiles.includes('development/avatar-engine/avatar-engine.js'));
+assert.match(built.source, /function createTLEHDAvatarEngine/);
+assert.match(built.source, /createTLEHDAvatarEngine\(options\.scriptWindow \|\| hostWindow, hostWindow, hostDocument\)/);
 assert.match(built.source, /__TAVERN_LAYOUT_ENGINE_V02__/);
 assert.match(built.source, /channels\/test-runtime-packages\.json/);
 assert.doesNotMatch(built.source, /TLEModuleKernelBundle|TLEModuleLoaderBundle|createModuleKernel|moduleLoader\.start\s*\(/);
@@ -43,6 +46,8 @@ const coreIndex = read('runtime/core/index.js');
 assert.match(entry, /startTLECore\(/);
 assert.match(entry, /__TLE_CORE_VERSION__/);
 assert.match(entry, /__TLE_REQUIRED_PACKAGE_IDS__/);
+assert.match(entry, /scriptWindow/);
+assert.match(startup, /scriptWindow: options\.scriptWindow \|\| hostWindow/);
 assert.match(startup, /hostWindow\[globalKey\] = pendingApi/);
 assert.match(startup, /await previous\.destroy\(\)/);
 assert.match(startup, /requiredPackageIds\.filter/);

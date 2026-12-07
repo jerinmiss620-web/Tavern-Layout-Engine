@@ -149,12 +149,13 @@ export function createOrganizerWorkspace(options = {}) {
 
   function open() {
     if (disposed) throw new Error('Organizer Workspace 已销毁。');
-    if (lease && !lease.released) return true;
+    if (lease?.released) lease = null;
     element.hidden = false;
     element.classList.add('openDrawer');
     element.classList.remove('closedDrawer');
     element.setAttribute('aria-hidden', 'false');
     setToggleExpanded(true);
+    if (lease && !lease.released) return true;
     try {
       lease = surfaceCoordinator.acquireExclusive('organizer', {
         preserve: ['top-bar', 'navigation', 'information-station', 'quick-switch'],
@@ -166,20 +167,21 @@ export function createOrganizerWorkspace(options = {}) {
       element.classList.add('closedDrawer');
       element.setAttribute('aria-hidden', 'true');
       setToggleExpanded(false);
+      lease = null;
       throw error;
     }
   }
 
   function close() {
-    if (!lease || lease.released) return false;
+    const wasOpen = !element.hidden || Boolean(lease && !lease.released);
     element.hidden = true;
     element.classList.remove('openDrawer');
     element.classList.add('closedDrawer');
     element.setAttribute('aria-hidden', 'true');
     setToggleExpanded(false);
-    lease.release();
+    try { if (lease && !lease.released) lease.release(); } catch {}
     lease = null;
-    return true;
+    return wasOpen;
   }
 
   function dispose() {
@@ -195,8 +197,7 @@ export function createOrganizerWorkspace(options = {}) {
 
   try {
     unregisterSurface = surfaceCoordinator.register('organizer', element);
-    unregisterRoute = router.register('organizer', () =>
-      lease && !lease.released ? close() : open());
+    unregisterRoute = router.register('organizer', () => element.hidden ? open() : close());
     unregisterNavigation = navigationRegistry.register({
       id: 'organizer', label: '整理侠', icon: 'fa-solid fa-layer-group',
       routeId: 'organizer', order: 100, placement: 'before-info',
@@ -224,7 +225,7 @@ export function createOrganizerWorkspace(options = {}) {
     open,
     close,
     dispose,
-    get isOpen() { return Boolean(lease && !lease.released); },
+    get isOpen() { return !element.hidden; },
     element,
     drawer,
   });

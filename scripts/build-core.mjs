@@ -40,8 +40,11 @@ export async function buildCoreV3(options = {}) {
     if (input.startsWith('<define:')) continue;
     const absolute = path.resolve(ROOT, input);
     const coreRoot = path.resolve(ROOT, 'runtime/core');
-    assert.ok(absolute === coreRoot || absolute.startsWith(coreRoot + path.sep),
-      'Core imported code outside runtime/core: ' + input);
+    const sharedCoreSources = new Set([
+      path.resolve(ROOT, 'development/avatar-engine/avatar-engine.js'),
+    ]);
+    assert.ok(absolute === coreRoot || absolute.startsWith(coreRoot + path.sep) || sharedCoreSources.has(absolute),
+      'Core imported code outside runtime/core or its explicit shared avatar source: ' + input);
   }
   for (const [output, metadata] of Object.entries(result.metafile.outputs)) {
     for (const imported of metadata.imports || []) {

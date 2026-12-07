@@ -9,7 +9,7 @@ const hostDocument = hostWindow.document;
 const version = __TLE_CORE_VERSION__;
 const requiredPackageIds = __TLE_REQUIRED_PACKAGE_IDS__;
 startTLECore({
-  hostWindow, hostDocument, version, requiredPackageIds,
+  hostWindow, hostDocument, scriptWindow, version, requiredPackageIds,
   resolveHostAdapter, createCore: createTLECoreRuntime,
   createPackageUpdater, resolvePackageFeed,
   onWarning: message => { try { hostWindow.console?.warn?.(message); } catch {} },

@@ -617,6 +617,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   navigation.activate('engine-hub');
   assert.equal(engine.element.hidden, false);
   assert.equal(surfaces.getState().ownerId, 'engine-hub');
+  assert.equal(window.getComputedStyle(engine.element).display, 'flex', 'Engine Hub stylesheet is attached and active when opened');
+  assert.equal(window.getComputedStyle(engine.element).flexDirection, 'column', 'Engine Hub retains its vertical panel layout');
   assert.deepEqual(surfaces.getState().suspended, ['quick-switch', 'organizer']);
   assert.equal(navigationSurface.hidden, false, 'the original navigation rail remains visible beside the drawer');
   assert.equal(navigationSurface.hasAttribute('inert'), false);
@@ -641,6 +643,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
 
   engine.element.querySelector('[data-tle-engine-close]').click();
   assert.equal(engine.element.hidden, true);
+  assert.equal(window.getComputedStyle(engine.element).display, 'none', 'the hidden attribute must win over the panel base display rule');
   assert.equal(surfaces.getState().ownerId, null);
   assert.equal(navigationSurface.hidden, false);
   assert.equal(navigationSurface.getAttribute('aria-hidden'), 'false');
@@ -660,6 +663,12 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(engine.element.querySelector('[data-tle-diagnostic-enabled]').checked, true);
   assert.equal(engine.element.querySelector('[data-tle-fold-option="user-theme-toggles"]').checked, true);
   assert.equal(engine.element.querySelector('[data-tle-engine-navigation-mode]').value, 'icons');
+  navigation.activate('engine-hub');
+  assert.equal(engine.element.hidden, true, 'the same navigation route closes an already-open Engine Hub');
+  assert.equal(surfaces.getState().ownerId, null, 'closing through navigation releases the exclusive surface lease');
+  navigation.activate('engine-hub');
+  assert.equal(engine.element.hidden, false, 'the same navigation route opens Engine Hub again after closing');
+  assert.equal(surfaces.getState().ownerId, 'engine-hub');
   engine.destroy();
   assert.equal(surfaces.getState().ownerId, null,
     'destroying an open Engine Hub must release its exclusive surface lease');
