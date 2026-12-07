@@ -106,6 +106,12 @@ test('Information Station restores its built-in providers, visibility and native
     assert.ok(station);
     const stationStyle = win.document.getElementById('tle-v3-information-station-style')?.textContent || '';
     const navigationStyle = win.document.getElementById('tle-v3-navigation-style')?.textContent || '';
+    assert.match(stationStyle, /\.tle-v3-info-quick-footer\s*\{\s*display:\s*flex;\s*flex-wrap:\s*wrap;\s*gap:\s*7px;\s*\}/,
+      'Information Station quick-picker footer must retain its original wrapping layout');
+    assert.doesNotMatch(stationStyle, /\.tle-v3-info-quick-footer\s*\{[^}]*overflow-x:\s*auto/s,
+      'Information Station quick-picker footer must not gain horizontal scrolling');
+    assert.doesNotMatch(stationStyle, /\.tle-v3-info-quick-footer\s*>\s*button\s*\{[^}]*white-space:\s*nowrap\s*!important;/s,
+      'Information Station must not apply the menu-button text rule to every footer button');
     for (const selector of [
       'body[data-tle-compat-layer-repair]',
       'data-tle-compat-nav-repair',
