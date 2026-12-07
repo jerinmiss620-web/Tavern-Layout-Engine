@@ -194,8 +194,8 @@ const testCoreRoute = assertTestManifestRoute(testCore, 'Pinned Test Core');
 
 if (isNonMainCandidate && testCoreRoute === 'runtime-v3') {
   const runtimeManifest = JSON.parse(read('runtime/packages.json'));
-  const workingCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
-  assert.equal(developmentVersion, workingCoreVersion,
+  const developmentRuntimeCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
+  assert.equal(developmentVersion, developmentRuntimeCoreVersion,
     'Development Core v3 must match the current Runtime package manifest version');
   for (const marker of ['createTLECoreRuntime', 'createPackageUpdater', 'resolvePackageFeed', 'startTLECore']) {
     assert.ok(developmentCore.includes(marker), 'Development Core v3 must include: ' + marker);
