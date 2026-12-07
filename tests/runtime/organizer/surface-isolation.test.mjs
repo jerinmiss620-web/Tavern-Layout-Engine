@@ -114,8 +114,8 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'Organizer must not inherit Tavern native drawer transforms');
     assert.ok(workspaceStyle.includes('@keyframes tle-organizer-panel-enter'),
       'Organizer must define its own final-position entrance animation');
-    assert.ok(workspaceStyle.includes('animation: tle-organizer-panel-enter'),
-      'Organizer must use its own entrance animation');
+    assert.ok(staticDrawerRule.includes('animation: none !important;'),
+      'Organizer must suppress drawer animation while closed');
     assert.ok(workspaceStyle.includes('@media (prefers-reduced-motion: reduce)'),
       'Organizer entrance respects reduced-motion preferences');
     assert.ok(workspaceStyle.includes('#tle-organizer-panel .menu_button {\n  white-space: nowrap;'),
