@@ -1,0 +1,52 @@
+# Issue #130 — Organizer theme deletion without Tavern reload
+
+**Status:** implementation in progress; automated PR validation pending  
+**Branch:** `fix/organizer-theme-delete-no-reload-20261208`  
+**Base:** `rebuild/tle-runtime-20261206`  
+**Related work:** Core API v3 UI restoration PR #125 remains separate and is not modified by this task.
+
+## Verified root cause
+
+1. `resource-workspace.js` loaded the active theme with `active: true`, but did not set `isCurrent: true`. The resource renderer disables deletion only for `disabled` and `isCurrent`, so the active theme could still be selected.
+2. `deleteThemes()` handled deletion of the active theme by selecting a fallback option and dispatching the native theme selector `change` event. In ST/TT this native theme-change path can reload the Tavern page.
+3. The old unit test explicitly expected that native `change` event and did not model the host reload side effect. It therefore certified the dangerous behavior instead of detecting it.
+
+## Implemented correction
+
+- Mark the active theme as `isCurrent` in the Organizer resource snapshot. Keep it visible, show `正在使用 · 请先切换后删除`, and disable its checkbox.
+- Re-read the active theme immediately before each destructive request. If the selected entry is currently active, skip it and increment `activeSkipped`.
+- Do not dispatch a native theme selector `change` event and do not reset/save the native theme preference as a side effect of deletion.
+- Delete inactive themes through the existing native endpoint, remove their option without firing `change`, then refresh the resource catalog in place.
+- Report clearly when the active theme was skipped.
+
+## Regression coverage added
+
+- Active theme direct deletion is skipped without API request, native change event, settings mutation, or page reload.
+- Batch deletion skips the active theme while deleting inactive selected themes.
+- Partial failure remains accurately reported while preserving the active theme.
+- Organizer UI shows the active theme as non-selectable.
+- Cancelling a batch delete makes no request and changes no theme state.
+- Deleting an inactive theme refreshes the Organizer list in place and does not fire the host theme-change event.
+
+## Additional binding-group requirements from Issue #130
+
+When the virtual groups `已绑定壁纸` and `已绑定脚本` are available:
+- Deletion from either group must use the same theme deletion path.
+- Deleting a theme must not delete its associated wallpaper or Tavern Helper script files.
+- Wallpaper binding mappings remain owned by the third-party theme-wallpaper script; TLE must not rewrite or delete those mappings.
+- TLE-owned theme-to-script mappings may be removed only with shared-reference, original-state, and manual-override safeguards.
+- Cover single delete, batch delete, cancel, and partial failure from both virtual groups.
+
+These binding requirements are not claimed complete by this patch.
+
+## Release and architecture boundaries
+
+- Permanent Bootstrap `1.0.6` remains frozen.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, and Stable pointers remain unchanged.
+- No Stable promotion.
+- This issue is tracked independently from PR #125. The PR base is the current Core API v3 branch so the diff remains limited to Issue #130.
+- GitHub CI is not ST/TT host acceptance; real ST and TT verification remains a separate final gate.
+
+## Next step
+
+Run the focused Organizer Runtime tests and full PR regression. Inspect the actual changed-file diff, then update Issue #130 with CI evidence. Do not close the issue until the exact Test candidate is verified in both ST and TT.
