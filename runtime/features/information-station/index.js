@@ -149,21 +149,6 @@ const STYLE = `
   font-size: .72em; line-height: 1.35; overflow-wrap: anywhere;
 }
 
-/* Quick-pick footer actions stay in one row; only informational tags may wrap. */
-.tle-v3-info-quick-footer {
-  flex-wrap: nowrap !important;
-  min-width: 0;
-  max-width: 100%;
-  overflow-x: auto;
-  overflow-y: hidden;
-  overscroll-behavior-x: contain;
-  scrollbar-width: thin;
-  -webkit-overflow-scrolling: touch;
-}
-.tle-v3-info-quick-footer > button {
-  flex: 0 0 auto !important;
-  white-space: nowrap !important;
-}
 #top-settings-holder > .tle-sidebar-info .tle-info-item[data-info-id="preset"] {
   grid-template-columns: minmax(0, 1fr) auto 22px;
 }
