@@ -6,6 +6,7 @@ const scopes = {
   core: { tests: 'tests/runtime/core', packageId: 'core' },
   ui: { tests: 'tests/runtime/ui', packageId: 'core' },
   host: { tests: 'tests/runtime/host', packageId: 'core' },
+  'host-workspaces': { tests: 'tests/runtime/host-workspaces', packageId: 'host.workspaces' },
   organizer: { tests: 'tests/runtime/organizer', packageId: 'organizer' },
   loader: { tests: 'tests/runtime/loader', packageId: 'loader' },
   navigation: { tests: 'tests/runtime/navigation', packageId: 'navigation' },
@@ -20,7 +21,7 @@ const scopes = {
 };
 const requested = process.argv.slice(2).filter(value => !value.startsWith('--'));
 const selected = requested.includes('all') ? Object.keys(scopes) : requested;
-assert.ok(selected.length, 'Usage: node scripts/test-runtime-scope.mjs <core|ui|host|organizer|loader|navigation|information-station|session-floor|session-companion|session-mask|session-shortcuts|gallery-home|chat-fade|chat-scroll-bottom|all>');
+assert.ok(selected.length, 'Usage: node scripts/test-runtime-scope.mjs <core|ui|host|host-workspaces|organizer|loader|navigation|information-station|session-floor|session-companion|session-mask|session-shortcuts|gallery-home|chat-fade|chat-scroll-bottom|all>');
 const packagesBuilt = new Set();
 for (const scope of selected) {
   const config = scopes[scope];
