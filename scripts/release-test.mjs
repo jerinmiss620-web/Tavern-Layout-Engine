@@ -401,7 +401,7 @@ function recoverUncheckpointedArtifactCommit() {
   assert.ok(existsSync(join(ROOT, changelogPath)), 'Artifact commit message found but its changelog is missing.');
   const runtimeManifest = json('runtime/packages.json');
   const featurePackages = runtimeManifest.packages.filter(item => item.api_version === 3 && item.globalName);
-  assert.equal(featurePackages.length, 10, 'Expected all ten independent Runtime feature packages in the artifact commit.');
+  assert.equal(featurePackages.length, 11, 'Expected all eleven independent Runtime feature packages in the artifact commit.');
   for (const item of featurePackages) {
     const artifactPath = 'runtime/packages/' + item.id + '/v' + item.version + '/' + item.id + '.js';
     assert.ok(existsSync(join(ROOT, artifactPath)), 'Artifact commit is missing Runtime package ' + item.id);
@@ -409,7 +409,7 @@ function recoverUncheckpointedArtifactCommit() {
   const manifestSourceCommit = git('rev-parse', 'HEAD');
   git('push', '-u', 'origin', 'HEAD');
   checkpointRelease(version, 'artifacts-pushed', 'in-progress',
-    ['Core source built', 'Ten immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed'],
+    ['Core source built', 'Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed'],
     ['Pinned Test manifest', 'Full regression', 'Compatibility feed', 'Remote byte verification'],
     'Create and push the Test manifest pinned to source commit ' + manifestSourceCommit +
       ', which contains immutable artifact commit ' + artifactEntry.sha + '.');
