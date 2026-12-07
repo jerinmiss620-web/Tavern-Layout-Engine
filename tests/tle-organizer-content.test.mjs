@@ -4,11 +4,20 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { JSDOM } from 'jsdom';
-import { OrganizerContent } from '../runtime/features/organizer/content/controller.js';
-import { resolveScope, describeResource } from '../runtime/features/organizer/content/catalog.js';
+const contentRuntime = isNonMainBranch()
+    ? await import('../runtime/features/organizer/content/controller.js')
+    : await import('../development/organizer/batch/controller.js');
+const catalogRuntime = isNonMainBranch()
+    ? await import('../runtime/features/organizer/content/catalog.js')
+    : await import('../development/organizer/batch/catalog.js');
+const { OrganizerContent } = contentRuntime;
+const { resolveScope, describeResource } = catalogRuntime;
 import { BatchService } from '../plugins/global-batch-replace/batch-server.js';
 import { BatchService as OriginalService } from './fixtures/upstream-pc-1.1.0/batch-server.js';
-import { TtBatchService, ttHash } from '../runtime/features/organizer/content/batch-tt.js';
+const ttRuntime = isNonMainBranch()
+    ? await import('../runtime/features/organizer/content/batch-tt.js')
+    : await import('../development/organizer/batch/batch-tt.js');
+const { TtBatchService, ttHash } = ttRuntime;
 import { zipSync } from '../development/organizer/batch/vendor/fflate.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { isNonMainBranch } from './helpers/core-test-context.mjs';
@@ -271,7 +280,7 @@ test('development build preserves a single Organizer, protected resource deletio
     const s=fs.readFileSync('development/organizer/TLE.js','utf8');
     assert.doesNotMatch(s,/global-batch-replace-dialog|gbr-batch-owner-list|class BatchPanel|class GlobalBatchApp/);
     assert.equal((s.match(/panel.id = ID.organizerPanel/g)||[]).length,1);
-    assert.match(s,/headingTools\\.hidden = activeView !== 'resources';/);
+    assert.match(s,/headingTools\.hidden = activeView !== 'resources';/);
     assert.match(s,/if \(activeView === 'findreplace'\) \{\s*content\.renderList\(\);\s*void content\.run\(\(\) => content\.activate\(\)\);\s*\}/);
     assert.match(s,/if \(activeView === 'findreplace'\) content\?\.renderList\(\);/);
     assert.match(s,/persona: true/); assert.match(s,/theme: true/);
