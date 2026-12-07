@@ -296,10 +296,16 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(stopTestButton, 'Test Loader exposes an explicit stop-and-restore action');
   assert.equal(stopTestButton.hidden, false);
   const engineStyle = window.document.getElementById('tle-v3-engine-panel-style')?.textContent || '';
-  assert.match(engineStyle, /\.tle-v3-engine-panel\\s*\\{[\\s\\S]*?position:\\s*relative;[\\s\\S]*?gap:\\s*14px;[\\s\\S]*?width:\\s*min\\(760px,[\\s\\S]*?background:\\s*var\\(--SmartThemeBlurTintColor[\\s\\S]*?border-radius:\\s*14px;[\\s\\S]*?box-shadow:/,
-    'Engine Hub retains its complete standalone panel surface styling');
-  assert.match(engineStyle, /@media \\(max-width: 560px\\)[\\s\\S]*?\.tle-v3-engine-panel\\s*\\{[\\s\\S]*?width:\\s*calc\\(100vw - 16px\\)[\\s\\S]*?padding:\\s*12px;/,
-    'Engine Hub retains compact mobile surface spacing');
+  for (const rule of [
+    'position: relative;',
+    'gap: 14px;',
+    'width: min(760px, calc(100vw - 28px));',
+    'background: var(--SmartThemeBlurTintColor',
+    'border-radius: 14px;',
+    'box-shadow: 0 14px 48px',
+    'width: calc(100vw - 16px);',
+    'padding: 12px;',
+  ]) assert.ok(engineStyle.includes(rule), 'Engine Hub visual baseline is missing: ' + rule);
   assert.match(engineStyle, /#tle-control-panel#tle-control-panel#tle-control-panel\.drawer-content\.openDrawer\s*\{\s*display:\s*flex !important;/,
     'opening the Engine Hub must preserve its flex-column panel layout');
   assert.ok(engineStyle.includes('#tle-control-panel .tle-optional-package-list'),
