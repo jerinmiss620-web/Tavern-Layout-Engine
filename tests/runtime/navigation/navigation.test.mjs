@@ -66,7 +66,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   let navigation;
   let opened = 0;
   core.register({
-    id: 'navigation', version: '1.0.8', apiVersion: 3, enabledByDefault: true,
+    id: 'navigation', version: '1.0.9', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'settings:read', 'settings:write'],
     init: createNavigationModule,
   });
@@ -97,6 +97,12 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.ok(navigationStyle.includes('#tle-workspace-header'), 'the original horizontal header selector is restored');
   assert.ok(navigationStyle.includes('#tle-nav-entry'), 'the original Engine Hub entry selector is restored');
   assert.ok(navigationStyle.includes('--tle-row-preferred: 44px'), 'the original 44px row geometry is restored');
+  assert.ok(navigationStyle.includes('#completion_prompt_manager_popup.drawer-content.openDrawer'),
+    'the original mobile prompt-editor drawer positioning belongs to Navigation');
+  assert.ok(navigationStyle.includes('body[data-tle-nav]:not([data-tle-floor-zero-measuring]) #chat'),
+    'the original ChatSurface floor-zero clearance is part of the Navigation shell');
+  assert.ok(navigationStyle.includes('--tle-row-preferred: 36px'),
+    'the original mobile rail row sizing is restored');
   const header = holder.querySelector('.tle-v3-workspace-header');
   assert.ok(header);
   assert.match(header.querySelector('.tle-v3-header-greeting-label').textContent, /Hello, Katherine/);

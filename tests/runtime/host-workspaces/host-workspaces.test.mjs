@@ -3,6 +3,16 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { createHostWorkspacesModule } from '../../../runtime/features/host-workspaces/index.js';
 
+function cssBraceDepth(css, end) {
+  const source = css.slice(0, end).replace(/\/\*[\s\S]*?\*\//g, '');
+  let depth = 0;
+  for (const character of source) {
+    if (character === '{') depth++;
+    else if (character === '}') depth--;
+  }
+  return depth;
+}
+
 function createHost(width) {
   const html = '<!doctype html><html><head></head><body>' +
     '<aside id="left-nav-panel"><div class="scrollableInner"><div id="ai_response_configuration">' +
@@ -45,6 +55,24 @@ test('desktop host workspaces restore the 0.3.369 layout without losing native D
   const style = document.getElementById('tle-v3-host-workspaces-style');
   assert.ok(style.textContent.includes('#left-nav-panel.tle-preset-wide'));
   assert.ok(style.textContent.includes('#right-nav-panel.tle-character-wide'));
+  assert.ok(style.textContent.startsWith('/* =========================================='),
+    'the Host Workspaces package starts at the original host-layout stylesheet section');
+  assert.equal(style.textContent.includes('#sheld#sheld#sheld'), false,
+    'global Tavern shell rules are owned by Navigation, not Host Workspaces');
+  assert.equal(style.textContent.includes('\u0024{ID.'), false,
+    'the extracted host-layout stylesheet contains no unresolved legacy ID placeholders');
+  const desktopLayoutIndex = style.textContent.indexOf('@media screen and (width > 1000px)');
+  assert.ok(desktopLayoutIndex >= 0, 'the original desktop layout media query is present');
+  assert.equal(cssBraceDepth(style.textContent, desktopLayoutIndex), 0,
+    'desktop layout rules must not be nested inside the mobile max-width media query');
+  assert.match(style.textContent, /#tle-preset-workspace\s*\{[\s\S]*?grid-template-columns:\s*minmax\(340px,\s*\.88fr\)\s+minmax\(480px,\s*1\.12fr\)/,
+    'the original two-column preset workspace proportions are retained');
+  assert.match(style.textContent, /body\.charListGrid #right-nav-panel #rm_print_characters_block\s*\{[\s\S]*?grid-template-columns:\s*repeat\(\s*auto-fill/,
+    'the original large-avatar character gallery grid is retained');
+  assert.match(style.textContent, /#user_avatar_block\.gridView[\s\S]*?aspect-ratio:\s*var\(--tle-persona-avatar-ratio\)/,
+    'the original User Persona gallery avatar ratio is retained');
+  assert.match(style.textContent, /#tle-character-workspace\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*0\.9fr\)\s+minmax\(0,\s*1\.1fr\)/,
+    'the original character identity/content split proportions are retained');
   const config = document.getElementById('ai_response_configuration');
   assert.ok(document.getElementById('tle-preset-workspace'));
   assert.equal(presetPanel.classList.contains('tle-preset-wide'), true);
