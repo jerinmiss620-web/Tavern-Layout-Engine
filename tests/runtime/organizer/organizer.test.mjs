@@ -99,6 +99,11 @@ test('Organizer drawer preserves navigation and Information Station while suspen
   assert.equal(workspace.element.hidden, false);
   assert.equal(workspace.element.parentElement.dataset.navId, 'organizer');
   assert.equal(workspace.drawer.querySelector(':scope > .drawer-toggle').getAttribute('aria-expanded'), 'true');
+  assert.equal(navigationRegistry.activate('organizer'), true, 'the native Drawer toggle closes the active Organizer');
+  assert.equal(workspace.isOpen, false);
+  assert.equal(workspace.drawer.querySelector(':scope > .drawer-toggle').getAttribute('aria-expanded'), 'false');
+  assert.equal(navigationRegistry.activate('organizer'), true, 'the native Drawer toggle can reopen Organizer');
+  assert.equal(workspace.isOpen, true);
   assert.equal(dom.window.document.querySelector('[data-tle-slot="workspace"]').children.length, 0,
     'Organizer must not occupy the fullscreen workspace slot');
   assert.equal(dom.window.document.querySelector('[data-tle-slot="navigation"] nav').hidden, false);
@@ -281,6 +286,12 @@ test('real navigation rail and Information Station remain visible and actionable
     assert.equal(workspace.element.parentElement, organizerDrawer,
       'Organizer content must be mounted inside the navigation-owned native Drawer');
     assert.equal(organizerDrawer.querySelector(':scope > .drawer-toggle').getAttribute('aria-controls'), 'tle-organizer-panel');
+    assert.equal(organizerDrawer.querySelector(':scope > .drawer-toggle').getAttribute('aria-expanded'), 'true');
+    assert.equal(navigation.activate('organizer'), true, 'clicking the active navigation item closes Organizer');
+    assert.equal(workspace.isOpen, false);
+    assert.equal(organizerDrawer.querySelector(':scope > .drawer-toggle').getAttribute('aria-expanded'), 'false');
+    assert.equal(navigation.activate('organizer'), true, 'the same navigation item reopens Organizer');
+    assert.equal(workspace.isOpen, true);
     assert.equal(organizerDrawer.querySelector(':scope > .drawer-toggle').getAttribute('aria-expanded'), 'true');
     assert.equal(win.document.querySelector('[data-tle-slot="workspace"]').children.length, 0);
     assert.equal(holder.hidden, false);

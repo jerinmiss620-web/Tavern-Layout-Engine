@@ -96,7 +96,6 @@
       "enabled_by_default": true,
       "permissions": [
         "service:host",
-        "service:ui-root",
         "service:ui-router",
         "service:ui-surface",
         "service:ui-navigation",

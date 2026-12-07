@@ -192,7 +192,8 @@ export function createOrganizerWorkspace(options = {}) {
 
   try {
     unregisterSurface = surfaceCoordinator.register('organizer', element);
-    unregisterRoute = router.register('organizer', open);
+    unregisterRoute = router.register('organizer', () =>
+      lease && !lease.released ? close() : open());
     unregisterNavigation = navigationRegistry.register({
       id: 'organizer', label: '整理侠', icon: 'fa-solid fa-layer-group',
       routeId: 'organizer', order: 100, placement: 'before-info',
