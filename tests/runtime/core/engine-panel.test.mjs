@@ -712,7 +712,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   stopTestButton.click();
   await new Promise(resolve => window.setTimeout(resolve, 0));
   assert.equal(stopTestCalls, 1, 'the Engine Hub stop action delegates to the Test Loader shutdown API');
-  assert.match(engine.element.querySelector('[data-tle-engine-panel-update-status]').textContent, /酒馆原始布局已恢复/);
+  assert.match(engine.element.querySelector('[data-tle-update-status]').textContent, /酒馆原始布局已恢复/);
   // Native host closure does not invoke TLE's close button.
   engine.element.classList.remove('openDrawer');
   engine.element.classList.add('closedDrawer');
