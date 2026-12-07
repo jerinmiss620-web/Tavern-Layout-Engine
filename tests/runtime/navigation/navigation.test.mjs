@@ -233,6 +233,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(body.hasAttribute('data-tle-v3-overlay'), false);
   assert.equal(body.hasAttribute('data-tle-overlay'), false);
   assert.equal(body.hasAttribute('data-tle-v3-docked'), false);
+  assert.equal(body.hasAttribute('data-tle-docked'), false);
   await core.destroy();
   assert.equal(core.enginePanel.element.isConnected, false);
   dom.window.close();

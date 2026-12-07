@@ -511,6 +511,7 @@ export function createWorkspaceHeader(options = {}) {
   }
   function applyDock() {
     body.dataset.tleV3Docked = String(docked);
+    body.dataset.tleDocked = String(docked);
     dockButton.hidden = !(supportsHamburgerNavigation() || docked);
     dockButton.setAttribute('aria-pressed', String(docked));
     dockButton.title = docked ? '停靠侠：已停靠，点击取消停靠' : '停靠侠：固定侧边导航栏';
@@ -623,6 +624,8 @@ export function createWorkspaceHeader(options = {}) {
       else body.setAttribute('data-tle-v3-overlay', previousOverlay);
       if (previousDocked === null) body.removeAttribute('data-tle-v3-docked');
       else body.setAttribute('data-tle-v3-docked', previousDocked);
+      if (previousLegacyDocked === null) body.removeAttribute('data-tle-docked');
+      else body.setAttribute('data-tle-docked', previousLegacyDocked);
     },
   });
 }
