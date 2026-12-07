@@ -155,28 +155,7 @@ export function createChatToolsUI(options = {}) {
   const style = hostDocument.createElement('style');
   style.id = STYLE_ID;
   style.textContent = STYLE_TEXT + "#tle-chat-tools-toggle {\n  position: fixed;\n  inset: calc(env(safe-area-inset-top, 0px) + 4px) 8px auto auto;\n  z-index: 10042;\n  display: none;\n  place-items: center;\n  width: 36px;\n  height: 36px;\n  padding: 0;\n  border: 0;\n  border-radius: 50%;\n  box-sizing: border-box;\n  color: var(--SmartThemeBodyColor, inherit);\n  background-color: var(--SmartThemeBlurTintColor, #282027);\n  background-color: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1);\n  box-shadow: 0 0 2px rgba(0 0 0 / 22%);\n  font-size: 16px;\n  line-height: 1;\n  cursor: pointer;\n  transition: color .16s ease, background-color .16s ease, transform .16s ease;\n}\n#tle-chat-tools-toggle:not([hidden]) { display: grid; }\n#tle-chat-tools-toggle:hover,\n#tle-chat-tools-toggle:focus-visible,\n#tle-chat-tools-toggle[aria-expanded=\"true\"] {\n  color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));\n  outline: none;\n}\n#tle-chat-tools-toggle:active { transform: translateY(1px); }\n\n#tle-chat-tools-panel {\n  position: fixed;\n  inset: calc(env(safe-area-inset-top, 0px) + 46px) 8px auto auto;\n  z-index: 10043;\n  display: flex;\n  flex-direction: column;\n  justify-content: flex-start;\n  gap: 0;\n  width: min(460px, calc(100vw - 16px));\n  height: auto;\n  min-height: 0;\n  max-height: min(80dvh, 700px);\n  min-width: 0;\n  box-sizing: border-box;\n  overflow: visible;\n  padding-block: 12px;\n  text-align: start;\n}\n#tle-chat-tools-panel[hidden] { display: none !important; }\n#tle-chat-tools-panel[data-page=\"recent\"],\n#tle-chat-tools-panel[data-page=\"plans\"],\n#tle-chat-tools-panel[data-page=\"session.mask\"] { height: min(80dvh, 700px); }\n#tle-chat-tools-panel [hidden] { display: none !important; }\n#tle-chat-tools-panel .tle-chat-tools-header {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  min-width: 0;\n}\n#tle-chat-tools-panel .tle-chat-tools-header > strong {\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n#tle-chat-tools-panel .tle-chat-tools-header-actions {\n  display: flex;\n  flex: 1 1 auto;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 4px;\n  min-width: 0;\n}\n#tle-chat-tools-panel .tle-chat-tools-header-actions[hidden] { display: none !important; }\n#tle-chat-tools-panel .tle-chat-quick-action {\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  gap: 4px;\n  min-width: 0;\n  padding: 5px 7px;\n  font-size: 12px;\n  line-height: 1.2;\n  white-space: nowrap;\n}\n#tle-chat-tools-panel .tle-chat-tools-header > [data-chat-tools-close] { flex: 0 0 auto; }\n#tle-chat-tools-panel .tle-chat-tools-tabs {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n#tle-chat-tools-panel .tle-chat-tools-page {\n  display: flex;\n  flex: 0 1 auto;\n  flex-direction: column;\n  gap: 5px;\n  min-height: 0;\n  overflow: auto;\n  overscroll-behavior: contain;\n}\n#tle-chat-tools-panel [data-chat-tools-page=\"recent\"] {\n  flex: 1 1 auto;\n  overflow: hidden;\n}\n\n\n\n\n#tle-chat-tools-panel .tle-chat-tools-recent-toolbar {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n#tle-chat-tools-panel [data-chat-tools-recent-search] {\n  flex: 1 1 auto;\n  width: 100%;\n  min-width: 0;\n  box-sizing: border-box;\n}\n#tle-chat-tools-panel .tle-chat-tools-recent-count {\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n#tle-chat-tools-panel .welcomePanel { padding: 0; }\n#tle-chat-tools-panel .tle-chat-tools-recent-root {\n  display: flex;\n  flex: 1 1 0;\n  flex-direction: column;\n  min-width: 0;\n  min-height: 0;\n  width: 100%;\n  overflow: hidden;\n  box-sizing: border-box;\n}\n#tle-chat-tools-panel .tle-chat-tools-recent-root .welcomeRecent {\n  flex: 1 1 auto;\n  min-width: 0;\n  min-height: 0;\n  overflow-x: hidden;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  -webkit-overflow-scrolling: touch;\n  touch-action: pan-y;\n}\n#tle-chat-tools-panel .tle-chat-tools-recent-root .recentChatList {\n  min-width: 0;\n}\n@media (max-width: 480px) {\n  #tle-chat-tools-panel {\n    width: calc(100vw - 16px);\n    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px);\n  }\n  #tle-chat-tools-panel[data-page=\"recent\"],\n  #tle-chat-tools-panel[data-page=\"session.mask\"] {\n    height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px);\n  }\n  #tle-chat-tools-panel .tle-chat-tools-header { gap: 5px; }\n  #tle-chat-tools-panel .tle-chat-tools-header-actions { gap: 3px; }\n  #tle-chat-tools-panel .tle-chat-quick-action { gap: 3px; padding: 5px; font-size: 11px; }\n}\n";
-  style.textContent += String.raw`
-    /* Chat Tools owns its compact toolbar; button labels and action rows never wrap. */
-    #tle-chat-tools-panel button { white-space: nowrap !important; }
-    #tle-chat-tools-panel .tle-chat-tools-header-actions,
-    #tle-chat-tools-panel .tle-chat-tools-tabs,
-    #tle-chat-tools-panel .tle-chat-tools-recent-toolbar {
-      flex-wrap: nowrap !important;
-      min-width: 0;
-      max-width: 100%;
-      overflow-x: auto;
-      overflow-y: hidden;
-      overscroll-behavior-x: contain;
-      scrollbar-width: thin;
-      -webkit-overflow-scrolling: touch;
-    }
-    #tle-chat-tools-panel .tle-chat-tools-header-actions > button,
-    #tle-chat-tools-panel .tle-chat-tools-tabs > button,
-    #tle-chat-tools-panel .tle-chat-tools-recent-toolbar > button {
-      flex: 0 0 auto !important;
-      white-space: nowrap !important;
-    }
-  `;
+
 
 
   const returnButton = hostDocument.createElement('button');
