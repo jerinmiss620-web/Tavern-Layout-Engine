@@ -36,6 +36,7 @@ test('Test release metadata remains independent from Stable and pins the readine
     'TLE 0.3.381 Test Core');
 });
 
+// 0.3.10 adds the explicit stop-and-restore action; legacy Test Loader baselines remain valid without it.
 test('Test feed compatibility validator accepts the readiness-aware Loader 0.3.10', () => {
   const coreCommit = 'a'.repeat(40);
   const loaderCommit = 'b'.repeat(40);
