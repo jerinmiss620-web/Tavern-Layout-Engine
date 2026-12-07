@@ -614,6 +614,22 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       assert.equal(panel.querySelector('[data-role="group-tools"]').hidden, false,
         'group operations remain visible after each reopen');
     }
+    // Tavern can close its native drawer by changing classes without calling the module API.
+    panel.classList.remove('openDrawer');
+    panel.classList.add('closedDrawer');
+    await Promise.resolve();
+    assert.equal(surfaces.getState().ownerId, null, 'native closure releases Organizer lease');
+    assert.equal(panel.hidden, true);
+    const actualToggle = win.document.querySelector('#tle-organizer-entry > .drawer-toggle');
+    assert.ok(actualToggle);
+    actualToggle.click();
+    assert.equal(panel.hidden, false, 'one real navigation click reopens Organizer');
+    panel.style.display = 'none';
+    await Promise.resolve();
+    assert.equal(surfaces.getState().ownerId, null);
+    actualToggle.click();
+    assert.equal(panel.style.display, '');
+    assert.equal(panel.hidden, false);
   } finally {
     if (urlCreateDescriptor) Object.defineProperty(URL, 'createObjectURL', urlCreateDescriptor);
     else delete URL.createObjectURL;
