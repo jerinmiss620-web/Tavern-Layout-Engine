@@ -530,6 +530,18 @@ export function createSurfaceCoordinator(options = {}) {
   const document = options.document;
   if (!document || typeof document.addEventListener !== 'function') throw new Error('[TLE Surface] 需要宿主 document。');
   const surfaces = new Map();
+  const surfaceListeners = new Set();
+  function subscribe(listener) {
+    if (typeof listener !== 'function') throw new TypeError('Surface listener must be a function');
+    assertAlive();
+    surfaceListeners.add(listener);
+    return () => surfaceListeners.delete(listener);
+  }
+  function notifySurfaceChange() {
+    for (const listener of [...surfaceListeners]) {
+      try { listener(getState()); } catch {}
+    }
+  }
   let activeLease = null;
   let destroyed = false;
   function assertAlive() {
@@ -608,6 +620,7 @@ export function createSurfaceCoordinator(options = {}) {
       }
       suspended.clear();
       if (activeLease === leaseState) activeLease = null;
+      notifySurfaceChange();
       if (previousFocus && previousFocus.isConnected && typeof previousFocus.focus === 'function') {
         try { previousFocus.focus({ preventScroll: true }); }
         catch { try { previousFocus.focus(); } catch {} }
@@ -633,6 +646,7 @@ export function createSurfaceCoordinator(options = {}) {
         try { previousFocus.blur(); } catch {}
       }
       activeLease = leaseState;
+      notifySurfaceChange();
       return leaseState.publicLease;
     } catch (error) {
       for (const item of [...suspended.values()].reverse()) restoreSurface(item.element, item.snapshot);
@@ -652,10 +666,11 @@ export function createSurfaceCoordinator(options = {}) {
     if (destroyed) return true;
     activeLease?.publicLease.release();
     surfaces.clear();
+    surfaceListeners.clear();
     destroyed = true;
     return true;
   }
-  return Object.freeze({ register, acquireExclusive, getState, destroy });
+  return Object.freeze({ register, acquireExclusive, getState, subscribe, destroy });
 }
 
 function createUIRoot(options = {}) {
