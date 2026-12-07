@@ -7,7 +7,7 @@ import { definition as organizerDefinition } from '../../../runtime/features/org
 import { definition as navigationDefinition } from '../../../runtime/features/navigation/entry.js';
 import { definition as informationStationDefinition } from '../../../runtime/features/information-station/entry.js';
 
-test('Organizer exclusive surface suspends Navigation and Information Station, blocks hidden actions, then restores both', async () => {
+test('Organizer restores the original drawer layout while Navigation and Information Station remain active', async () => {
   const dom = new JSDOM(`<!doctype html><html><head></head><body>
     <div id="top-bar"></div>
     <div id="top-settings-holder"></div>
@@ -91,27 +91,30 @@ test('Organizer exclusive surface suspends Navigation and Information Station, b
     assert.equal(station.querySelector('.tle-v3-info-value').textContent, '正常');
 
     const workspaceStyle = win.document.getElementById('tle-v3-organizer-style')?.textContent || '';
-    assert.match(workspaceStyle, /#tle-v3-organizer-workspace\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?inset:\s*0;[\s\S]*?z-index:\s*5000;/);
-    assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(118px,\s*156px\)\s+minmax\(168px,\s*220px\)\s+minmax\(0,\s*1fr\)/);
-    assert.match(workspaceStyle, /@media\s*\(max-width:\s*760px\)[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/);
-    assert.match(workspaceStyle, /grid-template-rows:\s*auto auto minmax\(0,\s*1fr\)/);
+    assert.match(workspaceStyle, /#tle-organizer-panel\.drawer-content\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?width:\s*var\(--tle-drawer-width/);
+    assert.match(workspaceStyle, /#tle-organizer-panel\.drawer-content\.openDrawer\s*\{[\s\S]*?display:\s*flex/);
+    assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(138px,\s*\.78fr\)\s+minmax\(168px,\s*\.92fr\)\s+minmax\(360px,\s*2\.3fr\)/);
+    assert.match(workspaceStyle, /@media\s*\(max-width:\s*1000px\)[\s\S]*?grid-template-areas:/);
+    assert.match(workspaceStyle, /grid-template-rows:\s*auto auto 38px 36px 34px auto auto auto auto auto minmax\(0,\s*1fr\) auto/);
 
     navigation.activate('organizer');
-    const panel = win.document.getElementById('tle-v3-organizer-workspace');
+    const panel = win.document.getElementById('tle-organizer-panel');
     assert.ok(panel);
     assert.equal(panel.hidden, false);
-    assert.equal(holder.hidden, true);
-    assert.equal(topBar.hidden, true);
-    assert.equal(station.hidden, true);
-    assert.equal(holder.style.getPropertyValue('display'), 'none');
-    assert.equal(holder.style.getPropertyPriority('display'), 'important');
+    assert.equal(holder.hidden, false);
+    assert.equal(topBar.hidden, false);
+    assert.equal(station.hidden, false);
+    assert.equal(holder.hasAttribute('inert'), false);
+    assert.equal(station.hasAttribute('inert'), false);
+    assert.equal(holder.style.getPropertyValue('display'), '');
+    assert.equal(holder.style.getPropertyPriority('display'), '');
 
-    const hiddenClick = infoJump.dispatchEvent(new win.MouseEvent('click', {
+    const visibleClick = infoJump.dispatchEvent(new win.MouseEvent('click', {
       bubbles: true,
       cancelable: true,
     }));
-    assert.equal(hiddenClick, false, 'Core must cancel actions originating inside a suspended surface.');
-    assert.equal(activated, 0);
+    assert.equal(visibleClick, true, 'Information Station remains actionable while the Organizer drawer is open.');
+    assert.equal(activated, 1);
 
     panel.querySelector('[data-action="close"]').click();
     assert.equal(panel.hidden, true);
@@ -126,7 +129,7 @@ test('Organizer exclusive surface suspends Navigation and Information Station, b
       cancelable: true,
     }));
     assert.equal(restoredClick, true);
-    assert.equal(activated, 1);
+    assert.equal(activated, 2);
   } finally {
     await core.destroy();
     assert.equal(win.document.getElementById('tle-v3-navigation-style'), null);

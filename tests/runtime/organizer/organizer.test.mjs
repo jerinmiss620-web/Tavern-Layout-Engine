@@ -40,7 +40,7 @@ function makeHarness(options = {}) {
   };
 }
 
-test('Organizer workspace acquires exclusive ownership and makes navigation and quick-switch inert', async () => {
+test('Organizer drawer preserves navigation and Information Station while suspending quick-switch', async () => {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', { pretendToBeVisual: true });
   const core = createTLECoreRuntime({
     hostWindow: dom.window, hostDocument: dom.window.document, version: '0.1.0',
@@ -98,13 +98,14 @@ test('Organizer workspace acquires exclusive ownership and makes navigation and 
   navigationRegistry.activate('organizer');
   assert.equal(workspace.isOpen, true);
   assert.equal(workspace.element.hidden, false);
-  assert.equal(dom.window.document.querySelector('[data-tle-slot="navigation"] nav').hidden, true);
-  assert.equal(dom.window.document.querySelector('[data-tle-slot="information-station"] aside').hidden, true);
+  assert.equal(dom.window.document.querySelector('[data-tle-slot="navigation"] nav').hidden, false);
+  assert.equal(dom.window.document.querySelector('[data-tle-slot="information-station"] aside').hidden, false);
+  assert.equal(dom.window.document.querySelector('[data-tle-slot="information-station"] button').hidden, true);
   const navButton = dom.window.document.querySelector('[data-tle-slot="navigation"] button');
   const quickButton = dom.window.document.querySelector('[data-tle-slot="information-station"] button');
   navButton.click();
   quickButton.click();
-  assert.equal(clickCount, 0, 'navigation and quick-switch handlers must not fire while Organizer owns the surface');
+  assert.equal(clickCount, 1, 'navigation remains active while the quick-switch control is suspended');
   assert.equal(workspace.close(), true);
   assert.equal(workspace.isOpen, false);
   assert.equal(dom.window.document.querySelector('[data-tle-slot="navigation"] nav').hidden, false);
@@ -173,7 +174,7 @@ test('an aborted operation stops before making a native delete request', async (
 });
 
 
-test('real navigation rail and Information Station are hidden, inert and restored while Organizer is open', async () => {
+test('real navigation rail and Information Station remain visible and actionable while Organizer is open', async () => {
   const dom = new JSDOM(`<!doctype html><html><head></head><body>
     <div id="top-bar"></div>
     <div id="top-settings-holder">
@@ -273,16 +274,15 @@ test('real navigation rail and Information Station are hidden, inert and restore
     navigation.activate('organizer');
     assert.equal(workspace.isOpen, true);
     assert.equal(workspace.element.hidden, false);
-    assert.equal(holder.hidden, true);
-    assert.equal(holder.hasAttribute('inert'), true);
-    assert.equal(holder.getAttribute('aria-hidden'), 'true');
-    assert.equal(topBar.hidden, true);
-    assert.equal(topBar.hasAttribute('inert'), true);
-    assert.equal(station.hidden, true);
-    assert.equal(station.hasAttribute('inert'), true);
+    assert.equal(holder.hidden, false);
+    assert.equal(holder.hasAttribute('inert'), false);
+    assert.equal(topBar.hidden, false);
+    assert.equal(topBar.hasAttribute('inert'), false);
+    assert.equal(station.hidden, false);
+    assert.equal(station.hasAttribute('inert'), false);
 
     station.querySelector('[data-info-id="test-preset"] .tle-v3-info-jump').click();
-    assert.equal(presetOpened, 0, 'Information Station quick-switch must not dispatch while Organizer owns the UI');
+    assert.equal(presetOpened, 1, 'Information Station quick-switch remains available beside the Organizer drawer');
 
     assert.equal(workspace.close(), true);
     assert.equal(holder.hidden, false);
@@ -297,13 +297,13 @@ test('real navigation rail and Information Station are hidden, inert and restore
     assert.equal(surfaces.getState().suspended.includes('information-station'), false);
 
     information.activate('test-preset');
-    assert.equal(presetOpened, 1);
+    assert.equal(presetOpened, 2);
     presetOpened = 0;
     const restoredJump = station.querySelector('[data-info-id=\"test-preset\"] .tle-v3-info-jump');
     assert.ok(restoredJump?.isConnected);
     assert.equal(restoredJump.disabled, false);
     restoredJump.click();
-    assert.equal(presetOpened, 1, 'Information Station quick-switch must work again after Organizer closes');
+    assert.equal(presetOpened, 1, 'Information Station quick-switch remains available after Organizer closes');
   } finally {
     await core.destroy();
     dom.window.close();

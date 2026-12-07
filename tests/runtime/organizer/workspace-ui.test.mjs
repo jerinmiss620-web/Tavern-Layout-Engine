@@ -62,7 +62,7 @@ test('Organizer workspace deletes a UI theme through the native API and switches
   assert.deepEqual(navigation.list().map(item => item.id), ['engine-hub', 'organizer']);
 
   navigation.activate('organizer');
-  const panel = win.document.getElementById('tle-v3-organizer-workspace');
+  const panel = win.document.getElementById('tle-organizer-panel');
   assert.ok(panel);
   assert.equal(panel.hidden, false);
   await new Promise(resolve => win.setTimeout(resolve, 0));

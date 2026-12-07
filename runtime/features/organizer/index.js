@@ -132,16 +132,26 @@ export function createOrganizerWorkspace(options = {}) {
   let unregisterNavigation;
   let lease = null;
   let disposed = false;
+  element.classList.add('drawer-content', 'closedDrawer');
+  element.setAttribute('aria-hidden', 'true');
 
   function open() {
     if (disposed) throw new Error('Organizer Workspace 已销毁。');
     if (lease && !lease.released) return true;
     element.hidden = false;
+    element.classList.add('openDrawer');
+    element.classList.remove('closedDrawer');
+    element.setAttribute('aria-hidden', 'false');
     try {
-      lease = surfaceCoordinator.acquireExclusive('organizer');
+      lease = surfaceCoordinator.acquireExclusive('organizer', {
+        preserve: ['top-bar', 'navigation', 'information-station'],
+      });
       return true;
     } catch (error) {
       element.hidden = true;
+      element.classList.remove('openDrawer');
+      element.classList.add('closedDrawer');
+      element.setAttribute('aria-hidden', 'true');
       throw error;
     }
   }
@@ -149,6 +159,9 @@ export function createOrganizerWorkspace(options = {}) {
   function close() {
     if (!lease || lease.released) return false;
     element.hidden = true;
+    element.classList.remove('openDrawer');
+    element.classList.add('closedDrawer');
+    element.setAttribute('aria-hidden', 'true');
     lease.release();
     lease = null;
     return true;

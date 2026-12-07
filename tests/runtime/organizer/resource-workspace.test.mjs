@@ -178,7 +178,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const started = await core.startAll();
     assert.equal(started.every(item => item.status === 'fulfilled'), true);
     navigation.activate('organizer');
-    const panel = win.document.getElementById('tle-v3-organizer-workspace');
+    const panel = win.document.getElementById('tle-organizer-panel');
     assert.ok(panel);
     await new Promise(resolve => win.setTimeout(resolve, 0));
 

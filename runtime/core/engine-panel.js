@@ -1250,12 +1250,14 @@ export function createEnginePanelUI(options = {}) {
     panel.classList.add('openDrawer');
     panel.classList.remove('closedDrawer');
     try {
-      lease = surfaces.acquireExclusive('engine-hub');
+      lease = surfaces.acquireExclusive('engine-hub', { preserve: ['top-bar', 'navigation', 'information-station'] });
       refresh();
       status.textContent = 'Runtime 状态已刷新。';
       return true;
     } catch (error) {
       panel.hidden = true;
+      panel.classList.remove('openDrawer');
+      panel.classList.add('closedDrawer');
       lease = null;
       status.textContent = error?.message || '无法打开 TLE 控制中心。';
       return false;

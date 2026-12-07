@@ -566,16 +566,19 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   navigation.activate('engine-hub');
   assert.equal(engine.element.hidden, false);
   assert.equal(surfaces.getState().ownerId, 'engine-hub');
-  assert.deepEqual(surfaces.getState().suspended,
-    ['navigation', 'information-station', 'quick-switch', 'organizer']);
-  for (const surface of [navigationSurface, informationSurface, quickSwitchSurface, organizerSurface]) {
-    assert.equal(surface.hidden, true, 'Engine Hub suspends other TLE surfaces while open');
+  assert.deepEqual(surfaces.getState().suspended, ['quick-switch', 'organizer']);
+  assert.equal(navigationSurface.hidden, false, 'the original navigation rail remains visible beside the drawer');
+  assert.equal(navigationSurface.hasAttribute('inert'), false);
+  assert.equal(informationSurface.hidden, false, 'Information Station remains visible beside the drawer');
+  assert.equal(informationSurface.hasAttribute('inert'), false);
+  for (const surface of [quickSwitchSurface, organizerSurface]) {
+    assert.equal(surface.hidden, true, 'competing overlays are suspended while Engine Hub is open');
     assert.equal(surface.hasAttribute('inert'), true);
   }
   for (const target of [navigationAction, informationAction, quickSwitchAction]) {
     target.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
   }
-  assert.equal(suspendedSurfaceClicks, 0, 'hidden Navigation, Information Station and Quick Switch cannot receive actions');
+  assert.equal(suspendedSurfaceClicks, 2, 'Navigation and Information Station remain actionable; only Quick Switch is blocked');
   assert.match(engine.element.textContent, /0\.3\.396/);
   assert.match(engine.element.textContent, /navigation/);
   assert.match(engine.element.textContent, /organizer/);

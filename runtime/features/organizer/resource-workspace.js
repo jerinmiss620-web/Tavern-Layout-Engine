@@ -8,364 +8,46 @@ import {
 
 const STYLE_ID = 'tle-v3-organizer-style';
 
-const STYLE = `
-#tle-v3-organizer-workspace {
-  position: fixed;
-  inset: 0;
-  z-index: 5000;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  min-height: 0;
-  padding: clamp(10px, 1.8vw, 22px);
-  overflow: hidden;
-  box-sizing: border-box;
-  color: var(--SmartThemeBodyColor, inherit);
-  background: var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777));
+const STYLE = String.raw`
+#tle-organizer-panel.drawer-content {
+  position: fixed !important;
+  inset: var(--tle-native-top, 0px) auto auto var(--tle-native-left, 0px) !important;
+  display: none !important;
+  width: var(--tle-drawer-width, var(--tle-native-width)) !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  height: calc(100dvh - var(--tle-native-top, 0px)) !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+  overflow: auto !important;
+  visibility: visible !important;
+  pointer-events: auto !important;
+  z-index: 3005 !important;
 }
-#tle-v3-organizer-workspace[hidden] { display: none !important; }
-#tle-v3-organizer-workspace :is(button,input,select) { font: inherit; }
-#tle-v3-organizer-workspace button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 34px;
-  padding: 6px 10px;
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 28%));
-  border-radius: 8px;
-  color: inherit;
-  background: color-mix(in srgb, var(--SmartThemeBlurTintColor, currentColor) 24%, transparent);
-  cursor: pointer;
+#tle-organizer-panel.drawer-content.openDrawer { display: flex !important; }
+#tle-organizer-panel.drawer-content[hidden] { display: none !important; }
+@media (max-width: 1000px) {
+  #tle-organizer-panel.drawer-content.openDrawer {
+    padding-block-start: calc(var(--tle-rail-top) + 44px) !important;
+  }
 }
-#tle-v3-organizer-workspace button:disabled { opacity: .4; cursor: not-allowed; }
-#tle-v3-organizer-workspace button[aria-current="page"],
-#tle-v3-organizer-workspace button[aria-pressed="true"] {
-  color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));
-  background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 13%, transparent);
-}
-#tle-v3-organizer-workspace .tle-v3-organizer-header {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 24%));
-}
-#tle-v3-organizer-workspace .tle-v3-organizer-heading { min-width: 0; }
-#tle-v3-organizer-workspace h2 { margin: 0; font-size: 1.12rem; line-height: 1.3; }
-#tle-v3-organizer-workspace .tle-v3-organizer-subtitle { margin-top: 3px; font-size: .82em; opacity: .68; }
-#tle-v3-organizer-workspace .tle-v3-organizer-actions { display: flex; align-items: center; gap: 6px; }
-#tle-v3-organizer-workspace .tle-v3-organizer-layout {
-  display: grid;
-  flex: 1 1 auto;
-  grid-template-columns: minmax(118px, 156px) minmax(168px, 220px) minmax(0, 1fr);
-  gap: 10px;
-  min-height: 0;
-}
-#tle-v3-organizer-workspace .tle-v3-organizer-pane {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  min-height: 0;
-  padding: 10px;
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 22%));
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--SmartThemeBlurTintColor, currentColor) 13%, transparent);
-}
-#tle-v3-organizer-workspace .tle-v3-pane-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  min-height: 28px;
-  font-size: .86em;
-  font-weight: 700;
-}
-#tle-v3-organizer-workspace .tle-v3-category-list,
-#tle-v3-organizer-workspace .tle-v3-group-list,
-#tle-v3-organizer-workspace .tle-v3-resource-list {
+#tle-organizer-panel .tle-v3-hidden-file { display: none !important; }
+#tle-organizer-panel .tle-v3-world-info-filters {
   display: flex;
   flex: 1 1 auto;
-  flex-direction: column;
+  align-items: center;
   gap: 5px;
-  min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
-}
-#tle-v3-organizer-workspace .tle-v3-category-button {
-  justify-content: flex-start;
-  width: 100%;
-  min-height: 39px;
-  text-align: start;
-}
-#tle-v3-organizer-workspace .tle-v3-category-button i { width: 18px; text-align: center; }
-#tle-v3-organizer-workspace .tle-v3-group-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: 3px;
   min-width: 0;
 }
-#tle-v3-organizer-workspace .tle-v3-group-row > button:first-of-type {
-  justify-content: flex-start;
-  min-width: 0;
-  border-color: transparent;
-  background: transparent;
-  text-align: start;
-}
-#tle-v3-organizer-workspace .tle-v3-group-copy {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  gap: 2px;
-  overflow: hidden;
-}
-#tle-v3-organizer-workspace .tle-v3-group-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#tle-v3-organizer-workspace .tle-v3-group-meta {
-  overflow: hidden;
-  font-size: .72em;
-  opacity: .58;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#tle-v3-organizer-workspace .tle-v3-icon-button {
-  width: 28px;
-  min-width: 28px;
-  min-height: 28px;
-  padding: 3px;
-  border-color: transparent;
-  background: transparent;
-  opacity: .68;
-}
-#tle-v3-organizer-workspace .tle-v3-icon-button:hover { opacity: 1; }
-#tle-v3-organizer-workspace .tle-v3-group-editor {
-  display: grid;
-  gap: 6px;
-  padding: 8px;
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 24%));
-  border-radius: 9px;
-}
-#tle-v3-organizer-workspace .tle-v3-group-editor[hidden] { display: none !important; }
-#tle-v3-organizer-workspace .tle-v3-group-editor input,
-#tle-v3-organizer-workspace .tle-v3-resource-search,
-#tle-v3-organizer-workspace .tle-v3-assign-select {
-  width: 100%;
-  min-width: 0;
-  min-height: 34px;
-  padding: 6px 9px;
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 30%));
-  border-radius: 8px;
-  color: inherit;
-  background: color-mix(in srgb, var(--SmartThemeBlurTintColor, currentColor) 22%, transparent);
-  box-sizing: border-box;
-}
-#tle-v3-organizer-workspace .tle-v3-group-editor-actions { display: flex; justify-content: flex-end; gap: 5px; }
-#tle-v3-organizer-workspace .tle-v3-group-tools {
-  display: flex; flex: 0 0 auto; flex-wrap: wrap; align-items: center; gap: 5px;
-  min-width: 0; font-size: .76em;
-}
-#tle-v3-organizer-workspace .tle-v3-group-tools[hidden] { display: none !important; }
-#tle-v3-organizer-workspace .tle-v3-group-tools label {
-  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
-}
-#tle-v3-organizer-workspace .tle-v3-group-tools input { margin: 0; }
-#tle-v3-organizer-workspace .tle-v3-group-tools button {
-  min-height: 27px; padding: 3px 7px; font-size: inherit;
-}
-#tle-v3-organizer-workspace .tle-v3-group-tools-count { opacity: .65; white-space: nowrap; }
-#tle-v3-organizer-workspace .tle-v3-group-row.has-group-select {
-  grid-template-columns: 18px minmax(0, 1fr) auto auto;
-}
-#tle-v3-organizer-workspace .tle-v3-world-info-toolbar {
-  display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between;
-  flex-wrap: wrap; gap: 7px; min-width: 0;
-}
-#tle-v3-organizer-workspace .tle-v3-world-info-toolbar[hidden] { display: none !important; }
-#tle-v3-organizer-workspace .tle-v3-world-info-filters {
-  display: flex; flex: 1 1 auto; align-items: center; flex-wrap: wrap; gap: 5px; min-width: 0;
-}
-#tle-v3-organizer-workspace .tle-v3-world-info-filters button {
-  min-height: 29px; padding: 4px 8px; font-size: .78em;
-}
-#tle-v3-organizer-workspace .tle-v3-resource-toolbar {
-  display: flex;
-  flex: 0 0 auto;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-#tle-v3-organizer-workspace .tle-v3-resource-search { flex: 1 1 180px; }
-#tle-v3-organizer-workspace .tle-v3-assign-select { flex: 0 1 150px; }
-#tle-v3-organizer-workspace .tle-v3-select-all {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 3px;
-  font-size: .82em;
-  white-space: nowrap;
-}
-#tle-v3-organizer-workspace .tle-v3-resource-count {
-  flex: 0 0 auto;
-  font-size: .8em;
-  opacity: .68;
-  white-space: nowrap;
-}
-#tle-v3-organizer-workspace .tle-v3-resource-row {
-  display: grid;
-  grid-template-columns: 18px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
-  min-height: 46px;
-  padding: 7px 9px;
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 20%));
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--SmartThemeBlurTintColor, currentColor) 12%, transparent);
-}
-#tle-v3-organizer-workspace .tle-v3-resource-row[aria-disabled="true"] { opacity: .55; }
-#tle-v3-organizer-workspace .tle-v3-resource-row.has-avatar {
-  grid-template-columns: 18px 38px minmax(0, 1fr) auto;
-}
-#tle-v3-organizer-workspace .tle-v3-resource-preview {
-  display: block; width: 58px; height: 42px; flex: 0 0 auto;
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 20%));
-  border-radius: 7px; object-fit: cover;
-  background: color-mix(in srgb, var(--SmartThemeBlurTintColor, currentColor) 14%, transparent);
-}
-#tle-v3-organizer-workspace .tle-v3-background-row {
-  grid-template-columns: 18px 58px minmax(0, 1fr) auto;
-}
-#tle-v3-organizer-workspace .tle-v3-resource-avatar {
+#tle-organizer-panel .tle-v3-resource-preview,
+#tle-organizer-panel .tle-v3-resource-avatar {
   display: block;
-  width: 38px;
-  height: 38px;
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 20%));
-  border-radius: 8px;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  background: color-mix(in srgb, var(--SmartThemeBlurTintColor, currentColor) 14%, transparent);
-}
-#tle-v3-organizer-workspace .tle-v3-resource-check {
-  appearance: none;
-  -webkit-appearance: none;
-  display: grid;
-  place-items: center;
-  width: 17px;
-  height: 17px;
-  margin: 0;
-  border: 1px solid var(--SmartThemeBorderColor, currentColor);
-  border-radius: 5px;
-  background: transparent;
-  cursor: pointer;
-}
-#tle-v3-organizer-workspace .tle-v3-resource-check::after {
-  content: '';
-  width: 7px;
-  height: 4px;
-  border: solid currentColor;
-  border-width: 0 0 2px 2px;
-  transform: rotate(-45deg) scale(0);
-}
-#tle-v3-organizer-workspace .tle-v3-resource-check:checked {
-  color: var(--SmartThemeQuoteColor, currentColor);
-  background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 18%, transparent);
-}
-#tle-v3-organizer-workspace .tle-v3-resource-check:checked::after { transform: rotate(-45deg) scale(1); }
-#tle-v3-organizer-workspace .tle-v3-resource-copy {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-}
-#tle-v3-organizer-workspace .tle-v3-resource-name {
-  overflow: hidden;
-  font-size: .9em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#tle-v3-organizer-workspace .tle-v3-resource-detail {
-  overflow: hidden;
-  font-size: .74em;
-  opacity: .62;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#tle-v3-organizer-workspace .tle-v3-resource-status {
-  max-width: 110px;
-  overflow: hidden;
-  font-size: .72em;
-  opacity: .72;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#tle-v3-organizer-workspace .tle-v3-organizer-status {
-  flex: 0 0 auto;
-  min-height: 1.35em;
-  font-size: .82em;
-  opacity: .76;
-  overflow-wrap: anywhere;
-}
-#tle-v3-organizer-workspace .tle-v3-empty {
-  padding: 18px 10px;
-  font-size: .84em;
-  text-align: center;
-  opacity: .58;
-}
-#tle-v3-organizer-workspace .tle-v3-hidden-file { display: none !important; }
-@media (max-width: 760px) {
-  #tle-v3-organizer-workspace { gap: 8px; padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)); }
-  #tle-v3-organizer-workspace .tle-v3-organizer-layout {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr);
-    gap: 7px;
-  }
-  #tle-v3-organizer-workspace .tle-v3-organizer-pane { padding: 7px; }
-  #tle-v3-organizer-workspace .tle-v3-category-list,
-  #tle-v3-organizer-workspace .tle-v3-group-list {
-    flex: 0 0 auto;
-    flex-direction: row;
-    gap: 5px;
-    max-height: 76px;
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-  #tle-v3-organizer-workspace .tle-v3-category-button { flex: 0 0 auto; width: auto; min-height: 34px; }
-  #tle-v3-organizer-workspace .tle-v3-group-row { flex: 0 0 auto; display: flex; }
-  #tle-v3-organizer-workspace .tle-v3-group-row > button:first-of-type { min-width: 90px; }
-  #tle-v3-organizer-workspace .tle-v3-pane-title { min-height: 22px; }
-  #tle-v3-organizer-workspace .tle-v3-resource-toolbar { gap: 5px; }
-  #tle-v3-organizer-workspace .tle-v3-organizer-actions button { padding-inline: 8px; }
-}
-#tle-v3-organizer-workspace .tle-v3-organizer-tabs {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-}
-#tle-v3-organizer-workspace .tle-v3-organizer-tabs button {
-  min-height: 32px;
-  padding: 5px 12px;
-  font-size: .84em;
-}
-#tle-v3-organizer-workspace .tle-v3-organizer-tabs button[aria-current="page"] {
-  border-color: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 45%, transparent);
-  background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 13%, transparent);
-}
-#tle-v3-organizer-workspace .tle-v3-organizer-layout[hidden],
-#tle-v3-organizer-workspace [data-role="content-slot"][hidden] { display: none !important; }
-#tle-v3-organizer-workspace [data-role="content-slot"] { display: flex; flex: 1 1 auto; flex-direction: column; min-height: 0; }
-@media (max-width: 760px) {
-  #tle-v3-organizer-workspace .tle-v3-organizer-tabs button { flex: 1 1 0; }
+  object-position: center;
 }
 `;
 
@@ -419,80 +101,113 @@ export function createOrganizerResourceView(options = {}) {
 
   const style = doc.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = STYLE + "/* Organizer workspace: desktop gets three independently scrollable columns.\n         Narrow screens flatten the same controls back into the existing single-column flow. */\n      .tle-quick-manager .tle-organizer-workspace,\n      .tle-quick-manager .tle-organizer-pane {\n        display: contents;\n      }\n      .tle-quick-manager .tle-organizer-pane-title { display: none; }\n      /* Only result wrapping belongs to TLE; input/button visuals and sizing\n         come from the host's search controls, menu_button and flex utilities. */\n      .tle-quick-manager .tle-content-text { white-space: pre-wrap; overflow-wrap: anywhere; }\n      .tle-quick-manager .tle-quick-group-heading {\n        display: flex;\n        flex: 0 0 auto;\n        align-items: center;\n        justify-content: space-between;\n        gap: 8px;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-quick-category-row {\n        display: flex;\n        flex: 0 0 auto;\n        align-items: center;\n        gap: 8px;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-quick-category-row .tle-quick-tabs {\n        flex: 1 1 auto;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-quick-group-actions {\n        display: flex;\n        flex: 0 0 auto;\n        flex-wrap: wrap;\n        align-items: center;\n        justify-content: flex-start;\n        gap: 4px;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-quick-group-actions > button { flex: 0 0 auto; }\n      .tle-quick-manager .tle-quick-group-editor { gap: 6px; min-width: 0; }\n      .tle-quick-manager .tle-quick-group-create-row,\n      .tle-quick-manager .tle-quick-group-rename-row {\n        display: flex;\n        align-items: center;\n        gap: 6px;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-quick-group-create-row { flex-wrap: wrap; }\n      .tle-quick-manager .tle-quick-group-rename-row { flex-wrap: nowrap; }\n      .tle-quick-manager .tle-quick-group-create-row > .text_pole,\n      .tle-quick-manager .tle-quick-group-rename-row > .text_pole {\n        flex: 1 1 9rem;\n        width: auto;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-quick-group-create-row > button,\n      .tle-quick-manager .tle-quick-group-rename-row > button,\n      .tle-quick-manager .tle-quick-group-delete-actions > button {\n        flex: 0 0 auto;\n        width: auto;\n        max-width: 100%;\n        white-space: nowrap;\n      }\n      .tle-quick-manager .tle-quick-group-selection { gap: 6px; min-width: 0; }\n      .tle-quick-manager .tle-quick-group-selection-summary { gap: 4px 8px; min-width: 0; }\n      .tle-quick-manager .tle-quick-group-selection-name { overflow-wrap: anywhere; }\n      .tle-quick-manager .tle-quick-group-selection-count { min-width: 0; opacity: .72; }\n      .tle-quick-manager .tle-quick-group-management-hint {\n        display: block;\n        min-width: 0;\n        opacity: .72;\n        font-size: .82em;\n        line-height: 1.4;\n      }\n      .tle-quick-manager .tle-quick-group-delete-actions { gap: 6px; min-width: 0; flex-wrap: nowrap; }\n      .tle-quick-manager .tle-quick-group-delete-confirm { gap: 6px; min-width: 0; }\n      .tle-quick-manager .tle-quick-group-delete-message { display: block; min-width: 0; white-space: normal; }\n      .tle-quick-manager .tle-quick-filter-bar {\n        display: flex;\n        flex: 1 1 auto;\n        flex-wrap: nowrap;\n        gap: 6px;\n        min-width: 0;\n        max-height: none;\n        overflow-x: auto;\n        overflow-y: hidden;\n        padding: 0 0 2px;\n      }\n      .tle-quick-manager .tle-quick-toolbar {\n        display: grid;\n        grid-template-columns: minmax(0, 1fr);\n        align-items: center;\n        gap: 7px;\n        flex: 0 0 auto;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-quick-toolbar > select {\n        width: 100%;\n        min-width: 0;\n        margin: 0;\n      }\n      #tle-organizer-panel .tle-search-heading-tools .tle-quick-backup-row {\n        display: flex;\n        flex: 0 0 auto;\n        flex-wrap: nowrap;\n        align-items: center;\n        justify-content: flex-end;\n        gap: 3px;\n        min-width: 0;\n      }\n      #tle-organizer-panel .tle-search-heading-tools .tle-quick-backup-row > .tle-quick-icon-action {\n        display: inline-flex;\n        align-items: center;\n        justify-content: center;\n        flex: 0 0 auto;\n        min-width: 28px;\n        min-height: 28px;\n      }\n      #tle-organizer-panel .tle-search-heading-tools .tle-quick-theme-import {\n        display: flex;\n        flex: 0 0 auto;\n        align-items: center;\n        min-width: 0;\n      }\n      #tle-organizer-panel .tle-search-heading-tools .tle-quick-theme-import > button {\n        display: inline-flex;\n        align-items: center;\n        justify-content: center;\n        gap: 4px;\n        white-space: nowrap;\n      }\n      .tle-quick-manager .tle-content-rule-details {\n        display: flex;\n        flex-direction: column;\n        gap: 8px;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-content-rule-toolbar {\n        display: flex;\n        flex-wrap: wrap;\n        align-items: center;\n        gap: 6px;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-content-rule-toolbar > .text_pole {\n        flex: 1 1 12rem;\n        min-width: 0;\n        width: auto;\n      }\n      .tle-quick-manager .tle-content-rule-toolbar > button {\n        flex: 0 0 auto;\n        width: auto;\n        max-width: 100%;\n        white-space: nowrap;\n      }\n      .tle-quick-manager .tle-content-rule-list {\n        display: flex;\n        flex-direction: column;\n        gap: 6px;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-content-rule {\n        display: flex;\n        flex-wrap: wrap;\n        align-items: center;\n        gap: 6px;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-content-rule > .text_pole {\n        flex: 1 1 12rem;\n        min-width: 0;\n        width: auto;\n      }\n      .tle-quick-manager .tle-content-rule > button {\n        flex: 0 0 auto;\n        width: auto;\n        white-space: nowrap;\n      }\n      .tle-quick-manager .tle-content-rule-help { display: block; min-width: 0; }\n      .tle-quick-manager .tle-content-rule-paths { width: 100%; min-width: 0; box-sizing: border-box; }\n\n      @media screen and (min-width: 1001px) {\n        .tle-quick-manager .tle-organizer-workspace {\n          display: grid;\n          grid-template-columns: minmax(138px, .78fr) minmax(168px, .92fr) minmax(360px, 2.3fr);\n          column-gap: 0;\n          row-gap: 0;\n          flex: 1 1 auto;\n          min-width: 0;\n          min-height: 0;\n        }\n        /* Real HR elements use vertical writing mode so their logical block-start\n           border becomes a full-height vertical rule without transform geometry. */\n        .tle-quick-manager .tle-organizer-pane {\n          display: flex;\n          flex-direction: column;\n          gap: 8px;\n          min-width: 0;\n          min-height: 0;\n          overflow: hidden;\n          padding: 10px;\n          border: 0;\n          border-radius: 0;\n          background: transparent;\n        }\n        /* Both pane headings fill their own column; the group heading is nested in a flex row. */\n        .tle-quick-manager .tle-organizer-pane-title {\n          display: block;\n          flex: 0 0 auto;\n          width: 100%;\n          min-width: 0;\n          box-sizing: border-box;\n        }\n        .tle-quick-manager .tle-quick-category-row {\n          flex: 1 1 auto;\n          flex-direction: column;\n          align-items: stretch;\n          gap: 8px;\n          min-height: 0;\n          overflow: hidden;\n        }\n        .tle-quick-manager .tle-quick-category-row .tle-quick-tabs {\n          display: flex;\n          flex: 1 1 auto;\n          flex-direction: column;\n          flex-wrap: nowrap;\n          align-items: flex-start;\n          gap: 5px;\n          min-width: 0;\n          min-height: 0;\n          overflow-x: hidden;\n          overflow-y: auto;\n          padding: 0 2px 2px 0;\n        }\n        .tle-quick-manager .tle-quick-category-row .tle-quick-tabs > button {\n          flex: 0 0 auto;\n          align-self: flex-start;\n          width: auto;\n          max-width: 100%;\n          min-width: 0;\n          justify-content: flex-start;\n          text-align: left;\n          white-space: nowrap;\n        }\n        .tle-quick-manager .tle-quick-filter-bar {\n          display: flex;\n          flex: 1 1 auto;\n          flex-direction: column;\n          flex-wrap: nowrap;\n          align-items: stretch;\n          gap: 5px;\n          min-width: 0;\n          min-height: 0;\n          max-height: none;\n          overflow-x: hidden;\n          overflow-y: auto;\n          padding: 0 2px 2px 0;\n        }\n        .tle-quick-manager .tle-quick-filter-bar > .tle-quick-filter-item {\n          flex: 0 0 auto;\n          width: 100%;\n          max-width: none;\n        }\n        .tle-quick-manager .tle-quick-filter-item > .tle-quick-filter {\n          flex: 1 1 auto;\n          width: auto;\n          max-width: 100%;\n          justify-content: space-between;\n          text-align: left;\n          white-space: normal;\n        }\n        .tle-quick-manager .tle-quick-group-actions {\n          display: flex;\n          flex-wrap: wrap;\n          align-items: center;\n          justify-content: flex-start;\n          gap: 4px;\n        }\n        .tle-quick-manager .tle-quick-group-actions > button {\n          flex: 0 0 auto;\n          min-width: 0;\n          white-space: nowrap;\n        }\n        .tle-quick-manager .tle-quick-toolbar {\n          display: flex;\n          flex: 0 0 auto;\n          min-width: 0;\n        }\n        .tle-quick-manager .tle-quick-operations { flex: 0 0 auto; }\n        .tle-quick-manager .tle-quick-list { flex: 1 1 auto; min-height: 0 !important; }\n      }\n      @media (max-width: 1000px) {\n        /* Keep the mobile controls compact; the list owns the remaining height. */\n        #tle-organizer-panel.drawer-content > .tle-organizer-resources.tle-quick-manager > .tle-organizer-resource-page {\n          display: grid;\n          grid-template-columns: minmax(0, 1fr) auto;\n          grid-template-rows: auto auto 38px 36px 34px auto auto auto auto auto minmax(0, 1fr) auto;\n          grid-template-areas:\n            \"heading heading\"\n            \"search search\"\n            \"categories categories\"\n            \"groups groups\"\n            \"target actions\"\n            \"manage manage\"\n            \"world world\"\n            \"operations operations\"\n            \"import import\"\n            \"delete delete\"\n            \"list list\"\n            \"status status\";\n          align-content: stretch;\n          align-items: stretch;\n          gap: 5px 7px;\n          min-width: 0;\n          min-height: 0;\n        }\n        .tle-quick-manager .tle-content-heading { grid-area: heading; }\n        .tle-quick-manager .tle-organizer-resource-search-row { grid-area: search; }\n        .tle-quick-manager .tle-quick-category-row {\n          grid-area: categories;\n          display: flex;\n          align-items: stretch;\n          height: 38px;\n          min-height: 38px;\n          max-height: 38px;\n          min-width: 0;\n          overflow: hidden;\n        }\n        .tle-quick-manager .tle-quick-category-row .tle-quick-tabs {\n          position: relative;\n          display: flex;\n          align-items: flex-start;\n          height: 38px;\n          min-height: 38px;\n          max-height: 38px;\n          min-width: 0;\n          overflow-x: auto;\n          overflow-y: hidden;\n          padding: 0 0 5px;\n          scrollbar-width: none;\n          -ms-overflow-style: none;\n          -webkit-overflow-scrolling: touch;\n        }\n        .tle-quick-manager .tle-quick-category-row .tle-quick-tabs::-webkit-scrollbar,\n        .tle-quick-manager .tle-quick-filter-bar::-webkit-scrollbar,\n        .tle-quick-manager .tle-worldbook-filter-bar::-webkit-scrollbar {\n          display: none;\n          width: 0;\n          height: 0;\n        }\n        .tle-quick-manager .tle-quick-category-row .tle-quick-tabs > button {\n          flex: 0 0 auto;\n          height: 30px;\n          min-height: 30px;\n          margin: 0;\n          padding-block: 4px;\n        }\n        .tle-quick-manager .tle-quick-filter-bar {\n          grid-area: groups;\n          position: relative;\n          display: flex;\n          flex: 1 1 auto;\n          flex-wrap: nowrap;\n          align-items: flex-start;\n          height: 36px;\n          min-height: 36px;\n          max-height: 36px;\n          min-width: 0;\n          overflow-x: auto;\n          overflow-y: hidden;\n          padding: 0 0 5px;\n          gap: 4px;\n          scrollbar-width: none;\n          -ms-overflow-style: none;\n          -webkit-overflow-scrolling: touch;\n        }\n        .tle-quick-manager .tle-quick-filter-bar > .tle-quick-filter-item {\n          width: auto;\n          max-width: min(72vw, 260px);\n          flex: 0 0 auto;\n        }\n        .tle-quick-manager .tle-quick-filter-item > .tle-quick-filter {\n          width: auto;\n          max-width: 100%;\n          flex: 1 1 auto;\n        }\n        .tle-quick-manager .tle-quick-filter-label {\n          overflow: hidden;\n          text-overflow: ellipsis;\n          white-space: nowrap;\n        }\n        .tle-quick-manager .tle-quick-group-heading { display: none; }\n        .tle-quick-manager .tle-quick-toolbar {\n          grid-area: target;\n          display: flex;\n          flex: 1 1 auto;\n          min-width: 0;\n        }\n        .tle-quick-manager .tle-quick-toolbar > select {\n          width: 100%;\n          min-width: 0;\n          height: 34px;\n          min-height: 34px;\n          margin: 0;\n        }\n        .tle-quick-manager .tle-quick-group-actions {\n          grid-area: actions;\n          display: flex;\n          flex: 0 0 auto;\n          align-items: center;\n          justify-content: flex-end;\n          gap: 4px;\n          min-width: 0;\n        }\n        .tle-quick-manager .tle-quick-group-actions > button {\n          flex: 0 0 auto;\n          min-height: 34px;\n          margin: 0;\n          white-space: nowrap;\n        }\n        .tle-quick-manager .tle-quick-group-editor { grid-area: manage; }\n        .tle-quick-manager .tle-worldbook-filter-bar {\n          grid-area: world;\n          position: relative;\n          height: 36px;\n          min-height: 36px;\n          max-height: 36px;\n          padding: 0 0 5px;\n          scrollbar-width: none;\n          -ms-overflow-style: none;\n        }\n        .tle-quick-manager .tle-quick-tabs.tle-has-horizontal-overflow,\n        .tle-quick-manager .tle-quick-filter-bar.tle-has-horizontal-overflow,\n        .tle-quick-manager .tle-worldbook-filter-bar.tle-has-horizontal-overflow {\n          background-image:\n            linear-gradient(rgb(127 127 127 / 16%), rgb(127 127 127 / 16%)),\n            linear-gradient(rgb(from var(--SmartThemeQuoteColor, #8bbfd0) r g b / .62), rgb(from var(--SmartThemeQuoteColor, #8bbfd0) r g b / .62));\n          background-position: left bottom, var(--tle-scrollbar-thumb-left, 0px) bottom;\n          background-size: 100% 3px, var(--tle-scrollbar-thumb-width, 0px) 3px;\n          background-repeat: no-repeat;\n        }\n        .tle-quick-manager .tle-quick-operations {\n          grid-area: operations;\n          display: grid;\n          grid-template-columns: repeat(3, minmax(0, 1fr));\n          grid-auto-rows: 30px;\n          align-content: start;\n          align-items: stretch;\n          gap: 3px 4px;\n          width: 100%;\n          min-width: 0;\n          margin: 0;\n          padding: 0;\n        }\n        .tle-quick-manager .tle-quick-operations > button {\n          width: 100%;\n          min-width: 0;\n          height: 30px;\n          min-height: 30px;\n          margin: 0;\n          padding: 3px 2px;\n          box-sizing: border-box;\n          font-size: .76em;\n          line-height: 1.1;\n          white-space: nowrap;\n          overflow: hidden;\n          text-overflow: ellipsis;\n        }\n        .tle-quick-manager .tle-quick-import-confirm { grid-area: import; }\n        .tle-quick-manager .tle-quick-delete-confirm { grid-area: delete; }\n        .tle-quick-manager .tle-quick-list {\n          grid-area: list;\n          min-height: 0 !important;\n          align-self: stretch;\n        }\n        .tle-quick-manager .tle-quick-status { grid-area: status; }\n      }\n\n      .tle-quick-manager .tle-quick-filter-item {\n        display: flex;\n        flex: 0 0 auto;\n        align-items: center;\n        gap: 5px;\n        width: 100%;\n        min-width: 0;\n        max-width: 100%;\n      }\n      .tle-quick-manager .tle-quick-filter-item > .tle-quick-filter {\n        display: flex;\n        flex: 1 1 auto;\n        align-items: center;\n        justify-content: space-between;\n        gap: 8px;\n        width: auto;\n        min-width: 0;\n        max-width: 100%;\n        text-align: left;\n        cursor: pointer;\n      }\n      .tle-quick-manager .tle-quick-filter-select {\n        display: flex;\n        flex: 0 0 28px;\n        align-items: center;\n        justify-content: center;\n        min-width: 28px;\n        min-height: 28px;\n        cursor: pointer;\n      }\n      .tle-quick-manager .tle-quick-filter-select[hidden] { display: none !important; }\n      .tle-quick-manager .tle-quick-filter-select > input { margin: 0; }\n      .tle-quick-manager .tle-quick-filter[aria-pressed=\"true\"] {\n        color: var(--SmartThemeQuoteColor, inherit);\n        font-weight: 600;\n      }\n      .tle-quick-manager .tle-quick-filter-label { min-width: 0; overflow-wrap: anywhere; }\n      .tle-quick-manager .tle-quick-filter-count { flex: 0 0 auto; opacity: .72; }\n      .tle-quick-manager .tle-quick-group-tag {\n        appearance: none;\n        -webkit-appearance: none;\n        flex: 0 0 auto;\n        max-width: 100%;\n        padding: 4px 9px;\n        border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 24%));\n        border-radius: 999px;\n        color: var(--SmartThemeBodyColor, inherit);\n        background: rgb(127 127 127 / 7%);\n        font: inherit;\n        font-size: .8em;\n        line-height: 1.3;\n        cursor: pointer;\n      }\n      .tle-quick-manager .tle-quick-list {\n        flex: 1 1 auto;\n        min-height: 100px !important;\n        padding: 5px 8px;\n        border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 22%));\n        border-radius: 10px;\n        box-sizing: border-box;\n        overflow: auto;\n        overscroll-behavior: contain;\n        background: rgb(127 127 127 / 5%);\n      }\n      .tle-quick-manager .tle-quick-item {\n        display: flex;\n        align-items: center;\n        gap: 9px;\n        width: 100%;\n        min-width: 0;\n        margin: 0;\n        padding: 7px 3px;\n        border-bottom: 1px solid rgb(127 127 127 / 11%);\n        box-sizing: border-box;\n      }\n      .tle-quick-manager .tle-quick-item:last-child { border-bottom: 0; }\n      .tle-quick-manager .tle-quick-item-check { flex: 0 0 auto; margin: 0; }\n      .tle-quick-manager .tle-quick-item-copy {\n        display: flex;\n        flex: 1 1 auto;\n        flex-direction: column;\n        gap: 2px;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-quick-item-title {\n        overflow: hidden;\n        text-overflow: ellipsis;\n        white-space: nowrap;\n      }\n      .tle-quick-manager \n.tle-quick-item-title-row {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px;\n  min-width: 0;\n}\n.tle-quick-item-title-row .tle-quick-item-title { min-width: 0; }\n.tle-quick-item-status {\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  padding: 1px 6px;\n  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 25%));\n  border-radius: 999px;\n  font-size: 10px;\n  line-height: 1.35;\n  white-space: nowrap;\n  opacity: .82;\n}\n.tle-quick-item-status.is-orphan {\n  color: var(--SmartThemeEmColor, #c66);\n  border-color: color-mix(in srgb, var(--SmartThemeEmColor, #c66) 38%, transparent);\n}\n.tle-quick-item-status.is-warning { color: var(--SmartThemeQuoteColor, currentColor); }\n.tle-quick-item-status.is-pending { opacity: .64; }\n.tle-quick-manager .tle-quick-item-worldbook .tle-quick-item-detail {\n  white-space: normal;\n  overflow-wrap: anywhere;\n  line-height: 1.35;\n}\n.tle-quick-item-detail {\n        overflow: hidden;\n        text-overflow: ellipsis;\n        white-space: nowrap;\n        font-size: .8em;\n        opacity: .62;\n      }\n      .tle-quick-manager .tle-quick-group-tag {\n        flex: 0 0 auto;\n        max-width: min(34%, 180px);\n        overflow: hidden;\n        text-overflow: ellipsis;\n        white-space: nowrap;\n        margin-left: auto;\n        font-size: .76em;\n      }\n      .tle-quick-manager .tle-quick-group-tag:hover {\n        border-color: var(--SmartThemeQuoteColor, currentColor);\n        color: var(--SmartThemeQuoteColor, inherit);\n      }\n      .tle-quick-manager .tle-quick-empty {\n        margin: 12px 4px;\n        opacity: .62;\n        text-align: center;\n        font-size: .88em;\n      }\n      .tle-quick-avatar {\n        display: inline-flex;\n        flex: 0 0 32px;\n        align-items: center;\n        justify-content: center;\n        width: 32px;\n        height: 32px;\n        overflow: hidden;\n        border-radius: 7px;\n        background: rgb(127 127 127 / 13%);\n      }\n      .tle-quick-avatar img {\n        display: block;\n        width: 100%;\n        height: 100%;\n        object-fit: cover;\n        object-position: center;\n      }\n      .tle-quick-avatar.is-fallback::before {\n        content: '♙';\n        font-size: 17px;\n        opacity: .5;\n      }\n\n      \n#tle-v3-organizer-workspace {\n  display: flex !important;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n  min-height: 0;\n  padding: 16px;\n  box-sizing: border-box;\n}\n#tle-global-search-panel .tle-search-heading,\n#tle-v3-organizer-workspace > .tle-search-heading {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  min-width: 0;\n  padding-bottom: 10px;\n  border-bottom: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 22%));\n}\n#tle-v3-organizer-workspace > .tle-search-heading .tle-search-heading-copy {\n  display: flex;\n  flex: 0 1 auto;\n  flex-direction: row;\n  flex-wrap: nowrap;\n  align-items: baseline;\n  min-width: 0;\n  gap: 8px;\n}\n#tle-global-search-panel .tle-search-title,\n#tle-v3-organizer-workspace > .tle-search-heading .tle-search-title { font-size: 1.08em; font-weight: 700; }\n#tle-v3-organizer-workspace > .tle-search-heading .tle-search-subtitle {\n  flex: 0 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: .78em;\n  opacity: .62;\n}\n#tle-v3-organizer-workspace > .tle-search-heading .tle-search-heading-tools {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 3px;\n  min-width: 0;\n  margin-inline-start: auto;\n}\n#tle-v3-organizer-workspace > .tle-search-heading .tle-organizer-tabs {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n}\n#tle-v3-organizer-workspace > .tle-search-heading .tle-organizer-tab {\n  flex: 0 0 auto;\n  margin: 0;\n  white-space: nowrap;\n}\n#tle-v3-organizer-workspace > .tle-search-heading .tle-organizer-tab[aria-pressed=\"true\"] {\n  border-color: var(--SmartThemeQuoteColor, currentColor);\n  color: var(--SmartThemeQuoteColor, inherit);\n}\n#tle-v3-organizer-workspace button:not(.menu_button) { color: inherit; border: 0; cursor: pointer; font: inherit; }\n#tle-global-search-panel [hidden],\n#tle-v3-organizer-workspace [hidden] { display: none !important; }\n#tle-global-search-panel .tle-organizer-search-view,\n#tle-v3-organizer-workspace > .tle-organizer-resources {\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  min-width: 0;\n  min-height: 0;\n  overflow: hidden;\n}\n#tle-v3-organizer-workspace > .tle-organizer-resources { gap: 5px; }\n#tle-v3-organizer-workspace .tle-organizer-resource-page,\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page {\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  min-width: 0;\n  min-height: 0;\n  overflow: hidden;\n}\n#tle-v3-organizer-workspace .tle-organizer-resource-search-row {\n  display: flex;\n  flex: 0 0 auto;\n  min-width: 0;\n}\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page { gap: 7px; }\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page .tle-content-search-row {\n  display: flex;\n  flex: 0 0 auto;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page .tle-content-search-row > .tle-content-find-row,\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page .tle-content-search-row > .tle-content-replace-row {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 6px;\n  width: 100%;\n  min-width: 0;\n}\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page .tle-content-find-row > .tle-search-input-wrap {\n  flex: 1 1 auto;\n  min-width: 0;\n}\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page .tle-content-find-row > .tle-search-input-wrap input,\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page .tle-content-replace-label > input {\n  flex: 1 1 auto;\n  width: 100%;\n  min-width: 0;\n}\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page .tle-content-find-row > button,\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page .tle-content-replace-row > button {\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page .tle-content-replace-label {\n  display: flex;\n  flex: 1 1 auto;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page .tle-content-replace-label > span {\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page .tle-content-controls {\n  display: flex;\n  flex: 0 0 auto;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n  overflow: visible;\n}\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page .tle-content-action-row {\n  display: flex;\n  flex: 0 0 auto;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page .tle-content-scope-select {\n  flex: 1 1 220px;\n  width: auto;\n  min-width: 0;\n}\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page .tle-content-backup-button {\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page .tle-content-rule-details {\n  flex: 0 0 auto;\n  min-width: 0;\n}\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page .tle-content-selection-tools {\n  display: flex;\n  flex: 0 0 auto;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page .tle-content-result-list {\n  flex: 1 1 auto;\n  min-height: 0 !important;\n  overflow: auto;\n  overscroll-behavior: contain;\n}\n#tle-v3-organizer-workspace .tle-organizer-findreplace-page .tle-content-status { flex: 0 0 auto; }\n#tle-v3-organizer-workspace .tle-quick-manager .tle-quick-list { flex: 1 1 auto; min-height: 0; }\n.tle-worldbook-filter-bar {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 5px;\n  min-width: 0;\n  max-width: 100%;\n  overflow-x: auto;\n  overflow-y: hidden;\n  padding: 0 1px 3px;\n  overscroll-behavior-x: contain;\n  -webkit-overflow-scrolling: touch;\n  scrollbar-width: thin;\n}\n.tle-worldbook-filter-bar[hidden] { display: none !important; }\n.tle-quick-item-status.is-global {\n  color: var(--SmartThemeQuoteColor, inherit);\n  border-color: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 35%, transparent);\n}\n@media (max-width: 700px) {\n#tle-v3-organizer-workspace { padding: 12px; gap: 10px; }\n#tle-v3-organizer-workspace > .tle-search-heading {\n    flex-wrap: nowrap;\n    align-items: center;\n    gap: 7px;\n    row-gap: 0;\n  }\n#tle-v3-organizer-workspace > .tle-search-heading .tle-search-heading-copy {\n    order: 0;\n    flex: 0 0 auto;\n    min-width: 0;\n  }\n#tle-v3-organizer-workspace > .tle-search-heading .tle-search-subtitle { display: none; }\n#tle-v3-organizer-workspace > .tle-search-heading .tle-organizer-tabs {\n    order: 1;\n    flex: 1 1 auto;\n    justify-content: flex-start;\n    gap: 2px;\n  }\n#tle-v3-organizer-workspace > .tle-search-heading .tle-organizer-tab { padding-inline: 6px; }\n#tle-v3-organizer-workspace > .tle-search-heading .tle-search-heading-tools {\n    order: 2;\n    flex: 0 0 auto;\n    margin-inline-start: auto;\n  }\n}\n.tle-search-highlight {\n  outline: 3px solid var(--SmartThemeQuoteColor, #78b7ff) !important;\n  outline-offset: -2px !important;\n  box-shadow: 0 0 0 5px rgb(120 183 255 / 22%) !important;\n  scroll-margin-block: 64px;\n}\n.tle-search-location {\n  padding: 8px 10px;\n  margin: 6px 0;\n  border-radius: 8px;\n  background: rgb(120 183 255 / 18%);\n  overflow-wrap: anywhere;\n}\n.tle-quick-manager .tle-organizer-workspace,\n      .tle-quick-manager .tle-organizer-pane {\n        display: contents;\n      }\n.tle-quick-manager .tle-organizer-pane-title { display: none; }\n@media screen and (min-width: 1001px) {\n.tle-quick-manager .tle-organizer-workspace {\n          display: grid;\n          grid-template-columns: minmax(138px, .78fr) minmax(168px, .92fr) minmax(360px, 2.3fr);\n          column-gap: 0;\n          row-gap: 0;\n          flex: 1 1 auto;\n          min-width: 0;\n          min-height: 0;\n        }\n.tle-quick-manager .tle-organizer-pane {\n          display: flex;\n          flex-direction: column;\n          gap: 8px;\n          min-width: 0;\n          min-height: 0;\n          overflow: hidden;\n          padding: 10px;\n          border: 0;\n          border-radius: 0;\n          background: transparent;\n        }\n.tle-quick-manager .tle-organizer-pane-title {\n          display: block;\n          flex: 0 0 auto;\n          width: 100%;\n          min-width: 0;\n          box-sizing: border-box;\n        }\n}";
+  style.textContent = STYLE + "/* Organizer workspace: desktop gets three independently scrollable columns.\n         Narrow screens flatten the same controls back into the existing single-column flow. */\n      .tle-quick-manager .tle-organizer-workspace,\n      .tle-quick-manager .tle-organizer-pane {\n        display: contents;\n      }\n      .tle-quick-manager .tle-organizer-pane-title { display: none; }\n      /* Only result wrapping belongs to TLE; input/button visuals and sizing\n         come from the host's search controls, menu_button and flex utilities. */\n      .tle-quick-manager .tle-content-text { white-space: pre-wrap; overflow-wrap: anywhere; }\n      .tle-quick-manager .tle-quick-group-heading {\n        display: flex;\n        flex: 0 0 auto;\n        align-items: center;\n        justify-content: space-between;\n        gap: 8px;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-quick-category-row {\n        display: flex;\n        flex: 0 0 auto;\n        align-items: center;\n        gap: 8px;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-quick-category-row .tle-quick-tabs {\n        flex: 1 1 auto;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-quick-group-actions {\n        display: flex;\n        flex: 0 0 auto;\n        flex-wrap: wrap;\n        align-items: center;\n        justify-content: flex-start;\n        gap: 4px;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-quick-group-actions > button { flex: 0 0 auto; }\n      .tle-quick-manager .tle-quick-group-editor { gap: 6px; min-width: 0; }\n      .tle-quick-manager .tle-quick-group-create-row,\n      .tle-quick-manager .tle-quick-group-rename-row {\n        display: flex;\n        align-items: center;\n        gap: 6px;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-quick-group-create-row { flex-wrap: wrap; }\n      .tle-quick-manager .tle-quick-group-rename-row { flex-wrap: nowrap; }\n      .tle-quick-manager .tle-quick-group-create-row > .text_pole,\n      .tle-quick-manager .tle-quick-group-rename-row > .text_pole {\n        flex: 1 1 9rem;\n        width: auto;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-quick-group-create-row > button,\n      .tle-quick-manager .tle-quick-group-rename-row > button,\n      .tle-quick-manager .tle-quick-group-delete-actions > button {\n        flex: 0 0 auto;\n        width: auto;\n        max-width: 100%;\n        white-space: nowrap;\n      }\n      .tle-quick-manager .tle-quick-group-selection { gap: 6px; min-width: 0; }\n      .tle-quick-manager .tle-quick-group-selection-summary { gap: 4px 8px; min-width: 0; }\n      .tle-quick-manager .tle-quick-group-selection-name { overflow-wrap: anywhere; }\n      .tle-quick-manager .tle-quick-group-selection-count { min-width: 0; opacity: .72; }\n      .tle-quick-manager .tle-quick-group-management-hint {\n        display: block;\n        min-width: 0;\n        opacity: .72;\n        font-size: .82em;\n        line-height: 1.4;\n      }\n      .tle-quick-manager .tle-quick-group-delete-actions { gap: 6px; min-width: 0; flex-wrap: nowrap; }\n      .tle-quick-manager .tle-quick-group-delete-confirm { gap: 6px; min-width: 0; }\n      .tle-quick-manager .tle-quick-group-delete-message { display: block; min-width: 0; white-space: normal; }\n      .tle-quick-manager .tle-quick-filter-bar {\n        display: flex;\n        flex: 1 1 auto;\n        flex-wrap: nowrap;\n        gap: 6px;\n        min-width: 0;\n        max-height: none;\n        overflow-x: auto;\n        overflow-y: hidden;\n        padding: 0 0 2px;\n      }\n      .tle-quick-manager .tle-quick-toolbar {\n        display: grid;\n        grid-template-columns: minmax(0, 1fr);\n        align-items: center;\n        gap: 7px;\n        flex: 0 0 auto;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-quick-toolbar > select {\n        width: 100%;\n        min-width: 0;\n        margin: 0;\n      }\n      #tle-organizer-panel .tle-search-heading-tools .tle-quick-backup-row {\n        display: flex;\n        flex: 0 0 auto;\n        flex-wrap: nowrap;\n        align-items: center;\n        justify-content: flex-end;\n        gap: 3px;\n        min-width: 0;\n      }\n      #tle-organizer-panel .tle-search-heading-tools .tle-quick-backup-row > .tle-quick-icon-action {\n        display: inline-flex;\n        align-items: center;\n        justify-content: center;\n        flex: 0 0 auto;\n        min-width: 28px;\n        min-height: 28px;\n      }\n      #tle-organizer-panel .tle-search-heading-tools .tle-quick-theme-import {\n        display: flex;\n        flex: 0 0 auto;\n        align-items: center;\n        min-width: 0;\n      }\n      #tle-organizer-panel .tle-search-heading-tools .tle-quick-theme-import > button {\n        display: inline-flex;\n        align-items: center;\n        justify-content: center;\n        gap: 4px;\n        white-space: nowrap;\n      }\n      .tle-quick-manager .tle-content-rule-details {\n        display: flex;\n        flex-direction: column;\n        gap: 8px;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-content-rule-toolbar {\n        display: flex;\n        flex-wrap: wrap;\n        align-items: center;\n        gap: 6px;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-content-rule-toolbar > .text_pole {\n        flex: 1 1 12rem;\n        min-width: 0;\n        width: auto;\n      }\n      .tle-quick-manager .tle-content-rule-toolbar > button {\n        flex: 0 0 auto;\n        width: auto;\n        max-width: 100%;\n        white-space: nowrap;\n      }\n      .tle-quick-manager .tle-content-rule-list {\n        display: flex;\n        flex-direction: column;\n        gap: 6px;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-content-rule {\n        display: flex;\n        flex-wrap: wrap;\n        align-items: center;\n        gap: 6px;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-content-rule > .text_pole {\n        flex: 1 1 12rem;\n        min-width: 0;\n        width: auto;\n      }\n      .tle-quick-manager .tle-content-rule > button {\n        flex: 0 0 auto;\n        width: auto;\n        white-space: nowrap;\n      }\n      .tle-quick-manager .tle-content-rule-help { display: block; min-width: 0; }\n      .tle-quick-manager .tle-content-rule-paths { width: 100%; min-width: 0; box-sizing: border-box; }\n\n      @media screen and (min-width: 1001px) {\n        .tle-quick-manager .tle-organizer-workspace {\n          display: grid;\n          grid-template-columns: minmax(138px, .78fr) minmax(168px, .92fr) minmax(360px, 2.3fr);\n          column-gap: 0;\n          row-gap: 0;\n          flex: 1 1 auto;\n          min-width: 0;\n          min-height: 0;\n        }\n        /* Real HR elements use vertical writing mode so their logical block-start\n           border becomes a full-height vertical rule without transform geometry. */\n        .tle-quick-manager .tle-organizer-pane {\n          display: flex;\n          flex-direction: column;\n          gap: 8px;\n          min-width: 0;\n          min-height: 0;\n          overflow: hidden;\n          padding: 10px;\n          border: 0;\n          border-radius: 0;\n          background: transparent;\n        }\n        /* Both pane headings fill their own column; the group heading is nested in a flex row. */\n        .tle-quick-manager .tle-organizer-pane-title {\n          display: block;\n          flex: 0 0 auto;\n          width: 100%;\n          min-width: 0;\n          box-sizing: border-box;\n        }\n        .tle-quick-manager .tle-quick-category-row {\n          flex: 1 1 auto;\n          flex-direction: column;\n          align-items: stretch;\n          gap: 8px;\n          min-height: 0;\n          overflow: hidden;\n        }\n        .tle-quick-manager .tle-quick-category-row .tle-quick-tabs {\n          display: flex;\n          flex: 1 1 auto;\n          flex-direction: column;\n          flex-wrap: nowrap;\n          align-items: flex-start;\n          gap: 5px;\n          min-width: 0;\n          min-height: 0;\n          overflow-x: hidden;\n          overflow-y: auto;\n          padding: 0 2px 2px 0;\n        }\n        .tle-quick-manager .tle-quick-category-row .tle-quick-tabs > button {\n          flex: 0 0 auto;\n          align-self: flex-start;\n          width: auto;\n          max-width: 100%;\n          min-width: 0;\n          justify-content: flex-start;\n          text-align: left;\n          white-space: nowrap;\n        }\n        .tle-quick-manager .tle-quick-filter-bar {\n          display: flex;\n          flex: 1 1 auto;\n          flex-direction: column;\n          flex-wrap: nowrap;\n          align-items: stretch;\n          gap: 5px;\n          min-width: 0;\n          min-height: 0;\n          max-height: none;\n          overflow-x: hidden;\n          overflow-y: auto;\n          padding: 0 2px 2px 0;\n        }\n        .tle-quick-manager .tle-quick-filter-bar > .tle-quick-filter-item {\n          flex: 0 0 auto;\n          width: 100%;\n          max-width: none;\n        }\n        .tle-quick-manager .tle-quick-filter-item > .tle-quick-filter {\n          flex: 1 1 auto;\n          width: auto;\n          max-width: 100%;\n          justify-content: space-between;\n          text-align: left;\n          white-space: normal;\n        }\n        .tle-quick-manager .tle-quick-group-actions {\n          display: flex;\n          flex-wrap: wrap;\n          align-items: center;\n          justify-content: flex-start;\n          gap: 4px;\n        }\n        .tle-quick-manager .tle-quick-group-actions > button {\n          flex: 0 0 auto;\n          min-width: 0;\n          white-space: nowrap;\n        }\n        .tle-quick-manager .tle-quick-toolbar {\n          display: flex;\n          flex: 0 0 auto;\n          min-width: 0;\n        }\n        .tle-quick-manager .tle-quick-operations { flex: 0 0 auto; }\n        .tle-quick-manager .tle-quick-list { flex: 1 1 auto; min-height: 0 !important; }\n      }\n      @media (max-width: 1000px) {\n        /* Keep the mobile controls compact; the list owns the remaining height. */\n        #tle-organizer-panel.drawer-content > .tle-organizer-resources.tle-quick-manager > .tle-organizer-resource-page {\n          display: grid;\n          grid-template-columns: minmax(0, 1fr) auto;\n          grid-template-rows: auto auto 38px 36px 34px auto auto auto auto auto minmax(0, 1fr) auto;\n          grid-template-areas:\n            \"heading heading\"\n            \"search search\"\n            \"categories categories\"\n            \"groups groups\"\n            \"target actions\"\n            \"manage manage\"\n            \"world world\"\n            \"operations operations\"\n            \"import import\"\n            \"delete delete\"\n            \"list list\"\n            \"status status\";\n          align-content: stretch;\n          align-items: stretch;\n          gap: 5px 7px;\n          min-width: 0;\n          min-height: 0;\n        }\n        .tle-quick-manager .tle-content-heading { grid-area: heading; }\n        .tle-quick-manager .tle-organizer-resource-search-row { grid-area: search; }\n        .tle-quick-manager .tle-quick-category-row {\n          grid-area: categories;\n          display: flex;\n          align-items: stretch;\n          height: 38px;\n          min-height: 38px;\n          max-height: 38px;\n          min-width: 0;\n          overflow: hidden;\n        }\n        .tle-quick-manager .tle-quick-category-row .tle-quick-tabs {\n          position: relative;\n          display: flex;\n          align-items: flex-start;\n          height: 38px;\n          min-height: 38px;\n          max-height: 38px;\n          min-width: 0;\n          overflow-x: auto;\n          overflow-y: hidden;\n          padding: 0 0 5px;\n          scrollbar-width: none;\n          -ms-overflow-style: none;\n          -webkit-overflow-scrolling: touch;\n        }\n        .tle-quick-manager .tle-quick-category-row .tle-quick-tabs::-webkit-scrollbar,\n        .tle-quick-manager .tle-quick-filter-bar::-webkit-scrollbar,\n        .tle-quick-manager .tle-worldbook-filter-bar::-webkit-scrollbar {\n          display: none;\n          width: 0;\n          height: 0;\n        }\n        .tle-quick-manager .tle-quick-category-row .tle-quick-tabs > button {\n          flex: 0 0 auto;\n          height: 30px;\n          min-height: 30px;\n          margin: 0;\n          padding-block: 4px;\n        }\n        .tle-quick-manager .tle-quick-filter-bar {\n          grid-area: groups;\n          position: relative;\n          display: flex;\n          flex: 1 1 auto;\n          flex-wrap: nowrap;\n          align-items: flex-start;\n          height: 36px;\n          min-height: 36px;\n          max-height: 36px;\n          min-width: 0;\n          overflow-x: auto;\n          overflow-y: hidden;\n          padding: 0 0 5px;\n          gap: 4px;\n          scrollbar-width: none;\n          -ms-overflow-style: none;\n          -webkit-overflow-scrolling: touch;\n        }\n        .tle-quick-manager .tle-quick-filter-bar > .tle-quick-filter-item {\n          width: auto;\n          max-width: min(72vw, 260px);\n          flex: 0 0 auto;\n        }\n        .tle-quick-manager .tle-quick-filter-item > .tle-quick-filter {\n          width: auto;\n          max-width: 100%;\n          flex: 1 1 auto;\n        }\n        .tle-quick-manager .tle-quick-filter-label {\n          overflow: hidden;\n          text-overflow: ellipsis;\n          white-space: nowrap;\n        }\n        .tle-quick-manager .tle-quick-group-heading { display: none; }\n        .tle-quick-manager .tle-quick-toolbar {\n          grid-area: target;\n          display: flex;\n          flex: 1 1 auto;\n          min-width: 0;\n        }\n        .tle-quick-manager .tle-quick-toolbar > select {\n          width: 100%;\n          min-width: 0;\n          height: 34px;\n          min-height: 34px;\n          margin: 0;\n        }\n        .tle-quick-manager .tle-quick-group-actions {\n          grid-area: actions;\n          display: flex;\n          flex: 0 0 auto;\n          align-items: center;\n          justify-content: flex-end;\n          gap: 4px;\n          min-width: 0;\n        }\n        .tle-quick-manager .tle-quick-group-actions > button {\n          flex: 0 0 auto;\n          min-height: 34px;\n          margin: 0;\n          white-space: nowrap;\n        }\n        .tle-quick-manager .tle-quick-group-editor { grid-area: manage; }\n        .tle-quick-manager .tle-worldbook-filter-bar {\n          grid-area: world;\n          position: relative;\n          height: 36px;\n          min-height: 36px;\n          max-height: 36px;\n          padding: 0 0 5px;\n          scrollbar-width: none;\n          -ms-overflow-style: none;\n        }\n        .tle-quick-manager .tle-quick-tabs.tle-has-horizontal-overflow,\n        .tle-quick-manager .tle-quick-filter-bar.tle-has-horizontal-overflow,\n        .tle-quick-manager .tle-worldbook-filter-bar.tle-has-horizontal-overflow {\n          background-image:\n            linear-gradient(rgb(127 127 127 / 16%), rgb(127 127 127 / 16%)),\n            linear-gradient(rgb(from var(--SmartThemeQuoteColor, #8bbfd0) r g b / .62), rgb(from var(--SmartThemeQuoteColor, #8bbfd0) r g b / .62));\n          background-position: left bottom, var(--tle-scrollbar-thumb-left, 0px) bottom;\n          background-size: 100% 3px, var(--tle-scrollbar-thumb-width, 0px) 3px;\n          background-repeat: no-repeat;\n        }\n        .tle-quick-manager .tle-quick-operations {\n          grid-area: operations;\n          display: grid;\n          grid-template-columns: repeat(3, minmax(0, 1fr));\n          grid-auto-rows: 30px;\n          align-content: start;\n          align-items: stretch;\n          gap: 3px 4px;\n          width: 100%;\n          min-width: 0;\n          margin: 0;\n          padding: 0;\n        }\n        .tle-quick-manager .tle-quick-operations > button {\n          width: 100%;\n          min-width: 0;\n          height: 30px;\n          min-height: 30px;\n          margin: 0;\n          padding: 3px 2px;\n          box-sizing: border-box;\n          font-size: .76em;\n          line-height: 1.1;\n          white-space: nowrap;\n          overflow: hidden;\n          text-overflow: ellipsis;\n        }\n        .tle-quick-manager .tle-quick-import-confirm { grid-area: import; }\n        .tle-quick-manager .tle-quick-delete-confirm { grid-area: delete; }\n        .tle-quick-manager .tle-quick-list {\n          grid-area: list;\n          min-height: 0 !important;\n          align-self: stretch;\n        }\n        .tle-quick-manager .tle-quick-status { grid-area: status; }\n      }\n\n      .tle-quick-manager .tle-quick-filter-item {\n        display: flex;\n        flex: 0 0 auto;\n        align-items: center;\n        gap: 5px;\n        width: 100%;\n        min-width: 0;\n        max-width: 100%;\n      }\n      .tle-quick-manager .tle-quick-filter-item > .tle-quick-filter {\n        display: flex;\n        flex: 1 1 auto;\n        align-items: center;\n        justify-content: space-between;\n        gap: 8px;\n        width: auto;\n        min-width: 0;\n        max-width: 100%;\n        text-align: left;\n        cursor: pointer;\n      }\n      .tle-quick-manager .tle-quick-filter-select {\n        display: flex;\n        flex: 0 0 28px;\n        align-items: center;\n        justify-content: center;\n        min-width: 28px;\n        min-height: 28px;\n        cursor: pointer;\n      }\n      .tle-quick-manager .tle-quick-filter-select[hidden] { display: none !important; }\n      .tle-quick-manager .tle-quick-filter-select > input { margin: 0; }\n      .tle-quick-manager .tle-quick-filter[aria-pressed=\"true\"] {\n        color: var(--SmartThemeQuoteColor, inherit);\n        font-weight: 600;\n      }\n      .tle-quick-manager .tle-quick-filter-label { min-width: 0; overflow-wrap: anywhere; }\n      .tle-quick-manager .tle-quick-filter-count { flex: 0 0 auto; opacity: .72; }\n      .tle-quick-manager .tle-quick-group-tag {\n        appearance: none;\n        -webkit-appearance: none;\n        flex: 0 0 auto;\n        max-width: 100%;\n        padding: 4px 9px;\n        border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 24%));\n        border-radius: 999px;\n        color: var(--SmartThemeBodyColor, inherit);\n        background: rgb(127 127 127 / 7%);\n        font: inherit;\n        font-size: .8em;\n        line-height: 1.3;\n        cursor: pointer;\n      }\n      .tle-quick-manager .tle-quick-list {\n        flex: 1 1 auto;\n        min-height: 100px !important;\n        padding: 5px 8px;\n        border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 22%));\n        border-radius: 10px;\n        box-sizing: border-box;\n        overflow: auto;\n        overscroll-behavior: contain;\n        background: rgb(127 127 127 / 5%);\n      }\n      .tle-quick-manager .tle-quick-item {\n        display: flex;\n        align-items: center;\n        gap: 9px;\n        width: 100%;\n        min-width: 0;\n        margin: 0;\n        padding: 7px 3px;\n        border-bottom: 1px solid rgb(127 127 127 / 11%);\n        box-sizing: border-box;\n      }\n      .tle-quick-manager .tle-quick-item:last-child { border-bottom: 0; }\n      .tle-quick-manager .tle-quick-item-check { flex: 0 0 auto; margin: 0; }\n      .tle-quick-manager .tle-quick-item-copy {\n        display: flex;\n        flex: 1 1 auto;\n        flex-direction: column;\n        gap: 2px;\n        min-width: 0;\n      }\n      .tle-quick-manager .tle-quick-item-title {\n        overflow: hidden;\n        text-overflow: ellipsis;\n        white-space: nowrap;\n      }\n      .tle-quick-manager \n.tle-quick-item-title-row {\n  display: flex;\n  align-items: center;\n  flex-wrap: wrap;\n  gap: 6px;\n  min-width: 0;\n}\n.tle-quick-item-title-row .tle-quick-item-title { min-width: 0; }\n.tle-quick-item-status {\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  padding: 1px 6px;\n  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 25%));\n  border-radius: 999px;\n  font-size: 10px;\n  line-height: 1.35;\n  white-space: nowrap;\n  opacity: .82;\n}\n.tle-quick-item-status.is-orphan {\n  color: var(--SmartThemeEmColor, #c66);\n  border-color: color-mix(in srgb, var(--SmartThemeEmColor, #c66) 38%, transparent);\n}\n.tle-quick-item-status.is-warning { color: var(--SmartThemeQuoteColor, currentColor); }\n.tle-quick-item-status.is-pending { opacity: .64; }\n.tle-quick-manager .tle-quick-item-worldbook .tle-quick-item-detail {\n  white-space: normal;\n  overflow-wrap: anywhere;\n  line-height: 1.35;\n}\n.tle-quick-item-detail {\n        overflow: hidden;\n        text-overflow: ellipsis;\n        white-space: nowrap;\n        font-size: .8em;\n        opacity: .62;\n      }\n      .tle-quick-manager .tle-quick-group-tag {\n        flex: 0 0 auto;\n        max-width: min(34%, 180px);\n        overflow: hidden;\n        text-overflow: ellipsis;\n        white-space: nowrap;\n        margin-left: auto;\n        font-size: .76em;\n      }\n      .tle-quick-manager .tle-quick-group-tag:hover {\n        border-color: var(--SmartThemeQuoteColor, currentColor);\n        color: var(--SmartThemeQuoteColor, inherit);\n      }\n      .tle-quick-manager .tle-quick-empty {\n        margin: 12px 4px;\n        opacity: .62;\n        text-align: center;\n        font-size: .88em;\n      }\n      .tle-quick-avatar {\n        display: inline-flex;\n        flex: 0 0 32px;\n        align-items: center;\n        justify-content: center;\n        width: 32px;\n        height: 32px;\n        overflow: hidden;\n        border-radius: 7px;\n        background: rgb(127 127 127 / 13%);\n      }\n      .tle-quick-avatar img {\n        display: block;\n        width: 100%;\n        height: 100%;\n        object-fit: cover;\n        object-position: center;\n      }\n      .tle-quick-avatar.is-fallback::before {\n        content: '♙';\n        font-size: 17px;\n        opacity: .5;\n      }\n\n      \n#tle-organizer-panel {\n  display: flex !important;\n  flex-direction: column;\n  gap: 12px;\n  min-width: 0;\n  min-height: 0;\n  padding: 16px;\n  box-sizing: border-box;\n}\n#tle-global-search-panel .tle-search-heading,\n#tle-organizer-panel > .tle-search-heading {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  min-width: 0;\n  padding-bottom: 10px;\n  border-bottom: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 22%));\n}\n#tle-organizer-panel > .tle-search-heading .tle-search-heading-copy {\n  display: flex;\n  flex: 0 1 auto;\n  flex-direction: row;\n  flex-wrap: nowrap;\n  align-items: baseline;\n  min-width: 0;\n  gap: 8px;\n}\n#tle-global-search-panel .tle-search-title,\n#tle-organizer-panel > .tle-search-heading .tle-search-title { font-size: 1.08em; font-weight: 700; }\n#tle-organizer-panel > .tle-search-heading .tle-search-subtitle {\n  flex: 0 1 auto;\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n  font-size: .78em;\n  opacity: .62;\n}\n#tle-organizer-panel > .tle-search-heading .tle-search-heading-tools {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 3px;\n  min-width: 0;\n  margin-inline-start: auto;\n}\n#tle-organizer-panel > .tle-search-heading .tle-organizer-tabs {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 4px;\n  min-width: 0;\n}\n#tle-organizer-panel > .tle-search-heading .tle-organizer-tab {\n  flex: 0 0 auto;\n  margin: 0;\n  white-space: nowrap;\n}\n#tle-organizer-panel > .tle-search-heading .tle-organizer-tab[aria-pressed=\"true\"] {\n  border-color: var(--SmartThemeQuoteColor, currentColor);\n  color: var(--SmartThemeQuoteColor, inherit);\n}\n#tle-organizer-panel button:not(.menu_button) { color: inherit; border: 0; cursor: pointer; font: inherit; }\n#tle-global-search-panel [hidden],\n#tle-organizer-panel [hidden] { display: none !important; }\n#tle-global-search-panel .tle-organizer-search-view,\n#tle-organizer-panel > .tle-organizer-resources {\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  min-width: 0;\n  min-height: 0;\n  overflow: hidden;\n}\n#tle-organizer-panel > .tle-organizer-resources { gap: 5px; }\n#tle-organizer-panel .tle-organizer-resource-page,\n#tle-organizer-panel .tle-organizer-findreplace-page {\n  display: flex;\n  flex: 1 1 auto;\n  flex-direction: column;\n  min-width: 0;\n  min-height: 0;\n  overflow: hidden;\n}\n#tle-organizer-panel .tle-organizer-resource-search-row {\n  display: flex;\n  flex: 0 0 auto;\n  min-width: 0;\n}\n#tle-organizer-panel .tle-organizer-findreplace-page { gap: 7px; }\n#tle-organizer-panel .tle-organizer-findreplace-page .tle-content-search-row {\n  display: flex;\n  flex: 0 0 auto;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n}\n#tle-organizer-panel .tle-organizer-findreplace-page .tle-content-search-row > .tle-content-find-row,\n#tle-organizer-panel .tle-organizer-findreplace-page .tle-content-search-row > .tle-content-replace-row {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 6px;\n  width: 100%;\n  min-width: 0;\n}\n#tle-organizer-panel .tle-organizer-findreplace-page .tle-content-find-row > .tle-search-input-wrap {\n  flex: 1 1 auto;\n  min-width: 0;\n}\n#tle-organizer-panel .tle-organizer-findreplace-page .tle-content-find-row > .tle-search-input-wrap input,\n#tle-organizer-panel .tle-organizer-findreplace-page .tle-content-replace-label > input {\n  flex: 1 1 auto;\n  width: 100%;\n  min-width: 0;\n}\n#tle-organizer-panel .tle-organizer-findreplace-page .tle-content-find-row > button,\n#tle-organizer-panel .tle-organizer-findreplace-page .tle-content-replace-row > button {\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n#tle-organizer-panel .tle-organizer-findreplace-page .tle-content-replace-label {\n  display: flex;\n  flex: 1 1 auto;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n#tle-organizer-panel .tle-organizer-findreplace-page .tle-content-replace-label > span {\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n#tle-organizer-panel .tle-organizer-findreplace-page .tle-content-controls {\n  display: flex;\n  flex: 0 0 auto;\n  flex-direction: column;\n  gap: 6px;\n  min-width: 0;\n  overflow: visible;\n}\n#tle-organizer-panel .tle-organizer-findreplace-page .tle-content-action-row {\n  display: flex;\n  flex: 0 0 auto;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n#tle-organizer-panel .tle-organizer-findreplace-page .tle-content-scope-select {\n  flex: 1 1 220px;\n  width: auto;\n  min-width: 0;\n}\n#tle-organizer-panel .tle-organizer-findreplace-page .tle-content-backup-button {\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n#tle-organizer-panel .tle-organizer-findreplace-page .tle-content-rule-details {\n  flex: 0 0 auto;\n  min-width: 0;\n}\n#tle-organizer-panel .tle-organizer-findreplace-page .tle-content-selection-tools {\n  display: flex;\n  flex: 0 0 auto;\n  flex-wrap: wrap;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n#tle-organizer-panel .tle-organizer-findreplace-page .tle-content-result-list {\n  flex: 1 1 auto;\n  min-height: 0 !important;\n  overflow: auto;\n  overscroll-behavior: contain;\n}\n#tle-organizer-panel .tle-organizer-findreplace-page .tle-content-status { flex: 0 0 auto; }\n#tle-organizer-panel .tle-quick-manager .tle-quick-list { flex: 1 1 auto; min-height: 0; }\n.tle-worldbook-filter-bar {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 5px;\n  min-width: 0;\n  max-width: 100%;\n  overflow-x: auto;\n  overflow-y: hidden;\n  padding: 0 1px 3px;\n  overscroll-behavior-x: contain;\n  -webkit-overflow-scrolling: touch;\n  scrollbar-width: thin;\n}\n.tle-worldbook-filter-bar[hidden] { display: none !important; }\n.tle-worldbook-filter {
+  flex: 0 0 auto;
+  padding: 5px 9px !important;
+  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 22%)) !important;
+  border-radius: 999px;
+  background: rgb(127 127 127 / 8%);
+  font-size: .82em !important;
+  white-space: nowrap;
+}
+.tle-worldbook-filter[aria-pressed="true"] {
+  border-color: var(--SmartThemeQuoteColor, currentColor) !important;
+  background: rgb(127 127 127 / 15%);
+}
+.tle-quick-item-status.is-global {\n  color: var(--SmartThemeQuoteColor, inherit);\n  border-color: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 35%, transparent);\n}\n@media (max-width: 700px) {\n#tle-organizer-panel { padding: 12px; gap: 10px; }\n#tle-organizer-panel > .tle-search-heading {\n    flex-wrap: nowrap;\n    align-items: center;\n    gap: 7px;\n    row-gap: 0;\n  }\n#tle-organizer-panel > .tle-search-heading .tle-search-heading-copy {\n    order: 0;\n    flex: 0 0 auto;\n    min-width: 0;\n  }\n#tle-organizer-panel > .tle-search-heading .tle-search-subtitle { display: none; }\n#tle-organizer-panel > .tle-search-heading .tle-organizer-tabs {\n    order: 1;\n    flex: 1 1 auto;\n    justify-content: flex-start;\n    gap: 2px;\n  }\n#tle-organizer-panel > .tle-search-heading .tle-organizer-tab { padding-inline: 6px; }\n#tle-organizer-panel > .tle-search-heading .tle-search-heading-tools {\n    order: 2;\n    flex: 0 0 auto;\n    margin-inline-start: auto;\n  }\n}\n.tle-search-highlight {\n  outline: 3px solid var(--SmartThemeQuoteColor, #78b7ff) !important;\n  outline-offset: -2px !important;\n  box-shadow: 0 0 0 5px rgb(120 183 255 / 22%) !important;\n  scroll-margin-block: 64px;\n}\n.tle-search-location {\n  padding: 8px 10px;\n  margin: 6px 0;\n  border-radius: 8px;\n  background: rgb(120 183 255 / 18%);\n  overflow-wrap: anywhere;\n}\n.tle-quick-manager .tle-organizer-workspace,\n      .tle-quick-manager .tle-organizer-pane {\n        display: contents;\n      }\n.tle-quick-manager .tle-organizer-pane-title { display: none; }\n@media screen and (min-width: 1001px) {\n.tle-quick-manager .tle-organizer-workspace {\n          display: grid;\n          grid-template-columns: minmax(138px, .78fr) minmax(168px, .92fr) minmax(360px, 2.3fr);\n          column-gap: 0;\n          row-gap: 0;\n          flex: 1 1 auto;\n          min-width: 0;\n          min-height: 0;\n        }\n.tle-quick-manager .tle-organizer-pane {\n          display: flex;\n          flex-direction: column;\n          gap: 8px;\n          min-width: 0;\n          min-height: 0;\n          overflow: hidden;\n          padding: 10px;\n          border: 0;\n          border-radius: 0;\n          background: transparent;\n        }\n.tle-quick-manager .tle-organizer-pane-title {\n          display: block;\n          flex: 0 0 auto;\n          width: 100%;\n          min-width: 0;\n          box-sizing: border-box;\n        }\n}";
   (doc.head || doc.documentElement).appendChild(style);
 
-  const element = doc.createElement('main');
-  element.id = 'tle-v3-organizer-workspace';
-  element.className = 'tle-v3-organizer-workspace tle-quick-manager';
+  const element = doc.createElement('section');
+  element.id = 'tle-organizer-panel';
+  element.className = 'drawer-content closedDrawer';
   element.hidden = true;
-  element.innerHTML = `
-    <header class="tle-v3-organizer-header tle-search-heading">
-      <div class="tle-v3-organizer-heading tle-search-heading-copy">
+  element.setAttribute('role', 'dialog');
+  element.setAttribute('aria-label', '整理侠');
+  element.setAttribute('aria-hidden', 'true');
+  element.innerHTML = \`
+    <header class="tle-search-heading">
+      <div class="tle-search-heading-copy">
         <h2 class="tle-search-title">整理侠</h2>
-        <div class="tle-v3-organizer-subtitle tle-search-subtitle">资源分组 · 原生资源管理</div>
+        <div class="tle-search-subtitle">资源分组 · 原生资源管理</div>
       </div>
-      <div class="tle-v3-organizer-actions tle-search-heading-tools">
-        <button type="button" data-action="refresh"><i class="fa-solid fa-rotate" aria-hidden="true"></i><span>刷新</span></button>
-        <button type="button" data-action="export"><i class="fa-solid fa-file-export" aria-hidden="true"></i><span>备份分组</span></button>
-        <button type="button" data-action="import"><i class="fa-solid fa-file-import" aria-hidden="true"></i><span>导入</span></button>
-        <button type="button" data-action="close" aria-label="关闭整理侠"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
-      </div>
-    <nav class="tle-v3-organizer-tabs tle-organizer-tabs" aria-label="整理侠功能" role="tablist">
-      <button type="button" class="tle-organizer-tab" data-page="resources" aria-current="page" role="tab">资源管理</button>
-      <button type="button" class="tle-organizer-tab" data-page="content" aria-current="false" role="tab">内容处理</button>
-    </nav>
-    </header>
-    <div class="tle-v3-organizer-layout tle-organizer-resources tle-organizer-workspace" data-role="resource-page">
-      <nav class="tle-v3-organizer-pane tle-organizer-pane" aria-label="资源分类">
-        <div class="tle-v3-pane-title tle-organizer-pane-title">资源分类</div>
-        <div class="tle-v3-category-list" data-role="categories"></div>
+      <nav class="tle-organizer-tabs" aria-label="整理侠功能" role="tablist">
+        <button type="button" class="menu_button tle-organizer-tab" data-page="resources" aria-current="page" aria-pressed="true" role="tab">资源管理</button>
+        <button type="button" class="menu_button tle-organizer-tab" data-page="content" aria-current="false" aria-pressed="false" role="tab">内容处理</button>
       </nav>
-      <aside class="tle-v3-organizer-pane tle-organizer-pane" aria-label="资源分组">
-        <div class="tle-v3-pane-title">
-          <span data-role="group-title">分组</span>
-          <button type="button" class="tle-v3-icon-button" data-action="add-group" aria-label="新建分组" title="新建分组"><i class="fa-solid fa-plus"></i></button>
+      <div class="tle-search-heading-tools">
+        <div class="tle-quick-backup-row">
+          <button type="button" class="menu_button tle-quick-icon-action" data-action="refresh" title="刷新" aria-label="刷新"><i class="fa-solid fa-rotate" aria-hidden="true"></i></button>
+          <button type="button" class="menu_button tle-quick-icon-action" data-action="export" title="备份分组" aria-label="备份分组"><i class="fa-solid fa-file-export" aria-hidden="true"></i></button>
+          <button type="button" class="menu_button tle-quick-icon-action" data-action="import" title="导入分组" aria-label="导入分组"><i class="fa-solid fa-file-import" aria-hidden="true"></i></button>
         </div>
-        <div class="tle-v3-group-editor" data-role="group-editor" hidden>
-          <input data-role="group-name" maxlength="80" placeholder="分组名称" aria-label="分组名称">
-          <input data-role="group-keyword" maxlength="160" placeholder="关键词（可选）" aria-label="分组关键词">
-          <input data-role="group-icon" maxlength="12" placeholder="图标（可选）" aria-label="分组图标">
-          <div class="tle-v3-group-editor-actions">
-            <button type="button" data-action="cancel-group">取消</button>
-            <button type="button" data-action="save-group">保存</button>
-          </div>
+        <button type="button" class="menu_button tle-quick-icon-action" data-action="close" title="关闭整理侠" aria-label="关闭整理侠"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      </div>
+    </header>
+    <div class="tle-organizer-resources tle-quick-manager" data-role="resource-page">
+      <section class="tle-organizer-resource-page" aria-label="资源整理">
+        <div class="tle-organizer-workspace">
+          <nav class="tle-organizer-pane tle-organizer-category-pane" aria-label="资源分类">
+            <strong class="tle-organizer-pane-title standoutHeader">资源类型</strong>
+            <div class="tle-quick-category-row">
+              <div class="flex-container flexWrap tle-quick-tabs tle-v3-category-list" data-role="categories"></div>
+            </div>
+          </nav>
+          <aside class="tle-organizer-pane tle-organizer-group-pane" aria-label="资源分组">
+            <div class="tle-quick-group-heading">
+              <strong class="tle-organizer-pane-title standoutHeader" data-role="group-title">分组目录</strong>
+              <button type="button" class="menu_button tle-quick-icon-action" data-action="add-group" aria-label="新建分组" title="新建分组"><i class="fa-solid fa-plus" aria-hidden="true"></i></button>
+            </div>
+            <div class="tle-quick-group-editor tle-v3-group-editor" data-role="group-editor" hidden>
+              <div class="tle-quick-group-create-row">
+                <input class="text_pole" data-role="group-name" maxlength="80" placeholder="分组名称" aria-label="分组名称">
+                <input class="text_pole" data-role="group-keyword" maxlength="160" placeholder="关键词（可选）" aria-label="关键词（可选）">
+                <input class="text_pole" data-role="group-icon" maxlength="12" placeholder="图标（可选）" aria-label="图标（可选）">
+                <div class="tle-quick-group-actions tle-v3-group-editor-actions">
+                  <button type="button" class="menu_button" data-action="cancel-group">取消</button>
+                  <button type="button" class="menu_button" data-action="save-group">保存</button>
+                </div>
+              </div>
+            </div>
+            <div class="tle-quick-group-actions tle-v3-group-tools" data-role="group-tools" hidden>
+              <label class="checkbox_label"><input data-role="select-all-groups" type="checkbox">全选</label>
+              <span class="tle-quick-filter-count tle-v3-group-tools-count" data-role="selected-group-count">已选 0 个</span>
+              <button type="button" class="menu_button" data-action="delete-selected-groups" disabled>删除分组</button>
+              <button type="button" class="menu_button" data-action="auto-group" disabled>自动分组</button>
+              <button type="button" class="menu_button" data-action="import-theme-manager" hidden>读取主题管理分组</button>
+            </div>
+            <div class="tle-quick-filter-bar tle-v3-group-list" data-role="groups"></div>
+          </aside>
+          <section class="tle-organizer-pane tle-organizer-resource-pane" aria-label="资源列表">
+            <div class="tle-content-heading standoutHeader flex-container alignItemsCenter justifySpaceBetween">
+              <strong>资源列表</strong>
+              <small class="tle-v3-resource-count" data-role="count">0 项资源</small>
+            </div>
+            <div class="tle-organizer-resource-search-row">
+              <input class="text_pole flex1 tle-v3-resource-search" data-role="search" type="search" placeholder="搜索资源…" aria-label="搜索资源">
+              <label class="checkbox_label tle-v3-select-all"><input data-role="select-all" type="checkbox">全选</label>
+            </div>
+            <div class="tle-quick-toolbar">
+              <select class="text_pole tle-v3-assign-select" data-role="assign-group" aria-label="批量分组"></select>
+            </div>
+            <div class="tle-quick-operations">
+              <button type="button" class="menu_button" data-action="assign" disabled>分配分组</button>
+              <button type="button" class="menu_button" data-action="delete" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>删除选中</span></button>
+            </div>
+            <div class="tle-worldbook-filter-bar tle-v3-world-info-toolbar" data-role="world-info-toolbar" hidden>
+              <div class="tle-v3-world-info-filters" data-role="world-info-filters"></div>
+              <button type="button" class="menu_button" data-action="scan-world-info" hidden>扫描绑定</button>
+            </div>
+            <div class="tle-quick-list tle-v3-resource-list tle-organizer-resource-list" data-role="list"></div>
+            <small class="tle-quick-status tle-v3-organizer-status" data-role="status" role="status" aria-live="polite"></small>
+          </section>
         </div>
-        <div class="tle-v3-group-tools" data-role="group-tools" hidden>
-          <label><input data-role="select-all-groups" type="checkbox">全选</label>
-          <span class="tle-v3-group-tools-count" data-role="selected-group-count">已选 0 个</span>
-          <button type="button" data-action="delete-selected-groups" disabled>删除分组</button>
-          <button type="button" data-action="auto-group" disabled>自动分组</button>
-          <button type="button" data-action="import-theme-manager" hidden>读取主题管理分组</button>
-        </div>
-        <div class="tle-v3-group-list" data-role="groups"></div>
-      </aside>
-      <section class="tle-v3-organizer-pane tle-organizer-pane tle-organizer-resource-page" aria-label="资源列表">
-        <div class="tle-v3-resource-toolbar tle-organizer-resource-search-row">
-          <input class="tle-v3-resource-search" data-role="search" type="search" placeholder="搜索资源…" aria-label="搜索资源">
-          <label class="tle-v3-select-all"><input data-role="select-all" type="checkbox">全选</label>
-          <span class="tle-v3-resource-count" data-role="count">0 项资源</span>
-          <select class="tle-v3-assign-select" data-role="assign-group" aria-label="批量分组"></select>
-          <button type="button" data-action="assign" disabled>分配分组</button>
-          <button type="button" data-action="delete" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>删除选中</span></button>
-        </div>
-        <div class="tle-v3-world-info-toolbar" data-role="world-info-toolbar" hidden>
-          <div class="tle-v3-world-info-filters" data-role="world-info-filters"></div>
-          <button type="button" data-action="scan-world-info" hidden>扫描绑定</button>
-        </div>
-        <div class="tle-v3-resource-list tle-organizer-resource-list" data-role="list"></div>
-        <div class="tle-v3-organizer-status" data-role="status" role="status" aria-live="polite"></div>
       </section>
     </div>
     <div data-role="content-slot" hidden></div>
     <input class="tle-v3-hidden-file" data-role="import-file" type="file" accept="application/json,.json">
-  `;
+  \`;
 
-  const categoriesRoot = element.querySelector('[data-role="categories"]');
+    const categoriesRoot = element.querySelector('[data-role="categories"]');
   const groupsRoot = element.querySelector('[data-role="groups"]');
   const groupTitle = element.querySelector('[data-role="group-title"]');
   const groupEditor = element.querySelector('[data-role="group-editor"]');
@@ -567,6 +282,7 @@ export function createOrganizerResourceView(options = {}) {
     for (const tab of pageTabs) {
       tab.setAttribute('aria-current', tab.dataset.page === page ? 'page' : 'false');
       tab.setAttribute('aria-selected', String(tab.dataset.page === page));
+      tab.setAttribute('aria-pressed', String(tab.dataset.page === page));
     }
     if (page === 'content') {
       if (!contentPage) {
@@ -652,9 +368,10 @@ export function createOrganizerResourceView(options = {}) {
     for (const item of CATEGORIES) {
       const button = doc.createElement('button');
       button.type = 'button';
-      button.className = 'tle-v3-category-button';
+      button.className = 'menu_button tle-v3-category-button';
       button.dataset.category = item.id;
       button.setAttribute('aria-current', category === item.id ? 'page' : 'false');
+      button.setAttribute('aria-pressed', String(category === item.id));
       const icon = doc.createElement('i');
       icon.className = item.icon;
       icon.setAttribute('aria-hidden', 'true');
@@ -675,28 +392,34 @@ export function createOrganizerResourceView(options = {}) {
     groupsRoot.replaceChildren();
     const makeRow = (id, label, meta, selectedState, actions = null, groupSelect = null) => {
       const row = doc.createElement('div');
-      row.className = 'tle-v3-group-row';
+      row.className = 'tle-quick-filter-item tle-v3-group-row';
       if (groupSelect) row.classList.add('has-group-select');
       const choose = doc.createElement('button');
       choose.type = 'button';
+      choose.className = 'menu_button tle-quick-filter';
       choose.dataset.action = category === 'chats' ? 'select-character' : 'select-group';
       if (category === 'chats') choose.dataset.characterId = id;
       else choose.dataset.groupId = id;
       choose.setAttribute('aria-pressed', String(selectedState));
       const copy = doc.createElement('span');
-      copy.className = 'tle-v3-group-copy';
+      copy.className = 'tle-quick-filter-label tle-v3-group-copy';
       const name = doc.createElement('span');
       name.className = 'tle-v3-group-name';
       name.textContent = label;
       copy.appendChild(name);
       if (meta) {
         const detail = doc.createElement('span');
-        detail.className = 'tle-v3-group-meta';
+        detail.className = 'tle-quick-filter-count tle-v3-group-meta';
         detail.textContent = meta;
         copy.appendChild(detail);
       }
       choose.appendChild(copy);
-      if (groupSelect) row.appendChild(groupSelect);
+      if (groupSelect) {
+        const selectLabel = doc.createElement('label');
+        selectLabel.className = 'tle-quick-filter-select';
+        selectLabel.appendChild(groupSelect);
+        row.appendChild(selectLabel);
+      }
       row.appendChild(choose);
       if (actions) row.appendChild(actions);
       groupsRoot.appendChild(row);
@@ -736,10 +459,11 @@ export function createOrganizerResourceView(options = {}) {
     makeRow('ungrouped', '未分组', ungroupedCount + ' 项', groupFilter === 'ungrouped');
     for (const group of groupsForModule) {
       const assignedCount = assigned.filter(id => id === group.id).length;
-      const actions = doc.createDocumentFragment();
+      const actions = doc.createElement('div');
+      actions.className = 'tle-quick-group-actions';
       const edit = doc.createElement('button');
       edit.type = 'button';
-      edit.className = 'tle-v3-icon-button';
+      edit.className = 'menu_button tle-quick-icon-action tle-v3-icon-button';
       edit.dataset.action = 'edit-group';
       edit.dataset.groupId = group.id;
       edit.setAttribute('aria-label', '编辑分组 ' + group.name);
@@ -747,7 +471,7 @@ export function createOrganizerResourceView(options = {}) {
       edit.innerHTML = '<i class="fa-solid fa-pen" aria-hidden="true"></i>';
       const remove = doc.createElement('button');
       remove.type = 'button';
-      remove.className = 'tle-v3-icon-button';
+      remove.className = 'menu_button tle-quick-icon-action tle-v3-icon-button';
       remove.dataset.action = 'delete-group';
       remove.dataset.groupId = group.id;
       remove.setAttribute('aria-label', '删除分组 ' + group.name);
@@ -794,7 +518,7 @@ export function createOrganizerResourceView(options = {}) {
     const fragment = doc.createDocumentFragment();
     for (const item of filtered) {
       const row = doc.createElement('label');
-      row.className = 'tle-v3-resource-row tle-organizer-resource-row';
+      row.className = 'tle-quick-item checkbox_label tle-v3-resource-row tle-organizer-resource-row';
       if (category === 'themes') row.classList.add('tle-v3-theme-row');
       if (category === 'backgrounds') row.classList.add('tle-v3-background-row');
       if (category === 'chats') row.classList.add('tle-v3-chat-row');
@@ -802,18 +526,18 @@ export function createOrganizerResourceView(options = {}) {
       row.setAttribute('aria-disabled', String(disabled));
       const checkbox = doc.createElement('input');
       checkbox.type = 'checkbox';
-      checkbox.className = 'tle-v3-resource-check';
+      checkbox.className = 'tle-quick-item-check tle-v3-resource-check';
       if (category === 'themes') checkbox.classList.add('tle-v3-theme-check');
       checkbox.dataset.resourceKey = item.key;
       checkbox.checked = selected.has(item.key);
       checkbox.disabled = disabled;
       const copy = doc.createElement('span');
-      copy.className = 'tle-v3-resource-copy';
+      copy.className = 'tle-quick-item-copy tle-v3-resource-copy';
       const name = doc.createElement('span');
-      name.className = 'tle-v3-resource-name';
+      name.className = 'tle-quick-item-title tle-v3-resource-name';
       name.textContent = item.label || item.chatName || item.value || '未命名资源';
       const detail = doc.createElement('span');
-      detail.className = 'tle-v3-resource-detail';
+      detail.className = 'tle-quick-item-detail tle-v3-resource-detail';
       if (category === 'chats') {
         detail.textContent = [
           item.characterName,
@@ -835,7 +559,10 @@ export function createOrganizerResourceView(options = {}) {
         preview.referrerPolicy = 'no-referrer';
         preview.src = String(item.previewUrl);
         preview.addEventListener('error', () => preview.remove(), { once: true });
-        row.appendChild(preview);
+        const previewWrap = doc.createElement('span');
+        previewWrap.className = 'tle-quick-avatar';
+        previewWrap.appendChild(preview);
+        row.appendChild(previewWrap);
       }
       if (item.avatarUrl) {
         row.classList.add('has-avatar');
@@ -847,13 +574,16 @@ export function createOrganizerResourceView(options = {}) {
         avatar.referrerPolicy = 'no-referrer';
         avatar.src = String(item.avatarUrl);
         avatar.addEventListener('error', () => avatar.remove(), { once: true });
-        row.appendChild(avatar);
+        const avatarWrap = doc.createElement('span');
+        avatarWrap.className = 'tle-quick-avatar';
+        avatarWrap.appendChild(avatar);
+        row.appendChild(avatarWrap);
       }
       row.appendChild(copy);
       const statusLabel = item.statusLabel || (item.isCurrent ? '当前聊天' : item.active ? '正在使用' : '');
       if (statusLabel) {
         const badge = doc.createElement('span');
-        badge.className = 'tle-v3-resource-status';
+        badge.className = 'tle-quick-item-status tle-v3-resource-status';
         badge.textContent = statusLabel;
         row.appendChild(badge);
       }
@@ -862,7 +592,7 @@ export function createOrganizerResourceView(options = {}) {
     list.replaceChildren(fragment);
     if (!filtered.length) {
       const empty = doc.createElement('div');
-      empty.className = 'tle-v3-empty';
+      empty.className = 'tle-quick-empty tle-v3-empty';
       empty.textContent = resources.length ? '当前筛选条件下没有资源。' : '当前分类没有可管理的资源。';
       list.appendChild(empty);
     }

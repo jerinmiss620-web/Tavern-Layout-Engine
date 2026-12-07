@@ -555,7 +555,7 @@ export function createSurfaceCoordinator(options = {}) {
       if (record.element === element) throw new Error('[TLE Surface] 同一个 DOM Element 不能重复注册：' + otherId);
     }
     surfaces.set(key, { id: key, element });
-    if (activeLease && activeLease.ownerId !== key) {
+    if (activeLease && activeLease.ownerId !== key && !activeLease.preserve.has(key)) {
       activeLease.suspended.set(key, { element, snapshot: suspendSurface(element) });
     }
     let registered = true;
@@ -572,9 +572,23 @@ export function createSurfaceCoordinator(options = {}) {
       return true;
     };
   }
-  function acquireExclusive(ownerId) {
+  function acquireExclusive(ownerId, options = {}) {
     assertAlive();
     const key = String(ownerId || '');
+    if (options === null) options = {};
+    if (typeof options !== 'object' || Array.isArray(options)) {
+      throw new Error('[TLE Surface] acquireExclusive options 必须是对象。');
+    }
+    const preserveInput = options.preserve === undefined ? [] : options.preserve;
+    if (!Array.isArray(preserveInput)) {
+      throw new Error('[TLE Surface] preserve 必须是 surface ID 数组。');
+    }
+    const preserve = new Set();
+    for (const value of preserveInput) {
+      const id = String(value || '');
+      if (!SURFACE_ID.test(id)) throw new Error('[TLE Surface] 无效 preserve surface ID：' + id);
+      if (id !== key) preserve.add(id);
+    }
     if (!surfaces.has(key)) throw new Error('[TLE Surface] 未注册独占工作区：' + key);
     if (activeLease) {
       if (activeLease.ownerId === key) return activeLease.publicLease;
@@ -582,7 +596,7 @@ export function createSurfaceCoordinator(options = {}) {
     }
     const suspended = new Map();
     const previousFocus = document.activeElement;
-    const leaseState = { ownerId: key, suspended, released: false, publicLease: null, guards: [] };
+    const leaseState = { ownerId: key, suspended, preserve, released: false, publicLease: null, guards: [] };
     const restore = () => {
       if (leaseState.released) return false;
       leaseState.released = true;
@@ -606,7 +620,7 @@ export function createSurfaceCoordinator(options = {}) {
     });
     try {
       for (const [id, record] of surfaces) {
-        if (id === key) continue;
+        if (id === key || preserve.has(id)) continue;
         suspended.set(id, { element: record.element, snapshot: suspendSurface(record.element) });
       }
       const guard = event => blockSuspendedEvent(event, suspended);

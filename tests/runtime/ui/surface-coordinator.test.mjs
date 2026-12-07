@@ -78,3 +78,53 @@ test('surfaces registered while an exclusive workspace is open are immediately s
   coordinator.destroy();
   dom.window.close();
 });
+
+
+test('exclusive drawer preserves persistent navigation surfaces and suspends only competing overlays', () => {
+  const dom = new JSDOM('<!doctype html><body><nav id="rail"><button id="nav-action">nav</button></nav><aside id="info"><button id="info-action">info</button></aside><button id="quick">quick</button><main id="organizer"></main></body>', { pretendToBeVisual: true });
+  const { document, MouseEvent } = dom.window;
+  const coordinator = createSurfaceCoordinator({ document });
+  const rail = document.querySelector('#rail');
+  const info = document.querySelector('#info');
+  const quick = document.querySelector('#quick');
+  const organizer = document.querySelector('#organizer');
+  let clicks = 0;
+  for (const target of [document.querySelector('#nav-action'), document.querySelector('#info-action'), quick]) {
+    target.addEventListener('click', () => clicks++);
+  }
+  coordinator.register('navigation', rail);
+  coordinator.register('information-station', info);
+  coordinator.register('quick-switch', quick);
+  coordinator.register('organizer', organizer);
+  const lease = coordinator.acquireExclusive('organizer', {
+    preserve: ['navigation', 'information-station', 'top-bar'],
+  });
+  assert.equal(rail.hidden, false);
+  assert.equal(info.hidden, false);
+  assert.equal(quick.hidden, true);
+  assert.deepEqual(coordinator.getState().suspended, ['quick-switch']);
+  for (const target of [document.querySelector('#nav-action'), document.querySelector('#info-action'), quick]) {
+    target.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  }
+  assert.equal(clicks, 2, 'persistent rail and Information Station remain actionable; quick-switch is blocked');
+  lease.release();
+  assert.equal(quick.hidden, false);
+  coordinator.destroy();
+  dom.window.close();
+});
+
+test('a preserved surface registered during an exclusive drawer remains visible', () => {
+  const dom = new JSDOM('<!doctype html><body><main id="organizer"></main><nav id="late-rail"></nav></body>');
+  const { document } = dom.window;
+  const coordinator = createSurfaceCoordinator({ document });
+  const organizer = document.querySelector('#organizer');
+  coordinator.register('organizer', organizer);
+  const lease = coordinator.acquireExclusive('organizer', { preserve: ['navigation'] });
+  const rail = document.querySelector('#late-rail');
+  coordinator.register('navigation', rail);
+  assert.equal(rail.hidden, false);
+  assert.deepEqual(coordinator.getState().suspended, []);
+  lease.release();
+  coordinator.destroy();
+  dom.window.close();
+});
