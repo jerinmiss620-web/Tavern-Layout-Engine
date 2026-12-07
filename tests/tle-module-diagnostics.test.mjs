@@ -10,27 +10,24 @@ const stableCore = read(stableManifest.release.source_path);
 
 const isV3 = isNonMainBranch();
 const developmentVersion = isV3
-  ? core.match(/var version = "(\\d+\\.\\d+\\.\\d+)";/)?.[1]
-  : core.match(/Tavern Layout Engine · Host Diagnostics 2\\.0 · v(\\d+\\.\\d+\\.\\d+)/)?.[1];
+  ? core.match(/var version = "(\d+\.\d+\.\d+)";/)?.[1]
+  : core.match(/Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
 
 assert.match(developmentVersion, /^\d+\.\d+\.\d+$/);
 assert.equal(testManifest.latest_version, testManifest.release.version);
 assert.equal(stableManifest.latest_version, stableManifest.release.version);
-// The rebuild branch's published Test Core is API v3, while this file
-// intentionally exercises the retained legacy API v2 diagnostics source.
-  assert.equal(developmentVersion, testManifest.release.version, 'Development Core must match the pinned Test Core candidate.');
-  if (developmentVersion === stableManifest.release.version) {
-    assert.equal(stableCore, core, 'A promoted Stable candidate must match Development Core byte-for-byte, including on its release branch.');
-    assert.equal(stableManifest.release.sha256, testManifest.release.sha256,
-      'Same-version promotion must preserve the verified Test Core hash.');
-    assert.equal(stableManifest.release.size_bytes, testManifest.release.size_bytes);
-  } else {
-    assert.equal(developmentVersion, testManifest.release.version,
-      'A newer Development Core must be the staged Test candidate.');
-    assert.notEqual(stableCore, core,
-      'A Test-only candidate must not overwrite the immutable Stable artifact.');
-  }
-assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
+assert.equal(developmentVersion, testManifest.release.version, 'Development Core must match the pinned Test Core candidate.');
+if (developmentVersion === stableManifest.release.version) {
+  assert.equal(stableCore, core, 'A promoted Stable candidate must match Development Core byte-for-byte, including on its release branch.');
+  assert.equal(stableManifest.release.sha256, testManifest.release.sha256,
+    'Same-version promotion must preserve the verified Test Core hash.');
+  assert.equal(stableManifest.release.size_bytes, testManifest.release.size_bytes);
+} else {
+  assert.equal(developmentVersion, testManifest.release.version,
+    'A newer Development Core must be the staged Test candidate.');
+  assert.notEqual(stableCore, core,
+    'A Test-only candidate must not overwrite the immutable Stable artifact.');
+}
 assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.release.version));
 
 if (isV3) {
