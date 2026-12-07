@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "source-ui-parity-validation-pass-awaiting-final-surface-audit",
+  "phase": "source-ui-parity-validation-pass-awaiting-remaining-surface-audit",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -25,24 +25,24 @@
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
     "test_runtime_package_feed_version": "0.3.398",
     "test_loader_candidate": "0.3.9",
-    "latest_release_regression_run": 47790342516,
+    "latest_release_regression_run": 47792988719,
     "skipped_test_release_workflow_run": 47708001981,
     "organizer_package_candidate": "1.0.1",
     "last_test_release_workflow_run": 47710005348,
     "test_branch_runtime_feed_version": "0.3.398",
-    "latest_incremental_run": 47790342695,
+    "latest_incremental_run": 47792988672,
     "test_artifact_commit": "54519dd3d26532299dd9a62e1f71aeab13304cdd",
     "test_manifest_commit": "017ade7da63ec897af00cd03820c8f2f1c5b6a31",
     "previous_incremental_run": 47642585058,
     "runtime_test_fixture_version": "0.3.398",
-    "latest_pr_release_regression_run": 47790352062,
-    "latest_pr_incremental_run": 47790352087,
+    "latest_pr_release_regression_run": 47792996474,
+    "latest_pr_incremental_run": 47792996485,
     "runtime_rebuild_pr": 125,
     "previous_published_test_version": "0.3.385",
     "source_core_candidate": "0.3.405",
-    "source_commit": "0f06bde3ea905a8020964c532b6e445537bb9bfa",
+    "source_commit": "643017151c3d8857e146e5412668ed8ad530f9fd",
     "bootstrap": "1.0.6",
-    "navigation_package": "1.0.11",
+    "navigation_package": "1.0.12",
     "information_station_package": "1.0.7",
     "organizer_package": "1.0.11",
     "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
@@ -260,12 +260,19 @@
     "Information Station surface-isolation test uses a synthetic Organizer surface and the real Core-owned Engine Hub surface through core.enginePanel.open(); it no longer attempts duplicate engine-hub registration.",
     "Session Companion version assertions now match the existing entry and package catalog version 1.0.1; Session Companion tests 2/2 and isolated package build pass.",
     "Core API v3 full regression, clean-branch checkpoint recovery, Bootstrap compatibility, immutable manifest checks, and downloaded remote release-byte replay all pass on the current source candidate.",
+    "Stable Core 0.3.369, Stable Loader 0.3.9, published Test Core 0.3.398, Test Loader 0.3.9, all Stable pointers and Permanent Bootstrap 1.0.6 remain unchanged.",
+    "Current Core source candidate 0.3.405 at 64301715 passed all four same-HEAD Push/PR incremental and full release regression workflows.",
+    "Navigation 1.0.12 refreshes User persona data every time the picker opens, prefers the current Tavern context over a stale imported module object, and revalidates the selected persona immediately before calling the host setter.",
+    "User persona quick switch now reads the existing independent persona groups and assignments from Core Resource Catalog, preserves collapsed groups and group-aware search, and restores the original manual Refresh and Jump to native Persona Management actions.",
+    "Navigation regression covers live catalog replacement, manual refresh, stale persona deletion between list render and click, grouped display, and native Persona Management drawer jump.",
+    "Navigation package 1.0.12 builds as an isolated Core API v3 package; all 15 Runtime scopes pass on the current source/test HEAD.",
+    "Push incremental 47792988672 PASS; Push release regression 47792988719 PASS; PR incremental 47792996485 PASS; PR release regression 47792996474 PASS.",
     "Stable Core 0.3.369, Stable Loader 0.3.9, published Test Core 0.3.398, Test Loader 0.3.9, all Stable pointers and Permanent Bootstrap 1.0.6 remain unchanged."
   ],
   "pending": [
-    "Complete the remaining surface-by-surface visual and DOM parity audit against releases/v0.3.369/TLE.js: navigation/header, Information Station, Engine Hub, Organizer, recent chats, User/Character quick-switch, Chat Tools/Quick UI, desktop preset two-column layout, character management three-column layout, and Gallery avatar sizing.",
-    "Add or adjust only focused parity assertions where the audit finds an actual mismatch; do not rework already-passing modules.",
-    "After source parity is complete, build and publish a new guarded Test candidate (Core 0.3.405 or a higher validated candidate) without overwriting the immutable published Test 0.3.398 artifact.",
+    "Complete the remaining 0.3.369 visual and DOM parity audit: Information Station, Engine Hub, Organizer, recent chats, Chat Tools/Quick UI, desktop preset two-column layout, character management three-column layout and Gallery avatar sizing.",
+    "Add or adjust only focused parity assertions where the audit finds an actual mismatch; do not rework already-passing Navigation/User persona, Organizer, Information Station, Engine Hub, Host Compatibility, diagnostics, Loader update-management or Session Floor modules unless a verified regression requires it.",
+    "After source parity is complete, build and publish a new guarded Test candidate (Core 0.3.405 or higher if required); do not overwrite the immutable published Test 0.3.398 artifact.",
     "Run same-candidate SillyTavern and TavernAI 2.4 acceptance against the newly published candidate; record startup, all package activations, Engine Hub settings/routes/surface isolation, theme deletion without Tavern reload, pause/resume, emergency restore and update recovery."
   ],
   "guardrails": [
@@ -273,13 +280,13 @@
     "Permanent Bootstrap 1.0.6 remains byte-identical, frozen and never re-imported or upgraded.",
     "Stable Core 0.3.369, Stable Loader 0.3.9 and all Stable pointers remain unchanged.",
     "Published Test Core 0.3.398 and its immutable artifact path remain unchanged; do not overwrite or republish it.",
-    "Do not publish the source-only Core 0.3.405 candidate until the remaining 0.3.369 UI parity audit and all required CI checks pass.",
+    "Do not publish source-only Core 0.3.405 until the remaining 0.3.369 UI parity audit and all required CI checks pass.",
     "Do not merge PR #125 or promote Stable before same-candidate ST and TT 2.4 acceptance passes.",
-    "Do not redo already-passing Organizer, Navigation, Information Station, Engine Hub, Host Compatibility, diagnostics, performance sampler, Loader update-management or Session Floor work unless a verified regression requires it.",
+    "Do not redo already-passing Navigation/User persona, Organizer, Information Station, Engine Hub, Host Compatibility, diagnostics, Loader update-management or Session Floor work unless a verified regression requires it.",
     "Do not weaken or skip assertions to obtain green CI; update stale fixtures only when verified against the actual package/runtime contract."
   ],
-  "next_step": "Continue the remaining 0.3.369 surface-by-surface UI parity audit on rebuild/tle-runtime-20261206. Compare the listed desktop/mobile surfaces against releases/v0.3.369/TLE.js and add only focused assertions for confirmed gaps. Do not publish Test yet. Once source parity is complete, run the guarded Test release for Core 0.3.405 (or a higher validated candidate), then perform same-candidate ST and TT 2.4 host acceptance. Keep PR #125 Draft and Stable 0.3.369 / Bootstrap 1.0.6 frozen.",
-  "latest_verified_commit": "0f06bde3ea905a8020964c532b6e445537bb9bfa",
+  "next_step": "Navigation and User persona parity are now restored and validated. Continue the 0.3.369 surface-by-surface audit with Information Station, Engine Hub, Organizer, recent chats, Chat Tools/Quick UI, desktop preset two-column layout, character management three-column layout and Gallery avatar sizing. Add only focused tests for verified mismatches. Do not republish or overwrite Test 0.3.398. After the remaining parity audit is complete, publish a guarded Test candidate Core 0.3.405 (or higher if a validated Core version bump is needed), then perform same-candidate ST and TT 2.4 host acceptance. Keep PR #125 Draft and Stable 0.3.369 / Bootstrap 1.0.6 frozen.",
+  "latest_verified_commit": "643017151c3d8857e146e5412668ed8ad530f9fd",
   "current_rebuild_candidates": {
     "test_core": "0.3.398",
     "test_core_active_api": 3,
@@ -300,9 +307,10 @@
     "test_loader_manifest_pointer_status": "Test Core and Runtime feeds synchronized at 0.3.384 on the fixed compatibility branch; no Stable pointer moved",
     "bootstrap_immutable": true,
     "core": "0.3.405",
-    "source_commit": "0f06bde3ea905a8020964c532b6e445537bb9bfa",
+    "source_commit": "643017151c3d8857e146e5412668ed8ad530f9fd",
     "test_published": true,
-    "test_artifact_commit": "54519dd3d26532299dd9a62e1f71aeab13304cdd"
+    "test_artifact_commit": "54519dd3d26532299dd9a62e1f71aeab13304cdd",
+    "navigation_package": "1.0.12"
   },
   "verified_runs": {
     "session_floor": {
@@ -588,8 +596,8 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "0f06bde3ea905a8020964c532b6e445537bb9bfa",
-  "latest_verified_run": 47790352062,
+  "latest_checkpoint_commit": "643017151c3d8857e146e5412668ed8ad530f9fd",
+  "latest_verified_run": 47792996474,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
@@ -756,8 +764,8 @@
     "bootstrap_blob_unchanged": true
   },
   "latest_discovered_blockers": [
-    "The remaining 0.3.369 surface-by-surface UI parity audit is not yet complete.",
-    "The source-only Core 0.3.405 candidate has not been published to Test; same-candidate ST and TT 2.4 acceptance must follow publication."
+    "The remaining 0.3.369 visual and DOM parity audit is not yet complete.",
+    "Source-only Core 0.3.405 has not been published to Test; same-candidate ST and TT 2.4 acceptance must follow publication."
   ],
   "theme_delete_fix": {
     "branch": "rebuild/tle-runtime-20261206",
@@ -793,46 +801,45 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-07T17:31:00+08:00",
+  "updated_at": "2026-12-07T17:46:00+08:00",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-07T17:31:00+08:00",
+    "updated_at": "2026-12-07T17:46:00+08:00",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "tle-runtime-ui-parity-core-0.3.405-20261207",
     "task": "Complete source-level UI parity restoration against Stable Core 0.3.369 in the Core API v3 rebuild; current source candidate Core 0.3.405 remains unpublished until the remaining surface audit is complete.",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "0f06bde3ea905a8020964c532b6e445537bb9bfa",
-    "phase": "source-ui-parity-validation-pass-awaiting-final-surface-audit",
+    "recorded_at_commit": "643017151c3d8857e146e5412668ed8ad530f9fd",
+    "phase": "source-ui-parity-validation-pass-awaiting-remaining-surface-audit",
     "status": "in-progress",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-    "ci": "Core source candidate 0.3.405 at 0f06bde3ea905a8020964c532b6e445537bb9bfa: Push incremental 47790342695 PASS; Push full release regression 47790342516 PASS; PR incremental 47790352087 PASS; PR full release regression 47790352062 PASS. Guarded Test release 47790342481 SKIPPED; no new Test publication.",
+    "ci": "Runtime source/test HEAD 643017151c3d8857e146e5412668ed8ad530f9fd: Push incremental 47792988672 PASS; Push full release regression 47792988719 PASS; PR incremental 47792996485 PASS; PR full release regression 47792996474 PASS. Guarded Test release 47792988635 SKIPPED; no new Test publication.",
     "completed": [
-      "Current Core source candidate 0.3.405 passed all four same-HEAD Push/PR incremental and full release regression workflows at 0f06bde3.",
-      "The Navigation thumbnail capability is exposed through the scoped Host Service with lifecycle protection; User quick-switch portrait regression and Host Service lifecycle assertions pass.",
-      "Rail-order regression now checks the actual direct native Drawer, Information Station and Engine Hub DOM order; it no longer expects the removed synthetic .tle-v3-nav-items wrapper.",
-      "Information Station row-render assertion runs after the station enters visible info mode; hidden-mode lifecycle remains unchanged.",
-      "Information Station surface-isolation test uses a synthetic Organizer surface and the real Core-owned Engine Hub surface through core.enginePanel.open(); it no longer attempts duplicate engine-hub registration.",
-      "Session Companion version assertions now match the existing entry and package catalog version 1.0.1; Session Companion tests 2/2 and isolated package build pass.",
-      "Core API v3 full regression, clean-branch checkpoint recovery, Bootstrap compatibility, immutable manifest checks, and downloaded remote release-byte replay all pass on the current source candidate.",
+      "Current Core source candidate 0.3.405 at 64301715 passed all four same-HEAD Push/PR incremental and full release regression workflows.",
+      "Navigation 1.0.12 refreshes User persona data every time the picker opens, prefers the current Tavern context over a stale imported module object, and revalidates the selected persona immediately before calling the host setter.",
+      "User persona quick switch now reads the existing independent persona groups and assignments from Core Resource Catalog, preserves collapsed groups and group-aware search, and restores the original manual Refresh and Jump to native Persona Management actions.",
+      "Navigation regression covers live catalog replacement, manual refresh, stale persona deletion between list render and click, grouped display, and native Persona Management drawer jump.",
+      "Navigation package 1.0.12 builds as an isolated Core API v3 package; all 15 Runtime scopes pass on the current source/test HEAD.",
+      "Push incremental 47792988672 PASS; Push release regression 47792988719 PASS; PR incremental 47792996485 PASS; PR release regression 47792996474 PASS.",
       "Stable Core 0.3.369, Stable Loader 0.3.9, published Test Core 0.3.398, Test Loader 0.3.9, all Stable pointers and Permanent Bootstrap 1.0.6 remain unchanged."
     ],
     "pending": [
-      "Complete the remaining surface-by-surface visual and DOM parity audit against releases/v0.3.369/TLE.js: navigation/header, Information Station, Engine Hub, Organizer, recent chats, User/Character quick-switch, Chat Tools/Quick UI, desktop preset two-column layout, character management three-column layout, and Gallery avatar sizing.",
-      "Add or adjust only focused parity assertions where the audit finds an actual mismatch; do not rework already-passing modules.",
-      "After source parity is complete, build and publish a new guarded Test candidate (Core 0.3.405 or a higher validated candidate) without overwriting the immutable published Test 0.3.398 artifact.",
+      "Complete the remaining 0.3.369 visual and DOM parity audit: Information Station, Engine Hub, Organizer, recent chats, Chat Tools/Quick UI, desktop preset two-column layout, character management three-column layout and Gallery avatar sizing.",
+      "Add or adjust only focused parity assertions where the audit finds an actual mismatch; do not rework already-passing Navigation/User persona, Organizer, Information Station, Engine Hub, Host Compatibility, diagnostics, Loader update-management or Session Floor modules unless a verified regression requires it.",
+      "After source parity is complete, build and publish a new guarded Test candidate (Core 0.3.405 or higher if required); do not overwrite the immutable published Test 0.3.398 artifact.",
       "Run same-candidate SillyTavern and TavernAI 2.4 acceptance against the newly published candidate; record startup, all package activations, Engine Hub settings/routes/surface isolation, theme deletion without Tavern reload, pause/resume, emergency restore and update recovery."
     ],
-    "next_step": "Continue the remaining 0.3.369 surface-by-surface UI parity audit on rebuild/tle-runtime-20261206. Compare the listed desktop/mobile surfaces against releases/v0.3.369/TLE.js and add only focused assertions for confirmed gaps. Do not publish Test yet. Once source parity is complete, run the guarded Test release for Core 0.3.405 (or a higher validated candidate), then perform same-candidate ST and TT 2.4 host acceptance. Keep PR #125 Draft and Stable 0.3.369 / Bootstrap 1.0.6 frozen.",
+    "next_step": "Navigation and User persona parity are now restored and validated. Continue the 0.3.369 surface-by-surface audit with Information Station, Engine Hub, Organizer, recent chats, Chat Tools/Quick UI, desktop preset two-column layout, character management three-column layout and Gallery avatar sizing. Add only focused tests for verified mismatches. Do not republish or overwrite Test 0.3.398. After the remaining parity audit is complete, publish a guarded Test candidate Core 0.3.405 (or higher if a validated Core version bump is needed), then perform same-candidate ST and TT 2.4 host acceptance. Keep PR #125 Draft and Stable 0.3.369 / Bootstrap 1.0.6 frozen.",
     "guardrails": [
       "Continue only on rebuild/tle-runtime-20261206 and PR #125; do not create another branch.",
       "Permanent Bootstrap 1.0.6 remains byte-identical, frozen and never re-imported or upgraded.",
       "Stable Core 0.3.369, Stable Loader 0.3.9 and all Stable pointers remain unchanged.",
       "Published Test Core 0.3.398 and its immutable artifact path remain unchanged; do not overwrite or republish it.",
-      "Do not publish the source-only Core 0.3.405 candidate until the remaining 0.3.369 UI parity audit and all required CI checks pass.",
+      "Do not publish source-only Core 0.3.405 until the remaining 0.3.369 UI parity audit and all required CI checks pass.",
       "Do not merge PR #125 or promote Stable before same-candidate ST and TT 2.4 acceptance passes.",
-      "Do not redo already-passing Organizer, Navigation, Information Station, Engine Hub, Host Compatibility, diagnostics, performance sampler, Loader update-management or Session Floor work unless a verified regression requires it.",
+      "Do not redo already-passing Navigation/User persona, Organizer, Information Station, Engine Hub, Host Compatibility, diagnostics, Loader update-management or Session Floor work unless a verified regression requires it.",
       "Do not weaken or skip assertions to obtain green CI; update stale fixtures only when verified against the actual package/runtime contract."
     ]
   },
@@ -868,9 +875,9 @@
     "release_resume": "npm run release:test -- resume",
     "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
   },
-  "latest_full_regression_run": 47790352062,
-  "latest_incremental_rebuild_run": 47790352087,
-  "latest_checkpoint_mirror_run": 47790352087,
+  "latest_full_regression_run": 47792996474,
+  "latest_incremental_rebuild_run": 47792996485,
+  "latest_checkpoint_mirror_run": 47792996485,
   "loader_status_fix": {
     "status": "published-to-Test; awaiting-real-host-acceptance",
     "source_commit": "7ffd4ad0542bb4aa2b02a690c349e878518b9467",
@@ -887,7 +894,7 @@
     "remote_verified": true,
     "release_workflow_run": 47583154974
   },
-  "latest_full_regression_commit": "0f06bde3ea905a8020964c532b6e445537bb9bfa",
+  "latest_full_regression_commit": "643017151c3d8857e146e5412668ed8ad530f9fd",
   "latest_organizer_remediation": {
     "branch": "rebuild/tle-runtime-20261206",
     "recorded_at_commit": "8de1f9f2356e9416e7723ff2f416902f887e16ba",
@@ -919,7 +926,7 @@
     ],
     "next_step": "Verify the exact Test Core 0.3.384 / Test Loader 0.3.9 candidate in both SillyTavern and TavernAI 2.4; record startup, ten-package loading, Organizer theme deletion without a Tavern reload, and update recovery. Keep PR #125 Draft and Stable frozen until both hosts pass."
   },
-  "latest_release_regression_run": 47790342516,
+  "latest_release_regression_run": 47792988719,
   "version_consistency_audit": {
     "previous_published_test_core": "0.3.385",
     "test_core": "0.3.398",
@@ -929,7 +936,7 @@
     "test_loader": "0.3.9",
     "stable_loader": "0.3.9",
     "bootstrap": "1.0.6",
-    "navigation_package": "1.0.11",
+    "navigation_package": "1.0.12",
     "information_station_package": "1.0.7",
     "organizer_package": "1.0.11",
     "candidate_self_comparison": "rejected",
@@ -938,9 +945,9 @@
     "candidate_published": false,
     "previous_feed_must_be_strictly_lower": true
   },
-  "next": "Continue the remaining 0.3.369 surface-by-surface UI parity audit on rebuild/tle-runtime-20261206. Compare the listed desktop/mobile surfaces against releases/v0.3.369/TLE.js and add only focused assertions for confirmed gaps. Do not publish Test yet. Once source parity is complete, run the guarded Test release for Core 0.3.405 (or a higher validated candidate), then perform same-candidate ST and TT 2.4 host acceptance. Keep PR #125 Draft and Stable 0.3.369 / Bootstrap 1.0.6 frozen.",
-  "latest_pr_release_regression_run": 47790352062,
-  "latest_pr_incremental_run": 47790352087,
+  "next": "Navigation and User persona parity are now restored and validated. Continue the 0.3.369 surface-by-surface audit with Information Station, Engine Hub, Organizer, recent chats, Chat Tools/Quick UI, desktop preset two-column layout, character management three-column layout and Gallery avatar sizing. Add only focused tests for verified mismatches. Do not republish or overwrite Test 0.3.398. After the remaining parity audit is complete, publish a guarded Test candidate Core 0.3.405 (or higher if a validated Core version bump is needed), then perform same-candidate ST and TT 2.4 host acceptance. Keep PR #125 Draft and Stable 0.3.369 / Bootstrap 1.0.6 frozen.",
+  "latest_pr_release_regression_run": 47792996474,
+  "latest_pr_incremental_run": 47792996485,
   "latest_test_candidate": {
     "core": "0.3.398",
     "published": true,
@@ -974,7 +981,7 @@
       "Same-candidate real TavernAI 2.4 acceptance."
     ]
   },
-  "recorded_at_commit": "0f06bde3ea905a8020964c532b6e445537bb9bfa",
+  "recorded_at_commit": "643017151c3d8857e146e5412668ed8ad530f9fd",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Core source candidate 0.3.405 at 0f06bde3ea905a8020964c532b6e445537bb9bfa: Push incremental 47790342695 PASS; Push full release regression 47790342516 PASS; PR incremental 47790352087 PASS; PR full release regression 47790352062 PASS. Guarded Test release 47790342481 SKIPPED; no new Test publication."
+  "ci": "Runtime source/test HEAD 643017151c3d8857e146e5412668ed8ad530f9fd: Push incremental 47792988672 PASS; Push full release regression 47792988719 PASS; PR incremental 47792996485 PASS; PR full release regression 47792996474 PASS. Guarded Test release 47792988635 SKIPPED; no new Test publication."
 }

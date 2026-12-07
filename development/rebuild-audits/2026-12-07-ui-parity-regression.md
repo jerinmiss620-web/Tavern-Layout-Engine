@@ -282,3 +282,21 @@ Validation on the same HEAD `0f06bde3ea905a8020964c532b6e445537bb9bfa`:
 - Published Test Core `0.3.398` and Test Loader `0.3.9` remain unchanged. Stable Core `0.3.369`, Stable Loader `0.3.9`, Stable pointers and Permanent Bootstrap `1.0.6` remain unchanged.
 
 Next: complete the remaining surface-by-surface parity audit against `releases/v0.3.369/TLE.js` before publishing a new guarded Test candidate. Then perform same-candidate SillyTavern and TavernAI 2.4 acceptance. No real-host acceptance or Stable promotion is claimed.
+
+
+## Update 2026-12-07 — Navigation/User persona parity follow-up
+
+Runtime source/test HEAD: `643017151c3d8857e146e5412668ed8ad530f9fd` · Core source candidate `0.3.405` · Navigation package `1.0.12` · PR #125 remains Draft.
+
+The 0.3.369 baseline's User persona quick picker used the shared quick-resource catalog: independent `persona` group assignments, collapsed groups, group-aware search, a manual Refresh action, and a Jump to native Persona Management action. The first Core API v3 header picker had retained search and selection but omitted those existing behaviors. Navigation now consumes the Core Resource Catalog service and restores the missing group and native-panel actions. The picker also refreshes its persona catalog on every open and before manual refresh, prefers the current Tavern context over a stale imported module object, and revalidates that the selected persona still exists immediately before applying it.
+
+Regression coverage verifies group assignment/display, refresh without closing the picker, catalog replacement while open, rejection of a persona deleted after rendering, and jump to the native `#PersonaManagement` drawer. Navigation is versioned `1.0.12` in its entry, manifest and test fixtures.
+
+Validation on the same source/test HEAD `643017151c3d8857e146e5412668ed8ad530f9fd`:
+- Push incremental `47792988672`: PASS; all 15 Runtime scopes and isolated package builds passed.
+- Push full release regression `47792988719`: PASS.
+- PR incremental `47792996485`: PASS; all 15 Runtime scopes and isolated package builds passed.
+- PR full release regression `47792996474`: PASS; downloaded remote release-byte replay passed.
+- Guarded Test release `47792988635`: SKIPPED; no new Test publication.
+
+Published Test Core `0.3.398` and Test Loader `0.3.9` remain unchanged. Stable Core `0.3.369`, Stable Loader `0.3.9`, Stable pointers and Permanent Bootstrap `1.0.6` remain unchanged. Next: continue the remaining surface-by-surface parity audit before any new Test publication.
