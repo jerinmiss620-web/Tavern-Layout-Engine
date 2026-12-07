@@ -46,14 +46,14 @@ assert.equal(next.release.sha256, createHash('sha256').update(source, 'utf8').di
 assert.equal(next.release.size_bytes, Buffer.byteLength(source, 'utf8'));
 assert.equal(next.release.source_url,
   'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb/test-releases/v0.3.372/TLE.js');
-assert.equal(next.minimum_loader_version, '0.3.10');
-assert.equal(next.recommended_loader_version, '0.3.10');
-assert.equal(next.loader_release.version, '0.3.10');
-assert.equal(next.loader_release.source_path, 'loader/TLE-Remote-Loader-Test-0.3.10.js');
+assert.equal(next.minimum_loader_version, '0.3.11');
+assert.equal(next.recommended_loader_version, '0.3.11');
+assert.equal(next.loader_release.version, '0.3.11');
+assert.equal(next.loader_release.source_path, 'loader/TLE-Remote-Loader-Test-0.3.11.js');
 assert.match(next.loader_release.sha256, /^[a-f0-9]{64}$/);
 assert.equal(next.loader_release.size_bytes,
-  Buffer.byteLength(readFileSync(new URL('../loader/TLE-Remote-Loader-Test-0.3.10.js', import.meta.url), 'utf8')));
-assert.equal(next.loader_release.installer_path, 'loader/TLE-Remote-Loader-Test-0.3.10.json');
+  Buffer.byteLength(readFileSync(new URL('../loader/TLE-Remote-Loader-Test-0.3.11.js', import.meta.url), 'utf8')));
+assert.equal(next.loader_release.installer_path, 'loader/TLE-Remote-Loader-Test-0.3.11.json');
 assert.equal(next.stable_baseline_version, '0.3.369');
 
 assert.equal(isArtifactReleaseCheckpoint({ task_id: 'test-release-v0.3.372', phase: 'artifacts-pushed', recorded_at_commit: 'b'.repeat(40) }), true);
