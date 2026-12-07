@@ -358,6 +358,7 @@ test('Reasoning control mounts lazily, restores its disclosure and writes only c
   const { context, adapter, nativeNavigation } = makeHost(dom);
   const document = dom.window.document;
   const details = document.querySelector('#AdvancedFormatting details');
+  details.removeAttribute('open');
   document.getElementById('reasoning_select').remove();
   let disclosureOpen = false;
   let mounted = 0;
