@@ -15,8 +15,13 @@ function createDialog({ document, body, signal, id, title, placeholder, trigger,
   dialog.setAttribute('aria-modal', 'true');
   dialog.setAttribute('aria-label', title);
   const header = makeElement(document, 'header', 'tle-v3-command-header tle-search-heading');
-  header.appendChild(makeElement(document, 'strong', 'tle-search-title', title));
-  const close = makeElement(document, 'button', 'menu_button menu_button_icon');
+  const headingCopy = makeElement(document, 'div', 'tle-search-heading-copy');
+  headingCopy.append(
+    makeElement(document, 'strong', 'tle-search-title', title),
+    makeElement(document, 'small', 'tle-search-subtitle', id === 'tle-v3-global-search' ? '搜索设置、功能、角色与资源' : '选择要使用的 User 身份'),
+  );
+  header.appendChild(headingCopy);
+  const close = makeElement(document, 'button', 'menu_button menu_button_icon tle-search-close');
   close.type = 'button';
   close.setAttribute('aria-label', '关闭');
   close.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
@@ -26,8 +31,12 @@ function createDialog({ document, body, signal, id, title, placeholder, trigger,
   input.placeholder = placeholder;
   input.autocomplete = 'off';
   input.spellcheck = false;
+  const inputWrap = makeElement(document, 'div', 'tle-search-field-wrap');
+  const searchIcon = makeElement(document, 'i', 'fa-solid fa-magnifying-glass');
+  searchIcon.setAttribute('aria-hidden', 'true');
+  inputWrap.append(searchIcon, input);
   const results = makeElement(document, 'div', 'tle-v3-command-results tle-search-results');
-  dialog.append(header, input, results);
+  dialog.append(header, inputWrap, results);
   overlay.appendChild(dialog);
   body.appendChild(overlay);
 
@@ -222,7 +231,7 @@ export function createWorkspaceHeader(options = {}) {
         .toLocaleLowerCase().includes(query));
     personaDialog.results.replaceChildren();
     if (!entries.length) {
-      personaDialog.results.appendChild(makeElement(doc, 'div', 'tle-v3-command-empty',
+      personaDialog.results.appendChild(makeElement(doc, 'div', 'tle-v3-command-empty tle-search-status',
         personaData?.entries?.length ? '没有匹配的 User 身份。' : '当前酒馆没有可用的 User 身份。'));
       return;
     }
@@ -456,7 +465,7 @@ export function createWorkspaceHeader(options = {}) {
         return;
       }
       for (const [index, item] of searchEntries.entries()) {
-        const button = makeElement(doc, 'button', 'tle-v3-command-result');
+        const button = makeElement(doc, 'button', 'tle-v3-command-result tle-search-result');
         button.type = 'button';
         button.dataset.searchResult = String(index);
         const copy = makeElement(doc, 'span', 'tle-v3-command-result-copy');

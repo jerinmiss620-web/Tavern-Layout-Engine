@@ -157,6 +157,7 @@ export function createOrganizerContentPage(options = {}) {
 
   const element = createNode(doc, 'section');
   element.id = 'tle-v3-organizer-content-page';
+  element.classList.add('tle-organizer-findreplace-page');
   element.hidden = true;
   const searchWrap = createNode(doc, 'div', 'flex1');
   const search = createNode(doc, 'input', 'text_pole flex1');
