@@ -458,7 +458,7 @@ export function createInformationStationModule(context) {
     }
     current.body.append(search, list, status, footer);
 
-    function renderChoices() {
+    function renderChoicesImpl() {
       if (!quickUI.isCurrentPanel(current)) return;
       const query = search.value.trim().toLocaleLowerCase();
       const groupData = resourceCatalog.readGroups();
@@ -466,6 +466,7 @@ export function createInformationStationModule(context) {
       const sections = [...groups, { id: '', name: '未分组', icon: '', collapsed: false }];
       const sectionsById = new Map(sections.map(group => [group.id, group]));
       const grouped = new Map();
+      const fragment = doc.createDocumentFragment();
       let matchCount = 0;
       for (const item of entries) {
         const groupId = resourceCatalog.assignmentFor(groupData, provider.catalogId, item.key, item.legacyKey);
@@ -477,7 +478,6 @@ export function createInformationStationModule(context) {
         grouped.get(group.id).push(item);
         matchCount++;
       }
-      list.replaceChildren();
       for (const group of sections) {
         const matches = grouped.get(group.id) || [];
         if (!matches.length) continue;
@@ -542,17 +542,21 @@ export function createInformationStationModule(context) {
           button.addEventListener('click', () => { void choose(item); }, { signal: current.abort.signal });
           details.appendChild(button);
         }
-        list.appendChild(details);
+        fragment.appendChild(details);
       }
       if (!matchCount) {
         const empty = doc.createElement('p');
         empty.textContent = entries.length ? '没有匹配的选项。' : '没有可用选项。';
-        list.appendChild(empty);
+        fragment.appendChild(empty);
       }
+      list.replaceChildren(fragment);
       status.textContent = busy ? '正在处理…'
         : entries.length ? String(matchCount) + ' / ' + String(entries.length) + ' 项'
         : '未读取到可用选项，可刷新或跳转原面板。';
     }
+    const renderChoices = context.performance?.wrapCallback?.(
+      'information.quick-picker.' + id + '.render', renderChoicesImpl
+    ) || renderChoicesImpl;
 
     async function choose(item) {
       if (busy || item.disabled || !quickUI.isCurrentPanel(current)) return;
