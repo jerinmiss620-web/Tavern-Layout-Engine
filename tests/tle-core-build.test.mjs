@@ -183,7 +183,7 @@ if (!isNonMainCandidate) {
   assert.ok([plannedStableVersion, testVersion].includes(developmentVersion),
     'Development Core must match either the staged Stable release plan or the active Test candidate.');
   if (developmentVersion === plannedStableVersion) {
-    assert.match(developmentCore, /main\\/modules\\/stable-v2\\.json/,
+    assert.match(developmentCore, /main\/modules\/stable-v2\.json/,
       'Stable Core must use the versioned manifest so older Core versions retain their legacy manifest.');
   }
 }
