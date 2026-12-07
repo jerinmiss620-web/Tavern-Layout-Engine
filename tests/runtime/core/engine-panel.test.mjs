@@ -343,6 +343,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(engine.element.querySelector('.tle-update-alert'), 'Stable update availability badge is restored');
   assert.ok(engine.element.querySelector('.inline-drawer-icon'), 'Stable inline-drawer disclosure icon is restored');
   assert.ok(engine.element.querySelectorAll('.menu_button').length >= 5, 'Tavern menu-button class is retained on Engine Hub controls');
+  assert.ok(engine.element.querySelectorAll('.menu_button.tle-action').length >= 5, 'Engine Hub keeps its original TLE action styling class alongside menu_button');
   assert.ok(engineStyle.includes('#tle-quick-picker .menu_button'), 'quick picker menu-button text receives the no-wrap contract');
   assert.equal(engineStyle.includes('${ID.'), false,
     'the Engine Hub stylesheet must not contain unresolved legacy ID placeholders');
