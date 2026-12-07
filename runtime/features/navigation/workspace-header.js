@@ -180,14 +180,16 @@ export function createWorkspaceHeader(options = {}) {
     if (personaData) return personaData;
     const current = getContext();
     let personaModule = {};
-    let powerUser = current?.powerUserSettings || {};
+    let importedPowerUser = null;
     try { personaModule = await host.importHostModule('/scripts/personas.js'); } catch {}
     try {
       const powerModule = await host.importHostModule('/scripts/power-user.js');
-      powerUser = powerModule?.power_user || powerUser;
+      importedPowerUser = powerModule?.power_user || null;
     } catch {}
-    const raw = powerUser?.personas || current?.powerUserSettings?.personas || {};
-    const descriptions = powerUser?.persona_descriptions || current?.powerUserSettings?.persona_descriptions || {};
+    // Prefer the current Tavern context; the imported module may still hold an older object.
+    const powerUser = current?.powerUserSettings || importedPowerUser || {};
+    const raw = powerUser?.personas || {};
+    const descriptions = powerUser?.persona_descriptions || {};
     const entries = Object.entries(raw).map(([key, value]) => {
       const detail = descriptions?.[key] || {};
       const name = String(value || '未命名身份');
@@ -224,7 +226,9 @@ export function createWorkspaceHeader(options = {}) {
     const data = await getPersonaData();
     const setter = data.personaModule?.setUserAvatar;
     if (typeof setter !== 'function') throw new Error('当前酒馆没有提供 User 身份切换接口。');
-    if (!data.entries.some(entry => entry.avatar === item.avatar)) {
+    const current = getContext();
+    const livePowerUser = current?.powerUserSettings || data.powerUser;
+    if (livePowerUser && !Object.hasOwn(livePowerUser.personas || {}, item.avatar)) {
       personaData = null;
       throw new Error('该 User 身份已不存在，请重新打开列表。');
     }
@@ -287,6 +291,8 @@ export function createWorkspaceHeader(options = {}) {
 
   async function openPersonaPicker() {
     try {
+      // Re-read the live persona catalog every time the picker opens.
+      personaData = null;
       await getPersonaData();
       renderPersonaResults();
       personaDialog.open();

@@ -8,7 +8,7 @@ import { createOrganizerWorkspace } from '../../../runtime/features/organizer/in
 
 const DEFINITIONS = {
   navigation: {
-    id: 'navigation', version: '1.0.11', apiVersion: 3, enabledByDefault: true,
+    id: 'navigation', version: '1.0.12', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'settings:read', 'settings:write'],
     init: createNavigationModule,
   },

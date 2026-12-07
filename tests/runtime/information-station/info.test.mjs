@@ -75,7 +75,7 @@ test('Information Station restores its built-in providers, visibility and native
   let navigation;
   let surfaces;
   core.register({
-    id: 'navigation', version: '1.0.11', apiVersion: 3, enabledByDefault: true,
+    id: 'navigation', version: '1.0.12', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'settings:read', 'settings:write'],
     init(context) {
       navigation = context.services.get('ui-navigation');

@@ -71,7 +71,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   let navigation;
   let opened = 0;
   core.register({
-    id: 'navigation', version: '1.0.11', apiVersion: 3, enabledByDefault: true,
+    id: 'navigation', version: '1.0.12', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'settings:read', 'settings:write'],
     init: createNavigationModule,
   });
@@ -140,6 +140,38 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(context.name1, 'User B');
   assert.match(header.querySelector('.tle-v3-header-greeting-label').textContent, /Hello, User B/);
   assert.equal(personaOverlay.hidden, true);
+
+  // A fresh Tavern context must win over a stale imported power-user object.
+  context.powerUserSettings = {
+    personas: { 'persona-a.png': 'User A', 'persona-c.png': 'User C' },
+    persona_descriptions: {
+      'persona-a.png': { title: 'Primary', description: 'Main identity' },
+      'persona-c.png': { title: 'New', description: 'New identity', tags: ['Fresh'] },
+    },
+  };
+  greeting.click();
+  await new Promise(resolve => win.setTimeout(resolve, 0));
+  const refreshedPersonaChoice = [...personaOverlay.querySelectorAll('.tle-v3-command-result')]
+    .find(button => button.textContent.includes('User C'));
+  assert.ok(refreshedPersonaChoice, 'reopening User quick switch reads newly added personas from the live Tavern context');
+  assert.equal([...personaOverlay.querySelectorAll('.tle-v3-command-result')]
+    .some(button => button.textContent.includes('User B')), false,
+    'removed personas disappear when the picker is reopened');
+
+  // Delete an identity after rendering the picker but before the click reaches the host setter.
+  delete context.powerUserSettings.personas['persona-c.png'];
+  refreshedPersonaChoice.click();
+  await new Promise(resolve => win.setTimeout(resolve, 0));
+  assert.equal(activePersona, 'persona-b.png',
+    'a persona removed after list rendering is rejected before setUserAvatar');
+  personaOverlay.querySelector('.tle-search-close')?.click();
+  await new Promise(resolve => win.setTimeout(resolve, 0));
+  greeting.click();
+  await new Promise(resolve => win.setTimeout(resolve, 0));
+  assert.equal([...personaOverlay.querySelectorAll('.tle-v3-command-result')]
+    .some(button => button.textContent.includes('User C')), false,
+    'a removed persona stays absent after the next refresh');
+  personaOverlay.querySelector('.tle-search-close')?.click();
 
   const engineHubItem = holder.querySelector(':scope > #tle-nav-entry[data-nav-id="engine-hub"]');
   assert.ok(engineHubItem, 'Core registers the dedicated TLE Engine Hub entry');
