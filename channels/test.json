@@ -2,29 +2,29 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.398",
+  "latest_version": "0.3.407",
   "minimum_loader_version": "0.3.9",
   "release": {
-    "version": "0.3.398",
-    "source_path": "test-releases/v0.3.398/TLE.js",
-    "source_commit": "54519dd3d26532299dd9a62e1f71aeab13304cdd",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/54519dd3d26532299dd9a62e1f71aeab13304cdd/test-releases/v0.3.398/TLE.js",
-    "changelog_path": "test-releases/v0.3.398/CHANGELOG.md",
-    "sha256": "04ea040a2cb82858cade9c9b80d2430b3a7b282c24ae82728a326df6ed280228",
-    "size_bytes": 626442
+    "version": "0.3.407",
+    "source_path": "test-releases/v0.3.407/TLE.js",
+    "source_commit": "225138c3f0152d8866de7c2bb46b9d664087ef31",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/225138c3f0152d8866de7c2bb46b9d664087ef31/test-releases/v0.3.407/TLE.js",
+    "changelog_path": "test-releases/v0.3.407/CHANGELOG.md",
+    "sha256": "9390f6e0570cd049f635fb0395b5a4be7758c5553aad28ecd43eb34131f5f870",
+    "size_bytes": 666941
   },
-  "status": "TEST Core v0.3.398 · # Test Core 0.3.398 ## Engine Diagnostics and Performance Sample v6 - Restore Engine Diagnostics as ",
+  "status": "TEST Core v0.3.407 · # TLE Test Core 0.3.407 > Test 通道候选版本，用于 SillyTavern 与 TavernAI 2.4 同版本验收；不是 Stable 正式版。 ## 本次更新 - *",
   "recommended_loader_version": "0.3.9",
   "loader_release": {
     "version": "0.3.9",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.9.js",
-    "source_commit": "65f485e72eea5d3debf5a3f67e3d98bae072e899",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/65f485e72eea5d3debf5a3f67e3d98bae072e899/loader/TLE-Remote-Loader-Test-0.3.9.js",
+    "source_commit": "9dbe7aea318087efd39c01e18f80cb79457f8985",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/9dbe7aea318087efd39c01e18f80cb79457f8985/loader/TLE-Remote-Loader-Test-0.3.9.js",
     "sha256": "d892f7a0c414710742e150fb10628d02de00460bb2cf71a2a08b09e1871f4ec9",
     "size_bytes": 41334,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.9.json",
-    "installer_commit": "65f485e72eea5d3debf5a3f67e3d98bae072e899",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/65f485e72eea5d3debf5a3f67e3d98bae072e899/loader/TLE-Remote-Loader-Test-0.3.9.json"
+    "installer_commit": "9dbe7aea318087efd39c01e18f80cb79457f8985",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/9dbe7aea318087efd39c01e18f80cb79457f8985/loader/TLE-Remote-Loader-Test-0.3.9.json"
   },
-  "notes": "Test Core v0.3.398：# Test Core 0.3.398 ## Engine Diagnostics and Performance Sample v6 - Restore Engine Diagnostics as an independent, opt-in Core service. Error capture remains off by default; when enabled it keeps at most 30 sanitized in-memory error records and supports clear, copy and debugger fallback. - Diagnostic reports include bounded host, viewport, Core and module-health metadata. They exclude chat messages, prompts, charact Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.9、Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.407：# TLE Test Core 0.3.407 > Test 通道候选版本，用于 SillyTavern 与 TavernAI 2.4 同版本验收；不是 Stable 正式版。 ## 本次更新 - **用户身份快切**：恢复独立分组、分组折叠、分组搜索、手动刷新，以及跳转到酒馆原生「用户设定管理」面板。打开选择器时会重新读取身份列表，避免显示过期身份。 - **控制中心**：恢复首页「记录预览」开关、配套侠「保存当前 / 管理方案」入口、预设与角色工作区状态，以及宿主窗口和主页面连接状态。关闭记录预览不会删除记录或聊天文件。 - **最近聊天**：支持搜索、当前角色 / 群组筛选、手动刷新、置顶和当前聊天标记，并可直接切换角色聊天或群组聊天。点击已经打开的聊天不会重复切换；重新打开工具会重置筛选，成功切换后自动刷新列表。 - **信息站与快捷面板**：保留显示、快切、原生面板跳转的独立控制，以及原生面板跳转行为。 - **布局与 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.9、Bootstrap 1.0.6 不变。"
 }
