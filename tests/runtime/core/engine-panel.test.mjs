@@ -296,16 +296,16 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(stopTestButton, 'Test Loader exposes an explicit stop-and-restore action');
   assert.equal(stopTestButton.hidden, false);
   const engineStyle = window.document.getElementById('tle-v3-engine-panel-style')?.textContent || '';
+  assert.equal(engine.element.parentElement, window.document.body,
+    'Engine Hub must remain a direct body child so Tavern native drawer styles and dismissal rules apply');
   for (const rule of [
-    'position: relative;',
-    'gap: 14px;',
-    'width: min(760px, calc(100vw - 28px));',
-    'background: var(--SmartThemeBlurTintColor',
-    'border-radius: 14px;',
-    'box-shadow: 0 14px 48px',
-    'width: calc(100vw - 16px);',
-    'padding: 12px;',
-  ]) assert.ok(engineStyle.includes(rule), 'Engine Hub visual baseline is missing: ' + rule);
+    'position: absolute !important;',
+    'width: min(420px, calc(100vw - var(--tle-panel-left) - 12px)) !important;',
+    'height: calc(100dvh - var(--tle-panel-top) - var(--tle-panel-bottom)) !important;',
+    'padding: 14px !important;',
+    'z-index: 3006 !important;',
+    '#tle-control-panel.openDrawer:not([hidden]) { display: flex !important; }',
+  ]) assert.ok(engineStyle.includes(rule), 'Stable-compatible drawer rule is missing: ' + rule);
   assert.match(engineStyle, /#tle-control-panel#tle-control-panel#tle-control-panel\.drawer-content\.openDrawer\s*\{\s*display:\s*flex !important;/,
     'opening the Engine Hub must preserve its flex-column panel layout');
   assert.ok(engineStyle.includes('#tle-control-panel .tle-optional-package-list'),
