@@ -497,7 +497,7 @@ export function createChatToolsUI(options = {}) {
         ? row.dataset.group === identity.groupId
         : Boolean(identity.avatar) && !row.dataset.group && row.dataset.avatar === identity.avatar);
       const matches = matchesSearch && matchesCurrent;
-      row.hidden = !matches;
+      row.classList.toggle('hidden', !matches);
       if (matches) visible++;
     }
     const empty = recent.list.querySelector('[data-tle-recent-no-results]');
@@ -512,7 +512,7 @@ export function createChatToolsUI(options = {}) {
     recent.list.replaceChildren();
     if (!items.length) {
       const empty = hostDocument.createElement('div');
-      empty.className = 'tle-recent-chat-empty';
+      empty.className = 'noRecentChat';
       empty.textContent = '暂无最近聊天';
       recent.list.appendChild(empty);
       if (recent.count) recent.count.textContent = '0 条';
@@ -525,7 +525,7 @@ export function createChatToolsUI(options = {}) {
     }
     for (const item of items) recent.list.appendChild(createRecentChatRow(item, context, identity));
     const empty = hostDocument.createElement('div');
-    empty.className = 'tle-recent-chat-empty';
+    empty.className = 'noRecentChat';
     empty.dataset.tleRecentNoResults = '';
     empty.textContent = '没有匹配的聊天';
     empty.hidden = true;
@@ -588,7 +588,7 @@ export function createChatToolsUI(options = {}) {
     if (recent.refreshButton) recent.refreshButton.disabled = true;
     if (recent.list) {
       const loading = hostDocument.createElement('div');
-      loading.className = 'tle-recent-chat-empty';
+      loading.className = 'noRecentChat';
       loading.textContent = '正在读取最近聊天…';
       recent.list.replaceChildren(loading);
     }
@@ -603,7 +603,7 @@ export function createChatToolsUI(options = {}) {
       if (requestId !== recent.requestId || destroyed || signal.aborted || activePage !== 'recent') return false;
       if (recent.list) {
         const message = hostDocument.createElement('div');
-        message.className = 'tle-recent-chat-empty';
+        message.className = 'noRecentChat';
         message.textContent = error?.message || '最近聊天读取失败。';
         recent.list.replaceChildren(message);
       }

@@ -56,6 +56,7 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     assert.equal(ui.panel.querySelector('[data-chat-quick-actions]').hidden, false);
     const recentList = ui.panel.querySelector('.welcomePanel.tle-chat-tools-recent-root .welcomeRecent > .recentChatList');
     assert.ok(recentList, 'Recent Chats must retain the original host-native list structure');
+    assert.ok(recentList.classList.contains('recentChatList'));
     assert.equal(ui.panel.querySelector('.tle-recent-chat-row'), null,
       'Recent Chats must not use the replacement square-avatar row component');
     const chatToolsStyle = win.document.getElementById('tle-v3-chat-tools-style')?.textContent || '';
