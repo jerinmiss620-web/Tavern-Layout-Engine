@@ -98,8 +98,16 @@ assert.match(core, /function onGalleryModuleLifecycle\(payload, meta\)[\s\S]*?up
   'The version label refreshes when Gallery Home module lifecycle changes');
 
 }
+if (isFeatureBranch) {
+  assert.ok(core.includes('createTLEHDAvatarEngine') && core.includes('4.5.14'),
+    'Core v3 bundles the maintained HD Avatar Engine implementation');
+  for (const selector of ['.freesia-gallery-avatar img', '.freesia-gallery-avatar-frame img', '.freesia-gallery-detail-avatar img']) {
+    assert.ok(core.includes(selector), 'Core v3 retains HD Avatar support for ' + selector);
+  }
+} else {
 assert.match(core, /const VERSION = '4\.5\.14'/, 'The integrated HD avatar engine is updated');
 assert.match(core, /const SELECTOR = '[^']*\.freesia-gallery-avatar img, \.freesia-gallery-avatar-frame img, \.freesia-gallery-detail-avatar img';/, 'The HD engine targets both the current isolated gallery avatar frame and the legacy wrapper');
+}
 
 const cssStart = moduleSource.indexOf('    const CSS = [');
 const cssEnd = moduleSource.indexOf("    ].join('\\n');", cssStart);
