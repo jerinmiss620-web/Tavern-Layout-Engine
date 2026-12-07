@@ -334,6 +334,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   }
   assert.doesNotMatch(engineStyle, /flex-flow:\s*row nowrap\s*!important;/,
     'menu-button text wrapping must not alter parent flex-row layout');
+  assert.doesNotMatch(engineStyle, /flex-wrap:\s*nowrap\s*!important;/,
+    'menu-button text wrapping must not force parent flex containers onto one row');
   assert.ok(engine.element.querySelector('.tle-update-content'), 'Stable update-content styling is attached to the Core v3 update grid');
   assert.ok(engine.element.querySelector('.tle-optional-card'), 'Stable optional-package card styling is attached to the Core v3 cards');
   assert.ok(engineStyle.includes('.tle-v3-engine-panel-module {'), 'Core v3 module cards retain their dedicated layout styling');
