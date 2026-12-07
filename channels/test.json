@@ -2,29 +2,29 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.408",
+  "latest_version": "0.3.409",
   "minimum_loader_version": "0.3.9",
   "release": {
-    "version": "0.3.408",
-    "source_path": "test-releases/v0.3.408/TLE.js",
-    "source_commit": "8d2cc03d6ce03e0ff3a6f050529b5d732f3faf03",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8d2cc03d6ce03e0ff3a6f050529b5d732f3faf03/test-releases/v0.3.408/TLE.js",
-    "changelog_path": "test-releases/v0.3.408/CHANGELOG.md",
-    "sha256": "a604fdd64407956419abbb80242b5b6fb27167a6b90017c648b9ed6f40830904",
-    "size_bytes": 666940
+    "version": "0.3.409",
+    "source_path": "test-releases/v0.3.409/TLE.js",
+    "source_commit": "c5e9fa472c2cdb5b0deeb03939d33261f1e354b4",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c5e9fa472c2cdb5b0deeb03939d33261f1e354b4/test-releases/v0.3.409/TLE.js",
+    "changelog_path": "test-releases/v0.3.409/CHANGELOG.md",
+    "sha256": "e67bd2345140d396c2ce888fad59e9d435e0ecc367ebca426fbe1e2a0fe77acf",
+    "size_bytes": 681694
   },
-  "status": "TEST Core v0.3.408 · # TLE Test Core 0.3.408 本轮修复： - 整理侠导航入口与全局搜索设置彻底分离，关闭全局搜索不会再隐藏整理侠。 - 移动端恢复整理侠分组标题及「新建分组」入口。 - 修复控制中心",
+  "status": "TEST Core v0.3.409 · # TLE Test Core 0.3.409 本轮修复： - 将桃mini 4.5.14 高清头像引擎重新接入 Core API v3；ST 使用 TLE 引擎，TT 保留原生头像处理。 - 修复控",
   "recommended_loader_version": "0.3.9",
   "loader_release": {
     "version": "0.3.9",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.9.js",
-    "source_commit": "8d2cc03d6ce03e0ff3a6f050529b5d732f3faf03",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8d2cc03d6ce03e0ff3a6f050529b5d732f3faf03/loader/TLE-Remote-Loader-Test-0.3.9.js",
+    "source_commit": "d4f7d60d867c3105d0f4c94fc0547154fb812fd2",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d4f7d60d867c3105d0f4c94fc0547154fb812fd2/loader/TLE-Remote-Loader-Test-0.3.9.js",
     "sha256": "d892f7a0c414710742e150fb10628d02de00460bb2cf71a2a08b09e1871f4ec9",
     "size_bytes": 41334,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.9.json",
-    "installer_commit": "8d2cc03d6ce03e0ff3a6f050529b5d732f3faf03",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/8d2cc03d6ce03e0ff3a6f050529b5d732f3faf03/loader/TLE-Remote-Loader-Test-0.3.9.json"
+    "installer_commit": "d4f7d60d867c3105d0f4c94fc0547154fb812fd2",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/d4f7d60d867c3105d0f4c94fc0547154fb812fd2/loader/TLE-Remote-Loader-Test-0.3.9.json"
   },
-  "notes": "Test Core v0.3.408：# TLE Test Core 0.3.408 本轮修复： - 整理侠导航入口与全局搜索设置彻底分离，关闭全局搜索不会再隐藏整理侠。 - 移动端恢复整理侠分组标题及「新建分组」入口。 - 修复控制中心打开时的显示模式，保留原有纵向弹性布局。 本候选版本只用于 ST 与 TT 2.4 同版本验收。Stable Core、Stable Loader、Test Loader 与永久 Bootstrap 1.0.6 均不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.9、Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.409：# TLE Test Core 0.3.409 本轮修复： - 将桃mini 4.5.14 高清头像引擎重新接入 Core API v3；ST 使用 TLE 引擎，TT 保留原生头像处理。 - 修复控制中心导航入口的开关行为，并补充重复打开、关闭和样式实测。 - 修复整理侠抽屉的可见状态与独占租约不同步问题，验证连续关闭、重新打开。 - 修复信息站在控制中心或整理侠持有界面时被错误隐藏的问题。 - 增加整理侠分组工具栏可见性及反复打开后的回归验证。 本候选仅用于 ST 与 TT 2.4 的 Test 通道验收。Stable Core、Stable Loader、Test Loader 0.3.9 与永久 Bootstrap 1.0.6 均不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.9、Bootstrap 1.0.6 不变。"
 }
