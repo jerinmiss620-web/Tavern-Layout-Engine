@@ -2,7 +2,7 @@
 
 ## Current status
 
-- Last remotely published Test Core: 0.3.385. Stable remains 0.3.369.
+- Last remotely published Test Core: 0.3.398. Stable remains 0.3.369.
 - Navigation controls and edge-swipe source were added in Core 0.3.388 / Navigation 1.0.4. The first run exposed a missing `syncEdgeSwipe`; commit `b522b145` added the initializer and the incremental and full release regressions passed (47686225057 / 47686225086).
 - Current source candidate Core 0.3.394 / Navigation 1.0.5 / Information Station 1.0.3 / Organizer 1.0.3 restores Engine Hub Native Fold, optional script management, and default-off Host Compatibility settings. Four CI workflows passed for code commit f9826d7e after one transient PR-only Session Floor test failure was rerun successfully; no Test publication or ST/TT acceptance is claimed.
 - Bootstrap 1.0.6 remains immutable. PR #125 remains Draft. No Test publication or ST/TT acceptance is claimed.
@@ -323,3 +323,19 @@ Validation on the same source/test HEAD `6e284f37fe8211547412cb647d7f4293ad5d7d8
 - Guarded Test release `47795795088`: SKIPPED; no new Test publication.
 
 Published Test Core `0.3.398` and Test Loader `0.3.9` remain unchanged. Stable Core `0.3.369`, Stable Loader `0.3.9`, Stable pointers and Permanent Bootstrap `1.0.6` remain unchanged. Next: continue the remaining Recent Chats, Chat Tools/Quick UI, desktop workspace geometry and Gallery Home avatar-sizing parity audit.
+
+
+## Update 2026-12-07 — Source parity gate complete; Test 0.3.407 ready
+
+Verified Runtime source/test HEAD: `dd34878fb86f4537ea8bfc930b9f06a43383c2e3` · Core candidate `0.3.407` · PR #125 remains Draft.
+
+The source-level parity audit against Stable Core 0.3.369 is complete. Navigation/User persona and Engine Hub controls are restored. Recent Chats now verifies search, current character/group filters, manual refresh, pinned/current markers, native avatar URLs, character/group switching, no-op when clicking the already-current chat, active filter styling, filter reset on reopen and refresh after successful switching. Existing suites verify Information Station's row geometry and independent display/quick/jump contracts; Host Workspaces desktop preset two-column and character editor geometry; Quick UI modal/focus/owner isolation and TT private panel safety; Gallery Home 2:3 card/avatar ratio, 12px avatar radius, borderless card styling and high-resolution image handling; Organizer and Session Floor lifecycle contracts.
+
+All four required checks passed on the same source/test HEAD `dd34878fb86f4537ea8bfc930b9f06a43383c2e3`:
+- Push incremental `47798690315`: PASS.
+- Push full release regression `47798690448`: PASS.
+- PR incremental `47798699113`: PASS.
+- PR full release regression `47798699177`: PASS.
+- Ordinary-push guarded Test release `47798690515`: SKIPPED by design; no Test artifact was published.
+
+Candidate `0.3.407` is ready for the guarded Test-only release workflow. Release notes are `development/release-notes/test-core-0.3.407.md`; workflow defaults will target this candidate so a tagged `[release-test]` push triggers the guarded publish. This must update only the Test compatibility feed and create a new immutable artifact. Stable Core `0.3.369`, Stable Loader `0.3.9`, published Test `0.3.398` and Permanent Bootstrap `1.0.6` remain unchanged.
