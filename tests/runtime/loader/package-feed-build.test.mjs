@@ -17,9 +17,25 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../.
 const runtimeManifest = JSON.parse(readFileSync(path.join(root, 'runtime/packages.json'), 'utf8'));
 const ARTIFACT_COMMIT = '0123456789abcdef0123456789abcdef01234567';
 
-test('runtime feed selects only the ten independent Core API v3 feature packages', () => {
+const EXPECTED_FEATURE_PACKAGE_IDS = Object.freeze([
+  'host.workspaces',
+  'navigation',
+  'information-station',
+  'organizer',
+  'session.companion',
+  'session.floor',
+  'session.shortcuts',
+  'session.mask',
+  'gallery.home',
+  'chat.fade',
+  'chat.scroll-bottom',
+]);
+const EXPECTED_FEATURE_PACKAGE_COUNT = EXPECTED_FEATURE_PACKAGE_IDS.length;
+
+test('runtime feed selects the complete set of independent Core API v3 feature packages', () => {
   const packages = selectManagedPackages(runtimeManifest);
-  assert.equal(packages.length, 10);
+  assert.equal(packages.length, EXPECTED_FEATURE_PACKAGE_COUNT);
+  assert.deepEqual(packages.map(item => item.id).sort(), [...EXPECTED_FEATURE_PACKAGE_IDS].sort());
   assert.ok(packages.every(item => item.api_version === 3 && item.globalName));
   assert.ok(packages.every(item => !['core', 'loader'].includes(item.id)));
   assert.ok(packages.every(item => item.dependencies.length === 0));
@@ -30,7 +46,7 @@ test('all independent feature packages build as versioned isolated IIFE artifact
   const outputRoot = mkdtempSync(path.join(os.tmpdir(), 'tle-runtime-feed-'));
   try {
     const artifacts = await buildRuntimeArtifacts({ root, outputRoot });
-    assert.equal(artifacts.length, 10);
+    assert.equal(artifacts.length, EXPECTED_FEATURE_PACKAGE_COUNT);
     const packages = selectManagedPackages(runtimeManifest);
     const byId = new Map(artifacts.map(item => [item.id, item]));
     assert.equal(byId.size, packages.length);
@@ -68,7 +84,7 @@ test('all independent feature packages build as versioned isolated IIFE artifact
     assert.equal(manifest.api_version, 3);
     assert.equal(manifest.version, runtimeManifest.packages.find(item => item.id === 'core').version);
     assert.equal(manifest.channel, 'test');
-    assert.equal(manifest.packages.length, 10);
+    assert.equal(manifest.packages.length, EXPECTED_FEATURE_PACKAGE_COUNT);
 
     const sourceByPath = new Map(artifacts.map(item => [item.path, item.source]));
     assert.equal(verifyPinnedArtifacts(manifest, (commit, sourcePath) => {
@@ -150,7 +166,7 @@ test('manifest CLI writes only a Test feed after verifying every artifact exists
     ));
     assert.equal(feed.channel, 'test');
     assert.equal(feed.version, '0.3.381');
-    assert.equal(feed.packages.length, 10);
+    assert.equal(feed.packages.length, EXPECTED_FEATURE_PACKAGE_COUNT);
     assert.ok(feed.packages.every(item => item.source_commit === artifactCommit));
 
     assert.throws(() => execFileSync(process.execPath, [
