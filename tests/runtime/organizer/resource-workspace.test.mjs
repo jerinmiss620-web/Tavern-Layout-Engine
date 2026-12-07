@@ -171,12 +171,12 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   };
 
   const core = createTLECoreRuntime({
-    hostWindow: win, hostDocument: win.document, hostAdapter, version: '0.3.377',
+    hostWindow: win, hostDocument: win.document, hostAdapter, version: '0.3.410',
   });
   let navigation;
   let surfaces;
   core.register({
-    id: 'navigation', version: '1.0.12', apiVersion: 3, enabledByDefault: true,
+    id: 'navigation', version: '1.0.14', apiVersion: 3, enabledByDefault: true,
     permissions: [
       'service:host', 'service:ui-navigation', 'service:ui-surface', 'service:resource-catalog',
       'settings:read', 'settings:write',
