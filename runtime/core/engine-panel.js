@@ -2,13 +2,22 @@ const STYLE_ID = 'tle-v3-engine-panel-style';
 
 const STYLE = `
 .tle-v3-engine-panel {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 0;
-  min-width: 0;
-  box-sizing: border-box;
+  gap: 14px;
+  width: min(760px, calc(100vw - 28px));
+  max-height: min(86dvh, 820px);
+  margin: 5vh auto;
+  padding: 18px;
   overflow: auto;
-  color: inherit;
+  box-sizing: border-box;
+  color: var(--SmartThemeBodyColor, inherit);
+  background: var(--SmartThemeBlurTintColor, var(--SmartThemeChatTintColor, #25212a));
+  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 24%));
+  border-radius: 14px;
+  box-shadow: 0 14px 48px rgb(0 0 0 / 28%);
+  z-index: 10050;
 }
 .tle-v3-engine-panel[hidden] { display: none !important; }
 .tle-v3-engine-panel-header {
@@ -102,8 +111,13 @@ const STYLE = `
 .tle-v3-engine-panel-diagnostics-errors { max-height:160px; overflow:auto; padding-left:22px; margin:6px 0 0; font-size:.76rem; }
 .tle-v3-engine-panel-diagnostics-errors li { overflow-wrap:anywhere; margin:3px 0; }
 .tle-v3-engine-panel-diagnostics-debugger > summary, .tle-v3-engine-panel-diagnostics-error-details > summary { cursor:pointer; font-size:.8rem; opacity:.78; }
-@media (max-width: 560px) { .tle-v3-engine-panel-settings { grid-template-columns: 1fr; } }
 @media (max-width: 560px) {
+  .tle-v3-engine-panel {
+    width: calc(100vw - 16px);
+    margin: 8px auto;
+    padding: 12px;
+  }
+  .tle-v3-engine-panel-settings { grid-template-columns: 1fr; }
   .tle-v3-engine-panel-summary { grid-template-columns: 1fr; }
 }
 `;
