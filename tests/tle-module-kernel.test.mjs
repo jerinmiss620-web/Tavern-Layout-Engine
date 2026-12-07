@@ -379,8 +379,11 @@ test('Core uses the correct module runtime for its API generation', () => {
     assert.equal(coreSource.includes('TLEModuleKernelBundle'), false,
       'Core API v3 must not ship the legacy Module Kernel bundle.');
     assert.equal(manifest.core_api_version, 3);
-    assert.ok(/^\\d+\\.\\d+\\.\\d+$/.test(corePackage?.version || ''),
-      'Core API v3 manifest must provide a valid semantic version.');
+    const versionParts = String(corePackage?.version || '').split('.');
+    assert.equal(versionParts.length, 3, 'Core API v3 manifest must provide a semantic version.');
+    assert.ok(versionParts.every(part => part.length > 0 &&
+      [...part].every(character => character >= '0' && character <= '9')),
+      'Core API v3 manifest version must use numeric SemVer components.');
     assert.equal(corePackage?.entry, 'runtime/core/entry.js');
     assert.ok(runtimeCore.includes('export function createCoreRuntime'));
     assert.ok(runtimeCore.includes('const apiVersion = 3;'));
