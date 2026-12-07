@@ -7220,27 +7220,30 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
 
 
 
-/* TLE surface contract: do not inherit Tavern's native drawer motion. */
-@keyframes tle-engine-panel-enter {
-  from { opacity: 0; transform: translateX(-8px); }
-  to { opacity: 1; transform: translateX(0); }
+/* Shared TLE drawer contract.
+   Keep every TLE-owned drawer at its final position; only opacity may animate.
+   This overrides Tavern's native drawer transform/transition in both states. */
+@keyframes tle-drawer-surface-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
-#tle-control-panel.drawer-content:not(.openDrawer) {
+[id^='tle-'].drawer-content {
   transition: none !important;
   transform: none !important;
   translate: none !important;
+}
+[id^='tle-'].drawer-content:not(.openDrawer) {
   animation: none !important;
 }
-#tle-control-panel.drawer-content.openDrawer {
-  transition: none !important;
-  translate: none !important;
-  animation: tle-engine-panel-enter 160ms cubic-bezier(.2, .8, .2, 1) both !important;
+[id^='tle-'].drawer-content.openDrawer {
+  animation: tle-drawer-surface-enter 140ms cubic-bezier(.2, .8, .2, 1) both !important;
 }
 @media (prefers-reduced-motion: reduce) {
-  #tle-control-panel.drawer-content.openDrawer { animation: none !important; }
+  [id^='tle-'].drawer-content.openDrawer { animation: none !important; }
 }
 
 /* Core v3 <details> disclosures retain the Stable 0.3.369 inline-drawer visual language. */
+
 #tle-control-panel details.inline-drawer {
   display: grid;
   gap: 8px;
