@@ -270,3 +270,112 @@ test('Loader refuses to replace a running Core without a matching LKG backup', a
   h.window.Node.prototype.appendChild = h.originalAppendChild;
   h.dom.window.close();
 });
+
+test('Test Loader 0.3.10 stops its owned Core and restores the original host layout', async () => {
+  const loaderSource = await readFile(
+    new URL('../../../loader/TLE-Remote-Loader-Test-0.3.10.js', import.meta.url),
+    'utf8',
+  );
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://tavern.test/',
+    runScripts: 'outside-only',
+    pretendToBeVisual: true,
+  });
+  const { window } = dom;
+  Object.defineProperty(window, 'crypto', { configurable: true, value: webcrypto });
+  Object.defineProperty(window, 'indexedDB', { configurable: true, value: new IDBFactory() });
+  window.TextEncoder = TextEncoder;
+  window.confirm = () => false;
+
+  const coreSource = '/* immutable Test Core fixture */';
+  const coreHash = createHash('sha256').update(coreSource, 'utf8').digest('hex');
+  const coreCommit = 'a'.repeat(40);
+  const coreUrl = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/'
+    + coreCommit + '/test-releases/v0.3.410/TLE.js';
+  const manifest = {
+    schema_version: 1,
+    project: 'Tavern Layout Engine',
+    channel: 'test',
+    latest_version: '0.3.410',
+    stable_baseline_version: '0.3.369',
+    minimum_loader_version: '0.3.10',
+    release: {
+      version: '0.3.410',
+      source_path: 'test-releases/v0.3.410/TLE.js',
+      source_commit: coreCommit,
+      source_url: coreUrl,
+      sha256: coreHash,
+      size_bytes: new TextEncoder().encode(coreSource).byteLength,
+    },
+  };
+  window.fetch = async input => {
+    const url = String(input);
+    if (url.includes('/channels/test.json')) {
+      return { ok: true, status: 200, async text() { return JSON.stringify(manifest); } };
+    }
+    if (url === coreUrl) {
+      return { ok: true, status: 200, async text() { return coreSource; } };
+    }
+    return { ok: false, status: 404, async text() { return ''; } };
+  };
+
+  let destroyCalls = 0;
+  const fakeCore = {
+    version: '0.3.410',
+    ready: Promise.resolve(true),
+    state: { ready: true, destroyed: false },
+    hostWindow: window,
+    hostDocument: window.document,
+    async destroy() {
+      destroyCalls++;
+      this.state.destroyed = true;
+      window.document.body.removeAttribute('data-tle-nav');
+      window.document.getElementById('fake-tle-layout-style')?.remove();
+      return true;
+    },
+  };
+  window.document.body.setAttribute('data-tle-nav', 'icons');
+  const fakeStyle = window.document.createElement('style');
+  fakeStyle.id = 'fake-tle-layout-style';
+  window.document.head.appendChild(fakeStyle);
+
+  const originalAppendChild = window.Node.prototype.appendChild;
+  window.Node.prototype.appendChild = function(node) {
+    if (node?.tagName === 'SCRIPT' && node.src === coreUrl) {
+      window.__TAVERN_LAYOUT_ENGINE_V02__ = fakeCore;
+      queueMicrotask(() => node.onload?.());
+      return node;
+    }
+    return originalAppendChild.call(this, node);
+  };
+
+  try {
+    window.eval(loaderSource);
+    const loader = window.__TLE_REMOTE_LOADER_TEST_V1__;
+    assert.ok(loader);
+    for (let attempt = 0; attempt < 100; attempt++) {
+      if (!loader.diagnostics.busy && loader.diagnostics.lastStatus?.message?.includes('用户取消了')) break;
+      await new Promise(resolve => window.setTimeout(resolve, 20));
+    }
+    assert.equal(loader.diagnostics.lastStatus?.message?.includes('用户取消了'), true,
+      'startup must finish verification without automatically replacing the current Core');
+    window.confirm = () => true;
+    assert.equal(await loader.loadRemote(), true);
+    assert.equal(window.__TAVERN_LAYOUT_ENGINE_V02__, fakeCore);
+    assert.equal(fakeCore.state.destroyed, false);
+
+    const result = await loader.stopRuntime();
+    assert.deepEqual(result, { ok: true, message: 'Test Core 已停止，酒馆原始布局已恢复。' });
+    assert.equal(destroyCalls, 1);
+    assert.equal(fakeCore.state.destroyed, true);
+    assert.equal(window.document.body.hasAttribute('data-tle-nav'), false);
+    assert.equal(window.document.getElementById('fake-tle-layout-style'), null);
+    assert.equal(window.localStorage.getItem('tle.loader.test.autoRestore.v1'), 'false');
+    assert.equal(window.localStorage.getItem('tle.loader.test.manualStop.v1'), 'true');
+    assert.equal(loader.diagnostics.activeVersion, null);
+  } finally {
+    window.Node.prototype.appendChild = originalAppendChild;
+    await window.__TLE_REMOTE_LOADER_TEST_V1__?.destroy?.();
+    dom.window.close();
+  }
+});
