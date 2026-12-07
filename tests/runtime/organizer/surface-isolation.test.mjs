@@ -110,6 +110,15 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'all Organizer button labels must remain on one line');
     assert.match(workspaceStyle, /#tle-organizer-panel :is\\([\\s\\S]*?\\.tle-v3-group-tools[\\s\\S]*?flex-wrap:\\s*nowrap\\s*!important;/,
       'group management tools must remain on a single horizontal row');
+    assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-heading'),
+      'Stable Organizer manager heading styling must be restored');
+    assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-group-bar'),
+      'Stable Organizer group-bar layout must be restored');
+    assert.ok(workspaceStyle.includes('@media (max-width: 700px)'),
+      'Stable Organizer mobile layout rules must be retained');
+    assert.match(workspaceStyle, /\\.tle-quick-operations[\\s\\S]*?flex-wrap:\\s*nowrap\\s*!important;/,
+      'Organizer operation buttons must not wrap on narrow screens');
+
     assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(138px,\s*\.78fr\)\s+minmax\(168px,\s*\.92fr\)\s+minmax\(360px,\s*2\.3fr\)/);
     assert.match(workspaceStyle, /@media\s*\(max-width:\s*1000px\)[\s\S]*?grid-template-areas:/);
     assert.match(workspaceStyle, /grid-template-rows:\s*auto auto 38px 36px 34px 34px auto auto auto auto auto minmax\(0,\s*1fr\) auto/);
