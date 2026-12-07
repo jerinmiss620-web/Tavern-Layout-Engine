@@ -1,37 +1,30 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-07T13:33:00.000Z",
+  "updated_at": "2026-12-07T15:10:04.206Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "tle-ui-regression-remediation-0.3.408-20261207",
-  "task": "TLE UI regression fixes and same-candidate host acceptance for Test Core 0.3.408",
+  "task_id": "test-release-v0.3.409",
+  "task": "Test Core v0.3.409 release",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "5716a7cf3067704230ee940824d3cbade89f9abe",
-  "phase": "test-0.3.408-ci-passed-awaiting-st-tt-acceptance",
+  "recorded_at_commit": "c5e9fa472c2cdb5b0deeb03939d33261f1e354b4",
+  "phase": "artifacts-pushed",
   "status": "in-progress",
-  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Current validation HEAD 5716a7cf: PR incremental 47828961204 PASS; PR full release regression 47828961197 PASS (including remote Test Core 0.3.408, Loader 0.3.9 and 11 Runtime package verification); Push full release regression 47828957337 PASS. Guarded Test release 47828957286 was skipped because 0.3.408 was already published; no duplicate version was attempted.",
+  "pr": null,
+  "ci": "GitHub Actions run 47850606350",
   "completed": [
-    "Navigation package 1.0.13 removes the incorrect dependency between Organizer entry visibility and the global-search setting.",
-    "Organizer package 1.0.12 restores the mobile group-heading row and the create-group action.",
-    "Core 0.3.408 restores the Engine Hub open-state flex layout; display:block no longer overrides the flex-column panel.",
-    "Regression tests cover the navigation/global-search independence, mobile Organizer group heading, and Engine Hub open layout.",
-    "Test Core 0.3.408 and all 11 independently pinned Runtime packages are present in the Test compatibility feed; PR release regression remotely verified exact SHA-256 and byte lengths.",
-    "Test Loader 0.3.9 remote verification passed.",
-    "Current-head PR incremental and full release regression passed; Push full release regression passed.",
-    "Stable Core 0.3.369, Stable Loader 0.3.9, Stable pointers and Permanent Bootstrap 1.0.6 remain unchanged."
+    "Core source built",
+    "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Same-candidate real SillyTavern acceptance on Test Core 0.3.408 / Test Loader 0.3.9.",
-    "Same-candidate real TavernAI 2.4 acceptance on the exact same Test Core 0.3.408 / Test Loader 0.3.9."
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Run the exact Test Core 0.3.408 / Test Loader 0.3.9 candidate in SillyTavern and TavernAI 2.4. Verify startup and all 11 package activations, Organizer visibility with global search disabled, mobile group heading/create action, Engine Hub layout, Information Station and Recent Chats, theme deletion without Tavern reload, and update recovery. Keep PR #125 Draft and do not promote Stable until both hosts pass.",
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit c5e9fa472c2cdb5b0deeb03939d33261f1e354b4.",
   "guardrails": [
-    "Continue only on rebuild/tle-runtime-20261206 and PR #125; do not create another branch.",
-    "Permanent Bootstrap 1.0.6 remains byte-identical, frozen and never re-imported or upgraded.",
-    "Stable Core 0.3.369 and Stable Loader 0.3.9 pointers remain unchanged.",
-    "Test Core 0.3.407 and 0.3.398 remain immutable; Test Core 0.3.408 is a separate immutable candidate.",
-    "Do not merge PR #125 or promote Stable before same-candidate ST and TT 2.4 acceptance both pass.",
-    "Do not weaken or skip assertions to obtain green CI."
+    "Stable Core unchanged",
+    "Stable Loader unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged"
   ]
 }
