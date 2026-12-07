@@ -55,7 +55,10 @@ The user has **not** accepted the UI. The TLE panel styles still do not match St
 - Regression assertions now verify the `.menu_button` selectors and reject the accidental parent-row override.
 
 ### Current verification status
-- The corrected menu-button-only changes have been committed. The latest incremental and release-regression workflows must be checked after this checkpoint.
+- Latest branch HEAD at this checkpoint: 36a6b362e98bd3028df597869ebd5ee055aabe0c.
+- Incremental workflow 47887186797 and release workflow 47887186768 both reached the build verification step, then failed at tests/tle-core-v3-build.test.mjs:102 because the generated classic-script artifact does not match the checked-in development/organizer/TLE.js.
+- scripts/build-core.mjs --check itself passed. The workflow diagnostic artifact contains generated-TLE.js (691,376 bytes) and current-TLE.js (1,023,796 bytes), confirming a stale generated artifact synchronization gate rather than a failure in the menu-button CSS.
+- Do not weaken or remove the artifact equality test. Refresh the generated artifact from the exact current source before rerunning full regression.
 - The previous workflow attempt stopped at `tests/tle-core-v3-build.test.mjs:102` because the checked-in generated `development/organizer/TLE.js` artifact does not yet match the newly built source. The build itself completed and produced a diagnostic artifact. This is a generated-artifact synchronization gate, not evidence that the UI assertions failed.
 - The generated artifact must be refreshed from the final source after remaining UI edits, then the full regression suite must be rerun.
 
@@ -78,3 +81,10 @@ The user clarified that “no-wrap” means exactly the following CSS behavior:
 ```
 
 This is a text-only rule. It must not be implemented by forcing the parent container to `flex-wrap: nowrap`, `flex-flow: row nowrap`, horizontal scrolling, fixed flex-basis, or altered Grid/Flex layout. The previous broad overrides were removed from Engine Hub, Organizer, and Quick UI. The scoped `.menu_button` rule is now applied to TLE-owned roots/controls only. This correction supersedes the earlier mistaken no-wrap interpretation above.
+
+
+## Latest correction and CI record — 2026-12-08
+
+- Corrected implementation commits: Engine Hub 8233e526; Organizer b7e87460; Quick UI 67c09789; Engine UI test 1c3a50bb; Organizer UI test 4d137c34; task record 36a6b362.
+- Static source audit: scoped .menu_button selectors are present for all listed TLE-owned roots/standalone controls. Engine Hub has no flex-flow: row nowrap !important override; the broad parent-row override block was removed. Organizer's added global button/parent-row contract was removed; pre-existing component-specific layout rules remain unchanged.
+- The two CI failures are currently explained by the generated classic-script artifact mismatch at line 102, not by a confirmed failure in the revised UI tests. Full CI remains NOT PASSING until the artifact is synchronized and the workflows rerun.
