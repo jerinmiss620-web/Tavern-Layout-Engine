@@ -18,8 +18,6 @@ const catalogRuntime = isNonMainBranch()
     : await import('../development/organizer/batch/catalog.js');
 const { OrganizerContent } = contentRuntime;
 const { resolveScope, describeResource } = catalogRuntime;
-import { BatchService } from '../plugins/global-batch-replace/batch-server.js';
-import { BatchService as OriginalService } from './fixtures/upstream-pc-1.1.0/batch-server.js';
 const ttRuntime = isNonMainBranch()
     ? await import('../runtime/features/organizer/content/batch-tt.js')
     : await import('../development/organizer/batch/batch-tt.js');
