@@ -96,6 +96,19 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(results.every(result => result.status === 'fulfilled'), true, JSON.stringify(results));
     const station = win.document.querySelector('.tle-v3-sidebar-info');
     assert.ok(station);
+    const stationStyle = win.document.getElementById('tle-v3-information-station-style')?.textContent || '';
+    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info\s*\{[\s\S]*?gap:\s*2px;[\s\S]*?max-height:\s*none;[\s\S]*?margin:\s*2px 0 0;[\s\S]*?padding:\s*2px 0 0;/,
+      'the original station container geometry is preserved');
+    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-item\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) 22px;[\s\S]*?gap:\s*6px;[\s\S]*?padding:\s*5px 2px;/,
+      'the original information row geometry is preserved');
+    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-title\s*\{[\s\S]*?max-width:\s*44%;[\s\S]*?font-size:\s*\.80em;/,
+      'the original information label width and typography are preserved');
+    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-value\s*\{[\s\S]*?font-size:\s*\.95em;/,
+      'the original information value typography is preserved');
+    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info button\.tle-info-arrow\s*\{[\s\S]*?height:\s*26px;/,
+      'the original jump control geometry is preserved');
+    assert.ok(station.classList.contains('tle-sidebar-info'));
+    assert.ok(station.querySelector('.tle-info-item'));
     const holder = win.document.getElementById('top-settings-holder');
     const beforeInfo = holder.querySelector(':scope > .tle-v3-nav-items[data-placement="before-info"]');
     const afterInfo = holder.querySelector(':scope > .tle-v3-nav-items[data-placement="after-info"]');

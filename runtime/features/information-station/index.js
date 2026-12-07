@@ -2,80 +2,129 @@ const STYLE_ID = 'tle-v3-information-station-style';
 const PERSISTENT_DRAWER_OWNERS = new Set(['organizer', 'engine-hub']);
 
 const STYLE = `
-.tle-v3-sidebar-info {
-  display: grid;
-  flex: 0 1 auto;
-  align-content: start;
-  gap: 3px;
-  width: 100%;
-  min-width: 0;
-  max-height: min(38dvh, 320px);
-  margin: 4px 0 0;
-  padding: 5px 2px 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  border-top: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 22%));
-  box-sizing: border-box;
-}
-.tle-v3-sidebar-info[hidden] { display: none !important; }
-.tle-v3-info-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 22px;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-  padding: 4px 1px;
-}
-.tle-v3-info-copy {
-  display: grid;
-  grid-template-columns: minmax(0, .7fr) minmax(0, 1fr);
-  align-items: baseline;
-  gap: 5px;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  color: inherit;
-  background: transparent;
-  text-align: start;
-  font: inherit;
-}
-.tle-v3-info-title {
-  min-width: 0;
-  overflow: hidden;
-  font-size: .78em;
-  line-height: 1.25;
-  opacity: .58;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tle-v3-info-value {
-  min-width: 0;
-  overflow: hidden;
-  font-size: .9em;
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.tle-v3-info-jump {
-  display: grid;
-  place-items: center;
-  width: 22px;
-  min-width: 22px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 5px;
-  color: inherit;
-  background: transparent;
-  opacity: .55;
-}
-.tle-v3-info-jump:hover,
-.tle-v3-info-jump:focus-visible {
-  color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));
-  opacity: 1;
-  outline: none;
-}
+#top-settings-holder > .tle-sidebar-info[hidden] { display: none !important; }
+      #top-settings-holder > .tle-sidebar-info {
+        pointer-events: auto;
+        display: grid;
+        flex: 0 1 auto;
+        align-content: start;
+        gap: 2px;
+        width: 100%;
+        min-width: 0;
+        min-height: 0;
+        max-height: none;
+        overflow-x: hidden;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        -webkit-overflow-scrolling: touch;
+        margin: 2px 0 0;
+        padding: 2px 0 0;
+        box-sizing: border-box;
+      }
+      #top-settings-holder > .tle-sidebar-info .tle-info-item {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 22px;
+        align-items: center;
+        gap: 6px;
+        width: 100%;
+        min-width: 0;
+        padding: 5px 2px;
+        margin: 0;
+        border: 0;
+        border-radius: 0;
+        color: inherit;
+        background: transparent;
+        text-align: left;
+        font: inherit;
+        box-shadow: none;
+      }
+      #top-settings-holder > .tle-sidebar-info button.tle-info-copy {
+        display: flex;
+        flex-direction: row;
+        align-items: baseline;
+        justify-content: flex-start;
+        gap: 6px;
+        width: 100%;
+        min-width: 0;
+        margin: 0;
+        padding: 1px 0;
+        border: 0 !important;
+        border-radius: 0 !important;
+        color: inherit;
+        background: transparent !important;
+        box-shadow: none !important;
+        font: inherit;
+        text-align: left;
+        cursor: default;
+      }
+      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:enabled { cursor: pointer; }
+      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:hover,
+      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:focus-visible {
+        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));
+        background: transparent !important;
+        box-shadow: none !important;
+      }
+      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:disabled {
+        opacity: 1;
+      }
+      #top-settings-holder > .tle-sidebar-info .tle-info-copy { min-width: 0; }
+      #top-settings-holder > .tle-sidebar-info .tle-info-title {
+        display: block;
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 44%;
+        margin: 0;
+        overflow: hidden;
+        font-size: .80em;
+        line-height: 1.25;
+        letter-spacing: .015em;
+        opacity: .58;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+      #top-settings-holder > .tle-sidebar-info .tle-info-value {
+        display: block;
+        flex: 1 1 auto;
+        min-width: 0;
+        overflow: hidden;
+        font-size: .95em;
+        line-height: 1.3;
+        white-space: nowrap;
+        text-overflow: ellipsis;
+      }
+
+      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        min-width: 22px;
+        height: 26px;
+        margin: 0;
+        padding: 0;
+        border: 0 !important;
+        border-radius: 5px !important;
+        color: inherit;
+        background: transparent !important;
+        box-shadow: none !important;
+        font-size: .8em;
+        line-height: 1;
+        opacity: .52;
+        cursor: pointer;
+        transition: color .16s ease, opacity .16s ease, transform .16s ease;
+      }
+      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow:hover,
+      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow:focus-visible {
+        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));
+        background: transparent !important;
+        opacity: 1;
+      }
+      #top-settings-holder > .tle-sidebar-info .tle-info-item[data-jump="false"] .tle-info-arrow { display: none; }
+      #top-settings-holder > .tle-sidebar-info .tle-info-empty {
+        margin: 2px 6px;
+        font-size: .8em;
+        opacity: .65;
+      }
+
 .tle-v3-info-quick-search { width: 100%; min-width: 0; box-sizing: border-box; }
 .tle-v3-info-quick-list { display: flex; flex-direction: column; gap: 5px; min-height: 0; max-height: min(56dvh, 520px); overflow: auto; }
 .tle-v3-info-quick-section { margin: 8px 0 2px; font-size: .76em; opacity: .65; }
