@@ -196,7 +196,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const organizerStyle = win.document.getElementById('tle-v3-organizer-style')?.textContent || '';
     assert.ok(organizerStyle.includes('"grouphead grouphead"'),
       'mobile Organizer grid reserves a row for the group heading');
-    assert.match(organizerStyle, /tle-quick-group-heading \\{\\s*grid-area: grouphead;\\s*display: flex;/,
+    assert.match(organizerStyle, /tle-quick-group-heading \{\s*grid-area: grouphead;\s*display: flex;/,
       'mobile Organizer keeps the group heading and its create-group action visible');
     assert.equal(panel.querySelector('.tle-quick-group-heading [data-action="add-group"]')?.isConnected, true,
       'the create-group action stays inside the group heading');
