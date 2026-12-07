@@ -64,8 +64,12 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
       'Chat Tools must not force no-wrap onto buttons without the menu_button class');
     assert.equal(chatToolsStyle.includes('flex-wrap: nowrap !important;'), false,
       'Chat Tools must not force its parent toolbars into a single row');
-    assert.equal(chatToolsStyle.includes('overflow-x: auto;'), false,
-      'Chat Tools must not add horizontal scrolling as a side effect of button text wrapping');
+    assert.doesNotMatch(chatToolsStyle, /#tle-chat-tools-panel \.tle-chat-tools-header-actions\s*\{[^}]*overflow-x:\s*auto/s,
+      'Chat Tools header actions must not gain horizontal scrolling as a side effect of button text wrapping');
+    assert.doesNotMatch(chatToolsStyle, /#tle-chat-tools-panel \.tle-chat-tools-recent-toolbar\s*\{[^}]*overflow-x:\s*auto/s,
+      'Chat Tools recent toolbar must not gain horizontal scrolling as a side effect of button text wrapping');
+    assert.match(chatToolsStyle, /#tle-chat-tools-panel \.tle-chat-tools-tabs\s*\{[^}]*overflow-x:\s*auto/s,
+      'the original tab-strip scrolling behavior remains intact');
     assert.ok(chatToolsStyle.includes('#tle-chat-tools-panel .tle-chat-tools-recent-root .welcomeRecent'),
       'Recent Chats must use the original native welcomeRecent scrolling surface');
     assert.equal(chatToolsStyle.includes('.tle-recent-chat-avatar'), false,
