@@ -77,6 +77,7 @@ export function createResourceCatalogService(options = {}) {
   let destroyed = false;
   let worldInfoCatalogMeta = Object.freeze({ totalCharacters: 0, unloadedCount: 0, unloadedIndices: [] });
   let reasoningQueue = Promise.resolve();
+  let lastKnownReasoningFormat = '';
 
   function assertAlive() {
     if (destroyed) throw fail('Service 已销毁。');
@@ -138,17 +139,28 @@ export function createResourceCatalogService(options = {}) {
   }
   function rememberReasoningFormat(value) {
     const normalized = String(value || '').trim();
-    if (!normalized) return '';
+    if (!normalized || normalized === lastKnownReasoningFormat) return lastKnownReasoningFormat;
+    lastKnownReasoningFormat = normalized;
     try { hostWindow.localStorage.setItem(REASONING_CACHE_KEY, normalized); } catch {}
-    return normalized;
+    return lastKnownReasoningFormat;
   }
   function readReasoningFormat() {
     const select = quickSelect('reasoning_select');
     const current = select?.selectedOptions?.[0]?.textContent?.trim() || select?.value?.trim() || '';
-    if (current) return current;
+    if (current) {
+      lastKnownReasoningFormat = current;
+      return current;
+    }
     const active = currentReasoningName();
-    if (active) return active;
-    try { return String(hostWindow.localStorage.getItem(REASONING_CACHE_KEY) || '').trim(); } catch { return ''; }
+    if (active) {
+      lastKnownReasoningFormat = active;
+      return active;
+    }
+    try {
+      const cached = String(hostWindow.localStorage.getItem(REASONING_CACHE_KEY) || '').trim();
+      if (cached) lastKnownReasoningFormat = cached;
+      return cached;
+    } catch { return lastKnownReasoningFormat; }
   }
   function quickThemeItems() {
     const select = quickSelect('themes');
