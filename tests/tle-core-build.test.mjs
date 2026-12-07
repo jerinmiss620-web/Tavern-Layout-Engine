@@ -102,6 +102,8 @@ function checkDevelopmentCore(source, version) {
   );
 }
 
+const developmentVersion = coreVersion(developmentCore, 'Development Core');
+if (!isNonMainCandidate) {
 const kernelStart = '  /* TLE_MODULE_KERNEL_START */';
 const kernelEnd = '  /* TLE_MODULE_KERNEL_END */';
 const loaderStart = '  /* TLE_MODULE_LOADER_START */';
@@ -172,23 +174,34 @@ const coreWithoutFadeFactory = developmentCore.replace(
 );
 assert.doesNotMatch(coreWithoutFadeFactory, /state\.chatFade\./,
   'Core integration must not access the Fade module private runtime state outside the authoritative factory');
-const developmentVersion = coreVersion(developmentCore, 'Development Core');
-// The rebuild branch keeps the legacy API v2 Core source as a compatibility
-// fixture; the v0.3.383 candidate is built from runtime/core/entry.js.
+
+}
+
+// The rebuild branch's development artifact is Core API v3. Legacy API v2
+// source-of-truth assembly checks above remain active on main only.
 if (!isNonMainCandidate) {
   assert.ok([plannedStableVersion, testVersion].includes(developmentVersion),
     'Development Core must match either the staged Stable release plan or the active Test candidate.');
+  if (developmentVersion === plannedStableVersion) {
+    assert.match(developmentCore, /main\\/modules\\/stable-v2\\.json/,
+      'Stable Core must use the versioned manifest so older Core versions retain their legacy manifest.');
+  }
 }
-if (developmentVersion === plannedStableVersion) {
-  assert.match(developmentCore, /main\/modules\/stable-v2\.json/,
-    'Stable Core must use the versioned manifest so older Core versions retain their legacy manifest.');
-}
-
 const testCore = read(testManifest.release.source_path);
-assert.equal(assertTestManifestRoute(developmentCore, 'Development Core'), 'legacy-v2');
+const developmentCoreRoute = assertTestManifestRoute(developmentCore, 'Development Core');
+assert.equal(developmentCoreRoute, isNonMainCandidate ? 'runtime-v3' : 'legacy-v2');
 const testCoreRoute = assertTestManifestRoute(testCore, 'Pinned Test Core');
 
 if (isNonMainCandidate && testCoreRoute === 'runtime-v3') {
+  const runtimeManifest = JSON.parse(read('runtime/packages.json'));
+  const workingCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
+  assert.equal(developmentVersion, workingCoreVersion,
+    'Development Core v3 must match the current Runtime package manifest version');
+  for (const marker of ['createTLECoreRuntime', 'createPackageUpdater', 'resolvePackageFeed', 'startTLECore']) {
+    assert.ok(developmentCore.includes(marker), 'Development Core v3 must include: ' + marker);
+  }
+  assert.doesNotMatch(developmentCore, /TLE_MODULE_KERNEL_START|TLE_MODULE_LOADER_START|__TLE_MODULE_KERNEL_V2__/,
+    'Development Core v3 must not embed the legacy API v2 Module Kernel or Module Loader');
   // The rebuild candidate is a new Core API v3 runtime, not an API v2 Core
   // with an embedded Module Kernel/Loader. Validate the new contract directly
   // instead of applying legacy bundle-parity assertions to a different runtime.
