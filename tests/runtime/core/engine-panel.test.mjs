@@ -646,6 +646,31 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.match(engine.element.textContent, /navigation/);
   assert.match(engine.element.textContent, /organizer/);
 
+  const engineNavButton = window.document.querySelector('#tle-nav-entry > button');
+  assert.ok(engineNavButton);
+  assert.equal(engineNavButton.getAttribute('aria-expanded'), 'true');
+  // Simulate Tavern closing the drawer by mutating native drawer attributes, not by calling Core.close().
+  engine.element.classList.remove('openDrawer');
+  engine.element.classList.add('closedDrawer');
+  await new Promise(resolve => window.setTimeout(resolve, 0));
+  assert.equal(engine.element.hidden, true, 'host-driven class closure is normalized to a closed Engine Hub');
+  assert.equal(surfaces.getState().ownerId, null, 'host-driven class closure releases the Engine Hub surface lease');
+  assert.equal(engineNavButton.getAttribute('aria-expanded'), 'false');
+  navigation.activate('engine-hub');
+  assert.equal(engine.element.hidden, false, 'Engine Hub reopens after a host-driven class closure');
+  assert.equal(surfaces.getState().ownerId, 'engine-hub');
+  assert.equal(engineNavButton.getAttribute('aria-expanded'), 'true');
+
+  // A host can also close a drawer with inline display:none; reopening must clear that stale style.
+  engine.element.style.display = 'none';
+  await new Promise(resolve => window.setTimeout(resolve, 0));
+  assert.equal(engine.element.hidden, true, 'host-driven display:none closure is normalized');
+  assert.equal(surfaces.getState().ownerId, null, 'display:none closure releases the Engine Hub surface lease');
+  navigation.activate('engine-hub');
+  assert.equal(engine.element.hidden, false, 'Engine Hub reopens after a host-driven display:none closure');
+  assert.equal(engine.element.style.display, '');
+  assert.equal(surfaces.getState().ownerId, 'engine-hub');
+
   engine.element.querySelector('[data-tle-engine-update]').click();
   await new Promise(resolve => window.setTimeout(resolve, 0));
   assert.equal(updateCalls, 1);
