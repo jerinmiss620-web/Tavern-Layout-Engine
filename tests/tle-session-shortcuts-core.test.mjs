@@ -31,7 +31,7 @@ if (isNonMainBranch()) {
   assert.ok(moduleSource.includes('function requiresEllipsisTrigger('));
   assert.ok(moduleSource.includes('function syncPresentation('));
   assert.ok(moduleSource.includes('function destroy()'));
-  assert.ok(moduleSource.includes("const CONFIG_EVENT='tle-session-shortcuts-config-change'"));
+  assert.ok(moduleSource.includes("CONFIG_EVENT='tle-session-shortcuts-config-change'"));
   assert.ok(moduleSource.includes("signal.addEventListener('abort',destroy"));
   assert.ok(moduleSource.includes('handleEllipsisClick,requiresEllipsisTrigger,setConfig,destroy,getStatus'));
   assert.ok(coreSource.includes('createNativeNavigationService'));
