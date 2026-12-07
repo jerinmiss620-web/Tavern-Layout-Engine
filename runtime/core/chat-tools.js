@@ -832,6 +832,7 @@ export function createChatToolsUI(options = {}) {
   }
 
   function isBlockingSurface() {
+    syncExternalSurfaceAttribute();
     const body = hostDocument.body;
     return body?.dataset?.tleOverlay === 'open'
       || body?.dataset?.tleV3Overlay === 'open'
