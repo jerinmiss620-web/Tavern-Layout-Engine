@@ -106,7 +106,11 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'Organizer resource workspace remains scoped to the native drawer-content surface.');
     assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(138px,\s*\.78fr\)\s+minmax\(168px,\s*\.92fr\)\s+minmax\(360px,\s*2\.3fr\)/);
     assert.match(workspaceStyle, /@media\s*\(max-width:\s*1000px\)[\s\S]*?grid-template-areas:/);
-    assert.match(workspaceStyle, /grid-template-rows:\s*auto auto 38px 36px 34px auto auto auto auto auto minmax\(0,\s*1fr\) auto/);
+    assert.match(workspaceStyle, /grid-template-rows:\s*auto auto 38px 36px 34px 34px auto auto auto auto auto minmax\(0,\s*1fr\) auto/);
+    assert.match(workspaceStyle, /grid-template-areas:[\s\S]*?"target actions"[\s\S]*?"grouphead grouphead"[\s\S]*?"manage manage"/,
+      'mobile Organizer keeps the group-heading row separate from resource actions');
+    assert.match(workspaceStyle, /\.tle-quick-group-heading\s*\{\s*grid-area:\s*grouphead;[\s\S]*?display:\s*flex;/,
+      'mobile Organizer exposes the group heading and its create action');
 
     navigation.activate('organizer');
     const panel = win.document.getElementById('tle-organizer-panel');
