@@ -147,8 +147,11 @@ if (isCoreApiV3) {
   assert.ok(arrayEnd > arrayStart, 'Core API v3 required package ID array must be complete');
   const requiredPackageIds = JSON.parse(coreSource.slice(arrayStart, arrayEnd).trim());
   const runtimePackages = runtimePackageManifest.packages.filter(item => item.id !== 'core' && item.id !== 'loader');
-  assert.deepEqual(runtimePackages.map(item => item.id), requiredPackageIds,
-    'Runtime catalog package IDs must match the Core API v3 required package inventory');
+  const runtimePackageIds = runtimePackages.map(item => item.id);
+  assert.equal(new Set(runtimePackageIds).size, runtimePackageIds.length,
+    'Working Runtime catalog package IDs must be unique');
+  assert.ok(requiredPackageIds.every(id => runtimePackageIds.includes(id)),
+    'Working Runtime catalog must retain every package required by the currently pinned Test Core; newer candidate packages may remain unpublished');
   assert.deepEqual(runtimeFeed.packages.map(item => item.id), requiredPackageIds,
     'Test Runtime feed must pin every required Core API v3 package in the same order');
   assert.equal(runtimeFeed.packages.length, 10,

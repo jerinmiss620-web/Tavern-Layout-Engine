@@ -240,7 +240,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     surfaces,
     router,
     navigation,
-    getCoreVersion: () => '0.3.384',
+    getCoreVersion: () => '0.3.396',
     getApiVersion: () => 3,
     getModuleStatus: () => [
       { id: 'navigation', version: '1.0.1', status: 'active', enabled: true },
@@ -576,7 +576,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     target.dispatchEvent(new window.MouseEvent('click', { bubbles: true, cancelable: true }));
   }
   assert.equal(suspendedSurfaceClicks, 0, 'hidden Navigation, Information Station and Quick Switch cannot receive actions');
-  assert.match(engine.element.textContent, /0\.3\.384/);
+  assert.match(engine.element.textContent, /0\.3\.396/);
   assert.match(engine.element.textContent, /navigation/);
   assert.match(engine.element.textContent, /organizer/);
 
