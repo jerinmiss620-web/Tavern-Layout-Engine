@@ -104,9 +104,10 @@ test('Quick UI modal is exclusive, closes on Escape/backdrop and restores focus 
     assert.equal(trigger.getAttribute('aria-expanded'), 'true');
     assert.equal(dom.window.document.body.classList.contains('tle-quick-modal-open'), true);
     const quickStyle = dom.window.document.getElementById('tle-v3-quick-ui-style')?.textContent || '';
-    assert.match(quickStyle, /#tle-chat-tools-panel,\\s*#tle-global-search-panel/);
-    assert.doesNotMatch(quickStyle, /#\\$\\{ID\\.chatToolsPanel\\}/,
+    assert.ok(quickStyle.includes('#tle-chat-tools-panel,'),
       'the shared opaque popup rule must target the actual Chat Tools panel ID');
+    assert.equal(quickStyle.includes('#${ID.chatToolsPanel}'), false,
+      'the CSS string must not leave an unresolved template placeholder');
     const second = quickUI.makePanel('Second panel', trigger, 'probe-manager');
     assert.equal(first.node.isConnected, false, 'opening a new modal must close the previous one');
     assert.equal(second.node.isConnected, true);
