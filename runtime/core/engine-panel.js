@@ -1,6 +1,8 @@
 const STYLE_ID = 'tle-v3-engine-panel-style';
 
 const STYLE = `
+/* Engine Hub mounts in Core's engine-hub slot, not inside a native Tavern Drawer.
+   Keep a complete standalone surface baseline even when navigation styles are absent. */
 .tle-v3-engine-panel {
   position: relative;
   display: flex;
