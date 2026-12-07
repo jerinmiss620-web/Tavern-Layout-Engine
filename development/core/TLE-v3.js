@@ -6541,7 +6541,8 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     const style = hostDocument2.createElement("style");
     style.id = STYLE_ID3;
     style.textContent = STYLE2 + '/* Core panel layer: TLE itself must always stay above the 3005 navigation rail.\n   This is part of the normal engine baseline, not an optional compatibility repair. */\nbody[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content {\n  position: absolute !important;\n  inset: var(--tle-panel-top) auto auto var(--tle-panel-left) !important;\n  display: none !important;\n  width: min(420px, calc(100vw - var(--tle-panel-left) - 12px)) !important;\n  min-width: 0 !important;\n  max-width: none !important;\n  height: calc(100dvh - var(--tle-panel-top) - var(--tle-panel-bottom)) !important;\n  min-height: 0 !important;\n  max-height: none !important;\n  margin: 0 !important;\n  overflow: auto !important;\n  padding: 14px !important;\n  box-sizing: border-box !important;\n  z-index: 3006 !important;\n}\nbody[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content.openDrawer {\n  display: flex !important;\n  z-index: 3006 !important;\n}\nbody[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-overlay) { z-index: 10020 !important; }\n\n      #tle-control-panel .tle-header {\n        display: flex; align-items: center; justify-content: space-between;\n        gap: 12px; margin-bottom: 14px;\n      }\n      #tle-control-panel .tle-title { margin: 0; font-size: 1.15rem; font-weight: 700; }\n      #tle-control-panel .tle-update-heading {\n        display: flex; flex: 1 1 auto; align-items: center; flex-wrap: wrap;\n        gap: 4px 9px; min-width: 0;\n      }\n      #tle-control-panel .tle-update-summary { font-size: .85em; opacity: .76; overflow-wrap: anywhere; }\n      #tle-control-panel .tle-update-alert { font-size: .79em; font-weight: 650; color: #63ae84; border-radius: 999px; padding: 2px 7px; background: color-mix(in srgb, #63ae84 12%, transparent); }\n      #tle-control-panel .tle-update-alert[hidden] { display: none !important; }\n      #tle-control-panel .tle-update-content {\n        display: grid; gap: 9px; padding: 10px 0 2px; min-width: 0;\n      }\n      #tle-control-panel .tle-update-content .tle-row { min-width: 0; flex-wrap: wrap; }\n      #tle-control-panel .tle-update-content .tle-row > :last-child { overflow-wrap: anywhere; }\n      #tle-control-panel .tle-module-health { margin-top: 8px; min-width: 0; font-size: 12px; }\n      #tle-control-panel .tle-module-health > .inline-drawer { border-top: 1px solid var(--SmartThemeBorderColor, rgba(128,128,128,.2)); padding-top: 8px; }\n      #tle-control-panel .tle-module-health .inline-drawer-toggle { display: flex; align-items: center; gap: 8px; min-width: 0; cursor: pointer; }\n      #tle-control-panel .tle-module-health .inline-drawer-toggle > b { font-size: 12px; font-weight: 600; }\n      #tle-control-panel .tle-module-health-summary { margin-left: auto; min-width: 0; font-size: 12px; text-align: right; opacity: .72; }\n      #tle-control-panel .tle-module-health .inline-drawer-content { padding-top: 6px; }\n      #tle-control-panel .tle-module-health [data-tle-module-health-items] { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; }\n      #tle-control-panel .tle-module-health .tle-module-health-row { display: grid; grid-template-columns: minmax(108px, .8fr) minmax(0, 1.2fr); gap: 8px; align-items: start; min-width: 0; padding: 4px 0; border-bottom: 1px solid var(--SmartThemeBorderColor, rgba(128,128,128,.16)); font-size: 12px; line-height: 1.4; }\n      #tle-control-panel .tle-module-health .tle-module-health-row > span { min-width: 0; overflow-wrap: anywhere; }\n      #tle-control-panel .tle-module-health [data-tle-module-health-updated] { margin: 6px 0 0; font-size: 12px; line-height: 1.4; }\n      #tle-control-panel .tle-update-toggle { padding: 5px 0; cursor: pointer; }\n      #tle-control-panel .tle-update-toggle input { flex: 0 0 auto; margin: 0; }\n      #tle-control-panel .tle-update-policy { margin: -5px 0 2px; }\n      #tle-control-panel .tle-version-meta { display: flex; flex-wrap: wrap; gap: 6px 9px; align-items: center; min-width: 0; margin-top: 3px; }\n      #tle-control-panel .tle-version-meta [hidden] { display: none !important; }\n      #tle-control-panel .tle-version-meta > button { white-space: nowrap; }\n      #tle-nav-entry .tle-engine-update-dot { position: absolute; top: 2px; right: 2px; width: 7px; height: 7px; border-radius: 50%; background: #63ae84; pointer-events: none; box-shadow: 0 0 0 1px var(--SmartThemeBlurTintColor, #282027); }\n      #tle-nav-entry .tle-engine-update-dot[hidden] { display: none !important; }\n      #tle-control-panel .tle-section {\n        padding: 12px 0;\n        border-top: 1px solid var(--SmartThemeBorderColor, rgba(127,127,127,.3));\n      }\n      #tle-control-panel .tle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }\n      #tle-control-panel .tle-muted { opacity: .72; font-size: .88em; }\n      #tle-control-panel .tle-author-credit { font-size: .76em; opacity: .5; letter-spacing: .015em; }\n      #tle-control-panel footer.tle-author-credit { margin-top: 8px; padding-top: 7px; text-align: right; border-top: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, rgba(127,127,127,.3)) 45%, transparent); }\n      #tle-control-panel .tle-select-heading {\n        display: flex;\n        flex-wrap: wrap;\n        align-items: baseline;\n        gap: 2px 10px;\n      }\n      #tle-control-panel .tle-select-heading label { margin: 0; }\n      #tle-control-panel .tle-section-select {\n        display: block;\n        width: 100%;\n        min-width: 0;\n        max-width: 100%;\n        margin: 6px 0;\n        box-sizing: border-box;\n      }\n      #tle-control-panel .tle-action-group {\n        display: flex;\n        flex-wrap: wrap;\n        align-items: center;\n        gap: 6px 8px;\n        margin-block: 7px 12px;\n      }\n      #tle-control-panel .tle-action-group + .tle-muted,\n      #tle-control-panel .tle-muted:has(+ .tle-action-group) { margin: 0; }\n      #tle-control-panel .tle-action-group .tle-action { margin: 0; max-width: 100%; }\n      #tle-control-panel .tle-action[data-tle-action="emergency-restore"] {\n        border-color: var(--toast-error, #a44);\n      }\n      #tle-control-panel button { cursor: pointer; }\n      #tle-control-panel .tle-action {\n        padding: 7px 12px; border: 1px solid var(--SmartThemeBorderColor, rgba(127,127,127,.4));\n        border-radius: 7px; color: inherit; background: var(--SmartThemeBlurTintColor, transparent);\n      }\n            #tle-control-panel .tle-info-settings {\n        display: grid;\n        gap: 8px;\n        margin-top: 10px;\n      }\n      #tle-control-panel .tle-info-setting {\n        display: grid;\n        grid-template-columns: minmax(0,1fr) repeat(3,48px);\n        align-items: center;\n        gap: 8px 6px;\n        min-width: 0;\n        font-size: .9em;\n      }\n      #tle-control-panel .tle-info-setting > span:first-child {\n        min-width: 0;\n        line-height: 1.35;\n        overflow-wrap: anywhere;\n      }\n      #tle-control-panel .tle-info-setting > label,\n      #tle-control-panel .tle-info-setting > .tle-info-option-disabled {\n        display: flex;\n        flex-direction: column;\n        align-items: center;\n        justify-content: center;\n        gap: 3px;\n        width: 48px;\n        min-height: 34px;\n        margin: 0;\n        padding: 0;\n      }\n      #tle-control-panel .tle-info-setting small { opacity: .65; line-height: 1.2; }\n      #tle-control-panel .tle-info-setting input { margin: 0; flex: 0 0 auto; }\n      #tle-control-panel .tle-info-option-disabled {\n        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, currentColor));\n        opacity: .42;\n        pointer-events: none;\n        user-select: none;\n      }\n      #tle-control-panel .tle-info-option-disabled > i { font-size: .86em; line-height: 1; }\n      #tle-control-panel .tle-info-subheading {\n        display: block;\n        margin-top: 14px;\n      }\n      #tle-control-panel .tle-info-width-setting {\n        display: grid;\n        grid-template-columns: minmax(0,1fr) auto;\n        gap: 6px 12px;\n        margin-top: 12px;\n        align-items: center;\n      }\n      #tle-control-panel .tle-info-width-setting input { grid-column: 1 / -1; width: 100%; }\n      #tle-control-panel .tle-info-width-setting small { grid-column: 1 / -1; opacity: .65; }\n      #tle-control-panel [data-tle-compat-nav-opacity][hidden] { display: none !important; }\n\n      /* Optional packages are separate, theme-aware cards; actions stay in each card footer. */\n      #tle-control-panel .tle-optional-package-list {\n        display: grid;\n        gap: 12px;\n        min-width: 0;\n        margin-top: 12px;\n      }\n      #tle-control-panel .tle-optional-card {\n        display: grid;\n        grid-template-columns: minmax(0, 1fr);\n        gap: 9px;\n        min-width: 0;\n        padding: 12px;\n        border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 70%, transparent);\n        border-radius: 12px;\n        background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 16%, transparent);\n      }\n      #tle-control-panel .tle-optional-card-header {\n        display: flex;\n        align-items: flex-start;\n        justify-content: space-between;\n        gap: 8px;\n        min-width: 0;\n      }\n      #tle-control-panel .tle-optional-heading-copy {\n        display: grid;\n        flex: 1 1 auto;\n        gap: 5px;\n        min-width: 0;\n      }\n      #tle-control-panel .tle-optional-title-line {\n        display: flex;\n        flex-wrap: wrap;\n        align-items: center;\n        gap: 5px 8px;\n        min-width: 0;\n      }\n      #tle-control-panel .tle-optional-title-line > strong {\n        min-width: 0;\n        font-size: .98em;\n        line-height: 1.35;\n        overflow-wrap: anywhere;\n      }\n      #tle-control-panel .tle-optional-version {\n        display: block;\n        min-width: 0;\n        font-size: .78em;\n        line-height: 1.45;\n        opacity: .72;\n        overflow-wrap: anywhere;\n      }\n      #tle-control-panel .tle-optional-summary {\n        display: block;\n        margin: 0;\n        font-size: .84em;\n        line-height: 1.45;\n        opacity: .78;\n        overflow-wrap: anywhere;\n      }\n      #tle-control-panel .tle-optional-meta {\n        display: grid;\n        gap: 4px;\n        min-width: 0;\n        font-size: .78em;\n        line-height: 1.45;\n        opacity: .72;\n      }\n      #tle-control-panel .tle-optional-entry { display: block; overflow-wrap: anywhere; }\n      #tle-control-panel .tle-optional-more {\n        display: grid !important;\n        flex: 0 0 32px;\n        place-items: center;\n        width: 32px !important;\n        min-width: 32px !important;\n        height: 30px;\n        margin: 0 !important;\n        padding: 0 !important;\n        border-radius: 8px;\n      }\n      #tle-control-panel .tle-optional-status {\n        margin: 0;\n        padding: 7px 9px;\n        border-radius: 8px;\n        background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 18%, transparent);\n        font-size: .78em;\n        line-height: 1.4;\n        overflow-wrap: anywhere;\n      }\n      #tle-control-panel .tle-optional-card .tle-optional-actions {\n        display: flex !important;\n        flex-flow: row wrap !important;\n        align-items: center;\n        justify-content: flex-start;\n        gap: 7px;\n        min-width: 0;\n        padding-top: 8px;\n        border-top: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 55%, transparent);\n      }\n      #tle-control-panel .tle-optional-card .tle-optional-actions > .menu_button {\n        display: inline-flex !important;\n        flex: 0 0 auto;\n        align-items: center;\n        justify-content: center;\n        width: auto !important;\n        min-width: 0;\n        max-width: 100%;\n        margin: 0 !important;\n      }\n      #tle-control-panel .tle-optional-card .tle-optional-actions > .menu_button[hidden] {\n        display: none !important;\n      }\n      @media (max-width: 480px) {\n        #tle-control-panel .tle-optional-card { gap: 8px; padding: 10px; }\n        #tle-control-panel .tle-optional-card .tle-optional-actions { gap: 6px; }\n      }\n\n      \n      [data-tle-fold-wrapper] { width: 100%; }\n      [data-tle-fold-wrapper] > .inline-drawer-toggle { cursor: pointer; }\n      [data-tle-fold-wrapper] > .inline-drawer-content { min-width: 0; }\n      #tle-control-panel .tle-fold-options {\n        display: grid;\n        gap: 8px;\n        margin-top: 12px;\n      }\n      #tle-control-panel .tle-fold-options > strong {\n        margin-top: 5px;\n        font-size: .88em;\n        opacity: .72;\n      }\n\n      /* Mobile debugger uses native dialog Top Layer; its body scrolls independently. */\n      #tle-mobile-debugger {\n        position: fixed !important;\n        inset: calc(env(safe-area-inset-top, 0px) + 8px) 8px calc(env(safe-area-inset-bottom, 0px) + 8px) 8px !important;\n        width: min(920px, calc(100vw - 16px)) !important;\n        height: min(84dvh, 820px) !important;\n        max-width: calc(100vw - 16px) !important;\n        max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px) !important;\n        min-width: 0 !important;\n        min-height: 0 !important;\n        margin: auto !important;\n        padding: 0 !important;\n        display: none !important;\n        flex-direction: column !important;\n        background: #171518 !important;\n        color: #f2e9e8 !important;\n        border: 1px solid #75636b !important;\n        border-radius: 14px !important;\n        box-shadow: 0 8px 32px #0009 !important;\n        overflow: hidden !important;\n        font: 14px/1.45 system-ui, sans-serif !important;\n      }\n      #tle-mobile-debugger[open] { display: flex !important; }\n      #tle-mobile-debugger::backdrop { background: rgb(8 7 9 / 58%); }\n      #tle-mobile-debugger .tle-debug-head {\n        display: flex; flex: 0 0 auto; align-items: center; gap: 9px; padding: 12px;\n        border-bottom: 1px solid #51454a;\n      }\n      #tle-mobile-debugger .tle-debug-head span { opacity: .7; font-size: 12px; }\n      #tle-mobile-debugger .tle-debug-head button {\n        margin-left: auto; font-size: 24px; background: transparent;\n        color: inherit; border: 0; padding: 0 8px;\n      }\n      #tle-mobile-debugger .tle-debug-body {\n        display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column;\n        gap: 9px; padding: 10px; overflow: auto; overscroll-behavior: contain;\n        -webkit-overflow-scrolling: touch;\n      }\n      #tle-mobile-debugger .tle-debug-hint { margin: 0; font-size: 12px; opacity: .75; }\n      #tle-mobile-debugger textarea {\n        width: 100%; min-height: 150px; max-height: 34vh; resize: vertical;\n        box-sizing: border-box; background: #242126; color: #f5eeee;\n        border: 1px solid #62545c; border-radius: 8px; padding: 10px;\n        font: 12px/1.5 ui-monospace, monospace;\n      }\n      #tle-mobile-debugger .tle-debug-actions { display: flex; flex-wrap: wrap; gap: 7px; flex: 0 0 auto; }\n      #tle-mobile-debugger button {\n        background: #393038; color: #f7eeee; border: 1px solid #796670;\n        border-radius: 7px; padding: 8px 10px; font-size: 12px;\n      }\n      #tle-mobile-debugger .tle-debug-label { font-weight: 650; font-size: 12px; opacity: .85; }\n      #tle-mobile-debugger pre {\n        margin: 0; min-height: 100px; max-height: 34vh; overflow: auto;\n        white-space: pre-wrap; overflow-wrap: anywhere; background: #100f12;\n        border: 1px solid #40383e; border-radius: 8px; padding: 10px;\n        font: 11px/1.5 ui-monospace, monospace; user-select: text;\n      }\n      @media (max-width: 480px) {\n        #tle-mobile-debugger {\n          width: calc(100vw - 16px) !important;\n          height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px) !important;\n          max-width: calc(100vw - 16px) !important;\n          max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px) !important;\n        }\n      }\n\n      \n/* Diagnostic escape hatch:\n   - fixed top-right only; never anchor critical controls in bottom corners.\n   - Popover Top Layer is preferred. Unsupported/failed Popover uses a document-root\n     fixed fallback, explicitly displayed by its data attribute.\n   - syncDiagnosticButtonPosition() writes measured VisualViewport offsets inline. */\n#tle-diagnostic-float {\n  position: fixed !important;\n  top: calc(env(safe-area-inset-top, 0px) + 52px) !important;\n  right: calc(env(safe-area-inset-right, 0px) + 12px) !important;\n  bottom: auto !important;\n  left: auto !important;\n  z-index: 2147483647 !important;\n  display: none;\n  place-items: center;\n  width: 42px !important;\n  min-width: 42px !important;\n  height: 42px !important;\n  min-height: 42px !important;\n  margin: 0 !important;\n  padding: 0 !important;\n  border: 1px solid rgb(255 255 255 / 18%) !important;\n  border-radius: 50% !important;\n  box-sizing: border-box !important;\n  color: var(--SmartThemeBodyColor, #f4e9e2) !important;\n  background: rgb(42 31 35 / 96%) !important;\n  box-shadow: 0 3px 14px rgb(0 0 0 / 35%) !important;\n  -webkit-backdrop-filter: none !important;\n  backdrop-filter: none !important;\n  font-size: 16px !important;\n  line-height: 1 !important;\n  cursor: pointer !important;\n  touch-action: manipulation !important;\n  pointer-events: auto !important;\n  opacity: 1 !important;\n  visibility: visible !important;\n  transform: none !important;\n}\n#tle-diagnostic-float:popover-open { display: grid !important; }\n#tle-diagnostic-float[data-tle-positioning="fixed-document-root-fallback"] { display: grid !important; }\n#tle-diagnostic-float:active { transform: scale(.94) !important; }\n\n/* TLE-owned button labels never wrap. Native Tavern controls outside these roots are untouched. */\n      #tle-control-panel button,\n      #tle-nav-entry button,\n      #tle-workspace-header button,\n      #tle-mobile-hamburger,\n      #tle-navigation-dock-toggle,\n      #tle-chat-shortcut,\n      #tle-chat-tools-toggle,\n      #tle-chat-tools-panel button,\n      #tle-scroll-bottom,\n      #tle-diagnostic-float,\n      #tle-quick-picker button,\n      #tle-mobile-debugger button,\n      #tle-global-search-panel button,\n      .tle-sidebar-info button {\n        white-space: nowrap;\n      }\n\n      /* Hide in place: TT owns parameter parents, order and source visibility. */\n      [data-tle-preset-folded] { display: none !important; }\n\n      /* Search is a centered modal; the rail always keeps its navigation and information visible. */\n\n';
-    hostDocument2.head?.appendChild(style);
+    (hostDocument2.head || hostDocument2.documentElement).appendChild(style);
+    style.textContent += "\nbody[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content[hidden],\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: flex !important; }\n";
     const panel = makeNode(hostDocument2, "section", "drawer-content tle-v3-engine-panel");
     panel.hidden = true;
     panel.id = "tle-control-panel";
@@ -7145,7 +7146,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     let lease = null;
     const unmount = uiRoot.mount("engine-hub", panel);
     const unregisterSurface = surfaces.register("engine-hub", panel);
-    const unregisterRoute = router.register("engine-hub", open);
+    const unregisterRoute = router.register("engine-hub", () => panel.hidden ? open() : close());
     const unregisterNavigation = navigation.register({
       id: "engine-hub",
       label: "TLE \u63A7\u5236\u4E2D\u5FC3",
@@ -7665,12 +7666,21 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       void refreshOptionalScripts();
       return true;
     }
+    function setNavigationExpanded(value) {
+      const toggle = hostDocument2.querySelector("#tle-nav-entry > button");
+      toggle?.setAttribute("aria-expanded", String(Boolean(value)));
+    }
     function open() {
       if (destroyed) return false;
-      if (lease && !lease.released) return true;
+      if (lease?.released) lease = null;
       panel.hidden = false;
       panel.classList.add("openDrawer");
       panel.classList.remove("closedDrawer");
+      setNavigationExpanded(true);
+      if (lease && !lease.released) {
+        refresh();
+        return true;
+      }
       try {
         lease = surfaces.acquireExclusive("engine-hub", { preserve: ["top-bar", "navigation", "information-station"] });
         refresh();
@@ -7680,6 +7690,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         panel.hidden = true;
         panel.classList.remove("openDrawer");
         panel.classList.add("closedDrawer");
+        setNavigationExpanded(false);
         lease = null;
         status.textContent = error?.message || "\u65E0\u6CD5\u6253\u5F00 TLE \u63A7\u5236\u4E2D\u5FC3\u3002";
         return false;
@@ -7687,12 +7698,13 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     }
     function close() {
       if (destroyed) return false;
-      const wasOpen = Boolean(lease && !lease.released);
+      const wasOpen = !panel.hidden || Boolean(lease && !lease.released);
       panel.hidden = true;
       panel.classList.remove("openDrawer");
       panel.classList.add("closedDrawer");
+      setNavigationExpanded(false);
       try {
-        lease?.release?.();
+        if (lease && !lease.released) lease.release();
       } catch {
       }
       lease = null;
@@ -10029,6 +10041,332 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     return Object.freeze({ start, stop, snapshot, wrapObserver, wrapCallback, measure, registerVerifiedModuleSource, destroy, isActive: () => Boolean(active) });
   }
 
+  // development/avatar-engine/avatar-engine.js
+  function createTLEHDAvatarEngine(SCRIPT_WIN, WIN, DOC) {
+    "use strict";
+    const VERSION = "4.5.14";
+    const noop = () => false;
+    if (WIN?.__TAURITAVERN__ || WIN?.__TAURI_RUNNING__ === true) {
+      return {
+        version: VERSION,
+        owner: "TT-native",
+        host: "tt",
+        active: false,
+        stop: noop,
+        getStatus: () => ({ version: VERSION, owner: "TT-native", host: "tt", active: false })
+      };
+    }
+    if (!DOC?.body || typeof WIN?.MutationObserver !== "function" || typeof WIN?.AbortController !== "function" || typeof WIN?.requestAnimationFrame !== "function") {
+      return {
+        version: VERSION,
+        owner: "TLE",
+        host: "st",
+        active: false,
+        reason: "unsupported-host-api",
+        stop: noop,
+        getStatus: () => ({ version: VERSION, owner: "TLE", host: "st", active: false, reason: "unsupported-host-api" })
+      };
+    }
+    const CHAT_SELECTOR = ".mesAvatarWrapper img";
+    const SELECTOR = ".mesAvatarWrapper img, #right-nav-panel #avatar-and-name-block .expander #avatar_div img, #right-nav-panel #rm_print_characters_block .character_select > .avatar img, #user_avatar_block > .avatar-container > .avatar img, .freesia-gallery-avatar img, .freesia-gallery-avatar-frame img, .freesia-gallery-detail-avatar img";
+    const INSTANCE = "__hdAvatar459Cleanup";
+    const previous = WIN[INSTANCE];
+    if (typeof previous === "function") {
+      try {
+        previous();
+      } catch (error) {
+        console.warn("[TLE HD Avatar] Previous engine cleanup failed.", error);
+      }
+    }
+    const state = {
+      cleaned: false,
+      queued: false,
+      frame: null,
+      observer: null,
+      pendingImages: /* @__PURE__ */ new Set(),
+      pendingFullScan: false,
+      records: /* @__PURE__ */ new WeakMap(),
+      versions: /* @__PURE__ */ new Map(),
+      off: [],
+      generation: { avatar: 0, persona: 0 },
+      session: `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+      abort: new WIN.AbortController()
+    };
+    const temporary = (img) => img.dataset.tempIdentityAvatarBound === "1";
+    function isLegacyChatOverlay(img) {
+      if (!img?.matches?.(CHAT_SELECTOR)) return false;
+      const wrapper = img.closest(".mesAvatarWrapper");
+      return Boolean(img.dataset.hdFixed === "true" || wrapper?.querySelector(".hd-avatar-layer-div, .hd-avatar-layer-canvas"));
+    }
+    const isAvatar = (img) => img?.matches?.(SELECTOR) && !isLegacyChatOverlay(img);
+    const setAttr = (img, name, value) => {
+      if (value === null) img.removeAttribute(name);
+      else if (img.getAttribute(name) !== value) img.setAttribute(name, value);
+    };
+    function parseSource(source) {
+      if (!source) return null;
+      try {
+        const url = new WIN.URL(source, DOC.baseURI);
+        if (url.origin !== new WIN.URL(DOC.baseURI).origin) return null;
+        let file, type, hd;
+        if (/\/thumbnail\/?$/i.test(url.pathname)) {
+          type = url.searchParams.get("type");
+          file = url.searchParams.get("file");
+          if (!file || !["avatar", "persona"].includes(type)) return null;
+          const encoded = file.split("/").map(encodeURIComponent).join("/");
+          hd = new WIN.URL((type === "persona" ? "/User%20Avatars/" : "/characters/") + encoded, DOC.baseURI);
+        } else if (/^\/(characters|User%20Avatars)\//i.test(url.pathname)) {
+          type = /^\/characters\//i.test(url.pathname) ? "avatar" : "persona";
+          file = decodeURIComponent(url.pathname.replace(/^\/[^/]+\//, ""));
+          hd = new WIN.URL(url.href);
+          if (hd.searchParams.has("hd_avatar")) hd.searchParams.delete("file");
+          hd.searchParams.delete("hd_avatar");
+        } else return null;
+        return { file, type, hd: hd.href, key: `${type}:${file}` };
+      } catch {
+        return null;
+      }
+    }
+    function token(info) {
+      return `${state.session}-${state.generation[info.type]}-${state.versions.get(info.key) || 0}`;
+    }
+    function invalidate(key) {
+      state.versions.set(key, (state.versions.get(key) || 0) + 1);
+    }
+    function clearMarkers(img) {
+      for (const key of Object.keys(img.dataset)) {
+        if (key.startsWith("hd55")) delete img.dataset[key];
+      }
+    }
+    function mirror(img, rec) {
+      img.dataset.hd55ThumbSrc = rec.source;
+      img.dataset.hd55File = rec.info.file;
+      img.dataset.hd55HdUrl = rec.info.hd;
+      img.dataset.hd55Bound = "1";
+      for (const [attr, key] of [["srcset", "Srcset"], ["sizes", "Sizes"]]) {
+        img.dataset[`hd55Original${key}`] = rec[attr] ?? "";
+        if (rec[attr] !== null) img.dataset[`hd55Original${key}Stored`] = "1";
+        else delete img.dataset[`hd55Original${key}Stored`];
+      }
+    }
+    function suppress(img, rec) {
+      for (const attr of ["srcset", "sizes"]) {
+        if (img.hasAttribute(attr)) {
+          rec[attr] = img.getAttribute(attr);
+          img.removeAttribute(attr);
+        }
+      }
+      mirror(img, rec);
+    }
+    function restoreResponsive(img, rec) {
+      for (const attr of ["srcset", "sizes"]) {
+        if (!img.hasAttribute(attr)) setAttr(img, attr, rec[attr]);
+      }
+    }
+    function apply(img) {
+      if (state.cleaned || temporary(img) || !isAvatar(img)) return;
+      let rec = state.records.get(img);
+      const current = img.getAttribute("src");
+      if (!rec || current !== rec.applied && current !== rec.source) {
+        const info = parseSource(current);
+        if (!info) {
+          if (rec) {
+            clearMarkers(img);
+            state.records.delete(img);
+          }
+          return;
+        }
+        rec = {
+          source: current,
+          info,
+          applied: null,
+          failed: null,
+          srcset: img.getAttribute("srcset"),
+          sizes: img.getAttribute("sizes")
+        };
+        state.records.set(img, rec);
+      }
+      const version2 = token(rec.info);
+      if (rec.failed === version2) return;
+      suppress(img, rec);
+      const url = new WIN.URL(rec.info.hd);
+      url.searchParams.set("hd_avatar", version2);
+      url.searchParams.delete("file");
+      rec.applied = `${url.href}&file=${encodeURIComponent(rec.info.file)}`;
+      setAttr(img, "src", rec.applied);
+    }
+    function scan(images = null) {
+      if (state.cleaned) return;
+      if (images === null) DOC.querySelectorAll(SELECTOR).forEach(apply);
+      else images.forEach(apply);
+    }
+    function collectAvatarImages(node, target) {
+      if (!node || node.nodeType !== 1) return;
+      if (isAvatar(node)) target.add(node);
+      node.querySelectorAll?.(SELECTOR).forEach((img) => {
+        if (isAvatar(img)) target.add(img);
+      });
+    }
+    function queueScan(images = null) {
+      if (state.cleaned) return;
+      if (images === null) state.pendingFullScan = true;
+      else images.forEach((img) => state.pendingImages.add(img));
+      if (state.queued) return;
+      state.queued = true;
+      state.frame = WIN.requestAnimationFrame(() => {
+        state.queued = false;
+        state.frame = null;
+        const fullScan = state.pendingFullScan;
+        const pending = state.pendingImages;
+        state.pendingFullScan = false;
+        state.pendingImages = /* @__PURE__ */ new Set();
+        scan(fullScan ? null : pending);
+      });
+    }
+    function onMutations(mutations) {
+      if (state.cleaned) return;
+      const relevantImages = /* @__PURE__ */ new Set();
+      const changed = /* @__PURE__ */ new Set();
+      for (const mutation of mutations) {
+        const img = mutation.target;
+        if (mutation.type === "childList") {
+          mutation.addedNodes.forEach((node) => collectAvatarImages(node, relevantImages));
+          continue;
+        }
+        if (!isAvatar(img) || temporary(img)) continue;
+        const rec = state.records.get(img);
+        if (mutation.attributeName === "src" && rec) {
+          const current = img.getAttribute("src");
+          if (current === rec.applied && mutation.oldValue !== current) continue;
+          if (current === rec.source && rec.failed === token(rec.info) && mutation.oldValue === rec.applied) continue;
+          const info = current === rec.applied ? rec.info : parseSource(current);
+          if (info) changed.add(info.key);
+        }
+        relevantImages.add(img);
+      }
+      changed.forEach(invalidate);
+      if (relevantImages.size) queueScan(relevantImages);
+    }
+    function onError(event) {
+      const img = event.target;
+      if (!isAvatar(img) || temporary(img) || state.cleaned) return;
+      const rec = state.records.get(img);
+      if (!rec || img.getAttribute("src") !== rec.applied || !img.complete || img.naturalWidth > 0) return;
+      rec.failed = token(rec.info);
+      setAttr(img, "src", rec.source);
+      restoreResponsive(img, rec);
+      clearMarkers(img);
+    }
+    function bindTavernEvents() {
+      let context;
+      try {
+        context = WIN.SillyTavern?.getContext?.();
+      } catch {
+      }
+      const helper = WIN.TavernHelper;
+      const eventTypes = SCRIPT_WIN.tavern_events || WIN.tavern_events || context?.eventTypes || {};
+      const names = {
+        CHARACTER_EDITED: "character_edited",
+        CHARACTER_PAGE_LOADED: "character_page_loaded",
+        PERSONA_CHANGED: "persona_changed",
+        PERSONA_UPDATED: "persona_updated",
+        CHAT_CHANGED: "chat_id_changed",
+        MORE_MESSAGES_LOADED: "more_messages_loaded",
+        USER_MESSAGE_RENDERED: "user_message_rendered",
+        CHARACTER_MESSAGE_RENDERED: "character_message_rendered",
+        MESSAGE_UPDATED: "message_updated"
+      };
+      for (const [name, fallback] of Object.entries(names)) {
+        const callback = () => {
+          if (state.cleaned) return;
+          if (name === "CHARACTER_EDITED") state.generation.avatar++;
+          if (name === "PERSONA_UPDATED" || name === "PERSONA_CHANGED") state.generation.persona++;
+          queueScan();
+        };
+        const event = eventTypes[name] || fallback;
+        try {
+          if (context?.eventSource?.on && context.eventSource.removeListener) {
+            context.eventSource.on(event, callback);
+            state.off.push(() => context.eventSource.removeListener(event, callback));
+          } else {
+            const owner = typeof SCRIPT_WIN.eventOn === "function" ? SCRIPT_WIN : helper;
+            if (typeof owner?.eventOn !== "function") continue;
+            const handle = owner.eventOn(event, callback);
+            state.off.push(() => {
+              if (typeof handle?.stop === "function") handle.stop();
+              else owner.eventRemoveListener?.(event, callback);
+            });
+          }
+        } catch (error) {
+          console.warn("[\u9AD8\u6E05\u5934\u50CF 4.5.14] \u4E8B\u4EF6\u7ED1\u5B9A\u5931\u8D25", name, error);
+        }
+      }
+    }
+    let api = null;
+    function cleanup() {
+      if (state.cleaned) return;
+      state.cleaned = true;
+      state.observer?.disconnect();
+      state.abort.abort();
+      if (state.frame !== null) WIN.cancelAnimationFrame(state.frame);
+      state.off.forEach((off) => {
+        try {
+          off();
+        } catch {
+        }
+      });
+      DOC.querySelectorAll(SELECTOR).forEach((img) => {
+        if (temporary(img)) return;
+        const rec = state.records.get(img);
+        if (!rec) return;
+        if (img.getAttribute("src") === rec.applied) {
+          setAttr(img, "src", rec.source);
+          restoreResponsive(img, rec);
+        }
+        clearMarkers(img);
+      });
+      state.versions.clear();
+      if (WIN.__TLE_HD_AVATAR_ENGINE__ === api) delete WIN.__TLE_HD_AVATAR_ENGINE__;
+      if (WIN[INSTANCE] === cleanup) delete WIN[INSTANCE];
+    }
+    cleanup.__tleHdAvatarEngine = true;
+    cleanup.version = VERSION;
+    WIN[INSTANCE] = cleanup;
+    state.observer = new WIN.MutationObserver(onMutations);
+    state.observer.observe(DOC.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeOldValue: true,
+      attributeFilter: ["src", "srcset", "sizes", "class", "is_user", "data-temp-identity-avatar-bound"]
+    });
+    DOC.addEventListener("error", onError, { capture: true, signal: state.abort.signal });
+    SCRIPT_WIN.addEventListener("pagehide", cleanup, { once: true, signal: state.abort.signal });
+    SCRIPT_WIN.addEventListener("beforeunload", cleanup, { once: true, signal: state.abort.signal });
+    bindTavernEvents();
+    scan();
+    api = {
+      version: VERSION,
+      owner: "TLE",
+      host: "st",
+      active: true,
+      stop: cleanup,
+      getStatus: function() {
+        return {
+          version: VERSION,
+          owner: "TLE",
+          host: "st",
+          active: !state.cleaned,
+          observerActive: Boolean(state.observer && !state.cleaned),
+          legacyChatOverlayDetected: Boolean(DOC.querySelector('.mesAvatarWrapper img[data-hd-fixed="true"], .mesAvatarWrapper .hd-avatar-layer-div, .mesAvatarWrapper .hd-avatar-layer-canvas'))
+        };
+      }
+    };
+    WIN.__TLE_HD_AVATAR_ENGINE__ = api;
+    console.log("[TLE HD Avatar] \u6843mini 4.5.14 \u5F15\u64CE\u5DF2\u63A5\u7BA1 ST \u5934\u50CF\u533A\u57DF\u3002");
+    return api;
+  }
+
   // runtime/core/engine-diagnostics.js
   var STORAGE_KEY2 = "tle.diagnosticMode";
   var ERROR_LIMIT = 30;
@@ -11503,8 +11841,23 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     const sessionPages = createSessionPageRegistry({ onError: options.onError });
     const chatContext = createChatContextService({ hostAdapter: options.hostAdapter, onError: options.onError });
     const moduleApis = /* @__PURE__ */ new Map();
+    const avatarEngine = createTLEHDAvatarEngine(options.scriptWindow || hostWindow2, hostWindow2, hostDocument2);
+    moduleApis.set("avatar.hd", avatarEngine);
     let enginePanelUI = null;
     let runtime = null;
+    const getModuleStatus = () => {
+      const moduleStatus = runtime?.getStatus?.() || [];
+      const avatarStatus = avatarEngine.getStatus?.() || {};
+      return Object.freeze([
+        ...moduleStatus,
+        Object.freeze({
+          id: "avatar.hd",
+          version: avatarStatus.version || avatarEngine.version || "4.5.14",
+          status: avatarStatus.active ? "active" : avatarStatus.owner === "TT-native" ? "native" : "inactive",
+          enabled: true
+        })
+      ]);
+    };
     const performanceSampler = options.performanceSampler || createTLEPerformanceSampler(hostWindow2, () => runtime?.version || options.version || null);
     const diagnostics = createEngineDiagnosticsService({
       hostWindow: hostWindow2,
@@ -11512,7 +11865,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       storage,
       performanceSampler,
       getCoreVersion: () => runtime?.version || options.version || null,
-      getCoreStatus: () => runtime?.getStatus?.() || [],
+      getCoreStatus: getModuleStatus,
       onFloatingAction: () => enginePanelUI?.copyDiagnosticsReport?.()
     });
     const updateManagement = createUpdateManagementService({
@@ -11714,7 +12067,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       navigation: uiNavigation,
       getCoreVersion: () => runtime.version,
       getApiVersion: () => runtime.apiVersion,
-      getModuleStatus: () => runtime.getStatus(),
+      getModuleStatus,
       getModuleAPI: (id) => moduleApis.get(String(id || "")) || null,
       chatTools: chatToolsUI,
       nativeFolds,
@@ -11749,6 +12102,11 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         updateManagement.destroy();
       } catch {
       }
+      try {
+        avatarEngine.stop?.();
+      } catch {
+      }
+      moduleApis.delete("avatar.hd");
       try {
         enginePanelUI.destroy();
       } catch {
@@ -13120,6 +13478,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
           hostWindow: hostWindow2,
           hostDocument: hostDocument2,
           hostAdapter,
+          scriptWindow: options.scriptWindow || hostWindow2,
           version: version2,
           rootId: "tle-v3-root-" + version2.replaceAll(".", "-"),
           staged: true,
@@ -13216,11 +13575,12 @@ body.tle-quick-modal-open { overflow: hidden !important; }
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.408";
+  var version = "0.3.409";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
     hostDocument,
+    scriptWindow,
     version,
     requiredPackageIds,
     resolveHostAdapter,
