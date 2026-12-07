@@ -339,3 +339,27 @@ All four required checks passed on the same source/test HEAD `dd34878fb86f4537ea
 - Ordinary-push guarded Test release `47798690515`: SKIPPED by design; no Test artifact was published.
 
 Candidate `0.3.407` is ready for the guarded Test-only release workflow. Release notes are `development/release-notes/test-core-0.3.407.md`; workflow defaults will target this candidate so a tagged `[release-test]` push triggers the guarded publish. This must update only the Test compatibility feed and create a new immutable artifact. Stable Core `0.3.369`, Stable Loader `0.3.9`, published Test `0.3.398` and Permanent Bootstrap `1.0.6` remain unchanged.
+
+## Update 2026-12-07 — Test Core 0.3.407 published and remotely verified
+
+Current Test Core: `0.3.407` · Test Runtime Feed: `0.3.407` · Runtime packages: `11` · Test Loader: `0.3.9`.
+
+The first guarded release attempt stopped before compatibility-feed synchronization because stale package-count contracts still expected ten independent Runtime packages. The Core build test, Test Runtime verifier and release checkpoint labels were aligned to the actual eleven-package manifest. The existing `manifest-pushed` candidate was resumed; the immutable artifact was not rebuilt or overwritten.
+
+Guarded Test release workflow `47800518516`: PASS. The compatibility branch `integration/phase-3.6.3-scroll-bottom-20261130` now points to Test Core `0.3.407` and Runtime feed `0.3.407` at commit `8d4437cef6df5c414c75c9a7c62a1df8be63f043`. The feed contains exactly these 11 independent packages: `host.workspaces`, `navigation`, `information-station`, `organizer`, `session.companion`, `session.floor`, `session.shortcuts`, `session.mask`, `gallery.home`, `chat.fade`, and `chat.scroll-bottom`.
+
+Core artifact:
+- Immutable artifact commit: `225138c3f0152d8866de7c2bb46b9d664087ef31`.
+- Source path: `test-releases/v0.3.407/TLE.js`.
+- SHA-256: `9390f6e0570cd049f635fb0395b5a4be7758c5553aad28ecd43eb34131f5f870`.
+- UTF-8 byte length: `666941`.
+- Remote SHA-256 and byte-length verification: PASS.
+- Test Loader `0.3.9` remote verification: PASS.
+
+The candidate validation commit `15037ab6c926ce05ba0c9646846305db1552e282` passed all four Push/PR gates:
+- Push incremental `47800518401`: PASS.
+- Push full release regression `47800518414`: PASS.
+- PR incremental `47800528195`: PASS.
+- PR full release regression `47800528206`: PASS.
+
+Published Test Core `0.3.398` remains an immutable prior artifact. Stable Core `0.3.369`, Stable Loader `0.3.9`, all Stable pointers and Permanent Bootstrap `1.0.6` remain unchanged. Source-level UI parity is complete; only same-candidate real SillyTavern and TavernAI 2.4 acceptance remains before PR promotion can be considered.
