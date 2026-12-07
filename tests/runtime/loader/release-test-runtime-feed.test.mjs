@@ -7,6 +7,7 @@ import {
   buildTestManifest,
   createTestInstallerInfo,
 } from '../../../scripts/release-test.mjs';
+import { validateTestManifest } from '../../../scripts/sync-test-feed-compat.mjs';
 
 const releaseScript = readFileSync(
   fileURLToPath(new URL('../../../scripts/release-test.mjs', import.meta.url)),
@@ -33,6 +34,39 @@ test('Test release metadata remains independent from Stable and pins the readine
   assert.equal(manifest.loader_release.version, '0.3.10');
   assert.equal(createTestInstallerInfo('0.3.381', 'Runtime package feed', '0.3.369').name,
     'TLE 0.3.381 Test Core');
+});
+
+test('Test feed compatibility validator accepts the readiness-aware Loader 0.3.10', () => {
+  const coreCommit = 'a'.repeat(40);
+  const loaderCommit = 'b'.repeat(40);
+  const raw = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
+  const corePath = 'test-releases/v0.3.410/TLE.js';
+  const loaderPath = 'loader/TLE-Remote-Loader-Test-0.3.10.js';
+  const manifest = {
+    schema_version: 1,
+    project: 'Tavern Layout Engine',
+    channel: 'test',
+    latest_version: '0.3.410',
+    minimum_loader_version: '0.3.10',
+    recommended_loader_version: '0.3.10',
+    release: {
+      version: '0.3.410',
+      source_path: corePath,
+      source_commit: coreCommit,
+      source_url: raw + coreCommit + '/' + corePath,
+      sha256: 'c'.repeat(64),
+      size_bytes: 100,
+    },
+    loader_release: {
+      version: '0.3.10',
+      source_path: loaderPath,
+      source_commit: loaderCommit,
+      source_url: raw + loaderCommit + '/' + loaderPath,
+      sha256: 'd'.repeat(64),
+      size_bytes: 100,
+    },
+  };
+  assert.equal(validateTestManifest(manifest).latest_version, '0.3.410');
 });
 
 test('Test release pipeline stages all Runtime packages, pins the Test feed and verifies every remote bundle', () => {
