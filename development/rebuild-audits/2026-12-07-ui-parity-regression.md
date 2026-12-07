@@ -260,3 +260,25 @@ Remaining: finish the final Engine Hub parity matrix for settings round-trip, ro
 - Stable Core **0.3.369**, Stable Loader **0.3.9**, all Stable pointers and Bootstrap 1.0.6 JS/installer blobs remain unchanged.
 - PR #125 description now reflects current HEAD and all four PASS results; PR remains Draft.
 - Remaining: same-candidate real ST and TT 2.4 acceptance. No real-host acceptance or Stable promotion is claimed.
+
+
+## Update 2026-12-07 — Core 0.3.405 UI parity regression remediation
+
+Source/test HEAD: `0f06bde3ea905a8020964c532b6e445537bb9bfa` · source-only Core candidate `0.3.405` · PR #125 remains Draft.
+
+Resolved incremental regressions without changing the affected production UI contracts:
+- Navigation: expose the existing verified thumbnail URL helper through the scoped Host Service with module-lifecycle protection; User quick-switch portrait and Host Service lifecycle tests pass.
+- Rail order: assert the current direct native Drawer / Information Station / Engine Hub DOM structure instead of the removed synthetic navigation wrapper.
+- Information Station: assert provider rows after switching from its intentional hidden mode into Information mode.
+- Surface isolation: exercise the actual Core-owned Engine Hub through `core.enginePanel.open()`; only Organizer uses a synthetic test surface, avoiding duplicate registration of the already-registered `engine-hub` surface.
+- Session Companion: update two stale version expectations from `1.0.0` to the existing package/entry version `1.0.1`; no Session Companion production code changed.
+
+Validation on the same HEAD `0f06bde3ea905a8020964c532b6e445537bb9bfa`:
+- Push incremental `47790342695`: PASS.
+- Push full release regression `47790342516`: PASS.
+- PR incremental `47790352087`: PASS; full affected Runtime scopes and isolated package builds passed.
+- PR full release regression `47790352062`: PASS; downloaded remote release-byte replay passed.
+- Guarded Test release `47790342481`: SKIPPED; no new Test publication.
+- Published Test Core `0.3.398` and Test Loader `0.3.9` remain unchanged. Stable Core `0.3.369`, Stable Loader `0.3.9`, Stable pointers and Permanent Bootstrap `1.0.6` remain unchanged.
+
+Next: complete the remaining surface-by-surface parity audit against `releases/v0.3.369/TLE.js` before publishing a new guarded Test candidate. Then perform same-candidate SillyTavern and TavernAI 2.4 acceptance. No real-host acceptance or Stable promotion is claimed.
