@@ -60,6 +60,12 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     assert.equal(ui.panel.querySelector('.tle-recent-chat-row'), null,
       'Recent Chats must not use the replacement square-avatar row component');
     const chatToolsStyle = win.document.getElementById('tle-v3-chat-tools-style')?.textContent || '';
+    assert.equal(chatToolsStyle.includes('#tle-chat-tools-panel button { white-space: nowrap !important; }'), false,
+      'Chat Tools must not force no-wrap onto buttons without the menu_button class');
+    assert.equal(chatToolsStyle.includes('flex-wrap: nowrap !important;'), false,
+      'Chat Tools must not force its parent toolbars into a single row');
+    assert.equal(chatToolsStyle.includes('overflow-x: auto;'), false,
+      'Chat Tools must not add horizontal scrolling as a side effect of button text wrapping');
     assert.ok(chatToolsStyle.includes('#tle-chat-tools-panel .tle-chat-tools-recent-root .welcomeRecent'),
       'Recent Chats must use the original native welcomeRecent scrolling surface');
     assert.equal(chatToolsStyle.includes('.tle-recent-chat-avatar'), false,
