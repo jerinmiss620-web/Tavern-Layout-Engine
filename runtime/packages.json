@@ -59,7 +59,7 @@
     },
     {
       "id": "information-station",
-      "version": "1.0.8",
+      "version": "1.0.9",
       "root": "runtime/features/information-station",
       "entry": "runtime/features/information-station/entry.js",
       "format": "iife",
