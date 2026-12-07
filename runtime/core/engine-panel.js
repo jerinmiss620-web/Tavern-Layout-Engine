@@ -68,7 +68,7 @@ const STYLE = `
 }
 .tle-v3-engine-panel-module strong { min-width: 0; overflow-wrap: anywhere; }
 .tle-v3-engine-panel-module small { display: block; margin-top: 2px; opacity: .65; }
-.tle-v3-engine-panel-status { min-height: 1.3em; font-size: .82rem; opacity: .75; }
+.tle-v3-engine-panel-status, .tle-v3-engine-panel-layout-status { min-height: 1.3em; font-size: .82rem; opacity: .75; }
 .tle-v3-engine-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .tle-v3-engine-panel-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px; min-width: 0; }
 .tle-v3-engine-panel-setting { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: .84rem; }
@@ -436,13 +436,13 @@ export function createEnginePanelUI(options = {}) {
   layoutSection.appendChild(makeNode(hostDocument, 'h3', '', '布局模块'));
   const presetLayoutRow = makeNode(hostDocument, 'div', 'tle-row');
   presetLayoutRow.append(makeNode(hostDocument, 'span', '', '预设双栏工作区'));
-  const presetLayoutStatus = makeNode(hostDocument, 'span', 'tle-v3-engine-panel-status', '等待预设面板');
-  presetLayoutStatus.dataset.tlePresetStatus = '';
+  const presetLayoutStatus = makeNode(hostDocument, 'span', 'tle-v3-engine-panel-layout-status', '等待预设面板');
+  presetLayoutStatus.dataset.tleLayoutPresetStatus = '';
   presetLayoutRow.appendChild(presetLayoutStatus);
   const characterLayoutRow = makeNode(hostDocument, 'div', 'tle-row');
   characterLayoutRow.append(makeNode(hostDocument, 'span', '', '角色浏览 / 编辑双栏'));
-  const characterLayoutStatus = makeNode(hostDocument, 'span', 'tle-v3-engine-panel-status', '等待角色面板');
-  characterLayoutStatus.dataset.tleCharacterStatus = '';
+  const characterLayoutStatus = makeNode(hostDocument, 'span', 'tle-v3-engine-panel-layout-status', '等待角色面板');
+  characterLayoutStatus.dataset.tleLayoutCharacterStatus = '';
   characterLayoutRow.appendChild(characterLayoutStatus);
   layoutSection.append(presetLayoutRow, characterLayoutRow);
 

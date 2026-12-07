@@ -321,8 +321,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   const companionManage = engine.element.querySelector('[data-tle-companion-open="manage"]');
   assert.ok(companionSave && companionManage, 'Engine Hub restores the Companion save/manage shortcuts');
 
-  const presetLayoutStatus = engine.element.querySelector('[data-tle-preset-status]');
-  const characterLayoutStatus = engine.element.querySelector('[data-tle-character-status]');
+  const presetLayoutStatus = engine.element.querySelector('[data-tle-layout-preset-status]');
+  const characterLayoutStatus = engine.element.querySelector('[data-tle-layout-character-status]');
   assert.equal(presetLayoutStatus?.textContent, '已应用');
   assert.equal(characterLayoutStatus?.textContent, '等待角色面板');
   workspaceStatus.characterApplied = true;
