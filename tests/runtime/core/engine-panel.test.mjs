@@ -70,6 +70,13 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     },
   };
   let updateCalls = 0;
+  let stopTestCalls = 0;
+  window.__TLE_REMOTE_LOADER_TEST_V1__ = {
+    async stopRuntime() {
+      stopTestCalls++;
+      return { ok: true, message: 'Test Core 已停止，酒馆原始布局已恢复。' };
+    },
+  };
   const updateManagementCalls = [];
   let coreUpdateAvailable = true;
   const updateManagement = {
@@ -79,7 +86,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
         coreVersion: '0.3.396',
         remoteCoreVersion: coreUpdateAvailable ? '0.3.397' : null,
         updateAvailable: coreUpdateAvailable,
-        loaderLabel: 'Test Loader v0.3.9',
+        loaderLabel: 'Test Loader v0.3.10',
         bootstrapLabel: 'Bootstrap v1.0.6（固定）',
         autoUpdateSupported: false,
         autoUpdateEnabled: null,
@@ -96,7 +103,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
         coreCheckLabel: '检查／安装 Test Core',
         coreInstallLabel: '安装 Test Core v0.3.397',
         policyText: 'Test Loader 需要手动确认；Bootstrap 1.0.6 固定。',
-        statusText: 'Test Loader v0.3.9 · Test 通道 · Core v0.3.396',
+        statusText: 'Test Loader v0.3.10 · Test 通道 · Core v0.3.396',
       };
     },
     async checkCoreUpdate() {
@@ -285,6 +292,9 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(item.icon, 'tle-engine-mark');
   assert.equal(engine.element.hidden, true);
   assert.equal(engine.element.id, 'tle-control-panel');
+  const stopTestButton = engine.element.querySelector('[data-tle-test-stop]');
+  assert.ok(stopTestButton, 'Test Loader exposes an explicit stop-and-restore action');
+  assert.equal(stopTestButton.hidden, false);
   const engineStyle = window.document.getElementById('tle-v3-engine-panel-style')?.textContent || '';
   assert.match(engineStyle, /#tle-control-panel#tle-control-panel#tle-control-panel\.drawer-content\.openDrawer\s*\{\s*display:\s*flex !important;/,
     'opening the Engine Hub must preserve its flex-column panel layout');
@@ -669,6 +679,10 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   navigation.activate('engine-hub');
   assert.equal(engine.element.hidden, false, 'the same navigation route opens Engine Hub again after closing');
   assert.equal(surfaces.getState().ownerId, 'engine-hub');
+  stopTestButton.click();
+  await new Promise(resolve => window.setTimeout(resolve, 0));
+  assert.equal(stopTestCalls, 1, 'the Engine Hub stop action delegates to the Test Loader shutdown API');
+  assert.match(engine.element.querySelector('[data-tle-engine-panel-update-status]').textContent, /酒馆原始布局已恢复/);
   // Native host closure does not invoke TLE's close button.
   engine.element.classList.remove('openDrawer');
   engine.element.classList.add('closedDrawer');
