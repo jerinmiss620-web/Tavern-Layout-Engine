@@ -34,6 +34,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
     extensionSettings: { regex: [{ id: 'global-1', scriptName: 'Global Rule' }] },
   };
   let activePersona = 'persona-a.png';
+  const importedPowerUser = context.powerUserSettings;
   const hostAdapter = {
     hostWindow: win,
     hostDocument: win.document,
@@ -48,7 +49,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
           context.name1 = context.powerUserSettings.personas[avatar] || 'User';
         },
       };
-      if (path === '/scripts/power-user.js') return { power_user: context.powerUserSettings };
+      if (path === '/scripts/power-user.js') return { power_user: importedPowerUser };
       if (path === '/script.js') return {
         isGenerating: () => false,
         async selectCharacterById(index) { context.characterId = index; },
