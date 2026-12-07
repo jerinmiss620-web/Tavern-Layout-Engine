@@ -709,7 +709,11 @@ export function createInformationStationModule(context) {
 
     const visibleIds = PROVIDERS.filter(provider => getRenderSettings(provider.id).visible)
       .map(provider => provider.id);
-    const snapshot = uiInfo.snapshot({ ids: visibleIds });
+    const visibleBuiltInIds = new Set(visibleIds);
+    const snapshotIds = uiInfo.list()
+      .filter(item => !providerById.has(item.id) || visibleBuiltInIds.has(item.id))
+      .map(item => item.id);
+    const snapshot = uiInfo.snapshot({ ids: snapshotIds });
     const hidden = snapshot.length === 0;
     if (station.hidden !== hidden) station.hidden = hidden;
     const ariaHidden = String(hidden);
