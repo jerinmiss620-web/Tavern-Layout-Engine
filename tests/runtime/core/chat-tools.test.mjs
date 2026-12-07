@@ -247,7 +247,9 @@ test('Recent Chats restores search, current identity filter, refresh, pinning an
     await settle();
     assert.equal(requests.length, 2, 'manual refresh requests a fresh recent-chat snapshot');
 
-    beta.click();
+    const refreshedBeta = rows().find(row => row.dataset.file === 'beta');
+    assert.ok(refreshedBeta);
+    refreshedBeta.click();
     await settle();
     assert.equal(context.characterId, 1);
     assert.equal(context.groupId, '');
