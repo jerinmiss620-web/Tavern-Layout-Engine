@@ -352,12 +352,23 @@ assert.doesNotMatch(popupObserver, /inspect\(record\.target\)/,
 
 assert.doesNotMatch(moduleSource, /freesia-gallery-version/);
 assert.doesNotMatch(moduleSource, /setHeader\('角色画廊'/);
-assert.match(core, /getStoredBool\(RECORD_PREVIEW_ENABLED_KEY, true\)/);
-assert.match(core, /data-tle-setting="record-preview-enabled"/);
-assert.match(core, /点击首页右上角的切换图标/);
-assert.match(core, /galleryHome\.setEnabled\(recordPreviewEnabled\)/);
-assert.match(core, /home-avatar-pseudo-disabled/);
-assert.match(core, /home-avatar-border-image-disabled/);
+if (isFeatureBranch) {
+  assert.match(core, /recordPreviewInput\.dataset\.tleSetting = "record-preview-enabled"/,
+    'The Engine Hub exposes the Record Preview preference through its owned setting control.');
+  assert.match(core, /recordPreviewInput\.checked = readLegacyBoolean\("tle\.home\.recordPreview\.enabled", true\)/,
+    'The Engine Hub restores the legacy Record Preview preference without deleting it.');
+  assert.match(core, /const galleryHomeApi = options\.getModuleAPI\?\.\("gallery\.home"\)/,
+    'The Engine Hub resolves the independent Gallery Home package API.');
+  assert.match(core, /if \(key === "record-preview-enabled"\)[\s\S]*?writeLegacyBoolean\("tle\.home\.recordPreview\.enabled", enabled\)[\s\S]*?api\.setEnabled\(enabled\)/,
+    'The Record Preview toggle persists its setting and delegates enable/disable to Gallery Home.');
+} else {
+  assert.match(core, /getStoredBool\(RECORD_PREVIEW_ENABLED_KEY, true\)/);
+  assert.match(core, /data-tle-setting="record-preview-enabled"/);
+  assert.match(core, /点击首页右上角的切换图标/);
+  assert.match(core, /galleryHome\.setEnabled\(recordPreviewEnabled\)/);
+  assert.match(core, /home-avatar-pseudo-disabled/);
+  assert.match(core, /home-avatar-border-image-disabled/);
+}
 assert.doesNotMatch(moduleSource, /syncAvatarCompatibility|avatarCompatibility|setAvatarCompatibility|hdAvatarEngine/, 'The fixed TLE avatar style has no retired compatibility toggle or HD-engine lifecycle runtime');
 assert.match(moduleSource, /function renderPagination\(total\)/, 'Gallery pagination remains part of the preview runtime');
 assert.match(moduleSource, /function renderGallery\(groups, source, error\)/, 'Gallery rendering remains part of the preview runtime');
