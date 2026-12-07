@@ -453,6 +453,12 @@ export function createInformationStationModule(context) {
     closeQuickPicker(false);
     const current = quickUI.makePanel(provider.label + ' · 快速切换', trigger, moduleName);
     activeQuickPanel = current;
+    if (provider.id === 'preset' && current.headingActions) {
+      const streamToggle = createNativeStreamingToggle(readNativeStreamingState(), '流式输出');
+      streamToggle.classList.add('tle-quick-stream-toggle');
+      current.headingActions.appendChild(streamToggle);
+      current.headingActions.hidden = false;
+    }
     current.abort.signal.addEventListener('abort', () => {
       if (activeQuickPanel === current) activeQuickPanel = null;
     }, { once: true });
@@ -664,7 +670,7 @@ export function createInformationStationModule(context) {
     return state.enabled;
   }
 
-  function createNativeStreamingToggle(state) {
+  function createNativeStreamingToggle(state, labelText = '流式') {
     const label = doc.createElement('label');
     label.className = 'tle-v3-info-stream-toggle';
     const input = doc.createElement('input');
@@ -679,7 +685,7 @@ export function createInformationStationModule(context) {
     label.title = title;
     label.setAttribute('aria-disabled', String(input.disabled));
     const text = doc.createElement('small');
-    text.textContent = '流式';
+    text.textContent = String(labelText || '流式');
     input.addEventListener('change', () => {
       try { host.setNativeStreamingEnabled(input.checked); }
       catch (error) { host.notify?.('error', error?.message || '流式输出设置失败。', 'TLE'); }
