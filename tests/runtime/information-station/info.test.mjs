@@ -220,6 +220,24 @@ test('Information Station restores its built-in providers, visibility and native
       }
     }
 
+    // The coordinator may restore a snapshot captured before the navigation mode changed.
+    // No manual informationApi.refresh() is allowed after release.
+    const transient = win.document.createElement('section');
+    win.document.body.appendChild(transient);
+    const unregisterTransient = surfaces.register('test-overlay', transient);
+    const transientLease = surfaces.acquireExclusive('test-overlay');
+    try {
+      assert.equal(station.hidden, true);
+      navigation.setMode('icons');
+      navigation.setMode('info');
+      assert.equal(station.hidden, true);
+    } finally {
+      transientLease.release();
+      unregisterTransient();
+      transient.remove();
+    }
+    assert.equal(station.hidden, false, 'Information Station automatically re-renders after surface release');
+
     const engineHubButton = holder.querySelector('#tle-nav-entry > button');
     assert.ok(engineHubButton, 'the real Engine Hub navigation button is rendered');
     engineHubButton.click();
