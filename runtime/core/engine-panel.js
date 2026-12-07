@@ -732,7 +732,7 @@ export function createEnginePanelUI(options = {}) {
   let lease = null;
   const unmount = uiRoot.mount('engine-hub', panel);
   const unregisterSurface = surfaces.register('engine-hub', panel);
-  const unregisterRoute = router.register('engine-hub', () => panel.hidden ? open() : close());
+  const unregisterRoute = router.register('engine-hub', () => isDrawerOpen() ? close() : open());
   const unregisterNavigation = navigation.register({
     id: 'engine-hub',
     label: 'TLE 控制中心',
@@ -1325,28 +1325,33 @@ export function createEnginePanelUI(options = {}) {
     toggle?.setAttribute('aria-expanded', String(Boolean(value)));
   }
 
+  function isDrawerOpen() {
+    return !panel.hidden && panel.classList.contains('openDrawer') && !panel.classList.contains('closedDrawer') && panel.style.display !== 'none';
+  }
+
+  // The host may close native drawers without invoking our route or close button.
+  // Release the owned lease when that happens, rather than keeping a hidden drawer active.
+  const drawerObserver = typeof hostWindow.MutationObserver === 'function'
+    ? new hostWindow.MutationObserver(() => {
+      if (!destroyed && lease && !lease.released && !isDrawerOpen()) close();
+    }) : null;
+  drawerObserver?.observe(panel, { attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+
   function open() {
     if (destroyed) return false;
     if (lease?.released) lease = null;
     panel.hidden = false;
+    if (panel.style.display === 'none') panel.style.removeProperty('display');
     panel.classList.add('openDrawer');
     panel.classList.remove('closedDrawer');
     setNavigationExpanded(true);
-    if (lease && !lease.released) {
-      refresh();
-      return true;
-    }
     try {
-      lease = surfaces.acquireExclusive('engine-hub', { preserve: ['top-bar', 'navigation', 'information-station'] });
+      if (!lease || lease.released) lease = surfaces.acquireExclusive('engine-hub', { preserve: ['top-bar', 'navigation', 'information-station'] });
       refresh();
       status.textContent = 'Runtime 状态已刷新。';
       return true;
     } catch (error) {
-      panel.hidden = true;
-      panel.classList.remove('openDrawer');
-      panel.classList.add('closedDrawer');
-      setNavigationExpanded(false);
-      lease = null;
+      close();
       status.textContent = error?.message || '无法打开 TLE 控制中心。';
       return false;
     }
@@ -1476,6 +1481,7 @@ export function createEnginePanelUI(options = {}) {
     if (destroyed) return false;
     close();
     destroyed = true;
+    drawerObserver?.disconnect();
     panel.removeEventListener('click', onClick);
     panel.removeEventListener('change', onPanelChange);
     panel.removeEventListener('input', onPanelInput);
@@ -1487,5 +1493,5 @@ export function createEnginePanelUI(options = {}) {
     return true;
   }
 
-  return Object.freeze({ open, close, refresh, refreshUpdateManagement, refreshOptionalScripts, update, copyDiagnosticsReport, destroy, get element() { return panel; }, get isOpen() { return !panel.hidden; } });
+  return Object.freeze({ open, close, refresh, refreshUpdateManagement, refreshOptionalScripts, update, copyDiagnosticsReport, destroy, get element() { return panel; }, get isOpen() { return isDrawerOpen(); } });
 }
