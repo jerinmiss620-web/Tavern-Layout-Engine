@@ -286,7 +286,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(engine.element.hidden, true);
   assert.equal(engine.element.id, 'tle-control-panel');
   const engineStyle = window.document.getElementById('tle-v3-engine-panel-style')?.textContent || '';
-  assert.match(engineStyle, /#tle-control-panel#tle-control-panel#tle-control-panel\\.drawer-content\\.openDrawer\\s*\\{\\s*display:\\s*flex !important;/,
+  assert.match(engineStyle, /#tle-control-panel#tle-control-panel#tle-control-panel\.drawer-content\.openDrawer\s*\{\s*display:\s*flex !important;/,
     'opening the Engine Hub must preserve its flex-column panel layout');
   assert.ok(engineStyle.includes('#tle-control-panel .tle-optional-package-list'),
     'legacy optional-package card styling must target the real Engine Hub panel');
