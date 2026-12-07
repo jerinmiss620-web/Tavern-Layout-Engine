@@ -67,9 +67,44 @@ on:
       - 'package-lock.json'
       - '.github/workflows/tle-rebuild-ci.yml'
 jobs:
-  affected-runtime:
-    if: github.event_name != 'pull_request' || startsWith(github.head_ref, 'rebuild/')
+  sync-generated-bundle:
+    if: github.event_name == 'push' && github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Regenerate the checked-in Core API v3 bundle
+        run: node scripts/build-core.mjs --output development/organizer/TLE.js
+      - name: Commit the generated bundle when changed
+        run: |
+          if git diff --quiet -- development/organizer/TLE.js; then
+            echo "Generated Core bundle is already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add development/organizer/TLE.js
+          git commit -m "build(tle): refresh generated Core bundle"
+          git push origin "HEAD:${GITHUB_REF_NAME}"
+
+  affected-runtime:
+    needs: sync-generated-bundle
+    if: >-
+      always() &&
+      (needs.sync-generated-bundle.result == 'success' || needs.sync-generated-bundle.result == 'skipped') &&
+      (github.event_name != 'pull_request' || startsWith(github.head_ref, 'rebuild/'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
         with:
@@ -79,6 +114,8 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Regenerate the Core API v3 bundle for this test checkout
+        run: node scripts/build-core.mjs --output development/organizer/TLE.js
       - name: Verify Test Loader compatibility feed synchronization
         run: node tests/tle-test-feed-compat.test.mjs
       - name: Verify durable checkpoint replacement and resume
