@@ -300,3 +300,26 @@ Validation on the same source/test HEAD `643017151c3d8857e146e5412668ed8ad530f9f
 - Guarded Test release `47792988635`: SKIPPED; no new Test publication.
 
 Published Test Core `0.3.398` and Test Loader `0.3.9` remain unchanged. Stable Core `0.3.369`, Stable Loader `0.3.9`, Stable pointers and Permanent Bootstrap `1.0.6` remain unchanged. Next: continue the remaining surface-by-surface parity audit before any new Test publication.
+
+
+## Update 2026-12-07 — Engine Hub control parity follow-up
+
+Runtime source/test HEAD: `6e284f37fe8211547412cb647d7f4293ad5d7d85` · source-only Core candidate `0.3.406` · PR #125 remains Draft.
+
+The 0.3.369 control panel exposed several operations that were not present in the Core API v3 Engine Hub. Restored without duplicating existing module functionality:
+- Home Record Preview checkbox writes the existing `tle.home.recordPreview.enabled` setting and calls Gallery Home `setEnabled`; closing it does not delete records or chat files.
+- Companion save/manage shortcuts use the existing Session Companion `data-tle-companion-open` event contract.
+- Preset two-column and character management three-column status rows read the live Host Workspaces `getStatus()` API.
+- Host environment rows expose Host Window and main Document connection state.
+- The Runtime feature package version/status list already existed and remains intact; no duplicate module-health list was created.
+
+The Engine Hub test now checks the restored toggles, API wiring, persistence, live workspace status refresh, host connection rows and retained module version list. A selector collision with the existing generic Engine Hub status message was found and corrected by giving layout status rows dedicated classes/data attributes.
+
+Validation on the same source/test HEAD `6e284f37fe8211547412cb647d7f4293ad5d7d85`:
+- Push incremental `47795795170`: PASS.
+- Push full release regression `47795794974`: PASS.
+- PR incremental `47795810574`: PASS.
+- PR full release regression `47795810589`: PASS; downloaded remote release-byte replay passed.
+- Guarded Test release `47795795088`: SKIPPED; no new Test publication.
+
+Published Test Core `0.3.398` and Test Loader `0.3.9` remain unchanged. Stable Core `0.3.369`, Stable Loader `0.3.9`, Stable pointers and Permanent Bootstrap `1.0.6` remain unchanged. Next: continue the remaining Recent Chats, Chat Tools/Quick UI, desktop workspace geometry and Gallery Home avatar-sizing parity audit.
