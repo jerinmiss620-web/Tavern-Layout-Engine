@@ -158,17 +158,20 @@ export function createOrganizerWorkspace(options = {}) {
   function open() {
     if (disposed) throw new Error('Organizer Workspace 已销毁。');
     if (lease?.released) lease = null;
-    element.hidden = false;
-    if (element.style.display === 'none') element.style.removeProperty('display');
-    element.classList.add('openDrawer');
-    element.classList.remove('closedDrawer');
-    element.setAttribute('aria-hidden', 'false');
-    setToggleExpanded(true);
-    if (lease && !lease.released) return true;
     try {
-      lease = surfaceCoordinator.acquireExclusive('organizer', {
-        preserve: ['top-bar', 'navigation', 'information-station', 'quick-switch'],
-      });
+      // Acquire the exclusive surface before revealing the drawer-content.
+      // The host must never paint the Organizer in its native drawer position.
+      if (!lease || lease.released) {
+        lease = surfaceCoordinator.acquireExclusive('organizer', {
+          preserve: ['top-bar', 'navigation', 'information-station', 'quick-switch'],
+        });
+      }
+      element.hidden = false;
+      if (element.style.display === 'none') element.style.removeProperty('display');
+      element.classList.add('openDrawer');
+      element.classList.remove('closedDrawer');
+      element.setAttribute('aria-hidden', 'false');
+      setToggleExpanded(true);
       return true;
     } catch (error) {
       element.hidden = true;
@@ -176,6 +179,7 @@ export function createOrganizerWorkspace(options = {}) {
       element.classList.add('closedDrawer');
       element.setAttribute('aria-hidden', 'true');
       setToggleExpanded(false);
+      try { if (lease && !lease.released) lease.release(); } catch {}
       lease = null;
       throw error;
     }
