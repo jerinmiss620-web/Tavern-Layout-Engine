@@ -1,6 +1,6 @@
 # Issue #130 — Organizer theme deletion without Tavern reload
 
-**Status:** implementation in progress; affected Organizer Runtime tests pass; top-level package-build assertion corrected; fresh full regression pending  
+**Status:** source fix and automated regression PASS; Test package publication and real ST/TT host acceptance intentionally pending  
 **Branch:** `fix/organizer-theme-delete-no-reload-20261208`  
 **Base:** `rebuild/tle-runtime-20261206`  
 **Related work:** Core API v3 UI restoration PR #125 remains separate and is not modified by this task.
@@ -69,3 +69,20 @@ Do not overwrite the immutable `1.0.14` artifact. When the complete UI restorati
 ### Package build test detail
 
 The independent Organizer package build test verifies the bundled `activeSkipped` and `isCurrent` guards and confirms the native theme-change dispatch is absent. Esbuild's default ASCII output escapes non-ASCII UI text, so the exact Chinese status label is asserted against the source module rather than searched as literal UTF-8 in the generated bundle.
+
+
+## Latest automated verification — 2026-12-08
+
+All four latest runs passed:
+- PR incremental: `47947453326`
+- PR release regression: `47947453274`
+- Push incremental: `47947445747`
+- Push release regression: `47947445760`
+
+This includes the focused Organizer Runtime tests, the full Core entry-cutover regression, the independent Organizer package build assertion, clean-clone checkpoint resume, Test Loader compatibility checks, and release publication guards.
+
+## Current Test delivery state
+
+No new Test candidate was published. The shared Test Runtime feed remains at Core `0.3.411`, Organizer `1.0.14`, pinned to immutable source commit `557494a27761c9737c92382eae3268ce733b6804`. That old artifact does not contain this fix.
+
+Do not overwrite or repin `1.0.14`. When the complete UI restoration is ready for acceptance, bump Organizer to `1.0.15`, publish the next guarded Test candidate, and verify the same remote feed in ST and TT. Until then PR #140 stays Draft and Issue #130 stays open.
