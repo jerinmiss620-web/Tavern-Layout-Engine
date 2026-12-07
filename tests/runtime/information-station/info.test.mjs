@@ -188,23 +188,39 @@ test('Information Station restores its built-in providers, visibility and native
       'jump arrow opens the native preset drawer independently of quick switching');
     drawerPanel.classList.remove('openDrawer');
 
-    for (const ownerId of ['organizer', 'engine-hub']) {
+    {
+      const ownerId = 'organizer';
       const ownerSurface = win.document.createElement('section');
       win.document.body.appendChild(ownerSurface);
       const unregisterOwner = surfaces.register(ownerId, ownerSurface);
       const lease = surfaces.acquireExclusive(ownerId, {
         preserve: ['top-bar', 'navigation', 'information-station'],
       });
-      assert.equal(station.hidden, false);
-      assert.equal(station.hasAttribute('inert'), false);
-      station.querySelector('[data-info-id="preset"] .tle-v3-info-jump').click();
-      assert.equal(drawerPanel.classList.contains('openDrawer'), true,
-        'Information Station jumps remain actionable while ' + ownerId + ' owns the drawer');
-      drawerPanel.classList.remove('openDrawer');
-      lease.release();
-      unregisterOwner();
-      ownerSurface.remove();
+      try {
+        assert.equal(station.hidden, false);
+        assert.equal(station.hasAttribute('inert'), false);
+        station.querySelector('[data-info-id="preset"] .tle-v3-info-jump').click();
+        assert.equal(drawerPanel.classList.contains('openDrawer'), true,
+          'Information Station jumps remain actionable while Organizer owns the drawer');
+        drawerPanel.classList.remove('openDrawer');
+      } finally {
+        lease.release();
+        unregisterOwner();
+        ownerSurface.remove();
+      }
     }
+
+    assert.equal(core.enginePanel.open(), true,
+      'the real Core Engine Hub opens through its already-registered surface');
+    assert.equal(surfaces.getState().ownerId, 'engine-hub');
+    assert.equal(station.hidden, false);
+    assert.equal(station.hasAttribute('inert'), false);
+    station.querySelector('[data-info-id="preset"] .tle-v3-info-jump').click();
+    assert.equal(drawerPanel.classList.contains('openDrawer'), true,
+      'Information Station jumps remain actionable while the real Engine Hub owns the drawer');
+    drawerPanel.classList.remove('openDrawer');
+    core.enginePanel.close();
+    assert.equal(surfaces.getState().ownerId, null);
     assert.equal(informationApi.setProviderSetting('preset', 'jump', false), true);
     assert.equal(station.querySelector('[data-info-id="preset"] .tle-v3-info-jump').hidden, true);
     assert.equal(informationApi.setProviderSetting('preset', 'visible', false), true);
