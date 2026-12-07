@@ -184,6 +184,7 @@ export function createOrganizerResourceView(options = {}) {
 
   let contentPage = null;
   let contentBusy = false;
+  let disposed = false;
   let currentPage = 'resources';
 
   let category = 'themes';
@@ -1028,13 +1029,20 @@ export function createOrganizerResourceView(options = {}) {
     refresh,
     setCloseHandler(handler) { closeHandler = typeof handler === 'function' ? handler : () => {}; },
     dispose() {
-      contentPage?.dispose();
-      style.remove();
-      element.remove();
-      resources = [];
-      selected.clear();
-      selectedGroupIds.clear();
-      chatFailures = [];
+      if (disposed) return false;
+      disposed = true;
+      try {
+        contentPage?.dispose();
+      } finally {
+        // The module owns this style node. Always remove it even if a child
+        // content page reports a teardown error.
+        style.remove();
+        element.remove();
+        resources = [];
+        selected.clear();
+        selectedGroupIds.clear();
+        chatFailures = [];
+      }
       return true;
     },
   });

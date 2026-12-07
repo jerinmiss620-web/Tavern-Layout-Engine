@@ -241,9 +241,16 @@ export function createOrganizerModule(context) {
     hostDocument: host?.hostDocument, surfaceCoordinator, router, navigationRegistry, element: view.element,
   });
   view.setCloseHandler(workspace.close);
+  let disposed = false;
   const dispose = () => {
-    view.dispose();
-    workspace.dispose();
+    if (disposed) return false;
+    disposed = true;
+    try {
+      view.dispose();
+    } finally {
+      workspace.dispose();
+    }
+    return true;
   };
   const api = Object.freeze({
     open: workspace.open,
