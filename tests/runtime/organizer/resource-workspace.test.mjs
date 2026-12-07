@@ -20,8 +20,12 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     <select id="themes"><option value="Default">Default</option><option value="Cloudy">Cloudy</option></select>
   </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
   const win = dom.window;
-  win.confirm = () => true;
+  let confirmResult = true;
+  win.confirm = () => confirmResult;
   const deletedBackgrounds = [];
+  const deletedThemes = [];
+  let themeChangeEvents = 0;
+  let themeReloads = 0;
   const deletedChats = [];
   const deletedCharacterCalls = [];
   const urlCreateDescriptor = Object.getOwnPropertyDescriptor(URL, 'createObjectURL');
@@ -38,6 +42,11 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   const deletedWorldInfo = [];
   const themes = win.document.getElementById('themes');
   let activeTheme = 'Default';
+  themes.addEventListener('change', () => {
+    themeChangeEvents += 1;
+    themeReloads += 1; // Model the host's native theme-change page reload side effect.
+    activeTheme = themes.value;
+  });
   const accountValues = new Map();
   let groupSequence = 0;
   win.crypto.randomUUID = () => 'organizer-content-test-' + (++groupSequence);
@@ -138,6 +147,10 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     getCurrentRole: () => ({ key: 'alice.png' }),
     getChatSnapshot: () => ({ currentChatId: 'main' }),
     async fetch(path, init) {
+      if (path === '/api/themes/delete') {
+        deletedThemes.push(JSON.parse(init.body).name);
+        return { ok: true, status: 200 };
+      }
       if (path === '/api/backgrounds/all') {
         return { ok: true, status: 200, async json() { return { images: [...backgroundNames] }; } };
       }
@@ -216,6 +229,50 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(panel.parentElement.dataset.navId, 'organizer',
       'the resource workspace is a native drawer-content child, not a fullscreen workspace');
     await new Promise(resolve => win.setTimeout(resolve, 0));
+
+    // The active theme must remain visible but cannot be selected for deletion.
+    const activeThemeRow = [...panel.querySelectorAll('.tle-v3-theme-row')]
+      .find(row => row.textContent.includes('Default'));
+    const inactiveThemeRow = [...panel.querySelectorAll('.tle-v3-theme-row')]
+      .find(row => row.textContent.includes('Cloudy'));
+    assert.ok(activeThemeRow, 'Organizer must keep the active UI theme visible');
+    assert.equal(activeThemeRow.querySelector('input')?.disabled, true,
+      'the active UI theme must not be selectable for deletion');
+    assert.equal(activeThemeRow.getAttribute('aria-disabled'), 'true');
+    assert.match(activeThemeRow.textContent, /正在使用/,
+      'the active theme must explain why it cannot be deleted');
+    assert.ok(inactiveThemeRow, 'an inactive UI theme remains manageable');
+    assert.equal(inactiveThemeRow.querySelector('input')?.disabled, false);
+
+    const inactiveThemeCheckbox = inactiveThemeRow.querySelector('input');
+    inactiveThemeCheckbox.checked = true;
+    inactiveThemeCheckbox.dispatchEvent(new win.Event('change', { bubbles: true }));
+    const themeDeleteButton = panel.querySelector('[data-action="delete"]');
+    assert.equal(themeDeleteButton.disabled, false);
+
+    // Cancelling a batch delete must not issue a request or alter the theme selector.
+    confirmResult = false;
+    themeDeleteButton.click();
+    await new Promise(resolve => win.setTimeout(resolve, 0));
+    assert.deepEqual(deletedThemes, []);
+    assert.equal(themes.value, 'Default');
+    assert.equal(themeChangeEvents, 0);
+    assert.equal(themeReloads, 0);
+
+    // Deleting an inactive theme refreshes the list in place without dispatching
+    // the host theme-change event that would reload ST/TT.
+    confirmResult = true;
+    themeDeleteButton.click();
+    for (let i = 0; i < 20 && deletedThemes.length === 0; i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.deepEqual(deletedThemes, ['Cloudy']);
+    assert.equal(themes.value, 'Default');
+    assert.equal(activeTheme, 'Default');
+    assert.equal(themeChangeEvents, 0);
+    assert.equal(themeReloads, 0);
+    assert.equal(panel.querySelectorAll('.tle-v3-theme-row').length, 1,
+      'the Organizer resource list must refresh after deletion without a page reload');
 
     // The content processor is an internal page of the same Organizer workspace.
     const groupTools = panel.querySelector('[data-role="group-tools"]');
