@@ -319,10 +319,10 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'opening the Engine Hub must preserve its flex-column panel layout');
   assert.ok(engineStyle.includes('#tle-control-panel .tle-optional-package-list'),
     'legacy optional-package card styling must target the real Engine Hub panel');
-  assert.ok(engineStyle.includes('#tle-nav-entry button'),
-    'legacy navigation entry styling must target the real navigation node');
-  assert.ok(engineStyle.includes('#tle-workspace-header button'),
-    'legacy workspace header button styling must target the real header');
+  assert.ok(engineStyle.includes('#tle-nav-entry .menu_button'),
+    'TLE navigation menu-button labels must receive the text-only no-wrap rule');
+  assert.ok(engineStyle.includes('#tle-workspace-header .menu_button'),
+    'TLE workspace header menu-button labels must receive the text-only no-wrap rule');
   assert.match(engineStyle, /#tle-control-panel\\.drawer-content[\\s\\S]*?transition:\\s*none\\s*!important;[\\s\\S]*?transform:\\s*none\\s*!important;/,
     'the TLE control center must not inherit Tavern native drawer motion');
   assert.match(engineStyle, /@keyframes tle-engine-panel-enter[\\s\\S]*?animation:\\s*tle-engine-panel-enter/,
