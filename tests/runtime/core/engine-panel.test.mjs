@@ -29,6 +29,13 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     pretendToBeVisual: true,
   });
   const { window } = dom;
+  const tavernDrawerStyle = window.document.createElement('style');
+  tavernDrawerStyle.textContent = `
+    .drawer-content { transition: transform 240ms ease !important; transform: translateX(-100%) !important; }
+    .drawer-content.openDrawer { transform: translateX(0) !important; animation: tavern-drawer-slide 240ms ease both !important; }
+    @keyframes tavern-drawer-slide { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+  `;
+  window.document.head.appendChild(tavernDrawerStyle);
   const router = makeRouter();
   const navigation = createUINavigationRegistry(router);
   const surfaces = createSurfaceCoordinator({ document: window.document });
@@ -307,12 +314,24 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   const engineStyle = window.document.getElementById('tle-v3-engine-panel-style')?.textContent || '';
   const futurePanel = window.document.createElement('section');
   futurePanel.id = 'tle-future-panel';
+  futurePanel.className = 'drawer-content openDrawer';
   const futurePanelButton = window.document.createElement('button');
   futurePanelButton.className = 'menu_button';
   futurePanel.appendChild(futurePanelButton);
   window.document.body.appendChild(futurePanel);
   assert.equal(window.getComputedStyle(futurePanelButton).whiteSpace, 'nowrap',
     'any TLE-owned panel ID must inherit the shared button-text no-wrap rule');
+  const futureDrawerStyle = window.getComputedStyle(futurePanel);
+  assert.equal(futureDrawerStyle.getPropertyValue('transition'), 'none',
+    'an arbitrary TLE drawer must override the host transition while open');
+  assert.equal(futureDrawerStyle.getPropertyValue('transform'), 'none',
+    'an arbitrary TLE drawer must override the host slide transform while open');
+  futurePanel.classList.remove('openDrawer');
+  const closedFutureDrawerStyle = window.getComputedStyle(futurePanel);
+  assert.equal(closedFutureDrawerStyle.getPropertyValue('transition'), 'none',
+    'an arbitrary TLE drawer must override the host transition while closed');
+  assert.equal(closedFutureDrawerStyle.getPropertyValue('transform'), 'none',
+    'an arbitrary TLE drawer must remain at its final position while closed');
   const quickPanel = window.document.createElement('section');
   quickPanel.dataset.tleQuickPanel = 'test';
   const quickPanelButton = window.document.createElement('button');
@@ -333,20 +352,24 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'z-index: 3006 !important;',
     '#tle-control-panel.openDrawer:not([hidden]) { display: flex !important; }',
   ]) assert.ok(engineStyle.includes(rule), 'Stable-compatible drawer rule is missing: ' + rule);
-  const staticDrawerRuleStart = engineStyle.indexOf('#tle-control-panel.drawer-content:not(.openDrawer) {');
-  assert.ok(staticDrawerRuleStart >= 0, 'the Engine Hub has an explicit static drawer rule');
-  const staticDrawerRuleEnd = engineStyle.indexOf('}', staticDrawerRuleStart);
-  const staticDrawerRule = engineStyle.slice(staticDrawerRuleStart, staticDrawerRuleEnd + 1);
-  assert.ok(staticDrawerRule.includes('transition: none !important;'),
-    'the closed Engine Hub must not inherit Tavern native drawer transitions');
-  assert.ok(staticDrawerRule.includes('transform: none !important;'),
-    'the closed Engine Hub must not inherit Tavern native drawer transforms');
-  assert.ok(engineStyle.includes('@keyframes tle-engine-panel-enter'),
-    'the TLE control center must define its own final-position entrance animation');
-  assert.ok(engineStyle.includes('animation: tle-engine-panel-enter'),
-    'the TLE control center must use its own entrance animation');
+  const drawerMotionRuleStart = engineStyle.indexOf("[id^='tle-'].drawer-content {");
+  assert.ok(drawerMotionRuleStart >= 0, 'all TLE-owned drawer roots share one motion contract');
+  const drawerMotionRuleEnd = engineStyle.indexOf('}', drawerMotionRuleStart);
+  const drawerMotionRule = engineStyle.slice(drawerMotionRuleStart, drawerMotionRuleEnd + 1);
+  assert.ok(drawerMotionRule.includes('transition: none !important;'),
+    'TLE drawers must not inherit Tavern native transitions in either state');
+  assert.ok(drawerMotionRule.includes('transform: none !important;'),
+    'TLE drawers must remain at their final position instead of using Tavern slide transforms');
+  assert.ok(drawerMotionRule.includes('translate: none !important;'),
+    'TLE drawers must not inherit Tavern individual translate transforms');
+  assert.ok(engineStyle.includes('@keyframes tle-drawer-surface-enter'),
+    'the shared TLE drawer feedback may animate opacity only');
+  assert.match(engineStyle, /@keyframes tle-drawer-surface-enter\s*\{\s*from\s*\{\s*opacity:\s*0;\s*\}\s*to\s*\{\s*opacity:\s*1;\s*\}\s*\}/,
+    'the shared TLE drawer entrance must not animate position');
+  assert.ok(engineStyle.includes("[id^='tle-'].drawer-content.openDrawer"),
+    'every present and future TLE drawer receives the open-state motion rule');
   assert.ok(engineStyle.includes('@media (prefers-reduced-motion: reduce)'),
-    'the TLE control center entrance respects reduced-motion preferences');
+    'the shared TLE drawer feedback respects reduced-motion preferences');
   const menuButtonSelectors = [
     "[id^='tle-'] .menu_button",
     '[data-tle-quick-panel] .menu_button',
