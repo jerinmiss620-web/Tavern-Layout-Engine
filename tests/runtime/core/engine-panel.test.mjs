@@ -63,8 +63,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   surfaces.register('quick-switch', quickSwitchSurface);
   surfaces.register('organizer', organizerSurface);
   const uiRoot = {
-    mount(slot, element) {
-      assert.equal(slot, 'engine-hub');
+    mountToBody(element) {
       window.document.body.appendChild(element);
       return () => element.remove();
     },
