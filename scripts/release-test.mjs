@@ -509,7 +509,7 @@ async function publish(version, notesPath) {
   const { source, notes, runtimeArtifacts } = await stageCandidate(version, notesPath, baseline);
   const artifactCommit = commitCandidateArtifacts(version);
   checkpointRelease(version, 'artifacts-pushed', 'in-progress',
-    ['Core source built', 'Ten immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed'],
+    ['Core source built', 'Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed'],
     ['Pinned Test manifest', 'Full regression', 'Compatibility feed', 'Remote byte verification'],
     'Create and push the Test manifest pinned to the immutable artifact commit ' + artifactCommit + '.');
   const manifest = await commitCandidateManifest(baseline, version, source, artifactCommit, notes, runtimeArtifacts);
