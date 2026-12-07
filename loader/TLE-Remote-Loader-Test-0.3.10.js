@@ -29,7 +29,6 @@
   const LKG_KEY = 'tle.loader.test.lastKnownGood.v1';
   const PREVIOUS_KEY = 'tle.loader.test.previousKnownGood.v1';
   const AUTO_RESTORE_KEY = 'tle.loader.test.autoRestore.v1';
-  const MANUAL_STOP_KEY = 'tle.loader.test.manualStop.v1';
   const AUTO_RESTORE_DELAY = 900;
   const MAX_SOURCE_BYTES = 8 * 1024 * 1024;
   const CACHE_DB_NAME = 'TLE_Remote_Loader_Test_Cache';
@@ -508,15 +507,13 @@
   }
 
   function isManualStopEnabled() {
-    try { return getStorage()?.getItem(MANUAL_STOP_KEY) === 'true'; }
-    catch { return false; }
+    return diagnosticState.manualStop === true;
   }
 
   function setManualStopEnabled(enabled) {
-    const storage = getStorage();
-    if (!storage) throw new Error('宿主 localStorage 不可用，无法保存 Test 停止状态');
-    if (enabled) storage.setItem(MANUAL_STOP_KEY, 'true');
-    else storage.removeItem(MANUAL_STOP_KEY);
+    // Manual stop is scoped to this Loader instance. The persisted auto-restore
+    // flag remains false across reloads; a fresh Loader instance may prompt the
+    // user to re-enable Test instead of silently restoring it.
     diagnosticState.manualStop = Boolean(enabled);
   }
 
