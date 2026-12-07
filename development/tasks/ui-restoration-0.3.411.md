@@ -88,3 +88,29 @@ This is a text-only rule. It must not be implemented by forcing the parent conta
 - Corrected implementation commits: Engine Hub 8233e526; Organizer b7e87460; Quick UI 67c09789; Engine UI test 1c3a50bb; Organizer UI test 4d137c34; task record 36a6b362.
 - Static source audit: scoped .menu_button selectors are present for all listed TLE-owned roots/standalone controls. Engine Hub has no flex-flow: row nowrap !important override; the broad parent-row override block was removed. Organizer's added global button/parent-row contract was removed; pre-existing component-specific layout rules remain unchanged.
 - The two CI failures are currently explained by the generated classic-script artifact mismatch at line 102, not by a confirmed failure in the revised UI tests. Full CI remains NOT PASSING until the artifact is synchronized and the workflows rerun.
+
+
+## Latest user correction — 2026-12-08: exhaustive TLE panel button no-wrap
+
+The previous implementation was incomplete. It used a hand-maintained list of 15 selectors, and its regression test merely checked that same list. That did not guarantee coverage for every TLE-owned panel or future panel root. The user had already repeated the requirement; the earlier claim of completion was incorrect.
+
+### Corrected implementation
+- Replaced the finite panel allowlist with the shared selector `[id^='tle-'] .menu_button`, covering every TLE-owned panel whose root follows the `tle-*` ID namespace.
+- Also covers `[data-tle-quick-panel] .menu_button` and `.tle-sidebar-info .menu_button`.
+- Retains explicit selectors for standalone TLE buttons that are not children of a panel.
+- The only layout property added is `white-space: nowrap;` on the button itself. No parent `flex-wrap`, `flex-flow`, fixed flex sizing, or horizontal scrolling is introduced.
+
+### Regression coverage
+- Updated the Engine Panel test to assert the generic ID selector and Quick UI marker selector.
+- Added computed-style checks using a new arbitrary `tle-future-panel` fixture and a Quick UI marker fixture. Both must resolve to `white-space: nowrap`.
+- Existing assertions continue to reject parent Flexbox no-wrap overrides.
+
+### Commits and CI
+- `5875086d`: replace the finite selector list with the shared TLE panel-root rule.
+- `14bb5ae5`: update the selector contract test.
+- `3220e6e4` and `1ace6072`: correct JavaScript string escaping discovered by the first Core build.
+- `8881be00`: align the generic selector assertion.
+- `59c6be95`: CI-generated Core bundle refresh; the generated artifact now contains the generic rule.
+- `95d56bb0`: add computed-style regression checks for arbitrary TLE panel roots and Quick UI markers.
+- Core API v3 build passed after the string-escaping correction. The PR release-regression workflow completed successfully on the preceding code checkpoint. One incremental workflow's generated-bundle push raced with the parallel workflow that had already committed the same generated bundle; the incremental affected-runtime job was skipped, so it is not counted as a passing test.
+- A fresh incremental/affected-runtime run is required for the latest test commit. This no-wrap item is not marked fully verified until that run passes.
