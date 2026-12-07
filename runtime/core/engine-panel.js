@@ -2,22 +2,13 @@ const STYLE_ID = 'tle-v3-engine-panel-style';
 
 const STYLE = `
 .tle-v3-engine-panel {
-  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  width: min(760px, calc(100vw - 28px));
-  max-height: min(86dvh, 820px);
-  margin: 5vh auto;
-  padding: 18px;
-  overflow: auto;
+  gap: 0;
+  min-width: 0;
   box-sizing: border-box;
-  color: var(--SmartThemeBodyColor, inherit);
-  background: var(--SmartThemeBlurTintColor, var(--SmartThemeChatTintColor, #25212a));
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 24%));
-  border-radius: 14px;
-  box-shadow: 0 14px 48px rgb(0 0 0 / 28%);
-  z-index: 10050;
+  overflow: auto;
+  color: inherit;
 }
 .tle-v3-engine-panel[hidden] { display: none !important; }
 .tle-v3-engine-panel-header {
@@ -78,12 +69,7 @@ const STYLE = `
 .tle-v3-engine-panel-range input { flex: 1 1 auto; min-width: 0; }
 .tle-v3-engine-panel-range output { flex: 0 0 48px; text-align: right; font-variant-numeric: tabular-nums; font-size: .82rem; }
 .tle-v3-engine-panel-hint { margin: 0; font-size: .76rem; opacity: .68; }
-.tle-v3-engine-panel-info-settings { display: grid; gap: 6px; min-width: 0; }
-.tle-v3-engine-panel-info-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 16%)); border-radius: 8px; }
-.tle-v3-engine-panel-info-row > strong { min-width: 0; font-size: .82rem; overflow-wrap: anywhere; }
-.tle-v3-engine-panel-info-options { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
-.tle-v3-engine-panel-info-option { display: inline-flex; align-items: center; gap: 4px; font-size: .76rem; white-space: nowrap; }
-.tle-v3-engine-panel-info-option input { margin: 0; accent-color: var(--SmartThemeQuoteColor, currentColor); }
+.tle-v3-engine-panel-info-settings { min-width: 0; }
 .tle-v3-engine-panel-info-option:has(input:disabled) { opacity: .45; }
 .tle-v3-engine-panel-fold-groups { display: grid; gap: 10px; }
 .tle-v3-engine-panel-fold-group { display: grid; gap: 6px; min-width: 0; }
@@ -116,10 +102,8 @@ const STYLE = `
 .tle-v3-engine-panel-diagnostics-errors { max-height:160px; overflow:auto; padding-left:22px; margin:6px 0 0; font-size:.76rem; }
 .tle-v3-engine-panel-diagnostics-errors li { overflow-wrap:anywhere; margin:3px 0; }
 .tle-v3-engine-panel-diagnostics-debugger > summary, .tle-v3-engine-panel-diagnostics-error-details > summary { cursor:pointer; font-size:.8rem; opacity:.78; }
-@media (max-width: 560px) { .tle-v3-engine-panel-info-row { grid-template-columns: 1fr; gap: 5px; } .tle-v3-engine-panel-info-options { justify-content: flex-start; } }
 @media (max-width: 560px) { .tle-v3-engine-panel-settings { grid-template-columns: 1fr; } }
 @media (max-width: 560px) {
-  .tle-v3-engine-panel { width: calc(100vw - 16px); margin: 8px auto; padding: 12px; }
   .tle-v3-engine-panel-summary { grid-template-columns: 1fr; }
 }
 `;
@@ -162,7 +146,7 @@ export function createEnginePanelUI(options = {}) {
   const heading = hostDocument.createElement('div');
   heading.append(
     makeNode(hostDocument, 'h2', 'tle-title', 'Tavern Layout Engine'),
-    makeNode(hostDocument, 'p', 'tle-muted tle-author-credit', 'Core API v3 · Runtime 控制中心'),
+    makeNode(hostDocument, 'small', 'tle-muted tle-author-credit', '作者：小松鼠 & ChatGPT（小松7）'),
   );
   const closeButton = makeNode(hostDocument, 'button', 'menu_button menu_button_icon');
   closeButton.type = 'button';
@@ -296,7 +280,7 @@ export function createEnginePanelUI(options = {}) {
 
   const informationSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
   informationSection.appendChild(makeNode(hostDocument, 'h3', '', '信息站项目设置'));
-  const informationSettings = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-info-settings');
+  const informationSettings = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-info-settings tle-info-settings');
   const informationSettingRows = new Map();
   const informationProviders = [
     ['preset', '当前预设', true],
@@ -308,10 +292,9 @@ export function createEnginePanelUI(options = {}) {
     ['character-world-book', '当前角色世界书', false],
   ];
   for (const [id, labelText, supportsQuick] of informationProviders) {
-    const row = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-info-row');
+    const row = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-info-row tle-info-setting');
     row.dataset.tleInfoSetting = id;
-    row.appendChild(makeNode(hostDocument, 'strong', '', labelText));
-    const controls = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-info-options');
+    row.appendChild(makeNode(hostDocument, 'span', '', labelText));
     const rowControls = {};
     for (const [key, caption] of [['visible', '显示'], ['quick', '快切'], ['jump', '跳转']]) {
       const label = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-info-option');
@@ -323,11 +306,10 @@ export function createEnginePanelUI(options = {}) {
         input.disabled = true;
         input.title = '当前角色世界书仅支持跳转';
       }
-      label.append(input, makeNode(hostDocument, 'span', '', caption));
-      controls.appendChild(label);
+      label.append(input, makeNode(hostDocument, 'small', '', caption));
+      row.appendChild(label);
       rowControls[key] = input;
     }
-    row.appendChild(controls);
     informationSettings.appendChild(row);
     informationSettingRows.set(id, rowControls);
   }
