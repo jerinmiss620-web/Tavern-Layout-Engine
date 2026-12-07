@@ -165,6 +165,7 @@ test('Recent Chats restores search, current identity filter, refresh, pinning an
   const hostAdapter = {
     getContext: () => context,
     getRequestHeaders: () => ({ 'X-CSRF-Token': 'test-token' }),
+    getThumbnailUrl: (type, file) => 'thumb://' + type + '/' + file,
     async fetch(url, options) {
       requests.push({ url, method: options.method, headers: options.headers, body: JSON.parse(options.body) });
       return { ok: true, status: 200, async json() { return records; } };
@@ -223,7 +224,8 @@ test('Recent Chats restores search, current identity filter, refresh, pinning an
     const group = rows().find(row => row.dataset.group === 'group-1');
     assert.ok(alpha?.querySelector('.recentChatPinned'), 'pinned chats retain the native pin marker');
     assert.equal(alpha?.dataset.current, 'true', 'the active chat keeps its current marker');
-    assert.ok(list.querySelector('.recentChatList'), 'rows remain inside the native recentChatList');
+    assert.equal(list.classList.contains('recentChatList'), true, 'rows remain inside the native recentChatList');
+    assert.equal(alpha.querySelector('.recentChatAvatarImage')?.getAttribute('src'), 'thumb://avatar/alpha.png');
 
     const search = ui.panel.querySelector('[data-tle-recent-search]');
     search.value = 'Beta';
