@@ -154,8 +154,8 @@ if (isCoreApiV3) {
     'Working Runtime catalog must retain every package required by the currently pinned Test Core; newer candidate packages may remain unpublished');
   assert.deepEqual(runtimeFeed.packages.map(item => item.id), requiredPackageIds,
     'Test Runtime feed must pin every required Core API v3 package in the same order');
-  assert.equal(runtimeFeed.packages.length, 10,
-    'Test Runtime feed must contain the ten migrated independent feature packages');
+  assert.equal(runtimeFeed.packages.length, 11,
+    'Test Runtime feed must contain all eleven migrated independent feature packages');
   assert.equal(new Set(runtimeFeed.packages.map(item => item.id)).size, runtimeFeed.packages.length,
     'Test Runtime package IDs must be unique');
 

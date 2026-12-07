@@ -235,7 +235,7 @@ if (isNonMainCandidate && testCoreRoute === 'runtime-v3') {
   assert.equal(runtimeTestManifest.api_version, 3);
   assert.equal(runtimeTestManifest.channel, 'test');
   assert.deepEqual(runtimeTestManifest.packages.map(item => item.id).sort(), [...requiredPackageIds].sort(),
-    'Test Runtime package manifest must contain exactly the ten migrated feature packages');
+    'Test Runtime package manifest must contain exactly the eleven migrated feature packages');
   assert.equal(coreVersion(stableCore, 'Stable Core'), stable.latest_version,
     'The Stable Core pointer must remain on its immutable published source');
   const releaseScript = read('scripts/release.mjs');
@@ -243,7 +243,7 @@ if (isNonMainCandidate && testCoreRoute === 'runtime-v3') {
     'Stable Core API v2 promotion must remain blocked during the v3 rebuild');
   assert.doesNotMatch(releaseScript, /build-core\.mjs', '--version', version/,
     'The Stable release path must not build a new API v2 Core');
-  console.log('PASS: isolated Core API v3 candidate, Test/Stable Runtime feeds, ten required packages, no legacy API v2 runtime, and frozen Stable release boundary.');
+  console.log('PASS: isolated Core API v3 candidate, Test/Stable Runtime feeds, eleven required packages, no legacy API v2 runtime, and frozen Stable release boundary.');
   process.exit(0);
 }
 
