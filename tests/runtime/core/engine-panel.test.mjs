@@ -669,6 +669,20 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   navigation.activate('engine-hub');
   assert.equal(engine.element.hidden, false, 'the same navigation route opens Engine Hub again after closing');
   assert.equal(surfaces.getState().ownerId, 'engine-hub');
+  // Native host closure does not invoke TLE's close button.
+  engine.element.classList.remove('openDrawer');
+  engine.element.classList.add('closedDrawer');
+  await Promise.resolve();
+  assert.equal(surfaces.getState().ownerId, null, 'native drawer closure releases Engine Hub lease');
+  assert.equal(engine.element.hidden, true);
+  navigation.activate('engine-hub');
+  assert.equal(engine.element.hidden, false, 'one click reopens after native closure');
+  engine.element.style.display = 'none';
+  await Promise.resolve();
+  assert.equal(surfaces.getState().ownerId, null, 'host inline display closure releases Engine Hub lease');
+  navigation.activate('engine-hub');
+  assert.equal(engine.element.style.display, '');
+  assert.equal(engine.element.hidden, false);
   engine.destroy();
   assert.equal(surfaces.getState().ownerId, null,
     'destroying an open Engine Hub must release its exclusive surface lease');
