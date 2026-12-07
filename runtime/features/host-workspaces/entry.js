@@ -3,7 +3,7 @@ import { createHostWorkspacesModule } from './index.js';
 export const definition = Object.freeze({
   id: 'host.workspaces',
   name: '酒馆桌面工作区',
-  version: '1.0.0',
+  version: '1.0.1',
   apiVersion: 3,
   settingsSchemaVersion: 1,
   enabledByDefault: true,

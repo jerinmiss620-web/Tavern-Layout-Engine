@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.399",
+      "version": "0.3.400",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -20,7 +20,7 @@
     },
     {
       "id": "host.workspaces",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "root": "runtime/features/host-workspaces",
       "entry": "runtime/features/host-workspaces/entry.js",
       "format": "iife",
@@ -37,7 +37,7 @@
     },
     {
       "id": "navigation",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "root": "runtime/features/navigation",
       "entry": "runtime/features/navigation/entry.js",
       "format": "iife",
@@ -84,7 +84,7 @@
     },
     {
       "id": "organizer",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "root": "runtime/features/organizer",
       "entry": "runtime/features/organizer/entry.js",
       "dependencies": [],
@@ -107,7 +107,7 @@
     },
     {
       "id": "session.companion",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "root": "runtime/features/session-companion",
       "entry": "runtime/features/session-companion/entry.js",
       "format": "iife",
