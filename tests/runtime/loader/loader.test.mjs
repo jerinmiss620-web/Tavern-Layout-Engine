@@ -271,9 +271,9 @@ test('Loader refuses to replace a running Core without a matching LKG backup', a
   h.dom.window.close();
 });
 
-test('Test Loader 0.3.10 stopRuntime and destroy both unload the owned Core and restore host layout', async () => {
+test('Test Loader 0.3.11 stopRuntime and destroy both unload the owned Core and restore host layout', async () => {
   const loaderSource = await readFile(
-    new URL('../../../loader/TLE-Remote-Loader-Test-0.3.10.js', import.meta.url),
+    new URL('../../../loader/TLE-Remote-Loader-Test-0.3.11.js', import.meta.url),
     'utf8',
   );
   const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
@@ -291,17 +291,17 @@ test('Test Loader 0.3.10 stopRuntime and destroy both unload the owned Core and 
   const coreHash = createHash('sha256').update(coreSource, 'utf8').digest('hex');
   const coreCommit = 'a'.repeat(40);
   const coreUrl = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/'
-    + coreCommit + '/test-releases/v0.3.410/TLE.js';
+    + coreCommit + '/test-releases/v0.3.411/TLE.js';
   const manifest = {
     schema_version: 1,
     project: 'Tavern Layout Engine',
     channel: 'test',
-    latest_version: '0.3.410',
+    latest_version: '0.3.411',
     stable_baseline_version: '0.3.369',
-    minimum_loader_version: '0.3.10',
+    minimum_loader_version: '0.3.11',
     release: {
-      version: '0.3.410',
-      source_path: 'test-releases/v0.3.410/TLE.js',
+      version: '0.3.411',
+      source_path: 'test-releases/v0.3.411/TLE.js',
       source_commit: coreCommit,
       source_url: coreUrl,
       sha256: coreHash,
@@ -327,7 +327,7 @@ test('Test Loader 0.3.10 stopRuntime and destroy both unload the owned Core and 
     window.document.head.appendChild(style);
     window.document.body.setAttribute('data-tle-nav', 'icons');
     return {
-      version: '0.3.410',
+      version: '0.3.411',
       ready: Promise.resolve(true),
       state: { ready: true, destroyed: false },
       hostWindow: window,
