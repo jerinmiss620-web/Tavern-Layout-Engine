@@ -6648,7 +6648,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       #tle-control-panel .tle-action-group + .tle-muted,
       #tle-control-panel .tle-muted:has(+ .tle-action-group) { margin: 0; }
       #tle-control-panel .tle-action-group .tle-action { margin: 0; max-width: 100%; }
-      #tle-control-panel .menu_button[data-tle-action="emergency-restore"] {
+      #tle-control-panel .tle-action[data-tle-action="emergency-restore"] {
         border-color: var(--toast-error, #a44);
       }
       #tle-control-panel button { cursor: pointer; }
