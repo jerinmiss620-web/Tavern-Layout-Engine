@@ -598,7 +598,6 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal([...panel.querySelectorAll('.tle-v3-resource-row')]
       .some(row => row.querySelector('.tle-v3-resource-name')?.textContent === 'Alice'), false);
     assert.equal(win.location.href, 'https://tavern.test/');
-  } finally {
     const organizerApi = core.getModuleAPI('organizer');
     assert.ok(organizerApi);
     assert.equal(organizerApi.isOpen, true);
@@ -615,6 +614,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       assert.equal(panel.querySelector('[data-role="group-tools"]').hidden, false,
         'group operations remain visible after each reopen');
     }
+  } finally {
     if (urlCreateDescriptor) Object.defineProperty(URL, 'createObjectURL', urlCreateDescriptor);
     else delete URL.createObjectURL;
     if (urlRevokeDescriptor) Object.defineProperty(URL, 'revokeObjectURL', urlRevokeDescriptor);
