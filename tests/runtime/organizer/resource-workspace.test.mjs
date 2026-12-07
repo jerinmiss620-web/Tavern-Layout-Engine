@@ -3,10 +3,17 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { createTLECoreRuntime } from '../../../runtime/core/index.js';
 import { definition as organizerDefinition } from '../../../runtime/features/organizer/entry.js';
+import { createNavigationModule } from '../../../runtime/features/navigation/index.js';
 
 test('Organizer three-pane workspace preserves groups and safely manages backgrounds and character chat files', async () => {
   const dom = new JSDOM(`<!doctype html><html><head></head><body>
-    <div id="top-bar"></div><div id="top-settings-holder"></div>
+    <div id="top-bar"></div>
+    <div id="top-settings-holder">
+      <div class="drawer">
+        <button class="drawer-toggle" title="用户设置"></button>
+        <div class="drawer-content" id="left-nav-panel"></div>
+      </div>
+    </div>
     <select id="settings_preset_openai"><option value="default">Default</option><option value="advanced">Advanced</option></select>
     <select id="reasoning_select"><option value="normal">Normal</option><option value="reasoning">Reasoning</option></select>
     <div id="WorldInfo"><select id="world_info" multiple><option value="book-a">Book A</option><option value="book-b" selected>Book B</option><option value="book-c">Book C</option></select></div>
@@ -167,12 +174,18 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     hostWindow: win, hostDocument: win.document, hostAdapter, version: '0.3.377',
   });
   let navigation;
-  core.register(organizerDefinition);
   core.register({
-    id: 'test-navigation-bridge', version: '1.0.0', apiVersion: 3, enabledByDefault: true,
-    permissions: ['service:ui-navigation'],
-    init(context) { navigation = context.services.get('ui-navigation'); },
+    id: 'navigation', version: '1.0.7', apiVersion: 3, enabledByDefault: true,
+    permissions: [
+      'service:host', 'service:ui-navigation', 'service:ui-surface',
+      'settings:read', 'settings:write',
+    ],
+    init(context) {
+      navigation = context.services.get('ui-navigation');
+      return createNavigationModule(context);
+    },
   });
+  core.register(organizerDefinition);
 
   try {
     const started = await core.startAll();
@@ -180,6 +193,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     navigation.activate('organizer');
     const panel = win.document.getElementById('tle-organizer-panel');
     assert.ok(panel);
+    assert.equal(panel.parentElement.dataset.navId, 'organizer',
+      'the resource workspace is a native drawer-content child, not a fullscreen workspace');
     await new Promise(resolve => win.setTimeout(resolve, 0));
 
     // The content processor is an internal page of the same Organizer workspace.
