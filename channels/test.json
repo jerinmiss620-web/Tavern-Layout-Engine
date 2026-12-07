@@ -2,29 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.409",
-  "minimum_loader_version": "0.3.9",
+  "latest_version": "0.3.410",
+  "minimum_loader_version": "0.3.10",
   "release": {
-    "version": "0.3.409",
-    "source_path": "test-releases/v0.3.409/TLE.js",
-    "source_commit": "c5e9fa472c2cdb5b0deeb03939d33261f1e354b4",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c5e9fa472c2cdb5b0deeb03939d33261f1e354b4/test-releases/v0.3.409/TLE.js",
-    "changelog_path": "test-releases/v0.3.409/CHANGELOG.md",
-    "sha256": "e67bd2345140d396c2ce888fad59e9d435e0ecc367ebca426fbe1e2a0fe77acf",
-    "size_bytes": 681694
+    "version": "0.3.410",
+    "source_path": "test-releases/v0.3.410/TLE.js",
+    "source_commit": "56b3c6a1605c455fc1ec6a384fb64dfd77ce5220",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/56b3c6a1605c455fc1ec6a384fb64dfd77ce5220/test-releases/v0.3.410/TLE.js",
+    "changelog_path": "test-releases/v0.3.410/CHANGELOG.md",
+    "sha256": "2bd4387a5156d46bc16739aac762153bbc5d9205cc940cd0ec9f29c08c849f3c",
+    "size_bytes": 683906
   },
-  "status": "TEST Core v0.3.409 · # TLE Test Core 0.3.409 本轮修复： - 将桃mini 4.5.14 高清头像引擎重新接入 Core API v3；ST 使用 TLE 引擎，TT 保留原生头像处理。 - 修复控",
-  "recommended_loader_version": "0.3.9",
+  "status": "TEST Core v0.3.410 · # TLE Test Core 0.3.410 ## 恢复与修正 - 恢复正式版导航兼容层：层级修复、原生导航点击区域、侧栏文字颜色、结构修复和面板背景修复。 - 恢复整理侠分组管理模式：进入/退出管",
+  "recommended_loader_version": "0.3.10",
   "loader_release": {
-    "version": "0.3.9",
-    "source_path": "loader/TLE-Remote-Loader-Test-0.3.9.js",
-    "source_commit": "d4f7d60d867c3105d0f4c94fc0547154fb812fd2",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d4f7d60d867c3105d0f4c94fc0547154fb812fd2/loader/TLE-Remote-Loader-Test-0.3.9.js",
-    "sha256": "d892f7a0c414710742e150fb10628d02de00460bb2cf71a2a08b09e1871f4ec9",
-    "size_bytes": 41334,
-    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.9.json",
-    "installer_commit": "d4f7d60d867c3105d0f4c94fc0547154fb812fd2",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/d4f7d60d867c3105d0f4c94fc0547154fb812fd2/loader/TLE-Remote-Loader-Test-0.3.9.json"
+    "version": "0.3.10",
+    "source_path": "loader/TLE-Remote-Loader-Test-0.3.10.js",
+    "source_commit": "d030b937b34ec1e6416c93f4e14e2ee72f927478",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d030b937b34ec1e6416c93f4e14e2ee72f927478/loader/TLE-Remote-Loader-Test-0.3.10.js",
+    "sha256": "c65a8d9b1a1a7ace063441a1379c7d524f301fdb16f5a46887a5af999b3eda80",
+    "size_bytes": 47400,
+    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.10.json",
+    "installer_commit": "d030b937b34ec1e6416c93f4e14e2ee72f927478",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/d030b937b34ec1e6416c93f4e14e2ee72f927478/loader/TLE-Remote-Loader-Test-0.3.10.json"
   },
-  "notes": "Test Core v0.3.409：# TLE Test Core 0.3.409 本轮修复： - 将桃mini 4.5.14 高清头像引擎重新接入 Core API v3；ST 使用 TLE 引擎，TT 保留原生头像处理。 - 修复控制中心导航入口的开关行为，并补充重复打开、关闭和样式实测。 - 修复整理侠抽屉的可见状态与独占租约不同步问题，验证连续关闭、重新打开。 - 修复信息站在控制中心或整理侠持有界面时被错误隐藏的问题。 - 增加整理侠分组工具栏可见性及反复打开后的回归验证。 本候选仅用于 ST 与 TT 2.4 的 Test 通道验收。Stable Core、Stable Loader、Test Loader 0.3.9 与永久 Bootstrap 1.0.6 均不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.9、Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.410：# TLE Test Core 0.3.410 ## 恢复与修正 - 恢复正式版导航兼容层：层级修复、原生导航点击区域、侧栏文字颜色、结构修复和面板背景修复。 - 恢复整理侠分组管理模式：进入/退出管理、分组多选、单组重命名、批量删除分组。 - 恢复资源批量操作：全选当前筛选结果、清空选择、归入目标分组、移回未分组、批量删除。 - 保留自动分组、关键词规则、手动分组归属、分组导入和导出。 - 将真实导航按钮加入回归测试，验证控制中心与整理侠可反复打开、关闭和重新打开。 - 增加信息站在控制中心占用抽屉期间的可见性回归，以及 Core 销毁后的完整布局卸载检查。 - 将 Test Core 产物中的高清头像引擎纳入发布产物回归验证，保留桃mini 4.5.14 行为。 ## 发布边界 - Test Core：0.3.410 - Navigation：1.0.14 - Organizer：1.0.14 - Information S Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.10、Bootstrap 1.0.6 不变。",
+  "stable_baseline_version": "0.3.369"
 }
