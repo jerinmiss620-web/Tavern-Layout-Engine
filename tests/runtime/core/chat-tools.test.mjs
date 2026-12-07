@@ -146,6 +146,7 @@ test('Recent Chats restores search, current identity filter, refresh, pinning an
     { file_name: 'group-chat.jsonl', file_id: 'group-chat', group: 'group-1', last_mes: Date.now(), mes: 'Group message', chat_items: 8, file_size: '3 KB' },
   ];
   const requests = [];
+  const imports = [];
   const scriptModule = {
     isGenerating: () => false,
     getCurrentChatId: () => currentChatId,
@@ -171,6 +172,7 @@ test('Recent Chats restores search, current identity filter, refresh, pinning an
       return { ok: true, status: 200, async json() { return records; } };
     },
     async importHostModule(path) {
+      imports.push(path);
       if (path === '/script.js') return scriptModule;
       if (path === '/scripts/group-chats.js') return groupModule;
       throw new Error('Unexpected host module: ' + path);
@@ -224,6 +226,10 @@ test('Recent Chats restores search, current identity filter, refresh, pinning an
     const group = rows().find(row => row.dataset.group === 'group-1');
     assert.ok(alpha?.querySelector('.recentChatPinned'), 'pinned chats retain the native pin marker');
     assert.equal(alpha?.dataset.current, 'true', 'the active chat keeps its current marker');
+    alpha.click();
+    await settle();
+    assert.deepEqual(imports, [], 'clicking the already-current chat does not import or reselect it');
+    assert.equal(ui.panel.hidden, false, 'the recent-chat picker stays open for the current row');
     assert.equal(list.classList.contains('recentChatList'), true, 'rows remain inside the native recentChatList');
     assert.equal(alpha.querySelector('.avatar img')?.getAttribute('src'), 'thumb://avatar/alpha.png');
 
@@ -239,15 +245,23 @@ test('Recent Chats restores search, current identity filter, refresh, pinning an
     const currentFilter = ui.panel.querySelector('[data-tle-recent-current]');
     currentFilter.click();
     assert.equal(currentFilter.getAttribute('aria-pressed'), 'true');
+    assert.equal(currentFilter.classList.contains('active'), true, 'the current-only filter retains its active visual state');
     assert.equal(alpha.classList.contains('hidden'), false);
     assert.equal(beta.classList.contains('hidden'), true);
     assert.equal(group.classList.contains('hidden'), true);
     currentFilter.click();
+    currentFilter.click();
+    assert.equal(currentFilter.classList.contains('active'), true);
+    ui.close();
+    assert.equal(ui.open(), true);
+    await settle();
+    assert.equal(currentFilter.classList.contains('active'), false, 'reopening Chat Tools resets the current-only filter');
+    assert.equal(currentFilter.getAttribute('aria-pressed'), 'false');
 
     const refreshButton = ui.panel.querySelector('[data-tle-recent-refresh]');
     refreshButton.click();
     await settle();
-    assert.equal(requests.length, 2, 'manual refresh requests a fresh recent-chat snapshot');
+    assert.equal(requests.length, 3, 'reopen and manual refresh each request a fresh recent-chat snapshot');
 
     const refreshedBeta = rows().find(row => row.dataset.file === 'beta');
     assert.ok(refreshedBeta);
@@ -258,6 +272,7 @@ test('Recent Chats restores search, current identity filter, refresh, pinning an
     assert.equal(activeCharacter, 'beta.png');
     assert.equal(currentChatId, 'beta');
     assert.equal(savedSettings, 1);
+    assert.deepEqual(imports, ['/script.js'], 'only a non-current character chat imports the native chat module');
     assert.equal(ui.panel.hidden, true, 'successful character switching closes the picker');
 
     context.groupId = 'group-1';
@@ -276,6 +291,7 @@ test('Recent Chats restores search, current identity filter, refresh, pinning an
     assert.equal(activeGroup, 'group-1');
     assert.equal(currentChatId, 'group-chat');
     assert.equal(savedSettings, 2);
+    assert.deepEqual(imports, ['/script.js', '/script.js', '/scripts/group-chats.js']);
     assert.equal(ui.panel.hidden, true, 'successful group switching closes the picker');
   } finally {
     ui.destroy();

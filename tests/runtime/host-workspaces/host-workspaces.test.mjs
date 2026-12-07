@@ -73,6 +73,10 @@ test('desktop host workspaces restore the 0.3.369 layout without losing native D
     'the original User Persona gallery avatar ratio is retained');
   assert.match(style.textContent, /#tle-character-workspace\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*0\.9fr\)\s+minmax\(0,\s*1\.1fr\)/,
     'the original character identity/content split proportions are retained');
+  assert.match(style.textContent, /#right-nav-panel\.tle-character-wide #rm_ch_create_block #form_create\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\) !important/,
+    'the native form remains a single shell so the two workspace columns are not nested or duplicated');
+  assert.match(style.textContent, /#tle-character-identity #avatar_div_div\s*\{[\s\S]*?aspect-ratio:\s*2\s*\/\s*3 !important/,
+    'the desktop character editor retains the portrait avatar ratio');
   const config = document.getElementById('ai_response_configuration');
   assert.ok(document.getElementById('tle-preset-workspace'));
   assert.equal(presetPanel.classList.contains('tle-preset-wide'), true);

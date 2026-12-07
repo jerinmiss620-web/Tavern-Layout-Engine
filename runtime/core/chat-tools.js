@@ -539,6 +539,21 @@ export function createChatToolsUI(options = {}) {
     const groupId = row.dataset.group || '';
     const fileName = row.dataset.file || '';
     if (!fileName || (!avatarId && !groupId)) return;
+    const initialContext = hostAdapter.getContext?.();
+    if (!initialContext) {
+      notify('error', '无法读取酒馆上下文。');
+      return;
+    }
+    const currentId = typeof initialContext.getCurrentChatId === 'function'
+      ? initialContext.getCurrentChatId() : initialContext.chatId;
+    const currentCharacter = initialContext.characters?.[Number(initialContext.characterId)];
+    const alreadyCurrent = String(currentId || '') === fileName
+      && (groupId ? String(initialContext.groupId || '') === groupId
+        : !initialContext.groupId && currentCharacter?.avatar === avatarId);
+    if (alreadyCurrent) {
+      notify('info', '当前已经是这个聊天。');
+      return;
+    }
     const initialSnapshot = getSnapshot();
     row.dataset.opening = 'true';
     try {
@@ -575,6 +590,7 @@ export function createChatToolsUI(options = {}) {
         if (scriptModule.getCurrentChatId() !== fileName) await scriptModule.openCharacterChat(fileName);
       }
       close(false);
+      scheduleRefresh();
     } catch (error) {
       delete row.dataset.opening;
       notify('error', error?.message || '切换聊天失败。');
@@ -798,6 +814,11 @@ export function createChatToolsUI(options = {}) {
     if (!page) return false;
     activeChatKey = String(snapshot.chatKey || '');
     activePage = page;
+    recent.onlyCurrent = false;
+    if (recent.filterButton) {
+      recent.filterButton.classList.remove('active');
+      recent.filterButton.setAttribute('aria-pressed', 'false');
+    }
     if (!pageUI?.setActive(page)) return false;
     panel.hidden = false;
     if (activePage === 'recent') void refreshRecentChats();
@@ -918,6 +939,7 @@ export function createChatToolsUI(options = {}) {
   recent.refreshButton?.addEventListener('click', () => void refreshRecentChats(), { signal });
   recent.filterButton?.addEventListener('click', () => {
     recent.onlyCurrent = !recent.onlyCurrent;
+    recent.filterButton?.classList.toggle('active', recent.onlyCurrent);
     recent.filterButton?.setAttribute('aria-pressed', String(recent.onlyCurrent));
     filterRecentChatRows();
   }, { signal });

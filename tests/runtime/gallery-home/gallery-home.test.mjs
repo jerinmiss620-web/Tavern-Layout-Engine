@@ -165,7 +165,12 @@ test('Gallery Home Core API v3 package preserves the Record Preview grid, Record
 
   const card = panel.querySelector('.freesia-gallery-card');
   assert.ok(card);
-  assert.equal(card.style.aspectRatio, '');
+  assert.equal(card.style.aspectRatio, '', 'the card ratio remains stylesheet-owned, not inline');
+  const galleryStyle = dom.window.document.getElementById('freesia-gallery-home-style')?.textContent || '';
+  assert.ok(galleryStyle.includes('--freesia-gallery-avatar-radius: 12px'), 'Record Preview retains its 12px avatar radius');
+  assert.match(galleryStyle, /\.freesia-gallery-card\s*\{[^}]*aspect-ratio:\s*2\s*\/\s*3/);
+  assert.match(galleryStyle, /\.freesia-gallery-card\s*\{[^}]*border:\s*0 !important[^}]*border-radius:\s*var\(--freesia-gallery-card-radius\) !important[^}]*box-shadow:\s*none !important/);
+  assert.match(galleryStyle, /\.freesia-gallery-card-identity > \.freesia-gallery-avatar-frame > img\s*\{[^}]*object-fit:\s*cover !important/);
   assert.equal(panel.querySelector('.freesia-gallery-title')?.textContent, '记录预览');
   assert.match(panel.querySelector('.freesia-gallery-card-heading')?.textContent || '', /Alice/);
   assert.ok(requests.some(item => item.path === '/api/chats/recent'));
