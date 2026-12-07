@@ -147,10 +147,19 @@ export function createOrganizerWorkspace(options = {}) {
     icon?.classList.toggle('closedIcon', !value);
   }
 
+  function isDrawerOpen() {
+    return !element.hidden && element.classList.contains('openDrawer') && !element.classList.contains('closedDrawer') && element.style.display !== 'none';
+  }
+  const Observer = hostDocument.defaultView?.MutationObserver;
+  const drawerObserver = typeof Observer === 'function' ? new Observer(() => {
+    if (!disposed && lease && !lease.released && !isDrawerOpen()) close();
+  }) : null;
+
   function open() {
     if (disposed) throw new Error('Organizer Workspace 已销毁。');
     if (lease?.released) lease = null;
     element.hidden = false;
+    if (element.style.display === 'none') element.style.removeProperty('display');
     element.classList.add('openDrawer');
     element.classList.remove('closedDrawer');
     element.setAttribute('aria-hidden', 'false');
@@ -187,6 +196,7 @@ export function createOrganizerWorkspace(options = {}) {
   function dispose() {
     if (disposed) return false;
     close();
+    drawerObserver?.disconnect();
     element.remove();
     unregisterNavigation?.();
     unregisterRoute?.();
@@ -197,7 +207,7 @@ export function createOrganizerWorkspace(options = {}) {
 
   try {
     unregisterSurface = surfaceCoordinator.register('organizer', element);
-    unregisterRoute = router.register('organizer', () => element.hidden ? open() : close());
+    unregisterRoute = router.register('organizer', () => isDrawerOpen() ? close() : open());
     unregisterNavigation = navigationRegistry.register({
       id: 'organizer', label: '整理侠', icon: 'fa-solid fa-layer-group',
       routeId: 'organizer', order: 100, placement: 'before-info',
@@ -213,7 +223,9 @@ export function createOrganizerWorkspace(options = {}) {
     toggle.setAttribute('aria-controls', element.id || 'tle-organizer-panel');
     setToggleExpanded(false);
     drawer.appendChild(element);
+    drawerObserver?.observe(element, { attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
   } catch (error) {
+    drawerObserver?.disconnect();
     element.remove();
     unregisterNavigation?.();
     unregisterRoute?.();
