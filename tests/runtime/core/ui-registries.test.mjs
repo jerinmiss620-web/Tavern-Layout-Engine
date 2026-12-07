@@ -80,3 +80,27 @@ test('information registry snapshots bounded values, isolates provider errors an
   assert.deepEqual(info.list(), []);
   info.destroy();
 });
+
+test('information snapshots can skip hidden providers without invoking their readers', () => {
+  const info = createUIInfoRegistry(makeRouter());
+  let hiddenReads = 0;
+  let visibleReads = 0;
+  const unregisterHidden = info.register({
+    id: 'hidden', label: '隐藏项', order: 10,
+    read() { hiddenReads++; return 'must not be read'; },
+  });
+  const unregisterVisible = info.register({
+    id: 'visible', label: '显示项', order: 20,
+    read() { visibleReads++; return 'Visible'; },
+  });
+
+  const snapshot = info.snapshot({ ids: ['visible'] });
+  assert.deepEqual(snapshot.map(item => item.id), ['visible']);
+  assert.equal(snapshot[0].value, 'Visible');
+  assert.equal(hiddenReads, 0, 'excluded providers must not execute their read callbacks');
+  assert.equal(visibleReads, 1);
+
+  unregisterHidden();
+  unregisterVisible();
+  info.destroy();
+});
