@@ -6400,23 +6400,16 @@ body.tle-quick-modal-open { overflow: hidden !important; }
   // runtime/core/engine-panel.js
   var STYLE_ID3 = "tle-v3-engine-panel-style";
   var STYLE2 = `
+/* Keep the control center as a direct body child, matching Stable 0.3.369.
+   Tavern's native .drawer-content surface styles then apply without a custom card layer. */
 .tle-v3-engine-panel {
-  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  width: min(760px, calc(100vw - 28px));
-  max-height: min(86dvh, 820px);
-  margin: 5vh auto;
-  padding: 18px;
-  overflow: auto;
+  gap: 0;
+  min-width: 0;
   box-sizing: border-box;
-  color: var(--SmartThemeBodyColor, inherit);
-  background: var(--SmartThemeBlurTintColor, var(--SmartThemeChatTintColor, #25212a));
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 24%));
-  border-radius: 14px;
-  box-shadow: 0 14px 48px rgb(0 0 0 / 28%);
-  z-index: 10050;
+  overflow: auto;
+  color: inherit;
 }
 .tle-v3-engine-panel[hidden] { display: none !important; }
 .tle-v3-engine-panel-header {
@@ -6477,12 +6470,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
 .tle-v3-engine-panel-range input { flex: 1 1 auto; min-width: 0; }
 .tle-v3-engine-panel-range output { flex: 0 0 48px; text-align: right; font-variant-numeric: tabular-nums; font-size: .82rem; }
 .tle-v3-engine-panel-hint { margin: 0; font-size: .76rem; opacity: .68; }
-.tle-v3-engine-panel-info-settings { display: grid; gap: 6px; min-width: 0; }
-.tle-v3-engine-panel-info-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 7px 9px; border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 16%)); border-radius: 8px; }
-.tle-v3-engine-panel-info-row > strong { min-width: 0; font-size: .82rem; overflow-wrap: anywhere; }
-.tle-v3-engine-panel-info-options { display: flex; align-items: center; justify-content: flex-end; gap: 10px; }
-.tle-v3-engine-panel-info-option { display: inline-flex; align-items: center; gap: 4px; font-size: .76rem; white-space: nowrap; }
-.tle-v3-engine-panel-info-option input { margin: 0; accent-color: var(--SmartThemeQuoteColor, currentColor); }
+.tle-v3-engine-panel-info-settings { min-width: 0; }
 .tle-v3-engine-panel-info-option:has(input:disabled) { opacity: .45; }
 .tle-v3-engine-panel-fold-groups { display: grid; gap: 10px; }
 .tle-v3-engine-panel-fold-group { display: grid; gap: 6px; min-width: 0; }
@@ -6515,10 +6503,8 @@ body.tle-quick-modal-open { overflow: hidden !important; }
 .tle-v3-engine-panel-diagnostics-errors { max-height:160px; overflow:auto; padding-left:22px; margin:6px 0 0; font-size:.76rem; }
 .tle-v3-engine-panel-diagnostics-errors li { overflow-wrap:anywhere; margin:3px 0; }
 .tle-v3-engine-panel-diagnostics-debugger > summary, .tle-v3-engine-panel-diagnostics-error-details > summary { cursor:pointer; font-size:.8rem; opacity:.78; }
-@media (max-width: 560px) { .tle-v3-engine-panel-info-row { grid-template-columns: 1fr; gap: 5px; } .tle-v3-engine-panel-info-options { justify-content: flex-start; } }
 @media (max-width: 560px) { .tle-v3-engine-panel-settings { grid-template-columns: 1fr; } }
 @media (max-width: 560px) {
-  .tle-v3-engine-panel { width: calc(100vw - 16px); margin: 8px auto; padding: 12px; }
   .tle-v3-engine-panel-summary { grid-template-columns: 1fr; }
 }
 `;
@@ -6535,7 +6521,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     const surfaces = options.surfaces;
     const router = options.router;
     const navigation = options.navigation;
-    if (!hostWindow2 || !hostDocument2?.createElement || !uiRoot?.mount || !surfaces?.register || !surfaces?.acquireExclusive || !router?.register || !navigation?.register) {
+    if (!hostWindow2 || !hostDocument2?.createElement || !uiRoot?.mountToBody || !surfaces?.register || !surfaces?.acquireExclusive || !router?.register || !navigation?.register) {
       throw new Error("[TLE Engine Panel] \u7F3A\u5C11 Core UI\u3001Surface \u6216 Navigation \u670D\u52A1\u3002");
     }
     const style = hostDocument2.createElement("style");
@@ -6554,7 +6540,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     const heading = hostDocument2.createElement("div");
     heading.append(
       makeNode(hostDocument2, "h2", "tle-title", "Tavern Layout Engine"),
-      makeNode(hostDocument2, "p", "tle-muted tle-author-credit", "Core API v3 \xB7 Runtime \u63A7\u5236\u4E2D\u5FC3")
+      makeNode(hostDocument2, "small", "tle-muted tle-author-credit", "\u4F5C\u8005\uFF1A\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09")
     );
     const closeButton = makeNode(hostDocument2, "button", "menu_button menu_button_icon");
     closeButton.type = "button";
@@ -6625,6 +6611,10 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       updateActions.appendChild(button);
       updateActionButtons.set(action, button);
     }
+    const stopTestButton = makeNode(hostDocument2, "button", "menu_button", "\u505C\u6B62 Test \u5E76\u6062\u590D\u9152\u9986\u539F\u59CB\u5E03\u5C40");
+    stopTestButton.type = "button";
+    stopTestButton.dataset.tleTestStop = "";
+    updateActions.appendChild(stopTestButton);
     updateGrid.append(updatePolicy, updateStatus, updateActions);
     updateDetails.append(updateDetailsSummary, updateGrid);
     updateSection.appendChild(updateDetails);
@@ -6691,7 +6681,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     navigationSection.appendChild(navWidthField);
     const informationSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
     informationSection.appendChild(makeNode(hostDocument2, "h3", "", "\u4FE1\u606F\u7AD9\u9879\u76EE\u8BBE\u7F6E"));
-    const informationSettings = makeNode(hostDocument2, "div", "tle-v3-engine-panel-info-settings");
+    const informationSettings = makeNode(hostDocument2, "div", "tle-v3-engine-panel-info-settings tle-info-settings");
     const informationSettingRows = /* @__PURE__ */ new Map();
     const informationProviders = [
       ["preset", "\u5F53\u524D\u9884\u8BBE", true],
@@ -6703,10 +6693,9 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       ["character-world-book", "\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66", false]
     ];
     for (const [id, labelText, supportsQuick] of informationProviders) {
-      const row = makeNode(hostDocument2, "div", "tle-v3-engine-panel-info-row");
+      const row = makeNode(hostDocument2, "div", "tle-v3-engine-panel-info-row tle-info-setting");
       row.dataset.tleInfoSetting = id;
-      row.appendChild(makeNode(hostDocument2, "strong", "", labelText));
-      const controls = makeNode(hostDocument2, "div", "tle-v3-engine-panel-info-options");
+      row.appendChild(makeNode(hostDocument2, "span", "", labelText));
       const rowControls = {};
       for (const [key, caption] of [["visible", "\u663E\u793A"], ["quick", "\u5FEB\u5207"], ["jump", "\u8DF3\u8F6C"]]) {
         const label = makeNode(hostDocument2, "label", "tle-v3-engine-panel-info-option");
@@ -6718,11 +6707,10 @@ body.tle-quick-modal-open { overflow: hidden !important; }
           input.disabled = true;
           input.title = "\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C";
         }
-        label.append(input, makeNode(hostDocument2, "span", "", caption));
-        controls.appendChild(label);
+        label.append(input, makeNode(hostDocument2, "small", "", caption));
+        row.appendChild(label);
         rowControls[key] = input;
       }
-      row.appendChild(controls);
       informationSettings.appendChild(row);
       informationSettingRows.set(id, rowControls);
     }
@@ -7144,9 +7132,9 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     let destroyed = false;
     let busy = false;
     let lease = null;
-    const unmount = uiRoot.mount("engine-hub", panel);
+    const unmount = uiRoot.mountToBody(panel);
     const unregisterSurface = surfaces.register("engine-hub", panel);
-    const unregisterRoute = router.register("engine-hub", () => panel.hidden ? open() : close());
+    const unregisterRoute = router.register("engine-hub", () => isDrawerOpen() ? close() : open());
     const unregisterNavigation = navigation.register({
       id: "engine-hub",
       label: "TLE \u63A7\u5236\u4E2D\u5FC3",
@@ -7169,6 +7157,9 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       updateAutoInput.disabled = !updateState?.autoUpdateSupported || updateState?.busy === true;
       updatePolicy.textContent = updateState?.policyText || "\u66F4\u65B0\u7BA1\u7406\u670D\u52A1\u5C1A\u672A\u8FDE\u63A5\u3002";
       updateStatus.textContent = updateState?.statusText || "\u6CA1\u6709\u53EF\u7528\u7684 Loader \u72B6\u6001\u3002";
+      const testLoader = hostWindow2.__TLE_REMOTE_LOADER_TEST_V1__;
+      stopTestButton.hidden = typeof testLoader?.stopRuntime !== "function";
+      stopTestButton.disabled = stopTestButton.hidden || updateState?.busy === true;
       const visibility = {
         "check-core": updateState?.canCheckCore === true,
         "install-core": updateState?.canInstallCore === true,
@@ -7218,6 +7209,29 @@ body.tle-quick-modal-open { overflow: hidden !important; }
           updateStatus.textContent = "\u66F4\u65B0\u7BA1\u7406\u64CD\u4F5C\u5931\u8D25\uFF1A" + (error?.message || error);
           status.textContent = updateStatus.textContent;
         }
+        return false;
+      } finally {
+        if (!destroyed) refreshUpdateManagement();
+      }
+    }
+    async function stopTestRuntime() {
+      const testLoader = hostWindow2.__TLE_REMOTE_LOADER_TEST_V1__;
+      if (typeof testLoader?.stopRuntime !== "function") {
+        updateStatus.textContent = "\u5F53\u524D Test Loader \u4E0D\u652F\u6301\u505C\u6B62\u5E76\u6062\u590D\u5E03\u5C40\uFF1B\u8BF7\u5148\u66F4\u65B0 Test Loader\u3002";
+        return false;
+      }
+      stopTestButton.disabled = true;
+      updateStatus.textContent = "\u6B63\u5728\u505C\u6B62 Test Core \u5E76\u6062\u590D\u9152\u9986\u539F\u59CB\u5E03\u5C40\u2026";
+      try {
+        const result = await testLoader.stopRuntime();
+        const message = result?.message || (result?.ok ? "Test Core \u5DF2\u505C\u6B62\uFF0C\u9152\u9986\u539F\u59CB\u5E03\u5C40\u5DF2\u6062\u590D\u3002" : "Test Core \u505C\u6B62\u5931\u8D25\u3002");
+        updateStatus.textContent = message;
+        status.textContent = message;
+        return result?.ok === true;
+      } catch (error) {
+        const message = "\u505C\u6B62 Test Core \u5931\u8D25\uFF1A" + (error?.message || error);
+        updateStatus.textContent = message;
+        status.textContent = message;
         return false;
       } finally {
         if (!destroyed) refreshUpdateManagement();
@@ -7670,28 +7684,28 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       const toggle = hostDocument2.querySelector("#tle-nav-entry > button");
       toggle?.setAttribute("aria-expanded", String(Boolean(value)));
     }
+    function isDrawerOpen() {
+      return !panel.hidden && panel.classList.contains("openDrawer") && !panel.classList.contains("closedDrawer") && panel.style.display !== "none";
+    }
+    const drawerObserver = typeof hostWindow2.MutationObserver === "function" ? new hostWindow2.MutationObserver(() => {
+      if (!destroyed && lease && !lease.released && !isDrawerOpen()) close();
+    }) : null;
+    drawerObserver?.observe(panel, { attributes: true, attributeFilter: ["class", "hidden", "style"] });
     function open() {
       if (destroyed) return false;
       if (lease?.released) lease = null;
       panel.hidden = false;
+      if (panel.style.display === "none") panel.style.removeProperty("display");
       panel.classList.add("openDrawer");
       panel.classList.remove("closedDrawer");
       setNavigationExpanded(true);
-      if (lease && !lease.released) {
-        refresh();
-        return true;
-      }
       try {
-        lease = surfaces.acquireExclusive("engine-hub", { preserve: ["top-bar", "navigation", "information-station"] });
+        if (!lease || lease.released) lease = surfaces.acquireExclusive("engine-hub", { preserve: ["top-bar", "navigation", "information-station"] });
         refresh();
         status.textContent = "Runtime \u72B6\u6001\u5DF2\u5237\u65B0\u3002";
         return true;
       } catch (error) {
-        panel.hidden = true;
-        panel.classList.remove("openDrawer");
-        panel.classList.add("closedDrawer");
-        setNavigationExpanded(false);
-        lease = null;
+        close();
         status.textContent = error?.message || "\u65E0\u6CD5\u6253\u5F00 TLE \u63A7\u5236\u4E2D\u5FC3\u3002";
         return false;
       }
@@ -7804,6 +7818,9 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         event.preventDefault();
         refresh();
         status.textContent = "Runtime \u72B6\u6001\u5DF2\u5237\u65B0\u3002";
+      } else if (event.target?.closest?.("[data-tle-test-stop]")) {
+        event.preventDefault();
+        void stopTestRuntime();
       } else if (event.target?.closest?.("[data-tle-engine-update]")) {
         event.preventDefault();
         void update();
@@ -7814,6 +7831,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       if (destroyed) return false;
       close();
       destroyed = true;
+      drawerObserver?.disconnect();
       panel.removeEventListener("click", onClick);
       panel.removeEventListener("change", onPanelChange);
       panel.removeEventListener("input", onPanelInput);
@@ -7839,7 +7857,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     return Object.freeze({ open, close, refresh, refreshUpdateManagement, refreshOptionalScripts, update, copyDiagnosticsReport, destroy, get element() {
       return panel;
     }, get isOpen() {
-      return !panel.hidden;
+      return isDrawerOpen();
     } });
   }
 
@@ -11583,6 +11601,21 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     const document = options.document;
     if (!document || typeof document.addEventListener !== "function") throw new Error("[TLE Surface] \u9700\u8981\u5BBF\u4E3B document\u3002");
     const surfaces = /* @__PURE__ */ new Map();
+    const surfaceListeners = /* @__PURE__ */ new Set();
+    function subscribe(listener) {
+      if (typeof listener !== "function") throw new TypeError("Surface listener must be a function");
+      assertAlive();
+      surfaceListeners.add(listener);
+      return () => surfaceListeners.delete(listener);
+    }
+    function notifySurfaceChange() {
+      for (const listener of [...surfaceListeners]) {
+        try {
+          listener(getState());
+        } catch {
+        }
+      }
+    }
     let activeLease = null;
     let destroyed = false;
     function assertAlive() {
@@ -11661,6 +11694,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         }
         suspended.clear();
         if (activeLease === leaseState) activeLease = null;
+        notifySurfaceChange();
         if (previousFocus && previousFocus.isConnected && typeof previousFocus.focus === "function") {
           try {
             previousFocus.focus({ preventScroll: true });
@@ -11697,6 +11731,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
           }
         }
         activeLease = leaseState;
+        notifySurfaceChange();
         return leaseState.publicLease;
       } catch (error) {
         for (const item of [...suspended.values()].reverse()) restoreSurface(item.element, item.snapshot);
@@ -11717,10 +11752,11 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       if (destroyed) return true;
       activeLease?.publicLease.release();
       surfaces.clear();
+      surfaceListeners.clear();
       destroyed = true;
       return true;
     }
-    return Object.freeze({ register, acquireExclusive, getState, destroy });
+    return Object.freeze({ register, acquireExclusive, getState, subscribe, destroy });
   }
   function createUIRoot(options = {}) {
     const document = options.document;
@@ -11764,6 +11800,19 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         return true;
       };
     }
+    function mountToBody(element) {
+      assertAlive();
+      if (!element || element.nodeType !== 1) throw new Error("[TLE UI Root] \u53EA\u80FD\u6302\u8F7D DOM Element\u3002");
+      if (element.parentNode) throw new Error("[TLE UI Root] Body \u6302\u8F7D\u5143\u7D20\u5FC5\u987B\u5C1A\u672A\u6302\u8F7D\u3002");
+      document.body.appendChild(element);
+      let mounted = true;
+      return () => {
+        if (!mounted) return false;
+        mounted = false;
+        if (element.parentNode === document.body) document.body.removeChild(element);
+        return true;
+      };
+    }
     function createElement(tagName) {
       assertAlive();
       const tag = String(tagName || "").toLowerCase();
@@ -11777,7 +11826,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       root.remove();
       return true;
     }
-    return Object.freeze({ root, getSlot, mount, createElement, destroy });
+    return Object.freeze({ root, getSlot, mount, mountToBody, createElement, destroy });
   }
   function createUIRouter() {
     const routes = /* @__PURE__ */ new Map();
@@ -13575,7 +13624,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.409";
+  var version = "0.3.410";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
