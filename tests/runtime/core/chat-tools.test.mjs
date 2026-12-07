@@ -225,7 +225,7 @@ test('Recent Chats restores search, current identity filter, refresh, pinning an
     assert.ok(alpha?.querySelector('.recentChatPinned'), 'pinned chats retain the native pin marker');
     assert.equal(alpha?.dataset.current, 'true', 'the active chat keeps its current marker');
     assert.equal(list.classList.contains('recentChatList'), true, 'rows remain inside the native recentChatList');
-    assert.equal(alpha.querySelector('.recentChatAvatarImage')?.getAttribute('src'), 'thumb://avatar/alpha.png');
+    assert.equal(alpha.querySelector('.avatar img')?.getAttribute('src'), 'thumb://avatar/alpha.png');
 
     const search = ui.panel.querySelector('[data-tle-recent-search]');
     search.value = 'Beta';
