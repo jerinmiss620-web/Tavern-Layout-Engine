@@ -8,12 +8,12 @@ import { createOrganizerWorkspace } from '../../../runtime/features/organizer/in
 
 const DEFINITIONS = {
   navigation: {
-    id: 'navigation', version: '1.0.3', apiVersion: 3, enabledByDefault: true,
+    id: 'navigation', version: '1.0.11', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'settings:read', 'settings:write'],
     init: createNavigationModule,
   },
   'information-station': {
-    id: 'information-station', version: '1.0.2', apiVersion: 3, enabledByDefault: true,
+    id: 'information-station', version: '1.0.7', apiVersion: 3, enabledByDefault: true,
     permissions: [
       'service:host', 'service:ui-info', 'service:ui-navigation',
       'service:ui-router', 'service:native-navigation', 'service:ui-surface',
@@ -22,14 +22,17 @@ const DEFINITIONS = {
     init: createInformationStationModule,
   },
   organizer: {
-    id: 'organizer', version: '1.0.2', apiVersion: 3, enabledByDefault: true,
-    permissions: ['service:ui-root', 'service:ui-surface', 'service:ui-router', 'service:ui-navigation'],
+    id: 'organizer', version: '1.0.11', apiVersion: 3, enabledByDefault: true,
+    permissions: [
+      'service:host', 'service:ui-router', 'service:ui-surface', 'service:ui-navigation',
+      'service:resource-management', 'service:resource-catalog',
+    ],
     init(context) {
-      const uiRoot = context.services.get('ui-root');
-      const element = uiRoot.createElement('section');
+      const host = context.services.get('host');
+      const element = host.hostDocument.createElement('section');
       element.hidden = true;
       const workspace = createOrganizerWorkspace({
-        uiRoot,
+        hostDocument: host.hostDocument,
         surfaceCoordinator: context.services.get('ui-surface'),
         router: context.services.get('ui-router'),
         navigationRegistry: context.services.get('ui-navigation'),
@@ -70,7 +73,7 @@ for (const order of [
       subscribe: () => () => {},
     };
     const core = createTLECoreRuntime({
-      hostWindow: win, hostDocument: win.document, hostAdapter, version: '0.3.386',
+      hostWindow: win, hostDocument: win.document, hostAdapter, version: '0.3.405',
     });
     for (const id of order) core.register(DEFINITIONS[id]);
     try {
