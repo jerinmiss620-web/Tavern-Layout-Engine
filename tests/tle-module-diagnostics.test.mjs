@@ -34,23 +34,23 @@ if (isV3) {
   const enginePanel = read('runtime/core/engine-panel.js');
   const diagnostics = read('runtime/core/engine-diagnostics.js');
   const updateManagement = read('runtime/core/update-management.js');
-  assert.doesNotMatch(core, /Host Diagnostics 2\\.0/);
+  assert.doesNotMatch(core, /Host Diagnostics 2\.0/);
   assert.ok(core.includes('"session.mask"') && core.includes('"gallery.home"'),
     'The Core API v3 bundle must declare the migrated session and Gallery Home packages.');
-  assert.match(enginePanel, /function renderModules\\(\\)/);
-  assert.match(enginePanel, /typeof options\\.getModuleStatus === 'function'/);
-  assert.match(enginePanel, /item\\.version \\? 'v' \\+ item\\.version/);
-  assert.match(enginePanel, /moduleHealthSummary\\.textContent = list\\.length \\?/);
+  assert.match(enginePanel, /function renderModules\(\)/);
+  assert.match(enginePanel, /typeof options\.getModuleStatus === 'function'/);
+  assert.match(enginePanel, /item\.version \? 'v' \+ item\.version/);
+  assert.match(enginePanel, /moduleHealthSummary\.textContent = list\.length \?/);
   assert.match(diagnostics, /function createEngineDiagnosticsService/);
-  assert.match(diagnostics, /function getStatus\\(\\)/);
-  assert.match(diagnostics, /function collectReport\\(\\)/);
+  assert.match(diagnostics, /function getStatus\(\)/);
+  assert.match(diagnostics, /function collectReport\(\)/);
   assert.match(diagnostics, /safeModuleSnapshot/);
   assert.match(diagnostics, /safeErrorMessage/);
   assert.match(diagnostics, /ERROR_LIMIT/);
   assert.match(updateManagement, /function createUpdateManagementService/);
-  assert.match(updateManagement, /function getActiveLoader\\(\\)/);
-  assert.match(updateManagement, /function getStatus\\(\\)/);
-  assert.match(updateManagement, /testLoader\\?\\.channel === 'test'/);
+  assert.match(updateManagement, /function getActiveLoader\(\)/);
+  assert.match(updateManagement, /function getStatus\(\)/);
+  assert.match(updateManagement, /testLoader\?\.channel === 'test'/);
   console.log('Core API v3 module status, Engine Diagnostics and update-management boundaries passed.');
 } else {
   const testManifestRoute = core.match(/const moduleManifestUrl = moduleChannel === 'test'\s*\?\s*ROOT \+ '([^']+)'/);
