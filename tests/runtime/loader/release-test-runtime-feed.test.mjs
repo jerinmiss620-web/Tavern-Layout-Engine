@@ -14,7 +14,7 @@ const releaseScript = readFileSync(
   'utf8',
 );
 
-test('Test release metadata remains independent from Stable and pins the readiness-aware Test Loader 0.3.10', () => {
+test('Test release metadata remains independent from Stable and pins the readiness-aware Test Loader 0.3.11', () => {
   assertCandidateVersion('0.3.381', '0.3.372', '0.3.369', '0.3.380');
   const source = '/* Test Core artifact */';
   const commit = 'a'.repeat(40);
@@ -22,34 +22,34 @@ test('Test release metadata remains independent from Stable and pins the readine
     schema_version: 1,
     project: 'Tavern Layout Engine',
     channel: 'test',
-    minimum_loader_version: '0.3.10',
-    recommended_loader_version: '0.3.10',
+    minimum_loader_version: '0.3.11',
+    recommended_loader_version: '0.3.11',
     loader_release: { version: '0.3.9' },
   };
   const manifest = buildTestManifest(base, '0.3.381', source, commit, 'Runtime package feed', '0.3.369');
   assert.equal(manifest.latest_version, '0.3.381');
   assert.equal(manifest.release.source_commit, commit);
   assert.equal(manifest.stable_baseline_version, '0.3.369');
-  assert.equal(manifest.minimum_loader_version, '0.3.10');
-  assert.equal(manifest.loader_release.version, '0.3.10');
+  assert.equal(manifest.minimum_loader_version, '0.3.11');
+  assert.equal(manifest.loader_release.version, '0.3.11');
   assert.equal(createTestInstallerInfo('0.3.381', 'Runtime package feed', '0.3.369').name,
     'TLE 0.3.381 Test Core');
 });
 
-// 0.3.10 adds the explicit stop-and-restore action; legacy Test Loader baselines remain valid without it.
-test('Test feed compatibility validator accepts the readiness-aware Loader 0.3.10', () => {
+// 0.3.11 adds the explicit stop-and-restore action; legacy Test Loader baselines remain valid without it.
+test('Test feed compatibility validator accepts the readiness-aware Loader 0.3.11', () => {
   const coreCommit = 'a'.repeat(40);
   const loaderCommit = 'b'.repeat(40);
   const raw = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/';
   const corePath = 'test-releases/v0.3.410/TLE.js';
-  const loaderPath = 'loader/TLE-Remote-Loader-Test-0.3.10.js';
+  const loaderPath = 'loader/TLE-Remote-Loader-Test-0.3.11.js';
   const manifest = {
     schema_version: 1,
     project: 'Tavern Layout Engine',
     channel: 'test',
     latest_version: '0.3.410',
-    minimum_loader_version: '0.3.10',
-    recommended_loader_version: '0.3.10',
+    minimum_loader_version: '0.3.11',
+    recommended_loader_version: '0.3.11',
     release: {
       version: '0.3.410',
       source_path: corePath,
@@ -59,7 +59,7 @@ test('Test feed compatibility validator accepts the readiness-aware Loader 0.3.1
       size_bytes: 100,
     },
     loader_release: {
-      version: '0.3.10',
+      version: '0.3.11',
       source_path: loaderPath,
       source_commit: loaderCommit,
       source_url: raw + loaderCommit + '/' + loaderPath,
