@@ -245,11 +245,19 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     if (key === 'chat-fade-bottom-padding') moduleApis['chat.fade'].setBottomPaddingEnabled(event.target.checked);
     if (key === 'scroll-bottom-enabled') moduleApis['chat.scroll-bottom'].setEnabled(event.target.checked);
   });
+  const engineSurfaces = {
+    register: (...args) => surfaces.register(...args),
+    acquireExclusive(...args) {
+      assert.equal(engine?.element?.hidden, true,
+        'Engine Hub must acquire its surface lease before the panel becomes visible');
+      return surfaces.acquireExclusive(...args);
+    },
+  };
   engine = createEnginePanelUI({
     hostWindow: window,
     hostDocument: window.document,
     uiRoot,
-    surfaces,
+    surfaces: engineSurfaces,
     router,
     navigation,
     getCoreVersion: () => '0.3.406',
