@@ -1,29 +1,37 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-07T15:21:51.769Z",
+  "updated_at": "2026-12-07T15:30:54.726Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.409",
-  "task": "Test Core v0.3.409 release",
+  "task_id": "tle-ui-regression-remediation-v0.3.409-20261207",
+  "task": "TLE UI regression remediation and Test Core 0.3.409 acceptance",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "67a3f0bc32be1e34818c8dc3c378e1fa724a128c",
-  "phase": "remote-verified",
-  "status": "complete",
-  "pr": null,
-  "ci": "GitHub Actions run 47852872757",
+  "recorded_at_commit": "3b1f1244d3a8d9a11779f85aaa9f5eefcd353956",
+  "phase": "test-avatar-artifact-regression-added-ci-running",
+  "status": "in-progress",
+  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
+  "ci": "Current source head 3b1f1244: GitHub Actions release regression run 47854820043 is in progress; guarded Test release run 47854820014 was skipped because Test Core 0.3.409 is already published. Earlier 0.3.409 source regression run 47852872612 and guarded release verification 47852872757 passed.",
   "completed": [
-    "Candidate source and immutable artifact commit verified",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Re-read PR #125 and recovered the actual published Test Core 0.3.409 state; current branch HEAD before this checkpoint was b07385dc.",
+    "Verified the pinned Test artifact test-releases/v0.3.409/TLE.js is 681686 bytes in the branch checkout and contains createTLEHDAvatarEngine, 桃mini 4.5.14, avatar.hd registration and teardown.",
+    "Verified Core API v3 creates avatar.hd and calls avatarEngine.stop during Core teardown; existing runtime test asserts the engine becomes inactive.",
+    "Verified Engine Hub route toggles open/close, Organizer route uses element.hidden as the open-state source of truth, Information Station preserves organizer and engine-hub owners, and group management/auto-group/multi-group-delete controls remain present.",
+    "Added direct assertions against channels/test.json release.source_path in tests/tle-avatar-engine.test.mjs so future runs test the published Test artifact rather than relying only on Stable Core.",
+    "Committed the Test artifact regression assertion to the existing branch as 3b1f1244."
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Confirm the current-head release regression workflow 47854820043 completes successfully.",
+    "Confirm the avatar Test artifact assertion runs and passes in CI.",
+    "Complete same-candidate real-host acceptance in SillyTavern and TavernAI 2.4 for original HD avatar behavior, TLE panel layout and repeat open/close, Organizer groups/resource actions and repeat open/close, and persistent Information Station navigation.",
+    "Keep PR #125 Draft and Stable release pointers unchanged until both hosts pass."
+  ],
+  "next_step": "Wait for the Test Core 0.3.409 regression workflow on the current head; fix only failures from that run. Then verify the exact same Test candidate in SillyTavern and TavernAI 2.4 against the six acceptance items. Do not restart completed source audits, do not merge PR #125, do not promote Stable, and do not change Bootstrap 1.0.6.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Stable Core 0.3.369 unchanged",
+    "Stable Loader 0.3.9 unchanged",
+    "Test Loader 0.3.9 unchanged",
+    "Permanent Bootstrap 1.0.6 immutable and unchanged",
+    "Continue only on rebuild/tle-runtime-20261206",
+    "No Stable promotion before ST and TT real-host acceptance"
   ]
 }
