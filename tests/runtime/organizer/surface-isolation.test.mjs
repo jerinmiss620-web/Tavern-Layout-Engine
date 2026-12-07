@@ -104,16 +104,32 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'Organizer heading layout remains scoped to the native drawer-content surface.');
     assert.match(workspaceStyle, /#tle-organizer-panel\.drawer-content\s*>\s*\.tle-organizer-resources/,
       'Organizer resource workspace remains scoped to the native drawer-content surface.');
-    assert.match(workspaceStyle, /#tle-organizer-panel\\.drawer-content[\\s\\S]*?transition:\\s*none\\s*!important;[\\s\\S]*?transform:\\s*none\\s*!important;/,
-      'Organizer must not inherit Tavern native drawer transition or transform');
-    assert.match(workspaceStyle, /@keyframes tle-organizer-panel-enter[\\s\\S]*?animation:\\s*tle-organizer-panel-enter/,
-      'Organizer must use its own final-position entrance animation');
-    assert.match(workspaceStyle, /prefers-reduced-motion:\\s*reduce/,
+    const staticDrawerStart = workspaceStyle.indexOf('#tle-organizer-panel.drawer-content:not(.openDrawer) {');
+    assert.ok(staticDrawerStart >= 0, 'Organizer has an explicit static drawer rule');
+    const staticDrawerEnd = workspaceStyle.indexOf('}', staticDrawerStart);
+    const staticDrawerRule = workspaceStyle.slice(staticDrawerStart, staticDrawerEnd + 1);
+    assert.ok(staticDrawerRule.includes('transition: none !important;'),
+      'Organizer must not inherit Tavern native drawer transitions');
+    assert.ok(staticDrawerRule.includes('transform: none !important;'),
+      'Organizer must not inherit Tavern native drawer transforms');
+    assert.ok(workspaceStyle.includes('@keyframes tle-organizer-panel-enter'),
+      'Organizer must define its own final-position entrance animation');
+    assert.ok(workspaceStyle.includes('animation: tle-organizer-panel-enter'),
+      'Organizer must use its own entrance animation');
+    assert.ok(workspaceStyle.includes('@media (prefers-reduced-motion: reduce)'),
       'Organizer entrance respects reduced-motion preferences');
-    assert.ok(workspaceStyle.includes('#tle-organizer-panel .menu_button'),
-      'Organizer menu-button labels must stay on one line');
-    assert.doesNotMatch(workspaceStyle, /#tle-organizer-panel :is\\([\\s\\S]*?flex-wrap:\\s*nowrap\\s*!important;/,
+    assert.ok(workspaceStyle.includes('#tle-organizer-panel .menu_button {\\n  white-space: nowrap;'),
+      'only Organizer menu-button text receives the no-wrap rule');
+    assert.doesNotMatch(workspaceStyle, /#tle-organizer-panel button\\s*\\{\\s*white-space:\\s*nowrap !important;/,
+      'Organizer must not apply no-wrap to every button indiscriminately');
+    assert.doesNotMatch(workspaceStyle, /#tle-organizer-panel :is\\([\\s\\S]*?\\)\\s*\\{\\s*flex-wrap:\\s*nowrap !important;/,
       'menu-button text wrapping must not override Organizer flex/grid layout');
+    assert.match(workspaceStyle, /\\.tle-quick-heading\\s*\\{[^}]*flex-wrap:\\s*nowrap;/s,
+      'the original Organizer heading layout must remain unchanged');
+    assert.match(workspaceStyle, /\\.tle-quick-tabs\\s*\\{[^}]*overflow-x:\\s*auto;/s,
+      'the original Organizer tabs scrolling behavior must remain unchanged');
+    assert.match(workspaceStyle, /\\.tle-quick-group-bar\\s*\\{[^}]*overflow-x:\\s*auto;/s,
+      'the original Organizer group-bar scrolling behavior must remain unchanged');
     assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-heading'),
       'Stable Organizer manager heading styling must be restored');
     assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-group-bar'),
