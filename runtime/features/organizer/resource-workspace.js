@@ -618,7 +618,8 @@ export function createOrganizerResourceView(options = {}) {
         resources = result.map(item => ({
           ...item,
           active: item.value === active,
-          statusLabel: item.value === active ? '正在使用' : '',
+          isCurrent: item.value === active,
+          statusLabel: item.value === active ? '正在使用 · 请先切换后删除' : '',
         }));
         chatFailures = [];
       } else if (requestedCategory === 'preset' || requestedCategory === 'reasoning' ||
@@ -911,6 +912,7 @@ export function createOrganizerResourceView(options = {}) {
         const result = await deleteThemes(host, chosen, { signal });
         deletionResult = result;
         summary = '删除完成：成功 ' + result.successfulKeys.length + ' 个，失败 ' + result.failed + ' 个，跳过 ' + result.skipped + ' 个。';
+        if (result.activeSkipped) summary += ' 正在使用的主题已跳过；请先切换到其他主题后再删除。';
       } else if (category === 'backgrounds') {
         const result = await resourceManagement.deleteBackgrounds(chosen, { signal });
         deletionResult = result;
