@@ -848,46 +848,36 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-07T15:43:27.047Z",
+  "updated_at": "2026-12-07T16:36:54.420Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-07T15:43:27.047Z",
+    "updated_at": "2026-12-07T16:36:54.420Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "tle-0.3.409-host-rejection-0.3.410-repair",
-    "task": "Resolve five remaining real-host regressions after 0.3.409 rejection",
+    "task_id": "test-release-v0.3.410",
+    "task": "Test Core v0.3.410 release",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "8ed68cb50da6f5379b6d8644698e102f8951b7bc",
-    "phase": "0.3.410-source-fixes-ci-running",
+    "recorded_at_commit": "56b3c6a1605c455fc1ec6a384fb64dfd77ce5220",
+    "phase": "artifacts-pushed",
     "status": "in-progress",
-    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-    "ci": "47857066019 incremental success before latest panel style commit; 47857403951 release regression and 47857404197 incremental pending at 8ed68cb5. Test 0.3.410 not yet published.",
+    "pr": null,
+    "ci": "GitHub Actions run 47868597421",
     "completed": [
-      "User confirms HD Avatar Engine alone fixed in 0.3.409; retain it.",
-      "0.3.410 branch restores Organizer group management mode and resource bulk operations; original user data retained.",
-      "01a1430a fixes Organizer test cleanup scope to prevent timeout.",
-      "5afde467 fixes Engine Hub host-driven drawer closure, stale lease, and rollback on refresh error.",
-      "a028831f fixes Organizer host-driven drawer closure and immediate reopen.",
-      "734f28fb + 203cf9f3 notify Information Station on surface ownership changes and re-render after release; package version 1.0.9.",
-      "8ed68cb5 removes conflicting generic panel geometry and restores Stable header/author credit and info-setting row structure. This is partial style parity, not full visual acceptance.",
-      "Added native closure/reopen and station release regression tests."
+      "Core source built",
+      "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
     "pending": [
-      "Confirm latest source CI for 8ed68cb5, fix only concrete failures.",
-      "Finish Stable 0.3.369 panel DOM/layout/appearance parity, in particular native inline-drawer section structure and exact control placement; do not invent new UI.",
-      "Verify Organizer management actions and group display in real host, repeat actual navigation clicks on both drawers, information station persistence, and full script disable/re-enable restoring native layout.",
-      "Publish 0.3.410 to Test only after guarded verification; confirm remote feed/package pins and version, not merely source changes.",
-      "Real ST and TT acceptance remains pending; no Stable promotion."
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
     ],
-    "next_step": "Check runs 47857403951 and 47857404197 at 8ed68cb5; fix any specific failure. Continue original Stable panel DOM/style parity from the exact existing source, not a full repository audit. Then guarded Test 0.3.410 release and real-host acceptance.",
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 56b3c6a1605c455fc1ec6a384fb64dfd77ce5220.",
     "guardrails": [
-      "Bootstrap 1.0.6 immutable",
-      "Stable Core/Loader unchanged",
-      "Remain on rebuild/tle-runtime-20261206 / PR 125 Draft",
-      "Do not repeat already accepted avatar work",
-      "User's real-host results override CI assertions; do not claim resolved prematurely",
-      "No redesign or CSS patch stacking"
+      "Stable Core unchanged",
+      "Stable Loader unchanged",
+      "Permanent Bootstrap 1.0.6 unchanged"
     ]
   },
   "self_audit": {
