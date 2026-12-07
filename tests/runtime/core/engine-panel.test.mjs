@@ -361,7 +361,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   for (const selector of menuButtonSelectors) {
     assert.ok(engineStyle.includes(selector), 'menu-button text rule is present for ' + selector);
   }
-  const menuButtonRuleStart = engineStyle.indexOf('/* Only TLE-owned menu buttons get the missing Tavern label rule.');
+  const menuButtonRuleStart = engineStyle.indexOf('/* All TLE-owned panel roots use the tle-* ID namespace.');
   const menuButtonRuleEnd = engineStyle.indexOf('/* Hide in place:', menuButtonRuleStart);
   assert.ok(menuButtonRuleStart >= 0 && menuButtonRuleEnd > menuButtonRuleStart,
     'TLE-owned menu-button text rules must remain a separately scoped CSS rule.');
