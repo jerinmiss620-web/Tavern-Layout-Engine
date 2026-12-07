@@ -3083,6 +3083,7 @@
     let destroyed = false;
     let worldInfoCatalogMeta = Object.freeze({ totalCharacters: 0, unloadedCount: 0, unloadedIndices: [] });
     let reasoningQueue = Promise.resolve();
+    let lastKnownReasoningFormat = "";
     function assertAlive() {
       if (destroyed) throw fail4("Service \u5DF2\u9500\u6BC1\u3002");
     }
@@ -3145,23 +3146,32 @@
     }
     function rememberReasoningFormat(value) {
       const normalized = String(value || "").trim();
-      if (!normalized) return "";
+      if (!normalized || normalized === lastKnownReasoningFormat) return lastKnownReasoningFormat;
+      lastKnownReasoningFormat = normalized;
       try {
         hostWindow2.localStorage.setItem(REASONING_CACHE_KEY, normalized);
       } catch {
       }
-      return normalized;
+      return lastKnownReasoningFormat;
     }
     function readReasoningFormat() {
       const select = quickSelect("reasoning_select");
       const current = select?.selectedOptions?.[0]?.textContent?.trim() || select?.value?.trim() || "";
-      if (current) return current;
+      if (current) {
+        lastKnownReasoningFormat = current;
+        return current;
+      }
       const active = currentReasoningName();
-      if (active) return active;
+      if (active) {
+        lastKnownReasoningFormat = active;
+        return active;
+      }
       try {
-        return String(hostWindow2.localStorage.getItem(REASONING_CACHE_KEY) || "").trim();
+        const cached = String(hostWindow2.localStorage.getItem(REASONING_CACHE_KEY) || "").trim();
+        if (cached) lastKnownReasoningFormat = cached;
+        return cached;
       } catch {
-        return "";
+        return lastKnownReasoningFormat;
       }
     }
     function quickThemeItems() {
