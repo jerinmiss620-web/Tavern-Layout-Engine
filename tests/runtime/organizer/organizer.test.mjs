@@ -176,6 +176,7 @@ test('batch deletion skips the active theme and deletes inactive themes without 
   assert.equal(result.failed, 0);
   assert.equal(result.skipped, 1);
   assert.equal(result.activeSkipped, 1);
+  assert.equal(result.requiresReload, false, 'batch deletion must never request a host reload');
   assert.deepEqual(h.requests.map(item => JSON.parse(item.init.body).name), ['B', 'C']);
   assert.equal(h.select.value, 'A');
   assert.equal(h.active, 'A');
