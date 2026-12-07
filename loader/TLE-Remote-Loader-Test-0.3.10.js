@@ -999,9 +999,17 @@
     }
     setBusy(true);
     try {
-      setManualStopEnabled(true);
+      const persistenceWarnings = [];
+      try { setManualStopEnabled(true); }
+      catch (error) {
+        persistenceWarnings.push('手动停止标记未能保存');
+        console.warn('[TLE Remote Loader TEST] 无法保存手动停止标记。', error);
+      }
       try { setAutoRestoreEnabled(false); }
-      catch (error) { console.warn('[TLE Remote Loader TEST] 无法保存自动恢复关闭状态。', error); }
+      catch (error) {
+        persistenceWarnings.push('自动恢复关闭状态未能保存');
+        console.warn('[TLE Remote Loader TEST] 无法保存自动恢复关闭状态。', error);
+      }
       await target.destroy();
       if (getActiveInstance() === target && target.state?.destroyed !== true) {
         throw new Error('Core destroy 返回后实例仍处于运行状态');
@@ -1009,8 +1017,11 @@
       managedCore = null;
       diagnosticState.activeVersion = null;
       diagnosticState.coreShutdown = 'complete';
-      setStatus('Test Core 已停止；独立功能包、导航样式和桌面工作区已卸载，酒馆原始布局已恢复。', 'success');
-      return { ok: true, message: 'Test Core 已停止，酒馆原始布局已恢复。' };
+      const message = persistenceWarnings.length
+        ? 'Test Core 已停止，酒馆原始布局已恢复；但' + persistenceWarnings.join('、') + '。'
+        : 'Test Core 已停止，酒馆原始布局已恢复。';
+      setStatus(message, persistenceWarnings.length ? 'warning' : 'success');
+      return { ok: true, message };
     } catch (error) {
       managedCore = target;
       diagnosticState.coreShutdown = 'failed';
@@ -1052,6 +1063,7 @@
         if (getActiveInstance() === target && target.state?.destroyed !== true) {
           throw new Error('Core destroy 返回后实例仍处于运行状态');
         }
+        diagnosticState.activeVersion = null;
         diagnosticState.coreShutdown = 'complete';
         return true;
       } catch (error) {
