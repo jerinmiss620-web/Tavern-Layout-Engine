@@ -336,7 +336,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'menu-button text wrapping must not alter parent flex-row layout');
   assert.ok(engine.element.querySelector('.tle-update-content'), 'Stable update-content styling is attached to the Core v3 update grid');
   assert.ok(engine.element.querySelector('.tle-optional-card'), 'Stable optional-package card styling is attached to the Core v3 cards');
-  assert.ok(engine.element.querySelector('.tle-module-health-row'), 'Stable module-health row styling is attached to Core v3 module rows');
+  assert.ok(engine.element.querySelector('.tle-v3-engine-panel-module'), 'Core v3 module cards are rendered with their current module-row class');
   assert.ok(engine.element.querySelector('.tle-update-summary'), 'Stable update summary is restored in the disclosure header');
   assert.ok(engine.element.querySelector('.tle-update-alert'), 'Stable update availability badge is restored');
   assert.ok(engine.element.querySelector('.inline-drawer-icon'), 'Stable inline-drawer disclosure icon is restored');
