@@ -47,7 +47,7 @@ if (isNonMainBranch()) {
   assert.ok(resourceCatalog.includes('normalized === lastKnownReasoningFormat'));
   assert.ok(resourceCatalog.includes('async function withReasoningControl(action, signal)'));
   assert.ok(resourceCatalog.includes("nativeNavigation.openPanel('reasoning', { signal })"));
-  assert.ok(resourceCatalog.includes('await waitForSelect(\\'reasoning_select\\', signal, 2500)'));
+  assert.ok(resourceCatalog.includes("await waitForSelect('reasoning_select', signal, 2500)"));
   assert.ok(resourceCatalog.includes('if (disclosure && !wasOpen) disclosure.open = false'));
 
 // Baseline restoration keeps the latest stored state and must not save if no
