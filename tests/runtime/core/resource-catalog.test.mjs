@@ -351,3 +351,80 @@ test('Resource Catalog deletes multiple group definitions and only clears their 
     dom.window.close();
   }
 });
+
+test('Reasoning control mounts lazily, restores its disclosure and writes only changed cache values', async () => {
+  const dom = fixture();
+  const { context, adapter, nativeNavigation } = makeHost(dom);
+  const document = dom.window.document;
+  const details = document.querySelector('#AdvancedFormatting details');
+  document.getElementById('reasoning_select').remove();
+  let disclosureOpen = false;
+  let mounted = 0;
+  Object.defineProperty(details, 'open', {
+    configurable: true,
+    get() { return disclosureOpen; },
+    set(value) {
+      disclosureOpen = Boolean(value);
+      if (disclosureOpen && !document.getElementById('reasoning_select')) {
+        const select = document.createElement('select');
+        select.id = 'reasoning_select';
+        select.innerHTML = '<option value="normal">Normal</option><option value="reasoning" selected>Reasoning</option>';
+        details.appendChild(select);
+        mounted++;
+      }
+    },
+  });
+  let panelOpens = 0;
+  nativeNavigation.openPanel = id => {
+    assert.equal(id, 'reasoning');
+    panelOpens++;
+    return { available: true, opened: true, id, reason: null };
+  };
+
+  const cacheKey = 'tle.sidebarInfo.reasoningFormat.v1';
+  let cacheWrites = 0;
+  const storage = dom.window.localStorage;
+  const originalSetItem = storage.setItem.bind(storage);
+  Object.defineProperty(storage, 'setItem', {
+    configurable: true,
+    value(key, value) {
+      if (key === cacheKey) cacheWrites++;
+      return originalSetItem(key, value);
+    },
+  });
+
+  const core = createTLECoreRuntime({
+    hostWindow: dom.window, hostDocument: document, hostAdapter: adapter, version: '0.3.411',
+    services: { 'native-navigation': nativeNavigation },
+  });
+  let catalog;
+  core.register({
+    id: 'organizer.resources',
+    version: '1.0.0',
+    apiVersion: 3,
+    permissions: ['service:resource-catalog'],
+    init(context) { catalog = context.services.get('resource-catalog'); },
+  });
+  try {
+    await core.start('organizer.resources');
+    const choices = await catalog.list('reasoning');
+    assert.equal(panelOpens, 1);
+    assert.equal(mounted, 1);
+    assert.equal(details.open, false, 'the lazy disclosure returns to its original closed state');
+    assert.equal(choices.find(item => item.value === 'reasoning').selected, true);
+    assert.equal(catalog.getReasoningFormat(), 'Reasoning');
+
+    await catalog.apply('reasoning', { value: 'normal', selectValue: 'normal' });
+    await catalog.apply('reasoning', { value: 'normal', selectValue: 'normal' });
+    assert.equal(cacheWrites, 1, 'repeated selection of the same format must not serialize the cache again');
+    assert.equal(storage.getItem(cacheKey), 'Normal');
+
+    document.getElementById('reasoning_select').remove();
+    context.powerUserSettings.reasoning.name = '';
+    assert.equal(catalog.getReasoningFormat(), 'Normal',
+      'the last selected reasoning format remains readable after Tavern parks its native control');
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
