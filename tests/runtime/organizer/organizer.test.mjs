@@ -152,6 +152,7 @@ test('deleting the active theme is skipped without native change or page reload'
   assert.equal(result.failed, 0);
   assert.equal(result.skipped, 1);
   assert.equal(result.activeSkipped, 1);
+  assert.equal(result.requiresReload, false, 'theme deletion never requests a host reload');
   assert.equal(h.requests.length, 0, 'the active theme must not reach the destructive API');
   assert.equal(h.select.value, 'A');
   assert.equal(h.active, 'A');
