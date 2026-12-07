@@ -7197,16 +7197,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
 #tle-diagnostic-float[data-tle-positioning="fixed-document-root-fallback"] { display: grid !important; }
 #tle-diagnostic-float:active { transform: scale(.94) !important; }
 
-/* Only TLE-owned menu buttons get the missing Tavern label rule.
-   This deliberately does not modify any parent flex/grid layout. */
-      #tle-control-panel .menu_button,
-      #tle-organizer-panel .menu_button,
-      #tle-nav-entry .menu_button,
-      #tle-workspace-header .menu_button,
-      #tle-chat-tools-panel .menu_button,
-      #tle-global-search-panel .menu_button,
-      #tle-quick-picker .menu_button,
-      #tle-mobile-debugger .menu_button,
+/* All TLE-owned panel roots use the tle-* ID namespace. Quick UI panels
+   expose data-tle-quick-panel, and Information Station uses its own root class.
+   This changes button text only; parent flex/grid wrapping remains untouched. */
+      [id^='tle-'] .menu_button,
+      [data-tle-quick-panel] .menu_button,
       .tle-sidebar-info .menu_button,
       #tle-mobile-hamburger.menu_button,
       #tle-navigation-dock-toggle.menu_button,
