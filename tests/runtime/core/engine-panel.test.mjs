@@ -305,6 +305,24 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(stopTestButton, 'Test Loader exposes an explicit stop-and-restore action');
   assert.equal(stopTestButton.hidden, false);
   const engineStyle = window.document.getElementById('tle-v3-engine-panel-style')?.textContent || '';
+  const futurePanel = window.document.createElement('section');
+  futurePanel.id = 'tle-future-panel';
+  const futurePanelButton = window.document.createElement('button');
+  futurePanelButton.className = 'menu_button';
+  futurePanel.appendChild(futurePanelButton);
+  window.document.body.appendChild(futurePanel);
+  assert.equal(window.getComputedStyle(futurePanelButton).whiteSpace, 'nowrap',
+    'any TLE-owned panel ID must inherit the shared button-text no-wrap rule');
+  const quickPanel = window.document.createElement('section');
+  quickPanel.dataset.tleQuickPanel = 'test';
+  const quickPanelButton = window.document.createElement('button');
+  quickPanelButton.className = 'menu_button';
+  quickPanel.appendChild(quickPanelButton);
+  window.document.body.appendChild(quickPanel);
+  assert.equal(window.getComputedStyle(quickPanelButton).whiteSpace, 'nowrap',
+    'Quick UI panel markers must inherit the shared button-text no-wrap rule');
+  futurePanel.remove();
+  quickPanel.remove();
   assert.equal(engine.element.parentElement, window.document.body,
     'Engine Hub must remain a direct body child so Tavern native drawer styles and dismissal rules apply');
   for (const rule of [
