@@ -32,20 +32,7 @@ const EXPECTED_FEATURE_PACKAGE_IDS = Object.freeze([
 ]);
 const EXPECTED_FEATURE_PACKAGE_COUNT = EXPECTED_FEATURE_PACKAGE_IDS.length;
 
-const EXPECTED_FEATURE_PACKAGE_IDS = Object.freeze([
-  'host.workspaces',
-  'navigation',
-  'information-station',
-  'organizer',
-  'session.companion',
-  'session.floor',
-  'session.shortcuts',
-  'session.mask',
-  'gallery.home',
-  'chat.fade',
-  'chat.scroll-bottom',
-]);
-const EXPECTED_FEATURE_PACKAGE_COUNT = EXPECTED_FEATURE_PACKAGE_IDS.length;
+
 
 test('runtime feed selects the complete set of independent Core API v3 feature packages', () => {
   const packages = selectManagedPackages(runtimeManifest);
