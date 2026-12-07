@@ -18,7 +18,7 @@ if (isNonMainBranch()) {
   assert.ok(infoObserver.includes("target.closest?.('#top-settings-holder, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo"));
   assert.ok(infoObserver.includes("target.closest?.('#chat, #chat-container, #chat-messages, .mes')"));
   assert.ok(infoObserver.includes('const observedRoots = new Set(['));
-  assert.ok(infoObserver.includes('observer.observe(root, { childList: true, subtree: true })'));
+  assert.ok(infoObserver.includes('observer?.observe(root, { childList: true, subtree: true })'));
   assert.equal(infoObserver.includes('characterData: true'), false,
     'Information Station must not observe streamed chat text.');
   assert.equal(infoObserver.includes('observer.observe(doc.body'), false,
