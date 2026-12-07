@@ -31,6 +31,7 @@ const context = {
   async saveSettingsDebounced() { counters.saves++; return true; },
 };
 window.SillyTavern = { getContext: () => context };
+context.getRequestHeaders = () => ({});
 window.fetch = async () => ({ ok: true });
 visibleControl.addEventListener('change', () => {
   counters.nativeChange++;
