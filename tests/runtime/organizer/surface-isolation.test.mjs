@@ -104,6 +104,12 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'Organizer heading layout remains scoped to the native drawer-content surface.');
     assert.match(workspaceStyle, /#tle-organizer-panel\.drawer-content\s*>\s*\.tle-organizer-resources/,
       'Organizer resource workspace remains scoped to the native drawer-content surface.');
+    assert.match(workspaceStyle, /#tle-organizer-panel\\.drawer-content[\\s\\S]*?transition:\\s*none\\s*!important;[\\s\\S]*?transform:\\s*none\\s*!important;/,
+      'Organizer must not inherit Tavern native drawer transition or transform');
+    assert.match(workspaceStyle, /#tle-organizer-panel button\\s*\\{[^}]*white-space:\\s*nowrap\\s*!important;/,
+      'all Organizer button labels must remain on one line');
+    assert.match(workspaceStyle, /#tle-organizer-panel :is\\([\\s\\S]*?\\.tle-v3-group-tools[\\s\\S]*?flex-wrap:\\s*nowrap\\s*!important;/,
+      'group management tools must remain on a single horizontal row');
     assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(138px,\s*\.78fr\)\s+minmax\(168px,\s*\.92fr\)\s+minmax\(360px,\s*2\.3fr\)/);
     assert.match(workspaceStyle, /@media\s*\(max-width:\s*1000px\)[\s\S]*?grid-template-areas:/);
     assert.match(workspaceStyle, /grid-template-rows:\s*auto auto 38px 36px 34px 34px auto auto auto auto auto minmax\(0,\s*1fr\) auto/);
