@@ -329,8 +329,25 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'the TLE control center must use its own entrance animation');
   assert.ok(engineStyle.includes('@media (prefers-reduced-motion: reduce)'),
     'the TLE control center entrance respects reduced-motion preferences');
-  for (const root of ['#tle-control-panel', '#tle-organizer-panel', '#tle-nav-entry', '#tle-workspace-header', '#tle-chat-tools-panel', '#tle-global-search-panel', '#tle-quick-picker', '#tle-mobile-debugger']) {
-    assert.ok(engineStyle.includes(root + ' .menu_button'), 'menu-button text rule is present for ' + root);
+  const menuButtonSelectors = [
+    '#tle-control-panel .menu_button',
+    '#tle-organizer-panel .menu_button',
+    '#tle-nav-entry .menu_button',
+    '#tle-workspace-header .menu_button',
+    '#tle-chat-tools-panel .menu_button',
+    '#tle-global-search-panel .menu_button',
+    '#tle-quick-picker .menu_button',
+    '#tle-mobile-debugger .menu_button',
+    '.tle-sidebar-info .menu_button',
+    '#tle-mobile-hamburger.menu_button',
+    '#tle-navigation-dock-toggle.menu_button',
+    '#tle-chat-shortcut.menu_button',
+    '#tle-chat-tools-toggle.menu_button',
+    '#tle-scroll-bottom.menu_button',
+    '#tle-diagnostic-float.menu_button',
+  ];
+  for (const selector of menuButtonSelectors) {
+    assert.ok(engineStyle.includes(selector), 'menu-button text rule is present for ' + selector);
   }
   const menuButtonRuleStart = engineStyle.indexOf('/* Only TLE-owned menu buttons get the missing Tavern label rule.');
   const menuButtonRuleEnd = engineStyle.indexOf('/* Hide in place:', menuButtonRuleStart);
