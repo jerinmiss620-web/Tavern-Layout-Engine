@@ -234,7 +234,12 @@ test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature
       'Organizer starts closed and does not claim the navigation surface at boot');
     assert.equal(win.document.getElementById('tle-v3-organizer-workspace'), null,
       'the former fullscreen Organizer workspace must not be created');
-    assert.ok(holder.querySelector(':scope > .tle-v3-nav-items'));
+    const workspaceHeader = holder.querySelector(':scope > .tle-v3-workspace-header');
+    assert.ok(workspaceHeader, 'the original workspace header remains a direct child of the native navigation rail');
+    const engineHubEntry = holder.querySelector(':scope > #tle-nav-entry[data-nav-id="engine-hub"]');
+    assert.ok(engineHubEntry, 'the Engine Hub entry remains a direct child of the native navigation rail');
+    assert.equal(holder.querySelector(':scope > .tle-v3-nav-items'), null,
+      'navigation uses the original native Drawer sibling structure, not a synthetic wrapper');
     assert.ok(requested.some(url => url.includes('/loader/latest.json')));
     assert.ok(requested.some(url => url.includes('/latest.json') && !url.includes('/loader/latest.json') && !url.includes('/runtime/packages/latest.json')));
     assert.ok(requested.some(url => url.includes('/runtime/packages/latest.json')));
