@@ -278,6 +278,15 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(item.icon, 'tle-engine-mark');
   assert.equal(engine.element.hidden, true);
   assert.equal(engine.element.id, 'tle-control-panel');
+  const engineStyle = window.document.getElementById('tle-v3-engine-panel-style')?.textContent || '';
+  assert.ok(engineStyle.includes('#tle-control-panel .tle-optional-package-list'),
+    'legacy optional-package card styling must target the real Engine Hub panel');
+  assert.ok(engineStyle.includes('#tle-nav-entry button'),
+    'legacy navigation entry styling must target the real navigation node');
+  assert.ok(engineStyle.includes('#tle-workspace-header button'),
+    'legacy workspace header button styling must target the real header');
+  assert.equal(engineStyle.includes('${ID.'), false,
+    'the Engine Hub stylesheet must not contain unresolved legacy ID placeholders');
   for (const id of ['preset', 'api', 'reasoning', 'world-info', 'theme', 'character', 'character-world-book']) {
     const row = engine.element.querySelector('[data-tle-info-setting="' + id + '"]');
     assert.ok(row, 'information setting row restored: ' + id);
