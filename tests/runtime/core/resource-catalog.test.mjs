@@ -408,8 +408,9 @@ test('Reasoning control mounts lazily, restores its disclosure and writes only c
     assert.equal(choices.find(item => item.value === 'reasoning').selected, true);
     assert.equal(catalog.getReasoningFormat(), 'Reasoning');
 
-    await catalog.apply('reasoning', { value: 'normal', selectValue: 'normal' });
-    await catalog.apply('reasoning', { value: 'normal', selectValue: 'normal' });
+    const normalChoice = choices.find(item => item.value === 'normal');
+    await catalog.apply('reasoning', normalChoice);
+    await catalog.apply('reasoning', normalChoice);
     assert.equal(cacheWrites, 1, 'repeated selection of the same format must not serialize the cache again');
     assert.equal(storage.getItem(cacheKey), 'Normal');
 
