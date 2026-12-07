@@ -332,6 +332,15 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   for (const root of ['#tle-control-panel', '#tle-organizer-panel', '#tle-nav-entry', '#tle-workspace-header', '#tle-chat-tools-panel', '#tle-global-search-panel', '#tle-quick-picker', '#tle-mobile-debugger']) {
     assert.ok(engineStyle.includes(root + ' .menu_button'), 'menu-button text rule is present for ' + root);
   }
+  const menuButtonRuleStart = engineStyle.indexOf('/* Only TLE-owned menu buttons get the missing Tavern label rule.');
+  const menuButtonRuleEnd = engineStyle.indexOf('/* Hide in place:', menuButtonRuleStart);
+  assert.ok(menuButtonRuleStart >= 0 && menuButtonRuleEnd > menuButtonRuleStart,
+    'TLE-owned menu-button text rules must remain a separately scoped CSS rule.');
+  const menuButtonRule = engineStyle.slice(menuButtonRuleStart, menuButtonRuleEnd);
+  assert.ok(menuButtonRule.includes('white-space: nowrap;'),
+    'TLE-owned menu-button labels must remain on one line.');
+  assert.doesNotMatch(menuButtonRule, /flex-wrap:\\s*nowrap|flex-flow:\\s*row nowrap/,
+    'The no-wrap contract must not change any parent flex layout.');
   assert.doesNotMatch(engineStyle, /flex-flow:\s*row nowrap\s*!important;/,
     'menu-button text wrapping must not alter parent flex-row layout');
   assert.doesNotMatch(engineStyle, /flex-wrap:\s*nowrap\s*!important;/,
