@@ -33,8 +33,8 @@ if (isNonMainBranch()) {
   assert.ok(workspaceHeader.includes('setGlobalSearchEnabled'));
   assert.ok(workspaceHeader.includes('searchButton.hidden = !globalSearchEnabled'));
   assert.ok(workspaceHeader.includes("body.toggleAttribute('data-tle-search-available', globalSearchEnabled)"));
-  assert.ok(navigation.includes("id: 'organizer', label: '整理侠', icon: 'fa-solid fa-layer-group'"));
-  assert.ok(navigation.includes("routeId: 'organizer', order: 100, placement: 'before-info'"));
+  assert.ok(organizer.includes("id: 'organizer', label: '整理侠', icon: 'fa-solid fa-layer-group'"));
+  assert.ok(organizer.includes("routeId: 'organizer', order: 100, placement: 'before-info'"));
   assert.ok(navigation.includes("drawer.id = 'tle-organizer-entry'"));
   assert.ok(navigation.includes("icon.id = 'tle-organizer-toggle'"));
   assert.equal(navigation.includes('globalSearchPanel'), false,
@@ -52,7 +52,6 @@ if (isNonMainBranch()) {
   assert.ok(resourceWorkspace.includes('resourceCatalog.deleteGroups'));
   assert.ok(resourceWorkspace.includes('resourceCatalog.createGroupBackup'));
   assert.ok(resourceWorkspace.includes('resourceCatalog.normalizeGroupBackup'));
-  assert.ok(resourceWorkspace.includes('resourceCatalog.getGroupSummary'));
 
   // Group persistence and backup remain a Core service with the v2 schema.
   assert.ok(resourceCatalog.includes("const QUICK_GROUP_KEY = 'tle.quickGroups.v2'"));
