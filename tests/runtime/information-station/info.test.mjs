@@ -51,6 +51,7 @@ test('Information Station restores its built-in providers, visibility and native
       characters: [{
         avatar: 'alice.png',
         name: 'Alice',
+        tags: ['comfort', 'gentle', 'sweet'],
         data: { extensions: { world: 'Alice World' } },
       }],
       groups: [],
@@ -62,6 +63,7 @@ test('Information Station restores its built-in providers, visibility and native
     hostDocument: win.document,
     getContext: () => win.SillyTavern.getContext(),
     getRequestHeaders: () => ({}),
+    getThumbnailUrl: (type, file) => 'thumb://' + type + '/' + file,
     subscribe() { return () => {}; },
   };
   const core = createTLECoreRuntime({
@@ -73,7 +75,7 @@ test('Information Station restores its built-in providers, visibility and native
   let navigation;
   let surfaces;
   core.register({
-    id: 'navigation', version: '1.0.1', apiVersion: 3, enabledByDefault: true,
+    id: 'navigation', version: '1.0.11', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'settings:read', 'settings:write'],
     init(context) {
       navigation = context.services.get('ui-navigation');
@@ -82,7 +84,7 @@ test('Information Station restores its built-in providers, visibility and native
     },
   });
   core.register({
-    id: 'information-station', version: '1.0.1', apiVersion: 3, enabledByDefault: true,
+    id: 'information-station', version: '1.0.7', apiVersion: 3, enabledByDefault: true,
     permissions: [
       'service:host', 'service:ui-info', 'service:ui-navigation',
       'service:ui-router', 'service:native-navigation', 'service:ui-surface',
@@ -110,13 +112,16 @@ test('Information Station restores its built-in providers, visibility and native
     assert.ok(station.classList.contains('tle-sidebar-info'));
     assert.ok(station.querySelector('.tle-info-item'));
     const holder = win.document.getElementById('top-settings-holder');
-    const beforeInfo = holder.querySelector(':scope > .tle-v3-nav-items[data-placement="before-info"]');
-    const afterInfo = holder.querySelector(':scope > .tle-v3-nav-items[data-placement="after-info"]');
-    assert.ok(beforeInfo);
-    assert.ok(afterInfo);
+    const nativeDrawers = [...holder.querySelectorAll(':scope > .drawer:not([data-tle-owner="navigation"])')];
+    const engineHubEntry = holder.querySelector(':scope > #tle-nav-entry[data-nav-id="engine-hub"]');
+    assert.ok(nativeDrawers.length > 0, 'the host native Drawer remains a direct navigation sibling');
+    assert.ok(engineHubEntry, 'Engine Hub remains a direct navigation sibling');
+    assert.equal(holder.querySelector(':scope > .tle-v3-nav-items'), null,
+      'the original rail does not depend on a synthetic navigation wrapper');
     const children = [...holder.children];
-    assert.equal(children.indexOf(station), children.indexOf(beforeInfo) + 1);
-    assert.equal(children.indexOf(afterInfo), children.indexOf(station) + 1);
+    assert.ok(children.indexOf(nativeDrawers.at(-1)) < children.indexOf(station));
+    assert.equal(children.indexOf(engineHubEntry), children.indexOf(station) + 1,
+      'Information Station remains between native drawers and the Engine Hub entry');
     assert.equal(station.hidden, true, 'the station is hidden outside Information mode');
 
     navigation.setMode('info');
@@ -142,6 +147,20 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(station.querySelector('[data-info-id="reasoning"] .tle-v3-info-jump').hidden, true);
     assert.equal(station.querySelector('[data-info-id="reasoning"] .tle-v3-info-copy').getAttribute('aria-haspopup'), 'dialog');
     assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-v3-info-copy').disabled, false);
+
+    assert.equal(informationApi.setProviderSetting('character', 'quick', true), true);
+    station.querySelector('[data-info-id="character"] .tle-v3-info-copy').click();
+    await new Promise(resolve => win.setTimeout(resolve, 0));
+    const characterPicker = win.document.querySelector('[data-tle-quick-panel="information.quick.character"]');
+    assert.ok(characterPicker, 'the Character quick switch opens its own picker');
+    const aliceChoice = characterPicker.querySelector('.tle-v3-info-quick-option');
+    assert.ok(aliceChoice);
+    assert.equal(aliceChoice.querySelector('.tle-v3-info-quick-avatar img')?.getAttribute('src'),
+      'thumb://avatar/alice.png', 'Character quick switch restores the small character portrait');
+    assert.deepEqual([...aliceChoice.querySelectorAll('.tle-v3-info-quick-tag')].map(tag => tag.textContent),
+      ['comfort', 'gentle', 'sweet'], 'Character quick switch restores character tags');
+    characterPicker.querySelector('.tle-quick-close')?.click();
+    await new Promise(resolve => win.setTimeout(resolve, 0));
 
     assert.equal(informationApi.setProviderSetting('preset', 'visible', true), true);
     assert.equal(informationApi.setProviderSetting('preset', 'quick', true), true);

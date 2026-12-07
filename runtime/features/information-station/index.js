@@ -135,6 +135,19 @@ const STYLE = `
 .tle-v3-info-quick-option-copy small { opacity: .65; overflow-wrap: anywhere; }
 .tle-v3-info-quick-option:disabled { opacity: .48; }
 .tle-v3-info-quick-footer { display: flex; flex-wrap: wrap; gap: 7px; }
+.tle-v3-info-quick-avatar {
+  display: inline-flex; flex: 0 0 32px; align-items: center; justify-content: center;
+  width: 32px; height: 32px; overflow: hidden; border-radius: 7px; background: rgb(127 127 127 / 13%);
+}
+.tle-v3-info-quick-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
+.tle-v3-info-quick-avatar.is-fallback::before { content: '♙'; font-size: 17px; opacity: .5; }
+.tle-v3-info-quick-tags { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.tle-v3-info-quick-tag {
+  display: inline-flex; align-items: center; max-width: 100%; padding: 2px 7px;
+  border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 55%, transparent);
+  border-radius: 999px; background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 8%, transparent);
+  font-size: .72em; line-height: 1.35; overflow-wrap: anywhere;
+}
 `;
 
 export function createInformationStationModule(context) {
@@ -154,7 +167,7 @@ export function createInformationStationModule(context) {
 
   const style = doc.createElement('style');
   style.id = STYLE_ID;
-  style.textContent = STYLE + "#top-settings-holder > .tle-sidebar-info[hidden] { display: none !important; }\n      #top-settings-holder > .tle-sidebar-info {\n        pointer-events: auto;\n        display: grid;\n        flex: 0 1 auto;\n        align-content: start;\n        gap: 2px;\n        width: 100%;\n        min-width: 0;\n        min-height: 0;\n        max-height: none;\n        overflow-x: hidden;\n        overflow-y: auto;\n        overscroll-behavior: contain;\n        -webkit-overflow-scrolling: touch;\n        margin: 2px 0 0;\n        padding: 2px 0 0;\n        box-sizing: border-box;\n      }\n      #top-settings-holder > .tle-sidebar-info .tle-info-item {\n        display: grid;\n        grid-template-columns: minmax(0, 1fr) 22px;\n        align-items: center;\n        gap: 6px;\n        width: 100%;\n        min-width: 0;\n        padding: 5px 2px;\n        margin: 0;\n        border: 0;\n        border-radius: 0;\n        color: inherit;\n        background: transparent;\n        text-align: left;\n        font: inherit;\n        box-shadow: none;\n      }\n      #top-settings-holder > .tle-sidebar-info button.tle-info-copy {\n        display: flex;\n        flex-direction: row;\n        align-items: baseline;\n        justify-content: flex-start;\n        gap: 6px;\n        width: 100%;\n        min-width: 0;\n        margin: 0;\n        padding: 1px 0;\n        border: 0 !important;\n        border-radius: 0 !important;\n        color: inherit;\n        background: transparent !important;\n        box-shadow: none !important;\n        font: inherit;\n        text-align: left;\n        cursor: default;\n      }\n      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:enabled { cursor: pointer; }\n      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:hover,\n      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:focus-visible {\n        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));\n        background: transparent !important;\n        box-shadow: none !important;\n      }\n      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:disabled {\n        opacity: 1;\n      }\n      #top-settings-holder > .tle-sidebar-info .tle-info-copy { min-width: 0; }\n      #top-settings-holder > .tle-sidebar-info .tle-info-title {\n        display: block;\n        flex: 0 1 auto;\n        min-width: 0;\n        max-width: 44%;\n        margin: 0;\n        overflow: hidden;\n        font-size: .80em;\n        line-height: 1.25;\n        letter-spacing: .015em;\n        opacity: .58;\n        white-space: nowrap;\n        text-overflow: ellipsis;\n      }\n      #top-settings-holder > .tle-sidebar-info .tle-info-value {\n        display: block;\n        flex: 1 1 auto;\n        min-width: 0;\n        overflow: hidden;\n        font-size: .95em;\n        line-height: 1.3;\n        white-space: nowrap;\n        text-overflow: ellipsis;\n      }\n\n      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow {\n        display: grid;\n        place-items: center;\n        width: 22px;\n        min-width: 22px;\n        height: 26px;\n        margin: 0;\n        padding: 0;\n        border: 0 !important;\n        border-radius: 5px !important;\n        color: inherit;\n        background: transparent !important;\n        box-shadow: none !important;\n        font-size: .8em;\n        line-height: 1;\n        opacity: .52;\n        cursor: pointer;\n        transition: color .16s ease, opacity .16s ease, transform .16s ease;\n      }\n      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow:hover,\n      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow:focus-visible {\n        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));\n        background: transparent !important;\n        opacity: 1;\n      }\n      #top-settings-holder > .tle-sidebar-info .tle-info-item[data-jump=\"false\"] .tle-info-arrow { display: none; }\n      #top-settings-holder > .tle-sidebar-info .tle-info-empty {\n        margin: 2px 6px;\n        font-size: .8em;\n        opacity: .65;\n      }\n";
+  style.textContent = STYLE;
   (doc.head || doc.documentElement).appendChild(style);
 
   const station = doc.createElement('section');
@@ -466,12 +479,42 @@ export function createInformationStationModule(context) {
           button.dataset.quickKey = String(item.key || '');
           button.disabled = busy || item.disabled === true;
           button.setAttribute('aria-pressed', String(item.selected === true));
+          if (item.avatarKind) {
+            const avatar = doc.createElement('span');
+            avatar.className = 'tle-v3-info-quick-avatar';
+            avatar.dataset.kind = String(item.avatarKind);
+            if (item.avatarUrl) {
+              const image = doc.createElement('img');
+              image.src = String(item.avatarUrl);
+              image.alt = '';
+              image.loading = 'lazy';
+              image.decoding = 'async';
+              image.addEventListener('error', () => {
+                avatar.classList.add('is-fallback');
+                image.remove();
+              }, { once: true });
+              avatar.appendChild(image);
+            } else {
+              avatar.classList.add('is-fallback');
+            }
+            button.appendChild(avatar);
+          }
           const copy = doc.createElement('span');
           copy.className = 'tle-v3-info-quick-option-copy';
           const label = doc.createElement('span');
-          label.textContent = (item.selected ? '✓ ' : '') + String(item.label || item.value || '未命名选项');
+          label.textContent = String(item.label || item.value || '未命名选项');
           copy.appendChild(label);
-          if (item.detail) {
+          if (item.avatarKind === 'character' && item.detail) {
+            const tags = doc.createElement('span');
+            tags.className = 'tle-v3-info-quick-tags';
+            for (const value of String(item.detail).split(' · ').map(tag => tag.trim()).filter(Boolean)) {
+              const tag = doc.createElement('span');
+              tag.className = 'tle-v3-info-quick-tag';
+              tag.textContent = value;
+              tags.appendChild(tag);
+            }
+            if (tags.childElementCount) copy.appendChild(tags);
+          } else if (item.detail) {
             const detail = doc.createElement('small');
             detail.textContent = String(item.detail);
             copy.appendChild(detail);

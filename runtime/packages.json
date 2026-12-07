@@ -37,7 +37,7 @@
     },
     {
       "id": "navigation",
-      "version": "1.0.10",
+      "version": "1.0.11",
       "root": "runtime/features/navigation",
       "entry": "runtime/features/navigation/entry.js",
       "format": "iife",
@@ -58,7 +58,7 @@
     },
     {
       "id": "information-station",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "root": "runtime/features/information-station",
       "entry": "runtime/features/information-station/entry.js",
       "format": "iife",

@@ -193,12 +193,22 @@ export function createWorkspaceHeader(options = {}) {
       const name = String(value || '未命名身份');
       const remark = String(detail.title || '').trim();
       const description = String(detail.description || '');
+      const rawTags = Array.isArray(detail.tags) ? detail.tags : Array.isArray(detail.tag) ? detail.tag : [];
+      const tags = [...new Set(rawTags.map(tag => typeof tag === 'string' ? tag : String(tag?.name || ''))
+        .map(tag => tag.trim()).filter(Boolean))].slice(0, 3);
+      let avatarUrl = '';
+      try {
+        const thumbnail = current?.getThumbnailUrl || win.getThumbnailUrl;
+        if (typeof thumbnail === 'function') avatarUrl = String(thumbnail('persona', key) || '');
+      } catch {}
       return {
         id: String(key),
         avatar: String(key),
         name,
         detail: '备注：' + (remark || '未填写'),
-        search: [remark, description].filter(Boolean).join(' '),
+        tags,
+        avatarUrl,
+        search: [remark, description, ...tags].filter(Boolean).join(' '),
       };
     }).filter(item => item.avatar && item.name);
     personaData = {
@@ -236,17 +246,38 @@ export function createWorkspaceHeader(options = {}) {
       return;
     }
     for (const item of entries) {
-      const button = makeElement(doc, 'button', 'tle-v3-command-result tle-search-result');
+      const button = makeElement(doc, 'button', 'tle-v3-command-result tle-search-result tle-v3-persona-result');
       button.type = 'button';
-      const copy = makeElement(doc, 'span', 'tle-v3-command-result-copy');
+      button.dataset.current = String(item.avatar === personaData.current);
+      const avatar = makeElement(doc, 'span', 'tle-v3-persona-avatar');
+      avatar.dataset.kind = 'persona';
+      if (item.avatarUrl) {
+        const image = makeElement(doc, 'img');
+        image.src = item.avatarUrl;
+        image.alt = '';
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        image.addEventListener('error', () => {
+          avatar.classList.add('is-fallback');
+          image.remove();
+        }, { once: true });
+        avatar.appendChild(image);
+      } else {
+        avatar.classList.add('is-fallback');
+      }
+      const copy = makeElement(doc, 'span', 'tle-v3-command-result-copy tle-v3-persona-copy');
       copy.append(
         makeElement(doc, 'strong', '', item.name),
-        makeElement(doc, 'small', '', item.detail || (item.avatar === personaData.current ? '当前身份' : 'User 身份')),
+        makeElement(doc, 'small', '', item.detail || '备注：未填写'),
       );
-      const icon = makeElement(doc, 'i', item.avatar === personaData.current
-        ? 'fa-solid fa-check' : 'fa-solid fa-user');
-      icon.setAttribute('aria-hidden', 'true');
-      button.append(copy, icon);
+      if (item.tags?.length) {
+        const tags = makeElement(doc, 'span', 'tle-v3-persona-tags');
+        for (const value of item.tags) tags.appendChild(makeElement(doc, 'span', 'tle-v3-persona-tag-chip', value));
+        copy.appendChild(tags);
+      }
+      const badge = makeElement(doc, 'span', 'tle-v3-persona-tag',
+        item.avatar === personaData.current ? '当前' : 'User');
+      button.append(avatar, copy, badge);
       button.addEventListener('click', () => {
         void choosePersona(item).catch(error => host.notify?.('error', error?.message || '切换 User 身份失败。'));
       }, { signal });
@@ -622,6 +653,8 @@ export function createWorkspaceHeader(options = {}) {
       hamburger.remove();
       if (previousOverlay === null) body.removeAttribute('data-tle-v3-overlay');
       else body.setAttribute('data-tle-v3-overlay', previousOverlay);
+      if (previousLegacyOverlay === null) body.removeAttribute('data-tle-overlay');
+      else body.setAttribute('data-tle-overlay', previousLegacyOverlay);
       if (previousDocked === null) body.removeAttribute('data-tle-v3-docked');
       else body.setAttribute('data-tle-v3-docked', previousDocked);
       if (previousLegacyDocked === null) body.removeAttribute('data-tle-docked');

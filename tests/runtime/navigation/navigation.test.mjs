@@ -15,6 +15,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
     </div>
   </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
   const win = dom.window;
+  win.getThumbnailUrl = (type, file) => 'thumb://' + type + '/' + file;
   Object.defineProperty(win, 'innerWidth', { value: 390, configurable: true });
   win.localStorage.setItem('tle.navigationMode', 'labels');
   const context = {
@@ -25,7 +26,10 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
     groups: [],
     powerUserSettings: {
       personas: { 'persona-a.png': 'User A', 'persona-b.png': 'User B' },
-      persona_descriptions: { 'persona-a.png': { title: 'Primary', description: 'Main identity' } },
+      persona_descriptions: {
+        'persona-a.png': { title: 'Primary', description: 'Main identity' },
+        'persona-b.png': { title: 'Secondary', description: 'Second identity' },
+      },
     },
     extensionSettings: { regex: [{ id: 'global-1', scriptName: 'Global Rule' }] },
   };
@@ -66,7 +70,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   let navigation;
   let opened = 0;
   core.register({
-    id: 'navigation', version: '1.0.9', apiVersion: 3, enabledByDefault: true,
+    id: 'navigation', version: '1.0.11', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'settings:read', 'settings:write'],
     init: createNavigationModule,
   });
@@ -119,6 +123,16 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   const personaChoice = [...personaOverlay.querySelectorAll('.tle-v3-command-result')]
     .find(button => button.textContent.includes('User B'));
   assert.ok(personaChoice, 'the quick User identity picker lists saved personas');
+  assert.equal(personaChoice.querySelector('.tle-v3-persona-avatar img')?.getAttribute('src'),
+    'thumb://persona/persona-b.png', 'User quick switch restores the small persona portrait');
+  assert.equal(personaChoice.querySelector('.tle-v3-persona-copy small')?.textContent,
+    '备注：Secondary', 'User quick switch restores the persona remark');
+  assert.equal(personaChoice.querySelector('.tle-v3-persona-tag')?.textContent, 'User',
+    'non-current personas retain the User type tag');
+  const currentPersonaChoice = [...personaOverlay.querySelectorAll('.tle-v3-command-result')]
+    .find(button => button.textContent.includes('User A'));
+  assert.equal(currentPersonaChoice?.querySelector('.tle-v3-persona-tag')?.textContent, '当前',
+    'the active User persona is marked explicitly');
   personaChoice.click();
   await new Promise(resolve => win.setTimeout(resolve, 0));
   assert.equal(activePersona, 'persona-b.png');
