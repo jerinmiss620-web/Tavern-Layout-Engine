@@ -110,7 +110,6 @@ test('Information Station restores its built-in providers, visibility and native
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info button\.tle-info-arrow\s*\{[\s\S]*?height:\s*26px;/,
       'the original jump control geometry is preserved');
     assert.ok(station.classList.contains('tle-sidebar-info'));
-    assert.ok(station.querySelector('.tle-info-item'));
     const holder = win.document.getElementById('top-settings-holder');
     const nativeDrawers = [...holder.querySelectorAll(':scope > .drawer:not([data-tle-owner="navigation"])')];
     const engineHubEntry = holder.querySelector(':scope > #tle-nav-entry[data-nav-id="engine-hub"]');
@@ -126,6 +125,8 @@ test('Information Station restores its built-in providers, visibility and native
 
     navigation.setMode('info');
     assert.equal(station.hidden, false);
+    assert.ok(station.querySelector('.tle-info-item'),
+      'provider rows are rendered when Information Station becomes visible');
     const titles = [...station.querySelectorAll('.tle-v3-info-title')].map(node => node.textContent);
     assert.deepEqual(titles, [
       'API 连接与模型',
