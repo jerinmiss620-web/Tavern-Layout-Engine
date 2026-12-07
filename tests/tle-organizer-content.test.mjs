@@ -4,6 +4,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
 import { JSDOM } from 'jsdom';
+import { BatchService } from '../plugins/global-batch-replace/batch-server.js';
+import { BatchService as OriginalService } from './fixtures/upstream-pc-1.1.0/batch-server.js';
+import { zipSync } from '../development/organizer/batch/vendor/fflate.js';
+import { createHash, randomUUID } from 'node:crypto';
+import { isNonMainBranch } from './helpers/core-test-context.mjs';
+
 const contentRuntime = isNonMainBranch()
     ? await import('../runtime/features/organizer/content/controller.js')
     : await import('../development/organizer/batch/controller.js');
@@ -18,10 +24,6 @@ const ttRuntime = isNonMainBranch()
     ? await import('../runtime/features/organizer/content/batch-tt.js')
     : await import('../development/organizer/batch/batch-tt.js');
 const { TtBatchService, ttHash } = ttRuntime;
-import { zipSync } from '../development/organizer/batch/vendor/fflate.js';
-import { createHash, randomUUID } from 'node:crypto';
-import { isNonMainBranch } from './helpers/core-test-context.mjs';
-
 function fixture(t, Service = BatchService) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), 'tle-content-'));
     t.after(() => { if (path.basename(root).startsWith('tle-content-')) fs.rmSync(root, { recursive: true, force: true }); });
