@@ -1356,13 +1356,17 @@ export function createEnginePanelUI(options = {}) {
   function open() {
     if (destroyed) return false;
     if (lease?.released) lease = null;
-    panel.hidden = false;
-    if (panel.style.display === 'none') panel.style.removeProperty('display');
-    panel.classList.add('openDrawer');
-    panel.classList.remove('closedDrawer');
-    setNavigationExpanded(true);
     try {
-      if (!lease || lease.released) lease = surfaces.acquireExclusive('engine-hub', { preserve: ['top-bar', 'navigation', 'information-station'] });
+      // Acquire the surface lease before revealing the panel. This prevents a
+      // first-frame flash in the host's original drawer position.
+      if (!lease || lease.released) lease = surfaces.acquireExclusive('engine-hub', {
+        preserve: ['top-bar', 'navigation', 'information-station'],
+      });
+      panel.hidden = false;
+      if (panel.style.display === 'none') panel.style.removeProperty('display');
+      panel.classList.add('openDrawer');
+      panel.classList.remove('closedDrawer');
+      setNavigationExpanded(true);
       refresh();
       status.textContent = 'Runtime 状态已刷新。';
       return true;
