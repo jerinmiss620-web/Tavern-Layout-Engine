@@ -225,6 +225,7 @@
     if (manifest.minimum_loader_version && compareVersions(LOADER_VERSION, manifest.minimum_loader_version) < 0) {
       throw new Error(`当前 Loader v${LOADER_VERSION} 低于清单要求的 v${manifest.minimum_loader_version}`);
     }
+    // Use a real SemVer digit matcher; double-escaped regex literals reject valid values such as 0.3.369.
     if (manifest.stable_baseline_version && !/^[0-9]+\.[0-9]+\.[0-9]+$/.test(manifest.stable_baseline_version)) {
       throw new Error('Stable 基线版本字段无效');
     }
