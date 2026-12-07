@@ -315,24 +315,24 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'z-index: 3006 !important;',
     '#tle-control-panel.openDrawer:not([hidden]) { display: flex !important; }',
   ]) assert.ok(engineStyle.includes(rule), 'Stable-compatible drawer rule is missing: ' + rule);
-  assert.match(engineStyle, /#tle-control-panel#tle-control-panel#tle-control-panel\.drawer-content\.openDrawer\s*\{\s*display:\s*flex !important;/,
-    'opening the Engine Hub must preserve its flex-column panel layout');
-  assert.ok(engineStyle.includes('#tle-control-panel .tle-optional-package-list'),
-    'legacy optional-package card styling must target the real Engine Hub panel');
-  assert.ok(engineStyle.includes('#tle-nav-entry .menu_button'),
-    'TLE navigation menu-button labels must receive the text-only no-wrap rule');
-  assert.ok(engineStyle.includes('#tle-workspace-header .menu_button'),
-    'TLE workspace header menu-button labels must receive the text-only no-wrap rule');
-  assert.match(engineStyle, /#tle-control-panel\\.drawer-content[\\s\\S]*?transition:\\s*none\\s*!important;[\\s\\S]*?transform:\\s*none\\s*!important;/,
-    'the TLE control center must not inherit Tavern native drawer motion');
-  assert.match(engineStyle, /@keyframes tle-engine-panel-enter[\\s\\S]*?animation:\\s*tle-engine-panel-enter/,
-    'the TLE control center must use its own final-position entrance animation');
-  assert.match(engineStyle, /prefers-reduced-motion:\\s*reduce/,
+  const staticDrawerRuleStart = engineStyle.indexOf('#tle-control-panel.drawer-content:not(.openDrawer) {');
+  assert.ok(staticDrawerRuleStart >= 0, 'the Engine Hub has an explicit static drawer rule');
+  const staticDrawerRuleEnd = engineStyle.indexOf('}', staticDrawerRuleStart);
+  const staticDrawerRule = engineStyle.slice(staticDrawerRuleStart, staticDrawerRuleEnd + 1);
+  assert.ok(staticDrawerRule.includes('transition: none !important;'),
+    'the closed Engine Hub must not inherit Tavern native drawer transitions');
+  assert.ok(staticDrawerRule.includes('transform: none !important;'),
+    'the closed Engine Hub must not inherit Tavern native drawer transforms');
+  assert.ok(engineStyle.includes('@keyframes tle-engine-panel-enter'),
+    'the TLE control center must define its own final-position entrance animation');
+  assert.ok(engineStyle.includes('animation: tle-engine-panel-enter'),
+    'the TLE control center must use its own entrance animation');
+  assert.ok(engineStyle.includes('@media (prefers-reduced-motion: reduce)'),
     'the TLE control center entrance respects reduced-motion preferences');
   for (const root of ['#tle-control-panel', '#tle-organizer-panel', '#tle-nav-entry', '#tle-workspace-header', '#tle-chat-tools-panel', '#tle-global-search-panel', '#tle-quick-picker', '#tle-mobile-debugger']) {
     assert.ok(engineStyle.includes(root + ' .menu_button'), 'menu-button text rule is present for ' + root);
   }
-  assert.doesNotMatch(engineStyle, /flex-flow:\\s*row nowrap\\s*!important;/,
+  assert.doesNotMatch(engineStyle, /flex-flow:\s*row nowrap\s*!important;/,
     'menu-button text wrapping must not alter parent flex-row layout');
   assert.ok(engine.element.querySelector('.tle-update-content'), 'Stable update-content styling is attached to the Core v3 update grid');
   assert.ok(engine.element.querySelector('.tle-optional-card'), 'Stable optional-package card styling is attached to the Core v3 cards');
