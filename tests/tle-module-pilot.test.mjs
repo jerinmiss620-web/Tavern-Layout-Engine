@@ -5,13 +5,14 @@ import { JSDOM } from 'jsdom';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const originalEngine = read('development/avatar-engine/avatar-engine.js');
+const comparableOriginalEngine = originalEngine.replace('export function createTLEHDAvatarEngine(', 'function createTLEHDAvatarEngine(');
 const moduleSource = read('modules/src/hd-avatar-engine.js');
 const core = read('development/organizer/TLE.js');
 const stable = JSON.parse(read('modules/stable.json'));
 const stableV2 = JSON.parse(read('modules/stable-v2.json'));
 const test = JSON.parse(read('modules/test.json'));
 
-assert.ok(moduleSource.endsWith(originalEngine), 'The independent pilot must preserve the audited avatar engine source byte-for-byte');
+assert.ok(moduleSource.endsWith(comparableOriginalEngine), 'The independent pilot must preserve the audited avatar engine implementation byte-for-byte; only the Core-side ES module export keyword is normalized');
 assert.match(moduleSource, /export default function createHDAvatarModule\(context\)/);
 assert.match(moduleSource, /context\.host\.scriptWindow/);
 assert.match(moduleSource, /context\.host\.window/);
