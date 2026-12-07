@@ -14,7 +14,8 @@ const previous = read('tests/fixtures/legacy/core-v0.3.260.js');
 const release = read(manifest.release.source_path);
 // The archived Mask Hero test manifest intentionally remains on v0.3.302;
 // the stable manifest is the source of truth for the promoted Core; the Test manifest tracks the development candidate.
-const developmentVersion = coreSource.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
+const developmentVersion = coreSource.match(/\/\/ Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1]
+  || coreSource.match(/\bvar version = ["'](\d+\.\d+\.\d+)["']/)?.[1];
 const installer = JSON.parse(read(`releases/v${manifest.release.version}/TLE-${manifest.release.version}-import.json`));
 
 // The rebuild branch retains the legacy API v2 development source at v0.3.382;
@@ -156,10 +157,21 @@ assert.match(source, /未能应用任何项目/);
 assert.match(source, /companionUnavailableReason\(field, target, error\)/);
 assert.match(source, /companionQueueGenerationRetry\(\)/);
 assert.match(source, /companionScheduleState\(data, role\)/);
-assert.ok(coreSource.includes('Core v' + developmentVersion));
-assert.ok(coreSource.includes('Host Diagnostics 2.0 · v' + developmentVersion));
-assert.ok(coreSource.includes('data-tle-update-summary>v' + developmentVersion));
-assert.ok(coreSource.includes('data-tle-runtime-version>v' + developmentVersion));
-assert.ok(coreSource.includes("version: '" + developmentVersion + "'"));
+if (isNonMainBranch()) {
+  assert.ok(coreSource.includes('var version = "' + developmentVersion + '"'),
+    'the generated Core v3 entry must bind the current runtime version');
+  assert.ok(coreSource.includes('startTLECore({'),
+    'the generated Core v3 entry must use the readiness-aware startup gate');
+  assert.ok(coreSource.includes('requiredPackageIds'),
+    'the generated Core v3 entry must pass its required package contract');
+  assert.ok(coreSource.includes('[TLE Core v3]'),
+    'the generated Core v3 entry must retain its diagnostic namespace');
+} else {
+  assert.ok(coreSource.includes('Core v' + developmentVersion));
+  assert.ok(coreSource.includes('Host Diagnostics 2.0 · v' + developmentVersion));
+  assert.ok(coreSource.includes('data-tle-update-summary>v' + developmentVersion));
+  assert.ok(coreSource.includes('data-tle-runtime-version>v' + developmentVersion));
+  assert.ok(coreSource.includes("version: '" + developmentVersion + "'"));
+}
 
 console.log('TLE companion initialization and schedule-recovery checks passed: development v' + developmentVersion + '.');
