@@ -271,7 +271,7 @@ test('Loader refuses to replace a running Core without a matching LKG backup', a
   h.dom.window.close();
 });
 
-test('Test Loader 0.3.10 stops its owned Core and restores the original host layout', async () => {
+test('Test Loader 0.3.10 stopRuntime and destroy both unload the owned Core and restore host layout', async () => {
   const loaderSource = await readFile(
     new URL('../../../loader/TLE-Remote-Loader-Test-0.3.10.js', import.meta.url),
     'utf8',
@@ -320,28 +320,33 @@ test('Test Loader 0.3.10 stops its owned Core and restores the original host lay
   };
 
   let destroyCalls = 0;
-  const fakeCore = {
-    version: '0.3.410',
-    ready: Promise.resolve(true),
-    state: { ready: true, destroyed: false },
-    hostWindow: window,
-    hostDocument: window.document,
-    async destroy() {
-      destroyCalls++;
-      this.state.destroyed = true;
-      window.document.body.removeAttribute('data-tle-nav');
-      window.document.getElementById('fake-tle-layout-style')?.remove();
-      return true;
-    },
-  };
-  window.document.body.setAttribute('data-tle-nav', 'icons');
-  const fakeStyle = window.document.createElement('style');
-  fakeStyle.id = 'fake-tle-layout-style';
-  window.document.head.appendChild(fakeStyle);
+  let fakeCore = null;
+  function createFakeCore() {
+    const style = window.document.createElement('style');
+    style.id = 'fake-tle-layout-style';
+    window.document.head.appendChild(style);
+    window.document.body.setAttribute('data-tle-nav', 'icons');
+    return {
+      version: '0.3.410',
+      ready: Promise.resolve(true),
+      state: { ready: true, destroyed: false },
+      hostWindow: window,
+      hostDocument: window.document,
+      async destroy() {
+        if (this.state.destroyed) return true;
+        destroyCalls++;
+        this.state.destroyed = true;
+        window.document.body.removeAttribute('data-tle-nav');
+        window.document.getElementById('fake-tle-layout-style')?.remove();
+        return true;
+      },
+    };
+  }
 
   const originalAppendChild = window.Node.prototype.appendChild;
   window.Node.prototype.appendChild = function(node) {
     if (node?.tagName === 'SCRIPT' && node.src === coreUrl) {
+      fakeCore = createFakeCore();
       window.__TAVERN_LAYOUT_ENGINE_V02__ = fakeCore;
       queueMicrotask(() => node.onload?.());
       return node;
@@ -359,20 +364,39 @@ test('Test Loader 0.3.10 stops its owned Core and restores the original host lay
     }
     assert.equal(loader.diagnostics.lastStatus?.message?.includes('用户取消了'), true,
       'startup must finish verification without automatically replacing the current Core');
+
     window.confirm = () => true;
     assert.equal(await loader.loadRemote(), true);
-    assert.equal(window.__TAVERN_LAYOUT_ENGINE_V02__, fakeCore);
-    assert.equal(fakeCore.state.destroyed, false);
+    const firstCore = fakeCore;
+    assert.equal(window.__TAVERN_LAYOUT_ENGINE_V02__, firstCore);
+    assert.equal(firstCore.state.destroyed, false);
+    assert.equal(window.document.body.getAttribute('data-tle-nav'), 'icons');
+    assert.ok(window.document.getElementById('fake-tle-layout-style'));
 
-    const result = await loader.stopRuntime();
-    assert.deepEqual(result, { ok: true, message: 'Test Core 已停止，酒馆原始布局已恢复。' });
+    const stopResult = await loader.stopRuntime();
+    assert.deepEqual(stopResult, { ok: true, message: 'Test Core 已停止，酒馆原始布局已恢复。' });
     assert.equal(destroyCalls, 1);
-    assert.equal(fakeCore.state.destroyed, true);
+    assert.equal(firstCore.state.destroyed, true);
     assert.equal(window.document.body.hasAttribute('data-tle-nav'), false);
     assert.equal(window.document.getElementById('fake-tle-layout-style'), null);
     assert.equal(window.localStorage.getItem('tle.loader.test.autoRestore.v1'), 'false');
     assert.equal(window.localStorage.getItem('tle.loader.test.manualStop.v1'), 'true');
     assert.equal(loader.diagnostics.activeVersion, null);
+
+    // Explicit Loader destruction is the script-disable path; it must perform the same Core teardown.
+    assert.equal(await loader.loadRemote(), true);
+    const secondCore = fakeCore;
+    assert.notEqual(secondCore, firstCore);
+    assert.equal(window.document.body.getAttribute('data-tle-nav'), 'icons');
+    assert.ok(window.document.getElementById('fake-tle-layout-style'));
+    assert.equal(await loader.destroy(), true);
+    assert.equal(destroyCalls, 2);
+    assert.equal(secondCore.state.destroyed, true);
+    assert.equal(window.document.body.hasAttribute('data-tle-nav'), false);
+    assert.equal(window.document.getElementById('fake-tle-layout-style'), null);
+    assert.equal(window.localStorage.getItem('tle.loader.test.autoRestore.v1'), 'false');
+    assert.equal(window.localStorage.getItem('tle.loader.test.manualStop.v1'), 'true');
+    assert.equal(window.__TLE_REMOTE_LOADER_TEST_V1__, undefined);
   } finally {
     window.Node.prototype.appendChild = originalAppendChild;
     await window.__TLE_REMOTE_LOADER_TEST_V1__?.destroy?.();
