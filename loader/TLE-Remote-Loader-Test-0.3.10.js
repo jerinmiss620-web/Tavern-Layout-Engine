@@ -647,8 +647,9 @@
 
   function refreshButtons() {
     const active = getActiveInstance();
-    diagnosticState.activeVersion = active?.version || null;
+    diagnosticState.activeVersion = active?.state?.destroyed === false ? (active.version || null) : null;
     diagnosticState.autoRestoreAuthorized = isAutoRestoreEnabled();
+    diagnosticState.manualStop = isManualStopEnabled();
     diagnosticState.cache = {
       lkg: hasStoredLkg() || cacheFlags.lkg,
       previous: hasStoredPrevious() || cacheFlags.previous,
