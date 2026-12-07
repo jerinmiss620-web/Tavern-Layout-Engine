@@ -141,6 +141,46 @@ test('Navigation Host Service exposes only the minimal context, migrated setting
   dom.window.close();
 });
 
+test('Information Station receives a scoped native streaming bridge with visible-control preference', () => {
+  const dom = new JSDOM('<!doctype html><html><body><input id="stream_toggle" type="checkbox" checked><input id="stream_toggle" type="checkbox" checked></body></html>', {
+    url: 'https://st.test/', pretendToBeVisual: true,
+  });
+  const state = makeContext();
+  state.context.chatCompletionSettings = { stream_openai: true };
+  const [hiddenControl, visibleControl] = dom.window.document.querySelectorAll('#stream_toggle');
+  hiddenControl.style.display = 'none';
+  visibleControl.getClientRects = () => [{ width: 16, height: 16 }];
+  visibleControl.getBoundingClientRect = () => ({ width: 16, height: 16 });
+  let changes = 0;
+  visibleControl.addEventListener('change', () => { changes++; });
+  dom.window.SillyTavern = { getContext: () => state.context };
+  dom.window.fetch = async () => ({ ok: true });
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  const service = createHostService(adapter);
+  const infoController = new dom.window.AbortController();
+  const info = service.createModuleView({ id: 'information-station', signal: infoController.signal });
+  const navigationController = new dom.window.AbortController();
+  const navigation = service.createModuleView({ id: 'navigation', signal: navigationController.signal });
+
+  assert.deepEqual(info.getNativeStreamingState(), { enabled: true, writable: true });
+  assert.equal(navigation.getNativeStreamingState, undefined,
+    'the native streaming bridge is not exposed to unrelated modules');
+  assert.equal(navigation.setNativeStreamingEnabled, undefined);
+  assert.equal(info.setNativeStreamingEnabled(false), false);
+  assert.equal(state.context.chatCompletionSettings.stream_openai, false);
+  assert.equal(visibleControl.checked, false);
+  assert.equal(hiddenControl.checked, true, 'a hidden duplicate native control is not selected');
+  assert.equal(changes, 1);
+  assert.equal(info.setNativeStreamingEnabled(false), false);
+  assert.equal(state.saves, 1, 're-saving an unchanged native value uses the host debounced save');
+  assert.deepEqual(info.getNativeStreamingState(), { enabled: false, writable: true });
+
+  infoController.abort();
+  navigationController.abort();
+  assert.throws(() => info.getNativeStreamingState(), /模块服务引用已失效/);
+  dom.window.close();
+});
+
 test('Host Service applies the same narrow facade to TT ABI v2 without exposing extension storage', async () => {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://tt.test/' });
   const state = makeContext();
