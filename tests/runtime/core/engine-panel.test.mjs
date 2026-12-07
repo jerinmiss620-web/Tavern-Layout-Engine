@@ -70,9 +70,11 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   };
   let updateCalls = 0;
   let stopTestCalls = 0;
+  let engine = null;
   window.__TLE_REMOTE_LOADER_TEST_V1__ = {
     async stopRuntime() {
       stopTestCalls++;
+      engine?.destroy();
       return { ok: true, message: 'Test Core 已停止，酒馆原始布局已恢复。' };
     },
   };
@@ -243,7 +245,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     if (key === 'chat-fade-bottom-padding') moduleApis['chat.fade'].setBottomPaddingEnabled(event.target.checked);
     if (key === 'scroll-bottom-enabled') moduleApis['chat.scroll-bottom'].setEnabled(event.target.checked);
   });
-  const engine = createEnginePanelUI({
+  engine = createEnginePanelUI({
     hostWindow: window,
     hostDocument: window.document,
     uiRoot,
@@ -711,6 +713,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   stopTestButton.click();
   await new Promise(resolve => window.setTimeout(resolve, 0));
   assert.equal(stopTestCalls, 1, 'the Engine Hub stop action delegates to the Test Loader shutdown API');
+  assert.equal(engine.element.parentElement, null, 'successful Test shutdown removes the Engine Hub surface');
   assert.match(engine.element.querySelector('[data-tle-update-status]').textContent, /酒馆原始布局已恢复/);
   // Native host closure does not invoke TLE's close button.
   engine.element.classList.remove('openDrawer');
