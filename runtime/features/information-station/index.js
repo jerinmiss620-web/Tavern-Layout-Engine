@@ -660,6 +660,8 @@ export function createInformationStationModule(context) {
 
   const unsubscribeInfo = uiInfo.subscribe(render);
   const unsubscribeNavigation = uiNavigation.subscribe(render);
+  // A released surface may restore a stale hidden snapshot. Recompute visibility from the current mode.
+  const unsubscribeSurfaceChanges = surfaces.subscribe?.(render) || (() => {});
   const onChange = () => render();
   doc.addEventListener('change', onChange, { signal: context.signal });
   doc.addEventListener('input', onChange, { signal: context.signal });
@@ -698,6 +700,7 @@ export function createInformationStationModule(context) {
     for (const unregister of unregisterProviders.reverse()) {
       try { unregister(); } catch {}
     }
+    unsubscribeSurfaceChanges();
     unsubscribeNavigation();
     unsubscribeInfo();
     unregisterSurface();
