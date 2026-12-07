@@ -114,9 +114,11 @@ export function createOrganizerResourceView(options = {}) {
               </div>
             </div>
             <div class="tle-quick-group-actions tle-v3-group-tools" data-role="group-tools" hidden>
-              <label class="checkbox_label"><input data-role="select-all-groups" type="checkbox">全选</label>
-              <span class="tle-quick-filter-count tle-v3-group-tools-count" data-role="selected-group-count">已选 0 个</span>
-              <button type="button" class="menu_button" data-action="delete-selected-groups" disabled>删除分组</button>
+              <button type="button" class="menu_button tle-v3-group-manage-toggle" data-action="manage-groups" aria-pressed="false">管理分组</button>
+              <label class="checkbox_label" data-role="group-select-all-wrap" hidden><input data-role="select-all-groups" type="checkbox">全选</label>
+              <span class="tle-quick-filter-count tle-v3-group-tools-count" data-role="selected-group-count" hidden>已选 0 个</span>
+              <button type="button" class="menu_button" data-action="rename-selected-group" hidden disabled>重命名</button>
+              <button type="button" class="menu_button" data-action="delete-selected-groups" hidden disabled>删除所选</button>
               <button type="button" class="menu_button" data-action="auto-group" disabled>自动分组</button>
               <button type="button" class="menu_button" data-action="import-theme-manager" hidden>读取主题管理分组</button>
             </div>
@@ -135,7 +137,10 @@ export function createOrganizerResourceView(options = {}) {
               <select class="text_pole tle-v3-assign-select" data-role="assign-group" aria-label="批量分组"></select>
             </div>
             <div class="tle-quick-operations">
-              <button type="button" class="menu_button" data-action="assign" disabled>分配分组</button>
+              <button type="button" class="menu_button" data-action="select-visible">全选当前结果</button>
+              <button type="button" class="menu_button" data-action="clear-selection" disabled>清空选择</button>
+              <button type="button" class="menu_button" data-action="assign" disabled>归入目标分组</button>
+              <button type="button" class="menu_button" data-action="ungroup" disabled>移回未分组</button>
               <button type="button" class="menu_button" data-action="delete" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>删除选中</span></button>
             </div>
             <div class="tle-worldbook-filter-bar tle-v3-world-info-toolbar" data-role="world-info-toolbar" hidden>
@@ -160,8 +165,11 @@ export function createOrganizerResourceView(options = {}) {
   const groupKeyword = element.querySelector('[data-role="group-keyword"]');
   const groupIcon = element.querySelector('[data-role="group-icon"]');
   const groupTools = element.querySelector('[data-role="group-tools"]');
+  const manageGroupsButton = element.querySelector('[data-action="manage-groups"]');
+  const groupSelectAllWrap = element.querySelector('[data-role="group-select-all-wrap"]');
   const selectAllGroups = element.querySelector('[data-role="select-all-groups"]');
   const selectedGroupCount = element.querySelector('[data-role="selected-group-count"]');
+  const renameSelectedGroupButton = element.querySelector('[data-action="rename-selected-group"]');
   const deleteSelectedGroupsButton = element.querySelector('[data-action="delete-selected-groups"]');
   const autoGroupButton = element.querySelector('[data-action="auto-group"]');
   const importThemeManagerButton = element.querySelector('[data-action="import-theme-manager"]');
@@ -170,6 +178,9 @@ export function createOrganizerResourceView(options = {}) {
   const count = element.querySelector('[data-role="count"]');
   const assignSelect = element.querySelector('[data-role="assign-group"]');
   const assignButton = element.querySelector('[data-action="assign"]');
+  const selectVisibleButton = element.querySelector('[data-action="select-visible"]');
+  const clearSelectionButton = element.querySelector('[data-action="clear-selection"]');
+  const ungroupButton = element.querySelector('[data-action="ungroup"]');
   const deleteButton = element.querySelector('[data-action="delete"]');
   const refreshButton = element.querySelector('[data-action="refresh"]');
   const status = element.querySelector('[data-role="status"]');
@@ -201,6 +212,7 @@ export function createOrganizerResourceView(options = {}) {
   let busy = false;
   let refreshQueued = false;
   let editingGroupId = null;
+  let managingGroups = false;
   let selectedGroupIds = new Set();
   let closeHandler = () => {};
 
@@ -331,8 +343,15 @@ export function createOrganizerResourceView(options = {}) {
   function renderGroupList() {
     const grouped = Boolean(moduleId());
     groupTitle.textContent = category === 'chats' ? '角色' : '资源分组';
+    if (!grouped) { managingGroups = false; selectedGroupIds.clear(); }
     element.querySelector('[data-action="add-group"]').hidden = !grouped;
     groupTools.hidden = !grouped;
+    manageGroupsButton.setAttribute('aria-pressed', String(managingGroups));
+    manageGroupsButton.textContent = managingGroups ? '完成管理' : '管理分组';
+    groupSelectAllWrap.hidden = !managingGroups;
+    selectedGroupCount.hidden = !managingGroups;
+    renameSelectedGroupButton.hidden = !managingGroups;
+    deleteSelectedGroupsButton.hidden = !managingGroups;
     importThemeManagerButton.hidden = category !== 'themes';
     groupEditor.hidden = true;
     groupsRoot.replaceChildren();
@@ -363,6 +382,7 @@ export function createOrganizerResourceView(options = {}) {
       if (groupSelect) {
         const selectLabel = doc.createElement('label');
         selectLabel.className = 'tle-quick-filter-select';
+        selectLabel.hidden = !managingGroups;
         selectLabel.appendChild(groupSelect);
         row.appendChild(selectLabel);
       }
@@ -396,6 +416,7 @@ export function createOrganizerResourceView(options = {}) {
     selectAllGroups.disabled = busy || !groupsForModule.length;
     selectAllGroups.checked = groupsForModule.length > 0 && groupsForModule.every(group => selectedGroupIds.has(group.id));
     selectedGroupCount.textContent = '已选 ' + selectedGroupIds.size + ' 个';
+    renameSelectedGroupButton.disabled = busy || selectedGroupIds.size !== 1;
     deleteSelectedGroupsButton.disabled = busy || selectedGroupIds.size === 0;
     autoGroupButton.disabled = busy || resources.length === 0;
     const assigned = Object.values(groups.assignments?.[module] || {});
@@ -424,6 +445,7 @@ export function createOrganizerResourceView(options = {}) {
       remove.title = '删除分组';
       remove.innerHTML = '<i class="fa-regular fa-trash-can" aria-hidden="true"></i>';
       actions.append(edit, remove);
+      actions.hidden = !managingGroups;
       const groupSelect = doc.createElement('input');
       groupSelect.type = 'checkbox';
       groupSelect.className = 'tle-v3-group-check';
@@ -461,6 +483,9 @@ export function createOrganizerResourceView(options = {}) {
 
   function renderResources() {
     const filtered = visibleResources();
+    selectVisibleButton.disabled = busy || !filtered.some(item => !item.disabled && !item.isCurrent);
+    clearSelectionButton.disabled = busy || selected.size === 0;
+    ungroupButton.disabled = busy || !moduleId() || selected.size === 0;
     const fragment = doc.createDocumentFragment();
     for (const item of filtered) {
       const row = doc.createElement('label');
@@ -708,6 +733,47 @@ export function createOrganizerResourceView(options = {}) {
     return deleteGroups([groupId]);
   }
 
+  function renameSelectedGroup() {
+    const module = moduleId();
+    const chosen = module
+      ? resourceCatalog.groupsFor(groups, module).filter(group => selectedGroupIds.has(group.id))
+      : [];
+    if (chosen.length !== 1) {
+      setStatus('请进入「管理分组」并只选择一个自定义分组，再进行重命名。');
+      return false;
+    }
+    openGroupEditor(chosen[0]);
+    return true;
+  }
+
+  function selectVisibleResources() {
+    const visible = visibleResources().filter(item => !item.disabled && !item.isCurrent);
+    for (const item of visible) selected.add(item.key);
+    render();
+    setStatus('已选择当前筛选结果中的 ' + visible.length + ' 项资源。');
+    return visible.length > 0;
+  }
+
+  function clearSelectedResources() {
+    const count = selected.size;
+    selected.clear();
+    render();
+    setStatus('已清空选择' + (count ? '（' + count + ' 项）' : '') + '。');
+    return count > 0;
+  }
+
+  function ungroupSelected() {
+    const module = moduleId();
+    if (!module || !selected.size) return false;
+    const count = selected.size;
+    let next = groups;
+    for (const key of selected) next = resourceCatalog.setAssignment(next, module, key, '');
+    saveGroups(next);
+    setStatus('已将 ' + count + ' 项资源移回未分组。');
+    render();
+    return true;
+  }
+
   function autoGroupResources() {
     const module = moduleId();
     if (!module || busy || !resources.length) return false;
@@ -930,6 +996,7 @@ export function createOrganizerResourceView(options = {}) {
     if (button.dataset.category) {
       if (busy || category === button.dataset.category) return;
       category = button.dataset.category;
+      managingGroups = false;
       groupFilter = 'all';
       characterFilter = 'all';
       worldInfoFilter = 'all';
@@ -954,13 +1021,28 @@ export function createOrganizerResourceView(options = {}) {
       render();
     }
     else if (action === 'assign') assignSelected();
-    else if (action === 'add-group') openGroupEditor();
+    else if (action === 'select-visible') selectVisibleResources();
+    else if (action === 'clear-selection') clearSelectedResources();
+    else if (action === 'ungroup') ungroupSelected();
+    else if (action === 'manage-groups') {
+      managingGroups = !managingGroups;
+      if (!managingGroups) selectedGroupIds.clear();
+      renderGroupList();
+    }
+    else if (action === 'rename-selected-group') renameSelectedGroup();
+    else if (action === 'add-group') {
+      if (managingGroups) { managingGroups = false; selectedGroupIds.clear(); }
+      openGroupEditor();
+    }
     else if (action === 'edit-group') {
       const group = resourceCatalog.groupsFor(groups, moduleId()).find(item => item.id === button.dataset.groupId);
       if (group) openGroupEditor(group);
     } else if (action === 'delete-group') deleteGroup(button.dataset.groupId);
     else if (action === 'delete-selected-groups') deleteGroups([...selectedGroupIds]);
-    else if (action === 'auto-group') autoGroupResources();
+    else if (action === 'auto-group') {
+      if (managingGroups) { managingGroups = false; selectedGroupIds.clear(); }
+      autoGroupResources();
+    }
     else if (action === 'import-theme-manager') importThemeManagerGroups();
     else if (action === 'save-group') saveGroupEditor();
     else if (action === 'cancel-group') { groupEditor.hidden = true; editingGroupId = null; }

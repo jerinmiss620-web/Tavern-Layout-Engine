@@ -6,6 +6,10 @@ import { createTLECoreRuntime } from '../runtime/core/index.js';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const stableManifest = JSON.parse(read('latest.json'));
+const runtimeManifest = JSON.parse(read('runtime/packages.json'));
+const testManifest = JSON.parse(read('channels/test.json'));
+const runtimeCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
+const testCore = read(testManifest.release.source_path);
 const testManifest = JSON.parse(read('channels/test.json'));
 const testCore = read(testManifest.release.source_path);
 const moduleSource = read('development/avatar-engine/avatar-engine.js');
@@ -17,6 +21,10 @@ assert.match(stableManifest.release.version, /^\d+\.\d+\.\d+$/, 'Stable Core ver
 assert.ok(core.includes(`version: '${stableManifest.release.version}',`), 'Stable Core API version must match the stable manifest');
 assert.ok(maintainedCore.includes(engineSource), 'Maintained Core must embed the maintained avatar engine source byte-for-byte');
 assert.ok(core.includes(engineSource), 'Stable Core must embed the maintained avatar engine source byte-for-byte');
+assert.ok(runtimeCoreVersion, 'Core API v3 package manifest must declare a version');
+assert.ok(testCore.includes('createTLEHDAvatarEngine'), 'published Test Core must include the HD avatar engine');
+assert.ok(testCore.includes('avatar.hd'), 'published Test Core must register avatar.hd');
+assert.ok(testCore.includes('4.5.14'), 'published Test Core must retain 桃mini 4.5.14');
 assert.equal(testManifest.latest_version, testManifest.release.version, 'Test channel latest version must match its pinned release');
 assert.ok(testCore.includes('function createTLEHDAvatarEngine('), 'The published Test Core must include the HD Avatar Engine implementation');
 assert.ok(
@@ -237,7 +245,7 @@ console.log('TLE 桃mini HD avatar engine: all regions, TT bypass, single-instan
     url: 'https://tavern.test/', pretendToBeVisual: true,
   });
   const core = createTLECoreRuntime({
-    hostWindow: dom.window, hostDocument: dom.window.document, scriptWindow: dom.window, version: '0.3.409',
+    hostWindow: dom.window, hostDocument: dom.window.document, scriptWindow: dom.window, version: runtimeCoreVersion,
   });
   const api = core.getModuleAPI('avatar.hd');
   assert.ok(api, 'Core v3 exposes the avatar engine API');
@@ -259,7 +267,7 @@ console.log('TLE 桃mini HD avatar engine: all regions, TT bypass, single-instan
   });
   dom.window.__TAURITAVERN__ = {};
   const core = createTLECoreRuntime({
-    hostWindow: dom.window, hostDocument: dom.window.document, scriptWindow: dom.window, version: '0.3.409',
+    hostWindow: dom.window, hostDocument: dom.window.document, scriptWindow: dom.window, version: runtimeCoreVersion,
   });
   const api = core.getModuleAPI('avatar.hd');
   assert.equal(api.getStatus().owner, 'TT-native');

@@ -70,12 +70,12 @@ test('Information Station restores its built-in providers, visibility and native
     hostWindow: win,
     hostDocument: win.document,
     hostAdapter,
-    version: '0.3.384',
+    version: '0.3.410',
   });
   let navigation;
   let surfaces;
   core.register({
-    id: 'navigation', version: '1.0.12', apiVersion: 3, enabledByDefault: true,
+    id: 'navigation', version: '1.0.14', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'service:resource-catalog', 'settings:read', 'settings:write'],
     init(context) {
       navigation = context.services.get('ui-navigation');
@@ -84,7 +84,7 @@ test('Information Station restores its built-in providers, visibility and native
     },
   });
   core.register({
-    id: 'information-station', version: '1.0.7', apiVersion: 3, enabledByDefault: true,
+    id: 'information-station', version: '1.0.8', apiVersion: 3, enabledByDefault: true,
     permissions: [
       'service:host', 'service:ui-info', 'service:ui-navigation',
       'service:ui-router', 'service:native-navigation', 'service:ui-surface',
@@ -99,6 +99,14 @@ test('Information Station restores its built-in providers, visibility and native
     const station = win.document.querySelector('.tle-v3-sidebar-info');
     assert.ok(station);
     const stationStyle = win.document.getElementById('tle-v3-information-station-style')?.textContent || '';
+    const navigationStyle = win.document.getElementById('tle-v3-navigation-style')?.textContent || '';
+    for (const selector of [
+      'body[data-tle-compat-layer-repair]',
+      'data-tle-compat-nav-repair',
+      'data-tle-compat-nav-text',
+      'body[data-tle-compat-structure-repair]',
+      'body[data-tle-compat-panel-bg]',
+    ]) assert.ok(navigationStyle.includes(selector), 'Stable navigation compatibility selector missing: ' + selector);
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info\s*\{[\s\S]*?gap:\s*2px;[\s\S]*?max-height:\s*none;[\s\S]*?margin:\s*2px 0 0;[\s\S]*?padding:\s*2px 0 0;/,
       'the original station container geometry is preserved');
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-item\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) 22px;[\s\S]*?gap:\s*6px;[\s\S]*?padding:\s*5px 2px;/,
@@ -212,8 +220,9 @@ test('Information Station restores its built-in providers, visibility and native
       }
     }
 
-    assert.equal(core.enginePanel.open(), true,
-      'the real Core Engine Hub opens through its already-registered surface');
+    const engineHubButton = holder.querySelector('#tle-nav-entry > button');
+    assert.ok(engineHubButton, 'the real Engine Hub navigation button is rendered');
+    engineHubButton.click();
     assert.equal(surfaces.getState().ownerId, 'engine-hub');
     informationApi.refresh();
     assert.equal(station.hidden, false, 'a render during Engine Hub ownership must not hide the preserved Information Station');
@@ -223,10 +232,17 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(drawerPanel.classList.contains('openDrawer'), true,
       'Information Station jumps remain actionable while the real Engine Hub owns the drawer');
     drawerPanel.classList.remove('openDrawer');
-    core.enginePanel.close();
-    assert.equal(surfaces.getState().ownerId, null);
-    informationApi.refresh();
+    engineHubButton.click();
+    assert.equal(surfaces.getState().ownerId, null, 'the navigation button closes Engine Hub');
     assert.equal(station.hidden, false, 'Information Station remains visible after the exclusive surface is released');
+    engineHubButton.click();
+    assert.equal(surfaces.getState().ownerId, 'engine-hub', 'the same navigation button reopens Engine Hub');
+    informationApi.refresh();
+    assert.equal(station.hidden, false, 'Information Station remains visible during the reopened Engine Hub');
+    engineHubButton.click();
+    assert.equal(surfaces.getState().ownerId, null, 'the same navigation button closes the reopened Engine Hub');
+    informationApi.refresh();
+    assert.equal(station.hidden, false, 'Information Station remains visible after repeated open and close');
     assert.equal(informationApi.setProviderSetting('preset', 'jump', false), true);
     assert.equal(station.querySelector('[data-info-id="preset"] .tle-v3-info-jump').hidden, true);
     assert.equal(informationApi.setProviderSetting('preset', 'visible', false), true);
@@ -245,6 +261,14 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(win.document.getElementById('tle-v3-information-station-style'), null);
   } finally {
     await core.destroy();
+    assert.equal(win.document.body.hasAttribute('data-tle-nav'), false,
+      'stopping the Core must remove the TLE navigation layout attribute');
+    assert.equal(win.document.getElementById('tle-v3-navigation-style'), null,
+      'stopping the Core must unload the navigation stylesheet');
+    assert.equal(win.document.getElementById('tle-control-panel'), null,
+      'stopping the Core must remove the Engine Hub panel');
+    assert.equal(win.document.getElementById('tle-nav-entry'), null,
+      'stopping the Core must remove the Engine Hub navigation entry');
     dom.window.close();
   }
 });

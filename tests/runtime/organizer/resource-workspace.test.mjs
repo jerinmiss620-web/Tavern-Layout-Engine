@@ -192,8 +192,19 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   try {
     const started = await core.startAll();
     assert.equal(started.every(item => item.status === 'fulfilled'), true);
-    navigation.activate('organizer');
+    const organizerToggle = win.document.querySelector('[data-nav-id="organizer"] > .drawer-toggle');
+    assert.ok(organizerToggle, 'Organizer must have a real native navigation toggle');
+    organizerToggle.click();
     const panel = win.document.getElementById('tle-organizer-panel');
+    assert.ok(panel);
+    assert.equal(panel.hidden, false);
+    assert.equal(surfaces.getState().ownerId, 'organizer');
+    organizerToggle.click();
+    assert.equal(panel.hidden, true, 'the same native navigation toggle closes Organizer');
+    assert.equal(surfaces.getState().ownerId, null, 'closing Organizer releases its surface lease');
+    organizerToggle.click();
+    assert.equal(panel.hidden, false, 'Organizer can be reopened after closing');
+    assert.equal(surfaces.getState().ownerId, 'organizer');
     assert.ok(panel);
     const organizerStyle = win.document.getElementById('tle-v3-organizer-style')?.textContent || '';
     assert.ok(organizerStyle.includes('"grouphead grouphead"'),
@@ -210,7 +221,9 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const groupTools = panel.querySelector('[data-role="group-tools"]');
     assert.ok(groupTools, 'Organizer must render the group-management toolbar');
     assert.equal(groupTools.hidden, false, 'group management is visible in the default Themes category');
-    assert.equal(panel.querySelector('[data-action="delete-selected-groups"]').hidden, false);
+    assert.equal(panel.querySelector('[data-action="manage-groups"]').hidden, false);
+    assert.equal(panel.querySelector('[data-action="delete-selected-groups"]').hidden, true,
+      'bulk group actions stay inside the explicit management mode');
     assert.equal(panel.querySelector('[data-action="auto-group"]').hidden, false);
     const contentTab = panel.querySelector('[data-page="content"]');
     contentTab.click();
@@ -329,6 +342,24 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(group.keyword, 'sky');
     assert.equal(group.icon, '✦');
 
+    const manageGroupsButton = panel.querySelector('[data-action="manage-groups"]');
+    manageGroupsButton.click();
+    const renameGroupCheckbox = panel.querySelector('[data-role="groups"] [data-group-select-id="' + group.id + '"]');
+    assert.ok(renameGroupCheckbox);
+    assert.equal(renameGroupCheckbox.closest('label').hidden, false,
+      'group selection checkboxes appear only after entering management mode');
+    renameGroupCheckbox.checked = true;
+    renameGroupCheckbox.dispatchEvent(new win.Event('change', { bubbles: true }));
+    const renameSelectedButton = panel.querySelector('[data-action="rename-selected-group"]');
+    assert.equal(renameSelectedButton.disabled, false, 'one selected group enables rename');
+    renameSelectedButton.click();
+    assert.equal(panel.querySelector('[data-role="group-editor"]').hidden, false);
+    panel.querySelector('[data-role="group-name"]').value = '风景精选';
+    panel.querySelector('[data-action="save-group"]').click();
+    const renamedGroupData = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
+    assert.equal(renamedGroupData.groupsByModule.backgrounds.find(item => item.id === group.id).name, '风景精选');
+    manageGroupsButton.click();
+
     const currentSkyRow = [...panel.querySelectorAll('.tle-v3-background-row')]
       .find(row => row.textContent.includes('sky.jpg'));
     const skyCheckbox = currentSkyRow.querySelector('input');
@@ -340,6 +371,21 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const saved = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
     assert.equal(saved.assignments.backgrounds[JSON.stringify(['background', 'sky.jpg'])], group.id);
 
+    panel.querySelector('[data-action="select-visible"]').click();
+    assert.ok([...panel.querySelectorAll('.tle-v3-background-row input')].some(input => input.checked),
+      'select-visible selects the currently filtered resource results');
+    panel.querySelector('[data-action="clear-selection"]').click();
+    assert.equal([...panel.querySelectorAll('.tle-v3-background-row input')].some(input => input.checked), false,
+      'clear-selection clears the resource selection');
+    const skyRowForUngroup = [...panel.querySelectorAll('.tle-v3-background-row')]
+      .find(row => row.textContent.includes('sky.jpg'));
+    const skyCheckboxForUngroup = skyRowForUngroup.querySelector('input');
+    skyCheckboxForUngroup.checked = true;
+    skyCheckboxForUngroup.dispatchEvent(new win.Event('change', { bubbles: true }));
+    panel.querySelector('[data-action="ungroup"]').click();
+    const ungrouped = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
+    assert.equal(Object.hasOwn(ungrouped.assignments.backgrounds, JSON.stringify(['background', 'sky.jpg'])), false,
+      'ungroup moves the selected resource back to the ungrouped list without deleting it');
     panel.querySelector('[data-action="auto-group"]').click();
     const autoGrouped = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
     assert.equal(autoGrouped.assignments.backgrounds[JSON.stringify(['background', 'sky-alt.jpg'])], group.id,
@@ -379,10 +425,11 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     }]);
     const exportedBackup = JSON.parse(await exportedBlobs[0].text());
     assert.equal(exportedBackup.type, 'quick-group-backup');
-    assert.equal(exportedBackup.groupsByModule.backgrounds.find(item => item.id === group.id).name, '风景');
+    assert.equal(exportedBackup.groupsByModule.backgrounds.find(item => item.id === group.id).name, '风景精选');
     assert.equal(exportedBackup.assignments.backgrounds[JSON.stringify(['background', 'sky.jpg'])], group.id);
     assert.deepEqual(revokedUrls, ['blob:organizer-group-backup']);
 
+    panel.querySelector('[data-action="manage-groups"]').click();
     for (const id of [group.id, secondGroup.id]) {
       const checkbox = panel.querySelector('[data-role="groups"] [data-group-select-id="' + id + '"]');
       assert.ok(checkbox);
@@ -408,7 +455,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
     const afterGroupImport = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
-    assert.equal(afterGroupImport.groupsByModule.backgrounds.find(item => item.id === group.id).name, '风景');
+    assert.equal(afterGroupImport.groupsByModule.backgrounds.find(item => item.id === group.id).name, '风景精选');
     assert.equal(afterGroupImport.groupsByModule.backgrounds.find(item => item.id === secondGroup.id).name, '临时分组');
     assert.equal(afterGroupImport.assignments.backgrounds[JSON.stringify(['background', 'sky.jpg'])], group.id);
     assert.equal(afterGroupImport.assignments.backgrounds[JSON.stringify(['background', 'sky-alt.jpg'])], group.id);
