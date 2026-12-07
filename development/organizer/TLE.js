@@ -7153,13 +7153,13 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       ["check-loader", "\u68C0\u67E5 Loader \u66F4\u65B0"],
       ["install-loader", "\u66F4\u65B0 Loader"]
     ]) {
-      const button = makeNode(hostDocument2, "button", "menu_button", labelText);
+      const button = makeNode(hostDocument2, "button", "menu_button tle-action", labelText);
       button.type = "button";
       button.dataset.tleUpdateAction = action;
       updateActions.appendChild(button);
       updateActionButtons.set(action, button);
     }
-    const stopTestButton = makeNode(hostDocument2, "button", "menu_button", "\u505C\u6B62 Test \u5E76\u6062\u590D\u9152\u9986\u539F\u59CB\u5E03\u5C40");
+    const stopTestButton = makeNode(hostDocument2, "button", "menu_button tle-action", "\u505C\u6B62 Test \u5E76\u6062\u590D\u9152\u9986\u539F\u59CB\u5E03\u5C40");
     stopTestButton.type = "button";
     stopTestButton.dataset.tleTestStop = "";
     updateActions.appendChild(stopTestButton);
@@ -7274,7 +7274,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     informationSection.appendChild(informationHint);
     const companionActions = makeNode(hostDocument2, "div", "tle-v3-engine-panel-actions tle-action-group");
     for (const [action, labelText] of [["new", "\u914D\u5957\u4FA0 \xB7 \u4FDD\u5B58\u5F53\u524D"], ["manage", "\u914D\u5957\u4FA0 \xB7 \u7BA1\u7406\u65B9\u6848"]]) {
-      const button = makeNode(hostDocument2, "button", "menu_button", labelText);
+      const button = makeNode(hostDocument2, "button", "menu_button tle-action", labelText);
       button.type = "button";
       button.dataset.tleCompanionOpen = action;
       companionActions.appendChild(button);
@@ -7445,7 +7445,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         ["remove", "\u5378\u8F7D\u811A\u672C"],
         ["refresh", "\u5237\u65B0\u72B6\u6001"]
       ]) {
-        const button = makeNode(hostDocument2, "button", "menu_button", labelText);
+        const button = makeNode(hostDocument2, "button", "menu_button tle-action", labelText);
         button.type = "button";
         button.dataset.tleOptionalKey = definition.key;
         button.dataset.tleOptionalAction = action;
@@ -7618,7 +7618,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     ];
     const diagnosticActionButtons = /* @__PURE__ */ new Map();
     for (const [action, label] of diagnosticButtons) {
-      const button = makeNode(hostDocument2, "button", "menu_button", label);
+      const button = makeNode(hostDocument2, "button", "menu_button tle-action", label);
       button.type = "button";
       button.dataset.tleDiagnosticsAction = action;
       diagnosticsActions.appendChild(button);
@@ -7653,7 +7653,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       ["resume-core", "\u6062\u590D\u5168\u90E8\u529F\u80FD\u5305"],
       ["emergency-restore", "\u7D27\u6025\u6062\u590D\u539F\u751F\u754C\u9762"]
     ]) {
-      const button = makeNode(hostDocument2, "button", "menu_button", label);
+      const button = makeNode(hostDocument2, "button", "menu_button tle-action", label);
       button.type = "button";
       button.dataset.tleDiagnosticsAction = action;
       coreSafetyActions.appendChild(button);
@@ -7685,10 +7685,10 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const modules = makeNode(hostDocument2, "div", "tle-v3-engine-panel-modules tle-module-health");
     section.appendChild(modules);
     const actions = makeNode(hostDocument2, "div", "tle-v3-engine-panel-actions tle-action-group");
-    const refreshButton = makeNode(hostDocument2, "button", "menu_button", "\u5237\u65B0\u72B6\u6001");
+    const refreshButton = makeNode(hostDocument2, "button", "menu_button tle-action", "\u5237\u65B0\u72B6\u6001");
     refreshButton.type = "button";
     refreshButton.dataset.tleEngineRefresh = "";
-    const updateButton = makeNode(hostDocument2, "button", "menu_button", "\u68C0\u67E5\u5E76\u4FEE\u590D\u529F\u80FD\u5305");
+    const updateButton = makeNode(hostDocument2, "button", "menu_button tle-action", "\u68C0\u67E5\u5E76\u4FEE\u590D\u529F\u80FD\u5305");
     updateButton.type = "button";
     updateButton.dataset.tleEngineUpdate = "";
     actions.append(refreshButton, updateButton);
