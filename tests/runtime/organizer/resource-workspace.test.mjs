@@ -193,6 +193,13 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     navigation.activate('organizer');
     const panel = win.document.getElementById('tle-organizer-panel');
     assert.ok(panel);
+    const organizerStyle = win.document.getElementById('tle-v3-organizer-style')?.textContent || '';
+    assert.ok(organizerStyle.includes('"grouphead grouphead"'),
+      'mobile Organizer grid reserves a row for the group heading');
+    assert.match(organizerStyle, /tle-quick-group-heading \\{\\s*grid-area: grouphead;\\s*display: flex;/,
+      'mobile Organizer keeps the group heading and its create-group action visible');
+    assert.equal(panel.querySelector('.tle-quick-group-heading [data-action="add-group"]')?.isConnected, true,
+      'the create-group action stays inside the group heading');
     assert.equal(panel.parentElement.dataset.navId, 'organizer',
       'the resource workspace is a native drawer-content child, not a fullscreen workspace');
     await new Promise(resolve => win.setTimeout(resolve, 0));
