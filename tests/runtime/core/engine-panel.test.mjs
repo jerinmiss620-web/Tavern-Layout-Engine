@@ -829,11 +829,11 @@ test('Engine Diagnostics is opt-in and installs no listeners or floating UI unti
   const { dom, window, service } = makeService();
   assert.equal(service.getStatus().enabled, false);
   assert.equal(service.getStatus().listenersAttached, false);
-  assert.equal(window.document.getElementById('tle-engine-diagnostics-float'), null);
+  assert.equal(window.document.getElementById('tle-diagnostic-float'), null);
   service.start();
   assert.equal(service.getStatus().started, true);
   assert.equal(service.getStatus().listenersAttached, false);
-  assert.equal(window.document.getElementById('tle-engine-diagnostics-float'), null);
+  assert.equal(window.document.getElementById('tle-diagnostic-float'), null);
   service.destroy();
   dom.window.close();
 });
@@ -843,7 +843,7 @@ test('diagnostic mode records only bounded sanitized errors and removes its list
   service.start();
   assert.equal(service.setEnabled(true), true);
   assert.equal(service.getStatus().listenersAttached, true);
-  assert.ok(window.document.getElementById('tle-engine-diagnostics-float'));
+  assert.ok(window.document.getElementById('tle-diagnostic-float'));
 
   window.dispatchEvent(new window.ErrorEvent('error', {
     message: 'Request failed api_key=super-secret Bearer abcdefghijklmnop',
@@ -869,7 +869,7 @@ test('diagnostic mode records only bounded sanitized errors and removes its list
 
   service.setEnabled(false);
   assert.equal(service.getStatus().listenersAttached, false);
-  assert.equal(window.document.getElementById('tle-engine-diagnostics-float'), null);
+  assert.equal(window.document.getElementById('tle-diagnostic-float'), null);
   service.destroy();
   dom.window.close();
 });
@@ -914,7 +914,7 @@ test('legacy diagnostic preference is restored on start and the floating button 
   restored.start();
   assert.equal(restored.getStatus().enabled, true);
   assert.equal(restored.getStatus().listenersAttached, true);
-  window.document.getElementById('tle-engine-diagnostics-float').click();
+  window.document.getElementById('tle-diagnostic-float').click();
   assert.deepEqual(actions, ['report']);
   restored.destroy();
   dom.window.close();
