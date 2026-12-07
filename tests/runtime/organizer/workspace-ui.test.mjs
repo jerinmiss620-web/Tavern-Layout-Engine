@@ -6,7 +6,14 @@ import { definition as organizerDefinition } from '../../../runtime/features/org
 
 test('Organizer workspace deletes a UI theme through the native API and switches the active theme without reload', async () => {
   const dom = new JSDOM(`<!doctype html><html><head></head><body>
-    <div id="top-bar"></div><div id="top-settings-holder"></div>
+    <div id="top-bar"></div>
+    <div id="top-settings-holder">
+      <div class="drawer" data-nav-id="organizer">
+        <div class="drawer-toggle interactable" role="button" tabindex="0" aria-expanded="false" aria-controls="tle-organizer-panel">
+          <div class="drawer-icon fa-solid fa-layer-group interactable closedIcon" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
     <select id="themes">
       <option value="Vanilla">Vanilla</option>
       <option value="Cloudy">Cloudy</option>
@@ -57,8 +64,10 @@ test('Organizer workspace deletes a UI theme through the native API and switches
     permissions: ['service:ui-navigation'],
     init(context) { navigation = context.services.get('ui-navigation'); },
   });
-  const results = await core.startAll();
-  assert.equal(results.every(result => result.status === 'fulfilled'), true);
+  try {
+    const results = await core.startAll();
+    assert.equal(results.every(result => result.status === 'fulfilled'), true,
+      JSON.stringify(results.map(result => ({ id: result.id, status: result.status, reason: result.reason?.message })));
   assert.deepEqual(navigation.list().map(item => item.id), ['engine-hub', 'organizer']);
 
   navigation.activate('organizer');
@@ -85,9 +94,11 @@ test('Organizer workspace deletes a UI theme through the native API and switches
   assert.equal(win.location.href, 'https://tavern.test/');
   assert.equal(saved, 0, 'an available fallback theme should not require a power_user reset save');
 
-  panel.querySelector('[data-action="close"]').click();
-  assert.equal(panel.hidden, true);
-  await core.destroy();
-  assert.equal(win.document.getElementById('tle-v3-organizer-style'), null);
-  dom.window.close();
+    panel.querySelector('[data-action="close"]').click();
+    assert.equal(panel.hidden, true);
+  } finally {
+    await core.destroy();
+    assert.equal(win.document.getElementById('tle-v3-organizer-style'), null);
+    dom.window.close();
+  }
 });
