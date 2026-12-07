@@ -63,7 +63,7 @@ assert.match(testLoader, /async function stopRuntime\(\)/);
 assert.match(testLoader, /await target\.destroy\(\)/);
 assert.match(testLoader, /function destroy\(options = \{\}\)/);
 assert.match(testLoader, /stable_baseline_version/);
-assert.ok(testLoader.includes(String.raw`! /^[0-9]+\.[0-9]+\.[0-9]+$/.test(manifest.stable_baseline_version)`),
+assert.ok(testLoader.includes(String.raw`!/^[0-9]+\.[0-9]+\.[0-9]+$/.test(manifest.stable_baseline_version)`),
   'Test Loader must accept a standard Stable SemVer baseline without a double-escaped digit matcher');
 assert.match(testLoader, /api\.ready !== false/);
 assert.match(testLoader, /api\.state\.ready !== false/);
