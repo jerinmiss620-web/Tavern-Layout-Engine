@@ -1,3 +1,68 @@
+# Current authoritative status — 2026-12-08
+
+**This section supersedes older progress statements below whenever they conflict.**
+
+- Repository: `jerinmiss620-web/Tavern-Layout-Engine`
+- Branch: `rebuild/tle-runtime-20261206`
+- Current HEAD: `890c7316c90491dce8daa5b8813cbe6aa1043643`
+- PR: [#125](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125) — Draft, unmerged
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, and permanent Bootstrap `1.0.6`: unchanged
+- Test Core `0.3.411` is an earlier published checkpoint, **not a visually accepted release**. Do not ask for ST/TT acceptance against that candidate and do not promote it as the restored UI.
+
+## Completed in the current branch
+
+1. **Menu-button text contract**
+   - Shared TLE-owned panel selector applies `white-space: nowrap` to `.menu_button` text.
+   - Does not change parent Flex/Grid wrapping, button sizing, or introduce horizontal scrolling.
+   - Future `tle-*` panel roots inherit the rule automatically.
+
+2. **Drawer motion contract**
+   - Shared selector: `[id^='tle-'].drawer-content`.
+   - Open and closed states override host `transition`, `transform`, and `translate`.
+   - Optional entrance feedback animates opacity only; the panel is at its final position from the first visible frame.
+   - Organizer no longer has a closed-only animation workaround.
+
+3. **Removed unrelated layout overrides**
+   - Chat Tools: removed the blanket `#tle-chat-tools-panel button` no-wrap rule and the added forced single-row / horizontal-scroll toolbar override.
+   - Information Station quick-picker footer: restored the original wrapping layout; removed forced single-row and horizontal scrolling.
+   - Preserved the existing Chat Tools tab-strip scrolling behavior and unrelated component-specific layout rules.
+
+4. **Generated Core**
+   - `development/organizer/TLE.js` is regenerated and includes the shared Drawer contract and the Chat Tools cleanup.
+   - Current generated bundle blob: `5cf3bdd345f192c1de90210b05d47cb0fc09a40e`.
+
+## Verified checks
+
+Latest PR runs for HEAD `890c7316`:
+- Incremental Runtime/Core/feature checks: PASS.
+- Full Core entry-cutover regression: PASS.
+- Release regression and remote artifact guards: PASS.
+- Generated Core bundle synchronization: PASS.
+
+The tested regressions include Engine Hub and Organizer Drawer open/closed states, arbitrary future TLE Drawer roots, competing simulated Tavern drawer CSS, Chat Tools button scope, and Information Station footer wrapping.
+
+## Still open — do not mark complete
+
+- Full panel-by-panel visual parity against the exact Stable `0.3.369` baseline.
+- Confirm every TLE-owned Drawer, modal, popover, tool panel, and related UI surface has the correct original DOM classes, selector coverage, geometry, spacing, typography, and responsive behavior.
+- Review remaining Core/feature surface styles for accidental broad button rules or parent layout overrides.
+- ST and TT real-host visual verification.
+- Publish a new Test candidate only after the source-level parity audit and full regression pass. Only then request user acceptance.
+
+## Parallel-work rule
+
+This UI restoration is a bounded workstream, **not a blocker for unrelated development**. Continue other queued issues from the existing task backlog in parallel. Do not wait for ST/TT visual acceptance to begin unrelated tasks. Do not repeatedly reopen already completed UI areas unless a concrete regression is found.
+
+## Non-negotiable invariants
+
+- Do not update or replace Bootstrap `1.0.6`.
+- Do not change Stable `0.3.369`, Stable Loader `0.3.9`, or Stable publication pointers.
+- Keep ST and TT on the same remote Test/Stable package chain.
+- Keep `.menu_button { white-space: nowrap; }` scoped to button text; never substitute `flex-wrap: nowrap`.
+- Do not request user acceptance for a partial or stale Test artifact.
+
+---
+
 # TLE UI Restoration Task — Test Core 0.3.411
 
 Status: **In progress — visual acceptance failed**
