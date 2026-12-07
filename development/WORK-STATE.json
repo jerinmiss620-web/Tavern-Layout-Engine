@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-07T23:05:00.000Z",
+  "updated_at": "2026-12-07T23:45:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "organizer-theme-delete-no-reload-20261208",
   "task": "Fix Organizer batch UI theme deletion so it does not reload SillyTavern or TavernAI",
   "branch": "rebuild/issue-130-organizer-theme-delete-no-reload-20261208",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "b12c15eb1224626de21d1b6a85049335bf589973",
+  "recorded_at_commit": "f12c0c3d6d7a0ae00151a42ba6fca5af53885e9e",
   "phase": "active-theme-guard",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/140",
-  "ci": "PR incremental 47945733537 passed checkpoint, clean-clone resume and Core build; 7/8 Organizer test files passed. The remaining workspace-ui test still asserted active-theme deletion and has been corrected in b12c15eb; fresh CI pending.",
+  "ci": "PR incremental 47946694372 passed checkpoint, clean-clone resume, Core build and affected Organizer Runtime tests; full regression was still running. Release regression 47946694359 reached the new Organizer package build test but failed on an over-escaped regex syntax error; corrected in f12c0c3. Fresh CI pending.",
   "completed": [
     "Verified active theme was marked active but not isCurrent, so Organizer allowed it to be selected.",
     "Verified deleteThemes dispatched native theme select change after deleting the active theme; ST/TT host theme-change handling can reload the page.",
@@ -19,15 +19,17 @@
     "Added direct active-theme, batch deletion, partial failure, and no-reload regression tests.",
     "Added Organizer UI coverage for active-theme selection lock, cancellation, inactive deletion and in-place refresh.",
     "Created independent Draft PR #140 targeting the Core API v3 rebuild branch; PR #139 was closed as superseded.",
-    "Updated the legacy Organizer workspace UI regression to assert active-theme protection and inactive-theme deletion without native change or reload."
+    "Updated the legacy Organizer workspace UI regression to assert active-theme protection and inactive-theme deletion without native change or reload.",
+    "Added a top-level build test that bundles the independent Organizer feature package from runtime/features/organizer/entry.js and checks the actual package output for active-theme skip, non-selectable state, status text, and absence of native theme-change dispatch."
   ],
   "pending": [
     "Run the affected Organizer Runtime tests and full Core API v3 regression; fix any failures.",
-    "Verify generated development/organizer/TLE.js contains the latest active-theme guard.",
     "Real ST and TT host verification on the same Test candidate.",
-    "When the virtual 已绑定壁纸 / 已绑定脚本 groups exist, add deletion-path coverage that preserves wallpaper and script files and shared bindings."
+    "When the virtual 已绑定壁纸 / 已绑定脚本 groups exist, add deletion-path coverage that preserves wallpaper and script files and shared bindings.",
+    "Confirm the built Organizer feature package artifact contains the active-theme guard. Organizer is a separately managed Runtime package; the Core bundle is not expected to contain feature package source.",
+    "At the guarded Test release only, bump Organizer from 1.0.14 to 1.0.15 and publish a new immutable Test package feed (Core candidate version must advance as required by the release pipeline). Do not publish while the full UI restoration is still awaiting its acceptance gate."
   ],
-  "next_step": "Run fresh PR #140 incremental and release regression; verify all Organizer tests pass and the generated Core bundle contains the active-theme guard.",
+  "next_step": "Run fresh PR incremental and release regression after the package-build assertion fix; confirm the Organizer feature package bundle test passes. Keep Test 0.3.411 / Organizer 1.0.14 unchanged until the full UI acceptance gate is ready.",
   "guardrails": [
     "Do not modify permanent Bootstrap 1.0.6.",
     "Do not modify Stable Core 0.3.369, Stable Loader 0.3.9, or Stable publication pointers.",
