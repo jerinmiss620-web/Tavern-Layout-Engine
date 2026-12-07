@@ -31,3 +31,6 @@
 - Test Loader 0.3.10 提供「停止 Test 并恢复酒馆原始布局」接口；停止时销毁其管理的 Core，由 Core teardown 清理功能包、导航覆盖、控制中心和 UI Root。
 - 0.3.409 的实机验收仅确认高清头像恢复；其余缺陷不能追认成 0.3.409 已修复。0.3.410 仍须在 ST/TT 实机验收，自动化 PASS 不等于实机 PASS。
 - 本候选已通过 Core API v3 完整回归、受影响运行时包构建/测试及发布兼容性检查；Stable Core、Stable Loader 和 Bootstrap 1.0.6 不变。
+## 发布授权
+
+本次仅发布 Test Core 0.3.410 与 Test Loader 0.3.10；Stable、Stable Loader 及 Bootstrap 1.0.6 保持不变。
