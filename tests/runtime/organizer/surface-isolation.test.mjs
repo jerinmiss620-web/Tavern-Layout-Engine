@@ -93,8 +93,11 @@ test('Organizer restores the original drawer layout while Navigation and Informa
     assert.equal(station.querySelector('.tle-v3-info-value').textContent, '正常');
 
     const workspaceStyle = win.document.getElementById('tle-v3-organizer-style')?.textContent || '';
-    assert.match(workspaceStyle, /#tle-organizer-panel\.drawer-content\s*\{[\s\S]*?position:\s*fixed;[\s\S]*?width:\s*var\(--tle-drawer-width/);
-    assert.match(workspaceStyle, /#tle-organizer-panel\.drawer-content\.openDrawer\s*\{[\s\S]*?display:\s*flex/);
+    assert.doesNotMatch(workspaceStyle, /#tle-organizer-panel\.drawer-content(?:\.openDrawer)?\s*\{[^}]*position:\s*fixed/s,
+      'Organizer positioning must come from the native Drawer contract');
+    assert.doesNotMatch(workspaceStyle, /#tle-organizer-panel\.drawer-content(?:\.openDrawer)?\s*\{[^}]*width:\s*var\(--tle-drawer-width/s,
+      'Organizer must not override the native Drawer width');
+    assert.match(workspaceStyle, /#tle-organizer-panel\.drawer-content\.openDrawer\s*\{[\s\S]*?display:\s*flex\s*!important;[\s\S]*?flex-direction:\s*column;[\s\S]*?gap:\s*12px/);
     assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(138px,\s*\.78fr\)\s+minmax\(168px,\s*\.92fr\)\s+minmax\(360px,\s*2\.3fr\)/);
     assert.match(workspaceStyle, /@media\s*\(max-width:\s*1000px\)[\s\S]*?grid-template-areas:/);
     assert.match(workspaceStyle, /grid-template-rows:\s*auto auto 38px 36px 34px auto auto auto auto auto minmax\(0,\s*1fr\) auto/);
