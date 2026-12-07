@@ -90,16 +90,13 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   const body = win.document.body;
   const holder = win.document.getElementById('top-settings-holder');
   assert.equal(body.dataset.tleV3Nav, 'labels', 'the saved legacy navigation mode is migrated');
+  assert.equal(body.dataset.tleNav, 'labels', 'the original navigation style contract is active');
   assert.ok(win.document.getElementById('tle-v3-navigation-style'));
   const navigationStyle = win.document.getElementById('tle-v3-navigation-style').textContent;
-  assert.ok(navigationStyle.includes('body[data-tle-v3-nav="labels"] {'),
-    'labels mode must have its own rail-width rule');
-  assert.ok(navigationStyle.includes('--tle-v3-rail-width: min(var(--layout-nav-label-width, 184px), calc(100vw - 16px));'),
-    'labels mode must widen the fixed rail enough to render readable text');
-  assert.ok(navigationStyle.includes('body[data-tle-v3-nav="info"] {'),
-    'information mode must have its own rail-width rule');
-  assert.ok(navigationStyle.includes('--tle-v3-rail-width: min(var(--layout-nav-info-width, 232px), calc(100vw - 16px));'),
-    'information mode must allocate width for labels and values');
+  assert.ok(navigationStyle.includes('body[data-tle-nav]'), 'the original rail selectors are restored');
+  assert.ok(navigationStyle.includes('#tle-workspace-header'), 'the original horizontal header selector is restored');
+  assert.ok(navigationStyle.includes('#tle-nav-entry'), 'the original Engine Hub entry selector is restored');
+  assert.ok(navigationStyle.includes('--tle-row-preferred: 44px'), 'the original 44px row geometry is restored');
   const header = holder.querySelector('.tle-v3-workspace-header');
   assert.ok(header);
   assert.match(header.querySelector('.tle-v3-header-greeting-label').textContent, /Hello, Katherine/);
@@ -123,7 +120,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.match(header.querySelector('.tle-v3-header-greeting-label').textContent, /Hello, User B/);
   assert.equal(personaOverlay.hidden, true);
 
-  const engineHubItem = holder.querySelector('[data-nav-id="engine-hub"]');
+  const engineHubItem = holder.querySelector(':scope > #tle-nav-entry[data-nav-id="engine-hub"]');
   assert.ok(engineHubItem, 'Core registers the dedicated TLE Engine Hub entry');
   const navigationApi = core.getModuleAPI('navigation');
   assert.ok(navigationApi, 'Core-owned Navigation API is available to Engine Hub controls');
@@ -140,31 +137,32 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   navigationApi.setPcHamburgerEnabled(false);
   navigationApi.setOverlayOpen(false);
   assert.equal(body.dataset.tleV3Overlay, 'closed', 'Core can close the navigation overlay for return-to-chat');
+  assert.equal(body.dataset.tleOverlay, 'closed', 'the legacy overlay selector remains active');
   navigationApi.setEdgeSwipeEnabled(true);
   assert.equal(navigationApi.getStatus().edgeSwipeEnabled, true);
   navigationApi.setEdgeSwipeEnabled(false);
   navigationApi.setRailWidth(220);
-  assert.equal(engineHubItem.parentElement.dataset.placement, 'after-info');
+  assert.equal(engineHubItem.dataset.placement, 'after-info');
   const engineBrand = engineHubItem.querySelector('.tle-engine-mark svg');
   assert.ok(engineBrand, 'the proprietary TLE flower SVG brand mark is restored');
   assert.equal(engineBrand.getAttribute('viewBox'), '0 0 64 64');
   assert.equal(engineBrand.querySelectorAll('path').length, 4);
-  engineHubItem.click();
+  engineHubItem.querySelector('button')?.click();
   assert.equal(core.enginePanel.isOpen, true, 'the Engine Hub navigation entry opens its dedicated panel');
   core.enginePanel.close();
-  assert.ok(holder.querySelector(':scope > .drawer > .tle-v3-drawer-label'));
-  const item = holder.querySelector('[data-nav-id="organizer"]');
+  assert.ok(holder.querySelector(':scope > .drawer > .tle-drawer-label'));
+  const item = holder.querySelector(':scope > .drawer[data-nav-id="organizer"]');
   assert.ok(item);
-  assert.equal(item.parentElement.dataset.placement, 'before-info');
-  assert.equal(item.title, '整理侠', 'full navigation label remains available when visual text is truncated');
-  const nativeLabel = holder.querySelector(':scope > .drawer > .tle-v3-drawer-label');
+  assert.equal(item.dataset.placement, 'before-info');
+  assert.equal(item.querySelector('.drawer-toggle').title, '整理侠', 'full navigation label remains available when visual text is truncated');
+  const nativeLabel = holder.querySelector(':scope > .drawer:not([data-tle-owner="navigation"]) > .tle-drawer-label');
   assert.equal(nativeLabel.title, '用户设置', 'native drawer labels retain their full accessible title');
-  item.click();
+  item.querySelector('.drawer-toggle').click();
   assert.equal(opened, 1);
 
   const searchButton = header.querySelector('[aria-label="全局搜索"]');
   searchButton.click();
-  const searchOverlay = win.document.getElementById('tle-v3-global-search-overlay');
+  const searchOverlay = win.document.getElementById('tle-global-search-panel');
   assert.equal(searchOverlay.hidden, false);
   const searchInput = searchOverlay.querySelector('input');
   searchInput.value = '整理侠';
@@ -177,7 +175,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(opened, 2, 'global search activates the matching Core navigation route');
 
   searchButton.click();
-  const regexOverlay = win.document.getElementById('tle-v3-global-search-overlay');
+  const regexOverlay = win.document.getElementById('tle-global-search-panel');
   await new Promise(resolve => win.setTimeout(resolve, 0));
   const regexInput = regexOverlay.querySelector('input');
   regexInput.value = 'Global Rule';
@@ -189,8 +187,10 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   const dockButton = header.querySelector('[aria-label="停靠侧边导航栏"]');
   dockButton.click();
   assert.equal(body.dataset.tleV3Docked, 'true');
+  assert.equal(body.dataset.tleDocked, 'true');
   dockButton.click();
   assert.equal(body.dataset.tleV3Docked, 'false');
+  assert.equal(body.dataset.tleDocked, 'false');
   const floatingHamburger = body.querySelector('.tle-v3-floating-hamburger[aria-label="展开导航"]');
   assert.ok(floatingHamburger, 'collapsed mobile navigation moves its hamburger into the floating layer');
   assert.equal(body.dataset.tleV3Overlay, 'closed');
@@ -201,19 +201,23 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
 
   navigation.setMode('labels');
   assert.equal(body.dataset.tleV3Nav, 'labels');
+  assert.equal(body.dataset.tleNav, 'labels');
   navigation.setMode('info');
   assert.equal(body.dataset.tleV3Nav, 'info');
+  assert.equal(body.dataset.tleNav, 'info');
 
   await core.stop('navigation');
   assert.equal(body.hasAttribute('data-tle-v3-nav'), false);
+  assert.equal(body.hasAttribute('data-tle-nav'), false);
   assert.equal(win.document.getElementById('tle-v3-navigation-style'), null);
   assert.equal(holder.querySelector('.tle-v3-nav-items'), null);
-  assert.equal(holder.querySelectorAll('.tle-v3-nav-items').length, 0);
-  assert.equal(holder.querySelector('.tle-v3-drawer-label'), null);
+  assert.equal(holder.querySelector('.tle-drawer-label'), null);
+  assert.equal(holder.querySelector('#tle-nav-entry'), null);
   assert.equal(holder.querySelector('.tle-v3-workspace-header'), null);
-  assert.equal(win.document.getElementById('tle-v3-global-search-overlay'), null);
+  assert.equal(win.document.getElementById('tle-global-search-panel'), null);
   assert.equal(win.document.getElementById('tle-v3-persona-picker-overlay'), null);
   assert.equal(body.hasAttribute('data-tle-v3-overlay'), false);
+  assert.equal(body.hasAttribute('data-tle-overlay'), false);
   assert.equal(body.hasAttribute('data-tle-v3-docked'), false);
   await core.destroy();
   assert.equal(core.enginePanel.element.isConnected, false);

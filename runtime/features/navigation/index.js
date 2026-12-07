@@ -36,21 +36,12 @@ export function createNavigationModule(context) {
   if (doc.getElementById(STYLE_ID)) throw new Error('检测到重复的 TLE v3 Navigation 样式。');
 
   const previousMode = body.getAttribute('data-tle-v3-nav');
+  const previousLegacyMode = body.getAttribute('data-tle-nav');
   const previousWidth = body.style.getPropertyValue('--tle-v3-rail-width');
   const style = doc.createElement('style');
   style.id = STYLE_ID;
   style.textContent = STYLE;
   (doc.head || doc.documentElement).appendChild(style);
-
-  const beforeInfoItems = doc.createElement('div');
-  beforeInfoItems.className = 'tle-v3-nav-items';
-  beforeInfoItems.dataset.tleOwner = 'navigation';
-  beforeInfoItems.dataset.placement = 'before-info';
-  const afterInfoItems = doc.createElement('div');
-  afterInfoItems.className = 'tle-v3-nav-items';
-  afterInfoItems.dataset.tleOwner = 'navigation';
-  afterInfoItems.dataset.placement = 'after-info';
-  holder.append(beforeInfoItems, afterInfoItems);
 
   const workspaceHeader = createWorkspaceHeader({
     context, host, uiNavigation, holder, body, drawerLabel,
@@ -93,24 +84,33 @@ export function createNavigationModule(context) {
 
   function ensureRailLayout() {
     const nativeDrawers = [...holder.querySelectorAll(':scope > .drawer')]
-      .filter(drawer => drawer.id !== 'tle-organizer-entry' && drawer.dataset.tleOwner !== 'navigation');
-    const lastNativeDrawer = nativeDrawers.at(-1);
-    const header = holder.querySelector(':scope > .tle-v3-workspace-header');
-    const anchor = lastNativeDrawer || header;
-    const beforeReference = anchor ? anchor.nextSibling : holder.firstChild;
-    if (beforeReference !== beforeInfoItems) holder.insertBefore(beforeInfoItems, beforeReference);
-
-    const station = holder.querySelector(':scope > .tle-v3-sidebar-info');
-    const stationReference = beforeInfoItems.nextSibling;
-    if (station && stationReference !== station) holder.insertBefore(station, stationReference);
-
-    const afterReference = station ? station.nextSibling : beforeInfoItems.nextSibling;
-    if (afterReference !== afterInfoItems) holder.insertBefore(afterInfoItems, afterReference);
+      .filter(drawer => drawer.dataset.tleOwner !== 'navigation');
+    const anchor = nativeDrawers.at(-1) || holder.querySelector(':scope > #tle-workspace-header');
+    const children = [...holder.children];
+    const afterAnchor = anchor ? children.slice(children.indexOf(anchor) + 1) : children;
+    const items = uiNavigation.list();
+    const globalSearchEnabled = workspaceHeader.getSettings().globalSearchEnabled;
+    const before = items.filter(item => item.placement !== 'after-info'
+      && (item.id !== 'organizer' || globalSearchEnabled));
+    const after = items.filter(item => item.placement === 'after-info'
+      && (item.id !== 'organizer' || globalSearchEnabled));
+    const findNode = item => holder.querySelector(':scope > [data-nav-id="' + item.id + '"]');
+    const station = holder.querySelector(':scope > .tle-sidebar-info');
+    const desired = [
+      ...before.map(findNode).filter(Boolean),
+      ...(station ? [station] : []),
+      ...after.map(findNode).filter(Boolean),
+    ];
+    if (desired.every((node, index) => afterAnchor[index] === node)) return;
+    const managed = new Set(desired);
+    const reference = afterAnchor.find(node => !managed.has(node)) || null;
+    for (const node of desired) holder.insertBefore(node, reference);
   }
 
   function applyMode(mode) {
     const next = MODE_SET.has(mode) ? mode : 'icons';
     body.dataset.tleV3Nav = next;
+    body.dataset.tleNav = next;
     return next;
   }
   const storedMode = context.settings.get('mode', null);
@@ -127,14 +127,15 @@ export function createNavigationModule(context) {
   applyMode(uiNavigation.getMode());
 
   function syncNativeLabels() {
-    const drawers = [...holder.querySelectorAll(':scope > .drawer')];
+    const drawers = [...holder.querySelectorAll(':scope > .drawer')]
+      .filter(drawer => drawer.dataset.tleOwner !== 'navigation');
     for (const [index, drawer] of drawers.entries()) {
       const toggle = drawer.querySelector(':scope > .drawer-toggle');
       if (!toggle) continue;
-      let label = drawer.querySelector(':scope > .tle-v3-drawer-label');
+      let label = drawer.querySelector(':scope > .tle-drawer-label');
       if (!label) {
         label = doc.createElement('span');
-        label.className = 'tle-v3-drawer-label';
+        label.className = 'tle-drawer-label';
         label.setAttribute('role', 'button');
         label.tabIndex = 0;
         drawer.appendChild(label);
@@ -176,45 +177,98 @@ export function createNavigationModule(context) {
     return mark;
   }
 
+  function createNavigationNode(item) {
+    const placement = item.placement === 'after-info' ? 'after-info' : 'before-info';
+    if (item.id === 'engine-hub' || item.icon === 'tle-engine-mark') {
+      const section = doc.createElement('section');
+      section.id = 'tle-nav-entry';
+      section.className = 'tle-v3-nav-engine';
+      section.dataset.tleOwner = 'navigation';
+      section.dataset.navId = item.id;
+      section.dataset.placement = placement;
+      const button = doc.createElement('button');
+      button.type = 'button';
+      button.title = item.label;
+      button.setAttribute('aria-label', item.label);
+      button.setAttribute('aria-expanded', 'false');
+      button.setAttribute('aria-controls', 'tle-control-panel');
+      const copy = doc.createElement('span');
+      copy.className = 'tle-engine-copy';
+      const strong = doc.createElement('strong');
+      strong.textContent = 'TLE';
+      const small = doc.createElement('small');
+      small.textContent = '控制中心';
+      copy.append(strong, small);
+      button.append(createTleEngineMark(), copy);
+      button.addEventListener('click', event => {
+        event.preventDefault();
+        event.stopPropagation();
+        try { uiNavigation.activate(item.id, { source: 'navigation' }); }
+        catch (error) { context.reportError(error, { action: 'navigation.activate', item: item.id }); }
+      });
+      section.appendChild(button);
+      return section;
+    }
+
+    const drawer = doc.createElement('div');
+    drawer.className = 'drawer tle-v3-nav-owned-drawer';
+    drawer.dataset.tleOwner = 'navigation';
+    drawer.dataset.navId = item.id;
+    drawer.dataset.placement = placement;
+    const toggle = doc.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'drawer-toggle';
+    toggle.title = item.label;
+    toggle.setAttribute('aria-label', item.label);
+    const icon = doc.createElement('i');
+    icon.className = 'drawer-icon ' + String(item.icon || 'fa-solid fa-circle');
+    icon.setAttribute('aria-hidden', 'true');
+    toggle.appendChild(icon);
+    toggle.addEventListener('click', event => {
+      event.preventDefault();
+      event.stopPropagation();
+      try { uiNavigation.activate(item.id, { source: 'navigation' }); }
+      catch (error) { context.reportError(error, { action: 'navigation.activate', item: item.id }); }
+    });
+    const label = doc.createElement('span');
+    label.className = 'tle-drawer-label';
+    label.textContent = item.label;
+    label.title = item.label;
+    label.setAttribute('role', 'button');
+    label.tabIndex = 0;
+    drawer.append(toggle, label);
+    return drawer;
+  }
+
   function renderItems() {
     const items = uiNavigation.list();
     const globalSearchEnabled = workspaceHeader.getSettings().globalSearchEnabled;
-    for (const [placement, container] of [
-      ['before-info', beforeInfoItems],
-      ['after-info', afterInfoItems],
-    ]) {
-      const existing = new Map([...container.children].map(node => [node.dataset.navId, node]));
-      for (const item of items.filter(entry => entry.placement === placement
-        && (entry.id !== 'organizer' || globalSearchEnabled))) {
-        let button = existing.get(item.id);
-        if (!button) {
-          button = doc.createElement('button');
-          button.type = 'button';
-          button.className = 'tle-v3-nav-item';
-          button.dataset.navId = item.id;
-          button.setAttribute('aria-label', item.label);
-          const icon = item.icon === 'tle-engine-mark'
-            ? createTleEngineMark()
-            : doc.createElement('i');
-          if (icon.tagName.toLowerCase() === 'i') icon.className = item.icon;
-          icon.setAttribute('aria-hidden', 'true');
-          const label = doc.createElement('span');
-          label.className = 'tle-v3-nav-label';
-          button.append(icon, label);
-          button.addEventListener('click', () => {
-            try { uiNavigation.activate(item.id, { source: 'navigation' }); }
-            catch (error) { context.reportError(error, { action: 'navigation.activate', item: item.id }); }
-          });
-          container.appendChild(button);
+    const visibleItems = items.filter(item => item.id !== 'organizer' || globalSearchEnabled);
+    const existing = new Map([...holder.children]
+      .filter(node => node.dataset?.navId)
+      .map(node => [node.dataset.navId, node]));
+    for (const item of visibleItems) {
+      let node = existing.get(item.id);
+      if (!node) node = createNavigationNode(item);
+      else {
+        node.dataset.placement = item.placement === 'after-info' ? 'after-info' : 'before-info';
+        if (item.id === 'engine-hub') {
+          const button = node.querySelector('button');
+          if (button) { button.title = item.label; button.setAttribute('aria-label', item.label); }
+        } else {
+          const label = node.querySelector(':scope > .tle-drawer-label');
+          const toggle = node.querySelector(':scope > .drawer-toggle');
+          const icon = toggle?.querySelector(':scope > .drawer-icon');
+          if (label) { label.textContent = item.label; label.title = item.label; }
+          if (toggle) { toggle.title = item.label; toggle.setAttribute('aria-label', item.label); }
+          if (icon) icon.className = 'drawer-icon ' + String(item.icon || 'fa-solid fa-circle');
         }
-        button.querySelector('.tle-v3-nav-label').textContent = item.label;
-        button.setAttribute('aria-label', item.label);
-        button.title = item.label;
-        container.appendChild(button);
-        existing.delete(item.id);
       }
-      for (const stale of existing.values()) stale.remove();
+      if (node.parentElement !== holder) holder.appendChild(node);
+      existing.delete(item.id);
     }
+    for (const stale of existing.values()) stale.remove();
+    ensureRailLayout();
   }
 
   function edgeSwipeDirection(start, end, elapsed) {
@@ -341,19 +395,20 @@ export function createNavigationModule(context) {
   const observer = new win.MutationObserver(records => {
     if (records.some(record => {
       const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
-      return target !== beforeInfoItems && target !== afterInfoItems && !target?.closest?.('.tle-v3-nav-items');
+      return !target?.closest?.('[data-tle-owner="navigation"], .tle-sidebar-info');
     })) queueSync();
   });
   observer.observe(holder, { childList: true, subtree: true });
 
   holder.addEventListener('click', event => {
-    const label = event.target.closest?.('.tle-v3-drawer-label');
+    const label = event.target.closest?.('.tle-drawer-label');
     if (!label || !holder.contains(label)) return;
     event.preventDefault();
+    event.stopPropagation();
     label.parentElement?.querySelector(':scope > .drawer-toggle')?.click();
   }, { signal: context.signal });
   holder.addEventListener('keydown', event => {
-    const label = event.target.closest?.('.tle-v3-drawer-label');
+    const label = event.target.closest?.('.tle-drawer-label');
     if (!label || !holder.contains(label) || !['Enter', ' '].includes(event.key)) return;
     event.preventDefault();
     if (!event.repeat) label.parentElement?.querySelector(':scope > .drawer-toggle')?.click();
@@ -375,12 +430,13 @@ export function createNavigationModule(context) {
     unregisterTopBarSurface();
     unregisterNavigationSurface();
     workspaceHeader.destroy();
-    beforeInfoItems.remove();
-    afterInfoItems.remove();
-    holder.querySelectorAll(':scope > .drawer > .tle-v3-drawer-label').forEach(node => node.remove());
+    holder.querySelectorAll(':scope > [data-tle-owner="navigation"]').forEach(node => node.remove());
+    holder.querySelectorAll(':scope > .drawer > .tle-drawer-label').forEach(node => node.remove());
     style.remove();
     if (previousMode === null) body.removeAttribute('data-tle-v3-nav');
     else body.setAttribute('data-tle-v3-nav', previousMode);
+    if (previousLegacyMode === null) body.removeAttribute('data-tle-nav');
+    else body.setAttribute('data-tle-nav', previousLegacyMode);
     if (previousWidth) body.style.setProperty('--tle-v3-rail-width', previousWidth);
     else body.style.removeProperty('--tle-v3-rail-width');
     if (previousLabelWidth) body.style.setProperty('--layout-nav-label-width', previousLabelWidth);
