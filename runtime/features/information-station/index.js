@@ -561,7 +561,9 @@ export function createInformationStationModule(context) {
     async function choose(item) {
       if (busy || item.disabled || !quickUI.isCurrentPanel(current)) return;
       busy = true;
-      renderChoices();
+      // Preserve the existing list nodes while applying; only update their busy state.
+      for (const option of list.querySelectorAll('button[data-quick-key]')) option.disabled = true;
+      status.textContent = '正在处理…';
       try {
         const fresh = await resourceCatalog.list(provider.catalogId, { mount: false });
         if (!quickUI.isCurrentPanel(current)) return;
