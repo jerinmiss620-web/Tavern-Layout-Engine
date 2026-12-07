@@ -48,7 +48,7 @@ export function createHostWorkspacesModule(context = {}) {
   let frame = 0;
   let observer = null;
   const preset = {
-    applied: false, applying: false, root: null, grid: null,
+    applied: false, applying: false, panel: null, root: null, grid: null,
     left: null, right: null, records: [], promptRecord: null,
   };
   let character = createCharacterState();
@@ -64,7 +64,7 @@ export function createHostWorkspacesModule(context = {}) {
 
   function restorePresetWorkspace() {
     const state = preset;
-    document.querySelector('#left-nav-panel')?.classList.remove('tle-preset-wide');
+    state.panel?.classList.remove('tle-preset-wide');
     if (state.promptRecord) restoreRecord(state.promptRecord);
     for (const record of [...state.records].reverse()) restoreRecord(record);
     for (const column of [state.left, state.right]) {
@@ -74,7 +74,7 @@ export function createHostWorkspacesModule(context = {}) {
     }
     state.grid?.remove();
     Object.assign(preset, {
-      applied: false, applying: false, root: null, grid: null,
+      applied: false, applying: false, panel: null, root: null, grid: null,
       left: null, right: null, records: [], promptRecord: null,
     });
   }
@@ -101,7 +101,7 @@ export function createHostWorkspacesModule(context = {}) {
       const records = topLevelBlocks.map((node, index) =>
         makeRecord(document, node, 'preset-block-' + index)).filter(Boolean);
       const promptRecord = makeRecord(document, promptWrapper, 'prompt-manager-wrapper');
-      Object.assign(preset, { root: config, grid, left, right, records, promptRecord });
+      Object.assign(preset, { panel, root: config, grid, left, right, records, promptRecord });
       config.appendChild(grid);
       grid.append(left, right);
       for (const record of records) left.appendChild(record.node);

@@ -40,6 +40,11 @@ test('desktop host workspaces restore the 0.3.369 layout without losing native D
   await new Promise(resolve => win.setTimeout(resolve, 30));
 
   const presetPanel = document.getElementById('left-nav-panel');
+  const hotSwap = document.getElementById('CharListButtonAndHotSwaps');
+  const originalHotSwapParent = hotSwap.parentElement;
+  const style = document.getElementById('tle-v3-host-workspaces-style');
+  assert.ok(style.textContent.includes('#left-nav-panel.tle-preset-wide'));
+  assert.ok(style.textContent.includes('#right-nav-panel.tle-character-wide'));
   const config = document.getElementById('ai_response_configuration');
   assert.ok(document.getElementById('tle-preset-workspace'));
   assert.equal(presetPanel.classList.contains('tle-preset-wide'), true);
@@ -68,7 +73,8 @@ test('desktop host workspaces restore the 0.3.369 layout without losing native D
     'avatar-and-name-block', 'spoiler_free_desc', 'descriptionWrapper',
     'firstMessageWrapper', 'creators_note_desc_hidden',
   ]);
-  assert.equal(document.getElementById('CharListButtonAndHotSwaps').parentElement.id, 'right-nav-panel');
+  assert.equal(hotSwap.parentElement, originalHotSwapParent);
+  assert.equal(document.getElementById('hotswap').hasAttribute('form'), false);
   assert.equal(document.getElementById('tle-v3-host-workspaces-style'), null);
   dom.window.close();
 });
