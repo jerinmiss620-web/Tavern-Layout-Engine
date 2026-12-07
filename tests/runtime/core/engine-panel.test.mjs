@@ -303,6 +303,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   }
   assert.equal(engine.element.querySelector('[data-tle-info-id="character-world-book"][data-tle-info-option="quick"]').disabled, true);
 
+  engine.refresh();
   const recordPreviewToggle = engine.element.querySelector('[data-tle-setting="record-preview-enabled"]');
   assert.ok(recordPreviewToggle, 'Engine Hub restores the Record Preview enable toggle');
   assert.equal(recordPreviewToggle.checked, true);
