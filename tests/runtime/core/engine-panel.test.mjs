@@ -325,6 +325,10 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'legacy workspace header button styling must target the real header');
   assert.match(engineStyle, /#tle-control-panel\\.drawer-content[\\s\\S]*?transition:\\s*none\\s*!important;[\\s\\S]*?transform:\\s*none\\s*!important;/,
     'the TLE control center must not inherit Tavern native drawer motion');
+  assert.match(engineStyle, /@keyframes tle-engine-panel-enter[\\s\\S]*?animation:\\s*tle-engine-panel-enter/,
+    'the TLE control center must use its own final-position entrance animation');
+  assert.match(engineStyle, /prefers-reduced-motion:\\s*reduce/,
+    'the TLE control center entrance respects reduced-motion preferences');
   assert.match(engineStyle, /#tle-control-panel :is\\([\\s\\S]*?\\.tle-v3-engine-panel-actions[\\s\\S]*?flex-flow:\\s*row nowrap\\s*!important;/,
     'all control-center action groups must remain on one horizontal row');
   for (const root of ['#tle-control-panel', '#tle-chat-tools-panel', '#tle-global-search-panel', '#tle-quick-picker', '#tle-mobile-debugger']) {
