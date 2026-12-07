@@ -776,6 +776,64 @@ export function createHostService(hostAdapter) {
         return unsubscribe;
       }
 
+      function requireInformationStation() {
+        assertActive();
+        if (ownerId !== 'information-station') {
+          throw fail('只有信息站可以访问原生流式输出设置。');
+        }
+      }
+      function findNativeStreamingControl() {
+        requireInformationStation();
+        const controls = [...hostAdapter.hostDocument.querySelectorAll('#stream_toggle')]
+          .filter(control => control?.tagName === 'INPUT' && control.type === 'checkbox' && control.isConnected);
+        if (!controls.length) return null;
+        const visible = controls.find(control => {
+          try {
+            const rect = control.getBoundingClientRect();
+            const style = rawWindow.getComputedStyle(control);
+            return control.getClientRects().length > 0 && rect.width > 0 && rect.height > 0
+              && style.display !== 'none' && style.visibility !== 'hidden';
+          } catch { return false; }
+        });
+        return visible || controls[0];
+      }
+      function readNativeStreamingState() {
+        requireInformationStation();
+        const context = typeof hostAdapter.getContext === 'function' ? hostAdapter.getContext() : null;
+        const settings = context?.chatCompletionSettings;
+        const nativeContext = settings && typeof settings === 'object' ? context : null;
+        const control = findNativeStreamingControl();
+        const enabled = typeof nativeContext?.chatCompletionSettings?.stream_openai === 'boolean'
+          ? nativeContext.chatCompletionSettings.stream_openai
+          : control ? Boolean(control.checked) : null;
+        const canSave = typeof nativeContext?.saveSettingsDebounced === 'function';
+        return Object.freeze({
+          enabled,
+          writable: Boolean((control && !control.disabled) || canSave),
+        });
+      }
+      function writeNativeStreamingState(enabled) {
+        requireInformationStation();
+        const state = readNativeStreamingState();
+        if (!state.writable) throw fail('未找到可用的酒馆原生流式输出设置。');
+        const context = typeof hostAdapter.getContext === 'function' ? hostAdapter.getContext() : null;
+        const settings = context?.chatCompletionSettings;
+        const control = findNativeStreamingControl();
+        const next = Boolean(enabled);
+        if (settings && typeof settings === 'object') settings.stream_openai = next;
+        if (control && !control.disabled) {
+          if (Boolean(control.checked) !== next) {
+            control.checked = next;
+            control.dispatchEvent(new rawWindow.Event('change', { bubbles: true }));
+          } else if (settings && typeof context?.saveSettingsDebounced === 'function') {
+            context.saveSettingsDebounced();
+          }
+        } else if (settings && typeof context?.saveSettingsDebounced === 'function') {
+          context.saveSettingsDebounced();
+        }
+        return next;
+      }
+
       const view = {
         hostDocument: hostAdapter.hostDocument,
         hostWindow,
@@ -911,6 +969,10 @@ export function createHostService(hostAdapter) {
           return true;
         },
       };
+      if (ownerId === 'information-station') {
+        view.getNativeStreamingState = () => readNativeStreamingState();
+        view.setNativeStreamingEnabled = value => writeNativeStreamingState(value);
+      }
       for (const [name, invoke] of Object.entries(methods)) {
         Object.defineProperty(view, name, {
           enumerable: true,
