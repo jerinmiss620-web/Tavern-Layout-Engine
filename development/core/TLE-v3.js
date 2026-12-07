@@ -1,6 +1,6 @@
 (() => {
   // <define:__TLE_REQUIRED_PACKAGE_IDS__>
-  var define_TLE_REQUIRED_PACKAGE_IDS_default = ["navigation", "information-station", "organizer", "session.companion", "session.floor", "session.shortcuts", "session.mask", "gallery.home", "chat.fade", "chat.scroll-bottom"];
+  var define_TLE_REQUIRED_PACKAGE_IDS_default = ["host.workspaces", "navigation", "information-station", "organizer", "session.companion", "session.floor", "session.shortcuts", "session.mask", "gallery.home", "chat.fade", "chat.scroll-bottom"];
 
   // runtime/core/storage-migrations.js
   var ID_PATTERN = /^[a-z][a-z0-9.-]{0,95}$/;
@@ -2504,6 +2504,10 @@
           ]));
           return Object.freeze({
             name1: String(context.name1 || ""),
+            getThumbnailUrl(type, file) {
+              assertActive();
+              return typeof hostAdapter.getThumbnailUrl === "function" ? hostAdapter.getThumbnailUrl(String(type || ""), String(file || "")) : "";
+            },
             characterId: context.characterId,
             groupId: context.groupId ?? null,
             characters: Object.freeze(characters),
@@ -3988,7 +3992,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       if (existing) throw fail5("\u68C0\u6D4B\u5230\u91CD\u590D Quick UI \u6837\u5F0F\u8282\u70B9\u3002");
       styleNode = hostDocument2.createElement("style");
       styleNode.id = STYLE_ID;
-      styleNode.textContent = STYLE;
+      styleNode.textContent = STYLE + '/* Centered modal surfaces for the group manager and information-station quick pickers. */\n      body.tle-quick-modal-open { overflow: hidden !important; }\n      .tle-quick-overlay {\n        position: fixed;\n        inset: 0;\n        z-index: 10080;\n        display: grid;\n        place-items: center;\n        padding: 16px;\n        box-sizing: border-box;\n        /* The scrim dims the page without blurring the popup or its contents. */\n        background: rgb(0 0 0 / 48%);\n      }\n      .tle-quick-surface {\n        display: flex;\n        flex-direction: column;\n        gap: 7px;\n        width: min(960px, calc(100vw - 32px));\n        height: min(780px, calc(100dvh - 40px));\n        max-height: calc(100dvh - 32px);\n        min-height: 280px;\n        min-width: 0;\n        padding: 14px;\n        box-sizing: border-box;\n        overflow: hidden;\n        text-align: left;\n        color: var(--SmartThemeBodyColor, inherit);\n      }\n\n      /* All TLE popup bodies use an opaque theme-aware surface. This explicitly\n         overrides host .popup glass skins without changing native or third-party popups. */\n      #tle-chat-tools-panel,\n      #tle-global-search-panel > .tle-search-surface,\n      #tle-quick-picker > .tle-quick-surface {\n        color: var(--SmartThemeBodyColor, inherit) !important;\n        background: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1) !important;\n        background-image: none !important;\n        background-blend-mode: normal !important;\n        -webkit-backdrop-filter: none !important;\n        backdrop-filter: none !important;\n        opacity: 1 !important;\n      }\n\n      #tle-quick-picker > .tle-quick-picker-surface {\n        width: min(560px, calc(100vw - 32px));\n        height: min(680px, 70dvh);\n        max-height: calc(100dvh - 32px);\n        min-height: 280px;\n        min-width: 0;\n        padding: 14px;\n        gap: 10px;\n        box-sizing: border-box;\n        overflow: visible;\n      }\n      /* Quick picker entries are plain list rows, not Tavern menu buttons.\n         Keep the native popup surface and group headings; remove only the\n         inherited button skin from each selectable option. */\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option {\n        appearance: none !important;\n        -webkit-appearance: none !important;\n        display: flex !important;\n        align-items: flex-start !important;\n        justify-content: flex-start !important;\n        width: 100% !important;\n        min-width: 0 !important;\n        min-height: 0 !important;\n        margin: 0 !important;\n        padding: 7px 8px !important;\n        border: 0 !important;\n        border-radius: 0 !important;\n        outline: 0;\n        box-shadow: none !important;\n        background: transparent !important;\n        color: var(--SmartThemeBodyColor, inherit) !important;\n        font: inherit !important;\n        font-weight: 400;\n        line-height: 1.4;\n        text-align: left !important;\n        text-decoration: none !important;\n        cursor: pointer;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option:hover,\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option:focus-visible {\n        border: 0 !important;\n        outline: 0 !important;\n        box-shadow: none !important;\n        background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 8%, transparent) !important;\n        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit)) !important;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option[aria-pressed="true"] {\n        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit)) !important;\n        font-weight: 600;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option:disabled {\n        opacity: .45;\n        cursor: not-allowed;\n        background: transparent !important;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option-row {\n        display: flex;\n        align-items: center;\n        gap: 9px;\n        width: 100%;\n        min-width: 0;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option-copy {\n        display: flex;\n        flex: 1 1 auto;\n        flex-direction: column;\n        align-items: flex-start;\n        min-width: 0;\n        gap: 2px;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option-name {\n        display: block;\n        width: 100%;\n        min-width: 0;\n        overflow: hidden;\n        text-overflow: ellipsis;\n        white-space: nowrap;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option small {\n        font-size: .8em;\n        opacity: .62;\n      }\n\n      @media (max-width: 700px) {\n        .tle-quick-overlay { padding: 8px; }\n        .tle-quick-surface {\n          width: 100%;\n          height: calc(100dvh - 16px);\n          max-height: calc(100dvh - 16px);\n          min-height: 220px;\n          padding: 12px;\n          gap: 10px;\n          border-radius: 12px;\n        }\n\n        .tle-quick-manager .tle-quick-edit {\n          grid-template-columns: repeat(3, minmax(0, 1fr));\n          gap: 6px;\n        }\n        .tle-quick-manager .tle-quick-edit > input { grid-column: 1 / -1; }\n        .tle-quick-manager .tle-quick-create-row {\n          grid-template-columns: minmax(0, 1fr) auto;\n        }\n        .tle-quick-manager .tle-quick-target-row {\n          grid-template-columns: minmax(0, 1fr) repeat(2, auto);\n          gap: 5px;\n        }\n        .tle-quick-manager .tle-quick-target-row > button,\n        .tle-quick-manager .tle-quick-create-row > button {\n          padding-inline: 8px;\n        }\n        .tle-quick-manager .tle-quick-operations > button {\n          flex: 1 1 calc(50% - 6px);\n        }\n        .tle-quick-manager .tle-quick-group-tag {\n          max-width: 38%;\n          padding-inline: 6px;\n        }\n        .tle-quick-manager .tle-quick-item {\n          gap: 7px;\n          padding-block: 8px;\n        }\n        .tle-quick-avatar {\n          flex-basis: 29px;\n          width: 29px;\n          height: 29px;\n          border-radius: 6px;\n        }\n        .tle-quick-manager .tle-quick-edit > button {\n          min-width: 0;\n          padding-inline: 6px;\n        }\n        .tle-quick-picker-surface {\n          translate: 0 clamp(16px, 2.5dvh, 24px);\n          width: 85dvw;\n          height: 80dvh;\n          max-width: 85dvw;\n          max-height: 80dvh;\n          min-height: 240px;\n          padding: 12px;\n          gap: 9px;\n          border-radius: 12px;\n          overflow: visible;\n        }\n        ';
       (hostDocument2.head || hostDocument2.documentElement).appendChild(styleNode);
       return styleNode;
     }
@@ -5441,65 +5445,6 @@ body.tle-quick-modal-open { overflow: hidden !important; }
   overscroll-behavior: contain;
 }
 
-#${PANEL_ID2} .tle-chat-tools-recent-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-}
-#${PANEL_ID2} .tle-chat-tools-recent-toolbar input { min-width: 0; width: 100%; }
-#${PANEL_ID2} .tle-chat-tools-recent-count { white-space: nowrap; opacity: .65; }
-#${PANEL_ID2} .tle-chat-tools-recent-root { min-height: 0; overflow: auto; }
-#${PANEL_ID2} .tle-recent-chat-list { display: grid; gap: 5px; }
-#${PANEL_ID2} .tle-recent-chat-row {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  min-width: 0;
-  padding: 7px;
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 18%));
-  border-radius: 9px;
-  color: inherit;
-  background: transparent;
-  text-align: start;
-  cursor: pointer;
-}
-#${PANEL_ID2} .tle-recent-chat-row:hover,
-#${PANEL_ID2} .tle-recent-chat-row:focus-visible,
-#${PANEL_ID2} .tle-recent-chat-row[data-current="true"] {
-  border-color: var(--SmartThemeQuoteColor, currentColor);
-  background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 8%, transparent);
-  outline: none;
-}
-#${PANEL_ID2} .tle-recent-chat-avatar {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--SmartThemeBlurTintColor, rgb(127 127 127 / 12%));
-}
-#${PANEL_ID2} .tle-recent-chat-avatar img { width: 100%; height: 100%; object-fit: cover; }
-#${PANEL_ID2} .tle-recent-chat-copy { display: grid; gap: 3px; min-width: 0; }
-#${PANEL_ID2} .tle-recent-chat-title,
-#${PANEL_ID2} .tle-recent-chat-preview {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#${PANEL_ID2} .tle-recent-chat-title { display: flex; justify-content: space-between; gap: 8px; font-size: .92em; }
-#${PANEL_ID2} .tle-recent-chat-title small { flex: 0 0 auto; opacity: .62; }
-#${PANEL_ID2} .tle-recent-chat-preview { font-size: .82em; opacity: .72; }
-#${PANEL_ID2} .tle-recent-chat-meta { display: flex; gap: 8px; font-size: .72em; opacity: .58; }
-#${PANEL_ID2} .tle-recent-chat-empty { padding: 14px 8px; text-align: center; opacity: .65; }
-@media (max-width: 600px) {
-  #${PANEL_ID2} .tle-chat-tools-recent-toolbar { grid-template-columns: minmax(0, 1fr) auto auto; }
-  #${PANEL_ID2} .tle-chat-tools-recent-count { grid-column: 1 / -1; }
-}
 @media (max-width: 600px) {
   #${PANEL_ID2} {
     inset-inline: 8px;
@@ -5535,7 +5480,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     const chatContext = chatContextService.createModuleView({ id: "core.chat-tools", signal });
     const style = hostDocument2.createElement("style");
     style.id = STYLE_ID2;
-    style.textContent = STYLE_TEXT;
+    style.textContent = STYLE_TEXT + '#tle-chat-tools-toggle {\n  position: fixed;\n  inset: calc(env(safe-area-inset-top, 0px) + 4px) 8px auto auto;\n  z-index: 10042;\n  display: none;\n  place-items: center;\n  width: 36px;\n  height: 36px;\n  padding: 0;\n  border: 0;\n  border-radius: 50%;\n  box-sizing: border-box;\n  color: var(--SmartThemeBodyColor, inherit);\n  background-color: var(--SmartThemeBlurTintColor, #282027);\n  background-color: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1);\n  box-shadow: 0 0 2px rgba(0 0 0 / 22%);\n  font-size: 16px;\n  line-height: 1;\n  cursor: pointer;\n  transition: color .16s ease, background-color .16s ease, transform .16s ease;\n}\n#tle-chat-tools-toggle:not([hidden]) { display: grid; }\n#tle-chat-tools-toggle:hover,\n#tle-chat-tools-toggle:focus-visible,\n#tle-chat-tools-toggle[aria-expanded="true"] {\n  color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));\n  outline: none;\n}\n#tle-chat-tools-toggle:active { transform: translateY(1px); }\n\n#tle-chat-tools-panel {\n  position: fixed;\n  inset: calc(env(safe-area-inset-top, 0px) + 46px) 8px auto auto;\n  z-index: 10043;\n  display: flex;\n  flex-direction: column;\n  justify-content: flex-start;\n  gap: 0;\n  width: min(460px, calc(100vw - 16px));\n  height: auto;\n  min-height: 0;\n  max-height: min(80dvh, 700px);\n  min-width: 0;\n  box-sizing: border-box;\n  overflow: visible;\n  padding-block: 12px;\n  text-align: start;\n}\n#tle-chat-tools-panel[hidden] { display: none !important; }\n#tle-chat-tools-panel[data-page="recent"],\n#tle-chat-tools-panel[data-page="plans"],\n#tle-chat-tools-panel[data-page="session.mask"] { height: min(80dvh, 700px); }\n#tle-chat-tools-panel [hidden] { display: none !important; }\n#tle-chat-tools-panel .tle-chat-tools-header {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  min-width: 0;\n}\n#tle-chat-tools-panel .tle-chat-tools-header > strong {\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n#tle-chat-tools-panel .tle-chat-tools-header-actions {\n  display: flex;\n  flex: 1 1 auto;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 4px;\n  min-width: 0;\n}\n#tle-chat-tools-panel .tle-chat-tools-header-actions[hidden] { display: none !important; }\n#tle-chat-tools-panel .tle-chat-quick-action {\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  gap: 4px;\n  min-width: 0;\n  padding: 5px 7px;\n  font-size: 12px;\n  line-height: 1.2;\n  white-space: nowrap;\n}\n#tle-chat-tools-panel .tle-chat-tools-header > [data-chat-tools-close] { flex: 0 0 auto; }\n#tle-chat-tools-panel .tle-chat-tools-tabs {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n#tle-chat-tools-panel .tle-chat-tools-page {\n  display: flex;\n  flex: 0 1 auto;\n  flex-direction: column;\n  gap: 5px;\n  min-height: 0;\n  overflow: auto;\n  overscroll-behavior: contain;\n}\n#tle-chat-tools-panel [data-chat-tools-page="recent"] {\n  flex: 1 1 auto;\n  overflow: hidden;\n}\n\n\n\n\n#tle-chat-tools-panel .tle-chat-tools-recent-toolbar {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n#tle-chat-tools-panel [data-chat-tools-recent-search] {\n  flex: 1 1 auto;\n  width: 100%;\n  min-width: 0;\n  box-sizing: border-box;\n}\n#tle-chat-tools-panel .tle-chat-tools-recent-count {\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n#tle-chat-tools-panel .welcomePanel { padding: 0; }\n#tle-chat-tools-panel .tle-chat-tools-recent-root {\n  display: flex;\n  flex: 1 1 0;\n  flex-direction: column;\n  min-width: 0;\n  min-height: 0;\n  width: 100%;\n  overflow: hidden;\n  box-sizing: border-box;\n}\n#tle-chat-tools-panel .tle-chat-tools-recent-root .welcomeRecent {\n  flex: 1 1 auto;\n  min-width: 0;\n  min-height: 0;\n  overflow-x: hidden;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  -webkit-overflow-scrolling: touch;\n  touch-action: pan-y;\n}\n#tle-chat-tools-panel .tle-chat-tools-recent-root .recentChatList {\n  min-width: 0;\n}\n@media (max-width: 480px) {\n  #tle-chat-tools-panel {\n    width: calc(100vw - 16px);\n    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px);\n  }\n  #tle-chat-tools-panel[data-page="recent"],\n  #tle-chat-tools-panel[data-page="session.mask"] {\n    height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px);\n  }\n  #tle-chat-tools-panel .tle-chat-tools-header { gap: 5px; }\n  #tle-chat-tools-panel .tle-chat-tools-header-actions { gap: 3px; }\n  #tle-chat-tools-panel .tle-chat-quick-action { gap: 3px; padding: 5px; font-size: 11px; }\n}\n';
     const returnButton = hostDocument2.createElement("button");
     returnButton.id = RETURN_BUTTON_ID;
     returnButton.type = "button";
@@ -5583,9 +5528,11 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         </button>
         <small class="tle-chat-tools-recent-count" data-tle-recent-count>\u2014</small>
       </div>
-      <div class="tle-chat-tools-recent-root">
-        <div class="tle-recent-chat-list" data-tle-recent-list>
-          <div class="tle-recent-chat-empty">\u5207\u6362\u5230\u6B64\u9875\u9762\u540E\u8BFB\u53D6\u6700\u8FD1\u804A\u5929</div>
+      <div class="welcomePanel tle-chat-tools-recent-root">
+        <div class="welcomeRecent">
+          <div class="recentChatList" data-tle-recent-list>
+            <div class="noRecentChat">\u5207\u6362\u5230\u6B64\u9875\u9762\u540E\u8BFB\u53D6\u6700\u8FD1\u804A\u5929</div>
+          </div>
         </div>
       </div>
     </section>
@@ -5731,52 +5678,107 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         };
       }).filter(Boolean);
     }
+    function createRecentNode(tag, className = "", text = "") {
+      const node = hostDocument2.createElement(tag);
+      if (className) node.className = className;
+      if (text !== void 0 && text !== null) node.textContent = String(text);
+      return node;
+    }
+    function createRecentChatAvatar(item, context) {
+      const group = item.group_data;
+      if (group) {
+        const groupRow = [...hostDocument2.querySelectorAll(".group_select[data-grid]")].find((node) => node.getAttribute("data-grid") === String(group.id));
+        const nativeAvatar = groupRow?.querySelector(".avatar, .missing-avatar");
+        if (nativeAvatar) return nativeAvatar.cloneNode(true);
+        const customAvatar = typeof group.avatar_url === "string" && (group.avatar_url.startsWith("data:") || group.avatar_url.startsWith("user") || group.avatar_url.startsWith("/user")) ? group.avatar_url : "";
+        if (customAvatar) {
+          const avatar2 = createRecentNode("div", "avatar");
+          avatar2.title = "[Group] " + group.name;
+          const image3 = createRecentNode("img");
+          image3.src = customAvatar;
+          image3.alt = group.name || "";
+          avatar2.appendChild(image3);
+          return avatar2;
+        }
+        const memberUrls = (Array.isArray(group.members) ? group.members : []).map((member) => context.characters?.find((character) => character.avatar === member)).filter((character) => character && character.avatar && character.avatar !== "none").slice(0, 4).map((character) => hostAdapter?.getThumbnailUrl?.("avatar", character.avatar, context) || context.getThumbnailUrl?.("avatar", character.avatar) || "");
+        const collageTemplate = memberUrls.length ? hostDocument2.querySelector("#group_avatars_template .collage_" + memberUrls.length) : null;
+        if (collageTemplate) {
+          const avatar2 = collageTemplate.cloneNode(true);
+          avatar2.title = "[Group] " + group.name;
+          memberUrls.forEach((url, index) => {
+            const image3 = avatar2.querySelector(".img_" + (index + 1));
+            if (image3) image3.src = url;
+          });
+          return avatar2;
+        }
+        if (!memberUrls.length) {
+          const missing = createRecentNode("div", "missing-avatar fa-solid fa-user-slash");
+          missing.title = "[Group] " + group.name;
+          return missing;
+        }
+        const fallback = createRecentNode("div", "avatar");
+        fallback.title = "[Group] " + group.name;
+        const image2 = createRecentNode("img");
+        image2.src = memberUrls[0];
+        image2.alt = group.name || "";
+        fallback.appendChild(image2);
+        return fallback;
+      }
+      const avatar = createRecentNode("div", "avatar");
+      avatar.title = "[Character] " + item.char_name + "\nFile: " + item.avatar;
+      const image = createRecentNode("img");
+      image.alt = item.char_name || "";
+      const source = item.character_data?.avatar;
+      if (source && source !== "none") {
+        image.src = hostAdapter?.getThumbnailUrl?.("avatar", source, context) || context.getThumbnailUrl?.("avatar", source) || "";
+      }
+      avatar.appendChild(image);
+      return avatar;
+    }
     function createRecentChatRow(item, context, currentIdentity) {
-      const row = hostDocument2.createElement("button");
-      row.type = "button";
-      row.className = "tle-recent-chat-row";
+      const row = createRecentNode("div", "recentChat" + (item.is_group ? " group" : ""));
+      row.dataset.recentChatItem = "";
       row.dataset.tleRecentChatItem = "";
       row.dataset.file = item.chat_name;
       row.dataset.avatar = item.avatar;
       row.dataset.group = item.group;
-      row.dataset.searchText = [item.char_name, item.chat_name, item.mes, item.file_name].join(" ").toLocaleLowerCase();
+      row.setAttribute("role", "button");
+      row.tabIndex = 0;
       const isCurrent = item.chat_name === currentIdentity.chatId && (item.is_group ? item.group === currentIdentity.groupId : !currentIdentity.groupId && item.avatar === currentIdentity.avatar);
       row.dataset.current = String(isCurrent);
       row.title = isCurrent ? "\u5F53\u524D\u804A\u5929" : "\u70B9\u51FB\u5207\u6362\u5230\u6B64\u804A\u5929";
       row.setAttribute("aria-label", (isCurrent ? "\u5F53\u524D\u804A\u5929\uFF1A" : "\u6253\u5F00\u804A\u5929\uFF1A") + item.char_name + " - " + item.chat_name);
-      const avatar = hostDocument2.createElement("span");
-      avatar.className = "tle-recent-chat-avatar";
-      const thumbnail = item.is_group ? item.group_data?.avatar_url || "" : hostAdapter?.getThumbnailUrl?.("avatar", item.avatar, context) || "";
-      if (thumbnail && /^(?:https?:|data:|blob:|\/)/i.test(thumbnail)) {
-        const image = hostDocument2.createElement("img");
-        image.src = thumbnail;
-        image.alt = "";
-        image.loading = "lazy";
-        avatar.appendChild(image);
-      } else {
-        const icon = hostDocument2.createElement("i");
-        icon.className = item.is_group ? "fa-solid fa-users" : "fa-solid fa-user";
-        icon.setAttribute("aria-hidden", "true");
-        avatar.appendChild(icon);
+      row.dataset.searchText = [item.char_name, item.chat_name, item.mes, item.file_name].join(" ").toLocaleLowerCase();
+      if (item.pinned) {
+        const pinned = createRecentNode("div", "recentChatPinned");
+        const icon = createRecentNode("i", "fa-solid fa-thumbtack fa-fw fa-xs");
+        icon.title = "\u5DF2\u7F6E\u9876";
+        pinned.appendChild(icon);
+        row.appendChild(pinned);
       }
-      const copy = hostDocument2.createElement("span");
-      copy.className = "tle-recent-chat-copy";
-      const title = hostDocument2.createElement("span");
-      title.className = "tle-recent-chat-title";
-      const name = hostDocument2.createElement("strong");
-      name.textContent = (item.pinned ? "\u{1F4CC} " : "") + item.char_name + " \u2014 " + item.chat_name;
-      const date = hostDocument2.createElement("small");
-      date.textContent = isCurrent ? "\u5F53\u524D" : item.date_short;
+      row.appendChild(createRecentChatAvatar(item, context));
+      const info = createRecentNode("div", "recentChatInfo");
+      const nameLine = createRecentNode("div", "chatNameContainer");
+      const name = createRecentNode("div", "chatName");
+      name.title = item.file_name;
+      const characterName = createRecentNode("strong", "characterName", item.char_name);
+      const separator = createRecentNode("span", "", "\u2013");
+      const chatName = createRecentNode("span", "", item.chat_name);
+      name.append(characterName, separator, chatName);
+      const date = createRecentNode("small", "chatDate", isCurrent ? "\u5F53\u524D" : item.date_short);
       date.title = isCurrent ? "\u5F53\u524D\u804A\u5929" : item.date_long;
-      title.append(name, date);
-      const preview = hostDocument2.createElement("span");
-      preview.className = "tle-recent-chat-preview";
-      preview.textContent = item.mes || "\uFF08\u6682\u65E0\u6D88\u606F\u9884\u89C8\uFF09";
-      const meta = hostDocument2.createElement("span");
-      meta.className = "tle-recent-chat-meta";
-      meta.textContent = item.chat_items + " \u6761\u6D88\u606F" + (item.file_size ? " \xB7 " + item.file_size : "");
-      copy.append(title, preview, meta);
-      row.append(avatar, copy);
+      nameLine.append(name, date);
+      const messageLine = createRecentNode("div", "chatMessageContainer");
+      const preview = createRecentNode("div", "chatMessage", item.mes || "\uFF08\u6682\u65E0\u6D88\u606F\u9884\u89C8\uFF09");
+      preview.title = item.mes || "";
+      const stats = createRecentNode("div", "chatStats");
+      const counter = createRecentNode("div", "counterBlock");
+      counter.appendChild(createRecentNode("i", "fa-solid fa-comment fa-xs"));
+      counter.appendChild(createRecentNode("small", "", String(item.chat_items)));
+      stats.append(counter, createRecentNode("small", "fileSize", item.file_size));
+      messageLine.append(preview, stats);
+      info.append(nameLine, messageLine);
+      row.appendChild(info);
       return row;
     }
     function filterRecentChatRows() {
@@ -5790,7 +5792,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         const matchesSearch = !term || String(row.dataset.searchText || "").includes(term);
         const matchesCurrent = !recent.onlyCurrent || (identity.groupId ? row.dataset.group === identity.groupId : Boolean(identity.avatar) && !row.dataset.group && row.dataset.avatar === identity.avatar);
         const matches = matchesSearch && matchesCurrent;
-        row.hidden = !matches;
+        row.classList.toggle("hidden", !matches);
         if (matches) visible++;
       }
       const empty = recent.list.querySelector("[data-tle-recent-no-results]");
@@ -5803,7 +5805,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       recent.list.replaceChildren();
       if (!items.length) {
         const empty2 = hostDocument2.createElement("div");
-        empty2.className = "tle-recent-chat-empty";
+        empty2.className = "noRecentChat";
         empty2.textContent = "\u6682\u65E0\u6700\u8FD1\u804A\u5929";
         recent.list.appendChild(empty2);
         if (recent.count) recent.count.textContent = "0 \u6761";
@@ -5816,7 +5818,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       }
       for (const item of items) recent.list.appendChild(createRecentChatRow(item, context, identity));
       const empty = hostDocument2.createElement("div");
-      empty.className = "tle-recent-chat-empty";
+      empty.className = "noRecentChat";
       empty.dataset.tleRecentNoResults = "";
       empty.textContent = "\u6CA1\u6709\u5339\u914D\u7684\u804A\u5929";
       empty.hidden = true;
@@ -5829,6 +5831,18 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       const groupId = row.dataset.group || "";
       const fileName = row.dataset.file || "";
       if (!fileName || !avatarId && !groupId) return;
+      const initialContext = hostAdapter.getContext?.();
+      if (!initialContext) {
+        notify("error", "\u65E0\u6CD5\u8BFB\u53D6\u9152\u9986\u4E0A\u4E0B\u6587\u3002");
+        return;
+      }
+      const currentId = typeof initialContext.getCurrentChatId === "function" ? initialContext.getCurrentChatId() : initialContext.chatId;
+      const currentCharacter = initialContext.characters?.[Number(initialContext.characterId)];
+      const alreadyCurrent = String(currentId || "") === fileName && (groupId ? String(initialContext.groupId || "") === groupId : !initialContext.groupId && currentCharacter?.avatar === avatarId);
+      if (alreadyCurrent) {
+        notify("info", "\u5F53\u524D\u5DF2\u7ECF\u662F\u8FD9\u4E2A\u804A\u5929\u3002");
+        return;
+      }
       const initialSnapshot = getSnapshot();
       row.dataset.opening = "true";
       try {
@@ -5865,6 +5879,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
           if (scriptModule.getCurrentChatId() !== fileName) await scriptModule.openCharacterChat(fileName);
         }
         close(false);
+        scheduleRefresh();
       } catch (error) {
         delete row.dataset.opening;
         notify("error", error?.message || "\u5207\u6362\u804A\u5929\u5931\u8D25\u3002");
@@ -5877,7 +5892,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       if (recent.refreshButton) recent.refreshButton.disabled = true;
       if (recent.list) {
         const loading = hostDocument2.createElement("div");
-        loading.className = "tle-recent-chat-empty";
+        loading.className = "noRecentChat";
         loading.textContent = "\u6B63\u5728\u8BFB\u53D6\u6700\u8FD1\u804A\u5929\u2026";
         recent.list.replaceChildren(loading);
       }
@@ -5892,7 +5907,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         if (requestId !== recent.requestId || destroyed || signal.aborted || activePage !== "recent") return false;
         if (recent.list) {
           const message = hostDocument2.createElement("div");
-          message.className = "tle-recent-chat-empty";
+          message.className = "noRecentChat";
           message.textContent = error?.message || "\u6700\u8FD1\u804A\u5929\u8BFB\u53D6\u5931\u8D25\u3002";
           recent.list.replaceChildren(message);
         }
@@ -6114,6 +6129,11 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       if (!page) return false;
       activeChatKey = String(snapshot.chatKey || "");
       activePage = page;
+      recent.onlyCurrent = false;
+      if (recent.filterButton) {
+        recent.filterButton.classList.remove("active");
+        recent.filterButton.setAttribute("aria-pressed", "false");
+      }
       if (!pageUI?.setActive(page)) return false;
       panel.hidden = false;
       if (activePage === "recent") void refreshRecentChats();
@@ -6222,6 +6242,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     recent.refreshButton?.addEventListener("click", () => void refreshRecentChats(), { signal });
     recent.filterButton?.addEventListener("click", () => {
       recent.onlyCurrent = !recent.onlyCurrent;
+      recent.filterButton?.classList.toggle("active", recent.onlyCurrent);
       recent.filterButton?.setAttribute("aria-pressed", String(recent.onlyCurrent));
       filterRecentChatRows();
     }, { signal });
@@ -6446,7 +6467,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
 }
 .tle-v3-engine-panel-module strong { min-width: 0; overflow-wrap: anywhere; }
 .tle-v3-engine-panel-module small { display: block; margin-top: 2px; opacity: .65; }
-.tle-v3-engine-panel-status { min-height: 1.3em; font-size: .82rem; opacity: .75; }
+.tle-v3-engine-panel-status, .tle-v3-engine-panel-layout-status { min-height: 1.3em; font-size: .82rem; opacity: .75; }
 .tle-v3-engine-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .tle-v3-engine-panel-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px; min-width: 0; }
 .tle-v3-engine-panel-setting { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: .84rem; }
@@ -6519,20 +6540,20 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     }
     const style = hostDocument2.createElement("style");
     style.id = STYLE_ID3;
-    style.textContent = STYLE2;
+    style.textContent = STYLE2 + '/* Core panel layer: TLE itself must always stay above the 3005 navigation rail.\n   This is part of the normal engine baseline, not an optional compatibility repair. */\nbody[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content {\n  position: absolute !important;\n  inset: var(--tle-panel-top) auto auto var(--tle-panel-left) !important;\n  display: none !important;\n  width: min(420px, calc(100vw - var(--tle-panel-left) - 12px)) !important;\n  min-width: 0 !important;\n  max-width: none !important;\n  height: calc(100dvh - var(--tle-panel-top) - var(--tle-panel-bottom)) !important;\n  min-height: 0 !important;\n  max-height: none !important;\n  margin: 0 !important;\n  overflow: auto !important;\n  padding: 14px !important;\n  box-sizing: border-box !important;\n  z-index: 3006 !important;\n}\nbody[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content.openDrawer {\n  display: block !important;\n  z-index: 3006 !important;\n}\nbody[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-overlay) { z-index: 10020 !important; }\n\n      #tle-control-panel .tle-header {\n        display: flex; align-items: center; justify-content: space-between;\n        gap: 12px; margin-bottom: 14px;\n      }\n      #tle-control-panel .tle-title { margin: 0; font-size: 1.15rem; font-weight: 700; }\n      #tle-control-panel .tle-update-heading {\n        display: flex; flex: 1 1 auto; align-items: center; flex-wrap: wrap;\n        gap: 4px 9px; min-width: 0;\n      }\n      #tle-control-panel .tle-update-summary { font-size: .85em; opacity: .76; overflow-wrap: anywhere; }\n      #tle-control-panel .tle-update-alert { font-size: .79em; font-weight: 650; color: #63ae84; border-radius: 999px; padding: 2px 7px; background: color-mix(in srgb, #63ae84 12%, transparent); }\n      #tle-control-panel .tle-update-alert[hidden] { display: none !important; }\n      #tle-control-panel .tle-update-content {\n        display: grid; gap: 9px; padding: 10px 0 2px; min-width: 0;\n      }\n      #tle-control-panel .tle-update-content .tle-row { min-width: 0; flex-wrap: wrap; }\n      #tle-control-panel .tle-update-content .tle-row > :last-child { overflow-wrap: anywhere; }\n      #tle-control-panel .tle-module-health { margin-top: 8px; min-width: 0; font-size: 12px; }\n      #tle-control-panel .tle-module-health > .inline-drawer { border-top: 1px solid var(--SmartThemeBorderColor, rgba(128,128,128,.2)); padding-top: 8px; }\n      #tle-control-panel .tle-module-health .inline-drawer-toggle { display: flex; align-items: center; gap: 8px; min-width: 0; cursor: pointer; }\n      #tle-control-panel .tle-module-health .inline-drawer-toggle > b { font-size: 12px; font-weight: 600; }\n      #tle-control-panel .tle-module-health-summary { margin-left: auto; min-width: 0; font-size: 12px; text-align: right; opacity: .72; }\n      #tle-control-panel .tle-module-health .inline-drawer-content { padding-top: 6px; }\n      #tle-control-panel .tle-module-health [data-tle-module-health-items] { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; }\n      #tle-control-panel .tle-module-health .tle-module-health-row { display: grid; grid-template-columns: minmax(108px, .8fr) minmax(0, 1.2fr); gap: 8px; align-items: start; min-width: 0; padding: 4px 0; border-bottom: 1px solid var(--SmartThemeBorderColor, rgba(128,128,128,.16)); font-size: 12px; line-height: 1.4; }\n      #tle-control-panel .tle-module-health .tle-module-health-row > span { min-width: 0; overflow-wrap: anywhere; }\n      #tle-control-panel .tle-module-health [data-tle-module-health-updated] { margin: 6px 0 0; font-size: 12px; line-height: 1.4; }\n      #tle-control-panel .tle-update-toggle { padding: 5px 0; cursor: pointer; }\n      #tle-control-panel .tle-update-toggle input { flex: 0 0 auto; margin: 0; }\n      #tle-control-panel .tle-update-policy { margin: -5px 0 2px; }\n      #tle-control-panel .tle-version-meta { display: flex; flex-wrap: wrap; gap: 6px 9px; align-items: center; min-width: 0; margin-top: 3px; }\n      #tle-control-panel .tle-version-meta [hidden] { display: none !important; }\n      #tle-control-panel .tle-version-meta > button { white-space: nowrap; }\n      #tle-nav-entry .tle-engine-update-dot { position: absolute; top: 2px; right: 2px; width: 7px; height: 7px; border-radius: 50%; background: #63ae84; pointer-events: none; box-shadow: 0 0 0 1px var(--SmartThemeBlurTintColor, #282027); }\n      #tle-nav-entry .tle-engine-update-dot[hidden] { display: none !important; }\n      #tle-control-panel .tle-section {\n        padding: 12px 0;\n        border-top: 1px solid var(--SmartThemeBorderColor, rgba(127,127,127,.3));\n      }\n      #tle-control-panel .tle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }\n      #tle-control-panel .tle-muted { opacity: .72; font-size: .88em; }\n      #tle-control-panel .tle-author-credit { font-size: .76em; opacity: .5; letter-spacing: .015em; }\n      #tle-control-panel footer.tle-author-credit { margin-top: 8px; padding-top: 7px; text-align: right; border-top: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, rgba(127,127,127,.3)) 45%, transparent); }\n      #tle-control-panel .tle-select-heading {\n        display: flex;\n        flex-wrap: wrap;\n        align-items: baseline;\n        gap: 2px 10px;\n      }\n      #tle-control-panel .tle-select-heading label { margin: 0; }\n      #tle-control-panel .tle-section-select {\n        display: block;\n        width: 100%;\n        min-width: 0;\n        max-width: 100%;\n        margin: 6px 0;\n        box-sizing: border-box;\n      }\n      #tle-control-panel .tle-action-group {\n        display: flex;\n        flex-wrap: wrap;\n        align-items: center;\n        gap: 6px 8px;\n        margin-block: 7px 12px;\n      }\n      #tle-control-panel .tle-action-group + .tle-muted,\n      #tle-control-panel .tle-muted:has(+ .tle-action-group) { margin: 0; }\n      #tle-control-panel .tle-action-group .tle-action { margin: 0; max-width: 100%; }\n      #tle-control-panel .tle-action[data-tle-action="emergency-restore"] {\n        border-color: var(--toast-error, #a44);\n      }\n      #tle-control-panel button { cursor: pointer; }\n      #tle-control-panel .tle-action {\n        padding: 7px 12px; border: 1px solid var(--SmartThemeBorderColor, rgba(127,127,127,.4));\n        border-radius: 7px; color: inherit; background: var(--SmartThemeBlurTintColor, transparent);\n      }\n            #tle-control-panel .tle-info-settings {\n        display: grid;\n        gap: 8px;\n        margin-top: 10px;\n      }\n      #tle-control-panel .tle-info-setting {\n        display: grid;\n        grid-template-columns: minmax(0,1fr) repeat(3,48px);\n        align-items: center;\n        gap: 8px 6px;\n        min-width: 0;\n        font-size: .9em;\n      }\n      #tle-control-panel .tle-info-setting > span:first-child {\n        min-width: 0;\n        line-height: 1.35;\n        overflow-wrap: anywhere;\n      }\n      #tle-control-panel .tle-info-setting > label,\n      #tle-control-panel .tle-info-setting > .tle-info-option-disabled {\n        display: flex;\n        flex-direction: column;\n        align-items: center;\n        justify-content: center;\n        gap: 3px;\n        width: 48px;\n        min-height: 34px;\n        margin: 0;\n        padding: 0;\n      }\n      #tle-control-panel .tle-info-setting small { opacity: .65; line-height: 1.2; }\n      #tle-control-panel .tle-info-setting input { margin: 0; flex: 0 0 auto; }\n      #tle-control-panel .tle-info-option-disabled {\n        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, currentColor));\n        opacity: .42;\n        pointer-events: none;\n        user-select: none;\n      }\n      #tle-control-panel .tle-info-option-disabled > i { font-size: .86em; line-height: 1; }\n      #tle-control-panel .tle-info-subheading {\n        display: block;\n        margin-top: 14px;\n      }\n      #tle-control-panel .tle-info-width-setting {\n        display: grid;\n        grid-template-columns: minmax(0,1fr) auto;\n        gap: 6px 12px;\n        margin-top: 12px;\n        align-items: center;\n      }\n      #tle-control-panel .tle-info-width-setting input { grid-column: 1 / -1; width: 100%; }\n      #tle-control-panel .tle-info-width-setting small { grid-column: 1 / -1; opacity: .65; }\n      #tle-control-panel [data-tle-compat-nav-opacity][hidden] { display: none !important; }\n\n      /* Optional packages are separate, theme-aware cards; actions stay in each card footer. */\n      #tle-control-panel .tle-optional-package-list {\n        display: grid;\n        gap: 12px;\n        min-width: 0;\n        margin-top: 12px;\n      }\n      #tle-control-panel .tle-optional-card {\n        display: grid;\n        grid-template-columns: minmax(0, 1fr);\n        gap: 9px;\n        min-width: 0;\n        padding: 12px;\n        border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 70%, transparent);\n        border-radius: 12px;\n        background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 16%, transparent);\n      }\n      #tle-control-panel .tle-optional-card-header {\n        display: flex;\n        align-items: flex-start;\n        justify-content: space-between;\n        gap: 8px;\n        min-width: 0;\n      }\n      #tle-control-panel .tle-optional-heading-copy {\n        display: grid;\n        flex: 1 1 auto;\n        gap: 5px;\n        min-width: 0;\n      }\n      #tle-control-panel .tle-optional-title-line {\n        display: flex;\n        flex-wrap: wrap;\n        align-items: center;\n        gap: 5px 8px;\n        min-width: 0;\n      }\n      #tle-control-panel .tle-optional-title-line > strong {\n        min-width: 0;\n        font-size: .98em;\n        line-height: 1.35;\n        overflow-wrap: anywhere;\n      }\n      #tle-control-panel .tle-optional-version {\n        display: block;\n        min-width: 0;\n        font-size: .78em;\n        line-height: 1.45;\n        opacity: .72;\n        overflow-wrap: anywhere;\n      }\n      #tle-control-panel .tle-optional-summary {\n        display: block;\n        margin: 0;\n        font-size: .84em;\n        line-height: 1.45;\n        opacity: .78;\n        overflow-wrap: anywhere;\n      }\n      #tle-control-panel .tle-optional-meta {\n        display: grid;\n        gap: 4px;\n        min-width: 0;\n        font-size: .78em;\n        line-height: 1.45;\n        opacity: .72;\n      }\n      #tle-control-panel .tle-optional-entry { display: block; overflow-wrap: anywhere; }\n      #tle-control-panel .tle-optional-more {\n        display: grid !important;\n        flex: 0 0 32px;\n        place-items: center;\n        width: 32px !important;\n        min-width: 32px !important;\n        height: 30px;\n        margin: 0 !important;\n        padding: 0 !important;\n        border-radius: 8px;\n      }\n      #tle-control-panel .tle-optional-status {\n        margin: 0;\n        padding: 7px 9px;\n        border-radius: 8px;\n        background: color-mix(in srgb, var(--SmartThemeBlurTintColor, var(--SmartThemeBodyColor, #777)) 18%, transparent);\n        font-size: .78em;\n        line-height: 1.4;\n        overflow-wrap: anywhere;\n      }\n      #tle-control-panel .tle-optional-card .tle-optional-actions {\n        display: flex !important;\n        flex-flow: row wrap !important;\n        align-items: center;\n        justify-content: flex-start;\n        gap: 7px;\n        min-width: 0;\n        padding-top: 8px;\n        border-top: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 55%, transparent);\n      }\n      #tle-control-panel .tle-optional-card .tle-optional-actions > .menu_button {\n        display: inline-flex !important;\n        flex: 0 0 auto;\n        align-items: center;\n        justify-content: center;\n        width: auto !important;\n        min-width: 0;\n        max-width: 100%;\n        margin: 0 !important;\n      }\n      #tle-control-panel .tle-optional-card .tle-optional-actions > .menu_button[hidden] {\n        display: none !important;\n      }\n      @media (max-width: 480px) {\n        #tle-control-panel .tle-optional-card { gap: 8px; padding: 10px; }\n        #tle-control-panel .tle-optional-card .tle-optional-actions { gap: 6px; }\n      }\n\n      \n      [data-tle-fold-wrapper] { width: 100%; }\n      [data-tle-fold-wrapper] > .inline-drawer-toggle { cursor: pointer; }\n      [data-tle-fold-wrapper] > .inline-drawer-content { min-width: 0; }\n      #tle-control-panel .tle-fold-options {\n        display: grid;\n        gap: 8px;\n        margin-top: 12px;\n      }\n      #tle-control-panel .tle-fold-options > strong {\n        margin-top: 5px;\n        font-size: .88em;\n        opacity: .72;\n      }\n\n      /* Mobile debugger uses native dialog Top Layer; its body scrolls independently. */\n      #tle-mobile-debugger {\n        position: fixed !important;\n        inset: calc(env(safe-area-inset-top, 0px) + 8px) 8px calc(env(safe-area-inset-bottom, 0px) + 8px) 8px !important;\n        width: min(920px, calc(100vw - 16px)) !important;\n        height: min(84dvh, 820px) !important;\n        max-width: calc(100vw - 16px) !important;\n        max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px) !important;\n        min-width: 0 !important;\n        min-height: 0 !important;\n        margin: auto !important;\n        padding: 0 !important;\n        display: none !important;\n        flex-direction: column !important;\n        background: #171518 !important;\n        color: #f2e9e8 !important;\n        border: 1px solid #75636b !important;\n        border-radius: 14px !important;\n        box-shadow: 0 8px 32px #0009 !important;\n        overflow: hidden !important;\n        font: 14px/1.45 system-ui, sans-serif !important;\n      }\n      #tle-mobile-debugger[open] { display: flex !important; }\n      #tle-mobile-debugger::backdrop { background: rgb(8 7 9 / 58%); }\n      #tle-mobile-debugger .tle-debug-head {\n        display: flex; flex: 0 0 auto; align-items: center; gap: 9px; padding: 12px;\n        border-bottom: 1px solid #51454a;\n      }\n      #tle-mobile-debugger .tle-debug-head span { opacity: .7; font-size: 12px; }\n      #tle-mobile-debugger .tle-debug-head button {\n        margin-left: auto; font-size: 24px; background: transparent;\n        color: inherit; border: 0; padding: 0 8px;\n      }\n      #tle-mobile-debugger .tle-debug-body {\n        display: flex; flex: 1 1 auto; min-height: 0; flex-direction: column;\n        gap: 9px; padding: 10px; overflow: auto; overscroll-behavior: contain;\n        -webkit-overflow-scrolling: touch;\n      }\n      #tle-mobile-debugger .tle-debug-hint { margin: 0; font-size: 12px; opacity: .75; }\n      #tle-mobile-debugger textarea {\n        width: 100%; min-height: 150px; max-height: 34vh; resize: vertical;\n        box-sizing: border-box; background: #242126; color: #f5eeee;\n        border: 1px solid #62545c; border-radius: 8px; padding: 10px;\n        font: 12px/1.5 ui-monospace, monospace;\n      }\n      #tle-mobile-debugger .tle-debug-actions { display: flex; flex-wrap: wrap; gap: 7px; flex: 0 0 auto; }\n      #tle-mobile-debugger button {\n        background: #393038; color: #f7eeee; border: 1px solid #796670;\n        border-radius: 7px; padding: 8px 10px; font-size: 12px;\n      }\n      #tle-mobile-debugger .tle-debug-label { font-weight: 650; font-size: 12px; opacity: .85; }\n      #tle-mobile-debugger pre {\n        margin: 0; min-height: 100px; max-height: 34vh; overflow: auto;\n        white-space: pre-wrap; overflow-wrap: anywhere; background: #100f12;\n        border: 1px solid #40383e; border-radius: 8px; padding: 10px;\n        font: 11px/1.5 ui-monospace, monospace; user-select: text;\n      }\n      @media (max-width: 480px) {\n        #tle-mobile-debugger {\n          width: calc(100vw - 16px) !important;\n          height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px) !important;\n          max-width: calc(100vw - 16px) !important;\n          max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 16px) !important;\n        }\n      }\n\n      \n/* Diagnostic escape hatch:\n   - fixed top-right only; never anchor critical controls in bottom corners.\n   - Popover Top Layer is preferred. Unsupported/failed Popover uses a document-root\n     fixed fallback, explicitly displayed by its data attribute.\n   - syncDiagnosticButtonPosition() writes measured VisualViewport offsets inline. */\n#tle-diagnostic-float {\n  position: fixed !important;\n  top: calc(env(safe-area-inset-top, 0px) + 52px) !important;\n  right: calc(env(safe-area-inset-right, 0px) + 12px) !important;\n  bottom: auto !important;\n  left: auto !important;\n  z-index: 2147483647 !important;\n  display: none;\n  place-items: center;\n  width: 42px !important;\n  min-width: 42px !important;\n  height: 42px !important;\n  min-height: 42px !important;\n  margin: 0 !important;\n  padding: 0 !important;\n  border: 1px solid rgb(255 255 255 / 18%) !important;\n  border-radius: 50% !important;\n  box-sizing: border-box !important;\n  color: var(--SmartThemeBodyColor, #f4e9e2) !important;\n  background: rgb(42 31 35 / 96%) !important;\n  box-shadow: 0 3px 14px rgb(0 0 0 / 35%) !important;\n  -webkit-backdrop-filter: none !important;\n  backdrop-filter: none !important;\n  font-size: 16px !important;\n  line-height: 1 !important;\n  cursor: pointer !important;\n  touch-action: manipulation !important;\n  pointer-events: auto !important;\n  opacity: 1 !important;\n  visibility: visible !important;\n  transform: none !important;\n}\n#tle-diagnostic-float:popover-open { display: grid !important; }\n#tle-diagnostic-float[data-tle-positioning="fixed-document-root-fallback"] { display: grid !important; }\n#tle-diagnostic-float:active { transform: scale(.94) !important; }\n\n/* TLE-owned button labels never wrap. Native Tavern controls outside these roots are untouched. */\n      #tle-control-panel button,\n      #tle-nav-entry button,\n      #tle-workspace-header button,\n      #tle-mobile-hamburger,\n      #tle-navigation-dock-toggle,\n      #tle-chat-shortcut,\n      #tle-chat-tools-toggle,\n      #tle-chat-tools-panel button,\n      #tle-scroll-bottom,\n      #tle-diagnostic-float,\n      #tle-quick-picker button,\n      #tle-mobile-debugger button,\n      #tle-global-search-panel button,\n      .tle-sidebar-info button {\n        white-space: nowrap;\n      }\n\n      /* Hide in place: TT owns parameter parents, order and source visibility. */\n      [data-tle-preset-folded] { display: none !important; }\n\n      /* Search is a centered modal; the rail always keeps its navigation and information visible. */\n\n';
     hostDocument2.head?.appendChild(style);
-    const panel = makeNode(hostDocument2, "section", "tle-v3-engine-panel");
+    const panel = makeNode(hostDocument2, "section", "drawer-content tle-v3-engine-panel");
     panel.hidden = true;
     panel.id = "tle-control-panel";
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-modal", "false");
     panel.setAttribute("aria-label", "TLE \u63A7\u5236\u4E2D\u5FC3");
     panel.dataset.tleEnginePanel = "";
-    const header = makeNode(hostDocument2, "header", "tle-v3-engine-panel-header");
+    const header = makeNode(hostDocument2, "header", "tle-v3-engine-panel-header tle-header");
     const heading = hostDocument2.createElement("div");
     heading.append(
-      makeNode(hostDocument2, "h2", "", "Tavern Layout Engine"),
-      makeNode(hostDocument2, "p", "", "Core API v3 \xB7 Runtime \u63A7\u5236\u4E2D\u5FC3")
+      makeNode(hostDocument2, "h2", "tle-title", "Tavern Layout Engine"),
+      makeNode(hostDocument2, "p", "tle-muted tle-author-credit", "Core API v3 \xB7 Runtime \u63A7\u5236\u4E2D\u5FC3")
     );
     const closeButton = makeNode(hostDocument2, "button", "menu_button menu_button_icon");
     closeButton.type = "button";
@@ -6554,7 +6575,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     const loaderVersion = makeNode(hostDocument2, "strong", "", "Remote Loader \u7BA1\u7406");
     loaderStat.appendChild(loaderVersion);
     summary.append(coreStat, apiStat, loaderStat);
-    const updateSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
+    const updateSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
     const updateDetails = makeNode(hostDocument2, "details", "tle-v3-engine-panel-update-details");
     updateDetails.dataset.tleUpdateSection = "";
     const updateDetailsSummary = makeNode(hostDocument2, "summary", "", "\u7248\u672C\u4E0E\u66F4\u65B0");
@@ -6606,7 +6627,21 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     updateGrid.append(updatePolicy, updateStatus, updateActions);
     updateDetails.append(updateDetailsSummary, updateGrid);
     updateSection.appendChild(updateDetails);
-    const navigationSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
+    const homeSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
+    homeSection.appendChild(makeNode(hostDocument2, "h3", "", "\u9996\u9875\u529F\u80FD"));
+    const recordPreviewSetting = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
+    const recordPreviewInput = hostDocument2.createElement("input");
+    recordPreviewInput.type = "checkbox";
+    recordPreviewInput.dataset.tleSetting = "record-preview-enabled";
+    recordPreviewSetting.append(recordPreviewInput, makeNode(hostDocument2, "span", "", "\u542F\u7528\u8BB0\u5F55\u9884\u89C8"));
+    const recordPreviewHint = makeNode(
+      hostDocument2,
+      "small",
+      "tle-v3-engine-panel-hint",
+      "\u9ED8\u8BA4\u5F00\u542F\u3002\u5173\u95ED\u540E\u4EC5\u505C\u7528\u9996\u9875\u8BB0\u5F55\u9884\u89C8\uFF0C\u4E0D\u5220\u9664\u8BB0\u5F55\u3001\u804A\u5929\u6587\u4EF6\u6216\u89D2\u8272\u6570\u636E\u3002"
+    );
+    homeSection.append(recordPreviewSetting, recordPreviewHint);
+    const navigationSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
     navigationSection.appendChild(makeNode(hostDocument2, "h3", "", "\u4FA7\u8FB9\u5BFC\u822A"));
     const navigationField = makeNode(hostDocument2, "div", "tle-v3-engine-panel-field");
     const navigationLabel = makeNode(hostDocument2, "label", "", "\u5BFC\u822A\u663E\u793A\u6A21\u5F0F");
@@ -6653,7 +6688,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     navWidthField.append(navWidthLabel, makeNode(hostDocument2, "div", "tle-v3-engine-panel-range"));
     navWidthField.lastElementChild.append(navWidthInput, navWidthOutput);
     navigationSection.appendChild(navWidthField);
-    const informationSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
+    const informationSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
     informationSection.appendChild(makeNode(hostDocument2, "h3", "", "\u4FE1\u606F\u7AD9\u9879\u76EE\u8BBE\u7F6E"));
     const informationSettings = makeNode(hostDocument2, "div", "tle-v3-engine-panel-info-settings");
     const informationSettingRows = /* @__PURE__ */ new Map();
@@ -6699,7 +6734,15 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     );
     informationHint.dataset.tleInfoHint = "";
     informationSection.appendChild(informationHint);
-    const chatSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
+    const companionActions = makeNode(hostDocument2, "div", "tle-v3-engine-panel-actions tle-action-group");
+    for (const [action, labelText] of [["new", "\u914D\u5957\u4FA0 \xB7 \u4FDD\u5B58\u5F53\u524D"], ["manage", "\u914D\u5957\u4FA0 \xB7 \u7BA1\u7406\u65B9\u6848"]]) {
+      const button = makeNode(hostDocument2, "button", "menu_button", labelText);
+      button.type = "button";
+      button.dataset.tleCompanionOpen = action;
+      companionActions.appendChild(button);
+    }
+    informationSection.appendChild(companionActions);
+    const chatSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
     chatSection.appendChild(makeNode(hostDocument2, "h3", "", "\u804A\u5929\u529F\u80FD"));
     function makeSetting(key, labelText) {
       const label = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
@@ -6747,7 +6790,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     const fadeStatus = makeNode(hostDocument2, "small", "tle-v3-engine-panel-hint", "");
     fadeStatus.dataset.tleFadeStatus = "";
     chatSection.appendChild(fadeStatus);
-    const foldSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
+    const foldSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
     foldSection.appendChild(makeNode(hostDocument2, "h3", "", "\u6298\u53E0\u4FA0\u8BBE\u7F6E"));
     const foldMasterLabel = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
     const foldMasterInput = hostDocument2.createElement("input");
@@ -6793,7 +6836,20 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       foldGroups.appendChild(group);
     }
     foldSection.appendChild(foldGroups);
-    const optionalSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
+    const layoutSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
+    layoutSection.appendChild(makeNode(hostDocument2, "h3", "", "\u5E03\u5C40\u6A21\u5757"));
+    const presetLayoutRow = makeNode(hostDocument2, "div", "tle-row");
+    presetLayoutRow.append(makeNode(hostDocument2, "span", "", "\u9884\u8BBE\u53CC\u680F\u5DE5\u4F5C\u533A"));
+    const presetLayoutStatus = makeNode(hostDocument2, "span", "tle-v3-engine-panel-layout-status", "\u7B49\u5F85\u9884\u8BBE\u9762\u677F");
+    presetLayoutStatus.dataset.tleLayoutPresetStatus = "";
+    presetLayoutRow.appendChild(presetLayoutStatus);
+    const characterLayoutRow = makeNode(hostDocument2, "div", "tle-row");
+    characterLayoutRow.append(makeNode(hostDocument2, "span", "", "\u89D2\u8272\u6D4F\u89C8 / \u7F16\u8F91\u53CC\u680F"));
+    const characterLayoutStatus = makeNode(hostDocument2, "span", "tle-v3-engine-panel-layout-status", "\u7B49\u5F85\u89D2\u8272\u9762\u677F");
+    characterLayoutStatus.dataset.tleLayoutCharacterStatus = "";
+    characterLayoutRow.appendChild(characterLayoutStatus);
+    layoutSection.append(presetLayoutRow, characterLayoutRow);
+    const optionalSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
     optionalSection.appendChild(makeNode(hostDocument2, "h3", "", "\u53EF\u9009\u529F\u80FD\u5305"));
     const optionalHint = makeNode(
       hostDocument2,
@@ -6866,7 +6922,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       optionalCards.set(definition.key, { card, statusNode, actionButtons });
     }
     optionalSection.appendChild(optionalList);
-    const compatibilitySection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
+    const compatibilitySection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
     const compatibilityDetails = makeNode(hostDocument2, "details", "tle-v3-engine-panel-compat-details");
     const compatibilitySummary = makeNode(hostDocument2, "summary", "", "\u5BBF\u4E3B\u517C\u5BB9\u6027\u4FEE\u590D");
     const compatibilityHint = makeNode(
@@ -6987,7 +7043,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     appearanceGroup.appendChild(navTextColor.wrapper);
     compatibilityDetails.append(compatibilitySummary, compatibilityHint, compatibilityGroups);
     compatibilitySection.appendChild(compatibilityDetails);
-    const diagnosticsSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
+    const diagnosticsSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
     const diagnosticsDetails = makeNode(hostDocument2, "details", "tle-v3-engine-panel-diagnostics-details");
     const diagnosticsSummary = makeNode(hostDocument2, "summary", "", "\u5F15\u64CE\u4F53\u68C0\u4EEA");
     const diagnosticsHint = makeNode(
@@ -7055,11 +7111,24 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     diagnosticsGroups.append(diagnosticModeLabel, diagnosticsStatus, diagnosticsActions, diagnosticErrorDetails, diagnosticDebuggerDetails, coreSafetyGroup);
     diagnosticsDetails.append(diagnosticsSummary, diagnosticsHint, diagnosticsGroups);
     diagnosticsSection.appendChild(diagnosticsDetails);
-    const section = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section");
+    const hostEnvironmentSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
+    hostEnvironmentSection.appendChild(makeNode(hostDocument2, "h3", "", "\u5BBF\u4E3B\u73AF\u5883"));
+    const iframeHostRow = makeNode(hostDocument2, "div", "tle-row");
+    iframeHostRow.append(makeNode(hostDocument2, "span", "", "iframe \u5BBF\u4E3B\u8BBF\u95EE"));
+    const iframeHostStatus = makeNode(hostDocument2, "span", "", hostWindow2 ? "\u5DF2\u8FDE\u63A5" : "\u672A\u8FDE\u63A5");
+    iframeHostStatus.dataset.tleHostWindowStatus = "";
+    iframeHostRow.appendChild(iframeHostStatus);
+    const mainDocumentRow = makeNode(hostDocument2, "div", "tle-row");
+    mainDocumentRow.append(makeNode(hostDocument2, "span", "", "\u4E3B\u9875\u9762 document"));
+    const mainDocumentStatus = makeNode(hostDocument2, "span", "", hostDocument2?.documentElement ? "\u5DF2\u8FDE\u63A5" : "\u672A\u8FDE\u63A5");
+    mainDocumentStatus.dataset.tleHostDocumentStatus = "";
+    mainDocumentRow.appendChild(mainDocumentStatus);
+    hostEnvironmentSection.append(iframeHostRow, mainDocumentRow);
+    const section = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
     section.appendChild(makeNode(hostDocument2, "h3", "", "Runtime \u529F\u80FD\u5305"));
     const modules = makeNode(hostDocument2, "div", "tle-v3-engine-panel-modules");
     section.appendChild(modules);
-    const actions = makeNode(hostDocument2, "div", "tle-v3-engine-panel-actions");
+    const actions = makeNode(hostDocument2, "div", "tle-v3-engine-panel-actions tle-action-group");
     const refreshButton = makeNode(hostDocument2, "button", "menu_button", "\u5237\u65B0\u72B6\u6001");
     refreshButton.type = "button";
     refreshButton.dataset.tleEngineRefresh = "";
@@ -7067,9 +7136,10 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     updateButton.type = "button";
     updateButton.dataset.tleEngineUpdate = "";
     actions.append(refreshButton, updateButton);
-    const status = makeNode(hostDocument2, "div", "tle-v3-engine-panel-status");
+    const status = makeNode(hostDocument2, "div", "tle-v3-engine-panel-status tle-muted");
     status.setAttribute("role", "status");
-    panel.append(header, summary, updateSection, navigationSection, informationSection, chatSection, foldSection, optionalSection, compatibilitySection, diagnosticsSection, section, actions, status);
+    summary.hidden = true;
+    panel.append(header, updateSection, homeSection, navigationSection, informationSection, chatSection, foldSection, layoutSection, optionalSection, compatibilitySection, diagnosticsSection, hostEnvironmentSection, section, actions, status);
     let destroyed = false;
     let busy = false;
     let lease = null;
@@ -7270,6 +7340,13 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         controls.jump.disabled = !available;
       }
       informationHint.textContent = informationApi ? "\u6BCF\u4E2A\u9879\u76EE\u72EC\u7ACB\u63A7\u5236\u663E\u793A\u3001\u5FEB\u5207\u548C\u539F\u751F\u9762\u677F\u8DF3\u8F6C\uFF1B\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66\u4E0D\u652F\u6301\u5FEB\u5207\u3002" : "\u4FE1\u606F\u7AD9\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF1B\u542F\u52A8\u540E\u53EF\u8BFB\u53D6\u5E76\u4FEE\u6539\u5404\u9879\u76EE\u8BBE\u7F6E\u3002";
+      const galleryHomeApi = options.getModuleAPI?.("gallery.home");
+      recordPreviewInput.checked = readLegacyBoolean("tle.home.recordPreview.enabled", true);
+      recordPreviewInput.disabled = typeof galleryHomeApi?.setEnabled !== "function";
+      recordPreviewHint.textContent = galleryHomeApi ? "\u9ED8\u8BA4\u5F00\u542F\u3002\u5173\u95ED\u540E\u4EC5\u505C\u7528\u9996\u9875\u8BB0\u5F55\u9884\u89C8\uFF0C\u4E0D\u5220\u9664\u8BB0\u5F55\u3001\u804A\u5929\u6587\u4EF6\u6216\u89D2\u8272\u6570\u636E\u3002" : "\u8BB0\u5F55\u9884\u89C8\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF1B\u5F53\u524D\u4E0D\u80FD\u4FEE\u6539\u542F\u505C\u72B6\u6001\u3002";
+      const workspaceStatus = options.getModuleAPI?.("host.workspaces")?.getStatus?.() || null;
+      presetLayoutStatus.textContent = !workspaceStatus ? "\u5DE5\u4F5C\u533A\u6A21\u5757\u672A\u5C31\u7EEA" : workspaceStatus.desktop === false ? "\u4EC5\u684C\u9762\u7AEF\u53EF\u7528" : workspaceStatus.presetApplied ? "\u5DF2\u5E94\u7528" : "\u7B49\u5F85\u9884\u8BBE\u9762\u677F";
+      characterLayoutStatus.textContent = !workspaceStatus ? "\u5DE5\u4F5C\u533A\u6A21\u5757\u672A\u5C31\u7EEA" : workspaceStatus.desktop === false ? "\u4EC5\u684C\u9762\u7AEF\u53EF\u7528" : workspaceStatus.characterApplied ? "\u5DF2\u5E94\u7528" : "\u7B49\u5F85\u89D2\u8272\u9762\u677F";
       const foldState = options.nativeFolds?.getStatus?.() || null;
       foldMasterInput.checked = foldState?.enabled === true;
       foldMasterInput.disabled = !foldState;
@@ -7479,6 +7556,18 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       if (!input || input.type !== "checkbox") return;
       const enabled = Boolean(input.checked);
       const key = input.dataset.tleSetting;
+      if (key === "record-preview-enabled") {
+        const api = options.getModuleAPI?.("gallery.home");
+        if (typeof api?.setEnabled !== "function") {
+          input.checked = readLegacyBoolean("tle.home.recordPreview.enabled", true);
+          status.textContent = "\u8BB0\u5F55\u9884\u89C8\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF0C\u8BBE\u7F6E\u672A\u66F4\u6539\u3002";
+          return;
+        }
+        writeLegacyBoolean("tle.home.recordPreview.enabled", enabled);
+        api.setEnabled(enabled);
+        status.textContent = enabled ? "\u8BB0\u5F55\u9884\u89C8\u5DF2\u542F\u7528\u3002" : "\u8BB0\u5F55\u9884\u89C8\u5DF2\u5173\u95ED\uFF1B\u539F\u6709\u8BB0\u5F55\u4E0E\u804A\u5929\u6587\u4EF6\u5747\u4FDD\u7559\u3002";
+        return;
+      }
       if (key === "pc-hamburger") {
         const api = options.getModuleAPI?.("navigation");
         if (typeof api?.setPcHamburgerEnabled !== "function") {
@@ -7580,13 +7669,17 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       if (destroyed) return false;
       if (lease && !lease.released) return true;
       panel.hidden = false;
+      panel.classList.add("openDrawer");
+      panel.classList.remove("closedDrawer");
       try {
-        lease = surfaces.acquireExclusive("engine-hub");
+        lease = surfaces.acquireExclusive("engine-hub", { preserve: ["top-bar", "navigation", "information-station"] });
         refresh();
         status.textContent = "Runtime \u72B6\u6001\u5DF2\u5237\u65B0\u3002";
         return true;
       } catch (error) {
         panel.hidden = true;
+        panel.classList.remove("openDrawer");
+        panel.classList.add("closedDrawer");
         lease = null;
         status.textContent = error?.message || "\u65E0\u6CD5\u6253\u5F00 TLE \u63A7\u5236\u4E2D\u5FC3\u3002";
         return false;
@@ -7596,6 +7689,8 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       if (destroyed) return false;
       const wasOpen = Boolean(lease && !lease.released);
       panel.hidden = true;
+      panel.classList.remove("openDrawer");
+      panel.classList.add("closedDrawer");
       try {
         lease?.release?.();
       } catch {
@@ -8667,10 +8762,10 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     'body[data-tle-v3-nav][data-tle-compat-nav-repair="true"] #top-settings-holder#top-settings-holder > .drawer > .drawer-toggle { display:flex !important; position:relative !important; flex:0 0 min(44px,var(--tle-v3-item-size,44px)) !important; width:min(44px,var(--tle-v3-item-size,44px)) !important; min-width:min(44px,var(--tle-v3-item-size,44px)) !important; max-width:min(44px,var(--tle-v3-item-size,44px)) !important; height:min(44px,var(--tle-v3-item-size,44px)) !important; min-height:min(44px,var(--tle-v3-item-size,44px)) !important; max-height:min(44px,var(--tle-v3-item-size,44px)) !important; align-self:center !important; align-items:center !important; justify-content:center !important; padding:0 !important; margin:0 !important; box-sizing:border-box !important; pointer-events:auto !important; touch-action:manipulation !important; }',
     'body[data-tle-v3-nav][data-tle-compat-nav-repair="true"] #top-settings-holder#top-settings-holder > .drawer > .drawer-toggle .drawer-icon { display:flex !important; position:relative !important; flex:0 0 100% !important; width:100% !important; min-width:100% !important; max-width:100% !important; height:100% !important; min-height:100% !important; max-height:100% !important; align-items:center !important; justify-content:center !important; padding:0 !important; margin:0 !important; box-sizing:border-box !important; pointer-events:auto !important; visibility:visible !important; opacity:var(--tle-nav-icon-opacity,.7) !important; }',
     'body[data-tle-v3-nav][data-tle-compat-nav-repair="true"] #top-settings-holder#top-settings-holder > .drawer > .drawer-toggle .drawer-icon > *, body[data-tle-v3-nav][data-tle-compat-nav-repair="true"] #top-settings-holder#top-settings-holder > .drawer > .drawer-toggle .drawer-icon::before { display:inline-block !important; visibility:visible !important; opacity:1 !important; }',
-    'body[data-tle-v3-nav][data-tle-compat-nav-repair="true"] .tle-v3-nav-item { position:relative !important; min-width:44px !important; min-height:44px !important; pointer-events:auto !important; touch-action:manipulation !important; }',
-    'body[data-tle-v3-nav][data-tle-compat-nav-repair="true"] .tle-v3-nav-item > i { opacity:var(--tle-nav-icon-opacity,.7) !important; }',
+    'body[data-tle-v3-nav][data-tle-compat-nav-repair="true"] .tle-v3-nav-owned-drawer, #tle-nav-entry { position:relative !important; min-width:44px !important; min-height:44px !important; pointer-events:auto !important; touch-action:manipulation !important; }',
+    'body[data-tle-v3-nav][data-tle-compat-nav-repair="true"] .tle-v3-nav-owned-drawer > .drawer-toggle > .drawer-icon, #tle-nav-entry .tle-engine-mark { opacity:var(--tle-nav-icon-opacity,.7) !important; }',
     "/* Nav text color is limited to text nodes; icon trees are not recolored. */",
-    'body[data-tle-v3-nav][data-tle-compat-nav-text="true"] #top-settings-holder .tle-v3-drawer-label, body[data-tle-v3-nav][data-tle-compat-nav-text="true"] #top-settings-holder .tle-v3-nav-item > :is(span,strong,small), body[data-tle-v3-nav][data-tle-compat-nav-text="true"] #top-settings-holder :is(.tle-v3-workspace-greeting,.tle-v3-workspace-subtitle,.tle-v3-info-title,.tle-v3-info-value,.tle-v3-info-copy,.tle-v3-info-arrow,.tle-v3-info-empty) { color:var(--tle-nav-text-color,#fff) !important; }',
+    'body[data-tle-v3-nav][data-tle-compat-nav-text="true"] #top-settings-holder .tle-drawer-label, body[data-tle-v3-nav][data-tle-compat-nav-text="true"] #top-settings-holder .tle-v3-nav-owned-drawer, #tle-nav-entry > :is(span,strong,small), body[data-tle-v3-nav][data-tle-compat-nav-text="true"] #top-settings-holder :is(.tle-workspace-greeting,.tle-workspace-subtitle,.tle-v3-info-title,.tle-v3-info-value,.tle-v3-info-copy,.tle-v3-info-arrow,.tle-v3-info-empty) { color:var(--tle-nav-text-color,#fff) !important; }',
     "/* Structural repair is opt-in and only restores #chat and #form_sheld under #sheld. */",
     'body[data-tle-compat-structure-repair="true"] #sheld#sheld#sheld #chat#chat { position:relative !important; inset:auto !important; flex:1 1 auto !important; height:auto !important; min-height:0 !important; max-height:none !important; overflow-y:auto !important; }',
     'body[data-tle-compat-structure-repair="true"] #sheld#sheld#sheld #form_sheld#form_sheld { position:relative !important; inset:auto !important; flex:0 0 auto !important; }',
@@ -11176,7 +11271,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         if (record.element === element) throw new Error("[TLE Surface] \u540C\u4E00\u4E2A DOM Element \u4E0D\u80FD\u91CD\u590D\u6CE8\u518C\uFF1A" + otherId);
       }
       surfaces.set(key, { id: key, element });
-      if (activeLease && activeLease.ownerId !== key) {
+      if (activeLease && activeLease.ownerId !== key && !activeLease.preserve.has(key)) {
         activeLease.suspended.set(key, { element, snapshot: suspendSurface(element) });
       }
       let registered = true;
@@ -11193,9 +11288,23 @@ body.tle-quick-modal-open { overflow: hidden !important; }
         return true;
       };
     }
-    function acquireExclusive(ownerId) {
+    function acquireExclusive(ownerId, options2 = {}) {
       assertAlive();
       const key = String(ownerId || "");
+      if (options2 === null) options2 = {};
+      if (typeof options2 !== "object" || Array.isArray(options2)) {
+        throw new Error("[TLE Surface] acquireExclusive options \u5FC5\u987B\u662F\u5BF9\u8C61\u3002");
+      }
+      const preserveInput = options2.preserve === void 0 ? [] : options2.preserve;
+      if (!Array.isArray(preserveInput)) {
+        throw new Error("[TLE Surface] preserve \u5FC5\u987B\u662F surface ID \u6570\u7EC4\u3002");
+      }
+      const preserve = /* @__PURE__ */ new Set();
+      for (const value of preserveInput) {
+        const id = String(value || "");
+        if (!SURFACE_ID.test(id)) throw new Error("[TLE Surface] \u65E0\u6548 preserve surface ID\uFF1A" + id);
+        if (id !== key) preserve.add(id);
+      }
       if (!surfaces.has(key)) throw new Error("[TLE Surface] \u672A\u6CE8\u518C\u72EC\u5360\u5DE5\u4F5C\u533A\uFF1A" + key);
       if (activeLease) {
         if (activeLease.ownerId === key) return activeLease.publicLease;
@@ -11203,7 +11312,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       }
       const suspended = /* @__PURE__ */ new Map();
       const previousFocus = document.activeElement;
-      const leaseState = { ownerId: key, suspended, released: false, publicLease: null, guards: [] };
+      const leaseState = { ownerId: key, suspended, preserve, released: false, publicLease: null, guards: [] };
       const restore = () => {
         if (leaseState.released) return false;
         leaseState.released = true;
@@ -11235,7 +11344,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
       });
       try {
         for (const [id, record] of surfaces) {
-          if (id === key) continue;
+          if (id === key || preserve.has(id)) continue;
           suspended.set(id, { element: record.element, snapshot: suspendSurface(record.element) });
         }
         const guard = (event) => blockSuspendedEvent(event, suspended);
@@ -13107,7 +13216,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.398";
+  var version = "0.3.407";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
