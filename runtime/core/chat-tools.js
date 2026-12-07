@@ -118,65 +118,6 @@ const STYLE_TEXT = String.raw`
   overscroll-behavior: contain;
 }
 
-#${PANEL_ID} .tle-chat-tools-recent-toolbar {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto auto;
-  align-items: center;
-  gap: 5px;
-  min-width: 0;
-}
-#${PANEL_ID} .tle-chat-tools-recent-toolbar input { min-width: 0; width: 100%; }
-#${PANEL_ID} .tle-chat-tools-recent-count { white-space: nowrap; opacity: .65; }
-#${PANEL_ID} .tle-chat-tools-recent-root { min-height: 0; overflow: auto; }
-#${PANEL_ID} .tle-recent-chat-list { display: grid; gap: 5px; }
-#${PANEL_ID} .tle-recent-chat-row {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr);
-  align-items: center;
-  gap: 9px;
-  width: 100%;
-  min-width: 0;
-  padding: 7px;
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 18%));
-  border-radius: 9px;
-  color: inherit;
-  background: transparent;
-  text-align: start;
-  cursor: pointer;
-}
-#${PANEL_ID} .tle-recent-chat-row:hover,
-#${PANEL_ID} .tle-recent-chat-row:focus-visible,
-#${PANEL_ID} .tle-recent-chat-row[data-current="true"] {
-  border-color: var(--SmartThemeQuoteColor, currentColor);
-  background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 8%, transparent);
-  outline: none;
-}
-#${PANEL_ID} .tle-recent-chat-avatar {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--SmartThemeBlurTintColor, rgb(127 127 127 / 12%));
-}
-#${PANEL_ID} .tle-recent-chat-avatar img { width: 100%; height: 100%; object-fit: cover; }
-#${PANEL_ID} .tle-recent-chat-copy { display: grid; gap: 3px; min-width: 0; }
-#${PANEL_ID} .tle-recent-chat-title,
-#${PANEL_ID} .tle-recent-chat-preview {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-#${PANEL_ID} .tle-recent-chat-title { display: flex; justify-content: space-between; gap: 8px; font-size: .92em; }
-#${PANEL_ID} .tle-recent-chat-title small { flex: 0 0 auto; opacity: .62; }
-#${PANEL_ID} .tle-recent-chat-preview { font-size: .82em; opacity: .72; }
-#${PANEL_ID} .tle-recent-chat-meta { display: flex; gap: 8px; font-size: .72em; opacity: .58; }
-#${PANEL_ID} .tle-recent-chat-empty { padding: 14px 8px; text-align: center; opacity: .65; }
-@media (max-width: 600px) {
-  #${PANEL_ID} .tle-chat-tools-recent-toolbar { grid-template-columns: minmax(0, 1fr) auto auto; }
-  #${PANEL_ID} .tle-chat-tools-recent-count { grid-column: 1 / -1; }
-}
 @media (max-width: 600px) {
   #${PANEL_ID} {
     inset-inline: 8px;
@@ -264,9 +205,11 @@ export function createChatToolsUI(options = {}) {
         </button>
         <small class="tle-chat-tools-recent-count" data-tle-recent-count>—</small>
       </div>
-      <div class="tle-chat-tools-recent-root">
-        <div class="tle-recent-chat-list" data-tle-recent-list>
-          <div class="tle-recent-chat-empty">切换到此页面后读取最近聊天</div>
+      <div class="welcomePanel tle-chat-tools-recent-root">
+        <div class="welcomeRecent">
+          <div class="recentChatList" data-tle-recent-list>
+            <div class="noRecentChat">切换到此页面后读取最近聊天</div>
+          </div>
         </div>
       </div>
     </section>
@@ -410,60 +353,134 @@ export function createChatToolsUI(options = {}) {
     }).filter(Boolean);
   }
 
+  function createRecentNode(tag, className = '', text = '') {
+    const node = hostDocument.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function createRecentChatAvatar(item, context) {
+    const group = item.group_data;
+    if (group) {
+      const groupRow = [...hostDocument.querySelectorAll('.group_select[data-grid]')]
+        .find(node => node.getAttribute('data-grid') === String(group.id));
+      const nativeAvatar = groupRow?.querySelector('.avatar, .missing-avatar');
+      if (nativeAvatar) return nativeAvatar.cloneNode(true);
+
+      const customAvatar = typeof group.avatar_url === 'string'
+        && (group.avatar_url.startsWith('data:') || group.avatar_url.startsWith('user') || group.avatar_url.startsWith('/user'))
+        ? group.avatar_url : '';
+      if (customAvatar) {
+        const avatar = createRecentNode('div', 'avatar');
+        avatar.title = '[Group] ' + group.name;
+        const image = createRecentNode('img');
+        image.src = customAvatar;
+        image.alt = group.name || '';
+        avatar.appendChild(image);
+        return avatar;
+      }
+
+      const memberUrls = (Array.isArray(group.members) ? group.members : [])
+        .map(member => context.characters?.find(character => character.avatar === member))
+        .filter(character => character && character.avatar && character.avatar !== 'none')
+        .slice(0, 4)
+        .map(character => hostAdapter?.getThumbnailUrl?.('avatar', character.avatar, context)
+          || context.getThumbnailUrl?.('avatar', character.avatar) || '');
+      const collageTemplate = memberUrls.length
+        ? hostDocument.querySelector('#group_avatars_template .collage_' + memberUrls.length)
+        : null;
+      if (collageTemplate) {
+        const avatar = collageTemplate.cloneNode(true);
+        avatar.title = '[Group] ' + group.name;
+        memberUrls.forEach((url, index) => {
+          const image = avatar.querySelector('.img_' + (index + 1));
+          if (image) image.src = url;
+        });
+        return avatar;
+      }
+
+      if (!memberUrls.length) {
+        const missing = createRecentNode('div', 'missing-avatar fa-solid fa-user-slash');
+        missing.title = '[Group] ' + group.name;
+        return missing;
+      }
+      const fallback = createRecentNode('div', 'avatar');
+      fallback.title = '[Group] ' + group.name;
+      const image = createRecentNode('img');
+      image.src = memberUrls[0];
+      image.alt = group.name || '';
+      fallback.appendChild(image);
+      return fallback;
+    }
+
+    const avatar = createRecentNode('div', 'avatar');
+    avatar.title = '[Character] ' + item.char_name + '\nFile: ' + item.avatar;
+    const image = createRecentNode('img');
+    image.alt = item.char_name || '';
+    const source = item.character_data?.avatar;
+    if (source && source !== 'none') {
+      image.src = hostAdapter?.getThumbnailUrl?.('avatar', source, context)
+        || context.getThumbnailUrl?.('avatar', source) || '';
+    }
+    avatar.appendChild(image);
+    return avatar;
+  }
+
   function createRecentChatRow(item, context, currentIdentity) {
-    const row = hostDocument.createElement('button');
-    row.type = 'button';
-    row.className = 'tle-recent-chat-row';
+    const row = createRecentNode('div', 'recentChat' + (item.is_group ? ' group' : ''));
+    row.dataset.recentChatItem = '';
     row.dataset.tleRecentChatItem = '';
     row.dataset.file = item.chat_name;
     row.dataset.avatar = item.avatar;
     row.dataset.group = item.group;
-    row.dataset.searchText = [item.char_name, item.chat_name, item.mes, item.file_name]
-      .join(' ').toLocaleLowerCase();
+    row.setAttribute('role', 'button');
+    row.tabIndex = 0;
+
     const isCurrent = item.chat_name === currentIdentity.chatId
       && (item.is_group
         ? item.group === currentIdentity.groupId
         : !currentIdentity.groupId && item.avatar === currentIdentity.avatar);
     row.dataset.current = String(isCurrent);
     row.title = isCurrent ? '当前聊天' : '点击切换到此聊天';
-    row.setAttribute('aria-label', (isCurrent ? '当前聊天：' : '打开聊天：') + item.char_name + ' - ' + item.chat_name);
+    row.setAttribute('aria-label', (isCurrent ? '当前聊天：' : '打开聊天：')
+      + item.char_name + ' - ' + item.chat_name);
+    row.dataset.searchText = [item.char_name, item.chat_name, item.mes, item.file_name]
+      .join(' ').toLocaleLowerCase();
 
-    const avatar = hostDocument.createElement('span');
-    avatar.className = 'tle-recent-chat-avatar';
-    const thumbnail = item.is_group
-      ? (item.group_data?.avatar_url || '')
-      : (hostAdapter?.getThumbnailUrl?.('avatar', item.avatar, context) || '');
-    if (thumbnail && /^(?:https?:|data:|blob:|\/)/i.test(thumbnail)) {
-      const image = hostDocument.createElement('img');
-      image.src = thumbnail;
-      image.alt = '';
-      image.loading = 'lazy';
-      avatar.appendChild(image);
-    } else {
-      const icon = hostDocument.createElement('i');
-      icon.className = item.is_group ? 'fa-solid fa-users' : 'fa-solid fa-user';
-      icon.setAttribute('aria-hidden', 'true');
-      avatar.appendChild(icon);
+    if (item.pinned) {
+      const pinned = createRecentNode('div', 'recentChatPinned');
+      const icon = createRecentNode('i', 'fa-solid fa-thumbtack fa-fw fa-xs');
+      icon.title = '已置顶';
+      pinned.appendChild(icon);
+      row.appendChild(pinned);
     }
 
-    const copy = hostDocument.createElement('span');
-    copy.className = 'tle-recent-chat-copy';
-    const title = hostDocument.createElement('span');
-    title.className = 'tle-recent-chat-title';
-    const name = hostDocument.createElement('strong');
-    name.textContent = (item.pinned ? '📌 ' : '') + item.char_name + ' — ' + item.chat_name;
-    const date = hostDocument.createElement('small');
-    date.textContent = isCurrent ? '当前' : item.date_short;
+    row.appendChild(createRecentChatAvatar(item, context));
+
+    const info = createRecentNode('div', 'recentChatInfo');
+    const nameLine = createRecentNode('div', 'chatNameContainer');
+    const name = createRecentNode('div', 'chatName');
+    name.title = item.file_name;
+    const characterName = createRecentNode('strong', 'characterName', item.char_name);
+    const separator = createRecentNode('span', '', '–');
+    const chatName = createRecentNode('span', '', item.chat_name);
+    name.append(characterName, separator, chatName);
+    const date = createRecentNode('small', 'chatDate', isCurrent ? '当前' : item.date_short);
     date.title = isCurrent ? '当前聊天' : item.date_long;
-    title.append(name, date);
-    const preview = hostDocument.createElement('span');
-    preview.className = 'tle-recent-chat-preview';
-    preview.textContent = item.mes || '（暂无消息预览）';
-    const meta = hostDocument.createElement('span');
-    meta.className = 'tle-recent-chat-meta';
-    meta.textContent = item.chat_items + ' 条消息' + (item.file_size ? ' · ' + item.file_size : '');
-    copy.append(title, preview, meta);
-    row.append(avatar, copy);
+    nameLine.append(name, date);
+
+    const messageLine = createRecentNode('div', 'chatMessageContainer');
+    const preview = createRecentNode('div', 'chatMessage', item.mes || '（暂无消息预览）');
+    preview.title = item.mes || '';
+    const stats = createRecentNode('div', 'chatStats');
+    const counter = createRecentNode('div', 'counterBlock');
+    counter.appendChild(createRecentNode('i', 'fa-solid fa-comment fa-xs'));
+    counter.appendChild(createRecentNode('small', '', String(item.chat_items)));
+    stats.append(counter, createRecentNode('small', 'fileSize', item.file_size));
+    messageLine.append(preview, stats);
+    info.append(nameLine, messageLine);
+    row.appendChild(info);
     return row;
   }
 

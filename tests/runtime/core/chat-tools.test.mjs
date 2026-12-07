@@ -54,6 +54,15 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     assert.equal(ui.getStatus().chatShortcutDestination, 'chat');
     assert.equal(ui.returnButton.hidden, true);
     assert.equal(ui.panel.querySelector('[data-chat-quick-actions]').hidden, false);
+    const recentList = ui.panel.querySelector('.welcomePanel.tle-chat-tools-recent-root .welcomeRecent > .recentChatList');
+    assert.ok(recentList, 'Recent Chats must retain the original host-native list structure');
+    assert.equal(ui.panel.querySelector('.tle-recent-chat-row'), null,
+      'Recent Chats must not use the replacement square-avatar row component');
+    const chatToolsStyle = win.document.getElementById('tle-v3-chat-tools-style')?.textContent || '';
+    assert.ok(chatToolsStyle.includes('#tle-chat-tools-panel .tle-chat-tools-recent-root .welcomeRecent'),
+      'Recent Chats must use the original native welcomeRecent scrolling surface');
+    assert.equal(chatToolsStyle.includes('.tle-recent-chat-avatar'), false,
+      'TLE must not force a new fixed-size square avatar style');
 
     drawerContent.classList.add('openDrawer');
     ui.refresh();
