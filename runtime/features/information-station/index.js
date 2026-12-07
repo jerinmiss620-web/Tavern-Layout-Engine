@@ -164,6 +164,34 @@ const STYLE = `
   flex: 0 0 auto !important;
   white-space: nowrap !important;
 }
+#top-settings-holder > .tle-sidebar-info .tle-info-item[data-info-id="preset"] {
+  grid-template-columns: minmax(0, 1fr) auto 22px;
+}
+#top-settings-holder > .tle-sidebar-info .tle-v3-info-stream-toggle {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 2px;
+  color: inherit;
+  font-size: .72em;
+  line-height: 1;
+  white-space: nowrap;
+}
+#top-settings-holder > .tle-sidebar-info .tle-v3-info-stream-toggle input {
+  width: 13px;
+  min-width: 13px;
+  height: 13px;
+  margin: 0;
+  padding: 0;
+}
+#top-settings-holder > .tle-sidebar-info .tle-v3-info-stream-toggle small {
+  font-size: 1em;
+  opacity: .62;
+}
 `;
 
 export function createInformationStationModule(context) {
@@ -614,6 +642,53 @@ export function createInformationStationModule(context) {
     return true;
   }
 
+  function readNativeStreamingState() {
+    try { return host.getNativeStreamingState(); }
+    catch { return { enabled: null, writable: false }; }
+  }
+
+  function syncNativeStreamingToggleViews(state = readNativeStreamingState()) {
+    const title = state.writable
+      ? '与酒馆原生预设流式输出设置同步'
+      : '未找到可用的酒馆原生流式输出设置';
+    for (const input of doc.querySelectorAll('[data-tle-stream-toggle]')) {
+      if (state.enabled !== null && input.checked !== state.enabled) input.checked = state.enabled;
+      if (input.disabled !== !state.writable) input.disabled = !state.writable;
+      const label = input.closest('label');
+      if (label) {
+        if (label.title !== title) label.title = title;
+        const disabled = String(!state.writable);
+        if (label.getAttribute('aria-disabled') !== disabled) label.setAttribute('aria-disabled', disabled);
+      }
+    }
+    return state.enabled;
+  }
+
+  function createNativeStreamingToggle(state) {
+    const label = doc.createElement('label');
+    label.className = 'tle-v3-info-stream-toggle';
+    const input = doc.createElement('input');
+    input.type = 'checkbox';
+    input.dataset.tleStreamToggle = 'true';
+    input.setAttribute('aria-label', '流式输出');
+    input.checked = Boolean(state?.enabled);
+    input.disabled = !state?.writable;
+    const title = state?.writable
+      ? '与酒馆原生预设流式输出设置同步'
+      : '未找到可用的酒馆原生流式输出设置';
+    label.title = title;
+    label.setAttribute('aria-disabled', String(input.disabled));
+    const text = doc.createElement('small');
+    text.textContent = '流式';
+    input.addEventListener('change', () => {
+      try { host.setNativeStreamingEnabled(input.checked); }
+      catch (error) { host.notify?.('error', error?.message || '流式输出设置失败。', 'TLE'); }
+      syncNativeStreamingToggleViews();
+    }, { signal: context.signal });
+    label.append(input, text);
+    return label;
+  }
+
   function render() {
     tavernContextSnapshot = null;
     tavernContextRead = false;
@@ -621,15 +696,22 @@ export function createInformationStationModule(context) {
     const visible = uiNavigation.getMode() === 'info'
       && (!ownerId || ownerId === 'information-station' || PERSISTENT_DRAWER_OWNERS.has(ownerId));
     if (!visible) {
-      station.hidden = true;
-      station.setAttribute('aria-hidden', 'true');
+      if (!station.hidden) station.hidden = true;
+      if (station.getAttribute('aria-hidden') !== 'true') station.setAttribute('aria-hidden', 'true');
       return;
     }
-    const snapshot = uiInfo.snapshot().filter(item => getRenderSettings(item.id).visible);
-    station.hidden = snapshot.length === 0;
-    station.setAttribute('aria-hidden', String(station.hidden));
-    if (station.hidden) return;
 
+    const visibleIds = PROVIDERS.filter(provider => getRenderSettings(provider.id).visible)
+      .map(provider => provider.id);
+    const snapshot = uiInfo.snapshot({ ids: visibleIds });
+    const hidden = snapshot.length === 0;
+    if (station.hidden !== hidden) station.hidden = hidden;
+    const ariaHidden = String(hidden);
+    if (station.getAttribute('aria-hidden') !== ariaHidden) station.setAttribute('aria-hidden', ariaHidden);
+    if (hidden) return;
+
+    const streamingState = visibleIds.includes('preset') ? readNativeStreamingState() : null;
+    if (streamingState) syncNativeStreamingToggleViews(streamingState);
     const existing = new Map([...rows.children].map(node => [node.dataset.infoId, node]));
     for (const item of snapshot) {
       let row = existing.get(item.id);
@@ -651,6 +733,7 @@ export function createInformationStationModule(context) {
         value.className = 'tle-info-value tle-v3-info-value';
         copy.append(title, value);
         row.appendChild(copy);
+        if (item.id === 'preset') row.appendChild(createNativeStreamingToggle(streamingState || readNativeStreamingState()));
         const jump = doc.createElement('button');
         jump.type = 'button';
         jump.className = 'tle-info-arrow tle-v3-info-jump fa-solid fa-chevron-right';
@@ -664,17 +747,27 @@ export function createInformationStationModule(context) {
         row.appendChild(jump);
         rows.appendChild(row);
       }
+
       const setting = getRenderSettings(item.id);
       const main = row.querySelector('.tle-v3-info-copy');
       const jump = row.querySelector('.tle-v3-info-jump');
-      main.disabled = !setting.quick && !setting.jump;
-      main.setAttribute('aria-haspopup', setting.quick ? 'dialog' : 'false');
-      main.setAttribute('aria-expanded', String(quickUI.getCurrentPanelModule() === 'information.quick.' + item.id));
-      if (jump) jump.hidden = !item.routeId || !setting.jump;
-      row.dataset.quick = String(setting.quick);
-      row.dataset.jump = String(setting.jump);
-      row.querySelector('.tle-v3-info-title').textContent = item.label;
-      row.querySelector('.tle-v3-info-value').textContent = item.error ? '暂不可用' : (item.value || '—');
+      const disabled = !setting.quick && !setting.jump;
+      if (main.disabled !== disabled) main.disabled = disabled;
+      const hasPopup = setting.quick ? 'dialog' : 'false';
+      if (main.getAttribute('aria-haspopup') !== hasPopup) main.setAttribute('aria-haspopup', hasPopup);
+      const expanded = String(quickUI.getCurrentPanelModule() === 'information.quick.' + item.id);
+      if (main.getAttribute('aria-expanded') !== expanded) main.setAttribute('aria-expanded', expanded);
+      const jumpHidden = !item.routeId || !setting.jump;
+      if (jump && jump.hidden !== jumpHidden) jump.hidden = jumpHidden;
+      const quick = String(setting.quick);
+      const jumpSetting = String(setting.jump);
+      if (row.dataset.quick !== quick) row.dataset.quick = quick;
+      if (row.dataset.jump !== jumpSetting) row.dataset.jump = jumpSetting;
+      const title = row.querySelector('.tle-v3-info-title');
+      if (title.textContent !== item.label) title.textContent = item.label;
+      const value = row.querySelector('.tle-v3-info-value');
+      const valueText = item.error ? '暂不可用' : (item.value || '—');
+      if (value.textContent !== valueText) value.textContent = valueText;
       existing.delete(item.id);
     }
     for (const stale of existing.values()) stale.remove();
