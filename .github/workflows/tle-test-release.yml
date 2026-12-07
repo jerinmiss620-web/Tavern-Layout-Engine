@@ -57,8 +57,8 @@ jobs:
       - name: Publish or resume the guarded Test-only release
         env:
           RELEASE_ACTION: ${{ inputs.action || 'publish' }}
-          TEST_VERSION: ${{ inputs.version || '0.3.407' }}
-          NOTES_PATH: ${{ inputs.notes_path || 'development/release-notes/test-core-0.3.407.md' }}
+          TEST_VERSION: ${{ inputs.version || '0.3.409' }}
+          NOTES_PATH: ${{ inputs.notes_path || 'development/release-notes/test-core-0.3.409.md' }}
         shell: bash
         run: |
           set -euo pipefail

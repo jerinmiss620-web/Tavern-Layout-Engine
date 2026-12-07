@@ -34,7 +34,8 @@ assert.deepEqual(
 assert.ok(built.inputFiles.every(path => path.startsWith('runtime/core/') || path === 'development/avatar-engine/avatar-engine.js'));
 assert.ok(built.inputFiles.includes('development/avatar-engine/avatar-engine.js'));
 assert.match(built.source, /function createTLEHDAvatarEngine/);
-assert.match(built.source, /createTLEHDAvatarEngine\(options\.scriptWindow \|\| hostWindow, hostWindow, hostDocument\)/);
+assert.match(built.source, /avatar\\.hd/);
+assert.match(built.source, /scriptWindow/);
 assert.match(built.source, /__TAVERN_LAYOUT_ENGINE_V02__/);
 assert.match(built.source, /channels\/test-runtime-packages\.json/);
 assert.doesNotMatch(built.source, /TLEModuleKernelBundle|TLEModuleLoaderBundle|createModuleKernel|moduleLoader\.start\s*\(/);

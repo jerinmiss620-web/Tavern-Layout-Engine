@@ -7,7 +7,7 @@ import { createTLECoreRuntime } from '../runtime/core/index.js';
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
 const stableManifest = JSON.parse(read('latest.json'));
 const moduleSource = read('development/avatar-engine/avatar-engine.js');
-const engineSource = moduleSource.replace(/^export\s+/, '');
+const engineSource = moduleSource.replace('export function createTLEHDAvatarEngine(', 'function createTLEHDAvatarEngine(');
 const core = read(stableManifest.release.source_path);
 const maintainedCore = read('development/organizer/TLE.js');
 
