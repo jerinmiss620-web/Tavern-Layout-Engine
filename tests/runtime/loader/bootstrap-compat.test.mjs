@@ -226,7 +226,14 @@ test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature
     assert.ok(win.document.getElementById('tle-v3-navigation-style'));
     assert.ok(win.document.querySelector('[data-nav-id="organizer"]'));
     assert.ok(win.document.querySelector('.tle-v3-sidebar-info'));
-    assert.ok(win.document.getElementById('tle-v3-organizer-workspace'));
+    const organizerDrawer = holder.querySelector(':scope > .drawer[data-nav-id="organizer"]');
+    const organizerPanel = organizerDrawer?.querySelector(':scope > #tle-organizer-panel.drawer-content');
+    assert.ok(organizerDrawer, 'Organizer must use the native navigation Drawer');
+    assert.ok(organizerPanel, 'Organizer content must be mounted inside its native Drawer');
+    assert.equal(organizerPanel.classList.contains('openDrawer'), false,
+      'Organizer starts closed and does not claim the navigation surface at boot');
+    assert.equal(win.document.getElementById('tle-v3-organizer-workspace'), null,
+      'the former fullscreen Organizer workspace must not be created');
     assert.ok(holder.querySelector(':scope > .tle-v3-nav-items'));
     assert.ok(requested.some(url => url.includes('/loader/latest.json')));
     assert.ok(requested.some(url => url.includes('/latest.json') && !url.includes('/loader/latest.json') && !url.includes('/runtime/packages/latest.json')));
