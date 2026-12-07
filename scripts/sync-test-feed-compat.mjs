@@ -45,7 +45,7 @@ export function validateTestManifest(manifest, label = 'Test manifest') {
   assert.equal(release?.source_url, REPO_RAW + release.source_commit + '/' + release.source_path, label + ': immutable URL');
   const minimumLoader = String(manifest.minimum_loader_version || '');
   const pinnedLoader = String(manifest.loader_release?.version || '');
-  assert.ok(['0.3.8', '0.3.9', '0.3.10'].includes(minimumLoader), label + ': supported Test Loader minimum');
+  assert.ok(['0.3.8', '0.3.9', '0.3.10', '0.3.11'].includes(minimumLoader), label + ': supported Test Loader minimum');
   assert.equal(pinnedLoader, minimumLoader, label + ': pinned Test Loader must match minimum_loader_version');
   assert.equal(manifest.recommended_loader_version || minimumLoader, minimumLoader,
     label + ': recommended Test Loader must match the pinned release');
