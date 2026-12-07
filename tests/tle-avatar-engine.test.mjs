@@ -18,10 +18,16 @@ assert.ok(core.includes(`version: '${stableManifest.release.version}',`), 'Stabl
 assert.ok(maintainedCore.includes(engineSource), 'Maintained Core must embed the maintained avatar engine source byte-for-byte');
 assert.ok(core.includes(engineSource), 'Stable Core must embed the maintained avatar engine source byte-for-byte');
 assert.equal(testManifest.latest_version, testManifest.release.version, 'Test channel latest version must match its pinned release');
-assert.match(testCore, /function createTLEHDAvatarEngine\\(/, 'The published Test Core must include the HD Avatar Engine implementation');
-assert.match(testCore, /const VERSION = ["']4\\.5\\.14["']/, 'The published Test Core must retain 桃mini 4.5.14');
-assert.match(testCore, /moduleApis\\.set\\(["']avatar\\.hd["'], avatarEngine\\)/, 'The published Test Core must register avatar.hd in Core API v3');
-assert.match(testCore, /avatarEngine\\.stop/, 'The published Test Core must stop the HD Avatar Engine during teardown');
+assert.ok(testCore.includes('function createTLEHDAvatarEngine('), 'The published Test Core must include the HD Avatar Engine implementation');
+assert.ok(
+  testCore.includes('const VERSION = "4.5.14"') || testCore.includes("const VERSION = '4.5.14'"),
+  'The published Test Core must retain 桃mini 4.5.14',
+);
+assert.ok(
+  testCore.includes('moduleApis.set("avatar.hd", avatarEngine)') || testCore.includes("moduleApis.set('avatar.hd', avatarEngine)"),
+  'The published Test Core must register avatar.hd in Core API v3',
+);
+assert.ok(testCore.includes('avatarEngine.stop'), 'The published Test Core must stop the HD Avatar Engine during teardown');
 for (const selector of ['.mesAvatarWrapper img', '#right-nav-panel #avatar-and-name-block .expander #avatar_div img', '.freesia-gallery-avatar img']) {
   assert.ok(testCore.includes(selector), 'Published Test Core is missing HD Avatar support for ' + selector);
 }
