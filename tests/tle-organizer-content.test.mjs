@@ -9,6 +9,7 @@ import { BatchService as OriginalService } from './fixtures/upstream-pc-1.1.0/ba
 import { zipSync } from '../development/organizer/batch/vendor/fflate.js';
 import { createHash, randomUUID } from 'node:crypto';
 import { isNonMainBranch } from './helpers/core-test-context.mjs';
+import { buildRuntimeArtifacts } from '../scripts/build-runtime-feed.mjs';
 
 const contentRuntime = isNonMainBranch()
     ? await import('../runtime/features/organizer/content/controller.js')
@@ -310,4 +311,28 @@ test('find/replace controls use a responsive action row and keep the result list
     assert.ok(f.c.replaceRow.classList.contains('tle-content-replace-row'));
     assert.ok(f.c.selectionTools.classList.contains('tle-content-selection-tools'));
     assert.equal(f.c.ruleDetails.open, false, 'advanced rules stay collapsed by default');
+});
+
+
+test('Organizer runtime package build contains the active-theme no-reload guard', async () => {
+    const manifest = JSON.parse(fs.readFileSync('runtime/packages.json', 'utf8'));
+    const organizerManifest = {
+        ...manifest,
+        packages: manifest.packages.filter(item => item.id === 'organizer'),
+    };
+    const artifacts = await buildRuntimeArtifacts({
+        root: process.cwd(),
+        runtimeManifest: organizerManifest,
+        write: false,
+    });
+    const artifact = artifacts.find(item => item.id === 'organizer');
+    assert.ok(artifact, 'the Organizer independent Runtime package must build');
+    assert.ok(artifact.source.includes('activeSkipped'),
+        'the actual bundled Organizer package must contain the active-theme skip result');
+    assert.ok(artifact.source.includes('isCurrent: item.value === active'),
+        'the bundled Organizer package must mark the active theme non-selectable');
+    assert.ok(artifact.source.includes('正在使用 · 请先切换后删除'),
+        'the bundled Organizer package must contain the explicit active-theme status');
+    assert.doesNotMatch(artifact.source, /dispatchEvent\\(new EventCtor\\('change'/,
+        'the bundled Organizer package must not dispatch a reload-triggering theme change event');
 });
