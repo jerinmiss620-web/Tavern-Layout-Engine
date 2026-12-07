@@ -1,3 +1,56 @@
+# Current checkpoint — Issue #130 · 2026-12-08
+
+**This branch-local checkpoint supersedes the inherited PR #125 checkpoint text below.** The original PR #125 branch and its checkpoint remain unchanged.
+
+- Task: Organizer theme deletion must not reload ST/TT.
+- Branch: `rebuild/issue-130-organizer-theme-delete-no-reload-20261208`
+- Base ancestry: `6aa932fb734e074b5b45e7648f2c19315a38a7e1` (current main at rebuild start)
+- PR: [#140](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/140), Draft, based on `rebuild/tle-runtime-20261206`
+- Current source checkpoint: `06a09b41bc336b47fb89f561c9c56de13aefe70d`
+- PR #139 was closed as superseded because its `fix/*` branch name did not activate the Core API v3 CI gate.
+
+## Root cause
+
+1. Organizer theme refresh set `active` but omitted `isCurrent`, leaving the active theme selectable.
+2. `deleteThemes()` deleted the active theme, selected a fallback and dispatched the native theme selector `change` event. That event can trigger the ST/TT page reload.
+3. The previous test asserted this event and did not model the host reload side effect.
+
+## Implemented
+
+- Active theme is visible, marked `isCurrent`, non-selectable, and labeled `正在使用 · 请先切换后删除`.
+- Deletion rechecks the active theme before every destructive request and skips it, reporting `activeSkipped`.
+- No native theme-change event or native preference reset is dispatched by deletion.
+- Inactive themes are deleted through the existing endpoint and the Organizer list refreshes in place.
+- Tests cover direct active deletion, batch deletion, partial failure, cancellation, active-row locking and no-reload behavior.
+
+## Current validation
+
+- Core API v3 bundle build passed before the checkpoint identity gate.
+- The first PR incremental run stopped at the clean-clone resume check because this branch inherited PR #125's checkpoint branch name. The runtime tests were skipped; this was a checkpoint identity failure, not a source/test result.
+- The branch-local checkpoint is now being aligned. Re-run CI before claiming Runtime tests passed.
+
+## Pending
+
+- Pass the clean-clone checkpoint resume gate.
+- Pass focused Organizer Runtime tests and full Core API v3 regression.
+- Confirm generated Core bundle contains the active-theme guard.
+- Verify the same Test candidate in ST and TT.
+- Add future virtual-group deletion tests without deleting wallpaper or script files.
+
+## Invariants
+
+- Bootstrap 1.0.6 remains frozen.
+- Stable Core 0.3.369, Stable Loader 0.3.9 and Stable pointers remain unchanged.
+- PR #125 is not modified.
+- No theme deletion may dispatch the native theme selector change event.
+- No associated wallpaper or Tavern Helper script file may be deleted as a side effect.
+
+---
+
+## Historical project checkpoints
+
+The entries below are inherited project history from the Core API v3 rebuild branch. They are retained as historical context; they are not the active task for this branch.
+
 # Durable development checkpoints · 2026-12-06
 
 ## Current checkpoint · Test Core v0.3.384 remote-verified; ST/TT acceptance pending
