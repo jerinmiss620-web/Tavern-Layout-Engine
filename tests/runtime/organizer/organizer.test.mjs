@@ -214,8 +214,8 @@ test('real navigation rail and Information Station remain visible and actionable
   let workspace;
 
   core.register({
-    id: 'navigation', version: '1.0.0', apiVersion: 3, enabledByDefault: true,
-    permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'settings:read', 'settings:write'],
+    id: 'navigation', version: '1.0.12', apiVersion: 3, enabledByDefault: true,
+    permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'service:resource-catalog', 'settings:read', 'settings:write'],
     init: createNavigationModule,
   });
   core.register({

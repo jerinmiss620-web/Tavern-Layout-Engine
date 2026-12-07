@@ -76,13 +76,15 @@ export function createWorkspaceHeader(options = {}) {
   const context = options.context;
   const host = options.host;
   const uiNavigation = options.uiNavigation;
+  const resourceCatalog = options.resourceCatalog;
   const holder = options.holder;
   const body = options.body;
   const drawerLabel = options.drawerLabel;
   const win = host?.hostWindow;
   const doc = host?.hostDocument;
   if (!context?.signal || !host?.importHostModule || !host?.getNavigationContext
-    || !host?.getLegacyStorageItem || !win || !doc || !holder || !body) {
+    || !host?.getLegacyStorageItem || !resourceCatalog?.readGroups || !resourceCatalog?.groupsFor
+    || !resourceCatalog?.assignmentFor || !resourceCatalog?.groupLabel || !win || !doc || !holder || !body) {
     throw new Error('[TLE Workspace Header] 缺少已验证的宿主或导航服务。');
   }
   const { signal } = context;
@@ -138,8 +140,17 @@ export function createWorkspaceHeader(options = {}) {
   });
   const personaDialog = createDialog({
     document: doc, body, signal, id: 'tle-v3-persona-picker',
-    title: '切换 User 身份', placeholder: '搜索 User 身份…', trigger: greeting, autoFocus: false,
+    title: '切换 User 身份', placeholder: '搜索身份、备注或分组…', trigger: greeting, autoFocus: false,
   });
+  const personaFooter = makeElement(doc, 'footer', 'flex-container tle-v3-persona-footer');
+  const personaRefreshButton = makeElement(doc, 'button', 'menu_button', '刷新');
+  personaRefreshButton.type = 'button';
+  personaRefreshButton.dataset.tlePersonaRefresh = 'true';
+  const personaJumpButton = makeElement(doc, 'button', 'menu_button', '跳转原面板');
+  personaJumpButton.type = 'button';
+  personaJumpButton.dataset.tlePersonaJump = 'true';
+  personaFooter.append(personaRefreshButton, personaJumpButton);
+  personaDialog.dialog.appendChild(personaFooter);
 
   function readLegacy(key, fallback = null) {
     try {
@@ -159,6 +170,7 @@ export function createWorkspaceHeader(options = {}) {
   let globalSearchEnabled = readBooleanSetting('globalSearchEnabled', 'tle.globalSearch.enabled', true);
   let overlayOpen = true;
   let personaData = null;
+  const collapsedPersonaGroups = new Set();
   let searchEntries = [];
   let searchGeneration = 0;
 
@@ -240,59 +252,113 @@ export function createWorkspaceHeader(options = {}) {
 
   function renderPersonaResults() {
     const query = String(personaDialog.input.value || '').trim().toLocaleLowerCase();
-    const entries = (personaData?.entries || []).filter(item =>
-      !query || (item.name + ' ' + item.avatar + ' ' + (item.detail || '') + ' ' + (item.search || ''))
-        .toLocaleLowerCase().includes(query));
-    personaDialog.results.replaceChildren();
-    if (!entries.length) {
-      personaDialog.results.appendChild(makeElement(doc, 'div', 'tle-v3-command-empty tle-search-status',
-        personaData?.entries?.length ? '没有匹配的 User 身份。' : '当前酒馆没有可用的 User 身份。'));
-      return;
+    const groupData = resourceCatalog.readGroups();
+    const groups = resourceCatalog.groupsFor(groupData, 'persona');
+    const sections = [...groups, { id: '', name: '未分组', icon: '', collapsed: false }];
+    const sectionsById = new Map(sections.map(group => [group.id, group]));
+    const grouped = new Map();
+    for (const item of personaData?.entries || []) {
+      const groupId = resourceCatalog.assignmentFor(groupData, 'persona', item.avatar);
+      const group = sectionsById.get(groupId) || sectionsById.get('');
+      const haystack = [item.name, item.avatar, item.detail, item.search, group.name]
+        .filter(Boolean).join(' ').toLocaleLowerCase();
+      if (query && !haystack.includes(query)) continue;
+      if (!grouped.has(group.id)) grouped.set(group.id, []);
+      grouped.get(group.id).push(item);
     }
-    for (const item of entries) {
-      const button = makeElement(doc, 'button', 'tle-v3-command-result tle-search-result tle-v3-persona-result');
-      button.type = 'button';
-      button.dataset.current = String(item.avatar === personaData.current);
-      const avatar = makeElement(doc, 'span', 'tle-v3-persona-avatar');
-      avatar.dataset.kind = 'persona';
-      if (item.avatarUrl) {
-        const image = makeElement(doc, 'img');
-        image.src = item.avatarUrl;
-        image.alt = '';
-        image.loading = 'lazy';
-        image.decoding = 'async';
-        image.addEventListener('error', () => {
+
+    personaDialog.results.replaceChildren();
+    let matchCount = 0;
+    const fragment = doc.createDocumentFragment();
+    for (const group of sections) {
+      const matches = grouped.get(group.id) || [];
+      if (!matches.length) continue;
+      matchCount += matches.length;
+      const details = makeElement(doc, 'details', 'wide100p tle-v3-persona-group');
+      details.open = Boolean(query) || !collapsedPersonaGroups.has(group.id);
+      const summary = makeElement(doc, 'summary', 'inline-drawer-header tle-v3-persona-group-title',
+        resourceCatalog.groupLabel(group) + '（' + matches.length + '）');
+      details.appendChild(summary);
+      details.addEventListener('toggle', () => {
+        if (query) return;
+        if (details.open) collapsedPersonaGroups.delete(group.id);
+        else collapsedPersonaGroups.add(group.id);
+      });
+      for (const item of matches) {
+        const button = makeElement(doc, 'button', 'tle-v3-command-result tle-search-result tle-v3-persona-result');
+        button.type = 'button';
+        button.dataset.current = String(item.avatar === personaData.current);
+        const avatar = makeElement(doc, 'span', 'tle-v3-persona-avatar');
+        avatar.dataset.kind = 'persona';
+        if (item.avatarUrl) {
+          const image = makeElement(doc, 'img');
+          image.src = item.avatarUrl;
+          image.alt = '';
+          image.loading = 'lazy';
+          image.decoding = 'async';
+          image.addEventListener('error', () => {
+            avatar.classList.add('is-fallback');
+            image.remove();
+          }, { once: true });
+          avatar.appendChild(image);
+        } else {
           avatar.classList.add('is-fallback');
-          image.remove();
-        }, { once: true });
-        avatar.appendChild(image);
-      } else {
-        avatar.classList.add('is-fallback');
+        }
+        const copy = makeElement(doc, 'span', 'tle-v3-command-result-copy tle-v3-persona-copy');
+        copy.append(
+          makeElement(doc, 'strong', '', item.name),
+          makeElement(doc, 'small', '', item.detail || '备注：未填写'),
+        );
+        if (item.tags?.length) {
+          const tags = makeElement(doc, 'span', 'tle-v3-persona-tags');
+          for (const value of item.tags) tags.appendChild(makeElement(doc, 'span', 'tle-v3-persona-tag-chip', value));
+          copy.appendChild(tags);
+        }
+        const badge = makeElement(doc, 'span', 'tle-v3-persona-tag',
+          item.avatar === personaData.current ? '当前' : 'User');
+        button.append(avatar, copy, badge);
+        button.addEventListener('click', () => {
+          void choosePersona(item).catch(error => host.notify?.('error', error?.message || '切换 User 身份失败。'));
+        }, { signal });
+        details.appendChild(button);
       }
-      const copy = makeElement(doc, 'span', 'tle-v3-command-result-copy tle-v3-persona-copy');
-      copy.append(
-        makeElement(doc, 'strong', '', item.name),
-        makeElement(doc, 'small', '', item.detail || '备注：未填写'),
-      );
-      if (item.tags?.length) {
-        const tags = makeElement(doc, 'span', 'tle-v3-persona-tags');
-        for (const value of item.tags) tags.appendChild(makeElement(doc, 'span', 'tle-v3-persona-tag-chip', value));
-        copy.appendChild(tags);
-      }
-      const badge = makeElement(doc, 'span', 'tle-v3-persona-tag',
-        item.avatar === personaData.current ? '当前' : 'User');
-      button.append(avatar, copy, badge);
-      button.addEventListener('click', () => {
-        void choosePersona(item).catch(error => host.notify?.('error', error?.message || '切换 User 身份失败。'));
-      }, { signal });
-      personaDialog.results.appendChild(button);
+      fragment.appendChild(details);
+    }
+    if (!matchCount) {
+      fragment.appendChild(makeElement(doc, 'div', 'tle-v3-command-empty tle-search-status',
+        personaData?.entries?.length ? '没有匹配的 User 身份。' : '当前酒馆没有可用的 User 身份。'));
+    }
+    personaDialog.results.appendChild(fragment);
+  }
+
+  function personaJumpEnabled() {
+    try {
+      const saved = JSON.parse(readLegacy('tle.sidebarInfo.v1', '{}') || '{}');
+      return saved?.persona?.jump !== false;
+    } catch { return true; }
+  }
+
+  async function refreshPersonaPicker() {
+    const query = personaDialog.input.value;
+    try {
+      personaData = null;
+      await getPersonaData();
+      personaDialog.input.value = query;
+      renderPersonaResults();
+    } catch (error) {
+      host.notify?.('error', error?.message || '无法刷新 User 身份列表。');
     }
   }
 
   async function openPersonaPicker() {
     try {
-      // Re-read the live persona catalog every time the picker opens.
       personaData = null;
+      collapsedPersonaGroups.clear();
+      const groupData = resourceCatalog.readGroups();
+      for (const group of resourceCatalog.groupsFor(groupData, 'persona')) {
+        if (group.collapsed) collapsedPersonaGroups.add(group.id);
+      }
+      personaJumpButton.hidden = !personaJumpEnabled();
       await getPersonaData();
       renderPersonaResults();
       personaDialog.open();
@@ -630,6 +696,11 @@ export function createWorkspaceHeader(options = {}) {
     void activateSearchResult(Number(button.dataset.searchResult));
   }, { signal });
   personaDialog.input.addEventListener('input', renderPersonaResults, { signal });
+  personaRefreshButton.addEventListener('click', () => void refreshPersonaPicker(), { signal });
+  personaJumpButton.addEventListener('click', () => {
+    personaDialog.close(false);
+    openDrawer('#PersonaManagement');
+  }, { signal });
   win.addEventListener('resize', () => {
     applyDock();
     applyOverlay(overlayOpen);

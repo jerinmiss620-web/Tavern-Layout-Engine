@@ -52,7 +52,8 @@
         "service:ui-navigation",
         "service:ui-surface",
         "settings:read",
-        "settings:write"
+        "settings:write",
+        "service:resource-catalog"
       ],
       "order": 10
     },

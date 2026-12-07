@@ -12,12 +12,23 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
         <div class="drawer-toggle interactable" role="button" tabindex="0" title="用户设置"><div class="drawer-icon fa-solid fa-user interactable closedIcon"></div></div>
         <div class="drawer-content" id="user-settings-block"></div>
       </div>
+      <div class="drawer" id="persona-drawer">
+        <div class="drawer-toggle interactable" role="button" tabindex="0" title="用户设定管理"></div>
+        <div class="drawer-content" id="PersonaManagement"></div>
+      </div>
     </div>
   </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
   const win = dom.window;
   win.getThumbnailUrl = (type, file) => 'thumb://' + type + '/' + file;
   Object.defineProperty(win, 'innerWidth', { value: 390, configurable: true });
   win.localStorage.setItem('tle.navigationMode', 'labels');
+  win.localStorage.setItem('tle.quickGroups.v2', JSON.stringify({
+    schema: 2,
+    groupsByModule: {
+      persona: [{ id: 'user-identities', name: '身份组', keyword: '', icon: '🪪', collapsed: false }],
+    },
+    assignments: { persona: { 'persona-b.png': 'user-identities' } },
+  }));
   const context = {
     name1: 'Katherine',
     characterId: 0,
@@ -73,7 +84,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   let opened = 0;
   core.register({
     id: 'navigation', version: '1.0.12', apiVersion: 3, enabledByDefault: true,
-    permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'settings:read', 'settings:write'],
+    permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'service:resource-catalog', 'settings:read', 'settings:write'],
     init: createNavigationModule,
   });
   core.register({
@@ -95,6 +106,9 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(results.every(result => result.status === 'fulfilled'), true);
   const body = win.document.body;
   const holder = win.document.getElementById('top-settings-holder');
+  const personaDrawer = win.document.getElementById('persona-drawer');
+  const personaDrawerPanel = win.document.getElementById('PersonaManagement');
+  personaDrawer.querySelector('.drawer-toggle').addEventListener('click', () => personaDrawerPanel.classList.toggle('openDrawer'));
   assert.equal(body.dataset.tleV3Nav, 'labels', 'the saved legacy navigation mode is migrated');
   assert.equal(body.dataset.tleNav, 'labels', 'the original navigation style contract is active');
   assert.ok(win.document.getElementById('tle-v3-navigation-style'));
@@ -125,6 +139,18 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   const personaChoice = [...personaOverlay.querySelectorAll('.tle-v3-command-result')]
     .find(button => button.textContent.includes('User B'));
   assert.ok(personaChoice, 'the quick User identity picker lists saved personas');
+  const identityGroup = personaChoice.closest('details.tle-v3-persona-group');
+  assert.ok(identityGroup, 'User identity choices retain their independent resource group');
+  assert.equal(identityGroup.querySelector('summary')?.textContent, '🪪 身份组（1）');
+  assert.ok(personaOverlay.querySelector('[data-tle-persona-refresh]'), 'the picker retains its manual refresh control');
+  assert.ok(personaOverlay.querySelector('[data-tle-persona-jump]'), 'the picker retains its native panel jump control');
+
+  context.powerUserSettings.personas['persona-c.png'] = 'User C';
+  context.powerUserSettings.persona_descriptions['persona-c.png'] = { title: 'New', description: 'New identity' };
+  personaOverlay.querySelector('[data-tle-persona-refresh]').click();
+  await new Promise(resolve => win.setTimeout(resolve, 0));
+  assert.ok([...personaOverlay.querySelectorAll('.tle-v3-command-result')].some(button => button.textContent.includes('User C')),
+    'manual refresh reloads the live persona catalog without closing the picker');
   assert.equal(personaChoice.querySelector('.tle-v3-persona-avatar img')?.getAttribute('src'),
     'thumb://persona/persona-b.png', 'User quick switch restores the small persona portrait');
   assert.equal(personaChoice.querySelector('.tle-v3-persona-copy small')?.textContent,
@@ -141,6 +167,14 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(context.name1, 'User B');
   assert.match(header.querySelector('.tle-v3-header-greeting-label').textContent, /Hello, User B/);
   assert.equal(personaOverlay.hidden, true);
+
+  greeting.click();
+  await new Promise(resolve => win.setTimeout(resolve, 0));
+  personaOverlay.querySelector('[data-tle-persona-jump]').click();
+  assert.equal(personaOverlay.hidden, true);
+  assert.equal(personaDrawerPanel.classList.contains('openDrawer'), true,
+    'the User identity picker can jump to the native Persona Management drawer');
+  personaDrawer.querySelector('.drawer-toggle').click();
 
   // A fresh Tavern context must win over a stale imported power-user object.
   context.powerUserSettings = {
