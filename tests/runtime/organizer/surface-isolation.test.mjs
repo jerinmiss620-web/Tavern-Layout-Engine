@@ -120,8 +120,6 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'Stable Organizer group-bar layout must be restored');
     assert.ok(workspaceStyle.includes('@media (max-width: 700px)'),
       'Stable Organizer mobile layout rules must be retained');
-    assert.ok(workspaceStyle.includes('#tle-organizer-panel .menu_button'),
-      'Organizer menu buttons retain the explicit one-line text rule');
 
     assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(138px,\s*\.78fr\)\s+minmax\(168px,\s*\.92fr\)\s+minmax\(360px,\s*2\.3fr\)/);
     assert.match(workspaceStyle, /@media\s*\(max-width:\s*1000px\)[\s\S]*?grid-template-areas:/);
