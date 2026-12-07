@@ -15,7 +15,7 @@ The user has **not** accepted the UI. The TLE panel styles still do not match St
 
 - Restore the complete TLE-owned appearance and layout from the actual Stable 0.3.369 source.
 - Cover Control Center, Organizer, all TLE-owned custom panels, drawers, dialogs, popovers, modal surfaces, and their internal controls.
-- Explicit no-wrap rule: **all buttons in the TLE Control Center, Organizer, and every TLE-owned panel/dialog remain on one line**. Button labels must not wrap and button rows must not flow to a second row. On narrow viewports use compact sizing and horizontal scrolling/overflow.
+- Explicit no-wrap rule: **only TLE-owned `.menu_button` labels receive `white-space: nowrap`**. This prevents the button text itself from splitting. Do not add `flex-wrap: nowrap`, `flex-flow: row nowrap`, forced horizontal scrolling, or any other parent-row layout override for this requirement. Preserve each panel's existing Flexbox/Grid layout.
 - Preserve all functional fixes in Test Core 0.3.411 and current Core API v3 service boundaries.
 - Do not modify Stable Core 0.3.369, Stable Loader 0.3.9, permanent Bootstrap 1.0.6, or Stable release pointers.
 - Continue on this branch and PR; no replacement branch, no wholesale rollback, no monolithic source copy, no global CSS patch.
@@ -25,7 +25,7 @@ The user has **not** accepted the UI. The TLE panel styles still do not match St
 - [x] **A. Stable baseline inventory:** compare authoritative Stable 0.3.369 DOM/CSS for Control Center, Organizer, and each TLE-owned surface with current Core v3 modules. Build a selector/component parity inventory and identify omitted rules.
 - [x] **B. Animation root cause:** trace panel creation, mounting, Surface lease acquisition, open/close class changes, and native Tavern drawer selectors. Identify the exact transition/transform causing the slide-and-jump. Ensure TLE-owned panels are at their final position on the first visible frame, with no native drawer animation. Preserve Surface lifecycle, repeated open/close, Information Station visibility, and teardown restoration.
 - [ ] **C. Restore styles by ownership:** restore missing styles in their owning Core v3 UI modules (Engine Panel, Organizer, and other affected TLE surfaces). Do not copy the entire Stable monolith or add duplicate/global override layers.
-- [x] **D. Enforce no-wrap:** audit all TLE-owned button rows, toolbars, tabs, action groups, modal footers, optional-package controls, and nested dialogs. Set button non-wrapping and prevent row wrapping; use horizontal overflow/scroll at constrained widths.
+- [x] **D. Menu-button text rule:** apply scoped `.menu_button { white-space: nowrap; }` to TLE-owned panels and standalone controls. Do not alter parent flex/grid wrapping.
 - [ ] **E. Targeted regression tests:** assert Stable 0.3.369 visual/DOM parity, desktop and mobile layout, no-wrap for all TLE-owned buttons, no native drawer transition and correct first-frame panel position, repeated open/close, Organizer three-column and mobile views, Information Station persistence, and full Loader shutdown/layout restoration.
 - [ ] **F. Verification:** run focused UI tests, affected package tests, then full Core/Loader/release regression. Do not bump version or alter manifests until code and tests are complete. Only publish a new immutable Test candidate after all gates pass.
 - [ ] **G. Report:** record exact commit, files, test commands/results, and remaining ST/TT acceptance. Keep PR Draft until the user confirms visual recovery in both hosts.
@@ -33,8 +33,7 @@ The user has **not** accepted the UI. The TLE panel styles still do not match St
 ## Initial source findings (starting HEAD)
 
 - `runtime/core/engine-panel.js` creates the control center with native `drawer-content` and toggles `openDrawer`; its base style set is materially thinner than Stable 0.3.369's embedded Control Center stylesheet.
-- Engine Panel action groups and optional-package actions currently use `flex-wrap: wrap`, conflicting with the user's explicit no-wrap contract.
-- Organizer stylesheet currently includes `.tle-v3-group-tools { flex-wrap: wrap; }`, also conflicting with the no-wrap contract.
+- Initial audit incorrectly conflated button-text wrapping with parent-row wrapping. The user's actual requirement is only `.menu_button { white-space: nowrap; }`; existing `flex-wrap` and Grid/Flex layout must remain unchanged.
 - Navigation styles reposition native Tavern drawers beside the rail. This behavior must remain separate from TLE-owned panel presentation.
 - Automated "parity covered" assertions do not count as visual acceptance. Completion requires code restoration, passing automated tests, and the user's ST/TT confirmation.
 
@@ -49,13 +48,14 @@ The user has **not** accepted the UI. The TLE panel styles still do not match St
 ### Code changes committed on this branch
 - Engine Hub: restored Stable class aliases for update header/summary/badge/content, action buttons, optional-package cards, fold groups, and module-health rows.
 - Engine Hub: restored the Stable inline-drawer disclosure presentation using native `details` with the original chevron/icon language.
-- Engine Hub: action groups, version actions, optional-package actions, and diagnostics actions now remain a single row with horizontal overflow instead of wrapping.
-- Organizer: its native drawer motion is isolated; group tools, action rows, tabs, selection tools, and find/replace toolbars are no-wrap with horizontal overflow.
-- Shared TLE surfaces: button labels and action rows are covered for Chat Tools, Global Search, Quick Picker, and Mobile Debugger.
-- Regression assertions added for no native drawer motion, no-wrap rows, restored legacy classes, and acquiring the Engine Hub surface before first visibility.
+- Engine Hub: removed the accidental parent-row `flex-flow: row nowrap` and horizontal-overflow overrides. Scoped `.menu_button { white-space: nowrap; }` to TLE-owned surfaces and standalone controls.
+- Organizer: removed the accidental broad button selector and parent-row wrapping/scroll overrides. Scoped the text rule to `#tle-organizer-panel .menu_button`.
+- Quick UI: popup buttons use the same scoped `.menu_button` text rule; no parent layout is changed.
+- Existing Flexbox/Grid behavior is preserved; no `flex-flow: row nowrap !important` override remains in Engine Hub's appended contract.
+- Regression assertions now verify the `.menu_button` selectors and reject the accidental parent-row override.
 
 ### Current verification status
-- The latest source commit has triggered incremental and release-regression workflows; results are pending.
+- The corrected menu-button-only changes have been committed. The latest incremental and release-regression workflows must be checked after this checkpoint.
 - The previous workflow attempt stopped at `tests/tle-core-v3-build.test.mjs:102` because the checked-in generated `development/organizer/TLE.js` artifact does not yet match the newly built source. The build itself completed and produced a diagnostic artifact. This is a generated-artifact synchronization gate, not evidence that the UI assertions failed.
 - The generated artifact must be refreshed from the final source after remaining UI edits, then the full regression suite must be rerun.
 
@@ -65,3 +65,16 @@ The user has **not** accepted the UI. The TLE panel styles still do not match St
 - [ ] Refresh the generated classic-script artifact from the final Core source.
 - [ ] Run targeted UI tests, affected package tests, full Core/Loader/release regression.
 - [ ] Keep PR Draft until the user visually confirms both ST and TT.
+
+
+## User correction — 2026-12-08
+
+The user clarified that “no-wrap” means exactly the following CSS behavior:
+
+```css
+.menu_button {
+  white-space: nowrap;
+}
+```
+
+This is a text-only rule. It must not be implemented by forcing the parent container to `flex-wrap: nowrap`, `flex-flow: row nowrap`, horizontal scrolling, fixed flex-basis, or altered Grid/Flex layout. The previous broad overrides were removed from Engine Hub, Organizer, and Quick UI. The scoped `.menu_button` rule is now applied to TLE-owned roots/controls only. This correction supersedes the earlier mistaken no-wrap interpretation above.
