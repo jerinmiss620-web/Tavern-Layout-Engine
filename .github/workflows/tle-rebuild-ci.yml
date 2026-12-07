@@ -133,11 +133,12 @@ jobs:
           node "$RUNNER_TEMP/tle-resume-clone/scripts/work-checkpoint.mjs" resume
       - name: Verify immutable legacy Module Loader manifest pins
         run: node tests/tle-module-manifest.test.mjs
+      - name: Build and test only affected runtime packages
+        run: npm run test:runtime:affected
+
       - name: Verify the actual Core API v3 classic-script artifact
         run: |
           node scripts/build-core.mjs --check
           node tests/tle-core-v3-build.test.mjs
       - name: Run full regression suite for the Core entry cutover
         run: npm test
-      - name: Build and test only affected runtime packages
-        run: npm run test:runtime:affected
