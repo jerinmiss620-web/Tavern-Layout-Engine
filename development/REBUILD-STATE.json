@@ -848,32 +848,32 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-07T17:17:12.804Z",
+  "updated_at": "2026-12-07T17:18:54.703Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-07T17:17:12.804Z",
+    "updated_at": "2026-12-07T17:18:54.703Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.411",
     "task": "Test Core v0.3.411 release",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "47b6e86c05af377d84d88e817a541b02d1020811",
-    "phase": "manifest-pushed",
+    "recorded_at_commit": "c9bf7b1b5021e1f7bc1699a03f645659daf26132",
+    "phase": "artifacts-pushed",
     "status": "in-progress",
     "pr": null,
-    "ci": "GitHub Actions run 47876826442",
+    "ci": "GitHub Actions run 47877154008",
     "completed": [
       "Core source built",
-      "Immutable Test artifacts committed and pushed",
-      "Manifest pinned to the immutable source commit and pushed"
+      "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
     "pending": [
+      "Pinned Test manifest",
       "Full regression",
       "Compatibility feed",
       "Remote byte verification"
     ],
-    "next_step": "Run the full regression suite and local Test channel verifier.",
+    "next_step": "Create and push the Test manifest pinned to source commit c9bf7b1b5021e1f7bc1699a03f645659daf26132, which contains immutable artifact commit 557494a27761c9737c92382eae3268ce733b6804.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
