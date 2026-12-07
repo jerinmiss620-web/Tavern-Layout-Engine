@@ -1,12 +1,12 @@
 {
   "schema_version": 1,
-  "task_id": "tle-0.3.409-host-rejection-0.3.410-repair",
-  "task": "Resolve five remaining real-host regressions after 0.3.409 rejection",
+  "task_id": "organizer-theme-delete-no-reload-20261208",
+  "task": "Fix Organizer batch UI theme deletion so it does not reload SillyTavern or TavernAI",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "branch": "rebuild/tle-runtime-20261206",
+  "branch": "rebuild/issue-130-organizer-theme-delete-no-reload-20261208",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "0.3.410-source-fixes-ci-running",
+  "phase": "active-theme-guard",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -329,7 +329,7 @@
     "Do not redo already-passing Navigation/User persona, Information Station, Organizer, Engine Hub, Host Compatibility, diagnostics, Loader update-management, Session Floor, Chat Tools/Quick UI, Host Workspaces or Gallery Home work unless a verified regression appears.",
     "Do not weaken or skip assertions to obtain green CI; update stale fixtures only when verified against the actual package/runtime contract."
   ],
-  "next_step": "Check runs 47857403951 and 47857404197 at 8ed68cb5; fix any specific failure. Continue original Stable panel DOM/style parity from the exact existing source, not a full repository audit. Then guarded Test 0.3.410 release and real-host acceptance.",
+  "next_step": "After the branch-local checkpoint mirror is synchronized, rerun PR #140 incremental checks and inspect the Organizer Runtime test output before making any release claim.",
   "latest_verified_commit": "5716a7cf3067704230ee940824d3cbade89f9abe",
   "current_rebuild_candidates": {
     "test_core": "0.3.407",
@@ -642,7 +642,7 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "15037ab6c926ce05ba0c9646846305db1552e282",
+  "latest_checkpoint_commit": "06a09b41bc336b47fb89f561c9c56de13aefe70d",
   "latest_verified_run": 47828961197,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
@@ -815,77 +815,61 @@
     "Same-candidate real TavernAI 2.4 acceptance has not yet been completed."
   ],
   "theme_delete_fix": {
-    "branch": "rebuild/tle-runtime-20261206",
-    "core_commit": "4fc2b25b3c9a99dd22bb986f32be5fafd13307d6",
-    "test_commit": "0abf4c5210142158fa19e237aadf8ac950a64953",
-    "diagnostic_commit": "ad3f2dcd786b000b3d4a46b8022e477df478c47f",
-    "checkpoint_commit": "a5be0a2d98b0677eb146b9bf15477be07c904cf8",
-    "forced_reload_removed": true,
-    "catalog_refresh_in_place": true,
-    "ci_runs": [
-      47578698100,
-      47578701641,
-      47578875383,
-      47578877881,
-      47578880689
+    "issue": 130,
+    "pr": 140,
+    "branch": "rebuild/issue-130-organizer-theme-delete-no-reload-20261208",
+    "root_cause": [
+      "Active theme was marked active but not isCurrent, leaving it selectable.",
+      "deleteThemes dispatched the native theme selector change event after deleting the active theme, which can reload ST/TT."
     ],
-    "published": true,
-    "real_st_acceptance": false,
-    "source_commit": "7ffd4ad0542bb4aa2b02a690c349e878518b9467",
-    "source_and_regression_ci": "PASS",
-    "immutable_test_artifact_version": "0.3.382",
-    "immutable_test_artifact_still_reloads": false,
-    "target_test_candidate": "0.3.382",
-    "real_tt_acceptance": false,
-    "latest_full_regression_run": 47582792322,
-    "no_reload_guard_run": 47578877881,
-    "immutable_test_artifact_commit": "37e0dccc99cffe87af08895e0453676bc3d9fc3e",
-    "immutable_test_artifact_sha256": "3123c1fc7bf8ac13945fff27aebd30a102ecfbe6da780f94255d99fb59792606",
-    "immutable_test_artifact_size_bytes": 1023796,
-    "immutable_test_artifact_contains_reload": false,
-    "remote_verified": true,
-    "release_workflow_run": 47583154974,
-    "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
-    "test_candidate": "0.3.382"
+    "implementation": [
+      "Mark active theme isCurrent and non-selectable.",
+      "Skip active theme before destructive API calls and report activeSkipped.",
+      "Do not dispatch native theme change or reset preferences during deletion.",
+      "Refresh inactive theme deletions in place."
+    ],
+    "status": "automated validation pending after branch-local checkpoint synchronization",
+    "wallpaper_and_script_files_preserved": true
   },
-  "updated_at": "2026-12-07T22:10:30.000Z",
+  "updated_at": "2026-12-07T23:00:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-07T22:10:30.000Z",
+    "updated_at": "2026-12-07T23:00:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "tle-core-v3-regression-20261208",
-    "task": "Complete Core API v3 runtime rebuild regression and preserve Stable release boundaries",
-    "branch": "rebuild/tle-runtime-20261206",
+    "task_id": "organizer-theme-delete-no-reload-20261208",
+    "task": "Fix Organizer batch UI theme deletion so it does not reload SillyTavern or TavernAI",
+    "branch": "rebuild/issue-130-organizer-theme-delete-no-reload-20261208",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "c74ec323381f6e2a83b3761d27f7769de363483d",
-    "phase": "core-api-v3-regression-verified",
+    "recorded_at_commit": "06a09b41bc336b47fb89f561c9c56de13aefe70d",
+    "phase": "active-theme-guard",
     "status": "in-progress",
-    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-    "ci": "PR release regression 47930740615 PASS; PR incremental checks 47930740704 PASS; push release regression 47930727288 PASS.",
+    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/140",
+    "ci": "Core API v3 build PASS; PR incremental run 47945328000 stopped at inherited checkpoint branch mismatch before runtime tests; release regression 47945328136 in progress. Branch-local checkpoint is being synchronized.",
     "completed": [
-      "Core API v3 affected runtime package build and tests passed.",
-      "Core API v3 classic-script artifact verification passed.",
-      "Full-source release regression passed, including actual Loader/Core startup replay.",
-      "Phase 5 hotspot tests passed: zero-floor whitespace measurement, overlay hit-testing, native UI occlusion and Information Station quick picker.",
-      "Phase 6 hotspot tests passed: package ownership, hidden-provider read isolation, no-op rendering, native streaming, reasoning lifecycle and Companion snapshots.",
-      "Resource Catalog reasoning disclosure matcher corrected; lazy mount, disclosure restoration and write-only-on-change cache tests passed.",
-      "Information Station streaming controls verified through scoped Host Service, including native change/save, async preset input, duplicate native control selection, TT parked-panel fallback and teardown.",
-      "Restored the preset quick-picker streaming toggle in the heading actions row with dedicated responsive styles and Core API v3 contract tests.",
-      "Information Station now includes external Core-registered providers while continuing to skip reads for hidden built-in providers.",
-      "TLE Test Loader compatibility, release metadata and Stable/Bootstrap publication guards passed."
+      "Verified active theme was marked active but not isCurrent, so Organizer allowed it to be selected.",
+      "Verified deleteThemes dispatched native theme select change after deleting the active theme; ST/TT host theme-change handling can reload the page.",
+      "Changed Organizer theme refresh to mark the active theme isCurrent and display a clear cannot-delete-until-switched status.",
+      "Changed deleteThemes to recheck and skip the active theme before each destructive request; it no longer dispatches native change or resets native preferences.",
+      "Added direct active-theme, batch deletion, partial failure, and no-reload regression tests.",
+      "Added Organizer UI coverage for active-theme selection lock, cancellation, inactive deletion and in-place refresh.",
+      "Created independent Draft PR #140 targeting the Core API v3 rebuild branch; PR #139 was closed as superseded."
     ],
     "pending": [
-      "Real SillyTavern host acceptance on the exact same Test Core 0.3.411 / Test Loader 0.3.11 candidate.",
-      "Real TavernAI 2.4 host acceptance on the exact same Test Core 0.3.411 / Test Loader 0.3.11 candidate.",
-      "Confirm navigation, Organizer close/reopen, external Information Station providers, both streaming toggles and full native-layout restoration after disable/re-enable."
+      "Synchronize the branch-local WORK-STATE and REBUILD-STATE checkpoint mirror, then rerun the clean-clone resume gate.",
+      "Run the affected Organizer Runtime tests and full Core API v3 regression; fix any failures.",
+      "Verify generated development/organizer/TLE.js contains the latest active-theme guard.",
+      "Real ST and TT host verification on the same Test candidate.",
+      "When the virtual 已绑定壁纸 / 已绑定脚本 groups exist, add deletion-path coverage that preserves wallpaper and script files and shared bindings."
     ],
-    "next_step": "Perform same-candidate real ST and TT 2.4 host acceptance; do not promote Stable until both pass.",
+    "next_step": "After the branch-local checkpoint mirror is synchronized, rerun PR #140 incremental checks and inspect the Organizer Runtime test output before making any release claim.",
     "guardrails": [
-      "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
-      "Stable Core 0.3.369 and Stable Loader 0.3.1 remain unchanged.",
-      "Stable release pointers remain unchanged; PR #125 remains Draft and unmerged.",
-      "No Test or Stable promotion without guarded verification and real-host acceptance."
+      "Do not modify permanent Bootstrap 1.0.6.",
+      "Do not modify Stable Core 0.3.369, Stable Loader 0.3.9, or Stable publication pointers.",
+      "Keep PR #125 and its branch unchanged; this issue is isolated in PR #140.",
+      "Never dispatch the native theme selector change event as part of theme deletion.",
+      "Do not delete associated wallpaper or Tavern Helper script files.",
+      "Do not publish or promote a Test/Stable candidate before all automated checks and real ST/TT verification pass."
     ]
   },
   "self_audit": {
@@ -1044,9 +1028,9 @@
       "Same-candidate real TavernAI 2.4 acceptance on the exact same Test Core 0.3.408 / Test Loader 0.3.9."
     ]
   },
-  "recorded_at_commit": "5716a7cf3067704230ee940824d3cbade89f9abe",
-  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "47857066019 incremental success before latest panel style commit; 47857403951 release regression and 47857404197 incremental pending at 8ed68cb5. Test 0.3.410 not yet published.",
+  "recorded_at_commit": "06a09b41bc336b47fb89f561c9c56de13aefe70d",
+  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/140",
+  "ci": "Core API v3 build PASS; PR incremental run 47945328000 stopped at inherited checkpoint branch mismatch before runtime tests; release regression 47945328136 in progress. Branch-local checkpoint is being synchronized.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
