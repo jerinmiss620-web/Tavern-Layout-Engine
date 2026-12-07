@@ -715,6 +715,19 @@ function createUIRoot(options = {}) {
       return true;
     };
   }
+  function mountToBody(element) {
+    assertAlive();
+    if (!element || element.nodeType !== 1) throw new Error('[TLE UI Root] 只能挂载 DOM Element。');
+    if (element.parentNode) throw new Error('[TLE UI Root] Body 挂载元素必须尚未挂载。');
+    document.body.appendChild(element);
+    let mounted = true;
+    return () => {
+      if (!mounted) return false;
+      mounted = false;
+      if (element.parentNode === document.body) document.body.removeChild(element);
+      return true;
+    };
+  }
   function createElement(tagName) {
     assertAlive();
     const tag = String(tagName || '').toLowerCase();
@@ -728,7 +741,7 @@ function createUIRoot(options = {}) {
     root.remove();
     return true;
   }
-  return Object.freeze({ root, getSlot, mount, createElement, destroy });
+  return Object.freeze({ root, getSlot, mount, mountToBody, createElement, destroy });
 }
 
 function createUIRouter() {
