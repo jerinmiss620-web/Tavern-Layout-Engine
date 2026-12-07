@@ -113,6 +113,5 @@ parkedInput.checked = true;
 parkedInput.dispatchEvent(new window.Event('change', { bubbles: true }));
 assert.equal(counters.saves, savesBeforeStaleChange);
 assert.throws(() => host.getNativeStreamingState(), /模块服务引用已失效/);
-hostService.destroy();
 window.close();
 console.log('TLE Information Station streaming runtime: scoped Host Service, native change/save, async preset input, duplicate-control selection, TT parked-panel fallback and module teardown passed.');
