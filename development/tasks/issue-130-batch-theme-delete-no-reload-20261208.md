@@ -64,3 +64,8 @@ A top-level regression now builds the Organizer package through `buildRuntimeArt
 - absence of the native theme-change dispatch
 
 Do not overwrite the immutable `1.0.14` artifact. When the complete UI restoration is ready for its acceptance gate, bump Organizer to `1.0.15` and use the guarded Test release pipeline with the next Test Core version. No Test/Stable release has been triggered by this task.
+
+
+### Package build test detail
+
+The independent Organizer package build test verifies the bundled `activeSkipped` and `isCurrent` guards and confirms the native theme-change dispatch is absent. Esbuild's default ASCII output escapes non-ASCII UI text, so the exact Chinese status label is asserted against the source module rather than searched as literal UTF-8 in the generated bundle.
