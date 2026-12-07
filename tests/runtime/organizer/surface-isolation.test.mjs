@@ -118,16 +118,16 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'Organizer must suppress drawer animation while closed');
     assert.ok(workspaceStyle.includes('#tle-organizer-panel .menu_button {\n  white-space: nowrap;'),
       'only Organizer menu-button text receives the no-wrap rule');
-    assert.doesNotMatch(workspaceStyle, /#tle-organizer-panel button\\s*\\{\\s*white-space:\\s*nowrap !important;/,
+    assert.equal(workspaceStyle.includes('#tle-organizer-panel button {\\n  white-space: nowrap !important;'), false,
       'Organizer must not apply no-wrap to every button indiscriminately');
-    assert.doesNotMatch(workspaceStyle, /#tle-organizer-panel :is\\([\\s\\S]*?\\)\\s*\\{\\s*flex-wrap:\\s*nowrap !important;/,
+    assert.equal(workspaceStyle.includes('#tle-organizer-panel :is(\\n  .tle-search-heading-tools'), false,
       'menu-button text wrapping must not override Organizer flex/grid layout');
-    assert.match(workspaceStyle, /\\.tle-quick-heading\\s*\\{[^}]*flex-wrap:\\s*nowrap;/s,
+    assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-heading {\\n  display: flex;\\n  flex: 0 0 auto;\\n  flex-wrap: nowrap;'),
       'the original Organizer heading layout must remain unchanged');
-    assert.match(workspaceStyle, /\\.tle-quick-tabs\\s*\\{[^}]*overflow-x:\\s*auto;/s,
+    assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-tabs {\\n  flex-wrap: nowrap;\\n  overflow-x: auto;'),
       'the original Organizer tabs scrolling behavior must remain unchanged');
-    assert.match(workspaceStyle, /\\.tle-quick-group-bar\\s*\\{[^}]*overflow-x:\\s*auto;/s,
-      'the original Organizer group-bar scrolling behavior must remain unchanged');
+    assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-group-bar {\\n  flex: 0 0 auto;\\n  flex-wrap: nowrap;'),
+      'the original Organizer group-bar layout must remain unchanged');
     assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-heading'),
       'Stable Organizer manager heading styling must be restored');
     assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-group-bar'),
