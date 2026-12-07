@@ -31,7 +31,11 @@ if (isNonMainBranch()) {
   // DOM updates. Its former animation-frame queue is replaced by scoped events.
   assert.ok(uiRegistries.includes('function snapshot({ ids = null } = {})'));
   assert.ok(uiRegistries.includes('included.has(item.id)'));
-  assert.ok(informationStation.includes('uiInfo.snapshot({ ids: visibleIds })'));
+  assert.ok(informationStation.includes('const visibleBuiltInIds = new Set(visibleIds)'));
+  assert.ok(informationStation.includes('const snapshotIds = uiInfo.list()'));
+  assert.ok(informationStation.includes('!providerById.has(item.id) || visibleBuiltInIds.has(item.id)'),
+    'hidden built-in providers must stay unread while externally registered Core providers remain visible');
+  assert.ok(informationStation.includes('uiInfo.snapshot({ ids: snapshotIds })'));
   assert.ok(informationStation.includes('function syncNativeStreamingToggleViews('));
   assert.ok(informationStation.includes('function createNativeStreamingToggle('));
   assert.ok(informationStation.includes('host.setNativeStreamingEnabled(input.checked)'));
