@@ -2,29 +2,29 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.407",
+  "latest_version": "0.3.408",
   "minimum_loader_version": "0.3.9",
   "release": {
-    "version": "0.3.407",
-    "source_path": "test-releases/v0.3.407/TLE.js",
-    "source_commit": "225138c3f0152d8866de7c2bb46b9d664087ef31",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/225138c3f0152d8866de7c2bb46b9d664087ef31/test-releases/v0.3.407/TLE.js",
-    "changelog_path": "test-releases/v0.3.407/CHANGELOG.md",
-    "sha256": "9390f6e0570cd049f635fb0395b5a4be7758c5553aad28ecd43eb34131f5f870",
-    "size_bytes": 666941
+    "version": "0.3.408",
+    "source_path": "test-releases/v0.3.408/TLE.js",
+    "source_commit": "8d2cc03d6ce03e0ff3a6f050529b5d732f3faf03",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8d2cc03d6ce03e0ff3a6f050529b5d732f3faf03/test-releases/v0.3.408/TLE.js",
+    "changelog_path": "test-releases/v0.3.408/CHANGELOG.md",
+    "sha256": "a604fdd64407956419abbb80242b5b6fb27167a6b90017c648b9ed6f40830904",
+    "size_bytes": 666940
   },
-  "status": "TEST Core v0.3.407 · # TLE Test Core 0.3.407 > Test 通道候选版本，用于 SillyTavern 与 TavernAI 2.4 同版本验收；不是 Stable 正式版。 ## 本次更新 - *",
+  "status": "TEST Core v0.3.408 · # TLE Test Core 0.3.408 本轮修复： - 整理侠导航入口与全局搜索设置彻底分离，关闭全局搜索不会再隐藏整理侠。 - 移动端恢复整理侠分组标题及「新建分组」入口。 - 修复控制中心",
   "recommended_loader_version": "0.3.9",
   "loader_release": {
     "version": "0.3.9",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.9.js",
-    "source_commit": "9dbe7aea318087efd39c01e18f80cb79457f8985",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/9dbe7aea318087efd39c01e18f80cb79457f8985/loader/TLE-Remote-Loader-Test-0.3.9.js",
+    "source_commit": "8d2cc03d6ce03e0ff3a6f050529b5d732f3faf03",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8d2cc03d6ce03e0ff3a6f050529b5d732f3faf03/loader/TLE-Remote-Loader-Test-0.3.9.js",
     "sha256": "d892f7a0c414710742e150fb10628d02de00460bb2cf71a2a08b09e1871f4ec9",
     "size_bytes": 41334,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.9.json",
-    "installer_commit": "9dbe7aea318087efd39c01e18f80cb79457f8985",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/9dbe7aea318087efd39c01e18f80cb79457f8985/loader/TLE-Remote-Loader-Test-0.3.9.json"
+    "installer_commit": "8d2cc03d6ce03e0ff3a6f050529b5d732f3faf03",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/8d2cc03d6ce03e0ff3a6f050529b5d732f3faf03/loader/TLE-Remote-Loader-Test-0.3.9.json"
   },
-  "notes": "Test Core v0.3.407：# TLE Test Core 0.3.407 > Test 通道候选版本，用于 SillyTavern 与 TavernAI 2.4 同版本验收；不是 Stable 正式版。 ## 本次更新 - **用户身份快切**：恢复独立分组、分组折叠、分组搜索、手动刷新，以及跳转到酒馆原生「用户设定管理」面板。打开选择器时会重新读取身份列表，避免显示过期身份。 - **控制中心**：恢复首页「记录预览」开关、配套侠「保存当前 / 管理方案」入口、预设与角色工作区状态，以及宿主窗口和主页面连接状态。关闭记录预览不会删除记录或聊天文件。 - **最近聊天**：支持搜索、当前角色 / 群组筛选、手动刷新、置顶和当前聊天标记，并可直接切换角色聊天或群组聊天。点击已经打开的聊天不会重复切换；重新打开工具会重置筛选，成功切换后自动刷新列表。 - **信息站与快捷面板**：保留显示、快切、原生面板跳转的独立控制，以及原生面板跳转行为。 - **布局与 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.9、Bootstrap 1.0.6 不变。"
+  "notes": "Test Core v0.3.408：# TLE Test Core 0.3.408 本轮修复： - 整理侠导航入口与全局搜索设置彻底分离，关闭全局搜索不会再隐藏整理侠。 - 移动端恢复整理侠分组标题及「新建分组」入口。 - 修复控制中心打开时的显示模式，保留原有纵向弹性布局。 本候选版本只用于 ST 与 TT 2.4 同版本验收。Stable Core、Stable Loader、Test Loader 与永久 Bootstrap 1.0.6 均不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.9、Bootstrap 1.0.6 不变。"
 }
