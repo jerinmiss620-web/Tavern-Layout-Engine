@@ -132,6 +132,7 @@ if (manifest.release.version === '0.3.222') {
   assert.match(loader, /tle\.loader\.organizerBranchTest\.lastKnownGood\.v1/);
 }
 
+// Test Loader installer IDs change between immutable releases; validate UUID shape and manifest-version metadata, not a stale prior-release ID.
 const installer = JSON.parse(read(loaderRelease.installer_path));
 assert.equal(installer.type, 'script');
 assert.match(installer.id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
