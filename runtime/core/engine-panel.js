@@ -1,25 +1,16 @@
 const STYLE_ID = 'tle-v3-engine-panel-style';
 
 const STYLE = `
-/* Engine Hub mounts in Core's engine-hub slot, not inside a native Tavern Drawer.
-   Keep its standalone card surface and mobile sizing even when the navigation shell is absent. */
+/* Keep the control center as a direct body child, matching Stable 0.3.369.
+   Tavern's native .drawer-content surface styles then apply without a custom card layer. */
 .tle-v3-engine-panel {
-  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  width: min(760px, calc(100vw - 28px));
-  max-height: min(86dvh, 820px);
-  margin: 5vh auto;
-  padding: 18px;
-  overflow: auto;
+  gap: 0;
+  min-width: 0;
   box-sizing: border-box;
-  color: var(--SmartThemeBodyColor, inherit);
-  background: var(--SmartThemeBlurTintColor, var(--SmartThemeChatTintColor, #25212a));
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 24%));
-  border-radius: 14px;
-  box-shadow: 0 14px 48px rgb(0 0 0 / 28%);
-  z-index: 10050;
+  overflow: auto;
+  color: inherit;
 }
 .tle-v3-engine-panel[hidden] { display: none !important; }
 .tle-v3-engine-panel-header {
@@ -113,13 +104,8 @@ const STYLE = `
 .tle-v3-engine-panel-diagnostics-errors { max-height:160px; overflow:auto; padding-left:22px; margin:6px 0 0; font-size:.76rem; }
 .tle-v3-engine-panel-diagnostics-errors li { overflow-wrap:anywhere; margin:3px 0; }
 .tle-v3-engine-panel-diagnostics-debugger > summary, .tle-v3-engine-panel-diagnostics-error-details > summary { cursor:pointer; font-size:.8rem; opacity:.78; }
+@media (max-width: 560px) { .tle-v3-engine-panel-settings { grid-template-columns: 1fr; } }
 @media (max-width: 560px) {
-  .tle-v3-engine-panel {
-    width: calc(100vw - 16px);
-    margin: 8px auto;
-    padding: 12px;
-  }
-  .tle-v3-engine-panel-settings { grid-template-columns: 1fr; }
   .tle-v3-engine-panel-summary { grid-template-columns: 1fr; }
 }
 `;
@@ -138,7 +124,7 @@ export function createEnginePanelUI(options = {}) {
   const surfaces = options.surfaces;
   const router = options.router;
   const navigation = options.navigation;
-  if (!hostWindow || !hostDocument?.createElement || !uiRoot?.mount
+  if (!hostWindow || !hostDocument?.createElement || !uiRoot?.mountToBody
     || !surfaces?.register || !surfaces?.acquireExclusive
     || !router?.register || !navigation?.register) {
     throw new Error('[TLE Engine Panel] 缺少 Core UI、Surface 或 Navigation 服务。');
@@ -732,7 +718,7 @@ export function createEnginePanelUI(options = {}) {
   let destroyed = false;
   let busy = false;
   let lease = null;
-  const unmount = uiRoot.mount('engine-hub', panel);
+  const unmount = uiRoot.mountToBody(panel);
   const unregisterSurface = surfaces.register('engine-hub', panel);
   const unregisterRoute = router.register('engine-hub', () => isDrawerOpen() ? close() : open());
   const unregisterNavigation = navigation.register({
