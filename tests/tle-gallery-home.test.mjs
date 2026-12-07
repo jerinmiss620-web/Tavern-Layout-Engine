@@ -8,8 +8,8 @@ const version = manifest.release.version;
 const stableCore = read(manifest.release.source_path);
 const core = read('development/organizer/TLE.js');
 const moduleSource = read('development/gallery-home/gallery-home.js');
-const developmentVersion = core.match(/Tavern Layout Engine · Host Diagnostics 2\\.0 · v(\\d+\\.\\d+\\.\\d+)/)?.[1]
-  || core.match(/\\bvar version = ["'](\\d+\\.\\d+\\.\\d+)["']/)?.[1];
+const developmentVersion = core.match(/Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1]
+  || core.match(/\bvar version = ["'](\d+\.\d+\.\d+)["']/)?.[1];
 const branchRef = process.env.GITHUB_HEAD_REF || process.env.GITHUB_REF || '';
 const isFeatureBranch = Boolean(branchRef) && branchRef !== 'main' && branchRef !== 'refs/heads/main';
 
@@ -31,7 +31,7 @@ if (isFeatureBranch) {
     'Core v3 declares Gallery Home as an independent Runtime package');
   assert.ok(core.includes('channels/test-runtime-packages.json'),
     'Core v3 resolves Gallery Home through the selected Runtime package feed');
-  assert.doesNotMatch(core, /function createTLEGalleryHome\\(/,
+  assert.doesNotMatch(core, /function createTLEGalleryHome\(/,
     'Core v3 must not embed the independent Gallery Home module implementation');
 } else {
   assert.ok(core.includes(embeddedGallerySource),
