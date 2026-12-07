@@ -33,9 +33,9 @@ if (isNonMainBranch()) {
   assert.ok(style, 'Core API v3 must install the compatibility layer in the document head.');
   assert.equal(style.parentElement, document.head);
   const css = style.textContent;
-  const iconRule = css.split('\\n').find(line =>
+  const iconRule = css.split('\n').find(line =>
     line.includes('data-tle-compat-nav-repair="true"] #top-settings-holder#top-settings-holder > .drawer > .drawer-toggle .drawer-icon {'));
-  const innerRule = css.split('\\n').find(line =>
+  const innerRule = css.split('\n').find(line =>
     line.includes('.drawer-icon > *, body[data-tle-v3-nav][data-tle-compat-nav-repair="true"]'));
   assert.ok(iconRule, 'Core API v3 navigation repair must restore direct and wrapped drawer icons.');
   assert.ok(innerRule, 'Core API v3 navigation repair must restore inner glyphs and before-image sprites.');
