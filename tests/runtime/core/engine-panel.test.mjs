@@ -390,7 +390,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   const rollbackUpdate = engine.element.querySelector('[data-tle-update-action="rollback"]');
   assert.ok(updateSection && autoUpdateToggle && checkCoreUpdate && installCoreUpdate && rollbackUpdate,
     'Engine Hub exposes Loader update, auto-update and rollback controls');
-  assert.match(updateSection.textContent, /Test Loader v0\.3\.10/);
+  assert.match(updateSection.textContent, /Test Loader v0\.3\.11/);
   assert.match(updateSection.textContent, /Bootstrap v1\.0\.6/);
   assert.equal(autoUpdateToggle.disabled, true, 'Test Loader must not expose unsupported silent auto-install');
   assert.equal(checkCoreUpdate.hidden, false);
