@@ -10960,8 +10960,8 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
   // runtime/core/engine-diagnostics.js
   var STORAGE_KEY2 = "tle.diagnosticMode";
   var ERROR_LIMIT = 30;
-  var FLOAT_BUTTON_ID = "tle-engine-diagnostics-float";
-  var FLOAT_STYLE_ID = "tle-engine-diagnostics-float-style";
+  var FLOAT_BUTTON_ID = "tle-diagnostic-float";
+  var FLOAT_STYLE_ID = "tle-diagnostic-float-style";
   var SAFE_ID = /^[a-z0-9][a-z0-9._-]{0,99}$/i;
   function safeText(value, limit = 300) {
     return String(value ?? "").replace(/[\r\n\t]+/g, " ").replace(/https?:\/\/[^\s"'<>]+/gi, (raw) => {
@@ -11033,6 +11033,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     let listenersAttached = false;
     let floatingButton = null;
     let floatingStyle = null;
+    let viewportListenersAttached = false;
     function persistEnabled() {
       try {
         storage?.setItem(STORAGE_KEY2, String(enabled));
@@ -11074,22 +11075,57 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       } catch {
       }
     }
+    function syncFloatingButtonPosition() {
+      const button = floatingButton;
+      if (!button?.isConnected) return;
+      const viewport = hostWindow2?.visualViewport;
+      const layoutWidth = hostDocument2?.documentElement?.clientWidth || hostWindow2?.innerWidth || 0;
+      const visualLeft = Math.max(0, Number(viewport?.offsetLeft) || 0);
+      const visualTop = Math.max(0, Number(viewport?.offsetTop) || 0);
+      const visualWidth = Number(viewport?.width) || layoutWidth;
+      const rightGap = Math.max(0, layoutWidth - visualLeft - visualWidth);
+      button.style.setProperty(
+        "top",
+        `calc(env(safe-area-inset-top, 0px) + ${visualTop}px + 52px)`,
+        "important"
+      );
+      button.style.setProperty(
+        "right",
+        `calc(env(safe-area-inset-right, 0px) + ${rightGap}px + 12px)`,
+        "important"
+      );
+      button.style.setProperty("bottom", "auto", "important");
+      button.style.setProperty("left", "auto", "important");
+    }
     function createFloatingButton() {
       if (!enabled || destroyed || !hostDocument2?.documentElement) return;
-      if (floatingButton?.isConnected) return;
+      if (floatingButton?.isConnected) {
+        syncFloatingButtonPosition();
+        return;
+      }
       const stale = hostDocument2.getElementById(FLOAT_BUTTON_ID);
-      if (stale && stale !== floatingButton) stale.remove();
+      if (stale && stale !== floatingButton) {
+        try {
+          stale.hidePopover?.();
+        } catch {
+        }
+        stale.remove();
+      }
       if (!floatingStyle || !floatingStyle.isConnected) {
         floatingStyle = hostDocument2.getElementById(FLOAT_STYLE_ID);
         if (!floatingStyle) {
           floatingStyle = hostDocument2.createElement("style");
           floatingStyle.id = FLOAT_STYLE_ID;
           floatingStyle.textContent = [
-            "#" + FLOAT_BUTTON_ID + "{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:2147483647;",
-            "display:grid;place-items:center;width:42px;height:42px;padding:0;border:1px solid var(--SmartThemeBorderColor,rgba(127,127,127,.4));",
-            "border-radius:50%;color:var(--SmartThemeBodyColor,#fff);background:var(--SmartThemeBlurTintColor,#282027);",
+            "#" + FLOAT_BUTTON_ID + "{position:fixed;top:calc(env(safe-area-inset-top,0px) + 52px);right:calc(env(safe-area-inset-right,0px) + 12px);bottom:auto;left:auto;z-index:2147483647;",
+            "display:none;place-items:center;width:42px;height:42px;min-width:42px;min-height:42px;padding:0;",
+            "border:1px solid var(--SmartThemeBorderColor,rgba(127,127,127,.4));border-radius:50%;",
+            "color:var(--SmartThemeBodyColor,#fff);background:var(--SmartThemeBlurTintColor,#282027);",
             "box-shadow:0 3px 14px rgba(0,0,0,.22);font:700 13px/1 sans-serif;cursor:pointer;touch-action:manipulation}",
-            "#" + FLOAT_BUTTON_ID + ":focus-visible{outline:2px solid var(--SmartThemeQuoteColor,currentColor);outline-offset:3px}"
+            "#" + FLOAT_BUTTON_ID + ":popover-open{display:grid}",
+            "#" + FLOAT_BUTTON_ID + '[data-tle-positioning="fixed-document-root-fallback"]{display:grid}',
+            "#" + FLOAT_BUTTON_ID + ":focus-visible{outline:2px solid var(--SmartThemeQuoteColor,currentColor);outline-offset:3px}",
+            "#" + FLOAT_BUTTON_ID + ":active{transform:scale(.94)}"
           ].join("");
           (hostDocument2.head || hostDocument2.documentElement).appendChild(floatingStyle);
         }
@@ -11097,14 +11133,56 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       const button = hostDocument2.createElement("button");
       button.id = FLOAT_BUTTON_ID;
       button.type = "button";
-      button.textContent = "\u8BCA";
-      button.title = "TLE \u4E00\u952E\u91C7\u96C6\u8BCA\u65AD\u62A5\u544A";
-      button.setAttribute("aria-label", "TLE \u4E00\u952E\u91C7\u96C6\u8BCA\u65AD\u62A5\u544A");
+      button.title = "\u4E00\u952E\u91C7\u96C6\u5E76\u590D\u5236\u5B8C\u6574\u8BCA\u65AD\u62A5\u544A";
+      button.setAttribute("aria-label", "\u4E00\u952E\u91C7\u96C6\u5E76\u590D\u5236\u5B8C\u6574\u8BCA\u65AD\u62A5\u544A");
+      button.innerHTML = '<i class="fa-solid fa-stethoscope" aria-hidden="true"></i>';
       button.addEventListener("click", onFloatingButtonClick);
-      hostDocument2.documentElement.appendChild(button);
+      (hostDocument2.body || hostDocument2.documentElement).appendChild(button);
       floatingButton = button;
+      let popoverError = null;
+      if (typeof button.showPopover === "function") {
+        button.setAttribute("popover", "manual");
+        try {
+          button.showPopover();
+          if (!button.matches(":popover-open")) {
+            throw new Error("showPopover() returned without entering the Top Layer");
+          }
+          button.dataset.tlePositioning = "top-layer-popover";
+        } catch (error) {
+          popoverError = error;
+          try {
+            button.hidePopover?.();
+          } catch {
+          }
+          button.removeAttribute("popover");
+        }
+      } else {
+        popoverError = new Error("Popover API unavailable");
+      }
+      if (!button.dataset.tlePositioning) {
+        button.removeAttribute("popover");
+        button.dataset.tlePositioning = "fixed-document-root-fallback";
+        button.dataset.tlePositioningError = String(popoverError?.message || popoverError);
+      }
+      const viewport = hostWindow2?.visualViewport;
+      if (viewport?.addEventListener) {
+        viewport.addEventListener("resize", syncFloatingButtonPosition, { passive: true });
+        viewport.addEventListener("scroll", syncFloatingButtonPosition, { passive: true });
+        viewportListenersAttached = true;
+      }
+      syncFloatingButtonPosition();
     }
     function removeFloatingButton() {
+      const viewport = hostWindow2?.visualViewport;
+      if (viewportListenersAttached && viewport?.removeEventListener) {
+        viewport.removeEventListener("resize", syncFloatingButtonPosition);
+        viewport.removeEventListener("scroll", syncFloatingButtonPosition);
+      }
+      viewportListenersAttached = false;
+      try {
+        floatingButton?.hidePopover?.();
+      } catch {
+      }
       try {
         floatingButton?.removeEventListener("click", onFloatingButtonClick);
       } catch {
