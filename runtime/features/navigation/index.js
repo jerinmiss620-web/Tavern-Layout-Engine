@@ -86,6 +86,118 @@ export function createNavigationModule(context) {
     return railWidth;
   }
 
+  const FLOOR_ZERO_MEASURING_ATTRIBUTE = 'data-tle-floor-zero-measuring';
+  const FLOOR_ZERO_PADDING_BASE_VAR = '--tle-floor-zero-padding-base';
+  const FLOOR_ZERO_MESSAGE_MARGIN_VAR = '--tle-floor-zero-message-margin';
+  const FLOOR_ZERO_ROW_GAP_VAR = '--tle-floor-zero-row-gap';
+  const previousFloorZeroMeasuring = body.getAttribute(FLOOR_ZERO_MEASURING_ATTRIBUTE);
+  const previousFloorZeroProperties = new Map([
+    FLOOR_ZERO_PADDING_BASE_VAR,
+    FLOOR_ZERO_MESSAGE_MARGIN_VAR,
+    FLOOR_ZERO_ROW_GAP_VAR,
+  ].map(property => [property, {
+    value: body.style.getPropertyValue(property),
+    priority: body.style.getPropertyPriority(property),
+  }]));
+  let floorZeroClearanceFrame = 0;
+  let floorZeroClearanceTimer = 0;
+  let floorZeroClearanceChat = null;
+  let floorZeroObservedChat = null;
+  let floorZeroClearanceObserver = null;
+
+  function restoreFloorZeroProperty(property) {
+    const previous = previousFloorZeroProperties.get(property);
+    if (previous?.value) body.style.setProperty(property, previous.value, previous.priority);
+    else body.style.removeProperty(property);
+  }
+
+  function clearFloorZeroClearance() {
+    if (previousFloorZeroMeasuring === null) body.removeAttribute(FLOOR_ZERO_MEASURING_ATTRIBUTE);
+    else body.setAttribute(FLOOR_ZERO_MEASURING_ATTRIBUTE, previousFloorZeroMeasuring);
+    restoreFloorZeroProperty(FLOOR_ZERO_PADDING_BASE_VAR);
+    restoreFloorZeroProperty(FLOOR_ZERO_MESSAGE_MARGIN_VAR);
+    restoreFloorZeroProperty(FLOOR_ZERO_ROW_GAP_VAR);
+    floorZeroClearanceChat = null;
+  }
+
+  function syncFloorZeroClearance() {
+    if (context.signal.aborted) return;
+    const chat = doc.getElementById('chat');
+    if (!body.hasAttribute('data-tle-nav') || !chat) {
+      clearFloorZeroClearance();
+      return;
+    }
+
+    // TT may virtualize floor 0 out of the DOM; use the first resident message.
+    const residentMessage = chat.querySelector(':scope > .mes');
+    const wasMeasuring = body.hasAttribute(FLOOR_ZERO_MEASURING_ATTRIBUTE);
+    if (!wasMeasuring) body.setAttribute(FLOOR_ZERO_MEASURING_ATTRIBUTE, '');
+    let basePadding = 0;
+    let messageMargin = 0;
+    let rowGap = 0;
+    try {
+      // Read every geometry value before restoring the measuring attribute.
+      // This avoids a second style/layout invalidation between computed-style reads.
+      const chatStyle = win.getComputedStyle(chat);
+      const parsedPadding = Number.parseFloat(chatStyle.paddingBlockStart || chatStyle.paddingTop || '0');
+      basePadding = Number.isFinite(parsedPadding) ? parsedPadding : 0;
+      const display = chatStyle.display || '';
+      const flexDirection = String(chatStyle.flexDirection || '');
+      const isGrid = display === 'grid' || display === 'inline-grid';
+      const isFlexColumn = display.includes('flex') && flexDirection.startsWith('column');
+      const parsedRowGap = Number.parseFloat(chatStyle.rowGap || chatStyle.gap || '0');
+      rowGap = (isGrid || isFlexColumn) && Number.isFinite(parsedRowGap) ? parsedRowGap : 0;
+      if (residentMessage) {
+        const messageStyle = win.getComputedStyle(residentMessage);
+        const parsedMargin = Number.parseFloat(messageStyle.marginBlockStart || messageStyle.marginTop || '0');
+        messageMargin = Number.isFinite(parsedMargin) ? parsedMargin : 0;
+      }
+    } finally {
+      if (!wasMeasuring) body.removeAttribute(FLOOR_ZERO_MEASURING_ATTRIBUTE);
+    }
+
+    for (const [property, value] of [
+      [FLOOR_ZERO_PADDING_BASE_VAR, basePadding + 'px'],
+      [FLOOR_ZERO_MESSAGE_MARGIN_VAR, messageMargin + 'px'],
+      [FLOOR_ZERO_ROW_GAP_VAR, rowGap + 'px'],
+    ]) {
+      if (body.style.getPropertyValue(property) !== value) body.style.setProperty(property, value);
+    }
+    floorZeroClearanceChat = chat;
+  }
+
+  function queueFloorZeroClearanceSync() {
+    if (context.signal.aborted || floorZeroClearanceFrame || floorZeroClearanceTimer) return;
+    const run = context.performance?.wrapCallback?.('navigation.floor-zero.frame', () => {
+      floorZeroClearanceFrame = 0;
+      floorZeroClearanceTimer = 0;
+      syncFloorZeroClearance();
+    }) || (() => {
+      floorZeroClearanceFrame = 0;
+      floorZeroClearanceTimer = 0;
+      syncFloorZeroClearance();
+    });
+    if (typeof win.requestAnimationFrame === 'function') {
+      floorZeroClearanceFrame = win.requestAnimationFrame(run);
+    } else {
+      floorZeroClearanceTimer = win.setTimeout(run, 16);
+    }
+  }
+
+  function observeFloorZeroChat() {
+    const chat = doc.getElementById('chat');
+    if (chat === floorZeroObservedChat) return;
+    floorZeroClearanceObserver?.disconnect();
+    floorZeroClearanceObserver = null;
+    floorZeroObservedChat = chat;
+    if (chat && typeof win.MutationObserver === 'function') {
+      floorZeroClearanceObserver = new win.MutationObserver(queueFloorZeroClearanceSync);
+      // Direct child changes only: new/removed resident messages, never streamed text.
+      floorZeroClearanceObserver.observe(chat, { childList: true });
+    }
+    queueFloorZeroClearanceSync();
+  }
+
   function ensureRailLayout() {
     const nativeDrawers = [...holder.querySelectorAll(':scope > .drawer')]
       .filter(drawer => drawer.dataset.tleOwner !== 'navigation');
@@ -114,6 +226,7 @@ export function createNavigationModule(context) {
     const next = MODE_SET.has(mode) ? mode : 'icons';
     body.dataset.tleV3Nav = next;
     body.dataset.tleNav = next;
+    queueFloorZeroClearanceSync();
     return next;
   }
   const storedMode = context.settings.get('mode', null);
@@ -401,6 +514,18 @@ export function createNavigationModule(context) {
     }
     renderItems();
   });
+  const onFloorZeroChatChanged = () => {
+    observeFloorZeroChat();
+    queueFloorZeroClearanceSync();
+  };
+  win.addEventListener('chat_changed', onFloorZeroChatChanged, { signal: context.signal });
+  win.addEventListener('resize', queueFloorZeroClearanceSync, { passive: true, signal: context.signal });
+  doc.addEventListener('change', event => {
+    if (event.target?.id === 'themes') queueFloorZeroClearanceSync();
+  }, { capture: true, signal: context.signal });
+  observeFloorZeroChat();
+  queueFloorZeroClearanceSync();
+
   const unregisterNavigationSurface = surfaces.register('navigation', holder);
   const unregisterTopBarSurface = surfaces.register('top-bar', topBar);
 
@@ -413,6 +538,7 @@ export function createNavigationModule(context) {
       ensureRailLayout();
       syncNativeLabels();
       renderItems();
+      queueFloorZeroClearanceSync();
     });
   }
   const observer = new win.MutationObserver(records => {
@@ -447,6 +573,13 @@ export function createNavigationModule(context) {
   const dispose = () => {
     edgeSwipeController?.abort();
     edgeSwipeController = null;
+    floorZeroClearanceObserver?.disconnect();
+    floorZeroClearanceObserver = null;
+    if (floorZeroClearanceFrame && typeof win.cancelAnimationFrame === 'function') win.cancelAnimationFrame(floorZeroClearanceFrame);
+    if (floorZeroClearanceTimer) win.clearTimeout(floorZeroClearanceTimer);
+    floorZeroClearanceFrame = 0;
+    floorZeroClearanceTimer = 0;
+    clearFloorZeroClearance();
     observer.disconnect();
     if (syncFrame) win.cancelAnimationFrame(syncFrame);
     unsubscribeItems();
