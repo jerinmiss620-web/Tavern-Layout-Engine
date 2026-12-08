@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T17:45:00.000Z",
+  "updated_at": "2026-12-09T04:30:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "tle-ui-restoration-stable-0.3.369-20261208",
-  "task": "Restore TLE-owned panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
+  "task": "Restore all TLE-owned Engine Hub DOM, layout and explanatory copy to Stable Core 0.3.369; preserve the Information Station streaming Enable row.",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "d2a5eb4827cf355d9df7c50e2881e7f80b5e65d0",
-  "phase": "stable-0.3.369-panel-parity",
-  "status": "in-progress",
+  "recorded_at_commit": "4182299e3643adbce2f9367b492109eb558fa3c2",
+  "phase": "engine-hub-compatibility-and-help-restoration",
+  "status": "source-restoration-ci-passed-awaiting-test-publication-and-st-tt-visual-acceptance",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Source/test HEAD 5aa7dc5ec79184854a59dae69e0e95b344cc3251 passed all four workflows: Push incremental 48118882090, PR incremental 48118896522, Push release regression 48118882713, PR release regression 48118896305. Guarded Test Core 0.3.414 release workflow 48119885987 passed. Remote compatibility manifest pins Core source commit 94dac117d438f3dd5608e9a4fbadb611ffc85ef1, SHA-256 5af178d648d61c962b7b0425af170d92e4a9ab7cf3061285c0c97241827a1b5b, 704189 bytes; Test Loader 0.3.11 source commit 22d4e969c3f04c107e034dfd71f5f3186750a99c, SHA-256 61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce, 47511 bytes. Runtime feed v0.3.414 contains 11 immutable packages. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged. Current branch checkpoint 9117989fe77b7a003ad6e76f0ac0ba076f641e3c contains only WORK-STATE / REBUILD-STATE documentation updates after the validated source/test and release commits; its PR action_required records have no Jobs and do not indicate test failures.",
+  "ci": "Engine Hub source commit 46d53bd314802d3841a4f153968b2f9fcc36e5eb and generated bundle commit 4182299e3643adbce2f9367b492109eb558fa3c2. Core API v3 build PASS: 0.3.417, 724369 bytes, 11 independent Runtime packages. PR release regression 48155768655 PASS, including npm test, remote update-chain replay, Stable 0.3.369 / Stable Loader 0.3.9 / Bootstrap 1.0.6 verification and Test 0.3.416 / Loader 0.3.11 feed verification. PR incremental 48155768741 PASS: affected runtime package tests, Core API v3 classic-script artifact, clean-clone checkpoint resume and full Core entry-cutover regression. Test 0.3.417 is built but not published; Test 0.3.416 remains the published candidate. Stable and Bootstrap pointers unchanged.",
   "completed": [
     "Restored Engine Hub to Stable 0.3.369 host-native inline-drawer DOM and presentation; removed custom details-card styling.",
     "Restored Stable control placement: module internal versions nested inside Version and Updates; Core controls in Engine Status; host environment inside Diagnostics; status/module markers and author-credit footer restored.",
@@ -47,19 +47,30 @@
     "Latest PR #125 HEAD bd739694 passed all four Push/PR incremental and release-regression workflows. The clean-clone checkpoint resume gate passed after the WORK-STATE / REBUILD-STATE mirror was synchronized.",
     "The Core runtime scope executed tests/runtime/core/quick-ui.test.mjs: all 6 tests passed, including exact desktop and mobile Quick Picker CSS comparisons against Stable 0.3.369. All 15 runtime scopes, the Core API v3 classic-script artifact check and the full Core entry-cutover regression passed.",
     "Latest HEAD 5aa7dc5e passed all four Push/PR incremental and release-regression workflows. Quick UI desktop/mobile Stable parity tests passed; all 15 runtime scopes and the full Core API v3 regression passed.",
-    "Published Test Core 0.3.414 through guarded workflow 48119885987. The shared Test compatibility feed reports Core 0.3.414 and Test Loader 0.3.11; the immutable Core source SHA-256 and UTF-8 byte length, Loader source SHA-256 and byte length, and the 11-package Runtime feed were remotely verified."
+    "Published Test Core 0.3.414 through guarded workflow 48119885987. The shared Test compatibility feed reports Core 0.3.414 and Test Loader 0.3.11; the immutable Core source SHA-256 and UTF-8 byte length, Loader source SHA-256 and byte length, and the 11-package Runtime feed were remotely verified.",
+    "Restored the Compatibility Repair section to one native inline-drawer matching Stable 0.3.369; removed the rebuild-only three-group grid and subheadings.",
+    "Restored the original compatibility explanation hierarchy: one introductory paragraph, each checkbox followed by its own purpose/activation guidance, and dependent controls directly beneath their owning option.",
+    "Restored compatibility controls and state synchronization: navigation opacity range with percentage output, panel-background source selector, custom color picker plus HEX field, navigation text color picker plus HEX field; all settings continue through the existing Host Compatibility API.",
+    "Restored Stable 0.3.369 user-facing explanations and default/activation guidance for Home, Navigation Interaction, Navigation Style, Chat features, Information Station, optional packages, Fold and Diagnostics.",
+    "Preserved the Information Station streaming setting as one Enable checkbox in the original provider-grid position; its explanation explicitly states that it only controls the Information Station shortcut checkbox and does not change native Tavern streaming state.",
+    "Restored Stable navigation width label/output/range/help ordering, Home and Navigation row spacing, Chat feature row spacing and the indented Fade bottom-padding option.",
+    "Added regression assertions for compatibility drawer structure, per-option explanations, color/HEX synchronization, opacity percentage, navigation width DOM order and Home/Navigation/Chat spacing.",
+    "Core API v3 0.3.417 generated bundle synchronized at commit 4182299e; full release regression and affected-runtime incremental checks both pass."
   ],
   "pending": [
-    "Install the same remotely verified Test Core 0.3.414 / Test Loader 0.3.11 candidate in SillyTavern and TavernAI 2.4, then obtain explicit visual acceptance against Stable Core 0.3.369 for all Issue #141 requirements. Keep PR #125 Draft, Issue #141 open, and Stable pointers unchanged until the user accepts."
+    "Obtain explicit user approval before publishing Test-only Core 0.3.417. The published Test Core 0.3.416 and Test Loader 0.3.11 remain unchanged.",
+    "After approval, install the same immutable Test candidate in SillyTavern and TavernAI 2.4 and obtain explicit visual acceptance against Stable Core 0.3.369. Automated CI does not count as real-host visual acceptance.",
+    "Issue #121 efficiency closure remains separate and incomplete: migrate the API v2 module-test/independent-release prototype to Core API v3 Runtime feeds, then complete one real module-only test/publish/ST+TT update pilot."
   ],
-  "next_step": "Test Core 0.3.414 is published and remotely verified. Install that same Test candidate in SillyTavern and TavernAI 2.4 for explicit visual acceptance against Stable 0.3.369. If the user reports a visual defect, fix only its owning module and add a targeted regression; do not repeat the completed source-level popup audit.",
+  "next_step": "Engine Hub source parity changes are committed and both release regression and affected-runtime incremental CI pass. Request explicit approval before publishing Test-only Core 0.3.417; then verify that exact candidate in ST and TT 2.4. Keep PR #125 Draft, Issue #141 open and Stable pointers unchanged.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
     "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",
     "SillyTavern and TavernAI use the same shared Test compatibility feed.",
     "Do not change parent flex-wrap, force horizontal scrolling or replace button-text nowrap with flex-wrap nowrap.",
     "Do not merge PR #125 or promote Stable before real ST and TT 2.4 acceptance.",
-    "Do not install superseded Test Core 0.3.412."
+    "Do not install superseded Test Core 0.3.412.",
+    "Do not mark Issue #141 complete until the same Test artifact passes visual acceptance in both ST and TT 2.4."
   ],
   "visual_acceptance": {
     "issue": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/141",
