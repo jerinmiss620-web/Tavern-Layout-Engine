@@ -404,6 +404,9 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
 
   searchButton.click();
   const regexOverlay = win.document.getElementById('tle-global-search-panel');
+  assert.equal(regexOverlay.hidden, true, 'the previous search panel is closed before the regex search check');
+  searchButton.click();
+  assert.equal(regexOverlay.hidden, false, 'the search panel is reopened before testing regex indexing');
   await new Promise(resolve => win.setTimeout(resolve, 0));
   const regexInput = regexOverlay.querySelector('input');
   regexInput.value = 'Global Rule';
