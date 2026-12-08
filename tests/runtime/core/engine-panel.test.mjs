@@ -543,8 +543,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(streamingSettingRow.querySelectorAll('input').length, 1,
     'the streaming detail contains only one enable switch');
   assert.equal(streamingSettingRow.querySelector('small')?.textContent, '启用');
-  assert.ok(engineStyle.includes('tle-info-streaming-setting'),
-    'the single-switch row uses its own compact two-column layout');
+  assert.equal(streamingSettingRow.classList.contains('tle-info-streaming-setting'), false,
+    'streaming uses the original provider grid rather than a separate two-column layout');
 
   engine.refresh();
   const recordPreviewToggle = engine.element.querySelector('[data-tle-setting="record-preview-enabled"]');

@@ -390,3 +390,5 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Core source candidate advanced from `0.3.416` to `0.3.417`; generated bundle and CI are pending.
 - No Test release yet for 0.3.417. Published Test 0.3.416 remains immutable. Stable Core `0.3.369`, Stable Loader `0.3.9`, and Bootstrap `1.0.6` remain unchanged.
 - Next: wait for generated bundle sync and both PR/push regression workflows; then guarded Test-only publication and ST/TT 2.4 visual acceptance. Continue the remaining Issue #141 audit; PR #125 stays Draft.
+
+- Follow-up CI finding: the existing `engine-panel.test.mjs` still asserted that the streaming row must have its own compact two-column layout. Replaced that stale assertion with a check that the streaming row uses the original provider grid. This corrects the test expectation; the source change remains as designed.

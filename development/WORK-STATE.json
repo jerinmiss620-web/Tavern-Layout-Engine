@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T19:50:15.618Z",
+  "updated_at": "2026-12-08T19:53:16.463Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "issue-141-engine-hub-typography-and-information-streaming-row",
   "task": "Restore Stable 0.3.369 Engine Hub typography and Information Station streaming setting layout",
@@ -10,13 +10,14 @@
   "phase": "issue-141-source-fix",
   "status": "awaiting-ci",
   "pr": null,
-  "ci": "Core 0.3.417 generated bundle sync passed. First incremental run stopped at the clean-clone resume gate because WORK-STATE.status and REBUILD-STATE.latest_checkpoint.status disagreed; synchronized before rerunning. UI test steps were skipped by the fail-closed checkpoint gate, not failed.",
+  "ci": "Core 0.3.417 generated bundle sync, push full release regression and push affected-runtime full regression passed. PR affected-runtime found one stale assertion requiring the removed streaming two-column override; the assertion is being corrected. This was a test expectation mismatch, not a runtime failure.",
   "completed": [
     "Compared Engine Hub section markup against releases/v0.3.369/TLE.js: Stable uses <strong>/<b> section labels, while the rebuild had introduced browser-default <h3> headings that enlarged text and added default heading margins.",
     "Changed all eight Engine Hub module section headings from h3 to strong and updated wrapSectionInDrawer to preserve/remove the strong heading correctly.",
     "Compared the Information Station provider grid against Stable: the streaming-only two-column override positioned its single Enable checkbox in the far-right Jump column.",
     "Removed the special streaming grid override and unused modifier class so the single Enable control auto-places in the first option column; no display/quick/jump placeholders are created.",
-    "Added regression assertions for Stable-style heading semantics, all section labels, the single Enable control and original grid contract."
+    "Added regression assertions for Stable-style heading semantics, all section labels, the single Enable control and original grid contract.",
+    "Updated the pre-existing Engine Hub test assertion: it had required the streaming-only two-column override, which is now intentionally removed to place the single Enable control in the first provider option column."
   ],
   "pending": [
     "Verify generated Core 0.3.417 bundle and full CI on the new PR #125 head.",
@@ -24,7 +25,7 @@
     "Continue the remaining Issue #141 audit against Stable 0.3.369: fold state, quick-switch dialogs, Organizer list/group toolbar/header, optional-package More dialog, and PC/mobile parity.",
     "Complete independent Test-module publication and end-to-end efficiency validation in Issue #121 before claiming the rebuild/efficiency project complete."
   ],
-  "next_step": "Re-run the generated-bundle and full affected-runtime/release regression with synchronized checkpoint fields. If CI passes, publish Test Core 0.3.417 only for same-candidate ST/TT 2.4 visual acceptance. Continue Issue #141 parity audit; keep PR #125 Draft and Stable 0.3.369 unchanged.",
+  "next_step": "Re-run PR and push affected-runtime/full regression after replacing the stale test assertion that required the now-removed two-column streaming override. If all CI passes, seek approval for Test-only Core 0.3.417 publication and ST/TT 2.4 visual acceptance.",
   "guardrails": [
     "Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged.",
     "Test Core 0.3.416 is immutable; the next candidate must be 0.3.417 with new immutable artifact bytes.",

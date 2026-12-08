@@ -882,11 +882,11 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-08T19:50:15.618Z",
+  "updated_at": "2026-12-08T19:53:16.463Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-08T19:50:15.618Z",
+    "updated_at": "2026-12-08T19:53:16.463Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "issue-141-engine-hub-typography-and-information-streaming-row",
     "task": "Restore Stable 0.3.369 Engine Hub typography and Information Station streaming setting layout",
@@ -901,7 +901,8 @@
       "Changed all eight Engine Hub module section headings from h3 to strong and updated wrapSectionInDrawer to preserve/remove the strong heading correctly.",
       "Compared the Information Station provider grid against Stable: the streaming-only two-column override positioned its single Enable checkbox in the far-right Jump column.",
       "Removed the special streaming grid override and unused modifier class so the single Enable control auto-places in the first option column; no display/quick/jump placeholders are created.",
-      "Added regression assertions for Stable-style heading semantics, all section labels, the single Enable control and original grid contract."
+      "Added regression assertions for Stable-style heading semantics, all section labels, the single Enable control and original grid contract.",
+      "Updated the pre-existing Engine Hub test assertion: it had required the streaming-only two-column override, which is now intentionally removed to place the single Enable control in the first provider option column."
     ],
     "pending": [
       "Verify generated Core 0.3.417 bundle and full CI on the new PR #125 head.",
@@ -909,7 +910,7 @@
       "Continue the remaining Issue #141 audit against Stable 0.3.369: fold state, quick-switch dialogs, Organizer list/group toolbar/header, optional-package More dialog, and PC/mobile parity.",
       "Complete independent Test-module publication and end-to-end efficiency validation in Issue #121 before claiming the rebuild/efficiency project complete."
     ],
-    "next_step": "Re-run the generated-bundle and full affected-runtime/release regression with synchronized checkpoint fields. If CI passes, publish Test Core 0.3.417 only for same-candidate ST/TT 2.4 visual acceptance. Continue Issue #141 parity audit; keep PR #125 Draft and Stable 0.3.369 unchanged.",
+    "next_step": "Re-run PR and push affected-runtime/full regression after replacing the stale test assertion that required the now-removed two-column streaming override. If all CI passes, seek approval for Test-only Core 0.3.417 publication and ST/TT 2.4 visual acceptance.",
     "guardrails": [
       "Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged.",
       "Test Core 0.3.416 is immutable; the next candidate must be 0.3.417 with new immutable artifact bytes.",
@@ -917,7 +918,7 @@
       "Do not change parent flex/grid wrapping to satisfy white-space: nowrap; button text only.",
       "Do not begin unrelated backlog Issues before P0 visual restoration and required host/efficiency gates are complete."
     ],
-    "ci": "Core 0.3.417 generated bundle sync passed. First incremental run stopped at the clean-clone resume gate because WORK-STATE.status and REBUILD-STATE.latest_checkpoint.status disagreed; synchronized before rerunning. UI test steps were skipped by the fail-closed checkpoint gate, not failed."
+    "ci": "Core 0.3.417 generated bundle sync, push full release regression and push affected-runtime full regression passed. PR affected-runtime found one stale assertion requiring the removed streaming two-column override; the assertion is being corrected. This was a test expectation mismatch, not a runtime failure."
   },
   "self_audit": {
     "overall": "UI_REGRESSION_REMEDIATION_CORE_0.3.408_CI_AND_REMOTE_VERIFICATION_PASS_ST_TT_ACCEPTANCE_PENDING",
@@ -1028,7 +1029,7 @@
     "previous_test_version": "0.3.407",
     "candidate_remote_verified": true
   },
-  "next": "Re-run the generated-bundle and full affected-runtime/release regression with synchronized checkpoint fields. If CI passes, publish Test Core 0.3.417 only for same-candidate ST/TT 2.4 visual acceptance. Continue Issue #141 parity audit; keep PR #125 Draft and Stable 0.3.369 unchanged.",
+  "next": "Re-run PR and push affected-runtime/full regression after replacing the stale test assertion that required the now-removed two-column streaming override. If all CI passes, seek approval for Test-only Core 0.3.417 publication and ST/TT 2.4 visual acceptance.",
   "latest_pr_release_regression_run": 48136782906,
   "latest_pr_incremental_run": 48136782725,
   "latest_test_candidate": {
@@ -1083,7 +1084,7 @@
   },
   "recorded_at_commit": "59adcdec501f7cc6ad4c6fd89553f6185057eb62",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Core 0.3.417 generated bundle sync passed. First incremental run stopped at the clean-clone resume gate because WORK-STATE.status and REBUILD-STATE.latest_checkpoint.status disagreed; synchronized before rerunning. UI test steps were skipped by the fail-closed checkpoint gate, not failed.",
+  "ci": "Core 0.3.417 generated bundle sync, push full release regression and push affected-runtime full regression passed. PR affected-runtime found one stale assertion requiring the removed streaming two-column override; the assertion is being corrected. This was a test expectation mismatch, not a runtime failure.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
@@ -1432,7 +1433,7 @@
   },
   "latest_validation_commit": "52a995cc3a44d19a10a92db09537f960eecabdbf",
   "latest_incremental_run": 48136782725,
-  "nextStep": "Re-run the generated-bundle and full affected-runtime/release regression with synchronized checkpoint fields. If CI passes, publish Test Core 0.3.417 only for same-candidate ST/TT 2.4 visual acceptance. Continue Issue #141 parity audit; keep PR #125 Draft and Stable 0.3.369 unchanged.",
+  "nextStep": "Re-run PR and push affected-runtime/full regression after replacing the stale test assertion that required the now-removed two-column streaming override. If all CI passes, seek approval for Test-only Core 0.3.417 publication and ST/TT 2.4 visual acceptance.",
   "active_feature_pr": {
     "number": 142,
     "branch": "feat/information-station-stream-toggle-20261209",
