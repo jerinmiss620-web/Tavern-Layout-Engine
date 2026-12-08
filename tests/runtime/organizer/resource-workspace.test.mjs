@@ -274,6 +274,20 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(panel.querySelector('[data-action="delete-selected-groups"]').hidden, true,
       'bulk group actions stay inside the explicit management mode');
     assert.equal(panel.querySelector('[data-action="auto-group"]').hidden, false);
+    assert.equal(panel.querySelector('.tle-organizer-category-pane')?.tagName, 'SECTION',
+      'the category pane retains the original Stable section element');
+    assert.equal(panel.querySelector('.tle-organizer-group-pane')?.tagName, 'SECTION',
+      'the group pane retains the original Stable section element');
+    const worldInfoFilterBar = panel.querySelector('[data-role="world-info-toolbar"]');
+    const targetGroupToolbar = panel.querySelector('.tle-quick-toolbar');
+    const resourceOperations = panel.querySelector('.tle-quick-operations');
+    assert.ok(worldInfoFilterBar && targetGroupToolbar && resourceOperations);
+    assert.ok(worldInfoFilterBar.compareDocumentPosition(targetGroupToolbar) & win.Node.DOCUMENT_POSITION_FOLLOWING,
+      'World Info filters precede the target-group toolbar as in Stable 0.3.369');
+    assert.equal(resourceOperations.querySelector('[data-action="scan-world-info"]')?.parentElement, resourceOperations,
+      'the World Info scan action remains in the original resource-operations row');
+    assert.equal(worldInfoFilterBar.querySelector('[data-action="scan-world-info"]'), null,
+      'the filter bar contains only filter controls, not the scan action');
     const initialResourceRow = panel.querySelector('.tle-quick-item');
     assert.equal(initialResourceRow?.tagName, 'DIV',
       'resource entries retain the original div row instead of inheriting checkbox_label centering');
