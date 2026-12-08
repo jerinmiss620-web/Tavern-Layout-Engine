@@ -82,7 +82,7 @@ export function createOrganizerResourceView(options = {}) {
   </div>
   <div class="tle-search-heading-tools" role="group" aria-label="整理侠工具">
     <div class="tle-quick-theme-import">
-      <button type="button" class="menu_button menu_button_icon" data-action="import-theme-manager" title="同步 UI 主题分组：从主题管理读取现有分组与归属" aria-label="同步 UI 主题分组，仅替换 TLE 当前 UI 主题分类">
+      <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="import-theme-manager" title="同步 UI 主题分组：从主题管理读取现有分组与归属" aria-label="同步 UI 主题分组，仅替换 TLE 当前 UI 主题分类">
         <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i><span>同步</span>
       </button>
     </div>
@@ -147,7 +147,6 @@ export function createOrganizerResourceView(options = {}) {
       <section class="tle-organizer-pane tle-organizer-resource-pane" aria-label="资源列表">
         <div class="tle-content-heading standoutHeader flex-container alignItemsCenter justifySpaceBetween">
           <strong>资源列表</strong>
-          <small class="tle-quick-count" data-role="count">0 项资源</small>
         </div>
         <div class="tle-organizer-resource-search-row">
           <div class="tle-search-input-wrap flex-container flexnowrap flex1">
@@ -217,7 +216,6 @@ export function createOrganizerResourceView(options = {}) {
   const autoGroupButton = element.querySelector('[data-action="auto-group"]');
   const importThemeManagerButton = element.querySelector('[data-action="import-theme-manager"]');
   const searchInput = element.querySelector('[data-role="search"]');
-  const count = element.querySelector('[data-role="count"]');
   const assignSelect = element.querySelector('[data-role="assign-group"]');
   const assignButton = element.querySelector('[data-action="assign"]');
   const selectVisibleButton = element.querySelector('[data-action="select-visible"]');
@@ -258,6 +256,8 @@ export function createOrganizerResourceView(options = {}) {
   let chatFailures = [];
   let selected = new Set();
   let busy = false;
+  let listSummary = '';
+  let statusMessage = '';
   let refreshQueued = false;
   let editingGroupId = null;
   let managingGroups = false;
@@ -647,7 +647,12 @@ export function createOrganizerResourceView(options = {}) {
     }
     const selectable = filtered.filter(item => !item.disabled && !item.isCurrent);
     selectVisibleButton.disabled = busy || selectable.length === 0;
-    count.textContent = filtered.length + ' 项资源 · 已选 ' + selected.size + ' 项';
+    listSummary = filtered.length + ' / ' + resources.length + ' 项 · 已选 ' + selected.size + ' 项' +
+      (groupFilter === 'all' ? '' : ' · 已按分组筛选');
+    if (category === 'worldInfo' && worldInfoMeta.unloadedCount) {
+      listSummary += ' · ' + worldInfoMeta.unloadedCount + ' 张角色卡尚未加载，主要绑定待核对';
+    }
+    status.textContent = [listSummary, statusMessage].filter(Boolean).join(' · ');
     const deleteSupported = ['themes', 'backgrounds', 'chats', 'character', 'preset', 'reasoning', 'persona', 'worldInfo'].includes(category);
     const selectedResources = resources.filter(item => selected.has(item.key));
     const reservedOnly = ['preset', 'reasoning'].includes(category) && selectedResources.length > 0 &&
@@ -671,7 +676,8 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   function setStatus(message) {
-    status.textContent = String(message || '');
+    statusMessage = String(message || '');
+    status.textContent = [listSummary, statusMessage].filter(Boolean).join(' · ');
   }
 
   async function refresh() {
@@ -1100,7 +1106,7 @@ export function createOrganizerResourceView(options = {}) {
       setStatus(result.remaining
         ? '扫描结束：已读取 ' + result.loaded + ' 张，仍有 ' + result.remaining + ' 张未加载。'
         : '已读取 ' + result.loaded + ' 张角色卡，主要世界书绑定已重新核对。');
-      if (result.failed) setStatus(status.textContent + ' 读取失败 ' + result.failed + ' 张。');
+      if (result.failed) setStatus((statusMessage ? statusMessage + ' ' : '') + '读取失败 ' + result.failed + ' 张。');
       return true;
     } catch (error) {
       if (error?.name !== 'AbortError') setStatus('扫描失败：' + (error?.message || error));
