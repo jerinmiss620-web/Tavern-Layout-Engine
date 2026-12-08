@@ -167,8 +167,7 @@ export function createOrganizerResourceView(options = {}) {
           <button type="button" class="menu_button menu_button_icon" data-action="delete" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>批量删除资源</span></button>
           <button type="button" class="menu_button menu_button_icon" data-action="refresh">刷新列表</button>
         </div>
-        <div class="tle-worldbook-filter-bar tle-world-info-toolbar" data-role="world-info-toolbar" hidden>
-          <div class="tle-worldbook-filter-buttons" data-role="world-info-filters"></div>
+        <div class="tle-worldbook-filter-bar" data-role="world-info-toolbar" hidden>
           <button type="button" class="menu_button menu_button_icon" data-action="scan-world-info" hidden>扫描绑定</button>
         </div>
         <div class="tle-quick-list" data-role="list"></div>
@@ -217,7 +216,7 @@ export function createOrganizerResourceView(options = {}) {
   const list = element.querySelector('[data-role="list"]');
   const importFile = element.querySelector('[data-role="import-file"]');
   const worldInfoToolbar = element.querySelector('[data-role="world-info-toolbar"]');
-  const worldInfoFilters = element.querySelector('[data-role="world-info-filters"]');
+  const worldInfoFilters = worldInfoToolbar;
   const worldInfoScanButton = element.querySelector('[data-action="scan-world-info"]');
   const resourcePage = element.querySelector('[data-role="resource-page"]');
   const contentSlot = element.querySelector('[data-role="content-slot"]');
@@ -306,8 +305,8 @@ export function createOrganizerResourceView(options = {}) {
 
   function renderWorldInfoFilters() {
     worldInfoToolbar.hidden = category !== 'worldInfo';
+    worldInfoFilters.querySelectorAll('[data-action="world-filter"]').forEach(button => button.remove());
     if (category !== 'worldInfo') {
-      worldInfoFilters.replaceChildren();
       worldInfoScanButton.hidden = true;
       return;
     }
@@ -315,11 +314,10 @@ export function createOrganizerResourceView(options = {}) {
     const unloadedCount = Number(worldInfoMeta.unloadedCount || 0);
     const filters = [['all', '全部'], ['bound', '已绑定'], ['unbound', '未绑定'],
       ['orphan', '疑似孤儿'], ['global', '全局启用']];
-    worldInfoFilters.replaceChildren();
     for (const [id, label] of filters) {
       const button = doc.createElement('button');
       button.type = 'button';
-      button.className = 'menu_button menu_button_icon tle-worldbook-filter';
+      button.className = 'tle-worldbook-filter';
       button.dataset.action = 'world-filter';
       button.dataset.filter = id;
       button.setAttribute('aria-pressed', String(worldInfoFilter === id));
@@ -327,7 +325,7 @@ export function createOrganizerResourceView(options = {}) {
       if (id === 'unbound' && unloadedCount) {
         button.title = '仍有 ' + unloadedCount + ' 张角色卡未加载；扫描完成前不将未知绑定误判为未绑定。';
       }
-      worldInfoFilters.appendChild(button);
+      worldInfoFilters.insertBefore(button, worldInfoScanButton);
     }
     worldInfoScanButton.hidden = unloadedCount === 0;
     worldInfoScanButton.disabled = busy || worldInfoScanBusy;
@@ -532,8 +530,8 @@ export function createOrganizerResourceView(options = {}) {
         titleRow.appendChild(badge);
         if (item.binding?.global) {
           const globalBadge = doc.createElement('span');
-          globalBadge.className = 'tle-quick-item-global-badge';
-          globalBadge.textContent = '全局';
+          globalBadge.className = 'tle-quick-item-status is-global';
+          globalBadge.textContent = '全局启用';
           titleRow.appendChild(globalBadge);
         }
         copy.appendChild(titleRow);
@@ -583,11 +581,11 @@ export function createOrganizerResourceView(options = {}) {
           : '未分组';
         const groupTag = doc.createElement('button');
         groupTag.type = 'button';
-        groupTag.className = 'menu_button menu_button_icon tle-quick-group-tag';
+        groupTag.className = 'tle-quick-group-tag';
         groupTag.dataset.action = 'filter-resource-group';
         groupTag.dataset.groupId = assignedGroup?.id || 'ungrouped';
         groupTag.textContent = groupLabel;
-        groupTag.title = '点击筛选分组：' + groupLabel;
+        groupTag.title = '点击查看该分组中的全部项目';
         groupTag.setAttribute('aria-label', '筛选分组：' + groupLabel);
         row.appendChild(groupTag);
       }
