@@ -10,11 +10,11 @@ function makeNode(document, tag, className, text) {
   return node;
 }
 
-function makeInlineDrawer(id, headingContent, expanded = false) {
-  const drawer = makeNode(hostDocument, 'div', id ? 'inline-drawer ' + id : 'inline-drawer');
+function makeInlineDrawer(document, id, headingContent, expanded = false) {
+  const drawer = makeNode(document, 'div', id ? 'inline-drawer ' + id : 'inline-drawer');
   if (id) drawer.id = id;
 
-  const heading = makeNode(hostDocument, 'div', 'inline-drawer-toggle inline-drawer-header interactable');
+  const heading = makeNode(document, 'div', 'inline-drawer-toggle inline-drawer-header interactable');
   heading.tabIndex = 0;
   heading.setAttribute('role', 'button');
   heading.setAttribute('aria-expanded', String(Boolean(expanded)));
@@ -24,13 +24,13 @@ function makeInlineDrawer(id, headingContent, expanded = false) {
     if (node) heading.appendChild(node);
   }
 
-  const icon = makeNode(hostDocument, 'div', expanded
+  const icon = makeNode(document, 'div', expanded
     ? 'fa-solid fa-circle-chevron-up inline-drawer-icon up interactable'
     : 'fa-solid fa-circle-chevron-down inline-drawer-icon down interactable');
   icon.setAttribute('aria-hidden', 'true');
   heading.appendChild(icon);
 
-  const content = makeNode(hostDocument, 'div', 'inline-drawer-content');
+  const content = makeNode(document, 'div', 'inline-drawer-content');
   content.style.display = expanded ? 'block' : 'none';
   drawer.append(heading, content);
 
@@ -101,7 +101,7 @@ export function createEnginePanelUI(options = {}) {
   const updateAlert = makeNode(hostDocument, 'span', 'tle-update-alert', '可更新');
   updateAlert.hidden = true;
   updateHeading.append(updateTitle, updateSummary, updateAlert);
-  const updateDrawer = makeInlineDrawer('tle-update-details', updateHeading, false);
+  const updateDrawer = makeInlineDrawer(hostDocument, 'tle-update-details', updateHeading, false);
   updateDrawer.drawer.dataset.tleUpdateSection = '';
   updateDrawer.drawer.dataset.tleEngineSection = 'updates';
   const updateGrid = makeNode(hostDocument, 'div', 'tle-update-content');
@@ -544,7 +544,7 @@ export function createEnginePanelUI(options = {}) {
 
   const compatibilitySection = makeNode(hostDocument, 'section', 'tle-section');
   const compatibilityHeading = makeNode(hostDocument, 'b', '', '宿主兼容性修复');
-  const compatibilityDrawer = makeInlineDrawer('', compatibilityHeading, false);
+  const compatibilityDrawer = makeInlineDrawer(hostDocument, '', compatibilityHeading, false);
   const compatibilityHint = makeNode(hostDocument, 'small', 'tle-muted',
     '所有修复默认关闭。只在遇到对应宿主或主题问题时单独开启；关闭或卸载 Core 会恢复原有 DOM/CSS 状态。');
   compatibilityHint.dataset.tleCompatHint = '';
@@ -681,7 +681,7 @@ export function createEnginePanelUI(options = {}) {
 
   const diagnosticsSection = makeNode(hostDocument, 'section', 'tle-section');
   const diagnosticsHeading = makeNode(hostDocument, 'b', '', '引擎体检仪');
-  const diagnosticsDrawer = makeInlineDrawer('', diagnosticsHeading, false);
+  const diagnosticsDrawer = makeInlineDrawer(hostDocument, '', diagnosticsHeading, false);
   diagnosticsDrawer.drawer.dataset.tleEngineSection = 'diagnostics';
   const diagnosticsHint = makeNode(hostDocument, 'small', 'tle-muted',
     '诊断模式默认关闭；启用后才会监听错误，并在内存中保留最近 30 条脱敏记录。性能采样必须手动开始和停止。');
@@ -710,13 +710,13 @@ export function createEnginePanelUI(options = {}) {
     diagnosticActionButtons.set(action, button);
   }
   const diagnosticErrorSummary = makeNode(hostDocument, 'b', '', '错误记录（0）');
-  const diagnosticErrorDrawer = makeInlineDrawer('tle-diagnostics-error-details', diagnosticErrorSummary, false);
+  const diagnosticErrorDrawer = makeInlineDrawer(hostDocument, 'tle-diagnostics-error-details', diagnosticErrorSummary, false);
   const diagnosticErrorList = makeNode(hostDocument, 'ol', 'tle-diagnostics-errors');
   diagnosticErrorList.dataset.tleDiagnosticsErrors = '';
   diagnosticErrorDrawer.content.appendChild(diagnosticErrorList);
 
   const diagnosticDebuggerSummary = makeNode(hostDocument, 'b', '', '报告输出 / 调试台');
-  const diagnosticDebuggerDrawer = makeInlineDrawer('tle-diagnostics-debugger', diagnosticDebuggerSummary, false);
+  const diagnosticDebuggerDrawer = makeInlineDrawer(hostDocument, 'tle-diagnostics-debugger', diagnosticDebuggerSummary, false);
   const diagnosticOutput = hostDocument.createElement('textarea');
   diagnosticOutput.readOnly = true;
   diagnosticOutput.rows = 8;
@@ -754,7 +754,7 @@ export function createEnginePanelUI(options = {}) {
   const moduleHealthSummary = makeNode(hostDocument, 'small', 'tle-module-health-summary', '等待读取');
   moduleHealthSummary.dataset.tleModuleHealthSummary = '';
   const moduleTitle = makeNode(hostDocument, 'b', '', '模块内部版本');
-  const moduleHealthDrawer = makeInlineDrawer('tle-module-details', [moduleTitle, moduleHealthSummary], false);
+  const moduleHealthDrawer = makeInlineDrawer(hostDocument, 'tle-module-details', [moduleTitle, moduleHealthSummary], false);
   moduleHealthDrawer.drawer.dataset.tleEngineSection = 'module-versions';
   const moduleHealth = makeNode(hostDocument, 'div', 'tle-module-health');
   moduleHealth.dataset.tleModuleHealth = '';
@@ -783,6 +783,7 @@ export function createEnginePanelUI(options = {}) {
   footer.appendChild(makeNode(hostDocument, 'small', '', '小松鼠 & ChatGPT（小松7） · Tavern Layout Engine'));
   function wrapSectionInDrawer(section, key, title, expanded = false) {
     const disclosure = makeInlineDrawer(
+      hostDocument,
       'tle-engine-' + key + '-details',
       makeNode(hostDocument, 'b', '', title),
       expanded,
