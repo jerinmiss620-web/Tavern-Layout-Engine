@@ -12,6 +12,7 @@ function makeHarness(options = {}) {
   const select = window.document.querySelector('#themes');
   const requests = [];
   const events = [];
+  let reloads = 0;
   const deleted = new Set();
   const themes = [
     ...['A', 'B', 'C'].map(value => ({ key: JSON.stringify(['themes', value]), value, label: value })),
@@ -28,15 +29,26 @@ function makeHarness(options = {}) {
     resetActiveTheme() { powerUser.theme = undefined; saves++; },
     async fetch(url, init) {
       requests.push({ url, init });
-      if (options.fail === JSON.parse(init.body).name) return { ok: false };
-      deleted.add(JSON.parse(init.body).name);
+      const name = JSON.parse(init.body).name;
+      if (options.fail === name) return { ok: false };
+      deleted.add(name);
+      // Simulate the user switching to another theme while a batch is in flight.
+      // deleteThemes must re-read the active theme before the next destructive request.
+      if (options.switchActiveAfterDelete === name) {
+        active = String(options.switchActiveTo || '');
+        select.value = active;
+      }
       return { ok: true };
     },
   };
-  select.addEventListener('change', () => { active = select.value; events.push(active); });
+  select.addEventListener('change', () => {
+    active = select.value;
+    events.push(active);
+    reloads += 1; // Model the host's native theme-change reload side effect.
+  });
   return {
     dom, host, select, requests, events, deleted, powerUser,
-    get active() { return active; }, get saves() { return saves; },
+    get active() { return active; }, get saves() { return saves; }, get reloads() { return reloads; },
   };
 }
 
@@ -140,24 +152,85 @@ test('deleting a non-active UI theme refreshes the catalog without a page reload
   h.dom.window.close();
 });
 
-test('deleting the active theme selects the next available theme through the native change event', async () => {
+test('deleting the active theme is skipped without native change or page reload', async () => {
   const h = makeHarness({ active: 'A' });
   const result = await deleteThemes(h.host, [{ key: JSON.stringify(['themes', 'A']), value: 'A' }]);
-  assert.deepEqual(result.successfulKeys, [JSON.stringify(['themes', 'A'])]);
-  assert.equal(h.active, 'B');
-  assert.deepEqual(h.events, ['B']);
-  assert.equal(result.requiresReload, false);
+  assert.deepEqual(result.successfulKeys, []);
+  assert.equal(result.failed, 0);
+  assert.equal(result.skipped, 1);
+  assert.equal(result.activeSkipped, 1);
+  assert.equal(result.requiresReload, false, 'theme deletion never requests a host reload');
+  assert.equal(h.requests.length, 0, 'the active theme must not reach the destructive API');
+  assert.equal(h.select.value, 'A');
+  assert.equal(h.active, 'A');
+  assert.deepEqual(h.events, [], 'the native theme change event must not be dispatched');
+  assert.equal(h.reloads, 0, 'skipping the active theme must not reload the Tavern page');
+  assert.equal(h.saves, 0, 'skipping the active theme must not mutate or save native preferences');
   h.dom.window.close();
 });
 
-test('deleting the active theme without a fallback clears the native preference and saves settings', async () => {
+test('batch deletion skips the active theme and deletes inactive themes without reloading', async () => {
   const h = makeHarness({ active: 'A' });
-  h.select.querySelectorAll('option').forEach(option => { if (option.value !== 'A') option.remove(); });
-  const result = await deleteThemes(h.host, [{ key: JSON.stringify(['themes', 'A']), value: 'A' }]);
-  assert.deepEqual(result.successfulKeys, [JSON.stringify(['themes', 'A'])]);
-  assert.equal(h.powerUser.theme, undefined);
-  assert.equal(h.saves, 1);
-  assert.equal(result.requiresReload, false);
+  const result = await deleteThemes(h.host, [
+    { key: JSON.stringify(['themes', 'A']), value: 'A' },
+    { key: JSON.stringify(['themes', 'B']), value: 'B' },
+    { key: JSON.stringify(['themes', 'C']), value: 'C' },
+  ]);
+  assert.deepEqual(result.successfulKeys, [
+    JSON.stringify(['themes', 'B']),
+    JSON.stringify(['themes', 'C']),
+  ]);
+  assert.equal(result.failed, 0);
+  assert.equal(result.skipped, 1);
+  assert.equal(result.activeSkipped, 1);
+  assert.equal(result.requiresReload, false, 'batch deletion must never request a host reload');
+  assert.deepEqual(h.requests.map(item => JSON.parse(item.init.body).name), ['B', 'C']);
+  assert.equal(h.select.value, 'A');
+  assert.equal(h.active, 'A');
+  assert.deepEqual(h.events, []);
+  assert.equal(h.reloads, 0);
+  h.dom.window.close();
+});
+
+test('batch deletion rechecks the active theme after each request', async () => {
+  const h = makeHarness({
+    active: 'A',
+    switchActiveAfterDelete: 'B',
+    switchActiveTo: 'C',
+  });
+  const result = await deleteThemes(h.host, [
+    { key: JSON.stringify(['themes', 'A']), value: 'A' },
+    { key: JSON.stringify(['themes', 'B']), value: 'B' },
+    { key: JSON.stringify(['themes', 'C']), value: 'C' },
+  ]);
+  assert.deepEqual(result.successfulKeys, [JSON.stringify(['themes', 'B'])]);
+  assert.equal(result.failed, 0);
+  assert.equal(result.skipped, 2);
+  assert.equal(result.activeSkipped, 2);
+  assert.deepEqual(h.requests.map(item => JSON.parse(item.init.body).name), ['B'],
+    'the theme that becomes active mid-batch must not reach the delete API');
+  assert.equal(h.active, 'C');
+  assert.equal(h.select.value, 'C');
+  assert.deepEqual(h.events, [], 'deletion must not dispatch the native theme-change event');
+  assert.equal(h.reloads, 0, 'the deletion path must not reload the Tavern page');
+  h.dom.window.close();
+});
+
+test('batch deletion reports partial failures while preserving the active theme', async () => {
+  const h = makeHarness({ active: 'A', fail: 'B' });
+  const result = await deleteThemes(h.host, [
+    { key: JSON.stringify(['themes', 'A']), value: 'A' },
+    { key: JSON.stringify(['themes', 'B']), value: 'B' },
+    { key: JSON.stringify(['themes', 'C']), value: 'C' },
+  ]);
+  assert.deepEqual(result.successfulKeys, [JSON.stringify(['themes', 'C'])]);
+  assert.equal(result.failed, 1);
+  assert.equal(result.skipped, 1);
+  assert.equal(result.activeSkipped, 1);
+  assert.deepEqual(h.requests.map(item => JSON.parse(item.init.body).name), ['B', 'C']);
+  assert.equal(h.active, 'A');
+  assert.deepEqual(h.events, []);
+  assert.equal(h.reloads, 0);
   h.dom.window.close();
 });
 
