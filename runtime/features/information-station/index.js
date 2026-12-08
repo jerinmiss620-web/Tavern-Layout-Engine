@@ -129,6 +129,24 @@ const STYLE = `
 #top-settings-holder > .tle-sidebar-info .tle-info-item[data-info-id="preset"] {
   grid-template-columns: minmax(0, 1fr) auto 22px;
 }
+#top-settings-holder > .tle-sidebar-info .tle-info-item[data-info-id="preset"] > .tle-info-copy {
+  grid-column: 1;
+  position: relative;
+  z-index: 0;
+}
+#top-settings-holder > .tle-sidebar-info .tle-info-item[data-info-id="preset"] > .tle-v3-info-stream-toggle {
+  grid-column: 2;
+  position: relative;
+  z-index: 1;
+  pointer-events: auto;
+  cursor: pointer;
+}
+#top-settings-holder > .tle-sidebar-info .tle-info-item[data-info-id="preset"] > .tle-info-arrow {
+  grid-column: 3;
+}
+#top-settings-holder > .tle-sidebar-info .tle-v3-info-stream-toggle[hidden] {
+  display: none !important;
+}
 #top-settings-holder > .tle-sidebar-info .tle-v3-info-stream-toggle {
   display: flex;
   flex: 0 0 auto;
@@ -212,6 +230,7 @@ export function createInformationStationModule(context) {
         }
         : { visible: true, jump: provider.jump, quick: provider.quick };
     }
+    result.streamingShortcutEnabled = raw?.streamingShortcutEnabled !== false;
     return result;
   }
   function readLegacySettings() {
@@ -228,9 +247,11 @@ export function createInformationStationModule(context) {
     migratedSettings && typeof migratedSettings === 'object' ? migratedSettings : readLegacySettings(),
   );
   function getSettings() {
-    return Object.freeze(Object.fromEntries(PROVIDERS.map(provider => [
+    const result = Object.fromEntries(PROVIDERS.map(provider => [
       provider.id, Object.freeze({ ...providerSettings[provider.key] }),
-    ])));
+    ]));
+    result.streamingShortcut = Object.freeze({ enabled: providerSettings.streamingShortcutEnabled });
+    return Object.freeze(result);
   }
   function getRenderSettings(id) {
     const provider = providerById.get(String(id || ''));
@@ -259,6 +280,24 @@ export function createInformationStationModule(context) {
       context.reportError(error, { action: 'information.settings.write', item: provider.id, setting: key });
       return false;
     }
+  }
+  function setStreamingShortcutEnabled(value) {
+    if (typeof value !== 'boolean') return false;
+    const previous = providerSettings.streamingShortcutEnabled;
+    if (previous === value) return true;
+    providerSettings.streamingShortcutEnabled = value;
+    try {
+      persistSettings();
+    } catch (error) {
+      providerSettings.streamingShortcutEnabled = previous;
+      context.reportError(error, { action: 'information.settings.streaming-shortcut' });
+      return false;
+    }
+    try { render(); }
+    catch (error) {
+      context.reportError(error, { action: 'information.settings.streaming-shortcut.render' });
+    }
+    return true;
   }
   function selectedLabel(selectorList) {
     for (const selector of selectorList) {
@@ -692,6 +731,9 @@ export function createInformationStationModule(context) {
     label.setAttribute('aria-disabled', String(input.disabled));
     const text = doc.createElement('small');
     text.textContent = String(labelText || '流式');
+    const stopClickPropagation = event => event.stopPropagation();
+    label.addEventListener('click', stopClickPropagation, { signal: context.signal });
+    input.addEventListener('click', stopClickPropagation, { signal: context.signal });
     input.addEventListener('change', () => {
       try { host.setNativeStreamingEnabled(input.checked); }
       catch (error) { host.notify?.('error', error?.message || '流式输出设置失败。', 'TLE'); }
@@ -699,6 +741,11 @@ export function createInformationStationModule(context) {
     }, { signal: context.signal });
     label.append(input, text);
     return label;
+  }
+
+  function syncStreamingShortcutVisibility(row) {
+    const toggle = row?.querySelector?.(':scope > .tle-v3-info-stream-toggle');
+    if (toggle) toggle.hidden = !providerSettings.streamingShortcutEnabled;
   }
 
   function render() {
@@ -765,6 +812,7 @@ export function createInformationStationModule(context) {
       }
 
       const setting = getRenderSettings(item.id);
+      if (item.id === 'preset') syncStreamingShortcutVisibility(row);
       const main = row.querySelector('.tle-info-copy');
       const jump = row.querySelector('.tle-info-arrow');
       const disabled = !setting.quick && !setting.jump;
@@ -821,7 +869,7 @@ export function createInformationStationModule(context) {
   }
   render();
 
-  const api = Object.freeze({ getSettings, setProviderSetting, refresh: render });
+  const api = Object.freeze({ getSettings, setProviderSetting, setStreamingShortcutEnabled, refresh: render });
   function dispose() {
     // Core invalidates service views and closes Quick UI through the module AbortSignal.
     observer?.disconnect();
