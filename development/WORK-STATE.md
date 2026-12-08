@@ -4,9 +4,10 @@
 
 - Task: Organizer theme deletion must not reload ST/TT.
 - Branch: `rebuild/issue-130-organizer-theme-delete-no-reload-20261208`
-- Base ancestry: `6aa932fb734e074b5b45e7648f2c19315a38e7e1` (current main at rebuild start)
+- Base ancestry: `6aa932fb734e074b5b45e7648f2c19315a38a7e1` (current main at rebuild start)
 - PR: [#140](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/140), Draft, based on `rebuild/tle-runtime-20261206`
 - Current source checkpoint: `92d99257c51e2fa7594e11b42b455a4386dba6ee`
+- Latest atomic checkpoint commit: `1bc9d0f28d0b079ae22037edc2be6aa81eb53ef6`
 - PR #139 was closed as superseded because its `fix/*` head name did not activate the Core API v3 CI gate.
 
 ## Root cause
