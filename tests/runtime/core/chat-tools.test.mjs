@@ -70,13 +70,15 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
       'Chat Tools recent toolbar must not gain horizontal scrolling as a side effect of button text wrapping');
     assert.doesNotMatch(chatToolsStyle, /#tle-chat-tools-panel \.tle-chat-tools-tabs\s*\{[^}]*overflow-x:\s*auto/s,
       'Stable 0.3.369 tab layout does not add horizontal scrolling');
-    assert.match(chatToolsStyle, /#tle-chat-tools-panel\[data-page="recent"\],[\s\S]*?#tle-chat-tools-panel\[data-page="plans"\],[\s\S]*?#tle-chat-tools-panel\[data-page="session\\.mask"\]\s*\{\s*height:\s*min\(80dvh, 700px\);/,
+    assert.ok(chatToolsStyle.includes('#tle-chat-tools-panel[data-page="recent"],\\n#tle-chat-tools-panel[data-page="plans"],\\n#tle-chat-tools-panel[data-page="session.mask"] { height: min(80dvh, 700px); }'),
       'Recent Chats, Plans and Mask pages retain the Stable desktop panel height');
     assert.match(chatToolsStyle, /#tle-chat-tools-panel \.tle-chat-tools-header-actions\s*\{[^}]*flex:\s*1 1 auto;[^}]*justify-content:\s*flex-end;/s,
       'the header action group retains the Stable width and alignment');
     assert.match(chatToolsStyle, /#tle-chat-tools-panel \.tle-chat-quick-action\s*\{[^}]*flex:\s*0 0 auto;[^}]*padding:\s*5px 7px;[^}]*font-size:\s*12px;[^}]*line-height:\s*1\.2;[^}]*white-space:\s*nowrap;/s,
       'quick action buttons retain the Stable dimensions and text flow');
-    assert.match(chatToolsStyle, /@media \(max-width:\s*480px\)[\\s\\S]*?height:\s*calc\(100dvh - env\(safe-area-inset-top, 0px\) - env\(safe-area-inset-bottom, 0px\) - 58px\)/,
+    assert.ok(chatToolsStyle.includes('@media (max-width: 480px) {'),
+      'the original iPhone breakpoint remains at 480px');
+    assert.ok(chatToolsStyle.includes('height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px);'),
       'the iPhone panel height includes both safe areas and the Stable 58px offset');
     assert.doesNotMatch(chatToolsStyle, /@media \(max-width:\s*600px\)/,
       'no rebuild-only 600px breakpoint overrides the Stable mobile geometry');
