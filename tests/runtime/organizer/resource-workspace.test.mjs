@@ -300,13 +300,18 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(worldInfoFilterBar.querySelector('[data-action="scan-world-info"]'), null,
       'the filter bar contains only filter controls, not the scan action');
     const resourcePane = panel.querySelector('.tle-organizer-resource-pane');
-    assert.deepEqual([...resourcePane.children].map(node => node.classList[0]), [
+    const resourcePaneOrder = [...resourcePane.children].map(node =>
+      ['tle-organizer-resource-heading', 'tle-organizer-resource-search-row', 'tle-worldbook-filter-bar',
+        'tle-quick-toolbar', 'tle-quick-import-confirm', 'tle-quick-delete-confirm',
+        'tle-quick-operations', 'tle-quick-list', 'tle-quick-status']
+        .find(className => node.classList.contains(className)) || node.classList[0]);
+    assert.deepEqual(resourcePaneOrder, [
       'tle-organizer-resource-heading',
       'tle-organizer-resource-search-row',
       'tle-worldbook-filter-bar',
       'tle-quick-toolbar',
-      'tle-quick-transfer-confirm',
-      'tle-quick-transfer-confirm',
+      'tle-quick-import-confirm',
+      'tle-quick-delete-confirm',
       'tle-quick-operations',
       'tle-quick-list',
       'tle-quick-status',
