@@ -3988,12 +3988,219 @@
       if (existing) throw fail5("\u68C0\u6D4B\u5230\u91CD\u590D Quick UI \u6837\u5F0F\u8282\u70B9\u3002");
       styleNode = hostDocument2.createElement("style");
       styleNode.id = STYLE_ID;
-      styleNode.textContent = STYLE + '/* Centered modal surfaces for the group manager and information-station quick pickers. */\n      body.tle-quick-modal-open { overflow: hidden !important; }\n      .tle-quick-overlay {\n        position: fixed;\n        inset: 0;\n        z-index: 10080;\n        display: grid;\n        place-items: center;\n        padding: 16px;\n        box-sizing: border-box;\n        /* The scrim dims the page without blurring the popup or its contents. */\n        background: rgb(0 0 0 / 48%);\n      }\n      .tle-quick-surface {\n        display: flex;\n        flex-direction: column;\n        gap: 7px;\n        width: min(960px, calc(100vw - 32px));\n        height: min(780px, calc(100dvh - 40px));\n        max-height: calc(100dvh - 32px);\n        min-height: 280px;\n        min-width: 0;\n        padding: 14px;\n        box-sizing: border-box;\n        overflow: hidden;\n        text-align: left;\n        color: var(--SmartThemeBodyColor, inherit);\n      }\n\n      /* All TLE popup bodies use an opaque theme-aware surface. This explicitly\n         overrides host .popup glass skins without changing native or third-party popups. */\n      #tle-chat-tools-panel,\n      #tle-global-search-panel > .tle-search-surface,\n      #tle-quick-picker > .tle-quick-surface {\n        color: var(--SmartThemeBodyColor, inherit) !important;\n        background: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1) !important;\n        background-image: none !important;\n        background-blend-mode: normal !important;\n        -webkit-backdrop-filter: none !important;\n        backdrop-filter: none !important;\n        opacity: 1 !important;\n      }\n\n      #tle-quick-picker > .tle-quick-picker-surface {\n        width: min(560px, calc(100vw - 32px));\n        height: min(680px, 70dvh);\n        max-height: calc(100dvh - 32px);\n        min-height: 280px;\n        min-width: 0;\n        padding: 14px;\n        gap: 10px;\n        box-sizing: border-box;\n        overflow: visible;\n      }\n      /* Quick picker entries are plain list rows, not Tavern menu buttons.\n         Keep the native popup surface and group headings; remove only the\n         inherited button skin from each selectable option. */\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option {\n        appearance: none !important;\n        -webkit-appearance: none !important;\n        display: flex !important;\n        align-items: flex-start !important;\n        justify-content: flex-start !important;\n        width: 100% !important;\n        min-width: 0 !important;\n        min-height: 0 !important;\n        margin: 0 !important;\n        padding: 7px 8px !important;\n        border: 0 !important;\n        border-radius: 0 !important;\n        outline: 0;\n        box-shadow: none !important;\n        background: transparent !important;\n        color: var(--SmartThemeBodyColor, inherit) !important;\n        font: inherit !important;\n        font-weight: 400;\n        line-height: 1.4;\n        text-align: left !important;\n        text-decoration: none !important;\n        cursor: pointer;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option:hover,\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option:focus-visible {\n        border: 0 !important;\n        outline: 0 !important;\n        box-shadow: none !important;\n        background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 8%, transparent) !important;\n        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit)) !important;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option[aria-pressed="true"] {\n        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit)) !important;\n        font-weight: 600;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option:disabled {\n        opacity: .45;\n        cursor: not-allowed;\n        background: transparent !important;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option-row {\n        display: flex;\n        align-items: center;\n        gap: 9px;\n        width: 100%;\n        min-width: 0;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option-copy {\n        display: flex;\n        flex: 1 1 auto;\n        flex-direction: column;\n        align-items: flex-start;\n        min-width: 0;\n        gap: 2px;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option-name {\n        display: block;\n        width: 100%;\n        min-width: 0;\n        overflow: hidden;\n        text-overflow: ellipsis;\n        white-space: nowrap;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option small {\n        font-size: .8em;\n        opacity: .62;\n      }\n\n      @media (max-width: 700px) {\n        .tle-quick-overlay { padding: 8px; }\n        .tle-quick-surface {\n          width: 100%;\n          height: calc(100dvh - 16px);\n          max-height: calc(100dvh - 16px);\n          min-height: 220px;\n          padding: 12px;\n          gap: 10px;\n          border-radius: 12px;\n        }\n\n        .tle-quick-manager .tle-quick-edit {\n          grid-template-columns: repeat(3, minmax(0, 1fr));\n          gap: 6px;\n        }\n        .tle-quick-manager .tle-quick-edit > input { grid-column: 1 / -1; }\n        .tle-quick-manager .tle-quick-create-row {\n          grid-template-columns: minmax(0, 1fr) auto;\n        }\n        .tle-quick-manager .tle-quick-target-row {\n          grid-template-columns: minmax(0, 1fr) repeat(2, auto);\n          gap: 5px;\n        }\n        .tle-quick-manager .tle-quick-target-row > button,\n        .tle-quick-manager .tle-quick-create-row > button {\n          padding-inline: 8px;\n        }\n        .tle-quick-manager .tle-quick-operations > button {\n          flex: 1 1 calc(50% - 6px);\n        }\n        .tle-quick-manager .tle-quick-group-tag {\n          max-width: 38%;\n          padding-inline: 6px;\n        }\n        .tle-quick-manager .tle-quick-item {\n          gap: 7px;\n          padding-block: 8px;\n        }\n        .tle-quick-avatar {\n          flex-basis: 29px;\n          width: 29px;\n          height: 29px;\n          border-radius: 6px;\n        }\n        .tle-quick-manager .tle-quick-edit > button {\n          min-width: 0;\n          padding-inline: 6px;\n        }\n        .tle-quick-picker-surface {\n          translate: 0 clamp(16px, 2.5dvh, 24px);\n          width: 85dvw;\n          height: 80dvh;\n          max-width: 85dvw;\n          max-height: 80dvh;\n          min-height: 240px;\n          padding: 12px;\n          gap: 9px;\n          border-radius: 12px;\n          overflow: visible;\n        }\n        /* Companion management/editing uses the same usable mobile width as\n           the Session Tools panel. Keep their 560px desktop width unchanged. */\n        #tle-quick-picker:is([data-tle-quick-panel="companion-manager"], [data-tle-quick-panel="companion-editor"]) > .tle-quick-picker-surface {\n          width: calc(100vw - 16px);\n          max-width: calc(100vw - 16px);\n        }\n      }\n      ';
+      styleNode.textContent = STYLE + `/* Centered modal surfaces for the group manager and information-station quick pickers. */
+      body.tle-quick-modal-open { overflow: hidden !important; }
+      .tle-quick-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 10080;
+        display: grid;
+        place-items: center;
+        padding: 16px;
+        box-sizing: border-box;
+        /* The scrim dims the page without blurring the popup or its contents. */
+        background: rgb(0 0 0 / 48%);
+      }
+      .tle-quick-surface {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        width: min(960px, calc(100vw - 32px));
+        height: min(780px, calc(100dvh - 40px));
+        max-height: calc(100dvh - 32px);
+        min-height: 280px;
+        min-width: 0;
+        padding: 14px;
+        box-sizing: border-box;
+        overflow: hidden;
+        text-align: left;
+        color: var(--SmartThemeBodyColor, inherit);
+      }
+
+      /* All TLE popup bodies use an opaque theme-aware surface. This explicitly
+         overrides host .popup glass skins without changing native or third-party popups. */
+      #tle-chat-tools-panel,
+      #tle-global-search-panel > .tle-search-surface,
+      #tle-quick-picker > .tle-quick-surface {
+        color: var(--SmartThemeBodyColor, inherit) !important;
+        background: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1) !important;
+        background-image: none !important;
+        background-blend-mode: normal !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        opacity: 1 !important;
+      }
+
+      #tle-quick-picker > .tle-quick-picker-surface {
+        width: min(560px, calc(100vw - 32px));
+        height: min(680px, 70dvh);
+        max-height: calc(100dvh - 32px);
+        min-height: 280px;
+        min-width: 0;
+        padding: 14px;
+        gap: 10px;
+        box-sizing: border-box;
+        overflow: visible;
+      }
+      /* Companion plan management uses the Session Tools plan-page height.
+         Desktop stays 560px wide (wider than Session Tools' 460px). */
+      #tle-quick-picker[data-tle-quick-panel="companion-manager"] > .tle-quick-picker-surface {
+        height: min(80dvh, 700px);
+        max-height: min(80dvh, 700px);
+      }
+      /* Quick picker entries are plain list rows, not Tavern menu buttons.
+         Keep the native popup surface and group headings; remove only the
+         inherited button skin from each selectable option. */
+      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option {
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        display: flex !important;
+        align-items: flex-start !important;
+        justify-content: flex-start !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 7px 8px !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        outline: 0;
+        box-shadow: none !important;
+        background: transparent !important;
+        color: var(--SmartThemeBodyColor, inherit) !important;
+        font: inherit !important;
+        font-weight: 400;
+        line-height: 1.4;
+        text-align: left !important;
+        text-decoration: none !important;
+        cursor: pointer;
+      }
+      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option:hover,
+      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option:focus-visible {
+        border: 0 !important;
+        outline: 0 !important;
+        box-shadow: none !important;
+        background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 8%, transparent) !important;
+        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit)) !important;
+      }
+      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option[aria-pressed="true"] {
+        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit)) !important;
+        font-weight: 600;
+      }
+      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option:disabled {
+        opacity: .45;
+        cursor: not-allowed;
+        background: transparent !important;
+      }
+      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option-row {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        width: 100%;
+        min-width: 0;
+      }
+      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option-copy {
+        display: flex;
+        flex: 1 1 auto;
+        flex-direction: column;
+        align-items: flex-start;
+        min-width: 0;
+        gap: 2px;
+      }
+      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option-name {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option small {
+        font-size: .8em;
+        opacity: .62;
+      }
+
+      @media (max-width: 700px) {
+        .tle-quick-overlay { padding: 8px; }
+        .tle-quick-surface {
+          width: 100%;
+          height: calc(100dvh - 16px);
+          max-height: calc(100dvh - 16px);
+          min-height: 220px;
+          padding: 12px;
+          gap: 10px;
+          border-radius: 12px;
+        }
+
+        .tle-quick-manager .tle-quick-edit {
+          grid-template-columns: repeat(3, minmax(0, 1fr));
+          gap: 6px;
+        }
+        .tle-quick-manager .tle-quick-edit > input { grid-column: 1 / -1; }
+        .tle-quick-manager .tle-quick-create-row {
+          grid-template-columns: minmax(0, 1fr) auto;
+        }
+        .tle-quick-manager .tle-quick-target-row {
+          grid-template-columns: minmax(0, 1fr) repeat(2, auto);
+          gap: 5px;
+        }
+        .tle-quick-manager .tle-quick-target-row > button,
+        .tle-quick-manager .tle-quick-create-row > button {
+          padding-inline: 8px;
+        }
+        .tle-quick-manager .tle-quick-operations > button {
+          flex: 1 1 calc(50% - 6px);
+        }
+        .tle-quick-manager .tle-quick-group-tag {
+          max-width: 38%;
+          padding-inline: 6px;
+        }
+        .tle-quick-manager .tle-quick-item {
+          gap: 7px;
+          padding-block: 8px;
+        }
+        .tle-quick-avatar {
+          flex-basis: 29px;
+          width: 29px;
+          height: 29px;
+          border-radius: 6px;
+        }
+        .tle-quick-manager .tle-quick-edit > button {
+          min-width: 0;
+          padding-inline: 6px;
+        }
+        .tle-quick-picker-surface {
+          translate: 0 clamp(16px, 2.5dvh, 24px);
+          width: 85dvw;
+          height: 80dvh;
+          max-width: 85dvw;
+          max-height: 80dvh;
+          min-height: 240px;
+          padding: 12px;
+          gap: 9px;
+          border-radius: 12px;
+          overflow: visible;
+        }
+        /* Companion management/editing uses the same usable mobile width as
+           the Session Tools panel. Keep their 560px desktop width unchanged. */
+        #tle-quick-picker:is([data-tle-quick-panel="companion-manager"], [data-tle-quick-panel="companion-editor"]) > .tle-quick-picker-surface {
+          width: calc(100vw - 16px);
+          max-width: calc(100vw - 16px);
+        }
+      }
+      `;
       styleNode.textContent += String.raw`
       /* TLE popup menu-button labels stay on one line; popup layout is unchanged. */
       #tle-chat-tools-panel .menu_button,
       #tle-global-search-panel .menu_button,
       #tle-quick-picker .menu_button {
+        white-space: nowrap;
+      }
+
+      #tle-quick-picker button,
+      #tle-mobile-debugger button,
+      #tle-global-search-panel button,
+      .tle-sidebar-info button {
         white-space: nowrap;
       }
     `;
