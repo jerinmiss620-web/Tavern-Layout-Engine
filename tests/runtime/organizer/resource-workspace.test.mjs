@@ -499,6 +499,9 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(groupRow?.querySelectorAll('button').length, 1,
       'group rows use the original filter button plus right-side selection checkbox, not inline edit/delete buttons');
     assert.equal(groupRow?.lastElementChild?.classList.contains('tle-quick-filter-select'), true);
+    assert.equal(groupRow?.querySelector('button')?.title,
+      '查看「风景」；勾选右侧复选框可加入批量删除。');
+    assert.equal(renameGroupCheckbox.getAttribute('aria-label'), '选择分组「风景」用于批量删除');
     renameSelectedButton.click();
     assert.equal(panel.querySelector('[data-role="rename-editor"]').hidden, false);
     assert.equal(panel.querySelector('[data-action="confirm-rename"]').disabled, false,
