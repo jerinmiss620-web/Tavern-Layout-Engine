@@ -111,27 +111,8 @@ test('Information Station restores its built-in providers, visibility and native
     assert.ok(station);
     const stationStyle = win.document.getElementById('tle-information-station-style')?.textContent || '';
     const navigationStyle = win.document.getElementById('tle-v3-navigation-style')?.textContent || '';
-    const quickUIStyle = win.document.getElementById('tle-v3-quick-ui-style')?.textContent || '';
     assert.doesNotMatch(stationStyle, /tle-v3-info-quick-/,
       'Information Station must use the original Quick UI content classes rather than a second popup skin');
-    assert.match(quickUIStyle, /\.tle-quick-option\s*\{[\s\S]*?display:\s*flex;/,
-      'quick-switch choices retain the Stable 0.3.369 menu-button row presentation');
-    assert.match(quickUIStyle, /\.tle-quick-picker-surface\s*\{[\s\S]*?width:\s*min\(560px/,
-      'quick-switch popup retains the Stable 0.3.369 centered panel dimensions');
-    assert.match(quickUIStyle, /\.tle-quick-picker-surface \.tle-quick-heading\s*\{[\s\S]*?justify-content:\s*space-between;/,
-      'quick-switch popup restores the Stable heading alignment');
-    assert.match(quickUIStyle, /\.tle-quick-picker-surface \.tle-quick-close\s*\{[\s\S]*?width:\s*34px;[\s\S]*?height:\s*34px;/,
-      'quick-switch popup restores the Stable close-control geometry');
-    assert.match(quickUIStyle, /\.tle-quick-picker-surface \.scrollableInner\s*\{[\s\S]*?overflow:\s*auto;/,
-      'quick-switch popup restores the Stable internal scrolling area');
-    assert.equal((quickUIStyle.match(/\{/g) || []).length, (quickUIStyle.match(/\}/g) || []).length,
-      'quick-switch popup stylesheet has balanced CSS blocks');
-    assert.match(quickUIStyle, /#tle-quick-picker:is\(\[data-tle-quick-panel="companion-manager"\], \[data-tle-quick-panel="companion-editor"\]\) > \.tle-quick-picker-surface/,
-      'mobile companion quick-switch panels retain the Stable full-width rule');
-    assert.match(quickUIStyle, /#tle-quick-picker\[data-tle-quick-panel="companion-manager"\] > \.tle-quick-picker-surface\s*\{[\s\S]*?height:\s*min\(80dvh, 700px\)/,
-      'desktop companion quick-switch panels retain the Stable height rule');
-    assert.match(quickUIStyle, /#tle-quick-picker button,[\s\S]*?#tle-mobile-debugger button,[\s\S]*?#tle-global-search-panel button,[\s\S]*?\.tle-sidebar-info button\s*\{\s*white-space:\s*nowrap;/,
-      'quick-switch and information panels retain the Stable button-label wrapping rule');
     for (const selector of [
       'body[data-tle-compat-layer-repair]',
       'data-tle-compat-nav-repair',
@@ -199,6 +180,32 @@ test('Information Station restores its built-in providers, visibility and native
     await new Promise(resolve => win.setTimeout(resolve, 0));
     const characterPicker = win.document.querySelector('[data-tle-quick-panel="information.quick.character"]');
     assert.ok(characterPicker, 'the Character quick switch opens its own picker');
+    const quickUIStyle = win.document.getElementById('tle-v3-quick-ui-style')?.textContent || '';
+    assert.ok(quickUIStyle, 'Quick UI styles are mounted with the first picker');
+    assert.match(quickUIStyle, /\.tle-quick-option\s*\{[\s\S]*?display:\s*flex\s*!important;/,
+      'quick-switch choices retain the Stable 0.3.369 menu-button row presentation');
+    assert.match(quickUIStyle, /#tle-quick-picker > \.tle-quick-picker-surface\s*\{[\s\S]*?width:\s*min\(560px, calc\(100vw - 32px\)\);[\s\S]*?height:\s*min\(680px, 70dvh\);[\s\S]*?padding:\s*14px;[\s\S]*?gap:\s*10px;/,
+      'quick-switch popup retains the Stable 0.3.369 centered panel dimensions and spacing');
+    assert.match(quickUIStyle, /\.tle-quick-picker-surface \.tle-quick-heading\s*\{[\s\S]*?justify-content:\s*space-between;/,
+      'quick-switch popup restores the Stable heading alignment');
+    assert.match(quickUIStyle, /\.tle-quick-picker-surface \.tle-quick-close\s*\{[\s\S]*?width:\s*34px;[\s\S]*?height:\s*34px;[\s\S]*?border-radius:\s*9px;[\s\S]*?background:\s*rgb\(127 127 127 \/ 12%\);/,
+      'quick-switch popup restores the Stable close-control geometry, radius and surface');
+    assert.match(quickUIStyle, /\.tle-quick-picker-surface \.scrollableInner\s*\{[\s\S]*?min-height:\s*0 !important;[\s\S]*?overflow:\s*auto;/,
+      'quick-switch popup restores the Stable internal scrolling area');
+    assert.match(quickUIStyle, /#tle-quick-picker > \.tle-quick-surface\s*\{[\s\S]*?background:\s*rgb\(from var\(--SmartThemeBlurTintColor, #282027\) r g b \/ 1\) !important;[\s\S]*?backdrop-filter:\s*none !important;/,
+      'quick-switch popup restores the Stable opaque theme-aware background without glass blur');
+    assert.match(quickUIStyle, /#tle-quick-picker\[data-tle-quick-panel\]:not\(\[data-tle-quick-panel="groups"\]\) \.tle-quick-option\[aria-pressed="true"\]\s*\{[\s\S]*?font-weight:\s*600;/,
+      'selected quick-switch rows retain the Stable selected-state emphasis');
+    assert.match(quickUIStyle, /@media \(max-width: 700px\)[\s\S]*?\.tle-quick-picker-surface\s*\{[\s\S]*?width:\s*85dvw;[\s\S]*?height:\s*80dvh;[\s\S]*?padding:\s*12px;[\s\S]*?gap:\s*9px;/,
+      'quick-switch popup retains the Stable mobile viewport sizing and spacing');
+    assert.equal((quickUIStyle.match(/\{/g) || []).length, (quickUIStyle.match(/\}/g) || []).length,
+      'quick-switch popup stylesheet has balanced CSS blocks');
+    assert.match(quickUIStyle, /#tle-quick-picker:is\(\[data-tle-quick-panel="companion-manager"\], \[data-tle-quick-panel="companion-editor"\]\) > \.tle-quick-picker-surface/,
+      'mobile companion quick-switch panels retain the Stable full-width rule');
+    assert.match(quickUIStyle, /#tle-quick-picker\[data-tle-quick-panel="companion-manager"\] > \.tle-quick-picker-surface\s*\{[\s\S]*?height:\s*min\(80dvh, 700px\)/,
+      'desktop companion quick-switch panels retain the Stable height rule');
+    assert.match(quickUIStyle, /#tle-quick-picker button,[\s\S]*?#tle-mobile-debugger button,[\s\S]*?#tle-global-search-panel button,[\s\S]*?\.tle-sidebar-info button\s*\{\s*white-space:\s*nowrap;/,
+      'quick-switch and information panels retain the Stable button-label wrapping rule');
     assert.ok(characterPicker.querySelector('.tle-search-field-wrap .tle-search-field'),
       'quick switch restores the original search icon and input wrapper');
     assert.ok(characterPicker.querySelector('.scrollableInner'),
