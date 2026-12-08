@@ -29,8 +29,15 @@ function makeHarness(options = {}) {
     resetActiveTheme() { powerUser.theme = undefined; saves++; },
     async fetch(url, init) {
       requests.push({ url, init });
-      if (options.fail === JSON.parse(init.body).name) return { ok: false };
-      deleted.add(JSON.parse(init.body).name);
+      const name = JSON.parse(init.body).name;
+      if (options.fail === name) return { ok: false };
+      deleted.add(name);
+      // Simulate the user switching to another theme while a batch is in flight.
+      // deleteThemes must re-read the active theme before the next destructive request.
+      if (options.switchActiveAfterDelete === name) {
+        active = String(options.switchActiveTo || '');
+        select.value = active;
+      }
       return { ok: true };
     },
   };
@@ -182,6 +189,30 @@ test('batch deletion skips the active theme and deletes inactive themes without 
   assert.equal(h.active, 'A');
   assert.deepEqual(h.events, []);
   assert.equal(h.reloads, 0);
+  h.dom.window.close();
+});
+
+test('batch deletion rechecks the active theme after each request', async () => {
+  const h = makeHarness({
+    active: 'A',
+    switchActiveAfterDelete: 'B',
+    switchActiveTo: 'C',
+  });
+  const result = await deleteThemes(h.host, [
+    { key: JSON.stringify(['themes', 'A']), value: 'A' },
+    { key: JSON.stringify(['themes', 'B']), value: 'B' },
+    { key: JSON.stringify(['themes', 'C']), value: 'C' },
+  ]);
+  assert.deepEqual(result.successfulKeys, [JSON.stringify(['themes', 'B'])]);
+  assert.equal(result.failed, 0);
+  assert.equal(result.skipped, 2);
+  assert.equal(result.activeSkipped, 2);
+  assert.deepEqual(h.requests.map(item => JSON.parse(item.init.body).name), ['B'],
+    'the theme that becomes active mid-batch must not reach the delete API');
+  assert.equal(h.active, 'C');
+  assert.equal(h.select.value, 'C');
+  assert.deepEqual(h.events, [], 'deletion must not dispatch the native theme-change event');
+  assert.equal(h.reloads, 0, 'the deletion path must not reload the Tavern page');
   h.dom.window.close();
 });
 
