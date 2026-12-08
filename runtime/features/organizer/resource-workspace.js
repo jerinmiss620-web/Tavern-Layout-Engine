@@ -110,8 +110,8 @@ export function createOrganizerResourceView(options = {}) {
           <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="add-group" aria-label="新建分组" title="新建分组"><i class="fa-solid fa-folder-plus" aria-hidden="true"></i></button>
           <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="auto-group" aria-label="自动分组" title="自动分组" disabled><i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i></button>
           <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="manage-groups" aria-label="管理分组" title="管理分组" aria-pressed="false"><i class="fa-solid fa-folder-open" aria-hidden="true"></i></button>
-          <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="rename-selected-group" aria-label="重命名已勾选的分组" title="重命名已勾选的分组" hidden disabled><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
-          <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="delete-selected-groups" aria-label="批量删除已勾选的分组" title="批量删除已勾选的分组" hidden disabled><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
+          <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="rename-selected-group" aria-label="重命名已勾选的分组" title="重命名已勾选的分组" aria-description="仅当恰好勾选一个自定义分组时可用。" hidden disabled><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
+          <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="delete-selected-groups" aria-label="批量删除已勾选的分组" title="批量删除已勾选的分组" aria-description="可同时删除多个自定义分组；不会删除其中的资源。" hidden disabled><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
         </div>
         <div class="tle-quick-group-editor flex-container flexFlowColumn" data-role="group-editor" hidden>
           <div class="tle-quick-group-create-row flex-container flexWrap alignItemsCenter" hidden>
@@ -129,15 +129,15 @@ export function createOrganizerResourceView(options = {}) {
               <small class="tle-quick-group-selection-count" data-role="selected-group-count">已选 0 个分组</small>
             </div>
             <div class="tle-quick-group-rename-row flex-container alignItemsCenter" data-role="rename-editor" hidden>
-              <input class="text_pole" data-role="rename-group-name" maxlength="80" placeholder="输入新的分组名称" aria-label="输入新的分组名称">
-              <button type="button" class="menu_button menu_button_icon" data-action="confirm-rename" title="确认重命名"><i class="fa-solid fa-check" aria-hidden="true"></i></button>
-              <button type="button" class="menu_button menu_button_icon" data-action="cancel-rename" title="取消重命名"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+              <input class="text_pole" data-role="rename-group-name" maxlength="80" placeholder="输入新的分组名称" aria-label="修改后的分组名称">
+              <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="confirm-rename" title="确认改名" aria-label="确认改名"><i class="fa-solid fa-check" aria-hidden="true"></i></button>
+              <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="cancel-rename" title="取消重命名" aria-label="取消重命名"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
             </div>
             <div class="flex-container flexFlowColumn tle-quick-group-delete-confirm" data-role="group-delete-confirm" hidden>
-              <small data-role="group-delete-message"></small>
+              <small class="tle-quick-group-delete-message" data-role="group-delete-message"></small>
               <div class="flex-container alignItemsCenter tle-quick-group-delete-actions">
-                <button type="button" class="menu_button menu_button_icon" data-action="confirm-delete-groups" title="确认删除分组"><i class="fa-solid fa-check" aria-hidden="true"></i></button>
-                <button type="button" class="menu_button menu_button_icon" data-action="cancel-delete-groups" title="取消删除分组"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+                <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="confirm-delete-groups" title="确认删除所选分组" aria-label="确认删除所选分组" aria-description="确认后删除已选自定义分组；其中的资源不会删除，会移回「未分组」。"><i class="fa-solid fa-check" aria-hidden="true"></i></button>
+                <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="cancel-delete-groups" title="取消删除" aria-label="取消删除"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
               </div>
             </div>
           </div>
@@ -473,9 +473,7 @@ export function createOrganizerResourceView(options = {}) {
     const groupsForModule = resourceCatalog.groupsFor(groups, module);
     selectedGroupIds = new Set([...selectedGroupIds].filter(id => groupsForModule.some(group => group.id === id)));
     const activeGroup = groupsForModule.find(group => group.id === groupFilter);
-    selectedGroupName.textContent = activeGroup
-      ? (activeGroup.icon ? activeGroup.icon + ' ' : '') + activeGroup.name
-      : groupFilter === 'ungrouped' ? '未分组' : '全部项目';
+    selectedGroupName.textContent = activeGroup?.name || (groupFilter === 'all' ? '全部项目' : '未分组');
     const activeGroupResourceCount = activeGroup
       ? resources.filter(item => resourceCatalog.assignmentFor(groups, module, item.key) === activeGroup.id).length
       : 0;
@@ -899,12 +897,12 @@ export function createOrganizerResourceView(options = {}) {
       .filter(group => selectedGroupIds.has(group.id));
     deletingGroupIds = selectedGroups.map(group => group.id);
     if (!deletingGroupIds.length) return false;
-    const assignedCount = resources.filter(item =>
-      deletingGroupIds.includes(resourceCatalog.assignmentFor(groups, module, item.key))).length;
+    const assignments = groups.assignments?.[module] || Object.create(null);
+    const assignedCount = Object.values(assignments).filter(id => deletingGroupIds.includes(id)).length;
     const names = selectedGroups.slice(0, 5).map(group => group.name).join('、');
     const extra = selectedGroups.length > 5 ? ' 等另外 ' + (selectedGroups.length - 5) + ' 个分组' : '';
-    groupDeleteMessage.textContent = '确定删除 ' + selectedGroups.length + ' 个分组（' + names + extra +
-      '）？将有 ' + assignedCount + ' 项资源移回「未分组」。资源文件本身不会删除。';
+    groupDeleteMessage.textContent = '确认删除 ' + selectedGroups.length + ' 个自定义分组（' + names + extra +
+      '）？不会删除其中的资源；' + assignedCount + ' 项资源将移回「未分组」。';
     groupDeleteConfirm.hidden = false;
     groupDeleteConfirmButton.disabled = busy;
     renameEditor.hidden = true;
