@@ -70,7 +70,9 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
       'Chat Tools recent toolbar must not gain horizontal scrolling as a side effect of button text wrapping');
     assert.doesNotMatch(chatToolsStyle, /#tle-chat-tools-panel \.tle-chat-tools-tabs\s*\{[^}]*overflow-x:\s*auto/s,
       'Stable 0.3.369 tab layout does not add horizontal scrolling');
-    assert.ok(chatToolsStyle.includes('#tle-chat-tools-panel[data-page="recent"],\\n#tle-chat-tools-panel[data-page="plans"],\\n#tle-chat-tools-panel[data-page="session.mask"] { height: min(80dvh, 700px); }'),
+    assert.ok(chatToolsStyle.includes(`#tle-chat-tools-panel[data-page="recent"],
+#tle-chat-tools-panel[data-page="plans"],
+#tle-chat-tools-panel[data-page="session.mask"] { height: min(80dvh, 700px); }`),
       'Recent Chats, Plans and Mask pages retain the Stable desktop panel height');
     assert.match(chatToolsStyle, /#tle-chat-tools-panel \.tle-chat-tools-header-actions\s*\{[^}]*flex:\s*1 1 auto;[^}]*justify-content:\s*flex-end;/s,
       'the header action group retains the Stable width and alignment');
