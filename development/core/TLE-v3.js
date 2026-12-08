@@ -6866,12 +6866,11 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       icon.classList.toggle("down", !next);
       return next;
     }
-    const toggle = () => setOpen(content.style.display !== "block");
-    heading.addEventListener("click", toggle);
     heading.addEventListener("keydown", (event) => {
       if (event.repeat || event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
-      toggle();
+      event.stopPropagation();
+      setOpen(content.style.display !== "block");
     });
     return { drawer, heading, content, setOpen };
   }
@@ -7003,6 +7002,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         gap: 8px 6px;
         min-width: 0;
         font-size: .9em;
+      }
+      #tle-control-panel .tle-info-setting.tle-info-streaming-setting {
+        grid-template-columns: minmax(0,1fr) 48px;
       }
       #tle-control-panel .tle-info-setting > span:first-child {
         min-width: 0;
@@ -7481,12 +7483,22 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       informationSettings.appendChild(row);
       informationSettingRows.set(id, rowControls);
     }
+    const streamingShortcutRow = makeNode(hostDocument2, "div", "tle-info-setting tle-info-streaming-setting");
+    streamingShortcutRow.dataset.tleInfoStreamingSetting = "";
+    streamingShortcutRow.appendChild(makeNode(hostDocument2, "span", "", "\u6D41\u5F0F\u4F20\u8F93"));
+    const streamingShortcutLabel = makeNode(hostDocument2, "label", "");
+    const streamingShortcutInput = hostDocument2.createElement("input");
+    streamingShortcutInput.type = "checkbox";
+    streamingShortcutInput.dataset.tleInfoStreamOption = "enabled";
+    streamingShortcutLabel.append(streamingShortcutInput, makeNode(hostDocument2, "small", "", "\u542F\u7528"));
+    streamingShortcutRow.appendChild(streamingShortcutLabel);
+    informationSettings.appendChild(streamingShortcutRow);
     informationSection.appendChild(informationSettings);
     const informationHint = makeNode(
       hostDocument2,
       "small",
       "tle-muted",
-      "\u6BCF\u4E2A\u9879\u76EE\u72EC\u7ACB\u63A7\u5236\u663E\u793A\u3001\u5FEB\u5207\u548C\u539F\u751F\u9762\u677F\u8DF3\u8F6C\uFF1B\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66\u4E0D\u652F\u6301\u5FEB\u5207\u3002"
+      "\u6BCF\u4E2A\u9879\u76EE\u72EC\u7ACB\u63A7\u5236\u663E\u793A\u3001\u5FEB\u5207\u548C\u539F\u751F\u9762\u677F\u8DF3\u8F6C\uFF1B\u300C\u6D41\u5F0F\u4F20\u8F93\u300D\u53EA\u63A7\u5236\u4FE1\u606F\u7AD9\u5FEB\u6377\u590D\u9009\u6846\u7684\u663E\u793A\uFF0C\u4E0D\u6539\u53D8\u9152\u9986\u539F\u751F\u6D41\u5F0F\u72B6\u6001\u3002\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66\u4E0D\u652F\u6301\u5FEB\u5207\u3002"
     );
     informationHint.dataset.tleInfoHint = "";
     informationSection.appendChild(informationHint);
@@ -8294,7 +8306,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         controls.quick.disabled = !available || id === "character-world-book";
         controls.jump.disabled = !available;
       }
-      informationHint.textContent = informationApi ? "\u6BCF\u4E2A\u9879\u76EE\u72EC\u7ACB\u63A7\u5236\u663E\u793A\u3001\u5FEB\u5207\u548C\u539F\u751F\u9762\u677F\u8DF3\u8F6C\uFF1B\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66\u4E0D\u652F\u6301\u5FEB\u5207\u3002" : "\u4FE1\u606F\u7AD9\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF1B\u542F\u52A8\u540E\u53EF\u8BFB\u53D6\u5E76\u4FEE\u6539\u5404\u9879\u76EE\u8BBE\u7F6E\u3002";
+      streamingShortcutInput.checked = informationState?.streamingShortcut?.enabled !== false;
+      streamingShortcutInput.disabled = typeof informationApi?.setStreamingShortcutEnabled !== "function";
+      informationHint.textContent = informationApi ? "\u6BCF\u4E2A\u9879\u76EE\u72EC\u7ACB\u63A7\u5236\u663E\u793A\u3001\u5FEB\u5207\u548C\u539F\u751F\u9762\u677F\u8DF3\u8F6C\uFF1B\u300C\u6D41\u5F0F\u4F20\u8F93\u300D\u53EA\u63A7\u5236\u4FE1\u606F\u7AD9\u5FEB\u6377\u590D\u9009\u6846\u7684\u663E\u793A\uFF0C\u4E0D\u6539\u53D8\u9152\u9986\u539F\u751F\u6D41\u5F0F\u72B6\u6001\u3002\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66\u4E0D\u652F\u6301\u5FEB\u5207\u3002" : "\u4FE1\u606F\u7AD9\u529F\u80FD\u5305\u5C1A\u672A\u5C31\u7EEA\uFF1B\u542F\u52A8\u540E\u53EF\u8BFB\u53D6\u5E76\u4FEE\u6539\u5404\u9879\u76EE\u8BBE\u7F6E\u3002";
       const galleryHomeApi = options.getModuleAPI?.("gallery.home");
       recordPreviewInput.checked = readLegacyBoolean("tle.home.recordPreview.enabled", true);
       recordPreviewInput.disabled = typeof galleryHomeApi?.setEnabled !== "function";
@@ -8480,6 +8494,18 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         }
         refreshSettings();
         status.textContent = "\u6298\u53E0\u4FA0\u300C" + (foldOption.checked ? "\u5DF2\u542F\u7528" : "\u5DF2\u5173\u95ED") + "\u300D\u533A\u57DF\u8BBE\u7F6E\u5DF2\u4FDD\u5B58\u3002";
+        return;
+      }
+      const streamingShortcutOption = event.target?.closest?.("[data-tle-info-stream-option]");
+      if (streamingShortcutOption) {
+        const api = options.getModuleAPI?.("information-station");
+        const result = api?.setStreamingShortcutEnabled?.(Boolean(streamingShortcutOption.checked));
+        if (result !== true) {
+          refreshSettings();
+          status.textContent = "\u4FE1\u606F\u7AD9\u6D41\u5F0F\u4F20\u8F93\u8BBE\u7F6E\u672A\u80FD\u4FDD\u5B58\uFF1B\u8BF7\u786E\u8BA4\u4FE1\u606F\u7AD9\u529F\u80FD\u5305\u6B63\u5728\u8FD0\u884C\u3002";
+          return;
+        }
+        status.textContent = streamingShortcutOption.checked ? "\u4FE1\u606F\u7AD9\u6D41\u5F0F\u5FEB\u6377\u590D\u9009\u6846\u5DF2\u542F\u7528\u3002" : "\u4FE1\u606F\u7AD9\u6D41\u5F0F\u5FEB\u6377\u590D\u9009\u6846\u5DF2\u9690\u85CF\uFF1B\u9152\u9986\u539F\u751F\u6D41\u5F0F\u72B6\u6001\u4E0D\u53D8\u3002";
         return;
       }
       const infoOption = event.target?.closest?.("[data-tle-info-option]");
@@ -14660,7 +14686,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.414";
+  var version = "0.3.416";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
