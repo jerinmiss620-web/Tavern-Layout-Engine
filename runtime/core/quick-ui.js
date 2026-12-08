@@ -134,7 +134,7 @@ export function createQuickUIService(options = {}) {
     const headingTitle = createNode('b', 'tle-quick-title', title);
     const headingActions = createNode('div', 'tle-quick-heading-actions');
     headingActions.hidden = true;
-    const closeButton = createNode('button', 'menu_button menu_button_icon tle-quick-close', '×');
+    const closeButton = createNode('button', 'tle-quick-close', '×');
     closeButton.type = 'button';
     closeButton.setAttribute('aria-label', '关闭');
     closeButton.addEventListener('click', () => closePanelInternal(), { signal: controller.signal });
