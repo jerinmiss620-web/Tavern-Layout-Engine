@@ -282,15 +282,41 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   searchButton.click();
   const searchOverlay = win.document.getElementById('tle-global-search-panel');
   assert.equal(searchOverlay.hidden, false);
+  assert.equal(searchOverlay.classList.contains('tle-global-search-overlay'), true);
+  assert.equal(searchOverlay.classList.contains('tle-v3-command-overlay'), false);
+  assert.equal(searchOverlay.getAttribute('aria-hidden'), 'false');
+  const searchDialog = searchOverlay.querySelector('.tle-search-surface');
+  assert.ok(searchDialog.classList.contains('popup'));
+  assert.equal(searchDialog.classList.contains('tle-v3-command-dialog'), false);
+  assert.ok(searchDialog.querySelector('.tle-search-heading'));
+  assert.equal(searchDialog.querySelector('.tle-search-close').classList.contains('menu_button'), false);
+  assert.equal(searchDialog.querySelector('.tle-v3-command-input'), null);
+  assert.equal(searchDialog.querySelector('.tle-v3-command-results'), null);
+  assert.ok(searchDialog.querySelector('.tle-organizer-search-view #tle-search-results.tle-search-results[role="list"]'));
   const searchInput = searchOverlay.querySelector('input');
+  assert.equal(searchInput.getAttribute('role'), 'searchbox');
+  assert.equal(searchInput.getAttribute('aria-controls'), 'tle-search-results');
+  const organizerJump = searchOverlay.querySelector('[data-search-organizer-jump]');
+  assert.ok(organizerJump, 'the original Organizer jump action remains in the global-search header');
   searchInput.value = '整理侠';
   searchInput.dispatchEvent(new win.Event('input', { bubbles: true }));
   await new Promise(resolve => win.setTimeout(resolve, 0));
-  const searchResult = searchOverlay.querySelector('.tle-v3-command-result');
+  const searchResult = searchOverlay.querySelector('.tle-search-result');
   assert.ok(searchResult);
+  assert.equal(searchResult.classList.contains('tle-v3-command-result'), false);
+  assert.equal(searchResult.querySelector('.tle-v3-command-result-copy'), null);
+  assert.equal(searchResult.querySelector('.fa-arrow-up-right-from-square'), null);
+  assert.equal(searchResult.querySelector('span')?.textContent, '整理侠');
+  assert.equal(searchResult.querySelector('small')?.textContent, 'TLE 功能');
   searchResult.click();
   await new Promise(resolve => win.setTimeout(resolve, 0));
   assert.equal(opened, 3, 'global search activates the matching Core navigation route');
+
+  searchButton.click();
+  const jumpOverlay = win.document.getElementById('tle-global-search-panel');
+  jumpOverlay.querySelector('[data-search-organizer-jump]').click();
+  await new Promise(resolve => win.setTimeout(resolve, 0));
+  assert.equal(opened, 4, 'the original Organizer header shortcut activates the Organizer route');
 
   searchButton.click();
   const regexOverlay = win.document.getElementById('tle-global-search-panel');
@@ -300,7 +326,10 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   regexInput.dispatchEvent(new win.Event('input', { bubbles: true }));
   await new Promise(resolve => win.setTimeout(resolve, 0));
   assert.match(regexOverlay.textContent, /Global Rule/, 'global search indexes hidden regex rules from the safe context snapshot');
-  regexOverlay.querySelector('.tle-v3-command-header button')?.click();
+  regexOverlay.querySelector('.tle-search-close')?.click();
+  assert.equal(regexOverlay.hidden, true);
+  assert.equal(regexOverlay.getAttribute('aria-hidden'), 'true');
+  assert.equal(body.classList.contains('tle-global-search-open'), false);
 
   const dockButton = header.querySelector('[aria-label="停靠侧边导航栏"]');
   dockButton.click();
