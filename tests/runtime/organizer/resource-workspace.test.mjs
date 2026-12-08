@@ -402,8 +402,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.ok([...worldToolbar.querySelectorAll('[data-action="world-filter"]')]
       .every(button => button.parentElement === worldToolbar),
       'World Info filter buttons are direct children of the Stable filter bar');
-    assert.equal(worldToolbar.querySelector('[data-action="scan-world-info"]')?.parentElement, worldToolbar,
-      'the additional scan action stays in the same original filter row');
+    assert.equal(panel.querySelector('[data-action="scan-world-info"]')?.parentElement, resourceOperations,
+      'the additional scan action stays in the original resource-operations row, separate from the filter bar');
     assert.equal([...panel.querySelectorAll('.tle-quick-item-title')].some(node => node.textContent === 'Book A'), true);
     panel.querySelector('[data-action="world-filter"][data-filter="unbound"]').click();
     assert.equal([...panel.querySelectorAll('.tle-quick-item-title')].some(node => node.textContent === 'Book C'), false,
