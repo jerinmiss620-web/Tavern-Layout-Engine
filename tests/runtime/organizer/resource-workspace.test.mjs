@@ -222,6 +222,12 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'the group heading remains hidden on mobile as in Stable 0.3.369');
     assert.doesNotMatch(organizerStyle, /tle-v3-/,
       'Organizer resource styling must not retain rebuild-only v3 selectors');
+    assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-operations\s*\{[^}]*flex:\s*0 0 auto;[\s\S]*?gap:\s*5px;/,
+      'resource operation controls retain the Stable wrapping flex layout');
+    assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*max-width:\s*min\(34%, 180px\)/,
+      'resource group tags retain the Stable compact right-side label style');
+    assert.doesNotMatch(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*border-radius:\s*999px/,
+      'resource group tags must not use the rebuilt pill-button treatment');
     assert.equal(panel.querySelector('[data-role="group-tools"] [data-action="add-group"]')?.isConnected, true,
       'the create-group action stays in the original group-action toolbar');
     assert.equal(panel.querySelector('.tle-search-heading .tle-search-title')?.textContent, '整理侠');
@@ -265,6 +271,10 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'resource title and detail use the original block copy container');
     assert.ok(initialResourceRow?.querySelector('.tle-quick-group-tag'),
       'resource rows expose the original right-side group tag');
+    assert.equal(initialResourceRow.querySelector('.tle-quick-group-tag').classList.contains('menu_button'), false,
+      'resource group tags are labels, not full-width Tavern menu buttons');
+    assert.equal(initialResourceRow.querySelector('.tle-quick-item-global-badge'), null,
+      'global resource status uses the Stable status-badge class');
     const contentTab = panel.querySelector('[data-page="content"]');
     contentTab.click();
     for (let i = 0; i < 20 && (!panel.querySelector('.tle-content-controls') || contentTab.disabled); i++) {
@@ -323,6 +333,13 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
     assert.equal(worldToolbar.hidden, false);
+    assert.equal(worldToolbar.querySelector('.tle-worldbook-filter-buttons'), null,
+      'World Info filters do not add a rebuilt nested wrapper');
+    assert.ok([...worldToolbar.querySelectorAll('[data-action="world-filter"]')]
+      .every(button => button.parentElement === worldToolbar),
+      'World Info filter buttons are direct children of the Stable filter bar');
+    assert.equal(worldToolbar.querySelector('[data-action="scan-world-info"]')?.parentElement, worldToolbar,
+      'the additional scan action stays in the same original filter row');
     assert.equal([...panel.querySelectorAll('.tle-quick-item-title')].some(node => node.textContent === 'Book A'), true);
     panel.querySelector('[data-action="world-filter"][data-filter="unbound"]').click();
     assert.equal([...panel.querySelectorAll('.tle-quick-item-title')].some(node => node.textContent === 'Book C'), false,
