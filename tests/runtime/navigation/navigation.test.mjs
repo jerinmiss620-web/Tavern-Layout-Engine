@@ -141,46 +141,60 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.ok(hamburger, 'the mobile hamburger is restored in the rail header');
 
   const greeting = header.querySelector('.tle-v3-header-greeting');
+  assert.equal(greeting.getAttribute('aria-controls'), 'tle-quick-picker');
   greeting.click();
-  const personaOverlay = win.document.getElementById('tle-v3-persona-picker-overlay');
+  let personaOverlay = win.document.getElementById('tle-quick-picker');
   await new Promise(resolve => win.setTimeout(resolve, 0));
-  assert.equal(personaOverlay.hidden, false);
-  const personaChoice = [...personaOverlay.querySelectorAll('.tle-v3-command-result')]
+  assert.ok(personaOverlay, 'the greeting opens the shared Quick UI picker');
+  assert.equal(personaOverlay.dataset.tleQuickPanel, 'persona');
+  assert.equal(personaOverlay.dataset.tleOwner, 'navigation');
+  assert.ok(personaOverlay.querySelector('.tle-quick-picker-surface'));
+  assert.equal(personaOverlay.querySelector('.tle-v3-command-dialog'), null,
+    'User identity switching does not use the rebuild-only command dialog');
+  assert.ok(personaOverlay.querySelector('.scrollableInner'),
+    'identity options retain the original independently scrolling list');
+
+  const personaChoice = [...personaOverlay.querySelectorAll('button.tle-quick-option')]
     .find(button => button.textContent.includes('User B'));
   assert.ok(personaChoice, 'the quick User identity picker lists saved personas');
-  const identityGroup = personaChoice.closest('details.tle-v3-persona-group');
+  const identityGroup = personaChoice.closest('details.wide100p');
   assert.ok(identityGroup, 'User identity choices retain their independent resource group');
   assert.equal(identityGroup.querySelector('summary')?.textContent, '🪪 身份组（1）');
   assert.ok(personaOverlay.querySelector('[data-tle-persona-refresh]'), 'the picker retains its manual refresh control');
   assert.ok(personaOverlay.querySelector('[data-tle-persona-jump]'), 'the picker retains its native panel jump control');
+  assert.equal(personaChoice.getAttribute('aria-pressed'), 'false');
+  assert.equal(personaChoice.querySelector('.tle-quick-avatar img')?.getAttribute('src'),
+    'thumb://persona/persona-b.png', 'User quick switch restores the small persona portrait');
+  assert.equal(personaChoice.querySelector('.tle-quick-option-copy small')?.textContent,
+    '备注：Secondary', 'User quick switch restores the persona remark');
+  const currentPersonaChoice = [...personaOverlay.querySelectorAll('button.tle-quick-option')]
+    .find(button => button.textContent.includes('User A'));
+  assert.equal(currentPersonaChoice?.getAttribute('aria-pressed'), 'true',
+    'the active User persona uses the original selected-state contract');
 
   context.powerUserSettings.personas['persona-c.png'] = 'User C';
   context.powerUserSettings.persona_descriptions['persona-c.png'] = { title: 'New', description: 'New identity' };
   personaOverlay.querySelector('[data-tle-persona-refresh]').click();
   await new Promise(resolve => win.setTimeout(resolve, 0));
-  assert.ok([...personaOverlay.querySelectorAll('.tle-v3-command-result')].some(button => button.textContent.includes('User C')),
+  assert.ok([...personaOverlay.querySelectorAll('button.tle-quick-option')].some(button => button.textContent.includes('User C')),
     'manual refresh reloads the live persona catalog without closing the picker');
-  assert.equal(personaChoice.querySelector('.tle-v3-persona-avatar img')?.getAttribute('src'),
-    'thumb://persona/persona-b.png', 'User quick switch restores the small persona portrait');
-  assert.equal(personaChoice.querySelector('.tle-v3-persona-copy small')?.textContent,
-    '备注：Secondary', 'User quick switch restores the persona remark');
-  assert.equal(personaChoice.querySelector('.tle-v3-persona-tag')?.textContent, 'User',
-    'non-current personas retain the User type tag');
-  const currentPersonaChoice = [...personaOverlay.querySelectorAll('.tle-v3-command-result')]
-    .find(button => button.textContent.includes('User A'));
-  assert.equal(currentPersonaChoice?.querySelector('.tle-v3-persona-tag')?.textContent, '当前',
-    'the active User persona is marked explicitly');
-  personaChoice.click();
+  const refreshedUserBChoice = [...personaOverlay.querySelectorAll('button.tle-quick-option')]
+    .find(button => button.textContent.includes('User B'));
+  assert.ok(refreshedUserBChoice);
+  refreshedUserBChoice.click();
   await new Promise(resolve => win.setTimeout(resolve, 0));
   assert.equal(activePersona, 'persona-b.png');
   assert.equal(context.name1, 'User B');
   assert.match(header.querySelector('.tle-v3-header-greeting-label').textContent, /Hello, User B/);
-  assert.equal(personaOverlay.hidden, true);
+  assert.equal(personaOverlay.isConnected, false, 'selecting an identity closes the shared Quick UI panel');
+  assert.equal(greeting.getAttribute('aria-expanded'), 'false');
 
   greeting.click();
   await new Promise(resolve => win.setTimeout(resolve, 0));
+  personaOverlay = win.document.getElementById('tle-quick-picker');
+  assert.ok(personaOverlay);
   personaOverlay.querySelector('[data-tle-persona-jump]').click();
-  assert.equal(personaOverlay.hidden, true);
+  assert.equal(personaOverlay.isConnected, false);
   assert.equal(personaDrawerPanel.classList.contains('openDrawer'), true,
     'the User identity picker can jump to the native Persona Management drawer');
   personaDrawer.querySelector('.drawer-toggle').click();
@@ -195,10 +209,11 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   };
   greeting.click();
   await new Promise(resolve => win.setTimeout(resolve, 0));
-  const refreshedPersonaChoice = [...personaOverlay.querySelectorAll('.tle-v3-command-result')]
+  personaOverlay = win.document.getElementById('tle-quick-picker');
+  const refreshedPersonaChoice = [...personaOverlay.querySelectorAll('button.tle-quick-option')]
     .find(button => button.textContent.includes('User C'));
   assert.ok(refreshedPersonaChoice, 'reopening User quick switch reads newly added personas from the live Tavern context');
-  assert.equal([...personaOverlay.querySelectorAll('.tle-v3-command-result')]
+  assert.equal([...personaOverlay.querySelectorAll('button.tle-quick-option')]
     .some(button => button.textContent.includes('User B')), false,
     'removed personas disappear when the picker is reopened');
 
@@ -208,14 +223,18 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   await new Promise(resolve => win.setTimeout(resolve, 0));
   assert.equal(activePersona, 'persona-b.png',
     'a persona removed after list rendering is rejected before setUserAvatar');
-  personaOverlay.querySelector('.tle-search-close')?.click();
+  assert.ok(personaOverlay.isConnected, 'a stale identity cannot close the picker or apply a deleted value');
+  personaOverlay.querySelector('.tle-quick-close')?.click();
   await new Promise(resolve => win.setTimeout(resolve, 0));
+  assert.equal(personaOverlay.isConnected, false);
   greeting.click();
   await new Promise(resolve => win.setTimeout(resolve, 0));
-  assert.equal([...personaOverlay.querySelectorAll('.tle-v3-command-result')]
+  personaOverlay = win.document.getElementById('tle-quick-picker');
+  assert.equal([...personaOverlay.querySelectorAll('button.tle-quick-option')]
     .some(button => button.textContent.includes('User C')), false,
     'a removed persona stays absent after the next refresh');
-  personaOverlay.querySelector('.tle-search-close')?.click();
+  personaOverlay.querySelector('.tle-quick-close')?.click();
+  assert.equal(win.document.getElementById('tle-quick-picker'), null);
 
   const engineHubItem = holder.querySelector(':scope > #tle-nav-entry[data-nav-id="engine-hub"]');
   assert.ok(engineHubItem, 'Core registers the dedicated TLE Engine Hub entry');
@@ -362,7 +381,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(holder.querySelector('#tle-nav-entry'), null);
   assert.equal(holder.querySelector('.tle-v3-workspace-header'), null);
   assert.equal(win.document.getElementById('tle-global-search-panel'), null);
-  assert.equal(win.document.getElementById('tle-v3-persona-picker-overlay'), null);
+  assert.equal(win.document.getElementById('tle-quick-picker'), null);
   assert.equal(body.hasAttribute('data-tle-v3-overlay'), false);
   assert.equal(body.hasAttribute('data-tle-overlay'), false);
   assert.equal(body.hasAttribute('data-tle-v3-docked'), false);
