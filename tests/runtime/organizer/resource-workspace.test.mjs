@@ -191,7 +191,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
 
   try {
     const started = await core.startAll();
-    assert.equal(started.every(item => item.status === 'fulfilled'), true);
+    assert.equal(started.every(item => item.status === 'fulfilled'), true, JSON.stringify(started));
     const organizerToggle = win.document.querySelector('[data-nav-id="organizer"] > .drawer-toggle');
     assert.ok(organizerToggle, 'Organizer must have a real native navigation toggle');
     organizerToggle.click();
