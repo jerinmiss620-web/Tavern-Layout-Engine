@@ -1,47 +1,51 @@
-# Latest checkpoint · User rejected incomplete visual restoration · Issue #141 · 2026-12-08
+# Latest checkpoint · Stable 0.3.369 visual restoration · Issue #141 · 2026-12-08
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
 - Branch: `rebuild/tle-runtime-20261206`
-- PR: [#125](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125), Draft and unmerged.
+- Current PR #125 HEAD: `9c6c04e8c65f8f9ac61bb58d545776434ed36f0d` — Draft, unmerged.
+- Last source/test commit with complete passing CI: `634d426de9289bd7f0b50cd6cc96fc75cb86ed81`.
+- `9c6c04e8` is the CI-generated bundle-only commit; its only changed file is `development/organizer/TLE.js`.
 - Authoritative visual baseline: `releases/v0.3.369/TLE.js` (blob `28bde707cbcf4f8108fd1e15871b375d65973dcb`).
-- Test Core `0.3.413` / Test Loader `0.3.11` is published and remotely verified. This is a release-integrity result only; the user has **rejected the current appearance**.
-- Stable Core `0.3.369`, Stable Loader `0.3.9`, permanent Bootstrap `1.0.6`, and Stable publication pointers remain unchanged.
+- Test Core `0.3.413` / Test Loader `0.3.11` remains the published Test candidate. No new release was promoted by this work.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, permanent Bootstrap `1.0.6`, Stable manifests and Stable publication pointers are unchanged.
+- Issue [#141](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/141) remains open. Automated CI success is not visual acceptance.
 
-## Authoritative visual-restoration task
+## Latest verified CI
 
-**[Issue #141 — Complete restoration of all TLE panel appearance/layout to Stable Core 0.3.369](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/141)**
+All four workflows passed on source/test commit `634d426d`:
 
-The previous PR/WORK-STATE wording that described source-level parity as “complete” was too broad. It described isolated DOM/CSS changes and automated tests, not complete visual parity. Full restoration is **not complete** and is not user-accepted.
+- Push incremental: [48068378588](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48068378588) — PASS.
+- PR incremental: [48068395562](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48068395562) — PASS.
+- Push release regression: [48068378547](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48068378547) — PASS.
+- PR release regression: [48068395502](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48068395502) — PASS.
 
-### Required corrections
+The PR runs created on the generated-only HEAD `9c6c04e8` report `action_required` and contain no Jobs. They are not test failures and are not counted as passes; the full four-way CI above tested the source/test commit from which that generated bundle was built.
 
-1. Sidebar Engine Hub label must read exactly **Engine Hub**, not “控制中心”.
-2. Restore every Engine Hub disclosure and the 0.3.369 initial/persisted collapsed/expanded states; do not expand every section or invent new cards.
-3. Information Station “当前 API” quick switch displays only the selected model name; no connection-profile name or API-source fallback.
-4. Restore all quick-switch popup styles to 0.3.369: DOM, dimensions, spacing, background, border, title, controls, rows, selection, scrolling and mobile layout.
-5. Restore Organizer resource-list button flow and alignment. No one-button-per-row layout; list content must not be centered. Group-operation toolbar/buttons/order/spacing must match 0.3.369.
-6. Remove rebuild-invented CSS and substitute layouts absent from 0.3.369. Clean the owning source files; do not add another override/patch layer.
-7. Restore Organizer header/title typography, consistent vertical alignment and right-side action group to 0.3.369.
-8. Restore Engine Hub optional-package card’s “更多” button and its original information popup without changing package install/enable behavior.
+## Code-level restoration completed and covered
 
-### Confirmed source-level defects
+1. Navigation label is `Engine Hub`; the former `控制中心` label is no longer used.
+2. Engine Hub uses the Stable 0.3.369 inline-drawer structure, original section placement, seven initial disclosure states, and optional-package `更多` details action. Regression tests cover the disclosure structure, initial states and popup.
+3. Information Station's 当前 API summary shows the model name only. Quick Picker uses the Core Resource Catalog `list/apply` API, supports manual refresh and original-panel jump, revalidates choices before applying, and passes character tags to the original tag-chip renderer.
+4. Organizer resource rows use the Stable `tle-quick-item` structure; group selection, rename and bulk-delete confirmations use the original separate management flow. The resource list, World Info filters, group toolbar order and mobile grid have targeted regression assertions.
+5. The button text rule remains `white-space: nowrap` on TLE menu buttons only; parent Flex/Grid wrapping and horizontal layout are not forced.
+6. Organizer's native drawer is isolated from host slide transforms in both open and closed states. Its close path uses the native drawer toggle; no extra close button is reintroduced.
+7. Stale test selectors were corrected in surface isolation, Organizer workspace UI, Bootstrap compatibility and navigation rail-order tests to match the current Core-owned DOM. These corrections did not change Bootstrap 1.0.6.
 
-- `runtime/features/navigation/index.js` currently sets the small sidebar label to `控制中心`.
-- `runtime/features/information-station/index.js` currently returns connection profile plus model/API source from `readApi()`; this contradicts the model-only requirement.
-- Existing Organizer CSS contains separate desktop/mobile category and action layouts that must be compared against the Stable source, not assumed to be parity.
-- The current Engine Hub test only verifies some drawer behavior (including the Version and Updates drawer starting collapsed); it does not establish that every 0.3.369 disclosure and persisted state is restored.
+## Remaining visual acceptance work
 
-## Current status
+- Verify Engine Hub persisted disclosure preferences against the exact 0.3.369 behavior; initial states are covered, but persisted-state parity must be separately confirmed.
+- Finish the complete DOM/CSS parity matrix for every quick-switch popup and every TLE-owned dialog, including dimensions, spacing, typography, selected state, scrolling and iPhone layout.
+- Finish the Organizer header/title typography and right-side action-group comparison against the original source; do not assume the resource-row tests prove header parity.
+- Finish the owning-file audit for rebuild-only visual rules. Remove non-baseline rules at their source; do not add another override layer.
+- Obtain explicit visual acceptance of the same Test candidate in SillyTavern and TavernAI 2.4.
 
-- Test Core 0.3.413 release/integrity workflow [47962497948](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47962497948): PASS.
-- User visual acceptance: **REJECTED / NOT PASSED**.
-- PR #125 remains Draft. Do not merge or promote Stable.
-- Fresh post-release CI remains a separate gate; passing it does not close Issue #141.
+## Guardrails
 
-## Next step
-
-Perform a component-by-component DOM/CSS/state comparison against `releases/v0.3.369/TLE.js` for Engine Hub, Navigation, Information Station, Quick Switch/Picker and Organizer. Record exact original-vs-current differences before changing styles. Then restore the original layout and states without new visual design. Track every requirement in Issue #141 and this checkpoint.
-
+- Keep PR #125 Draft and Issue #141 open until the user accepts the appearance in both hosts.
+- Do not merge PR #125 or promote Stable.
+- Do not modify Stable Core 0.3.369, Stable Loader 0.3.9, Bootstrap 1.0.6, or Stable publication pointers.
+- Do not force parent `flex-wrap: nowrap`, horizontal scrolling, or new layouts to implement button-text no-wrap.
+- Resume from the actual GitHub branch HEAD and the latest generated bundle; do not reuse stale chat SHAs.
 
 ## 2026-12-04 · Organizer Resources extraction — Test candidate
 
