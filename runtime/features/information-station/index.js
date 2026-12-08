@@ -841,7 +841,12 @@ export function createInformationStationModule(context) {
   const unsubscribeNavigation = uiNavigation.subscribe(render);
   // A released surface may restore a stale hidden snapshot. Recompute visibility from the current mode.
   const unsubscribeSurfaceChanges = surfaces.subscribe?.(render) || (() => {});
-  const onChange = () => render();
+  const onChange = event => {
+    // The streaming checkbox writes the native state in its own change handler.
+    // Rendering on its earlier input event would read the old host value and undo the user's click.
+    if (event?.target?.closest?.('[data-tle-stream-toggle]')) return;
+    render();
+  };
   doc.addEventListener('change', onChange, { signal: context.signal });
   doc.addEventListener('input', onChange, { signal: context.signal });
   let unsubscribeHostEvents = () => false;
