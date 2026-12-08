@@ -434,6 +434,30 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(updateDrawerHeading.getAttribute('aria-expanded'), 'false');
   assert.equal(updateDrawerIcon?.classList.contains('fa-circle-chevron-down'), true,
     'a collapsed drawer uses the downward chevron');
+
+  const stableDisclosureStates = [
+    ['updates', false, '版本与更新'],
+    ['module-versions', false, '模块内部版本'],
+    ['chat', true, '聊天界面功能'],
+    ['information', false, '侧栏信息站设置'],
+    ['optional', false, '可选功能包'],
+    ['fold', false, '折叠侠设置'],
+    ['diagnostics', false, '引擎体检仪'],
+  ];
+  for (const [key, expanded, label] of stableDisclosureStates) {
+    const drawer = engine.element.querySelector('[data-tle-engine-section="' + key + '"]');
+    const heading = drawer?.querySelector(':scope > .inline-drawer-toggle');
+    const content = drawer?.querySelector(':scope > .inline-drawer-content');
+    const icon = heading?.querySelector('.inline-drawer-icon');
+    assert.ok(drawer && heading && content, 'Stable disclosure exists: ' + label);
+    assert.equal(content.style.display, expanded ? 'block' : 'none',
+      'Stable initial disclosure state is restored: ' + label);
+    assert.equal(heading.getAttribute('aria-expanded'), String(expanded),
+      'Stable disclosure accessibility state is restored: ' + label);
+    assert.equal(icon?.classList.contains(expanded ? 'fa-circle-chevron-up' : 'fa-circle-chevron-down'), true,
+      'Stable disclosure chevron direction is restored: ' + label);
+  }
+
   updateDrawer.querySelector(':scope > .inline-drawer-toggle').click();
   assert.equal(updateDrawerContent.style.display, 'block', 'the native update drawer opens in place');
   assert.equal(updateDrawer.querySelector(':scope > .inline-drawer-toggle').getAttribute('aria-expanded'), 'true');
