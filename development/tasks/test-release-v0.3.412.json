@@ -1,0 +1,124 @@
+{
+  "schema_version": 1,
+  "updated_at": "2026-12-08T01:05:51.676Z",
+  "repository": "jerinmiss620-web/Tavern-Layout-Engine",
+  "task_id": "test-release-v0.3.412",
+  "task": "Test Core v0.3.412 release",
+  "branch": "rebuild/tle-runtime-20261206",
+  "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+  "recorded_at_commit": "4eadc84b9ff12421091d85a29789ab7a45979074",
+  "phase": "remote-verified",
+  "status": "complete",
+  "pr": null,
+  "ci": "GitHub Actions run 47959426868",
+  "completed": [
+    "Candidate source and immutable artifact commit verified",
+    "Full npm test passed",
+    "Local Test channel verification passed",
+    "Compatibility feed pushed",
+    "Remote SHA-256 and byte length verified",
+    "Remote Loader verification passed"
+  ],
+  "pending": [],
+  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "guardrails": [
+    "Stable Core unchanged",
+    "Stable Loader unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged"
+  ],
+  "release": {
+    "workflow_run": 47959426868,
+    "status": "remote-verified",
+    "test_core": {
+      "version": "0.3.412",
+      "source_commit": "0961db48fa9eea657a615a91ab73f7bc11f62d38",
+      "sha256": "9ccddd7e8d26538b6f77052aa2fc29f47737ddb75a0287b6c72d4b2938a51ce5",
+      "size_bytes": 704931
+    },
+    "test_loader": {
+      "version": "0.3.11",
+      "source_commit": "71662b2427b9d1d22959c450522688d29c2a7c61",
+      "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+      "size_bytes": 47511
+    },
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "compatibility_branch_head": "ab0bf10149b0046246122d93f194924da2709123",
+    "test_manifest_blob_sha": "cd5ecf92e1b6d084cf87bf386288e86831f05c2c",
+    "runtime_feed_blob_sha": "4cdfee07da0c8ca8e39775c84cf152842767d4ef",
+    "runtime_package_count": 11,
+    "packages": [
+      {
+        "id": "host.workspaces",
+        "version": "1.0.2",
+        "sha256": "bb997025e56eaa1c11e048f381e4d345df5d01bdca6c635fa85d2d45ede9f0dc",
+        "size_bytes": 36250
+      },
+      {
+        "id": "navigation",
+        "version": "1.0.15",
+        "sha256": "92a423f1994f0fd1cbbd387dab172ab9d614a42814562f8f05fbd2e983a3d999",
+        "size_bytes": 102074
+      },
+      {
+        "id": "information-station",
+        "version": "1.0.10",
+        "sha256": "58c946b6aae3ff79e0d7cd6f7745c3202c5b6e1a7819b1ef37a660b4de662a05",
+        "size_bytes": 41574
+      },
+      {
+        "id": "organizer",
+        "version": "1.0.15",
+        "sha256": "ee46c801455245695d2aaed92c1ee832a87c27dd3fd5f674e859b191e2882c1b",
+        "size_bytes": 263972
+      },
+      {
+        "id": "session.companion",
+        "version": "1.0.1",
+        "sha256": "bfef4307cdb67a387698390820876a31f50feb14ce686b614092bc986e1e96aa",
+        "size_bytes": 133250
+      },
+      {
+        "id": "session.floor",
+        "version": "1.0.0",
+        "sha256": "c3612469d03e81e5b87dc0a77088cbdb14565ecfd3e08002c8eb29e2c479862b",
+        "size_bytes": 88312
+      },
+      {
+        "id": "session.shortcuts",
+        "version": "1.0.0",
+        "sha256": "c73c38cb42cf32fca790fb0a3614305f402a8e1669303e1915c6b939d4e03acf",
+        "size_bytes": 65640
+      },
+      {
+        "id": "session.mask",
+        "version": "1.0.0",
+        "sha256": "b583c6e6c3e932f9be42c264debdb39a71d481e1393a5976be35748c5dc79399",
+        "size_bytes": 84171
+      },
+      {
+        "id": "gallery.home",
+        "version": "1.0.0",
+        "sha256": "deeef8f2b3a873daa099c04e8ed1b2d5d99f981c5b1f5e6e88fc1a43dc2710ed",
+        "size_bytes": 144612
+      },
+      {
+        "id": "chat.fade",
+        "version": "1.0.0",
+        "sha256": "6323f73f07b3161bc399bc5bbb26091e1ba10fd84c640e125216fa9e5c448ace",
+        "size_bytes": 41954
+      },
+      {
+        "id": "chat.scroll-bottom",
+        "version": "1.0.0",
+        "sha256": "03a2d709109aebfa039a60d1c092eb933b6063b82b52c214a69266e39bafada7",
+        "size_bytes": 22175
+      }
+    ],
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
+    "bootstrap_installer_blob": "4312934ca1bf3c09d281cd50a35162388816d39d",
+    "stable_promotion": false
+  }
+}

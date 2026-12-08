@@ -1,29 +1,36 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T01:05:51.676Z",
+  "updated_at": "2026-12-08T01:30:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.412",
-  "task": "Test Core v0.3.412 release",
+  "task_id": "tle-ui-restoration-stable-0.3.369-20261208",
+  "task": "Restore TLE-owned panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "4eadc84b9ff12421091d85a29789ab7a45979074",
-  "phase": "remote-verified",
-  "status": "complete",
-  "pr": null,
-  "ci": "GitHub Actions run 47959426868",
+  "recorded_at_commit": "85990c43e6763d6cb37ea7bcda0782a2c92c113e",
+  "phase": "awaiting-real-host-acceptance",
+  "status": "in-progress",
+  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
+  "ci": "Source parity CI passed (PR incremental 47957311407, PR release 47957311367, push incremental 47957299371, push release 47957299467). Test release workflow 47959426868 passed full npm test, local Test-channel verification, compatibility-feed sync, remote Core SHA-256/byte length, Loader 0.3.11 verification and all 11 immutable Runtime package pins. Post-release push incremental 47959426972 and push release regression 47959426814 also passed.",
   "completed": [
-    "Candidate source and immutable artifact commit verified",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Restored Engine Hub to Stable 0.3.369 host-native inline-drawer DOM and presentation; removed custom details-card styling.",
+    "Restored Stable control placement: module versions nested inside Version and Updates; Core controls in Engine Status; host environment inside Diagnostics; status/module markers and author-credit footer restored.",
+    "Verified shared .menu_button { white-space: nowrap; } coverage across TLE-owned panels and standalone controls without parent flex-wrap changes or horizontal scrolling.",
+    "Added and passed regression coverage for Engine Hub DOM, click/keyboard drawer behavior, exact control placement, module/diagnostics nesting, panel-wide no-wrap selectors, parent flex-wrap preservation and native Tavern button isolation.",
+    "All four source PR/push incremental and release-regression checks passed.",
+    "Published Test Core 0.3.412 and Test Loader 0.3.11 through the guarded Test release workflow; all 11 immutable Runtime packages pinned and remotely verified.",
+    "Verified shared compatibility feed, Core/Loader SHA-256 and byte lengths, installer sync, and unchanged Stable/Bootstrap pointers."
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Real SillyTavern visual acceptance of Test Core 0.3.412 / Test Loader 0.3.11.",
+    "Real TavernAI 2.4 visual acceptance of the exact same Test Core 0.3.412 / Test Loader 0.3.11 feed.",
+    "Keep PR #125 Draft and do not promote Stable until both hosts pass."
+  ],
+  "next_step": "Install Test Core 0.3.412 through the existing Test Loader 0.3.11 in both SillyTavern and TavernAI 2.4. Verify the restored Engine Hub drawers, control placement and TLE-wide .menu_button text no-wrap behavior; report any host-specific difference. Keep PR #125 Draft and Stable 0.3.369 frozen until both hosts pass.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
+    "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",
+    "SillyTavern and TavernAI use the same shared Test compatibility feed.",
+    "Do not change parent flex-wrap, force horizontal scrolling or replace button-text nowrap with flex-wrap nowrap.",
+    "Do not merge PR #125 or promote Stable before real ST and TT 2.4 acceptance."
   ]
 }

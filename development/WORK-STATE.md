@@ -1,54 +1,47 @@
-# Latest checkpoint · Stable 0.3.369 UI parity restored in source · 2026-12-08
+# Latest checkpoint · Stable 0.3.369 UI parity restored · Test 0.3.412 remotely verified · 2026-12-08
 
 - Task: restore all TLE-owned panel DOM/styles against the authoritative Stable Core `0.3.369` source.
 - Branch: `rebuild/tle-runtime-20261206`
 - Source/test commit: `1f63e470662afe7ecbe8be045fb3fb4397fc809f`
-- Generated Core bundle commit: `00649380132a5a5d98742b7fda487d3e000b70f1`
+- Generated Core bundle: `f44be5df45d4a1ca2460107e88b8fc0f5049b5bf`
 - PR: [#125](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125), Draft and unmerged.
-- Current published Test Core: `0.3.411` (stale for this restoration). Planned next candidate: `0.3.412`; not yet published.
-- Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.11`, and Permanent Bootstrap `1.0.6` remain unchanged.
+- Shared Test Core: `0.3.412`; Test Loader: `0.3.11`.
+- Shared compatibility branch: `integration/phase-3.6.3-scroll-bottom-20261130`, head `ab0bf10149b0046246122d93f194924da2709123`.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, and Permanent Bootstrap `1.0.6` remain unchanged.
 
 ## Source restoration completed
 
-1. Engine Hub disclosures now use the host-native `.inline-drawer`, `.inline-drawer-toggle`, and `.inline-drawer-content` structure from Stable 0.3.369. Custom `<details>` card styling was removed. Click and keyboard toggling are tested.
+1. Engine Hub disclosures use the host-native `.inline-drawer`, `.inline-drawer-toggle`, and `.inline-drawer-content` structure from Stable 0.3.369. Custom `<details>` card styling was removed. Click and keyboard toggling are tested.
 2. Module internal versions are nested inside Version and Updates; Core pause/resume/emergency controls are in their own Engine Status section; host environment rows are inside Engine Diagnostics.
 3. Restored the Stable author-credit footer and status/module-summary markers.
 4. The shared TLE-owned `.menu_button` rule remains text-only: `white-space: nowrap`. It covers all `tle-*` panel roots, Information Station, Quick Picker and standalone TLE controls. Parent Flex/Grid wrapping and native Tavern buttons outside TLE are unchanged.
 
 ## Automated verification
 
-- PR incremental [47956320214](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956320214): PASS.
-- PR release regression [47956320320](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956320320): PASS.
-- Push release regression [47956312237](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956312237): PASS.
-- Push incremental [47956290249](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956290249): PASS on the preceding source checkpoint.
-- Duplicate push incremental [47956312342](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956312342) did not reach affected-runtime tests: a parallel workflow had already pushed the generated Core bundle, so the duplicate push was rejected as non-fast-forward. This is a generated-bundle synchronization race, not a test failure.
-- Generated Core bundle was refreshed and contains the native inline-drawer structure and shared no-wrap selector.
+- Source PR incremental [47957311407](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957311407): PASS.
+- Source PR release regression [47957311367](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957311367): PASS.
+- Source push incremental [47957299371](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957299371): PASS.
+- Source push release regression [47957299467](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957299467): PASS.
+- Test release [47959426868](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47959426868): PASS — full npm test, compatibility sync, remote Core/Loader verification and all 11 immutable package pins.
+- Post-release push incremental [47959426972](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47959426972): PASS.
+- Post-release push release regression [47959426814](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47959426814): PASS.
 
-## Final source verification — PASS
+## Published Test candidate
 
-All four checks passed on source/checkpoint commit `dc5e9844010d1fc656411ea945d36de024f6bc95`:
-- PR incremental [47957311407](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957311407)
-- PR release regression [47957311367](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957311367)
-- Push incremental [47957299371](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957299371)
-- Push release regression [47957299467](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957299467)
-
-Both incremental runs passed clean-clone checkpoint resume, affected Runtime tests, generated Core artifact verification and the full Core entry-cutover regression.
-
-## Guarded Test release — generated Core synchronized, resume pending
-
-Test Core 0.3.412, Test import JSON, changelog and all 11 immutable Runtime package artifacts are committed on the PR branch at source commit `0961db48fa9eea657a615a91ab73f7bc11f62d38`. Branch-local Test manifests and `runtime/packages.json` are 0.3.412.
-
-The generated Core sync job has now regenerated `development/organizer/TLE.js` at 0.3.412 and committed it as `f44be5df45d4a1ca2460107e88b8fc0f5049b5bf`. The working package manifest and generated Core artifact now agree.
-
-The shared compatibility branch remains Core 0.3.411. Resume the existing guarded release checkpoint; it must pass full `npm test`, sync the compatibility branch, and verify remote artifact SHA-256 values and byte lengths before ST/TT can use the candidate.
+- Test Core 0.3.412: 704,931 bytes; SHA-256 `9ccddd7e8d26538b6f77052aa2fc29f47737ddb75a0287b6c72d4b2938a51ce5`.
+- Test Loader 0.3.11: 47,511 bytes; SHA-256 `61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce`.
+- Runtime feed: 11 immutable packages, remotely verified.
+- Navigation 1.0.15; Information Station 1.0.10; Organizer 1.0.15. Other package versions remain unchanged.
+- Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 verified unchanged.
 
 ## Remaining acceptance gates
 
-1. Resume the guarded Test Core 0.3.412 checkpoint and pass full npm test.
-2. Sync the shared compatibility branch to 0.3.412 with Navigation 1.0.15, Information Station 1.0.10, Organizer 1.0.15 and all unchanged pins.
-3. Verify remote Core/package SHA-256 and byte lengths; Test Loader remains 0.3.11.
-4. Verify the same feed in SillyTavern and TavernAI 2.4; keep PR #125 Draft until visual acceptance.
+1. Verify the same Test Core 0.3.412 / Test Loader 0.3.11 feed in SillyTavern.
+2. Verify the exact same feed in TavernAI 2.4.
+3. Record the visual results; keep PR #125 Draft and do not promote Stable until both hosts pass.
+
 ---
+
 
 # Durable development checkpoints · 2026-12-06
 

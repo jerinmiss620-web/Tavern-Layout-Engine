@@ -43,21 +43,31 @@
 - Duplicate push incremental [47956312342](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956312342) was stopped before affected-runtime tests because another parallel workflow had already pushed the generated bundle. This is a non-fast-forward bundle-sync race, not a source/test failure.
 - The first clean-clone checkpoint run [47957106610](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957106610) caught a `next_step` mismatch between `WORK-STATE.json` and `REBUILD-STATE.json`; both records are being aligned before rerunning. Build and checkpoint schema checks passed.
 
+## Test Core 0.3.412 release — PASS
+
+Test Core 0.3.412 is published and remotely verified through the shared compatibility branch. Test Loader 0.3.11 remains unchanged. All 11 immutable Runtime package pins are verified.
+
+- Core: 704,931 bytes; SHA-256 `9ccddd7e8d26538b6f77052aa2fc29f47737ddb75a0287b6c72d4b2938a51ce5`.
+- Loader: 47,511 bytes; SHA-256 `61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce`.
+- Runtime package feed: 11 pins, remote SHA-256 and byte-length checks passed.
+- Navigation 1.0.15, Information Station 1.0.10, Organizer 1.0.15.
+- Stable Core 0.3.369, Stable Loader 0.3.9, Bootstrap 1.0.6 unchanged.
+- Release workflow [47959426868](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47959426868): PASS.
+- Post-release push incremental [47959426972](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47959426972): PASS.
+- Post-release push release regression [47959426814](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47959426814): PASS.
+
 ## Acceptance and release gates
 
-**Source code, generated bundle, clean-clone checkpoint, targeted Runtime tests and all four source PR/push incremental/release-regression workflows are PASS.**
+- [x] Source code and Stable 0.3.369 panel parity.
+- [x] TLE-wide `.menu_button` text no-wrap rule and parent-wrap isolation tests.
+- [x] Focused Runtime, Core, Loader and full release regression.
+- [x] Publish Test Core 0.3.412 and Test Loader 0.3.11 to the shared ST/TT compatibility feed.
+- [x] Verify all 11 immutable Runtime package pins and remote artifact hashes/lengths.
+- [ ] Verify the same candidate in SillyTavern.
+- [ ] Verify the exact same candidate in TavernAI 2.4.
+- [ ] User confirms visual recovery in both hosts; only then consider closing PR #125 or promoting Stable.
 
-Test Core 0.3.412 and all 11 immutable Runtime package artifacts are committed on the PR branch. The branch-local Test manifests, `runtime/packages.json` Core version, and generated `development/organizer/TLE.js` are all 0.3.412. Generated bundle commit: `f44be5df45d4a1ca2460107e88b8fc0f5049b5bf`.
-
-The shared compatibility branch is still 0.3.411. Resume the guarded release checkpoint, pass full npm test, sync the compatibility feed and verify remote hashes/lengths before asking ST/TT to test.
-
-- [ ] Resume the guarded release checkpoint and pass full npm test.
-- [ ] Verify the shared compatibility feed advances to Core 0.3.412 with Navigation 1.0.15, Information Station 1.0.10, Organizer 1.0.15 and all unchanged pins.
-- [ ] Verify remote artifact SHA-256/byte lengths and Test Loader 0.3.11.
-- [ ] User confirms visual recovery in both hosts.
-- [ ] Only then consider closing PR #125 or any Stable promotion.
-
-Issue #130 is separate: its Organizer deletion fix is not in Organizer 1.0.15 and must use Organizer 1.0.16 after rebasing on this UI candidate.
+Issue #130 remains separate: its Organizer deletion fix is not included in Organizer 1.0.15 and must use Organizer 1.0.16 after rebasing on this UI candidate.
 ## Parallel-work rule
 
 This UI restoration is a bounded workstream, **not a blocker for unrelated development**. Continue other queued issues from the existing task backlog in parallel. Do not wait for ST/TT visual acceptance to begin unrelated tasks. Do not repeatedly reopen already completed UI areas unless a concrete regression is found.
