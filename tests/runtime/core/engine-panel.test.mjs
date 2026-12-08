@@ -423,9 +423,22 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.doesNotMatch(engineStyle, /\[id\^='tle-'\]\.drawer-content[^}]*transition:\s*none\s*!important;/s,
     'TLE panel styles must not disable the host drawer transition');
 
+  const updateDrawer = engine.element.querySelector('[data-tle-engine-section="updates"]');
+  const updateDrawerContent = updateDrawer?.querySelector(':scope > .inline-drawer-content');
+  const updateDrawerHeading = updateDrawer?.querySelector(':scope > .inline-drawer-toggle');
+  const updateDrawerIcon = updateDrawerHeading?.querySelector('.inline-drawer-icon');
+  assert.ok(updateDrawer && updateDrawerContent && updateDrawerHeading,
+    'the version and update section uses the Stable inline-drawer structure');
+  assert.equal(updateDrawerContent.style.display, 'none',
+    'the version and update section starts collapsed as in Stable 0.3.369');
+  assert.equal(updateDrawerHeading.getAttribute('aria-expanded'), 'false');
+  assert.equal(updateDrawerIcon?.classList.contains('fa-circle-chevron-down'), true,
+    'a collapsed drawer uses the downward chevron');
   updateDrawer.querySelector(':scope > .inline-drawer-toggle').click();
   assert.equal(updateDrawerContent.style.display, 'block', 'the native update drawer opens in place');
   assert.equal(updateDrawer.querySelector(':scope > .inline-drawer-toggle').getAttribute('aria-expanded'), 'true');
+  assert.equal(updateDrawerIcon?.classList.contains('fa-circle-chevron-up'), true,
+    'an expanded drawer uses the upward chevron');
   updateDrawer.querySelector(':scope > .inline-drawer-toggle').dispatchEvent(
     new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
   );
