@@ -334,3 +334,13 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Added focused runtime tests for native click ownership and the scoped drawer-motion override.
 - CI: push full release-regression run 48130829585 passed. Push incremental run 48130829805 was cancelled by subsequent commits; the full release-regression workflow does not execute the runtime-scope test runner, so the two new runtime tests are **not yet verified**. A `[full-runtime]` checkpoint commit is required to run all runtime scopes.
 - Next: run and inspect the full runtime-scope regression; fix any failures before starting the separate Information Station streaming-toggle work from Issue #136. Do not publish 0.3.415 or promote Stable before the required checks pass.
+
+## 2026-12-09 · Issue #136 — Information Station streaming shortcut
+
+- Separate tracking branch: `feat/information-station-stream-toggle-20261209`.
+- Draft PR #142 targets `rebuild/tle-runtime-20261206`; it is intentionally separate from PR #125 and does not modify the rebuild branch until reviewed and merged.
+- Confirmed the functional toggle race: the Information Station document-level `input` listener called `render()` before the checkbox's `change` handler. That render read the old native `stream_openai` value and restored it over the user's new checkbox value. The document refresh now ignores events originating from `[data-tle-stream-toggle]`; the toggle's own change handler remains responsible for writing and synchronizing native state.
+- The preset row now gives the preset button, streaming checkbox, and jump button explicit grid tracks; the checkbox label and input stop click propagation so the toggle cannot activate surrounding drawer / quick-picker click handlers.
+- Added the Issue #136 setting: one `流式传输 → 启用` switch, default enabled, persisted as `streamingShortcutEnabled` in Information Station module settings. It hides only the Information Station shortcut. It does not change native `stream_openai`, does not create TLE-owned streaming state, and does not hide or modify the preset quick-picker toggle.
+- Core source candidate: 0.3.416; Information Station package: 1.0.13. Test 0.3.414 remains immutable; Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11 and Bootstrap 1.0.6 remain unchanged.
+- Added module-level persistence / rollback / visibility tests, Engine Hub UI tests, and real checkbox input-order / click-propagation regression coverage. Runtime-scope CI and ST / TT 2.4 visual acceptance are still pending; do not merge or publish until those checks pass.
