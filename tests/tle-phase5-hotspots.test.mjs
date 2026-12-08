@@ -326,7 +326,7 @@ if (isNonMainBranch()) {
   );
   assert.equal(picker.open('character', null), true);
   await new Promise(resolve => setTimeout(resolve, 0));
-  const list = panel.body.querySelector('.tle-v3-info-quick-list');
+  const list = panel.body.querySelector('.scrollableInner');
   assert.deepEqual([...list.querySelectorAll('button[data-quick-key]')].map(item => item.dataset.quickKey), ['a', 'b', 'c']);
   assert.equal(list.querySelector('[data-quick-key="a"]').getAttribute('aria-pressed'), 'true');
   assert.equal(list.querySelector('[data-quick-key="c"]').disabled, true);
