@@ -411,6 +411,10 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(panel.querySelector('[data-action="scan-world-info"]')?.parentElement, resourceOperations,
       'the additional scan action stays in the original resource-operations row, separate from the filter bar');
     assert.equal([...panel.querySelectorAll('.tle-quick-item-title')].some(node => node.textContent === 'Book A'), true);
+    const bookAWorldInfoRow = [...panel.querySelectorAll('.tle-quick-item')]
+      .find(row => row.querySelector('.tle-quick-item-title')?.textContent === 'Book A');
+    assert.ok(bookAWorldInfoRow?.classList.contains('tle-quick-item-worldbook'),
+      'World Info rows retain the Stable 0.3.369 category-specific class');
     panel.querySelector('[data-action="world-filter"][data-filter="unbound"]').click();
     assert.equal([...panel.querySelectorAll('.tle-quick-item-title')].some(node => node.textContent === 'Book C'), false,
       'unknown bindings must not be misclassified while shallow cards remain.');
