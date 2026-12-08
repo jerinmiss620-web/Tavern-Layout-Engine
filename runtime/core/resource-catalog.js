@@ -606,7 +606,7 @@ export function createResourceCatalogService(options = {}) {
         const tagLine = visibleTags.join(' · ') + (tags.length > 3 ? ' +' + (tags.length - 3) : '');
         return {
           key: character.avatar, value: character.avatar, label: character.name || character.avatar,
-          detail: tagLine, search: tags.join(' '),
+          detail: tagLine, search: tags.join(' '), tags: visibleTags,
           avatarKind: 'character', avatarUrl: quickThumbnailUrl('avatar', character.avatar, hostContext),
           selected: hostContext.groupId == null && hostContext.characters?.[hostContext.characterId]?.avatar === character.avatar,
         };
