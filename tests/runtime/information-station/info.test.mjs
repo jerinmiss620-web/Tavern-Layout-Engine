@@ -118,6 +118,12 @@ test('Information Station restores its built-in providers, visibility and native
       'quick-switch choices retain the Stable 0.3.369 menu-button row presentation');
     assert.match(quickUIStyle, /\.tle-quick-picker-surface\s*\{[\s\S]*?width:\s*min\(560px/,
       'quick-switch popup retains the Stable 0.3.369 centered panel dimensions');
+    assert.match(quickUIStyle, /\.tle-quick-picker-surface \.tle-quick-heading\s*\{[\s\S]*?justify-content:\s*space-between;/,
+      'quick-switch popup restores the Stable heading alignment');
+    assert.match(quickUIStyle, /\.tle-quick-picker-surface \.tle-quick-close\s*\{[\s\S]*?width:\s*34px;[\s\S]*?height:\s*34px;/,
+      'quick-switch popup restores the Stable close-control geometry');
+    assert.match(quickUIStyle, /\.tle-quick-picker-surface \.scrollableInner\s*\{[\s\S]*?overflow:\s*auto;/,
+      'quick-switch popup restores the Stable internal scrolling area');
     for (const selector of [
       'body[data-tle-compat-layer-repair]',
       'data-tle-compat-nav-repair',
