@@ -26,7 +26,7 @@
 
 ## Final source verification — PASS
 
-All four checks passed on checkpoint commit `dc5e9844010d1fc656411ea945d36de024f6bc95`:
+All four checks passed on source/checkpoint commit `dc5e9844010d1fc656411ea945d36de024f6bc95`:
 - PR incremental [47957311407](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957311407)
 - PR release regression [47957311367](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957311367)
 - Push incremental [47957299371](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957299371)
@@ -34,11 +34,23 @@ All four checks passed on checkpoint commit `dc5e9844010d1fc656411ea945d36de024f
 
 Both incremental runs passed clean-clone checkpoint resume, affected Runtime tests, generated Core artifact verification and the full Core entry-cutover regression.
 
+## Guarded release attempt — safely blocked, no publication
+
+The first Test Core 0.3.412 release attempt [47958051307](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47958051307) stopped before publication. The release builder detected that the current Navigation source differs from the already-published immutable Navigation 1.0.14 artifact. It correctly refused to overwrite that artifact. The Test feed remains Core 0.3.411 / Navigation 1.0.14 / Information Station 1.0.9 / Organizer 1.0.14.
+
+A source diff against the current Test Core source commit identified exactly three changed independent packages. New versions are allocated:
+- Navigation `1.0.15`
+- Information Station `1.0.10`
+- Organizer `1.0.15`
+
+The separate Issue #130 Organizer deletion fix is not included in Organizer 1.0.15; after rebasing it must use Organizer 1.0.16.
+
 ## Remaining acceptance gates
 
-1. Publish immutable Test Core `0.3.412` through the guarded Test release workflow. Test Loader remains `0.3.11`.
-2. Verify the same remote Core and all 11 Runtime package pins in both SillyTavern and TavernAI 2.4.
-3. Keep PR #125 Draft and do not promote Stable until the user confirms visual recovery in both hosts.
+1. Retry guarded Test Core `0.3.412` after bumping only those three package versions.
+2. Verify all 11 immutable Runtime package pins and the shared Test feed.
+3. Verify the same candidate in SillyTavern and TavernAI 2.4.
+4. Keep PR #125 Draft and do not promote Stable until the user confirms visual recovery in both hosts.
 ---
 
 # Durable development checkpoints · 2026-12-06

@@ -23,3 +23,12 @@
 - Stable Loader：0.3.9（不变）
 - Permanent Bootstrap：1.0.6（不变）
 - 不覆盖任何既有 Test/Stable 不可变版本。
+
+## Independent Runtime package versions
+
+This candidate advances only the three changed feature packages, preserving immutable prior artifacts:
+- Navigation 1.0.15 (previously 1.0.14)
+- Information Station 1.0.10 (previously 1.0.9)
+- Organizer 1.0.15 (previously 1.0.14)
+
+Other Runtime package versions and Test Loader 0.3.11 remain unchanged. Organizer 1.0.15 contains the UI-parity source from PR #125; the separate Issue #130 theme-deletion fix is reserved for Organizer 1.0.16 after rebase.

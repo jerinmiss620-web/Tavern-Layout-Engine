@@ -47,10 +47,17 @@
 
 **Source code, generated bundle, clean-clone checkpoint, targeted Runtime tests and all four PR/push incremental/release-regression workflows are PASS.**
 
-- [ ] Publish immutable Test Core `0.3.412` through the guarded Test release workflow; Test Loader remains `0.3.11`.
+The first guarded release attempt [47958051307](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47958051307) safely refused to overwrite immutable Navigation 1.0.14. No Test artifact was published. The current source differs from the existing Test package in exactly three feature packages:
+- Navigation: 1.0.15
+- Information Station: 1.0.10
+- Organizer: 1.0.15
+
+- [ ] Retry immutable Test Core `0.3.412` with those package versions; Test Loader remains `0.3.11`.
 - [ ] Verify the same remote Test Core and all 11 Runtime package pins in SillyTavern and TavernAI 2.4.
 - [ ] User confirms visual recovery in both hosts.
 - [ ] Only then consider closing PR #125 or any Stable promotion.
+
+Issue #130 is separate: its Organizer deletion fix is not in Organizer 1.0.15 and must use Organizer 1.0.16 after rebasing on this UI candidate.
 
 ## Parallel-work rule
 

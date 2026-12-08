@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T00:54:00.000Z",
+  "updated_at": "2026-12-08T01:02:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "tle-ui-restoration-stable-0.3.369-20261208",
   "task": "Restore TLE panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "dc5e9844010d1fc656411ea945d36de024f6bc95",
-  "phase": "test-candidate-release",
+  "recorded_at_commit": "e5e2349404b381d22c21150d74fb358c70bd862c",
+  "phase": "immutable-package-version-bump",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "PASS on checkpoint commit dc5e9844010d1fc656411ea945d36de024f6bc95: PR incremental 47957311407, PR release regression 47957311367, push incremental 47957299371, and push release regression 47957299467. Both incremental runs passed clean-clone checkpoint resume, affected Runtime package tests, generated Core artifact verification and the full Core entry-cutover regression. All four workflows completed successfully.",
+  "ci": "Source-level UI parity and all four CI workflows passed on dc5e984 (PR incremental 47957311407, PR release regression 47957311367, push incremental 47957299371, push release regression 47957299467). Guarded Test release attempt 47958051307 safely stopped before publication because Navigation 1.0.14 is immutable and current navigation source produces different bytes. No Test artifact or feed was changed. The release package audit found exactly three changed feature packages: navigation, information-station and organizer.",
   "completed": [
     "Core API v3 affected runtime package build and tests passed.",
     "Core API v3 classic-script artifact verification passed.",
@@ -28,15 +28,16 @@
     "Verified parent flex-wrap remains unchanged and native Tavern .menu_button controls outside TLE roots are not affected.",
     "PR incremental 47956320214, PR release regression 47956320320 and push release regression 47956312237 passed on source commit 1f63e470; generated Core bundle refreshed at 00649380.",
     "Final clean-checkpoint verification passed on dc5e984: PR incremental, PR release regression, push incremental and push release regression all PASS.",
-    "The clean-clone resume gate verified WORK-STATE.json and REBUILD-STATE.json remain synchronized and recoverable from a fresh GitHub clone."
+    "The clean-clone resume gate verified WORK-STATE.json and REBUILD-STATE.json remain synchronized and recoverable from a fresh GitHub clone.",
+    "Guarded Test release attempt 47958051307 correctly refused to overwrite immutable Navigation 1.0.14 when the current source bundle differed. No Test artifact or feed was changed."
   ],
   "pending": [
-    "Publish immutable Test Core 0.3.412 through the guarded Test release workflow; keep Test Loader 0.3.11 unchanged.",
-    "Verify channels/test.json, channels/test-runtime-packages.json and all 11 immutable Runtime package pins after release.",
+    "Bump navigation 1.0.15, information-station 1.0.10 and organizer 1.0.15 in runtime/packages.json; these are the only feature packages changed since the current Test feed.",
+    "Retry guarded Test Core 0.3.412 release and verify all 11 package pins and immutable artifact checks.",
     "Verify the exact same Test Core 0.3.412 / Test Loader 0.3.11 remote feed in SillyTavern and TavernAI 2.4.",
-    "Keep PR #125 Draft until the user confirms visual recovery in both hosts."
+    "Issue #130 remains separate: after rebasing on this UI candidate, its Organizer deletion fix must use 1.0.16, not 1.0.15."
   ],
-  "next_step": "Publish immutable Test Core 0.3.412 through the guarded Test release workflow using development/release-notes/test-core-0.3.412.md; keep Test Loader 0.3.11 and Stable/Bootstrap unchanged. After remote feed verification, request same-candidate visual acceptance in SillyTavern and TavernAI 2.4.",
+  "next_step": "Bump only the changed feature packages to navigation 1.0.15, information-station 1.0.10 and organizer 1.0.15; then retry guarded Test Core 0.3.412. Preserve immutable old artifacts and keep Test Loader 0.3.11, Stable and Bootstrap unchanged. Issue #130's separate Organizer deletion fix must use 1.0.16 after rebasing on this UI candidate.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
     "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",
