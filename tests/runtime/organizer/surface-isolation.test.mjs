@@ -177,8 +177,8 @@ test('Organizer restores the original drawer layout while Navigation and Informa
     assert.equal(visibleClick, true, 'Information Station remains actionable while the Organizer drawer is open.');
     assert.equal(activated, 1);
 
-    panel.querySelector('[data-action="close"]').click();
-    assert.equal(panel.hidden, true);
+    organizerToggle.click();
+    assert.equal(panel.hidden, true, 'the native Organizer Drawer toggle closes the workspace');
     const closedOrganizerDrawerStyle = win.getComputedStyle(panel);
     assert.equal(closedOrganizerDrawerStyle.getPropertyValue('transition'), 'none',
       'Organizer must override Tavern native drawer transitions while closed');
