@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T19:47:56.603Z",
+  "updated_at": "2026-12-08T19:50:15.618Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "issue-141-engine-hub-typography-and-information-streaming-row",
   "task": "Restore Stable 0.3.369 Engine Hub typography and Information Station streaming setting layout",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "1d6133e8e8b9d19251aaf6e0d400a01be72eac54",
+  "recorded_at_commit": "59adcdec501f7cc6ad4c6fd89553f6185057eb62",
   "phase": "issue-141-source-fix",
-  "status": "core-0.3.417-source-changes-committed-awaiting-ci",
+  "status": "awaiting-ci",
   "pr": null,
-  "ci": "Not yet run for Core 0.3.417; GitHub Actions will build the generated bundle and execute affected-runtime plus full release regression.",
+  "ci": "Core 0.3.417 generated bundle sync passed. First incremental run stopped at the clean-clone resume gate because WORK-STATE.status and REBUILD-STATE.latest_checkpoint.status disagreed; synchronized before rerunning. UI test steps were skipped by the fail-closed checkpoint gate, not failed.",
   "completed": [
     "Compared Engine Hub section markup against releases/v0.3.369/TLE.js: Stable uses <strong>/<b> section labels, while the rebuild had introduced browser-default <h3> headings that enlarged text and added default heading margins.",
     "Changed all eight Engine Hub module section headings from h3 to strong and updated wrapSectionInDrawer to preserve/remove the strong heading correctly.",
@@ -24,7 +24,7 @@
     "Continue the remaining Issue #141 audit against Stable 0.3.369: fold state, quick-switch dialogs, Organizer list/group toolbar/header, optional-package More dialog, and PC/mobile parity.",
     "Complete independent Test-module publication and end-to-end efficiency validation in Issue #121 before claiming the rebuild/efficiency project complete."
   ],
-  "next_step": "Run the Core 0.3.417 generated-bundle sync and full affected-runtime/release regression. If CI passes, publish a new Test-only 0.3.417 candidate for the same-candidate ST/TT 2.4 visual acceptance. Continue the remaining Issue #141 parity audit; keep PR #125 Draft and Stable 0.3.369 unchanged.",
+  "next_step": "Re-run the generated-bundle and full affected-runtime/release regression with synchronized checkpoint fields. If CI passes, publish Test Core 0.3.417 only for same-candidate ST/TT 2.4 visual acceptance. Continue Issue #141 parity audit; keep PR #125 Draft and Stable 0.3.369 unchanged.",
   "guardrails": [
     "Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged.",
     "Test Core 0.3.416 is immutable; the next candidate must be 0.3.417 with new immutable artifact bytes.",

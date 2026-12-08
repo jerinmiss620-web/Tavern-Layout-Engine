@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "core-0.3.417-source-fix",
+  "phase": "issue-141-source-fix",
   "status": "awaiting-ci",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -882,17 +882,17 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-08T19:47:56.603Z",
+  "updated_at": "2026-12-08T19:50:15.618Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-08T19:47:56.603Z",
+    "updated_at": "2026-12-08T19:50:15.618Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "issue-141-engine-hub-typography-and-information-streaming-row",
     "task": "Restore Stable 0.3.369 Engine Hub typography and Information Station streaming setting layout",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "1d6133e8e8b9d19251aaf6e0d400a01be72eac54",
+    "recorded_at_commit": "59adcdec501f7cc6ad4c6fd89553f6185057eb62",
     "phase": "issue-141-source-fix",
     "status": "awaiting-ci",
     "pr": "125 (Draft; do not merge)",
@@ -909,14 +909,15 @@
       "Continue the remaining Issue #141 audit against Stable 0.3.369: fold state, quick-switch dialogs, Organizer list/group toolbar/header, optional-package More dialog, and PC/mobile parity.",
       "Complete independent Test-module publication and end-to-end efficiency validation in Issue #121 before claiming the rebuild/efficiency project complete."
     ],
-    "next_step": "Run the Core 0.3.417 generated-bundle sync and full affected-runtime/release regression. If CI passes, publish a new Test-only 0.3.417 candidate for the same-candidate ST/TT 2.4 visual acceptance. Continue the remaining Issue #141 parity audit; keep PR #125 Draft and Stable 0.3.369 unchanged.",
+    "next_step": "Re-run the generated-bundle and full affected-runtime/release regression with synchronized checkpoint fields. If CI passes, publish Test Core 0.3.417 only for same-candidate ST/TT 2.4 visual acceptance. Continue Issue #141 parity audit; keep PR #125 Draft and Stable 0.3.369 unchanged.",
     "guardrails": [
       "Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged.",
       "Test Core 0.3.416 is immutable; the next candidate must be 0.3.417 with new immutable artifact bytes.",
       "PR #125 remains Draft until all Issue #141 items and explicit ST/TT 2.4 visual acceptance are complete.",
       "Do not change parent flex/grid wrapping to satisfy white-space: nowrap; button text only.",
       "Do not begin unrelated backlog Issues before P0 visual restoration and required host/efficiency gates are complete."
-    ]
+    ],
+    "ci": "Core 0.3.417 generated bundle sync passed. First incremental run stopped at the clean-clone resume gate because WORK-STATE.status and REBUILD-STATE.latest_checkpoint.status disagreed; synchronized before rerunning. UI test steps were skipped by the fail-closed checkpoint gate, not failed."
   },
   "self_audit": {
     "overall": "UI_REGRESSION_REMEDIATION_CORE_0.3.408_CI_AND_REMOTE_VERIFICATION_PASS_ST_TT_ACCEPTANCE_PENDING",
@@ -1027,7 +1028,7 @@
     "previous_test_version": "0.3.407",
     "candidate_remote_verified": true
   },
-  "next": "Continue the final surface-by-surface audit of remaining TLE-owned popup/dialog implementations and their owning styles. Preserve the current passing source/test baseline; do not redesign or add overrides. Only after the audit is complete, create a new immutable Test candidate from the current source and perform same-candidate ST and TT 2.4 acceptance.",
+  "next": "Re-run the generated-bundle and full affected-runtime/release regression with synchronized checkpoint fields. If CI passes, publish Test Core 0.3.417 only for same-candidate ST/TT 2.4 visual acceptance. Continue Issue #141 parity audit; keep PR #125 Draft and Stable 0.3.369 unchanged.",
   "latest_pr_release_regression_run": 48136782906,
   "latest_pr_incremental_run": 48136782725,
   "latest_test_candidate": {
@@ -1080,9 +1081,9 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "52a995cc3a44d19a10a92db09537f960eecabdbf",
+  "recorded_at_commit": "59adcdec501f7cc6ad4c6fd89553f6185057eb62",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Latest validated PR #125 HEAD 5aa7dc5ec79184854a59dae69e0e95b344cc3251 passed all four GitHub Actions workflows: Push incremental 48118882090 PASS; PR incremental 48118896522 PASS; Push release regression 48118882713 PASS; PR release regression 48118896305 PASS. The clean-clone checkpoint resume gate passed. The Quick UI core scope ran 6/6 tests, including exact desktop/mobile picker CSS parity against Stable 0.3.369; all 15 runtime scopes and the Core API v3 full regression passed. Core candidate is 0.3.414 (704189 bytes). Test Core 0.3.413 / Test Loader 0.3.11 remains the published feed until the guarded 0.3.414 release workflow completes. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged. PR #125 remains Draft and unmerged; Issue #141 remains open. CI is not visual acceptance.",
+  "ci": "Core 0.3.417 generated bundle sync passed. First incremental run stopped at the clean-clone resume gate because WORK-STATE.status and REBUILD-STATE.latest_checkpoint.status disagreed; synchronized before rerunning. UI test steps were skipped by the fail-closed checkpoint gate, not failed.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
@@ -1431,7 +1432,7 @@
   },
   "latest_validation_commit": "52a995cc3a44d19a10a92db09537f960eecabdbf",
   "latest_incremental_run": 48136782725,
-  "nextStep": "Run the Core 0.3.417 generated-bundle sync and full affected-runtime/release regression. If CI passes, publish a new Test-only 0.3.417 candidate for the same-candidate ST/TT 2.4 visual acceptance. Continue the remaining Issue #141 parity audit; keep PR #125 Draft and Stable 0.3.369 unchanged.",
+  "nextStep": "Re-run the generated-bundle and full affected-runtime/release regression with synchronized checkpoint fields. If CI passes, publish Test Core 0.3.417 only for same-candidate ST/TT 2.4 visual acceptance. Continue Issue #141 parity audit; keep PR #125 Draft and Stable 0.3.369 unchanged.",
   "active_feature_pr": {
     "number": 142,
     "branch": "feat/information-station-stream-toggle-20261209",
