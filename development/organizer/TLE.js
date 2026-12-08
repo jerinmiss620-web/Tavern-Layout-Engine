@@ -7106,8 +7106,8 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       option.textContent = label;
       navigationMode.appendChild(option);
     }
-    navigationLabel.htmlFor = "tle-v3-engine-navigation-mode";
-    navigationMode.id = "tle-v3-engine-navigation-mode";
+    navigationLabel.htmlFor = "tle-engine-navigation-mode";
+    navigationMode.id = "tle-engine-navigation-mode";
     navigationField.append(navigationLabel, navigationMode);
     navigationSection.appendChild(navigationField);
     function makeNavigationSetting(key, labelText) {
@@ -7207,7 +7207,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const chatShortcutLabel = makeNode(hostDocument2, "label", "", "\u5FEB\u6377\u804A\u5929\u6309\u94AE\u70B9\u51FB\u540E\u7684\u76EE\u6807");
     const chatShortcutDestination = hostDocument2.createElement("select");
     chatShortcutDestination.classList.add("tle-section-select");
-    chatShortcutDestination.id = "tle-v3-engine-chat-shortcut-destination";
+    chatShortcutDestination.id = "tle-engine-chat-shortcut-destination";
     chatShortcutDestination.dataset.tleSetting = "chat-shortcut-destination";
     for (const [value, label] of [
       ["chat", "\u5F53\u524D\u804A\u5929\u754C\u9762\uFF08\u4FDD\u7559\u5F53\u524D\u5BF9\u8BDD\uFF09"],
@@ -7775,9 +7775,6 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       order: 5,
       placement: "after-info"
     });
-    function getLoaderLabel() {
-      return options.updateManagement?.getStatus?.()?.loaderLabel || "\u672A\u8FDE\u63A5";
-    }
     function refreshUpdateManagement() {
       if (destroyed) return false;
       const updateState = options.updateManagement?.getStatus?.() || null;
@@ -7810,7 +7807,6 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       updateActionButtons.get("install-core").textContent = updateState?.coreInstallLabel || "\u5B89\u88C5 Core \u66F4\u65B0";
       updateActionButtons.get("check-loader").textContent = updateState?.loaderCheckLabel || "\u68C0\u67E5 Loader \u66F4\u65B0";
       updateActionButtons.get("install-loader").textContent = updateState?.loaderInstallLabel || "\u66F4\u65B0 Loader";
-      loaderVersion.textContent = getLoaderLabel();
       return true;
     }
     async function performUpdateAction(action) {
@@ -11504,7 +11500,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       const coreVersion = normalizeVersion(
         safeCall(getCoreVersion, null) || hostWindow2?.__TAVERN_LAYOUT_ENGINE_V02__?.version || loaderInfo.currentVersion || loaderInfo.activeVersion
       );
-      const loaderVersion2 = normalizeVersion(
+      const loaderVersion = normalizeVersion(
         loader?.api?.version || loaderInfo.loaderVersion || loaderInfo.version
       );
       const remoteCoreVersion = loader?.channel === "test" ? normalizeVersion(testCandidate?.version) : normalizeVersion(loaderInfo.availableVersion);
@@ -11525,7 +11521,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       const canRollback = Boolean(loader && typeof loader.api.rollback === "function" && hasPrevious);
       const canCheckLoader = Boolean(loader?.channel === "stable" && bootstrap && typeof bootstrap.checkRemote === "function");
       const canInstallLoader = Boolean(loader?.channel === "stable" && bootstrapUpdateAvailable && typeof bootstrap?.loadRemote === "function");
-      const loaderLabel = loader ? (loader.channel === "test" ? "Test Loader v" : "Stable Loader v") + (loaderVersion2 || "\u672A\u77E5") : "\u672A\u8FDE\u63A5";
+      const loaderLabel = loader ? (loader.channel === "test" ? "Test Loader v" : "Stable Loader v") + (loaderVersion || "\u672A\u77E5") : "\u672A\u8FDE\u63A5";
       let bootstrapLabel = bootstrap ? "Bootstrap v" + (bootstrapVersion || "\u672A\u77E5") + "\uFF08\u56FA\u5B9A\uFF09" : "\u672A\u8FDE\u63A5";
       if (bootstrap && loader?.channel === "test") {
         bootstrapLabel += " \xB7 Test Loader \u72EC\u7ACB\u8FD0\u884C";
@@ -11557,7 +11553,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         coreVersion,
         remoteCoreVersion,
         updateAvailable,
-        loaderVersion: loaderVersion2,
+        loaderVersion,
         loaderLabel,
         bootstrapVersion,
         bootstrapLabel,
