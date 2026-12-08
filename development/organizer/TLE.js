@@ -7086,7 +7086,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     updatePolicy.dataset.tleUpdatePolicy = "";
     const updateStatus = makeNode(hostDocument2, "small", "tle-muted", "\u6B63\u5728\u8BFB\u53D6 Loader \u72B6\u6001\u2026");
     updateStatus.dataset.tleUpdateStatus = "";
-    const updateActions = makeNode(hostDocument2, "div", "tle-version-meta");
+    const updateActions = makeNode(hostDocument2, "div", "tle-v3-engine-panel-update-actions tle-version-meta");
     const updateActionButtons = /* @__PURE__ */ new Map();
     for (const [action, labelText] of [
       ["check-core", "\u68C0\u67E5 Core \u66F4\u65B0"],
