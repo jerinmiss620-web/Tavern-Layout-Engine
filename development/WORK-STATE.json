@@ -6,7 +6,7 @@
   "task": "Restore TLE-owned panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "c4ebd586c91e98455b3b03cbb70481c97be2355a",
+  "recorded_at_commit": "e4dc3c70df269f0e368e04df0509cc5ac720a917",
   "phase": "full-visual-parity-reaudit",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
@@ -67,12 +67,12 @@
       "Engine Hub optional package 更多 button and information popup restored."
     ],
     "latest_source_test_commit": "634d426de9289bd7f0b50cd6cc96fc75cb86ed81",
-    "latest_branch_head": "9c6c04e8c65f8f9ac61bb58d545776434ed36f0d",
     "last_ci_runs": {
       "push_incremental": 48068378588,
       "pr_incremental": 48068395562,
       "push_release_regression": 48068378547,
       "pr_release_regression": 48068395502
-    }
+    },
+    "latest_generated_bundle_commit": "9c6c04e8c65f8f9ac61bb58d545776434ed36f0d"
   }
 }

@@ -4,7 +4,8 @@
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
 - Branch: `rebuild/tle-runtime-20261206`
-- Current PR #125 HEAD: `9c6c04e8c65f8f9ac61bb58d545776434ed36f0d` — Draft, unmerged.
+- Latest generated code checkpoint: `9c6c04e8c65f8f9ac61bb58d545776434ed36f0d` (bundle-only commit; later commits update checkpoint documentation). PR #125 remains Draft and unmerged.
+- Always fetch the actual branch HEAD from GitHub before resuming; this file records the latest verified code checkpoint, not a permanent branch-tip alias.
 - Last source/test commit with complete passing CI: `634d426de9289bd7f0b50cd6cc96fc75cb86ed81`.
 - Generated-bundle commit `9c6c04e8` changes only `development/organizer/TLE.js`.
 - Test Core `0.3.413` / Test Loader `0.3.11` remains published; no new Test release was promoted.
