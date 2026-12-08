@@ -560,7 +560,8 @@ export function createOrganizerResourceView(options = {}) {
       copy.title = item.detail || item.label || item.chatName || '';
       const name = doc.createElement('span');
       name.className = 'tle-quick-item-title';
-      name.textContent = item.label || item.chatName || item.value || '未命名资源';
+      name.textContent = (item.section ? String(item.section) + ' · ' : '') +
+        (item.label || item.chatName || item.value || '未命名资源');
       const detail = doc.createElement('small');
       detail.className = 'tle-quick-item-detail';
       if (category === 'chats') {
