@@ -7003,9 +7003,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         min-width: 0;
         font-size: .9em;
       }
-      #tle-control-panel .tle-info-setting.tle-info-streaming-setting {
-        grid-template-columns: minmax(0,1fr) 48px;
-      }
       #tle-control-panel .tle-info-setting > span:first-child {
         min-width: 0;
         line-height: 1.35;
@@ -7388,7 +7385,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     updateDrawer.content.appendChild(updateGrid);
     updateSection.appendChild(updateDrawer.drawer);
     const homeSection = makeNode(hostDocument2, "section", "tle-section");
-    homeSection.appendChild(makeNode(hostDocument2, "h3", "", "\u9996\u9875\u529F\u80FD"));
+    homeSection.appendChild(makeNode(hostDocument2, "strong", "", "\u9996\u9875\u529F\u80FD"));
     const recordPreviewSetting = makeNode(hostDocument2, "label", "tle-row");
     const recordPreviewInput = hostDocument2.createElement("input");
     recordPreviewInput.type = "checkbox";
@@ -7402,7 +7399,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     );
     homeSection.append(recordPreviewSetting, recordPreviewHint);
     const navigationInteractionSection = makeNode(hostDocument2, "section", "tle-section");
-    navigationInteractionSection.appendChild(makeNode(hostDocument2, "h3", "", "\u5BFC\u822A\u4EA4\u4E92"));
+    navigationInteractionSection.appendChild(makeNode(hostDocument2, "strong", "", "\u5BFC\u822A\u4EA4\u4E92"));
     function makeNavigationSetting(key, labelText) {
       const label = makeNode(hostDocument2, "label", "tle-row");
       const input = hostDocument2.createElement("input");
@@ -7415,7 +7412,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const edgeSwipeSetting = makeNavigationSetting("nav-edge-swipe", "\u542F\u7528\u4FA7\u8FB9\u7F18\u6ED1\u52A8");
     navigationInteractionSection.append(pcHamburgerSetting.label, edgeSwipeSetting.label);
     const navigationSection = makeNode(hostDocument2, "section", "tle-section");
-    navigationSection.appendChild(makeNode(hostDocument2, "h3", "", "\u5BFC\u822A\u680F\u6837\u5F0F"));
+    navigationSection.appendChild(makeNode(hostDocument2, "strong", "", "\u5BFC\u822A\u680F\u6837\u5F0F"));
     const navigationField = makeNode(hostDocument2, "div", "tle-select-heading");
     const navigationLabel = makeNode(hostDocument2, "label", "", "\u5BFC\u822A\u663E\u793A\u6A21\u5F0F");
     const navigationMode = hostDocument2.createElement("select");
@@ -7449,7 +7446,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     navWidthField.append(navWidthLabel, navWidthInput, navWidthOutput);
     navigationSection.appendChild(navWidthField);
     const informationSection = makeNode(hostDocument2, "section", "tle-section");
-    informationSection.appendChild(makeNode(hostDocument2, "h3", "", "\u4FE1\u606F\u7AD9\u9879\u76EE\u8BBE\u7F6E"));
+    informationSection.appendChild(makeNode(hostDocument2, "strong", "", "\u4FE1\u606F\u7AD9\u9879\u76EE\u8BBE\u7F6E"));
     const informationSettings = makeNode(hostDocument2, "div", "tle-info-settings");
     const informationSettingRows = /* @__PURE__ */ new Map();
     const informationProviders = [
@@ -7483,7 +7480,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       informationSettings.appendChild(row);
       informationSettingRows.set(id, rowControls);
     }
-    const streamingShortcutRow = makeNode(hostDocument2, "div", "tle-info-setting tle-info-streaming-setting");
+    const streamingShortcutRow = makeNode(hostDocument2, "div", "tle-info-setting");
     streamingShortcutRow.dataset.tleInfoStreamingSetting = "";
     streamingShortcutRow.appendChild(makeNode(hostDocument2, "span", "", "\u6D41\u5F0F\u4F20\u8F93"));
     const streamingShortcutLabel = makeNode(hostDocument2, "label", "");
@@ -7511,7 +7508,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     }
     informationSection.appendChild(companionActions);
     const chatShortcutSection = makeNode(hostDocument2, "section", "tle-section");
-    chatShortcutSection.appendChild(makeNode(hostDocument2, "h3", "", "\u5FEB\u6377\u804A\u5929\u6309\u94AE"));
+    chatShortcutSection.appendChild(makeNode(hostDocument2, "strong", "", "\u5FEB\u6377\u804A\u5929\u6309\u94AE"));
     const chatShortcutField = makeNode(hostDocument2, "div", "tle-select-heading");
     const chatShortcutLabel = makeNode(hostDocument2, "label", "", "\u70B9\u51FB\u540E\u7684\u76EE\u6807");
     const chatShortcutDestination = hostDocument2.createElement("select");
@@ -7537,7 +7534,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     );
     chatShortcutSection.append(chatShortcutField, chatShortcutHint);
     const chatSection = makeNode(hostDocument2, "section", "tle-section");
-    chatSection.appendChild(makeNode(hostDocument2, "h3", "", "\u804A\u5929\u529F\u80FD"));
+    chatSection.appendChild(makeNode(hostDocument2, "strong", "", "\u804A\u5929\u529F\u80FD"));
     function makeSetting(key, labelText) {
       const label = makeNode(hostDocument2, "label", "tle-row");
       const input = hostDocument2.createElement("input");
@@ -7561,7 +7558,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     fadeStatus.dataset.tleFadeStatus = "";
     chatSection.appendChild(fadeStatus);
     const foldSection = makeNode(hostDocument2, "section", "tle-section");
-    foldSection.appendChild(makeNode(hostDocument2, "h3", "", "\u6298\u53E0\u4FA0\u8BBE\u7F6E"));
+    foldSection.appendChild(makeNode(hostDocument2, "strong", "", "\u6298\u53E0\u4FA0\u8BBE\u7F6E"));
     const foldMasterLabel = makeNode(hostDocument2, "label", "tle-row");
     const foldMasterInput = hostDocument2.createElement("input");
     foldMasterInput.type = "checkbox";
@@ -7607,7 +7604,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     }
     foldSection.appendChild(foldGroups);
     const layoutSection = makeNode(hostDocument2, "section", "tle-section");
-    layoutSection.appendChild(makeNode(hostDocument2, "h3", "", "\u5E03\u5C40\u6A21\u5757"));
+    layoutSection.appendChild(makeNode(hostDocument2, "strong", "", "\u5E03\u5C40\u6A21\u5757"));
     const presetLayoutRow = makeNode(hostDocument2, "div", "tle-row");
     presetLayoutRow.append(makeNode(hostDocument2, "span", "", "\u9884\u8BBE\u53CC\u680F\u5DE5\u4F5C\u533A"));
     const presetLayoutStatus = makeNode(hostDocument2, "span", "tle-muted", "\u7B49\u5F85\u9884\u8BBE\u9762\u677F");
@@ -8054,7 +8051,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       );
       disclosure.drawer.dataset.tleEngineSection = key;
       for (const child of [...section.childNodes]) {
-        if (child.nodeType === 1 && child.tagName === "H3") continue;
+        if (child.nodeType === 1 && child.tagName === "STRONG") continue;
         disclosure.content.appendChild(child);
       }
       section.replaceChildren(disclosure.drawer);
@@ -14686,7 +14683,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.416";
+  var version = "0.3.417";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
