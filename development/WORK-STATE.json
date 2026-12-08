@@ -6,11 +6,11 @@
   "task": "Restore TLE-owned panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "f614ab8c10c58ba915b17fd5d93884770ae3751d",
+  "recorded_at_commit": "d2a5eb4827cf355d9df7c50e2881e7f80b5e65d0",
   "phase": "stable-0.3.369-panel-parity",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Latest validated source/test HEAD f614ab8c10c58ba915b17fd5d93884770ae3751d passed all four GitHub Actions workflows: Push incremental 48114629701 PASS; PR incremental 48114643477 PASS; Push release regression 48114629642 PASS; PR release regression 48114643349 PASS. The navigation regex-search assertion was corrected to reopen the search panel after explicitly closing it; Host Service already supplied global and active-preset regex names in the safe snapshot. Current runtime/packages.json Core candidate is 0.3.414; published Test Core remains 0.3.413 / Test Loader 0.3.11, so 0.3.414 has not yet been published. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged. PR #125 remains Draft and unmerged; Issue #141 remains open. CI is not visual acceptance.",
+  "ci": "Last validated source/test HEAD f614ab8c10c58ba915b17fd5d93884770ae3751d passed all four workflows: Push incremental 48114629701 PASS; PR incremental 48114643477 PASS; Push release regression 48114629642 PASS; PR release regression 48114643349 PASS. Current HEAD d2a5eb4827cf355d9df7c50e2881e7f80b5e65d0 adds exact desktop/mobile Quick Picker CSS parity assertions against Stable 0.3.369 and updates this durable checkpoint; final CI for this new test guard is pending. Current runtime/packages.json Core candidate is 0.3.414; published Test Core remains 0.3.413 / Test Loader 0.3.11. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged. PR #125 remains Draft and unmerged; Issue #141 remains open. CI is not visual acceptance.",
   "completed": [
     "Restored Engine Hub to Stable 0.3.369 host-native inline-drawer DOM and presentation; removed custom details-card styling.",
     "Restored Stable control placement: module internal versions nested inside Version and Updates; Core controls in Engine Status; host environment inside Diagnostics; status/module markers and author-credit footer restored.",

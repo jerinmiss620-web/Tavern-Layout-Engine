@@ -15,7 +15,7 @@ function extractStablePickerRule(source, selector, declaration) {
   return source.slice(selectorIndex, closingBrace + 1)
     .replaceAll('\\n', '\n')
     .replaceAll('\\\"', '"')
-    .replace(/\\s+/g, ' ')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
