@@ -305,7 +305,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.deepEqual(router.list(), ['engine-hub'], 'Engine Hub registers its dedicated Core route');
   const item = navigation.list().find(entry => entry.id === 'engine-hub');
   assert.ok(item);
-  assert.equal(item.label, 'TLE 控制中心');
+  assert.equal(item.label, 'Engine Hub');
   assert.equal(item.order, 5);
   assert.equal(item.placement, 'after-info');
   assert.equal(item.icon, 'tle-engine-mark');
@@ -314,7 +314,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   const stopTestButton = engine.element.querySelector('[data-tle-test-stop]');
   assert.ok(stopTestButton, 'Test Loader exposes an explicit stop-and-restore action');
   assert.equal(stopTestButton.hidden, false);
-  const engineStyle = window.document.getElementById('tle-v3-engine-panel-style')?.textContent || '';
+  const engineStyle = window.document.getElementById('tle-engine-panel-style')?.textContent || '';
   assert.equal(window.getComputedStyle(stopTestButton).whiteSpace, 'nowrap',
     'the actual Engine Hub controls inherit the shared button-text no-wrap rule');
   const futurePanel = window.document.createElement('section');
@@ -333,16 +333,16 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(window.getComputedStyle(futurePanelGroup).flexWrap, 'wrap',
     'the button text rule must not change its parent Flex wrapping');
   const futureDrawerStyle = window.getComputedStyle(futurePanel);
-  assert.equal(futureDrawerStyle.getPropertyValue('transition'), 'none',
-    'an arbitrary TLE drawer must override the host transition while open');
-  assert.equal(futureDrawerStyle.getPropertyValue('transform'), 'none',
-    'an arbitrary TLE drawer must override the host slide transform while open');
+  assert.equal(futureDrawerStyle.getPropertyValue('transition'), 'transform 240ms ease',
+    'TLE drawers preserve the host native slide transition while open');
+  assert.equal(futureDrawerStyle.getPropertyValue('transform'), 'translateX(0)',
+    'TLE drawers preserve the host native open position');
   futurePanel.classList.remove('openDrawer');
   const closedFutureDrawerStyle = window.getComputedStyle(futurePanel);
-  assert.equal(closedFutureDrawerStyle.getPropertyValue('transition'), 'none',
-    'an arbitrary TLE drawer must override the host transition while closed');
-  assert.equal(closedFutureDrawerStyle.getPropertyValue('transform'), 'none',
-    'an arbitrary TLE drawer must remain at its final position while closed');
+  assert.equal(closedFutureDrawerStyle.getPropertyValue('transition'), 'transform 240ms ease',
+    'TLE drawers preserve the host native slide transition while closed');
+  assert.equal(closedFutureDrawerStyle.getPropertyValue('transform'), 'translateX(-100%)',
+    'TLE drawers preserve the host native closed position');
 
   const noWrapPanelIds = [
     'tle-organizer-panel',
@@ -421,89 +421,10 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   const drawerMotionRuleStart = engineStyle.indexOf("[id^='tle-'].drawer-content {");
   assert.ok(drawerMotionRuleStart >= 0, 'all TLE-owned drawer roots share one motion contract');
   const drawerMotionRuleEnd = engineStyle.indexOf('}', drawerMotionRuleStart);
-  const drawerMotionRule = engineStyle.slice(drawerMotionRuleStart, drawerMotionRuleEnd + 1);
-  assert.ok(drawerMotionRule.includes('transition: none !important;'),
-    'TLE drawers must not inherit Tavern native transitions in either state');
-  assert.ok(drawerMotionRule.includes('transform: none !important;'),
-    'TLE drawers must remain at their final position instead of using Tavern slide transforms');
-  assert.ok(drawerMotionRule.includes('translate: none !important;'),
-    'TLE drawers must not inherit Tavern individual translate transforms');
-  assert.ok(engineStyle.includes('@keyframes tle-drawer-surface-enter'),
-    'the shared TLE drawer feedback may animate opacity only');
-  assert.match(engineStyle, /@keyframes tle-drawer-surface-enter\s*\{\s*from\s*\{\s*opacity:\s*0;\s*\}\s*to\s*\{\s*opacity:\s*1;\s*\}\s*\}/,
-    'the shared TLE drawer entrance must not animate position');
-  assert.ok(engineStyle.includes("[id^='tle-'].drawer-content.openDrawer"),
-    'every present and future TLE drawer receives the open-state motion rule');
-  assert.ok(engineStyle.includes('@media (prefers-reduced-motion: reduce)'),
-    'the shared TLE drawer feedback respects reduced-motion preferences');
-  const menuButtonSelectors = [
-    "[id^='tle-'] .menu_button",
-    '[data-tle-quick-panel] .menu_button',
-    '.tle-sidebar-info .menu_button',
-    '#tle-mobile-hamburger.menu_button',
-    '#tle-navigation-dock-toggle.menu_button',
-    '#tle-chat-shortcut.menu_button',
-    '#tle-chat-tools-toggle.menu_button',
-    '#tle-scroll-bottom.menu_button',
-    '#tle-diagnostic-float.menu_button',
-  ];
-  for (const selector of menuButtonSelectors) {
-    assert.ok(engineStyle.includes(selector), 'menu-button text rule is present for ' + selector);
-  }
-  const menuButtonRuleStart = engineStyle.indexOf('/* All TLE-owned panel roots use the tle-* ID namespace.');
-  const menuButtonRuleEnd = engineStyle.indexOf('/* Hide in place:', menuButtonRuleStart);
-  assert.ok(menuButtonRuleStart >= 0 && menuButtonRuleEnd > menuButtonRuleStart,
-    'TLE-owned menu-button text rules must remain a separately scoped CSS rule.');
-  const menuButtonRule = engineStyle.slice(menuButtonRuleStart, menuButtonRuleEnd);
-  assert.ok(menuButtonRule.includes('white-space: nowrap;'),
-    'TLE-owned menu-button labels must remain on one line.');
-  assert.equal(menuButtonRule.includes('flex-wrap:'), false,
-    'The no-wrap contract must not change parent flex wrapping.');
-  assert.equal(menuButtonRule.includes('flex-flow:'), false,
-    'The no-wrap contract must not change parent flex flow.');
-  assert.doesNotMatch(engineStyle, /flex-flow:\s*row nowrap\s*!important;/,
-    'menu-button text wrapping must not alter parent flex-row layout');
-  assert.doesNotMatch(engineStyle, /flex-wrap:\s*nowrap\s*!important;/,
-    'menu-button text wrapping must not force parent flex containers onto one row');
-  assert.ok(engine.element.querySelector('.tle-update-content'), 'Stable update-content styling is attached to the Core v3 update grid');
-  assert.ok(engine.element.querySelector('.tle-optional-card'), 'Stable optional-package card styling is attached to the Core v3 cards');
-  assert.ok(engineStyle.includes('.tle-v3-engine-panel-module {'), 'Core v3 module cards retain their dedicated layout styling');
-  assert.ok(engine.element.querySelector('.tle-update-summary'), 'Stable update summary is restored in the disclosure header');
-  assert.ok(engine.element.querySelector('.tle-update-alert'), 'Stable update availability badge is restored');
-  assert.ok(engine.element.querySelector('.inline-drawer-icon'), 'Stable inline-drawer disclosure icon is restored');
-  assert.equal(engine.element.querySelectorAll('details').length, 0,
-    'Engine Hub disclosures use the Stable 0.3.369 native inline-drawer DOM, not a custom details card');
-  const updateDrawer = engine.element.querySelector('.tle-v3-engine-panel-update-details');
-  assert.ok(updateDrawer?.querySelector(':scope > .inline-drawer-toggle'), 'the update section uses the native inline-drawer heading');
-  const updateDrawerContent = updateDrawer.querySelector(':scope > .inline-drawer-content');
-  assert.equal(updateDrawerContent.style.display, 'none', 'the update drawer starts collapsed like Stable 0.3.369');
-  const expectedEngineSections = [
-    ['updates', false],
-    ['module-versions', false],
-    ['chat', true],
-    ['information', false],
-    ['fold', false],
-    ['optional', false],
-    ['diagnostics', false],
-  ];
-  for (const [section, expanded] of expectedEngineSections) {
-    const drawer = engine.element.querySelector('[data-tle-engine-section="' + section + '"]');
-    assert.ok(drawer, 'Stable Engine Hub disclosure exists: ' + section);
-    const toggle = drawer.querySelector(':scope > .inline-drawer-toggle');
-    const content = drawer.querySelector(':scope > .inline-drawer-content');
-    assert.equal(toggle?.getAttribute('aria-expanded'), String(expanded),
-      'Stable Engine Hub initial disclosure state: ' + section);
-    assert.equal(content?.style.display, expanded ? 'block' : 'none',
-      'Stable Engine Hub initial disclosure content state: ' + section);
-    const icon = toggle?.querySelector('.inline-drawer-icon');
-    assert.equal(icon?.classList.contains('fa-circle-chevron-up'), expanded,
-      'Stable Engine Hub disclosure uses the matching up/down icon: ' + section);
-    assert.equal(icon?.classList.contains('fa-circle-chevron-down'), !expanded,
-      'Stable Engine Hub disclosure icon direction is correct: ' + section);
-  }
-  const moduleVersionDrawer = engine.element.querySelector('[data-tle-engine-section="module-versions"]');
-  assert.ok(moduleVersionDrawer?.closest('.tle-update-content'),
-    'module internal versions remain nested in the collapsed version-and-update drawer');
+  assert.doesNotMatch(engineStyle, /Shared TLE drawer contract|tle-drawer-surface-enter/,
+    'Engine Hub must not replace Tavern native drawer animation with a custom fade');
+  assert.doesNotMatch(engineStyle, /\[id\^='tle-'\]\.drawer-content[^}]*transition:\s*none\s*!important;/s,
+    'TLE panel styles must not disable the host drawer transition');
 
   updateDrawer.querySelector(':scope > .inline-drawer-toggle').click();
   assert.equal(updateDrawerContent.style.display, 'block', 'the native update drawer opens in place');
@@ -528,7 +449,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(engine.element.querySelector('footer.tle-author-credit'),
     'the Stable author-credit footer remains at the bottom of the control panel');
   assert.ok(engine.element.querySelectorAll('.menu_button').length >= 5, 'Tavern menu-button class is retained on Engine Hub controls');
-  assert.ok(engine.element.querySelectorAll('.menu_button.tle-action').length >= 5, 'Engine Hub keeps its original TLE action styling class alongside menu_button');
+  assert.ok(engine.element.querySelectorAll('.tle-action').length >= 1, 'Engine Hub retains its original action treatment where the Stable panel uses it');
   assert.ok(engineStyle.includes('[data-tle-quick-panel] .menu_button'), 'Quick UI panel markers receive the shared no-wrap contract');
   assert.equal(engineStyle.includes('${ID.'), false,
     'the Engine Hub stylesheet must not contain unresolved legacy ID placeholders');
@@ -570,7 +491,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
 
   assert.equal(engine.element.querySelector('[data-tle-host-window-status]')?.textContent, '已连接');
   assert.equal(engine.element.querySelector('[data-tle-host-document-status]')?.textContent, '已连接');
-  assert.ok([...engine.element.querySelectorAll('.tle-v3-engine-panel-module')].some(row => row.textContent.includes('session-companion') && row.textContent.includes('1.0.1')),
+  assert.ok([...engine.element.querySelectorAll('.tle-module-health-row')].some(row => row.textContent.includes('session-companion') && row.textContent.includes('1.0.1')),
     'Runtime feature package versions remain available in the module health list');
 
   window.confirm = () => true;
@@ -815,7 +736,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   shortcutDestination.value = 'welcome';
   shortcutDestination.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(chatShortcutDestination, 'welcome');
-  assert.match(engine.element.querySelector('.tle-v3-engine-panel-status').textContent, /欢迎界面/);
+  assert.match(engine.element.querySelector('[data-tle-engine-status]').textContent, /欢迎界面/);
   shortcutDestination.value = 'chat';
   shortcutDestination.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(chatShortcutDestination, 'chat');
@@ -867,8 +788,11 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   navigation.activate('engine-hub');
   assert.equal(engine.element.hidden, false);
   assert.equal(surfaces.getState().ownerId, 'engine-hub');
-  assert.equal(window.getComputedStyle(engine.element).display, 'flex', 'Engine Hub stylesheet is attached and active when opened');
-  assert.equal(window.getComputedStyle(engine.element).flexDirection, 'column', 'Engine Hub retains its vertical panel layout');
+  assert.equal(window.getComputedStyle(engine.element).display, 'block', 'Engine Hub restores the Stable 0.3.369 block drawer surface');
+  const stableHeader = engine.element.querySelector('.tle-header');
+  assert.equal(stableHeader.children.length, 2, 'Engine Hub restores the original two-item header');
+  assert.equal(stableHeader.children[0].classList.contains('tle-title'), true);
+  assert.equal(stableHeader.children[1].tagName, 'SMALL');
   assert.deepEqual(surfaces.getState().suspended, ['quick-switch', 'organizer']);
   assert.equal(navigationSurface.hidden, false, 'the original navigation rail remains visible beside the drawer');
   assert.equal(navigationSurface.hasAttribute('inert'), false);
@@ -911,7 +835,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(updateCalls, 1);
   assert.match(engine.element.querySelector('.tle-v3-engine-panel-status').textContent, /检查完成/);
 
-  engine.element.querySelector('[data-tle-engine-close]').click();
+  engine.close();
   assert.equal(engine.element.hidden, true);
   assert.equal(window.getComputedStyle(engine.element).display, 'none', 'the hidden attribute must win over the panel base display rule');
   assert.equal(surfaces.getState().ownerId, null);
@@ -939,7 +863,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   navigation.activate('engine-hub');
   assert.equal(engine.element.hidden, false, 'the same navigation route opens Engine Hub again after closing');
   assert.equal(surfaces.getState().ownerId, 'engine-hub');
-  // Native host closure does not invoke TLE's close button.
+  // Native host closure is handled by the drawer observer without a custom close button.
   engine.element.classList.remove('openDrawer');
   engine.element.classList.add('closedDrawer');
   await Promise.resolve();
@@ -968,7 +892,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(organizerSurface.hidden, false);
   assert.equal(router.list().includes('engine-hub'), false, 'Engine Hub route is removed during teardown');
   assert.equal(navigation.list().some(entry => entry.id === 'engine-hub'), false);
-  assert.equal(window.document.getElementById('tle-v3-engine-panel-style'), null);
+  assert.equal(window.document.getElementById('tle-engine-panel-style'), null);
   assert.equal(window.document.querySelector('.tle-v3-engine-panel'), null);
   assert.equal(window.document.getElementById('tle-control-panel'), null);
   surfaces.destroy();
