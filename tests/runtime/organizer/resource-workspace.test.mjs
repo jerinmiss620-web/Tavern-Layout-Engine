@@ -426,6 +426,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(groupRow?.lastElementChild?.classList.contains('tle-quick-filter-select'), true);
     renameSelectedButton.click();
     assert.equal(panel.querySelector('[data-role="rename-editor"]').hidden, false);
+    assert.equal(panel.querySelector('[data-action="confirm-rename"]').disabled, false,
+      'opening the rename editor enables its confirmation action');
     panel.querySelector('[data-role="rename-group-name"]').value = '风景精选';
     panel.querySelector('[data-action="confirm-rename"]').click();
     const renamedGroupData = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
@@ -514,6 +516,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     panel.querySelector('[data-action="delete-selected-groups"]').click();
     assert.equal(panel.querySelector('[data-role="group-delete-confirm"]').hidden, false,
       'bulk deletion uses the original inline confirmation panel');
+    assert.equal(panel.querySelector('[data-action="confirm-delete-groups"]').disabled, false,
+      'opening the delete confirmation enables its confirmation action');
     panel.querySelector('[data-action="confirm-delete-groups"]').click();
     const afterGroupDelete = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
     assert.deepEqual(afterGroupDelete.groupsByModule.backgrounds, []);
