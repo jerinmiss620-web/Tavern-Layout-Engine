@@ -871,7 +871,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-08T14:18:43.799Z",
+  "updated_at": "2026-12-08T17:19:54.660Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -1122,9 +1122,9 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "ea7a9d3157b5273b2748d592d646ac2c191a6932",
+  "recorded_at_commit": "d2a5eb4827cf355d9df7c50e2881e7f80b5e65d0",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Source/test HEAD ea7a9d3157b5273b2748d592d646ac2c191a6932 passed Push incremental 48078585575, PR incremental 48078594866, Push release regression 48078585561 and PR release regression 48078595301. Push sync-generated-bundle reports the generated Core bundle is already current. Branch HEAD is 45ae43fcca05661da3d219ab96c92eac61ca771d (documentation-only checkpoint after the verified source/test commit). PR #125 remains Draft; Issue #141 remains open. Test Core 0.3.413 / Loader 0.3.11 predates current source fixes and is not the candidate for visual acceptance. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged.",
+  "ci": "Last validated source/test HEAD f614ab8c10c58ba915b17fd5d93884770ae3751d passed Push/PR incremental and Push/PR release regression. At HEAD 9740888f68c4a256640a9f0f8bf7520bd15f3756, Push incremental 48116848723 failed only in the clean-clone resume gate because WORK-STATE.json recorded_at_commit was d2a5eb4827cf355d9df7c50e2881e7f80b5e65d0 while REBUILD-STATE.json still recorded ea7a9d3157b5273b2748d592d646ac2c191a6932; runtime package tests were skipped. The checkpoint pair is synchronized to d2a5eb now; rerun required. Push release regression 48116848653 passed. This is checkpoint metadata, not a runtime or UI test failure.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
