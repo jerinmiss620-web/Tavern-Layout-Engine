@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.416",
+  "latest_version": "0.3.417",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.416",
-    "source_path": "test-releases/v0.3.416/TLE.js",
-    "source_commit": "3362e2ef7ee3f615717b6e7bf5cad3a838305c99",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/3362e2ef7ee3f615717b6e7bf5cad3a838305c99/test-releases/v0.3.416/TLE.js",
-    "changelog_path": "test-releases/v0.3.416/CHANGELOG.md",
-    "sha256": "569c8e0fcccbd9ca4618b3124016d8731e62b8b17c6b61410196496dd365634f",
-    "size_bytes": 706561
+    "version": "0.3.417",
+    "source_path": "test-releases/v0.3.417/TLE.js",
+    "source_commit": "8ff6b7b734ebb78e0119b74ab4036b219ccd0ae7",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8ff6b7b734ebb78e0119b74ab4036b219ccd0ae7/test-releases/v0.3.417/TLE.js",
+    "changelog_path": "test-releases/v0.3.417/CHANGELOG.md",
+    "sha256": "89e02e815899ed6db896ce85f7523949f7e6c57aebc5e84230bb2f085656c841",
+    "size_bytes": 724369
   },
-  "status": "TEST Core v0.3.416 · # Test Core 0.3.416 - 修复启用 TLE 导航后，酒馆原始面板展开时先向下滑出、再跳到侧栏的问题，避免两套动画互相干扰。 - 修复 Engine Hub 内的折叠栏目点击后立即关闭",
+  "status": "TEST Core v0.3.417 · # Test Core 0.3.417 - 恢复 Engine Hub 的栏目标题、帮助说明、兼容性设置区、控件顺序与间距，使布局重新贴近正式版 0.3.369。 - 调整流式传输快捷设置的勾选项与位",
   "recommended_loader_version": "0.3.11",
   "loader_release": {
     "version": "0.3.11",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "b15bb1ae4052167ca064abcacbfbf69b617da400",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b15bb1ae4052167ca064abcacbfbf69b617da400/loader/TLE-Remote-Loader-Test-0.3.11.js",
+    "source_commit": "656aed18662adee1bf6bfcad6690fdbd4519ad04",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/656aed18662adee1bf6bfcad6690fdbd4519ad04/loader/TLE-Remote-Loader-Test-0.3.11.js",
     "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "size_bytes": 47511,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "b15bb1ae4052167ca064abcacbfbf69b617da400",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/b15bb1ae4052167ca064abcacbfbf69b617da400/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "installer_commit": "656aed18662adee1bf6bfcad6690fdbd4519ad04",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/656aed18662adee1bf6bfcad6690fdbd4519ad04/loader/TLE-Remote-Loader-Test-0.3.11.json"
   },
-  "notes": "Test Core v0.3.416：# Test Core 0.3.416 - 修复启用 TLE 导航后，酒馆原始面板展开时先向下滑出、再跳到侧栏的问题，避免两套动画互相干扰。 - 修复 Engine Hub 内的折叠栏目点击后立即关闭、或首次打开时无法展开的问题。 - 修复信息站里的「流式传输」开关无法正常切换的问题。 - 新增信息站流式快捷开关的显示设置，默认开启。关闭后只隐藏信息站里的开关，不影响酒馆原生流式输出，也不影响预设快捷面板里的开关。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.417：# Test Core 0.3.417 - 恢复 Engine Hub 的栏目标题、帮助说明、兼容性设置区、控件顺序与间距，使布局重新贴近正式版 0.3.369。 - 调整流式传输快捷设置的勾选项与位置；该选项只控制信息站中的快捷开关显示，不会修改酒馆原生流式传输状态。 - 统一导航栏九项原生功能名称：AI响应配置、API连接配置、高级格式化设置、世界书、用户设置、背景、扩展程序、用户设定管理、角色管理。 - 同步自定义快捷入口下拉选项，确保名称与导航栏完全一致，并兼容旧版名称。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
