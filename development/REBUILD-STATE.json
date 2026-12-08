@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "core-0.3.415-native-drawer-regressions",
+  "phase": "issue-136-stream-toggle-visibility",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -344,12 +344,12 @@
     "Confirmed all four Push/PR incremental and release-regression workflows passed on source/test HEAD 5aa7dc5ec79184854a59dae69e0e95b344cc3251. The later 7e2b73f5 release commit changed release workflow/notes/checkpoint metadata only; 9117989f changed WORK-STATE / REBUILD-STATE records only."
   ],
   "pending": [
-    "Run full runtime-scope regression checks for Core, Navigation and all affected packages; the current push incremental run was cancelled.",
-    "Implement Issue #136 separately from PR #125: Information Station streaming shortcut visibility preference only; default enabled; no TLE-owned stream state; no change to preset quick-picker toggle.",
-    "After tests pass, prepare Test Core 0.3.415 and obtain ST / TT 2.4 visual acceptance against Stable 0.3.369."
+    "Complete manual source review of the Issue #136 implementation.",
+    "Merge PR #142 into rebuild/tle-runtime-20261206 so PR #125's main-targeted CI runs all affected runtime scopes.",
+    "Inspect all affected jobs and logs, complete ST / TT 2.4 visual acceptance, and only then publish Test Core 0.3.416."
   ],
   "guardrails": [
-    "Continue only on rebuild/tle-runtime-20261206 and PR #125; do not create another branch.",
+    "Keep Core API v3 rebuild work on rebuild/tle-runtime-20261206 / PR #125; track Issue #136 separately on its stacked feature branch / PR #142.",
     "Permanent Bootstrap 1.0.6 remains byte-identical, frozen and never re-imported or upgraded.",
     "Stable Core 0.3.369, Stable Loader 0.3.9 and all Stable pointers remain unchanged.",
     "Published Test Core 0.3.407 and its 11 immutable Runtime package artifacts are the current Test candidate; do not overwrite or republish them at the same version.",
@@ -878,40 +878,40 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-08T18:09:00.000Z",
+  "updated_at": "2026-12-08T18:50:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-08T18:09:00.000Z",
+    "updated_at": "2026-12-08T18:43:36.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "core-0.3.415-native-drawer-regressions",
-    "task": "Fix native drawer motion and Engine Hub inline-drawer double toggle",
-    "branch": "rebuild/tle-runtime-20261206",
-    "base_commit": "80b6d97505898a3db88ff1c6ca95ec4732c6e3a5",
-    "recorded_at_commit": "0c444e099056f380a76c147c27061ce9bd7f5d8f",
-    "phase": "source-committed",
+    "task_id": "issue-136-information-station-stream-toggle",
+    "task": "Fix native streaming checkbox interaction and add independent shortcut visibility setting",
+    "branch": "feat/information-station-stream-toggle-20261209",
+    "recorded_at_commit": "127c327bc59043560f3be317b844b75a6ed3601e",
+    "phase": "source-and-tests-committed",
     "status": "in-progress",
-    "pr": 125,
-    "ci": "Full release-regression run 48130829585 passed; incremental run 48130829805 cancelled; runtime-scope tests pending",
+    "pr": 142,
     "completed": [
-      "Scoped native drawer animation and height/display transition override to original #top-settings-holder drawers",
-      "Removed duplicate Engine Hub pointer-click toggle while preserving keyboard and programmatic controls",
-      "Added focused native-drawer ownership and motion-scope regression tests",
-      "Advanced working Core source to 0.3.415 and Navigation package to 1.0.18"
+      "Prevent document input refresh from reverting the Information Station streaming checkbox before its native change handler saves",
+      "Isolate checkbox clicks and assign explicit grid columns for the preset row controls",
+      "Add one default-enabled, persisted Information Station streaming shortcut visibility setting",
+      "Keep preset quick-picker toggle independent and leave native stream_openai ownership with Tavern",
+      "Add module settings, Engine Hub UI, input ordering and click propagation regression tests",
+      "Bump Core to 0.3.416 and Information Station package to 1.0.13"
     ],
     "pending": [
-      "Run full runtime-scope checks including the two new regression tests",
-      "Implement Issue #136 streaming shortcut visibility setting in a separate tracked change",
-      "Obtain ST and TT 2.4 visual acceptance before Test publication or Stable promotion"
+      "Complete manual source review of the streaming event-order and visibility changes",
+      "Merge PR #142 into rebuild/tle-runtime-20261206 to trigger PR #125's runtime-scope CI",
+      "Inspect all affected jobs and logs, then complete ST / TT 2.4 visual acceptance",
+      "Publish Test Core 0.3.416 only after validation"
     ],
-    "next_step": "Commit a [full-runtime] checkpoint to execute all runtime scopes, inspect the results, then proceed with Issue #136 separately.",
+    "next_step": "Complete source review, then merge PR #142 into the rebuild branch so PR #125 can run its main-targeted full runtime checks. Do not publish until all checks pass.",
     "guardrails": [
-      "Stable Core 0.3.369 unchanged",
-      "Stable Loader 0.3.9 unchanged",
-      "Test Loader 0.3.11 unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged",
-      "Test Core 0.3.414 immutable",
-      "Do not merge PR #125 or promote Stable before explicit host acceptance"
+      "Issue #136 is tracked separately from PR #125",
+      "Do not introduce a TLE-owned stream_openai state",
+      "Do not alter the preset quick-picker streaming checkbox",
+      "Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11 and Bootstrap 1.0.6 remain unchanged",
+      "Test Core 0.3.414 remains immutable"
     ]
   },
   "self_audit": {
@@ -1426,5 +1426,17 @@
   },
   "latest_validation_commit": "5aa7dc5ec79184854a59dae69e0e95b344cc3251",
   "latest_incremental_run": 48118882090,
-  "nextStep": "Run the full runtime-scope regression checks via a [full-runtime] checkpoint commit. Do not publish 0.3.415 until those checks pass."
+  "nextStep": "Review PR #142 source and tests, then merge it into the rebuild branch to trigger PR #125's full runtime-scope CI. No Test publication before passing checks.",
+  "active_feature_pr": {
+    "number": 142,
+    "branch": "feat/information-station-stream-toggle-20261209",
+    "base_branch": "rebuild/tle-runtime-20261206",
+    "base_commit": "63f86d4f8a5420fbea2964dd2ffcb25c040d0b42",
+    "source_commit": "127c327bc59043560f3be317b844b75a6ed3601e",
+    "issue": 136,
+    "status": "open-ready-for-review",
+    "candidate_core": "0.3.416",
+    "information_station_package": "1.0.13",
+    "scope": "Information Station streaming shortcut visibility only; native stream state remains owned by Tavern"
+  }
 }

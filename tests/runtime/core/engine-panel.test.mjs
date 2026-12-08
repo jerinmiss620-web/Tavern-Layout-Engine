@@ -220,6 +220,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     theme: { visible: true, quick: true, jump: true },
     character: { visible: true, quick: true, jump: true },
     'character-world-book': { visible: true, quick: false, jump: true },
+    streamingShortcut: { enabled: true },
   };
   const moduleApis = {
     'information-station': {
@@ -227,6 +228,10 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
       setProviderSetting(id, key, value) {
         if (!informationSettings[id] || (key === 'quick' && id === 'character-world-book')) return false;
         informationSettings[id][key] = value;
+        return true;
+      },
+      setStreamingShortcutEnabled(value) {
+        informationSettings.streamingShortcut.enabled = value;
         return true;
       },
     },
@@ -501,6 +506,13 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     }
   }
   assert.equal(engine.element.querySelector('[data-tle-info-id="character-world-book"][data-tle-info-option="quick"]').disabled, true);
+  const streamingSettingRow = engine.element.querySelector('[data-tle-info-streaming-setting]');
+  assert.ok(streamingSettingRow, 'Information Station has a separate streaming visibility setting');
+  assert.equal(streamingSettingRow.querySelectorAll('input').length, 1,
+    'the streaming detail contains only one enable switch');
+  assert.equal(streamingSettingRow.querySelector('small')?.textContent, '启用');
+  assert.ok(engineStyle.includes('tle-info-streaming-setting'),
+    'the single-switch row uses its own compact two-column layout');
 
   engine.refresh();
   const recordPreviewToggle = engine.element.querySelector('[data-tle-setting="record-preview-enabled"]');
@@ -695,13 +707,25 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
 
   const informationHint = engine.element.querySelector('[data-tle-info-hint]');
   assert.match(informationHint.textContent, /每个项目独立控制/);
+  const streamingShortcutToggle = engine.element.querySelector('[data-tle-info-stream-option="enabled"]');
+  assert.ok(streamingShortcutToggle);
+  assert.equal(streamingShortcutToggle.checked, true);
   informationAvailable = false;
   engine.refresh();
   assert.match(informationHint.textContent, /尚未就绪/);
   assert.equal(engine.element.querySelector('[data-tle-info-id="preset"][data-tle-info-option="visible"]').disabled, true);
+  assert.equal(streamingShortcutToggle.disabled, true);
   informationAvailable = true;
   engine.refresh();
   assert.equal(engine.element.querySelector('[data-tle-info-id="preset"][data-tle-info-option="visible"]').disabled, false);
+  assert.equal(streamingShortcutToggle.disabled, false);
+  streamingShortcutToggle.checked = false;
+  streamingShortcutToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(informationSettings.streamingShortcut.enabled, false,
+    'the Information Station setting persists only shortcut visibility');
+  streamingShortcutToggle.checked = true;
+  streamingShortcutToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
+  assert.equal(informationSettings.streamingShortcut.enabled, true);
   const presetVisible = engine.element.querySelector('[data-tle-info-id="preset"][data-tle-info-option="visible"]');
   presetVisible.checked = false;
   presetVisible.dispatchEvent(new window.Event('change', { bubbles: true }));
