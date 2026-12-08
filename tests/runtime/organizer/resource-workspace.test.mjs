@@ -5,6 +5,15 @@ import { createTLECoreRuntime } from '../../../runtime/core/index.js';
 import { definition as organizerDefinition } from '../../../runtime/features/organizer/entry.js';
 import { createNavigationModule } from '../../../runtime/features/navigation/index.js';
 
+function confirmResourceDeletion(panel) {
+  const confirm = panel.querySelector('[data-role="delete-confirm"]');
+  assert.ok(confirm, 'the original inline resource-delete confirmation panel exists');
+  assert.equal(confirm.hidden, false, 'resource deletion requires explicit inline confirmation');
+  const button = confirm.querySelector('[data-action="confirm-delete"]');
+  assert.ok(button);
+  button.click();
+}
+
 test('Organizer three-pane workspace preserves groups and safely manages backgrounds and character chat files', async () => {
   const dom = new JSDOM(`<!doctype html><html><head></head><body>
     <div id="top-bar"></div>
@@ -388,6 +397,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     bookACheckbox.checked = true;
     bookACheckbox.dispatchEvent(new win.Event('change', { bubbles: true }));
     panel.querySelector('[data-action="delete"]').click();
+    confirmResourceDeletion(panel);
     for (let i = 0; i < 30 && !panel.querySelector('[data-role="status"]').textContent.includes('删除完成'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
@@ -602,6 +612,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(panel.querySelector('[data-action="delete"]').disabled, false,
       'A selected resource hidden by search must remain actionable.');
     panel.querySelector('[data-action="delete"]').click();
+    confirmResourceDeletion(panel);
     for (let i = 0; i < 20 && !panel.querySelector('[data-role="status"]').textContent.includes('删除完成'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
@@ -645,6 +656,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     selectChatFile('old');
     selectChatFile('older');
     panel.querySelector('[data-action="delete"]').click();
+    confirmResourceDeletion(panel);
     for (let i = 0; i < 20 && !panel.querySelector('[data-role="status"]').textContent.includes('删除完成'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
@@ -682,6 +694,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const assignedCharacter = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
     assert.equal(assignedCharacter.assignments.character['alice.png'], characterGroup.id);
     panel.querySelector('[data-action="delete"]').click();
+    confirmResourceDeletion(panel);
     for (let i = 0; i < 20 && !panel.querySelector('[data-role="status"]').textContent.includes('删除完成'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
