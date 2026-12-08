@@ -163,10 +163,8 @@ export function createEnginePanelUI(options = {}) {
   navWidthInput.max = '420';
   navWidthInput.step = '1';
   navWidthInput.dataset.tleSetting = 'nav-width';
-  const navWidthOutput = hostDocument.createElement('output');
-  navWidthOutput.textContent = '220px';
-  navWidthField.append(navWidthLabel, makeNode(hostDocument, 'div', 'tle-info-width-range'));
-  navWidthField.lastElementChild.append(navWidthInput, navWidthOutput);
+  const navWidthOutput = makeNode(hostDocument, 'small', '', '220px');
+  navWidthField.append(navWidthLabel, navWidthInput, navWidthOutput);
   navigationSection.appendChild(navWidthField);
 
   const informationSection = makeNode(hostDocument, 'section', 'tle-section');
@@ -556,9 +554,8 @@ export function createEnginePanelUI(options = {}) {
     'navigationRepair', '导航点击区域与图标修复',
     '修复主题对原生导航按钮尺寸、图标可见性和点击区域的覆盖。'
   ));
-  const opacityField = makeNode(hostDocument, 'div', 'tle-info-setting');
+  const opacityField = makeNode(hostDocument, 'div', 'tle-info-width-setting');
   opacityField.appendChild(makeNode(hostDocument, 'label', '', '导航图标透明度'));
-  const opacityRow = makeNode(hostDocument, 'div', 'tle-info-width-range');
   const opacityInput = hostDocument.createElement('input');
   opacityInput.type = 'range';
   opacityInput.min = '0.4';
@@ -566,9 +563,8 @@ export function createEnginePanelUI(options = {}) {
   opacityInput.step = '0.05';
   opacityInput.value = '0.7';
   opacityInput.dataset.tleCompatSetting = 'navIconOpacity';
-  const opacityOutput = makeNode(hostDocument, 'output', '', '0.70');
-  opacityRow.append(opacityInput, opacityOutput);
-  opacityField.appendChild(opacityRow);
+  const opacityOutput = makeNode(hostDocument, 'small', '', '0.70');
+  opacityField.append(opacityInput, opacityOutput);
   opacityField.appendChild(makeNode(hostDocument, 'small', '', '仅在启用导航兼容修复时生效。'));
   navigationGroup.appendChild(opacityField);
   compatibilityInputs.set('navIconOpacity', opacityInput);
@@ -588,7 +584,7 @@ export function createEnginePanelUI(options = {}) {
     option.textContent = label;
     backgroundMode.appendChild(option);
   }
-  const backgroundModeField = makeNode(hostDocument, 'div', 'tle-info-setting');
+  const backgroundModeField = makeNode(hostDocument, 'div', 'tle-info-width-setting');
   backgroundModeField.append(
     makeNode(hostDocument, 'label', '', '面板背景模式'),
     backgroundMode,
