@@ -7219,7 +7219,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   [id^='tle-'].drawer-content.openDrawer { animation: none !important; }
 }
 
-/* Core v3 <details> disclosures retain the Stable 0.3.369 inline-drawer visual language. */
+/* Stable 0.3.369 host-native inline-drawer structure and presentation. */
 
 /* Native inline-drawer markup below intentionally inherits the host's Stable drawer styling. */
       #tle-control-panel .tle-action[data-tle-action="emergency-restore"] {
@@ -7784,7 +7784,14 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const engineStateSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
     const engineStateRow = makeNode(hostDocument2, "div", "tle-row");
     const coreSafetyStatus = makeNode(hostDocument2, "span", "tle-muted", "Core \u529F\u80FD\u5305\u6B63\u5E38\u8FD0\u884C\u3002");
+    coreSafetyStatus.dataset.tleStatus = "";
     engineStateRow.append(makeNode(hostDocument2, "strong", "", "\u5F15\u64CE\u72B6\u6001"), coreSafetyStatus);
+    const coreSafetyHint = makeNode(
+      hostDocument2,
+      "p",
+      "tle-muted",
+      "Core \u529F\u80FD\u5305\u53EF\u72EC\u7ACB\u6682\u505C\u6216\u6062\u590D\uFF1B\u7D27\u6025\u6062\u590D\u53EA\u5378\u8F7D\u5F53\u524D\u9875\u9762 Core\uFF0C\u4E0D\u4FEE\u6539 Loader \u6216 Bootstrap\u3002"
+    );
     const coreSafetyActions = makeNode(hostDocument2, "div", "tle-action-group");
     const coreSafetyButtons = /* @__PURE__ */ new Map();
     for (const [action, label] of [
@@ -7798,7 +7805,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       coreSafetyActions.appendChild(button);
       coreSafetyButtons.set(action, button);
     }
-    engineStateSection.append(engineStateRow, coreSafetyActions);
+    engineStateSection.append(engineStateRow, coreSafetyHint, coreSafetyActions);
     const diagnosticsSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
     const diagnosticsHeading = makeNode(hostDocument2, "b", "", "\u5F15\u64CE\u4F53\u68C0\u4EEA");
     const diagnosticsDrawer = makeInlineDrawer("tle-v3-engine-panel-diagnostics-details", diagnosticsHeading, false);
@@ -7871,6 +7878,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     diagnosticsDrawer.content.append(diagnosticsHint, diagnosticsGroups);
     diagnosticsSection.appendChild(diagnosticsDrawer.drawer);
     const moduleHealthSummary = makeNode(hostDocument2, "small", "tle-module-health-summary", "\u7B49\u5F85\u8BFB\u53D6");
+    moduleHealthSummary.dataset.tleModuleHealthSummary = "";
     const moduleTitle = makeNode(hostDocument2, "b", "", "\u6A21\u5757\u5185\u90E8\u7248\u672C");
     const moduleHealthDrawer = makeInlineDrawer("tle-v3-engine-panel-module-details", [moduleTitle, moduleHealthSummary], false);
     const moduleHealth = makeNode(hostDocument2, "div", "tle-module-health");
