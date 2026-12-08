@@ -7579,13 +7579,15 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const optionalList = makeNode(hostDocument2, "div", "tle-optional-package-list");
     const optionalCards = /* @__PURE__ */ new Map();
     const optionalDefinitions = [
-      { key: "theme-wallpaper", details: OPTIONAL_DISPLAY.wallpaper },
-      { key: "freesia-override", details: OPTIONAL_DISPLAY.override }
+      { key: "theme-wallpaper", kind: "wallpaper", details: OPTIONAL_DISPLAY.wallpaper },
+      { key: "freesia-override", kind: "override", details: OPTIONAL_DISPLAY.override }
     ];
     for (const definition of optionalDefinitions) {
       const details = definition.details;
       const card = makeNode(hostDocument2, "article", "tle-optional-card");
       card.dataset.tleOptionalCard = definition.key;
+      card.dataset.tleOptionalKind = definition.kind;
+      if (definition.kind === "override") card.dataset.tleOptionalOverride = "";
       const cardHeader = makeNode(hostDocument2, "header", "tle-optional-card-header");
       const copy = makeNode(hostDocument2, "div", "tle-optional-heading-copy");
       const titleLine = makeNode(hostDocument2, "div", "tle-optional-title-line");
@@ -7594,6 +7596,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       const detailsButton = makeNode(hostDocument2, "button", "menu_button tle-optional-more");
       detailsButton.type = "button";
       detailsButton.dataset.tleOptionalKey = definition.key;
+      detailsButton.dataset.tleOptionalKind = definition.kind;
       detailsButton.dataset.tleOptionalAction = "details";
       detailsButton.setAttribute("aria-label", "\u66F4\u591A\uFF1A\u67E5\u770B" + details.name + "\u5B8C\u6574\u4ECB\u7ECD\u548C\u4F7F\u7528\u65B9\u5F0F");
       detailsButton.title = "\u66F4\u591A \xB7 \u529F\u80FD\u4E0E\u4F7F\u7528\u8BF4\u660E";
@@ -7620,8 +7623,9 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         const button = makeNode(hostDocument2, "button", "menu_button", labelText);
         button.type = "button";
         button.dataset.tleOptionalKey = definition.key;
+        button.dataset.tleOptionalKind = definition.kind;
         button.dataset.tleOptionalAction = action;
-        button.hidden = action !== "refresh";
+        button.hidden = action !== "install" && action !== "refresh";
         actionGroup.appendChild(button);
         actionButtons.set(action, button);
       }
