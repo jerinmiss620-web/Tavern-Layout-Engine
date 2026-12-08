@@ -344,12 +344,12 @@
     "Confirmed all four Push/PR incremental and release-regression workflows passed on source/test HEAD 5aa7dc5ec79184854a59dae69e0e95b344cc3251. The later 7e2b73f5 release commit changed release workflow/notes/checkpoint metadata only; 9117989f changed WORK-STATE / REBUILD-STATE records only."
   ],
   "pending": [
-    "Run PR #142 incremental and full runtime-scope CI, including Core, Information Station and the parent drawer regression tests.",
-    "Complete ST and TT 2.4 visual acceptance for the drawer animation, Engine Hub folds and Information Station streaming toggle.",
-    "Merge PR #142 into rebuild/tle-runtime-20261206 only after all required checks pass; then publish Test Core 0.3.416."
+    "Complete manual source review of the Issue #136 implementation.",
+    "Merge PR #142 into rebuild/tle-runtime-20261206 so PR #125's main-targeted CI runs all affected runtime scopes.",
+    "Inspect all affected jobs and logs, complete ST / TT 2.4 visual acceptance, and only then publish Test Core 0.3.416."
   ],
   "guardrails": [
-    "Continue only on rebuild/tle-runtime-20261206 and PR #125; do not create another branch.",
+    "Keep Core API v3 rebuild work on rebuild/tle-runtime-20261206 / PR #125; track Issue #136 separately on its stacked feature branch / PR #142.",
     "Permanent Bootstrap 1.0.6 remains byte-identical, frozen and never re-imported or upgraded.",
     "Stable Core 0.3.369, Stable Loader 0.3.9 and all Stable pointers remain unchanged.",
     "Published Test Core 0.3.407 and its 11 immutable Runtime package artifacts are the current Test candidate; do not overwrite or republish them at the same version.",
@@ -878,7 +878,7 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-08T18:43:36.000Z",
+  "updated_at": "2026-12-08T18:50:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
@@ -900,12 +900,12 @@
       "Bump Core to 0.3.416 and Information Station package to 1.0.13"
     ],
     "pending": [
-      "Run PR incremental and full runtime-scope CI; inspect every affected job",
-      "Complete ST and TT 2.4 visual acceptance",
-      "Merge PR #142 into rebuild/tle-runtime-20261206 only after checks pass",
+      "Complete manual source review of the streaming event-order and visibility changes",
+      "Merge PR #142 into rebuild/tle-runtime-20261206 to trigger PR #125's runtime-scope CI",
+      "Inspect all affected jobs and logs, then complete ST / TT 2.4 visual acceptance",
       "Publish Test Core 0.3.416 only after validation"
     ],
-    "next_step": "Mark PR #142 ready for review to trigger the runtime-scope checks; inspect the resulting jobs and logs before merging.",
+    "next_step": "Complete source review, then merge PR #142 into the rebuild branch so PR #125 can run its main-targeted full runtime checks. Do not publish until all checks pass.",
     "guardrails": [
       "Issue #136 is tracked separately from PR #125",
       "Do not introduce a TLE-owned stream_openai state",
@@ -1426,7 +1426,7 @@
   },
   "latest_validation_commit": "5aa7dc5ec79184854a59dae69e0e95b344cc3251",
   "latest_incremental_run": 48118882090,
-  "nextStep": "Mark PR #142 ready for review so the runtime-scope checks run, then inspect every affected job and log.",
+  "nextStep": "Review PR #142 source and tests, then merge it into the rebuild branch to trigger PR #125's full runtime-scope CI. No Test publication before passing checks.",
   "active_feature_pr": {
     "number": 142,
     "branch": "feat/information-station-stream-toggle-20261209",
@@ -1434,7 +1434,7 @@
     "base_commit": "63f86d4f8a5420fbea2964dd2ffcb25c040d0b42",
     "source_commit": "127c327bc59043560f3be317b844b75a6ed3601e",
     "issue": 136,
-    "status": "open-draft",
+    "status": "open-ready-for-review",
     "candidate_core": "0.3.416",
     "information_station_package": "1.0.13",
     "scope": "Information Station streaming shortcut visibility only; native stream state remains owned by Tavern"
