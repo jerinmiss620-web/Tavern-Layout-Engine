@@ -748,6 +748,8 @@ export function createOrganizerResourceView(options = {}) {
     groupSelection.hidden = !managingGroups;
     renameEditor.hidden = true;
     groupDeleteConfirm.hidden = true;
+    renameConfirmButton.disabled = true;
+    groupDeleteConfirmButton.disabled = true;
     groupEditor.hidden = !managingGroups;
     addGroupButton.setAttribute('aria-expanded', 'false');
     syncManageGroupsButton();
@@ -809,6 +811,7 @@ export function createOrganizerResourceView(options = {}) {
     editingGroupId = chosen[0].id;
     renameInput.value = chosen[0].name;
     renameEditor.hidden = false;
+    renameConfirmButton.disabled = busy;
     groupDeleteConfirm.hidden = true;
     renameInput.focus();
     renameInput.select();
@@ -840,6 +843,7 @@ export function createOrganizerResourceView(options = {}) {
     editingGroupId = null;
     selectedGroupIds.clear();
     renameEditor.hidden = true;
+    renameConfirmButton.disabled = true;
     saveGroups(next);
     setStatus('分组已重命名为「' + name + '」。');
     return true;
@@ -848,6 +852,7 @@ export function createOrganizerResourceView(options = {}) {
   function cancelRenameGroup() {
     editingGroupId = null;
     renameEditor.hidden = true;
+    renameConfirmButton.disabled = true;
     groupEditor.hidden = !managingGroups && groupCreateRow.hidden;
   }
 
@@ -868,6 +873,7 @@ export function createOrganizerResourceView(options = {}) {
     groupDeleteMessage.textContent = '确定删除 ' + selectedGroups.length + ' 个分组（' + names + extra +
       '）？将有 ' + assignedCount + ' 项资源移回「未分组」。资源文件本身不会删除。';
     groupDeleteConfirm.hidden = false;
+    groupDeleteConfirmButton.disabled = busy;
     renameEditor.hidden = true;
     return true;
   }
@@ -875,6 +881,7 @@ export function createOrganizerResourceView(options = {}) {
   function cancelDeleteGroups() {
     deletingGroupIds = [];
     groupDeleteConfirm.hidden = true;
+    groupDeleteConfirmButton.disabled = true;
   }
 
   function confirmDeleteGroups() {
