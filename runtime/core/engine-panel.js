@@ -184,7 +184,13 @@ export function createEnginePanelUI(options = {}) {
     heading.setAttribute('aria-expanded', String(Boolean(expanded)));
     if (Array.isArray(headingContent)) heading.append(...headingContent);
     else if (headingContent) heading.appendChild(headingContent);
-    const icon = makeNode(hostDocument, 'div', 'fa-solid fa-circle-chevron-down inline-drawer-icon down interactable');
+    const icon = makeNode(hostDocument, 'div', [
+      'fa-solid',
+      expanded ? 'fa-circle-chevron-up' : 'fa-circle-chevron-down',
+      'inline-drawer-icon',
+      expanded ? 'up' : 'down',
+      'interactable',
+    ].join(' '));
     icon.setAttribute('aria-hidden', 'true');
     heading.appendChild(icon);
     const content = makeNode(hostDocument, 'div', 'inline-drawer-content');
@@ -194,6 +200,8 @@ export function createEnginePanelUI(options = {}) {
       const next = Boolean(value);
       content.style.display = next ? 'block' : 'none';
       heading.setAttribute('aria-expanded', String(next));
+      icon.classList.toggle('fa-circle-chevron-up', next);
+      icon.classList.toggle('fa-circle-chevron-down', !next);
       icon.classList.toggle('up', next);
       icon.classList.toggle('down', !next);
       return next;
