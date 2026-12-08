@@ -6993,7 +6993,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       #tle-control-panel .tle-action[data-tle-action="emergency-restore"] {
   border-color: var(--toast-error, #a44);
 }
-body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content {
+body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-control-panel.drawer-content {
   background-color: var(--tle-compat-panel-bg-custom, #282027) !important;
 }
 `;
