@@ -1,118 +1,62 @@
-# Current authoritative status — 2026-12-08
+# Current authoritative status — 2026-12-08 · Visual restoration rejected · Issue #141
 
-**This section supersedes older progress statements below whenever they conflict.**
+**This section supersedes every older “completed visual parity” or “source restoration complete” statement below.**
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
 - Branch: `rebuild/tle-runtime-20261206`
-- Source/test commit: `1f63e470662afe7ecbe8be045fb3fb4397fc809f`
-- Generated Core bundle commit: `00649380132a5a5d98742b7fda487d3e000b70f1`
 - PR: [#125](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125) — Draft, unmerged
-- Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.11`, and permanent Bootstrap `1.0.6`: unchanged
-- Current published Test Core `0.3.411` is an older unaccepted artifact and does not contain the latest Engine Hub restoration.
-- Planned next candidate: Test Core `0.3.412`; not yet published. Do not request host acceptance against 0.3.411.
+- Current Test candidate: Core `0.3.413` / Loader `0.3.11`, published and integrity-verified.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, permanent Bootstrap `1.0.6`: unchanged.
+- Authoritative visual source: `releases/v0.3.369/TLE.js`, blob `28bde707cbcf4f8108fd1e15871b375d65973dcb`.
+- User rejected the current appearance on 2026-12-08. **Full visual restoration is incomplete.**
+- Authoritative task: [Issue #141](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/141).
 
-## Completed source-level restoration
+## User's eight outstanding requirements
 
-1. **Stable Engine Hub drawer DOM**
-   - Replaced custom `<details>` cards with the Stable host-native `.inline-drawer`, `.inline-drawer-toggle`, and `.inline-drawer-content` structure.
-   - Added explicit click and keyboard toggle behavior, `aria-expanded`, and chevron state.
-   - Removed the custom details-card CSS so ST/TT native inline-drawer styles apply.
+1. Sidebar text under the TLE mark must say **Engine Hub**, not “控制中心”.
+2. Engine Hub must restore all 0.3.369 folded sections and the original initial/persisted collapsed state. Do not expand all sections or replace original disclosures with new cards.
+3. Information Station “当前 API” quick switch shows the model name only; no profile name or API source.
+4. All quick-switch popup surfaces must match 0.3.369 in DOM, dimensions, spacing, backgrounds, borders, header, controls, rows, selected state, scrolling and mobile layout.
+5. Organizer resource-list buttons must retain the original flow (not one per row); resource-list content must not be centered; group operation buttons/toolbar/order/spacing must match 0.3.369.
+6. Remove rebuild-invented CSS and replacement layouts that do not exist in 0.3.369. Clean owning stylesheets; do not layer corrective patches.
+7. Organizer header/title typography, vertical alignment and right-side button group must match 0.3.369.
+8. Restore the Engine Hub optional-package card's **更多** button and its original information popup; preserve package install/enable behavior.
 
-2. **Stable control placement**
-   - Module internal versions are nested inside Version and Updates.
-   - Core pause/resume/emergency controls are in their own Engine Status section.
-   - Host environment status is inside Engine Diagnostics.
-   - Restored the Stable author-credit footer and status/module-summary markers.
+## Confirmed source mismatches
 
-3. **Exhaustive TLE menu-button text rule**
-   - Shared selector covers every `tle-*` panel root, plus `[data-tle-quick-panel]`, `.tle-sidebar-info`, and explicit standalone TLE controls.
-   - The only layout property is `white-space: nowrap` on `.menu_button` itself.
-   - Tests verify Control Center, Organizer, Global Search, Chat Tools, Information Station, Quick Picker, modal/drawer roots, standalone controls, parent `flex-wrap: wrap` preservation, and no leakage to unrelated native Tavern buttons.
-   - No forced single-row layout, no horizontal scrolling, and no parent Flex/Grid changes.
+- `runtime/features/navigation/index.js` still assigns `small.textContent = '控制中心'`.
+- `runtime/features/information-station/index.js` still returns profile plus model/API source from `readApi()`; this must become model-only.
+- Current Organizer CSS has desktop/mobile-specific category and action layouts. These must be audited against the Stable release source; automated tests do not establish visual parity.
+- Existing Engine Hub tests verify only selected disclosure behavior (e.g. Version and Updates starts collapsed). They do not prove all 0.3.369 disclosure states or persisted state have been restored.
 
-4. **Generated Core**
-   - `development/organizer/TLE.js` regenerated at commit `00649380132a5a5d98742b7fda487d3e000b70f1`.
-   - Artifact inspection confirms native inline-drawer markup, no remaining Engine Hub `<details>` disclosures, and the shared no-wrap rule.
+## Release result is not visual acceptance
 
-## Automated verification
+Test Core `0.3.413` / Test Loader `0.3.11` release workflow [47962497948](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47962497948) passed full npm test, feed sync, remote artifact SHA-256/byte-length checks and all 11 immutable package pins. This proves release integrity only. The user has not accepted the appearance; no UI completion claim is permitted.
 
-- PR incremental [47956320214](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956320214): PASS.
-- PR release regression [47956320320](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956320320): PASS.
-- Push release regression [47956312237](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956312237): PASS.
-- Push incremental [47956290249](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956290249): PASS on the preceding source checkpoint.
-- Duplicate push incremental [47956312342](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956312342) was stopped before affected-runtime tests because another parallel workflow had already pushed the generated bundle. This is a non-fast-forward bundle-sync race, not a source/test failure.
-- The first clean-clone checkpoint run [47957106610](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957106610) caught a `next_step` mismatch between `WORK-STATE.json` and `REBUILD-STATE.json`; both records are being aligned before rerunning. Build and checkpoint schema checks passed.
+## Required workflow
 
-## Test Core 0.3.412 — SUPERSEDED, DO NOT INSTALL
+1. Compare each affected component's Stable DOM/CSS/default state with current Core API v3 owner files.
+2. Record a selector/DOM/state parity matrix: original behavior, current behavior, exact difference, owning file and regression test.
+3. Restore original styles and state. Remove non-baseline styling instead of adding overriding patches.
+4. Run targeted module tests and then the necessary full CI.
+5. User must accept the same Test candidate in both ST and TT 2.4.
+6. Keep PR #125 Draft and Stable/Bootstrap frozen until that acceptance.
 
-Test Core 0.3.412 was published but is superseded because three immutable packages had stale internal `definition.version` values. Do not install it.
+## Acceptance checklist
 
-## Test Core 0.3.413 release — PASS
+- [ ] Engine Hub label.
+- [ ] All Engine Hub fold sections and original collapsed/expanded state.
+- [ ] Information Station 当前 API shows model only.
+- [ ] Quick-switch popup full visual parity.
+- [ ] Organizer resource list button flow and text alignment.
+- [ ] Organizer group operation toolbar/buttons parity.
+- [ ] Organizer header/title/right action group parity.
+- [ ] Engine Hub optional-package 更多 button and information popup.
+- [ ] Rebuild-invented CSS/layout removed; no patch-over-patch.
+- [ ] Focused DOM/CSS/state regression tests.
+- [ ] User accepts ST visual result.
+- [ ] User accepts TT 2.4 visual result.
 
-Test Core 0.3.413 / Test Loader 0.3.11 is published to the shared ST/TT compatibility feed. Release workflow [47962497948](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47962497948) passed full npm test, local Test-channel verification, compatibility-feed sync, remote Core/Loader SHA-256 and byte-length checks, installer sync and all 11 immutable Runtime package pins.
-
-- Core: 704,931 bytes; SHA-256 `604ac0a6d1d85c47ec563bef26f76ada922724540e7ec0a501ec10f116990daa`.
-- Loader: 47,511 bytes; SHA-256 `61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce`.
-- Navigation 1.0.16; Information Station 1.0.11; Organizer 1.0.16.
-- Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged.
-
-## Acceptance and release gates
-
-- [x] Source-level Stable 0.3.369 panel DOM/layout parity.
-- [x] TLE-wide `.menu_button` text no-wrap rule and parent-wrap isolation.
-- [x] Package entry/manifest version consistency guard and regression test.
-- [x] Publish Test Core 0.3.413 / Test Loader 0.3.11.
-- [x] Verify all 11 immutable package pins and remote artifact hashes/lengths.
-- [ ] Fresh post-release PR/push incremental and release-regression checks.
-- [ ] User confirms visual recovery in both ST and TT 2.4.
-- [ ] Only then consider closing PR #125 or any Stable promotion.
-
-Issue #130's separate Organizer deletion fix is not included in Organizer 1.0.16 and must use Organizer 1.0.17 after rebasing on this UI candidate.
-## Parallel-work rule
-
-This UI restoration is a bounded workstream, **not a blocker for unrelated development**. Continue other queued issues from the existing task backlog in parallel. Do not wait for ST/TT visual acceptance to begin unrelated tasks. Do not repeatedly reopen already completed UI areas unless a concrete regression is found.
-
-## Non-negotiable invariants
-
-- Do not update or replace Bootstrap `1.0.6`.
-- Do not change Stable `0.3.369`, Stable Loader `0.3.9`, or Stable publication pointers.
-- Keep ST and TT on the same remote Test/Stable package chain.
-- Keep `.menu_button { white-space: nowrap; }` scoped to button text; never substitute `flex-wrap: nowrap`.
-- Do not request user acceptance for a partial or stale Test artifact.
-
----
-
-# TLE UI Restoration Task — Test Core 0.3.411
-
-Status: **In progress — visual acceptance failed**
-PR: [#125](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125)
-Branch: `rebuild/tle-runtime-20261206`
-Starting HEAD: `80fbe2d76f01273934e87737c75bc1387d204745`
-
-## User-confirmed state
-
-The user has verified that Control Center and Organizer repeatedly open/close, Organizer group operations and Information Station work, and stopping Test Loader restores the original host layout in ST and TT.
-
-The user has **not** accepted the UI. The TLE panel styles still do not match Stable Core 0.3.369. Opening panels visibly triggers what appears to be Tavern's native drawer transition (panel expands/slides, then appears beside the TLE navigation rail). This is an outstanding release-blocking regression.
-
-## Scope and invariants
-
-- Restore the complete TLE-owned appearance and layout from the actual Stable 0.3.369 source.
-- Cover Control Center, Organizer, all TLE-owned custom panels, drawers, dialogs, popovers, modal surfaces, and their internal controls.
-- Explicit no-wrap rule: **only TLE-owned `.menu_button` labels receive `white-space: nowrap`**. This prevents the button text itself from splitting. Do not add `flex-wrap: nowrap`, `flex-flow: row nowrap`, forced horizontal scrolling, or any other parent-row layout override for this requirement. Preserve each panel's existing Flexbox/Grid layout.
-- Preserve all functional fixes in Test Core 0.3.411 and current Core API v3 service boundaries.
-- Do not modify Stable Core 0.3.369, Stable Loader 0.3.9, permanent Bootstrap 1.0.6, or Stable release pointers.
-- Continue on this branch and PR; no replacement branch, no wholesale rollback, no monolithic source copy, no global CSS patch.
-
-## Execution plan
-
-- [x] **A. Stable baseline inventory:** compare authoritative Stable 0.3.369 DOM/CSS for Control Center, Organizer, and each TLE-owned surface with current Core v3 modules. Build a selector/component parity inventory and identify omitted rules.
-- [x] **B. Animation root cause:** trace panel creation, mounting, Surface lease acquisition, open/close class changes, and native Tavern drawer selectors. Identify the exact transition/transform causing the slide-and-jump. Ensure TLE-owned panels are at their final position on the first visible frame, with no native drawer animation. Preserve Surface lifecycle, repeated open/close, Information Station visibility, and teardown restoration.
-- [x] **C. Restore styles by ownership:** restore missing styles in their owning Core v3 UI modules (Engine Panel, Organizer, and other affected TLE surfaces). Do not copy the entire Stable monolith or add duplicate/global override layers.
-- [x] **D. Menu-button text rule:** apply scoped `.menu_button { white-space: nowrap; }` to TLE-owned panels and standalone controls. Do not alter parent flex/grid wrapping.
-- [x] **E. Targeted regression tests:** assert Stable 0.3.369 visual/DOM parity, desktop and mobile layout, no-wrap for all TLE-owned buttons, no native drawer transition and correct first-frame panel position, repeated open/close, Organizer three-column and mobile views, Information Station persistence, and full Loader shutdown/layout restoration.
-- [x] **F. Verification:** run focused UI tests, affected package tests, then full Core/Loader/release regression. Do not bump version or alter manifests until code and tests are complete. Only publish a new immutable Test candidate after all gates pass.
-- [x] **G. Report:** record exact commit, files, test commands/results, and remaining ST/TT acceptance. Keep PR Draft until the user confirms visual recovery in both hosts.
 
 ## Initial source findings (starting HEAD)
 

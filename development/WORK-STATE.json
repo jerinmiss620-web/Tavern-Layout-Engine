@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T02:36:00.000Z",
+  "updated_at": "2026-12-08T02:50:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "tle-ui-restoration-stable-0.3.369-20261208",
   "task": "Restore TLE-owned panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "a3dc6d9730f59836242e650c9a8fe61de6be06ac",
-  "phase": "awaiting-post-release-ci",
+  "recorded_at_commit": "592546c8edb3cd2010cfd2f66ea4e16a85ebd8fb",
+  "phase": "full-visual-parity-reaudit",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Test Core 0.3.413 release workflow 47962497948 passed full npm test, local Test channel verification, compatibility-feed sync, remote Core/Loader SHA-256 and byte-length verification, installer sync and all 11 immutable Runtime package pins. Compatibility branch head is de2303b35490d0d33e21eb9bccd590e343353f27. Fresh PR/push incremental and release-regression checks on the post-release branch head remain pending; do not ask for host acceptance until those pass.",
+  "ci": "Test Core 0.3.413 / Test Loader 0.3.11 is published and release workflow 47962497948 passed artifact integrity and all 11 package pins. On 2026-12-08 the user rejected the UI as incomplete: Engine Hub label/fold states, Information Station Current API display, quick-switch popup styling, Organizer resource/group layout and toolbar, rebuild-invented CSS, and Engine Hub optional-package 更多 button are still wrong or missing. Issue #141 is the authoritative visual-restoration checklist. CI PASS and publication are not visual acceptance.",
   "completed": [
     "Restored Engine Hub to Stable 0.3.369 host-native inline-drawer DOM and presentation; removed custom details-card styling.",
     "Restored Stable control placement: module internal versions nested inside Version and Updates; Core controls in Engine Status; host environment inside Diagnostics; status/module markers and author-credit footer restored.",
@@ -19,16 +19,24 @@
     "Corrected Navigation, Information Station and Organizer entry definition.version fields to match their new immutable package manifest versions.",
     "Added a pre-build package entry/manifest version consistency guard and a regression test that rejects version drift before immutable artifacts are built.",
     "Published Test Core 0.3.413 / Test Loader 0.3.11 to the shared compatibility feed; all 11 immutable Runtime package pins were remotely verified.",
-    "Verified Core/Loader SHA-256 and byte lengths, installer sync, and unchanged Stable Core 0.3.369 / Stable Loader 0.3.9 / Bootstrap 1.0.6."
+    "Verified Core/Loader SHA-256 and byte lengths, installer sync, and unchanged Stable Core 0.3.369 / Stable Loader 0.3.9 / Bootstrap 1.0.6.",
+    "Created authoritative GitHub Issue #141 with the user's eight visual-restoration requirements and explicit no-redesign/0.3.369 acceptance rules.",
+    "Verified Test Core 0.3.413 / Test Loader 0.3.11 is published; release integrity PASS is recorded separately from visual acceptance.",
+    "Re-audited current source and confirmed the Navigation entry still renders 控制中心 and Information Station readApi still concatenates connection profile plus model/API source; these are concrete open defects, not accepted parity."
   ],
   "pending": [
-    "Fresh PR incremental and PR release-regression checks on the post-release Test Core 0.3.413 branch head.",
-    "Fresh push incremental and push release-regression checks on the post-release Test Core 0.3.413 branch head.",
-    "Real SillyTavern visual acceptance of Test Core 0.3.413 / Test Loader 0.3.11.",
-    "Real TavernAI 2.4 visual acceptance of the exact same shared Test feed.",
-    "Keep PR #125 Draft and do not promote Stable until both hosts pass."
+    "Audit Stable 0.3.369 vs current Engine Hub markup/CSS and every disclosure's default collapsed/expanded state and persisted state; restore the original state rather than opening all sections.",
+    "Change the sidebar label below the TLE mark from 控制中心 to exactly Engine Hub; preserve icon-only mode behavior.",
+    "Change Information Station's 当前 API quick-switch summary to show only the selected model name; never show profile name or API source as fallback.",
+    "Audit and restore every quick-switch popup's complete 0.3.369 DOM/CSS/geometry/background/spacing/row/selection/scroll/mobile styling.",
+    "Audit and restore Organizer's resource-list button layout, text alignment, group operation toolbar, group buttons and all original spacing/order; buttons must not become one-per-row and list content must not be centered.",
+    "Audit Organizer's title/header typography, vertical alignment and right-side action group; restore the exact 0.3.369 structure and sizing.",
+    "Remove rebuild-invented Organizer/Engine Hub/Quick Picker CSS and substitute layouts that do not exist in 0.3.369; clean the owning source files instead of layering corrective overrides.",
+    "Restore the Engine Hub optional-package card's 更多 button and its original information popup without changing install/enable behavior.",
+    "Add source-level regression assertions for every restored DOM/state/layout requirement, then run targeted and full CI.",
+    "Obtain explicit user visual acceptance of the same candidate in SillyTavern and TavernAI 2.4; until then keep PR #125 Draft and Stable frozen."
   ],
-  "next_step": "Run fresh PR and push incremental/release-regression checks on the current Test Core 0.3.413 branch head. If they pass, request real SillyTavern and TavernAI 2.4 visual acceptance of the exact same Test Core 0.3.413 / Test Loader 0.3.11 feed. Keep PR #125 Draft and Stable 0.3.369 frozen until both hosts pass.",
+  "next_step": "Perform a full component-by-component DOM/CSS/state comparison against releases/v0.3.369/TLE.js for Engine Hub, Navigation, Information Station, Quick Switch/Picker and Organizer. Record exact original-vs-current differences before changing styles. Then restore the missing original layout/state without introducing new visual design; keep issue #141 open until the user accepts the same Test candidate in ST and TT 2.4.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
     "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",
@@ -36,5 +44,25 @@
     "Do not change parent flex-wrap, force horizontal scrolling or replace button-text nowrap with flex-wrap nowrap.",
     "Do not merge PR #125 or promote Stable before real ST and TT 2.4 acceptance.",
     "Do not install superseded Test Core 0.3.412."
-  ]
+  ],
+  "visual_acceptance": {
+    "issue": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/141",
+    "user_rejected_at": "2026-12-08",
+    "accepted": false,
+    "baseline": "releases/v0.3.369/TLE.js",
+    "baseline_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
+    "test_candidate": "0.3.413",
+    "test_loader": "0.3.11",
+    "requirements": [
+      "Engine Hub sidebar label exactly Engine Hub.",
+      "Restore every Engine Hub disclosure and its 0.3.369 initial/persisted fold state.",
+      "Information Station 当前 API shows model name only.",
+      "Quick-switch popup appearance matches 0.3.369.",
+      "Organizer resource-list buttons retain original horizontal/flow layout; no one-button-per-row and no centered list content.",
+      "Organizer group operation buttons and toolbar match 0.3.369.",
+      "Remove rebuild-invented visual CSS/layout rather than layering overrides.",
+      "Organizer title/header text sizes and vertical alignment and right action group match 0.3.369.",
+      "Engine Hub optional package 更多 button and information popup restored."
+    ]
+  }
 }
