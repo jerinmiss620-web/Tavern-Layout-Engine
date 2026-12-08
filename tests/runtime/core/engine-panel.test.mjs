@@ -336,6 +336,22 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(stopTestButton, 'Test Loader exposes an explicit stop-and-restore action');
   assert.equal(stopTestButton.hidden, false);
   const engineStyle = window.document.getElementById('tle-engine-panel-style')?.textContent || '';
+  assert.equal(engine.element.querySelectorAll('.tle-section h3').length, 0,
+    'Engine Hub module headings must retain the Stable 0.3.369 strong/b text sizing instead of browser-default h3 sizing');
+  const stableSectionTitles = [
+    '首页功能', '导航交互', '导航栏样式', '快捷聊天按钮',
+    '聊天界面功能', '侧栏信息站设置', '可选功能包', '折叠侠设置',
+    '布局模块', '引擎体检仪', '宿主兼容性修复',
+  ];
+  const sectionTitleNodes = [...engine.element.querySelectorAll('.tle-section strong, .tle-section b')];
+  for (const title of stableSectionTitles) {
+    assert.ok(sectionTitleNodes.some(node => node.textContent.trim() === title),
+      'Engine Hub section title must retain the Stable 0.3.369 label: ' + title);
+  }
+  assert.match(engineStyle, /#tle-control-panel \.tle-info-setting \{\s*display: grid;\s*grid-template-columns: minmax\(0,1fr\) repeat\(3,48px\);/,
+    'Information Station settings must use the original three-option grid for provider rows');
+  assert.doesNotMatch(engineStyle, /tle-info-streaming-setting\s*\{\s*grid-template-columns:/,
+    'Streaming must not override the grid to place its only checkbox in the far-right jump column');
   assert.ok(engineStyle.includes('body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content {'),
     'Engine Hub keeps the exact Stable 0.3.369 drawer-root specificity');
   assert.ok(engineStyle.includes('body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content.openDrawer {'),
@@ -723,6 +739,15 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
 
   const informationHint = engine.element.querySelector('[data-tle-info-hint]');
   assert.match(informationHint.textContent, /每个项目独立控制/);
+  const streamingShortcutRow = engine.element.querySelector('[data-tle-info-streaming-setting]');
+  assert.ok(streamingShortcutRow);
+  assert.equal(streamingShortcutRow.children.length, 2,
+    'the streaming row contains only its title and one Enable control, with no display/quick/jump placeholders');
+  assert.equal(streamingShortcutRow.children[0].textContent.trim(), '流式传输');
+  assert.equal(streamingShortcutRow.children[1].tagName, 'LABEL');
+  assert.equal(streamingShortcutRow.children[1].querySelector('small')?.textContent.trim(), '启用',
+    'the single streaming checkbox is labeled Enable');
+  assert.equal(streamingShortcutRow.children[1].querySelectorAll('input[type="checkbox"]').length, 1);
   const streamingShortcutToggle = engine.element.querySelector('[data-tle-info-stream-option="enabled"]');
   assert.ok(streamingShortcutToggle);
   assert.equal(streamingShortcutToggle.checked, true);

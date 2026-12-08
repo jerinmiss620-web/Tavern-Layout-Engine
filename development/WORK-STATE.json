@@ -1,33 +1,35 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T19:17:49.576Z",
+  "updated_at": "2026-12-08T19:47:56.603Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.416",
-  "task": "Test Core v0.3.416 release",
+  "task_id": "issue-141-engine-hub-typography-and-information-streaming-row",
+  "task": "Restore Stable 0.3.369 Engine Hub typography and Information Station streaming setting layout",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "5784a85fcfedbca672e79072b7b77c50e708ecf6",
-  "phase": "remote-verified",
-  "status": "complete",
+  "recorded_at_commit": "1d6133e8e8b9d19251aaf6e0d400a01be72eac54",
+  "phase": "issue-141-source-fix",
+  "status": "core-0.3.417-source-changes-committed-awaiting-ci",
   "pr": null,
-  "ci": "GitHub Actions run 48139346673 PASS; Test Core 0.3.416 and Loader 0.3.11 remote SHA-256 / byte-length verification PASS.",
+  "ci": "Not yet run for Core 0.3.417; GitHub Actions will build the generated bundle and execute affected-runtime plus full release regression.",
   "completed": [
-    "Core 0.3.416 built from the verified source commit.",
-    "Immutable Test Core artifact and all 11 Runtime package artifacts committed and pushed.",
-    "Pinned Test Core manifest and Test Runtime package feed committed and pushed.",
-    "Full npm test and local Test channel verification passed.",
-    "Test compatibility feed pushed to integration/phase-3.6.3-scroll-bottom-20261130.",
-    "Remote Core SHA-256 and UTF-8 byte length verified: 706561 bytes, 569c8e0fcccbd9ca4618b3124016d8731e62b8b17c6b61410196496dd365634f.",
-    "Remote Runtime package feed verified at 0.3.416; Navigation 1.0.18 and Information Station 1.0.13 are pinned.",
-    "Test Loader 0.3.11 remote artifact and installer sync verified.",
-    "Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged."
+    "Compared Engine Hub section markup against releases/v0.3.369/TLE.js: Stable uses <strong>/<b> section labels, while the rebuild had introduced browser-default <h3> headings that enlarged text and added default heading margins.",
+    "Changed all eight Engine Hub module section headings from h3 to strong and updated wrapSectionInDrawer to preserve/remove the strong heading correctly.",
+    "Compared the Information Station provider grid against Stable: the streaming-only two-column override positioned its single Enable checkbox in the far-right Jump column.",
+    "Removed the special streaming grid override and unused modifier class so the single Enable control auto-places in the first option column; no display/quick/jump placeholders are created.",
+    "Added regression assertions for Stable-style heading semantics, all section labels, the single Enable control and original grid contract."
   ],
-  "pending": [],
-  "next_step": "Complete explicit visual acceptance of the published Test Core 0.3.416 in SillyTavern and TavernAI 2.4. Keep PR #125 Draft and do not promote Stable Core 0.3.369 until acceptance.",
+  "pending": [
+    "Verify generated Core 0.3.417 bundle and full CI on the new PR #125 head.",
+    "After CI passes, publish Test Core 0.3.417 only and validate the same immutable candidate in ST and TT 2.4.",
+    "Continue the remaining Issue #141 audit against Stable 0.3.369: fold state, quick-switch dialogs, Organizer list/group toolbar/header, optional-package More dialog, and PC/mobile parity.",
+    "Complete independent Test-module publication and end-to-end efficiency validation in Issue #121 before claiming the rebuild/efficiency project complete."
+  ],
+  "next_step": "Run the Core 0.3.417 generated-bundle sync and full affected-runtime/release regression. If CI passes, publish a new Test-only 0.3.417 candidate for the same-candidate ST/TT 2.4 visual acceptance. Continue the remaining Issue #141 parity audit; keep PR #125 Draft and Stable 0.3.369 unchanged.",
   "guardrails": [
-    "Test Core 0.3.416 is Test-only; do not promote Stable.",
-    "Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
-    "PR #125 remains Draft until explicit ST and TT 2.4 visual acceptance.",
-    "Do not mark visual restoration complete based only on CI or publication; obtain explicit user acceptance in both ST and TT 2.4."
+    "Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged.",
+    "Test Core 0.3.416 is immutable; the next candidate must be 0.3.417 with new immutable artifact bytes.",
+    "PR #125 remains Draft until all Issue #141 items and explicit ST/TT 2.4 visual acceptance are complete.",
+    "Do not change parent flex/grid wrapping to satisfy white-space: nowrap; button text only.",
+    "Do not begin unrelated backlog Issues before P0 visual restoration and required host/efficiency gates are complete."
   ]
 }

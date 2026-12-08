@@ -379,3 +379,14 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Stable Core `0.3.369`, Stable Loader `0.3.9`, and Bootstrap `1.0.6` were not changed.
 - Next: explicit visual acceptance of this same Test candidate in SillyTavern and TavernAI 2.4. Keep PR #125 Draft and do not promote Stable until acceptance.
 
+
+
+## 2026-12-09 · Issue #141 — Engine Hub heading parity and streaming row layout
+
+- Baseline: `releases/v0.3.369/TLE.js`; working branch: `rebuild/tle-runtime-20261206`.
+- Confirmed mismatch: Stable section headings use native `<strong>` / `<b>`; rebuild used eight `<h3>` headings, inheriting browser-default larger font and margins. Restored the original semantic elements and adjusted the drawer wrapper to preserve the heading correctly.
+- Confirmed streaming row mismatch: its two-column override put the only `启用` checkbox in the far-right Jump column. Removed that override and the unused modifier class. The row now inherits the original provider grid, so its single checkbox occupies the first option column; no placeholder controls are created.
+- Added Engine Hub tests for original heading semantics, expected section labels, one streaming Enable control, and the original grid contract.
+- Core source candidate advanced from `0.3.416` to `0.3.417`; generated bundle and CI are pending.
+- No Test release yet for 0.3.417. Published Test 0.3.416 remains immutable. Stable Core `0.3.369`, Stable Loader `0.3.9`, and Bootstrap `1.0.6` remain unchanged.
+- Next: wait for generated bundle sync and both PR/push regression workflows; then guarded Test-only publication and ST/TT 2.4 visual acceptance. Continue the remaining Issue #141 audit; PR #125 stays Draft.
