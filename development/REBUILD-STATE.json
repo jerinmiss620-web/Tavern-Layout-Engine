@@ -6,8 +6,8 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "issue-141-native-navigation-label-restoration",
-  "status": "source-and-ci-passed-awaiting-test-publication-approval-and-st-tt-visual-acceptance",
+  "phase": "test-0.3.417-published-awaiting-st-tt-visual-acceptance",
+  "status": "test-published-remote-verified-awaiting-st-tt-visual-acceptance",
   "bootstrap_contract": {
     "version": "1.0.6",
     "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
@@ -62,7 +62,7 @@
     "latest_checkpoint_mirror_run": 47828961204,
     "latest_verified_commit": "77c43d14b518b8f9e88ac7709e89e633b9f927dc",
     "latest_verified_run": 48163840096,
-    "compatibility_branch_head": "de2303b35490d0d33e21eb9bccd590e343353f27",
+    "compatibility_branch_head": "cee834f1debc015d0ba7f02a473363fc7838b420",
     "stable_promotion": false,
     "test_artifact_size_bytes": 706561,
     "ui_source_commit": "1f63e470662afe7ecbe8be045fb3fb4397fc809f",
@@ -89,7 +89,109 @@
     "efficiency_issue": 121,
     "candidate_core_artifact_bytes": 724369,
     "candidate_core_build_status": "PASS · 11 independent Runtime packages · not published",
-    "session_shortcuts_package": "1.0.1"
+    "session_shortcuts_package": "1.0.1",
+    "latest_test_release_0_3_417": {
+      "workflow_run": 48166676894,
+      "push_release_regression_run": 48166676916,
+      "status": "remote-verified",
+      "artifact_commit": "8ff6b7b734ebb78e0119b74ab4036b219ccd0ae7",
+      "manifest_commit": "6b8b07fd17a9fb63df80c5e79453651c322cfa7e",
+      "checkpoint_commit": "fbe5b8b0508491079e0d62a08e2d840726031c09",
+      "test_core": {
+        "version": "0.3.417",
+        "source_commit": "8ff6b7b734ebb78e0119b74ab4036b219ccd0ae7",
+        "sha256": "89e02e815899ed6db896ce85f7523949f7e6c57aebc5e84230bb2f085656c841",
+        "size_bytes": 724369
+      },
+      "test_loader": {
+        "version": "0.3.11",
+        "source_commit": "656aed18662adee1bf6bfcad6690fdbd4519ad04",
+        "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+        "size_bytes": 47511
+      },
+      "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+      "compatibility_branch_head": "cee834f1debc015d0ba7f02a473363fc7838b420",
+      "test_manifest_blob_sha": "61644851cbe6d17e5de6420d2943a22d33d1f60f",
+      "runtime_feed_blob_sha": "d3f130b1e81213e83fe1ae90d329d868893a4501",
+      "runtime_package_count": 11,
+      "packages": [
+        {
+          "id": "host.workspaces",
+          "version": "1.0.2",
+          "sha256": "bb997025e56eaa1c11e048f381e4d345df5d01bdca6c635fa85d2d45ede9f0dc",
+          "size_bytes": 36250
+        },
+        {
+          "id": "navigation",
+          "version": "1.0.19",
+          "sha256": "7fd82e106b710bd1faba7b664e2069c8af4121f83542e4de5940ae631e867caf",
+          "size_bytes": 111935
+        },
+        {
+          "id": "information-station",
+          "version": "1.0.13",
+          "sha256": "1e3b8cd8fc685e5625e69c7dd6927f9c4233faa684c118db8d15983b0b3dfd78",
+          "size_bytes": 42995
+        },
+        {
+          "id": "organizer",
+          "version": "1.0.17",
+          "sha256": "d7c724c9c436fcc75f7eae84012ddbbdc1838f8c8a27c51d2fb2396071b270ba",
+          "size_bytes": 272700
+        },
+        {
+          "id": "session.companion",
+          "version": "1.0.1",
+          "sha256": "bfef4307cdb67a387698390820876a31f50feb14ce686b614092bc986e1e96aa",
+          "size_bytes": 133250
+        },
+        {
+          "id": "session.floor",
+          "version": "1.0.0",
+          "sha256": "c3612469d03e81e5b87dc0a77088cbdb14565ecfd3e08002c8eb29e2c479862b",
+          "size_bytes": 88312
+        },
+        {
+          "id": "session.shortcuts",
+          "version": "1.0.1",
+          "sha256": "b92841f1d1518d6cfefedefab835a7bf2b4d801add40171345075e38ec468e7c",
+          "size_bytes": 67880
+        },
+        {
+          "id": "session.mask",
+          "version": "1.0.0",
+          "sha256": "b583c6e6c3e932f9be42c264debdb39a71d481e1393a5976be35748c5dc79399",
+          "size_bytes": 84171
+        },
+        {
+          "id": "gallery.home",
+          "version": "1.0.0",
+          "sha256": "deeef8f2b3a873daa099c04e8ed1b2d5d99f981c5b1f5e6e88fc1a43dc2710ed",
+          "size_bytes": 144612
+        },
+        {
+          "id": "chat.fade",
+          "version": "1.0.0",
+          "sha256": "6323f73f07b3161bc399bc5bbb26091e1ba10fd84c640e125216fa9e5c448ace",
+          "size_bytes": 41954
+        },
+        {
+          "id": "chat.scroll-bottom",
+          "version": "1.0.0",
+          "sha256": "03a2d709109aebfa039a60d1c092eb933b6063b82b52c214a69266e39bafada7",
+          "size_bytes": 22175
+        }
+      ],
+      "stable_core": "0.3.369",
+      "stable_loader": "0.3.9",
+      "bootstrap": "1.0.6",
+      "stable_promotion": false
+    },
+    "test_core_version": "0.3.417",
+    "test_loader_version": "0.3.11",
+    "runtime_package_feed_version": "0.3.417",
+    "navigation_package_version": "1.0.19",
+    "session_shortcuts_package_version": "1.0.1"
   },
   "completed": [
     "Compared Engine Hub section markup against Stable 0.3.369: Stable uses native <strong>/<b>; rebuild used eight browser-default <h3> headings.",
@@ -110,8 +212,8 @@
     "Core API v3 0.3.417 generated bundle synchronized at commit 4182299e; full release regression and affected-runtime incremental checks both pass."
   ],
   "pending": [
-    "Obtain explicit user approval before publishing Test-only Core 0.3.417. The published Test Core 0.3.416 and Test Loader 0.3.11 remain unchanged.",
-    "After approval, install the same immutable Test candidate in SillyTavern and TavernAI 2.4 and obtain explicit visual acceptance against Stable Core 0.3.369. Automated CI does not count as real-host visual acceptance.",
+    "Install the same immutable Test Core 0.3.417 / Test Loader 0.3.11 candidate in SillyTavern and TavernAI 2.4, then visually verify the nine navigation labels and matching Custom Quick Entry dropdown labels.",
+    "Complete real-host visual acceptance of Engine Hub and the remaining Issue #141 parity requirements against releases/v0.3.369/TLE.js. Automated CI and remote integrity checks do not count as ST/TT visual acceptance.",
     "Issue #121 efficiency closure remains separate and incomplete: migrate the API v2 module-test/independent-release prototype to Core API v3 Runtime feeds, then complete one real module-only test/publish/ST+TT update pilot."
   ],
   "guardrails": [
@@ -122,13 +224,13 @@
     "Do not begin unrelated backlog Issues before v3 module-only delivery is proven end-to-end."
   ],
   "next_step": "The nine native navigation labels and Custom Quick Entry dropdown labels are standardized and automated CI passes. Await explicit approval before publishing Test-only Core 0.3.417 with Navigation 1.0.19 and Session Shortcuts 1.0.1; then visually verify that same artifact in ST and TT 2.4. Keep Stable and Bootstrap unchanged.",
-  "latest_verified_commit": "77c43d14b518b8f9e88ac7709e89e633b9f927dc",
+  "latest_verified_commit": "8ff6b7b734ebb78e0119b74ab4036b219ccd0ae7",
   "current_rebuild_candidates": {
     "test_core": "0.3.416",
     "test_core_active_api": 3,
     "staged_runtime_api": 3,
     "runtime_packages": 11,
-    "runtime_package_feed_version": "0.3.416",
+    "runtime_package_feed_version": "0.3.417",
     "runtime_package_feed_status": "Published Test 0.3.416 and 11 immutable Runtime packages remain current. Core 0.3.417 is built and CI-verified but not published; its candidate includes Navigation 1.0.19 and Session Shortcuts 1.0.1.",
     "test_loader": "0.3.11",
     "stable_core": "0.3.369",
@@ -137,7 +239,7 @@
     "development_core_candidate": "0.3.417",
     "development_core_api": 3,
     "development_core_artifact_bytes": 724369,
-    "development_core_artifact_status": "Core 0.3.417 build PASS; 11 independent packages; Navigation 1.0.19 and Session Shortcuts 1.0.1 source versions validated; not published.",
+    "development_core_artifact_status": "Test Core 0.3.417 published and remotely verified; 11 immutable Runtime packages; real ST/TT visual acceptance pending.",
     "test_loader_candidate": "0.3.11",
     "test_loader_candidate_status": "published and remotely verified",
     "test_loader_manifest_pointer_status": "Test Core 0.3.416 / Test Loader 0.3.11 remain remotely verified; no Stable pointer moved.",
@@ -436,7 +538,7 @@
     }
   },
   "latest_checkpoint_commit": "5aa7dc5ec79184854a59dae69e0e95b344cc3251",
-  "latest_verified_run": 48163840096,
+  "latest_verified_run": 48166676894,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
@@ -642,37 +744,92 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-08T21:35:29.093Z",
+  "updated_at": "2026-12-08T21:40:52.505Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-08T21:35:29.093Z",
+    "updated_at": "2026-12-08T21:40:52.505Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.417",
-    "task": "Test Core v0.3.417 release",
+    "task_id": "issue-141-engine-hub-compatibility-help-restoration",
+    "task": "Restore Stable 0.3.369 Engine Hub presentation and standardize the nine native navigation titles and matching Custom Quick Entry dropdown labels.",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "fbe5b8b0508491079e0d62a08e2d840726031c09",
-    "phase": "remote-verified",
-    "status": "complete",
-    "pr": null,
-    "ci": "GitHub Actions run 48166676894",
+    "recorded_at_commit": "8ff6b7b734ebb78e0119b74ab4036b219ccd0ae7",
+    "phase": "test-0.3.417-published-awaiting-st-tt-visual-acceptance",
+    "status": "test-published-remote-verified-awaiting-st-tt-visual-acceptance",
+    "pr": "PR #125 · Draft · a82870eb3552bc3046799a4c3e139bde9f7dc1e7 · Test Core 0.3.417",
+    "ci": "Test-only release workflow 48166676894 PASS (full npm test, local Test channel verification, compatibility feed push, remote SHA-256/byte-length and Loader verification). Push release regression 48166676916 PASS. Source commit 77c43d14b518b8f9e88ac7709e89e633b9f927dc had all four Push/PR incremental and release-regression checks PASS. PR checks on subsequent GitHub Actions-generated release commits returned action_required with no jobs; this is an approval gate, not a test failure.",
     "completed": [
-      "Core source built",
-      "Immutable Test artifacts committed and pushed",
-      "Pinned Test manifest committed and pushed",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Restored Engine Hub to Stable 0.3.369 host-native inline-drawer DOM and presentation; removed custom details-card styling.",
+      "Restored Stable control placement: module internal versions nested inside Version and Updates; Core controls in Engine Status; host environment inside Diagnostics; status/module markers and author-credit footer restored.",
+      "Verified shared .menu_button { white-space: nowrap; } coverage across TLE-owned panels and standalone controls without parent flex-wrap changes or horizontal scrolling.",
+      "Added and passed regression coverage for Engine Hub DOM, click/keyboard drawer behavior, exact control placement, module/diagnostics nesting, panel-wide no-wrap selectors, parent flex-wrap preservation and native Tavern button isolation.",
+      "Corrected Navigation, Information Station and Organizer entry definition.version fields to match their new immutable package manifest versions.",
+      "Added a pre-build package entry/manifest version consistency guard and a regression test that rejects version drift before immutable artifacts are built.",
+      "Published Test Core 0.3.413 / Test Loader 0.3.11 to the shared compatibility feed; all 11 immutable Runtime package pins were remotely verified.",
+      "Verified Core/Loader SHA-256 and byte lengths, installer sync, and unchanged Stable Core 0.3.369 / Stable Loader 0.3.9 / Bootstrap 1.0.6.",
+      "Created authoritative GitHub Issue #141 with the user's eight visual-restoration requirements and explicit no-redesign/0.3.369 acceptance rules.",
+      "Verified Test Core 0.3.413 / Test Loader 0.3.11 is published; release integrity PASS is recorded separately from visual acceptance.",
+      "Navigation sidebar label now renders exactly Engine Hub; the former 控制中心 label is removed and the current DOM assertion passes.",
+      "Information Station 当前 API now returns and displays the selected model name only; profile name and API-source text are not appended.",
+      "Engine Hub uses the Stable 0.3.369 inline-drawer structure and section placement; seven initial disclosure states and the optional-package 更多 details action are covered by regression tests.",
+      "Information Station Quick Picker now uses Core Resource Catalog list/apply APIs, revalidates selections before applying, refreshes after API/World Info changes, honors the provider's original-panel jump setting, and passes character tags to tag-chip rendering.",
+      "Organizer resource rows use the Stable tle-quick-item class and block copy container; group creation, selection, rename, bulk-delete confirmation, toolbar order, World Info filter structure and mobile grid have targeted regression coverage.",
+      "Organizer native Drawer content is isolated from host slide transforms/animations in open and closed states; close uses the native Drawer toggle and no extra close button is added.",
+      "Updated stale test selectors in Organizer surface isolation, Organizer workspace UI, Bootstrap compatibility and navigation rail-order tests to use the current Core-owned DOM. Bootstrap 1.0.6 source and contract remain unchanged.",
+      "Source/test commit 634d426d passed Push and PR incremental checks, including affected runtime tests, Core API v3 classic-script artifact verification and full Core entry-cutover regression; both Push and PR release-regression checks also passed.",
+      "Verified Stable 0.3.369 uses native inline drawers for the Engine Hub disclosure sections with static default open/closed states; no separate TLE persistence layer exists in the baseline, so none is added.",
+      "Fixed Organizer World Info rendering: filter buttons append to their own filter bar; scan action remains in the resource-operations row, eliminating the NotFoundError caused by insertBefore against a non-child reference.",
+      "Restored Quick UI popup close control to the dedicated Stable .tle-quick-close class without Tavern .menu_button skin; regression tests check the Stable desktop/mobile dimensions.",
+      "Restored Information Station quick-picker options as plain .tle-quick-option buttons, not Tavern menu buttons.",
+      "Organizer resource heading no longer adds a non-Stable count badge; resource totals and selected count are shown in the original footer status row.",
+      "Restored Organizer resource-row section prefixes, World Info row class, avatar fallback structure, neutral status badge, global-status tooltip and group-tag accessibility/title text.",
+      "Restored Organizer group-management summary names/counts, bare numeric filter counts, original tooltips, confirmation text/classes, and icon-action classes.",
+      "Compared Organizer header/title/subtitle/right-action group structure and relevant CSS against Stable 0.3.369; restored the missing theme-sync icon-action class.",
+      "Compared global-search and Quick UI base popup CSS against Stable 0.3.369; no remaining declaration differences found in the audited base selectors.",
+      "Latest source/test HEAD ea7a9d3157b5273b2748d592d646ac2c191a6932 passed all four Push/PR incremental and release-regression workflows.",
+      "Fixed the global-search regression test sequence: after verifying the search toggle closes the populated panel, the test reopens it before checking Global Rule and Preset Rule. The safe Host Service snapshot already contains both regex lists; no production regex data-path change was needed. Commit f614ab8c passed Push and PR incremental checks and both Push/PR release-regression checks.",
+      "Compared Quick UI desktop and iPhone picker geometry directly with releases/v0.3.369/TLE.js: the 560px/680px desktop surface and 85dvw/80dvh mobile surface, including vertical offset, padding, gap and radius, are identical. No CSS change was made; added exact source-to-Stable geometry assertions to tests/runtime/core/quick-ui.test.mjs.",
+      "Completed the Gallery Home native-popup source audit: settings-popup attachment/cleanup and greetings-dialog builders match Stable 0.3.369; all 24 popup-related CSS declarations match; rename/delete prompts use the same host-native popup calls. The character-description editor retains the Stable popup contract and CSS, with only the expected Core API v3 live-context update adapter added.",
+      "Completed the remaining source-level TLE popup/dialog inventory across Quick UI pickers, Engine Hub optional-package details, Information Station quick switch, Navigation global search/persona picker, Session Companion manager/editor, Session Tools, and Gallery Home native dialogs. Source parity is not a substitute for real ST/TT visual acceptance.",
+      "Latest PR #125 HEAD bd739694 passed all four Push/PR incremental and release-regression workflows. The clean-clone checkpoint resume gate passed after the WORK-STATE / REBUILD-STATE mirror was synchronized.",
+      "The Core runtime scope executed tests/runtime/core/quick-ui.test.mjs: all 6 tests passed, including exact desktop and mobile Quick Picker CSS comparisons against Stable 0.3.369. All 15 runtime scopes, the Core API v3 classic-script artifact check and the full Core entry-cutover regression passed.",
+      "Latest HEAD 5aa7dc5e passed all four Push/PR incremental and release-regression workflows. Quick UI desktop/mobile Stable parity tests passed; all 15 runtime scopes and the full Core API v3 regression passed.",
+      "Published Test Core 0.3.414 through guarded workflow 48119885987. The shared Test compatibility feed reports Core 0.3.414 and Test Loader 0.3.11; the immutable Core source SHA-256 and UTF-8 byte length, Loader source SHA-256 and byte length, and the 11-package Runtime feed were remotely verified.",
+      "Restored the Compatibility Repair section to one native inline-drawer matching Stable 0.3.369; removed the rebuild-only three-group grid and subheadings.",
+      "Restored the original compatibility explanation hierarchy: one introductory paragraph, each checkbox followed by its own purpose/activation guidance, and dependent controls directly beneath their owning option.",
+      "Restored compatibility controls and state synchronization: navigation opacity range with percentage output, panel-background source selector, custom color picker plus HEX field, navigation text color picker plus HEX field; all settings continue through the existing Host Compatibility API.",
+      "Restored Stable 0.3.369 user-facing explanations and default/activation guidance for Home, Navigation Interaction, Navigation Style, Chat features, Information Station, optional packages, Fold and Diagnostics.",
+      "Preserved the Information Station streaming setting as one Enable checkbox in the original provider-grid position; its explanation explicitly states that it only controls the Information Station shortcut checkbox and does not change native Tavern streaming state.",
+      "Restored Stable navigation width label/output/range/help ordering, Home and Navigation row spacing, Chat feature row spacing and the indented Fade bottom-padding option.",
+      "Added regression assertions for compatibility drawer structure, per-option explanations, color/HEX synchronization, opacity percentage, navigation width DOM order and Home/Navigation/Chat spacing.",
+      "Core API v3 0.3.417 generated bundle synchronized at commit 4182299e; full release regression and affected-runtime incremental checks both pass.",
+      "Standardized all nine native navigation drawer titles to the approved plain-language names: AI响应配置、API连接配置、高级格式化设置、世界书、用户设置、背景、扩展程序、用户设定管理、角色管理.",
+      "Navigation label resolution now covers native panel IDs, drawer IDs, nested drawer-content IDs and known English/legacy title aliases; AI/API labels no longer contain inserted spaces and World Info no longer displays 世界/知识书.",
+      "Synchronized Custom Quick Entry native-drawer dropdown labels with the exact same nine canonical names; legacy visible labels are normalized before being copied into the dropdown.",
+      "Bumped Navigation Runtime package to 1.0.19 and Session Shortcuts Runtime package to 1.0.1 in the development catalog; immutable Test feed remains untouched until an approved Test-only release.",
+      "Added regression coverage for all nine navigation labels, all nine Custom Quick Entry dropdown options, legacy label normalization and the two Runtime package versions.",
+      "Push release regression 48163828143, PR incremental regression 48163840096 and PR release regression 48163840176 all passed; full npm test and affected Runtime package tests passed.",
+      "Published Test Core 0.3.417 to the shared Test compatibility feed using Test Loader 0.3.11; guarded release workflow 48166676894 completed successfully.",
+      "Published the immutable Test Runtime package feed v0.3.417 with all 11 package artifacts remotely pinned and verified; Navigation 1.0.19 and Session Shortcuts 1.0.1 are included.",
+      "Verified Test Core SHA-256 89e02e815899ed6db896ce85f7523949f7e6c57aebc5e84230bb2f085656c841 and UTF-8 byte length 724369; remote Loader and all Runtime package SHA-256/byte lengths passed.",
+      "Verified the compatibility branch now serves Test Core 0.3.417 and Runtime feed 0.3.417; Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged."
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "Install the same immutable Test Core 0.3.417 / Test Loader 0.3.11 candidate in SillyTavern and TavernAI 2.4, then visually verify the nine navigation labels and matching Custom Quick Entry dropdown labels.",
+      "Complete real-host visual acceptance of Engine Hub and the remaining Issue #141 parity requirements against releases/v0.3.369/TLE.js. Automated CI and remote integrity checks do not count as ST/TT visual acceptance.",
+      "Issue #121 efficiency closure remains separate and incomplete: migrate the API v2 module-test/independent-release prototype to Core API v3 Runtime feeds, then complete one real module-only test/publish/ST+TT update pilot."
+    ],
+    "next_step": "Install the same published Test Core 0.3.417 and Test Loader 0.3.11 in ST and TT 2.4, verify navigation labels and matching Custom Quick Entry options plus Engine Hub visual parity, and report the result. Do not merge PR #125 or promote Stable until both hosts are accepted.",
     "guardrails": [
-      "Stable Core unchanged",
-      "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
+      "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",
+      "SillyTavern and TavernAI use the same shared Test compatibility feed.",
+      "Do not change parent flex-wrap, force horizontal scrolling or replace button-text nowrap with flex-wrap nowrap.",
+      "Do not merge PR #125 or promote Stable before real ST and TT 2.4 acceptance.",
+      "Do not install superseded Test Core 0.3.412.",
+      "Do not mark Issue #141 complete until the same Test artifact passes visual acceptance in both ST and TT 2.4.",
+      "The nine navigation titles and the Custom Quick Entry native-drawer dropdown must use exactly the same canonical labels."
     ]
   },
   "self_audit": {
@@ -709,7 +866,7 @@
     "release_resume": "npm run release:test -- resume",
     "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
   },
-  "latest_full_regression_run": 48163840176,
+  "latest_full_regression_run": 48166676916,
   "latest_incremental_rebuild_run": 48163840096,
   "latest_checkpoint_mirror_run": 48163840096,
   "loader_status_fix": {
@@ -760,7 +917,7 @@
     ],
     "next_step": "Verify the exact Test Core 0.3.384 / Test Loader 0.3.9 candidate in both SillyTavern and TavernAI 2.4; record startup, ten-package loading, Organizer theme deletion without a Tavern reload, and update recovery. Keep PR #125 Draft and Stable frozen until both hosts pass."
   },
-  "latest_release_regression_run": 48163840176,
+  "latest_release_regression_run": 48166676916,
   "version_consistency_audit": {
     "previous_published_test_core": "0.3.407",
     "test_core": "0.3.408",
@@ -784,29 +941,18 @@
     "previous_test_version": "0.3.407",
     "candidate_remote_verified": true
   },
-  "next": "Await explicit approval for Test-only publication of Core 0.3.417 so the same immutable candidate can be visually accepted in ST and TT 2.4. After that, continue the remaining Issue #141 Stable 0.3.369 parity audit. Do not merge PR #125 or promote Stable before acceptance.",
+  "next": "Install the same published Test Core 0.3.417 and Test Loader 0.3.11 in ST and TT 2.4, verify navigation labels and matching Custom Quick Entry options plus Engine Hub visual parity, and report the result. Do not merge PR #125 or promote Stable until both hosts are accepted.",
   "latest_pr_release_regression_run": 48163840176,
   "latest_pr_incremental_run": 48163840096,
   "latest_test_candidate": {
-    "core": "0.3.409",
-    "published": true,
-    "source_ci": true,
-    "source_commit": "c5e9fa472c2cdb5b0deeb03939d33261f1e354b4",
-    "test_validation_commit": "5716a7cf3067704230ee940824d3cbade89f9abe",
-    "artifact_commit": "c5e9fa472c2cdb5b0deeb03939d33261f1e354b4",
-    "artifact_sha256": "e67bd2345140d396c2ce888fad59e9d435e0ecc367ebca426fbe1e2a0fe77acf",
-    "artifact_size_bytes": 681694,
-    "last_published_test_core": "0.3.408",
-    "previous_published_test_core": "0.3.407",
-    "test_loader": "0.3.9",
-    "release_workflow_run": 47800518516,
-    "runtime_feed_version": "0.3.409",
-    "runtime_packages": 11,
-    "compatibility_branch_head": "42d86390b7b8fa86a727c1c3f62d6e4ac32317c6",
-    "stable_promotion": false,
-    "remote_verified": true,
-    "remote_verification_run": 47828961197,
-    "release_workflow_status": "skipped because the exact candidate was already published; remote verification passed in PR full release regression"
+    "version": "0.3.417",
+    "source_commit": "8ff6b7b734ebb78e0119b74ab4036b219ccd0ae7",
+    "sha256": "89e02e815899ed6db896ce85f7523949f7e6c57aebc5e84230bb2f085656c841",
+    "size_bytes": 724369,
+    "loader_version": "0.3.11",
+    "runtime_feed_version": "0.3.417",
+    "navigation": "1.0.19",
+    "session_shortcuts": "1.0.1"
   },
   "latest_engine_hub_parity": {
     "source_core": "0.3.412",
@@ -837,9 +983,9 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "77c43d14b518b8f9e88ac7709e89e633b9f927dc",
-  "pr": "PR #125 · Draft · source 77c43d14 · Core bundle 4182299e",
-  "ci": "Core API v3 0.3.417 build PASS (724369 bytes, 11 independent Runtime packages). Push full release regression 48163828143 PASS. PR incremental regression 48163840096 PASS, including affected Runtime package tests, Core classic-script artifact and clean-clone checkpoint resume. PR full release regression 48163840176 PASS, including npm test, update simulation, compatibility and publication guards. Navigation labels and Custom Quick Entry nine-label parity tests pass. Test Core 0.3.417 is built but not published; published Test Core 0.3.416 / Test Loader 0.3.11 remain unchanged. Stable Core 0.3.369 / Stable Loader 0.3.9 / Bootstrap 1.0.6 unchanged.",
+  "recorded_at_commit": "8ff6b7b734ebb78e0119b74ab4036b219ccd0ae7",
+  "pr": "PR #125 · Draft · a82870eb3552bc3046799a4c3e139bde9f7dc1e7 · Test Core 0.3.417",
+  "ci": "Test-only release workflow 48166676894 PASS (full npm test, local Test channel verification, compatibility feed push, remote SHA-256/byte-length and Loader verification). Push release regression 48166676916 PASS. Source commit 77c43d14b518b8f9e88ac7709e89e633b9f927dc had all four Push/PR incremental and release-regression checks PASS. PR checks on subsequent GitHub Actions-generated release commits returned action_required with no jobs; this is an approval gate, not a test failure.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
@@ -959,7 +1105,7 @@
     }
   },
   "latest_push_incremental_run": 48147375506,
-  "latest_push_release_regression_run": 48163828143,
+  "latest_push_release_regression_run": 48166676916,
   "latest_test_release_0_3_412": {
     "workflow_run": 47959426868,
     "status": "superseded-invalid-package-definition",
@@ -1155,15 +1301,14 @@
     "stable_promotion": false
   },
   "visual_acceptance": {
-    "issue_number": 141,
-    "issue_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/141",
+    "issue": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/141",
     "user_rejected_at": "2026-12-08",
     "accepted": false,
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
-    "test_candidate": "0.3.416 currently published; 0.3.417 source candidate built and all CI passed, awaiting explicit Test-only release approval and separate ST/TT 2.4 visual acceptance",
+    "test_candidate": "Test Core 0.3.417 is published and remotely verified on the shared Test compatibility feed. Test Loader 0.3.11 is pinned. Await real-host visual acceptance in SillyTavern and TavernAI 2.4.",
     "test_loader": "0.3.11",
-    "acceptance_items": [
+    "requirements": [
       "Engine Hub sidebar label exactly Engine Hub.",
       "Restore every Engine Hub disclosure and its 0.3.369 initial/persisted fold state.",
       "Information Station 当前 API shows model name only.",
@@ -1174,20 +1319,37 @@
       "Organizer title/header text sizes and vertical alignment and right action group match 0.3.369.",
       "Engine Hub optional package 更多 button and information popup restored."
     ],
-    "completion_rule": "CI success and Test publication are not visual acceptance. Issue #141 closes only after exact Stable 0.3.369 comparison and explicit ST and TT 2.4 acceptance.",
-    "latest_source_test_commit": "3547fbb7d06657358f0f1a46f470da369cb380c8",
+    "latest_source_test_commit": "77c43d14b518b8f9e88ac7709e89e633b9f927dc",
     "last_ci_runs": {
-      "push_incremental": 48147375506,
-      "pr_incremental": 48147391017,
-      "push_release_regression": 48147375496,
-      "pr_release_regression": 48147391091
+      "push_incremental": 48118882090,
+      "pr_incremental": 48118896522,
+      "push_release_regression": 48118882713,
+      "pr_release_regression": 48118896305
     },
-    "latest_generated_bundle_commit": "9c6c04e8c65f8f9ac61bb58d545776434ed36f0d",
-    "full_visual_parity": false
+    "latest_generated_bundle_commit": "4182299e3643adbce2f9367b492109eb558fa3c2",
+    "full_visual_parity": false,
+    "latest_validation_head": "5aa7dc5ec79184854a59dae69e0e95b344cc3251",
+    "latest_release_run": 48166676894,
+    "latest_release_source_commit": "8ff6b7b734ebb78e0119b74ab4036b219ccd0ae7",
+    "latest_release_sha256": "89e02e815899ed6db896ce85f7523949f7e6c57aebc5e84230bb2f085656c841",
+    "latest_release_size_bytes": 724369,
+    "test_loader_version": "0.3.11",
+    "test_loader_source_commit": "22d4e969c3f04c107e034dfd71f5f3186750a99c",
+    "test_loader_sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+    "test_loader_size_bytes": 47511,
+    "runtime_package_feed_version": "0.3.417",
+    "runtime_package_count": 11,
+    "latest_test_loader_source_commit": "656aed18662adee1bf6bfcad6690fdbd4519ad04",
+    "latest_test_loader_sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+    "latest_test_loader_size_bytes": 47511,
+    "navigation_package_version": "1.0.19",
+    "session_shortcuts_package_version": "1.0.1",
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "compatibility_branch_head": "cee834f1debc015d0ba7f02a473363fc7838b420"
   },
   "latest_validation_commit": "77c43d14b518b8f9e88ac7709e89e633b9f927dc",
   "latest_incremental_run": 48163840096,
-  "nextStep": "The nine native navigation labels and Custom Quick Entry dropdown labels are standardized and automated CI passes. Await explicit approval before publishing Test-only Core 0.3.417 with Navigation 1.0.19 and Session Shortcuts 1.0.1; then visually verify that same artifact in ST and TT 2.4. Keep Stable and Bootstrap unchanged.",
+  "nextStep": "Install the same published Test Core 0.3.417 and Test Loader 0.3.11 in ST and TT 2.4, verify navigation labels and matching Custom Quick Entry options plus Engine Hub visual parity, and report the result. Do not merge PR #125 or promote Stable until both hosts are accepted.",
   "active_feature_pr": {
     "number": 142,
     "branch": "feat/information-station-stream-toggle-20261209",
@@ -1221,5 +1383,102 @@
   "generated_core_commit": "4182299e3643adbce2f9367b492109eb558fa3c2",
   "source_core_candidate": "0.3.417",
   "next_test_candidate": "0.3.417",
-  "planned_test_core_candidate": "0.3.417 built and CI-verified; awaiting explicit Test-only release approval"
+  "planned_test_core_candidate": "0.3.417 built and CI-verified; awaiting explicit Test-only release approval",
+  "latest_test_release_0_3_417": {
+    "workflow_run": 48166676894,
+    "push_release_regression_run": 48166676916,
+    "status": "remote-verified",
+    "artifact_commit": "8ff6b7b734ebb78e0119b74ab4036b219ccd0ae7",
+    "manifest_commit": "6b8b07fd17a9fb63df80c5e79453651c322cfa7e",
+    "checkpoint_commit": "fbe5b8b0508491079e0d62a08e2d840726031c09",
+    "test_core": {
+      "version": "0.3.417",
+      "source_commit": "8ff6b7b734ebb78e0119b74ab4036b219ccd0ae7",
+      "sha256": "89e02e815899ed6db896ce85f7523949f7e6c57aebc5e84230bb2f085656c841",
+      "size_bytes": 724369
+    },
+    "test_loader": {
+      "version": "0.3.11",
+      "source_commit": "656aed18662adee1bf6bfcad6690fdbd4519ad04",
+      "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+      "size_bytes": 47511
+    },
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "compatibility_branch_head": "cee834f1debc015d0ba7f02a473363fc7838b420",
+    "test_manifest_blob_sha": "61644851cbe6d17e5de6420d2943a22d33d1f60f",
+    "runtime_feed_blob_sha": "d3f130b1e81213e83fe1ae90d329d868893a4501",
+    "runtime_package_count": 11,
+    "packages": [
+      {
+        "id": "host.workspaces",
+        "version": "1.0.2",
+        "sha256": "bb997025e56eaa1c11e048f381e4d345df5d01bdca6c635fa85d2d45ede9f0dc",
+        "size_bytes": 36250
+      },
+      {
+        "id": "navigation",
+        "version": "1.0.19",
+        "sha256": "7fd82e106b710bd1faba7b664e2069c8af4121f83542e4de5940ae631e867caf",
+        "size_bytes": 111935
+      },
+      {
+        "id": "information-station",
+        "version": "1.0.13",
+        "sha256": "1e3b8cd8fc685e5625e69c7dd6927f9c4233faa684c118db8d15983b0b3dfd78",
+        "size_bytes": 42995
+      },
+      {
+        "id": "organizer",
+        "version": "1.0.17",
+        "sha256": "d7c724c9c436fcc75f7eae84012ddbbdc1838f8c8a27c51d2fb2396071b270ba",
+        "size_bytes": 272700
+      },
+      {
+        "id": "session.companion",
+        "version": "1.0.1",
+        "sha256": "bfef4307cdb67a387698390820876a31f50feb14ce686b614092bc986e1e96aa",
+        "size_bytes": 133250
+      },
+      {
+        "id": "session.floor",
+        "version": "1.0.0",
+        "sha256": "c3612469d03e81e5b87dc0a77088cbdb14565ecfd3e08002c8eb29e2c479862b",
+        "size_bytes": 88312
+      },
+      {
+        "id": "session.shortcuts",
+        "version": "1.0.1",
+        "sha256": "b92841f1d1518d6cfefedefab835a7bf2b4d801add40171345075e38ec468e7c",
+        "size_bytes": 67880
+      },
+      {
+        "id": "session.mask",
+        "version": "1.0.0",
+        "sha256": "b583c6e6c3e932f9be42c264debdb39a71d481e1393a5976be35748c5dc79399",
+        "size_bytes": 84171
+      },
+      {
+        "id": "gallery.home",
+        "version": "1.0.0",
+        "sha256": "deeef8f2b3a873daa099c04e8ed1b2d5d99f981c5b1f5e6e88fc1a43dc2710ed",
+        "size_bytes": 144612
+      },
+      {
+        "id": "chat.fade",
+        "version": "1.0.0",
+        "sha256": "6323f73f07b3161bc399bc5bbb26091e1ba10fd84c640e125216fa9e5c448ace",
+        "size_bytes": 41954
+      },
+      {
+        "id": "chat.scroll-bottom",
+        "version": "1.0.0",
+        "sha256": "03a2d709109aebfa039a60d1c092eb933b6063b82b52c214a69266e39bafada7",
+        "size_bytes": 22175
+      }
+    ],
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false
+  }
 }

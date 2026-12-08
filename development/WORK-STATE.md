@@ -1,4 +1,62 @@
-# Latest checkpoint · Native navigation labels and shortcut dropdown · Issue #141 · 2026-12-09
+# Latest checkpoint · Test Core 0.3.417 remote-verified; ST/TT visual acceptance pending · Issue #141 · 2026-12-09
+
+- Repository: `jerinmiss620-web/Tavern-Layout-Engine`
+- Branch: `rebuild/tle-runtime-20261206`
+- PR #125 remains Draft and unmerged. Issue #141 remains open.
+- Source/test commit: `77c43d14b518b8f9e88ac7709e89e633b9f927dc`; generated Core bundle commit: `4182299e3643adbce2f9367b492109eb558fa3c2`.
+- Test artifact source commit: `8ff6b7b734ebb78e0119b74ab4036b219ccd0ae7`; manifest commit: `6b8b07fd17a9fb63df80c5e79453651c322cfa7e`.
+- **Test Core 0.3.417 is published and remotely verified.** Test Loader 0.3.11 is pinned.
+- Core SHA-256: `89e02e815899ed6db896ce85f7523949f7e6c57aebc5e84230bb2f085656c841`; UTF-8 bytes: 724,369.
+- Runtime package feed: **0.3.417**, 11 immutable packages. Navigation **1.0.19**; Custom Quick Entry **1.0.1**.
+- Shared compatibility branch head: `cee834f1debc015d0ba7f02a473363fc7838b420`.
+- Stable Core **0.3.369**, Stable Loader **0.3.9**, permanent Bootstrap **1.0.6** and Stable pointers remain unchanged.
+
+## Canonical native navigation titles
+
+The same nine names must appear in both the navigation rail and the Custom Quick Entry dropdown:
+
+1. AI响应配置
+2. API连接配置
+3. 高级格式化设置
+4. 世界书
+5. 用户设置
+6. 背景
+7. 扩展程序
+8. 用户设定管理
+9. 角色管理
+
+Legacy visible labels are normalized to these exact names.
+
+## Release verification
+
+- Guarded Test-only release: [workflow 48166676894](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48166676894) — PASS.
+- Push release regression: [workflow 48166676916](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48166676916) — PASS.
+- Full `npm test`: PASS.
+- Local Test channel verification: PASS.
+- Shared compatibility feed synchronization: PASS.
+- Remote Core, Loader and all 11 Runtime package SHA-256 / byte-length checks: PASS.
+- Source code head `77c43d14` previously passed all four Push/PR incremental and release-regression checks.
+- PR checks on subsequent GitHub Actions-generated release commits returned `action_required` with no jobs; this is an approval gate, not a reported test failure.
+
+## Remaining work
+
+1. Install the same immutable Test Core **0.3.417** and Test Loader **0.3.11** in SillyTavern and TavernAI 2.4.
+2. Verify the nine navigation labels and matching Custom Quick Entry dropdown options in both hosts.
+3. Complete Engine Hub and remaining Issue #141 visual acceptance against `releases/v0.3.369/TLE.js`.
+4. Keep PR #125 Draft and do not promote Stable until both hosts are accepted.
+
+Issue #121 efficiency closure remains separate and incomplete.
+
+## Guardrails
+
+- Do not modify Stable Core 0.3.369, Stable Loader 0.3.9 or Bootstrap 1.0.6.
+- Do not merge PR #125 or promote Stable before real ST and TT 2.4 visual acceptance.
+- Do not mark Issue #141 complete until the same Test artifact passes visual acceptance in both ST and TT 2.4.
+- Keep the nine navigation titles and Custom Quick Entry dropdown labels identical.
+
+---
+
+# Archived checkpoint · Native navigation labels and shortcut dropdown · Issue #141 · 2026-12-09
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
 - Branch: `rebuild/tle-runtime-20261206`
