@@ -3257,9 +3257,9 @@
             nativeNavigation.openPanel("reasoning", { signal });
             const panel = hostDocument2.querySelector("#AdvancedFormatting, #advanced_formatting");
             disclosure = [...panel?.querySelectorAll("details") || []].find((item) => {
-              const summary2 = item.querySelector(":scope > summary");
+              const summary = item.querySelector(":scope > summary");
               return /reasoning\s*format|推理.{0,8}格式/i.test(
-                (summary2?.getAttribute("data-i18n") || "") + " " + (summary2?.textContent || "")
+                (summary?.getAttribute("data-i18n") || "") + " " + (summary?.textContent || "")
               );
             });
             wasOpen = disclosure?.open === true;
@@ -7020,12 +7020,12 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const updateAlert = makeNode(hostDocument2, "span", "tle-update-alert", "\u53EF\u66F4\u65B0");
     updateAlert.hidden = true;
     updateHeading.append(updateTitle, updateSummary, updateAlert);
-    const updateDrawer = makeInlineDrawer("tle-v3-engine-panel-update-details", updateHeading, false);
+    const updateDrawer = makeInlineDrawer("tle-update-details", updateHeading, false);
     updateDrawer.drawer.dataset.tleUpdateSection = "";
     updateDrawer.drawer.dataset.tleEngineSection = "updates";
-    const updateGrid = makeNode(hostDocument2, "div", "tle-v3-engine-panel-update-grid tle-update-content");
+    const updateGrid = makeNode(hostDocument2, "div", "tle-update-content");
     function makeUpdateRow(labelText, key) {
-      const row = makeNode(hostDocument2, "div", "tle-v3-engine-panel-update-row");
+      const row = makeNode(hostDocument2, "div", "tle-row");
       row.appendChild(makeNode(hostDocument2, "span", "", labelText));
       const value = makeNode(hostDocument2, "span", "", "\u8BFB\u53D6\u4E2D\u2026");
       value.dataset.tleUpdateValue = key;
@@ -7037,22 +7037,22 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const updateRemoteCoreVersion = makeUpdateRow("\u8FDC\u7A0B Core", "remote-core-version");
     const updateLoaderVersion = makeUpdateRow("Loader", "loader-version");
     const updateBootstrapVersion = makeUpdateRow("Bootstrap", "bootstrap-version");
-    const updateAutoLabel = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting tle-row tle-update-toggle");
+    const updateAutoLabel = makeNode(hostDocument2, "label", "tle-row tle-update-toggle");
     const updateAutoInput = hostDocument2.createElement("input");
     updateAutoInput.type = "checkbox";
     updateAutoInput.dataset.tleUpdateAuto = "";
-    updateAutoLabel.append(updateAutoInput, makeNode(hostDocument2, "span", "", "\u81EA\u52A8\u5B89\u88C5\u5DF2\u9A8C\u8BC1\u7684\u66F4\u65B0\uFF08\u4EC5 Stable Loader\uFF09"));
+    updateAutoLabel.append(makeNode(hostDocument2, "span", "", "\u81EA\u52A8\u5B89\u88C5\u5DF2\u9A8C\u8BC1\u7684\u66F4\u65B0\uFF08\u4EC5 Stable Loader\uFF09"), updateAutoInput);
     updateGrid.appendChild(updateAutoLabel);
     const updatePolicy = makeNode(
       hostDocument2,
       "small",
-      "tle-v3-engine-panel-update-policy tle-update-policy",
+      "tle-muted tle-update-policy",
       "Stable Loader \u652F\u6301\u81EA\u52A8\u66F4\u65B0\uFF1BTest Loader \u4F7F\u7528\u624B\u52A8\u786E\u8BA4\u3002Bootstrap 1.0.6 \u4E3A\u56FA\u5B9A\u5951\u7EA6\u3002"
     );
     updatePolicy.dataset.tleUpdatePolicy = "";
-    const updateStatus = makeNode(hostDocument2, "small", "tle-v3-engine-panel-update-status", "\u6B63\u5728\u8BFB\u53D6 Loader \u72B6\u6001\u2026");
+    const updateStatus = makeNode(hostDocument2, "small", "tle-muted", "\u6B63\u5728\u8BFB\u53D6 Loader \u72B6\u6001\u2026");
     updateStatus.dataset.tleUpdateStatus = "";
-    const updateActions = makeNode(hostDocument2, "div", "tle-v3-engine-panel-update-actions tle-version-meta");
+    const updateActions = makeNode(hostDocument2, "div", "tle-version-meta");
     const updateActionButtons = /* @__PURE__ */ new Map();
     for (const [action, labelText] of [
       ["check-core", "\u68C0\u67E5 Core \u66F4\u65B0"],
@@ -7077,21 +7077,21 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     updateSection.appendChild(updateDrawer.drawer);
     const homeSection = makeNode(hostDocument2, "section", "tle-section");
     homeSection.appendChild(makeNode(hostDocument2, "h3", "", "\u9996\u9875\u529F\u80FD"));
-    const recordPreviewSetting = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
+    const recordPreviewSetting = makeNode(hostDocument2, "label", "tle-row");
     const recordPreviewInput = hostDocument2.createElement("input");
     recordPreviewInput.type = "checkbox";
     recordPreviewInput.dataset.tleSetting = "record-preview-enabled";
-    recordPreviewSetting.append(recordPreviewInput, makeNode(hostDocument2, "span", "", "\u542F\u7528\u8BB0\u5F55\u9884\u89C8"));
+    recordPreviewSetting.append(makeNode(hostDocument2, "span", "", "\u542F\u7528\u8BB0\u5F55\u9884\u89C8"), recordPreviewInput);
     const recordPreviewHint = makeNode(
       hostDocument2,
       "small",
-      "tle-v3-engine-panel-hint",
+      "tle-muted",
       "\u9ED8\u8BA4\u5F00\u542F\u3002\u5173\u95ED\u540E\u4EC5\u505C\u7528\u9996\u9875\u8BB0\u5F55\u9884\u89C8\uFF0C\u4E0D\u5220\u9664\u8BB0\u5F55\u3001\u804A\u5929\u6587\u4EF6\u6216\u89D2\u8272\u6570\u636E\u3002"
     );
     homeSection.append(recordPreviewSetting, recordPreviewHint);
     const navigationSection = makeNode(hostDocument2, "section", "tle-section");
     navigationSection.appendChild(makeNode(hostDocument2, "h3", "", "\u4FA7\u8FB9\u5BFC\u822A"));
-    const navigationField = makeNode(hostDocument2, "div", "tle-v3-engine-panel-field");
+    const navigationField = makeNode(hostDocument2, "div", "tle-select-heading");
     const navigationLabel = makeNode(hostDocument2, "label", "", "\u5BFC\u822A\u663E\u793A\u6A21\u5F0F");
     const navigationMode = hostDocument2.createElement("select");
     navigationMode.classList.add("tle-section-select");
@@ -7111,20 +7111,20 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     navigationField.append(navigationLabel, navigationMode);
     navigationSection.appendChild(navigationField);
     function makeNavigationSetting(key, labelText) {
-      const label = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
+      const label = makeNode(hostDocument2, "label", "tle-row");
       const input = hostDocument2.createElement("input");
       input.type = "checkbox";
       input.dataset.tleSetting = key;
-      label.append(input, makeNode(hostDocument2, "span", "", labelText));
+      label.append(makeNode(hostDocument2, "span", "", labelText), input);
       return { label, input };
     }
-    const navigationSettings = makeNode(hostDocument2, "div", "tle-v3-engine-panel-settings");
+    const navigationSettings = makeNode(hostDocument2, "div", "tle-rows");
     const pcHamburgerSetting = makeNavigationSetting("pc-hamburger", "PC \u663E\u793A\u6298\u53E0\u6309\u94AE");
     const globalSearchSetting = makeNavigationSetting("global-search", "\u542F\u7528\u6574\u7406\u4FA0\u5BFC\u822A\u5165\u53E3");
     const edgeSwipeSetting = makeNavigationSetting("nav-edge-swipe", "\u542F\u7528\u4FA7\u8FB9\u7F18\u6ED1\u52A8");
     for (const item of [pcHamburgerSetting, globalSearchSetting, edgeSwipeSetting]) navigationSettings.appendChild(item.label);
     navigationSection.appendChild(navigationSettings);
-    const navWidthField = makeNode(hostDocument2, "div", "tle-v3-engine-panel-field tle-info-width-setting");
+    const navWidthField = makeNode(hostDocument2, "div", "tle-info-width-setting");
     const navWidthLabel = makeNode(hostDocument2, "label", "", "\u6587\u5B57\u6A21\u5F0F\u5BFC\u822A\u5BBD\u5EA6");
     const navWidthInput = hostDocument2.createElement("input");
     navWidthInput.type = "range";
@@ -7134,12 +7134,12 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     navWidthInput.dataset.tleSetting = "nav-width";
     const navWidthOutput = hostDocument2.createElement("output");
     navWidthOutput.textContent = "220px";
-    navWidthField.append(navWidthLabel, makeNode(hostDocument2, "div", "tle-v3-engine-panel-range"));
+    navWidthField.append(navWidthLabel, makeNode(hostDocument2, "div", "tle-info-width-range"));
     navWidthField.lastElementChild.append(navWidthInput, navWidthOutput);
     navigationSection.appendChild(navWidthField);
     const informationSection = makeNode(hostDocument2, "section", "tle-section");
     informationSection.appendChild(makeNode(hostDocument2, "h3", "", "\u4FE1\u606F\u7AD9\u9879\u76EE\u8BBE\u7F6E"));
-    const informationSettings = makeNode(hostDocument2, "div", "tle-v3-engine-panel-info-settings tle-info-settings");
+    const informationSettings = makeNode(hostDocument2, "div", "tle-info-settings");
     const informationSettingRows = /* @__PURE__ */ new Map();
     const informationProviders = [
       ["preset", "\u5F53\u524D\u9884\u8BBE", true],
@@ -7151,12 +7151,12 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       ["character-world-book", "\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66", false]
     ];
     for (const [id, labelText, supportsQuick] of informationProviders) {
-      const row = makeNode(hostDocument2, "div", "tle-v3-engine-panel-info-row tle-info-setting");
+      const row = makeNode(hostDocument2, "div", "tle-info-setting");
       row.dataset.tleInfoSetting = id;
       row.appendChild(makeNode(hostDocument2, "span", "", labelText));
       const rowControls = {};
       for (const [key, caption] of [["visible", "\u663E\u793A"], ["quick", "\u5FEB\u5207"], ["jump", "\u8DF3\u8F6C"]]) {
-        const label = makeNode(hostDocument2, "label", "tle-v3-engine-panel-info-option");
+        const label = makeNode(hostDocument2, "label", "");
         const input = hostDocument2.createElement("input");
         input.type = "checkbox";
         input.dataset.tleInfoId = id;
@@ -7176,12 +7176,12 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const informationHint = makeNode(
       hostDocument2,
       "small",
-      "tle-v3-engine-panel-hint",
+      "tle-muted",
       "\u6BCF\u4E2A\u9879\u76EE\u72EC\u7ACB\u63A7\u5236\u663E\u793A\u3001\u5FEB\u5207\u548C\u539F\u751F\u9762\u677F\u8DF3\u8F6C\uFF1B\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66\u4E0D\u652F\u6301\u5FEB\u5207\u3002"
     );
     informationHint.dataset.tleInfoHint = "";
     informationSection.appendChild(informationHint);
-    const companionActions = makeNode(hostDocument2, "div", "tle-v3-engine-panel-actions tle-action-group");
+    const companionActions = makeNode(hostDocument2, "div", "tle-action-group");
     for (const [action, labelText] of [["new", "\u914D\u5957\u4FA0 \xB7 \u4FDD\u5B58\u5F53\u524D"], ["manage", "\u914D\u5957\u4FA0 \xB7 \u7BA1\u7406\u65B9\u6848"]]) {
       const button = makeNode(hostDocument2, "button", "menu_button tle-action", labelText);
       button.type = "button";
@@ -7192,17 +7192,17 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const chatSection = makeNode(hostDocument2, "section", "tle-section");
     chatSection.appendChild(makeNode(hostDocument2, "h3", "", "\u804A\u5929\u529F\u80FD"));
     function makeSetting(key, labelText) {
-      const label = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
+      const label = makeNode(hostDocument2, "label", "tle-row");
       const input = hostDocument2.createElement("input");
       input.type = "checkbox";
       input.dataset.tleSetting = key;
-      label.append(input, makeNode(hostDocument2, "span", "", labelText));
+      label.append(makeNode(hostDocument2, "span", "", labelText), input);
       return { label, input };
     }
     const chatToolsSetting = makeSetting("chat-tools-enabled", "\u542F\u7528\u4F1A\u8BDD\u4FA0");
-    const chatToolsHint = makeNode(hostDocument2, "small", "tle-v3-engine-panel-hint", "\u5173\u95ED\u540E\u9690\u85CF\u4F1A\u8BDD\u4FA0\u5165\u53E3\uFF0C\u5E76\u540C\u65F6\u5173\u95ED\u4F2A\u88C5\u4FA0");
+    const chatToolsHint = makeNode(hostDocument2, "small", "tle-muted", "\u5173\u95ED\u540E\u9690\u85CF\u4F1A\u8BDD\u4FA0\u5165\u53E3\uFF0C\u5E76\u540C\u65F6\u5173\u95ED\u4F2A\u88C5\u4FA0");
     chatSection.append(chatToolsSetting.label, chatToolsHint);
-    const chatShortcutField = makeNode(hostDocument2, "div", "tle-v3-engine-panel-field");
+    const chatShortcutField = makeNode(hostDocument2, "div", "tle-select-heading");
     const chatShortcutHeading = makeNode(hostDocument2, "div", "tle-select-heading");
     const chatShortcutLabel = makeNode(hostDocument2, "label", "", "\u5FEB\u6377\u804A\u5929\u6309\u94AE\u70B9\u51FB\u540E\u7684\u76EE\u6807");
     const chatShortcutDestination = hostDocument2.createElement("select");
@@ -7225,11 +7225,11 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const chatShortcutHint = makeNode(
       hostDocument2,
       "small",
-      "tle-v3-engine-panel-hint",
+      "tle-muted",
       "\u5F53\u524D\u804A\u5929\u6A21\u5F0F\u53EA\u5173\u95ED\u62BD\u5C49\u548C\u9762\u677F\uFF1B\u6B22\u8FCE\u754C\u9762\u6A21\u5F0F\u4F1A\u8C03\u7528\u9152\u9986\u539F\u751F\u5173\u95ED\u804A\u5929\u64CD\u4F5C\uFF0C\u4E0D\u4F1A\u5220\u9664\u804A\u5929\u8BB0\u5F55\u3002"
     );
     chatSection.appendChild(chatShortcutHint);
-    const chatSettings = makeNode(hostDocument2, "div", "tle-v3-engine-panel-settings");
+    const chatSettings = makeNode(hostDocument2, "div", "tle-rows");
     const maskSetting = makeSetting("mask-hero-enabled", "\u4F2A\u88C5\u4FA0");
     const quickActionsSetting = makeSetting("chat-quick-actions-enabled", "\u4F1A\u8BDD\u4FA0\u5FEB\u6377\u64CD\u4F5C");
     const scrollSetting = makeSetting("scroll-bottom-enabled", "\u56DE\u5E95\u4FA0");
@@ -7237,26 +7237,26 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const fadePaddingSetting = makeSetting("chat-fade-bottom-padding", "\u6E10\u9690\u4FA0\u5E95\u90E8\u7559\u767D");
     for (const item of [maskSetting, quickActionsSetting, scrollSetting, fadeSetting, fadePaddingSetting]) chatSettings.appendChild(item.label);
     chatSection.appendChild(chatSettings);
-    const fadeStatus = makeNode(hostDocument2, "small", "tle-v3-engine-panel-hint", "");
+    const fadeStatus = makeNode(hostDocument2, "small", "tle-muted", "");
     fadeStatus.dataset.tleFadeStatus = "";
     chatSection.appendChild(fadeStatus);
     const foldSection = makeNode(hostDocument2, "section", "tle-section");
     foldSection.appendChild(makeNode(hostDocument2, "h3", "", "\u6298\u53E0\u4FA0\u8BBE\u7F6E"));
-    const foldMasterLabel = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
+    const foldMasterLabel = makeNode(hostDocument2, "label", "tle-row");
     const foldMasterInput = hostDocument2.createElement("input");
     foldMasterInput.type = "checkbox";
     foldMasterInput.dataset.tleFoldMaster = "";
-    foldMasterLabel.append(foldMasterInput, makeNode(hostDocument2, "span", "", "\u542F\u7528\u6298\u53E0\u4FA0"));
+    foldMasterLabel.append(makeNode(hostDocument2, "span", "", "\u542F\u7528\u6298\u53E0\u4FA0"), foldMasterInput);
     foldSection.appendChild(foldMasterLabel);
     const foldHint = makeNode(
       hostDocument2,
       "small",
-      "tle-v3-engine-panel-hint",
+      "tle-muted",
       "\u4EC5\u4E3A\u52FE\u9009\u533A\u57DF\u589E\u52A0\u9152\u9986\u539F\u751F\u6298\u53E0\u6807\u9898\uFF0C\u4E0D\u4FEE\u6539\u5185\u90E8\u63A7\u4EF6\u503C\u3001\u4E8B\u4EF6\u6216\u8BBE\u7F6E\u903B\u8F91\u3002"
     );
     foldHint.dataset.tleFoldHint = "";
     foldSection.appendChild(foldHint);
-    const foldGroups = makeNode(hostDocument2, "div", "tle-v3-engine-panel-fold-groups tle-fold-options");
+    const foldGroups = makeNode(hostDocument2, "div", "tle-fold-options");
     const foldOptionInputs = /* @__PURE__ */ new Map();
     const foldOptionGroups = [
       ["\u7528\u6237\u8BBE\u7F6E", [
@@ -7270,11 +7270,11 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       ]]
     ];
     for (const [groupTitle, entries] of foldOptionGroups) {
-      const group = makeNode(hostDocument2, "div", "tle-v3-engine-panel-fold-group");
+      const group = makeNode(hostDocument2, "div", "");
       group.appendChild(makeNode(hostDocument2, "strong", "", groupTitle));
-      const settings = makeNode(hostDocument2, "div", "tle-v3-engine-panel-settings");
+      const settings = makeNode(hostDocument2, "div", "tle-rows");
       for (const [key, labelText] of entries) {
-        const label = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
+        const label = makeNode(hostDocument2, "label", "tle-row");
         const input = hostDocument2.createElement("input");
         input.type = "checkbox";
         input.dataset.tleFoldOption = key;
@@ -7290,12 +7290,12 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     layoutSection.appendChild(makeNode(hostDocument2, "h3", "", "\u5E03\u5C40\u6A21\u5757"));
     const presetLayoutRow = makeNode(hostDocument2, "div", "tle-row");
     presetLayoutRow.append(makeNode(hostDocument2, "span", "", "\u9884\u8BBE\u53CC\u680F\u5DE5\u4F5C\u533A"));
-    const presetLayoutStatus = makeNode(hostDocument2, "span", "tle-v3-engine-panel-layout-status", "\u7B49\u5F85\u9884\u8BBE\u9762\u677F");
+    const presetLayoutStatus = makeNode(hostDocument2, "span", "tle-muted", "\u7B49\u5F85\u9884\u8BBE\u9762\u677F");
     presetLayoutStatus.dataset.tleLayoutPresetStatus = "";
     presetLayoutRow.appendChild(presetLayoutStatus);
     const characterLayoutRow = makeNode(hostDocument2, "div", "tle-row");
     characterLayoutRow.append(makeNode(hostDocument2, "span", "", "\u89D2\u8272\u6D4F\u89C8 / \u7F16\u8F91\u53CC\u680F"));
-    const characterLayoutStatus = makeNode(hostDocument2, "span", "tle-v3-engine-panel-layout-status", "\u7B49\u5F85\u89D2\u8272\u9762\u677F");
+    const characterLayoutStatus = makeNode(hostDocument2, "span", "tle-muted", "\u7B49\u5F85\u89D2\u8272\u9762\u677F");
     characterLayoutStatus.dataset.tleLayoutCharacterStatus = "";
     characterLayoutRow.appendChild(characterLayoutStatus);
     layoutSection.append(presetLayoutRow, characterLayoutRow);
@@ -7477,20 +7477,20 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     }
     const compatibilitySection = makeNode(hostDocument2, "section", "tle-section");
     const compatibilityHeading = makeNode(hostDocument2, "b", "", "\u5BBF\u4E3B\u517C\u5BB9\u6027\u4FEE\u590D");
-    const compatibilityDrawer = makeInlineDrawer("tle-v3-engine-panel-compat-details", compatibilityHeading, false);
+    const compatibilityDrawer = makeInlineDrawer("", compatibilityHeading, false);
     const compatibilityHint = makeNode(
       hostDocument2,
       "small",
-      "tle-v3-engine-panel-hint",
+      "tle-muted",
       "\u6240\u6709\u4FEE\u590D\u9ED8\u8BA4\u5173\u95ED\u3002\u53EA\u5728\u9047\u5230\u5BF9\u5E94\u5BBF\u4E3B\u6216\u4E3B\u9898\u95EE\u9898\u65F6\u5355\u72EC\u5F00\u542F\uFF1B\u5173\u95ED\u6216\u5378\u8F7D Core \u4F1A\u6062\u590D\u539F\u6709 DOM/CSS \u72B6\u6001\u3002"
     );
     compatibilityHint.dataset.tleCompatHint = "";
-    const compatibilityGroups = makeNode(hostDocument2, "div", "tle-v3-engine-panel-compat-groups");
+    const compatibilityGroups = makeNode(hostDocument2, "div", "tle-info-settings");
     const compatibilityInputs = /* @__PURE__ */ new Map();
     const compatibilityOutputs = /* @__PURE__ */ new Map();
     function makeCompatibilityCheckbox(key, labelText, helpText) {
-      const wrapper = makeNode(hostDocument2, "div", "tle-v3-engine-panel-compat-setting");
-      const label = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
+      const wrapper = makeNode(hostDocument2, "div", "tle-info-setting");
+      const label = makeNode(hostDocument2, "label", "tle-row");
       const input = hostDocument2.createElement("input");
       input.type = "checkbox";
       input.dataset.tleCompatSetting = key;
@@ -7500,9 +7500,9 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       return wrapper;
     }
     function makeCompatibilityField(key, labelText, inputType, value, helpText) {
-      const wrapper = makeNode(hostDocument2, "div", "tle-v3-engine-panel-compat-setting");
+      const wrapper = makeNode(hostDocument2, "div", "tle-info-setting");
       const label = makeNode(hostDocument2, "label", "", labelText);
-      const field = makeNode(hostDocument2, "div", "tle-v3-engine-panel-compat-field");
+      const field = makeNode(hostDocument2, "div", "tle-info-width-setting");
       const input = hostDocument2.createElement("input");
       input.type = inputType;
       input.value = value;
@@ -7513,7 +7513,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       return { wrapper, field, input };
     }
     function addCompatibilityGroup(title) {
-      const group = makeNode(hostDocument2, "div", "tle-v3-engine-panel-compat-group");
+      const group = makeNode(hostDocument2, "div", "tle-info-subheading");
       group.appendChild(makeNode(hostDocument2, "strong", "", title));
       compatibilityGroups.appendChild(group);
       return group;
@@ -7535,9 +7535,9 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       "\u5BFC\u822A\u70B9\u51FB\u533A\u57DF\u4E0E\u56FE\u6807\u4FEE\u590D",
       "\u4FEE\u590D\u4E3B\u9898\u5BF9\u539F\u751F\u5BFC\u822A\u6309\u94AE\u5C3A\u5BF8\u3001\u56FE\u6807\u53EF\u89C1\u6027\u548C\u70B9\u51FB\u533A\u57DF\u7684\u8986\u76D6\u3002"
     ));
-    const opacityField = makeNode(hostDocument2, "div", "tle-v3-engine-panel-compat-setting");
+    const opacityField = makeNode(hostDocument2, "div", "tle-info-setting");
     opacityField.appendChild(makeNode(hostDocument2, "label", "", "\u5BFC\u822A\u56FE\u6807\u900F\u660E\u5EA6"));
-    const opacityRow = makeNode(hostDocument2, "div", "tle-v3-engine-panel-compat-range");
+    const opacityRow = makeNode(hostDocument2, "div", "tle-info-width-range");
     const opacityInput = hostDocument2.createElement("input");
     opacityInput.type = "range";
     opacityInput.min = "0.4";
@@ -7567,7 +7567,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       option.textContent = label;
       backgroundMode.appendChild(option);
     }
-    const backgroundModeField = makeNode(hostDocument2, "div", "tle-v3-engine-panel-compat-setting");
+    const backgroundModeField = makeNode(hostDocument2, "div", "tle-info-setting");
     backgroundModeField.append(
       makeNode(hostDocument2, "label", "", "\u9762\u677F\u80CC\u666F\u6A21\u5F0F"),
       backgroundMode
@@ -7624,23 +7624,23 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     engineStateSection.append(engineStateRow, coreSafetyHint, coreSafetyActions);
     const diagnosticsSection = makeNode(hostDocument2, "section", "tle-section");
     const diagnosticsHeading = makeNode(hostDocument2, "b", "", "\u5F15\u64CE\u4F53\u68C0\u4EEA");
-    const diagnosticsDrawer = makeInlineDrawer("tle-v3-engine-panel-diagnostics-details", diagnosticsHeading, false);
+    const diagnosticsDrawer = makeInlineDrawer("", diagnosticsHeading, false);
     diagnosticsDrawer.drawer.dataset.tleEngineSection = "diagnostics";
     const diagnosticsHint = makeNode(
       hostDocument2,
       "small",
-      "tle-v3-engine-panel-hint",
+      "tle-muted",
       "\u8BCA\u65AD\u6A21\u5F0F\u9ED8\u8BA4\u5173\u95ED\uFF1B\u542F\u7528\u540E\u624D\u4F1A\u76D1\u542C\u9519\u8BEF\uFF0C\u5E76\u5728\u5185\u5B58\u4E2D\u4FDD\u7559\u6700\u8FD1 30 \u6761\u8131\u654F\u8BB0\u5F55\u3002\u6027\u80FD\u91C7\u6837\u5FC5\u987B\u624B\u52A8\u5F00\u59CB\u548C\u505C\u6B62\u3002"
     );
-    const diagnosticsGroups = makeNode(hostDocument2, "div", "tle-v3-engine-panel-diagnostics-groups");
-    const diagnosticModeLabel = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
+    const diagnosticsGroups = makeNode(hostDocument2, "div", "tle-info-settings");
+    const diagnosticModeLabel = makeNode(hostDocument2, "label", "tle-row");
     const diagnosticModeInput = hostDocument2.createElement("input");
     diagnosticModeInput.type = "checkbox";
     diagnosticModeInput.dataset.tleDiagnosticEnabled = "";
     diagnosticModeLabel.append(diagnosticModeInput, makeNode(hostDocument2, "span", "", "\u542F\u7528\u9519\u8BEF\u8BCA\u65AD\u6A21\u5F0F"));
-    const diagnosticsStatus = makeNode(hostDocument2, "small", "tle-v3-engine-panel-hint");
+    const diagnosticsStatus = makeNode(hostDocument2, "small", "tle-muted");
     diagnosticsStatus.dataset.tleDiagnosticsStatus = "";
-    const diagnosticsActions = makeNode(hostDocument2, "div", "tle-v3-engine-panel-diagnostics-actions");
+    const diagnosticsActions = makeNode(hostDocument2, "div", "tle-action-group");
     const diagnosticButtons = [
       ["copy-diagnostic", "\u590D\u5236\u8BCA\u65AD\u62A5\u544A"],
       ["open-debugger", "\u6253\u5F00\u8C03\u8BD5\u53F0"],
@@ -7657,17 +7657,17 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       diagnosticActionButtons.set(action, button);
     }
     const diagnosticErrorSummary = makeNode(hostDocument2, "b", "", "\u9519\u8BEF\u8BB0\u5F55\uFF080\uFF09");
-    const diagnosticErrorDrawer = makeInlineDrawer("tle-v3-engine-panel-diagnostics-error-details", diagnosticErrorSummary, false);
-    const diagnosticErrorList = makeNode(hostDocument2, "ol", "tle-v3-engine-panel-diagnostics-errors");
+    const diagnosticErrorDrawer = makeInlineDrawer("tle-diagnostics-error-details", diagnosticErrorSummary, false);
+    const diagnosticErrorList = makeNode(hostDocument2, "ol", "tle-diagnostics-errors");
     diagnosticErrorList.dataset.tleDiagnosticsErrors = "";
     diagnosticErrorDrawer.content.appendChild(diagnosticErrorList);
     const diagnosticDebuggerSummary = makeNode(hostDocument2, "b", "", "\u62A5\u544A\u8F93\u51FA / \u8C03\u8BD5\u53F0");
-    const diagnosticDebuggerDrawer = makeInlineDrawer("tle-v3-engine-panel-diagnostics-debugger", diagnosticDebuggerSummary, false);
+    const diagnosticDebuggerDrawer = makeInlineDrawer("tle-diagnostics-debugger", diagnosticDebuggerSummary, false);
     const diagnosticOutput = hostDocument2.createElement("textarea");
     diagnosticOutput.readOnly = true;
     diagnosticOutput.rows = 8;
     diagnosticOutput.spellcheck = false;
-    diagnosticOutput.className = "text_pole textarea_compact tle-v3-engine-panel-diagnostics-output";
+    diagnosticOutput.className = "text_pole textarea_compact tle-diagnostics-output";
     diagnosticOutput.dataset.tleDiagnosticsOutput = "";
     diagnosticOutput.placeholder = "\u8BCA\u65AD\u62A5\u544A\u6216\u6027\u80FD\u62A5\u544A\u4F1A\u5728\u6B64\u5904\u63D0\u4F9B\uFF1B\u5982\u679C\u6D4F\u89C8\u5668\u4E0D\u5141\u8BB8\u81EA\u52A8\u590D\u5236\uFF0C\u53EF\u5728\u8FD9\u91CC\u624B\u52A8\u9009\u62E9\u590D\u5236\u3002";
     diagnosticDebuggerDrawer.content.appendChild(diagnosticOutput);
@@ -7697,7 +7697,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const moduleHealthSummary = makeNode(hostDocument2, "small", "tle-module-health-summary", "\u7B49\u5F85\u8BFB\u53D6");
     moduleHealthSummary.dataset.tleModuleHealthSummary = "";
     const moduleTitle = makeNode(hostDocument2, "b", "", "\u6A21\u5757\u5185\u90E8\u7248\u672C");
-    const moduleHealthDrawer = makeInlineDrawer("tle-v3-engine-panel-module-details", [moduleTitle, moduleHealthSummary], false);
+    const moduleHealthDrawer = makeInlineDrawer("tle-module-details", [moduleTitle, moduleHealthSummary], false);
     moduleHealthDrawer.drawer.dataset.tleEngineSection = "module-versions";
     const moduleHealth = makeNode(hostDocument2, "div", "tle-module-health");
     moduleHealth.dataset.tleModuleHealth = "";
@@ -7727,10 +7727,9 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const footer = makeNode(hostDocument2, "footer", "tle-muted tle-author-credit");
     footer.setAttribute("aria-label", "TLE \u4F5C\u8005\u7F72\u540D");
     footer.appendChild(makeNode(hostDocument2, "small", "", "\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09 \xB7 Tavern Layout Engine"));
-    summary.hidden = true;
     function wrapSectionInDrawer(section, key, title, expanded = false) {
       const disclosure = makeInlineDrawer(
-        "tle-v3-engine-panel-" + key + "-details",
+        "tle-engine-" + key + "-details",
         makeNode(hostDocument2, "b", "", title),
         expanded
       );
@@ -7752,11 +7751,11 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       engineStateSection,
       homeSection,
       navigationSection,
-      informationSection,
       chatSection,
+      informationSection,
+      optionalSection,
       foldSection,
       layoutSection,
-      optionalSection,
       compatibilitySection,
       diagnosticsSection,
       status,
