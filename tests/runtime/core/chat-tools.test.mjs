@@ -58,14 +58,14 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     assert.ok(recentSearch, 'Recent Chats retains the Stable search-field selector');
     assert.ok(recentSearch.classList.contains('tle-search-field'),
       'Recent Chats search input retains the Stable shared search-field styling class');
-    assert.ok(chatToolsStyle.includes('#tle-chat-tools-panel [data-chat-tools-recent-search]'),
-      'the Stable recent-search width rule targets the actual search input');
     const recentList = ui.panel.querySelector('.welcomePanel.tle-chat-tools-recent-root .welcomeRecent > .recentChatList');
     assert.ok(recentList, 'Recent Chats must retain the original host-native list structure');
     assert.ok(recentList.classList.contains('recentChatList'));
     assert.equal(ui.panel.querySelector('.tle-recent-chat-row'), null,
       'Recent Chats must not use the replacement square-avatar row component');
     const chatToolsStyle = win.document.getElementById('tle-v3-chat-tools-style')?.textContent || '';
+    assert.ok(chatToolsStyle.includes('#tle-chat-tools-panel [data-chat-tools-recent-search]'),
+      'the Stable recent-search width rule targets the actual search input');
     assert.equal(chatToolsStyle.includes('#tle-chat-tools-panel button { white-space: nowrap !important; }'), false,
       'Chat Tools must not force no-wrap onto buttons without the menu_button class');
     assert.equal(chatToolsStyle.includes('flex-wrap: nowrap !important;'), false,
