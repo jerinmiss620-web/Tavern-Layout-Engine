@@ -811,7 +811,9 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.match(diagnosticStatus.textContent, /错误记录已清空/);
 
   const informationHint = engine.element.querySelector('[data-tle-info-hint]');
-  assert.match(informationHint.textContent, /每个项目独立控制/);
+  assert.match(informationHint.textContent, /信息站由上方导航栏展示模式控制/);
+  assert.match(informationHint.textContent, /当前角色世界书仅支持跳转/);
+  assert.match(informationHint.textContent, /流式传输.*不改变酒馆原生流式状态/);
   const streamingShortcutRow = engine.element.querySelector('[data-tle-info-streaming-setting]');
   assert.ok(streamingShortcutRow);
   assert.equal(streamingShortcutRow.children.length, 2,
