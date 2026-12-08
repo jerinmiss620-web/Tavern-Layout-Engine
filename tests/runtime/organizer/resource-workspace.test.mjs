@@ -224,8 +224,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'resource operations retain Stable 0.3.369 flex-container/flexWrap utilities');
     assert.ok(panel.querySelector('[data-action="refresh"]')?.closest('.tle-quick-operations'),
       'refresh remains in the original resource operations row');
-    assert.equal(panel.querySelector('[data-role="search"]')?.closest('.tle-search-input-wrap')?.parentElement, panel,
-      'the resource search input remains directly below the original Organizer header');
+    assert.equal(panel.querySelector('[data-role="search"]')?.closest('.tle-organizer-resource-search-row')?.parentElement?.classList.contains('tle-organizer-resource-pane'), true,
+      'the resource search input stays in the original resource-list column below its heading');
     assert.equal(panel.parentElement.dataset.navId, 'organizer',
       'the resource workspace is a native drawer-content child, not a fullscreen workspace');
     await new Promise(resolve => win.setTimeout(resolve, 0));
