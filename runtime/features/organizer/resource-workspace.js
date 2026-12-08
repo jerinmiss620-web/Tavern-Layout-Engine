@@ -96,13 +96,13 @@ export function createOrganizerResourceView(options = {}) {
 <div class="tle-organizer-resources tle-quick-manager" data-role="resource-page">
   <section class="tle-organizer-resource-page" aria-label="资源整理">
     <div class="tle-organizer-workspace">
-      <nav class="tle-organizer-pane tle-organizer-category-pane" aria-label="资源类型">
+      <section class="tle-organizer-pane tle-organizer-category-pane" aria-label="资源类型">
         <strong class="tle-organizer-pane-title standoutHeader">资源类型</strong>
         <div class="tle-quick-category-row">
           <div class="flex-container flexWrap tle-quick-tabs" data-role="categories"></div>
         </div>
-      </nav>
-      <aside class="tle-organizer-pane tle-organizer-group-pane" aria-label="分组目录">
+      </section>
+      <section class="tle-organizer-pane tle-organizer-group-pane" aria-label="分组目录">
         <div class="tle-quick-group-heading">
           <strong class="tle-organizer-pane-title standoutHeader" data-role="group-title">分组目录</strong>
         </div>
@@ -143,7 +143,7 @@ export function createOrganizerResourceView(options = {}) {
           </div>
         </div>
         <div class="tle-quick-filter-bar" data-role="groups"></div>
-      </aside>
+      </section>
       <section class="tle-organizer-pane tle-organizer-resource-pane" aria-label="资源列表">
         <div class="tle-content-heading standoutHeader flex-container alignItemsCenter justifySpaceBetween">
           <strong>资源列表</strong>
@@ -156,6 +156,7 @@ export function createOrganizerResourceView(options = {}) {
               aria-label="筛选当前分类资源名称、备注或标签">
           </div>
         </div>
+        <div class="tle-worldbook-filter-bar" data-role="world-info-toolbar" hidden></div>
         <div class="tle-quick-toolbar">
           <select class="text_pole" data-role="assign-group" aria-label="批量分组"></select>
         </div>
@@ -166,8 +167,6 @@ export function createOrganizerResourceView(options = {}) {
           <button type="button" class="menu_button menu_button_icon" data-action="ungroup" disabled>移回未分组</button>
           <button type="button" class="menu_button menu_button_icon" data-action="delete" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>批量删除资源</span></button>
           <button type="button" class="menu_button menu_button_icon" data-action="refresh">刷新列表</button>
-        </div>
-        <div class="tle-worldbook-filter-bar" data-role="world-info-toolbar" hidden>
           <button type="button" class="menu_button menu_button_icon" data-action="scan-world-info" hidden>扫描绑定</button>
         </div>
         <div class="tle-quick-list" data-role="list"></div>
