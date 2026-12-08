@@ -407,7 +407,8 @@ export function createOrganizerResourceView(options = {}) {
       if (category === 'chats') choose.dataset.characterId = id;
       else choose.dataset.groupId = id;
       choose.setAttribute('aria-pressed', String(selectedState));
-      choose.setAttribute('aria-label', label + (meta ? '，' + meta : ''));
+      const accessibleMeta = category === 'chats' ? meta : (meta ? meta + ' 项' : '');
+      choose.setAttribute('aria-label', label + (accessibleMeta ? '，' + accessibleMeta : ''));
       choose.title = group
         ? (managingGroups
           ? '查看「' + group.name + '」；勾选右侧复选框可加入批量删除。'
@@ -506,11 +507,11 @@ export function createOrganizerResourceView(options = {}) {
       resourceCatalog.assignmentFor(groups, module, item.key) === groupId).length;
     const ungroupedCount = resources.filter(item =>
       !resourceCatalog.assignmentFor(groups, module, item.key)).length;
-    makeRow('all', '全部项目', resources.length + ' 项', groupFilter === 'all');
-    makeRow('ungrouped', '未分组', ungroupedCount + ' 项', groupFilter === 'ungrouped');
+    makeRow('all', '全部项目', String(resources.length), groupFilter === 'all');
+    makeRow('ungrouped', '未分组', String(ungroupedCount), groupFilter === 'ungrouped');
     for (const group of groupsForModule) {
       makeRow(group.id, (group.icon ? group.icon + ' ' : '') + group.name,
-        assignedCount(group.id) + ' 项', groupFilter === group.id, group);
+        String(assignedCount(group.id)), groupFilter === group.id, group);
     }
   }
 
