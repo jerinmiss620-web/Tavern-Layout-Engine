@@ -454,7 +454,14 @@ export function createInformationStationModule(context) {
 
     let entries = [];
     let busy = false;
+    let mountCatalogOnLoad = true;
     let load = async () => false;
+
+    async function loadEntries() {
+      const mount = mountCatalogOnLoad;
+      mountCatalogOnLoad = false;
+      return resourceCatalog.list(provider.catalogId, { mount });
+    }
     footer.appendChild(quickUI.button('刷新', () => { void load(); }));
     if (provider.settings?.jump) {
       footer.appendChild(quickUI.button('跳转原面板', () => {
@@ -576,21 +583,31 @@ export function createInformationStationModule(context) {
     async function choose(item) {
       if (busy || item.disabled) return;
       const key = String(item.key ?? item.value ?? item.id ?? '');
-      if (provider.catalogId === 'api' || provider.catalogId === 'worldInfo') {
-        const fresh = await provider.load();
+      let statusAfterRender = '';
+      busy = true;
+      for (const button of list.querySelectorAll('button[data-quick-key]')) button.disabled = true;
+      status.textContent = '正在应用…';
+      try {
+        const fresh = await loadEntries();
         const candidate = fresh.find(entry => String(entry.key ?? entry.value ?? entry.id ?? '') === key);
         if (!candidate) {
           entries = fresh;
-          renderChoices();
+          statusAfterRender = '选项已变化，请重新选择。';
           return;
         }
-        await provider.apply(candidate, { toggle: true });
-        entries = await provider.load();
+        await resourceCatalog.apply(provider.catalogId, candidate);
+        if (provider.catalogId === 'api' || provider.catalogId === 'worldInfo') {
+          entries = await loadEntries();
+        } else {
+          closeQuickPicker();
+        }
+      } catch (error) {
+        statusAfterRender = error?.message || '操作失败。';
+      } finally {
+        busy = false;
         renderChoices();
-        return;
+        if (statusAfterRender && quickUI.isCurrentPanel(current)) status.textContent = statusAfterRender;
       }
-      await provider.apply(item);
-      closeQuickPicker();
     }
 
     load = async () => {
@@ -600,7 +617,7 @@ export function createInformationStationModule(context) {
       for (const button of footer.querySelectorAll('button')) button.disabled = true;
       renderChoices();
       try {
-        entries = await provider.load();
+        entries = await loadEntries();
         status.textContent = entries.length ? entries.length + ' 项' : '没有可用选项。';
         renderChoices();
         return true;
