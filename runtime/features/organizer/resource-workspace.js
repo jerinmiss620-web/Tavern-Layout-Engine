@@ -369,26 +369,14 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   function renderGroupList() {
-    const grouped = Boolean(moduleId());
-    groupTitle.textContent = category === 'chats' ? '角色' : '资源分组';
-    if (!grouped) { managingGroups = false; selectedGroupIds.clear(); }
-    addGroupButton.hidden = !grouped;
-    groupTools.hidden = !grouped;
-    manageGroupsButton.setAttribute('aria-pressed', String(managingGroups));
-    manageGroupsButton.title = managingGroups ? '完成分组管理' : '管理分组';
-    manageGroupsButton.setAttribute('aria-label', manageGroupsButton.title);
-    groupSelection.hidden = !managingGroups;
-    groupSelectAllWrap.hidden = !managingGroups;
-    selectedGroupCount.hidden = !managingGroups;
-    renameSelectedGroupButton.hidden = !managingGroups;
-    deleteSelectedGroupsButton.hidden = !managingGroups;
+    const module = moduleId();
+    groupTitle.textContent = category === 'chats' ? '角色' : '分组目录';
     importThemeManagerButton.hidden = category !== 'themes';
-    groupEditor.hidden = !managingGroups && groupCreateRow.hidden;
     groupsRoot.replaceChildren();
-    const makeRow = (id, label, meta, selectedState, actions = null, groupSelect = null) => {
+
+    const makeRow = (id, label, meta, selectedState, group = null) => {
       const row = doc.createElement('div');
-      row.className = 'tle-quick-filter-item ';
-      if (groupSelect) row.classList.add('has-group-select');
+      row.className = 'tle-quick-filter-item';
       const choose = doc.createElement('button');
       choose.type = 'button';
       choose.className = 'menu_button menu_button_icon tle-quick-filter';
@@ -396,32 +384,42 @@ export function createOrganizerResourceView(options = {}) {
       if (category === 'chats') choose.dataset.characterId = id;
       else choose.dataset.groupId = id;
       choose.setAttribute('aria-pressed', String(selectedState));
-      const copy = doc.createElement('span');
-      copy.className = 'tle-quick-filter-label ';
-      const name = doc.createElement('span');
-      name.className = '';
-      name.textContent = label;
-      copy.appendChild(name);
+      choose.setAttribute('aria-label', label + (meta ? '，' + meta : ''));
+      choose.title = label;
+      const labelNode = doc.createElement('span');
+      labelNode.className = 'tle-quick-filter-label';
+      labelNode.textContent = label;
+      choose.appendChild(labelNode);
       if (meta) {
-        const detail = doc.createElement('span');
-        detail.className = 'tle-quick-filter-count ';
-        detail.textContent = meta;
-        copy.appendChild(detail);
+        const countNode = doc.createElement('small');
+        countNode.className = 'tle-quick-filter-count';
+        countNode.textContent = meta;
+        choose.appendChild(countNode);
       }
-      choose.appendChild(copy);
-      if (groupSelect) {
+      row.appendChild(choose);
+
+      if (group) {
         const selectLabel = doc.createElement('label');
         selectLabel.className = 'tle-quick-filter-select';
         selectLabel.hidden = !managingGroups;
-        selectLabel.appendChild(groupSelect);
+        selectLabel.title = '选择分组：' + group.name;
+        const checkbox = doc.createElement('input');
+        checkbox.type = 'checkbox';
+        checkbox.dataset.groupSelectId = group.id;
+        checkbox.checked = selectedGroupIds.has(group.id);
+        checkbox.disabled = busy;
+        checkbox.setAttribute('aria-label', '选择分组 ' + group.name);
+        selectLabel.appendChild(checkbox);
         row.appendChild(selectLabel);
       }
-      row.appendChild(choose);
-      if (actions) row.appendChild(actions);
       groupsRoot.appendChild(row);
     };
 
     if (category === 'chats') {
+      groupTools.hidden = true;
+      groupEditor.hidden = true;
+      managingGroups = false;
+      selectedGroupIds.clear();
       const characterMap = new Map();
       for (const item of resources) {
         const id = item.avatar;
@@ -440,77 +438,48 @@ export function createOrganizerResourceView(options = {}) {
       return;
     }
 
-    const module = moduleId();
+    if (!module) {
+      groupTools.hidden = true;
+      groupEditor.hidden = true;
+      managingGroups = false;
+      selectedGroupIds.clear();
+      return;
+    }
+
+    groupTools.hidden = false;
+    addGroupButton.hidden = false;
     const groupsForModule = resourceCatalog.groupsFor(groups, module);
     selectedGroupIds = new Set([...selectedGroupIds].filter(id => groupsForModule.some(group => group.id === id)));
-    selectAllGroups.disabled = busy || !groupsForModule.length;
-    selectAllGroups.checked = groupsForModule.length > 0 && groupsForModule.every(group => selectedGroupIds.has(group.id));
     const activeGroup = groupsForModule.find(group => group.id === groupFilter);
-    selectedGroupName.textContent = groupFilter === 'all' ? '全部资源' :
-      groupFilter === 'ungrouped' ? '未分组' : (activeGroup?.name || '当前分组');
+    selectedGroupName.textContent = activeGroup
+      ? (activeGroup.icon ? activeGroup.icon + ' ' : '') + activeGroup.name
+      : groupFilter === 'ungrouped' ? '未分组' : '全部项目';
     selectedGroupCount.textContent = '已选 ' + selectedGroupIds.size + ' 个分组';
+    renameSelectedGroupButton.hidden = !managingGroups;
+    deleteSelectedGroupsButton.hidden = !managingGroups;
     renameSelectedGroupButton.disabled = busy || selectedGroupIds.size !== 1;
     deleteSelectedGroupsButton.disabled = busy || selectedGroupIds.size === 0;
     autoGroupButton.disabled = busy || resources.length === 0;
-    const assigned = Object.values(groups.assignments?.[module] || {});
+    renameConfirmButton.disabled = busy || !editingGroupId;
+    groupDeleteConfirmButton.disabled = busy || !deletingGroupIds.length;
+    groupName.disabled = busy;
+    renameInput.disabled = busy;
+    groupSelection.hidden = !managingGroups;
+    renameEditor.hidden = !managingGroups || !editingGroupId;
+    groupDeleteConfirm.hidden = !managingGroups || !deletingGroupIds.length;
+    groupEditor.hidden = !managingGroups && groupCreateRow.hidden;
+    addGroupButton.setAttribute('aria-expanded', String(!groupCreateRow.hidden));
+    syncManageGroupsButton();
+
+    const assignedCount = groupId => resources.filter(item =>
+      resourceCatalog.assignmentFor(groups, module, item.key) === groupId).length;
     const ungroupedCount = resources.filter(item =>
       !resourceCatalog.assignmentFor(groups, module, item.key)).length;
-    makeRow('all', '全部资源', resources.length + ' 项', groupFilter === 'all');
+    makeRow('all', '全部项目', resources.length + ' 项', groupFilter === 'all');
     makeRow('ungrouped', '未分组', ungroupedCount + ' 项', groupFilter === 'ungrouped');
     for (const group of groupsForModule) {
-      const assignedCount = assigned.filter(id => id === group.id).length;
-      const actions = doc.createElement('div');
-      actions.className = 'tle-quick-group-actions';
-      const edit = doc.createElement('button');
-      edit.type = 'button';
-      edit.className = 'menu_button menu_button_icon tle-quick-icon-action ';
-      edit.dataset.action = 'edit-group';
-      edit.dataset.groupId = group.id;
-      edit.setAttribute('aria-label', '编辑分组 ' + group.name);
-      edit.title = '编辑';
-      edit.innerHTML = '<i class="fa-solid fa-pen" aria-hidden="true"></i>';
-      const remove = doc.createElement('button');
-      remove.type = 'button';
-      remove.className = 'menu_button menu_button_icon tle-quick-icon-action ';
-      remove.dataset.action = 'delete-group';
-      remove.dataset.groupId = group.id;
-      remove.setAttribute('aria-label', '删除分组 ' + group.name);
-      remove.title = '删除分组';
-      remove.innerHTML = '<i class="fa-regular fa-trash-can" aria-hidden="true"></i>';
-      actions.append(edit, remove);
-      actions.hidden = !managingGroups;
-      const groupSelect = doc.createElement('input');
-      groupSelect.type = 'checkbox';
-      groupSelect.className = '';
-      groupSelect.dataset.groupSelectId = group.id;
-      groupSelect.checked = selectedGroupIds.has(group.id);
-      groupSelect.disabled = busy;
-      groupSelect.setAttribute('aria-label', '选择分组 ' + group.name);
       makeRow(group.id, (group.icon ? group.icon + ' ' : '') + group.name,
-        [group.keyword, assignedCount + ' 项'].filter(Boolean).join(' · '),
-        groupFilter === group.id, actions, groupSelect);
-    }
-  }
-
-  function renderAssignOptions() {
-    assignSelect.replaceChildren();
-    const module = moduleId();
-    if (!module) {
-      assignSelect.hidden = true;
-      assignButton.hidden = true;
-      return;
-    }
-    assignSelect.hidden = false;
-    assignButton.hidden = false;
-    const placeholder = doc.createElement('option');
-    placeholder.value = '';
-    placeholder.textContent = '移出分组';
-    assignSelect.appendChild(placeholder);
-    for (const group of resourceCatalog.groupsFor(groups, module)) {
-      const option = doc.createElement('option');
-      option.value = group.id;
-      option.textContent = (group.icon ? group.icon + ' ' : '') + group.name;
-      assignSelect.appendChild(option);
+        assignedCount(group.id) + ' 项', groupFilter === group.id, group);
     }
   }
 
@@ -707,15 +676,43 @@ export function createOrganizerResourceView(options = {}) {
     render();
   }
 
-  function openGroupEditor(group = null) {
-    editingGroupId = group?.id || null;
-    groupName.value = group?.name || '';
-    groupKeyword.value = group?.keyword || '';
-    groupIcon.value = group?.icon || '';
+  function syncManageGroupsButton() {
+    const icon = manageGroupsButton.querySelector('i');
+    if (icon) icon.className = managingGroups ? 'fa-solid fa-folder-check' : 'fa-solid fa-folder-open';
+    manageGroupsButton.setAttribute('aria-pressed', String(managingGroups));
+    manageGroupsButton.title = managingGroups ? '完成管理' : '管理分组';
+    manageGroupsButton.setAttribute('aria-label', manageGroupsButton.title);
+  }
+
+  function setGroupManagementMode(enabled) {
+    managingGroups = Boolean(enabled);
+    selectedGroupIds.clear();
+    editingGroupId = null;
+    deletingGroupIds = [];
+    groupCreateRow.hidden = true;
+    groupSelection.hidden = !managingGroups;
+    renameEditor.hidden = true;
+    groupDeleteConfirm.hidden = true;
+    groupEditor.hidden = !managingGroups;
+    addGroupButton.setAttribute('aria-expanded', 'false');
+    syncManageGroupsButton();
+    renderGroupList();
+  }
+
+  function openGroupEditor() {
+    setGroupManagementMode(false);
+    groupName.value = '';
     groupCreateRow.hidden = false;
-    groupSelection.hidden = true;
     groupEditor.hidden = false;
+    groupSelection.hidden = true;
+    addGroupButton.setAttribute('aria-expanded', 'true');
     groupName.focus();
+  }
+
+  function closeGroupEditor() {
+    groupCreateRow.hidden = true;
+    addGroupButton.setAttribute('aria-expanded', 'false');
+    groupEditor.hidden = !managingGroups;
   }
 
   function saveGroupEditor() {
@@ -729,45 +726,16 @@ export function createOrganizerResourceView(options = {}) {
     if (!module) return false;
     const next = cloneGroups(groups);
     const list = next.groupsByModule[module] || (next.groupsByModule[module] = []);
-    if (editingGroupId) {
-      const index = list.findIndex(item => item.id === editingGroupId);
-      if (index < 0) return false;
-      list[index] = { ...list[index], name, keyword: groupKeyword.value.trim(), icon: groupIcon.value.trim() };
-    } else {
-      list.push({
-        id: makeGroupId(win), name, keyword: groupKeyword.value.trim(),
-        icon: groupIcon.value.trim(), collapsed: false,
-      });
+    if (list.some(item => item.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase())) {
+      setStatus('已经存在同名分组，请更换名称。');
+      groupName.focus();
+      return false;
     }
+    list.push({ id: makeGroupId(win), name, keyword: '', icon: '', collapsed: false });
+    closeGroupEditor();
     saveGroups(next);
-    groupCreateRow.hidden = true;
-    groupSelection.hidden = !managingGroups;
-    groupEditor.hidden = !managingGroups;
-    editingGroupId = null;
-    setStatus('分组已保存。');
+    setStatus('已创建分组「' + name + '」。');
     return true;
-  }
-
-  function deleteGroups(groupIds) {
-    const module = moduleId();
-    if (!module || !Array.isArray(groupIds) || !groupIds.length) return false;
-    const result = resourceCatalog.deleteGroups(groups, module, groupIds);
-    if (!result.deletedGroups.length) return false;
-    const names = result.deletedGroups.slice(0, 5).map(group => group.name).join('、');
-    const extra = result.deletedGroups.length > 5 ? ' 等另外 ' + (result.deletedGroups.length - 5) + ' 个分组' : '';
-    const message = '确定删除 ' + result.deletedGroups.length + ' 个分组（' + names + extra + '）？' +
-      '将有 ' + result.ungroupedCount + ' 项资源移回「未分组」。资源文件本身不会删除。';
-    if (!host.confirm(message)) return false;
-    groups = resourceCatalog.saveGroups(result.data);
-    if (result.deletedGroups.some(group => group.id === groupFilter)) groupFilter = 'all';
-    selectedGroupIds.clear();
-    setStatus('已删除 ' + result.deletedGroups.length + ' 个分组；' + result.ungroupedCount + ' 项资源已移回未分组，资源文件未删除。');
-    render();
-    return true;
-  }
-
-  function deleteGroup(groupId) {
-    return deleteGroups([groupId]);
   }
 
   function renameSelectedGroup() {
@@ -776,10 +744,99 @@ export function createOrganizerResourceView(options = {}) {
       ? resourceCatalog.groupsFor(groups, module).filter(group => selectedGroupIds.has(group.id))
       : [];
     if (chosen.length !== 1) {
-      setStatus('请进入「管理分组」并只选择一个自定义分组，再进行重命名。');
+      setStatus('重命名需要且只能选择一个自定义分组。');
       return false;
     }
-    openGroupEditor(chosen[0]);
+    editingGroupId = chosen[0].id;
+    renameInput.value = chosen[0].name;
+    renameEditor.hidden = false;
+    groupDeleteConfirm.hidden = true;
+    renameInput.focus();
+    renameInput.select();
+    return true;
+  }
+
+  function saveRenameGroup() {
+    const module = moduleId();
+    const name = renameInput.value.trim();
+    if (!module || !editingGroupId) return false;
+    if (!name) {
+      setStatus('分组名称不能为空。');
+      renameInput.focus();
+      return false;
+    }
+    const next = cloneGroups(groups);
+    const list = next.groupsByModule[module] || [];
+    if (list.some(group => group.id !== editingGroupId
+      && group.name.trim().toLocaleLowerCase() === name.toLocaleLowerCase())) {
+      setStatus('已经存在同名分组，请更换名称。');
+      renameInput.focus();
+      return false;
+    }
+    const target = list.find(group => group.id === editingGroupId);
+    if (!target) return false;
+    next.groupsByModule[module] = list.map(group => group.id === editingGroupId
+      ? { ...group, name }
+      : group);
+    editingGroupId = null;
+    selectedGroupIds.clear();
+    renameEditor.hidden = true;
+    saveGroups(next);
+    setStatus('分组已重命名为「' + name + '」。');
+    return true;
+  }
+
+  function cancelRenameGroup() {
+    editingGroupId = null;
+    renameEditor.hidden = true;
+    groupEditor.hidden = !managingGroups && groupCreateRow.hidden;
+  }
+
+  function beginDeleteGroups() {
+    const module = moduleId();
+    if (!module || !selectedGroupIds.size) {
+      setStatus('请先勾选需要删除的自定义分组。');
+      return false;
+    }
+    const selectedGroups = resourceCatalog.groupsFor(groups, module)
+      .filter(group => selectedGroupIds.has(group.id));
+    deletingGroupIds = selectedGroups.map(group => group.id);
+    if (!deletingGroupIds.length) return false;
+    const assignedCount = resources.filter(item =>
+      deletingGroupIds.includes(resourceCatalog.assignmentFor(groups, module, item.key))).length;
+    const names = selectedGroups.slice(0, 5).map(group => group.name).join('、');
+    const extra = selectedGroups.length > 5 ? ' 等另外 ' + (selectedGroups.length - 5) + ' 个分组' : '';
+    groupDeleteMessage.textContent = '确定删除 ' + selectedGroups.length + ' 个分组（' + names + extra +
+      '）？将有 ' + assignedCount + ' 项资源移回「未分组」。资源文件本身不会删除。';
+    groupDeleteConfirm.hidden = false;
+    renameEditor.hidden = true;
+    return true;
+  }
+
+  function cancelDeleteGroups() {
+    deletingGroupIds = [];
+    groupDeleteConfirm.hidden = true;
+  }
+
+  function confirmDeleteGroups() {
+    const module = moduleId();
+    if (!module || !deletingGroupIds.length) return false;
+    const result = resourceCatalog.deleteGroups(groups, module, deletingGroupIds);
+    if (!result.deletedGroups.length) {
+      cancelDeleteGroups();
+      setStatus('没有可删除的自定义分组。');
+      return false;
+    }
+    if (result.deletedGroups.some(group => group.id === groupFilter)) groupFilter = 'all';
+    const deletedCount = result.deletedGroups.length;
+    const ungroupedCount = result.ungroupedCount;
+    selectedGroupIds.clear();
+    deletingGroupIds = [];
+    groupDeleteConfirm.hidden = true;
+    editingGroupId = null;
+    renameEditor.hidden = true;
+    saveGroups(result.data);
+    setStatus('已删除 ' + deletedCount + ' 个分组；' + ungroupedCount + ' 项资源已移回未分组，资源文件未删除。');
     return true;
   }
 
