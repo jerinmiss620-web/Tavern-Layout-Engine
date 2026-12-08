@@ -211,6 +211,10 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'all TLE-owned panels keep menu-button text on one line');
     assert.doesNotMatch(navigationStyle, /\[id\^=['"]tle-['"]\][^}]*\{[^}]*flex-wrap:\s*nowrap/,
       'the no-wrap rule must not constrain parent flex wrapping');
+    assert.doesNotMatch(navigationStyle, /#tle-global-search-panel \.tle-search-heading \{[^}]*flex-wrap:\s*nowrap/,
+      'global search heading must keep its original responsive wrapping');
+    assert.doesNotMatch(navigationStyle, /#tle-global-search-panel \.tle-search-heading \{[^}]*overflow-x:\s*auto/,
+      'the button-label fix must not add horizontal scrolling to the heading');
     const organizerStyle = win.document.getElementById('tle-v3-organizer-style')?.textContent || '';
     assert.ok(organizerStyle.includes('"grouphead grouphead"'),
       'mobile Organizer grid reserves a row for the group heading');
