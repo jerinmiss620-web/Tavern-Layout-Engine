@@ -15,6 +15,10 @@ assert.ok(source.includes("doc.addEventListener('input', onChange, { signal: con
   'native preset input events must refresh the Information Station through its module lifecycle.');
 assert.ok(source.includes('if (streamingState) syncNativeStreamingToggleViews(streamingState);'),
   'render must synchronize the native streaming toggle without replacing its DOM node.');
+assert.ok(source.includes("if (event?.target?.closest?.('[data-tle-stream-toggle]')) return;"),
+  'the document input/change refresh must not overwrite a TLE checkbox before its native change handler saves it.');
+assert.ok(source.includes('grid-column: 1;') && source.includes('grid-column: 2;') && source.includes('grid-column: 3;'),
+  'the preset row must reserve separate grid tracks for the quick-picker button, streaming checkbox and jump button.');
 
 const dom = new JSDOM('<!doctype html><html><body>' +
   '<input id="stream_toggle" type="checkbox" checked style="display:none">' +
@@ -56,7 +60,6 @@ const initialState = api.readNativeStreamingState();
 assert.deepEqual({ ...initialState }, { enabled: true, writable: true });
 const infoToggle = api.createNativeStreamingToggle(initialState);
 const pickerToggle = api.createNativeStreamingToggle(initialState);
-document.body.append(infoToggle, pickerToggle);
 const infoInput = infoToggle.querySelector('input');
 const pickerInput = pickerToggle.querySelector('input');
 assert.equal(infoInput.checked, true);
@@ -64,8 +67,32 @@ assert.equal(pickerInput.checked, true);
 assert.equal(infoInput.disabled, false);
 assert.equal(pickerInput.disabled, false);
 
-infoInput.checked = false;
-infoInput.dispatchEvent(new window.Event('change', { bubbles: true }));
+const presetRow = document.createElement('div');
+presetRow.className = 'tle-info-item';
+const presetCopyButton = document.createElement('button');
+presetCopyButton.className = 'tle-info-copy';
+let quickPickerOpenCalls = 0;
+presetCopyButton.addEventListener('click', () => { quickPickerOpenCalls++; });
+const presetJumpButton = document.createElement('button');
+presetJumpButton.className = 'tle-info-arrow';
+presetRow.append(presetCopyButton, infoToggle, presetJumpButton);
+document.body.append(presetRow, pickerToggle);
+let bubbledToggleClicks = 0;
+document.addEventListener('click', event => {
+  if (presetRow.contains(event.target)) bubbledToggleClicks++;
+}, { signal: controller.signal });
+
+const render = () => api.syncNativeStreamingToggleViews();
+const onChange = event => {
+  if (event?.target?.closest?.('[data-tle-stream-toggle]')) return;
+  render();
+};
+document.addEventListener('input', onChange, { signal: controller.signal });
+document.addEventListener('change', onChange, { signal: controller.signal });
+
+// Simulate a real user click on the Information Station checkbox. The input event
+// occurs before change; a premature render would restore the old native value.
+infoToggle.querySelector('small').click();
 assert.equal(visibleControl.checked, false);
 assert.equal(hiddenControl.checked, true, 'a hidden duplicate native control is never selected');
 assert.equal(context.chatCompletionSettings.stream_openai, false);
@@ -73,10 +100,8 @@ assert.equal(counters.nativeChange, 1);
 assert.equal(counters.saves, 1);
 assert.equal(infoInput.checked, false);
 assert.equal(pickerInput.checked, false);
-
-const render = () => api.syncNativeStreamingToggleViews();
-const onChange = () => render();
-document.addEventListener('input', onChange, { signal: controller.signal });
+assert.equal(bubbledToggleClicks, 0, 'the streaming label/input click must not bubble into surrounding drawer or row handlers');
+assert.equal(quickPickerOpenCalls, 0, 'clicking the streaming toggle must not open the preset quick picker');
 context.chatCompletionSettings.stream_openai = true;
 visibleControl.checked = true;
 visibleControl.dispatchEvent(new window.Event('input', { bubbles: true }));
