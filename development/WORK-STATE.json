@@ -1,36 +1,38 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T19:53:16.463Z",
+  "updated_at": "2026-12-08T19:59:06.242Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "issue-141-engine-hub-typography-and-information-streaming-row",
   "task": "Restore Stable 0.3.369 Engine Hub typography and Information Station streaming setting layout",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "59adcdec501f7cc6ad4c6fd89553f6185057eb62",
+  "recorded_at_commit": "3547fbb7d06657358f0f1a46f470da369cb380c8",
   "phase": "issue-141-source-fix",
-  "status": "awaiting-ci",
-  "pr": null,
-  "ci": "Core 0.3.417 generated bundle sync, push full release regression and push affected-runtime full regression passed. PR affected-runtime found one stale assertion requiring the removed streaming two-column override; the assertion is being corrected. This was a test expectation mismatch, not a runtime failure.",
+  "status": "ci-passed-awaiting-test-release-approval",
+  "pr": "PR #125 · Draft · head 3547fbb7d06657358f0f1a46f470da369cb380c8",
+  "ci": "Core 0.3.417 build PASS (706439 bytes, 11 independent Runtime packages). Push affected-runtime 48147375506 PASS; push release regression 48147375496 PASS; PR affected-runtime 48147391017 PASS; PR release regression 48147391091 PASS. Checkpoint clean-clone resume, Test Loader feed compatibility, selected Core runtime scope, classic-script artifact, full npm test regression and release guards all passed.",
   "completed": [
-    "Compared Engine Hub section markup against releases/v0.3.369/TLE.js: Stable uses <strong>/<b> section labels, while the rebuild had introduced browser-default <h3> headings that enlarged text and added default heading margins.",
-    "Changed all eight Engine Hub module section headings from h3 to strong and updated wrapSectionInDrawer to preserve/remove the strong heading correctly.",
-    "Compared the Information Station provider grid against Stable: the streaming-only two-column override positioned its single Enable checkbox in the far-right Jump column.",
-    "Removed the special streaming grid override and unused modifier class so the single Enable control auto-places in the first option column; no display/quick/jump placeholders are created.",
-    "Added regression assertions for Stable-style heading semantics, all section labels, the single Enable control and original grid contract.",
-    "Updated the pre-existing Engine Hub test assertion: it had required the streaming-only two-column override, which is now intentionally removed to place the single Enable control in the first provider option column."
+    "Compared Engine Hub section markup against Stable 0.3.369: Stable uses native <strong>/<b>; rebuild used eight browser-default <h3> headings.",
+    "Restored all eight Engine Hub module headings to <strong> and updated wrapSectionInDrawer to preserve the original heading semantics.",
+    "Removed the streaming-only two-column override and unused modifier class; the single Enable checkbox now occupies the first option column of the original provider grid.",
+    "Removed the stale test assertion that required the incorrect two-column streaming layout.",
+    "Added regression assertions for Stable heading semantics, all module labels, the single Enable control and original provider grid.",
+    "Generated Core API v3 0.3.417 bundle synchronized successfully; 11 independent Runtime packages.",
+    "Push affected-runtime, push release regression, PR affected-runtime and PR release regression all passed on PR #125 head 3547fbb7.",
+    "Verified the checkpoint clean-clone resume gate and the full Core entry-cutover regression."
   ],
   "pending": [
-    "Verify generated Core 0.3.417 bundle and full CI on the new PR #125 head.",
-    "After CI passes, publish Test Core 0.3.417 only and validate the same immutable candidate in ST and TT 2.4.",
-    "Continue the remaining Issue #141 audit against Stable 0.3.369: fold state, quick-switch dialogs, Organizer list/group toolbar/header, optional-package More dialog, and PC/mobile parity.",
-    "Complete independent Test-module publication and end-to-end efficiency validation in Issue #121 before claiming the rebuild/efficiency project complete."
+    "Await explicit approval for guarded Test-only publication of Core 0.3.417; Test 0.3.416 remains immutable and published.",
+    "After publication, verify the same candidate in SillyTavern and TavernAI 2.4; automated CI is not visual acceptance.",
+    "Continue the remaining Issue #141 parity audit: fold state, quick-switch dialogs, Organizer list/group toolbar/header, optional-package More dialog and PC/mobile parity.",
+    "Adapt the API v2 module-test and independent-release prototype in Draft PR #123 to Core API v3 Runtime package feeds; complete one real module-only end-to-end pilot for Issue #121."
   ],
-  "next_step": "Re-run PR and push affected-runtime/full regression after replacing the stale test assertion that required the now-removed two-column streaming override. If all CI passes, seek approval for Test-only Core 0.3.417 publication and ST/TT 2.4 visual acceptance.",
+  "next_step": "Await explicit approval for Test-only publication of Core 0.3.417 so the same immutable candidate can be visually accepted in ST and TT 2.4. After that, continue the remaining Issue #141 Stable 0.3.369 parity audit. Do not merge PR #125 or promote Stable before acceptance.",
   "guardrails": [
     "Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged.",
-    "Test Core 0.3.416 is immutable; the next candidate must be 0.3.417 with new immutable artifact bytes.",
-    "PR #125 remains Draft until all Issue #141 items and explicit ST/TT 2.4 visual acceptance are complete.",
-    "Do not change parent flex/grid wrapping to satisfy white-space: nowrap; button text only.",
-    "Do not begin unrelated backlog Issues before P0 visual restoration and required host/efficiency gates are complete."
+    "Published Test Core 0.3.416 is immutable; next Test candidate is 0.3.417 with new immutable artifact bytes.",
+    "PR #125 remains Draft until Issue #141 visual parity and explicit ST/TT 2.4 acceptance.",
+    "Do not change parent Flex/Grid wrapping to satisfy white-space: nowrap; button text only.",
+    "Do not begin unrelated backlog Issues before v3 module-only delivery is proven end-to-end."
   ]
 }

@@ -392,3 +392,15 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Next: wait for generated bundle sync and both PR/push regression workflows; then guarded Test-only publication and ST/TT 2.4 visual acceptance. Continue the remaining Issue #141 audit; PR #125 stays Draft.
 
 - Follow-up CI finding: the existing `engine-panel.test.mjs` still asserted that the streaming row must have its own compact two-column layout. Replaced that stale assertion with a check that the streaming row uses the original provider grid. This corrects the test expectation; the source change remains as designed.
+
+
+## 2026-12-09 · Core 0.3.417 source parity fixes — CI passed
+
+- PR #125 head: `3547fbb7d06657358f0f1a46f470da369cb380c8` (Draft, not merged).
+- Engine Hub: restored eight section headings from browser-default `<h3>` to the Stable 0.3.369 `<strong>` treatment; adjusted the drawer wrapper accordingly.
+- Information Station: removed the streaming row's special two-column grid override and unused class. The single `启用` control now occupies the first provider-option column; no Display/Quick/Jump placeholders.
+- Updated the stale test that required the incorrect two-column layout.
+- Generated Core API v3 bundle: `0.3.417`, `706439` bytes, 11 independent Runtime packages.
+- CI PASS: push affected-runtime `48147375506`; push release regression `48147375496`; PR affected-runtime `48147391017`; PR release regression `48147391091`.
+- Test Core `0.3.417` is built but not published. Test `0.3.416` remains the current immutable published candidate. Stable `0.3.369`, Stable Loader `0.3.9`, and Bootstrap `1.0.6` unchanged.
+- Next: await explicit approval for Test-only `0.3.417` publication, then validate that same candidate in ST and TT 2.4. Continue remaining Issue #141 parity audit. PR #125 remains Draft.
