@@ -6816,7 +6816,7 @@
     const style = hostDocument2.createElement("style");
     style.id = STYLE_ID3;
     style.textContent = STYLE2 + `/* Stable 0.3.369 Engine Hub drawer root. */
-body[data-tle-nav] #tle-control-panel.drawer-content {
+body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content {
   position: absolute !important;
   inset: var(--tle-panel-top) auto auto var(--tle-panel-left) !important;
   display: none !important;
@@ -6832,7 +6832,7 @@ body[data-tle-nav] #tle-control-panel.drawer-content {
   box-sizing: border-box !important;
   z-index: 3006 !important;
 }
-body[data-tle-nav] #tle-control-panel.drawer-content.openDrawer {
+body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content.openDrawer {
   display: block !important;
   z-index: 3006 !important;
 }
@@ -6870,7 +6870,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       #tle-control-panel .tle-update-policy { margin: -5px 0 2px; }
       #tle-control-panel .tle-version-meta { display: flex; flex-wrap: wrap; gap: 6px 9px; align-items: center; min-width: 0; margin-top: 3px; }
       #tle-control-panel .tle-version-meta [hidden] { display: none !important; }
-      #tle-control-panel .tle-version-meta > .menu_button { white-space: nowrap; }
+      #tle-control-panel .tle-version-meta > button { white-space: nowrap; }
       #tle-nav-entry .tle-engine-update-dot { position: absolute; top: 2px; right: 2px; width: 7px; height: 7px; border-radius: 50%; background: #63ae84; pointer-events: none; box-shadow: 0 0 0 1px var(--SmartThemeBlurTintColor, #282027); }
       #tle-nav-entry .tle-engine-update-dot[hidden] { display: none !important; }
       #tle-control-panel .tle-section {
@@ -7230,15 +7230,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
 
 
 
-/* Stable 0.3.369 host-native inline-drawer structure and presentation. */
-
-/* Native inline-drawer markup below intentionally inherits the host's Stable drawer styling. */
-      #tle-control-panel .tle-action[data-tle-action="emergency-restore"] {
-  border-color: var(--toast-error, #a44);
-}
-body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-control-panel.drawer-content {
-  background-color: var(--tle-compat-panel-bg-custom, #282027) !important;
-}
+/* Native inline-drawer markup intentionally inherits the host's Stable drawer styling. */
 `;
     (hostDocument2.head || hostDocument2.documentElement).appendChild(style);
     style.textContent += "\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n";
