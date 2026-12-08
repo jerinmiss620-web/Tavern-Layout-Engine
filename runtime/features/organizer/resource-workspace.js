@@ -99,7 +99,7 @@ export function createOrganizerResourceView(options = {}) {
       <nav class="tle-organizer-pane tle-organizer-category-pane" aria-label="资源类型">
         <strong class="tle-organizer-pane-title standoutHeader">资源类型</strong>
         <div class="tle-quick-category-row">
-          <div class="flex-container flexWrap tle-quick-tabs " data-role="categories"></div>
+          <div class="flex-container flexWrap tle-quick-tabs" data-role="categories"></div>
         </div>
       </nav>
       <aside class="tle-organizer-pane tle-organizer-group-pane" aria-label="分组目录">
@@ -140,7 +140,7 @@ export function createOrganizerResourceView(options = {}) {
             </div>
           </div>
         </div>
-        <div class="tle-quick-filter-bar " data-role="groups"></div>
+        <div class="tle-quick-filter-bar" data-role="groups"></div>
       </aside>
       <section class="tle-organizer-pane tle-organizer-resource-pane" aria-label="资源列表">
         <div class="tle-content-heading standoutHeader flex-container alignItemsCenter justifySpaceBetween">
@@ -149,13 +149,13 @@ export function createOrganizerResourceView(options = {}) {
         </div>
         <div class="tle-organizer-resource-search-row">
           <div class="tle-search-input-wrap flex-container flexnowrap flex1">
-            <input class="tle-search-field text_pole flex1 " data-role="search" type="search" size="1" enterkeyhint="search"
+            <input class="tle-search-field text_pole flex1" data-role="search" type="search" size="1" enterkeyhint="search"
               autocomplete="off" spellcheck="false" placeholder="筛选当前分类资源名称、备注或标签…"
               aria-label="筛选当前分类资源名称、备注或标签">
           </div>
         </div>
         <div class="tle-quick-toolbar">
-          <select class="text_pole " data-role="assign-group" aria-label="批量分组"></select>
+          <select class="text_pole" data-role="assign-group" aria-label="批量分组"></select>
         </div>
         <div class="flex-container flexWrap tle-quick-operations">
           <button type="button" class="menu_button menu_button_icon" data-action="select-visible">全选当前结果</button>
@@ -165,12 +165,12 @@ export function createOrganizerResourceView(options = {}) {
           <button type="button" class="menu_button menu_button_icon" data-action="delete" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>批量删除资源</span></button>
           <button type="button" class="menu_button menu_button_icon" data-action="refresh">刷新列表</button>
         </div>
-        <div class="tle-worldbook-filter-bar " data-role="world-info-toolbar" hidden>
-          <div class="" data-role="world-info-filters"></div>
+        <div class="tle-worldbook-filter-bar" data-role="world-info-toolbar" hidden>
+          <div data-role="world-info-filters"></div>
           <button type="button" class="menu_button menu_button_icon" data-action="scan-world-info" hidden>扫描绑定</button>
         </div>
-        <div class="tle-quick-list  " data-role="list"></div>
-        <small class="tle-quick-status " data-role="status" role="status" aria-live="polite"></small>
+        <div class="tle-quick-list" data-role="list"></div>
+        <small class="tle-quick-status" data-role="status" role="status" aria-live="polite"></small>
       </section>
     </div>
   </section>
@@ -201,7 +201,6 @@ export function createOrganizerResourceView(options = {}) {
   const autoGroupButton = element.querySelector('[data-action="auto-group"]');
   const importThemeManagerButton = element.querySelector('[data-action="import-theme-manager"]');
   const searchInput = element.querySelector('[data-role="search"]');
-  const selectAll = element.querySelector('[data-role="select-all"]');
   const count = element.querySelector('[data-role="count"]');
   const assignSelect = element.querySelector('[data-role="assign-group"]');
   const assignButton = element.querySelector('[data-action="assign"]');
@@ -597,8 +596,7 @@ export function createOrganizerResourceView(options = {}) {
       list.appendChild(empty);
     }
     const selectable = filtered.filter(item => !item.disabled && !item.isCurrent);
-    selectAll.disabled = busy || selectable.length === 0;
-    selectAll.checked = selectable.length > 0 && selectable.every(item => selected.has(item.key));
+    selectVisibleButton.disabled = busy || selectable.length === 0;
     count.textContent = filtered.length + ' 项资源 · 已选 ' + selected.size + ' 项';
     const deleteSupported = ['themes', 'backgrounds', 'chats', 'character', 'preset', 'reasoning', 'persona', 'worldInfo'].includes(category);
     const selectedResources = resources.filter(item => selected.has(item.key));
@@ -1191,13 +1189,6 @@ export function createOrganizerResourceView(options = {}) {
       if (target.checked) selectedGroupIds.add(selectedGroupId);
       else selectedGroupIds.delete(selectedGroupId);
       renderGroupList();
-      return;
-    }
-    if (target === selectAll) {
-      const visible = visibleResources().filter(item => !item.disabled && !item.isCurrent);
-      if (selectAll.checked) for (const item of visible) selected.add(item.key);
-      else for (const item of visible) selected.delete(item.key);
-      renderResources();
       return;
     }
     const key = target?.dataset?.resourceKey;
