@@ -7303,7 +7303,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       ["check-loader", "\u68C0\u67E5 Loader \u66F4\u65B0"],
       ["install-loader", "\u66F4\u65B0 Loader"]
     ]) {
-      const button = makeNode(hostDocument2, "button", "menu_button", labelText);
+      const button = makeNode(hostDocument2, "button", "menu_button tle-action", labelText);
       button.type = "button";
       button.dataset.tleUpdateAction = action;
       updateActions.appendChild(button);
@@ -7374,7 +7374,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     navWidthInput.max = "420";
     navWidthInput.step = "1";
     navWidthInput.dataset.tleSetting = "nav-width";
-    const navWidthOutput = makeNode(hostDocument2, "small", "", "220px");
+    const navWidthOutput = makeNode(hostDocument2, "output", "tle-nav-width-output", "220px");
     navWidthField.append(navWidthLabel, navWidthInput, navWidthOutput);
     navigationSection.appendChild(navWidthField);
     const informationSection = makeNode(hostDocument2, "section", "tle-section");
