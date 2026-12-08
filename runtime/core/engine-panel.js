@@ -578,13 +578,15 @@ export function createEnginePanelUI(options = {}) {
   const optionalList = makeNode(hostDocument, 'div', 'tle-optional-package-list');
   const optionalCards = new Map();
   const optionalDefinitions = [
-    { key: 'theme-wallpaper', details: OPTIONAL_DISPLAY.wallpaper },
-    { key: 'freesia-override', details: OPTIONAL_DISPLAY.override },
+    { key: 'theme-wallpaper', kind: 'wallpaper', details: OPTIONAL_DISPLAY.wallpaper },
+    { key: 'freesia-override', kind: 'override', details: OPTIONAL_DISPLAY.override },
   ];
   for (const definition of optionalDefinitions) {
     const details = definition.details;
     const card = makeNode(hostDocument, 'article', 'tle-optional-card');
     card.dataset.tleOptionalCard = definition.key;
+    card.dataset.tleOptionalKind = definition.kind;
+    if (definition.kind === 'override') card.dataset.tleOptionalOverride = '';
     const cardHeader = makeNode(hostDocument, 'header', 'tle-optional-card-header');
     const copy = makeNode(hostDocument, 'div', 'tle-optional-heading-copy');
     const titleLine = makeNode(hostDocument, 'div', 'tle-optional-title-line');
@@ -593,6 +595,7 @@ export function createEnginePanelUI(options = {}) {
     const detailsButton = makeNode(hostDocument, 'button', 'menu_button tle-optional-more');
     detailsButton.type = 'button';
     detailsButton.dataset.tleOptionalKey = definition.key;
+    detailsButton.dataset.tleOptionalKind = definition.kind;
     detailsButton.dataset.tleOptionalAction = 'details';
     detailsButton.setAttribute('aria-label', '更多：查看' + details.name + '完整介绍和使用方式');
     detailsButton.title = '更多 · 功能与使用说明';
@@ -619,8 +622,9 @@ export function createEnginePanelUI(options = {}) {
       const button = makeNode(hostDocument, 'button', 'menu_button', labelText);
       button.type = 'button';
       button.dataset.tleOptionalKey = definition.key;
+      button.dataset.tleOptionalKind = definition.kind;
       button.dataset.tleOptionalAction = action;
-      button.hidden = action !== 'refresh';
+      button.hidden = action !== 'install' && action !== 'refresh';
       actionGroup.appendChild(button);
       actionButtons.set(action, button);
     }
