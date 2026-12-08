@@ -3644,6 +3644,7 @@
             label: character.name || character.avatar,
             detail: tagLine,
             search: tags.join(" "),
+            tags: visibleTags,
             avatarKind: "character",
             avatarUrl: quickThumbnailUrl("avatar", character.avatar, hostContext),
             selected: hostContext.groupId == null && hostContext.characters?.[hostContext.characterId]?.avatar === character.avatar
