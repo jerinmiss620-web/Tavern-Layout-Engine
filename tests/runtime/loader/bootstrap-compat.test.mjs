@@ -226,7 +226,7 @@ test('immutable Bootstrap 1.0.6 starts rebuilt Loader, Core and isolated feature
     assert.equal(win.document.querySelector('#tle-v3-root-' + coreVersion.split('.').join('-'))?.hidden, false);
     assert.ok(win.document.getElementById('tle-v3-navigation-style'));
     assert.ok(win.document.querySelector('[data-nav-id="organizer"]'));
-    assert.ok(win.document.querySelector('.tle-v3-sidebar-info'));
+    assert.ok(win.document.querySelector('.tle-sidebar-info'));
     const organizerDrawer = holder.querySelector(':scope > .drawer[data-nav-id="organizer"]');
     const organizerPanel = organizerDrawer?.querySelector(':scope > #tle-organizer-panel.drawer-content');
     assert.ok(organizerDrawer, 'Organizer must use the native navigation Drawer');
