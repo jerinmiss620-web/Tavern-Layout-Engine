@@ -483,8 +483,14 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(updateDrawerContent.style.display, 'none', 'the native update drawer supports keyboard collapse');
   assert.ok(engine.element.querySelector('.tle-module-health')?.closest('.tle-update-content'),
     'module internal versions remain nested inside the version-and-update drawer');
+  assert.ok(engine.element.querySelector('[data-tle-module-health-summary]'),
+    'the module version disclosure retains the Stable summary marker');
   assert.ok(engine.element.querySelector('[data-tle-host-window-status]')?.closest('.tle-v3-engine-panel-diagnostics-details'),
     'host environment status remains inside the Engine Diagnostics drawer');
+  const coreStatus = engine.element.querySelector('[data-tle-status]');
+  assert.ok(coreStatus?.closest('.tle-row')?.textContent.includes('引擎状态'),
+    'the Engine Status row retains the Stable status marker and placement');
+  assert.match(coreStatus.parentElement.nextElementSibling.textContent, /紧急恢复只卸载当前页面 Core/);
   const coreSafetyButton = engine.element.querySelector('[data-tle-diagnostics-action="pause-core"]');
   assert.ok(coreSafetyButton?.closest('.tle-section')?.querySelector('strong')?.textContent.includes('引擎状态'),
     'Core pause and restore controls remain in the Stable Engine Status section');
