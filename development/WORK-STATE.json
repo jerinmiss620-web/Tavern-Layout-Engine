@@ -1,27 +1,31 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T01:02:14.974Z",
+  "updated_at": "2026-12-08T01:16:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.412",
   "task": "Test Core v0.3.412 release",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "42916474de7dbad7580668241083b4bbf3e4c1d9",
-  "phase": "manifest-pushed",
+  "recorded_at_commit": "7e0111628e43deac0c3624ec129d83932c6f1999",
+  "phase": "generated-core-sync-before-release-resume",
   "status": "in-progress",
   "pr": null,
-  "ci": "GitHub Actions run 47959050707",
+  "ci": "Test Core 0.3.412 artifacts and branch-local manifests are staged at immutable source commit 0961db48; runtime/packages.json Core version is now 0.3.412. Release run 47959050707 failed because development/organizer/TLE.js was still 0.3.411. The concurrent incremental sync job successfully built 0.3.412 but its push was rejected because the release workflow advanced the branch at the same time. Shared compatibility feed remains 0.3.411; no ST/TT feed update has occurred.",
   "completed": [
     "Core source built",
     "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed"
+    "Pinned Test manifest committed and pushed",
+    "Aligned runtime/packages.json Core version to 0.3.412.",
+    "Guarded release run 47958534254 committed Test Core 0.3.412 and all 11 Runtime package artifacts, then pinned the branch-local Test manifest and package feed to artifact commit 0961db48.",
+    "Release run 47959050707 confirmed development/organizer/TLE.js must also be regenerated to 0.3.412; the parallel sync job built it but its push was rejected by a concurrent release-commit race."
   ],
   "pending": [
-    "Full regression",
-    "Compatibility feed",
-    "Remote byte verification"
+    "Run a clean incremental sync-generated-bundle job to regenerate and commit development/organizer/TLE.js at Core 0.3.412 without a concurrent release push.",
+    "Resume the existing guarded Test Core 0.3.412 checkpoint; require full npm test and compatibility-feed sync to pass.",
+    "Verify the shared compatibility branch advances to Test Core 0.3.412 and all 11 package pins.",
+    "Verify the exact same Test Core 0.3.412 / Test Loader 0.3.11 feed in SillyTavern and TavernAI 2.4."
   ],
-  "next_step": "Run the full regression suite and local Test channel verifier.",
+  "next_step": "Run a clean incremental build to regenerate development/organizer/TLE.js at Core 0.3.412 and commit it after the previous release/push race; then resume the guarded Test 0.3.412 checkpoint so npm test passes and the shared compatibility feed can be synchronized.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",

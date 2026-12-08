@@ -34,30 +34,20 @@ All four checks passed on source/checkpoint commit `dc5e9844010d1fc656411ea945d3
 
 Both incremental runs passed clean-clone checkpoint resume, affected Runtime tests, generated Core artifact verification and the full Core entry-cutover regression.
 
-## Guarded Test release — artifacts staged, shared feed sync pending
+## Guarded Test release — artifacts staged, generated Core sync pending
 
-The first immutable-package guard was resolved by allocating new feature package versions:
-- Navigation 1.0.15
-- Information Station 1.0.10
-- Organizer 1.0.15
+Test Core 0.3.412 and all 11 immutable Runtime package artifacts are committed on the PR branch at source commit `0961db48fa9eea657a615a91ab73f7bc11f62d38`. The branch-local Test manifest and package feed are both 0.3.412. `runtime/packages.json` Core version is also 0.3.412.
 
-Release run [47958534254](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47958534254) successfully committed:
-- Test Core 0.3.412 source artifact
-- Test import JSON and changelog
-- All 11 immutable Runtime feature package artifacts
-- Branch-local `channels/test.json` pinned to artifact commit `0961db48fa9eea657a615a91ab73f7bc11f62d38`
-- Branch-local `channels/test-runtime-packages.json` version 0.3.412
+Release run [47959050707](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47959050707) then failed the full npm test because `development/organizer/TLE.js` was still generated at 0.3.411. The concurrent `sync-generated-bundle` job successfully built the 0.3.412 bundle, but its push was rejected because the release workflow advanced the branch at the same time.
 
-The run then failed during `npm test`: `runtime/packages.json` still declared Core 0.3.411, older than the pinned Test Core 0.3.412. The shared compatibility branch remains at 0.3.411, so the new candidate is **not yet available to ST/TT**.
-
-The working Core package version is being aligned to 0.3.412. The next guarded release run must resume the existing checkpoint, pass the full test suite, sync the compatibility branch, and verify remote artifact hashes and lengths.
+The shared compatibility branch is still Core 0.3.411. The new candidate is **not yet available to ST/TT**. Run a clean incremental bundle sync first, then resume the existing guarded release checkpoint and require the full test suite plus compatibility-feed verification to pass.
 
 ## Remaining acceptance gates
 
-1. Resume the guarded Test Core 0.3.412 release after the Core version alignment.
-2. Verify the shared compatibility branch advances to 0.3.412 with Navigation 1.0.15, Information Station 1.0.10, Organizer 1.0.15 and all unchanged pins.
-3. Verify the exact same feed in SillyTavern and TavernAI 2.4.
-4. Keep PR #125 Draft and do not promote Stable until the user confirms visual recovery in both hosts.
+1. Commit `development/organizer/TLE.js` regenerated at Core 0.3.412.
+2. Resume the guarded Test release checkpoint; pass full npm test and sync the shared compatibility branch.
+3. Verify all 11 package pins and remote SHA-256/byte lengths.
+4. Verify the same feed in SillyTavern and TavernAI 2.4; keep PR #125 Draft until visual acceptance.
 ---
 
 # Durable development checkpoints · 2026-12-06
