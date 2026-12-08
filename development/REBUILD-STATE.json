@@ -860,48 +860,36 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-08T02:08:00.000Z",
+  "updated_at": "2026-12-08T01:26:14.570Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-08T02:08:00.000Z",
+    "updated_at": "2026-12-08T01:26:14.570Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "tle-ui-restoration-stable-0.3.369-20261208",
-    "task": "Restore TLE-owned panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
+    "task_id": "test-release-v0.3.413",
+    "task": "Test Core v0.3.413 release",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "03387fdd8483db47468db172d3a061b01da22ac6",
-    "phase": "candidate-0.3.413-staged",
+    "recorded_at_commit": "83b5a3ca007776da9fb89de3f1c56aa75889ea75",
+    "phase": "artifacts-pushed",
     "status": "in-progress",
-    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-    "ci": "Navigation, Information Station and Organizer entry definitions now match new immutable package versions 1.0.16, 1.0.11 and 1.0.16; Core source and generated bundle are 0.3.413. buildRuntimeArtifacts rejects entry/manifest version drift before artifact creation, and the new mismatch regression test passed. Bootstrap compatibility passed with corrected package metadata. Full regression before release staging still sees Test manifest 0.3.412 while source Core is 0.3.413; guarded release must stage the 0.3.413 manifest first. Do not install 0.3.412.",
+    "pr": null,
+    "ci": "GitHub Actions run 47962497948",
     "completed": [
-      "Restored Engine Hub to Stable 0.3.369 host-native inline-drawer DOM and presentation; removed custom details-card styling.",
-      "Restored Stable control placement: module versions nested inside Version and Updates; Core controls in Engine Status; host environment inside Diagnostics; status/module markers and author-credit footer restored.",
-      "Verified shared .menu_button { white-space: nowrap; } coverage across TLE-owned panels and standalone controls without parent flex-wrap changes or horizontal scrolling.",
-      "Added and passed regression coverage for Engine Hub DOM, click/keyboard drawer behavior, exact control placement, module/diagnostics nesting, panel-wide no-wrap selectors, parent flex-wrap preservation and native Tavern button isolation.",
-      "All four source PR/push incremental and release-regression checks passed.",
-      "Published Test Core 0.3.412 and Test Loader 0.3.11 through the guarded Test release workflow; all 11 immutable Runtime packages pinned and remotely verified.",
-      "Verified shared compatibility feed, Core/Loader SHA-256 and byte lengths, installer sync, and unchanged Stable/Bootstrap pointers.",
-      "Test Core 0.3.412 is remotely verified on the shared ST/TT feed; post-release push incremental and release regression passed. PR-only bootstrap startup timeout identified as a 7s test-harness wait, not a product failure.",
-      "Corrected Navigation, Information Station and Organizer entry-level definition.version values to match new immutable package versions.",
-      "Added pre-build package entry/manifest version guard and regression test; package-feed build guard passed.",
-      "Regenerated development/organizer/TLE.js at Core 0.3.413; generated bundle commit 03387fdd8483db47468db172d3a061b01da22ac6.",
-      "Marked Test Core 0.3.412 superseded after Bootstrap compatibility exposed stale package definition versions. Do not install it."
+      "Core source built",
+      "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
     "pending": [
-      "Publish guarded Test Core 0.3.413 with Navigation 1.0.16, Information Station 1.0.11, Organizer 1.0.16 and Test Loader 0.3.11.",
-      "Require full npm test and remote verification to pass; verify all 11 immutable package pins.",
-      "Run fresh PR/push incremental and release-regression checks after the shared Test manifest advances to 0.3.413.",
-      "Only then request real ST and TT 2.4 visual acceptance."
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
     ],
-    "next_step": "Publish guarded Test Core 0.3.413 after the corrected entry/manifest versions and pre-build version-drift guard pass. The current shared Test Core 0.3.412 is superseded and must not be installed. After 0.3.413 is remotely verified, run fresh PR/push regression checks and only then request ST/TT acceptance.",
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 83b5a3ca007776da9fb89de3f1c56aa75889ea75.",
     "guardrails": [
-      "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
-      "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",
-      "SillyTavern and TavernAI use the same shared Test compatibility feed.",
-      "Do not change parent flex-wrap, force horizontal scrolling or replace button-text nowrap with flex-wrap nowrap.",
-      "Do not merge PR #125 or promote Stable before real ST and TT 2.4 acceptance."
+      "Stable Core unchanged",
+      "Stable Loader unchanged",
+      "Permanent Bootstrap 1.0.6 unchanged"
     ]
   },
   "self_audit": {
