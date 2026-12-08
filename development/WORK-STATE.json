@@ -1,31 +1,38 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T17:35:35.342Z",
+  "updated_at": "2026-12-09T02:09:00+08:00",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.414",
-  "task": "Test Core v0.3.414 release",
+  "task_id": "issue-136-information-station-stream-toggle",
+  "task": "Fix native streaming checkbox interaction and add independent shortcut visibility setting",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "2d771495afc8f3ca3d62fc4ddf7c37b1a091c33e",
-  "phase": "remote-verified",
-  "status": "complete",
-  "pr": null,
-  "ci": "GitHub Actions run 48119885987",
+  "recorded_at_commit": "5ecab0e61b208fe76e9ed0b5e21aed1056f75f7a",
+  "phase": "runtime-ci",
+  "status": "in-progress",
+  "pr": "142 merged; integrated into PR #125",
+  "ci": "PR #125 incremental run 48135856064 stopped at WORK-STATE / REBUILD-STATE checkpoint mirror mismatch; full release regression run 48135855886 pending",
   "completed": [
-    "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Fix native Information Station stream checkbox input/change ordering so the early input refresh cannot revert the user's selection",
+    "Isolate stream checkbox clicks and give preset button / stream checkbox / jump button explicit grid tracks",
+    "Add one default-enabled persisted Information Station streaming shortcut visibility setting",
+    "Keep the preset quick-picker stream toggle independent and native stream_openai state owned by Tavern",
+    "Add module settings, Engine Hub UI, click propagation and event-order regression tests",
+    "Fix native Tavern drawer animation and Engine Hub inline-drawer double toggle in PR #125",
+    "Merge the separately tracked Issue #136 PR #142 into the rebuild branch; PR #125 remains unmerged"
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Inspect the rerun of PR #125 incremental checks and all runtime-scope test results",
+    "Inspect the full release regression logs",
+    "Complete ST and TT 2.4 visual acceptance",
+    "Publish Test Core 0.3.416 only after all required checks pass"
+  ],
+  "next_step": "Rerun PR #125 incremental checks now that WORK-STATE.json and REBUILD-STATE.json mirror fields are aligned; inspect every affected job and log.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Issue #136 remains separately tracked by merged PR #142; integration is only into the rebuild branch",
+    "Do not introduce a TLE-owned stream_openai state",
+    "Do not alter the preset quick-picker streaming checkbox",
+    "Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11 and Bootstrap 1.0.6 remain unchanged",
+    "Test Core 0.3.414 remains immutable",
+    "Do not merge PR #125 into main or publish Test Core 0.3.416 before CI and host acceptance"
   ]
 }
