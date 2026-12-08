@@ -75,8 +75,8 @@ test('Organizer workspace deletes a UI theme through the native API and switches
     assert.ok(panel);
     assert.equal(panel.hidden, false);
     await new Promise(resolve => win.setTimeout(resolve, 0));
-    const rows = [...panel.querySelectorAll('.tle-v3-theme-row')];
-    assert.equal(rows.length, 2);
+    const rows = [...panel.querySelectorAll('.tle-quick-item')];
+    assert.equal(rows.length, 2, 'theme entries use the original Stable resource-row class');
     const cloudyRow = rows.find(row => row.textContent.includes('Cloudy'));
     const checkbox = cloudyRow.querySelector('input[type="checkbox"]');
     checkbox.checked = true;
@@ -94,8 +94,8 @@ test('Organizer workspace deletes a UI theme through the native API and switches
     assert.equal(win.location.href, 'https://tavern.test/');
     assert.equal(saved, 0, 'an available fallback theme should not require a power_user reset save');
 
-    panel.querySelector('[data-action="close"]').click();
-    assert.equal(panel.hidden, true);
+    navigation.activate('organizer');
+    assert.equal(panel.hidden, true, 'the native Organizer Drawer toggle closes the workspace');
   } finally {
     await core.destroy();
     assert.equal(win.document.getElementById('tle-v3-organizer-style'), null);
