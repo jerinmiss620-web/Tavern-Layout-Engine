@@ -64,7 +64,7 @@ assert.ok(information.includes('current.headingActions.hidden = false'),
 assert.ok(quickUi.includes('heading.append(headingTitle, headingActions, closeButton)'));
 assert.ok(quickUi.includes('current.headingActions = headingActions'));
 assert.ok(quickUi.includes('.tle-quick-surface .tle-quick-stream-toggle'));
-assert.ok(quickUi.includes('.tle-v3-quick-surface .tle-quick-stream-toggle input'));
-assert.ok(quickUi.includes('.tle-v3-quick-surface .tle-quick-stream-toggle small'));
+assert.ok(quickUi.includes('.tle-quick-surface .tle-quick-stream-toggle input'));
+assert.ok(quickUi.includes('.tle-quick-surface .tle-quick-stream-toggle small'));
 
 console.log('TLE preset streaming controls: Core v3 Host Service ownership, native state/save, Information Station row, preset picker header and module cleanup passed.');
