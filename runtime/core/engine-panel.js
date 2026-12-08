@@ -120,8 +120,22 @@ export function createEnginePanelUI(options = {}) {
     '默认开启。关闭后仅停用首页记录预览，不删除记录、聊天文件或角色数据。');
   homeSection.append(recordPreviewSetting, recordPreviewHint);
 
+  const navigationInteractionSection = makeNode(hostDocument, 'section', 'tle-section');
+  navigationInteractionSection.appendChild(makeNode(hostDocument, 'h3', '', '导航交互'));
+  function makeNavigationSetting(key, labelText) {
+    const label = makeNode(hostDocument, 'label', 'tle-row');
+    const input = hostDocument.createElement('input');
+    input.type = 'checkbox';
+    input.dataset.tleSetting = key;
+    label.append(makeNode(hostDocument, 'span', '', labelText), input);
+    return { label, input };
+  }
+  const pcHamburgerSetting = makeNavigationSetting('pc-hamburger', 'PC 显示折叠按钮');
+  const edgeSwipeSetting = makeNavigationSetting('nav-edge-swipe', '启用侧边缘滑动');
+  navigationInteractionSection.append(pcHamburgerSetting.label, edgeSwipeSetting.label);
+
   const navigationSection = makeNode(hostDocument, 'section', 'tle-section');
-  navigationSection.appendChild(makeNode(hostDocument, 'h3', '', '侧边导航'));
+  navigationSection.appendChild(makeNode(hostDocument, 'h3', '', '导航栏样式'));
   const navigationField = makeNode(hostDocument, 'div', 'tle-select-heading');
   const navigationLabel = makeNode(hostDocument, 'label', '', '导航显示模式');
   const navigationMode = hostDocument.createElement('select');
@@ -141,20 +155,8 @@ export function createEnginePanelUI(options = {}) {
   navigationMode.id = 'tle-engine-navigation-mode';
   navigationField.append(navigationLabel, navigationMode);
   navigationSection.appendChild(navigationField);
-  function makeNavigationSetting(key, labelText) {
-    const label = makeNode(hostDocument, 'label', 'tle-row');
-    const input = hostDocument.createElement('input');
-    input.type = 'checkbox';
-    input.dataset.tleSetting = key;
-    label.append(makeNode(hostDocument, 'span', '', labelText), input);
-    return { label, input };
-  }
-  const navigationSettings = makeNode(hostDocument, 'div', 'tle-rows');
-  const pcHamburgerSetting = makeNavigationSetting('pc-hamburger', 'PC 显示折叠按钮');
-  const globalSearchSetting = makeNavigationSetting('global-search', '启用整理侠导航入口');
-  const edgeSwipeSetting = makeNavigationSetting('nav-edge-swipe', '启用侧边缘滑动');
-  for (const item of [pcHamburgerSetting, globalSearchSetting, edgeSwipeSetting]) navigationSettings.appendChild(item.label);
-  navigationSection.appendChild(navigationSettings);
+  const globalSearchSetting = makeNavigationSetting('global-search', '显示全局搜索');
+  navigationSection.appendChild(globalSearchSetting.label);
   const navWidthField = makeNode(hostDocument, 'div', 'tle-info-width-setting');
   const navWidthLabel = makeNode(hostDocument, 'label', '', '文字模式导航宽度');
   const navWidthInput = hostDocument.createElement('input');
@@ -216,22 +218,10 @@ export function createEnginePanelUI(options = {}) {
   }
   informationSection.appendChild(companionActions);
 
-  const chatSection = makeNode(hostDocument, 'section', 'tle-section');
-  chatSection.appendChild(makeNode(hostDocument, 'h3', '', '聊天功能'));
-  function makeSetting(key, labelText) {
-    const label = makeNode(hostDocument, 'label', 'tle-row');
-    const input = hostDocument.createElement('input');
-    input.type = 'checkbox';
-    input.dataset.tleSetting = key;
-    label.append(makeNode(hostDocument, 'span', '', labelText), input);
-    return { label, input };
-  }
-  const chatToolsSetting = makeSetting('chat-tools-enabled', '启用会话侠');
-  const chatToolsHint = makeNode(hostDocument, 'small', 'tle-muted', '关闭后隐藏会话侠入口，并同时关闭伪装侠');
-  chatSection.append(chatToolsSetting.label, chatToolsHint);
+  const chatShortcutSection = makeNode(hostDocument, 'section', 'tle-section');
+  chatShortcutSection.appendChild(makeNode(hostDocument, 'h3', '', '快捷聊天按钮'));
   const chatShortcutField = makeNode(hostDocument, 'div', 'tle-select-heading');
-  const chatShortcutHeading = makeNode(hostDocument, 'div', 'tle-select-heading');
-  const chatShortcutLabel = makeNode(hostDocument, 'label', '', '快捷聊天按钮点击后的目标');
+  const chatShortcutLabel = makeNode(hostDocument, 'label', '', '点击后的目标');
   const chatShortcutDestination = hostDocument.createElement('select');
   chatShortcutDestination.classList.add('tle-section-select');
   chatShortcutDestination.id = 'tle-engine-chat-shortcut-destination';
@@ -246,12 +236,24 @@ export function createEnginePanelUI(options = {}) {
     chatShortcutDestination.appendChild(option);
   }
   chatShortcutLabel.htmlFor = chatShortcutDestination.id;
-  chatShortcutHeading.appendChild(chatShortcutLabel);
-  chatShortcutField.append(chatShortcutHeading, chatShortcutDestination);
-  chatSection.appendChild(chatShortcutField);
+  chatShortcutField.append(chatShortcutLabel, chatShortcutDestination);
   const chatShortcutHint = makeNode(hostDocument, 'small', 'tle-muted',
     '当前聊天模式只关闭抽屉和面板；欢迎界面模式会调用酒馆原生关闭聊天操作，不会删除聊天记录。');
-  chatSection.appendChild(chatShortcutHint);
+  chatShortcutSection.append(chatShortcutField, chatShortcutHint);
+
+  const chatSection = makeNode(hostDocument, 'section', 'tle-section');
+  chatSection.appendChild(makeNode(hostDocument, 'h3', '', '聊天功能'));
+  function makeSetting(key, labelText) {
+    const label = makeNode(hostDocument, 'label', 'tle-row');
+    const input = hostDocument.createElement('input');
+    input.type = 'checkbox';
+    input.dataset.tleSetting = key;
+    label.append(makeNode(hostDocument, 'span', '', labelText), input);
+    return { label, input };
+  }
+  const chatToolsSetting = makeSetting('chat-tools-enabled', '启用会话侠');
+  const chatToolsHint = makeNode(hostDocument, 'small', 'tle-muted', '关闭后隐藏会话侠入口，并同时关闭伪装侠');
+  chatSection.append(chatToolsSetting.label, chatToolsHint);
   const chatSettings = makeNode(hostDocument, 'div', 'tle-rows');
   const maskSetting = makeSetting('mask-hero-enabled', '伪装侠');
   const quickActionsSetting = makeSetting('chat-quick-actions-enabled', '会话侠快捷操作');
@@ -758,8 +760,10 @@ export function createEnginePanelUI(options = {}) {
     updateSection,
     engineStateSection,
     homeSection,
-    navigationSection,
+    navigationInteractionSection,
+    chatShortcutSection,
     chatSection,
+    navigationSection,
     informationSection,
     optionalSection,
     foldSection,
