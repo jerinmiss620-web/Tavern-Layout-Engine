@@ -5560,17 +5560,14 @@
   border-radius: 50%;
   box-sizing: border-box;
   color: var(--SmartThemeBodyColor, inherit);
-  background: var(--SmartThemeBlurTintColor, #282027);
-  box-shadow: 0 0 2px rgb(0 0 0 / 22%);
-  font-size: 15px;
+  background-color: var(--SmartThemeBlurTintColor, #282027);
+  background-color: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1);
+  box-shadow: 0 0 2px rgba(0 0 0 / 22%);
+  font-size: 14px;
   line-height: 1;
   cursor: pointer;
-  touch-action: manipulation;
 }
-#${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
-#${RETURN_BUTTON_ID}:hover,
-#${RETURN_BUTTON_ID}:focus-visible { color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit)); outline: none; }
-#${RETURN_BUTTON_ID}:active { transform: translateY(1px); }
+body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
 
 #${BUTTON_ID} {
   position: fixed;
@@ -5585,12 +5582,12 @@
   border-radius: 50%;
   box-sizing: border-box;
   color: var(--SmartThemeBodyColor, inherit);
-  background: var(--SmartThemeBlurTintColor, #282027);
-  box-shadow: 0 0 2px rgb(0 0 0 / 22%);
+  background-color: var(--SmartThemeBlurTintColor, #282027);
+  background-color: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1);
+  box-shadow: 0 0 2px rgba(0 0 0 / 22%);
   font-size: 16px;
   line-height: 1;
   cursor: pointer;
-  touch-action: manipulation;
   transition: color .16s ease, background-color .16s ease, transform .16s ease;
 }
 #${BUTTON_ID}:not([hidden]) { display: grid; }
@@ -5621,6 +5618,8 @@
   text-align: start;
 }
 #${PANEL_ID2}[hidden] { display: none !important; }
+#${PANEL_ID2}[data-page="recent"],
+#${PANEL_ID2}[data-page="plans"],
 #${PANEL_ID2}[data-page="session.mask"] { height: min(80dvh, 700px); }
 #${PANEL_ID2} [hidden] { display: none !important; }
 #${PANEL_ID2} .tle-chat-tools-header {
@@ -5635,18 +5634,34 @@
   flex: 0 0 auto;
   white-space: nowrap;
 }
+#${PANEL_ID2} .tle-chat-tools-header-actions {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+#${PANEL_ID2} .tle-chat-tools-header-actions[hidden] { display: none !important; }
+#${PANEL_ID2} .tle-chat-quick-action {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 5px 7px;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
 #${PANEL_ID2} .tle-chat-tools-header > [data-chat-tools-close] { flex: 0 0 auto; }
-#${PANEL_ID2} .tle-chat-tools-header-actions { display: flex; flex: 0 1 auto; align-items: center; gap: 4px; min-width: 0; }
-#${PANEL_ID2} .tle-chat-quick-action { display: inline-flex; align-items: center; gap: 4px; min-width: 0; padding: 4px 6px; font-size: .76em; }
-#${PANEL_ID2} .tle-chat-quick-action i { flex: 0 0 auto; }
 #${PANEL_ID2} .tle-chat-tools-tabs {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
   gap: 6px;
   min-width: 0;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
 }
 #${PANEL_ID2} .tle-chat-tools-page {
   display: flex;
@@ -5657,13 +5672,67 @@
   overflow: auto;
   overscroll-behavior: contain;
 }
+#${PANEL_ID2} [data-chat-tools-page="recent"] {
+  flex: 1 1 auto;
+  overflow: hidden;
+}
 
-@media (max-width: 600px) {
+
+
+
+#${PANEL_ID2} .tle-chat-tools-recent-toolbar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+#${PANEL_ID2} [data-chat-tools-recent-search] {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+#${PANEL_ID2} .tle-chat-tools-recent-count {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+#${PANEL_ID2} .welcomePanel { padding: 0; }
+#${PANEL_ID2} .tle-chat-tools-recent-root {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+}
+#${PANEL_ID2} .tle-chat-tools-recent-root .welcomeRecent {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+#${PANEL_ID2} .tle-chat-tools-recent-root .recentChatList {
+  min-width: 0;
+}
+@media (max-width: 480px) {
   #${PANEL_ID2} {
-    inset-inline: 8px;
-    width: auto;
-    max-height: min(80dvh, 700px);
+    width: calc(100vw - 16px);
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px);
   }
+  #${PANEL_ID2}[data-page="recent"],
+  #${PANEL_ID2}[data-page="session.mask"] {
+    height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px);
+  }
+  #${PANEL_ID2} .tle-chat-tools-header { gap: 5px; }
+  #${PANEL_ID2} .tle-chat-tools-header-actions { gap: 3px; }
+  #${PANEL_ID2} .tle-chat-quick-action { gap: 3px; padding: 5px; font-size: 11px; }
 }
 `;
   function report(onError, error, details = {}) {
@@ -5693,7 +5762,7 @@
     const chatContext = chatContextService.createModuleView({ id: "core.chat-tools", signal });
     const style = hostDocument2.createElement("style");
     style.id = STYLE_ID2;
-    style.textContent = STYLE_TEXT + '#tle-chat-tools-toggle {\n  position: fixed;\n  inset: calc(env(safe-area-inset-top, 0px) + 4px) 8px auto auto;\n  z-index: 10042;\n  display: none;\n  place-items: center;\n  width: 36px;\n  height: 36px;\n  padding: 0;\n  border: 0;\n  border-radius: 50%;\n  box-sizing: border-box;\n  color: var(--SmartThemeBodyColor, inherit);\n  background-color: var(--SmartThemeBlurTintColor, #282027);\n  background-color: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1);\n  box-shadow: 0 0 2px rgba(0 0 0 / 22%);\n  font-size: 16px;\n  line-height: 1;\n  cursor: pointer;\n  transition: color .16s ease, background-color .16s ease, transform .16s ease;\n}\n#tle-chat-tools-toggle:not([hidden]) { display: grid; }\n#tle-chat-tools-toggle:hover,\n#tle-chat-tools-toggle:focus-visible,\n#tle-chat-tools-toggle[aria-expanded="true"] {\n  color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));\n  outline: none;\n}\n#tle-chat-tools-toggle:active { transform: translateY(1px); }\n\n#tle-chat-tools-panel {\n  position: fixed;\n  inset: calc(env(safe-area-inset-top, 0px) + 46px) 8px auto auto;\n  z-index: 10043;\n  display: flex;\n  flex-direction: column;\n  justify-content: flex-start;\n  gap: 0;\n  width: min(460px, calc(100vw - 16px));\n  height: auto;\n  min-height: 0;\n  max-height: min(80dvh, 700px);\n  min-width: 0;\n  box-sizing: border-box;\n  overflow: visible;\n  padding-block: 12px;\n  text-align: start;\n}\n#tle-chat-tools-panel[hidden] { display: none !important; }\n#tle-chat-tools-panel[data-page="recent"],\n#tle-chat-tools-panel[data-page="plans"],\n#tle-chat-tools-panel[data-page="session.mask"] { height: min(80dvh, 700px); }\n#tle-chat-tools-panel [hidden] { display: none !important; }\n#tle-chat-tools-panel .tle-chat-tools-header {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  min-width: 0;\n}\n#tle-chat-tools-panel .tle-chat-tools-header > strong {\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n#tle-chat-tools-panel .tle-chat-tools-header-actions {\n  display: flex;\n  flex: 1 1 auto;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 4px;\n  min-width: 0;\n}\n#tle-chat-tools-panel .tle-chat-tools-header-actions[hidden] { display: none !important; }\n#tle-chat-tools-panel .tle-chat-quick-action {\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  gap: 4px;\n  min-width: 0;\n  padding: 5px 7px;\n  font-size: 12px;\n  line-height: 1.2;\n  white-space: nowrap;\n}\n#tle-chat-tools-panel .tle-chat-tools-header > [data-chat-tools-close] { flex: 0 0 auto; }\n#tle-chat-tools-panel .tle-chat-tools-tabs {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n#tle-chat-tools-panel .tle-chat-tools-page {\n  display: flex;\n  flex: 0 1 auto;\n  flex-direction: column;\n  gap: 5px;\n  min-height: 0;\n  overflow: auto;\n  overscroll-behavior: contain;\n}\n#tle-chat-tools-panel [data-chat-tools-page="recent"] {\n  flex: 1 1 auto;\n  overflow: hidden;\n}\n\n\n\n\n#tle-chat-tools-panel .tle-chat-tools-recent-toolbar {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n#tle-chat-tools-panel [data-chat-tools-recent-search] {\n  flex: 1 1 auto;\n  width: 100%;\n  min-width: 0;\n  box-sizing: border-box;\n}\n#tle-chat-tools-panel .tle-chat-tools-recent-count {\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n#tle-chat-tools-panel .welcomePanel { padding: 0; }\n#tle-chat-tools-panel .tle-chat-tools-recent-root {\n  display: flex;\n  flex: 1 1 0;\n  flex-direction: column;\n  min-width: 0;\n  min-height: 0;\n  width: 100%;\n  overflow: hidden;\n  box-sizing: border-box;\n}\n#tle-chat-tools-panel .tle-chat-tools-recent-root .welcomeRecent {\n  flex: 1 1 auto;\n  min-width: 0;\n  min-height: 0;\n  overflow-x: hidden;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  -webkit-overflow-scrolling: touch;\n  touch-action: pan-y;\n}\n#tle-chat-tools-panel .tle-chat-tools-recent-root .recentChatList {\n  min-width: 0;\n}\n@media (max-width: 480px) {\n  #tle-chat-tools-panel {\n    width: calc(100vw - 16px);\n    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px);\n  }\n  #tle-chat-tools-panel[data-page="recent"],\n  #tle-chat-tools-panel[data-page="session.mask"] {\n    height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px);\n  }\n  #tle-chat-tools-panel .tle-chat-tools-header { gap: 5px; }\n  #tle-chat-tools-panel .tle-chat-tools-header-actions { gap: 3px; }\n  #tle-chat-tools-panel .tle-chat-quick-action { gap: 3px; padding: 5px; font-size: 11px; }\n}\n';
+    style.textContent = STYLE_TEXT;
     const returnButton = hostDocument2.createElement("button");
     returnButton.id = RETURN_BUTTON_ID;
     returnButton.type = "button";
