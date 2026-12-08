@@ -37,7 +37,6 @@ const PRESET_OPTION_IDS = Object.freeze([
 const PRESET_OPTION_SELECTOR = PRESET_OPTION_IDS.map(id => '#' + id).join(',');
 const STYLE = [
   '[data-tle-fold-wrapper] { width: 100%; }',
-  '[data-tle-fold-wrapper] > .inline-drawer-toggle { cursor: pointer; }',
   '[data-tle-fold-wrapper] > .inline-drawer-content { min-width: 0; }',
   '[data-tle-preset-folded] { display: none !important; }',
 ].join('\n');

@@ -64,19 +64,16 @@ const STYLE_TEXT = String.raw`[data-chat-tools-page="session.companion"] { flex:
 .tle-companion-worldbook-picker { position: relative; width: 100%; min-width: 0; }
 .tle-companion-worldbook-trigger {
   display: flex; align-items: center; justify-content: space-between; gap: 8px;
-  width: 100%; min-width: 0; max-width: 100%; text-align: left; font: inherit;
+  width: 100%; min-width: 0; max-width: 100%;
 }
 .tle-companion-worldbook-trigger > .tle-companion-worldbook-trigger-label {
   display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.tle-companion-worldbook-trigger > i { flex: 0 0 auto; font-size: .8em; }
+.tle-companion-worldbook-trigger > i { flex: 0 0 auto; }
 .tle-companion-worldbook-menu {
   display: none; position: absolute; inset-inline: 0; top: calc(100% + 4px); z-index: 10040;
   flex-direction: column; gap: 2px; min-width: 0; max-height: min(300px, 45dvh);
   overflow: auto; overscroll-behavior: contain; padding: 6px;
-  border: 1px solid var(--SmartThemeBorderColor, currentColor); border-radius: 6px;
-  background: var(--SmartThemeBlurTintColor, var(--SmartThemeChatTintColor, transparent));
-  color: var(--SmartThemeBodyColor, inherit); box-shadow: 0 4px 14px #0002;
 }
 .tle-companion-worldbook-menu.is-open { display: flex; }
 .tle-companion-worldbook-menu[popover] { position: fixed; inset: auto; margin: 0; }
@@ -84,23 +81,14 @@ const STYLE_TEXT = String.raw`[data-chat-tools-page="session.companion"] { flex:
   display: flex; align-items: flex-start; gap: 8px; min-width: 0; margin: 0; padding: 5px 7px;
   cursor: pointer;
 }
-.tle-companion-worldbook-option > input { flex: 0 0 auto; margin: 2px 0 0; }
+.tle-companion-worldbook-option > input { flex: 0 0 auto; }
 .tle-companion-worldbook-option > span { min-width: 0; overflow-wrap: anywhere; }
-.tle-companion-worldbook-option.is-disabled { opacity: .65; cursor: not-allowed; }
+
 .tle-companion-worldbook-picker > select[hidden] { display: none !important; }
 
 .tle-companion-prompt-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 6px; min-width: 0; }
 .tle-companion-prompt-tools > small { min-width: 0; overflow-wrap: anywhere; }
 .tle-companion-default { display: flex; flex-direction: row !important; align-items: center; gap: 8px; }
-.tle-companion-actions > .menu_button { white-space: nowrap; }
-.tle-companion-default-action {
-  border-color: var(--SmartThemeQuoteColor, currentColor);
-  font-weight: 700;
-}
-.tle-companion-default-action[aria-pressed="true"] {
-  color: var(--SmartThemeQuoteColor, inherit);
-}
-
 .tle-companion-schedule {
   display: flex; flex-direction: column; gap: 10px; min-width: 0; padding-block: 12px;
   border-top: 1px solid var(--SmartThemeBorderColor, #8886);
@@ -1198,6 +1186,7 @@ export function createSessionCompanionModule(context) {
         companionToggleDefault(plan.id, role);
       });
       setDefault.classList.add('tle-companion-default-action');
+      setDefault.classList.toggle('active', isDefault);
       setDefault.setAttribute('aria-pressed', String(isDefault));
       const apply = companionTextButton('应用', () => { void companionApply(plan.id); });
       apply.disabled = companionRuntime.applying;
@@ -1222,7 +1211,7 @@ export function createSessionCompanionModule(context) {
     arrow.setAttribute('aria-hidden', 'true');
     trigger.append(triggerLabel, arrow);
 
-    const menu = quickUI.node('div', 'tle-companion-worldbook-menu');
+    const menu = quickUI.node('div', 'popup tle-companion-worldbook-menu');
     menu.setAttribute('role', 'group');
     menu.setAttribute('aria-label', '全局世界书');
     menu.id = 'tle-companion-worldbook-menu-' + quickUI.nextSequence();

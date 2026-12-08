@@ -205,9 +205,7 @@ export function createSessionShortcutsModule(context) {
       '.tle-session-shortcuts-rail{position:fixed;z-index:10041;display:flex;align-items:center;gap:4px;}',
       '.tle-session-shortcuts-rail[data-direction="left"]{top:calc(env(safe-area-inset-top,0px) + 4px);right:52px;flex-direction:row;}',
       '.tle-session-shortcuts-rail[data-direction="down"]{top:calc(env(safe-area-inset-top,0px) + 48px);right:8px;flex-direction:column;}',
-      '.tle-session-shortcut-button{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;min-width:36px;max-width:36px;padding:0;border:0;border-radius:50%;box-sizing:border-box;color:var(--SmartThemeBodyColor,inherit);background-color:var(--SmartThemeBlurTintColor,#282027);background-color:rgb(from var(--SmartThemeBlurTintColor,#282027) r g b / 1);box-shadow:0 0 2px rgba(0 0 0 / 22%);font-size:16px;line-height:1;cursor:pointer;transition:color .16s ease,background-color .16s ease,transform .16s ease;}',
-      '.tle-session-shortcut-button:hover,.tle-session-shortcut-button:focus-visible{color:var(--SmartThemeQuoteColor,var(--SmartThemeBodyColor,inherit));outline:none;}',
-      '.tle-session-shortcut-button:active{transform:translateY(1px);}',
+      '.tle-session-shortcut-button{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;min-width:36px;max-width:36px;box-sizing:border-box;}',
       '.tle-session-shortcuts-rail[hidden]{display:none!important;}',
       '.tle-session-shortcuts-rail[data-persistent="true"]{pointer-events:auto;}',
       '#tle-control-panel .tle-shortcuts-settings{margin-top:10px;}',
@@ -604,7 +602,7 @@ export function createSessionShortcutsModule(context) {
   }
   function makeButton(targetId){
     const item=getTargetDescriptor(targetId);if(!item)return null;
-    const button=DOC.createElement('button');button.type='button';button.className='tle-session-shortcut-button';
+    const button=DOC.createElement('button');button.type='button';button.className='menu_button menu_button_icon tle-session-shortcut-button';
     button.dataset.tleSessionShortcut='true';button.dataset.target=item.id;button.title=item.label;button.setAttribute('aria-label',item.label);
     const icon=DOC.createElement('i');icon.className=item.iconClass;icon.setAttribute('aria-hidden','true');button.appendChild(icon);return button;
   }
