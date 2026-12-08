@@ -28,7 +28,7 @@
   ],
   "release": {
     "workflow_run": 47959426868,
-    "status": "remote-verified",
+    "status": "superseded-invalid-package-definition",
     "test_core": {
       "version": "0.3.412",
       "source_commit": "0961db48fa9eea657a615a91ab73f7bc11f62d38",
@@ -119,6 +119,9 @@
     "bootstrap": "1.0.6",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
     "bootstrap_installer_blob": "4312934ca1bf3c09d281cd50a35162388816d39d",
-    "stable_promotion": false
+    "stable_promotion": false,
+    "accepted_for_testing": false,
+    "superseded_by": "0.3.413",
+    "failure": "The immutable Navigation, Information Station and Organizer artifacts declare definition.version values older than their package manifest versions. The Core loader rejects these required packages. Do not install Test Core 0.3.412."
   }
 }
