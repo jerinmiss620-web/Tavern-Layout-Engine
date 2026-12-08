@@ -6572,9 +6572,8 @@
     }) || null;
     const style = hostDocument2.createElement("style");
     style.id = STYLE_ID3;
-    style.textContent = STYLE2 + `/* Core panel layer: TLE itself must always stay above the 3005 navigation rail.
-   This is part of the normal engine baseline, not an optional compatibility repair. */
-body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content {
+    style.textContent = STYLE2 + `/* Stable 0.3.369 Engine Hub drawer root. */
+body[data-tle-nav] #tle-control-panel.drawer-content {
   position: absolute !important;
   inset: var(--tle-panel-top) auto auto var(--tle-panel-left) !important;
   display: none !important;
@@ -6590,8 +6589,8 @@ body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer
   box-sizing: border-box !important;
   z-index: 3006 !important;
 }
-body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content.openDrawer {
-  display: flex !important;
+body[data-tle-nav] #tle-control-panel.drawer-content.openDrawer {
+  display: block !important;
   z-index: 3006 !important;
 }
 body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-overlay) { z-index: 10020 !important; }
@@ -7013,12 +7012,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       makeNode(hostDocument2, "h2", "tle-title", "Tavern Layout Engine"),
       makeNode(hostDocument2, "small", "tle-muted tle-author-credit", "\u4F5C\u8005\uFF1A\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09")
     );
-    const closeButton = makeNode(hostDocument2, "button", "menu_button menu_button_icon");
-    closeButton.type = "button";
-    closeButton.dataset.tleEngineClose = "";
-    closeButton.setAttribute("aria-label", "\u5173\u95ED TLE \u63A7\u5236\u4E2D\u5FC3");
-    closeButton.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
-    header.append(heading, closeButton);
+    header.appendChild(heading);
     const updateSection = makeNode(hostDocument2, "section", "tle-section");
     const updateHeading = makeNode(hostDocument2, "span", "tle-update-heading");
     const updateTitle = makeNode(hostDocument2, "b", "", "\u7248\u672C\u4E0E\u66F4\u65B0");
