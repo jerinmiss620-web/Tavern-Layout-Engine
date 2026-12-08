@@ -312,15 +312,23 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(stopTestButton, 'Test Loader exposes an explicit stop-and-restore action');
   assert.equal(stopTestButton.hidden, false);
   const engineStyle = window.document.getElementById('tle-v3-engine-panel-style')?.textContent || '';
+  assert.equal(window.getComputedStyle(stopTestButton).whiteSpace, 'nowrap',
+    'the actual Engine Hub controls inherit the shared button-text no-wrap rule');
   const futurePanel = window.document.createElement('section');
   futurePanel.id = 'tle-future-panel';
   futurePanel.className = 'drawer-content openDrawer';
+  const futurePanelGroup = window.document.createElement('div');
+  futurePanelGroup.style.display = 'flex';
+  futurePanelGroup.style.flexWrap = 'wrap';
   const futurePanelButton = window.document.createElement('button');
   futurePanelButton.className = 'menu_button';
-  futurePanel.appendChild(futurePanelButton);
+  futurePanelGroup.appendChild(futurePanelButton);
+  futurePanel.appendChild(futurePanelGroup);
   window.document.body.appendChild(futurePanel);
   assert.equal(window.getComputedStyle(futurePanelButton).whiteSpace, 'nowrap',
-    'any TLE-owned panel ID must inherit the shared button-text no-wrap rule');
+    'any TLE-owned Drawer, modal or tool-panel ID must inherit the shared button-text no-wrap rule');
+  assert.equal(window.getComputedStyle(futurePanelGroup).flexWrap, 'wrap',
+    'the button text rule must not change its parent Flex wrapping');
   const futureDrawerStyle = window.getComputedStyle(futurePanel);
   assert.equal(futureDrawerStyle.getPropertyValue('transition'), 'none',
     'an arbitrary TLE drawer must override the host transition while open');
@@ -332,6 +340,36 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'an arbitrary TLE drawer must override the host transition while closed');
   assert.equal(closedFutureDrawerStyle.getPropertyValue('transform'), 'none',
     'an arbitrary TLE drawer must remain at its final position while closed');
+
+  const noWrapPanelIds = [
+    'tle-organizer-panel',
+    'tle-global-search-panel',
+    'tle-chat-tools-panel',
+    'tle-v3-global-search',
+    'tle-mobile-debugger',
+  ];
+  const noWrapRoots = [];
+  for (const id of noWrapPanelIds) {
+    const root = window.document.createElement('section');
+    root.id = id;
+    const button = window.document.createElement('button');
+    button.className = 'menu_button';
+    root.appendChild(button);
+    window.document.body.appendChild(root);
+    noWrapRoots.push(root);
+    assert.equal(window.getComputedStyle(button).whiteSpace, 'nowrap',
+      id + ' must inherit the shared button-text no-wrap rule');
+  }
+  const infoStation = window.document.createElement('aside');
+  infoStation.className = 'tle-sidebar-info';
+  const infoStationButton = window.document.createElement('button');
+  infoStationButton.className = 'menu_button';
+  infoStation.appendChild(infoStationButton);
+  window.document.body.appendChild(infoStation);
+  noWrapRoots.push(infoStation);
+  assert.equal(window.getComputedStyle(infoStationButton).whiteSpace, 'nowrap',
+    'Information Station buttons must inherit the shared button-text no-wrap rule');
+
   const quickPanel = window.document.createElement('section');
   quickPanel.dataset.tleQuickPanel = 'test';
   const quickPanelButton = window.document.createElement('button');
@@ -339,9 +377,34 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   quickPanel.appendChild(quickPanelButton);
   window.document.body.appendChild(quickPanel);
   assert.equal(window.getComputedStyle(quickPanelButton).whiteSpace, 'nowrap',
-    'Quick UI panel markers must inherit the shared button-text no-wrap rule');
+    'Quick Picker buttons must inherit the shared button-text no-wrap rule');
+
+  for (const id of [
+    'tle-mobile-hamburger',
+    'tle-navigation-dock-toggle',
+    'tle-chat-shortcut',
+    'tle-chat-tools-toggle',
+    'tle-scroll-bottom',
+    'tle-diagnostic-float',
+  ]) {
+    const button = window.document.createElement('button');
+    button.id = id;
+    button.className = 'menu_button';
+    window.document.body.appendChild(button);
+    noWrapRoots.push(button);
+    assert.equal(window.getComputedStyle(button).whiteSpace, 'nowrap',
+      id + ' must keep its TLE-owned button label on one line');
+  }
+  const hostButton = window.document.createElement('button');
+  hostButton.className = 'menu_button';
+  window.document.body.appendChild(hostButton);
+  assert.notEqual(window.getComputedStyle(hostButton).whiteSpace, 'nowrap',
+    'the shared rule must not leak into unrelated native Tavern panels');
+
   futurePanel.remove();
+  for (const root of noWrapRoots) root.remove();
   quickPanel.remove();
+  hostButton.remove();
   assert.equal(engine.element.parentElement, window.document.body,
     'Engine Hub must remain a direct body child so Tavern native drawer styles and dismissal rules apply');
   for (const rule of [
@@ -405,6 +468,28 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(engine.element.querySelector('.tle-update-summary'), 'Stable update summary is restored in the disclosure header');
   assert.ok(engine.element.querySelector('.tle-update-alert'), 'Stable update availability badge is restored');
   assert.ok(engine.element.querySelector('.inline-drawer-icon'), 'Stable inline-drawer disclosure icon is restored');
+  assert.equal(engine.element.querySelectorAll('details').length, 0,
+    'Engine Hub disclosures use the Stable 0.3.369 native inline-drawer DOM, not a custom details card');
+  const updateDrawer = engine.element.querySelector('.tle-v3-engine-panel-update-details');
+  assert.ok(updateDrawer?.querySelector(':scope > .inline-drawer-toggle'), 'the update section uses the native inline-drawer heading');
+  const updateDrawerContent = updateDrawer.querySelector(':scope > .inline-drawer-content');
+  assert.equal(updateDrawerContent.style.display, 'none', 'the update drawer starts collapsed like Stable 0.3.369');
+  updateDrawer.querySelector(':scope > .inline-drawer-toggle').click();
+  assert.equal(updateDrawerContent.style.display, 'block', 'the native update drawer opens in place');
+  assert.equal(updateDrawer.querySelector(':scope > .inline-drawer-toggle').getAttribute('aria-expanded'), 'true');
+  updateDrawer.querySelector(':scope > .inline-drawer-toggle').dispatchEvent(
+    new window.KeyboardEvent('keydown', { key: 'Enter', bubbles: true })
+  );
+  assert.equal(updateDrawerContent.style.display, 'none', 'the native update drawer supports keyboard collapse');
+  assert.ok(engine.element.querySelector('.tle-module-health')?.closest('.tle-update-content'),
+    'module internal versions remain nested inside the version-and-update drawer');
+  assert.ok(engine.element.querySelector('[data-tle-host-window-status]')?.closest('.tle-v3-engine-panel-diagnostics-details'),
+    'host environment status remains inside the Engine Diagnostics drawer');
+  const coreSafetyButton = engine.element.querySelector('[data-tle-diagnostics-action="pause-core"]');
+  assert.ok(coreSafetyButton?.closest('.tle-section')?.querySelector('strong')?.textContent.includes('引擎状态'),
+    'Core pause and restore controls remain in the Stable Engine Status section');
+  assert.ok(engine.element.querySelector('footer.tle-author-credit'),
+    'the Stable author-credit footer remains at the bottom of the control panel');
   assert.ok(engine.element.querySelectorAll('.menu_button').length >= 5, 'Tavern menu-button class is retained on Engine Hub controls');
   assert.ok(engine.element.querySelectorAll('.menu_button.tle-action').length >= 5, 'Engine Hub keeps its original TLE action styling class alongside menu_button');
   assert.ok(engineStyle.includes('[data-tle-quick-panel] .menu_button'), 'Quick UI panel markers receive the shared no-wrap contract');
@@ -583,8 +668,10 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   await new Promise(resolve => window.setTimeout(resolve, 0));
   assert.equal(diagnosticReports, 1);
   assert.match(diagnosticOutput.value, /test-diagnostic/);
-  assert.equal(engine.element.querySelector('.tle-v3-engine-panel-diagnostics-debugger').open, true,
+  const debuggerDrawer = engine.element.querySelector('.tle-v3-engine-panel-diagnostics-debugger');
+  assert.equal(debuggerDrawer.querySelector(':scope > .inline-drawer-content').style.display, 'block',
     'copy fallback exposes the report in the debugger textarea when Clipboard API is unavailable');
+  assert.equal(debuggerDrawer.querySelector(':scope > .inline-drawer-toggle').getAttribute('aria-expanded'), 'true');
   engine.element.querySelector('[data-tle-diagnostics-action="start-performance-sample"]').click();
   assert.equal(sampleActive, true);
   assert.equal(engine.element.querySelector('[data-tle-diagnostics-action="stop-performance-sample"]').disabled, false);
