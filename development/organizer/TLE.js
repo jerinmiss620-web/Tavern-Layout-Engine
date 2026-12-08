@@ -7390,6 +7390,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const recordPreviewInput = hostDocument2.createElement("input");
     recordPreviewInput.type = "checkbox";
     recordPreviewInput.dataset.tleSetting = "record-preview-enabled";
+    recordPreviewSetting.style.justifyContent = "flex-start";
+    recordPreviewSetting.style.gap = "10px";
+    recordPreviewSetting.style.marginTop = "10px";
     recordPreviewSetting.append(recordPreviewInput, makeNode(hostDocument2, "span", "", "\u9996\u9875 \xB7 \u8BB0\u5F55\u9884\u89C8"));
     const recordPreviewHint = makeNode(
       hostDocument2,
@@ -7405,6 +7408,9 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const input = hostDocument2.createElement("input");
       input.type = "checkbox";
       input.dataset.tleSetting = key;
+      label.style.justifyContent = "flex-start";
+      label.style.gap = "10px";
+      label.style.marginTop = "10px";
       label.append(input, makeNode(hostDocument2, "span", "", labelText));
       return { label, input };
     }
@@ -7431,7 +7437,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const navigationSection = makeNode(hostDocument2, "section", "tle-section");
     navigationSection.appendChild(makeNode(hostDocument2, "strong", "", "\u5BFC\u822A\u680F\u6837\u5F0F"));
     const navigationField = makeNode(hostDocument2, "div", "tle-select-heading");
-    const navigationLabel = makeNode(hostDocument2, "label", "", "\u663E\u793A\u6A21\u5F0F");
+    const navigationLabel = makeNode(hostDocument2, "label", "tle-muted", "\u663E\u793A\u6A21\u5F0F");
     const navigationMode = hostDocument2.createElement("select");
     navigationMode.classList.add("tle-section-select");
     navigationMode.dataset.tleEngineNavigationMode = "";
@@ -7457,6 +7463,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     );
     navigationSection.appendChild(navigationHint);
     const globalSearchSetting = makeNavigationSetting("global-search", "\u542F\u7528\u6574\u7406\u4FA0\u5BFC\u822A\u5165\u53E3\uFF08\u6240\u6709\u5BFC\u822A\u6A21\u5F0F\u663E\u793A\uFF09");
+    globalSearchSetting.label.style.margin = "12px 0 4px";
     const globalSearchHint = makeNode(
       hostDocument2,
       "p",
@@ -7467,6 +7474,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const navWidthField = makeNode(hostDocument2, "div", "tle-info-width-setting");
     const navWidthLabel = makeNode(hostDocument2, "label", "", "\u5BFC\u822A\u680F\u5BBD\u5EA6\uFF08PC / \u5E73\u677F\uFF09");
     const navWidthInput = hostDocument2.createElement("input");
+    navWidthInput.id = "tle-info-nav-width";
+    navWidthLabel.htmlFor = navWidthInput.id;
     navWidthInput.type = "range";
     navWidthInput.min = "160";
     navWidthInput.max = "420";
@@ -7479,7 +7488,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       "tle-muted",
       "\u6807\u51C6\u548C\u5B8C\u6574\u6A21\u5F0F\u53EF\u8C03\uFF1B\u2264480px \u624B\u673A\u7A84\u5C4F\u56FA\u5B9A\u4E3A 85dvw\uFF0C\u53F3\u4FA7\u4FDD\u7559\u7A7A\u767D\u7528\u4E8E\u6536\u8D77\u5BFC\u822A\u3002"
     );
-    navWidthField.append(navWidthLabel, navWidthInput, navWidthOutput, navWidthHint);
+    navWidthField.append(navWidthLabel, navWidthOutput, navWidthInput, navWidthHint);
     navigationSection.appendChild(navWidthField);
     const informationSection = makeNode(hostDocument2, "section", "tle-section");
     informationSection.appendChild(makeNode(hostDocument2, "strong", "", "\u4FE1\u606F\u7AD9\u9879\u76EE\u8BBE\u7F6E"));
@@ -7576,15 +7585,18 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     chatShortcutSection.append(chatShortcutField, chatShortcutHint);
     const chatSection = makeNode(hostDocument2, "section", "tle-section");
     chatSection.appendChild(makeNode(hostDocument2, "strong", "", "\u804A\u5929\u529F\u80FD"));
-    function makeSetting(key, labelText) {
+    function makeSetting(key, labelText, margin = "12px 0 0") {
       const label = makeNode(hostDocument2, "label", "tle-row");
       const input = hostDocument2.createElement("input");
       input.type = "checkbox";
       input.dataset.tleSetting = key;
+      label.style.justifyContent = "flex-start";
+      label.style.gap = "10px";
+      label.style.margin = margin;
       label.append(input, makeNode(hostDocument2, "span", "", labelText));
       return { label, input };
     }
-    const chatToolsSetting = makeSetting("chat-tools-enabled", "\u542F\u7528\u4F1A\u8BDD\u4FA0");
+    const chatToolsSetting = makeSetting("chat-tools-enabled", "\u542F\u7528\u4F1A\u8BDD\u4FA0", "10px 0 0");
     const chatToolsHint = makeNode(
       hostDocument2,
       "p",
@@ -7624,13 +7636,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       "\u9ED8\u8BA4\u5173\u95ED\u3002\u81EA\u52A8\u8BC6\u522B #bg1 \u58C1\u7EB8\u4E0E html/body \u4E3B\u9898 CSS \u80CC\u666F\uFF1A\u4E3B\u9898\u660E\u786E\u8BBE\u7F6E CSS \u80CC\u666F\u56FE\uFF08\u5305\u62EC\u6E10\u53D8\uFF09\u65F6\u4F18\u5148\u900F\u51FA\u4E3B\u9898\u80CC\u666F\uFF1B\u666E\u901A\u5E95\u8272\u4E0B\u4ECD\u4F18\u5148\u955C\u50CF\u53EF\u89C1\u58C1\u7EB8\u3002\u4E3B\u9898\u5207\u6362\u540E\u81EA\u52A8\u91CD\u65B0\u8BC6\u522B\uFF0C\u4FDD\u7559\u6D88\u606F\u6BDB\u73BB\u7483\u4E0E\u4E0A\u4E0B\u900F\u660E\u6E10\u9690\uFF0C\u4E0D\u8986\u76D6\u4E3B\u9898\u88C5\u9970\u3002"
     );
     chatSection.append(fadeSetting.label, fadeHint);
-    const fadePaddingSetting = makeSetting("chat-fade-bottom-padding", "\u589E\u52A0\u6700\u65B0\u6D88\u606F\u514D\u906E\u6321\u7559\u767D\uFF0870px\uFF09");
+    const fadePaddingSetting = makeSetting("chat-fade-bottom-padding", "\u589E\u52A0\u6700\u65B0\u6D88\u606F\u514D\u906E\u6321\u7559\u767D\uFF0870px\uFF09", "10px 0 0 24px");
     const fadePaddingHint = makeNode(
       hostDocument2,
       "p",
       "tle-muted",
       "\u9ED8\u8BA4\u52FE\u9009\u3002\u4EC5\u5728\u6E10\u9690\u4FA0\u5F00\u542F\u65F6\uFF0C\u4E3A #chat \u589E\u52A0 padding-block-end: 70px\uFF1B\u53D6\u6D88\u52FE\u9009\u5373\u53EF\u5173\u95ED\u8FD9\u6BB5\u989D\u5916\u7559\u767D\u3002"
     );
+    fadePaddingHint.style.marginLeft = "24px";
     chatSection.append(fadePaddingSetting.label, fadePaddingHint);
     const fadeStatus = makeNode(hostDocument2, "small", "tle-muted", "\u6E10\u9690\u4FA0\u9ED8\u8BA4\u5173\u95ED\u3002");
     fadeStatus.dataset.tleFadeStatus = "";
@@ -7883,7 +7896,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     compatibilityHint.dataset.tleCompatHint = "";
     const compatibilityInputs = /* @__PURE__ */ new Map();
     const compatibilityTextInputs = /* @__PURE__ */ new Map();
-    const compatibilityOutputs = /* @__PURE__ */ new Map();
     compatibilityDrawer.content.appendChild(compatibilityHint);
     function makeCompatibilityCheckbox(key, labelText, helpText, marginTop = "12px") {
       const label = makeNode(hostDocument2, "label", "tle-row");
@@ -7938,7 +7950,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     );
     compatibilityDrawer.content.appendChild(opacityField);
     compatibilityInputs.set("navIconOpacity", opacityInput);
-    compatibilityOutputs.set("navIconOpacity", opacityOutput);
     makeCompatibilityCheckbox(
       "structureRepair",
       "\u4FEE\u590D\u804A\u5929\u533A / \u5E95\u680F\u7EDD\u5BF9\u5B9A\u4F4D\u51B2\u7A81",
