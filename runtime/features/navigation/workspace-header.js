@@ -614,14 +614,10 @@ export function createWorkspaceHeader(options = {}) {
       }
     }
     const currentCharacter = current?.characters?.[Number(current?.characterId)] || null;
-    let presetRegex = [];
-    try {
-      presetRegex = current?.getPresetManager?.()?.readPresetExtensionField?.({ path: 'regex_scripts' }) || [];
-    } catch {}
     const regexGroups = [
-      ['saved_regex_scripts', '全局正则', current?.extensionSettings?.regex],
+      ['saved_regex_scripts', '全局正则', current?.regex?.global],
       ['saved_scoped_scripts', '当前角色正则', currentCharacter?.data?.extensions?.regex_scripts],
-      ['saved_preset_scripts', '当前预设正则', presetRegex],
+      ['saved_preset_scripts', '当前预设正则', current?.regex?.preset],
     ];
     for (const [container, detail, rules] of regexGroups) {
       for (const rule of Array.isArray(rules) ? rules : []) {
