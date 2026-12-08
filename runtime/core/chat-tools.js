@@ -269,16 +269,16 @@ export function createChatToolsUI(options = {}) {
     <nav class="tle-chat-tools-tabs" aria-label="会话侠页面"></nav>
     <section class="tle-chat-tools-page" data-chat-tools-page="recent" hidden>
       <div class="tle-chat-tools-recent-toolbar">
-        <input type="search" class="text_pole" data-tle-recent-search placeholder="搜索角色名、聊天名称或消息" autocomplete="off" spellcheck="false" aria-label="搜索最近聊天">
-        <button type="button" class="menu_button" data-tle-recent-current aria-pressed="false">当前角色</button>
-        <button type="button" class="menu_button menu_button_icon" data-tle-recent-refresh title="刷新最近聊天" aria-label="刷新最近聊天">
+        <input type="search" class="tle-search-field text_pole" data-chat-tools-recent-search placeholder="搜索角色名、聊天名称或消息" autocomplete="off" spellcheck="false" aria-label="搜索最近聊天">
+        <button type="button" class="menu_button" data-chat-tools-current-filter aria-pressed="false">当前角色</button>
+        <button type="button" class="menu_button menu_button_icon" data-chat-tools-recent-refresh title="刷新最近聊天" aria-label="刷新最近聊天">
           <i class="fa-solid fa-rotate" aria-hidden="true"></i>
         </button>
         <small class="tle-chat-tools-recent-count" data-tle-recent-count>—</small>
       </div>
       <div class="welcomePanel tle-chat-tools-recent-root">
         <div class="welcomeRecent">
-          <div class="recentChatList" data-tle-recent-list>
+          <div class="recentChatList" data-tle-recent-chat-list>
             <div class="noRecentChat">切换到此页面后读取最近聊天</div>
           </div>
         </div>
@@ -301,10 +301,10 @@ export function createChatToolsUI(options = {}) {
   if (quickActions) quickActions.hidden = !quickActionsEnabled;
 
   const recent = {
-    list: panel.querySelector('[data-tle-recent-list]'),
-    search: panel.querySelector('[data-tle-recent-search]'),
-    refreshButton: panel.querySelector('[data-tle-recent-refresh]'),
-    filterButton: panel.querySelector('[data-tle-recent-current]'),
+    list: panel.querySelector('[data-tle-recent-chat-list]'),
+    search: panel.querySelector('[data-chat-tools-recent-search]'),
+    refreshButton: panel.querySelector('[data-chat-tools-recent-refresh]'),
+    filterButton: panel.querySelector('[data-chat-tools-current-filter]'),
     count: panel.querySelector('[data-tle-recent-count]'),
     items: [],
     onlyCurrent: false,
