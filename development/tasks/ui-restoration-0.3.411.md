@@ -1,53 +1,47 @@
 # Current authoritative status — 2026-12-08 · Issue #141 · Full visual acceptance still open
 
-**This checkpoint supersedes earlier statements that the Navigation label, Information Station model summary, Engine Hub disclosure defaults, optional-package details action, or Organizer resource-row classes are still missing. It also supersedes any claim that CI alone proves complete visual parity.**
+**This checkpoint supersedes earlier statements that the Organizer World Info filter, resource header count, Quick UI close control, Information Station quick-option button skin, resource-row labels, or group-management controls are still missing. It does not claim full visual acceptance.**
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
 - Branch: `rebuild/tle-runtime-20261206`
-- Latest generated code checkpoint: `9c6c04e8c65f8f9ac61bb58d545776434ed36f0d` (bundle-only commit; later commits update checkpoint documentation). PR #125 remains Draft and unmerged.
-- Always fetch the actual branch HEAD from GitHub before resuming; this file records the latest verified code checkpoint, not a permanent branch-tip alias.
-- Last source/test commit with complete passing CI: `634d426de9289bd7f0b50cd6cc96fc75cb86ed81`.
-- Generated-bundle commit `9c6c04e8` changes only `development/organizer/TLE.js`.
-- Test Core `0.3.413` / Test Loader `0.3.11` remains published; no new Test release was promoted.
-- Stable Core `0.3.369`, Stable Loader `0.3.9`, permanent Bootstrap `1.0.6`, and Stable publication pointers remain unchanged.
-- Baseline: `releases/v0.3.369/TLE.js`, blob `28bde707cbcf4f8108fd1e15871b375d65973dcb`.
-- Authoritative task: [Issue #141](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/141). It remains open; user visual acceptance is still false.
+- Latest verified source/test HEAD: `ea7a9d3157b5273b2748d592d646ac2c191a6932`
+- PR #125: Draft, open, unmerged.
+- Issue #141: open.
+- Stable baseline: `releases/v0.3.369/TLE.js`, blob `28bde707cbcf4f8108fd1e15871b375d65973dcb`.
+- Published Test Core `0.3.413` / Test Loader `0.3.11` is an earlier immutable candidate; it does not include the latest source fixes and must not be overwritten.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, Bootstrap `1.0.6` and Stable pointers remain unchanged.
 
-## Latest CI — source/test commit 634d426d
+## Latest CI — source/test HEAD ea7a9d31
 
-All four source/test CI workflows passed:
+All four workflows passed:
 
-- Push incremental [48068378588](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48068378588): PASS.
-- PR incremental [48068395562](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48068395562): PASS.
-- Push release regression [48068378547](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48068378547): PASS.
-- PR release regression [48068395502](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48068395502): PASS.
+- Push incremental [48078585575](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48078585575): PASS.
+- PR incremental [48078594866](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48078594866): PASS.
+- Push release regression [48078585561](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48078585561): PASS.
+- PR release regression [48078595301](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48078595301): PASS.
 
-PR runs on generated-only HEAD `9c6c04e8` show `action_required` with no Jobs. This is an approval gate, not a test failure; do not misreport it as either PASS or FAIL.
+The Push generated-bundle job reports that the Core bundle is already current.
 
-## Code-level restoration now present
+## Source-level restoration completed and tested
 
 1. Navigation sidebar label is exactly **Engine Hub**.
-2. Engine Hub uses the Stable inline-drawer structure and section placement. Seven initial disclosure states and the optional-package **更多** details action have regression coverage.
-3. Information Station 当前 API displays the selected model name only. Quick Picker uses `resourceCatalog.list/apply`, refreshes from current catalog data, revalidates before applying, honors the independent original-panel jump setting, and preserves character tag chips.
-4. Organizer resource rows use the original `tle-quick-item` structure. Group creation, selection, single rename, bulk-delete confirmation and toolbar order are tested against the restored DOM. World Info filter bar and mobile grid selectors were aligned with Stable source.
-5. TLE menu-button text uses `white-space: nowrap` without changing parent Flex/Grid wrapping or adding horizontal scrolling.
-6. Organizer's native Drawer content is isolated from host slide transforms in open and closed states; the native Drawer toggle is the close mechanism.
-7. Stale tests were updated to query actual current classes: `.tle-sidebar-info`, `.tle-info-arrow`, `.tle-info-value`, and `.tle-quick-item`. Bootstrap 1.0.6 source and contract were not modified.
+2. Engine Hub uses Stable 0.3.369 native inline drawers, original section placement, seven initial disclosure states and the optional-package **更多** details popup.
+3. Information Station 当前 API displays the model name only; Quick Picker options are plain `.tle-quick-option` buttons, and the original-panel jump setting remains independent.
+4. Quick UI close controls use the dedicated Stable `.tle-quick-close` class, not Tavern menu-button skin; desktop/mobile base dimensions are asserted.
+5. Organizer World Info filters append to their own filter bar without an invalid reference; the scan action stays in the resource-operations row.
+6. Organizer resource heading no longer has an extra count badge; resource totals and selection count return to the original footer status row.
+7. Organizer resource rows restore section prefixes, World Info class, avatar fallback, neutral status badge, global-status tooltip and group-tag labels.
+8. Organizer group management restores selected-group summary, numeric counts, tooltips, confirmation wording/classes and icon-action buttons.
+9. Organizer header title/subtitle, tabs, right-side action-group order and audited CSS match Stable 0.3.369; theme-sync button retains the original icon-action class.
+10. Audited Global Search and Quick UI base popup CSS declarations match the Stable source.
+11. All TLE-owned `.menu_button` labels retain `white-space: nowrap`; parent flex wrapping and horizontal overflow are unchanged.
 
-## Eight visual requirements — current distinction
+## Still required before closure
 
-The following code-level elements have been restored and have targeted tests: Engine Hub label, initial disclosure structure/states, model-only API summary, optional-package More popup, Organizer resource rows and group-management interaction, and menu-button text wrapping.
-
-The following are **not yet accepted as complete**: complete visual parity of every Quick Picker/dialog at desktop and iPhone sizes; final Organizer title/header typography and right action group; complete removal audit of all rebuild-only CSS; explicit ST and TT 2.4 visual acceptance.
-
-Stable 0.3.369 defines these Engine Hub sections as native inline drawers with static initial open/closed states; it does not define a separate TLE-owned persisted disclosure preference. Keep the native behavior and do not invent a persistence layer.
-
-## Required next work
-
-1. Continue direct selector/DOM/state comparison against the exact Stable 0.3.369 source. Do not repeat already-passing code fixes.
-2. Finish remaining popup/dialog and Organizer header/right-action parity checks.
-3. Remove any remaining rebuild-only styling in its owning file, not by layering overrides.
-4. Keep Issue #141 open and PR #125 Draft until the user accepts the same candidate in both ST and TT 2.4.
+- Continue the remaining popup/dialog parity audit, including iPhone dimensions, selection state, scrolling and close behavior.
+- Preserve the passing source/test baseline; remove rebuild-only visual rules at their owning source rather than adding overrides.
+- Once source-level parity is complete, create a new immutable Test Core candidate newer than `0.3.413`.
+- Verify that same candidate in ST and TT 2.4 and obtain explicit visual acceptance. Until then, do not close Issue #141, merge PR #125, or promote Stable.
 
 ## Historical initial source findings (starting HEAD; superseded by the current checkpoint)
 
