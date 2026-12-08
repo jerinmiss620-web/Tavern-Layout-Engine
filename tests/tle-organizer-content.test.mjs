@@ -200,7 +200,7 @@ test('rule combinations use two compact toolbars; only the JSON path editor span
         : fs.readFileSync('development/organizer/TLE.js','utf8');
     assert.match(runtime,/\.tle-content-rule-toolbar > \.text_pole/);
     assert.match(runtime,/\.tle-content-rule-toolbar > button/);
-    assert.match(runtime,/\.tle-content-rule-paths \{ width: 100%/);
+    assert.match(runtime,/\.tle-quick-manager \.tle-content-rule-paths \{ width: 100%/);
 });
 
 test('TT capabilities exclude unsupported types and descriptor resolves stable world/persona IDs',()=>{
@@ -270,7 +270,7 @@ test('development build preserves a single Organizer, protected resource deletio
         assert.ok(moduleSource.includes('await resetActiveTheme()'));
         assert.ok(resourceStyles.includes('.tle-content-rule-toolbar > .text_pole'));
         assert.ok(resourceStyles.includes('.tle-content-rule-toolbar > button'));
-        assert.ok(resourceStyles.includes('.tle-content-rule-paths { width: 100%'));
+        assert.ok(resourceStyles.includes('.tle-quick-manager .tle-content-rule-paths { width: 100%'));
         for (const legacyUi of ['global-batch-replace-dialog','gbr-batch-owner-list','class BatchPanel','class GlobalBatchApp']) {
             assert.equal(moduleSource.includes(legacyUi) || workspace.includes(legacyUi), false,
                 'Organizer must not duplicate the independent GBR UI: ' + legacyUi);
