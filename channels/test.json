@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.413",
+  "latest_version": "0.3.414",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.413",
-    "source_path": "test-releases/v0.3.413/TLE.js",
-    "source_commit": "83b5a3ca007776da9fb89de3f1c56aa75889ea75",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/83b5a3ca007776da9fb89de3f1c56aa75889ea75/test-releases/v0.3.413/TLE.js",
-    "changelog_path": "test-releases/v0.3.413/CHANGELOG.md",
-    "sha256": "604ac0a6d1d85c47ec563bef26f76ada922724540e7ec0a501ec10f116990daa",
-    "size_bytes": 704931
+    "version": "0.3.414",
+    "source_path": "test-releases/v0.3.414/TLE.js",
+    "source_commit": "94dac117d438f3dd5608e9a4fbadb611ffc85ef1",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/94dac117d438f3dd5608e9a4fbadb611ffc85ef1/test-releases/v0.3.414/TLE.js",
+    "changelog_path": "test-releases/v0.3.414/CHANGELOG.md",
+    "sha256": "5af178d648d61c962b7b0425af170d92e4a9ab7cf3061285c0c97241827a1b5b",
+    "size_bytes": 704189
   },
-  "status": "TEST Core v0.3.413 · # TLE Test Core 0.3.413 This is the corrected Test candidate for the Stable 0.3.369 panel restoratio",
+  "status": "TEST Core v0.3.414 · # TLE Test Core 0.3.414 本版本是 Test 候选版，用于在 SillyTavern 与 TavernAI 2.4 中验证 TLE 面板恢复情况；不是 Stable 正式版。 #",
   "recommended_loader_version": "0.3.11",
   "loader_release": {
     "version": "0.3.11",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "0efaa65eab25a108308e52e11281ac53cdad2b2e",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0efaa65eab25a108308e52e11281ac53cdad2b2e/loader/TLE-Remote-Loader-Test-0.3.11.js",
+    "source_commit": "22d4e969c3f04c107e034dfd71f5f3186750a99c",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/22d4e969c3f04c107e034dfd71f5f3186750a99c/loader/TLE-Remote-Loader-Test-0.3.11.js",
     "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "size_bytes": 47511,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "0efaa65eab25a108308e52e11281ac53cdad2b2e",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/0efaa65eab25a108308e52e11281ac53cdad2b2e/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "installer_commit": "22d4e969c3f04c107e034dfd71f5f3186750a99c",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/22d4e969c3f04c107e034dfd71f5f3186750a99c/loader/TLE-Remote-Loader-Test-0.3.11.json"
   },
-  "notes": "Test Core v0.3.413：# TLE Test Core 0.3.413 This is the corrected Test candidate for the Stable 0.3.369 panel restoration. ## Core and package versions - Test Core: 0.3.413. - Test Loader: 0.3.11 (unchanged). - Navigation: 1.0.16. - Information Station: 1.0.11. - Organizer: 1.0.16. - Other Runtime package versions remain unchanged. ## Package integrity Each changed package's entry-level `definition.version` must exactly match its versio Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.414：# TLE Test Core 0.3.414 本版本是 Test 候选版，用于在 SillyTavern 与 TavernAI 2.4 中验证 TLE 面板恢复情况；不是 Stable 正式版。 ## 面板与弹窗 - Engine Hub 恢复正式版 0.3.369 的原生折叠区结构、标题层级和初始折叠状态。 - 信息站「当前 API」只显示当前模型名称。 - 整理侠恢复资源列表、分组操作栏、标题栏和右侧工具组的原有排列与对齐。 - TLE 自有面板按钮文字统一保持单行，不改变按钮组原有排列。 - 快切选择器、配套侠编辑器与管理器、Gallery Home 原生弹窗按 0.3.369 对照恢复；没有额外覆盖已经一致的手机尺寸规则。 ## 搜索与交互 - 全局搜索保留清空按钮、键盘上下选择和「显示更多」。 - 全局正则与当前预设正则纳入搜索索引。 - 最近聊天搜索框恢复与样式规则对应的原版 DOM 标识。 ## 版本与验证 -  Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
