@@ -1,37 +1,30 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T19:06:32.114Z",
+  "updated_at": "2026-12-08T19:12:59.845Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "issue-136-information-station-stream-toggle",
-  "task": "Fix native streaming checkbox interaction and add independent shortcut visibility setting",
+  "task_id": "test-release-v0.3.416",
+  "task": "Test Core v0.3.416 release",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "52a995cc3a44d19a10a92db09537f960eecabdbf",
-  "phase": "host-acceptance",
-  "status": "runtime-ci-passed-awaiting-host-acceptance",
-  "pr": "PR #142 merged into rebuild/tle-runtime-20261206; PR #125 remains Draft (head 52a995cc3a44d19a10a92db09537f960eecabdbf).",
-  "ci": "Push release regression 48136769732 PASS; PR release regression 48136782906 PASS; push incremental 48136769588 PASS; PR incremental 48136782725 PASS. All 15 isolated runtime scopes passed, including Core, Navigation and Information Station; Core API v3 0.3.416 build passed at 706561 bytes; Bootstrap 1.0.6 byte-identity check passed.",
+  "recorded_at_commit": "3362e2ef7ee3f615717b6e7bf5cad3a838305c99",
+  "phase": "artifacts-pushed",
+  "status": "in-progress",
+  "pr": null,
+  "ci": "GitHub Actions run 48139346673",
   "completed": [
-    "Remove the original Tavern Drawer hide-scroll animation and height/display transition only for native drawers managed by TLE navigation.",
-    "Restore Tavern ownership of Engine Hub inline-drawer pointer clicks; retain Enter/Space keyboard fallback and programmatic setOpen control.",
-    "Fix Information Station streaming checkbox event ordering so the early document input refresh cannot overwrite the user's selection.",
-    "Give the preset button, streaming checkbox and jump button separate grid tracks; stop checkbox click propagation.",
-    "Add the default-enabled persisted Information Station streaming shortcut visibility setting; it hides only the Information Station shortcut and leaves native stream_openai plus the preset quick-picker toggle unchanged.",
-    "Add and pass regression coverage for native drawer motion, inline-drawer delegation, streaming event order, click isolation, persistence, rollback and shortcut-only visibility.",
-    "Pass push and PR full release regression, push and PR incremental runtime regression, all 15 isolated runtime scopes, Core API v3 build and Bootstrap 1.0.6 byte-identity checks.",
-    "Merge the separately tracked Issue #136 PR #142 into the rebuild branch; PR #125 remains Draft and unmerged."
+    "Core source built",
+    "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Complete explicit visual acceptance in SillyTavern and TavernAI 2.4 for the original Drawer animation, Engine Hub fold interactions and Information Station streaming toggle.",
-    "Only after explicit acceptance, decide whether to publish Test Core 0.3.416; do not overwrite immutable Test Core 0.3.414 or change Stable."
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Complete explicit visual acceptance of the same Core 0.3.416 candidate in SillyTavern and TavernAI 2.4. Keep PR #125 Draft and Test/Stable release pointers unchanged until acceptance.",
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 3362e2ef7ee3f615717b6e7bf5cad3a838305c99.",
   "guardrails": [
-    "Issue #136 remains separately tracked by merged PR #142; its code is integrated only into the rebuild branch.",
-    "Do not introduce a TLE-owned stream_openai state.",
-    "Do not alter or hide the preset quick-picker streaming checkbox when the Information Station shortcut is disabled.",
-    "Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11 and Bootstrap 1.0.6 remain unchanged.",
-    "Published Test Core 0.3.414 remains immutable.",
-    "Do not merge PR #125 into main or publish Test Core 0.3.416 before explicit ST and TT 2.4 visual acceptance."
+    "Stable Core unchanged",
+    "Stable Loader unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged"
   ]
 }
