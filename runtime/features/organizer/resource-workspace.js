@@ -354,7 +354,7 @@ export function createOrganizerResourceView(options = {}) {
     for (const item of CATEGORIES) {
       const button = doc.createElement('button');
       button.type = 'button';
-      button.className = 'menu_button tle-quick-tab';
+      button.className = 'menu_button menu_button_icon tle-quick-tab';
       button.dataset.category = item.id;
       button.setAttribute('aria-current', category === item.id ? 'page' : 'false');
       button.setAttribute('aria-pressed', String(category === item.id));
@@ -491,26 +491,22 @@ export function createOrganizerResourceView(options = {}) {
     const fragment = doc.createDocumentFragment();
     for (const item of filtered) {
       const row = doc.createElement('div');
-      row.className = 'tle-quick-item  ';
-      if (category === 'themes') row.classList.add('tle-v3-theme-row');
-      if (category === 'backgrounds') row.classList.add('tle-v3-background-row');
-      if (category === 'chats') row.classList.add('tle-v3-chat-row');
+      row.className = 'tle-quick-item';
       const disabled = busy || item.disabled === true || item.isCurrent === true;
       row.setAttribute('aria-disabled', String(disabled));
       const checkbox = doc.createElement('input');
       checkbox.type = 'checkbox';
-      checkbox.className = 'tle-quick-item-check ';
-      if (category === 'themes') checkbox.classList.add('');
+      checkbox.className = 'tle-quick-item-check';
       checkbox.dataset.resourceKey = item.key;
       checkbox.checked = selected.has(item.key);
       checkbox.disabled = disabled;
-      const copy = doc.createElement('span');
-      copy.className = 'tle-quick-item-copy ';
+      const copy = doc.createElement('div');
+      copy.className = 'tle-quick-item-copy';
       const name = doc.createElement('span');
-      name.className = 'tle-quick-item-title ';
+      name.className = 'tle-quick-item-title';
       name.textContent = item.label || item.chatName || item.value || '未命名资源';
-      const detail = doc.createElement('span');
-      detail.className = 'tle-quick-item-detail ';
+      const detail = doc.createElement('small');
+      detail.className = 'tle-quick-item-detail';
       if (category === 'chats') {
         detail.textContent = [
           item.characterName,
@@ -521,7 +517,26 @@ export function createOrganizerResourceView(options = {}) {
       } else {
         detail.textContent = item.detail || item.search || '';
       }
-      copy.append(name, detail);
+      const statusLabel = item.statusLabel || (item.isCurrent ? '当前聊天' : item.active ? '正在使用' : '');
+      if (statusLabel) {
+        const titleRow = doc.createElement('div');
+        titleRow.className = 'tle-quick-item-title-row';
+        titleRow.appendChild(name);
+        const badge = doc.createElement('span');
+        badge.className = 'tle-quick-item-status' + (item.statusTone ? ' is-' + item.statusTone : '');
+        badge.textContent = statusLabel;
+        titleRow.appendChild(badge);
+        if (item.binding?.global) {
+          const globalBadge = doc.createElement('span');
+          globalBadge.className = 'tle-quick-item-global-badge';
+          globalBadge.textContent = '全局';
+          titleRow.appendChild(globalBadge);
+        }
+        copy.appendChild(titleRow);
+      } else {
+        copy.appendChild(name);
+      }
+      if (detail.textContent) copy.appendChild(detail);
       row.append(checkbox);
       if (category === 'backgrounds' && item.previewUrl) {
         const preview = doc.createElement('img');
@@ -532,8 +547,9 @@ export function createOrganizerResourceView(options = {}) {
         preview.referrerPolicy = 'no-referrer';
         preview.src = String(item.previewUrl);
         preview.addEventListener('error', () => preview.remove(), { once: true });
-        const previewWrap = doc.createElement('span');
+        const previewWrap = doc.createElement('div');
         previewWrap.className = 'tle-quick-avatar';
+        previewWrap.dataset.kind = 'background';
         previewWrap.appendChild(preview);
         row.appendChild(previewWrap);
       }
@@ -547,25 +563,36 @@ export function createOrganizerResourceView(options = {}) {
         avatar.referrerPolicy = 'no-referrer';
         avatar.src = String(item.avatarUrl);
         avatar.addEventListener('error', () => avatar.remove(), { once: true });
-        const avatarWrap = doc.createElement('span');
+        const avatarWrap = doc.createElement('div');
         avatarWrap.className = 'tle-quick-avatar';
+        avatarWrap.dataset.kind = item.avatarKind || category;
         avatarWrap.appendChild(avatar);
         row.appendChild(avatarWrap);
       }
       row.appendChild(copy);
-      const statusLabel = item.statusLabel || (item.isCurrent ? '当前聊天' : item.active ? '正在使用' : '');
-      if (statusLabel) {
-        const badge = doc.createElement('span');
-        badge.className = 'tle-quick-item-status ';
-        badge.textContent = statusLabel;
-        row.appendChild(badge);
+      const module = moduleId();
+      if (module) {
+        const assignment = resourceCatalog.assignmentFor(groups, module, item.key);
+        const assignedGroup = resourceCatalog.groupsFor(groups, module).find(group => group.id === assignment);
+        const groupLabel = assignedGroup
+          ? (assignedGroup.icon ? assignedGroup.icon + ' ' : '') + assignedGroup.name
+          : '未分组';
+        const groupTag = doc.createElement('button');
+        groupTag.type = 'button';
+        groupTag.className = 'menu_button menu_button_icon tle-quick-group-tag';
+        groupTag.dataset.action = 'filter-resource-group';
+        groupTag.dataset.groupId = assignedGroup?.id || 'ungrouped';
+        groupTag.textContent = groupLabel;
+        groupTag.title = '点击筛选分组：' + groupLabel;
+        groupTag.setAttribute('aria-label', '筛选分组：' + groupLabel);
+        row.appendChild(groupTag);
       }
       fragment.appendChild(row);
     }
     list.replaceChildren(fragment);
     if (!filtered.length) {
       const empty = doc.createElement('div');
-      empty.className = 'tle-quick-empty ';
+      empty.className = 'tle-quick-empty';
       empty.textContent = resources.length ? '当前筛选条件下没有资源。' : '当前分类没有可管理的资源。';
       list.appendChild(empty);
     }
