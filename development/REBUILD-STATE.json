@@ -909,7 +909,7 @@
       "Complete ST and TT 2.4 visual acceptance",
       "Publish Test Core 0.3.416 only after all required checks pass"
     ],
-    "next_step": "Make WORK-STATE.json and REBUILD-STATE.json match on task_id, branch, base_commit, recorded_at_commit, phase, status and next_step; then inspect the rerun of PR #125 CI.",
+    "next_step": "Rerun PR #125 incremental checks now that WORK-STATE.json and REBUILD-STATE.json mirror fields are aligned; inspect every affected job and log.",
     "guardrails": [
       "Issue #136 remains separately tracked by merged PR #142; integration is only into the rebuild branch",
       "Do not introduce a TLE-owned stream_openai state",
@@ -1431,7 +1431,7 @@
   },
   "latest_validation_commit": "5aa7dc5ec79184854a59dae69e0e95b344cc3251",
   "latest_incremental_run": 48118882090,
-  "nextStep": "Make WORK-STATE.json and REBUILD-STATE.json match on task_id, branch, base_commit, recorded_at_commit, phase, status and next_step; then inspect the rerun of PR #125 CI.",
+  "nextStep": "Rerun PR #125 incremental checks now that WORK-STATE.json and REBUILD-STATE.json mirror fields are aligned; inspect every affected job and log.",
   "active_feature_pr": {
     "number": 142,
     "branch": "feat/information-station-stream-toggle-20261209",
