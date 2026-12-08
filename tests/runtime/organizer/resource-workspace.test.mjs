@@ -260,6 +260,12 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'group toolbar preserves the Stable 0.3.369 button order');
     assert.equal(groupTools.hidden, false, 'group management is visible in the default Themes category');
     assert.equal(panel.querySelector('[data-action="manage-groups"]').hidden, false);
+    assert.equal(panel.querySelector('.tle-quick-group-management-hint')?.textContent,
+      '勾选 1 个自定义分组后点铅笔重命名；勾选多个后点垃圾桶批量删除。「全部项目」和「未分组」不可操作。',
+      'group management hint matches Stable 0.3.369');
+    assert.equal(panel.querySelector('.tle-quick-group-selection-count')?.textContent,
+      '系统目录视图 · 已勾选 0 个自定义分组',
+      'group selection summary matches Stable 0.3.369');
     assert.equal(panel.querySelector('[data-action="delete-selected-groups"]').hidden, true,
       'bulk group actions stay inside the explicit management mode');
     assert.equal(panel.querySelector('[data-action="auto-group"]').hidden, false);
