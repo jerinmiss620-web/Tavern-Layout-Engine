@@ -16,6 +16,11 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - name: Regenerate the Core API v3 bundle before rebuild regression
+        if: >-
+          (github.event_name == 'pull_request' && startsWith(github.head_ref, 'rebuild/')) ||
+          (github.event_name != 'pull_request' && startsWith(github.ref, 'refs/heads/rebuild/'))
+        run: node scripts/build-core.mjs --output development/organizer/TLE.js
       - name: Full-source update simulation, compatibility and publication guards
         run: npm test
       - name: Verify current main development baseline in a clean worktree
