@@ -7132,10 +7132,8 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     navWidthInput.max = "420";
     navWidthInput.step = "1";
     navWidthInput.dataset.tleSetting = "nav-width";
-    const navWidthOutput = hostDocument2.createElement("output");
-    navWidthOutput.textContent = "220px";
-    navWidthField.append(navWidthLabel, makeNode(hostDocument2, "div", "tle-info-width-range"));
-    navWidthField.lastElementChild.append(navWidthInput, navWidthOutput);
+    const navWidthOutput = makeNode(hostDocument2, "small", "", "220px");
+    navWidthField.append(navWidthLabel, navWidthInput, navWidthOutput);
     navigationSection.appendChild(navWidthField);
     const informationSection = makeNode(hostDocument2, "section", "tle-section");
     informationSection.appendChild(makeNode(hostDocument2, "h3", "", "\u4FE1\u606F\u7AD9\u9879\u76EE\u8BBE\u7F6E"));
@@ -7535,9 +7533,8 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       "\u5BFC\u822A\u70B9\u51FB\u533A\u57DF\u4E0E\u56FE\u6807\u4FEE\u590D",
       "\u4FEE\u590D\u4E3B\u9898\u5BF9\u539F\u751F\u5BFC\u822A\u6309\u94AE\u5C3A\u5BF8\u3001\u56FE\u6807\u53EF\u89C1\u6027\u548C\u70B9\u51FB\u533A\u57DF\u7684\u8986\u76D6\u3002"
     ));
-    const opacityField = makeNode(hostDocument2, "div", "tle-info-setting");
+    const opacityField = makeNode(hostDocument2, "div", "tle-info-width-setting");
     opacityField.appendChild(makeNode(hostDocument2, "label", "", "\u5BFC\u822A\u56FE\u6807\u900F\u660E\u5EA6"));
-    const opacityRow = makeNode(hostDocument2, "div", "tle-info-width-range");
     const opacityInput = hostDocument2.createElement("input");
     opacityInput.type = "range";
     opacityInput.min = "0.4";
@@ -7545,9 +7542,8 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     opacityInput.step = "0.05";
     opacityInput.value = "0.7";
     opacityInput.dataset.tleCompatSetting = "navIconOpacity";
-    const opacityOutput = makeNode(hostDocument2, "output", "", "0.70");
-    opacityRow.append(opacityInput, opacityOutput);
-    opacityField.appendChild(opacityRow);
+    const opacityOutput = makeNode(hostDocument2, "small", "", "0.70");
+    opacityField.append(opacityInput, opacityOutput);
     opacityField.appendChild(makeNode(hostDocument2, "small", "", "\u4EC5\u5728\u542F\u7528\u5BFC\u822A\u517C\u5BB9\u4FEE\u590D\u65F6\u751F\u6548\u3002"));
     navigationGroup.appendChild(opacityField);
     compatibilityInputs.set("navIconOpacity", opacityInput);
@@ -7567,7 +7563,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       option.textContent = label;
       backgroundMode.appendChild(option);
     }
-    const backgroundModeField = makeNode(hostDocument2, "div", "tle-info-setting");
+    const backgroundModeField = makeNode(hostDocument2, "div", "tle-info-width-setting");
     backgroundModeField.append(
       makeNode(hostDocument2, "label", "", "\u9762\u677F\u80CC\u666F\u6A21\u5F0F"),
       backgroundMode
