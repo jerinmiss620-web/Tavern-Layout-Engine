@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "full-visual-parity-reaudit",
+  "phase": "test-core-0.3.414-published-awaiting-st-tt-visual-acceptance",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,11 +19,11 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.413 published; immutable 0.3.414 release is being triggered",
+    "test_core_candidate": "0.3.414 published and remotely verified",
     "organizer_pr": 120,
     "test_release_workflow_run": 47800518516,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "test_runtime_package_feed_version": "0.3.413",
+    "test_runtime_package_feed_version": "0.3.414",
     "test_loader_candidate": "0.3.11",
     "latest_release_regression_run": 48118882713,
     "skipped_test_release_workflow_run": 47708001981,
@@ -31,7 +31,7 @@
     "last_test_release_workflow_run": 47710005348,
     "test_branch_runtime_feed_version": "0.3.408",
     "latest_incremental_run": 48118882090,
-    "test_artifact_commit": "c5e9fa472c2cdb5b0deeb03939d33261f1e354b4",
+    "test_artifact_commit": "94dac117d438f3dd5608e9a4fbadb611ffc85ef1",
     "test_manifest_commit": "42d86390b7b8fa86a727c1c3f62d6e4ac32317c6",
     "previous_incremental_run": 47642585058,
     "runtime_test_fixture_version": "0.3.408",
@@ -46,17 +46,17 @@
     "information_station_package": "1.0.11",
     "organizer_package": "1.0.16",
     "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
-    "test_manifest_blob_sha": "5bc122a987a4c40ba33931705bdf127ee1705f85",
-    "test_runtime_feed_blob_sha": "e7281990d68f2968e2d5243b49913e16c3f50b89",
-    "test_loader_source_commit": "0efaa65eab25a108308e52e11281ac53cdad2b2e",
-    "test_core_artifact_sha256": "604ac0a6d1d85c47ec563bef26f76ada922724540e7ec0a501ec10f116990daa",
+    "test_manifest_blob_sha": "ce31f234cee5bdd3bc67b459e09be9396295088e",
+    "test_runtime_feed_blob_sha": "e004ac4e692a24212baf425099cd57b8b742f5db",
+    "test_loader_source_commit": "22d4e969c3f04c107e034dfd71f5f3186750a99c",
+    "test_core_artifact_sha256": "5af178d648d61c962b7b0425af170d92e4a9ab7cf3061285c0c97241827a1b5b",
     "test_loader_artifact_sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "gallery_home_package": "1.0.0",
     "host_workspaces_package": "1.0.2",
     "session_companion_package": "1.0.1",
     "latest_validation_commit": "5aa7dc5ec79184854a59dae69e0e95b344cc3251",
-    "test_core_artifact_size_bytes": 704931,
-    "test_artifact_sha256": "e67bd2345140d396c2ce888fad59e9d435e0ecc367ebca426fbe1e2a0fe77acf",
+    "test_core_artifact_size_bytes": 704189,
+    "test_artifact_sha256": "5af178d648d61c962b7b0425af170d92e4a9ab7cf3061285c0c97241827a1b5b",
     "latest_full_regression_commit": "5aa7dc5ec79184854a59dae69e0e95b344cc3251",
     "latest_full_regression_run": 48118882090,
     "latest_checkpoint_mirror_run": 47828961204,
@@ -64,22 +64,24 @@
     "latest_verified_run": 48118882090,
     "compatibility_branch_head": "de2303b35490d0d33e21eb9bccd590e343353f27",
     "stable_promotion": false,
-    "test_artifact_size_bytes": 681694,
+    "test_artifact_size_bytes": 704189,
     "ui_source_commit": "1f63e470662afe7ecbe8be045fb3fb4397fc809f",
     "generated_core_commit": "f44be5df45d4a1ca2460107e88b8fc0f5049b5bf",
-    "test_core_artifact_commit": "83b5a3ca007776da9fb89de3f1c56aa75889ea75",
+    "test_core_artifact_commit": "94dac117d438f3dd5608e9a4fbadb611ffc85ef1",
     "planned_test_core_candidate": "0.3.413 (published; no visual acceptance)",
     "planned_feature_package_versions": {
       "navigation": "1.0.16",
       "information_station": "1.0.11",
       "organizer": "1.0.16"
     },
-    "shared_compatibility_feed_version": "0.3.413",
+    "shared_compatibility_feed_version": "0.3.414",
     "working_core_bundle_version": "0.3.414",
     "issue_130_organizer_version_after_ui_candidate": "1.0.17",
     "baseline_file": "releases/v0.3.369/TLE.js",
     "baseline_file_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
-    "visual_restoration_issue": 141
+    "visual_restoration_issue": 141,
+    "test_loader_artifact_size_bytes": 47511,
+    "latest_test_release_workflow_run": 48119885987
   },
   "completed": [
     "Created isolated rebuild branch from exact current main commit; main and published releases were not modified.",
@@ -334,12 +336,12 @@
     "Organizer group-management summary, numeric filter counts, filter tooltips, deletion confirmation copy/classes and icon-action button classes restored.",
     "Organizer header title/subtitle/tab order/right action group compared to Stable; theme-sync action restored to tle-quick-icon-action.",
     "Audited Global Search and Quick UI base popup CSS declarations against Stable 0.3.369.",
-    "All four Push/PR incremental and release-regression workflows passed on source/test HEAD ea7a9d3157b5273b2748d592d646ac2c191a6932."
+    "All four Push/PR incremental and release-regression workflows passed on source/test HEAD ea7a9d3157b5273b2748d592d646ac2c191a6932.",
+    "Published Test Core 0.3.414 and Test Loader 0.3.11 using guarded workflow 48119885987. Remote compatibility feed verified Core source commit 94dac117d438f3dd5608e9a4fbadb611ffc85ef1 (704189 bytes, SHA-256 5af178d648d61c962b7b0425af170d92e4a9ab7cf3061285c0c97241827a1b5b), Loader source commit 22d4e969c3f04c107e034dfd71f5f3186750a99c (47511 bytes, SHA-256 61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce), and all 11 immutable Runtime package pins at v0.3.414.",
+    "Confirmed all four Push/PR incremental and release-regression workflows passed on source/test HEAD 5aa7dc5ec79184854a59dae69e0e95b344cc3251. The later 7e2b73f5 release commit changed release workflow/notes/checkpoint metadata only; 9117989f changed WORK-STATE / REBUILD-STATE records only."
   ],
   "pending": [
-    "Continue the remaining TLE-owned popup/dialog parity audit against releases/v0.3.369/TLE.js, including exact iPhone geometry, selected states, scrolling and close behavior; do not infer real-host parity from CSS tests alone.",
-    "After source-level parity is complete, build a new immutable Test Core candidate newer than 0.3.413; never overwrite the published 0.3.413 artifact.",
-    "Install the same new Test candidate in SillyTavern and TavernAI 2.4, obtain explicit visual acceptance in both, and keep PR #125 Draft / Issue #141 open until then."
+    "Install the same remotely verified Test Core 0.3.414 / Test Loader 0.3.11 in SillyTavern and TavernAI 2.4 and obtain explicit visual acceptance against Stable Core 0.3.369. Keep PR #125 Draft, Issue #141 open, and Stable Core 0.3.369 / Stable Loader 0.3.9 / Bootstrap 1.0.6 unchanged until acceptance."
   ],
   "guardrails": [
     "Continue only on rebuild/tle-runtime-20261206 and PR #125; do not create another branch.",
@@ -351,7 +353,7 @@
     "Do not redo already-passing Navigation/User persona, Information Station, Organizer, Engine Hub, Host Compatibility, diagnostics, Loader update-management, Session Floor, Chat Tools/Quick UI, Host Workspaces or Gallery Home work unless a verified regression appears.",
     "Do not weaken or skip assertions to obtain green CI; update stale fixtures only when verified against the actual package/runtime contract."
   ],
-  "next_step": "Check runs 47857403951 and 47857404197 at 8ed68cb5; fix any specific failure. Continue original Stable panel DOM/style parity from the exact existing source, not a full repository audit. Then guarded Test 0.3.410 release and real-host acceptance.",
+  "next_step": "Test Core 0.3.414 is published and remotely verified. The source-level parity audit and four CI workflows are complete. Next is real-host visual acceptance: install the same Test candidate in SillyTavern and TavernAI 2.4, compare the eight Issue #141 requirements against Stable 0.3.369, and fix only user-confirmed discrepancies.",
   "latest_verified_commit": "5aa7dc5ec79184854a59dae69e0e95b344cc3251",
   "current_rebuild_candidates": {
     "test_core": "0.3.407",

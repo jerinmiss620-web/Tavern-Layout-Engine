@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T17:32:23.000Z",
+  "updated_at": "2026-12-08T17:45:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "tle-ui-restoration-stable-0.3.369-20261208",
   "task": "Restore TLE-owned panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
@@ -10,7 +10,7 @@
   "phase": "stable-0.3.369-panel-parity",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Latest validated PR #125 HEAD 5aa7dc5ec79184854a59dae69e0e95b344cc3251 passed all four GitHub Actions workflows: Push incremental 48118882090 PASS; PR incremental 48118896522 PASS; Push release regression 48118882713 PASS; PR release regression 48118896305 PASS. The clean-clone checkpoint resume gate passed. The Quick UI core scope ran 6/6 tests, including exact desktop/mobile picker CSS parity against Stable 0.3.369; all 15 runtime scopes and the Core API v3 full regression passed. Core candidate is 0.3.414 (704189 bytes). Test Core 0.3.413 / Test Loader 0.3.11 remains the published feed until the guarded 0.3.414 release workflow completes. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged. PR #125 remains Draft and unmerged; Issue #141 remains open. CI is not visual acceptance.",
+  "ci": "Source/test HEAD 5aa7dc5ec79184854a59dae69e0e95b344cc3251 passed all four workflows: Push incremental 48118882090, PR incremental 48118896522, Push release regression 48118882713, PR release regression 48118896305. Guarded Test Core 0.3.414 release workflow 48119885987 passed. Remote compatibility manifest pins Core source commit 94dac117d438f3dd5608e9a4fbadb611ffc85ef1, SHA-256 5af178d648d61c962b7b0425af170d92e4a9ab7cf3061285c0c97241827a1b5b, 704189 bytes; Test Loader 0.3.11 source commit 22d4e969c3f04c107e034dfd71f5f3186750a99c, SHA-256 61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce, 47511 bytes. Runtime feed v0.3.414 contains 11 immutable packages. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged. Current branch checkpoint 9117989fe77b7a003ad6e76f0ac0ba076f641e3c contains only WORK-STATE / REBUILD-STATE documentation updates after the validated source/test and release commits; its PR action_required records have no Jobs and do not indicate test failures.",
   "completed": [
     "Restored Engine Hub to Stable 0.3.369 host-native inline-drawer DOM and presentation; removed custom details-card styling.",
     "Restored Stable control placement: module internal versions nested inside Version and Updates; Core controls in Engine Status; host environment inside Diagnostics; status/module markers and author-credit footer restored.",
@@ -46,13 +46,13 @@
     "Completed the remaining source-level TLE popup/dialog inventory across Quick UI pickers, Engine Hub optional-package details, Information Station quick switch, Navigation global search/persona picker, Session Companion manager/editor, Session Tools, and Gallery Home native dialogs. Source parity is not a substitute for real ST/TT visual acceptance.",
     "Latest PR #125 HEAD bd739694 passed all four Push/PR incremental and release-regression workflows. The clean-clone checkpoint resume gate passed after the WORK-STATE / REBUILD-STATE mirror was synchronized.",
     "The Core runtime scope executed tests/runtime/core/quick-ui.test.mjs: all 6 tests passed, including exact desktop and mobile Quick Picker CSS comparisons against Stable 0.3.369. All 15 runtime scopes, the Core API v3 classic-script artifact check and the full Core entry-cutover regression passed.",
-    "Latest HEAD 5aa7dc5e passed all four Push/PR incremental and release-regression workflows. Quick UI desktop/mobile Stable parity tests passed; all 15 runtime scopes and the full Core API v3 regression passed."
+    "Latest HEAD 5aa7dc5e passed all four Push/PR incremental and release-regression workflows. Quick UI desktop/mobile Stable parity tests passed; all 15 runtime scopes and the full Core API v3 regression passed.",
+    "Published Test Core 0.3.414 through guarded workflow 48119885987. The shared Test compatibility feed reports Core 0.3.414 and Test Loader 0.3.11; the immutable Core source SHA-256 and UTF-8 byte length, Loader source SHA-256 and byte length, and the 11-package Runtime feed were remotely verified."
   ],
   "pending": [
-    "Complete guarded Test Core 0.3.414 publication; verify the shared Test feed, immutable source pin, SHA-256, UTF-8 byte length and Test Loader 0.3.11 remote verification. Keep 0.3.413 immutable.",
-    "Install the same verified Test Core 0.3.414 in SillyTavern and TavernAI 2.4 and obtain explicit visual acceptance against Issue #141. Keep PR #125 Draft, Issue #141 open, and Stable pointers unchanged until the user accepts."
+    "Install the same remotely verified Test Core 0.3.414 / Test Loader 0.3.11 candidate in SillyTavern and TavernAI 2.4, then obtain explicit visual acceptance against Stable Core 0.3.369 for all Issue #141 requirements. Keep PR #125 Draft, Issue #141 open, and Stable pointers unchanged until the user accepts."
   ],
-  "next_step": "The source-level popup/dialog audit and all four CI workflows are complete at HEAD 5aa7dc5ec79184854a59dae69e0e95b344cc3251. This commit prepares the guarded immutable Test Core 0.3.414 release and its notes. Verify the release workflow, shared Test feed, pinned source, SHA-256 and byte length; then install that same candidate in ST and TT 2.4 for explicit visual acceptance. Keep PR #125 Draft, Issue #141 open, and Stable Core/Loader/Bootstrap unchanged.",
+  "next_step": "Test Core 0.3.414 is published and remotely verified. Install that same Test candidate in SillyTavern and TavernAI 2.4 for explicit visual acceptance against Stable 0.3.369. If the user reports a visual defect, fix only its owning module and add a targeted regression; do not repeat the completed source-level popup audit.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
     "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",
@@ -67,7 +67,7 @@
     "accepted": false,
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
-    "test_candidate": "0.3.413 remains the published Test Core while the guarded immutable 0.3.414 release is prepared; do not install until remote verification completes.",
+    "test_candidate": "Test Core 0.3.414 is published and remotely verified; Test Loader 0.3.11 is pinned. Await real-host visual acceptance in SillyTavern and TavernAI 2.4.",
     "test_loader": "0.3.11",
     "requirements": [
       "Engine Hub sidebar label exactly Engine Hub.",
@@ -89,7 +89,17 @@
     },
     "latest_generated_bundle_commit": "9c6c04e8c65f8f9ac61bb58d545776434ed36f0d",
     "full_visual_parity": false,
-    "latest_validation_head": "5aa7dc5ec79184854a59dae69e0e95b344cc3251"
+    "latest_validation_head": "5aa7dc5ec79184854a59dae69e0e95b344cc3251",
+    "latest_release_run": 48119885987,
+    "latest_release_source_commit": "94dac117d438f3dd5608e9a4fbadb611ffc85ef1",
+    "latest_release_sha256": "5af178d648d61c962b7b0425af170d92e4a9ab7cf3061285c0c97241827a1b5b",
+    "latest_release_size_bytes": 704189,
+    "test_loader_version": "0.3.11",
+    "test_loader_source_commit": "22d4e969c3f04c107e034dfd71f5f3186750a99c",
+    "test_loader_sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+    "test_loader_size_bytes": 47511,
+    "runtime_package_feed_version": "0.3.414",
+    "runtime_package_count": 11
   },
   "snapshot_type": "issue-141-ui-restoration",
   "snapshot_created_at": "2026-12-08T17:32:23.000Z"
