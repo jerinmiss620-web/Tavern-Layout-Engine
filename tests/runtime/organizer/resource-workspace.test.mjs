@@ -369,6 +369,13 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
         'category must retain its own grouping: ' + id);
       assert.equal(panel.querySelector('[data-action="delete"]').hidden, false,
         'all legacy delete-capable categories must expose their native delete action: ' + id);
+      if (id === 'worldInfo') {
+        assert.equal(panel.querySelector('[data-role="world-info-toolbar"]')
+          .querySelectorAll('[data-action="world-filter"]').length, 5,
+        'World Info filters render in their own original filter bar');
+        assert.ok(panel.querySelector('.tle-quick-operations [data-action="scan-world-info"]'),
+          'World Info scanning remains in the resource operations row');
+      }
       if (id === 'character' || id === 'persona') {
         const row = [...panel.querySelectorAll('.tle-quick-item')]
           .find(item => item.querySelector('.tle-quick-item-title')?.textContent.includes(label));
