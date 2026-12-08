@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T00:26:00.000Z",
+  "updated_at": "2026-12-08T01:04:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "organizer-theme-delete-no-reload-20261208",
   "task": "Fix Organizer batch UI theme deletion so it does not reload SillyTavern or TavernAI",
   "branch": "rebuild/issue-130-organizer-theme-delete-no-reload-20261208",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "92d99257c51e2fa7594e11b42b455a4386dba6ee",
-  "phase": "automated-regression-pass",
+  "recorded_at_commit": "e4ecc83c8588b1f75616fcc1223858ecc13ee225",
+  "phase": "awaiting-pr125-test-candidate",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/140",
   "ci": "PASS: PR incremental 47953405888, PR release regression 47953405916, push incremental 47953395766, and push release regression 47953395845. The new mid-batch active-theme recheck test, affected Organizer Runtime package tests, actual package build assertion, full Core entry-cutover regression, clean-clone checkpoint resume, and release compatibility/publication guards passed. Guarded Test release workflow 47953395709 was intentionally skipped; no Test package was published.",
@@ -24,17 +24,17 @@
     "Adjusted the Organizer package artifact test to assert runtime guards and native-change absence without assuming esbuild preserves non-ASCII text literally; the exact UI label remains source-tested.",
     "All four latest push/PR incremental and release-regression runs passed. The Organizer package build test confirms the actual independent feature bundle contains activeSkipped/isCurrent and omits the native theme-change dispatch.",
     "Added a race-condition regression: if the active theme changes while batch deletion is in progress, the next destructive request rechecks and skips the newly active theme.",
-    "Latest PR and push incremental checks and release-regression checks all passed: 47953405888, 47953405916, 47953395766 and 47953395845."
+    "Latest PR and push incremental checks and release-regression checks all passed: 47953405888, 47953405916, 47953395766 and 47953395845.",
+    "Version allocation coordination: PR #125 reserves Organizer 1.0.15 for its UI-parity source in Test Core 0.3.412. Issue #130's separate theme-deletion fix is explicitly deferred to Organizer 1.0.16 after rebasing onto the updated PR #125 branch."
   ],
   "pending": [
-    "Real ST and TT host verification on the same Test candidate.",
-    "At the guarded Test release only, bump Organizer from 1.0.14 to 1.0.15 and publish a new immutable Test package feed (Core candidate version must advance as required by the release pipeline). Do not publish while the full UI restoration is still awaiting its acceptance gate.",
-    "The current branch does not yet contain the virtual UI-theme groups 已绑定壁纸 / 已绑定脚本. When those groups are implemented, add single-delete, batch-delete, cancel and partial-failure coverage from both groups.",
-    "For 已绑定壁纸, read only the third-party global variable squirrel_theme_bg_bindings (theme name -> pipe-separated wallpaper filenames). Do not write/delete that mapping or delete wallpaper files when deleting a theme.",
-    "For 已绑定脚本, use a TLE-owned theme-to-global-script mapping. On theme change, enable only bound global Tavern Helper scripts; restore only scripts TLE itself auto-enabled, preserve originally enabled scripts and shared references, respect manual overrides, warn for missing scripts, and never delete script files when deleting a theme. Remove only the TLE-owned theme mapping with safe shared-reference/original-state/manual-override handling.",
-    "Real ST and TT host verification on the same new Test candidate, after PR #125 UI parity is complete."
+    "PR #125 Test Core 0.3.412 uses Organizer 1.0.15 for the UI-parity source; that artifact does not contain the Issue #130 theme-deletion fix.",
+    "After PR #125 publishes and updates the shared Test feed, rebase this branch onto the updated PR #125 branch and bump Organizer to 1.0.16.",
+    "Run the guarded Test release for the combined UI-parity plus theme-deletion source; verify the same feed in ST and TT.",
+    "Implement virtual groups 已绑定壁纸 / 已绑定脚本 and add single-delete, batch-delete, cancel and partial-failure coverage.",
+    "Complete real ST and TT host acceptance before closing Issue #130."
   ],
-  "next_step": "Keep PR #140 Draft and do not publish a Test candidate or request ST/TT acceptance while PR #125 UI parity is incomplete. Once the full UI parity gate passes, bump Organizer to 1.0.15, publish the next guarded immutable Test package candidate, and verify the same feed in ST and TT. Then complete virtual-group deletion coverage when those groups are implemented.",
+  "next_step": "Wait for PR #125 to publish Test Core 0.3.412 with Organizer 1.0.15 reserved for its UI-parity source. Then rebase this PR onto the updated PR #125 branch, preserve the theme-deletion fix, and bump Organizer to 1.0.16 before any guarded Test release. Keep PR #140 Draft; complete virtual-group deletion tests after those groups exist.",
   "guardrails": [
     "Do not modify permanent Bootstrap 1.0.6.",
     "Do not modify Stable Core 0.3.369, Stable Loader 0.3.9, or Stable publication pointers.",

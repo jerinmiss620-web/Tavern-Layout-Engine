@@ -75,7 +75,7 @@ A top-level regression now builds the Organizer package through `buildRuntimeArt
 - the explicit active-theme status label
 - absence of the native theme-change dispatch
 
-Do not overwrite the immutable `1.0.14` artifact. When the complete UI restoration is ready for its acceptance gate, bump Organizer to `1.0.15` and use the guarded Test release pipeline with the next Test Core version. No Test/Stable release has been triggered by this task.
+Do not overwrite the immutable `1.0.14` artifact. When the complete UI restoration is ready for its acceptance gate, bump Organizer to `1.0.16` and use the guarded Test release pipeline with the next Test Core version. No Test/Stable release has been triggered by this task.
 
 
 ### Package build test detail
@@ -97,7 +97,7 @@ This includes the focused Organizer Runtime tests, the full Core entry-cutover r
 
 No new Test candidate was published. The shared Test Runtime feed remains at Core `0.3.411`, Organizer `1.0.14`, pinned to immutable source commit `557494a27761c9737c92382eae3268ce733b6804`. That old artifact does not contain this fix.
 
-Do not overwrite or repin `1.0.14`. When the complete UI restoration is ready for acceptance, bump Organizer to `1.0.15`, publish the next guarded Test candidate, and verify the same remote feed in ST and TT. Until then PR #140 stays Draft and Issue #130 stays open.
+Do not overwrite or repin `1.0.14`. When the complete UI restoration is ready for acceptance, bump Organizer to `1.0.16`, publish the next guarded Test candidate, and verify the same remote feed in ST and TT. Until then PR #140 stays Draft and Issue #130 stays open.
 
 
 ## Virtual binding group invariants
@@ -108,3 +108,8 @@ The virtual groups `已绑定壁纸` and `已绑定脚本` are not implemented o
 - Script binding is TLE-owned and maps themes to global Tavern Helper scripts. Theme changes may enable associated scripts, but must preserve original enabled state, shared references and manual overrides; only restore scripts TLE itself auto-enabled. Missing scripts are warnings, not automatic file removal.
 - Deleting a theme must never delete a bound script file. Remove only the TLE-owned theme mapping when shared-reference and state safeguards allow it.
 - Cover single delete, batch delete, cancel and partial failure from both virtual groups once implemented.
+
+
+## Package version allocation — 2026-12-08
+
+PR #125's UI-parity candidate Test Core 0.3.412 consumes Organizer 1.0.15. This package does not include the Issue #130 theme-deletion correction. After PR #125 publishes, rebase this branch on its updated head and use Organizer 1.0.16 for the Issue #130 fix. Never overwrite or repurpose the immutable 1.0.15 artifact.
