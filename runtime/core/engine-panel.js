@@ -10,6 +10,52 @@ function makeNode(document, tag, className, text) {
   return node;
 }
 
+function makeInlineDrawer(id, headingContent, expanded = false) {
+  const drawer = makeNode(hostDocument, 'div', id ? 'inline-drawer ' + id : 'inline-drawer');
+  if (id) drawer.id = id;
+
+  const heading = makeNode(hostDocument, 'div', 'inline-drawer-toggle inline-drawer-header interactable');
+  heading.tabIndex = 0;
+  heading.setAttribute('role', 'button');
+  heading.setAttribute('aria-expanded', String(Boolean(expanded)));
+
+  const headingNodes = Array.isArray(headingContent) ? headingContent : [headingContent];
+  for (const node of headingNodes) {
+    if (node) heading.appendChild(node);
+  }
+
+  const icon = makeNode(hostDocument, 'div', expanded
+    ? 'fa-solid fa-circle-chevron-up inline-drawer-icon up interactable'
+    : 'fa-solid fa-circle-chevron-down inline-drawer-icon down interactable');
+  icon.setAttribute('aria-hidden', 'true');
+  heading.appendChild(icon);
+
+  const content = makeNode(hostDocument, 'div', 'inline-drawer-content');
+  content.style.display = expanded ? 'block' : 'none';
+  drawer.append(heading, content);
+
+  function setOpen(value) {
+    const next = Boolean(value);
+    heading.setAttribute('aria-expanded', String(next));
+    content.style.display = next ? 'block' : 'none';
+    icon.classList.toggle('fa-circle-chevron-up', next);
+    icon.classList.toggle('fa-circle-chevron-down', !next);
+    icon.classList.toggle('up', next);
+    icon.classList.toggle('down', !next);
+    return next;
+  }
+
+  const toggle = () => setOpen(content.style.display !== 'block');
+  heading.addEventListener('click', toggle);
+  heading.addEventListener('keydown', event => {
+    if (event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
+    event.preventDefault();
+    toggle();
+  });
+
+  return { drawer, heading, content, setOpen };
+}
+
 export function createEnginePanelUI(options = {}) {
   const hostWindow = options.hostWindow;
   const hostDocument = options.hostDocument || hostWindow?.document;
