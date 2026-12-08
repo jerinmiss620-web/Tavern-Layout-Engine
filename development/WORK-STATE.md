@@ -338,10 +338,24 @@ HD Avatar and Core Services Smoke remain Test-only.
 ## 2026-12-09 · Issue #136 — Information Station streaming shortcut
 
 - Separate tracking branch: `feat/information-station-stream-toggle-20261209`.
-- Draft PR #142 targets `rebuild/tle-runtime-20261206`; it is intentionally separate from PR #125 and does not modify the rebuild branch until reviewed and merged.
+- PR #142 was merged as `82191e29` into `rebuild/tle-runtime-20261206`; Issue #136 remains separately tracked from PR #125, and its implementation is now integrated into the rebuild branch.
 - Confirmed the functional toggle race: the Information Station document-level `input` listener called `render()` before the checkbox's `change` handler. That render read the old native `stream_openai` value and restored it over the user's new checkbox value. The document refresh now ignores events originating from `[data-tle-stream-toggle]`; the toggle's own change handler remains responsible for writing and synchronizing native state.
 - The preset row now gives the preset button, streaming checkbox, and jump button explicit grid tracks; the checkbox label and input stop click propagation so the toggle cannot activate surrounding drawer / quick-picker click handlers.
 - Added the Issue #136 setting: one `流式传输 → 启用` switch, default enabled, persisted as `streamingShortcutEnabled` in Information Station module settings. It hides only the Information Station shortcut. It does not change native `stream_openai`, does not create TLE-owned streaming state, and does not hide or modify the preset quick-picker toggle.
 - Core source candidate: 0.3.416; Information Station package: 1.0.13. Test 0.3.414 remains immutable; Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11 and Bootstrap 1.0.6 remain unchanged.
 - Added module-level persistence / rollback / visibility tests, Engine Hub UI tests, and real checkbox input-order / click-propagation regression coverage. Runtime-scope CI and ST / TT 2.4 visual acceptance are still pending; do not merge or publish until those checks pass.
-- PR #142's affected-runtime job is skipped for stacked PRs targeting the rebuild branch. Temporary workflow attempts on the feature and rebuild branches did not execute because GitHub requires the workflow definition on the default branch; both temporary files have been removed. The separately tracked PR #142 is being integrated into the rebuild branch only so PR #125's main-targeted CI can validate it. This is not a Test publication or Stable promotion.
+- PR #142's affected-runtime job was skipped while it was a stacked PR; after it merged, PR #125 ran the main-targeted runtime checks. This was integration into the rebuild branch only, not a Test publication or Stable promotion.
+
+
+## 2026-12-09 · Core 0.3.416 runtime CI passed; awaiting host acceptance
+
+- Latest verified source/test commit: `52a995cc3a44d19a10a92db09537f960eecabdbf`; PR #125 remains Draft.
+- Issue #136 PR #142 merged as `82191e29` into `rebuild/tle-runtime-20261206`; Information Station package `1.0.13`, Navigation `1.0.18`, Core `0.3.416`.
+- Corrected the existing Engine Hub test harness to model Tavern's document-level `.inline-drawer-toggle` delegate. The runtime code continues to leave pointer clicks to Tavern; no duplicate click handler was reintroduced.
+- Push release regression `48136769732`: PASS.
+- PR release regression `48136782906`: PASS.
+- Push incremental regression `48136769588`: PASS.
+- PR incremental regression `48136782725`: PASS. All 15 isolated runtime scopes passed, including Core, Navigation and Information Station.
+- Core API v3 build: PASS, `706561` bytes, 11 independent packages. Bootstrap `1.0.6` byte-identity contract: PASS.
+- The three requested source-level fixes are implemented and automated regression-verified. This does not constitute visual acceptance.
+- Still pending: explicit same-candidate visual acceptance in SillyTavern and TavernAI 2.4. Do not publish Test Core `0.3.416`, merge PR #125 into `main`, or change Stable `0.3.369` until the user accepts the actual UI.
