@@ -113,15 +113,15 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(body.dataset.tleNav, 'labels', 'the original navigation style contract is active');
   assert.ok(win.document.getElementById('tle-v3-navigation-style'));
   const navigationStyle = win.document.getElementById('tle-v3-navigation-style').textContent;
-  const menuButtonNoWrapStart = navigationStyle.indexOf("[id^='tle-'] .menu_button,");
+  const menuButtonNoWrapStart = navigationStyle.indexOf('[id^="tle-"] .menu_button,');
   const menuButtonNoWrapEnd = navigationStyle.indexOf('}', menuButtonNoWrapStart);
   assert.ok(menuButtonNoWrapStart >= 0 && menuButtonNoWrapEnd > menuButtonNoWrapStart,
-    'all TLE-owned panel menu buttons have a shared no-wrap rule');
+    'the navigation shell preserves the shared TLE button-label no-wrap rule');
   const menuButtonNoWrapRule = navigationStyle.slice(menuButtonNoWrapStart, menuButtonNoWrapEnd + 1);
   assert.equal(menuButtonNoWrapRule.slice(menuButtonNoWrapRule.indexOf('{') + 1, -1).trim(), 'white-space: nowrap;',
     'the shared rule constrains button text only and does not change parent flex wrapping');
-  assert.ok(menuButtonNoWrapRule.includes('[data-tle-quick-panel] .menu_button'));
   assert.ok(menuButtonNoWrapRule.includes('.tle-sidebar-info .menu_button'));
+  assert.ok(menuButtonNoWrapRule.includes('.tle-v3-command-dialog .menu_button'));
   assert.ok(navigationStyle.includes('body[data-tle-nav]'), 'the original rail selectors are restored');
   assert.ok(navigationStyle.includes('#tle-workspace-header'), 'the original horizontal header selector is restored');
   assert.ok(navigationStyle.includes('#tle-nav-entry'), 'the original Engine Hub entry selector is restored');
