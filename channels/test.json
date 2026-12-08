@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.412",
+  "latest_version": "0.3.413",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.412",
-    "source_path": "test-releases/v0.3.412/TLE.js",
-    "source_commit": "0961db48fa9eea657a615a91ab73f7bc11f62d38",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0961db48fa9eea657a615a91ab73f7bc11f62d38/test-releases/v0.3.412/TLE.js",
-    "changelog_path": "test-releases/v0.3.412/CHANGELOG.md",
-    "sha256": "9ccddd7e8d26538b6f77052aa2fc29f47737ddb75a0287b6c72d4b2938a51ce5",
+    "version": "0.3.413",
+    "source_path": "test-releases/v0.3.413/TLE.js",
+    "source_commit": "83b5a3ca007776da9fb89de3f1c56aa75889ea75",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/83b5a3ca007776da9fb89de3f1c56aa75889ea75/test-releases/v0.3.413/TLE.js",
+    "changelog_path": "test-releases/v0.3.413/CHANGELOG.md",
+    "sha256": "604ac0a6d1d85c47ec563bef26f76ada922724540e7ec0a501ec10f116990daa",
     "size_bytes": 704931
   },
-  "status": "TEST Core v0.3.412 · # TLE Test Core v0.3.412 ## 本轮修复 - 控制中心恢复为酒馆原生抽屉结构，与正式版 0.3.369 的展开方式和样式保持一致。 - 模块内部版本列表重新放回「版本与更新」抽",
+  "status": "TEST Core v0.3.413 · # TLE Test Core 0.3.413 This is the corrected Test candidate for the Stable 0.3.369 panel restoratio",
   "recommended_loader_version": "0.3.11",
   "loader_release": {
     "version": "0.3.11",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "71662b2427b9d1d22959c450522688d29c2a7c61",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/71662b2427b9d1d22959c450522688d29c2a7c61/loader/TLE-Remote-Loader-Test-0.3.11.js",
+    "source_commit": "0efaa65eab25a108308e52e11281ac53cdad2b2e",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0efaa65eab25a108308e52e11281ac53cdad2b2e/loader/TLE-Remote-Loader-Test-0.3.11.js",
     "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "size_bytes": 47511,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "71662b2427b9d1d22959c450522688d29c2a7c61",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/71662b2427b9d1d22959c450522688d29c2a7c61/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "installer_commit": "0efaa65eab25a108308e52e11281ac53cdad2b2e",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/0efaa65eab25a108308e52e11281ac53cdad2b2e/loader/TLE-Remote-Loader-Test-0.3.11.json"
   },
-  "notes": "Test Core v0.3.412：# TLE Test Core v0.3.412 ## 本轮修复 - 控制中心恢复为酒馆原生抽屉结构，与正式版 0.3.369 的展开方式和样式保持一致。 - 模块内部版本列表重新放回「版本与更新」抽屉。 - 「引擎状态」恢复为独立区域，暂停、恢复和紧急恢复按钮不再混在诊断设置里。 - 宿主环境信息重新归入「引擎体检仪」抽屉。 - 恢复控制中心底部作者署名。 - TLE 自有面板中的 `.menu_button` 文字保持单行显示，不改变按钮组原有换行方式，也不增加横向滚动。 - 补充控制中心、整理侠、信息站、全局搜索、快捷选择器、抽屉、弹窗及独立 TLE 按钮的回归测试。 ## 升级提示 - Test Core 候选版本：0.3.412。 - Test Loader：0.3.11（不变）。 - SillyTavern 与 TavernAI 使用同一份 Test 更新清单。 - 本版本用于两端实机验收；尚未通过用户验收前，不提升 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.413：# TLE Test Core 0.3.413 This is the corrected Test candidate for the Stable 0.3.369 panel restoration. ## Core and package versions - Test Core: 0.3.413. - Test Loader: 0.3.11 (unchanged). - Navigation: 1.0.16. - Information Station: 1.0.11. - Organizer: 1.0.16. - Other Runtime package versions remain unchanged. ## Package integrity Each changed package's entry-level `definition.version` must exactly match its versio Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
