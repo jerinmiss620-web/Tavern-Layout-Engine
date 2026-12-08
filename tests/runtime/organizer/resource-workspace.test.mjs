@@ -210,9 +210,22 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.ok(organizerStyle.includes('"grouphead grouphead"'),
       'mobile Organizer grid reserves a row for the group heading');
     assert.match(organizerStyle, /tle-quick-group-heading \{\s*grid-area: grouphead;\s*display: flex;/,
-      'mobile Organizer keeps the group heading and its create-group action visible');
-    assert.equal(panel.querySelector('.tle-quick-group-heading [data-action="add-group"]')?.isConnected, true,
-      'the create-group action stays inside the group heading');
+      'mobile Organizer keeps the group heading visible');
+    assert.equal(panel.querySelector('[data-role="group-tools"] [data-action="add-group"]')?.isConnected, true,
+      'the create-group action stays in the original group-action toolbar');
+    assert.equal(panel.querySelector('.tle-search-heading .tle-search-title')?.textContent, '整理侠');
+    assert.equal(panel.querySelector('[data-page="resources"]')?.textContent, '资源整理');
+    assert.equal(panel.querySelector('[data-page="content"]')?.textContent, '查找替换');
+    assert.equal(panel.querySelector('.tle-search-heading-tools .tle-quick-theme-import span')?.textContent, '同步');
+    assert.equal(panel.querySelector('[data-action="close"]'), null,
+      'the original Organizer header does not add a replacement close button');
+    const operations = panel.querySelector('.tle-quick-operations');
+    assert.ok(operations.classList.contains('flex-container') && operations.classList.contains('flexWrap'),
+      'resource operations retain Stable 0.3.369 flex-container/flexWrap utilities');
+    assert.ok(panel.querySelector('[data-action="refresh"]')?.closest('.tle-quick-operations'),
+      'refresh remains in the original resource operations row');
+    assert.equal(panel.querySelector('[data-role="search"]')?.closest('.tle-search-input-wrap')?.parentElement, panel,
+      'the resource search input remains directly below the original Organizer header');
     assert.equal(panel.parentElement.dataset.navId, 'organizer',
       'the resource workspace is a native drawer-content child, not a fullscreen workspace');
     await new Promise(resolve => win.setTimeout(resolve, 0));
@@ -220,11 +233,20 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     // The content processor is an internal page of the same Organizer workspace.
     const groupTools = panel.querySelector('[data-role="group-tools"]');
     assert.ok(groupTools, 'Organizer must render the group-management toolbar');
+    assert.ok(groupTools.querySelector('[data-action="add-group"].tle-quick-icon-action'));
+    assert.ok(groupTools.querySelector('[data-action="auto-group"].tle-quick-icon-action'));
+    assert.ok(groupTools.querySelector('[data-action="manage-groups"].tle-quick-icon-action'));
+    assert.ok(groupTools.querySelector('[data-action="rename-selected-group"].tle-quick-icon-action'));
+    assert.ok(groupTools.querySelector('[data-action="delete-selected-groups"].tle-quick-icon-action'));
     assert.equal(groupTools.hidden, false, 'group management is visible in the default Themes category');
     assert.equal(panel.querySelector('[data-action="manage-groups"]').hidden, false);
     assert.equal(panel.querySelector('[data-action="delete-selected-groups"]').hidden, true,
       'bulk group actions stay inside the explicit management mode');
     assert.equal(panel.querySelector('[data-action="auto-group"]').hidden, false);
+    const initialResourceRow = panel.querySelector('.tle-v3-resource-row');
+    assert.equal(initialResourceRow?.tagName, 'DIV',
+      'resource entries retain the original div row instead of inheriting checkbox_label centering');
+    assert.equal(initialResourceRow?.classList.contains('checkbox_label'), false);
     const contentTab = panel.querySelector('[data-page="content"]');
     contentTab.click();
     for (let i = 0; i < 20 && (!panel.querySelector('.tle-content-controls') || contentTab.disabled); i++) {
