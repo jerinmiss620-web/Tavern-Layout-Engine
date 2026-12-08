@@ -830,7 +830,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   engine.element.querySelector('[data-tle-engine-update]').click();
   await new Promise(resolve => window.setTimeout(resolve, 0));
   assert.equal(updateCalls, 1);
-  assert.match(engine.element.querySelector('.tle-v3-engine-panel-status').textContent, /检查完成/);
+  assert.match(engine.element.querySelector('[data-tle-engine-status]').textContent, /检查完成/);
 
   engine.close();
   assert.equal(engine.element.hidden, true);
