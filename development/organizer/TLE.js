@@ -6779,6 +6779,11 @@ body.tle-quick-modal-open { overflow: hidden !important; }
     if (!hostWindow2 || !hostDocument2?.createElement || !uiRoot?.mountToBody || !surfaces?.register || !surfaces?.acquireExclusive || !router?.register || !navigation?.register) {
       throw new Error("[TLE Engine Panel] \u7F3A\u5C11 Core UI\u3001Surface \u6216 Navigation \u670D\u52A1\u3002");
     }
+    const quickUIController = new hostWindow2.AbortController();
+    const quickUIView = options.quickUI?.createModuleView?.({
+      id: "engine-hub",
+      signal: quickUIController.signal
+    }) || null;
     const style = hostDocument2.createElement("style");
     style.id = STYLE_ID3;
     style.textContent = STYLE2 + `/* Core panel layer: TLE itself must always stay above the 3005 navigation rail.
@@ -7302,7 +7307,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         return content.style.display === "block";
       } });
     }
-    const updateSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
+    const updateSection = makeNode(hostDocument2, "section", "tle-section");
     const updateHeading = makeNode(hostDocument2, "span", "tle-update-heading");
     const updateTitle = makeNode(hostDocument2, "b", "", "\u7248\u672C\u4E0E\u66F4\u65B0");
     const updateSummary = makeNode(hostDocument2, "span", "tle-update-summary", "\u7B49\u5F85 Loader \u8FDE\u63A5");
@@ -7311,6 +7316,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     updateHeading.append(updateTitle, updateSummary, updateAlert);
     const updateDrawer = makeInlineDrawer("tle-v3-engine-panel-update-details", updateHeading, false);
     updateDrawer.drawer.dataset.tleUpdateSection = "";
+    updateDrawer.drawer.dataset.tleEngineSection = "updates";
     const updateGrid = makeNode(hostDocument2, "div", "tle-v3-engine-panel-update-grid tle-update-content");
     function makeUpdateRow(labelText, key) {
       const row = makeNode(hostDocument2, "div", "tle-v3-engine-panel-update-row");
@@ -7363,7 +7369,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     updateGrid.append(updatePolicy, updateStatus, updateActions);
     updateDrawer.content.appendChild(updateGrid);
     updateSection.appendChild(updateDrawer.drawer);
-    const homeSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
+    const homeSection = makeNode(hostDocument2, "section", "tle-section");
     homeSection.appendChild(makeNode(hostDocument2, "h3", "", "\u9996\u9875\u529F\u80FD"));
     const recordPreviewSetting = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
     const recordPreviewInput = hostDocument2.createElement("input");
@@ -7377,7 +7383,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       "\u9ED8\u8BA4\u5F00\u542F\u3002\u5173\u95ED\u540E\u4EC5\u505C\u7528\u9996\u9875\u8BB0\u5F55\u9884\u89C8\uFF0C\u4E0D\u5220\u9664\u8BB0\u5F55\u3001\u804A\u5929\u6587\u4EF6\u6216\u89D2\u8272\u6570\u636E\u3002"
     );
     homeSection.append(recordPreviewSetting, recordPreviewHint);
-    const navigationSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
+    const navigationSection = makeNode(hostDocument2, "section", "tle-section");
     navigationSection.appendChild(makeNode(hostDocument2, "h3", "", "\u4FA7\u8FB9\u5BFC\u822A"));
     const navigationField = makeNode(hostDocument2, "div", "tle-v3-engine-panel-field");
     const navigationLabel = makeNode(hostDocument2, "label", "", "\u5BFC\u822A\u663E\u793A\u6A21\u5F0F");
@@ -7425,7 +7431,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     navWidthField.append(navWidthLabel, makeNode(hostDocument2, "div", "tle-v3-engine-panel-range"));
     navWidthField.lastElementChild.append(navWidthInput, navWidthOutput);
     navigationSection.appendChild(navWidthField);
-    const informationSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
+    const informationSection = makeNode(hostDocument2, "section", "tle-section");
     informationSection.appendChild(makeNode(hostDocument2, "h3", "", "\u4FE1\u606F\u7AD9\u9879\u76EE\u8BBE\u7F6E"));
     const informationSettings = makeNode(hostDocument2, "div", "tle-v3-engine-panel-info-settings tle-info-settings");
     const informationSettingRows = /* @__PURE__ */ new Map();
@@ -7477,7 +7483,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       companionActions.appendChild(button);
     }
     informationSection.appendChild(companionActions);
-    const chatSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
+    const chatSection = makeNode(hostDocument2, "section", "tle-section");
     chatSection.appendChild(makeNode(hostDocument2, "h3", "", "\u804A\u5929\u529F\u80FD"));
     function makeSetting(key, labelText) {
       const label = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
@@ -7528,7 +7534,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const fadeStatus = makeNode(hostDocument2, "small", "tle-v3-engine-panel-hint", "");
     fadeStatus.dataset.tleFadeStatus = "";
     chatSection.appendChild(fadeStatus);
-    const foldSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
+    const foldSection = makeNode(hostDocument2, "section", "tle-section");
     foldSection.appendChild(makeNode(hostDocument2, "h3", "", "\u6298\u53E0\u4FA0\u8BBE\u7F6E"));
     const foldMasterLabel = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
     const foldMasterInput = hostDocument2.createElement("input");
@@ -7574,7 +7580,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       foldGroups.appendChild(group);
     }
     foldSection.appendChild(foldGroups);
-    const layoutSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
+    const layoutSection = makeNode(hostDocument2, "section", "tle-section");
     layoutSection.appendChild(makeNode(hostDocument2, "h3", "", "\u5E03\u5C40\u6A21\u5757"));
     const presetLayoutRow = makeNode(hostDocument2, "div", "tle-row");
     presetLayoutRow.append(makeNode(hostDocument2, "span", "", "\u9884\u8BBE\u53CC\u680F\u5DE5\u4F5C\u533A"));
@@ -7587,53 +7593,129 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     characterLayoutStatus.dataset.tleLayoutCharacterStatus = "";
     characterLayoutRow.appendChild(characterLayoutStatus);
     layoutSection.append(presetLayoutRow, characterLayoutRow);
-    const optionalSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
-    optionalSection.appendChild(makeNode(hostDocument2, "h3", "", "\u53EF\u9009\u529F\u80FD\u5305"));
+    const OPTIONAL_DISPLAY = Object.freeze({
+      wallpaper: {
+        name: "\u{1F3A8} \u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8",
+        summary: "\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8\uFF0F\u591A\u56FE\u968F\u673A\u5207\u6362\uFF0F\u8DE8\u6587\u4EF6\u5939\u9009\u56FE\uFF0F\u914D\u5957\u4FA0\u8054\u52A8",
+        version: "v4.1",
+        author: "\u5C0F\u677E\u9F20 & Gemini",
+        entry: "\u9152\u9986\u539F\u751F\u300C\u80CC\u666F\u300D\u9762\u677F \u2192 \u9876\u90E8\u5DE5\u5177\u680F \u2192 \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u7BA1\u7406\u5668",
+        intro: "\u7ED9\u4E0D\u540C UI \u4E3B\u9898\u4FDD\u5B58\u5404\u81EA\u7684\u58C1\u7EB8\u3002\u5207\u6362\u4E3B\u9898\u65F6\uFF0C\u4ECE\u5DF2\u7ED1\u5B9A\u7684\u539F\u751F\u56FE\u5E93\u56FE\u7247\u4E2D\u81EA\u52A8\u9009\u62E9\u80CC\u666F\u3002",
+        features: [
+          { title: "\u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A", items: [
+            "\u6BCF\u4E2A UI \u4E3B\u9898\u53EF\u4EE5\u7ED1\u5B9A\u4E00\u5F20\u6216\u591A\u5F20\u80CC\u666F\u56FE\u7247\uFF1B\u5207\u6362\u5230\u5BF9\u5E94\u4E3B\u9898\u65F6\uFF0C\u4ECE\u5DF2\u7ED1\u5B9A\u56FE\u7247\u4E2D\u968F\u673A\u9009\u62E9\u3002",
+            "\u4E0D\u9700\u8981\u4E3A\u6BCF\u4F4D\u89D2\u8272\u91CD\u590D\u8BBE\u7F6E\u58C1\u7EB8\uFF0C\u56FE\u7247\u6765\u81EA\u9152\u9986\u539F\u751F\u80CC\u666F\u56FE\u5E93\u3002"
+          ] },
+          { title: "\u539F\u751F\u56FE\u5E93\u9009\u56FE", items: [
+            "\u901A\u8FC7\u300C\u770B\u56FE\u591A\u9009\u300D\u5728\u539F\u751F\u56FE\u5E93\u52FE\u9009\u56FE\u7247\uFF0C\u652F\u6301\u8DE8\u6587\u4EF6\u5939\u7EE7\u7EED\u6311\u9009\u3001\u6279\u91CF\u8FFD\u52A0\u4E0E\u89E3\u7ED1\u3002",
+            "\u7BA1\u7406\u9762\u677F\u63D0\u4F9B\u4E3B\u9898\u641C\u7D22\u3001\u91CD\u590D\u56FE\u7247\u8FC7\u6EE4\uFF1B\u9009\u56FE\u65F6\u4E0D\u4F1A\u7ACB\u5373\u5E94\u7528\u58C1\u7EB8\u3002"
+          ] },
+          { title: "\u914D\u7F6E\u4FDD\u5B58\u4E0E\u8054\u52A8", items: [
+            "\u7ED1\u5B9A\u4FE1\u606F\u4FDD\u5B58\u5230\u5168\u5C40\u53D8\u91CF\uFF1B\u811A\u672C\u6682\u505C\u6216\u7248\u672C\u66F4\u65B0\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u7A7A\u8BB0\u5F55\u3002",
+            "\u914D\u5957\u4FA0\u5207\u6362 UI \u4E3B\u9898\u540E\uFF0C\u672C\u811A\u672C\u53EF\u8BA9\u80CC\u666F\u8DDF\u968F\u5BF9\u5E94\u4E3B\u9898\u53D8\u5316\u3002"
+          ] }
+        ],
+        steps: [
+          "\u5728 TLE \u2192\u300C\u53EF\u9009\u529F\u80FD\u5305\u300D\u627E\u5230\u6B64\u811A\u672C\uFF0C\u70B9\u51FB\u300C\u5B89\u88C5\u5E76\u542F\u7528\u300D\uFF1B\u5DF2\u5B89\u88C5\u65F6\u53EA\u9700\u542F\u7528\u3002\u9996\u6B21\u5B89\u88C5\u540E\u5237\u65B0\u9152\u9986\u3002",
+          "\u8FDB\u5165\u9152\u9986\u539F\u751F\u300C\u80CC\u666F\u300D\u9762\u677F\uFF0C\u70B9\u51FB\u9876\u90E8\u5DE5\u5177\u680F\u300C\u{1F3A8} \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u7BA1\u7406\u5668\u300D\u3002",
+          "\u9009\u62E9\u9700\u8981\u7ED1\u5B9A\u58C1\u7EB8\u7684 UI \u4E3B\u9898\uFF0C\u4E5F\u53EF\u4F7F\u7528\u641C\u7D22\u67E5\u627E\u4E3B\u9898\uFF0C\u7136\u540E\u70B9\u51FB\u300C\u770B\u56FE\u591A\u9009\u300D\u3002",
+          "\u5728\u539F\u751F\u56FE\u5E93\u4E2D\u52FE\u9009\u56FE\u7247\uFF1B\u53EF\u4EE5\u66F4\u6362\u6587\u4EF6\u5939\u7EE7\u7EED\u9009\uFF0C\u52FE\u9009\u4E0D\u4EE3\u8868\u7ACB\u5373\u66F4\u6362\u5F53\u524D\u80CC\u666F\u3002",
+          "\u70B9\u51FB\u5E95\u90E8\u300C\u8FD4\u56DE\u5E76\u8FFD\u52A0\u300D\uFF0C\u56DE\u5230\u7BA1\u7406\u9762\u677F\u540E\u518D\u70B9\u51FB\u300C\u{1F4BE} \u4FDD\u5B58\u8BBE\u7F6E\u300D\u3002",
+          "\u4EE5\u540E\u624B\u52A8\u5207\u6362\u8BE5 UI \u4E3B\u9898\uFF0C\u6216\u8BA9\u914D\u5957\u4FA0\u5207\u6362\u4E3B\u9898\uFF0C\u5DF2\u7ED1\u5B9A\u7684\u58C1\u7EB8\u5C31\u4F1A\u8DDF\u968F\u3002"
+        ],
+        notes: [
+          "\u9700\u5148\u5728\u9152\u9986\u539F\u751F\u80CC\u666F\u56FE\u5E93\u91CC\u51C6\u5907\u53EF\u7528\u56FE\u7247\uFF1B\u804A\u5929\u72EC\u7ACB\u80CC\u666F\u9501\u5B9A\u53EF\u80FD\u8986\u76D6\u5168\u5C40\u80CC\u666F\u3002",
+          "\u505C\u7528\u6216\u5378\u8F7D\u811A\u672C\u4E0D\u4F1A\u4E3B\u52A8\u5220\u9664\u539F\u751F\u56FE\u7247\u548C\u7ED1\u5B9A\u4FE1\u606F\uFF1B\u9700\u8981\u6E05\u9664\u7ED1\u5B9A\u8BF7\u5728\u539F\u811A\u672C\u4E2D\u64CD\u4F5C\u3002",
+          "TLE \u53EA\u7BA1\u7406\u6B64\u72EC\u7ACB\u811A\u672C\u7684\u5B89\u88C5\u4E0E\u542F\u505C\uFF1B\u7F51\u7EDC\u4E0B\u8F7D\u5148\u7ECF\u8FC7\u6765\u6E90\u3001\u6587\u4EF6\u5927\u5C0F\u4E0E SHA-256 \u6821\u9A8C\u3002"
+        ]
+      },
+      override: {
+        name: "\u{1F524} Freesia \u8986\u76D6\u4FA0",
+        summary: "\u6C14\u6CE1\u5C45\u4E2D\uFF0F\u81EA\u5B9A\u4E49\u5B57\u4F53\uFF0F\u884C\u9AD8\u4E0E\u5B57\u95F4\u8DDD\uFF0F\u6EDA\u52A8\u6761\u5BBD\u5EA6\u4E0E Gutter\uFF0F\u5934\u50CF\u5B9A\u4F4D",
+        version: "v1.88.7",
+        author: "\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09",
+        entry: "\u9152\u9986\u5E95\u680F \u2192 \u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u2192 Freesia \u8986\u76D6\u4FA0",
+        intro: "\u72EC\u7ACB\u7684\u4E3B\u9898\u8C03\u6821\u5DE5\u5177\uFF1A\u53EF\u4EE5\u8FB9\u770B\u804A\u5929\u8FB9\u8C03\u6574\u5E03\u5C40\u548C\u5B57\u4F53\u3002\u4E0D\u60F3\u4FEE\u6539\u4E3B\u9898 CSS\uFF0C\u4E5F\u80FD\u4EC5\u5F00\u542F\u5B9E\u65F6\u4F7F\u7528\u3002",
+        features: [
+          { title: "\u6C14\u6CE1\u5C45\u4E2D\u4E0E\u7559\u767D\u6D4B\u7B97", items: [
+            "\u901A\u8FC7\u6ED1\u5757\u8C03\u6574\u804A\u5929\u6D88\u606F\u6B63\u6587\u7684\u5DE6\u53F3\u7559\u767D\uFF0C\u89C2\u5BDF\u6C14\u6CE1/\u6B63\u6587\u7684\u5C45\u4E2D\u6548\u679C\uFF0C\u5E76\u6309\u9700\u9009\u62E9\u6D4B\u7B97\u8303\u56F4\u3002",
+            "\u5F00\u542F\u6D4B\u7B97\u65F6\uFF0C\u6700\u591A\u4E3A\u5F53\u524D\u53EF\u89C1\u7684 3 \u6761\u6D88\u606F\u663E\u793A\u8FB9\u754C\u8F85\u52A9\u7EBF\uFF1B\u9000\u51FA\u6D4B\u7B97\u540E\u4E0D\u6301\u7EED\u7ED8\u5236\u8F85\u52A9\u7EBF\u3002"
+          ] },
+          { title: "\u81EA\u5B9A\u4E49\u5B57\u4F53\u4E0E\u5B57\u4F53\u5E93", items: [
+            "\u53EF\u5207\u6362\u73B0\u6709\u5B57\u4F53\u9884\u8BBE\u3001\u6DFB\u52A0\u5728\u7EBF\u5B57\u4F53\u65B9\u6848\uFF0C\u4E5F\u53EF\u4E0A\u4F20 WOFF2\u3001WOFF\u3001TTF\u3001OTF \u5B57\u4F53\u672C\u4F53\u3002",
+            "\u652F\u6301\u5B57\u4F53\u9884\u89C8\u3001\u5B9E\u65F6\u4F7F\u7528\u3001\u65B9\u6848\u7BA1\u7406\u4E0E\u5220\u9664\u3002\u672C\u5730\u4E0A\u4F20\u5B57\u4F53\u4FDD\u5B58\u5230\u5F53\u524D\u8BBE\u5907\u7684 IndexedDB\u3002"
+          ] },
+          { title: "\u6B63\u6587\u6392\u7248\u4E0E\u5B57\u4F53\u6BD4\u4F8B", items: [
+            "\u5206\u522B\u8C03\u8282\u6B63\u6587\u884C\u9AD8\u3001\u6587\u5B57\u5B57\u95F4\u8DDD\u3001\u6BB5\u843D\u9996\u884C\u7F29\u8FDB\uFF08\u8DDF\u968F\u4E3B\u9898\u6216 2em\uFF09\uFF0C\u652F\u6301\u5B9E\u65F6\u9884\u89C8\u4E0E\u5E38\u9A7B\u4F7F\u7528\u3002",
+            "\u5B57\u4F53\u6BD4\u4F8B\u76F4\u63A5\u8054\u52A8\u9152\u9986\u300C\u7528\u6237\u8BBE\u7F6E\u300D\u91CC\u7684\u539F\u751F\u6570\u503C\uFF0C\u5728 iPhone TT \u5DF2\u53EF\u8C03\u8282\uFF1B\u5B57\u4F53\u6BD4\u4F8B\u4E0D\u5199\u5165\u4E3B\u9898 CSS\u3002"
+          ] },
+          { title: "\u6EDA\u52A8\u6761\u4E0E\u5934\u50CF\u5B9A\u4F4D", items: [
+            "\u8C03\u6574\u804A\u5929\u4E0E\u5168\u5C40\u6EDA\u52A8\u6761\u5BBD\u5EA6\u53CA scrollbar-gutter \u7559\u4F4D\u65B9\u5F0F\uFF1B\u804A\u5929\u5BBD\u5EA6\u3001\u804A\u5929 Gutter \u548C\u5168\u5C40 Gutter \u9002\u914D PC \u4E0E Android\uFF0C\u5168\u5C40\u5BBD\u5EA6\u4EC5\u9002\u914D PC\uFF0C\u907F\u514D\u79FB\u52A8\u7AEF\u5176\u4ED6\u9762\u677F\u88AB\u6324\u538B\u3002",
+            "\u5206\u522B\u8C03\u8282 Char \u4E0E User \u5934\u50CF\u7684\u4F4D\u7F6E\uFF0C\u4FBF\u4E8E\u9002\u914D\u4E0D\u540C\u4E3B\u9898\u6392\u7248\u3002"
+          ] },
+          { title: "\u5B9E\u65F6\u6548\u679C\u4E0E CSS \u5199\u5165", items: [
+            "\u70B9\u51FB\u300C\u5B9E\u65F6\u9884\u89C8\u300D\u53EF\u6682\u65F6\u67E5\u770B\u6548\u679C\uFF0C\u6309\u94AE\u4F1A\u53D8\u4E3A\u300C\u53D6\u6D88\u9884\u89C8\u300D\uFF1B\u70B9\u51FB\u300C\u5B9E\u65F6\u4F7F\u7528\u300D\u540E\u53EF\u5E38\u9A7B\uFF0C\u6309\u94AE\u4F1A\u53D8\u4E3A\u300C\u53D6\u6D88\u4F7F\u7528\u300D\u3002",
+            "\u5B57\u4F53\u3001\u6392\u7248\u3001\u7559\u767D\u3001\u6EDA\u52A8\u6761\u3001\u5934\u50CF\u53EF\u5206\u522B\u7BA1\u7406\u5B9E\u65F6\u6548\u679C\uFF1B\u4E0D\u5199\u5165 CSS \u4E5F\u80FD\u4F7F\u7528\u3002",
+            "\u9700\u8981\u56FA\u5316\u5230\u4E3B\u9898\u65F6\uFF0C\u518D\u5355\u72EC\u4F7F\u7528 CSS \u5199\u5165\u53CA\u64A4\u9500\u529F\u80FD\uFF1B\u6700\u5C0F\u5316\u9762\u677F\u540E\u4ECD\u53EF\u89C2\u5BDF\u804A\u5929\u5E03\u5C40\u3002"
+          ] }
+        ],
+        steps: [
+          "\u5728 TLE \u2192\u300C\u53EF\u9009\u529F\u80FD\u5305\u300D\u4E2D\u5B89\u88C5\u5E76\u542F\u7528\u8986\u76D6\u4FA0\uFF1B\u9996\u6B21\u5B89\u88C5\u540E\u5237\u65B0\u9152\u9986\u3002",
+          "\u6253\u5F00\u9152\u9986\u5E95\u680F\u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\uFF0C\u70B9\u51FB\u300CFreesia \u8986\u76D6\u4FA0\u300D\u3002",
+          "\u5728\u5BF9\u5E94\u533A\u57DF\u8C03\u6574\u6C14\u6CE1\u7559\u767D\u3001\u5B57\u4F53\u3001\u884C\u9AD8\u3001\u5B57\u95F4\u8DDD\u3001\u6EDA\u52A8\u6761\u5BBD\u5EA6\u6216\u5934\u50CF\u4F4D\u7F6E\u3002",
+          "\u5148\u70B9\u300C\u5B9E\u65F6\u9884\u89C8\u300D\u89C2\u5BDF\u6548\u679C\uFF1B\u8981\u9000\u51FA\u9884\u89C8\uFF0C\u70B9\u540C\u4E00\u4E2A\u6309\u94AE\u4E0A\u7684\u300C\u53D6\u6D88\u9884\u89C8\u300D\u3002",
+          "\u8981\u8BA9\u6548\u679C\u6301\u7EED\u751F\u6548\uFF0C\u70B9\u300C\u5B9E\u65F6\u4F7F\u7528\u300D\uFF1B\u4E0D\u518D\u9700\u8981\u65F6\u70B9\u300C\u53D6\u6D88\u4F7F\u7528\u300D\u3002",
+          "\u5982\u679C\u662F\u4E3B\u9898\u4F5C\u8005\uFF0C\u518D\u6309\u9700\u8981\u4F7F\u7528\u72EC\u7ACB\u7684\u300C\u5199\u5165\u4E3B\u9898 CSS\u300D\u53CA\u64A4\u9500\u64CD\u4F5C\uFF1B\u5B57\u4F53\u6BD4\u4F8B\u59CB\u7EC8\u901A\u8FC7\u9152\u9986\u539F\u751F\u8BBE\u7F6E\u540C\u6B65\u3002"
+        ],
+        notes: [
+          "\u8986\u76D6\u4FA0\u662F\u72EC\u7ACB\u811A\u672C\uFF0CTLE \u4E0D\u63D0\u4F9B\u5B83\u7684\u8C03\u6821\u754C\u9762\uFF1B\u5165\u53E3\u59CB\u7EC8\u4F4D\u4E8E\u5E95\u680F\u6269\u5C55\u83DC\u5355\u3002",
+          "\u672C\u5730\u5B57\u4F53\u53EA\u5728\u5F53\u524D\u6D4F\u89C8\u5668\u6216 TT \u7684\u672C\u5730\u5E93\u4E2D\u4FDD\u5B58\uFF0CPC\u3001Android \u548C iPhone \u4E0D\u4F1A\u81EA\u52A8\u4E92\u76F8\u540C\u6B65\u3002",
+          "\u505C\u7528/\u5378\u8F7D\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u7A7A\u5DF2\u5199\u5165\u7684\u4E3B\u9898 CSS \u6216\u5DF2\u5BFC\u5165\u7684\u5B57\u4F53\u6587\u4EF6\u3002",
+          "\u90E8\u5206\u5B57\u5F62\u6570\u636E\u5F02\u5E38\u7684\u5B57\u4F53\u53EF\u80FD\u88AB\u6D4F\u89C8\u5668\u62D2\u7EDD\u89E3\u6790\uFF1B\u5168\u5C40\u6EDA\u52A8\u6761\u5BBD\u5EA6\u4EC5\u4F5C\u7528\u4E8E PC\uFF0C\u907F\u514D\u79FB\u52A8\u7AEF\u5185\u90E8\u9762\u677F\u88AB\u6324\u538B\uFF1BAndroid \u7684\u8986\u76D6\u5F0F\u6EDA\u52A8\u6761\u4E0D\u4E00\u5B9A\u4EA7\u751F\u53EF\u89C1\u7684 Gutter \u7559\u767D\u3002"
+        ]
+      }
+    });
+    const optionalSection = makeNode(hostDocument2, "section", "tle-section");
     const optionalHint = makeNode(
       hostDocument2,
       "small",
-      "tle-v3-engine-panel-hint",
+      "tle-muted",
       "\u4EC5\u5728\u6B64\u5904\u624B\u52A8\u5B89\u88C5\u3001\u542F\u7528\u3001\u505C\u7528\u6216\u5378\u8F7D\uFF1B\u4E24\u4E2A\u811A\u672C\u76F8\u4E92\u72EC\u7ACB\u3002\u5378\u8F7D\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u811A\u672C\u4FDD\u5B58\u7684\u58C1\u7EB8\u7ED1\u5B9A\u3001\u5B57\u4F53\u6216\u4E3B\u9898\u6570\u636E\u3002"
     );
     optionalSection.appendChild(optionalHint);
-    const optionalList = makeNode(hostDocument2, "div", "tle-v3-engine-panel-optional-list tle-optional-package-list");
+    const optionalList = makeNode(hostDocument2, "div", "tle-optional-package-list");
     const optionalCards = /* @__PURE__ */ new Map();
     const optionalDefinitions = [
-      {
-        key: "theme-wallpaper",
-        title: "\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8",
-        version: "v4.1",
-        summary: "\u4E3B\u9898\u7ED1\u5B9A\u58C1\u7EB8\uFF0F\u591A\u56FE\u968F\u673A\u5207\u6362\uFF0F\u8DE8\u6587\u4EF6\u5939\u9009\u56FE\uFF0F\u914D\u5957\u4FA0\u8054\u52A8",
-        entry: "\u9152\u9986\u539F\u751F\u300C\u80CC\u666F\u300D\u9762\u677F \u2192 \u9876\u90E8\u5DE5\u5177\u680F \u2192 \u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u7BA1\u7406\u5668",
-        description: "\u4E3A\u4E0D\u540C UI \u4E3B\u9898\u7ED1\u5B9A\u9152\u9986\u539F\u751F\u56FE\u5E93\u4E2D\u7684\u4E00\u5F20\u6216\u591A\u5F20\u80CC\u666F\u56FE\u7247\uFF1B\u5207\u6362\u4E3B\u9898\u65F6\u53EF\u81EA\u52A8\u5E94\u7528\u5BF9\u5E94\u58C1\u7EB8\u3002"
-      },
-      {
-        key: "freesia-override",
-        title: "Freesia \u8986\u76D6\u4FA0",
-        version: "v1.88.7",
-        summary: "\u6C14\u6CE1\u5C45\u4E2D\uFF0F\u81EA\u5B9A\u4E49\u5B57\u4F53\uFF0F\u884C\u9AD8\u4E0E\u5B57\u95F4\u8DDD\uFF0F\u6EDA\u52A8\u6761\u4E0E\u5934\u50CF\u5B9A\u4F4D",
-        entry: "\u9152\u9986\u5E95\u680F \u2192 \u6269\u5C55\u83DC\u5355\uFF08\u9B54\u6CD5\u68D2\uFF09\u2192 Freesia \u8986\u76D6\u4FA0",
-        description: "\u72EC\u7ACB\u7684\u4E3B\u9898\u8C03\u6821\u5DE5\u5177\uFF0C\u53EF\u8C03\u6574\u804A\u5929\u6392\u7248\u3001\u5B57\u4F53\u3001\u6EDA\u52A8\u6761\u3001Gutter \u548C\u5934\u50CF\u5B9A\u4F4D\u3002"
-      }
+      { key: "theme-wallpaper", details: OPTIONAL_DISPLAY.wallpaper },
+      { key: "freesia-override", details: OPTIONAL_DISPLAY.override }
     ];
     for (const definition of optionalDefinitions) {
-      const card = makeNode(hostDocument2, "article", "tle-v3-engine-panel-optional-card tle-optional-card");
+      const details = definition.details;
+      const card = makeNode(hostDocument2, "article", "tle-optional-card");
       card.dataset.tleOptionalCard = definition.key;
-      const copy = makeNode(hostDocument2, "div", "tle-v3-engine-panel-optional-header tle-optional-card-header tle-optional-heading-copy");
-      copy.append(
-        makeNode(hostDocument2, "strong", "tle-optional-title-line", definition.title),
-        makeNode(hostDocument2, "small", "tle-optional-summary", definition.summary)
+      const cardHeader = makeNode(hostDocument2, "header", "tle-optional-card-header");
+      const copy = makeNode(hostDocument2, "div", "tle-optional-heading-copy");
+      const titleLine = makeNode(hostDocument2, "div", "tle-optional-title-line");
+      titleLine.appendChild(makeNode(hostDocument2, "strong", "", details.name));
+      copy.append(titleLine, makeNode(hostDocument2, "small", "tle-optional-summary", details.summary));
+      const detailsButton = makeNode(hostDocument2, "button", "menu_button tle-optional-more");
+      detailsButton.type = "button";
+      detailsButton.dataset.tleOptionalKey = definition.key;
+      detailsButton.dataset.tleOptionalAction = "details";
+      detailsButton.setAttribute("aria-label", "\u66F4\u591A\uFF1A\u67E5\u770B" + details.name + "\u5B8C\u6574\u4ECB\u7ECD\u548C\u4F7F\u7528\u65B9\u5F0F");
+      detailsButton.title = "\u66F4\u591A \xB7 \u529F\u80FD\u4E0E\u4F7F\u7528\u8BF4\u660E";
+      detailsButton.appendChild(makeNode(hostDocument2, "i", "fa-solid fa-ellipsis"));
+      detailsButton.querySelector("i")?.setAttribute("aria-hidden", "true");
+      cardHeader.append(copy, detailsButton);
+      const meta = makeNode(hostDocument2, "div", "tle-optional-meta");
+      meta.append(
+        makeNode(hostDocument2, "small", "tle-optional-version", "\u7248\u672C\uFF1A" + details.version + " \xB7 \u4F5C\u8005\uFF1A" + details.author),
+        makeNode(hostDocument2, "small", "tle-optional-entry", "\u5165\u53E3\uFF1A" + details.entry)
       );
-      const meta = makeNode(
-        hostDocument2,
-        "small",
-        "tle-v3-engine-panel-optional-meta tle-optional-meta tle-optional-version",
-        definition.version + " \xB7 \u5165\u53E3\uFF1A" + definition.entry
-      );
-      const statusNode = makeNode(hostDocument2, "small", "tle-v3-engine-panel-optional-status tle-optional-status", "\u6B63\u5728\u68C0\u67E5\u9152\u9986\u52A9\u624B\u811A\u672C\u5E93\u2026");
+      const statusNode = makeNode(hostDocument2, "p", "tle-optional-status", "\u6B63\u5728\u68C0\u67E5\u9152\u9986\u52A9\u624B\u811A\u672C\u5E93\u2026");
       statusNode.dataset.tleOptionalStatus = "";
       statusNode.setAttribute("aria-live", "polite");
-      const actionGroup = makeNode(hostDocument2, "div", "tle-v3-engine-panel-optional-actions tle-optional-actions");
+      const actionGroup = makeNode(hostDocument2, "div", "tle-optional-actions");
       const actionButtons = /* @__PURE__ */ new Map();
       for (const [action, labelText] of [
         ["install", "\u5B89\u88C5\u5E76\u542F\u7528"],
@@ -7642,7 +7724,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         ["remove", "\u5378\u8F7D\u811A\u672C"],
         ["refresh", "\u5237\u65B0\u72B6\u6001"]
       ]) {
-        const button = makeNode(hostDocument2, "button", "menu_button tle-action", labelText);
+        const button = makeNode(hostDocument2, "button", "menu_button", labelText);
         button.type = "button";
         button.dataset.tleOptionalKey = definition.key;
         button.dataset.tleOptionalAction = action;
@@ -7650,16 +7732,40 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         actionGroup.appendChild(button);
         actionButtons.set(action, button);
       }
-      const optionalHeading = makeNode(hostDocument2, "b", "", "\u529F\u80FD\u4E0E\u5165\u53E3\u8BF4\u660E");
-      const optionalDrawer = makeInlineDrawer("tle-v3-engine-panel-optional-details", optionalHeading, false);
-      const detailsText = makeNode(hostDocument2, "p", "", definition.description + " \u5165\u53E3\uFF1A" + definition.entry);
-      optionalDrawer.content.appendChild(detailsText);
-      card.append(copy, meta, statusNode, actionGroup, optionalDrawer.drawer);
+      card.append(cardHeader, meta, statusNode, actionGroup);
       optionalList.appendChild(card);
-      optionalCards.set(definition.key, { card, statusNode, actionButtons });
+      optionalCards.set(definition.key, { card, statusNode, actionButtons, detailsButton });
     }
     optionalSection.appendChild(optionalList);
-    const compatibilitySection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
+    function openOptionalDetails(key, trigger) {
+      const details = OPTIONAL_DISPLAY[key === "theme-wallpaper" ? "wallpaper" : "override"];
+      if (!quickUIView) {
+        status.textContent = "\u529F\u80FD\u8BF4\u660E\u5F39\u7A97\u6682\u4E0D\u53EF\u7528\uFF1AQuick UI \u670D\u52A1\u5C1A\u672A\u8FDE\u63A5\u3002";
+        return false;
+      }
+      const popup = quickUIView.makePanel(details.name + " \xB7 \u529F\u80FD\u4E0E\u4F7F\u7528\u8BF4\u660E", trigger, "optional-details");
+      const body = quickUIView.node("div", "tle-optional-detail-content");
+      body.append(
+        quickUIView.node("p", "", details.intro),
+        quickUIView.node("p", "tle-muted", "\u7248\u672C\uFF1A" + details.version + " \xB7 \u4F5C\u8005\uFF1A" + details.author),
+        quickUIView.node("p", "tle-muted", "\u5165\u53E3\uFF1A" + details.entry),
+        quickUIView.node("strong", "tle-optional-detail-title", "\u4E3B\u8981\u529F\u80FD")
+      );
+      const addSection = (heading2, values, numbered = false) => {
+        const group = quickUIView.node("section", "tle-optional-detail-section");
+        group.appendChild(quickUIView.node("strong", "", heading2));
+        const list = quickUIView.node(numbered ? "ol" : "ul");
+        for (const value of values) list.appendChild(quickUIView.node("li", "", value));
+        group.appendChild(list);
+        body.appendChild(group);
+      };
+      for (const feature of details.features) addSection(feature.title, feature.items);
+      addSection("\u4F7F\u7528\u65B9\u6CD5", details.steps, true);
+      addSection("\u6CE8\u610F\u4E8B\u9879", details.notes);
+      popup.body.appendChild(body);
+      return true;
+    }
+    const compatibilitySection = makeNode(hostDocument2, "section", "tle-section");
     const compatibilityHeading = makeNode(hostDocument2, "b", "", "\u5BBF\u4E3B\u517C\u5BB9\u6027\u4FEE\u590D");
     const compatibilityDrawer = makeInlineDrawer("tle-v3-engine-panel-compat-details", compatibilityHeading, false);
     const compatibilityHint = makeNode(
@@ -7781,7 +7887,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     appearanceGroup.appendChild(navTextColor.wrapper);
     compatibilityDrawer.content.append(compatibilityHint, compatibilityGroups);
     compatibilitySection.appendChild(compatibilityDrawer.drawer);
-    const engineStateSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
+    const engineStateSection = makeNode(hostDocument2, "section", "tle-section");
     const engineStateRow = makeNode(hostDocument2, "div", "tle-row");
     const coreSafetyStatus = makeNode(hostDocument2, "span", "tle-muted", "Core \u529F\u80FD\u5305\u6B63\u5E38\u8FD0\u884C\u3002");
     coreSafetyStatus.dataset.tleStatus = "";
@@ -7806,9 +7912,10 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       coreSafetyButtons.set(action, button);
     }
     engineStateSection.append(engineStateRow, coreSafetyHint, coreSafetyActions);
-    const diagnosticsSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
+    const diagnosticsSection = makeNode(hostDocument2, "section", "tle-section");
     const diagnosticsHeading = makeNode(hostDocument2, "b", "", "\u5F15\u64CE\u4F53\u68C0\u4EEA");
     const diagnosticsDrawer = makeInlineDrawer("tle-v3-engine-panel-diagnostics-details", diagnosticsHeading, false);
+    diagnosticsDrawer.drawer.dataset.tleEngineSection = "diagnostics";
     const diagnosticsHint = makeNode(
       hostDocument2,
       "small",
@@ -7881,6 +7988,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     moduleHealthSummary.dataset.tleModuleHealthSummary = "";
     const moduleTitle = makeNode(hostDocument2, "b", "", "\u6A21\u5757\u5185\u90E8\u7248\u672C");
     const moduleHealthDrawer = makeInlineDrawer("tle-v3-engine-panel-module-details", [moduleTitle, moduleHealthSummary], false);
+    moduleHealthDrawer.drawer.dataset.tleEngineSection = "module-versions";
     const moduleHealth = makeNode(hostDocument2, "div", "tle-module-health");
     moduleHealth.dataset.tleModuleHealth = "";
     const modules = makeNode(hostDocument2, "div", "tle-v3-engine-panel-modules");
@@ -7909,6 +8017,24 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     footer.setAttribute("aria-label", "TLE \u4F5C\u8005\u7F72\u540D");
     footer.appendChild(makeNode(hostDocument2, "small", "", "\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09 \xB7 Tavern Layout Engine"));
     summary.hidden = true;
+    function wrapSectionInDrawer(section, key, title, expanded = false) {
+      const disclosure = makeInlineDrawer(
+        "tle-v3-engine-panel-" + key + "-details",
+        makeNode(hostDocument2, "b", "", title),
+        expanded
+      );
+      disclosure.drawer.dataset.tleEngineSection = key;
+      for (const child of [...section.childNodes]) {
+        if (child.nodeType === 1 && child.tagName === "H3") continue;
+        disclosure.content.appendChild(child);
+      }
+      section.replaceChildren(disclosure.drawer);
+      return disclosure;
+    }
+    wrapSectionInDrawer(chatSection, "chat", "\u804A\u5929\u754C\u9762\u529F\u80FD", true);
+    wrapSectionInDrawer(informationSection, "information", "\u4FA7\u680F\u4FE1\u606F\u7AD9\u8BBE\u7F6E", false);
+    wrapSectionInDrawer(foldSection, "fold", "\u6298\u53E0\u4FA0\u8BBE\u7F6E", false);
+    wrapSectionInDrawer(optionalSection, "optional", "\u53EF\u9009\u529F\u80FD\u5305", false);
     panel.append(
       header,
       updateSection,
@@ -8514,6 +8640,10 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     function close() {
       if (destroyed) return false;
       const wasOpen = !panel.hidden || Boolean(lease && !lease.released);
+      try {
+        quickUIView?.closeOwnedPanel("optional-details");
+      } catch {
+      }
       panel.hidden = true;
       panel.classList.remove("openDrawer");
       panel.classList.add("closedDrawer");
@@ -8608,7 +8738,13 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         event.preventDefault();
         const key = optionalButton.dataset.tleOptionalKey;
         const action = optionalButton.dataset.tleOptionalAction;
-        if (action === "refresh") void refreshOptionalScripts();
+        if (action === "details") {
+          try {
+            openOptionalDetails(key, optionalButton);
+          } catch (error) {
+            status.textContent = "\u529F\u80FD\u8BF4\u660E\u6253\u5F00\u5931\u8D25\uFF1A" + (error?.message || error);
+          }
+        } else if (action === "refresh") void refreshOptionalScripts();
         else void performOptionalScriptAction(key, action);
         return;
       }
@@ -8636,6 +8772,14 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       panel.removeEventListener("click", onClick);
       panel.removeEventListener("change", onPanelChange);
       panel.removeEventListener("input", onPanelInput);
+      try {
+        quickUIView?.destroy();
+      } catch {
+      }
+      try {
+        quickUIController.abort();
+      } catch {
+      }
       try {
         unregisterNavigation?.();
       } catch {
@@ -12998,6 +13142,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       getModuleStatus,
       getModuleAPI: (id) => moduleApis.get(String(id || "")) || null,
       chatTools: chatToolsUI,
+      quickUI,
       nativeFolds,
       optionalScripts,
       hostCompatibility,
