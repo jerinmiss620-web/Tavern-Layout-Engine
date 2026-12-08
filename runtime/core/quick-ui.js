@@ -141,7 +141,7 @@ export function createQuickUIService(options = {}) {
     node.setAttribute('role', 'presentation');
 
     const isManager = module === 'groups';
-    const body = createNode('section', isManager
+    const body = createNode('div', isManager
       ? 'popup tle-quick-surface tle-quick-manager'
       : 'popup tle-quick-surface tle-quick-picker-surface');
     body.setAttribute('role', 'dialog');
