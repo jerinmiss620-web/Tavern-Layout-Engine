@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T19:14:01.851Z",
+  "updated_at": "2026-12-08T19:17:49.576Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.416",
   "task": "Test Core v0.3.416 release",
@@ -10,22 +10,24 @@
   "phase": "remote-verified",
   "status": "complete",
   "pr": null,
-  "ci": "GitHub Actions run 48139346673",
+  "ci": "GitHub Actions run 48139346673 PASS; Test Core 0.3.416 and Loader 0.3.11 remote SHA-256 / byte-length verification PASS.",
   "completed": [
-    "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Core 0.3.416 built from the verified source commit.",
+    "Immutable Test Core artifact and all 11 Runtime package artifacts committed and pushed.",
+    "Pinned Test Core manifest and Test Runtime package feed committed and pushed.",
+    "Full npm test and local Test channel verification passed.",
+    "Test compatibility feed pushed to integration/phase-3.6.3-scroll-bottom-20261130.",
+    "Remote Core SHA-256 and UTF-8 byte length verified: 706561 bytes, 569c8e0fcccbd9ca4618b3124016d8731e62b8b17c6b61410196496dd365634f.",
+    "Remote Runtime package feed verified at 0.3.416; Navigation 1.0.18 and Information Station 1.0.13 are pinned.",
+    "Test Loader 0.3.11 remote artifact and installer sync verified.",
+    "Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged."
   ],
   "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "next_step": "Complete explicit visual acceptance of the published Test Core 0.3.416 in SillyTavern and TavernAI 2.4. Keep PR #125 Draft and do not promote Stable Core 0.3.369 until acceptance.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Test Core 0.3.416 is Test-only; do not promote Stable.",
+    "Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
+    "PR #125 remains Draft until explicit ST and TT 2.4 visual acceptance.",
+    "Do not mark visual restoration complete based only on CI or publication; obtain explicit user acceptance in both ST and TT 2.4."
   ]
 }

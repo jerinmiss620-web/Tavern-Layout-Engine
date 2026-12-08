@@ -369,9 +369,13 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Working candidate is Core `0.3.416`, Information Station `1.0.13`, Navigation `1.0.18`. Published Test remains `0.3.414` until the guarded Test-only release finishes.
 - Next: publish Test Core `0.3.416` with the guarded release pipeline. After remote SHA-256 / byte-length / Loader verification, request ST and TT 2.4 real-host validation. Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.11`, and Bootstrap `1.0.6` remain unchanged.
 
-## 2026-12-09 · Guarded Test Core 0.3.416 release started
+## 2026-12-09 · Guarded Test Core 0.3.416 release completed
 
-- All required CI checks passed on the current PR #125 head `03391b62890efaafa6c94832a56917a1610d63cf`: PR incremental runtime scopes, full Core entry-cutover regression, full-source / compatibility guards, Test remote manifest and immutable artifact checks, Stable API v2 and pinned modules, and remote runtime-chain replay.
-- Prepared release notes at `development/release-notes/test-core-0.3.416.md`.
-- Updated the guarded Test release workflow so push-triggered releases derive the version from `runtime/packages.json` and select the matching notes file; added a regression test for that behavior.
-- Triggering the guarded Test-only release for Core `0.3.416`. Do not merge PR #125 into main. Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.11`, and Bootstrap `1.0.6` remain unchanged.
+- GitHub Actions run `48139346673`: PASS. Test Core `0.3.416` was published to the Test Loader `0.3.11` compatibility feed.
+- Immutable Core artifact: `test-releases/v0.3.416/TLE.js`; source commit `3362e2ef7ee3f615717b6e7bf5cad3a838305c99`.
+- Remote Core artifact verification: `706561` UTF-8 bytes; SHA-256 `569c8e0fcccbd9ca4618b3124016d8731e62b8b17c6b61410196496dd365634f`.
+- Test Runtime package feed: `0.3.416`; Navigation `1.0.18`; Information Station `1.0.13`; all pinned package artifacts verified.
+- Test Loader `0.3.11` remote artifact and installer synchronization: PASS.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, and Bootstrap `1.0.6` were not changed.
+- Next: explicit visual acceptance of this same Test candidate in SillyTavern and TavernAI 2.4. Keep PR #125 Draft and do not promote Stable until acceptance.
+

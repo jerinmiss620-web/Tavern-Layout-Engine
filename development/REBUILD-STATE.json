@@ -7,7 +7,7 @@
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
   "phase": "core-0.3.416-host-acceptance",
-  "status": "runtime-ci-passed-awaiting-host-acceptance",
+  "status": "test-published-awaiting-host-acceptance",
   "bootstrap_contract": {
     "version": "1.0.6",
     "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
@@ -19,26 +19,26 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.414 published and remotely verified",
+    "test_core_candidate": "0.3.416 published and remotely verified",
     "organizer_pr": 120,
-    "test_release_workflow_run": 47800518516,
+    "test_release_workflow_run": 48139346673,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "test_runtime_package_feed_version": "0.3.414",
+    "test_runtime_package_feed_version": "0.3.416",
     "test_loader_candidate": "0.3.11",
     "latest_release_regression_run": 48136782906,
     "skipped_test_release_workflow_run": 47708001981,
     "organizer_package_candidate": "1.0.1",
-    "last_test_release_workflow_run": 47710005348,
-    "test_branch_runtime_feed_version": "0.3.408",
+    "last_test_release_workflow_run": 48139346673,
+    "test_branch_runtime_feed_version": "0.3.416",
     "latest_incremental_run": 48136782725,
-    "test_artifact_commit": "94dac117d438f3dd5608e9a4fbadb611ffc85ef1",
+    "test_artifact_commit": "3362e2ef7ee3f615717b6e7bf5cad3a838305c99",
     "test_manifest_commit": "42d86390b7b8fa86a727c1c3f62d6e4ac32317c6",
     "previous_incremental_run": 47642585058,
     "runtime_test_fixture_version": "0.3.408",
     "latest_pr_release_regression_run": 48136782906,
     "latest_pr_incremental_run": 48136782725,
     "runtime_rebuild_pr": 125,
-    "previous_published_test_version": "0.3.407",
+    "previous_published_test_version": "0.3.414",
     "source_core_candidate": "0.3.416",
     "source_commit": "c5e9fa472c2cdb5b0deeb03939d33261f1e354b4",
     "bootstrap": "1.0.6",
@@ -46,17 +46,17 @@
     "information_station_package": "1.0.13",
     "organizer_package": "1.0.16",
     "test_channel_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
-    "test_manifest_blob_sha": "ce31f234cee5bdd3bc67b459e09be9396295088e",
-    "test_runtime_feed_blob_sha": "e004ac4e692a24212baf425099cd57b8b742f5db",
+    "test_manifest_blob_sha": "47489996416f5acef395bfe338d9cc5f752e5d15",
+    "test_runtime_feed_blob_sha": "ad412dbe1543454d493541cd4781e0f93adfe84b",
     "test_loader_source_commit": "22d4e969c3f04c107e034dfd71f5f3186750a99c",
-    "test_core_artifact_sha256": "5af178d648d61c962b7b0425af170d92e4a9ab7cf3061285c0c97241827a1b5b",
+    "test_core_artifact_sha256": "569c8e0fcccbd9ca4618b3124016d8731e62b8b17c6b61410196496dd365634f",
     "test_loader_artifact_sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "gallery_home_package": "1.0.0",
     "host_workspaces_package": "1.0.2",
     "session_companion_package": "1.0.1",
     "latest_validation_commit": "52a995cc3a44d19a10a92db09537f960eecabdbf",
-    "test_core_artifact_size_bytes": 704189,
-    "test_artifact_sha256": "5af178d648d61c962b7b0425af170d92e4a9ab7cf3061285c0c97241827a1b5b",
+    "test_core_artifact_size_bytes": 706561,
+    "test_artifact_sha256": "569c8e0fcccbd9ca4618b3124016d8731e62b8b17c6b61410196496dd365634f",
     "latest_full_regression_commit": "52a995cc3a44d19a10a92db09537f960eecabdbf",
     "latest_full_regression_run": 48136782906,
     "latest_checkpoint_mirror_run": 47828961204,
@@ -64,24 +64,24 @@
     "latest_verified_run": 48136782725,
     "compatibility_branch_head": "de2303b35490d0d33e21eb9bccd590e343353f27",
     "stable_promotion": false,
-    "test_artifact_size_bytes": 704189,
+    "test_artifact_size_bytes": 706561,
     "ui_source_commit": "1f63e470662afe7ecbe8be045fb3fb4397fc809f",
     "generated_core_commit": "f44be5df45d4a1ca2460107e88b8fc0f5049b5bf",
     "test_core_artifact_commit": "94dac117d438f3dd5608e9a4fbadb611ffc85ef1",
-    "planned_test_core_candidate": "0.3.416 (built; all CI passed; awaiting explicit ST/TT 2.4 visual acceptance)",
+    "planned_test_core_candidate": "0.3.416 published; awaiting explicit ST/TT 2.4 visual acceptance",
     "planned_feature_package_versions": {
       "navigation": "1.0.16",
       "information_station": "1.0.11",
       "organizer": "1.0.16"
     },
-    "shared_compatibility_feed_version": "0.3.414",
+    "shared_compatibility_feed_version": "0.3.416",
     "working_core_bundle_version": "0.3.416",
     "issue_130_organizer_version_after_ui_candidate": "1.0.17",
     "baseline_file": "releases/v0.3.369/TLE.js",
     "baseline_file_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
     "visual_restoration_issue": 141,
     "test_loader_artifact_size_bytes": 47511,
-    "latest_test_release_workflow_run": 48119885987,
+    "latest_test_release_workflow_run": 48139346673,
     "latest_push_release_regression_run": 48136769732,
     "latest_push_incremental_run": 48136769588,
     "latest_source_commit": "52a995cc3a44d19a10a92db09537f960eecabdbf"
@@ -344,8 +344,8 @@
     "Confirmed all four Push/PR incremental and release-regression workflows passed on source/test HEAD 5aa7dc5ec79184854a59dae69e0e95b344cc3251. The later 7e2b73f5 release commit changed release workflow/notes/checkpoint metadata only; 9117989f changed WORK-STATE / REBUILD-STATE records only."
   ],
   "pending": [
-    "Complete explicit visual acceptance in SillyTavern and TavernAI 2.4 for the original Drawer animation, Engine Hub fold interactions and Information Station streaming toggle.",
-    "Only after explicit acceptance, decide whether to publish Test Core 0.3.416; do not overwrite immutable Test Core 0.3.414 or change Stable."
+    "Complete explicit visual acceptance of the published Test Core 0.3.416 in SillyTavern and TavernAI 2.4.",
+    "Only after acceptance, decide whether to mark PR #125 ready and merge to main; do not promote Stable without explicit approval."
   ],
   "guardrails": [
     "Keep Core API v3 rebuild work on rebuild/tle-runtime-20261206 / PR #125; track Issue #136 separately on its stacked feature branch / PR #142.",
@@ -877,11 +877,11 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-08T19:14:01.851Z",
+  "updated_at": "2026-12-08T19:17:49.576Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-08T19:14:01.851Z",
+    "updated_at": "2026-12-08T19:17:49.576Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.416",
     "task": "Test Core v0.3.416 release",
@@ -891,23 +891,25 @@
     "phase": "remote-verified",
     "status": "complete",
     "pr": null,
-    "ci": "GitHub Actions run 48139346673",
+    "ci": "GitHub Actions run 48139346673 PASS; Test Core 0.3.416 and Loader 0.3.11 remote SHA-256 / byte-length verification PASS.",
     "completed": [
-      "Core source built",
-      "Immutable Test artifacts committed and pushed",
-      "Pinned Test manifest committed and pushed",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Core 0.3.416 built from the verified source commit.",
+      "Immutable Test Core artifact and all 11 Runtime package artifacts committed and pushed.",
+      "Pinned Test Core manifest and Test Runtime package feed committed and pushed.",
+      "Full npm test and local Test channel verification passed.",
+      "Test compatibility feed pushed to integration/phase-3.6.3-scroll-bottom-20261130.",
+      "Remote Core SHA-256 and UTF-8 byte length verified: 706561 bytes, 569c8e0fcccbd9ca4618b3124016d8731e62b8b17c6b61410196496dd365634f.",
+      "Remote Runtime package feed verified at 0.3.416; Navigation 1.0.18 and Information Station 1.0.13 are pinned.",
+      "Test Loader 0.3.11 remote artifact and installer sync verified.",
+      "Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged."
     ],
     "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "next_step": "Complete explicit visual acceptance of the published Test Core 0.3.416 in SillyTavern and TavernAI 2.4. Keep PR #125 Draft and do not promote Stable Core 0.3.369 until acceptance.",
     "guardrails": [
-      "Stable Core unchanged",
-      "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Test Core 0.3.416 is Test-only; do not promote Stable.",
+      "Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
+      "PR #125 remains Draft until explicit ST and TT 2.4 visual acceptance.",
+      "Do not mark visual restoration complete based only on CI or publication; obtain explicit user acceptance in both ST and TT 2.4."
     ]
   },
   "self_audit": {
@@ -1396,7 +1398,7 @@
     "accepted": false,
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
-    "test_candidate": "0.3.416 (built; runtime CI passed; not yet published; awaiting explicit ST and TT 2.4 acceptance)",
+    "test_candidate": "0.3.416 (published to Test; remote SHA-256, byte length and Loader 0.3.11 verified; awaiting ST and TT 2.4 visual acceptance)",
     "test_loader": "0.3.11",
     "acceptance_items": [
       "Engine Hub sidebar label exactly Engine Hub.",
@@ -1414,15 +1416,16 @@
     "last_ci_runs": {
       "push_incremental": 48136769588,
       "pr_incremental": 48136782725,
-      "push_release_regression": 48136769732,
-      "pr_release_regression": 48136782906
+      "push_release_regression": 48138540512,
+      "pr_release_regression": 48138550535,
+      "test_release": 48139346673
     },
     "latest_generated_bundle_commit": "9c6c04e8c65f8f9ac61bb58d545776434ed36f0d",
     "full_visual_parity": false
   },
   "latest_validation_commit": "52a995cc3a44d19a10a92db09537f960eecabdbf",
   "latest_incremental_run": 48136782725,
-  "nextStep": "Complete explicit visual acceptance of the same Core 0.3.416 candidate in SillyTavern and TavernAI 2.4. Keep PR #125 Draft and Test/Stable release pointers unchanged until acceptance.",
+  "nextStep": "Complete explicit visual acceptance of the published Test Core 0.3.416 in SillyTavern and TavernAI 2.4. Keep PR #125 Draft and do not promote Stable Core 0.3.369 until acceptance.",
   "active_feature_pr": {
     "number": 142,
     "branch": "feat/information-station-stream-toggle-20261209",
@@ -1437,5 +1440,19 @@
     "merged_commit": "82191e29da8b7076071778aad488d5e39e698c4d",
     "integration_pr": 125
   },
-  "latest_source_commit": "52a995cc3a44d19a10a92db09537f960eecabdbf"
+  "latest_source_commit": "52a995cc3a44d19a10a92db09537f960eecabdbf",
+  "latest_test_release_0_3_416": {
+    "version": "0.3.416",
+    "status": "remote-verified-published",
+    "source_commit": "3362e2ef7ee3f615717b6e7bf5cad3a838305c99",
+    "source_path": "test-releases/v0.3.416/TLE.js",
+    "sha256": "569c8e0fcccbd9ca4618b3124016d8731e62b8b17c6b61410196496dd365634f",
+    "size_bytes": 706561,
+    "runtime_feed_version": "0.3.416",
+    "information_station": "1.0.13",
+    "navigation": "1.0.18",
+    "loader_version": "0.3.11",
+    "workflow_run": 48139346673,
+    "remote_verified": true
+  }
 }
