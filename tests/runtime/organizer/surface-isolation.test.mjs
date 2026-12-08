@@ -157,6 +157,8 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'Organizer must override Tavern native drawer transitions while open');
     assert.equal(organizerDrawerStyle.getPropertyValue('transform'), 'none',
       'Organizer must stay at its final position instead of inheriting Tavern slide transforms');
+    assert.equal(organizerDrawerStyle.getPropertyValue('animation'), 'none',
+      'Organizer must not inherit Tavern drawer slide animations');
     const organizerToggle = holder.querySelector('#tle-organizer-entry > .drawer-toggle');
     assert.equal(organizerToggle.getAttribute('aria-expanded'), 'true');
     assert.ok(organizerToggle.querySelector('.drawer-icon').classList.contains('openIcon'));
@@ -182,6 +184,8 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'Organizer must override Tavern native drawer transitions while closed');
     assert.equal(closedOrganizerDrawerStyle.getPropertyValue('transform'), 'none',
       'Organizer must stay at its final position while closed');
+    assert.equal(closedOrganizerDrawerStyle.getPropertyValue('animation'), 'none',
+      'Organizer must not retain a Tavern drawer slide animation while closed');
     assert.equal(organizerToggle.getAttribute('aria-expanded'), 'false');
     assert.ok(organizerToggle.querySelector('.drawer-icon').classList.contains('closedIcon'));
     assert.equal(holder.hidden, false);
