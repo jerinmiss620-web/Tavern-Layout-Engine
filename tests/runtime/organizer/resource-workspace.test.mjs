@@ -306,7 +306,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
         'tle-quick-operations', 'tle-quick-list', 'tle-quick-status']
         .find(className => node.classList.contains(className)) || node.classList[0]);
     assert.deepEqual(resourcePaneOrder, [
-      'tle-organizer-resource-heading',
+      'tle-content-heading',
       'tle-organizer-resource-search-row',
       'tle-worldbook-filter-bar',
       'tle-quick-toolbar',
