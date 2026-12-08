@@ -470,12 +470,13 @@ export function createInformationStationModule(context) {
     function renderChoicesImpl() {
       if (!quickUI.isCurrentPanel(current)) return;
       const query = search.value.trim().toLocaleLowerCase();
-      const groups = resourceCatalog.groupsFor(resourceCatalog.readGroups(), provider.catalogId);
+      const groupData = resourceCatalog.readGroups();
+      const groups = resourceCatalog.groupsFor(groupData, provider.catalogId);
       const grouped = new Map(groups.map(group => [group.id, []]));
       grouped.set('ungrouped', []);
       const groupById = new Map(groups.map(group => [group.id, group]));
       for (const item of entries) {
-        const groupId = resourceCatalog.assignmentFor(resourceCatalog.readGroups(), provider.catalogId, item.key);
+        const groupId = resourceCatalog.assignmentFor(groupData, provider.catalogId, item.key);
         const group = groupById.get(groupId) ? groupId : 'ungrouped';
         const haystack = [item.label, item.detail, item.section, item.search, groupById.get(group)?.name]
           .filter(Boolean).join(' ').toLocaleLowerCase();
