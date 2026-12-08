@@ -5803,16 +5803,16 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     <nav class="tle-chat-tools-tabs" aria-label="\u4F1A\u8BDD\u4FA0\u9875\u9762"></nav>
     <section class="tle-chat-tools-page" data-chat-tools-page="recent" hidden>
       <div class="tle-chat-tools-recent-toolbar">
-        <input type="search" class="text_pole" data-tle-recent-search placeholder="\u641C\u7D22\u89D2\u8272\u540D\u3001\u804A\u5929\u540D\u79F0\u6216\u6D88\u606F" autocomplete="off" spellcheck="false" aria-label="\u641C\u7D22\u6700\u8FD1\u804A\u5929">
-        <button type="button" class="menu_button" data-tle-recent-current aria-pressed="false">\u5F53\u524D\u89D2\u8272</button>
-        <button type="button" class="menu_button menu_button_icon" data-tle-recent-refresh title="\u5237\u65B0\u6700\u8FD1\u804A\u5929" aria-label="\u5237\u65B0\u6700\u8FD1\u804A\u5929">
+        <input type="search" class="tle-search-field text_pole" data-chat-tools-recent-search placeholder="\u641C\u7D22\u89D2\u8272\u540D\u3001\u804A\u5929\u540D\u79F0\u6216\u6D88\u606F" autocomplete="off" spellcheck="false" aria-label="\u641C\u7D22\u6700\u8FD1\u804A\u5929">
+        <button type="button" class="menu_button" data-chat-tools-current-filter aria-pressed="false">\u5F53\u524D\u89D2\u8272</button>
+        <button type="button" class="menu_button menu_button_icon" data-chat-tools-recent-refresh title="\u5237\u65B0\u6700\u8FD1\u804A\u5929" aria-label="\u5237\u65B0\u6700\u8FD1\u804A\u5929">
           <i class="fa-solid fa-rotate" aria-hidden="true"></i>
         </button>
         <small class="tle-chat-tools-recent-count" data-tle-recent-count>\u2014</small>
       </div>
       <div class="welcomePanel tle-chat-tools-recent-root">
         <div class="welcomeRecent">
-          <div class="recentChatList" data-tle-recent-list>
+          <div class="recentChatList" data-tle-recent-chat-list>
             <div class="noRecentChat">\u5207\u6362\u5230\u6B64\u9875\u9762\u540E\u8BFB\u53D6\u6700\u8FD1\u804A\u5929</div>
           </div>
         </div>
@@ -5838,10 +5838,10 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     const quickActions = panel.querySelector("[data-chat-quick-actions]");
     if (quickActions) quickActions.hidden = !quickActionsEnabled;
     const recent = {
-      list: panel.querySelector("[data-tle-recent-list]"),
-      search: panel.querySelector("[data-tle-recent-search]"),
-      refreshButton: panel.querySelector("[data-tle-recent-refresh]"),
-      filterButton: panel.querySelector("[data-tle-recent-current]"),
+      list: panel.querySelector("[data-tle-recent-chat-list]"),
+      search: panel.querySelector("[data-chat-tools-recent-search]"),
+      refreshButton: panel.querySelector("[data-chat-tools-recent-refresh]"),
+      filterButton: panel.querySelector("[data-chat-tools-current-filter]"),
       count: panel.querySelector("[data-tle-recent-count]"),
       items: [],
       onlyCurrent: false,
