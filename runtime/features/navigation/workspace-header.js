@@ -6,43 +6,96 @@ function makeElement(document, tag, className, text) {
 }
 
 function createDialog({ document, body, signal, id, title, placeholder, trigger, autoFocus = true, onClose }) {
-  const overlay = makeElement(document, 'div', 'tle-v3-command-overlay');
-  overlay.id = id === 'tle-v3-global-search' ? 'tle-global-search-panel' : id + '-overlay';
+  const isGlobalSearch = id === 'tle-v3-global-search';
+  const overlay = makeElement(document, 'div', isGlobalSearch ? 'tle-global-search-overlay' : 'tle-v3-command-overlay');
+  overlay.id = isGlobalSearch ? 'tle-global-search-panel' : id + '-overlay';
   overlay.hidden = true;
-  const dialog = makeElement(document, 'section', 'tle-v3-command-dialog tle-search-surface');
-  dialog.id = id;
+  if (isGlobalSearch) {
+    overlay.setAttribute('aria-label', '全局搜索');
+    overlay.setAttribute('aria-hidden', 'true');
+  }
+
+  const dialog = makeElement(document, 'section', isGlobalSearch
+    ? 'popup tle-search-surface'
+    : 'tle-v3-command-dialog tle-search-surface');
+  if (!isGlobalSearch) dialog.id = id;
   dialog.setAttribute('role', 'dialog');
   dialog.setAttribute('aria-modal', 'true');
   dialog.setAttribute('aria-label', title);
-  const header = makeElement(document, 'header', 'tle-v3-command-header tle-search-heading');
+
+  const header = makeElement(document, 'header', isGlobalSearch
+    ? 'tle-search-heading'
+    : 'tle-v3-command-header tle-search-heading');
   const headingCopy = makeElement(document, 'div', 'tle-search-heading-copy');
   headingCopy.append(
     makeElement(document, 'strong', 'tle-search-title', title),
-    makeElement(document, 'small', 'tle-search-subtitle', id === 'tle-v3-global-search' ? '搜索设置、功能、角色与资源' : '选择要使用的 User 身份'),
+    makeElement(document, isGlobalSearch ? 'span' : 'small', 'tle-search-subtitle',
+      isGlobalSearch ? '搜索设置、角色、User 身份、预设与正则' : '选择要使用的 User 身份'),
   );
   header.appendChild(headingCopy);
-  const close = makeElement(document, 'button', 'menu_button menu_button_icon tle-search-close');
+
+  if (isGlobalSearch) {
+    const organizerJump = makeElement(document, 'button', 'tle-search-organizer-jump');
+    organizerJump.type = 'button';
+    organizerJump.dataset.searchOrganizerJump = 'true';
+    organizerJump.setAttribute('aria-label', '进入整理侠资源管理');
+    organizerJump.title = '进入整理侠资源管理';
+    organizerJump.innerHTML = '<i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>整理侠</span>';
+    header.appendChild(organizerJump);
+  }
+
+  const close = makeElement(document, 'button', isGlobalSearch
+    ? 'tle-search-close'
+    : 'menu_button menu_button_icon tle-search-close');
   close.type = 'button';
-  close.setAttribute('aria-label', '关闭');
-  close.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+  close.setAttribute('aria-label', isGlobalSearch ? '关闭全局搜索' : '关闭');
+  if (isGlobalSearch) close.textContent = '×';
+  else close.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
   header.appendChild(close);
-  const input = makeElement(document, 'input', 'text_pole tle-v3-command-input tle-search-field');
+
+  const input = makeElement(document, 'input', isGlobalSearch
+    ? 'tle-search-field text_pole'
+    : 'text_pole tle-v3-command-input tle-search-field');
   input.type = 'search';
   input.placeholder = placeholder;
   input.autocomplete = 'off';
   input.spellcheck = false;
-  const inputWrap = makeElement(document, 'div', 'tle-search-field-wrap');
+  if (isGlobalSearch) {
+    input.setAttribute('role', 'searchbox');
+    input.setAttribute('enterkeyhint', 'search');
+    input.setAttribute('aria-label', '搜索设置、角色、User 身份、预设和正则');
+    input.setAttribute('aria-controls', 'tle-search-results');
+  }
+
+  const inputWrap = makeElement(document, 'div', isGlobalSearch
+    ? 'tle-search-input-wrap tle-search-field-wrap'
+    : 'tle-search-field-wrap');
   const searchIcon = makeElement(document, 'i', 'fa-solid fa-magnifying-glass');
   searchIcon.setAttribute('aria-hidden', 'true');
   inputWrap.append(searchIcon, input);
-  const results = makeElement(document, 'div', 'tle-v3-command-results tle-search-results');
-  dialog.append(header, inputWrap, results);
+
+  const results = makeElement(document, 'div', isGlobalSearch
+    ? 'tle-search-results'
+    : 'tle-v3-command-results tle-search-results');
+  if (isGlobalSearch) {
+    results.id = 'tle-search-results';
+    results.setAttribute('role', 'list');
+    const resultsView = makeElement(document, 'div', 'tle-organizer-search-view');
+    resultsView.appendChild(results);
+    dialog.append(header, inputWrap, resultsView);
+  } else {
+    dialog.append(header, inputWrap, results);
+  }
+
   overlay.appendChild(dialog);
   body.appendChild(overlay);
 
   function hide(restoreFocus = false) {
     overlay.hidden = true;
-    if (id === 'tle-v3-global-search') body.classList.remove('tle-global-search-open');
+    if (isGlobalSearch) {
+      overlay.setAttribute('aria-hidden', 'true');
+      body.classList.remove('tle-global-search-open');
+    }
     try { onClose?.(); } catch {}
     if (restoreFocus && trigger?.isConnected) {
       try { trigger.focus({ preventScroll: true }); } catch { try { trigger.focus(); } catch {} }
@@ -50,7 +103,10 @@ function createDialog({ document, body, signal, id, title, placeholder, trigger,
   }
   function show(options = {}) {
     overlay.hidden = false;
-    if (id === 'tle-v3-global-search') body.classList.add('tle-global-search-open');
+    if (isGlobalSearch) {
+      overlay.setAttribute('aria-hidden', 'false');
+      body.classList.add('tle-global-search-open');
+    }
     input.value = '';
     const focus = options.focus ?? autoFocus;
     if (focus && typeof input.focus === 'function') {
@@ -135,9 +191,15 @@ export function createWorkspaceHeader(options = {}) {
 
   const searchDialog = createDialog({
     document: doc, body, signal, id: 'tle-v3-global-search',
-    title: '全局搜索', placeholder: '搜索设置、功能、角色、User 身份、预设与正则…', trigger: searchButton,
+    title: '全局搜索', placeholder: '搜索设置、角色、User 身份、预设和正则…', trigger: searchButton,
     onClose: () => searchButton.setAttribute('aria-expanded', 'false'),
   });
+  const organizerJump = searchDialog.dialog.querySelector('[data-search-organizer-jump]');
+  organizerJump?.addEventListener('click', () => {
+    searchDialog.close(false);
+    try { uiNavigation.activate('organizer', { source: 'global-search' }); }
+    catch (error) { context.reportError?.(error, { action: 'navigation.global-search.organizer-jump' }); }
+  }, { signal });
   const personaDialog = createDialog({
     document: doc, body, signal, id: 'tle-v3-persona-picker',
     title: '切换 User 身份', placeholder: '搜索身份、备注或分组…', trigger: greeting, autoFocus: false,
@@ -564,23 +626,21 @@ export function createWorkspaceHeader(options = {}) {
       });
       searchDialog.results.replaceChildren();
       if (!searchEntries.length) {
-        searchDialog.results.appendChild(makeElement(doc, 'div', 'tle-v3-command-empty', '没有匹配的功能或项目。'));
+        searchDialog.results.appendChild(makeElement(doc, 'div', 'tle-search-status', '没有匹配的功能或项目。'));
         return;
       }
       for (const [index, item] of searchEntries.entries()) {
-        const button = makeElement(doc, 'button', 'tle-v3-command-result tle-search-result');
+        const button = makeElement(doc, 'button', 'tle-search-result');
         button.type = 'button';
         button.dataset.searchResult = String(index);
-        const copy = makeElement(doc, 'span', 'tle-v3-command-result-copy');
-        copy.append(
-          makeElement(doc, 'strong', '', item.label),
+        button.append(
+          makeElement(doc, 'span', '', item.label),
           makeElement(doc, 'small', '', item.detail),
         );
-        button.append(copy, makeElement(doc, 'i', 'fa-solid fa-arrow-up-right-from-square'));
         searchDialog.results.appendChild(button);
       }
     } catch (error) {
-      searchDialog.results.replaceChildren(makeElement(doc, 'div', 'tle-v3-command-empty',
+      searchDialog.results.replaceChildren(makeElement(doc, 'div', 'tle-search-status',
         error?.message || '搜索索引暂时不可用。'));
     }
   }
