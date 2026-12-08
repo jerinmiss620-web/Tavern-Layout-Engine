@@ -268,7 +268,7 @@ test('real navigation rail and Information Station remain visible and actionable
       'Information Station exposes its active settings API to Core-owned panels');
     const holder = win.document.getElementById('top-settings-holder');
     const topBar = win.document.getElementById('top-bar');
-    const station = win.document.querySelector('.tle-v3-sidebar-info');
+    const station = win.document.querySelector('.tle-sidebar-info');
     assert.ok(station);
     navigation.setMode('info');
     assert.equal(station.hidden, false);
@@ -276,7 +276,7 @@ test('real navigation rail and Information Station remain visible and actionable
       'externally registered Core Information Station providers remain visible');
     assert.equal(information.list().find(item => item.id === 'test-preset')?.routeId, 'preset-manager',
       'the external provider retains its native jump route');
-    assert.ok(station.querySelector('[data-info-id="test-preset"] .tle-v3-info-jump'),
+    assert.ok(station.querySelector('[data-info-id="test-preset"] .tle-info-arrow'),
       'the jump control is present even if the provider row was created before its route became available');
     assert.equal(holder.hidden, false);
     assert.equal(topBar.hidden, false);
@@ -303,7 +303,7 @@ test('real navigation rail and Information Station remain visible and actionable
     assert.equal(station.hidden, false);
     assert.equal(station.hasAttribute('inert'), false);
 
-    station.querySelector('[data-info-id="test-preset"] .tle-v3-info-jump').click();
+    station.querySelector('[data-info-id="test-preset"] .tle-info-arrow').click();
     assert.equal(presetOpened, 1, 'Information Station quick-switch remains available beside the Organizer drawer');
 
     assert.equal(workspace.close(), true);
@@ -322,7 +322,7 @@ test('real navigation rail and Information Station remain visible and actionable
     information.activate('test-preset');
     assert.equal(presetOpened, 2);
     presetOpened = 0;
-    const restoredJump = station.querySelector('[data-info-id=\"test-preset\"] .tle-v3-info-jump');
+    const restoredJump = station.querySelector('[data-info-id=\"test-preset\"] .tle-info-arrow');
     assert.ok(restoredJump?.isConnected);
     assert.equal(restoredJump.disabled, false);
     restoredJump.click();
