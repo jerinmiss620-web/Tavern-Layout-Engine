@@ -18,12 +18,12 @@ on:
         description: 'Test Core candidate version (must exceed Test and Stable)'
         required: true
         type: string
-        default: '0.3.414'
+        default: '0.3.416'
       notes_path:
         description: 'Repository path to the candidate release notes'
         required: true
         type: string
-        default: 'development/release-notes/test-core-0.3.414.md'
+        default: 'development/release-notes/test-core-0.3.416.md'
 
 permissions:
   contents: write
@@ -57,11 +57,22 @@ jobs:
       - name: Publish or resume the guarded Test-only release
         env:
           RELEASE_ACTION: ${{ inputs.action || 'publish' }}
-          TEST_VERSION: ${{ inputs.version || '0.3.414' }}
-          NOTES_PATH: ${{ inputs.notes_path || 'development/release-notes/test-core-0.3.414.md' }}
+          TEST_VERSION: ${{ inputs.version || '' }}
+          NOTES_PATH: ${{ inputs.notes_path || '' }}
         shell: bash
         run: |
           set -euo pipefail
+          if [[ -z "$TEST_VERSION" ]]; then
+            TEST_VERSION="$(node --input-type=module -e 'import { readFileSync } from "node:fs"; const manifest = JSON.parse(readFileSync("runtime/packages.json", "utf8")); console.log(manifest.packages.find(item => item.id === "core")?.version ?? "");')"
+          fi
+          if [[ -z "$NOTES_PATH" ]]; then
+            NOTES_PATH="development/release-notes/test-core-${TEST_VERSION}.md"
+          fi
+          if [[ ! -f "$NOTES_PATH" ]]; then
+            echo "Release notes file not found: $NOTES_PATH" >&2
+            exit 1
+          fi
+          echo "Publishing Test Core $TEST_VERSION using $NOTES_PATH"
           if [[ ! "$TEST_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
             echo "Invalid Test Core version: $TEST_VERSION" >&2
             exit 1
