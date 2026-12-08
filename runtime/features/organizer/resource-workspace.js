@@ -160,6 +160,20 @@ export function createOrganizerResourceView(options = {}) {
         <div class="tle-quick-toolbar">
           <select class="text_pole" data-role="assign-group" aria-label="批量分组"></select>
         </div>
+        <div class="tle-quick-transfer-confirm tle-quick-import-confirm" data-role="transfer-confirm" hidden>
+          <p class="tle-quick-transfer-message" data-role="transfer-message"></p>
+          <div class="tle-quick-transfer-actions flex-container">
+            <button type="button" class="menu_button" data-action="cancel-transfer">取消</button>
+            <button type="button" class="menu_button" data-action="confirm-transfer">确认导入</button>
+          </div>
+        </div>
+        <div class="tle-quick-transfer-confirm tle-quick-delete-confirm" data-role="delete-confirm" hidden>
+          <p class="tle-quick-transfer-message" data-role="delete-message"></p>
+          <div class="tle-quick-transfer-actions flex-container">
+            <button type="button" class="menu_button" data-action="cancel-delete">取消</button>
+            <button type="button" class="menu_button" data-action="confirm-delete">确认删除</button>
+          </div>
+        </div>
         <div class="flex-container flexWrap tle-quick-operations">
           <button type="button" class="menu_button menu_button_icon" data-action="select-visible">全选当前结果</button>
           <button type="button" class="menu_button menu_button_icon" data-action="clear-selection" disabled>清空选择</button>
@@ -217,6 +231,12 @@ export function createOrganizerResourceView(options = {}) {
   const worldInfoToolbar = element.querySelector('[data-role="world-info-toolbar"]');
   const worldInfoFilters = worldInfoToolbar;
   const worldInfoScanButton = element.querySelector('[data-action="scan-world-info"]');
+  const transferConfirm = element.querySelector('[data-role="transfer-confirm"]');
+  const transferMessage = element.querySelector('[data-role="transfer-message"]');
+  const transferConfirmButton = element.querySelector('[data-action="confirm-transfer"]');
+  const deleteConfirm = element.querySelector('[data-role="delete-confirm"]');
+  const deleteMessage = element.querySelector('[data-role="delete-message"]');
+  const deleteConfirmButton = element.querySelector('[data-action="confirm-delete"]');
   const resourcePage = element.querySelector('[data-role="resource-page"]');
   const contentSlot = element.querySelector('[data-role="content-slot"]');
   const pageTabs = [...element.querySelectorAll('button[data-page]')];
@@ -243,6 +263,7 @@ export function createOrganizerResourceView(options = {}) {
   let managingGroups = false;
   let selectedGroupIds = new Set();
   let deletingGroupIds = [];
+  let resolveTransferConfirm = null;
   let closeHandler = () => {};
 
   function moduleId() {
@@ -963,7 +984,51 @@ export function createOrganizerResourceView(options = {}) {
     return true;
   }
 
-  function importThemeManagerGroups() {
+  function settleTransferConfirm(confirmed) {
+    const resolve = resolveTransferConfirm;
+    resolveTransferConfirm = null;
+    transferConfirm.hidden = true;
+    if (resolve) resolve(Boolean(confirmed));
+    return Boolean(resolve);
+  }
+
+  function confirmGroupTransfer(message, okLabel) {
+    if (resolveTransferConfirm) settleTransferConfirm(false);
+    deleteConfirm.hidden = true;
+    transferMessage.textContent = message;
+    transferConfirmButton.textContent = okLabel || '确认导入';
+    transferConfirm.hidden = false;
+    return new Promise(resolve => { resolveTransferConfirm = resolve; });
+  }
+
+  function beginDeleteSelected() {
+    if (busy || signal.aborted) return false;
+    const chosen = resources.filter(item => selected.has(item.key) && !item.disabled && !item.isCurrent);
+    if (!chosen.length) {
+      setStatus('请先选择可删除的资源。');
+      return false;
+    }
+    const categoryLabels = {
+      themes: 'UI 主题', backgrounds: '背景图片', chats: '角色聊天文件',
+      character: '角色卡', preset: '预设', reasoning: '推理格式', persona: 'User 身份',
+      worldInfo: '世界书',
+    };
+    const title = categoryLabels[category] || '资源';
+    const warning = category === 'worldInfo'
+      ? '将通过酒馆原生接口删除，并先清理、保存角色卡的额外世界书绑定；主要绑定由酒馆原生逻辑处理。'
+      : '此操作不可撤销。';
+    deleteMessage.textContent = '确定删除选中的 ' + chosen.length + ' 个' + title + '吗？' + warning;
+    deleteConfirmButton.textContent = '确认删除 ' + chosen.length + ' 项';
+    transferConfirm.hidden = true;
+    deleteConfirm.hidden = false;
+    return true;
+  }
+
+  function cancelDeleteSelected() {
+    deleteConfirm.hidden = true;
+  }
+
+  async function importThemeManagerGroups() {
     if (moduleId() !== 'theme' || busy) return false;
     try {
       const source = resourceCatalog.readThemeManagerSource();
@@ -983,7 +1048,8 @@ export function createOrganizerResourceView(options = {}) {
           : '所有主题归属均能在当前主题列表中找到。',
         '此操作只读取 Theme Manager Lite 数据，不会修改来源脚本或其本地设置。',
       ].join('\n');
-      if (!host.confirm(message)) return false;
+      if (!await confirmGroupTransfer(message, '导入 UI 主题分组')) return false;
+      if (signal.aborted) return false;
       groups = resourceCatalog.saveGroups(next);
       groupFilter = 'all';
       selectedGroupIds.clear();
@@ -1050,16 +1116,11 @@ export function createOrganizerResourceView(options = {}) {
   async function deleteSelected() {
     if (busy || signal.aborted) return false;
     const chosen = resources.filter(item => selected.has(item.key) && !item.disabled && !item.isCurrent);
-    if (!chosen.length) return false;
-    const categoryLabels = {
-      themes: 'UI 主题', backgrounds: '背景图片', chats: '角色聊天文件',
-      character: '角色卡', preset: '预设', reasoning: '推理格式', persona: 'User 身份',
-    };
-    const title = categoryLabels[category] || '资源';
-    const warning = category === 'worldInfo'
-      ? '将通过酒馆原生接口删除，并先清理、保存角色卡的额外世界书绑定；主要绑定由酒馆原生逻辑处理。'
-      : '此操作不可撤销。';
-    if (!host.confirm('确定删除选中的 ' + chosen.length + ' 个' + title + '吗？' + warning)) return false;
+    if (!chosen.length) {
+      cancelDeleteSelected();
+      return false;
+    }
+    deleteConfirm.hidden = true;
     busy = true;
     render();
     setStatus('正在删除资源…');
@@ -1105,6 +1166,7 @@ export function createOrganizerResourceView(options = {}) {
       if (error?.name !== 'AbortError') summary = '删除失败：' + (error?.message || error);
     } finally {
       busy = false;
+      deleteConfirm.hidden = true;
       await refresh();
       setStatus(summary);
     }
@@ -1137,7 +1199,8 @@ export function createOrganizerResourceView(options = {}) {
       const parsed = JSON.parse(await file.text());
       if (signal.aborted) return;
       const normalized = resourceCatalog.normalizeGroupBackup(parsed);
-      if (!host.confirm('导入分组备份将替换当前全部分类的分组和归属，是否继续？')) return;
+      if (!await confirmGroupTransfer('导入分组备份将替换当前全部分类的分组和归属，是否继续？', '替换全部分组')) return;
+      if (signal.aborted) return;
       groups = resourceCatalog.saveGroups(normalized);
       groupFilter = 'all';
       selected.clear();
@@ -1147,6 +1210,11 @@ export function createOrganizerResourceView(options = {}) {
       if (error?.name !== 'AbortError') setStatus('导入失败：' + (error?.message || error));
     }
   }
+
+  signal.addEventListener('abort', () => {
+    settleTransferConfirm(false);
+    cancelDeleteSelected();
+  }, { once: true });
 
   element.addEventListener('click', event => {
     const button = event.target.closest?.('button[data-action],button[data-category],button[data-page]');
@@ -1163,6 +1231,8 @@ export function createOrganizerResourceView(options = {}) {
       groupSelection.hidden = true;
       renameEditor.hidden = true;
       groupDeleteConfirm.hidden = true;
+      deleteConfirm.hidden = true;
+      settleTransferConfirm(false);
       groupFilter = 'all';
       characterFilter = 'all';
       worldInfoFilter = 'all';
@@ -1178,7 +1248,11 @@ export function createOrganizerResourceView(options = {}) {
     const action = button.dataset.action;
     if (action === 'close') closeHandler();
     else if (action === 'refresh') void refresh();
-    else if (action === 'delete') void deleteSelected();
+    else if (action === 'delete') beginDeleteSelected();
+    else if (action === 'confirm-delete') void deleteSelected();
+    else if (action === 'cancel-delete') cancelDeleteSelected();
+    else if (action === 'confirm-transfer') settleTransferConfirm(true);
+    else if (action === 'cancel-transfer') settleTransferConfirm(false);
     else if (action === 'scan-world-info') void scanWorldInfoBindings();
     else if (action === 'world-filter') {
       worldInfoFilter = button.dataset.filter || 'all';
