@@ -552,6 +552,7 @@ export function createOrganizerResourceView(options = {}) {
       checkbox.disabled = disabled;
       const copy = doc.createElement('div');
       copy.className = 'tle-quick-item-copy';
+      copy.title = item.detail || item.label || item.chatName || '';
       const name = doc.createElement('span');
       name.className = 'tle-quick-item-title';
       name.textContent = item.label || item.chatName || item.value || '未命名资源';
@@ -573,13 +574,14 @@ export function createOrganizerResourceView(options = {}) {
         titleRow.className = 'tle-quick-item-title-row';
         titleRow.appendChild(name);
         const badge = doc.createElement('span');
-        badge.className = 'tle-quick-item-status' + (item.statusTone ? ' is-' + item.statusTone : '');
+        badge.className = 'tle-quick-item-status is-' + (item.statusTone || 'neutral');
         badge.textContent = statusLabel;
         titleRow.appendChild(badge);
         if (item.binding?.global) {
           const globalBadge = doc.createElement('span');
           globalBadge.className = 'tle-quick-item-status is-global';
           globalBadge.textContent = '全局启用';
+          globalBadge.title = '已加入全局启用列表；此状态与角色卡绑定相互独立。';
           titleRow.appendChild(globalBadge);
         }
         copy.appendChild(titleRow);
@@ -603,20 +605,24 @@ export function createOrganizerResourceView(options = {}) {
         previewWrap.appendChild(preview);
         row.appendChild(previewWrap);
       }
-      if (item.avatarUrl) {
-        row.classList.add('has-avatar');
-        const avatar = doc.createElement('img');
-        avatar.className = '';
-        avatar.alt = '';
-        avatar.loading = 'lazy';
-        avatar.decoding = 'async';
-        avatar.referrerPolicy = 'no-referrer';
-        avatar.src = String(item.avatarUrl);
-        avatar.addEventListener('error', () => avatar.remove(), { once: true });
-        const avatarWrap = doc.createElement('div');
+      if (item.avatarKind) {
+        const avatarWrap = doc.createElement('span');
         avatarWrap.className = 'tle-quick-avatar';
-        avatarWrap.dataset.kind = item.avatarKind || category;
-        avatarWrap.appendChild(avatar);
+        avatarWrap.dataset.kind = item.avatarKind;
+        if (item.avatarUrl) {
+          const avatar = doc.createElement('img');
+          avatar.alt = '';
+          avatar.loading = 'lazy';
+          avatar.decoding = 'async';
+          avatar.src = String(item.avatarUrl);
+          avatar.addEventListener('error', () => {
+            avatarWrap.classList.add('is-fallback');
+            avatar.remove();
+          }, { once: true });
+          avatarWrap.appendChild(avatar);
+        } else {
+          avatarWrap.classList.add('is-fallback');
+        }
         row.appendChild(avatarWrap);
       }
       row.appendChild(copy);
@@ -634,7 +640,7 @@ export function createOrganizerResourceView(options = {}) {
         groupTag.dataset.groupId = assignedGroup?.id || 'ungrouped';
         groupTag.textContent = groupLabel;
         groupTag.title = '点击查看该分组中的全部项目';
-        groupTag.setAttribute('aria-label', '筛选分组：' + groupLabel);
+        groupTag.setAttribute('aria-label', '筛选分组：' + (assignedGroup?.name || '未分组'));
         row.appendChild(groupTag);
       }
       fragment.appendChild(row);
