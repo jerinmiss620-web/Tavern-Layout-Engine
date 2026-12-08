@@ -19,27 +19,27 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.413 (published; visual acceptance rejected)",
+    "test_core_candidate": "0.3.413 (published; next immutable candidate 0.3.414 not yet published)",
     "organizer_pr": 120,
     "test_release_workflow_run": 47800518516,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
     "test_runtime_package_feed_version": "0.3.413",
     "test_loader_candidate": "0.3.11",
-    "latest_release_regression_run": 47828957337,
+    "latest_release_regression_run": 48117914143,
     "skipped_test_release_workflow_run": 47708001981,
     "organizer_package_candidate": "1.0.1",
     "last_test_release_workflow_run": 47710005348,
     "test_branch_runtime_feed_version": "0.3.408",
-    "latest_incremental_run": 47828961204,
+    "latest_incremental_run": 48117914304,
     "test_artifact_commit": "c5e9fa472c2cdb5b0deeb03939d33261f1e354b4",
     "test_manifest_commit": "42d86390b7b8fa86a727c1c3f62d6e4ac32317c6",
     "previous_incremental_run": 47642585058,
     "runtime_test_fixture_version": "0.3.408",
-    "latest_pr_release_regression_run": 47828961197,
-    "latest_pr_incremental_run": 47828961204,
+    "latest_pr_release_regression_run": 48117930109,
+    "latest_pr_incremental_run": 48117930290,
     "runtime_rebuild_pr": 125,
     "previous_published_test_version": "0.3.407",
-    "source_core_candidate": "0.3.413",
+    "source_core_candidate": "0.3.414",
     "source_commit": "c5e9fa472c2cdb5b0deeb03939d33261f1e354b4",
     "bootstrap": "1.0.6",
     "navigation_package": "1.0.16",
@@ -54,14 +54,14 @@
     "gallery_home_package": "1.0.0",
     "host_workspaces_package": "1.0.2",
     "session_companion_package": "1.0.1",
-    "latest_validation_commit": "8ed68cb50da6f5379b6d8644698e102f8951b7bc",
+    "latest_validation_commit": "bd7396947bac77757f32ef134f3979c9db23f48c",
     "test_core_artifact_size_bytes": 704931,
     "test_artifact_sha256": "e67bd2345140d396c2ce888fad59e9d435e0ecc367ebca426fbe1e2a0fe77acf",
-    "latest_full_regression_commit": "5716a7cf3067704230ee940824d3cbade89f9abe",
-    "latest_full_regression_run": 47828961197,
+    "latest_full_regression_commit": "bd7396947bac77757f32ef134f3979c9db23f48c",
+    "latest_full_regression_run": 48117914304,
     "latest_checkpoint_mirror_run": 47828961204,
-    "latest_verified_commit": "5716a7cf3067704230ee940824d3cbade89f9abe",
-    "latest_verified_run": 47828961197,
+    "latest_verified_commit": "bd7396947bac77757f32ef134f3979c9db23f48c",
+    "latest_verified_run": 48117914304,
     "compatibility_branch_head": "de2303b35490d0d33e21eb9bccd590e343353f27",
     "stable_promotion": false,
     "test_artifact_size_bytes": 681694,
@@ -75,7 +75,7 @@
       "organizer": "1.0.16"
     },
     "shared_compatibility_feed_version": "0.3.413",
-    "working_core_bundle_version": "0.3.413",
+    "working_core_bundle_version": "0.3.414",
     "issue_130_organizer_version_after_ui_candidate": "1.0.17",
     "baseline_file": "releases/v0.3.369/TLE.js",
     "baseline_file_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
@@ -352,7 +352,7 @@
     "Do not weaken or skip assertions to obtain green CI; update stale fixtures only when verified against the actual package/runtime contract."
   ],
   "next_step": "Check runs 47857403951 and 47857404197 at 8ed68cb5; fix any specific failure. Continue original Stable panel DOM/style parity from the exact existing source, not a full repository audit. Then guarded Test 0.3.410 release and real-host acceptance.",
-  "latest_verified_commit": "ea7a9d3157b5273b2748d592d646ac2c191a6932",
+  "latest_verified_commit": "bd7396947bac77757f32ef134f3979c9db23f48c",
   "current_rebuild_candidates": {
     "test_core": "0.3.407",
     "test_core_active_api": 3,
@@ -664,8 +664,8 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "45ae43fcca05661da3d219ab96c92eac61ca771d",
-  "latest_verified_run": 48078595301,
+  "latest_checkpoint_commit": "bd7396947bac77757f32ef134f3979c9db23f48c",
+  "latest_verified_run": 48117914304,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
@@ -871,11 +871,11 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-08T17:19:54.660Z",
+  "updated_at": "2026-12-08T17:27:41.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-08T17:19:54.660Z",
+    "updated_at": "2026-12-08T17:27:41.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "tle-ui-restoration-stable-0.3.369-20261208",
     "task": "Restore TLE-owned panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
@@ -885,7 +885,7 @@
     "phase": "stable-0.3.369-panel-parity",
     "status": "in-progress",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-    "ci": "Last validated source/test HEAD f614ab8c10c58ba915b17fd5d93884770ae3751d passed all four workflows: Push incremental 48114629701 PASS; PR incremental 48114643477 PASS; Push release regression 48114629642 PASS; PR release regression 48114643349 PASS. The new Quick Picker parity guard is in tests/runtime/core/quick-ui.test.mjs. Push incremental 48116848723 stopped before runtime tests because WORK-STATE.json recorded_at_commit was d2a5eb4827cf355d9df7c50e2881e7f80b5e65d0 while REBUILD-STATE.json still recorded ea7a9d3157b5273b2748d592d646ac2c191a6932; this is a split checkpoint metadata failure, not a Quick UI test result. REBUILD-STATE is now being synchronized to the same d2a5eb checkpoint; rerun required. Push release regression 48116848653 passed. Core candidate remains 0.3.414; published Test Core remains 0.3.413 / Test Loader 0.3.11. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged.",
+    "ci": "Latest validated PR #125 HEAD bd7396947bac77757f32ef134f3979c9db23f48c passed all four GitHub Actions workflows: Push incremental 48117914304 PASS; PR incremental 48117930290 PASS; Push release regression 48117914143 PASS; PR release regression 48117930109 PASS. The clean-clone checkpoint resume gate passed after synchronizing WORK-STATE.json with REBUILD-STATE.json. The affected Core runtime scope ran tests/runtime/core/quick-ui.test.mjs: 6/6 passed, including exact desktop and iPhone picker geometry comparisons against Stable 0.3.369. All 15 runtime scopes passed; the Core API v3 classic-script artifact and full Core entry-cutover regression passed; Core candidate build is 0.3.414 (704189 bytes). The Test channel remains at published Core 0.3.413 / Loader 0.3.11; 0.3.414 is not yet published. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged. PR #125 remains Draft and unmerged; Issue #141 remains open. CI is not visual acceptance.",
     "completed": [
       "Restored Engine Hub to Stable 0.3.369 host-native inline-drawer DOM and presentation; removed custom details-card styling.",
       "Restored Stable control placement: module internal versions nested inside Version and Updates; Core controls in Engine Status; host environment inside Diagnostics; status/module markers and author-credit footer restored.",
@@ -918,13 +918,15 @@
       "Fixed the global-search regression test sequence: after verifying the search toggle closes the populated panel, the test reopens it before checking Global Rule and Preset Rule. The safe Host Service snapshot already contains both regex lists; no production regex data-path change was needed. Commit f614ab8c passed Push and PR incremental checks and both Push/PR release-regression checks.",
       "Compared Quick UI desktop and iPhone picker geometry directly with releases/v0.3.369/TLE.js: the 560px/680px desktop surface and 85dvw/80dvh mobile surface, including vertical offset, padding, gap and radius, are identical. No CSS change was made; added exact source-to-Stable geometry assertions to tests/runtime/core/quick-ui.test.mjs.",
       "Completed the Gallery Home native-popup source audit: settings-popup attachment/cleanup and greetings-dialog builders match Stable 0.3.369; all 24 popup-related CSS declarations match; rename/delete prompts use the same host-native popup calls. The character-description editor retains the Stable popup contract and CSS, with only the expected Core API v3 live-context update adapter added.",
-      "Completed the remaining source-level TLE popup/dialog inventory across Quick UI pickers, Engine Hub optional-package details, Information Station quick switch, Navigation global search/persona picker, Session Companion manager/editor, Session Tools, and Gallery Home native dialogs. Source parity is not a substitute for real ST/TT visual acceptance."
+      "Completed the remaining source-level TLE popup/dialog inventory across Quick UI pickers, Engine Hub optional-package details, Information Station quick switch, Navigation global search/persona picker, Session Companion manager/editor, Session Tools, and Gallery Home native dialogs. Source parity is not a substitute for real ST/TT visual acceptance.",
+      "Latest PR #125 HEAD bd739694 passed all four Push/PR incremental and release-regression workflows. The clean-clone checkpoint resume gate passed after the WORK-STATE / REBUILD-STATE mirror was synchronized.",
+      "The Core runtime scope executed tests/runtime/core/quick-ui.test.mjs: all 6 tests passed, including exact desktop and mobile Quick Picker CSS comparisons against Stable 0.3.369. All 15 runtime scopes, the Core API v3 classic-script artifact check and the full Core entry-cutover regression passed."
     ],
     "pending": [
       "Build and publish a new immutable Test Core candidate newer than the published 0.3.413, using the current Core manifest candidate 0.3.414 after final CI verification; never overwrite the 0.3.413 artifact.",
       "Install the same new Test candidate in SillyTavern and TavernAI 2.4 and obtain explicit visual acceptance against all eight Issue #141 requirements. Keep PR #125 Draft, Issue #141 open, and Stable pointers unchanged until the user accepts."
     ],
-    "next_step": "The source-level popup/dialog audit is complete. First run the new exact Quick Picker desktop/mobile CSS parity assertions and the final PR regression on the updated checkpoint commit. Then publish an immutable Test Core candidate 0.3.414 (without overwriting 0.3.413), verify the shared Test feed and hashes, and have the user install that same candidate in ST and TT 2.4 for visual acceptance. Do not merge PR #125 or promote Stable.",
+    "next_step": "Source-level popup/dialog audit and all four CI workflows are complete at HEAD bd7396947bac77757f32ef134f3979c9db23f48c. Next publish immutable Test Core 0.3.414 from the current Core manifest (never overwrite 0.3.413), verify the Test feed, pinned source, SHA-256 and byte length, then install that same candidate in ST and TT 2.4 for explicit visual acceptance. Keep PR #125 Draft, Issue #141 open, and Stable Core/Loader/Bootstrap unchanged.",
     "guardrails": [
       "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
       "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",
@@ -952,15 +954,16 @@
         "Organizer title/header text sizes and vertical alignment and right action group match 0.3.369.",
         "Engine Hub optional package 更多 button and information popup restored."
       ],
-      "latest_source_test_commit": "f614ab8c10c58ba915b17fd5d93884770ae3751d",
+      "latest_source_test_commit": "9740888f68c4a256640a9f0f8bf7520bd15f3756",
       "last_ci_runs": {
-        "push_incremental": 48114629701,
-        "pr_incremental": 48114643477,
-        "push_release_regression": 48114629642,
-        "pr_release_regression": 48114643349
+        "push_incremental": 48117914304,
+        "pr_incremental": 48117930290,
+        "push_release_regression": 48117914143,
+        "pr_release_regression": 48117930109
       },
       "latest_generated_bundle_commit": "9c6c04e8c65f8f9ac61bb58d545776434ed36f0d",
-      "full_visual_parity": false
+      "full_visual_parity": false,
+      "latest_validation_head": "bd7396947bac77757f32ef134f3979c9db23f48c"
     }
   },
   "self_audit": {
@@ -997,7 +1000,7 @@
     "release_resume": "npm run release:test -- resume",
     "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
   },
-  "latest_full_regression_run": 48078595301,
+  "latest_full_regression_run": 48117914304,
   "latest_incremental_rebuild_run": 48078594866,
   "latest_checkpoint_mirror_run": 47828961204,
   "loader_status_fix": {
@@ -1016,7 +1019,7 @@
     "remote_verified": true,
     "release_workflow_run": 47583154974
   },
-  "latest_full_regression_commit": "ea7a9d3157b5273b2748d592d646ac2c191a6932",
+  "latest_full_regression_commit": "bd7396947bac77757f32ef134f3979c9db23f48c",
   "latest_organizer_remediation": {
     "branch": "rebuild/tle-runtime-20261206",
     "recorded_at_commit": "8de1f9f2356e9416e7723ff2f416902f887e16ba",
@@ -1048,7 +1051,7 @@
     ],
     "next_step": "Verify the exact Test Core 0.3.384 / Test Loader 0.3.9 candidate in both SillyTavern and TavernAI 2.4; record startup, ten-package loading, Organizer theme deletion without a Tavern reload, and update recovery. Keep PR #125 Draft and Stable frozen until both hosts pass."
   },
-  "latest_release_regression_run": 48078595301,
+  "latest_release_regression_run": 48117914143,
   "version_consistency_audit": {
     "previous_published_test_core": "0.3.407",
     "test_core": "0.3.408",
@@ -1073,8 +1076,8 @@
     "candidate_remote_verified": true
   },
   "next": "Continue the final surface-by-surface audit of remaining TLE-owned popup/dialog implementations and their owning styles. Preserve the current passing source/test baseline; do not redesign or add overrides. Only after the audit is complete, create a new immutable Test candidate from the current source and perform same-candidate ST and TT 2.4 acceptance.",
-  "latest_pr_release_regression_run": 48078595301,
-  "latest_pr_incremental_run": 48078594866,
+  "latest_pr_release_regression_run": 48117930109,
+  "latest_pr_incremental_run": 48117930290,
   "latest_test_candidate": {
     "core": "0.3.409",
     "published": true,
@@ -1127,7 +1130,7 @@
   },
   "recorded_at_commit": "d2a5eb4827cf355d9df7c50e2881e7f80b5e65d0",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Last validated source/test HEAD f614ab8c10c58ba915b17fd5d93884770ae3751d passed Push/PR incremental and Push/PR release regression. At HEAD 9740888f68c4a256640a9f0f8bf7520bd15f3756, Push incremental 48116848723 failed only in the clean-clone resume gate because WORK-STATE.json recorded_at_commit was d2a5eb4827cf355d9df7c50e2881e7f80b5e65d0 while REBUILD-STATE.json still recorded ea7a9d3157b5273b2748d592d646ac2c191a6932; runtime package tests were skipped. The checkpoint pair is synchronized to d2a5eb now; rerun required. Push release regression 48116848653 passed. This is checkpoint metadata, not a runtime or UI test failure.",
+  "ci": "Latest validated PR #125 HEAD bd7396947bac77757f32ef134f3979c9db23f48c passed all four GitHub Actions workflows: Push incremental 48117914304 PASS; PR incremental 48117930290 PASS; Push release regression 48117914143 PASS; PR release regression 48117930109 PASS. The clean-clone checkpoint resume gate passed after synchronizing WORK-STATE.json with REBUILD-STATE.json. The affected Core runtime scope ran tests/runtime/core/quick-ui.test.mjs: 6/6 passed, including exact desktop and iPhone picker geometry comparisons against Stable 0.3.369. All 15 runtime scopes passed; the Core API v3 classic-script artifact and full Core entry-cutover regression passed; Core candidate build is 0.3.414 (704189 bytes). The Test channel remains at published Core 0.3.413 / Loader 0.3.11; 0.3.414 is not yet published. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged. PR #125 remains Draft and unmerged; Issue #141 remains open. CI is not visual acceptance.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
@@ -1246,8 +1249,8 @@
       "pr_release_regression": 48078595301
     }
   },
-  "latest_push_incremental_run": 48078585575,
-  "latest_push_release_regression_run": 48078585561,
+  "latest_push_incremental_run": 48117914304,
+  "latest_push_release_regression_run": 48117914143,
   "latest_test_release_0_3_412": {
     "workflow_run": 47959426868,
     "status": "superseded-invalid-package-definition",
@@ -1472,5 +1475,7 @@
     },
     "latest_generated_bundle_commit": "9c6c04e8c65f8f9ac61bb58d545776434ed36f0d",
     "full_visual_parity": false
-  }
+  },
+  "latest_validation_commit": "bd7396947bac77757f32ef134f3979c9db23f48c",
+  "latest_incremental_run": 48117914304
 }
