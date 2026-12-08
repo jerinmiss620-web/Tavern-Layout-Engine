@@ -5,116 +5,87 @@ function makeElement(document, tag, className, text) {
   return element;
 }
 
-function createDialog({ document, body, signal, id, title, placeholder, trigger, autoFocus = true, onClose }) {
-  const isGlobalSearch = id === 'tle-v3-global-search';
-  const overlay = makeElement(document, 'div', isGlobalSearch ? 'tle-global-search-overlay' : 'tle-v3-command-overlay');
-  overlay.id = isGlobalSearch ? 'tle-global-search-panel' : id + '-overlay';
+function createSearchDialog({ document, body, signal, title, placeholder, trigger, onClose }) {
+  const overlay = makeElement(document, 'div', 'tle-global-search-overlay');
+  overlay.id = 'tle-global-search-panel';
   overlay.hidden = true;
-  if (isGlobalSearch) {
-    overlay.setAttribute('aria-label', '全局搜索');
-    overlay.setAttribute('aria-hidden', 'true');
-  }
+  overlay.setAttribute('aria-label', '全局搜索');
+  overlay.setAttribute('aria-hidden', 'true');
 
-  const dialog = makeElement(document, 'section', isGlobalSearch
-    ? 'popup tle-search-surface'
-    : 'tle-v3-command-dialog tle-search-surface');
-  if (!isGlobalSearch) dialog.id = id;
+  const dialog = makeElement(document, 'section', 'popup tle-search-surface');
   dialog.setAttribute('role', 'dialog');
   dialog.setAttribute('aria-modal', 'true');
   dialog.setAttribute('aria-label', title);
 
-  const header = makeElement(document, 'header', isGlobalSearch
-    ? 'tle-search-heading'
-    : 'tle-v3-command-header tle-search-heading');
+  const header = makeElement(document, 'header', 'tle-search-heading');
   const headingCopy = makeElement(document, 'div', 'tle-search-heading-copy');
   headingCopy.append(
     makeElement(document, 'strong', 'tle-search-title', title),
-    makeElement(document, isGlobalSearch ? 'span' : 'small', 'tle-search-subtitle',
-      isGlobalSearch ? '搜索设置、角色、User 身份、预设与正则' : '选择要使用的 User 身份'),
+    makeElement(document, 'span', 'tle-search-subtitle', '搜索设置、角色、User 身份、预设与正则'),
   );
   header.appendChild(headingCopy);
 
-  if (isGlobalSearch) {
-    const organizerJump = makeElement(document, 'button', 'tle-search-organizer-jump');
-    organizerJump.type = 'button';
-    organizerJump.dataset.searchOrganizerJump = 'true';
-    organizerJump.setAttribute('aria-label', '进入整理侠资源管理');
-    organizerJump.title = '进入整理侠资源管理';
-    organizerJump.innerHTML = '<i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>整理侠</span>';
-    header.appendChild(organizerJump);
-  }
+  const organizerJump = makeElement(document, 'button', 'tle-search-organizer-jump');
+  organizerJump.type = 'button';
+  organizerJump.dataset.searchOrganizerJump = 'true';
+  organizerJump.setAttribute('aria-label', '进入整理侠资源管理');
+  organizerJump.title = '进入整理侠资源管理';
+  organizerJump.innerHTML = '<i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>整理侠</span>';
+  header.appendChild(organizerJump);
 
-  const close = makeElement(document, 'button', isGlobalSearch
-    ? 'tle-search-close'
-    : 'menu_button menu_button_icon tle-search-close');
+  const close = makeElement(document, 'button', 'tle-search-close');
   close.type = 'button';
-  close.setAttribute('aria-label', isGlobalSearch ? '关闭全局搜索' : '关闭');
-  if (isGlobalSearch) close.textContent = '×';
-  else close.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
+  close.setAttribute('aria-label', '关闭全局搜索');
+  close.textContent = '×';
   header.appendChild(close);
 
-  const input = makeElement(document, 'input', isGlobalSearch
-    ? 'tle-search-field text_pole'
-    : 'text_pole tle-v3-command-input tle-search-field');
+  const input = makeElement(document, 'input', 'tle-search-field text_pole');
   input.type = 'search';
   input.placeholder = placeholder;
   input.autocomplete = 'off';
   input.spellcheck = false;
-  if (isGlobalSearch) {
-    input.setAttribute('role', 'searchbox');
-    input.setAttribute('enterkeyhint', 'search');
-    input.setAttribute('aria-label', '搜索设置、角色、User 身份、预设和正则');
-    input.setAttribute('aria-controls', 'tle-search-results');
-  }
+  input.setAttribute('role', 'searchbox');
+  input.setAttribute('enterkeyhint', 'search');
+  input.setAttribute('aria-label', '搜索设置、角色、User 身份、预设和正则');
+  input.setAttribute('aria-controls', 'tle-search-results');
 
-  const inputWrap = makeElement(document, 'div', isGlobalSearch
-    ? 'tle-search-input-wrap tle-search-field-wrap'
-    : 'tle-search-field-wrap');
+  const inputWrap = makeElement(document, 'div', 'tle-search-input-wrap tle-search-field-wrap');
   const searchIcon = makeElement(document, 'i', 'fa-solid fa-magnifying-glass');
   searchIcon.setAttribute('aria-hidden', 'true');
   inputWrap.append(searchIcon, input);
 
-  const results = makeElement(document, 'div', isGlobalSearch
-    ? 'tle-search-results'
-    : 'tle-v3-command-results tle-search-results');
-  if (isGlobalSearch) {
-    results.id = 'tle-search-results';
-    results.setAttribute('role', 'list');
-    const resultsView = makeElement(document, 'div', 'tle-organizer-search-view');
-    resultsView.appendChild(results);
-    dialog.append(header, inputWrap, resultsView);
-  } else {
-    dialog.append(header, inputWrap, results);
-  }
+  const resultsView = makeElement(document, 'div', 'tle-organizer-search-view');
+  const results = makeElement(document, 'div', 'tle-search-results');
+  results.id = 'tle-search-results';
+  results.setAttribute('role', 'list');
+  resultsView.appendChild(results);
 
+  dialog.append(header, inputWrap, resultsView);
   overlay.appendChild(dialog);
   body.appendChild(overlay);
 
   function hide(restoreFocus = false) {
     overlay.hidden = true;
-    if (isGlobalSearch) {
-      overlay.setAttribute('aria-hidden', 'true');
-      body.classList.remove('tle-global-search-open');
-    }
+    overlay.setAttribute('aria-hidden', 'true');
+    body.classList.remove('tle-global-search-open');
     try { onClose?.(); } catch {}
     if (restoreFocus && trigger?.isConnected) {
       try { trigger.focus({ preventScroll: true }); } catch { try { trigger.focus(); } catch {} }
     }
   }
-  function show(options = {}) {
+
+  function show() {
     overlay.hidden = false;
-    if (isGlobalSearch) {
-      overlay.setAttribute('aria-hidden', 'false');
-      body.classList.add('tle-global-search-open');
-    }
+    overlay.setAttribute('aria-hidden', 'false');
+    body.classList.add('tle-global-search-open');
     input.value = '';
-    const focus = options.focus ?? autoFocus;
-    if (focus && typeof input.focus === 'function') {
+    if (typeof input.focus === 'function') {
       if (typeof document.defaultView?.requestAnimationFrame === 'function') {
         document.defaultView.requestAnimationFrame(() => { if (!overlay.hidden) input.focus(); });
       } else input.focus();
     }
   }
+
   close.addEventListener('click', () => hide(true), { signal });
   overlay.addEventListener('click', event => {
     if (event.target === overlay) hide(true);
@@ -133,6 +104,7 @@ export function createWorkspaceHeader(options = {}) {
   const host = options.host;
   const uiNavigation = options.uiNavigation;
   const resourceCatalog = options.resourceCatalog;
+  const quickUI = options.quickUI;
   const holder = options.holder;
   const body = options.body;
   const drawerLabel = options.drawerLabel;
@@ -140,7 +112,10 @@ export function createWorkspaceHeader(options = {}) {
   const doc = host?.hostDocument;
   if (!context?.signal || !host?.importHostModule || !host?.getNavigationContext
     || !host?.getLegacyStorageItem || !resourceCatalog?.readGroups || !resourceCatalog?.groupsFor
-    || !resourceCatalog?.assignmentFor || !resourceCatalog?.groupLabel || !win || !doc || !holder || !body) {
+    || !resourceCatalog?.assignmentFor || !resourceCatalog?.groupLabel
+    || !quickUI?.makePanel || !quickUI?.node || !quickUI?.button || !quickUI?.closePanel
+    || !quickUI?.getCurrentPanelModule || !quickUI?.isCurrentPanel || !quickUI?.closeOwnedPanel
+    || !win || !doc || !holder || !body) {
     throw new Error('[TLE Workspace Header] 缺少已验证的宿主或导航服务。');
   }
   const { signal } = context;
@@ -189,8 +164,8 @@ export function createWorkspaceHeader(options = {}) {
   header.append(brand, actions);
   holder.insertBefore(header, holder.firstChild);
 
-  const searchDialog = createDialog({
-    document: doc, body, signal, id: 'tle-v3-global-search',
+  const searchDialog = createSearchDialog({
+    document: doc, body, signal,
     title: '全局搜索', placeholder: '搜索设置、角色、User 身份、预设和正则…', trigger: searchButton,
     onClose: () => searchButton.setAttribute('aria-expanded', 'false'),
   });
@@ -200,19 +175,6 @@ export function createWorkspaceHeader(options = {}) {
     try { uiNavigation.activate('organizer', { source: 'global-search' }); }
     catch (error) { context.reportError?.(error, { action: 'navigation.global-search.organizer-jump' }); }
   }, { signal });
-  const personaDialog = createDialog({
-    document: doc, body, signal, id: 'tle-v3-persona-picker',
-    title: '切换 User 身份', placeholder: '搜索身份、备注或分组…', trigger: greeting, autoFocus: false,
-  });
-  const personaFooter = makeElement(doc, 'footer', 'flex-container tle-v3-persona-footer');
-  const personaRefreshButton = makeElement(doc, 'button', 'menu_button', '刷新');
-  personaRefreshButton.type = 'button';
-  personaRefreshButton.dataset.tlePersonaRefresh = 'true';
-  const personaJumpButton = makeElement(doc, 'button', 'menu_button', '跳转原面板');
-  personaJumpButton.type = 'button';
-  personaJumpButton.dataset.tlePersonaJump = 'true';
-  personaFooter.append(personaRefreshButton, personaJumpButton);
-  personaDialog.dialog.appendChild(personaFooter);
 
   function readLegacy(key, fallback = null) {
     try {
@@ -232,6 +194,11 @@ export function createWorkspaceHeader(options = {}) {
   let globalSearchEnabled = readBooleanSetting('globalSearchEnabled', 'tle.globalSearch.enabled', true);
   let overlayOpen = true;
   let personaData = null;
+  let personaPanel = null;
+  let personaSearch = null;
+  let personaList = null;
+  let personaStatus = null;
+  let personaBusy = false;
   const collapsedPersonaGroups = new Set();
   let searchEntries = [];
   let searchGeneration = 0;
@@ -297,28 +264,44 @@ export function createWorkspaceHeader(options = {}) {
   }
 
   async function choosePersona(item) {
-    const data = await getPersonaData();
-    const setter = data.personaModule?.setUserAvatar;
-    if (typeof setter !== 'function') throw new Error('当前酒馆没有提供 User 身份切换接口。');
-    const current = getContext();
-    const livePowerUser = current?.powerUserSettings || data.powerUser;
-    if (livePowerUser && !Object.hasOwn(livePowerUser.personas || {}, item.avatar)) {
-      personaData = null;
-      throw new Error('该 User 身份已不存在，请重新打开列表。');
+    const panel = personaPanel;
+    if (!panel || personaBusy || !quickUI.isCurrentPanel(panel)) return;
+    personaBusy = true;
+    for (const button of personaList?.querySelectorAll('button[data-quick-key]') || []) button.disabled = true;
+    try {
+      const data = await getPersonaData();
+      const setter = data.personaModule?.setUserAvatar;
+      if (typeof setter !== 'function') throw new Error('当前酒馆没有提供 User 身份切换接口。');
+      const current = getContext();
+      const livePowerUser = current?.powerUserSettings || data.powerUser;
+      if (livePowerUser && !Object.hasOwn(livePowerUser.personas || {}, item.avatar)) {
+        personaData = null;
+        throw new Error('该 User 身份已不存在，请重新打开列表。');
+      }
+      await setter(item.avatar);
+      data.current = item.avatar;
+      quickUI.closePanel(true);
+      updateGreeting();
+    } catch (error) {
+      personaBusy = false;
+      if (personaPanel === panel && quickUI.isCurrentPanel(panel)) {
+        renderPersonaResults();
+        if (personaStatus) personaStatus.textContent = '切换失败：' + (error?.message || '请重试。');
+      }
+      throw error;
     }
-    await setter(item.avatar);
-    data.current = item.avatar;
-    personaDialog.close(true);
-    updateGreeting();
   }
 
   function renderPersonaResults() {
-    const query = String(personaDialog.input.value || '').trim().toLocaleLowerCase();
+    const panel = personaPanel;
+    if (!panel || !quickUI.isCurrentPanel(panel) || !personaList || !personaStatus) return;
+    const query = String(personaSearch?.value || '').trim().toLocaleLowerCase();
     const groupData = resourceCatalog.readGroups();
     const groups = resourceCatalog.groupsFor(groupData, 'persona');
     const sections = [...groups, { id: '', name: '未分组', icon: '', collapsed: false }];
     const sectionsById = new Map(sections.map(group => [group.id, group]));
     const grouped = new Map();
+
     for (const item of personaData?.entries || []) {
       const groupId = resourceCatalog.assignmentFor(groupData, 'persona', item.avatar);
       const group = sectionsById.get(groupId) || sectionsById.get('');
@@ -329,31 +312,36 @@ export function createWorkspaceHeader(options = {}) {
       grouped.get(group.id).push(item);
     }
 
-    personaDialog.results.replaceChildren();
     let matchCount = 0;
     const fragment = doc.createDocumentFragment();
     for (const group of sections) {
       const matches = grouped.get(group.id) || [];
       if (!matches.length) continue;
       matchCount += matches.length;
-      const details = makeElement(doc, 'details', 'wide100p tle-v3-persona-group');
+      const details = quickUI.node('details', 'wide100p');
       details.open = Boolean(query) || !collapsedPersonaGroups.has(group.id);
-      const summary = makeElement(doc, 'summary', 'inline-drawer-header tle-v3-persona-group-title',
+      const summary = quickUI.node('summary', 'inline-drawer-header',
         resourceCatalog.groupLabel(group) + '（' + matches.length + '）');
       details.appendChild(summary);
       details.addEventListener('toggle', () => {
         if (query) return;
         if (details.open) collapsedPersonaGroups.delete(group.id);
         else collapsedPersonaGroups.add(group.id);
-      });
+      }, { signal: panel.abort.signal });
+
       for (const item of matches) {
-        const button = makeElement(doc, 'button', 'tle-v3-command-result tle-search-result tle-v3-persona-result');
+        const selected = item.avatar === personaData.current;
+        const button = quickUI.node('button', 'tle-quick-option');
         button.type = 'button';
-        button.dataset.current = String(item.avatar === personaData.current);
-        const avatar = makeElement(doc, 'span', 'tle-v3-persona-avatar');
+        button.dataset.quickKey = item.avatar;
+        button.setAttribute('aria-pressed', String(selected));
+        button.disabled = personaBusy;
+
+        const row = quickUI.node('span', 'tle-quick-option-row');
+        const avatar = quickUI.node('span', 'tle-quick-avatar');
         avatar.dataset.kind = 'persona';
         if (item.avatarUrl) {
-          const image = makeElement(doc, 'img');
+          const image = quickUI.node('img');
           image.src = item.avatarUrl;
           image.alt = '';
           image.loading = 'lazy';
@@ -361,36 +349,38 @@ export function createWorkspaceHeader(options = {}) {
           image.addEventListener('error', () => {
             avatar.classList.add('is-fallback');
             image.remove();
-          }, { once: true });
+          }, { once: true, signal: panel.abort.signal });
           avatar.appendChild(image);
         } else {
           avatar.classList.add('is-fallback');
         }
-        const copy = makeElement(doc, 'span', 'tle-v3-command-result-copy tle-v3-persona-copy');
+
+        const copy = quickUI.node('span', 'tle-quick-option-copy');
         copy.append(
-          makeElement(doc, 'strong', '', item.name),
-          makeElement(doc, 'small', '', item.detail || '备注：未填写'),
+          quickUI.node('span', 'tle-quick-option-name', (selected ? '✓ ' : '') + item.name),
+          quickUI.node('small', '', item.detail || '备注：未填写'),
         );
-        if (item.tags?.length) {
-          const tags = makeElement(doc, 'span', 'tle-v3-persona-tags');
-          for (const value of item.tags) tags.appendChild(makeElement(doc, 'span', 'tle-v3-persona-tag-chip', value));
-          copy.appendChild(tags);
-        }
-        const badge = makeElement(doc, 'span', 'tle-v3-persona-tag',
-          item.avatar === personaData.current ? '当前' : 'User');
-        button.append(avatar, copy, badge);
+        if (item.tags?.length) copy.appendChild(quickUI.node('small', '', '标签：' + item.tags.join(' · ')));
+        row.append(avatar, copy);
+        button.appendChild(row);
         button.addEventListener('click', () => {
-          void choosePersona(item).catch(error => host.notify?.('error', error?.message || '切换 User 身份失败。'));
-        }, { signal });
+          void choosePersona(item).catch(error => {
+            host.notify?.('error', error?.message || '切换 User 身份失败。');
+          });
+        }, { signal: panel.abort.signal });
         details.appendChild(button);
       }
       fragment.appendChild(details);
     }
+
     if (!matchCount) {
-      fragment.appendChild(makeElement(doc, 'div', 'tle-v3-command-empty tle-search-status',
+      fragment.appendChild(quickUI.node('p', '',
         personaData?.entries?.length ? '没有匹配的 User 身份。' : '当前酒馆没有可用的 User 身份。'));
     }
-    personaDialog.results.appendChild(fragment);
+    personaList.replaceChildren(fragment);
+    personaStatus.textContent = personaData?.entries?.length
+      ? matchCount + ' 项'
+      : '未读取到可用身份，可刷新或跳转原面板。';
   }
 
   function personaJumpEnabled() {
@@ -401,31 +391,106 @@ export function createWorkspaceHeader(options = {}) {
   }
 
   async function refreshPersonaPicker() {
-    const query = personaDialog.input.value;
+    const query = String(personaSearch?.value || '');
     try {
+      personaBusy = false;
       personaData = null;
       await getPersonaData();
-      personaDialog.input.value = query;
+      if (!personaPanel || !quickUI.isCurrentPanel(personaPanel)) return;
+      if (personaSearch) personaSearch.value = query;
       renderPersonaResults();
     } catch (error) {
+      if (personaStatus) personaStatus.textContent = '刷新失败：' + (error?.message || '请重试。');
       host.notify?.('error', error?.message || '无法刷新 User 身份列表。');
     }
   }
 
-  async function openPersonaPicker() {
+  async function openPersonaPicker(trigger = greeting) {
     try {
+      if (quickUI.getCurrentPanelModule() === 'persona') {
+        quickUI.closePanel(true);
+        return;
+      }
       personaData = null;
+      personaBusy = false;
       collapsedPersonaGroups.clear();
       const groupData = resourceCatalog.readGroups();
       for (const group of resourceCatalog.groupsFor(groupData, 'persona')) {
         if (group.collapsed) collapsedPersonaGroups.add(group.id);
       }
-      personaJumpButton.hidden = !personaJumpEnabled();
+
+      const panel = quickUI.makePanel('当前User身份 · 快速切换', trigger, 'persona');
+      personaPanel = panel;
+
+      const search = quickUI.node('input', 'text_pole');
+      search.type = 'search';
+      search.placeholder = '搜索身份、备注或分组…';
+      search.setAttribute('aria-label', search.placeholder);
+      search.autocomplete = 'off';
+      search.spellcheck = false;
+
+      const searchWrap = quickUI.node('div', 'tle-search-field-wrap');
+      const searchIcon = quickUI.node('i', 'fa-solid fa-magnifying-glass');
+      searchIcon.setAttribute('aria-hidden', 'true');
+      searchWrap.append(searchIcon, search);
+
+      const status = quickUI.node('small', '', '正在读取…');
+      status.setAttribute('role', 'status');
+      const list = quickUI.node('div', 'flex-container flexFlowColumn flexNoGap scrollableInner');
+      Object.assign(list.style, { overflowY: 'auto', minHeight: '0', flex: '1 1 auto' });
+      list.setAttribute('role', 'group');
+
+      const footer = quickUI.node('div', 'flex-container');
+      const refreshButton = quickUI.button('刷新', () => void refreshPersonaPicker());
+      refreshButton.dataset.tlePersonaRefresh = 'true';
+      footer.appendChild(refreshButton);
+      if (personaJumpEnabled()) {
+        const jumpButton = quickUI.button('跳转原面板', () => {
+          quickUI.closePanel(false);
+          openDrawer('#PersonaManagement');
+        });
+        jumpButton.dataset.tlePersonaJump = 'true';
+        footer.appendChild(jumpButton);
+      }
+
+      panel.body.append(searchWrap, list, status, footer);
+      personaSearch = search;
+      personaList = list;
+      personaStatus = status;
+      panel.abort.signal.addEventListener('abort', () => {
+        if (personaPanel === panel) {
+          personaPanel = null;
+          personaSearch = null;
+          personaList = null;
+          personaStatus = null;
+          personaBusy = false;
+        }
+      }, { once: true });
+
+      search.addEventListener('input', renderPersonaResults, { signal: panel.abort.signal });
+      search.addEventListener('compositionend', renderPersonaResults, { signal: panel.abort.signal });
+      panel.node.addEventListener('keydown', event => {
+        if (event.isComposing || event.keyCode === 229) return;
+        const buttons = [...list.querySelectorAll('button[data-quick-key]:not(:disabled)')];
+        if (!buttons.length) return;
+        const activeIndex = buttons.indexOf(doc.activeElement);
+        if (event.key === 'ArrowDown') {
+          event.preventDefault();
+          buttons[(activeIndex + 1 + buttons.length) % buttons.length].focus();
+        } else if (event.key === 'ArrowUp') {
+          event.preventDefault();
+          buttons[(activeIndex - 1 + buttons.length) % buttons.length].focus();
+        } else if (event.key === 'Enter' && event.target === search) {
+          event.preventDefault();
+          buttons[0].click();
+        }
+      }, { signal: panel.abort.signal });
+
       await getPersonaData();
-      renderPersonaResults();
-      personaDialog.open();
+      if (!quickUI.isCurrentPanel(panel)) return;
       renderPersonaResults();
     } catch (error) {
+      if (personaStatus) personaStatus.textContent = '读取失败：' + (error?.message || '请重试。');
       host.notify?.('error', error?.message || '无法读取 User 身份列表。');
     }
   }
@@ -725,12 +790,13 @@ export function createWorkspaceHeader(options = {}) {
     return Object.freeze({ pcHamburgerEnabled, globalSearchEnabled, docked, overlayOpen });
   }
 
-  greeting.addEventListener('click', () => void openPersonaPicker(), { signal });
+  greeting.setAttribute('aria-controls', 'tle-quick-picker');
+  greeting.addEventListener('click', () => void openPersonaPicker(greeting), { signal });
   searchButton.hidden = !globalSearchEnabled;
   body.toggleAttribute('data-tle-search-available', globalSearchEnabled);
   searchButton.addEventListener('click', () => {
     if (!globalSearchEnabled) return;
-    if (!personaDialog.overlay.hidden) personaDialog.close(false);
+    if (quickUI.getCurrentPanelModule() === 'persona') quickUI.closePanel(false);
     closeNativeDrawers();
     searchButton.setAttribute('aria-expanded', 'true');
     searchDialog.open();
@@ -755,12 +821,6 @@ export function createWorkspaceHeader(options = {}) {
     if (!button || !searchDialog.results.contains(button)) return;
     void activateSearchResult(Number(button.dataset.searchResult));
   }, { signal });
-  personaDialog.input.addEventListener('input', renderPersonaResults, { signal });
-  personaRefreshButton.addEventListener('click', () => void refreshPersonaPicker(), { signal });
-  personaJumpButton.addEventListener('click', () => {
-    personaDialog.close(false);
-    openDrawer('#PersonaManagement');
-  }, { signal });
   win.addEventListener('resize', () => {
     applyDock();
     applyOverlay(overlayOpen);
@@ -773,7 +833,11 @@ export function createWorkspaceHeader(options = {}) {
   return Object.freeze({
     header,
     updateGreeting,
-    openSearch() { searchDialog.open(); void renderSearchResults(); },
+    openSearch() {
+      if (quickUI.getCurrentPanelModule() === 'persona') quickUI.closePanel(false);
+      searchDialog.open();
+      void renderSearchResults();
+    },
     openPersonaPicker,
     setPcHamburgerEnabled,
     setGlobalSearchEnabled,
@@ -785,7 +849,7 @@ export function createWorkspaceHeader(options = {}) {
     destroy() {
       searchGeneration++;
       searchDialog.destroy();
-      personaDialog.destroy();
+      try { quickUI.closeOwnedPanel('persona'); } catch {}
       header.remove();
       hamburger.remove();
       if (previousOverlay === null) body.removeAttribute('data-tle-v3-overlay');
