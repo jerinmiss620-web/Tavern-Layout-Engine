@@ -7007,12 +7007,10 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     panel.setAttribute("aria-label", "Engine Hub");
     panel.dataset.tleEnginePanel = "";
     const header = makeNode(hostDocument2, "header", "tle-header");
-    const heading = hostDocument2.createElement("div");
-    heading.append(
+    header.append(
       makeNode(hostDocument2, "h2", "tle-title", "Tavern Layout Engine"),
-      makeNode(hostDocument2, "small", "tle-muted tle-author-credit", "\u4F5C\u8005\uFF1A\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09")
+      makeNode(hostDocument2, "small", "tle-muted", "\u4F5C\u8005\uFF1A\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09")
     );
-    header.appendChild(heading);
     const updateSection = makeNode(hostDocument2, "section", "tle-section");
     const updateHeading = makeNode(hostDocument2, "span", "tle-update-heading");
     const updateTitle = makeNode(hostDocument2, "b", "", "\u7248\u672C\u4E0E\u66F4\u65B0");
@@ -7062,13 +7060,13 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       ["check-loader", "\u68C0\u67E5 Loader \u66F4\u65B0"],
       ["install-loader", "\u66F4\u65B0 Loader"]
     ]) {
-      const button = makeNode(hostDocument2, "button", "menu_button tle-action", labelText);
+      const button = makeNode(hostDocument2, "button", "menu_button", labelText);
       button.type = "button";
       button.dataset.tleUpdateAction = action;
       updateActions.appendChild(button);
       updateActionButtons.set(action, button);
     }
-    const stopTestButton = makeNode(hostDocument2, "button", "menu_button tle-action", "\u505C\u6B62 Test \u5E76\u6062\u590D\u9152\u9986\u539F\u59CB\u5E03\u5C40");
+    const stopTestButton = makeNode(hostDocument2, "button", "menu_button", "\u505C\u6B62 Test \u5E76\u6062\u590D\u9152\u9986\u539F\u59CB\u5E03\u5C40");
     stopTestButton.type = "button";
     stopTestButton.dataset.tleTestStop = "";
     updateActions.appendChild(stopTestButton);
@@ -7459,9 +7457,9 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         quickUIView.node("p", "tle-muted", "\u5165\u53E3\uFF1A" + details.entry),
         quickUIView.node("strong", "tle-optional-detail-title", "\u4E3B\u8981\u529F\u80FD")
       );
-      const addSection = (heading2, values, numbered = false) => {
+      const addSection = (heading, values, numbered = false) => {
         const group = quickUIView.node("section", "tle-optional-detail-section");
-        group.appendChild(quickUIView.node("strong", "", heading2));
+        group.appendChild(quickUIView.node("strong", "", heading));
         const list = quickUIView.node(numbered ? "ol" : "ul");
         for (const value of values) list.appendChild(quickUIView.node("li", "", value));
         group.appendChild(list);
@@ -7700,10 +7698,10 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const modules = makeNode(hostDocument2, "div", "tle-module-health-list");
     modules.dataset.tleModuleHealthItems = "";
     const moduleActions = makeNode(hostDocument2, "div", "tle-action-group");
-    const refreshButton = makeNode(hostDocument2, "button", "menu_button tle-action", "\u5237\u65B0\u6A21\u5757\u72B6\u6001");
+    const refreshButton = makeNode(hostDocument2, "button", "menu_button", "\u5237\u65B0\u6A21\u5757\u72B6\u6001");
     refreshButton.type = "button";
     refreshButton.dataset.tleEngineRefresh = "";
-    const updateButton = makeNode(hostDocument2, "button", "menu_button tle-action", "\u68C0\u67E5\u5E76\u4FEE\u590D\u529F\u80FD\u5305");
+    const updateButton = makeNode(hostDocument2, "button", "menu_button", "\u68C0\u67E5\u5E76\u4FEE\u590D\u529F\u80FD\u5305");
     updateButton.type = "button";
     updateButton.dataset.tleEngineUpdate = "";
     moduleActions.append(refreshButton, updateButton);
