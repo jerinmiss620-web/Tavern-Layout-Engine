@@ -122,7 +122,7 @@ export function createOrganizerResourceView(options = {}) {
             <button type="button" class="menu_button menu_button_icon" data-action="cancel-group">取消</button>
           </div>
           <div class="flex-container flexFlowColumn tle-quick-group-selection" data-role="group-selection" hidden>
-            <small class="tle-quick-group-management-hint">勾选右侧复选框可选择分组；重命名仅支持单选，批量删除支持多选。删除分组不会删除其中的资源文件。</small>
+            <small class="tle-quick-group-management-hint">勾选 1 个自定义分组后点铅笔重命名；勾选多个后点垃圾桶批量删除。「全部项目」和「未分组」不可操作。</small>
             <div class="flex-container flexWrap alignItemsCenter tle-quick-group-selection-summary">
               <small>当前视图：</small>
               <strong class="tle-quick-group-selection-name" data-role="selected-group-name">全部项目</strong>
@@ -456,7 +456,12 @@ export function createOrganizerResourceView(options = {}) {
     selectedGroupName.textContent = activeGroup
       ? (activeGroup.icon ? activeGroup.icon + ' ' : '') + activeGroup.name
       : groupFilter === 'ungrouped' ? '未分组' : '全部项目';
-    selectedGroupCount.textContent = '已选 ' + selectedGroupIds.size + ' 个分组';
+    const activeGroupResourceCount = activeGroup
+      ? resources.filter(item => resourceCatalog.assignmentFor(groups, module, item.key) === activeGroup.id).length
+      : 0;
+    selectedGroupCount.textContent = activeGroup
+      ? activeGroupResourceCount + ' 项资源 · 已勾选 ' + selectedGroupIds.size + ' 个分组'
+      : '系统目录视图 · 已勾选 ' + selectedGroupIds.size + ' 个自定义分组';
     renameSelectedGroupButton.hidden = !managingGroups;
     deleteSelectedGroupsButton.hidden = !managingGroups;
     renameSelectedGroupButton.disabled = busy || selectedGroupIds.size !== 1;
