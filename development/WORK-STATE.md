@@ -34,11 +34,12 @@ The PR runs created on the generated-only HEAD `9c6c04e8` report `action_require
 
 ## Remaining visual acceptance work
 
-- Verify Engine Hub persisted disclosure preferences against the exact 0.3.369 behavior; initial states are covered, but persisted-state parity must be separately confirmed.
 - Finish the complete DOM/CSS parity matrix for every quick-switch popup and every TLE-owned dialog, including dimensions, spacing, typography, selected state, scrolling and iPhone layout.
 - Finish the Organizer header/title typography and right-side action-group comparison against the original source; do not assume the resource-row tests prove header parity.
 - Finish the owning-file audit for rebuild-only visual rules. Remove non-baseline rules at their source; do not add another override layer.
 - Obtain explicit visual acceptance of the same Test candidate in SillyTavern and TavernAI 2.4.
+
+Stable 0.3.369 uses native inline drawers with static initial open/closed states for these Engine Hub sections; no separate persisted disclosure preference exists in the baseline, so do not add a custom persistence layer.
 
 ## Guardrails
 

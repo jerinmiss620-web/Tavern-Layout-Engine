@@ -38,12 +38,14 @@ PR runs on generated-only HEAD `9c6c04e8` show `action_required` with no Jobs. T
 
 The following code-level elements have been restored and have targeted tests: Engine Hub label, initial disclosure structure/states, model-only API summary, optional-package More popup, Organizer resource rows and group-management interaction, and menu-button text wrapping.
 
-The following are **not yet accepted as complete**: persisted disclosure-state parity; complete visual parity of every Quick Picker/dialog at desktop and iPhone sizes; final Organizer title/header typography and right action group; complete removal audit of all rebuild-only CSS; explicit ST and TT 2.4 visual acceptance.
+The following are **not yet accepted as complete**: complete visual parity of every Quick Picker/dialog at desktop and iPhone sizes; final Organizer title/header typography and right action group; complete removal audit of all rebuild-only CSS; explicit ST and TT 2.4 visual acceptance.
+
+Stable 0.3.369 defines these Engine Hub sections as native inline drawers with static initial open/closed states; it does not define a separate TLE-owned persisted disclosure preference. Keep the native behavior and do not invent a persistence layer.
 
 ## Required next work
 
 1. Continue direct selector/DOM/state comparison against the exact Stable 0.3.369 source. Do not repeat already-passing code fixes.
-2. Finish persisted Engine Hub disclosure state and remaining popup/header parity checks.
+2. Finish remaining popup/dialog and Organizer header/right-action parity checks.
 3. Remove any remaining rebuild-only styling in its owning file, not by layering overrides.
 4. Keep Issue #141 open and PR #125 Draft until the user accepts the same candidate in both ST and TT 2.4.
 

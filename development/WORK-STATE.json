@@ -6,7 +6,7 @@
   "task": "Restore TLE-owned panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "e4dc3c70df269f0e368e04df0509cc5ac720a917",
+  "recorded_at_commit": "f6e0945d621c8a3e4e96dc2c1481b1e5dcc7251e",
   "phase": "full-visual-parity-reaudit",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
@@ -29,16 +29,16 @@
     "Organizer resource rows use the Stable tle-quick-item class and block copy container; group creation, selection, rename, bulk-delete confirmation, toolbar order, World Info filter structure and mobile grid have targeted regression coverage.",
     "Organizer native Drawer content is isolated from host slide transforms/animations in open and closed states; close uses the native Drawer toggle and no extra close button is added.",
     "Updated stale test selectors in Organizer surface isolation, Organizer workspace UI, Bootstrap compatibility and navigation rail-order tests to use the current Core-owned DOM. Bootstrap 1.0.6 source and contract remain unchanged.",
-    "Source/test commit 634d426d passed Push and PR incremental checks, including affected runtime tests, Core API v3 classic-script artifact verification and full Core entry-cutover regression; both Push and PR release-regression checks also passed."
+    "Source/test commit 634d426d passed Push and PR incremental checks, including affected runtime tests, Core API v3 classic-script artifact verification and full Core entry-cutover regression; both Push and PR release-regression checks also passed.",
+    "Verified Stable 0.3.369 uses native inline drawers for the Engine Hub disclosure sections with static default open/closed states; no separate TLE persistence layer exists in the baseline, so none is added."
   ],
   "pending": [
-    "Verify persisted Engine Hub disclosure preferences against Stable 0.3.369, in addition to the now-tested initial disclosure states.",
     "Finish complete DOM/CSS parity for every Quick Switch/Picker and TLE-owned dialog, including dimensions, spacing, typography, background, selected state, scrolling and iPhone layout.",
     "Finish the Organizer header/title typography, vertical alignment and right-side action-group comparison against the exact Stable 0.3.369 source.",
     "Complete the owning-file audit for rebuild-only visual rules; remove non-baseline rules at their source instead of adding override layers.",
     "Obtain explicit visual acceptance of the same Test candidate in SillyTavern and TavernAI 2.4. Until both are accepted, keep PR #125 Draft and Stable frozen."
   ],
-  "next_step": "Continue the remaining Stable 0.3.369 DOM/CSS/state parity matrix: first persisted Engine Hub disclosure state, then every Quick Picker/dialog surface and Organizer header/right action group. Remove any remaining rebuild-only styles in their owning source files. Keep Issue #141 open and PR #125 Draft until the user accepts the same candidate in ST and TT 2.4.",
+  "next_step": "Continue the remaining Stable 0.3.369 DOM/CSS parity matrix: finish every Quick Picker/dialog surface and the Organizer header/right action group; remove any remaining rebuild-only styles in their owning source files. Keep Issue #141 open and PR #125 Draft until the user accepts the same candidate in ST and TT 2.4.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
     "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",
