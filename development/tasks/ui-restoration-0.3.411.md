@@ -45,13 +45,15 @@
 
 ## Acceptance and release gates
 
-**Source code, package version allocation, immutable Test Core 0.3.412 artifact, all 11 Runtime package artifacts and branch-local Test manifests are staged.**
+**Source code, generated bundle, clean-clone checkpoint, targeted Runtime tests and all four source PR/push incremental/release-regression workflows are PASS.**
 
-Release run [47959050707](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47959050707) found that the generated working Core bundle was still 0.3.411. A concurrent sync job built 0.3.412 but its push raced with the release workflow and was rejected. The shared compatibility branch remains 0.3.411; ST/TT must not be asked to test yet.
+Test Core 0.3.412 and all 11 immutable Runtime package artifacts are committed on the PR branch. The branch-local Test manifests, `runtime/packages.json` Core version, and generated `development/organizer/TLE.js` are all 0.3.412. Generated bundle commit: `f44be5df45d4a1ca2460107e88b8fc0f5049b5bf`.
 
-- [ ] Cleanly regenerate and commit `development/organizer/TLE.js` at Core 0.3.412.
-- [ ] Resume the guarded release checkpoint; pass full npm test and sync the shared compatibility feed to 0.3.412.
-- [ ] Verify all 11 package pins and remote artifact hashes/lengths.
+The shared compatibility branch is still 0.3.411. Resume the guarded release checkpoint, pass full npm test, sync the compatibility feed and verify remote hashes/lengths before asking ST/TT to test.
+
+- [ ] Resume the guarded release checkpoint and pass full npm test.
+- [ ] Verify the shared compatibility feed advances to Core 0.3.412 with Navigation 1.0.15, Information Station 1.0.10, Organizer 1.0.15 and all unchanged pins.
+- [ ] Verify remote artifact SHA-256/byte lengths and Test Loader 0.3.11.
 - [ ] User confirms visual recovery in both hosts.
 - [ ] Only then consider closing PR #125 or any Stable promotion.
 

@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "generated-core-sync-before-release-resume",
+  "phase": "resume-guarded-test-release",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -66,7 +66,7 @@
     "stable_promotion": false,
     "test_artifact_size_bytes": 681694,
     "ui_source_commit": "1f63e470662afe7ecbe8be045fb3fb4397fc809f",
-    "generated_core_commit": "00649380132a5a5d98742b7fda487d3e000b70f1",
+    "generated_core_commit": "f44be5df45d4a1ca2460107e88b8fc0f5049b5bf",
     "test_core_artifact_commit": "557494a27761c9737c92382eae3268ce733b6804",
     "planned_test_core_candidate": "0.3.412",
     "planned_feature_package_versions": {
@@ -75,7 +75,7 @@
       "organizer": "1.0.15"
     },
     "shared_compatibility_feed_version": "0.3.411",
-    "working_core_bundle_version": "0.3.411 (must regenerate to 0.3.412)"
+    "working_core_bundle_version": "0.3.412"
   },
   "completed": [
     "Created isolated rebuild branch from exact current main commit; main and published releases were not modified.",
@@ -653,7 +653,7 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "7e0111628e43deac0c3624ec129d83932c6f1999",
+  "latest_checkpoint_commit": "f44be5df45d4a1ca2460107e88b8fc0f5049b5bf",
   "latest_verified_run": 47957311407,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
@@ -820,9 +820,8 @@
     "bootstrap_blob_unchanged": true
   },
   "latest_discovered_blockers": [
-    "Test Core 0.3.412 artifacts and branch-local manifests are staged, but the shared compatibility branch remains at 0.3.411.",
-    "runtime/packages.json Core version is 0.3.412, while development/organizer/TLE.js remains 0.3.411.",
-    "The first generated Core sync built 0.3.412 but its push raced with the release workflow and was rejected; rerun the sync job after the release commit.",
+    "The branch-local Test Core 0.3.412 artifacts, manifests, package versions and generated Core bundle are now consistent.",
+    "The shared compatibility branch remains at 0.3.411 until the guarded release checkpoint resumes, passes npm test and completes compatibility sync.",
     "Real ST and TT 2.4 host acceptance remains pending."
   ],
   "theme_delete_fix": {
@@ -859,36 +858,37 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-08T01:16:00.000Z",
+  "updated_at": "2026-12-08T01:20:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-08T01:16:00.000Z",
+    "updated_at": "2026-12-08T01:20:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.412",
     "task": "Test Core v0.3.412 release",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "7e0111628e43deac0c3624ec129d83932c6f1999",
-    "phase": "generated-core-sync-before-release-resume",
+    "recorded_at_commit": "f44be5df45d4a1ca2460107e88b8fc0f5049b5bf",
+    "phase": "resume-guarded-test-release",
     "status": "in-progress",
     "pr": null,
-    "ci": "Test Core 0.3.412 artifacts and branch-local manifests are staged at immutable source commit 0961db48; runtime/packages.json Core version is now 0.3.412. Release run 47959050707 failed because development/organizer/TLE.js was still 0.3.411. The concurrent incremental sync job successfully built 0.3.412 but its push was rejected because the release workflow advanced the branch at the same time. Shared compatibility feed remains 0.3.411; no ST/TT feed update has occurred.",
+    "ci": "Test Core 0.3.412 source artifact, import JSON, changelog, all 11 immutable Runtime package artifacts and branch-local Test manifests are staged. runtime/packages.json Core version and generated development/organizer/TLE.js now both report 0.3.412; generated bundle sync committed at f44be5df45d4a1ca2460107e88b8fc0f5049b5bf. Shared compatibility branch remains 0.3.411 until the existing guarded release checkpoint resumes and passes npm test.",
     "completed": [
       "Core source built",
       "Immutable Test artifacts committed and pushed",
       "Pinned Test manifest committed and pushed",
       "Aligned runtime/packages.json Core version to 0.3.412.",
       "Guarded release run 47958534254 committed Test Core 0.3.412 and all 11 Runtime package artifacts, then pinned the branch-local Test manifest and package feed to artifact commit 0961db48.",
-      "Release run 47959050707 confirmed development/organizer/TLE.js must also be regenerated to 0.3.412; the parallel sync job built it but its push was rejected by a concurrent release-commit race."
+      "Release run 47959050707 confirmed development/organizer/TLE.js must also be regenerated to 0.3.412; the parallel sync job built it but its push was rejected by a concurrent release-commit race.",
+      "Clean sync-generated-bundle job regenerated development/organizer/TLE.js at Core 0.3.412 and committed it as f44be5df45d4a1ca2460107e88b8fc0f5049b5bf. runtime/packages.json and the generated bundle now agree on 0.3.412."
     ],
     "pending": [
-      "Run a clean incremental sync-generated-bundle job to regenerate and commit development/organizer/TLE.js at Core 0.3.412 without a concurrent release push.",
-      "Resume the existing guarded Test Core 0.3.412 checkpoint; require full npm test and compatibility-feed sync to pass.",
-      "Verify the shared compatibility branch advances to Test Core 0.3.412 and all 11 package pins.",
+      "Resume the existing guarded Test Core 0.3.412 checkpoint; full npm test must pass.",
+      "Sync the compatibility branch to Core 0.3.412 and all 11 package pins.",
+      "Verify remote Core/package artifact SHA-256 and byte lengths, plus Test Loader 0.3.11.",
       "Verify the exact same Test Core 0.3.412 / Test Loader 0.3.11 feed in SillyTavern and TavernAI 2.4."
     ],
-    "next_step": "Run a clean incremental build to regenerate development/organizer/TLE.js at Core 0.3.412 and commit it after the previous release/push race; then resume the guarded Test 0.3.412 checkpoint so npm test passes and the shared compatibility feed can be synchronized.",
+    "next_step": "Resume the existing guarded Test Core 0.3.412 release checkpoint now that runtime/packages.json and development/organizer/TLE.js both report Core 0.3.412. Require full npm test, shared compatibility-feed sync and remote artifact SHA-256/byte-length verification before ST/TT acceptance.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
@@ -1004,7 +1004,7 @@
     "previous_test_version": "0.3.407",
     "candidate_remote_verified": true
   },
-  "next": "Run a clean incremental build to regenerate development/organizer/TLE.js at Core 0.3.412 and commit it after the previous release/push race; then resume the guarded Test 0.3.412 checkpoint so npm test passes and the shared compatibility feed can be synchronized.",
+  "next": "Resume the existing guarded Test Core 0.3.412 release checkpoint now that runtime/packages.json and development/organizer/TLE.js both report Core 0.3.412. Require full npm test, shared compatibility-feed sync and remote artifact SHA-256/byte-length verification before ST/TT acceptance.",
   "latest_pr_release_regression_run": 47957311367,
   "latest_pr_incremental_run": 47957311407,
   "latest_test_candidate": {
@@ -1055,9 +1055,9 @@
       "Same-candidate real TavernAI 2.4 visual acceptance on the exact same Test Core 0.3.412 / Test Loader 0.3.11."
     ]
   },
-  "recorded_at_commit": "7e0111628e43deac0c3624ec129d83932c6f1999",
+  "recorded_at_commit": "f44be5df45d4a1ca2460107e88b8fc0f5049b5bf",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Test Core 0.3.412 artifacts and branch-local manifests are staged at immutable source commit 0961db48; runtime/packages.json Core version is now 0.3.412. Release run 47959050707 failed because development/organizer/TLE.js was still 0.3.411. The concurrent incremental sync job successfully built 0.3.412 but its push was rejected because the release workflow advanced the branch at the same time. Shared compatibility feed remains 0.3.411; no ST/TT feed update has occurred.",
+  "ci": "Test Core 0.3.412 source artifact, import JSON, changelog, all 11 immutable Runtime package artifacts and branch-local Test manifests are staged. runtime/packages.json Core version and generated development/organizer/TLE.js now both report 0.3.412; generated bundle sync committed at f44be5df45d4a1ca2460107e88b8fc0f5049b5bf. Shared compatibility branch remains 0.3.411 until the existing guarded release checkpoint resumes and passes npm test.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
@@ -1090,10 +1090,10 @@
       "push_release_regression": 47957299467,
       "checkpoint_commit": "dc5e9844010d1fc656411ea945d36de024f6bc95"
     },
-    "test_release_status": "Test Core 0.3.412 and all 11 Runtime package artifacts are committed on the PR branch. runtime/packages.json Core version is 0.3.412. The working generated Core bundle remains 0.3.411; the first sync attempt built 0.3.412 but its push raced with the release workflow. The shared compatibility branch remains 0.3.411 until a clean bundle sync and release resume pass."
+    "test_release_status": "Test Core 0.3.412 and all 11 immutable Runtime package artifacts are committed on the PR branch. Branch-local manifests are 0.3.412, runtime/packages.json Core version is 0.3.412, and development/organizer/TLE.js was regenerated at 0.3.412 in commit f44be5df. The shared compatibility branch remains 0.3.411 until the existing release checkpoint completes npm test, compatibility sync and remote verification."
   },
   "latest_ui_regression_remediation": {
-    "candidate": "0.3.412 (branch-local artifacts and manifest staged; generated bundle sync and shared feed promotion pending)",
+    "candidate": "0.3.412 (branch-local artifacts/manifests and generated Core staged; compatibility sync pending)",
     "published_test": "0.3.411",
     "host_result": "Pending same-candidate real ST and TT 2.4 visual acceptance after publication of Test Core 0.3.412.",
     "source_head": "dc5e9844010d1fc656411ea945d36de024f6bc95",
@@ -1112,8 +1112,8 @@
       "PR incremental and release regression plus push release regression passed on source commit 1f63e470; generated Core bundle synchronized at 00649380."
     ],
     "pending": [
-      "Regenerate and commit development/organizer/TLE.js at 0.3.412 through a clean incremental sync job.",
-      "Resume guarded Test release checkpoint; pass full npm test and sync compatibility feed.",
+      "Resume guarded release checkpoint; pass full npm test.",
+      "Sync the shared compatibility feed and verify all 11 package pins plus remote SHA-256/byte lengths.",
       "Verify same Test Core 0.3.412 / Test Loader 0.3.11 feed in ST and TT."
     ]
   },
