@@ -1,4 +1,45 @@
-# Latest checkpoint · Stable 0.3.369 visual restoration · Issue #141 · 2026-12-08
+# Latest checkpoint · Engine Hub compatibility/help restoration · Issue #141 · 2026-12-09
+
+- Repository: `jerinmiss620-web/Tavern-Layout-Engine`
+- Branch: `rebuild/tle-runtime-20261206`
+- PR #125 remains Draft and unmerged. Issue #141 remains open.
+- Source commit: `46d53bd314802d3841a4f153968b2f9fcc36e5eb`; generated Core bundle commit: `4182299e3643adbce2f9367b492109eb558fa3c2`.
+- Core API v3 candidate: **0.3.417**, build PASS, 724,369 bytes, 11 independent Runtime packages. It is not published.
+- Published Test Core: **0.3.416**; Test Loader: **0.3.11**.
+- Stable Core **0.3.369**, Stable Loader **0.3.9**, permanent Bootstrap **1.0.6**, Stable manifests and Stable pointers remain unchanged.
+
+## Latest verified CI
+
+- PR release regression: [48155768655](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48155768655) — PASS. Includes full `npm test`, release guards, remote update-chain replay, Test feed and Stable artifact verification.
+- PR incremental: [48155768741](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48155768741) — PASS. Affected runtime package tests, Core API v3 classic-script artifact, clean-clone checkpoint resume and full Core entry-cutover regression all passed.
+- Core bundle synchronization: commit `4182299e` generated from the 0.3.417 Core build.
+
+## Engine Hub restoration completed in source
+
+1. **Compatibility Repair:** restored one native inline-drawer matching Stable 0.3.369. Removed the rebuild-only three-group grid and subheadings. The intro, individual checkbox explanations and dependent controls are back in their original vertical order.
+2. **Compatibility controls:** restored opacity percentage display, panel-background source, color picker + HEX input, navigation text color picker + HEX input. Existing Host Compatibility API and persisted settings remain the owner.
+3. **Explanatory copy:** restored Stable 0.3.369 descriptions and activation guidance for Home, Navigation Interaction, Navigation Style, Chat features, Information Station, optional packages, Fold and Diagnostics.
+4. **Streaming row:** remains a single 「启用」 checkbox in the original first option column. Its description explicitly says it does not change Tavern's native streaming state.
+5. **Layout details:** restored navigation width label/output/range/help order, Home and Navigation row spacing, Chat row spacing and the indented Fade bottom-padding option.
+6. **Regression tests:** added checks for compatibility drawer structure, per-option help text, color/HEX synchronization, percentage output, navigation width DOM order and spacing.
+
+## Remaining work
+
+- Wait for explicit approval before publishing Test-only Core 0.3.417; do not overwrite the published Test 0.3.416 artifact.
+- After approval, install the same immutable candidate in SillyTavern and TavernAI 2.4 and obtain explicit visual acceptance against Stable 0.3.369. CI is not real-host visual acceptance.
+- Issue #121 remains separate and incomplete: migrate the API v2 module test/independent release prototype to Core API v3 Runtime feeds, then prove one real module-only test/publish/ST+TT update cycle.
+
+## Guardrails
+
+- Do not merge PR #125 or promote Stable.
+- Do not modify Stable Core 0.3.369, Stable Loader 0.3.9, Bootstrap 1.0.6 or Stable publication pointers.
+- Do not publish Test 0.3.417 without explicit approval.
+- Do not call Issue #141 complete until the same Test artifact passes visual acceptance in both ST and TT 2.4.
+- Keep the compatibility section as a single Stable-style native drawer; do not reintroduce grid grouping or remove explanatory text.
+
+---
+
+# Archived checkpoint · Stable 0.3.369 visual restoration · Issue #141 · 2026-12-08
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
 - Branch: `rebuild/tle-runtime-20261206`
