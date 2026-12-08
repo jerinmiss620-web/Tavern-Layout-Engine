@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "immutable-package-version-bump",
+  "phase": "release-resume-core-version-alignment",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,11 +19,11 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.411",
+    "test_core_candidate": "0.3.412",
     "organizer_pr": 120,
     "test_release_workflow_run": 47800518516,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "test_runtime_package_feed_version": "0.3.411",
+    "test_runtime_package_feed_version": "0.3.412 (PR branch staged; compatibility branch still 0.3.411)",
     "test_loader_candidate": "0.3.11",
     "latest_release_regression_run": 47828957337,
     "skipped_test_release_workflow_run": 47708001981,
@@ -39,7 +39,7 @@
     "latest_pr_incremental_run": 47828961204,
     "runtime_rebuild_pr": 125,
     "previous_published_test_version": "0.3.407",
-    "source_core_candidate": "0.3.411",
+    "source_core_candidate": "0.3.412",
     "source_commit": "c5e9fa472c2cdb5b0deeb03939d33261f1e354b4",
     "bootstrap": "1.0.6",
     "navigation_package": "1.0.14",
@@ -73,7 +73,8 @@
       "navigation": "1.0.15",
       "information_station": "1.0.10",
       "organizer": "1.0.15"
-    }
+    },
+    "shared_compatibility_feed_version": "0.3.411"
   },
   "completed": [
     "Created isolated rebuild branch from exact current main commit; main and published releases were not modified.",
@@ -651,7 +652,7 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "e5e2349404b381d22c21150d74fb358c70bd862c",
+  "latest_checkpoint_commit": "60fd4cf69b93296dbbd7e4a9ef8ac6443497ead3",
   "latest_verified_run": 47957311407,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
@@ -818,9 +819,9 @@
     "bootstrap_blob_unchanged": true
   },
   "latest_discovered_blockers": [
-    "The first guarded Test release attempt safely stopped because navigation 1.0.14 is immutable and current source bytes differ.",
-    "Three changed feature packages require new immutable versions: navigation 1.0.15, information-station 1.0.10 and organizer 1.0.15.",
-    "Issue #130's independent Organizer deletion fix must reserve Organizer 1.0.16 after rebasing on the UI candidate.",
+    "The Test Core 0.3.412 artifacts and manifest are committed on the PR branch, but the shared compatibility branch remains at 0.3.411.",
+    "The first release run failed after manifest commit because runtime/packages.json Core version remained 0.3.411 while the pinned Test manifest was 0.3.412.",
+    "The working Core package version must be aligned to 0.3.412 before resuming the guarded release checkpoint.",
     "Real ST and TT 2.4 host acceptance remains pending."
   ],
   "theme_delete_fix": {
@@ -857,32 +858,34 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-08T00:58:51.665Z",
+  "updated_at": "2026-12-08T01:10:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-08T00:58:51.665Z",
+    "updated_at": "2026-12-08T01:10:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.412",
     "task": "Test Core v0.3.412 release",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "1c346e0f0939dad5a1249af434a339317aba4af8",
-    "phase": "manifest-pushed",
+    "recorded_at_commit": "60fd4cf69b93296dbbd7e4a9ef8ac6443497ead3",
+    "phase": "release-resume-core-version-alignment",
     "status": "in-progress",
     "pr": null,
-    "ci": "GitHub Actions run 47958534254",
+    "ci": "Source-level UI parity and all four source CI workflows passed. Test Core 0.3.412 artifacts and the Test manifest have now been committed to this PR branch at immutable source commit 0961db48fa9eea657a615a91ab73f7bc11f62d38. Release run 47958534254 then failed in npm test because runtime/packages.json still declared Core 0.3.411 while channels/test.json pinned 0.3.412. The shared compatibility branch is still 0.3.411; no shared ST/TT feed update has occurred.",
     "completed": [
       "Core source built",
       "Immutable Test artifacts committed and pushed",
-      "Manifest pinned to the immutable source commit and pushed"
+      "Manifest pinned to the immutable source commit and pushed",
+      "The guarded release successfully committed the immutable Core 0.3.412 artifact and all 11 Runtime package artifacts, then pinned channels/test.json and channels/test-runtime-packages.json on this PR branch. The post-manifest npm test correctly caught that runtime/packages.json still declared Core 0.3.411."
     ],
     "pending": [
-      "Full regression",
-      "Compatibility feed",
-      "Remote byte verification"
+      "Set runtime/packages.json Core version to 0.3.412 so working source is not older than the immutable pinned Test Core.",
+      "Resume the existing guarded Test release checkpoint; rerun npm test, sync the compatibility branch and verify remote SHA-256/byte length.",
+      "Verify the shared compatibility feed advances from Core 0.3.411 to 0.3.412 with Navigation 1.0.15, Information Station 1.0.10, Organizer 1.0.15 and all other unchanged package pins.",
+      "Only after the shared feed is verified, request the same candidate in SillyTavern and TavernAI 2.4."
     ],
-    "next_step": "Run the full regression suite and local Test channel verifier.",
+    "next_step": "Set the working Core package version in runtime/packages.json to 0.3.412, then resume the existing guarded Test release checkpoint. Verify the shared compatibility branch advances to Test Core 0.3.412 with all 11 package pins before requesting ST/TT acceptance.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
@@ -998,7 +1001,7 @@
     "previous_test_version": "0.3.407",
     "candidate_remote_verified": true
   },
-  "next": "Bump only the changed feature packages to navigation 1.0.15, information-station 1.0.10 and organizer 1.0.15; then retry guarded Test Core 0.3.412. Preserve immutable old artifacts and keep Test Loader 0.3.11, Stable and Bootstrap unchanged. Issue #130's separate Organizer deletion fix must use 1.0.16 after rebasing on this UI candidate.",
+  "next": "Set the working Core package version in runtime/packages.json to 0.3.412, then resume the existing guarded Test release checkpoint. Verify the shared compatibility branch advances to Test Core 0.3.412 with all 11 package pins before requesting ST/TT acceptance.",
   "latest_pr_release_regression_run": 47957311367,
   "latest_pr_incremental_run": 47957311407,
   "latest_test_candidate": {
@@ -1049,9 +1052,9 @@
       "Same-candidate real TavernAI 2.4 visual acceptance on the exact same Test Core 0.3.412 / Test Loader 0.3.11."
     ]
   },
-  "recorded_at_commit": "e5e2349404b381d22c21150d74fb358c70bd862c",
+  "recorded_at_commit": "60fd4cf69b93296dbbd7e4a9ef8ac6443497ead3",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Source-level UI parity and all four CI workflows passed on dc5e984 (PR incremental 47957311407, PR release regression 47957311367, push incremental 47957299371, push release regression 47957299467). Guarded Test release attempt 47958051307 safely stopped before publication because Navigation 1.0.14 is immutable and current navigation source produces different bytes. No Test artifact or feed was changed. The release package audit found exactly three changed feature packages: navigation, information-station and organizer.",
+  "ci": "Source-level UI parity and all four source CI workflows passed. Test Core 0.3.412 artifacts and the Test manifest have now been committed to this PR branch at immutable source commit 0961db48fa9eea657a615a91ab73f7bc11f62d38. Release run 47958534254 then failed in npm test because runtime/packages.json still declared Core 0.3.411 while channels/test.json pinned 0.3.412. The shared compatibility branch is still 0.3.411; no shared ST/TT feed update has occurred.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
@@ -1084,10 +1087,10 @@
       "push_release_regression": 47957299467,
       "checkpoint_commit": "dc5e9844010d1fc656411ea945d36de024f6bc95"
     },
-    "test_release_status": "Guarded release attempt 47958051307 safely stopped before publication because immutable Navigation 1.0.14 had different bytes. The source audit found exactly three changed packages; new immutable versions are allocated as navigation 1.0.15, information-station 1.0.10 and organizer 1.0.15. Test Core 0.3.412 will be retried; Test Loader remains 0.3.11."
+    "test_release_status": "Test Core 0.3.412, Test import JSON, changelog and all 11 immutable Runtime package artifacts are committed on the PR branch at source commit 0961db48. The branch-local Test manifest is 0.3.412, but the shared compatibility branch remains 0.3.411. Release run 47958534254 failed post-manifest npm test because runtime/packages.json Core version was still 0.3.411; update to 0.3.412 and resume the existing release checkpoint."
   },
   "latest_ui_regression_remediation": {
-    "candidate": "0.3.412 (release retry pending after package version bumps)",
+    "candidate": "0.3.412 (artifacts and branch-local manifest staged; shared feed sync pending)",
     "published_test": "0.3.411",
     "host_result": "Pending same-candidate real ST and TT 2.4 visual acceptance after publication of Test Core 0.3.412.",
     "source_head": "dc5e9844010d1fc656411ea945d36de024f6bc95",
@@ -1106,9 +1109,9 @@
       "PR incremental and release regression plus push release regression passed on source commit 1f63e470; generated Core bundle synchronized at 00649380."
     ],
     "pending": [
-      "Bump only navigation 1.0.15, information-station 1.0.10 and organizer 1.0.15.",
-      "Retry guarded Test Core 0.3.412 release; verify immutable artifacts and all 11 package pins.",
-      "Complete same-candidate real ST and TT 2.4 visual acceptance."
+      "Align runtime/packages.json Core version to 0.3.412.",
+      "Resume guarded release checkpoint and complete npm test, compatibility-feed sync and remote artifact verification.",
+      "Verify same Test Core 0.3.412 / Test Loader 0.3.11 feed in ST and TT."
     ]
   },
   "latest_push_incremental_run": 47957299371,

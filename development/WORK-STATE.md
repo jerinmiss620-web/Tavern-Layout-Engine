@@ -34,22 +34,29 @@ All four checks passed on source/checkpoint commit `dc5e9844010d1fc656411ea945d3
 
 Both incremental runs passed clean-clone checkpoint resume, affected Runtime tests, generated Core artifact verification and the full Core entry-cutover regression.
 
-## Guarded release attempt — safely blocked, no publication
+## Guarded Test release — artifacts staged, shared feed sync pending
 
-The first Test Core 0.3.412 release attempt [47958051307](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47958051307) stopped before publication. The release builder detected that the current Navigation source differs from the already-published immutable Navigation 1.0.14 artifact. It correctly refused to overwrite that artifact. The Test feed remains Core 0.3.411 / Navigation 1.0.14 / Information Station 1.0.9 / Organizer 1.0.14.
+The first immutable-package guard was resolved by allocating new feature package versions:
+- Navigation 1.0.15
+- Information Station 1.0.10
+- Organizer 1.0.15
 
-A source diff against the current Test Core source commit identified exactly three changed independent packages. New versions are allocated:
-- Navigation `1.0.15`
-- Information Station `1.0.10`
-- Organizer `1.0.15`
+Release run [47958534254](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47958534254) successfully committed:
+- Test Core 0.3.412 source artifact
+- Test import JSON and changelog
+- All 11 immutable Runtime feature package artifacts
+- Branch-local `channels/test.json` pinned to artifact commit `0961db48fa9eea657a615a91ab73f7bc11f62d38`
+- Branch-local `channels/test-runtime-packages.json` version 0.3.412
 
-The separate Issue #130 Organizer deletion fix is not included in Organizer 1.0.15; after rebasing it must use Organizer 1.0.16.
+The run then failed during `npm test`: `runtime/packages.json` still declared Core 0.3.411, older than the pinned Test Core 0.3.412. The shared compatibility branch remains at 0.3.411, so the new candidate is **not yet available to ST/TT**.
+
+The working Core package version is being aligned to 0.3.412. The next guarded release run must resume the existing checkpoint, pass the full test suite, sync the compatibility branch, and verify remote artifact hashes and lengths.
 
 ## Remaining acceptance gates
 
-1. Retry guarded Test Core `0.3.412` after bumping only those three package versions.
-2. Verify all 11 immutable Runtime package pins and the shared Test feed.
-3. Verify the same candidate in SillyTavern and TavernAI 2.4.
+1. Resume the guarded Test Core 0.3.412 release after the Core version alignment.
+2. Verify the shared compatibility branch advances to 0.3.412 with Navigation 1.0.15, Information Station 1.0.10, Organizer 1.0.15 and all unchanged pins.
+3. Verify the exact same feed in SillyTavern and TavernAI 2.4.
 4. Keep PR #125 Draft and do not promote Stable until the user confirms visual recovery in both hosts.
 ---
 
