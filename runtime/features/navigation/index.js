@@ -29,6 +29,7 @@ export function createNavigationModule(context) {
   const uiNavigation = context.services.get('ui-navigation');
   const surfaces = context.services.get('ui-surface');
   const resourceCatalog = context.services.get('resource-catalog');
+  const quickUI = context.services.get('quick-ui');
   const doc = host.hostDocument;
   const win = host.hostWindow;
   const body = doc?.body;
@@ -48,7 +49,7 @@ export function createNavigationModule(context) {
   (doc.head || doc.documentElement).appendChild(style);
 
   const workspaceHeader = createWorkspaceHeader({
-    context, host, uiNavigation, resourceCatalog, holder, body, drawerLabel,
+    context, host, uiNavigation, resourceCatalog, quickUI, holder, body, drawerLabel,
   });
 
   const NAV_EDGE_SWIPE_KEY = 'tle.navigation.edgeSwipe';
