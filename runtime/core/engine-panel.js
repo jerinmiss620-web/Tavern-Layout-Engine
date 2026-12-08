@@ -756,9 +756,8 @@ export function createEnginePanelUI(options = {}) {
   diagnosticsSection.appendChild(diagnosticsDrawer.drawer);
 
   const moduleHealthSummary = makeNode(hostDocument, 'small', 'tle-module-health-summary', '等待读取');
-  const moduleHeading = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-module-heading');
-  moduleHeading.append(makeNode(hostDocument, 'b', '', '模块内部版本'), moduleHealthSummary);
-  const moduleHealthDrawer = makeInlineDrawer('tle-v3-engine-panel-module-details', moduleHeading, false);
+  const moduleTitle = makeNode(hostDocument, 'b', '', '模块内部版本');
+  const moduleHealthDrawer = makeInlineDrawer('tle-v3-engine-panel-module-details', [moduleTitle, moduleHealthSummary], false);
   const moduleHealth = makeNode(hostDocument, 'div', 'tle-module-health');
   moduleHealth.dataset.tleModuleHealth = '';
   const modules = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-modules');
