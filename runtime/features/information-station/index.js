@@ -634,6 +634,22 @@ export function createInformationStationModule(context) {
 
     search.addEventListener('input', renderChoices, { signal: current.abort.signal });
     search.addEventListener('compositionend', renderChoices, { signal: current.abort.signal });
+    current.node.addEventListener('keydown', event => {
+      if (event.isComposing || event.keyCode === 229) return;
+      const buttons = [...list.querySelectorAll('button[data-quick-key]:not(:disabled)')];
+      if (!buttons.length) return;
+      const activeIndex = buttons.indexOf(doc.activeElement);
+      if (event.key === 'ArrowDown') {
+        event.preventDefault();
+        buttons[(activeIndex + 1 + buttons.length) % buttons.length].focus();
+      } else if (event.key === 'ArrowUp') {
+        event.preventDefault();
+        buttons[(activeIndex - 1 + buttons.length) % buttons.length].focus();
+      } else if (event.key === 'Enter' && event.target === search) {
+        event.preventDefault();
+        buttons[0].click();
+      }
+    }, { signal: current.abort.signal });
     void load();
     return true;
   }
