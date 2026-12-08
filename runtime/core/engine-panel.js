@@ -45,12 +45,14 @@ function makeInlineDrawer(document, id, headingContent, expanded = false) {
     return next;
   }
 
-  const toggle = () => setOpen(content.style.display !== 'block');
-  heading.addEventListener('click', toggle);
+  // Tavern owns pointer-click delegation for `.inline-drawer-toggle`; a second
+  // click listener here toggles the same content twice and closes it immediately.
+  // Keep a local keyboard fallback, isolated from document-level handlers.
   heading.addEventListener('keydown', event => {
     if (event.repeat || (event.key !== 'Enter' && event.key !== ' ')) return;
     event.preventDefault();
-    toggle();
+    event.stopPropagation();
+    setOpen(content.style.display !== 'block');
   });
 
   return { drawer, heading, content, setOpen };
