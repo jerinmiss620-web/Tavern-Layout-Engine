@@ -46,9 +46,9 @@ test('All engine update actions inherit the native Tavern menu_button class', ()
 
 });
 
-test('Update button selectors scope no-wrap to menu-button text only', () => {
-    assert.ok(source.includes('#tle-control-panel .tle-version-meta > .menu_button { white-space: nowrap; }'));
-    assert.doesNotMatch(source, /#tle-control-panel \.tle-version-meta > button \{ white-space: nowrap; \}/);
+test('Engine version metadata retains the Stable no-wrap rule without changing parent flex layout', () => {
+    assert.ok(source.includes('#tle-control-panel .tle-version-meta > button { white-space: nowrap; }'));
+    assert.doesNotMatch(source, /#tle-control-panel \.tle-version-meta > \.menu_button \{ white-space: nowrap; \}/);
     assert.doesNotMatch(source, /flex-flow:\s*row nowrap\s*!important;/);
 
 });
