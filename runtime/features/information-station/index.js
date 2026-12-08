@@ -1,4 +1,4 @@
-const STYLE_ID = 'tle-v3-information-station-style';
+const STYLE_ID = 'tle-information-station-style';
 const PERSISTENT_DRAWER_OWNERS = new Set(['organizer', 'engine-hub']);
 
 const STYLE = `
@@ -125,29 +125,6 @@ const STYLE = `
         opacity: .65;
       }
 
-.tle-v3-info-quick-search { width: 100%; min-width: 0; box-sizing: border-box; }
-.tle-v3-info-quick-list { display: flex; flex-direction: column; gap: 5px; min-height: 0; max-height: min(56dvh, 520px); overflow: auto; }
-.tle-v3-info-quick-section { margin: 8px 0 2px; font-size: .76em; opacity: .65; }
-.tle-v3-info-quick-option { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-width: 0; padding: 8px 10px; text-align: start; }
-.tle-v3-info-quick-option[aria-pressed="true"] { border-color: var(--SmartThemeQuoteColor, currentColor); }
-.tle-v3-info-quick-option-copy { display: grid; gap: 2px; min-width: 0; }
-.tle-v3-info-quick-option-copy span { overflow-wrap: anywhere; }
-.tle-v3-info-quick-option-copy small { opacity: .65; overflow-wrap: anywhere; }
-.tle-v3-info-quick-option:disabled { opacity: .48; }
-.tle-v3-info-quick-footer { display: flex; flex-wrap: wrap; gap: 7px; }
-.tle-v3-info-quick-avatar {
-  display: inline-flex; flex: 0 0 32px; align-items: center; justify-content: center;
-  width: 32px; height: 32px; overflow: hidden; border-radius: 7px; background: rgb(127 127 127 / 13%);
-}
-.tle-v3-info-quick-avatar img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center; }
-.tle-v3-info-quick-avatar.is-fallback::before { content: '♙'; font-size: 17px; opacity: .5; }
-.tle-v3-info-quick-tags { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
-.tle-v3-info-quick-tag {
-  display: inline-flex; align-items: center; max-width: 100%; padding: 2px 7px;
-  border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, currentColor) 55%, transparent);
-  border-radius: 999px; background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 8%, transparent);
-  font-size: .72em; line-height: 1.35; overflow-wrap: anywhere;
-}
 
 #top-settings-holder > .tle-sidebar-info .tle-info-item[data-info-id="preset"] {
   grid-template-columns: minmax(0, 1fr) auto 22px;
@@ -200,12 +177,12 @@ export function createInformationStationModule(context) {
   (doc.head || doc.documentElement).appendChild(style);
 
   const station = doc.createElement('section');
-  station.className = 'tle-sidebar-info tle-v3-sidebar-info';
+  station.className = 'tle-sidebar-info';
   station.setAttribute('aria-label', '侧栏信息站');
   station.hidden = true;
   station.dataset.tleOwner = 'information-station';
   const rows = doc.createElement('div');
-  rows.className = 'tle-v3-info-list';
+  rows.className = 'tle-info-list';
   station.appendChild(rows);
   const engineHubEntry = holder.querySelector(':scope > #tle-nav-entry');
   if (engineHubEntry) holder.insertBefore(station, engineHubEntry);
@@ -427,8 +404,8 @@ export function createInformationStationModule(context) {
   }
   function openQuickPicker(id, trigger) {
     const provider = providerById.get(String(id || ''));
-    if (!provider?.quick || !provider.catalogId || !providerSettings[provider.key].quick) return false;
-    const moduleName = 'information.quick.' + provider.id;
+    if (!provider || !getRenderSettings(id).quick) return false;
+    const moduleName = 'information.quick.' + id;
     if (quickUI.getCurrentPanelModule() === moduleName) {
       closeQuickPicker();
       return true;
@@ -436,11 +413,11 @@ export function createInformationStationModule(context) {
     closeQuickPicker(false);
     const current = quickUI.makePanel(provider.label + ' · 快速切换', trigger, moduleName);
     activeQuickPanel = current;
-    if (provider.id === 'preset' && current.headingActions) {
-      const streamToggle = createNativeStreamingToggle(readNativeStreamingState(), '流式输出');
+    if (id === 'preset' && current.headingActions) {
+      const streamingState = readNativeStreamingState();
+      const streamToggle = createNativeStreamingToggle(streamingState);
       streamToggle.classList.add('tle-quick-stream-toggle');
       current.headingActions.appendChild(streamToggle);
-      current.headingActions.hidden = false;
     }
     current.abort.signal.addEventListener('abort', () => {
       if (activeQuickPanel === current) activeQuickPanel = null;
@@ -448,184 +425,196 @@ export function createInformationStationModule(context) {
 
     const search = doc.createElement('input');
     search.type = 'search';
-    search.className = 'text_pole tle-v3-info-quick-search';
-    search.placeholder = provider.id === 'character' ? '搜索角色…' : '搜索选项…';
-    search.setAttribute('aria-label', search.placeholder);
+    search.className = 'tle-search-field text_pole';
+    search.placeholder = provider.id === 'character' ? '搜索角色…' : '搜索选项或分组…';
     search.autocomplete = 'off';
+    search.spellcheck = false;
+    search.setAttribute('aria-label', '搜索' + provider.label);
+
+    const searchWrap = doc.createElement('div');
+    searchWrap.className = 'tle-search-field-wrap';
+    const searchIcon = doc.createElement('i');
+    searchIcon.className = 'fa-solid fa-magnifying-glass';
+    searchIcon.setAttribute('aria-hidden', 'true');
+    searchWrap.append(searchIcon, search);
+
     const list = doc.createElement('div');
-    list.className = 'tle-v3-info-quick-list';
-    list.setAttribute('role', 'list');
+    list.className = 'flex-container flexFlowColumn flexNoGap scrollableInner';
+    list.setAttribute('role', 'group');
+    list.style.overflowY = 'auto';
+    list.style.minHeight = '0';
+    list.style.flex = '1 1 auto';
+
     const status = doc.createElement('small');
     status.setAttribute('role', 'status');
     status.textContent = '正在读取…';
+
     const footer = doc.createElement('div');
-    footer.className = 'tle-v3-info-quick-footer';
+    footer.className = 'flex-container';
+
     let entries = [];
     let busy = false;
-    let request = 0;
     let load = async () => false;
-    const refreshButton = quickUI.button('刷新', () => { void load(); });
-    footer.appendChild(refreshButton);
-    if (providerSettings[provider.key].jump) {
-      const jumpButton = quickUI.button('跳转原面板', () => {
-        closeQuickPicker(false);
-        activateInfo(provider.id);
-      });
-      footer.appendChild(jumpButton);
+    footer.appendChild(quickUI.button('刷新', () => { void load(); }));
+    if (provider.settings?.jump) {
+      footer.appendChild(quickUI.button('跳转原面板', () => {
+        closeQuickPicker();
+        activateInfo(id);
+      }));
     }
-    current.body.append(search, list, status, footer);
+    current.body.append(searchWrap, list, status, footer);
+
+    const groupState = resourceCatalog.groupsFor(resourceCatalog.readGroups(), provider.catalogId);
+    const collapsed = new Set(groupState.filter(group => group.collapsed).map(group => group.id));
 
     function renderChoicesImpl() {
       if (!quickUI.isCurrentPanel(current)) return;
       const query = search.value.trim().toLocaleLowerCase();
-      const groupData = resourceCatalog.readGroups();
-      const groups = resourceCatalog.groupsFor(groupData, provider.catalogId);
-      const sections = [...groups, { id: '', name: '未分组', icon: '', collapsed: false }];
-      const sectionsById = new Map(sections.map(group => [group.id, group]));
-      const grouped = new Map();
-      const fragment = doc.createDocumentFragment();
-      let matchCount = 0;
+      const groups = resourceCatalog.groupsFor(resourceCatalog.readGroups(), provider.catalogId);
+      const grouped = new Map(groups.map(group => [group.id, []]));
+      grouped.set('ungrouped', []);
+      const groupById = new Map(groups.map(group => [group.id, group]));
       for (const item of entries) {
-        const groupId = resourceCatalog.assignmentFor(groupData, provider.catalogId, item.key, item.legacyKey);
-        const group = sectionsById.get(groupId) || sectionsById.get('');
-        const haystack = [item.label, item.detail, item.section, item.search, group.name]
+        const groupId = resourceCatalog.assignmentFor(resourceCatalog.readGroups(), provider.catalogId, item.key);
+        const group = groupById.get(groupId) ? groupId : 'ungrouped';
+        const haystack = [item.label, item.detail, item.section, item.search, groupById.get(group)?.name]
           .filter(Boolean).join(' ').toLocaleLowerCase();
-        if (query && !haystack.includes(query)) continue;
-        if (!grouped.has(group.id)) grouped.set(group.id, []);
-        grouped.get(group.id).push(item);
-        matchCount++;
+        if (!query || haystack.includes(query)) grouped.get(group).push(item);
       }
+
+      const fragment = doc.createDocumentFragment();
+      let total = 0;
+      const sections = [...groups, { id: 'ungrouped', name: '未分组', icon: '', collapsed: false }];
       for (const group of sections) {
         const matches = grouped.get(group.id) || [];
         if (!matches.length) continue;
+        total += matches.length;
         const details = doc.createElement('details');
-        details.className = 'tle-v3-info-quick-group';
-        details.open = Boolean(query) || group.collapsed !== true;
+        details.className = 'wide100p';
+        details.open = Boolean(query) || !collapsed.has(group.id);
         const summary = doc.createElement('summary');
-        summary.className = 'tle-v3-info-quick-section';
-        summary.textContent = resourceCatalog.groupLabel(group) + '（' + matches.length + '）';
+        summary.className = 'inline-drawer-header';
+        const groupLabel = group.id === 'ungrouped'
+          ? '未分组'
+          : resourceCatalog.groupLabel(group);
+        summary.textContent = groupLabel + '（' + matches.length + '）';
         details.appendChild(summary);
+        details.addEventListener('toggle', () => {
+          if (search.value.trim()) return;
+          if (details.open) collapsed.delete(group.id);
+          else collapsed.add(group.id);
+        }, { signal: current.abort.signal });
+
         for (const item of matches) {
-          const button = doc.createElement('button');
-          button.type = 'button';
-          button.className = 'menu_button tle-v3-info-quick-option';
-          button.dataset.quickKey = String(item.key || '');
-          button.disabled = busy || item.disabled === true;
+          const button = quickUI.button('', () => { void choose(item); }, 'menu_button tle-quick-option');
+          button.dataset.quickKey = String(item.key ?? item.value ?? item.id ?? '');
           button.setAttribute('aria-pressed', String(item.selected === true));
-          if (item.avatarKind) {
+          button.disabled = busy || item.disabled === true;
+          if (item.detail) button.title = item.detail;
+
+          const row = doc.createElement('span');
+          row.className = 'tle-quick-option-row';
+          if (item.avatarUrl) {
             const avatar = doc.createElement('span');
-            avatar.className = 'tle-v3-info-quick-avatar';
-            avatar.dataset.kind = String(item.avatarKind);
-            if (item.avatarUrl) {
-              const image = doc.createElement('img');
-              image.src = String(item.avatarUrl);
-              image.alt = '';
-              image.loading = 'lazy';
-              image.decoding = 'async';
-              image.addEventListener('error', () => {
-                avatar.classList.add('is-fallback');
-                image.remove();
-              }, { once: true });
-              avatar.appendChild(image);
-            } else {
-              avatar.classList.add('is-fallback');
-            }
-            button.appendChild(avatar);
+            avatar.className = 'tle-quick-avatar';
+            if (item.avatarKind) avatar.dataset.kind = item.avatarKind;
+            const image = doc.createElement('img');
+            image.src = item.avatarUrl;
+            image.alt = '';
+            image.loading = 'lazy';
+            avatar.appendChild(image);
+            row.appendChild(avatar);
           }
           const copy = doc.createElement('span');
-          copy.className = 'tle-v3-info-quick-option-copy';
-          const label = doc.createElement('span');
-          label.textContent = String(item.label || item.value || '未命名选项');
-          copy.appendChild(label);
-          if (item.avatarKind === 'character' && item.detail) {
-            const tags = doc.createElement('span');
-            tags.className = 'tle-v3-info-quick-tags';
-            for (const value of String(item.detail).split(' · ').map(tag => tag.trim()).filter(Boolean)) {
-              const tag = doc.createElement('span');
-              tag.className = 'tle-v3-info-quick-tag';
-              tag.textContent = value;
-              tags.appendChild(tag);
-            }
-            if (tags.childElementCount) copy.appendChild(tags);
-          } else if (item.detail) {
+          copy.className = 'tle-quick-option-copy';
+          const name = doc.createElement('span');
+          name.className = 'tle-quick-option-name';
+          const prefix = item.selected === true ? '✓ ' : '';
+          const section = item.section ? item.section + ' · ' : '';
+          name.textContent = prefix + section + (item.label || item.value || '未命名选项');
+          copy.appendChild(name);
+          if (item.detail) {
             const detail = doc.createElement('small');
-            detail.textContent = String(item.detail);
+            detail.textContent = item.detail;
             copy.appendChild(detail);
           }
-          const marker = doc.createElement('span');
-          marker.setAttribute('aria-hidden', 'true');
-          marker.textContent = item.selected ? '✓' : '›';
-          button.append(copy, marker);
-          button.addEventListener('click', () => { void choose(item); }, { signal: current.abort.signal });
+          if (Array.isArray(item.tags) && item.tags.length) {
+            const tags = doc.createElement('span');
+            tags.className = 'tle-quick-tags';
+            for (const tagText of item.tags) {
+              const tag = doc.createElement('small');
+              tag.className = 'tle-quick-tag';
+              tag.textContent = String(tagText);
+              tags.appendChild(tag);
+            }
+            copy.appendChild(tags);
+          }
+          row.appendChild(copy);
+          button.appendChild(row);
           details.appendChild(button);
         }
         fragment.appendChild(details);
       }
-      if (!matchCount) {
+      if (!total) {
         const empty = doc.createElement('p');
+        empty.className = 'tle-muted';
         empty.textContent = entries.length ? '没有匹配的选项。' : '没有可用选项。';
         fragment.appendChild(empty);
       }
       list.replaceChildren(fragment);
-      status.textContent = busy ? '正在处理…'
-        : entries.length ? String(matchCount) + ' / ' + String(entries.length) + ' 项'
-        : '未读取到可用选项，可刷新或跳转原面板。';
+      const countLabel = provider.catalogId === 'worldInfo'
+        ? ' 项 · 点击勾选或取消，保留其他世界书'
+        : ' 项';
+      status.textContent = entries.length ? total + countLabel : '未读取到可用选项，可刷新或跳转原面板。';
     }
-    const renderChoices = context.performance?.wrapCallback?.(
-      'information.quick-picker.' + id + '.render', renderChoicesImpl
-    ) || renderChoicesImpl;
+
+    const renderChoices = () => context.performanceSampler?.measure
+      ? context.performanceSampler.measure('information.quick.render', renderChoicesImpl)
+      : renderChoicesImpl();
 
     async function choose(item) {
-      if (busy || item.disabled || !quickUI.isCurrentPanel(current)) return;
-      busy = true;
-      // Preserve the existing list nodes while applying; only update their busy state.
-      for (const option of list.querySelectorAll('button[data-quick-key]')) option.disabled = true;
-      status.textContent = '正在处理…';
-      try {
-        const fresh = await resourceCatalog.list(provider.catalogId, { mount: false });
-        if (!quickUI.isCurrentPanel(current)) return;
-        const choice = fresh.find(candidate => candidate.key === item.key
-          && candidate.value === item.value && candidate.disabled !== true);
-        if (!choice) throw new Error('选项已变化或不可用，请刷新列表。');
-        await resourceCatalog.apply(provider.catalogId, choice);
-        if (!quickUI.isCurrentPanel(current)) return;
-        if (choice.multiple === true || provider.catalogId === 'api') {
-          busy = false;
-          await load();
-        } else {
-          closeQuickPicker(false);
+      if (busy || item.disabled) return;
+      const key = String(item.key ?? item.value ?? item.id ?? '');
+      if (provider.catalogId === 'api' || provider.catalogId === 'worldInfo') {
+        const fresh = await provider.load();
+        const candidate = fresh.find(entry => String(entry.key ?? entry.value ?? entry.id ?? '') === key);
+        if (!candidate) {
+          entries = fresh;
+          renderChoices();
+          return;
         }
-      } catch (error) {
-        busy = false;
-        context.reportError(error, { action: 'information.quick.apply', item: provider.id });
+        await provider.apply(candidate, { toggle: true });
+        entries = await provider.load();
         renderChoices();
-        if (quickUI.isCurrentPanel(current)) status.textContent = '切换失败：' + (error?.message || error);
+        return;
       }
+      await provider.apply(item);
+      closeQuickPicker();
     }
 
     load = async () => {
-      if (!quickUI.isCurrentPanel(current)) return false;
-      const token = ++request;
+      if (busy || !quickUI.isCurrentPanel(current)) return false;
       busy = true;
       status.textContent = '正在读取…';
+      for (const button of footer.querySelectorAll('button')) button.disabled = true;
+      renderChoices();
       try {
-        const result = await resourceCatalog.list(provider.catalogId, { mount: true });
-        if (!quickUI.isCurrentPanel(current) || token !== request) return false;
-        entries = Array.isArray(result) ? result : [];
-        busy = false;
+        entries = await provider.load();
+        status.textContent = entries.length ? entries.length + ' 项' : '没有可用选项。';
         renderChoices();
         return true;
       } catch (error) {
-        if (!quickUI.isCurrentPanel(current) || token !== request) return false;
-        busy = false;
-        entries = [];
-        status.textContent = '读取失败：' + (error?.message || error);
+        status.textContent = error?.message || '读取失败。';
+        list.replaceChildren();
         return false;
+      } finally {
+        busy = false;
+        for (const button of footer.querySelectorAll('button')) button.disabled = false;
+        renderChoices();
       }
     };
-    search.addEventListener('input', event => {
-      if (!event.isComposing) renderChoices();
-    }, { signal: current.abort.signal });
+
+    search.addEventListener('input', renderChoices, { signal: current.abort.signal });
     search.addEventListener('compositionend', renderChoices, { signal: current.abort.signal });
     void load();
     return true;
@@ -710,26 +699,26 @@ export function createInformationStationModule(context) {
       let row = existing.get(item.id);
       if (!row) {
         row = doc.createElement('div');
-        row.className = 'tle-info-item tle-v3-info-row';
+        row.className = 'tle-info-item';
         row.dataset.infoId = item.id;
         const copy = doc.createElement('button');
         copy.type = 'button';
-        copy.className = 'tle-info-copy tle-v3-info-copy';
+        copy.className = 'tle-info-copy';
         copy.addEventListener('click', () => {
           const setting = getRenderSettings(item.id);
           if (setting.quick && providerById.has(item.id)) openQuickPicker(item.id, copy);
           else if (setting.jump) activateInfo(item.id);
         });
         const title = doc.createElement('span');
-        title.className = 'tle-info-title tle-v3-info-title';
+        title.className = 'tle-info-title';
         const value = doc.createElement('span');
-        value.className = 'tle-info-value tle-v3-info-value';
+        value.className = 'tle-info-value';
         copy.append(title, value);
         row.appendChild(copy);
         if (item.id === 'preset') row.appendChild(createNativeStreamingToggle(streamingState || readNativeStreamingState()));
         const jump = doc.createElement('button');
         jump.type = 'button';
-        jump.className = 'tle-info-arrow tle-v3-info-jump fa-solid fa-chevron-right';
+        jump.className = 'tle-info-arrow fa-solid fa-chevron-right';
         jump.setAttribute('aria-label', '跳转到' + item.label);
         jump.addEventListener('click', () => {
           if (item.routeId && getRenderSettings(item.id).jump) {
@@ -742,8 +731,8 @@ export function createInformationStationModule(context) {
       }
 
       const setting = getRenderSettings(item.id);
-      const main = row.querySelector('.tle-v3-info-copy');
-      const jump = row.querySelector('.tle-v3-info-jump');
+      const main = row.querySelector('.tle-info-copy');
+      const jump = row.querySelector('.tle-info-arrow');
       const disabled = !setting.quick && !setting.jump;
       if (main.disabled !== disabled) main.disabled = disabled;
       const hasPopup = setting.quick ? 'dialog' : 'false';
@@ -756,9 +745,9 @@ export function createInformationStationModule(context) {
       const jumpSetting = String(setting.jump);
       if (row.dataset.quick !== quick) row.dataset.quick = quick;
       if (row.dataset.jump !== jumpSetting) row.dataset.jump = jumpSetting;
-      const title = row.querySelector('.tle-v3-info-title');
+      const title = row.querySelector('.tle-info-title');
       if (title.textContent !== item.label) title.textContent = item.label;
-      const value = row.querySelector('.tle-v3-info-value');
+      const value = row.querySelector('.tle-info-value');
       const valueText = item.error ? '暂不可用' : (item.value || '—');
       if (value.textContent !== valueText) value.textContent = valueText;
       existing.delete(item.id);
@@ -778,7 +767,7 @@ export function createInformationStationModule(context) {
   const observer = host.hostWindow.MutationObserver ? new host.hostWindow.MutationObserver(records => {
     const relevant = records.some(record => {
       const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
-      if (!target || station.contains(target) || target.closest?.('.tle-v3-sidebar-info')
+      if (!target || station.contains(target) || target.closest?.('.tle-sidebar-info')
         || target.closest?.('#chat, #chat-container, #chat-messages, .mes')) return false;
       if (target.closest?.('#top-settings-holder, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement')) return true;
       return [...(record.addedNodes || [])].some(node => {
