@@ -264,7 +264,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     await new Promise(resolve => win.setTimeout(resolve, 0));
     assert.equal(panel.querySelector('.tle-quick-count'), null,
       'Stable 0.3.369 does not add a count badge to the resource heading');
-    assert.match(panel.querySelector('[data-role="status"]')?.textContent || '', /\\d+ \/ \\d+ 项 · 已选 \\d+ 项/,
+    assert.match(panel.querySelector('[data-role="status"]')?.textContent || '', /\d+ \/ \d+ 项 · 已选 \d+ 项/,
       'resource totals and selection summary stay in the original footer status row');
 
     // The content processor is an internal page of the same Organizer workspace.
