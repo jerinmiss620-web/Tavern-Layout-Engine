@@ -139,7 +139,7 @@ export function createEnginePanelUI(options = {}) {
     ['check-loader', '检查 Loader 更新'],
     ['install-loader', '更新 Loader'],
   ]) {
-    const button = makeNode(hostDocument, 'button', 'menu_button', labelText);
+    const button = makeNode(hostDocument, 'button', 'menu_button tle-action', labelText);
     button.type = 'button';
     button.dataset.tleUpdateAction = action;
     updateActions.appendChild(button);
@@ -209,7 +209,7 @@ export function createEnginePanelUI(options = {}) {
   navWidthInput.max = '420';
   navWidthInput.step = '1';
   navWidthInput.dataset.tleSetting = 'nav-width';
-  const navWidthOutput = makeNode(hostDocument, 'small', '', '220px');
+  const navWidthOutput = makeNode(hostDocument, 'output', 'tle-nav-width-output', '220px');
   navWidthField.append(navWidthLabel, navWidthInput, navWidthOutput);
   navigationSection.appendChild(navWidthField);
 
