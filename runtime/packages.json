@@ -37,7 +37,7 @@
     },
     {
       "id": "navigation",
-      "version": "1.0.18",
+      "version": "1.0.19",
       "root": "runtime/features/navigation",
       "entry": "runtime/features/navigation/entry.js",
       "format": "iife",
@@ -151,7 +151,7 @@
     },
     {
       "id": "session.shortcuts",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "root": "runtime/features/session-shortcuts",
       "entry": "runtime/features/session-shortcuts/entry.js",
       "format": "iife",

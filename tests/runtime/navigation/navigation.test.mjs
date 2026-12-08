@@ -8,13 +8,41 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   const dom = new JSDOM(`<!doctype html><html><head></head><body>
     <div id="top-bar"></div>
     <div id="top-settings-holder">
-      <div class="drawer">
-        <div class="drawer-toggle interactable" role="button" tabindex="0" title="用户设置"><div class="drawer-icon fa-solid fa-user interactable closedIcon"></div></div>
+      <div class="drawer" id="user-settings-button">
+        <div class="drawer-toggle interactable" role="button" tabindex="0" title="User Settings"><div class="drawer-icon fa-solid fa-user interactable closedIcon"></div></div>
         <div class="drawer-content" id="user-settings-block"></div>
       </div>
       <div class="drawer" id="persona-drawer">
         <div class="drawer-toggle interactable" role="button" tabindex="0" title="用户设定管理"></div>
         <div class="drawer-content" id="PersonaManagement"></div>
+      </div>
+      <div class="drawer" id="ai-config-button">
+        <div class="drawer-toggle interactable" role="button" tabindex="0" title="AI Response Configuration"><div class="drawer-icon fa-solid fa-sliders"></div></div>
+        <div class="drawer-content" id="left-nav-panel"></div>
+      </div>
+      <div class="drawer" id="sys-settings-button">
+        <div class="drawer-toggle interactable" role="button" tabindex="0" title="API Connections"><div class="drawer-icon fa-solid fa-plug"></div></div>
+        <div class="drawer-content" id="sys-settings-panel"></div>
+      </div>
+      <div class="drawer" id="advanced-formatting-button">
+        <div class="drawer-toggle interactable" role="button" tabindex="0" title="Advanced Formatting"><div class="drawer-icon fa-solid fa-sliders"></div></div>
+        <div class="drawer-content" id="AdvancedFormatting"></div>
+      </div>
+      <div class="drawer" id="world-info-button">
+        <div class="drawer-toggle interactable" role="button" tabindex="0" title="World Info"><div class="drawer-icon fa-solid fa-book"></div></div>
+        <div class="drawer-content" id="WorldInfo"></div>
+      </div>
+      <div class="drawer" id="backgrounds-button">
+        <div class="drawer-toggle interactable" role="button" tabindex="0" title="Backgrounds"><div class="drawer-icon fa-solid fa-image"></div></div>
+        <div class="drawer-content" id="Backgrounds"></div>
+      </div>
+      <div class="drawer" id="extensions-settings-button">
+        <div class="drawer-toggle interactable" role="button" tabindex="0" title="Extensions"><div class="drawer-icon fa-solid fa-puzzle-piece"></div></div>
+        <div class="drawer-content" id="extensions_settings"></div>
+      </div>
+      <div class="drawer" id="rightNavHolder">
+        <div class="drawer-toggle interactable" role="button" tabindex="0" title="Character Management"><div class="drawer-icon fa-solid fa-users"></div></div>
+        <div class="drawer-content" id="right-nav-panel"></div>
       </div>
     </div>
   </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
@@ -88,7 +116,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   let navigation;
   let opened = 0;
   core.register({
-    id: 'navigation', version: '1.0.17', apiVersion: 3, enabledByDefault: true,
+    id: 'navigation', version: '1.0.19', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'service:resource-catalog', 'service:quick-ui', 'settings:read', 'settings:write'],
     init(moduleContext) {
       const host = moduleContext.services.get('host');
@@ -305,8 +333,25 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.ok(organizerIcon.classList.contains('closedIcon'));
   assert.equal(organizerIcon.id, 'tle-organizer-toggle');
   assert.equal(organizerToggle.title, '整理侠', 'full navigation label remains available when visual text is truncated');
-  const nativeLabel = holder.querySelector(':scope > .drawer:not([data-tle-owner="navigation"]) > .tle-drawer-label');
+  const nativeLabel = holder.querySelector(':scope > #user-settings-button > .tle-drawer-label');
   assert.equal(nativeLabel.title, '用户设置', 'native drawer labels retain their full accessible title');
+  const expectedNativeLabels = [
+    ['ai-config-button', 'AI响应配置'],
+    ['sys-settings-button', 'API连接配置'],
+    ['advanced-formatting-button', '高级格式化设置'],
+    ['world-info-button', '世界书'],
+    ['user-settings-button', '用户设置'],
+    ['backgrounds-button', '背景'],
+    ['extensions-settings-button', '扩展程序'],
+    ['persona-drawer', '用户设定管理'],
+    ['rightNavHolder', '角色管理'],
+  ];
+  for (const [drawerId, expectedLabel] of expectedNativeLabels) {
+    const label = holder.querySelector(':scope > #' + drawerId + ' > .tle-drawer-label');
+    assert.ok(label, 'navigation creates an accessible label for native drawer ' + drawerId);
+    assert.equal(label.textContent, expectedLabel, 'native drawer label is standardized for ' + drawerId);
+    assert.equal(label.title, expectedLabel, 'native drawer accessible title matches visible label for ' + drawerId);
+  }
   item.querySelector('.drawer-toggle').click();
   assert.equal(opened, 2);
 

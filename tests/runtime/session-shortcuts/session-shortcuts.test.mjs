@@ -8,7 +8,7 @@ import { definition as sessionShortcuts } from '../../../runtime/features/sessio
 
 assert.equal(sessionShortcuts.id, 'session.shortcuts');
 assert.equal(sessionShortcuts.apiVersion, 3);
-assert.equal(sessionShortcuts.version, '1.0.0');
+assert.equal(sessionShortcuts.version, '1.0.1');
 assert.equal(sessionShortcuts.dependencies, undefined);
 
 function createFixture({ mobile = false, world = 'Lorebook', groupId = null, legacyTarget = null, helperExpanded = false, regexExpanded = false, revealExtensionAfter = 0 } = {}) {
@@ -45,6 +45,37 @@ function createFixture({ mobile = false, world = 'Lorebook', groupId = null, leg
   ].join('');
   const dom = new JSDOM(html, { url: 'https://tavern.test/', pretendToBeVisual: true });
   const { window } = dom, { document } = window;
+  const nativeHolder = document.getElementById('top-settings-holder');
+  const extensionDrawer = document.getElementById('extensions-settings-button');
+  const legacyShortcutDrawer = document.getElementById('legacy-tle-shortcut');
+  const addNativeDrawer = (id, panelId, iconId, title, before) => {
+    const drawer = document.createElement('div');
+    drawer.id = id;
+    drawer.className = 'drawer';
+    const toggle = document.createElement('div');
+    toggle.className = 'drawer-toggle';
+    const icon = document.createElement('div');
+    icon.id = iconId;
+    icon.className = 'drawer-icon fa-solid fa-fw';
+    icon.title = title;
+    toggle.appendChild(icon);
+    const panel = document.createElement('div');
+    panel.id = panelId;
+    panel.className = 'drawer-content closedDrawer';
+    drawer.append(toggle, panel);
+    nativeHolder.insertBefore(drawer, before);
+    return drawer;
+  };
+  for (const [id, panelId, iconId, title] of [
+    ['advanced-formatting-button', 'AdvancedFormatting', 'advanced-formatting-icon', 'Advanced Formatting'],
+    ['WI-SP-button', 'world-info-settings', 'world-info-icon', 'World Info'],
+    ['user-settings-button', 'user-settings-block', 'user-settings-icon', 'User Settings'],
+    ['backgrounds-button', 'Backgrounds', 'backgrounds-icon', 'Backgrounds'],
+  ]) addNativeDrawer(id, panelId, iconId, title, extensionDrawer);
+  for (const [id, panelId, iconId, title] of [
+    ['persona-management-button', 'PersonaManagement', 'persona-management-icon', 'Persona Management'],
+    ['rightNavHolder', 'right-nav-panel', 'character-management-icon', 'Character Management'],
+  ]) addNativeDrawer(id, panelId, iconId, title, legacyShortcutDrawer);
   Object.defineProperty(window, 'innerWidth', { value: mobile ? 390 : 1280, writable: true, configurable: true });
   window.matchMedia = () => ({ matches: window.innerWidth <= 1000, addEventListener() {}, removeEventListener() {} });
   window.Element.prototype.scrollIntoView = function () { this.dataset.scrolled = 'true'; };
@@ -186,10 +217,16 @@ assert.equal(f.api.getStatus().enabled, false);
   const nativeGroup=[...firstSelect.querySelectorAll('optgroup')].find(group=>group.label==='酒馆原生顶栏图标');
   assert.ok(nativeGroup,'Settings must expose a dynamic native top-bar icon group.');
   assert.deepEqual(Array.from(nativeGroup.querySelectorAll('option')).map(option=>[option.value,option.textContent]),[
-    ['native:drawer:ai-config-button','AI 响应配置'],
-    ['native:drawer:sys-settings-button','API 连接配置'],
+    ['native:drawer:ai-config-button','AI响应配置'],
+    ['native:drawer:sys-settings-button','API连接配置'],
+    ['native:drawer:advanced-formatting-button','高级格式化设置'],
+    ['native:drawer:WI-SP-button','世界书'],
+    ['native:drawer:user-settings-button','用户设置'],
+    ['native:drawer:backgrounds-button','背景'],
     ['native:drawer:extensions-settings-button','扩展程序'],
-  ],'Native target names must match the visible TLE navigation labels, not internal IDs.');
+    ['native:drawer:persona-management-button','用户设定管理'],
+    ['native:drawer:rightNavHolder','角色管理'],
+  ],'Custom shortcut options must use the same nine standardized labels as the navigation rail.');
   assert.equal(settings.querySelectorAll('[data-shortcuts-target-row]').length,8,'Four shortcut slots must be available per device.');
   await f.api.destroy(); f.window.close();
 }

@@ -28,29 +28,53 @@ export function createSessionShortcutsModule(context) {
     return '';
   }
   const DRAWER_LABELS={
-    'left-nav-panel':'预设管理',rm_api_block:'API 连接配置',AdvancedFormatting:'高级格式化设置',
-    WorldInfo:'世界/知识书','user-settings-block':'用户设置',Backgrounds:'背景','bg-menu':'背景',
-    rm_extensions_block:'扩展程序',extensions_settings:'扩展程序',PersonaManagement:'用户设定管理',
-    'right-nav-panel':'角色管理'
+    'left-nav-panel':'AI响应配置','sys-settings-panel':'API连接配置',rm_api_block:'API连接配置',API:'API连接配置',
+    AdvancedFormatting:'高级格式化设置',WorldInfo:'世界书','user-settings-block':'用户设置',
+    Backgrounds:'背景','bg-menu':'背景',rm_extensions_block:'扩展程序',extensions_settings:'扩展程序',
+    PersonaManagement:'用户设定管理','right-nav-panel':'角色管理'
   };
   const DRAWER_BUTTON_LABELS={
-    leftNavDrawer:'预设管理','WI-SP-button':'世界/知识书','backgrounds-button':'背景',
+    'ai-config-button':'AI响应配置',leftNavDrawer:'AI响应配置',
+    'sys-settings-button':'API连接配置','api-config-button':'API连接配置',
+    'advanced-formatting-button':'高级格式化设置','WI-SP-button':'世界书','world-info-button':'世界书',
+    'user-settings-button':'用户设置','backgrounds-button':'背景',
     'extensions-settings-button':'扩展程序','persona-management-button':'用户设定管理',
-    rightNavHolder:'角色管理','tle-organizer-entry':'整理侠'
+    'persona-drawer':'用户设定管理',rightNavHolder:'角色管理',
+    'character-management-button':'角色管理','tle-organizer-entry':'整理侠'
   };
+  const DRAWER_LABEL_ALIASES=new Map([
+    ['ai response configuration','AI响应配置'],['ai 响应配置','AI响应配置'],['预设管理','AI响应配置'],
+    ['api connections','API连接配置'],['api connection configuration','API连接配置'],
+    ['api configuration','API连接配置'],['api 配置','API连接配置'],['api 连接配置','API连接配置'],
+    ['advanced formatting','高级格式化设置'],['高级格式化','高级格式化设置'],
+    ['world info','世界书'],['world lore','世界书'],['world book','世界书'],
+    ['世界/知识书','世界书'],['世界书管理','世界书'],
+    ['user settings','用户设置'],['background','背景'],['backgrounds','背景'],
+    ['change background image','背景'],['背景设置','背景'],
+    ['extension','扩展程序'],['extensions','扩展程序'],['扩展','扩展程序'],
+    ['persona management','用户设定管理'],['user persona','用户设定管理'],
+    ['user identity management','用户设定管理'],['user 身份管理','用户设定管理'],
+    ['character management','角色管理']
+  ]);
+  function normalizeNativeTargetLabel(value){
+    const label=String(value||'').replace(/\s+/g,' ').trim();
+    if(!label)return '';
+    return DRAWER_LABEL_ALIASES.get(label.toLowerCase())||label;
+  }
   function nativeTargetLabel(drawer,icon,toggle){
     const navLabel=String(drawer?.querySelector?.(':scope > .tle-v3-drawer-label, :scope > .tle-drawer-label')?.textContent||'').trim();
-    if(navLabel)return navLabel;
-    const panel=drawer?.querySelector?.(':scope > .drawer-content');
-    const known=DRAWER_LABELS[panel?.id]||DRAWER_BUTTON_LABELS[drawer?.id];
-    const title=[toggle,icon,drawer,panel]
-      .flatMap(element=>[element?.getAttribute?.('aria-label'),element?.getAttribute?.('title')])
+    if(navLabel)return normalizeNativeTargetLabel(navLabel);
+    const panels=[...(drawer?.querySelectorAll?.('.drawer-content[id]')||[])];
+    const known=panels.map(panel=>DRAWER_LABELS[panel.id]).find(Boolean)||DRAWER_BUTTON_LABELS[drawer?.id];
+    const title=[toggle,icon,drawer,...panels]
+      .flatMap(element=>[
+        element?.getAttribute?.('aria-label'),
+        element?.getAttribute?.('title'),
+        element?.getAttribute?.('data-i18n')?.replace(/^\[title\]/,'')
+      ])
       .find(value=>String(value||'').trim());
-    const translated=[toggle,icon].map(element=>String(element?.getAttribute?.('data-i18n')||'').replace(/^\[title\]/,'').trim()).find(Boolean);
-    if(/^(更改背景图片|change background image|backgrounds?)$/i.test(title||''))return '背景';
-    if(/^(user\s*身份|user persona|persona management)$/i.test(title||''))return '用户设定管理';
-    if(/^(世界书|world info|world lore)$/i.test(title||''))return '世界/知识书';
-    return known||String(title||translated||'酒馆原生顶栏图标').trim();
+    const normalized=normalizeNativeTargetLabel(title);
+    return known||normalized||'酒馆原生顶栏图标';
   }
   function nativeTargetIconClass(icon){
     const classes=[...(icon?.classList||[])].filter(name=>name.startsWith('fa-'));
