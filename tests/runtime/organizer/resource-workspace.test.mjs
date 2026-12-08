@@ -292,6 +292,10 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const resourceOperations = panel.querySelector('.tle-quick-operations');
     assert.ok(panel.querySelector('[data-role="transfer-confirm"].tle-quick-import-confirm'));
     assert.ok(panel.querySelector('[data-role="delete-confirm"].tle-quick-delete-confirm'));
+    for (const button of panel.querySelectorAll('[data-role="transfer-confirm"] button, [data-role="delete-confirm"] button')) {
+      assert.ok(button.classList.contains('menu_button') && button.classList.contains('menu_button_icon'),
+        'inline confirmation buttons retain the Stable quickButton skin');
+    }
     assert.ok(worldInfoFilterBar && targetGroupToolbar && resourceOperations);
     assert.ok(worldInfoFilterBar.compareDocumentPosition(targetGroupToolbar) & win.Node.DOCUMENT_POSITION_FOLLOWING,
       'World Info filters precede the target-group toolbar as in Stable 0.3.369');
