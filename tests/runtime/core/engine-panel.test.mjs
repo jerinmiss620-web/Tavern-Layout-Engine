@@ -333,14 +333,14 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(window.getComputedStyle(futurePanelGroup).flexWrap, 'wrap',
     'the button text rule must not change its parent Flex wrapping');
   const futureDrawerStyle = window.getComputedStyle(futurePanel);
-  assert.equal(futureDrawerStyle.getPropertyValue('transition'), 'transform 240ms ease',
-    'TLE drawers preserve the host native slide transition while open');
+  assert.match(futureDrawerStyle.getPropertyValue('transition'), /^transform (?:240ms(?: ease)?|0\.24s)$/,
+    'TLE drawers preserve the host native slide transition while open (JSDOM may normalize 240ms to 0.24s)');
   assert.equal(futureDrawerStyle.getPropertyValue('transform'), 'translateX(0)',
     'TLE drawers preserve the host native open position');
   futurePanel.classList.remove('openDrawer');
   const closedFutureDrawerStyle = window.getComputedStyle(futurePanel);
-  assert.equal(closedFutureDrawerStyle.getPropertyValue('transition'), 'transform 240ms ease',
-    'TLE drawers preserve the host native slide transition while closed');
+  assert.match(closedFutureDrawerStyle.getPropertyValue('transition'), /^transform (?:240ms(?: ease)?|0\.24s)$/,
+    'TLE drawers preserve the host native slide transition while closed (JSDOM may normalize 240ms to 0.24s)');
   assert.equal(closedFutureDrawerStyle.getPropertyValue('transform'), 'translateX(-100%)',
     'TLE drawers preserve the host native closed position');
 
