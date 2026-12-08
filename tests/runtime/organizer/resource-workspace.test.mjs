@@ -224,7 +224,13 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'global search heading must keep its original responsive wrapping');
     assert.doesNotMatch(navigationStyle, /#tle-global-search-panel \.tle-search-heading \{[^}]*overflow-x:\s*auto/,
       'the button-label fix must not add horizontal scrolling to the heading');
+    assert.match(navigationStyle, /\.tle-search-highlight\s*\{/,
+      'Navigation owns the resource focus highlight style');
+    assert.match(navigationStyle, /\.tle-search-location\s*\{/,
+      'Navigation owns the resource search location style');
     const organizerStyle = win.document.getElementById('tle-v3-organizer-style')?.textContent || '';
+    assert.doesNotMatch(organizerStyle, /#tle-global-search-panel|\.tle-search-highlight|\.tle-search-location/,
+      'Organizer does not duplicate Navigation-owned global-search and focus-marker styles');
     assert.doesNotMatch(organizerStyle, /grouphead grouphead/,
       'mobile Organizer grid matches the Stable 0.3.369 row structure');
     assert.match(organizerStyle, /tle-quick-group-heading \{\s*display: none;/,
