@@ -877,6 +877,23 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   edgeSwipeToggle.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(edgeSwipeEnabled, true);
   const navWidth = engine.element.querySelector('[data-tle-setting="nav-width"]');
+  const navWidthField = navWidth.closest('.tle-info-width-setting');
+  assert.equal(navWidth.id, 'tle-info-nav-width');
+  assert.equal(navWidthField.querySelector('label').htmlFor, navWidth.id);
+  assert.deepEqual([...navWidthField.children].map(node => node.tagName), ['LABEL', 'OUTPUT', 'INPUT', 'SMALL'],
+    'navigation width control retains the Stable label/output/range/help order');
+  const homeRow = engine.element.querySelector('[data-tle-setting="record-preview-enabled"]').closest('label');
+  assert.equal(homeRow.style.marginTop, '10px');
+  assert.equal(homeRow.style.gap, '10px');
+  const hamburgerRow = engine.element.querySelector('[data-tle-setting="pc-hamburger"]').closest('label');
+  assert.equal(hamburgerRow.style.marginTop, '10px');
+  const chatToolsRow = engine.element.querySelector('[data-tle-setting="chat-tools-enabled"]').closest('label');
+  const maskRow = engine.element.querySelector('[data-tle-setting="mask-hero-enabled"]').closest('label');
+  const fadePaddingRow = engine.element.querySelector('[data-tle-setting="chat-fade-bottom-padding"]').closest('label');
+  assert.equal(chatToolsRow.style.marginTop, '10px');
+  assert.equal(maskRow.style.marginTop, '12px');
+  assert.equal(fadePaddingRow.style.marginLeft, '24px');
+  assert.equal(fadePaddingRow.nextElementSibling.style.marginLeft, '24px');
   const widthMode = engine.element.querySelector('[data-tle-engine-navigation-mode]');
   widthMode.value = 'labels';
   widthMode.dispatchEvent(new window.Event('change', { bubbles: true }));
