@@ -3,7 +3,7 @@ import { createNavigationModule } from './index.js';
 export const definition = Object.freeze({
   id: 'navigation',
   name: '侧边导航',
-  version: '1.0.17',
+  version: '1.0.18',
   apiVersion: 3,
   settingsSchemaVersion: 1,
   enabledByDefault: true,
