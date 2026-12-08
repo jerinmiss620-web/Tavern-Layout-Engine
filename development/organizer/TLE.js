@@ -6866,12 +6866,11 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       icon.classList.toggle("down", !next);
       return next;
     }
-    const toggle = () => setOpen(content.style.display !== "block");
-    heading.addEventListener("click", toggle);
     heading.addEventListener("keydown", (event) => {
       if (event.repeat || event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();
-      toggle();
+      event.stopPropagation();
+      setOpen(content.style.display !== "block");
     });
     return { drawer, heading, content, setOpen };
   }
