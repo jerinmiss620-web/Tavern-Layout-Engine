@@ -2781,14 +2781,14 @@
   function createNativeNavigationService(options = {}) {
     const hostAdapter = options.hostAdapter || null;
     const hostWindow2 = options.hostWindow || hostAdapter?.hostWindow || null;
-    const hostDocument2 = options.hostDocument || hostAdapter?.hostDocument || null;
+    const hostDocument3 = options.hostDocument || hostAdapter?.hostDocument || null;
     let destroyed = false;
     function assertAlive() {
       if (destroyed) throw fail3("Service \u5DF2\u9500\u6BC1\u3002");
     }
     function requireHost() {
       assertAlive();
-      if (!hostAdapter || !hostWindow2 || !hostDocument2) {
+      if (!hostAdapter || !hostWindow2 || !hostDocument3) {
         const error = fail3("\u5F53\u524D\u6CA1\u6709\u53EF\u7528\u7684 ST/TT \u539F\u751F DOM \u9002\u914D\u5668\u3002");
         error.code = "TLE_HOST_CAPABILITY_UNSUPPORTED";
         error.capability = "navigation:native-panel";
@@ -2798,7 +2798,7 @@
     function findPanel(id) {
       const selector = PANEL_TARGETS[id];
       if (!selector) return null;
-      const target = hostDocument2.querySelector(selector);
+      const target = hostDocument3.querySelector(selector);
       const drawer = target?.closest(".drawer");
       const toggle = drawer?.querySelector(":scope > .drawer-toggle");
       const panel = drawer?.querySelector(":scope > .drawer-content");
@@ -2917,7 +2917,7 @@
         id: "characterWorldBook",
         reason: "\u6A21\u5757\u64CD\u4F5C\u5DF2\u53D6\u6D88\u3002"
       });
-      const select = hostDocument2.querySelector("#WorldInfo #world_editor_select, #world_editor_select");
+      const select = hostDocument3.querySelector("#WorldInfo #world_editor_select, #world_editor_select");
       if (!select) return Object.freeze({
         available: false,
         opened: opened.opened,
@@ -3078,7 +3078,7 @@
   function createResourceCatalogService(options = {}) {
     const hostAdapter = options.hostAdapter || null;
     const hostWindow2 = options.hostWindow || hostAdapter?.hostWindow || null;
-    const hostDocument2 = options.hostDocument || hostAdapter?.hostDocument || null;
+    const hostDocument3 = options.hostDocument || hostAdapter?.hostDocument || null;
     const nativeNavigation = options.nativeNavigation || null;
     let destroyed = false;
     let worldInfoCatalogMeta = Object.freeze({ totalCharacters: 0, unloadedCount: 0, unloadedIndices: [] });
@@ -3093,7 +3093,7 @@
     }
     function requireHost() {
       assertAlive();
-      if (!hostAdapter || !hostWindow2 || !hostDocument2) {
+      if (!hostAdapter || !hostWindow2 || !hostDocument3) {
         const error = fail4("\u5F53\u524D\u6CA1\u6709\u53EF\u7528\u7684 ST/TT Host Adapter\u3002");
         error.code = "TLE_HOST_CAPABILITY_UNSUPPORTED";
         error.capability = "resource-catalog";
@@ -3106,9 +3106,9 @@
     }
     function quickSelect(id) {
       if (!NATIVE_SELECTS.has(id) && !/model/i.test(String(id || ""))) return null;
-      const select = hostDocument2.getElementById(id);
+      const select = hostDocument3.getElementById(id);
       if (!select || select.tagName !== "SELECT") return null;
-      if (/model/i.test(id) && !hostDocument2.querySelector("#rm_api_block")?.contains(select)) return null;
+      if (/model/i.test(id) && !hostDocument3.querySelector("#rm_api_block")?.contains(select)) return null;
       return select;
     }
     function quickSelectItems(id, section = "") {
@@ -3126,7 +3126,7 @@
       }));
     }
     function quickModelSelects() {
-      const root = hostDocument2.querySelector("#rm_api_block");
+      const root = hostDocument3.querySelector("#rm_api_block");
       if (!root) return [];
       return [...root.querySelectorAll("select[id]")].filter((select) => {
         if (!/model/i.test(select.id)) return false;
@@ -3241,7 +3241,7 @@
           resolve(value);
         };
         const onAbort = () => finish(false);
-        observer.observe(hostDocument2.body || hostDocument2.documentElement, { childList: true, subtree: true });
+        observer.observe(hostDocument3.body || hostDocument3.documentElement, { childList: true, subtree: true });
         signal?.addEventListener("abort", onAbort, { once: true });
         timer = hostWindow2.setTimeout(() => finish(Boolean(quickSelect(id))), timeoutMs);
       });
@@ -3255,7 +3255,7 @@
         try {
           if (!select && nativeNavigation?.openPanel) {
             nativeNavigation.openPanel("reasoning", { signal });
-            const panel = hostDocument2.querySelector("#AdvancedFormatting, #advanced_formatting");
+            const panel = hostDocument3.querySelector("#AdvancedFormatting, #advanced_formatting");
             disclosure = [...panel?.querySelectorAll("details") || []].find((item) => {
               const summary = item.querySelector(":scope > summary");
               return /reasoning\s*format|推理.{0,8}格式/i.test(
@@ -3810,7 +3810,7 @@
         return Object.freeze({ applied: true, id, value: item.value });
       }
       const selectId = String(item.selectId || "");
-      const isModel = /model/i.test(selectId) && hostDocument2.querySelector("#rm_api_block")?.contains(quickSelect(selectId));
+      const isModel = /model/i.test(selectId) && hostDocument3.querySelector("#rm_api_block")?.contains(quickSelect(selectId));
       if (!NATIVE_SELECTS.has(selectId) && !isModel) throw fail4("\u4E0D\u5141\u8BB8\u4FEE\u6539\u672A\u767B\u8BB0\u7684\u539F\u751F\u9009\u62E9\u5668\uFF1A" + selectId);
       const select = quickSelect(selectId);
       const value = String(item.selectValue ?? item.value);
@@ -3965,14 +3965,14 @@
   function createQuickUIService(options = {}) {
     const hostAdapter = options.hostAdapter || null;
     const hostWindow2 = options.hostWindow || hostAdapter?.hostWindow || null;
-    const hostDocument2 = options.hostDocument || hostAdapter?.hostDocument || null;
+    const hostDocument3 = options.hostDocument || hostAdapter?.hostDocument || null;
     const AbortControllerCtor = options.AbortController || hostWindow2?.AbortController;
     const importCache = /* @__PURE__ */ new Map();
     let panel = null;
     let sequence = 0;
     let destroyed = false;
     let styleNode = null;
-    if (!hostWindow2 || !hostDocument2?.createElement || !hostDocument2.body) {
+    if (!hostWindow2 || !hostDocument3?.createElement || !hostDocument3.body) {
       throw fail5("\u9700\u8981\u5B8C\u6574\u7684\u5BBF\u4E3B window/document\u3002");
     }
     if (typeof AbortControllerCtor !== "function") {
@@ -3984,9 +3984,9 @@
     function ensureStyle() {
       assertAlive();
       if (styleNode?.isConnected) return styleNode;
-      const existing = hostDocument2.getElementById(STYLE_ID);
+      const existing = hostDocument3.getElementById(STYLE_ID);
       if (existing) throw fail5("\u68C0\u6D4B\u5230\u91CD\u590D Quick UI \u6837\u5F0F\u8282\u70B9\u3002");
-      styleNode = hostDocument2.createElement("style");
+      styleNode = hostDocument3.createElement("style");
       styleNode.id = STYLE_ID;
       styleNode.textContent = STYLE + '/* Centered modal surfaces for the group manager and information-station quick pickers. */\n      body.tle-quick-modal-open { overflow: hidden !important; }\n      .tle-quick-overlay {\n        position: fixed;\n        inset: 0;\n        z-index: 10080;\n        display: grid;\n        place-items: center;\n        padding: 16px;\n        box-sizing: border-box;\n        /* The scrim dims the page without blurring the popup or its contents. */\n        background: rgb(0 0 0 / 48%);\n      }\n      .tle-quick-surface {\n        display: flex;\n        flex-direction: column;\n        gap: 7px;\n        width: min(960px, calc(100vw - 32px));\n        height: min(780px, calc(100dvh - 40px));\n        max-height: calc(100dvh - 32px);\n        min-height: 280px;\n        min-width: 0;\n        padding: 14px;\n        box-sizing: border-box;\n        overflow: hidden;\n        text-align: left;\n        color: var(--SmartThemeBodyColor, inherit);\n      }\n\n      /* All TLE popup bodies use an opaque theme-aware surface. This explicitly\n         overrides host .popup glass skins without changing native or third-party popups. */\n      #tle-chat-tools-panel,\n      #tle-global-search-panel > .tle-search-surface,\n      #tle-quick-picker > .tle-quick-surface {\n        color: var(--SmartThemeBodyColor, inherit) !important;\n        background: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1) !important;\n        background-image: none !important;\n        background-blend-mode: normal !important;\n        -webkit-backdrop-filter: none !important;\n        backdrop-filter: none !important;\n        opacity: 1 !important;\n      }\n\n      #tle-quick-picker > .tle-quick-picker-surface {\n        width: min(560px, calc(100vw - 32px));\n        height: min(680px, 70dvh);\n        max-height: calc(100dvh - 32px);\n        min-height: 280px;\n        min-width: 0;\n        padding: 14px;\n        gap: 10px;\n        box-sizing: border-box;\n        overflow: visible;\n      }\n      /* Quick picker entries are plain list rows, not Tavern menu buttons.\n         Keep the native popup surface and group headings; remove only the\n         inherited button skin from each selectable option. */\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option {\n        appearance: none !important;\n        -webkit-appearance: none !important;\n        display: flex !important;\n        align-items: flex-start !important;\n        justify-content: flex-start !important;\n        width: 100% !important;\n        min-width: 0 !important;\n        min-height: 0 !important;\n        margin: 0 !important;\n        padding: 7px 8px !important;\n        border: 0 !important;\n        border-radius: 0 !important;\n        outline: 0;\n        box-shadow: none !important;\n        background: transparent !important;\n        color: var(--SmartThemeBodyColor, inherit) !important;\n        font: inherit !important;\n        font-weight: 400;\n        line-height: 1.4;\n        text-align: left !important;\n        text-decoration: none !important;\n        cursor: pointer;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option:hover,\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option:focus-visible {\n        border: 0 !important;\n        outline: 0 !important;\n        box-shadow: none !important;\n        background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 8%, transparent) !important;\n        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit)) !important;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option[aria-pressed="true"] {\n        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit)) !important;\n        font-weight: 600;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option:disabled {\n        opacity: .45;\n        cursor: not-allowed;\n        background: transparent !important;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option-row {\n        display: flex;\n        align-items: center;\n        gap: 9px;\n        width: 100%;\n        min-width: 0;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option-copy {\n        display: flex;\n        flex: 1 1 auto;\n        flex-direction: column;\n        align-items: flex-start;\n        min-width: 0;\n        gap: 2px;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option-name {\n        display: block;\n        width: 100%;\n        min-width: 0;\n        overflow: hidden;\n        text-overflow: ellipsis;\n        white-space: nowrap;\n      }\n      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option small {\n        font-size: .8em;\n        opacity: .62;\n      }\n\n      @media (max-width: 700px) {\n        .tle-quick-overlay { padding: 8px; }\n        .tle-quick-surface {\n          width: 100%;\n          height: calc(100dvh - 16px);\n          max-height: calc(100dvh - 16px);\n          min-height: 220px;\n          padding: 12px;\n          gap: 10px;\n          border-radius: 12px;\n        }\n\n        .tle-quick-manager .tle-quick-edit {\n          grid-template-columns: repeat(3, minmax(0, 1fr));\n          gap: 6px;\n        }\n        .tle-quick-manager .tle-quick-edit > input { grid-column: 1 / -1; }\n        .tle-quick-manager .tle-quick-create-row {\n          grid-template-columns: minmax(0, 1fr) auto;\n        }\n        .tle-quick-manager .tle-quick-target-row {\n          grid-template-columns: minmax(0, 1fr) repeat(2, auto);\n          gap: 5px;\n        }\n        .tle-quick-manager .tle-quick-target-row > button,\n        .tle-quick-manager .tle-quick-create-row > button {\n          padding-inline: 8px;\n        }\n        .tle-quick-manager .tle-quick-operations > button {\n          flex: 1 1 calc(50% - 6px);\n        }\n        .tle-quick-manager .tle-quick-group-tag {\n          max-width: 38%;\n          padding-inline: 6px;\n        }\n        .tle-quick-manager .tle-quick-item {\n          gap: 7px;\n          padding-block: 8px;\n        }\n        .tle-quick-avatar {\n          flex-basis: 29px;\n          width: 29px;\n          height: 29px;\n          border-radius: 6px;\n        }\n        .tle-quick-manager .tle-quick-edit > button {\n          min-width: 0;\n          padding-inline: 6px;\n        }\n        .tle-quick-picker-surface {\n          translate: 0 clamp(16px, 2.5dvh, 24px);\n          width: 85dvw;\n          height: 80dvh;\n          max-width: 85dvw;\n          max-height: 80dvh;\n          min-height: 240px;\n          padding: 12px;\n          gap: 9px;\n          border-radius: 12px;\n          overflow: visible;\n        }\n        ';
       styleNode.textContent += String.raw`
@@ -3997,14 +3997,14 @@
         white-space: nowrap;
       }
     `;
-      (hostDocument2.head || hostDocument2.documentElement).appendChild(styleNode);
+      (hostDocument3.head || hostDocument3.documentElement).appendChild(styleNode);
       return styleNode;
     }
     function createNode(tagName, className = "", text = "") {
       assertAlive();
       const tag = String(tagName || "").toLowerCase();
       if (!/^[a-z][a-z0-9-]{0,30}$/.test(tag)) throw fail5("\u65E0\u6548\u5143\u7D20\u6807\u7B7E\uFF1A" + tag);
-      const node = hostDocument2.createElement(tag);
+      const node = hostDocument3.createElement(tag);
       node.className = String(className || "");
       node.textContent = String(text ?? "");
       return node;
@@ -4018,7 +4018,7 @@
       } catch {
       }
       current.node?.remove();
-      hostDocument2.body.classList.remove("tle-quick-modal-open");
+      hostDocument3.body.classList.remove("tle-quick-modal-open");
       current.trigger?.setAttribute?.("aria-expanded", "false");
       if (restoreFocus && current.trigger?.isConnected) {
         try {
@@ -4032,7 +4032,7 @@
       assertAlive();
       closePanelInternal(false);
       ensureStyle();
-      const existing = hostDocument2.getElementById(PANEL_ID);
+      const existing = hostDocument3.getElementById(PANEL_ID);
       if (existing) throw fail5("\u53D1\u73B0\u975E Quick UI \u6240\u6709\u7684\u540C ID \u5F39\u7A97\uFF1B\u62D2\u7EDD\u8986\u76D6\u3002");
       const module = String(moduleName || ownerId).trim();
       if (!module || module.length > 96) throw fail5("\u5F39\u7A97\u6A21\u5757\u6807\u8BC6\u65E0\u6548\u3002");
@@ -4060,7 +4060,7 @@
         headingActions: null
       };
       panel = current;
-      hostDocument2.body.classList.add("tle-quick-modal-open");
+      hostDocument3.body.classList.add("tle-quick-modal-open");
       trigger?.setAttribute?.("aria-expanded", "true");
       const heading = createNode("div", "flex-container alignItemsCenter justifySpaceBetween tle-quick-heading");
       const headingTitle = createNode("b", "tle-quick-title", title);
@@ -4079,18 +4079,18 @@
       node.addEventListener("click", (event) => {
         if (event.target === node) closePanelInternal();
       }, { signal: controller.signal });
-      hostDocument2.addEventListener("pointerdown", (event) => {
+      hostDocument3.addEventListener("pointerdown", (event) => {
         if (panel === current && !node.contains(event.target) && !trigger?.contains?.(event.target)) {
           closePanelInternal(false);
         }
       }, { capture: true, signal: controller.signal });
-      hostDocument2.addEventListener("keydown", (event) => {
+      hostDocument3.addEventListener("keydown", (event) => {
         if (panel !== current || event.key !== "Escape") return;
         event.preventDefault();
         event.stopPropagation();
         closePanelInternal();
       }, { capture: true, signal: controller.signal });
-      hostDocument2.body.appendChild(node);
+      hostDocument3.body.appendChild(node);
       try {
         body.focus({ preventScroll: true });
       } catch {
@@ -4101,7 +4101,7 @@
       assertAlive();
       const key = String(id || "");
       if (!SELECT_IDS.has(key)) return null;
-      const element = hostDocument2.getElementById(key);
+      const element = hostDocument3.getElementById(key);
       return element?.tagName === "SELECT" && element.isConnected ? element : null;
     }
     function withWorldInfoControl(action) {
@@ -4117,7 +4117,7 @@
     }
     function modelSelects() {
       assertAlive();
-      const root = hostDocument2.querySelector("#rm_api_block");
+      const root = hostDocument3.querySelector("#rm_api_block");
       if (!root) return Object.freeze([]);
       const result = [...root.querySelectorAll("select[id]")].filter((element) => {
         if (!/model/i.test(element.id)) return false;
@@ -4153,7 +4153,7 @@
     function closeChatTools() {
       assertAlive();
       if (typeof options.closeChatTools === "function") return options.closeChatTools();
-      const target = hostDocument2.getElementById("tle-chat-tools-panel");
+      const target = hostDocument3.getElementById("tle-chat-tools-panel");
       if (!target) return false;
       target.hidden = true;
       target.setAttribute("aria-hidden", "true");
@@ -4324,11 +4324,11 @@
   function createResourceManagementService(options = {}) {
     const hostAdapter = options.hostAdapter || null;
     const hostWindow2 = options.hostWindow || hostAdapter?.hostWindow || null;
-    const hostDocument2 = options.hostDocument || hostAdapter?.hostDocument || null;
+    const hostDocument3 = options.hostDocument || hostAdapter?.hostDocument || null;
     const resourceCatalogService = options.resourceCatalogService || null;
     const AbortControllerCtor = options.AbortController || hostWindow2?.AbortController;
     let destroyed = false;
-    if (!hostAdapter || !hostWindow2 || !hostDocument2) throw fail6("\u9700\u8981\u5DF2\u9A8C\u8BC1\u7684 ST/TT Host Adapter\u3002");
+    if (!hostAdapter || !hostWindow2 || !hostDocument3) throw fail6("\u9700\u8981\u5DF2\u9A8C\u8BC1\u7684 ST/TT Host Adapter\u3002");
     if (typeof AbortControllerCtor !== "function") throw fail6("\u5BBF\u4E3B AbortController \u4E0D\u53EF\u7528\u3002");
     function assertAlive() {
       if (destroyed) throw fail6("Service \u5DF2\u9500\u6BC1\u3002");
@@ -4494,7 +4494,7 @@
           if (successfulKeys.length) {
             try {
               const native = await importHostModule("/scripts/backgrounds.js", signal);
-              if (hostDocument2.getElementById("bg_menu_content") && typeof native.getBackgrounds === "function") {
+              if (hostDocument3.getElementById("bg_menu_content") && typeof native.getBackgrounds === "function") {
                 await native.getBackgrounds();
               }
             } catch {
@@ -5466,14 +5466,14 @@
   }
   function createChatToolsUI(options = {}) {
     const hostWindow2 = options.hostWindow || null;
-    const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
+    const hostDocument3 = options.hostDocument || hostWindow2?.document || null;
     const sessionPages = options.sessionPages || null;
     const chatContextService = options.chatContextService || null;
     const hostAdapter = options.hostAdapter || null;
-    const mountTarget = options.mountTarget || hostDocument2?.body || null;
+    const mountTarget = options.mountTarget || hostDocument3?.body || null;
     const onError = typeof options.onError === "function" ? options.onError : null;
     const surfaceRoot = options.surfaceRoot || null;
-    if (!hostWindow2 || !hostDocument2?.createElement || !mountTarget || !sessionPages?.mountUI || !sessionPages?.list || !chatContextService?.createModuleView) {
+    if (!hostWindow2 || !hostDocument3?.createElement || !mountTarget || !sessionPages?.mountUI || !sessionPages?.list || !chatContextService?.createModuleView) {
       throw new Error("[TLE Chat Tools] \u7F3A\u5C11\u5BBF\u4E3B UI\u3001Session Pages \u6216 Chat Context \u670D\u52A1\u3002");
     }
     const AbortControllerCtor = hostWindow2.AbortController;
@@ -5483,17 +5483,17 @@
     const controller = new AbortControllerCtor();
     const { signal } = controller;
     const chatContext = chatContextService.createModuleView({ id: "core.chat-tools", signal });
-    const style = hostDocument2.createElement("style");
+    const style = hostDocument3.createElement("style");
     style.id = STYLE_ID2;
     style.textContent = STYLE_TEXT + '#tle-chat-tools-toggle {\n  position: fixed;\n  inset: calc(env(safe-area-inset-top, 0px) + 4px) 8px auto auto;\n  z-index: 10042;\n  display: none;\n  place-items: center;\n  width: 36px;\n  height: 36px;\n  padding: 0;\n  border: 0;\n  border-radius: 50%;\n  box-sizing: border-box;\n  color: var(--SmartThemeBodyColor, inherit);\n  background-color: var(--SmartThemeBlurTintColor, #282027);\n  background-color: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1);\n  box-shadow: 0 0 2px rgba(0 0 0 / 22%);\n  font-size: 16px;\n  line-height: 1;\n  cursor: pointer;\n  transition: color .16s ease, background-color .16s ease, transform .16s ease;\n}\n#tle-chat-tools-toggle:not([hidden]) { display: grid; }\n#tle-chat-tools-toggle:hover,\n#tle-chat-tools-toggle:focus-visible,\n#tle-chat-tools-toggle[aria-expanded="true"] {\n  color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));\n  outline: none;\n}\n#tle-chat-tools-toggle:active { transform: translateY(1px); }\n\n#tle-chat-tools-panel {\n  position: fixed;\n  inset: calc(env(safe-area-inset-top, 0px) + 46px) 8px auto auto;\n  z-index: 10043;\n  display: flex;\n  flex-direction: column;\n  justify-content: flex-start;\n  gap: 0;\n  width: min(460px, calc(100vw - 16px));\n  height: auto;\n  min-height: 0;\n  max-height: min(80dvh, 700px);\n  min-width: 0;\n  box-sizing: border-box;\n  overflow: visible;\n  padding-block: 12px;\n  text-align: start;\n}\n#tle-chat-tools-panel[hidden] { display: none !important; }\n#tle-chat-tools-panel[data-page="recent"],\n#tle-chat-tools-panel[data-page="plans"],\n#tle-chat-tools-panel[data-page="session.mask"] { height: min(80dvh, 700px); }\n#tle-chat-tools-panel [hidden] { display: none !important; }\n#tle-chat-tools-panel .tle-chat-tools-header {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: space-between;\n  gap: 8px;\n  min-width: 0;\n}\n#tle-chat-tools-panel .tle-chat-tools-header > strong {\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n#tle-chat-tools-panel .tle-chat-tools-header-actions {\n  display: flex;\n  flex: 1 1 auto;\n  align-items: center;\n  justify-content: flex-end;\n  gap: 4px;\n  min-width: 0;\n}\n#tle-chat-tools-panel .tle-chat-tools-header-actions[hidden] { display: none !important; }\n#tle-chat-tools-panel .tle-chat-quick-action {\n  display: inline-flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  gap: 4px;\n  min-width: 0;\n  padding: 5px 7px;\n  font-size: 12px;\n  line-height: 1.2;\n  white-space: nowrap;\n}\n#tle-chat-tools-panel .tle-chat-tools-header > [data-chat-tools-close] { flex: 0 0 auto; }\n#tle-chat-tools-panel .tle-chat-tools-tabs {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 6px;\n  min-width: 0;\n}\n#tle-chat-tools-panel .tle-chat-tools-page {\n  display: flex;\n  flex: 0 1 auto;\n  flex-direction: column;\n  gap: 5px;\n  min-height: 0;\n  overflow: auto;\n  overscroll-behavior: contain;\n}\n#tle-chat-tools-panel [data-chat-tools-page="recent"] {\n  flex: 1 1 auto;\n  overflow: hidden;\n}\n\n\n\n\n#tle-chat-tools-panel .tle-chat-tools-recent-toolbar {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 8px;\n  min-width: 0;\n}\n#tle-chat-tools-panel [data-chat-tools-recent-search] {\n  flex: 1 1 auto;\n  width: 100%;\n  min-width: 0;\n  box-sizing: border-box;\n}\n#tle-chat-tools-panel .tle-chat-tools-recent-count {\n  flex: 0 0 auto;\n  white-space: nowrap;\n}\n#tle-chat-tools-panel .welcomePanel { padding: 0; }\n#tle-chat-tools-panel .tle-chat-tools-recent-root {\n  display: flex;\n  flex: 1 1 0;\n  flex-direction: column;\n  min-width: 0;\n  min-height: 0;\n  width: 100%;\n  overflow: hidden;\n  box-sizing: border-box;\n}\n#tle-chat-tools-panel .tle-chat-tools-recent-root .welcomeRecent {\n  flex: 1 1 auto;\n  min-width: 0;\n  min-height: 0;\n  overflow-x: hidden;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  -webkit-overflow-scrolling: touch;\n  touch-action: pan-y;\n}\n#tle-chat-tools-panel .tle-chat-tools-recent-root .recentChatList {\n  min-width: 0;\n}\n@media (max-width: 480px) {\n  #tle-chat-tools-panel {\n    width: calc(100vw - 16px);\n    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px);\n  }\n  #tle-chat-tools-panel[data-page="recent"],\n  #tle-chat-tools-panel[data-page="session.mask"] {\n    height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px);\n  }\n  #tle-chat-tools-panel .tle-chat-tools-header { gap: 5px; }\n  #tle-chat-tools-panel .tle-chat-tools-header-actions { gap: 3px; }\n  #tle-chat-tools-panel .tle-chat-quick-action { gap: 3px; padding: 5px; font-size: 11px; }\n}\n';
-    const returnButton = hostDocument2.createElement("button");
+    const returnButton = hostDocument3.createElement("button");
     returnButton.id = RETURN_BUTTON_ID;
     returnButton.type = "button";
     returnButton.hidden = true;
     returnButton.title = "\u8FD4\u56DE\u804A\u5929\u754C\u9762";
     returnButton.setAttribute("aria-label", "\u8FD4\u56DE\u804A\u5929\u754C\u9762");
     returnButton.innerHTML = '<i class="fa-regular fa-message" aria-hidden="true"></i>';
-    const button = hostDocument2.createElement("button");
+    const button = hostDocument3.createElement("button");
     button.id = BUTTON_ID;
     button.type = "button";
     button.hidden = true;
@@ -5503,7 +5503,7 @@
     button.setAttribute("aria-controls", PANEL_ID2);
     button.setAttribute("aria-expanded", "false");
     button.innerHTML = '<i class="fa-solid fa-ellipsis" aria-hidden="true"></i>';
-    const panel = hostDocument2.createElement("section");
+    const panel = hostDocument3.createElement("section");
     panel.id = PANEL_ID2;
     panel.className = "popup";
     panel.hidden = true;
@@ -5581,7 +5581,7 @@
     let pageUI = null;
     let overlayObserver = null;
     let surfaceObserver = null;
-    const initialExternalSurfaceAttribute = hostDocument2.body?.hasAttribute("data-tle-external-surface") === true;
+    const initialExternalSurfaceAttribute = hostDocument3.body?.hasAttribute("data-tle-external-surface") === true;
     let ownsExternalSurfaceAttribute = false;
     function getSnapshot() {
       try {
@@ -5686,7 +5686,7 @@
       }).filter(Boolean);
     }
     function createRecentNode(tag, className = "", text = "") {
-      const node = hostDocument2.createElement(tag);
+      const node = hostDocument3.createElement(tag);
       if (className) node.className = className;
       if (text !== void 0 && text !== null) node.textContent = String(text);
       return node;
@@ -5694,7 +5694,7 @@
     function createRecentChatAvatar(item, context) {
       const group = item.group_data;
       if (group) {
-        const groupRow = [...hostDocument2.querySelectorAll(".group_select[data-grid]")].find((node) => node.getAttribute("data-grid") === String(group.id));
+        const groupRow = [...hostDocument3.querySelectorAll(".group_select[data-grid]")].find((node) => node.getAttribute("data-grid") === String(group.id));
         const nativeAvatar = groupRow?.querySelector(".avatar, .missing-avatar");
         if (nativeAvatar) return nativeAvatar.cloneNode(true);
         const customAvatar = typeof group.avatar_url === "string" && (group.avatar_url.startsWith("data:") || group.avatar_url.startsWith("user") || group.avatar_url.startsWith("/user")) ? group.avatar_url : "";
@@ -5708,7 +5708,7 @@
           return avatar2;
         }
         const memberUrls = (Array.isArray(group.members) ? group.members : []).map((member) => context.characters?.find((character) => character.avatar === member)).filter((character) => character && character.avatar && character.avatar !== "none").slice(0, 4).map((character) => hostAdapter?.getThumbnailUrl?.("avatar", character.avatar, context) || context.getThumbnailUrl?.("avatar", character.avatar) || "");
-        const collageTemplate = memberUrls.length ? hostDocument2.querySelector("#group_avatars_template .collage_" + memberUrls.length) : null;
+        const collageTemplate = memberUrls.length ? hostDocument3.querySelector("#group_avatars_template .collage_" + memberUrls.length) : null;
         if (collageTemplate) {
           const avatar2 = collageTemplate.cloneNode(true);
           avatar2.title = "[Group] " + group.name;
@@ -5811,7 +5811,7 @@
       recent.items = items;
       recent.list.replaceChildren();
       if (!items.length) {
-        const empty2 = hostDocument2.createElement("div");
+        const empty2 = hostDocument3.createElement("div");
         empty2.className = "noRecentChat";
         empty2.textContent = "\u6682\u65E0\u6700\u8FD1\u804A\u5929";
         recent.list.appendChild(empty2);
@@ -5824,7 +5824,7 @@
         recent.filterButton.disabled = !identity.groupId && !identity.avatar;
       }
       for (const item of items) recent.list.appendChild(createRecentChatRow(item, context, identity));
-      const empty = hostDocument2.createElement("div");
+      const empty = hostDocument3.createElement("div");
       empty.className = "noRecentChat";
       empty.dataset.tleRecentNoResults = "";
       empty.textContent = "\u6CA1\u6709\u5339\u914D\u7684\u804A\u5929";
@@ -5898,7 +5898,7 @@
       recent.loading = true;
       if (recent.refreshButton) recent.refreshButton.disabled = true;
       if (recent.list) {
-        const loading = hostDocument2.createElement("div");
+        const loading = hostDocument3.createElement("div");
         loading.className = "noRecentChat";
         loading.textContent = "\u6B63\u5728\u8BFB\u53D6\u6700\u8FD1\u804A\u5929\u2026";
         recent.list.replaceChildren(loading);
@@ -5913,7 +5913,7 @@
       } catch (error) {
         if (requestId !== recent.requestId || destroyed || signal.aborted || activePage !== "recent") return false;
         if (recent.list) {
-          const message = hostDocument2.createElement("div");
+          const message = hostDocument3.createElement("div");
           message.className = "noRecentChat";
           message.textContent = error?.message || "\u6700\u8FD1\u804A\u5929\u8BFB\u53D6\u5931\u8D25\u3002";
           recent.list.replaceChildren(message);
@@ -5966,7 +5966,7 @@
       const initialStyle = elementStyle || hostWindow2.getComputedStyle(element);
       if (initialStyle.visibility !== "visible") return false;
       let node = element;
-      while (node && node !== hostDocument2) {
+      while (node && node !== hostDocument3) {
         const style2 = node === element ? initialStyle : hostWindow2.getComputedStyle(node);
         if (style2.display === "none" || style2.opacity !== "" && Number(style2.opacity) === 0) return false;
         node = node.parentElement;
@@ -5985,7 +5985,7 @@
     }
     function isExternalFullscreenSurface(element, viewportWidth, viewportHeight) {
       let node = element;
-      while (node && node !== hostDocument2.body && node !== hostDocument2.documentElement) {
+      while (node && node !== hostDocument3.body && node !== hostDocument3.documentElement) {
         if (isViewportCoveringFixedSurface(node, viewportWidth, viewportHeight)) return true;
         node = node.parentElement;
       }
@@ -6005,8 +6005,8 @@
     }
     function hasExternalFullscreenSurfaceAtChatToolsButton() {
       if (!button?.isConnected) return false;
-      const viewportWidth = hostDocument2.documentElement.clientWidth || hostWindow2.innerWidth;
-      const viewportHeight = hostDocument2.documentElement.clientHeight || hostWindow2.innerHeight;
+      const viewportWidth = hostDocument3.documentElement.clientWidth || hostWindow2.innerWidth;
+      const viewportHeight = hostDocument3.documentElement.clientHeight || hostWindow2.innerHeight;
       if (!viewportWidth || !viewportHeight) return false;
       const buttonStyle = hostWindow2.getComputedStyle(button);
       const readPx = (value, fallback) => {
@@ -6023,12 +6023,12 @@
         button,
         returnButton,
         panel,
-        hostDocument2.getElementById("tle-chat-shortcut")
+        hostDocument3.getElementById("tle-chat-shortcut")
       ].filter((element) => element?.isConnected);
       const inspectHit = (hit) => Boolean(hit && (isExternalFullscreenSurface(hit, viewportWidth, viewportHeight) || hasExternalFullscreenSurfaceInShadowTree(hit.shadowRoot, viewportWidth, viewportHeight)));
-      if (typeof hostDocument2.elementsFromPoint === "function") {
+      if (typeof hostDocument3.elementsFromPoint === "function") {
         try {
-          const hits = hostDocument2.elementsFromPoint(x, y);
+          const hits = hostDocument3.elementsFromPoint(x, y);
           for (const hit of hits) {
             if (temporarilyDisabled.some((control) => control === hit || control.contains(hit))) continue;
             return inspectHit(hit);
@@ -6046,7 +6046,7 @@
         for (const element of temporarilyDisabled) {
           element.style.setProperty("pointer-events", "none", "important");
         }
-        return inspectHit(hostDocument2.elementFromPoint(x, y));
+        return inspectHit(hostDocument3.elementFromPoint(x, y));
       } catch {
         return false;
       } finally {
@@ -6060,7 +6060,7 @@
       }
     }
     function syncExternalSurfaceAttribute() {
-      const body = hostDocument2.body;
+      const body = hostDocument3.body;
       if (!body) return false;
       if (initialExternalSurfaceAttribute) return true;
       const current = body.hasAttribute("data-tle-external-surface");
@@ -6076,7 +6076,7 @@
     }
     function isBlockingSurface() {
       syncExternalSurfaceAttribute();
-      const body = hostDocument2.body;
+      const body = hostDocument3.body;
       return body?.dataset?.tleOverlay === "open" || body?.dataset?.tleV3Overlay === "open" || body?.hasAttribute("data-tle-external-surface") === true || Boolean(getActiveSurfaceOwner());
     }
     function isVisibleOverlay(element) {
@@ -6099,7 +6099,7 @@
         "#completion_prompt_manager_popup:not([hidden])"
       ];
       for (const selector of selectors) {
-        for (const element of hostDocument2.querySelectorAll(selector)) {
+        for (const element of hostDocument3.querySelectorAll(selector)) {
           if (element.closest?.("#" + PANEL_ID2)) continue;
           if (isVisibleOverlay(element)) return true;
         }
@@ -6131,7 +6131,7 @@
       closeControl?.click();
     }
     function closeNativeDrawers() {
-      const openContents = [...hostDocument2.querySelectorAll(
+      const openContents = [...hostDocument3.querySelectorAll(
         "#top-settings-holder > .drawer > .drawer-content.openDrawer, #left-nav-panel.openDrawer, #right-nav-panel.openDrawer"
       )];
       for (const content of openContents) {
@@ -6149,9 +6149,9 @@
         report(onError, error, { type: "chat-shortcut-close-surfaces" });
       }
       closeNativeDrawers();
-      closePromptEditorSafely(hostDocument2.getElementById("completion_prompt_manager_popup"));
+      closePromptEditorSafely(hostDocument3.getElementById("completion_prompt_manager_popup"));
       try {
-        hostDocument2.dispatchEvent(new hostWindow2.KeyboardEvent("keydown", {
+        hostDocument3.dispatchEvent(new hostWindow2.KeyboardEvent("keydown", {
           key: "Escape",
           code: "Escape",
           bubbles: true,
@@ -6173,13 +6173,13 @@
           } else if (typeof hostAdapter?.executeSlashCommand === "function") {
             Promise.resolve(hostAdapter.executeSlashCommand("/closechat", snapshot.chatKey, { signal })).then(scheduleRefresh).catch((error) => notify("error", error?.message || "\u65E0\u6CD5\u8FD4\u56DE\u6B22\u8FCE\u754C\u9762\u3002"));
           } else {
-            const candidates = [...hostDocument2.querySelectorAll('#options [id="option_close_chat"]')];
+            const candidates = [...hostDocument3.querySelectorAll('#options [id="option_close_chat"]')];
             const target = candidates.find((element) => !element.classList.contains("displayNone")) || candidates[candidates.length - 1];
             if (target) target.click();
             else notify("error", "\u5F53\u524D\u9152\u9986\u6CA1\u6709\u53EF\u7528\u7684\u539F\u751F\u5173\u95ED\u804A\u5929\u5165\u53E3\u3002");
           }
         }
-        hostDocument2.getElementById("send_textarea")?.blur();
+        hostDocument3.getElementById("send_textarea")?.blur();
         scheduleRefresh();
       };
       if (typeof hostWindow2.requestAnimationFrame === "function") hostWindow2.requestAnimationFrame(finish);
@@ -6219,7 +6219,7 @@
       return quickActionsEnabled;
     }
     function getNativeChatMenuActionElement(id) {
-      const candidates = [...hostDocument2.querySelectorAll('#options [id="' + id + '"]')];
+      const candidates = [...hostDocument3.querySelectorAll('#options [id="' + id + '"]')];
       if (!candidates.length) return null;
       return candidates.find((element) => !element.classList.contains("displayNone")) || (id === "option_close_chat" ? candidates[candidates.length - 1] : candidates[0]);
     }
@@ -6395,31 +6395,31 @@
       const row = event.target?.closest?.("[data-tle-recent-chat-item]");
       if (row && recent.list.contains(row)) void openRecentChatItem(row);
     }, { signal });
-    hostDocument2.addEventListener("pointerdown", onOutsidePointerDown, true);
-    hostDocument2.addEventListener("keydown", onEscape);
-    hostDocument2.addEventListener("touchstart", onProtectedDrawerPress, true);
-    hostDocument2.addEventListener("mousedown", onProtectedDrawerPress, true);
-    hostDocument2.addEventListener(SHORTCUTS_EVENT, scheduleRefresh);
+    hostDocument3.addEventListener("pointerdown", onOutsidePointerDown, true);
+    hostDocument3.addEventListener("keydown", onEscape);
+    hostDocument3.addEventListener("touchstart", onProtectedDrawerPress, true);
+    hostDocument3.addEventListener("mousedown", onProtectedDrawerPress, true);
+    hostDocument3.addEventListener(SHORTCUTS_EVENT, scheduleRefresh);
     hostWindow2.addEventListener("resize", scheduleRefresh);
     const observeOverlayChanges = (records) => {
       const relevant = records.some((record) => {
         const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
         if (!target) return false;
-        if (target === hostDocument2.body) return true;
+        if (target === hostDocument3.body) return true;
         return Boolean(target.closest?.(
           "#top-settings-holder, #left-nav-panel, #right-nav-panel, #completion_prompt_manager_popup, dialog, .popup"
         ));
       });
       if (relevant) scheduleRefresh();
     };
-    if (typeof hostWindow2.MutationObserver === "function" && hostDocument2.body) {
+    if (typeof hostWindow2.MutationObserver === "function" && hostDocument3.body) {
       overlayObserver = new hostWindow2.MutationObserver(observeOverlayChanges);
-      overlayObserver.observe(hostDocument2.body, {
+      overlayObserver.observe(hostDocument3.body, {
         childList: true,
         attributes: true,
         attributeFilter: ["data-tle-v3-overlay", "data-tle-overlay", "data-tle-external-surface"]
       });
-      const nativeHolder = hostDocument2.getElementById("top-settings-holder");
+      const nativeHolder = hostDocument3.getElementById("top-settings-holder");
       if (nativeHolder) overlayObserver.observe(nativeHolder, {
         childList: true,
         subtree: true,
@@ -6427,7 +6427,7 @@
         attributeFilter: ["class", "style", "hidden", "aria-hidden"]
       });
       for (const id of ["left-nav-panel", "right-nav-panel", "completion_prompt_manager_popup"]) {
-        const element = hostDocument2.getElementById(id);
+        const element = hostDocument3.getElementById(id);
         if (element) overlayObserver.observe(element, {
           attributes: true,
           attributeFilter: ["class", "style", "hidden", "aria-hidden", "open"]
@@ -6498,19 +6498,19 @@
         unregisterRecentPage?.();
       } catch {
       }
-      hostDocument2.removeEventListener("pointerdown", onOutsidePointerDown, true);
-      hostDocument2.removeEventListener("keydown", onEscape);
+      hostDocument3.removeEventListener("pointerdown", onOutsidePointerDown, true);
+      hostDocument3.removeEventListener("keydown", onEscape);
       overlayObserver?.disconnect();
       overlayObserver = null;
       if (ownsExternalSurfaceAttribute && !initialExternalSurfaceAttribute) {
-        hostDocument2.body?.removeAttribute("data-tle-external-surface");
+        hostDocument3.body?.removeAttribute("data-tle-external-surface");
       }
       ownsExternalSurfaceAttribute = false;
       surfaceObserver?.disconnect();
       surfaceObserver = null;
-      hostDocument2.removeEventListener("touchstart", onProtectedDrawerPress, true);
-      hostDocument2.removeEventListener("mousedown", onProtectedDrawerPress, true);
-      hostDocument2.removeEventListener(SHORTCUTS_EVENT, scheduleRefresh);
+      hostDocument3.removeEventListener("touchstart", onProtectedDrawerPress, true);
+      hostDocument3.removeEventListener("mousedown", onProtectedDrawerPress, true);
+      hostDocument3.removeEventListener(SHORTCUTS_EVENT, scheduleRefresh);
       hostWindow2.removeEventListener("resize", scheduleRefresh);
       returnButton.remove();
       button.remove();
@@ -6555,14 +6555,50 @@
     if (text !== void 0) node.textContent = String(text);
     return node;
   }
+  function makeInlineDrawer(id, headingContent, expanded = false) {
+    const drawer = makeNode(hostDocument, "div", id ? "inline-drawer " + id : "inline-drawer");
+    if (id) drawer.id = id;
+    const heading = makeNode(hostDocument, "div", "inline-drawer-toggle inline-drawer-header interactable");
+    heading.tabIndex = 0;
+    heading.setAttribute("role", "button");
+    heading.setAttribute("aria-expanded", String(Boolean(expanded)));
+    const headingNodes = Array.isArray(headingContent) ? headingContent : [headingContent];
+    for (const node of headingNodes) {
+      if (node) heading.appendChild(node);
+    }
+    const icon = makeNode(hostDocument, "div", expanded ? "fa-solid fa-circle-chevron-up inline-drawer-icon up interactable" : "fa-solid fa-circle-chevron-down inline-drawer-icon down interactable");
+    icon.setAttribute("aria-hidden", "true");
+    heading.appendChild(icon);
+    const content = makeNode(hostDocument, "div", "inline-drawer-content");
+    content.style.display = expanded ? "block" : "none";
+    drawer.append(heading, content);
+    function setOpen(value) {
+      const next = Boolean(value);
+      heading.setAttribute("aria-expanded", String(next));
+      content.style.display = next ? "block" : "none";
+      icon.classList.toggle("fa-circle-chevron-up", next);
+      icon.classList.toggle("fa-circle-chevron-down", !next);
+      icon.classList.toggle("up", next);
+      icon.classList.toggle("down", !next);
+      return next;
+    }
+    const toggle = () => setOpen(content.style.display !== "block");
+    heading.addEventListener("click", toggle);
+    heading.addEventListener("keydown", (event) => {
+      if (event.repeat || event.key !== "Enter" && event.key !== " ") return;
+      event.preventDefault();
+      toggle();
+    });
+    return { drawer, heading, content, setOpen };
+  }
   function createEnginePanelUI(options = {}) {
     const hostWindow2 = options.hostWindow;
-    const hostDocument2 = options.hostDocument || hostWindow2?.document;
+    const hostDocument3 = options.hostDocument || hostWindow2?.document;
     const uiRoot = options.uiRoot;
     const surfaces = options.surfaces;
     const router = options.router;
     const navigation = options.navigation;
-    if (!hostWindow2 || !hostDocument2?.createElement || !uiRoot?.mountToBody || !surfaces?.register || !surfaces?.acquireExclusive || !router?.register || !navigation?.register) {
+    if (!hostWindow2 || !hostDocument3?.createElement || !uiRoot?.mountToBody || !surfaces?.register || !surfaces?.acquireExclusive || !router?.register || !navigation?.register) {
       throw new Error("[TLE Engine Panel] \u7F3A\u5C11 Core UI\u3001Surface \u6216 Navigation \u670D\u52A1\u3002");
     }
     const quickUIController = new hostWindow2.AbortController();
@@ -6570,7 +6606,7 @@
       id: "engine-hub",
       signal: quickUIController.signal
     }) || null;
-    const style = hostDocument2.createElement("style");
+    const style = hostDocument3.createElement("style");
     style.id = STYLE_ID3;
     style.textContent = STYLE2 + `/* Stable 0.3.369 Engine Hub drawer root. */
 body[data-tle-nav] #tle-control-panel.drawer-content {
@@ -6997,35 +7033,35 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
   background-color: var(--tle-compat-panel-bg-custom, #282027) !important;
 }
 `;
-    (hostDocument2.head || hostDocument2.documentElement).appendChild(style);
+    (hostDocument3.head || hostDocument3.documentElement).appendChild(style);
     style.textContent += "\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n";
-    const panel = makeNode(hostDocument2, "section", "drawer-content");
+    const panel = makeNode(hostDocument3, "section", "drawer-content");
     panel.hidden = true;
     panel.id = "tle-control-panel";
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-modal", "false");
     panel.setAttribute("aria-label", "Engine Hub");
     panel.dataset.tleEnginePanel = "";
-    const header = makeNode(hostDocument2, "header", "tle-header");
+    const header = makeNode(hostDocument3, "header", "tle-header");
     header.append(
-      makeNode(hostDocument2, "h2", "tle-title", "Tavern Layout Engine"),
-      makeNode(hostDocument2, "small", "tle-muted", "\u4F5C\u8005\uFF1A\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09")
+      makeNode(hostDocument3, "h2", "tle-title", "Tavern Layout Engine"),
+      makeNode(hostDocument3, "small", "tle-muted", "\u4F5C\u8005\uFF1A\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09")
     );
-    const updateSection = makeNode(hostDocument2, "section", "tle-section");
-    const updateHeading = makeNode(hostDocument2, "span", "tle-update-heading");
-    const updateTitle = makeNode(hostDocument2, "b", "", "\u7248\u672C\u4E0E\u66F4\u65B0");
-    const updateSummary = makeNode(hostDocument2, "span", "tle-update-summary", "\u7B49\u5F85 Loader \u8FDE\u63A5");
-    const updateAlert = makeNode(hostDocument2, "span", "tle-update-alert", "\u53EF\u66F4\u65B0");
+    const updateSection = makeNode(hostDocument3, "section", "tle-section");
+    const updateHeading = makeNode(hostDocument3, "span", "tle-update-heading");
+    const updateTitle = makeNode(hostDocument3, "b", "", "\u7248\u672C\u4E0E\u66F4\u65B0");
+    const updateSummary = makeNode(hostDocument3, "span", "tle-update-summary", "\u7B49\u5F85 Loader \u8FDE\u63A5");
+    const updateAlert = makeNode(hostDocument3, "span", "tle-update-alert", "\u53EF\u66F4\u65B0");
     updateAlert.hidden = true;
     updateHeading.append(updateTitle, updateSummary, updateAlert);
     const updateDrawer = makeInlineDrawer("tle-update-details", updateHeading, false);
     updateDrawer.drawer.dataset.tleUpdateSection = "";
     updateDrawer.drawer.dataset.tleEngineSection = "updates";
-    const updateGrid = makeNode(hostDocument2, "div", "tle-update-content");
+    const updateGrid = makeNode(hostDocument3, "div", "tle-update-content");
     function makeUpdateRow(labelText, key) {
-      const row = makeNode(hostDocument2, "div", "tle-row");
-      row.appendChild(makeNode(hostDocument2, "span", "", labelText));
-      const value = makeNode(hostDocument2, "span", "", "\u8BFB\u53D6\u4E2D\u2026");
+      const row = makeNode(hostDocument3, "div", "tle-row");
+      row.appendChild(makeNode(hostDocument3, "span", "", labelText));
+      const value = makeNode(hostDocument3, "span", "", "\u8BFB\u53D6\u4E2D\u2026");
       value.dataset.tleUpdateValue = key;
       row.appendChild(value);
       updateGrid.appendChild(row);
@@ -7035,22 +7071,22 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const updateRemoteCoreVersion = makeUpdateRow("\u8FDC\u7A0B Core", "remote-core-version");
     const updateLoaderVersion = makeUpdateRow("Loader", "loader-version");
     const updateBootstrapVersion = makeUpdateRow("Bootstrap", "bootstrap-version");
-    const updateAutoLabel = makeNode(hostDocument2, "label", "tle-row tle-update-toggle");
-    const updateAutoInput = hostDocument2.createElement("input");
+    const updateAutoLabel = makeNode(hostDocument3, "label", "tle-row tle-update-toggle");
+    const updateAutoInput = hostDocument3.createElement("input");
     updateAutoInput.type = "checkbox";
     updateAutoInput.dataset.tleUpdateAuto = "";
-    updateAutoLabel.append(makeNode(hostDocument2, "span", "", "\u81EA\u52A8\u5B89\u88C5\u5DF2\u9A8C\u8BC1\u7684\u66F4\u65B0\uFF08\u4EC5 Stable Loader\uFF09"), updateAutoInput);
+    updateAutoLabel.append(makeNode(hostDocument3, "span", "", "\u81EA\u52A8\u5B89\u88C5\u5DF2\u9A8C\u8BC1\u7684\u66F4\u65B0\uFF08\u4EC5 Stable Loader\uFF09"), updateAutoInput);
     updateGrid.appendChild(updateAutoLabel);
     const updatePolicy = makeNode(
-      hostDocument2,
+      hostDocument3,
       "small",
       "tle-muted tle-update-policy",
       "Stable Loader \u652F\u6301\u81EA\u52A8\u66F4\u65B0\uFF1BTest Loader \u4F7F\u7528\u624B\u52A8\u786E\u8BA4\u3002Bootstrap 1.0.6 \u4E3A\u56FA\u5B9A\u5951\u7EA6\u3002"
     );
     updatePolicy.dataset.tleUpdatePolicy = "";
-    const updateStatus = makeNode(hostDocument2, "small", "tle-muted", "\u6B63\u5728\u8BFB\u53D6 Loader \u72B6\u6001\u2026");
+    const updateStatus = makeNode(hostDocument3, "small", "tle-muted", "\u6B63\u5728\u8BFB\u53D6 Loader \u72B6\u6001\u2026");
     updateStatus.dataset.tleUpdateStatus = "";
-    const updateActions = makeNode(hostDocument2, "div", "tle-version-meta");
+    const updateActions = makeNode(hostDocument3, "div", "tle-version-meta");
     const updateActionButtons = /* @__PURE__ */ new Map();
     for (const [action, labelText] of [
       ["check-core", "\u68C0\u67E5 Core \u66F4\u65B0"],
@@ -7060,51 +7096,51 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       ["check-loader", "\u68C0\u67E5 Loader \u66F4\u65B0"],
       ["install-loader", "\u66F4\u65B0 Loader"]
     ]) {
-      const button = makeNode(hostDocument2, "button", "menu_button", labelText);
+      const button = makeNode(hostDocument3, "button", "menu_button", labelText);
       button.type = "button";
       button.dataset.tleUpdateAction = action;
       updateActions.appendChild(button);
       updateActionButtons.set(action, button);
     }
-    const stopTestButton = makeNode(hostDocument2, "button", "menu_button", "\u505C\u6B62 Test \u5E76\u6062\u590D\u9152\u9986\u539F\u59CB\u5E03\u5C40");
+    const stopTestButton = makeNode(hostDocument3, "button", "menu_button", "\u505C\u6B62 Test \u5E76\u6062\u590D\u9152\u9986\u539F\u59CB\u5E03\u5C40");
     stopTestButton.type = "button";
     stopTestButton.dataset.tleTestStop = "";
     updateActions.appendChild(stopTestButton);
     updateGrid.append(updatePolicy, updateStatus, updateActions);
     updateDrawer.content.appendChild(updateGrid);
     updateSection.appendChild(updateDrawer.drawer);
-    const homeSection = makeNode(hostDocument2, "section", "tle-section");
-    homeSection.appendChild(makeNode(hostDocument2, "h3", "", "\u9996\u9875\u529F\u80FD"));
-    const recordPreviewSetting = makeNode(hostDocument2, "label", "tle-row");
-    const recordPreviewInput = hostDocument2.createElement("input");
+    const homeSection = makeNode(hostDocument3, "section", "tle-section");
+    homeSection.appendChild(makeNode(hostDocument3, "h3", "", "\u9996\u9875\u529F\u80FD"));
+    const recordPreviewSetting = makeNode(hostDocument3, "label", "tle-row");
+    const recordPreviewInput = hostDocument3.createElement("input");
     recordPreviewInput.type = "checkbox";
     recordPreviewInput.dataset.tleSetting = "record-preview-enabled";
-    recordPreviewSetting.append(makeNode(hostDocument2, "span", "", "\u542F\u7528\u8BB0\u5F55\u9884\u89C8"), recordPreviewInput);
+    recordPreviewSetting.append(makeNode(hostDocument3, "span", "", "\u542F\u7528\u8BB0\u5F55\u9884\u89C8"), recordPreviewInput);
     const recordPreviewHint = makeNode(
-      hostDocument2,
+      hostDocument3,
       "small",
       "tle-muted",
       "\u9ED8\u8BA4\u5F00\u542F\u3002\u5173\u95ED\u540E\u4EC5\u505C\u7528\u9996\u9875\u8BB0\u5F55\u9884\u89C8\uFF0C\u4E0D\u5220\u9664\u8BB0\u5F55\u3001\u804A\u5929\u6587\u4EF6\u6216\u89D2\u8272\u6570\u636E\u3002"
     );
     homeSection.append(recordPreviewSetting, recordPreviewHint);
-    const navigationInteractionSection = makeNode(hostDocument2, "section", "tle-section");
-    navigationInteractionSection.appendChild(makeNode(hostDocument2, "h3", "", "\u5BFC\u822A\u4EA4\u4E92"));
+    const navigationInteractionSection = makeNode(hostDocument3, "section", "tle-section");
+    navigationInteractionSection.appendChild(makeNode(hostDocument3, "h3", "", "\u5BFC\u822A\u4EA4\u4E92"));
     function makeNavigationSetting(key, labelText) {
-      const label = makeNode(hostDocument2, "label", "tle-row");
-      const input = hostDocument2.createElement("input");
+      const label = makeNode(hostDocument3, "label", "tle-row");
+      const input = hostDocument3.createElement("input");
       input.type = "checkbox";
       input.dataset.tleSetting = key;
-      label.append(makeNode(hostDocument2, "span", "", labelText), input);
+      label.append(makeNode(hostDocument3, "span", "", labelText), input);
       return { label, input };
     }
     const pcHamburgerSetting = makeNavigationSetting("pc-hamburger", "PC \u663E\u793A\u6298\u53E0\u6309\u94AE");
     const edgeSwipeSetting = makeNavigationSetting("nav-edge-swipe", "\u542F\u7528\u4FA7\u8FB9\u7F18\u6ED1\u52A8");
     navigationInteractionSection.append(pcHamburgerSetting.label, edgeSwipeSetting.label);
-    const navigationSection = makeNode(hostDocument2, "section", "tle-section");
-    navigationSection.appendChild(makeNode(hostDocument2, "h3", "", "\u5BFC\u822A\u680F\u6837\u5F0F"));
-    const navigationField = makeNode(hostDocument2, "div", "tle-select-heading");
-    const navigationLabel = makeNode(hostDocument2, "label", "", "\u5BFC\u822A\u663E\u793A\u6A21\u5F0F");
-    const navigationMode = hostDocument2.createElement("select");
+    const navigationSection = makeNode(hostDocument3, "section", "tle-section");
+    navigationSection.appendChild(makeNode(hostDocument3, "h3", "", "\u5BFC\u822A\u680F\u6837\u5F0F"));
+    const navigationField = makeNode(hostDocument3, "div", "tle-select-heading");
+    const navigationLabel = makeNode(hostDocument3, "label", "", "\u5BFC\u822A\u663E\u793A\u6A21\u5F0F");
+    const navigationMode = hostDocument3.createElement("select");
     navigationMode.classList.add("tle-section-select");
     navigationMode.dataset.tleEngineNavigationMode = "";
     for (const [value, label] of [
@@ -7112,7 +7148,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       ["labels", "\u56FE\u6807 + \u6587\u5B57"],
       ["info", "\u4FE1\u606F\u7AD9"]
     ]) {
-      const option = hostDocument2.createElement("option");
+      const option = hostDocument3.createElement("option");
       option.value = value;
       option.textContent = label;
       navigationMode.appendChild(option);
@@ -7123,20 +7159,20 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     navigationSection.appendChild(navigationField);
     const globalSearchSetting = makeNavigationSetting("global-search", "\u663E\u793A\u5168\u5C40\u641C\u7D22");
     navigationSection.appendChild(globalSearchSetting.label);
-    const navWidthField = makeNode(hostDocument2, "div", "tle-info-width-setting");
-    const navWidthLabel = makeNode(hostDocument2, "label", "", "\u6587\u5B57\u6A21\u5F0F\u5BFC\u822A\u5BBD\u5EA6");
-    const navWidthInput = hostDocument2.createElement("input");
+    const navWidthField = makeNode(hostDocument3, "div", "tle-info-width-setting");
+    const navWidthLabel = makeNode(hostDocument3, "label", "", "\u6587\u5B57\u6A21\u5F0F\u5BFC\u822A\u5BBD\u5EA6");
+    const navWidthInput = hostDocument3.createElement("input");
     navWidthInput.type = "range";
     navWidthInput.min = "160";
     navWidthInput.max = "420";
     navWidthInput.step = "1";
     navWidthInput.dataset.tleSetting = "nav-width";
-    const navWidthOutput = makeNode(hostDocument2, "small", "", "220px");
+    const navWidthOutput = makeNode(hostDocument3, "small", "", "220px");
     navWidthField.append(navWidthLabel, navWidthInput, navWidthOutput);
     navigationSection.appendChild(navWidthField);
-    const informationSection = makeNode(hostDocument2, "section", "tle-section");
-    informationSection.appendChild(makeNode(hostDocument2, "h3", "", "\u4FE1\u606F\u7AD9\u9879\u76EE\u8BBE\u7F6E"));
-    const informationSettings = makeNode(hostDocument2, "div", "tle-info-settings");
+    const informationSection = makeNode(hostDocument3, "section", "tle-section");
+    informationSection.appendChild(makeNode(hostDocument3, "h3", "", "\u4FE1\u606F\u7AD9\u9879\u76EE\u8BBE\u7F6E"));
+    const informationSettings = makeNode(hostDocument3, "div", "tle-info-settings");
     const informationSettingRows = /* @__PURE__ */ new Map();
     const informationProviders = [
       ["preset", "\u5F53\u524D\u9884\u8BBE", true],
@@ -7148,13 +7184,13 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       ["character-world-book", "\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66", false]
     ];
     for (const [id, labelText, supportsQuick] of informationProviders) {
-      const row = makeNode(hostDocument2, "div", "tle-info-setting");
+      const row = makeNode(hostDocument3, "div", "tle-info-setting");
       row.dataset.tleInfoSetting = id;
-      row.appendChild(makeNode(hostDocument2, "span", "", labelText));
+      row.appendChild(makeNode(hostDocument3, "span", "", labelText));
       const rowControls = {};
       for (const [key, caption] of [["visible", "\u663E\u793A"], ["quick", "\u5FEB\u5207"], ["jump", "\u8DF3\u8F6C"]]) {
-        const label = makeNode(hostDocument2, "label", "");
-        const input = hostDocument2.createElement("input");
+        const label = makeNode(hostDocument3, "label", "");
+        const input = hostDocument3.createElement("input");
         input.type = "checkbox";
         input.dataset.tleInfoId = id;
         input.dataset.tleInfoOption = key;
@@ -7162,7 +7198,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
           input.disabled = true;
           input.title = "\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66\u4EC5\u652F\u6301\u8DF3\u8F6C";
         }
-        label.append(input, makeNode(hostDocument2, "small", "", caption));
+        label.append(input, makeNode(hostDocument3, "small", "", caption));
         row.appendChild(label);
         rowControls[key] = input;
       }
@@ -7171,26 +7207,26 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     }
     informationSection.appendChild(informationSettings);
     const informationHint = makeNode(
-      hostDocument2,
+      hostDocument3,
       "small",
       "tle-muted",
       "\u6BCF\u4E2A\u9879\u76EE\u72EC\u7ACB\u63A7\u5236\u663E\u793A\u3001\u5FEB\u5207\u548C\u539F\u751F\u9762\u677F\u8DF3\u8F6C\uFF1B\u5F53\u524D\u89D2\u8272\u4E16\u754C\u4E66\u4E0D\u652F\u6301\u5FEB\u5207\u3002"
     );
     informationHint.dataset.tleInfoHint = "";
     informationSection.appendChild(informationHint);
-    const companionActions = makeNode(hostDocument2, "div", "tle-action-group");
+    const companionActions = makeNode(hostDocument3, "div", "tle-action-group");
     for (const [action, labelText] of [["new", "\u914D\u5957\u4FA0 \xB7 \u4FDD\u5B58\u5F53\u524D"], ["manage", "\u914D\u5957\u4FA0 \xB7 \u7BA1\u7406\u65B9\u6848"]]) {
-      const button = makeNode(hostDocument2, "button", "menu_button tle-action", labelText);
+      const button = makeNode(hostDocument3, "button", "menu_button tle-action", labelText);
       button.type = "button";
       button.dataset.tleCompanionOpen = action;
       companionActions.appendChild(button);
     }
     informationSection.appendChild(companionActions);
-    const chatShortcutSection = makeNode(hostDocument2, "section", "tle-section");
-    chatShortcutSection.appendChild(makeNode(hostDocument2, "h3", "", "\u5FEB\u6377\u804A\u5929\u6309\u94AE"));
-    const chatShortcutField = makeNode(hostDocument2, "div", "tle-select-heading");
-    const chatShortcutLabel = makeNode(hostDocument2, "label", "", "\u70B9\u51FB\u540E\u7684\u76EE\u6807");
-    const chatShortcutDestination = hostDocument2.createElement("select");
+    const chatShortcutSection = makeNode(hostDocument3, "section", "tle-section");
+    chatShortcutSection.appendChild(makeNode(hostDocument3, "h3", "", "\u5FEB\u6377\u804A\u5929\u6309\u94AE"));
+    const chatShortcutField = makeNode(hostDocument3, "div", "tle-select-heading");
+    const chatShortcutLabel = makeNode(hostDocument3, "label", "", "\u70B9\u51FB\u540E\u7684\u76EE\u6807");
+    const chatShortcutDestination = hostDocument3.createElement("select");
     chatShortcutDestination.classList.add("tle-section-select");
     chatShortcutDestination.id = "tle-engine-chat-shortcut-destination";
     chatShortcutDestination.dataset.tleSetting = "chat-shortcut-destination";
@@ -7198,7 +7234,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       ["chat", "\u5F53\u524D\u804A\u5929\u754C\u9762\uFF08\u4FDD\u7559\u5F53\u524D\u5BF9\u8BDD\uFF09"],
       ["welcome", "\u6B22\u8FCE\u754C\u9762\uFF08\u5173\u95ED\u5F53\u524D\u804A\u5929\uFF09"]
     ]) {
-      const option = hostDocument2.createElement("option");
+      const option = hostDocument3.createElement("option");
       option.value = value;
       option.textContent = label;
       chatShortcutDestination.appendChild(option);
@@ -7206,26 +7242,26 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     chatShortcutLabel.htmlFor = chatShortcutDestination.id;
     chatShortcutField.append(chatShortcutLabel, chatShortcutDestination);
     const chatShortcutHint = makeNode(
-      hostDocument2,
+      hostDocument3,
       "small",
       "tle-muted",
       "\u5F53\u524D\u804A\u5929\u6A21\u5F0F\u53EA\u5173\u95ED\u62BD\u5C49\u548C\u9762\u677F\uFF1B\u6B22\u8FCE\u754C\u9762\u6A21\u5F0F\u4F1A\u8C03\u7528\u9152\u9986\u539F\u751F\u5173\u95ED\u804A\u5929\u64CD\u4F5C\uFF0C\u4E0D\u4F1A\u5220\u9664\u804A\u5929\u8BB0\u5F55\u3002"
     );
     chatShortcutSection.append(chatShortcutField, chatShortcutHint);
-    const chatSection = makeNode(hostDocument2, "section", "tle-section");
-    chatSection.appendChild(makeNode(hostDocument2, "h3", "", "\u804A\u5929\u529F\u80FD"));
+    const chatSection = makeNode(hostDocument3, "section", "tle-section");
+    chatSection.appendChild(makeNode(hostDocument3, "h3", "", "\u804A\u5929\u529F\u80FD"));
     function makeSetting(key, labelText) {
-      const label = makeNode(hostDocument2, "label", "tle-row");
-      const input = hostDocument2.createElement("input");
+      const label = makeNode(hostDocument3, "label", "tle-row");
+      const input = hostDocument3.createElement("input");
       input.type = "checkbox";
       input.dataset.tleSetting = key;
-      label.append(makeNode(hostDocument2, "span", "", labelText), input);
+      label.append(makeNode(hostDocument3, "span", "", labelText), input);
       return { label, input };
     }
     const chatToolsSetting = makeSetting("chat-tools-enabled", "\u542F\u7528\u4F1A\u8BDD\u4FA0");
-    const chatToolsHint = makeNode(hostDocument2, "small", "tle-muted", "\u5173\u95ED\u540E\u9690\u85CF\u4F1A\u8BDD\u4FA0\u5165\u53E3\uFF0C\u5E76\u540C\u65F6\u5173\u95ED\u4F2A\u88C5\u4FA0");
+    const chatToolsHint = makeNode(hostDocument3, "small", "tle-muted", "\u5173\u95ED\u540E\u9690\u85CF\u4F1A\u8BDD\u4FA0\u5165\u53E3\uFF0C\u5E76\u540C\u65F6\u5173\u95ED\u4F2A\u88C5\u4FA0");
     chatSection.append(chatToolsSetting.label, chatToolsHint);
-    const chatSettings = makeNode(hostDocument2, "div", "tle-rows");
+    const chatSettings = makeNode(hostDocument3, "div", "tle-rows");
     const maskSetting = makeSetting("mask-hero-enabled", "\u4F2A\u88C5\u4FA0");
     const quickActionsSetting = makeSetting("chat-quick-actions-enabled", "\u4F1A\u8BDD\u4FA0\u5FEB\u6377\u64CD\u4F5C");
     const scrollSetting = makeSetting("scroll-bottom-enabled", "\u56DE\u5E95\u4FA0");
@@ -7233,26 +7269,26 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const fadePaddingSetting = makeSetting("chat-fade-bottom-padding", "\u6E10\u9690\u4FA0\u5E95\u90E8\u7559\u767D");
     for (const item of [maskSetting, quickActionsSetting, scrollSetting, fadeSetting, fadePaddingSetting]) chatSettings.appendChild(item.label);
     chatSection.appendChild(chatSettings);
-    const fadeStatus = makeNode(hostDocument2, "small", "tle-muted", "");
+    const fadeStatus = makeNode(hostDocument3, "small", "tle-muted", "");
     fadeStatus.dataset.tleFadeStatus = "";
     chatSection.appendChild(fadeStatus);
-    const foldSection = makeNode(hostDocument2, "section", "tle-section");
-    foldSection.appendChild(makeNode(hostDocument2, "h3", "", "\u6298\u53E0\u4FA0\u8BBE\u7F6E"));
-    const foldMasterLabel = makeNode(hostDocument2, "label", "tle-row");
-    const foldMasterInput = hostDocument2.createElement("input");
+    const foldSection = makeNode(hostDocument3, "section", "tle-section");
+    foldSection.appendChild(makeNode(hostDocument3, "h3", "", "\u6298\u53E0\u4FA0\u8BBE\u7F6E"));
+    const foldMasterLabel = makeNode(hostDocument3, "label", "tle-row");
+    const foldMasterInput = hostDocument3.createElement("input");
     foldMasterInput.type = "checkbox";
     foldMasterInput.dataset.tleFoldMaster = "";
-    foldMasterLabel.append(makeNode(hostDocument2, "span", "", "\u542F\u7528\u6298\u53E0\u4FA0"), foldMasterInput);
+    foldMasterLabel.append(makeNode(hostDocument3, "span", "", "\u542F\u7528\u6298\u53E0\u4FA0"), foldMasterInput);
     foldSection.appendChild(foldMasterLabel);
     const foldHint = makeNode(
-      hostDocument2,
+      hostDocument3,
       "small",
       "tle-muted",
       "\u4EC5\u4E3A\u52FE\u9009\u533A\u57DF\u589E\u52A0\u9152\u9986\u539F\u751F\u6298\u53E0\u6807\u9898\uFF0C\u4E0D\u4FEE\u6539\u5185\u90E8\u63A7\u4EF6\u503C\u3001\u4E8B\u4EF6\u6216\u8BBE\u7F6E\u903B\u8F91\u3002"
     );
     foldHint.dataset.tleFoldHint = "";
     foldSection.appendChild(foldHint);
-    const foldGroups = makeNode(hostDocument2, "div", "tle-fold-options");
+    const foldGroups = makeNode(hostDocument3, "div", "tle-fold-options");
     const foldOptionInputs = /* @__PURE__ */ new Map();
     const foldOptionGroups = [
       ["\u7528\u6237\u8BBE\u7F6E", [
@@ -7266,15 +7302,15 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       ]]
     ];
     for (const [groupTitle, entries] of foldOptionGroups) {
-      const group = makeNode(hostDocument2, "div", "");
-      group.appendChild(makeNode(hostDocument2, "strong", "", groupTitle));
-      const settings = makeNode(hostDocument2, "div", "tle-rows");
+      const group = makeNode(hostDocument3, "div", "");
+      group.appendChild(makeNode(hostDocument3, "strong", "", groupTitle));
+      const settings = makeNode(hostDocument3, "div", "tle-rows");
       for (const [key, labelText] of entries) {
-        const label = makeNode(hostDocument2, "label", "tle-row");
-        const input = hostDocument2.createElement("input");
+        const label = makeNode(hostDocument3, "label", "tle-row");
+        const input = hostDocument3.createElement("input");
         input.type = "checkbox";
         input.dataset.tleFoldOption = key;
-        label.append(input, makeNode(hostDocument2, "span", "", labelText));
+        label.append(input, makeNode(hostDocument3, "span", "", labelText));
         settings.appendChild(label);
         foldOptionInputs.set(key, input);
       }
@@ -7282,16 +7318,16 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       foldGroups.appendChild(group);
     }
     foldSection.appendChild(foldGroups);
-    const layoutSection = makeNode(hostDocument2, "section", "tle-section");
-    layoutSection.appendChild(makeNode(hostDocument2, "h3", "", "\u5E03\u5C40\u6A21\u5757"));
-    const presetLayoutRow = makeNode(hostDocument2, "div", "tle-row");
-    presetLayoutRow.append(makeNode(hostDocument2, "span", "", "\u9884\u8BBE\u53CC\u680F\u5DE5\u4F5C\u533A"));
-    const presetLayoutStatus = makeNode(hostDocument2, "span", "tle-muted", "\u7B49\u5F85\u9884\u8BBE\u9762\u677F");
+    const layoutSection = makeNode(hostDocument3, "section", "tle-section");
+    layoutSection.appendChild(makeNode(hostDocument3, "h3", "", "\u5E03\u5C40\u6A21\u5757"));
+    const presetLayoutRow = makeNode(hostDocument3, "div", "tle-row");
+    presetLayoutRow.append(makeNode(hostDocument3, "span", "", "\u9884\u8BBE\u53CC\u680F\u5DE5\u4F5C\u533A"));
+    const presetLayoutStatus = makeNode(hostDocument3, "span", "tle-muted", "\u7B49\u5F85\u9884\u8BBE\u9762\u677F");
     presetLayoutStatus.dataset.tleLayoutPresetStatus = "";
     presetLayoutRow.appendChild(presetLayoutStatus);
-    const characterLayoutRow = makeNode(hostDocument2, "div", "tle-row");
-    characterLayoutRow.append(makeNode(hostDocument2, "span", "", "\u89D2\u8272\u6D4F\u89C8 / \u7F16\u8F91\u53CC\u680F"));
-    const characterLayoutStatus = makeNode(hostDocument2, "span", "tle-muted", "\u7B49\u5F85\u89D2\u8272\u9762\u677F");
+    const characterLayoutRow = makeNode(hostDocument3, "div", "tle-row");
+    characterLayoutRow.append(makeNode(hostDocument3, "span", "", "\u89D2\u8272\u6D4F\u89C8 / \u7F16\u8F91\u53CC\u680F"));
+    const characterLayoutStatus = makeNode(hostDocument3, "span", "tle-muted", "\u7B49\u5F85\u89D2\u8272\u9762\u677F");
     characterLayoutStatus.dataset.tleLayoutCharacterStatus = "";
     characterLayoutRow.appendChild(characterLayoutStatus);
     layoutSection.append(presetLayoutRow, characterLayoutRow);
@@ -7377,15 +7413,15 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         ]
       }
     });
-    const optionalSection = makeNode(hostDocument2, "section", "tle-section");
+    const optionalSection = makeNode(hostDocument3, "section", "tle-section");
     const optionalHint = makeNode(
-      hostDocument2,
+      hostDocument3,
       "small",
       "tle-muted",
       "\u4EC5\u5728\u6B64\u5904\u624B\u52A8\u5B89\u88C5\u3001\u542F\u7528\u3001\u505C\u7528\u6216\u5378\u8F7D\uFF1B\u4E24\u4E2A\u811A\u672C\u76F8\u4E92\u72EC\u7ACB\u3002\u5378\u8F7D\u4E0D\u4F1A\u4E3B\u52A8\u6E05\u9664\u811A\u672C\u4FDD\u5B58\u7684\u58C1\u7EB8\u7ED1\u5B9A\u3001\u5B57\u4F53\u6216\u4E3B\u9898\u6570\u636E\u3002"
     );
     optionalSection.appendChild(optionalHint);
-    const optionalList = makeNode(hostDocument2, "div", "tle-optional-package-list");
+    const optionalList = makeNode(hostDocument3, "div", "tle-optional-package-list");
     const optionalCards = /* @__PURE__ */ new Map();
     const optionalDefinitions = [
       { key: "theme-wallpaper", kind: "wallpaper", details: OPTIONAL_DISPLAY.wallpaper },
@@ -7393,34 +7429,34 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     ];
     for (const definition of optionalDefinitions) {
       const details = definition.details;
-      const card = makeNode(hostDocument2, "article", "tle-optional-card");
+      const card = makeNode(hostDocument3, "article", "tle-optional-card");
       card.dataset.tleOptionalCard = definition.key;
       card.dataset.tleOptionalKind = definition.kind;
       if (definition.kind === "override") card.dataset.tleOptionalOverride = "";
-      const cardHeader = makeNode(hostDocument2, "header", "tle-optional-card-header");
-      const copy = makeNode(hostDocument2, "div", "tle-optional-heading-copy");
-      const titleLine = makeNode(hostDocument2, "div", "tle-optional-title-line");
-      titleLine.appendChild(makeNode(hostDocument2, "strong", "", details.name));
-      copy.append(titleLine, makeNode(hostDocument2, "small", "tle-optional-summary", details.summary));
-      const detailsButton = makeNode(hostDocument2, "button", "menu_button tle-optional-more");
+      const cardHeader = makeNode(hostDocument3, "header", "tle-optional-card-header");
+      const copy = makeNode(hostDocument3, "div", "tle-optional-heading-copy");
+      const titleLine = makeNode(hostDocument3, "div", "tle-optional-title-line");
+      titleLine.appendChild(makeNode(hostDocument3, "strong", "", details.name));
+      copy.append(titleLine, makeNode(hostDocument3, "small", "tle-optional-summary", details.summary));
+      const detailsButton = makeNode(hostDocument3, "button", "menu_button tle-optional-more");
       detailsButton.type = "button";
       detailsButton.dataset.tleOptionalKey = definition.key;
       detailsButton.dataset.tleOptionalKind = definition.kind;
       detailsButton.dataset.tleOptionalAction = "details";
       detailsButton.setAttribute("aria-label", "\u66F4\u591A\uFF1A\u67E5\u770B" + details.name + "\u5B8C\u6574\u4ECB\u7ECD\u548C\u4F7F\u7528\u65B9\u5F0F");
       detailsButton.title = "\u66F4\u591A \xB7 \u529F\u80FD\u4E0E\u4F7F\u7528\u8BF4\u660E";
-      detailsButton.appendChild(makeNode(hostDocument2, "i", "fa-solid fa-ellipsis"));
+      detailsButton.appendChild(makeNode(hostDocument3, "i", "fa-solid fa-ellipsis"));
       detailsButton.querySelector("i")?.setAttribute("aria-hidden", "true");
       cardHeader.append(copy, detailsButton);
-      const meta = makeNode(hostDocument2, "div", "tle-optional-meta");
+      const meta = makeNode(hostDocument3, "div", "tle-optional-meta");
       meta.append(
-        makeNode(hostDocument2, "small", "tle-optional-version", "\u7248\u672C\uFF1A" + details.version + " \xB7 \u4F5C\u8005\uFF1A" + details.author),
-        makeNode(hostDocument2, "small", "tle-optional-entry", "\u5165\u53E3\uFF1A" + details.entry)
+        makeNode(hostDocument3, "small", "tle-optional-version", "\u7248\u672C\uFF1A" + details.version + " \xB7 \u4F5C\u8005\uFF1A" + details.author),
+        makeNode(hostDocument3, "small", "tle-optional-entry", "\u5165\u53E3\uFF1A" + details.entry)
       );
-      const statusNode = makeNode(hostDocument2, "p", "tle-optional-status", "\u6B63\u5728\u68C0\u67E5\u9152\u9986\u52A9\u624B\u811A\u672C\u5E93\u2026");
+      const statusNode = makeNode(hostDocument3, "p", "tle-optional-status", "\u6B63\u5728\u68C0\u67E5\u9152\u9986\u52A9\u624B\u811A\u672C\u5E93\u2026");
       statusNode.dataset.tleOptionalStatus = "";
       statusNode.setAttribute("aria-live", "polite");
-      const actionGroup = makeNode(hostDocument2, "div", "tle-optional-actions");
+      const actionGroup = makeNode(hostDocument3, "div", "tle-optional-actions");
       const actionButtons = /* @__PURE__ */ new Map();
       for (const [action, labelText] of [
         ["install", "\u5B89\u88C5\u5E76\u542F\u7528"],
@@ -7429,7 +7465,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         ["remove", "\u5378\u8F7D\u811A\u672C"],
         ["refresh", "\u5237\u65B0\u72B6\u6001"]
       ]) {
-        const button = makeNode(hostDocument2, "button", "menu_button", labelText);
+        const button = makeNode(hostDocument3, "button", "menu_button", labelText);
         button.type = "button";
         button.dataset.tleOptionalKey = definition.key;
         button.dataset.tleOptionalKind = definition.kind;
@@ -7471,46 +7507,46 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       popup.body.appendChild(body);
       return true;
     }
-    const compatibilitySection = makeNode(hostDocument2, "section", "tle-section");
-    const compatibilityHeading = makeNode(hostDocument2, "b", "", "\u5BBF\u4E3B\u517C\u5BB9\u6027\u4FEE\u590D");
+    const compatibilitySection = makeNode(hostDocument3, "section", "tle-section");
+    const compatibilityHeading = makeNode(hostDocument3, "b", "", "\u5BBF\u4E3B\u517C\u5BB9\u6027\u4FEE\u590D");
     const compatibilityDrawer = makeInlineDrawer("", compatibilityHeading, false);
     const compatibilityHint = makeNode(
-      hostDocument2,
+      hostDocument3,
       "small",
       "tle-muted",
       "\u6240\u6709\u4FEE\u590D\u9ED8\u8BA4\u5173\u95ED\u3002\u53EA\u5728\u9047\u5230\u5BF9\u5E94\u5BBF\u4E3B\u6216\u4E3B\u9898\u95EE\u9898\u65F6\u5355\u72EC\u5F00\u542F\uFF1B\u5173\u95ED\u6216\u5378\u8F7D Core \u4F1A\u6062\u590D\u539F\u6709 DOM/CSS \u72B6\u6001\u3002"
     );
     compatibilityHint.dataset.tleCompatHint = "";
-    const compatibilityGroups = makeNode(hostDocument2, "div", "tle-info-settings");
+    const compatibilityGroups = makeNode(hostDocument3, "div", "tle-info-settings");
     const compatibilityInputs = /* @__PURE__ */ new Map();
     const compatibilityOutputs = /* @__PURE__ */ new Map();
     function makeCompatibilityCheckbox(key, labelText, helpText) {
-      const wrapper = makeNode(hostDocument2, "div", "tle-info-setting");
-      const label = makeNode(hostDocument2, "label", "tle-row");
-      const input = hostDocument2.createElement("input");
+      const wrapper = makeNode(hostDocument3, "div", "tle-info-setting");
+      const label = makeNode(hostDocument3, "label", "tle-row");
+      const input = hostDocument3.createElement("input");
       input.type = "checkbox";
       input.dataset.tleCompatSetting = key;
-      label.append(input, makeNode(hostDocument2, "span", "", labelText));
-      wrapper.append(label, makeNode(hostDocument2, "small", "", helpText));
+      label.append(input, makeNode(hostDocument3, "span", "", labelText));
+      wrapper.append(label, makeNode(hostDocument3, "small", "", helpText));
       compatibilityInputs.set(key, input);
       return wrapper;
     }
     function makeCompatibilityField(key, labelText, inputType, value, helpText) {
-      const wrapper = makeNode(hostDocument2, "div", "tle-info-setting");
-      const label = makeNode(hostDocument2, "label", "", labelText);
-      const field = makeNode(hostDocument2, "div", "tle-info-width-setting");
-      const input = hostDocument2.createElement("input");
+      const wrapper = makeNode(hostDocument3, "div", "tle-info-setting");
+      const label = makeNode(hostDocument3, "label", "", labelText);
+      const field = makeNode(hostDocument3, "div", "tle-info-width-setting");
+      const input = hostDocument3.createElement("input");
       input.type = inputType;
       input.value = value;
       input.dataset.tleCompatSetting = key;
       field.appendChild(input);
-      wrapper.append(label, field, makeNode(hostDocument2, "small", "", helpText));
+      wrapper.append(label, field, makeNode(hostDocument3, "small", "", helpText));
       compatibilityInputs.set(key, input);
       return { wrapper, field, input };
     }
     function addCompatibilityGroup(title) {
-      const group = makeNode(hostDocument2, "div", "tle-info-subheading");
-      group.appendChild(makeNode(hostDocument2, "strong", "", title));
+      const group = makeNode(hostDocument3, "div", "tle-info-subheading");
+      group.appendChild(makeNode(hostDocument3, "strong", "", title));
       compatibilityGroups.appendChild(group);
       return group;
     }
@@ -7531,18 +7567,18 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       "\u5BFC\u822A\u70B9\u51FB\u533A\u57DF\u4E0E\u56FE\u6807\u4FEE\u590D",
       "\u4FEE\u590D\u4E3B\u9898\u5BF9\u539F\u751F\u5BFC\u822A\u6309\u94AE\u5C3A\u5BF8\u3001\u56FE\u6807\u53EF\u89C1\u6027\u548C\u70B9\u51FB\u533A\u57DF\u7684\u8986\u76D6\u3002"
     ));
-    const opacityField = makeNode(hostDocument2, "div", "tle-info-width-setting");
-    opacityField.appendChild(makeNode(hostDocument2, "label", "", "\u5BFC\u822A\u56FE\u6807\u900F\u660E\u5EA6"));
-    const opacityInput = hostDocument2.createElement("input");
+    const opacityField = makeNode(hostDocument3, "div", "tle-info-width-setting");
+    opacityField.appendChild(makeNode(hostDocument3, "label", "", "\u5BFC\u822A\u56FE\u6807\u900F\u660E\u5EA6"));
+    const opacityInput = hostDocument3.createElement("input");
     opacityInput.type = "range";
     opacityInput.min = "0.4";
     opacityInput.max = "1";
     opacityInput.step = "0.05";
     opacityInput.value = "0.7";
     opacityInput.dataset.tleCompatSetting = "navIconOpacity";
-    const opacityOutput = makeNode(hostDocument2, "small", "", "0.70");
+    const opacityOutput = makeNode(hostDocument3, "small", "", "0.70");
     opacityField.append(opacityInput, opacityOutput);
-    opacityField.appendChild(makeNode(hostDocument2, "small", "", "\u4EC5\u5728\u542F\u7528\u5BFC\u822A\u517C\u5BB9\u4FEE\u590D\u65F6\u751F\u6548\u3002"));
+    opacityField.appendChild(makeNode(hostDocument3, "small", "", "\u4EC5\u5728\u542F\u7528\u5BFC\u822A\u517C\u5BB9\u4FEE\u590D\u65F6\u751F\u6548\u3002"));
     navigationGroup.appendChild(opacityField);
     compatibilityInputs.set("navIconOpacity", opacityInput);
     compatibilityOutputs.set("navIconOpacity", opacityOutput);
@@ -7552,18 +7588,18 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       "TLE \u9762\u677F\u4E0D\u900F\u660E\u80CC\u666F",
       "\u53EA\u5F71\u54CD TLE \u5BFC\u822A\u680F\u548C\u63A7\u5236\u4E2D\u5FC3\uFF0C\u4E0D\u4FEE\u6539\u804A\u5929\u533A\u6216\u5176\u4ED6\u63D2\u4EF6\u9762\u677F\u3002"
     ));
-    const backgroundMode = hostDocument2.createElement("select");
+    const backgroundMode = hostDocument3.createElement("select");
     backgroundMode.classList.add("tle-section-select");
     backgroundMode.dataset.tleCompatSetting = "panelBackgroundMode";
     for (const [value, label] of [["smart", "\u8DDF\u968F\u4E3B\u9898\u667A\u80FD\u80CC\u666F"], ["custom", "\u81EA\u5B9A\u4E49\u7EAF\u8272"]]) {
-      const option = hostDocument2.createElement("option");
+      const option = hostDocument3.createElement("option");
       option.value = value;
       option.textContent = label;
       backgroundMode.appendChild(option);
     }
-    const backgroundModeField = makeNode(hostDocument2, "div", "tle-info-width-setting");
+    const backgroundModeField = makeNode(hostDocument3, "div", "tle-info-width-setting");
     backgroundModeField.append(
-      makeNode(hostDocument2, "label", "", "\u9762\u677F\u80CC\u666F\u6A21\u5F0F"),
+      makeNode(hostDocument3, "label", "", "\u9762\u677F\u80CC\u666F\u6A21\u5F0F"),
       backgroundMode
     );
     appearanceGroup.appendChild(backgroundModeField);
@@ -7591,50 +7627,50 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     appearanceGroup.appendChild(navTextColor.wrapper);
     compatibilityDrawer.content.append(compatibilityHint, compatibilityGroups);
     compatibilitySection.appendChild(compatibilityDrawer.drawer);
-    const engineStateSection = makeNode(hostDocument2, "section", "tle-section");
-    const engineStateRow = makeNode(hostDocument2, "div", "tle-row");
-    const coreSafetyStatus = makeNode(hostDocument2, "span", "tle-muted", "Core \u529F\u80FD\u5305\u6B63\u5E38\u8FD0\u884C\u3002");
+    const engineStateSection = makeNode(hostDocument3, "section", "tle-section");
+    const engineStateRow = makeNode(hostDocument3, "div", "tle-row");
+    const coreSafetyStatus = makeNode(hostDocument3, "span", "tle-muted", "Core \u529F\u80FD\u5305\u6B63\u5E38\u8FD0\u884C\u3002");
     coreSafetyStatus.dataset.tleStatus = "";
-    engineStateRow.append(makeNode(hostDocument2, "strong", "", "\u5F15\u64CE\u72B6\u6001"), coreSafetyStatus);
+    engineStateRow.append(makeNode(hostDocument3, "strong", "", "\u5F15\u64CE\u72B6\u6001"), coreSafetyStatus);
     const coreSafetyHint = makeNode(
-      hostDocument2,
+      hostDocument3,
       "p",
       "tle-muted",
       "Core \u529F\u80FD\u5305\u53EF\u72EC\u7ACB\u6682\u505C\u6216\u6062\u590D\uFF1B\u7D27\u6025\u6062\u590D\u53EA\u5378\u8F7D\u5F53\u524D\u9875\u9762 Core\uFF0C\u4E0D\u4FEE\u6539 Loader \u6216 Bootstrap\u3002"
     );
-    const coreSafetyActions = makeNode(hostDocument2, "div", "tle-action-group");
+    const coreSafetyActions = makeNode(hostDocument3, "div", "tle-action-group");
     const coreSafetyButtons = /* @__PURE__ */ new Map();
     for (const [action, label] of [
       ["pause-core", "\u6682\u505C\u5168\u90E8\u529F\u80FD\u5305"],
       ["resume-core", "\u6062\u590D\u5168\u90E8\u529F\u80FD\u5305"],
       ["emergency-restore", "\u7D27\u6025\u6062\u590D\u539F\u751F\u754C\u9762"]
     ]) {
-      const button = makeNode(hostDocument2, "button", "menu_button tle-action", label);
+      const button = makeNode(hostDocument3, "button", "menu_button tle-action", label);
       button.type = "button";
       button.dataset.tleDiagnosticsAction = action;
       coreSafetyActions.appendChild(button);
       coreSafetyButtons.set(action, button);
     }
     engineStateSection.append(engineStateRow, coreSafetyHint, coreSafetyActions);
-    const diagnosticsSection = makeNode(hostDocument2, "section", "tle-section");
-    const diagnosticsHeading = makeNode(hostDocument2, "b", "", "\u5F15\u64CE\u4F53\u68C0\u4EEA");
+    const diagnosticsSection = makeNode(hostDocument3, "section", "tle-section");
+    const diagnosticsHeading = makeNode(hostDocument3, "b", "", "\u5F15\u64CE\u4F53\u68C0\u4EEA");
     const diagnosticsDrawer = makeInlineDrawer("", diagnosticsHeading, false);
     diagnosticsDrawer.drawer.dataset.tleEngineSection = "diagnostics";
     const diagnosticsHint = makeNode(
-      hostDocument2,
+      hostDocument3,
       "small",
       "tle-muted",
       "\u8BCA\u65AD\u6A21\u5F0F\u9ED8\u8BA4\u5173\u95ED\uFF1B\u542F\u7528\u540E\u624D\u4F1A\u76D1\u542C\u9519\u8BEF\uFF0C\u5E76\u5728\u5185\u5B58\u4E2D\u4FDD\u7559\u6700\u8FD1 30 \u6761\u8131\u654F\u8BB0\u5F55\u3002\u6027\u80FD\u91C7\u6837\u5FC5\u987B\u624B\u52A8\u5F00\u59CB\u548C\u505C\u6B62\u3002"
     );
-    const diagnosticsGroups = makeNode(hostDocument2, "div", "tle-info-settings");
-    const diagnosticModeLabel = makeNode(hostDocument2, "label", "tle-row");
-    const diagnosticModeInput = hostDocument2.createElement("input");
+    const diagnosticsGroups = makeNode(hostDocument3, "div", "tle-info-settings");
+    const diagnosticModeLabel = makeNode(hostDocument3, "label", "tle-row");
+    const diagnosticModeInput = hostDocument3.createElement("input");
     diagnosticModeInput.type = "checkbox";
     diagnosticModeInput.dataset.tleDiagnosticEnabled = "";
-    diagnosticModeLabel.append(diagnosticModeInput, makeNode(hostDocument2, "span", "", "\u542F\u7528\u9519\u8BEF\u8BCA\u65AD\u6A21\u5F0F"));
-    const diagnosticsStatus = makeNode(hostDocument2, "small", "tle-muted");
+    diagnosticModeLabel.append(diagnosticModeInput, makeNode(hostDocument3, "span", "", "\u542F\u7528\u9519\u8BEF\u8BCA\u65AD\u6A21\u5F0F"));
+    const diagnosticsStatus = makeNode(hostDocument3, "small", "tle-muted");
     diagnosticsStatus.dataset.tleDiagnosticsStatus = "";
-    const diagnosticsActions = makeNode(hostDocument2, "div", "tle-action-group");
+    const diagnosticsActions = makeNode(hostDocument3, "div", "tle-action-group");
     const diagnosticButtons = [
       ["copy-diagnostic", "\u590D\u5236\u8BCA\u65AD\u62A5\u544A"],
       ["open-debugger", "\u6253\u5F00\u8C03\u8BD5\u53F0"],
@@ -7644,20 +7680,20 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     ];
     const diagnosticActionButtons = /* @__PURE__ */ new Map();
     for (const [action, label] of diagnosticButtons) {
-      const button = makeNode(hostDocument2, "button", "menu_button tle-action", label);
+      const button = makeNode(hostDocument3, "button", "menu_button tle-action", label);
       button.type = "button";
       button.dataset.tleDiagnosticsAction = action;
       diagnosticsActions.appendChild(button);
       diagnosticActionButtons.set(action, button);
     }
-    const diagnosticErrorSummary = makeNode(hostDocument2, "b", "", "\u9519\u8BEF\u8BB0\u5F55\uFF080\uFF09");
+    const diagnosticErrorSummary = makeNode(hostDocument3, "b", "", "\u9519\u8BEF\u8BB0\u5F55\uFF080\uFF09");
     const diagnosticErrorDrawer = makeInlineDrawer("tle-diagnostics-error-details", diagnosticErrorSummary, false);
-    const diagnosticErrorList = makeNode(hostDocument2, "ol", "tle-diagnostics-errors");
+    const diagnosticErrorList = makeNode(hostDocument3, "ol", "tle-diagnostics-errors");
     diagnosticErrorList.dataset.tleDiagnosticsErrors = "";
     diagnosticErrorDrawer.content.appendChild(diagnosticErrorList);
-    const diagnosticDebuggerSummary = makeNode(hostDocument2, "b", "", "\u62A5\u544A\u8F93\u51FA / \u8C03\u8BD5\u53F0");
+    const diagnosticDebuggerSummary = makeNode(hostDocument3, "b", "", "\u62A5\u544A\u8F93\u51FA / \u8C03\u8BD5\u53F0");
     const diagnosticDebuggerDrawer = makeInlineDrawer("tle-diagnostics-debugger", diagnosticDebuggerSummary, false);
-    const diagnosticOutput = hostDocument2.createElement("textarea");
+    const diagnosticOutput = hostDocument3.createElement("textarea");
     diagnosticOutput.readOnly = true;
     diagnosticOutput.rows = 8;
     diagnosticOutput.spellcheck = false;
@@ -7665,15 +7701,15 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     diagnosticOutput.dataset.tleDiagnosticsOutput = "";
     diagnosticOutput.placeholder = "\u8BCA\u65AD\u62A5\u544A\u6216\u6027\u80FD\u62A5\u544A\u4F1A\u5728\u6B64\u5904\u63D0\u4F9B\uFF1B\u5982\u679C\u6D4F\u89C8\u5668\u4E0D\u5141\u8BB8\u81EA\u52A8\u590D\u5236\uFF0C\u53EF\u5728\u8FD9\u91CC\u624B\u52A8\u9009\u62E9\u590D\u5236\u3002";
     diagnosticDebuggerDrawer.content.appendChild(diagnosticOutput);
-    const hostEnvironmentHeading = makeNode(hostDocument2, "strong", "", "\u5BBF\u4E3B\u73AF\u5883");
-    const iframeHostRow = makeNode(hostDocument2, "div", "tle-row");
-    iframeHostRow.append(makeNode(hostDocument2, "span", "", "iframe \u5BBF\u4E3B\u8BBF\u95EE"));
-    const iframeHostStatus = makeNode(hostDocument2, "span", "", hostWindow2 ? "\u5DF2\u8FDE\u63A5" : "\u672A\u8FDE\u63A5");
+    const hostEnvironmentHeading = makeNode(hostDocument3, "strong", "", "\u5BBF\u4E3B\u73AF\u5883");
+    const iframeHostRow = makeNode(hostDocument3, "div", "tle-row");
+    iframeHostRow.append(makeNode(hostDocument3, "span", "", "iframe \u5BBF\u4E3B\u8BBF\u95EE"));
+    const iframeHostStatus = makeNode(hostDocument3, "span", "", hostWindow2 ? "\u5DF2\u8FDE\u63A5" : "\u672A\u8FDE\u63A5");
     iframeHostStatus.dataset.tleHostWindowStatus = "";
     iframeHostRow.appendChild(iframeHostStatus);
-    const mainDocumentRow = makeNode(hostDocument2, "div", "tle-row");
-    mainDocumentRow.append(makeNode(hostDocument2, "span", "", "\u4E3B\u9875\u9762 document"));
-    const mainDocumentStatus = makeNode(hostDocument2, "span", "", hostDocument2?.documentElement ? "\u5DF2\u8FDE\u63A5" : "\u672A\u8FDE\u63A5");
+    const mainDocumentRow = makeNode(hostDocument3, "div", "tle-row");
+    mainDocumentRow.append(makeNode(hostDocument3, "span", "", "\u4E3B\u9875\u9762 document"));
+    const mainDocumentStatus = makeNode(hostDocument3, "span", "", hostDocument3?.documentElement ? "\u5DF2\u8FDE\u63A5" : "\u672A\u8FDE\u63A5");
     mainDocumentStatus.dataset.tleHostDocumentStatus = "";
     mainDocumentRow.appendChild(mainDocumentStatus);
     diagnosticsGroups.append(
@@ -7688,25 +7724,25 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     );
     diagnosticsDrawer.content.append(diagnosticsHint, diagnosticsGroups);
     diagnosticsSection.appendChild(diagnosticsDrawer.drawer);
-    const moduleHealthSummary = makeNode(hostDocument2, "small", "tle-module-health-summary", "\u7B49\u5F85\u8BFB\u53D6");
+    const moduleHealthSummary = makeNode(hostDocument3, "small", "tle-module-health-summary", "\u7B49\u5F85\u8BFB\u53D6");
     moduleHealthSummary.dataset.tleModuleHealthSummary = "";
-    const moduleTitle = makeNode(hostDocument2, "b", "", "\u6A21\u5757\u5185\u90E8\u7248\u672C");
+    const moduleTitle = makeNode(hostDocument3, "b", "", "\u6A21\u5757\u5185\u90E8\u7248\u672C");
     const moduleHealthDrawer = makeInlineDrawer("tle-module-details", [moduleTitle, moduleHealthSummary], false);
     moduleHealthDrawer.drawer.dataset.tleEngineSection = "module-versions";
-    const moduleHealth = makeNode(hostDocument2, "div", "tle-module-health");
+    const moduleHealth = makeNode(hostDocument3, "div", "tle-module-health");
     moduleHealth.dataset.tleModuleHealth = "";
-    const modules = makeNode(hostDocument2, "div", "tle-module-health-list");
+    const modules = makeNode(hostDocument3, "div", "tle-module-health-list");
     modules.dataset.tleModuleHealthItems = "";
-    const moduleActions = makeNode(hostDocument2, "div", "tle-action-group");
-    const refreshButton = makeNode(hostDocument2, "button", "menu_button", "\u5237\u65B0\u6A21\u5757\u72B6\u6001");
+    const moduleActions = makeNode(hostDocument3, "div", "tle-action-group");
+    const refreshButton = makeNode(hostDocument3, "button", "menu_button", "\u5237\u65B0\u6A21\u5757\u72B6\u6001");
     refreshButton.type = "button";
     refreshButton.dataset.tleEngineRefresh = "";
-    const updateButton = makeNode(hostDocument2, "button", "menu_button", "\u68C0\u67E5\u5E76\u4FEE\u590D\u529F\u80FD\u5305");
+    const updateButton = makeNode(hostDocument3, "button", "menu_button", "\u68C0\u67E5\u5E76\u4FEE\u590D\u529F\u80FD\u5305");
     updateButton.type = "button";
     updateButton.dataset.tleEngineUpdate = "";
     moduleActions.append(refreshButton, updateButton);
     const moduleUpdated = makeNode(
-      hostDocument2,
+      hostDocument3,
       "p",
       "tle-muted",
       "\u663E\u793A\u5F53\u524D\u66F4\u65B0\u901A\u9053\u7684\u72EC\u7ACB\u529F\u80FD\u5305\u53CA\u5B50\u6A21\u5757\u5185\u90E8\u7248\u672C\uFF1B\u53EA\u8BFB\u68C0\u67E5\uFF0C\u4E0D\u6267\u884C\u542F\u505C\u6216\u8BBE\u7F6E\u64CD\u4F5C\u3002"
@@ -7715,16 +7751,16 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     moduleHealthDrawer.content.append(modules, moduleActions, moduleUpdated);
     moduleHealth.appendChild(moduleHealthDrawer.drawer);
     updateGrid.appendChild(moduleHealth);
-    const status = makeNode(hostDocument2, "div", "tle-muted tle-engine-status");
+    const status = makeNode(hostDocument3, "div", "tle-muted tle-engine-status");
     status.dataset.tleEngineStatus = "";
     status.setAttribute("role", "status");
-    const footer = makeNode(hostDocument2, "footer", "tle-muted tle-author-credit");
+    const footer = makeNode(hostDocument3, "footer", "tle-muted tle-author-credit");
     footer.setAttribute("aria-label", "TLE \u4F5C\u8005\u7F72\u540D");
-    footer.appendChild(makeNode(hostDocument2, "small", "", "\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09 \xB7 Tavern Layout Engine"));
+    footer.appendChild(makeNode(hostDocument3, "small", "", "\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09 \xB7 Tavern Layout Engine"));
     function wrapSectionInDrawer(section, key, title, expanded = false) {
       const disclosure = makeInlineDrawer(
         "tle-engine-" + key + "-details",
-        makeNode(hostDocument2, "b", "", title),
+        makeNode(hostDocument3, "b", "", title),
         expanded
       );
       disclosure.drawer.dataset.tleEngineSection = key;
@@ -7869,19 +7905,19 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       moduleHealthSummary.textContent = list.length ? list.length + " \u4E2A\u529F\u80FD\u5305" : "\u672A\u8BFB\u53D6";
       modules.replaceChildren();
       if (!list.length) {
-        modules.appendChild(makeNode(hostDocument2, "div", "tle-muted", "\u5F53\u524D\u5C1A\u672A\u8BFB\u53D6\u5230\u529F\u80FD\u5305\u72B6\u6001\u3002"));
+        modules.appendChild(makeNode(hostDocument3, "div", "tle-muted", "\u5F53\u524D\u5C1A\u672A\u8BFB\u53D6\u5230\u529F\u80FD\u5305\u72B6\u6001\u3002"));
         return;
       }
       for (const item of list) {
-        const row = makeNode(hostDocument2, "div", "tle-module-health-row");
-        const copy = hostDocument2.createElement("div");
-        const label = makeNode(hostDocument2, "strong", "", item.id || "unknown");
-        const meta = makeNode(hostDocument2, "small", "", [
+        const row = makeNode(hostDocument3, "div", "tle-module-health-row");
+        const copy = hostDocument3.createElement("div");
+        const label = makeNode(hostDocument3, "strong", "", item.id || "unknown");
+        const meta = makeNode(hostDocument3, "small", "", [
           item.version ? "v" + item.version : "",
           item.enabled === false ? "\u5DF2\u505C\u7528" : ""
         ].filter(Boolean).join(" \xB7 ") || "\u7248\u672C\u4FE1\u606F\u672A\u63D0\u4F9B");
         copy.append(label, meta);
-        const state = makeNode(hostDocument2, "span", "", item.status || (item.enabled === false ? "inactive" : "unknown"));
+        const state = makeNode(hostDocument3, "span", "", item.status || (item.enabled === false ? "inactive" : "unknown"));
         row.append(copy, state);
         modules.appendChild(row);
       }
@@ -8025,13 +8061,13 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       diagnosticErrorSummary.textContent = "\u9519\u8BEF\u8BB0\u5F55\uFF08" + errors.length + "\uFF09";
       diagnosticErrorList.replaceChildren();
       if (!errors.length) {
-        diagnosticErrorList.appendChild(makeNode(hostDocument2, "li", "", "\u6682\u65E0\u9519\u8BEF\u8BB0\u5F55"));
+        diagnosticErrorList.appendChild(makeNode(hostDocument3, "li", "", "\u6682\u65E0\u9519\u8BEF\u8BB0\u5F55"));
       } else {
         for (const item of errors) {
           const location = item.source ? " \xB7 " + item.source : "";
           const position = item.line ? ":" + item.line + (item.column ? ":" + item.column : "") : "";
           diagnosticErrorList.appendChild(makeNode(
-            hostDocument2,
+            hostDocument3,
             "li",
             "",
             "[" + item.time + "] " + item.type + "\uFF1A" + item.message + location + position
@@ -8305,7 +8341,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       return true;
     }
     function setNavigationExpanded(value) {
-      const toggle = hostDocument2.querySelector("#tle-nav-entry > button");
+      const toggle = hostDocument3.querySelector("#tle-nav-entry > button");
       toggle?.setAttribute("aria-expanded", String(Boolean(value)));
     }
     function isDrawerOpen() {
@@ -8564,7 +8600,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
   }
   function createNativeFoldService(options = {}) {
     const hostWindow2 = options.hostWindow || null;
-    const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
+    const hostDocument3 = options.hostDocument || hostWindow2?.document || null;
     let config = defaultConfig();
     let started = false;
     let destroyed = false;
@@ -8650,7 +8686,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       });
     }
     function syncObserver() {
-      const shouldObserve = started && !destroyed && config.enabled && config.options["preset-model-settings"] && typeof hostWindow2?.MutationObserver === "function" && Boolean(hostDocument2?.body);
+      const shouldObserve = started && !destroyed && config.enabled && config.options["preset-model-settings"] && typeof hostWindow2?.MutationObserver === "function" && Boolean(hostDocument3?.body);
       if (!shouldObserve) {
         observer?.disconnect();
         observer = null;
@@ -8661,28 +8697,28 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         if (!started || destroyed || !config.enabled || !config.options["preset-model-settings"]) return;
         if (records.some(isPresetMutationRelevant)) scheduleApply();
       });
-      observer.observe(hostDocument2.body, { childList: true, subtree: true });
+      observer.observe(hostDocument3.body, { childList: true, subtree: true });
     }
     function makeNativeFold(key, target) {
       if (!target?.parentElement || target.closest?.("[data-tle-fold-wrapper]")) return false;
       if (target.classList?.contains("inline-drawer")) return false;
       const previousHeading = target.previousElementSibling?.matches?.("h4") ? target.previousElementSibling : null;
       const headingText = previousHeading?.textContent?.trim() || FOLD_LABELS[key];
-      const wrapper = hostDocument2.createElement("div");
+      const wrapper = hostDocument3.createElement("div");
       wrapper.className = "inline-drawer wide100p flexFlowColumn";
       wrapper.dataset.tleFoldWrapper = key;
-      const header = hostDocument2.createElement("div");
+      const header = hostDocument3.createElement("div");
       header.className = "inline-drawer-toggle inline-drawer-header interactable";
       header.tabIndex = 0;
       header.setAttribute("role", "button");
       header.setAttribute("aria-expanded", "false");
-      const title = hostDocument2.createElement("b");
+      const title = hostDocument3.createElement("b");
       title.textContent = headingText;
-      const icon = hostDocument2.createElement("div");
+      const icon = hostDocument3.createElement("div");
       icon.className = "fa-solid fa-circle-chevron-down inline-drawer-icon down interactable";
       icon.setAttribute("aria-hidden", "true");
       header.append(title, icon);
-      const content = hostDocument2.createElement("div");
+      const content = hostDocument3.createElement("div");
       content.className = "inline-drawer-content";
       const parent = target.parentElement;
       parent.insertBefore(wrapper, previousHeading || target);
@@ -8693,7 +8729,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       return true;
     }
     function presetOptionBlocks() {
-      const root = hostDocument2?.querySelector?.("#left-nav-panel #openai_settings");
+      const root = hostDocument3?.querySelector?.("#left-nav-panel #openai_settings");
       if (!root) return [];
       const blocks = /* @__PURE__ */ new Set();
       for (const control of root.querySelectorAll(PRESET_OPTION_SELECTOR)) {
@@ -8713,14 +8749,14 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         return;
       }
       if (!record) {
-        const header = hostDocument2.createElement("div");
+        const header = hostDocument3.createElement("div");
         header.className = "inline-drawer-toggle inline-drawer-header interactable";
         header.setAttribute("role", "button");
         header.tabIndex = 0;
         header.dataset.tlePresetFoldHeader = key;
-        const title = hostDocument2.createElement("b");
+        const title = hostDocument3.createElement("b");
         title.textContent = FOLD_LABELS[key];
-        const icon = hostDocument2.createElement("div");
+        const icon = hostDocument3.createElement("div");
         icon.setAttribute("aria-hidden", "true");
         header.append(title, icon);
         record = {
@@ -8781,7 +8817,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       foldRecords.delete(key);
     }
     function applyAll() {
-      if (!started || destroyed || !hostDocument2) return;
+      if (!started || destroyed || !hostDocument3) return;
       for (const key of OPTION_KEYS) {
         const shouldFold = config.enabled && config.options[key];
         if (!shouldFold) {
@@ -8795,7 +8831,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         const existing = foldRecords.get(key);
         if (existing && existing.target?.isConnected && existing.wrapper?.isConnected) continue;
         if (existing) removeNativeFold(key);
-        const target = hostDocument2.querySelector(TARGET_SELECTORS[key]);
+        const target = hostDocument3.querySelector(TARGET_SELECTORS[key]);
         if (target) makeNativeFold(key, target);
       }
     }
@@ -8805,17 +8841,17 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       scheduleApply();
     }
     function start() {
-      if (destroyed || !hostWindow2 || !hostDocument2?.createElement) return false;
+      if (destroyed || !hostWindow2 || !hostDocument3?.createElement) return false;
       if (started) return true;
       started = true;
-      style = hostDocument2.getElementById(STYLE_ID4);
+      style = hostDocument3.getElementById(STYLE_ID4);
       if (!style) {
-        style = hostDocument2.createElement("style");
+        style = hostDocument3.createElement("style");
         style.id = STYLE_ID4;
-        (hostDocument2.head || hostDocument2.documentElement).appendChild(style);
+        (hostDocument3.head || hostDocument3.documentElement).appendChild(style);
       }
       style.textContent = STYLE3;
-      hostDocument2.addEventListener("click", onNativeOpen, true);
+      hostDocument3.addEventListener("click", onNativeOpen, true);
       syncObserver();
       applyAll();
       return true;
@@ -8854,7 +8890,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     function destroy() {
       if (destroyed) return false;
       destroyed = true;
-      if (started) hostDocument2?.removeEventListener("click", onNativeOpen, true);
+      if (started) hostDocument3?.removeEventListener("click", onNativeOpen, true);
       observer?.disconnect();
       observer = null;
       cancelScheduledApply();
@@ -9471,7 +9507,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
   }
   function createHostCompatibilityService(options = {}) {
     const hostWindow2 = options.hostWindow || null;
-    const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
+    const hostDocument3 = options.hostDocument || hostWindow2?.document || null;
     const storage = (() => {
       try {
         return hostWindow2?.localStorage || null;
@@ -9529,7 +9565,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       }
     }
     function snapshotHostState() {
-      const body = hostDocument2?.body;
+      const body = hostDocument3?.body;
       if (!body) return false;
       for (const name of BODY_ATTRIBUTES) previousAttributes.set(name, body.hasAttribute(name) ? body.getAttribute(name) : null);
       for (const name of STYLE_PROPERTIES) {
@@ -9541,39 +9577,39 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       return true;
     }
     function restoreAttribute(name) {
-      const body = hostDocument2?.body;
+      const body = hostDocument3?.body;
       if (!body || !previousAttributes.has(name)) return;
       const value = previousAttributes.get(name);
       if (value === null) body.removeAttribute(name);
       else body.setAttribute(name, value);
     }
     function restoreProperty(name) {
-      const body = hostDocument2?.body;
+      const body = hostDocument3?.body;
       const previous = previousProperties.get(name);
       if (!body || !previous) return;
       if (previous.value) body.style.setProperty(name, previous.value, previous.priority);
       else body.style.removeProperty(name);
     }
     function setAttribute(name, enabled) {
-      const body = hostDocument2?.body;
+      const body = hostDocument3?.body;
       if (!body) return;
       if (enabled) body.setAttribute(name, "true");
       else body.removeAttribute(name);
     }
     function setProperty(name, value, enabled) {
-      const body = hostDocument2?.body;
+      const body = hostDocument3?.body;
       if (!body) return;
       if (enabled) body.style.setProperty(name, String(value));
       else restoreProperty(name);
     }
     function apply() {
-      if (!started || destroyed || !hostDocument2?.body) return false;
+      if (!started || destroyed || !hostDocument3?.body) return false;
       setAttribute("data-tle-compat-layer-repair", settings.layerRepair);
       setAttribute("data-tle-compat-nav-repair", settings.navigationRepair);
       setAttribute("data-tle-compat-structure-repair", settings.structureRepair);
       setAttribute("data-tle-compat-panel-bg", settings.panelBackground);
       setAttribute("data-tle-compat-nav-text", settings.navTextEnabled);
-      const body = hostDocument2.body;
+      const body = hostDocument3.body;
       if (settings.panelBackground) body.setAttribute("data-tle-compat-panel-bg-mode", settings.panelBackgroundMode);
       else body.removeAttribute("data-tle-compat-panel-bg-mode");
       setProperty("--tle-nav-icon-opacity", settings.navIconOpacity, settings.navigationRepair);
@@ -9640,17 +9676,17 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       if (settings.structureRepair) setSetting("structureRepair", false);
     }
     function start() {
-      if (destroyed || !hostWindow2 || !hostDocument2?.body) return false;
+      if (destroyed || !hostWindow2 || !hostDocument3?.body) return false;
       if (started) return true;
       if (!snapshotHostState()) return false;
-      style = hostDocument2.getElementById(STYLE_ID5);
+      style = hostDocument3.getElementById(STYLE_ID5);
       if (!style) {
-        style = hostDocument2.createElement("style");
+        style = hostDocument3.createElement("style");
         style.id = STYLE_ID5;
-        (hostDocument2.head || hostDocument2.documentElement).appendChild(style);
+        (hostDocument3.head || hostDocument3.documentElement).appendChild(style);
       }
       style.textContent = STYLE4;
-      hostDocument2.addEventListener("change", onThemeChange, true);
+      hostDocument3.addEventListener("change", onThemeChange, true);
       started = true;
       apply();
       return true;
@@ -9662,7 +9698,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     function destroy() {
       if (destroyed) return false;
       destroyed = true;
-      if (started) hostDocument2?.removeEventListener("change", onThemeChange, true);
+      if (started) hostDocument3?.removeEventListener("change", onThemeChange, true);
       for (const name of BODY_ATTRIBUTES) restoreAttribute(name);
       for (const name of STYLE_PROPERTIES) restoreProperty(name);
       style?.remove();
@@ -11089,7 +11125,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
   }
   function createEngineDiagnosticsService(options = {}) {
     const hostWindow2 = options.hostWindow || null;
-    const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
+    const hostDocument3 = options.hostDocument || hostWindow2?.document || null;
     let storage = options.storage || null;
     if (!storage && hostWindow2) {
       try {
@@ -11151,7 +11187,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       const button = floatingButton;
       if (!button?.isConnected) return;
       const viewport = hostWindow2?.visualViewport;
-      const layoutWidth = hostDocument2?.documentElement?.clientWidth || hostWindow2?.innerWidth || 0;
+      const layoutWidth = hostDocument3?.documentElement?.clientWidth || hostWindow2?.innerWidth || 0;
       const visualLeft = Math.max(0, Number(viewport?.offsetLeft) || 0);
       const visualTop = Math.max(0, Number(viewport?.offsetTop) || 0);
       const visualWidth = Number(viewport?.width) || layoutWidth;
@@ -11170,12 +11206,12 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       button.style.setProperty("left", "auto", "important");
     }
     function createFloatingButton() {
-      if (!enabled || destroyed || !hostDocument2?.documentElement) return;
+      if (!enabled || destroyed || !hostDocument3?.documentElement) return;
       if (floatingButton?.isConnected) {
         syncFloatingButtonPosition();
         return;
       }
-      const stale = hostDocument2.getElementById(FLOAT_BUTTON_ID);
+      const stale = hostDocument3.getElementById(FLOAT_BUTTON_ID);
       if (stale && stale !== floatingButton) {
         try {
           stale.hidePopover?.();
@@ -11184,9 +11220,9 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         stale.remove();
       }
       if (!floatingStyle || !floatingStyle.isConnected) {
-        floatingStyle = hostDocument2.getElementById(FLOAT_STYLE_ID);
+        floatingStyle = hostDocument3.getElementById(FLOAT_STYLE_ID);
         if (!floatingStyle) {
-          floatingStyle = hostDocument2.createElement("style");
+          floatingStyle = hostDocument3.createElement("style");
           floatingStyle.id = FLOAT_STYLE_ID;
           floatingStyle.textContent = [
             "#" + FLOAT_BUTTON_ID + "{position:fixed;top:calc(env(safe-area-inset-top,0px) + 52px);right:calc(env(safe-area-inset-right,0px) + 12px);bottom:auto;left:auto;z-index:2147483647;",
@@ -11199,17 +11235,17 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
             "#" + FLOAT_BUTTON_ID + ":focus-visible{outline:2px solid var(--SmartThemeQuoteColor,currentColor);outline-offset:3px}",
             "#" + FLOAT_BUTTON_ID + ":active{transform:scale(.94)}"
           ].join("");
-          (hostDocument2.head || hostDocument2.documentElement).appendChild(floatingStyle);
+          (hostDocument3.head || hostDocument3.documentElement).appendChild(floatingStyle);
         }
       }
-      const button = hostDocument2.createElement("button");
+      const button = hostDocument3.createElement("button");
       button.id = FLOAT_BUTTON_ID;
       button.type = "button";
       button.title = "\u4E00\u952E\u91C7\u96C6\u5E76\u590D\u5236\u5B8C\u6574\u8BCA\u65AD\u62A5\u544A";
       button.setAttribute("aria-label", "\u4E00\u952E\u91C7\u96C6\u5E76\u590D\u5236\u5B8C\u6574\u8BCA\u65AD\u62A5\u544A");
       button.innerHTML = '<i class="fa-solid fa-stethoscope" aria-hidden="true"></i>';
       button.addEventListener("click", onFloatingButtonClick);
-      (hostDocument2.body || hostDocument2.documentElement).appendChild(button);
+      (hostDocument3.body || hostDocument3.documentElement).appendChild(button);
       floatingButton = button;
       let popoverError = null;
       if (typeof button.showPopover === "function") {
@@ -11331,7 +11367,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     function collectReport() {
       const nav = hostWindow2?.navigator || {};
       const screen = hostWindow2?.screen || {};
-      const doc = hostDocument2?.documentElement;
+      const doc = hostDocument3?.documentElement;
       const isTT = Boolean(hostWindow2?.__TAURITAVERN_PANEL_RUNTIME__ || hostWindow2?.__TAURITAVERN__ || hostWindow2?.__TAURI_RUNNING__);
       const isST = Boolean(hostWindow2?.SillyTavern);
       let modules = [];
@@ -12592,7 +12628,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
   }
   function createTLECoreRuntime(options = {}) {
     const hostWindow2 = options.hostWindow || null;
-    const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
+    const hostDocument3 = options.hostDocument || hostWindow2?.document || null;
     let storage = options.storage || null;
     if (!storage && hostWindow2) {
       try {
@@ -12600,9 +12636,9 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       } catch {
       }
     }
-    const surfaces = createSurfaceCoordinator({ document: hostDocument2 });
+    const surfaces = createSurfaceCoordinator({ document: hostDocument3 });
     const uiRoot = createUIRoot({
-      document: hostDocument2,
+      document: hostDocument3,
       rootId: options.rootId || "tle-v3-root",
       hidden: options.staged === true
     });
@@ -12612,7 +12648,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const sessionPages = createSessionPageRegistry({ onError: options.onError });
     const chatContext = createChatContextService({ hostAdapter: options.hostAdapter, onError: options.onError });
     const moduleApis = /* @__PURE__ */ new Map();
-    const avatarEngine = createTLEHDAvatarEngine(options.scriptWindow || hostWindow2, hostWindow2, hostDocument2);
+    const avatarEngine = createTLEHDAvatarEngine(options.scriptWindow || hostWindow2, hostWindow2, hostDocument3);
     moduleApis.set("avatar.hd", avatarEngine);
     let enginePanelUI = null;
     let runtime = null;
@@ -12632,7 +12668,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const performanceSampler = options.performanceSampler || createTLEPerformanceSampler(hostWindow2, () => runtime?.version || options.version || null);
     const diagnostics = createEngineDiagnosticsService({
       hostWindow: hostWindow2,
-      hostDocument: hostDocument2,
+      hostDocument: hostDocument3,
       storage,
       performanceSampler,
       getCoreVersion: () => runtime?.version || options.version || null,
@@ -12646,7 +12682,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     });
     const chatToolsUI = options.hostAdapter ? createChatToolsUI({
       hostWindow: hostWindow2,
-      hostDocument: hostDocument2,
+      hostDocument: hostDocument3,
       mountTarget: uiRoot.getSlot("overlay"),
       sessionPages: sessionPages.core,
       chatContextService: chatContext,
@@ -12671,24 +12707,24 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       },
       onError: options.onError
     }) : null;
-    const nativeNavigation = createNativeNavigationService({ hostAdapter: options.hostAdapter, hostWindow: hostWindow2, hostDocument: hostDocument2 });
+    const nativeNavigation = createNativeNavigationService({ hostAdapter: options.hostAdapter, hostWindow: hostWindow2, hostDocument: hostDocument3 });
     const resourceCatalog = createResourceCatalogService({
       hostAdapter: options.hostAdapter,
       nativeNavigation,
       hostWindow: hostWindow2,
-      hostDocument: hostDocument2,
+      hostDocument: hostDocument3,
       onError: options.onError
     });
     const quickUI = createQuickUIService({
       hostAdapter: options.hostAdapter || null,
       hostWindow: hostWindow2,
-      hostDocument: hostDocument2,
+      hostDocument: hostDocument3,
       closeChatTools: options.closeChatTools || chatToolsUI?.close
     });
     const resourceManagement = options.hostAdapter ? createResourceManagementService({
       hostAdapter: options.hostAdapter,
       hostWindow: hostWindow2,
-      hostDocument: hostDocument2,
+      hostDocument: hostDocument3,
       resourceCatalogService: resourceCatalog,
       AbortController: options.AbortController || hostWindow2?.AbortController
     }) : null;
@@ -12698,9 +12734,9 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     } catch {
     }
     const chatVisibilityStore = createChatVisibilityStore({ indexedDB: chatVisibilityIndexedDB });
-    const nativeFolds = createNativeFoldService({ hostWindow: hostWindow2, hostDocument: hostDocument2 });
+    const nativeFolds = createNativeFoldService({ hostWindow: hostWindow2, hostDocument: hostDocument3 });
     const optionalScripts = createOptionalScriptManager({ hostWindow: hostWindow2 });
-    const hostCompatibility = createHostCompatibilityService({ hostWindow: hostWindow2, hostDocument: hostDocument2 });
+    const hostCompatibility = createHostCompatibilityService({ hostWindow: hostWindow2, hostDocument: hostDocument3 });
     const storageInventory = createStorageInventoryService({
       hostWindow: hostWindow2,
       hostAdapter: options.hostAdapter || null
@@ -12831,7 +12867,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     }
     enginePanelUI = createEnginePanelUI({
       hostWindow: hostWindow2,
-      hostDocument: hostDocument2,
+      hostDocument: hostDocument3,
       uiRoot,
       surfaces,
       router: uiRouter,
@@ -12936,7 +12972,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       ready: options.ready && typeof options.ready.then === "function" ? options.ready : Promise.resolve(true),
       state,
       hostWindow: hostWindow2,
-      hostDocument: hostDocument2,
+      hostDocument: hostDocument3,
       sessionPages: sessionPages.core,
       chatTools: chatToolsUI,
       enginePanel: enginePanelUI,
@@ -12967,8 +13003,8 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
 
   // runtime/core/host-adapter.js
   var TT_ABI_VERSION = 2;
-  function assertWindow(hostWindow2, hostDocument2) {
-    if (!hostWindow2 || !hostDocument2?.documentElement) {
+  function assertWindow(hostWindow2, hostDocument3) {
+    if (!hostWindow2 || !hostDocument3?.documentElement) {
       throw new Error("[TLE Host Adapter] \u5BBF\u4E3B window/document \u4E0D\u53EF\u7528\u3002");
     }
     if (typeof hostWindow2.fetch !== "function") {
@@ -13000,12 +13036,12 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     }
     return hostWindow2.Function("url", "return import(url)")(url.href);
   }
-  function createAdapter(id, hostWindow2, hostDocument2, extra = {}) {
+  function createAdapter(id, hostWindow2, hostDocument3, extra = {}) {
     const adapter = {
       id,
       version: "1.0.0",
       hostWindow: hostWindow2,
-      hostDocument: hostDocument2,
+      hostDocument: hostDocument3,
       getContext() {
         const context = hostWindow2.SillyTavern.getContext();
         if (!context || typeof context.getRequestHeaders !== "function") {
@@ -13071,7 +13107,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         }) : null;
       },
       isGenerating() {
-        const stop = hostDocument2.querySelector("#mes_stop");
+        const stop = hostDocument3.querySelector("#mes_stop");
         if (!stop || stop.hidden) return false;
         let style;
         try {
@@ -13132,9 +13168,9 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
           error.capability = "chat:root-observer";
           throw error;
         }
-        let previous = hostDocument2.getElementById("chat");
+        let previous = hostDocument3.getElementById("chat");
         const observer = new MutationObserverCtor(() => {
-          const current = hostDocument2.getElementById("chat");
+          const current = hostDocument3.getElementById("chat");
           if (current === previous) return;
           const hadRoot = Boolean(previous);
           const hasRoot = Boolean(current);
@@ -13144,7 +13180,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
           } catch {
           }
         });
-        observer.observe(hostDocument2.body || hostDocument2.documentElement, { childList: true, subtree: true });
+        observer.observe(hostDocument3.body || hostDocument3.documentElement, { childList: true, subtree: true });
         let active = true;
         return () => {
           if (!active) return false;
@@ -13192,7 +13228,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       },
       withThemeControl(action) {
         if (typeof action !== "function") throw new Error("\u4E3B\u9898\u63A7\u4EF6\u56DE\u8C03\u5FC5\u987B\u662F\u51FD\u6570\u3002");
-        const select = hostDocument2.getElementById("themes");
+        const select = hostDocument3.getElementById("themes");
         return action(select?.tagName === "SELECT" && select.isConnected ? select : null);
       },
       getThemeSelect() {
@@ -13325,7 +13361,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
             const remove = source?.removeListener || source?.off;
             return Boolean(source && typeof source.on === "function" && typeof remove === "function" && types && Object.values(types).some((type) => typeof type === "string" && type));
           })(),
-          themeControlAvailable: hostDocument2.getElementById("themes")?.tagName === "SELECT",
+          themeControlAvailable: hostDocument3.getElementById("themes")?.tagName === "SELECT",
           extensionStoreAvailable: id === "tt" && (() => {
             const store = hostWindow2.__TAURITAVERN__?.api?.extension?.store;
             return ["tryGetJson", "getJson", "setJson", "listKeys", "getBlob", "setBlob"].every((method) => typeof store?.[method] === "function");
@@ -13336,14 +13372,14 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     };
     return Object.freeze(adapter);
   }
-  function createSillyTavernAdapter(hostWindow2, hostDocument2 = hostWindow2?.document) {
+  function createSillyTavernAdapter(hostWindow2, hostDocument3 = hostWindow2?.document) {
     if (hostWindow2?.__TAURITAVERN__ || hostWindow2?.__TAURI_RUNNING__ === true || hostWindow2?.__TAURI__ || hostWindow2?.__TAURI_INTERNALS__) {
       throw new Error("[TLE Host Adapter] \u5F53\u524D\u4E0D\u662F\u53EF\u786E\u8BA4\u7684 PC SillyTavern \u5BBF\u4E3B\u3002");
     }
-    assertWindow(hostWindow2, hostDocument2);
-    return createAdapter("st", hostWindow2, hostDocument2, { runtimeAbi: null, hostKind: "web" });
+    assertWindow(hostWindow2, hostDocument3);
+    return createAdapter("st", hostWindow2, hostDocument3, { runtimeAbi: null, hostKind: "web" });
   }
-  async function createTauriTavernAdapter(hostWindow2, hostDocument2 = hostWindow2?.document) {
+  async function createTauriTavernAdapter(hostWindow2, hostDocument3 = hostWindow2?.document) {
     const tt = hostWindow2?.__TAURITAVERN__;
     if (!tt || typeof tt !== "object") {
       throw new Error("[TLE Host Adapter] TT \u539F\u751F\u8FD0\u884C\u65F6\u672A\u5C31\u7EEA\u3002");
@@ -13356,21 +13392,21 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     if (!["desktop", "mobile"].includes(hostKind)) {
       throw new Error("[TLE Host Adapter] \u65E0\u6CD5\u786E\u8BA4 TT \u5BBF\u4E3B\u7C7B\u578B\u3002");
     }
-    assertWindow(hostWindow2, hostDocument2);
-    return createAdapter("tt", hostWindow2, hostDocument2, {
+    assertWindow(hostWindow2, hostDocument3);
+    return createAdapter("tt", hostWindow2, hostDocument3, {
       runtimeAbi: tt.abiVersion,
       hostKind
     });
   }
-  async function resolveHostAdapter(hostWindow2, hostDocument2 = hostWindow2?.document) {
+  async function resolveHostAdapter(hostWindow2, hostDocument3 = hostWindow2?.document) {
     if (!hostWindow2) throw new Error("[TLE Host Adapter] \u7F3A\u5C11\u5BBF\u4E3B window\u3002");
     if (hostWindow2.__TAURITAVERN__ || hostWindow2.__TAURI_RUNNING__ === true) {
-      return createTauriTavernAdapter(hostWindow2, hostDocument2);
+      return createTauriTavernAdapter(hostWindow2, hostDocument3);
     }
     if (hostWindow2.__TAURI__ || hostWindow2.__TAURI_INTERNALS__) {
       throw new Error("[TLE Host Adapter] \u68C0\u6D4B\u5230\u672A\u77E5 Tauri \u5BBF\u4E3B\uFF1B\u505C\u6B62\u542F\u52A8\uFF0C\u7981\u6B62\u56DE\u9000\u5230 PC API\u3002");
     }
-    return createSillyTavernAdapter(hostWindow2, hostDocument2);
+    return createSillyTavernAdapter(hostWindow2, hostDocument3);
   }
 
   // runtime/core/package-channel.js
@@ -13603,7 +13639,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
   }
   function createPackageUpdater(options = {}) {
     const hostWindow2 = options.hostWindow || null;
-    const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
+    const hostDocument3 = options.hostDocument || hostWindow2?.document || null;
     const channel = String(options.channel || "stable");
     if (!Object.hasOwn(PACKAGE_MANIFEST_URLS, channel)) throw new Error("Unsupported package update channel: " + channel);
     const manifestUrl = String(options.manifestUrl || PACKAGE_MANIFEST_URLS[channel]);
@@ -13702,9 +13738,9 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       return "sha256-" + hexToBase64(sha2562, hostWindow2);
     }
     function appendScript(url, integrity, signal) {
-      if (!hostDocument2?.createElement || !hostDocument2.head) return Promise.reject(new Error("\u5BBF\u4E3B document.head \u4E0D\u53EF\u7528\u3002"));
+      if (!hostDocument3?.createElement || !hostDocument3.head) return Promise.reject(new Error("\u5BBF\u4E3B document.head \u4E0D\u53EF\u7528\u3002"));
       return new Promise((resolve, reject) => {
-        const script = hostDocument2.createElement("script");
+        const script = hostDocument3.createElement("script");
         let settled = false;
         const cleanup = () => {
           signal?.removeEventListener?.("abort", onAbort);
@@ -13734,7 +13770,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
           onAbort();
           return;
         }
-        hostDocument2.head.appendChild(script);
+        hostDocument3.head.appendChild(script);
       });
     }
     async function executeSource(record, source, signal) {
@@ -14162,12 +14198,12 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
   // runtime/core/startup.js
   function startTLECore(options = {}) {
     const hostWindow2 = options.hostWindow || null;
-    const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
+    const hostDocument3 = options.hostDocument || hostWindow2?.document || null;
     const globalKey = String(options.globalKey || "__TAVERN_LAYOUT_ENGINE_V02__");
     const version2 = String(options.version || "");
     const requiredPackageIds2 = Array.isArray(options.requiredPackageIds) ? [...new Set(options.requiredPackageIds.map((value) => String(value || "").trim()).filter(Boolean))] : [];
     const AbortControllerCtor = options.AbortController || hostWindow2?.AbortController || globalThis.AbortController;
-    if (!hostWindow2 || !hostDocument2 || !version2 || !requiredPackageIds2.length || typeof AbortControllerCtor !== "function" || typeof options.resolveHostAdapter !== "function" || typeof options.createCore !== "function" || typeof options.createPackageUpdater !== "function" || typeof options.resolvePackageFeed !== "function") throw new Error("[TLE Core v3] \u542F\u52A8\u53C2\u6570\u6216\u5BBF\u4E3B\u80FD\u529B\u4E0D\u5B8C\u6574\u3002");
+    if (!hostWindow2 || !hostDocument3 || !version2 || !requiredPackageIds2.length || typeof AbortControllerCtor !== "function" || typeof options.resolveHostAdapter !== "function" || typeof options.createCore !== "function" || typeof options.createPackageUpdater !== "function" || typeof options.resolvePackageFeed !== "function") throw new Error("[TLE Core v3] \u542F\u52A8\u53C2\u6570\u6216\u5BBF\u4E3B\u80FD\u529B\u4E0D\u5B8C\u6574\u3002");
     const controller = new AbortControllerCtor();
     const performanceSampler = options.performanceSampler || createTLEPerformanceSampler(hostWindow2, () => version2);
     const previous = hostWindow2[globalKey] || null;
@@ -14219,19 +14255,19 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       ready,
       state: pendingState,
       hostWindow: hostWindow2,
-      hostDocument: hostDocument2,
+      hostDocument: hostDocument3,
       destroy: destroyPending
     });
     hostWindow2[globalKey] = pendingApi;
     const startup = (async () => {
       try {
         assertActive();
-        const hostAdapter = await options.resolveHostAdapter(hostWindow2, hostDocument2);
+        const hostAdapter = await options.resolveHostAdapter(hostWindow2, hostDocument3);
         assertActive();
         const packageFeed = options.resolvePackageFeed(hostWindow2);
         const packageUpdater = options.createPackageUpdater({
           hostWindow: hostWindow2,
-          hostDocument: hostDocument2,
+          hostDocument: hostDocument3,
           ...packageFeed,
           onVerifiedModuleSource: (url, id, moduleVersion) => {
             performanceSampler.registerVerifiedModuleSource(url, id, moduleVersion);
@@ -14248,7 +14284,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         const coreState = { destroyed: false, ready: false };
         core = options.createCore({
           hostWindow: hostWindow2,
-          hostDocument: hostDocument2,
+          hostDocument: hostDocument3,
           hostAdapter,
           scriptWindow: options.scriptWindow || hostWindow2,
           version: version2,
@@ -14346,12 +14382,12 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
   // runtime/core/entry.js
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
-  var hostDocument = hostWindow.document;
+  var hostDocument2 = hostWindow.document;
   var version = "0.3.413";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
-    hostDocument,
+    hostDocument: hostDocument2,
     scriptWindow,
     version,
     requiredPackageIds,
