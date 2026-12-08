@@ -335,8 +335,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   const futureDrawerStyle = window.getComputedStyle(futurePanel);
   assert.match(futureDrawerStyle.getPropertyValue('transition'), /^transform (?:240ms(?: ease)?|0\.24s)$/,
     'TLE drawers preserve the host native slide transition while open (JSDOM may normalize 240ms to 0.24s)');
-  assert.equal(futureDrawerStyle.getPropertyValue('transform'), 'translateX(0)',
-    'TLE drawers preserve the host native open position');
+  assert.match(futureDrawerStyle.getPropertyValue('transform'), /^translateX\(0(?:px)?\)$/,
+    'TLE drawers preserve the host native open position (JSDOM may normalize zero to 0px)');
   futurePanel.classList.remove('openDrawer');
   const closedFutureDrawerStyle = window.getComputedStyle(futurePanel);
   assert.match(closedFutureDrawerStyle.getPropertyValue('transition'), /^transform (?:240ms(?: ease)?|0\.24s)$/,
