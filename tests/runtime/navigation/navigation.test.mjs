@@ -301,10 +301,12 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   searchButton.click();
   const searchOverlay = win.document.getElementById('tle-global-search-panel');
   assert.equal(searchOverlay.hidden, false);
+  assert.equal(searchOverlay.tagName, 'SECTION', 'the original global-search overlay remains a section');
   assert.equal(searchOverlay.classList.contains('tle-global-search-overlay'), true);
   assert.equal(searchOverlay.classList.contains('tle-v3-command-overlay'), false);
   assert.equal(searchOverlay.getAttribute('aria-hidden'), 'false');
   const searchDialog = searchOverlay.querySelector('.tle-search-surface');
+  assert.equal(searchDialog.tagName, 'DIV', 'the original search surface remains a popup div');
   assert.ok(searchDialog.classList.contains('popup'));
   assert.equal(searchDialog.classList.contains('tle-v3-command-dialog'), false);
   assert.ok(searchDialog.querySelector('.tle-search-heading'));
@@ -313,20 +315,51 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(searchDialog.querySelector('.tle-v3-command-results'), null);
   assert.ok(searchDialog.querySelector('.tle-organizer-search-view #tle-search-results.tle-search-results[role="list"]'));
   const searchInput = searchOverlay.querySelector('input');
+  const clearSearch = searchOverlay.querySelector('.tle-search-clear');
+  assert.ok(clearSearch, 'the original clear-search control is present');
+  assert.equal(clearSearch.hidden, true, 'clear-search stays hidden until text is entered');
   assert.equal(searchInput.getAttribute('role'), 'searchbox');
   assert.equal(searchInput.getAttribute('aria-controls'), 'tle-search-results');
   const organizerJump = searchOverlay.querySelector('[data-search-organizer-jump]');
   assert.ok(organizerJump, 'the original Organizer jump action remains in the global-search header');
+
+  // The search button toggles the modal instead of opening duplicate layers.
+  searchButton.click();
+  assert.equal(searchOverlay.hidden, true);
+  assert.equal(searchButton.getAttribute('aria-expanded'), 'false');
+  searchButton.click();
+  assert.equal(searchOverlay.hidden, false);
+
   searchInput.value = '整理侠';
   searchInput.dispatchEvent(new win.Event('input', { bubbles: true }));
   await new Promise(resolve => win.setTimeout(resolve, 0));
-  const searchResult = searchOverlay.querySelector('.tle-search-result');
+  assert.equal(clearSearch.hidden, false, 'typing shows the clear-search control');
+  let searchResult = searchOverlay.querySelector('.tle-search-result');
   assert.ok(searchResult);
   assert.equal(searchResult.classList.contains('tle-v3-command-result'), false);
   assert.equal(searchResult.querySelector('.tle-v3-command-result-copy'), null);
   assert.equal(searchResult.querySelector('.fa-arrow-up-right-from-square'), null);
   assert.equal(searchResult.querySelector('span')?.textContent, '整理侠');
   assert.equal(searchResult.querySelector('small')?.textContent, 'TLE 功能');
+
+  searchInput.focus();
+  searchDialog.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+  assert.equal(win.document.activeElement, searchResult, 'ArrowDown moves focus from the search box to the first result');
+  searchDialog.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+  searchDialog.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+  assert.equal(win.document.activeElement, searchResult, 'ArrowUp and ArrowDown move through result rows');
+
+  clearSearch.click();
+  await new Promise(resolve => win.setTimeout(resolve, 0));
+  assert.equal(searchInput.value, '');
+  assert.equal(clearSearch.hidden, true, 'clearing search hides the clear-search control again');
+  assert.match(searchOverlay.textContent, /输入关键词，搜索设置、角色、身份、预设和正则/);
+
+  searchInput.value = '整理侠';
+  searchInput.dispatchEvent(new win.Event('input', { bubbles: true }));
+  await new Promise(resolve => win.setTimeout(resolve, 0));
+  searchResult = searchOverlay.querySelector('.tle-search-result');
+  assert.ok(searchResult);
   searchResult.click();
   await new Promise(resolve => win.setTimeout(resolve, 0));
   assert.equal(opened, 3, 'global search activates the matching Core navigation route');
@@ -336,6 +369,25 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   jumpOverlay.querySelector('[data-search-organizer-jump]').click();
   await new Promise(resolve => win.setTimeout(resolve, 0));
   assert.equal(opened, 4, 'the original Organizer header shortcut activates the Organizer route');
+
+  // More than 60 matches retain the original incremental result expansion.
+  context.characters.push(...Array.from({ length: 65 }, (_, index) => ({
+    avatar: 'extra-character-' + index + '.png',
+    name: 'Extra Character ' + index,
+  })));
+  searchButton.click();
+  const moreOverlay = win.document.getElementById('tle-global-search-panel');
+  const moreInput = moreOverlay.querySelector('input');
+  moreInput.value = 'Extra Character';
+  moreInput.dispatchEvent(new win.Event('input', { bubbles: true }));
+  await new Promise(resolve => win.setTimeout(resolve, 0));
+  assert.equal(moreOverlay.querySelectorAll('.tle-search-result').length, 60);
+  const moreButton = moreOverlay.querySelector('.tle-search-more');
+  assert.ok(moreButton, 'the result list offers the original Show More action');
+  moreButton.click();
+  await new Promise(resolve => win.setTimeout(resolve, 0));
+  assert.equal(moreOverlay.querySelectorAll('.tle-search-result').length, 65);
+  assert.equal(moreOverlay.querySelector('.tle-search-more'), null);
 
   searchButton.click();
   const regexOverlay = win.document.getElementById('tle-global-search-panel');
@@ -348,6 +400,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   regexOverlay.querySelector('.tle-search-close')?.click();
   assert.equal(regexOverlay.hidden, true);
   assert.equal(regexOverlay.getAttribute('aria-hidden'), 'true');
+  assert.equal(searchButton.getAttribute('aria-expanded'), 'false');
   assert.equal(body.classList.contains('tle-global-search-open'), false);
 
   const dockButton = header.querySelector('[aria-label="停靠侧边导航栏"]');
