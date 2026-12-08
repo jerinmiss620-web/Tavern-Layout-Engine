@@ -207,7 +207,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(surfaces.getState().ownerId, 'organizer');
     assert.ok(panel);
     const navigationStyle = win.document.getElementById('tle-v3-navigation-style')?.textContent || '';
-    assert.match(navigationStyle, /\[id\^=['"]tle-['"]\] \.menu_button \{\s*white-space:\s*nowrap;/,
+    assert.match(navigationStyle, /\[id\^=['"]tle-['"]\]\s*\.menu_button,[\s\S]*?\{\s*white-space:\s*nowrap;/,
       'all TLE-owned panels keep menu-button text on one line');
     assert.doesNotMatch(navigationStyle, /\[id\^=['"]tle-['"]\][^}]*\{[^}]*flex-wrap:\s*nowrap/,
       'the no-wrap rule must not constrain parent flex wrapping');
