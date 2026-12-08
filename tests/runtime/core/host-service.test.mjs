@@ -77,6 +77,13 @@ test('Navigation Host Service exposes only the minimal context, migrated setting
       privateField: 'secret',
     },
     extensionSettings: { regex: [{ id: 'regex-1', scriptName: 'Global Rule', code: 'must not escape' }] },
+    getPresetManager: () => ({
+      readPresetExtensionField({ path }) {
+        return path === 'regex_scripts'
+          ? [{ id: 'preset-regex-1', scriptName: 'Preset Rule', code: 'must not escape' }]
+          : [];
+      },
+    }),
     accountStorage: { getItem() { return 'private'; } },
     getRequestHeaders: () => ({ Authorization: 'private' }),
     eventTypes: { CHAT_CHANGED: 'chat-changed', CHAT_LOADED: 'chat-loaded', GROUP_CHAT_CHANGED: 'group-chat-changed' },
@@ -114,6 +121,9 @@ test('Navigation Host Service exposes only the minimal context, migrated setting
   assert.equal(safe.powerUserSettings.persona_descriptions['user-a.png'].title, 'Primary');
   assert.deepEqual(safe.regex.global, [{ id: 'regex-1', scriptName: 'Global Rule' }]);
   assert.equal(safe.regex.global[0].code, undefined);
+  assert.deepEqual(safe.regex.preset, [{ id: 'preset-regex-1', scriptName: 'Preset Rule' }]);
+  assert.equal(safe.regex.preset[0].code, undefined);
+  assert.equal(safe.getPresetManager, undefined);
   assert.equal(safe.accountStorage, undefined);
   assert.equal(safe.eventSource, undefined);
   assert.equal(safe.getRequestHeaders, undefined);
