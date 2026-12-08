@@ -2485,6 +2485,13 @@
           }) : [];
           const extensionSettings = context.extensionSettings || context.extension_settings || {};
           const globalRegex = normalizeRegexRules(extensionSettings.regex);
+          let presetRegex = Object.freeze([]);
+          try {
+            presetRegex = normalizeRegexRules(
+              context.getPresetManager?.()?.readPresetExtensionField?.({ path: "regex_scripts" })
+            );
+          } catch {
+          }
           const groups = Array.isArray(context.groups) ? context.groups.map((group) => Object.freeze({
             id: group?.id == null ? "" : String(group.id),
             name: String(group?.name || ""),
@@ -2513,7 +2520,7 @@
             groupId: context.groupId ?? null,
             characters: Object.freeze(characters),
             groups: Object.freeze(groups),
-            regex: Object.freeze({ global: globalRegex }),
+            regex: Object.freeze({ global: globalRegex, preset: presetRegex }),
             powerUserSettings: Object.freeze({
               theme: String(power.theme || ""),
               reasoning: Object.freeze({ name: String(power.reasoning?.name || "") }),
