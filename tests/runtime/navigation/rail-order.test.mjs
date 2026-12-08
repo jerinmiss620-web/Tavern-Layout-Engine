@@ -97,6 +97,14 @@ for (const order of [
       const mark = engine.querySelector('.tle-engine-mark svg');
       assert.ok(mark);
       assert.equal(mark.getAttribute('viewBox'), '0 0 64 64');
+      const engineCopy = engine.querySelector('.tle-engine-copy');
+      assert.equal(engineCopy?.querySelector('strong')?.textContent, 'TLE',
+        'the original TLE brand mark remains above the Engine Hub label');
+      assert.equal(engineCopy?.querySelector('small')?.textContent, 'Engine Hub',
+        'the visible navigation label is Engine Hub');
+      const navigationStyle = win.document.getElementById('tle-v3-navigation-style')?.textContent || '';
+      assert.match(navigationStyle, /body\[data-tle-nav=["']icons["']\]\s*#tle-nav-entry \.tle-engine-copy\s*\{\s*display:\s*none !important;/,
+        'icon-only mode hides the TLE/Engine Hub text exactly as Stable 0.3.369 does');
     } finally {
       await core.destroy();
       dom.window.close();
