@@ -1019,7 +1019,7 @@ export function createOrganizerResourceView(options = {}) {
       : '此操作不可撤销。';
     deleteMessage.textContent = '确定删除选中的 ' + chosen.length + ' 个' + title + '吗？' + warning;
     deleteConfirmButton.textContent = '确认删除 ' + chosen.length + ' 项';
-    transferConfirm.hidden = true;
+    settleTransferConfirm(false);
     deleteConfirm.hidden = false;
     return true;
   }
