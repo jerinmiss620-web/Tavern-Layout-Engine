@@ -1021,6 +1021,7 @@ export function createTLECoreRuntime(options = {}) {
     getModuleStatus,
     getModuleAPI: id => moduleApis.get(String(id || '')) || null,
     chatTools: chatToolsUI,
+    quickUI,
     nativeFolds,
     optionalScripts,
     hostCompatibility,
