@@ -270,7 +270,10 @@ test('development build preserves a single Organizer, protected resource deletio
         assert.ok(moduleSource.includes('await resetActiveTheme()'));
         assert.ok(resourceStyles.includes('.tle-content-rule-toolbar > .text_pole'));
         assert.ok(resourceStyles.includes('.tle-content-rule-toolbar > button'));
-        assert.match(resourceStyles, /\.tle-quick-manager \.tle-content-rule-paths\s*\{\s*width:\s*100%/);
+        const resourceCssMatch = resourceStyles.match(/ORGANIZER_RESOURCE_STYLE\s*=\s*("(?:\\.|[^"\\])*")\s*;/s);
+        assert.ok(resourceCssMatch, 'Organizer stylesheet exports a serialized CSS string');
+        const resourceCss = JSON.parse(resourceCssMatch[1]);
+        assert.match(resourceCss, /\.tle-quick-manager \.tle-content-rule-paths\s*\{\s*width:\s*100%/);
         for (const legacyUi of ['global-batch-replace-dialog','gbr-batch-owner-list','class BatchPanel','class GlobalBatchApp']) {
             assert.equal(moduleSource.includes(legacyUi) || workspace.includes(legacyUi), false,
                 'Organizer must not duplicate the independent GBR UI: ' + legacyUi);
