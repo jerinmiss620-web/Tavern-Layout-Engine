@@ -81,13 +81,13 @@ for (const order of [
       assert.equal(results.every(result => result.status === 'fulfilled'), true, JSON.stringify(results));
       assert.ok(core.getModuleAPI('information-station')?.getSettings,
         'Information Station module API is available regardless of registration order');
-      assert.ok(win.document.querySelector('.tle-v3-sidebar-info'),
+      assert.ok(win.document.querySelector('.tle-sidebar-info'),
         'Information Station mounts regardless of registration order');
       const holder = win.document.getElementById('top-settings-holder');
       const children = [...holder.children];
       const nativeDrawer = holder.querySelector(':scope > .drawer:not([data-tle-owner="navigation"])');
       const organizerEntry = holder.querySelector(':scope > .drawer[data-nav-id="organizer"]');
-      const station = holder.querySelector(':scope > .tle-v3-sidebar-info');
+      const station = holder.querySelector(':scope > .tle-sidebar-info');
       const engine = holder.querySelector(':scope > #tle-nav-entry[data-nav-id="engine-hub"]');
       assert.ok(nativeDrawer && organizerEntry && station && engine);
       assert.ok(children.indexOf(organizerEntry) > children.indexOf(nativeDrawer));
