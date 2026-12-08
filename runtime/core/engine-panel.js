@@ -161,9 +161,9 @@ export function createEnginePanelUI(options = {}) {
   const recordPreviewInput = hostDocument.createElement('input');
   recordPreviewInput.type = 'checkbox';
   recordPreviewInput.dataset.tleSetting = 'record-preview-enabled';
-  recordPreviewSetting.append(makeNode(hostDocument, 'span', '', '启用记录预览'), recordPreviewInput);
-  const recordPreviewHint = makeNode(hostDocument, 'small', 'tle-muted',
-    '默认开启。关闭后仅停用首页记录预览，不删除记录、聊天文件或角色数据。');
+  recordPreviewSetting.append(recordPreviewInput, makeNode(hostDocument, 'span', '', '首页 · 记录预览'));
+  const recordPreviewHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '默认开启。开启后首页显示「记录预览」；点击首页右上角的切换图标，可快速返回酒馆默认首页，再次点击即可切回「记录预览」。关闭后恢复酒馆原生首页。记录预览头像由 TLE 独立控制：统一 2:3 比例、12px 圆角、无边框和无阴影，不影响酒馆原生头像。');
   homeSection.append(recordPreviewSetting, recordPreviewHint);
 
   const navigationInteractionSection = makeNode(hostDocument, 'section', 'tle-section');
@@ -173,24 +173,31 @@ export function createEnginePanelUI(options = {}) {
     const input = hostDocument.createElement('input');
     input.type = 'checkbox';
     input.dataset.tleSetting = key;
-    label.append(makeNode(hostDocument, 'span', '', labelText), input);
+    label.append(input, makeNode(hostDocument, 'span', '', labelText));
     return { label, input };
   }
-  const pcHamburgerSetting = makeNavigationSetting('pc-hamburger', 'PC 显示折叠按钮');
-  const edgeSwipeSetting = makeNavigationSetting('nav-edge-swipe', '启用侧边缘滑动');
-  navigationInteractionSection.append(pcHamburgerSetting.label, edgeSwipeSetting.label);
+  const pcHamburgerSetting = makeNavigationSetting('pc-hamburger', 'PC 端启用汉堡式隐藏导航栏');
+  const pcHamburgerHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '关闭时 PC 保持常驻侧边栏；开启后默认收起为左上角汉堡，点击展开所选导航方案。点击空白处或再次点击汉堡即可收起。手机端始终使用汉堡交互。');
+  const edgeSwipeSetting = makeNavigationSetting('nav-edge-swipe', '滑动开关侧栏（自动关闭原生翻页）');
+  const edgeSwipeHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '默认关闭。开启时自动关闭酒馆「用户设置」里的原生左右翻页手势；关闭时仅恢复 TLE 曾自动关闭的设置，回复切换箭头不受影响。支持在 PC 浏览器的移动设备模拟模式中使用模拟触摸测试展开/关闭侧栏（普通鼠标拖动不算触摸）；安卓真机可能与系统返回手势冲突，测试失败请关闭。PC 宽屏测试时需启用上方汉堡模式。');
+  navigationInteractionSection.append(
+    pcHamburgerSetting.label, pcHamburgerHint,
+    edgeSwipeSetting.label, edgeSwipeHint,
+  );
 
   const navigationSection = makeNode(hostDocument, 'section', 'tle-section');
   navigationSection.appendChild(makeNode(hostDocument, 'strong', '', '导航栏样式'));
   const navigationField = makeNode(hostDocument, 'div', 'tle-select-heading');
-  const navigationLabel = makeNode(hostDocument, 'label', '', '导航显示模式');
+  const navigationLabel = makeNode(hostDocument, 'label', '', '显示模式');
   const navigationMode = hostDocument.createElement('select');
   navigationMode.classList.add('tle-section-select');
   navigationMode.dataset.tleEngineNavigationMode = '';
   for (const [value, label] of [
-    ['icons', '仅图标'],
-    ['labels', '图标 + 文字'],
-    ['info', '信息站'],
+    ['icons', '极简：仅图标'],
+    ['labels', '标准：图标 + 文字'],
+    ['info', '完整：图标 + 文字 + 信息站'],
   ]) {
     const option = hostDocument.createElement('option');
     option.value = value;
@@ -201,18 +208,25 @@ export function createEnginePanelUI(options = {}) {
   navigationMode.id = 'tle-engine-navigation-mode';
   navigationField.append(navigationLabel, navigationMode);
   navigationSection.appendChild(navigationField);
-  const globalSearchSetting = makeNavigationSetting('global-search', '显示全局搜索');
-  navigationSection.appendChild(globalSearchSetting.label);
+  const navigationHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '极简模式固定为窄侧栏。完整模式下，信息站由下方总开关和各项复选框控制。导航图标透明度按主题原样显示；仅在“兼容性修复”开启时才会覆盖。');
+  navigationSection.appendChild(navigationHint);
+  const globalSearchSetting = makeNavigationSetting('global-search', '启用整理侠导航入口（所有导航模式显示）');
+  const globalSearchHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '整理侠现在是独立导航项：默认打开原全局搜索，也可切换到资源管理。搜索与资源整理共用同一个搜索框；关闭此选项会隐藏导航入口。');
+  navigationSection.append(globalSearchSetting.label, globalSearchHint);
   const navWidthField = makeNode(hostDocument, 'div', 'tle-info-width-setting');
-  const navWidthLabel = makeNode(hostDocument, 'label', '', '文字模式导航宽度');
+  const navWidthLabel = makeNode(hostDocument, 'label', '', '导航栏宽度（PC / 平板）');
   const navWidthInput = hostDocument.createElement('input');
   navWidthInput.type = 'range';
   navWidthInput.min = '160';
   navWidthInput.max = '420';
-  navWidthInput.step = '1';
+  navWidthInput.step = '2';
   navWidthInput.dataset.tleSetting = 'nav-width';
   const navWidthOutput = makeNode(hostDocument, 'output', 'tle-nav-width-output', '220px');
-  navWidthField.append(navWidthLabel, navWidthInput, navWidthOutput);
+  const navWidthHint = makeNode(hostDocument, 'small', 'tle-muted',
+    '标准和完整模式可调；≤480px 手机窄屏固定为 85dvw，右侧保留空白用于收起导航。');
+  navWidthField.append(navWidthLabel, navWidthInput, navWidthOutput, navWidthHint);
   navigationSection.appendChild(navWidthField);
 
   const informationSection = makeNode(hostDocument, 'section', 'tle-section');
@@ -260,11 +274,12 @@ export function createEnginePanelUI(options = {}) {
   streamingShortcutLabel.append(streamingShortcutInput, makeNode(hostDocument, 'small', '', '启用'));
   streamingShortcutRow.appendChild(streamingShortcutLabel);
   informationSettings.appendChild(streamingShortcutRow);
-  informationSection.appendChild(informationSettings);
-  const informationHint = makeNode(hostDocument, 'small', 'tle-muted',
-    '每个项目独立控制显示、快切和原生面板跳转；「流式传输」只控制信息站快捷复选框的显示，不改变酒馆原生流式状态。当前角色世界书不支持快切。');
+  const informationHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '信息站由上方导航栏展示模式控制：选择「完整：图标 + 文字 + 信息站」即可开启；切换到极简或标准模式会自动关闭。首次使用时，所有可用项目默认勾选「显示」及支持的「快切 / 跳转」；不需要的项目可在下方取消。当前角色世界书仅支持跳转。「流式传输」只控制信息站快捷复选框的显示，不改变酒馆原生流式状态。');
   informationHint.dataset.tleInfoHint = '';
-  informationSection.appendChild(informationHint);
+  const informationQuickHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '快切：点击信息打开居中选择弹窗；右侧箭头仍可跳转。分组整理与批量删除统一进入侧边导航栏「整理侠」。User 身份切换已移至导航顶部的 Hello 问候按钮。');
+  informationSection.append(informationHint, informationSettings, informationQuickHint);
   const companionActions = makeNode(hostDocument, 'div', 'tle-action-group');
   for (const [action, labelText] of [['new', '配套侠 · 保存当前'], ['manage', '配套侠 · 管理方案']]) {
     const button = makeNode(hostDocument, 'button', 'menu_button tle-action', labelText);
@@ -293,8 +308,8 @@ export function createEnginePanelUI(options = {}) {
   }
   chatShortcutLabel.htmlFor = chatShortcutDestination.id;
   chatShortcutField.append(chatShortcutLabel, chatShortcutDestination);
-  const chatShortcutHint = makeNode(hostDocument, 'small', 'tle-muted',
-    '当前聊天模式只关闭抽屉和面板；欢迎界面模式会调用酒馆原生关闭聊天操作，不会删除聊天记录。');
+  const chatShortcutHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '当前聊天模式只关闭抽屉和弹窗；欢迎界面模式会在关闭面板后调用酒馆原生「关闭聊天」操作。不会删除聊天记录。');
   chatShortcutSection.append(chatShortcutField, chatShortcutHint);
 
   const chatSection = makeNode(hostDocument, 'section', 'tle-section');
@@ -304,21 +319,39 @@ export function createEnginePanelUI(options = {}) {
     const input = hostDocument.createElement('input');
     input.type = 'checkbox';
     input.dataset.tleSetting = key;
-    label.append(makeNode(hostDocument, 'span', '', labelText), input);
+    label.append(input, makeNode(hostDocument, 'span', '', labelText));
     return { label, input };
   }
   const chatToolsSetting = makeSetting('chat-tools-enabled', '启用会话侠');
-  const chatToolsHint = makeNode(hostDocument, 'small', 'tle-muted', '关闭后隐藏会话侠入口，并同时关闭伪装侠');
+  const chatToolsHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '默认开启。关闭后停用会话侠面板；若自定义快捷入口启用了双击或滑动模式，右上角仍保留对应触发入口。');
   chatSection.append(chatToolsSetting.label, chatToolsHint);
-  const chatSettings = makeNode(hostDocument, 'div', 'tle-rows');
-  const maskSetting = makeSetting('mask-hero-enabled', '伪装侠');
-  const quickActionsSetting = makeSetting('chat-quick-actions-enabled', '会话侠快捷操作');
-  const scrollSetting = makeSetting('scroll-bottom-enabled', '回底侠');
-  const fadeSetting = makeSetting('chat-fade-enabled', '渐隐侠');
-  const fadePaddingSetting = makeSetting('chat-fade-bottom-padding', '渐隐侠底部留白');
-  for (const item of [maskSetting, quickActionsSetting, scrollSetting, fadeSetting, fadePaddingSetting]) chatSettings.appendChild(item.label);
-  chatSection.appendChild(chatSettings);
-  const fadeStatus = makeNode(hostDocument, 'small', 'tle-muted', '');
+
+  const maskSetting = makeSetting('mask-hero-enabled', '启用伪装侠');
+  const maskHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '默认关闭。启用后在会话侠中显示独立的「伪装侠」页面；只替换当前聊天的显示层，不修改聊天文件、角色卡或原始消息数据。关闭时卸除效果，保留已保存方案。');
+  chatSection.append(maskSetting.label, maskHint);
+
+  const quickActionsSetting = makeSetting('chat-quick-actions-enabled', '在会话侠标题栏显示聊天快捷操作');
+  const quickActionsHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '默认开启。会话侠标题栏提供「新建聊天」「关闭聊天」「管理聊天文件」三个原生操作；可手动关闭，仅在聊天界面有效。');
+  chatSection.append(quickActionsSetting.label, quickActionsHint);
+
+  const scrollSetting = makeSetting('scroll-bottom-enabled', '启用回底侠');
+  const scrollHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '默认开启。离开最新消息位置时显示快速回到底部按钮；AI 回复期间也会显示状态提示。关闭后移除按钮并停止相关滚动与生成事件监听。');
+  chatSection.append(scrollSetting.label, scrollHint);
+
+  const fadeSetting = makeSetting('chat-fade-enabled', '启用渐隐侠 · 上下透明渐隐');
+  const fadeHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '默认关闭。自动识别 #bg1 壁纸与 html/body 主题 CSS 背景：主题明确设置 CSS 背景图（包括渐变）时优先透出主题背景；普通底色下仍优先镜像可见壁纸。主题切换后自动重新识别，保留消息毛玻璃与上下透明渐隐，不覆盖主题装饰。');
+  chatSection.append(fadeSetting.label, fadeHint);
+
+  const fadePaddingSetting = makeSetting('chat-fade-bottom-padding', '增加最新消息免遮挡留白（70px）');
+  const fadePaddingHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '默认勾选。仅在渐隐侠开启时，为 #chat 增加 padding-block-end: 70px；取消勾选即可关闭这段额外留白。');
+  chatSection.append(fadePaddingSetting.label, fadePaddingHint);
+  const fadeStatus = makeNode(hostDocument, 'small', 'tle-muted', '渐隐侠默认关闭。');
   fadeStatus.dataset.tleFadeStatus = '';
   chatSection.appendChild(fadeStatus);
 
@@ -328,10 +361,10 @@ export function createEnginePanelUI(options = {}) {
   const foldMasterInput = hostDocument.createElement('input');
   foldMasterInput.type = 'checkbox';
   foldMasterInput.dataset.tleFoldMaster = '';
-  foldMasterLabel.append(makeNode(hostDocument, 'span', '', '启用折叠侠'), foldMasterInput);
+  foldMasterLabel.append(foldMasterInput, makeNode(hostDocument, 'span', '', '启用折叠侠'));
   foldSection.appendChild(foldMasterLabel);
-  const foldHint = makeNode(hostDocument, 'small', 'tle-muted',
-    '仅为勾选区域增加酒馆原生折叠标题，不修改内部控件值、事件或设置逻辑。');
+  const foldHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '仅为勾选的区域增加酒馆原生折叠标题。默认全部关闭；不修改内部控件值、事件或设置逻辑。');
   foldHint.dataset.tleFoldHint = '';
   foldSection.appendChild(foldHint);
   const foldGroups = makeNode(hostDocument, 'div', 'tle-fold-options');
@@ -463,8 +496,8 @@ export function createEnginePanelUI(options = {}) {
   });
 
   const optionalSection = makeNode(hostDocument, 'section', 'tle-section');
-  const optionalHint = makeNode(hostDocument, 'small', 'tle-muted',
-    '仅在此处手动安装、启用、停用或卸载；两个脚本相互独立。卸载不会主动清除脚本保存的壁纸绑定、字体或主题数据。');
+  const optionalHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '按需下载独立脚本，安装到酒馆助手的全局脚本库。未安装的功能不会执行；安装后仍可在酒馆助手中独立管理。两个脚本相互独立；卸载不会主动清除脚本保存的壁纸绑定、字体或主题数据。');
   optionalSection.appendChild(optionalHint);
   const optionalList = makeNode(hostDocument, 'div', 'tle-optional-package-list');
   const optionalCards = new Map();
@@ -555,118 +588,177 @@ export function createEnginePanelUI(options = {}) {
   }
 
   const compatibilitySection = makeNode(hostDocument, 'section', 'tle-section');
-  const compatibilityHeading = makeNode(hostDocument, 'b', '', '宿主兼容性修复');
+  const compatibilityHeading = makeNode(hostDocument, 'b', '', '兼容性修复');
   const compatibilityDrawer = makeInlineDrawer(hostDocument, '', compatibilityHeading, false);
-  const compatibilityHint = makeNode(hostDocument, 'small', 'tle-muted',
-    '所有修复默认关闭。只在遇到对应宿主或主题问题时单独开启；关闭或卸载 Core 会恢复原有 DOM/CSS 状态。');
+  compatibilityDrawer.drawer.dataset.tleEngineSection = 'compatibility';
+  const compatibilityHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '仅在遇到主题修改 TLE / 酒馆原生层级、面板透明或侧边栏文字看不清时启用。默认全部关闭，正常主题不会受到这些修复规则影响。');
   compatibilityHint.dataset.tleCompatHint = '';
-  const compatibilityGroups = makeNode(hostDocument, 'div', 'tle-info-settings');
   const compatibilityInputs = new Map();
+  const compatibilityTextInputs = new Map();
   const compatibilityOutputs = new Map();
+  compatibilityDrawer.content.appendChild(compatibilityHint);
 
-  function makeCompatibilityCheckbox(key, labelText, helpText) {
-    const wrapper = makeNode(hostDocument, 'div', 'tle-info-setting');
+  function makeCompatibilityCheckbox(key, labelText, helpText, marginTop = '12px') {
     const label = makeNode(hostDocument, 'label', 'tle-row');
+    label.style.justifyContent = 'flex-start';
+    label.style.gap = '10px';
+    label.style.marginTop = marginTop;
     const input = hostDocument.createElement('input');
     input.type = 'checkbox';
     input.dataset.tleCompatSetting = key;
     label.append(input, makeNode(hostDocument, 'span', '', labelText));
-    wrapper.append(label, makeNode(hostDocument, 'small', '', helpText));
+    compatibilityDrawer.content.append(label, makeNode(hostDocument, 'p', 'tle-muted', helpText));
     compatibilityInputs.set(key, input);
-    return wrapper;
+    return input;
   }
 
-  function makeCompatibilityField(key, labelText, inputType, value, helpText) {
-    const wrapper = makeNode(hostDocument, 'div', 'tle-info-setting');
-    const label = makeNode(hostDocument, 'label', '', labelText);
-    const field = makeNode(hostDocument, 'div', 'tle-info-width-setting');
-    const input = hostDocument.createElement('input');
-    input.type = inputType;
-    input.value = value;
-    input.dataset.tleCompatSetting = key;
-    field.appendChild(input);
-    wrapper.append(label, field, makeNode(hostDocument, 'small', '', helpText));
-    compatibilityInputs.set(key, input);
-    return { wrapper, field, input };
-  }
+  makeCompatibilityCheckbox(
+    'layerRepair', '恢复酒馆 / TLE 标准层级',
+    '强制恢复：#left-nav-panel / .fillRight = 3000；#top-bar / #top-settings-holder = 3005；TLE 引擎面板 = 3006；普通 .drawer-content.openDrawer / .popup = auto；补全管理器 = 3010。',
+    '10px',
+  );
+  makeCompatibilityCheckbox(
+    'navigationRepair', '修复侧边导航按钮宽度与图标可见性',
+    '默认关闭，仅用于图标被主题隐藏、拉宽或点击区域错位的情况。正常主题不要开启：此修复会强制调整按钮与图标尺寸，可能造成图文错位。关闭后不干预主题原有透明度。',
+  );
 
-  function addCompatibilityGroup(title) {
-    const group = makeNode(hostDocument, 'div', 'tle-info-subheading');
-    group.appendChild(makeNode(hostDocument, 'strong', '', title));
-    compatibilityGroups.appendChild(group);
-    return group;
-  }
-
-  const layerGroup = addCompatibilityGroup('层级与聊天结构');
-  layerGroup.appendChild(makeCompatibilityCheckbox(
-    'layerRepair', '层级修复',
-    '修正酒馆顶栏、侧栏、弹窗与抽屉之间的 z-index 冲突。'
-  ));
-  layerGroup.appendChild(makeCompatibilityCheckbox(
-    'structureRepair', '聊天结构修复（仅当前会话）',
-    '将 #chat 与 #form_sheld 恢复为 #sheld 下的正常布局项；切换 UI 主题后自动关闭。'
-  ));
-
-  const navigationGroup = addCompatibilityGroup('导航兼容');
-  navigationGroup.appendChild(makeCompatibilityCheckbox(
-    'navigationRepair', '导航点击区域与图标修复',
-    '修复主题对原生导航按钮尺寸、图标可见性和点击区域的覆盖。'
-  ));
   const opacityField = makeNode(hostDocument, 'div', 'tle-info-width-setting');
-  opacityField.appendChild(makeNode(hostDocument, 'label', '', '导航图标透明度'));
+  opacityField.dataset.tleCompatNavOpacity = '';
+  opacityField.hidden = true;
+  const opacityLabel = makeNode(hostDocument, 'label', '', '恢复导航图标透明度');
+  opacityLabel.htmlFor = 'tle-nav-icon-opacity';
+  const opacityOutput = makeNode(hostDocument, 'output', '', '70%');
+  opacityOutput.dataset.tleNavIconOpacityValue = '';
   const opacityInput = hostDocument.createElement('input');
+  opacityInput.id = 'tle-nav-icon-opacity';
   opacityInput.type = 'range';
   opacityInput.min = '0.4';
   opacityInput.max = '1';
   opacityInput.step = '0.05';
   opacityInput.value = '0.7';
   opacityInput.dataset.tleCompatSetting = 'navIconOpacity';
-  const opacityOutput = makeNode(hostDocument, 'small', '', '0.70');
-  opacityField.append(opacityInput, opacityOutput);
-  opacityField.appendChild(makeNode(hostDocument, 'small', '', '仅在启用导航兼容修复时生效。'));
-  navigationGroup.appendChild(opacityField);
+  opacityInput.setAttribute('aria-label', '导航图标兼容修复透明度');
+  opacityField.append(
+    opacityLabel,
+    opacityOutput,
+    opacityInput,
+    makeNode(hostDocument, 'small', 'tle-muted',
+      '仅在本项兼容修复开启后生效。默认 70%，可调 40%–100%，实时预览；不会改变主题贴图。'),
+  );
+  compatibilityDrawer.content.appendChild(opacityField);
   compatibilityInputs.set('navIconOpacity', opacityInput);
   compatibilityOutputs.set('navIconOpacity', opacityOutput);
 
-  const appearanceGroup = addCompatibilityGroup('侧栏外观');
-  appearanceGroup.appendChild(makeCompatibilityCheckbox(
-    'panelBackground', 'TLE 面板不透明背景',
-    '只影响 TLE 导航栏和控制中心，不修改聊天区或其他插件面板。'
-  ));
+  makeCompatibilityCheckbox(
+    'structureRepair', '修复聊天区 / 底栏绝对定位冲突',
+    '仅在主题将 #chat 或 #form_sheld 设为 absolute / fixed，导致聊天区脱离 Flex 布局或底栏跑位时启用。恢复两个核心容器的正常布局流；不扫描主题 CSS，不修改消息内部定位、背景、毛玻璃、Mask 或渐隐效果。默认关闭，不写入长期设置；切换 UI 主题时自动关闭。',
+  );
+  makeCompatibilityCheckbox(
+    'panelBackground', '修复 TLE 面板透明背景',
+    '只处理 TLE 自己的侧边导航和引擎面板。开启后才会覆盖背景色，不影响正常主题的原有配色。',
+  );
+
+  const backgroundModeField = makeNode(hostDocument, 'div', 'tle-info-width-setting');
+  backgroundModeField.style.marginTop = '10px';
+  const backgroundModeLabel = makeNode(hostDocument, 'label', '', '背景颜色来源');
+  backgroundModeLabel.htmlFor = 'tle-compat-panel-bg-mode';
   const backgroundMode = hostDocument.createElement('select');
+  backgroundMode.id = 'tle-compat-panel-bg-mode';
   backgroundMode.classList.add('tle-section-select');
   backgroundMode.dataset.tleCompatSetting = 'panelBackgroundMode';
-  for (const [value, label] of [['smart', '跟随主题智能背景'], ['custom', '自定义纯色']]) {
+  for (const [value, labelText] of [
+    ['smart', 'SmartThemeBlurTintColor（实色）'],
+    ['custom', '自定义颜色'],
+  ]) {
     const option = hostDocument.createElement('option');
     option.value = value;
-    option.textContent = label;
+    option.textContent = labelText;
     backgroundMode.appendChild(option);
   }
-  const backgroundModeField = makeNode(hostDocument, 'div', 'tle-info-width-setting');
-  backgroundModeField.append(
-    makeNode(hostDocument, 'label', '', '面板背景模式'),
-    backgroundMode,
-  );
-  appearanceGroup.appendChild(backgroundModeField);
+  backgroundModeField.append(backgroundModeLabel, backgroundMode);
+  compatibilityDrawer.content.appendChild(backgroundModeField);
   compatibilityInputs.set('panelBackgroundMode', backgroundMode);
 
-  const backgroundColor = makeCompatibilityField(
-    'panelBackgroundColor', '自定义背景颜色', 'color', '#282027',
-    '仅在选择「自定义纯色」时使用。'
+  const customColorRow = makeNode(hostDocument, 'div', '');
+  customColorRow.dataset.tleCompatCustomColor = '';
+  customColorRow.hidden = true;
+  customColorRow.style.marginTop = '10px';
+  const backgroundColorLabel = makeNode(hostDocument, 'label', '', '自定义面板颜色');
+  backgroundColorLabel.htmlFor = 'tle-compat-panel-bg-color';
+  const backgroundColorControls = makeNode(hostDocument, 'div', '');
+  backgroundColorControls.style.display = 'flex';
+  backgroundColorControls.style.alignItems = 'center';
+  backgroundColorControls.style.gap = '8px';
+  backgroundColorControls.style.marginTop = '6px';
+  const backgroundColorInput = hostDocument.createElement('input');
+  backgroundColorInput.id = 'tle-compat-panel-bg-color';
+  backgroundColorInput.type = 'color';
+  backgroundColorInput.dataset.tleCompatSetting = 'panelBackgroundColor';
+  backgroundColorInput.value = '#282027';
+  backgroundColorInput.setAttribute('aria-label', '自定义面板颜色');
+  const backgroundColorHex = hostDocument.createElement('input');
+  backgroundColorHex.type = 'text';
+  backgroundColorHex.className = 'text_pole';
+  backgroundColorHex.dataset.tleCompatSetting = 'panelBackgroundColor';
+  backgroundColorHex.value = '#282027';
+  backgroundColorHex.maxLength = 7;
+  backgroundColorHex.inputMode = 'text';
+  backgroundColorHex.spellcheck = false;
+  backgroundColorHex.setAttribute('aria-label', '自定义面板颜色 HEX');
+  backgroundColorControls.append(backgroundColorInput, backgroundColorHex);
+  customColorRow.append(
+    backgroundColorLabel,
+    backgroundColorControls,
+    makeNode(hostDocument, 'small', 'tle-muted',
+      '支持 #RRGGBB。颜色只在“修复 TLE 面板透明背景”开启且来源选择“自定义颜色”时生效。'),
   );
-  appearanceGroup.appendChild(backgroundColor.wrapper);
+  compatibilityDrawer.content.appendChild(customColorRow);
+  const backgroundColor = { input: backgroundColorInput, textInput: backgroundColorHex };
+  compatibilityInputs.set('panelBackgroundColor', backgroundColorInput);
+  compatibilityTextInputs.set('panelBackgroundColor', backgroundColorHex);
 
-  appearanceGroup.appendChild(makeCompatibilityCheckbox(
-    'navTextEnabled', '侧栏文字颜色覆盖',
-    '只修改导航标签与信息站文字，不改变图标和原生控件颜色。'
-  ));
-  const navTextColor = makeCompatibilityField(
-    'navTextColor', '侧栏文字颜色', 'color', '#ffffff',
-    '仅在启用侧栏文字颜色覆盖时使用。'
+  makeCompatibilityCheckbox(
+    'navTextEnabled', '自定义侧边栏文字颜色',
+    '仅覆盖侧边栏问候语、导航名称、信息站和引擎入口文字，以及 TLE 自己的栏内按钮。不会修改原生导航图标、聊天正文或其他面板。关闭即恢复主题颜色。',
   );
-  appearanceGroup.appendChild(navTextColor.wrapper);
 
-  compatibilityDrawer.content.append(compatibilityHint, compatibilityGroups);
+  const navTextFields = makeNode(hostDocument, 'div', '');
+  navTextFields.dataset.tleCompatNavTextFields = '';
+  navTextFields.hidden = true;
+  const navTextColorLabel = makeNode(hostDocument, 'label', '', '文字颜色');
+  navTextColorLabel.htmlFor = 'tle-compat-nav-text-color';
+  const navTextColorControls = makeNode(hostDocument, 'div', '');
+  navTextColorControls.style.display = 'flex';
+  navTextColorControls.style.alignItems = 'center';
+  navTextColorControls.style.gap = '8px';
+  navTextColorControls.style.marginTop = '6px';
+  const navTextColorInput = hostDocument.createElement('input');
+  navTextColorInput.id = 'tle-compat-nav-text-color';
+  navTextColorInput.type = 'color';
+  navTextColorInput.dataset.tleCompatSetting = 'navTextColor';
+  navTextColorInput.value = '#ffffff';
+  navTextColorInput.setAttribute('aria-label', '侧边栏文字颜色');
+  const navTextColorHex = hostDocument.createElement('input');
+  navTextColorHex.type = 'text';
+  navTextColorHex.className = 'text_pole';
+  navTextColorHex.dataset.tleCompatSetting = 'navTextColor';
+  navTextColorHex.maxLength = 7;
+  navTextColorHex.value = '#ffffff';
+  navTextColorHex.spellcheck = false;
+  navTextColorHex.setAttribute('aria-label', '侧边栏文字颜色 HEX');
+  navTextColorControls.append(navTextColorInput, navTextColorHex);
+  navTextFields.append(
+    navTextColorLabel,
+    navTextColorControls,
+    makeNode(hostDocument, 'small', 'tle-muted',
+      '支持 #RRGGBB，实时生效。深色背景可先尝试 #FFFFFF；设置跨刷新保留。'),
+  );
+  compatibilityDrawer.content.appendChild(navTextFields);
+  const navTextColor = { input: navTextColorInput, textInput: navTextColorHex };
+  compatibilityInputs.set('navTextColor', navTextColorInput);
+  compatibilityTextInputs.set('navTextColor', navTextColorHex);
+
   compatibilitySection.appendChild(compatibilityDrawer.drawer);
 
   const engineStateSection = makeNode(hostDocument, 'section', 'tle-section');
@@ -695,32 +787,46 @@ export function createEnginePanelUI(options = {}) {
   const diagnosticsHeading = makeNode(hostDocument, 'b', '', '引擎体检仪');
   const diagnosticsDrawer = makeInlineDrawer(hostDocument, '', diagnosticsHeading, false);
   diagnosticsDrawer.drawer.dataset.tleEngineSection = 'diagnostics';
-  const diagnosticsHint = makeNode(hostDocument, 'small', 'tle-muted',
-    '诊断模式默认关闭；启用后才会监听错误，并在内存中保留最近 30 条脱敏记录。性能采样必须手动开始和停止。');
-  const diagnosticsGroups = makeNode(hostDocument, 'div', 'tle-info-settings');
+  const diagnosticsHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '正常模式不显示悬浮按钮，也不监听页面运行错误。仅在诊断模式开启期间记录最近 30 条错误；关闭后立即停止监听并移除悬浮按钮。');
+  const diagnosticsGroups = makeNode(hostDocument, 'div', '');
   const diagnosticModeLabel = makeNode(hostDocument, 'label', 'tle-row');
   const diagnosticModeInput = hostDocument.createElement('input');
   diagnosticModeInput.type = 'checkbox';
   diagnosticModeInput.dataset.tleDiagnosticEnabled = '';
-  diagnosticModeLabel.append(diagnosticModeInput, makeNode(hostDocument, 'span', '', '启用错误诊断模式'));
+  diagnosticModeLabel.append(diagnosticModeInput, makeNode(hostDocument, 'span', '', '诊断模式（开启后显示悬浮诊断按钮）'));
   const diagnosticsStatus = makeNode(hostDocument, 'small', 'tle-muted');
   diagnosticsStatus.dataset.tleDiagnosticsStatus = '';
+  const diagnosticReportHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '悬浮按钮单击即可采集并复制完整报告。报告包含设备/宿主/视口、TLE 模块、斜杠命令接口、布局层级与近期错误；不会收集聊天正文、提示词、角色设定、表单内容或密钥。');
+  const performanceActions = makeNode(hostDocument, 'div', 'tle-action-group');
+  const diagnosticActionButtons = new Map();
+  for (const [action, label] of [
+    ['start-performance-sample', '开始性能采样'],
+    ['stop-performance-sample', '停止并导出性能报告'],
+  ]) {
+    const button = makeNode(hostDocument, 'button', 'menu_button tle-action', label);
+    button.type = 'button';
+    button.dataset.tleDiagnosticsAction = action;
+    performanceActions.appendChild(button);
+    diagnosticActionButtons.set(action, button);
+  }
+  const diagnosticsPerformanceHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '性能采样默认关闭；开启后统计全部已交付长帧的脚本来源、函数、执行入口和布局耗时，以及 TLE 已埋点同步工作。浏览器未提供归因时保留未知；不读取聊天内容。');
   const diagnosticsActions = makeNode(hostDocument, 'div', 'tle-action-group');
-  const diagnosticButtons = [
+  for (const [action, label] of [
     ['copy-diagnostic', '复制诊断报告'],
     ['open-debugger', '打开调试台'],
     ['clear-diagnostic-errors', '清空错误记录'],
-    ['start-performance-sample', '开始性能采样'],
-    ['stop-performance-sample', '停止并导出性能报告'],
-  ];
-  const diagnosticActionButtons = new Map();
-  for (const [action, label] of diagnosticButtons) {
+  ]) {
     const button = makeNode(hostDocument, 'button', 'menu_button tle-action', label);
     button.type = 'button';
     button.dataset.tleDiagnosticsAction = action;
     diagnosticsActions.appendChild(button);
     diagnosticActionButtons.set(action, button);
   }
+  const diagnosticsRetentionHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '错误记录仅保存在当前页面内存中，最多保留最近 30 条。');
   const diagnosticErrorSummary = makeNode(hostDocument, 'b', '', '错误记录（0）');
   const diagnosticErrorDrawer = makeInlineDrawer(hostDocument, 'tle-diagnostics-error-details', diagnosticErrorSummary, false);
   const diagnosticErrorList = makeNode(hostDocument, 'ol', 'tle-diagnostics-errors');
@@ -753,7 +859,11 @@ export function createEnginePanelUI(options = {}) {
   diagnosticsGroups.append(
     diagnosticModeLabel,
     diagnosticsStatus,
+    diagnosticReportHint,
+    performanceActions,
+    diagnosticsPerformanceHint,
     diagnosticsActions,
+    diagnosticsRetentionHint,
     diagnosticErrorDrawer.drawer,
     diagnosticDebuggerDrawer.drawer,
     hostEnvironmentHeading,
@@ -1077,14 +1187,14 @@ export function createEnginePanelUI(options = {}) {
     streamingShortcutInput.checked = informationState?.streamingShortcut?.enabled !== false;
     streamingShortcutInput.disabled = typeof informationApi?.setStreamingShortcutEnabled !== 'function';
     informationHint.textContent = informationApi
-      ? '每个项目独立控制显示、快切和原生面板跳转；「流式传输」只控制信息站快捷复选框的显示，不改变酒馆原生流式状态。当前角色世界书不支持快切。'
+      ? '信息站由上方导航栏展示模式控制：选择「完整：图标 + 文字 + 信息站」即可开启；切换到极简或标准模式会自动关闭。首次使用时，所有可用项目默认勾选「显示」及支持的「快切 / 跳转」；不需要的项目可在下方取消。当前角色世界书仅支持跳转。「流式传输」只控制信息站快捷复选框的显示，不改变酒馆原生流式状态。'
       : '信息站功能包尚未就绪；启动后可读取并修改各项目设置。';
 
     const galleryHomeApi = options.getModuleAPI?.('gallery.home');
     recordPreviewInput.checked = readLegacyBoolean('tle.home.recordPreview.enabled', true);
     recordPreviewInput.disabled = typeof galleryHomeApi?.setEnabled !== 'function';
     recordPreviewHint.textContent = galleryHomeApi
-      ? '默认开启。关闭后仅停用首页记录预览，不删除记录、聊天文件或角色数据。'
+      ? '默认开启。开启后首页显示「记录预览」；点击首页右上角的切换图标，可快速返回酒馆默认首页，再次点击即可切回「记录预览」。关闭后恢复酒馆原生首页。记录预览头像由 TLE 独立控制：统一 2:3 比例、12px 圆角、无边框和无阴影，不影响酒馆原生头像。'
       : '记录预览功能包尚未就绪；当前不能修改启停状态。';
 
     const workspaceStatus = options.getModuleAPI?.('host.workspaces')?.getStatus?.() || null;
@@ -1105,7 +1215,7 @@ export function createEnginePanelUI(options = {}) {
       input.disabled = !foldState || foldState.enabled !== true;
     }
     foldHint.textContent = foldState
-      ? '仅为勾选区域增加酒馆原生折叠标题，不修改内部控件值、事件或设置逻辑。'
+      ? '仅为勾选的区域增加酒馆原生折叠标题。默认全部关闭；不修改内部控件值、事件或设置逻辑。'
       : '折叠侠服务尚未就绪；当前不能修改折叠设置。';
 
     const compatibilityState = options.hostCompatibility?.getStatus?.() || null;
@@ -1116,16 +1226,25 @@ export function createEnginePanelUI(options = {}) {
     }
     for (const key of ['panelBackgroundMode', 'panelBackgroundColor', 'navTextColor']) {
       const input = compatibilityInputs.get(key);
-      if (input) input.value = compatibilitySettings[key] || (key === 'panelBackgroundMode' ? 'smart' : '#ffffff');
+      if (input) input.value = compatibilitySettings[key] || (key === 'panelBackgroundMode'
+        ? 'smart' : key === 'panelBackgroundColor' ? '#282027' : '#ffffff');
+    }
+    for (const [key, input] of compatibilityTextInputs) {
+      input.value = compatibilitySettings[key] || (key === 'panelBackgroundColor' ? '#282027' : '#ffffff');
     }
     opacityInput.value = String(compatibilitySettings.navIconOpacity ?? 0.7);
-    opacityOutput.textContent = Number(opacityInput.value).toFixed(2);
+    opacityOutput.textContent = Math.round(Number(opacityInput.value) * 100) + '%';
+    opacityField.hidden = !compatibilitySettings.navigationRepair;
     opacityInput.disabled = !compatibilitySettings.navigationRepair;
     backgroundMode.disabled = !compatibilitySettings.panelBackground;
     backgroundColor.input.disabled = !compatibilitySettings.panelBackground || compatibilitySettings.panelBackgroundMode !== 'custom';
+    backgroundColor.textInput.disabled = !compatibilitySettings.panelBackground || compatibilitySettings.panelBackgroundMode !== 'custom';
+    customColorRow.hidden = !compatibilitySettings.panelBackground || compatibilitySettings.panelBackgroundMode !== 'custom';
     navTextColor.input.disabled = !compatibilitySettings.navTextEnabled;
+    navTextColor.textInput.disabled = !compatibilitySettings.navTextEnabled;
+    navTextFields.hidden = !compatibilitySettings.navTextEnabled;
     compatibilityHint.textContent = compatibilityState
-      ? '所有修复默认关闭。只在遇到对应宿主或主题问题时单独开启；切换主题会自动关闭临时聊天结构修复。'
+      ? '仅在遇到主题修改 TLE / 酒馆原生层级、面板透明或侧边栏文字看不清时启用。默认全部关闭，正常主题不会受到这些修复规则影响。'
       : '宿主兼容性服务尚未就绪；当前不能修改兼容性设置。';
     refreshDiagnosticsUI();
   }
@@ -1135,7 +1254,7 @@ export function createEnginePanelUI(options = {}) {
     diagnosticModeInput.checked = diagnosticsState?.enabled === true;
     diagnosticModeInput.disabled = !diagnosticsState;
     diagnosticsHint.textContent = diagnosticsState
-      ? '诊断模式默认关闭；启用后才会监听错误，并在内存中保留最近 30 条脱敏记录。性能采样必须手动开始和停止。'
+      ? '正常模式不显示悬浮按钮，也不监听页面运行错误。仅在诊断模式开启期间记录最近 30 条错误；关闭后立即停止监听并移除悬浮按钮。'
       : '引擎诊断服务尚未就绪。';
     const errors = options.diagnostics?.getErrors?.() || [];
     diagnosticErrorSummary.textContent = '错误记录（' + errors.length + '）';
@@ -1273,7 +1392,16 @@ export function createEnginePanelUI(options = {}) {
     const compatibilityInput = event.target?.closest?.('[data-tle-compat-setting]');
     if (compatibilityInput && compatibilityInput.type !== 'range') {
       const key = compatibilityInput.dataset.tleCompatSetting;
-      const value = compatibilityInput.type === 'checkbox' ? Boolean(compatibilityInput.checked) : compatibilityInput.value;
+      let value = compatibilityInput.type === 'checkbox' ? Boolean(compatibilityInput.checked) : compatibilityInput.value;
+      if (key === 'panelBackgroundColor' || key === 'navTextColor') {
+        value = String(value || '').trim();
+        if (!/^#[0-9a-f]{6}$/i.test(value)) {
+          refreshSettings();
+          status.textContent = '颜色格式无效，请使用 #RRGGBB。';
+          return;
+        }
+        value = value.toLowerCase();
+      }
       const saved = options.hostCompatibility?.setSetting?.(key, value);
       if (saved !== true) {
         refreshSettings();
@@ -1428,6 +1556,21 @@ export function createEnginePanelUI(options = {}) {
     status.textContent = '聊天功能设置已保存。';
   }
   function onPanelInput(event) {
+    const compatibilityColor = event.target?.closest?.('[data-tle-compat-setting="panelBackgroundColor"], [data-tle-compat-setting="navTextColor"]');
+    if (compatibilityColor?.type === 'text') {
+      const key = compatibilityColor.dataset.tleCompatSetting;
+      const value = String(compatibilityColor.value || '').trim();
+      if (!/^#[0-9a-f]{6}$/i.test(value)) return;
+      const saved = options.hostCompatibility?.setSetting?.(key, value.toLowerCase());
+      if (saved !== true) {
+        refreshSettings();
+        status.textContent = '兼容性颜色设置未能保存。';
+        return;
+      }
+      const colorInput = compatibilityInputs.get(key);
+      if (colorInput) colorInput.value = value;
+      return;
+    }
     const compatibilityOpacity = event.target?.closest?.('[data-tle-compat-setting="navIconOpacity"]');
     if (compatibilityOpacity) {
       const saved = options.hostCompatibility?.setSetting?.('navIconOpacity', Number(compatibilityOpacity.value));
@@ -1436,7 +1579,7 @@ export function createEnginePanelUI(options = {}) {
         status.textContent = '导航图标透明度设置未能保存。';
         return;
       }
-      opacityOutput.textContent = Number(compatibilityOpacity.value).toFixed(2);
+      opacityOutput.textContent = Math.round(Number(compatibilityOpacity.value) * 100) + '%';
       return;
     }
     const input = event.target?.closest?.('[data-tle-setting="nav-width"]');
