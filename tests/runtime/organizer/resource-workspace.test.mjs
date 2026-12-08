@@ -220,6 +220,10 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'mobile Organizer grid matches the Stable 0.3.369 row structure');
     assert.match(organizerStyle, /tle-quick-group-heading \{\s*display: none;/,
       'the group heading remains hidden on mobile as in Stable 0.3.369');
+    assert.match(organizerStyle, /\.tle-quick-manager \.tle-organizer-pane-title \{\s*display: none;/,
+      'category and group pane headings remain hidden as in Stable 0.3.369');
+    assert.doesNotMatch(organizerStyle, /\.tle-quick-manager \.tle-organizer-pane-title \{\s*display: block;/,
+      'rebuild-only visible pane-heading override must not return');
     assert.doesNotMatch(organizerStyle, /tle-v3-/,
       'Organizer resource styling must not retain rebuild-only v3 selectors');
     assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-operations\s*\{[^}]*flex:\s*0 0 auto;[\s\S]*?gap:\s*5px;/,
