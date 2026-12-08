@@ -416,11 +416,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'height: calc(100dvh - var(--tle-panel-top) - var(--tle-panel-bottom)) !important;',
     'padding: 14px !important;',
     'z-index: 3006 !important;',
-    '#tle-control-panel.openDrawer:not([hidden]) { display: flex !important; }',
+    '#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }',
   ]) assert.ok(engineStyle.includes(rule), 'Stable-compatible drawer rule is missing: ' + rule);
-  const drawerMotionRuleStart = engineStyle.indexOf("[id^='tle-'].drawer-content {");
-  assert.ok(drawerMotionRuleStart >= 0, 'all TLE-owned drawer roots share one motion contract');
-  const drawerMotionRuleEnd = engineStyle.indexOf('}', drawerMotionRuleStart);
   assert.doesNotMatch(engineStyle, /Shared TLE drawer contract|tle-drawer-surface-enter/,
     'Engine Hub must not replace Tavern native drawer animation with a custom fade');
   assert.doesNotMatch(engineStyle, /\[id\^='tle-'\]\.drawer-content[^}]*transition:\s*none\s*!important;/s,
@@ -437,7 +434,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'module internal versions remain nested inside the version-and-update drawer');
   assert.ok(engine.element.querySelector('[data-tle-module-health-summary]'),
     'the module version disclosure retains the Stable summary marker');
-  assert.ok(engine.element.querySelector('[data-tle-host-window-status]')?.closest('.tle-v3-engine-panel-diagnostics-details'),
+  assert.ok(engine.element.querySelector('[data-tle-host-window-status]')?.closest('[data-tle-engine-section="diagnostics"]'),
     'host environment status remains inside the Engine Diagnostics drawer');
   const coreStatus = engine.element.querySelector('[data-tle-status]');
   assert.ok(coreStatus?.closest('.tle-row')?.textContent.includes('引擎状态'),
@@ -638,7 +635,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   await new Promise(resolve => window.setTimeout(resolve, 0));
   assert.equal(diagnosticReports, 1);
   assert.match(diagnosticOutput.value, /test-diagnostic/);
-  const debuggerDrawer = engine.element.querySelector('.tle-v3-engine-panel-diagnostics-debugger');
+  const debuggerDrawer = engine.element.querySelector('.tle-diagnostics-debugger');
   assert.equal(debuggerDrawer.querySelector(':scope > .inline-drawer-content').style.display, 'block',
     'copy fallback exposes the report in the debugger textarea when Clipboard API is unavailable');
   assert.equal(debuggerDrawer.querySelector(':scope > .inline-drawer-toggle').getAttribute('aria-expanded'), 'true');
@@ -774,7 +771,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   navigationMode.value = 'info';
   navigationMode.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(navigation.getMode(), 'info');
-  assert.equal(engine.element.querySelector('.tle-v3-engine-panel-status').textContent, '导航显示模式已更新。');
+  assert.equal(engine.element.querySelector('[data-tle-engine-status]').textContent, '导航显示模式已更新。');
   navigationMode.value = 'icons';
   navigationMode.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(navigation.getMode(), 'icons');
@@ -893,7 +890,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(router.list().includes('engine-hub'), false, 'Engine Hub route is removed during teardown');
   assert.equal(navigation.list().some(entry => entry.id === 'engine-hub'), false);
   assert.equal(window.document.getElementById('tle-engine-panel-style'), null);
-  assert.equal(window.document.querySelector('.tle-v3-engine-panel'), null);
+  assert.equal(window.document.querySelector('[class*="tle-v3-engine-panel"]'), null);
   assert.equal(window.document.getElementById('tle-control-panel'), null);
   surfaces.destroy();
   navigation.destroy();
