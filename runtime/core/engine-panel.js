@@ -43,12 +43,10 @@ export function createEnginePanelUI(options = {}) {
   panel.dataset.tleEnginePanel = '';
 
   const header = makeNode(hostDocument, 'header', 'tle-header');
-  const heading = hostDocument.createElement('div');
-  heading.append(
+  header.append(
     makeNode(hostDocument, 'h2', 'tle-title', 'Tavern Layout Engine'),
-    makeNode(hostDocument, 'small', 'tle-muted tle-author-credit', '作者：小松鼠 & ChatGPT（小松7）'),
+    makeNode(hostDocument, 'small', 'tle-muted', '作者：小松鼠 & ChatGPT（小松7）'),
   );
-  header.appendChild(heading);
 
   const updateSection = makeNode(hostDocument, 'section', 'tle-section');
   const updateHeading = makeNode(hostDocument, 'span', 'tle-update-heading');
@@ -95,13 +93,13 @@ export function createEnginePanelUI(options = {}) {
     ['check-loader', '检查 Loader 更新'],
     ['install-loader', '更新 Loader'],
   ]) {
-    const button = makeNode(hostDocument, 'button', 'menu_button tle-action', labelText);
+    const button = makeNode(hostDocument, 'button', 'menu_button', labelText);
     button.type = 'button';
     button.dataset.tleUpdateAction = action;
     updateActions.appendChild(button);
     updateActionButtons.set(action, button);
   }
-  const stopTestButton = makeNode(hostDocument, 'button', 'menu_button tle-action', '停止 Test 并恢复酒馆原始布局');
+  const stopTestButton = makeNode(hostDocument, 'button', 'menu_button', '停止 Test 并恢复酒馆原始布局');
   stopTestButton.type = 'button';
   stopTestButton.dataset.tleTestStop = '';
   updateActions.appendChild(stopTestButton);
@@ -717,10 +715,10 @@ export function createEnginePanelUI(options = {}) {
   const modules = makeNode(hostDocument, 'div', 'tle-module-health-list');
   modules.dataset.tleModuleHealthItems = '';
   const moduleActions = makeNode(hostDocument, 'div', 'tle-action-group');
-  const refreshButton = makeNode(hostDocument, 'button', 'menu_button tle-action', '刷新模块状态');
+  const refreshButton = makeNode(hostDocument, 'button', 'menu_button', '刷新模块状态');
   refreshButton.type = 'button';
   refreshButton.dataset.tleEngineRefresh = '';
-  const updateButton = makeNode(hostDocument, 'button', 'menu_button tle-action', '检查并修复功能包');
+  const updateButton = makeNode(hostDocument, 'button', 'menu_button', '检查并修复功能包');
   updateButton.type = 'button';
   updateButton.dataset.tleEngineUpdate = '';
   moduleActions.append(refreshButton, updateButton);
