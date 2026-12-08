@@ -341,12 +341,39 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   const stableSectionTitles = [
     '首页功能', '导航交互', '导航栏样式', '快捷聊天按钮',
     '聊天界面功能', '侧栏信息站设置', '可选功能包', '折叠侠设置',
-    '布局模块', '引擎体检仪', '宿主兼容性修复',
+    '布局模块', '引擎体检仪', '兼容性修复',
   ];
   const sectionTitleNodes = [...engine.element.querySelectorAll('.tle-section strong, .tle-section b')];
   for (const title of stableSectionTitles) {
     assert.ok(sectionTitleNodes.some(node => node.textContent.trim() === title),
       'Engine Hub section title must retain the Stable 0.3.369 label: ' + title);
+  }
+  const restoredHelpText = [
+    '默认开启。开启后首页显示「记录预览」',
+    '关闭时 PC 保持常驻侧边栏',
+    '默认关闭。开启时自动关闭酒馆「用户设置」里的原生左右翻页手势',
+    '极简模式固定为窄侧栏',
+    '整理侠现在是独立导航项',
+    '当前聊天模式只关闭抽屉和弹窗',
+    '默认开启。关闭后停用会话侠面板',
+    '只替换当前聊天的显示层',
+    '会话侠标题栏提供「新建聊天」',
+    '离开最新消息位置时显示快速回到底部按钮',
+    '自动识别 #bg1 壁纸',
+    '默认勾选。仅在渐隐侠开启时',
+    '信息站由上方导航栏展示模式控制',
+    '快切：点击信息打开居中选择弹窗',
+    '按需下载独立脚本，安装到酒馆助手的全局脚本库',
+    '默认全部关闭；不修改内部控件值、事件或设置逻辑',
+    '正常模式不显示悬浮按钮',
+    '不会收集聊天正文、提示词、角色设定、表单内容或密钥',
+    '性能采样默认关闭',
+    '错误记录仅保存在当前页面内存中，最多保留最近 30 条',
+    '仅在遇到主题修改 TLE / 酒馆原生层级',
+  ];
+  for (const phrase of restoredHelpText) {
+    assert.ok(engine.element.textContent.includes(phrase),
+      'Engine Hub restores the Stable 0.3.369 user-facing explanation: ' + phrase);
   }
   assert.match(engineStyle, /#tle-control-panel \.tle-info-setting \{\s*display: grid;\s*grid-template-columns: minmax\(0,1fr\) repeat\(3,48px\);/,
     'Information Station settings must use the original three-option grid for provider rows');
@@ -485,6 +512,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     ['information', false, '侧栏信息站设置'],
     ['optional', false, '可选功能包'],
     ['fold', false, '折叠侠设置'],
+    ['compatibility', false, '兼容性修复'],
     ['diagnostics', false, '引擎体检仪'],
   ];
   for (const [key, expanded, label] of stableDisclosureStates) {
@@ -516,6 +544,29 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'the module version disclosure retains the Stable summary marker');
   assert.ok(engine.element.querySelector('[data-tle-host-window-status]')?.closest('[data-tle-engine-section="diagnostics"]'),
     'host environment status remains inside the Engine Diagnostics drawer');
+  const compatibilityDrawer = engine.element.querySelector('[data-tle-engine-section="compatibility"]');
+  const compatibilityContent = compatibilityDrawer?.querySelector(':scope > .inline-drawer-content');
+  assert.ok(compatibilityDrawer && compatibilityContent, 'Compatibility Repair remains one native inline drawer');
+  assert.equal(compatibilityContent.querySelector('.tle-info-settings'), null,
+    'Compatibility Repair must not be regrouped into the Information Station grid');
+  assert.equal(compatibilityContent.querySelector('.tle-info-subheading'), null,
+    'Compatibility Repair must retain the original single-column disclosure hierarchy');
+  assert.match(compatibilityContent.querySelector(':scope > p.tle-muted')?.textContent || '',
+    /仅在遇到主题修改 TLE \/ 酒馆原生层级/);
+  for (const [key, phrase] of [
+    ['layerRepair', '强制恢复：#left-nav-panel'],
+    ['navigationRepair', '图标被主题隐藏、拉宽或点击区域错位'],
+    ['structureRepair', '主题将 #chat 或 #form_sheld 设为 absolute / fixed'],
+    ['panelBackground', '只处理 TLE 自己的侧边导航和引擎面板'],
+    ['navTextEnabled', '仅覆盖侧边栏问候语、导航名称'],
+  ]) {
+    const input = compatibilityContent.querySelector('[data-tle-compat-setting="' + key + '"]');
+    assert.ok(input, 'Compatibility setting exists: ' + key);
+    assert.equal(input.closest('label')?.nextElementSibling?.tagName, 'P',
+      'Each compatibility checkbox is followed by its own explanation: ' + key);
+    assert.ok(input.closest('label')?.nextElementSibling?.textContent.includes(phrase),
+      'Compatibility explanation matches its setting: ' + key);
+  }
   const coreStatus = engine.element.querySelector('[data-tle-status]');
   assert.ok(coreStatus?.closest('.tle-row')?.textContent.includes('引擎状态'),
     'the Engine Status row retains the Stable status marker and placement');
@@ -671,15 +722,23 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   const panelBackground = engine.element.querySelector('[data-tle-compat-setting="panelBackground"]');
   const backgroundMode = engine.element.querySelector('[data-tle-compat-setting="panelBackgroundMode"]');
   const backgroundColor = engine.element.querySelector('[data-tle-compat-setting="panelBackgroundColor"]');
+  const backgroundColorHex = engine.element.querySelector('input[type="text"][data-tle-compat-setting="panelBackgroundColor"]');
   const navTextEnabled = engine.element.querySelector('[data-tle-compat-setting="navTextEnabled"]');
   const navTextColor = engine.element.querySelector('[data-tle-compat-setting="navTextColor"]');
-  for (const control of [layerRepair, navigationRepair, navOpacity, structureRepair, panelBackground, backgroundMode, backgroundColor, navTextEnabled, navTextColor]) {
+  const navTextColorHex = engine.element.querySelector('input[type="text"][data-tle-compat-setting="navTextColor"]');
+  const opacityField = engine.element.querySelector('[data-tle-compat-nav-opacity]');
+  const customColorRow = engine.element.querySelector('[data-tle-compat-custom-color]');
+  const navTextFields = engine.element.querySelector('[data-tle-compat-nav-text-fields]');
+  for (const control of [layerRepair, navigationRepair, navOpacity, structureRepair, panelBackground, backgroundMode, backgroundColor, backgroundColorHex, navTextEnabled, navTextColor, navTextColorHex, opacityField, customColorRow, navTextFields]) {
     assert.ok(control, 'Engine Hub exposes every Host Compatibility control');
   }
   assert.equal(layerRepair.checked, false);
   assert.equal(navigationRepair.checked, false);
   assert.equal(structureRepair.checked, false);
   assert.equal(navOpacity.disabled, true);
+  assert.equal(opacityField.hidden, true);
+  assert.equal(customColorRow.hidden, true);
+  assert.equal(navTextFields.hidden, true);
   layerRepair.checked = true;
   layerRepair.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(compatibilitySettings.layerRepair, true);
@@ -689,21 +748,35 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   navOpacity.value = '0.85';
   navOpacity.dispatchEvent(new window.Event('input', { bubbles: true }));
   assert.equal(compatibilitySettings.navIconOpacity, 0.85);
+  assert.equal(engine.element.querySelector('[data-tle-nav-icon-opacity-value]').textContent, '85%');
+  assert.equal(opacityField.hidden, false);
   panelBackground.checked = true;
   panelBackground.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(backgroundMode.disabled, false);
   backgroundMode.value = 'custom';
   backgroundMode.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(backgroundColor.disabled, false);
+  assert.equal(customColorRow.hidden, false);
   backgroundColor.value = '#aabbcc';
   backgroundColor.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(compatibilitySettings.panelBackgroundColor, '#aabbcc');
+  assert.equal(backgroundColorHex.value, '#aabbcc');
+  backgroundColorHex.value = '#ddeeff';
+  backgroundColorHex.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.equal(compatibilitySettings.panelBackgroundColor, '#ddeeff');
+  assert.equal(backgroundColor.value, '#ddeeff');
   navTextEnabled.checked = true;
   navTextEnabled.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(navTextColor.disabled, false);
+  assert.equal(navTextFields.hidden, false);
   navTextColor.value = '#123456';
   navTextColor.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(compatibilitySettings.navTextColor, '#123456');
+  assert.equal(navTextColorHex.value, '#123456');
+  navTextColorHex.value = '#abcdef';
+  navTextColorHex.dispatchEvent(new window.Event('input', { bubbles: true }));
+  assert.equal(compatibilitySettings.navTextColor, '#abcdef');
+  assert.equal(navTextColor.value, '#abcdef');
   structureRepair.checked = true;
   structureRepair.dispatchEvent(new window.Event('change', { bubbles: true }));
   assert.equal(compatibilitySettings.structureRepair, true);
