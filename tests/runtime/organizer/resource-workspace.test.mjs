@@ -23,7 +23,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
         <div class="drawer-content" id="left-nav-panel"></div>
       </div>
     </div>
-    <select id="settings_preset_openai"><option value="default">Default</option><option value="advanced">Advanced</option></select>
+    <select id="settings_preset_openai"><optgroup label="官方预设"><option value="default">Default</option></optgroup><option value="advanced">Advanced</option></select>
     <select id="reasoning_select"><option value="normal">Normal</option><option value="reasoning">Reasoning</option></select>
     <div id="WorldInfo"><select id="world_info" multiple><option value="book-a">Book A</option><option value="book-b" selected>Book B</option><option value="book-c">Book C</option></select></div>
     <select id="themes"><option value="Default">Default</option><option value="Cloudy">Cloudy</option></select>
@@ -379,6 +379,12 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
         'category must retain its own grouping: ' + id);
       assert.equal(panel.querySelector('[data-action="delete"]').hidden, false,
         'all legacy delete-capable categories must expose their native delete action: ' + id);
+      if (id === 'preset') {
+        const defaultRow = [...panel.querySelectorAll('.tle-quick-item')]
+          .find(row => row.querySelector('.tle-quick-item-title')?.textContent.includes('Default'));
+        assert.equal(defaultRow?.querySelector('.tle-quick-item-title')?.textContent, '官方预设 · Default',
+          'resource rows retain the Stable section prefix before the option label');
+      }
       if (id === 'worldInfo') {
         assert.equal(panel.querySelector('[data-role="world-info-toolbar"]')
           .querySelectorAll('[data-action="world-filter"]').length, 5,
