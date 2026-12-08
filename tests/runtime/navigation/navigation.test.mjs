@@ -90,7 +90,15 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   core.register({
     id: 'navigation', version: '1.0.17', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'service:resource-catalog', 'service:quick-ui', 'settings:read', 'settings:write'],
-    init: createNavigationModule,
+    init(moduleContext) {
+      const host = moduleContext.services.get('host');
+      const snapshot = host.getNavigationContext();
+      assert.deepEqual(snapshot.regex.global, [{ id: 'global-1', scriptName: 'Global Rule' }],
+        'Navigation receives the normalized global regex names through Host Service');
+      assert.deepEqual(snapshot.regex.preset, [{ id: 'preset-1', scriptName: 'Preset Rule' }],
+        'Navigation receives the normalized active-preset regex names through Host Service');
+      return createNavigationModule(moduleContext);
+    },
   });
   core.register({
     id: 'contributor', version: '1.0.0', apiVersion: 3, enabledByDefault: true,
