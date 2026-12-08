@@ -128,6 +128,10 @@ test('Information Station restores its built-in providers, visibility and native
       'quick-switch popup stylesheet has balanced CSS blocks');
     assert.match(quickUIStyle, /#tle-quick-picker:is\(\[data-tle-quick-panel="companion-manager"\], \[data-tle-quick-panel="companion-editor"\]\) > \.tle-quick-picker-surface/,
       'mobile companion quick-switch panels retain the Stable full-width rule');
+    assert.match(quickUIStyle, /#tle-quick-picker\[data-tle-quick-panel="companion-manager"\] > \.tle-quick-picker-surface\s*\{[\s\S]*?height:\s*min\(80dvh, 700px\)/,
+      'desktop companion quick-switch panels retain the Stable height rule');
+    assert.match(quickUIStyle, /#tle-quick-picker button,[\s\S]*?#tle-mobile-debugger button,[\s\S]*?#tle-global-search-panel button,[\s\S]*?\.tle-sidebar-info button\s*\{\s*white-space:\s*nowrap;/,
+      'quick-switch and information panels retain the Stable button-label wrapping rule');
     for (const selector of [
       'body[data-tle-compat-layer-repair]',
       'data-tle-compat-nav-repair',
