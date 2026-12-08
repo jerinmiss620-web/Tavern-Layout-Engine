@@ -124,6 +124,10 @@ test('Information Station restores its built-in providers, visibility and native
       'quick-switch popup restores the Stable close-control geometry');
     assert.match(quickUIStyle, /\.tle-quick-picker-surface \.scrollableInner\s*\{[\s\S]*?overflow:\s*auto;/,
       'quick-switch popup restores the Stable internal scrolling area');
+    assert.equal((quickUIStyle.match(/\{/g) || []).length, (quickUIStyle.match(/\}/g) || []).length,
+      'quick-switch popup stylesheet has balanced CSS blocks');
+    assert.match(quickUIStyle, /#tle-quick-picker:is\(\[data-tle-quick-panel="companion-manager"\], \[data-tle-quick-panel="companion-editor"\]\) > \.tle-quick-picker-surface/,
+      'mobile companion quick-switch panels retain the Stable full-width rule');
     for (const selector of [
       'body[data-tle-compat-layer-repair]',
       'data-tle-compat-nav-repair',
