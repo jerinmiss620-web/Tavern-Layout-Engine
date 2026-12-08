@@ -16,6 +16,11 @@ test('Information Station restores its built-in providers, visibility and native
     </div>
     <select id="settings_preset_openai"><option value="sweets" selected>Dreamy Sweets</option></select>
     <select id="themes"><option value="cloudy" selected>Cloudy Sky</option></select>
+    <div id="rm_api_block">
+      <select id="connection_profiles"><option value="profile-a" selected>Profile Alpha</option></select>
+      <select id="chat_completion_source"><option value="openai" selected>OpenAI</option></select>
+      <label>Model <select id="model_openai"><option value="gpt-4.1" selected>GPT-4.1</option></select></label>
+    </div>
     <select id="world_info"><option value="global" selected>Global Book</option></select>
     <input id="stream_toggle" type="checkbox" checked>
   </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
@@ -148,6 +153,8 @@ test('Information Station restores its built-in providers, visibility and native
 
     navigation.setMode('info');
     assert.equal(station.hidden, false);
+    assert.equal(station.querySelector('[data-info-id="api"] .tle-v3-info-value').textContent, 'GPT-4.1',
+      'Current API quick-switch summary shows only the selected model, never profile or API source');
     assert.ok(station.querySelector('.tle-info-item'),
       'provider rows are rendered when Information Station becomes visible');
     const titles = [...station.querySelectorAll('.tle-v3-info-title')].map(node => node.textContent);
@@ -273,6 +280,8 @@ test('Information Station restores its built-in providers, visibility and native
 
     const engineHubButton = holder.querySelector('#tle-nav-entry > button');
     assert.ok(engineHubButton, 'the real Engine Hub navigation button is rendered');
+    assert.equal(engineHubButton.querySelector('.tle-engine-copy small').textContent, 'Engine Hub',
+      'the sidebar label below TLE must use the original Engine Hub wording');
     engineHubButton.click();
     assert.equal(surfaces.getState().ownerId, 'engine-hub');
     informationApi.refresh();
