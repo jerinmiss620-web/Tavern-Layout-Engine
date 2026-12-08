@@ -9,77 +9,15 @@ const SELECT_IDS = new Set([
 ]);
 
 const STYLE = `
-body.tle-quick-modal-open { overflow: hidden !important; }
-.tle-v3-quick-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 10080;
-  display: grid;
-  place-items: center;
-  padding: 16px;
-  box-sizing: border-box;
-  background: rgb(0 0 0 / 48%);
-}
-.tle-v3-quick-surface {
-  display: flex !important;
-  flex-direction: column;
-  gap: 10px;
-  width: min(560px, calc(100vw - 32px));
-  height: min(680px, 70dvh);
-  max-height: calc(100dvh - 32px);
-  min-height: 220px;
-  min-width: 0;
-  padding: 14px;
-  box-sizing: border-box;
-  overflow: auto;
-  color: var(--SmartThemeBodyColor, inherit);
-  background: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1);
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 22%));
-  border-radius: 12px;
-  text-align: start;
-}
-.tle-v3-quick-surface .tle-quick-heading {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-width: 0;
-  padding-bottom: 10px;
-  border-bottom: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 22%));
-}
-.tle-v3-quick-surface .tle-quick-title {
-  min-width: 0;
-  overflow: hidden;
-  font-size: 1.08em;
-  font-weight: 700;
-  text-overflow: ellipsis;
-}
-.tle-v3-quick-surface .tle-quick-close {
-  display: grid;
-  flex: 0 0 34px;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  padding: 0;
-  border: 0;
-  border-radius: 9px;
-  color: inherit;
-  background: rgb(127 127 127 / 12%);
-  font-size: 21px;
-  line-height: 1;
-  cursor: pointer;
-}
-.tle-v3-quick-surface .tle-quick-close:hover { background: rgb(127 127 127 / 22%); }
-.tle-v3-quick-surface .tle-quick-heading-actions[hidden] { display: none !important; }
-.tle-v3-quick-surface .tle-quick-heading-actions:not([hidden]) {
+.tle-quick-surface .tle-quick-heading-actions[hidden] { display: none !important; }
+.tle-quick-surface .tle-quick-heading-actions:not([hidden]) {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
   gap: 7px;
   min-width: 0;
 }
-.tle-v3-quick-surface .tle-quick-stream-toggle {
+.tle-quick-surface .tle-quick-stream-toggle {
   display: flex;
   flex: 0 0 auto;
   align-items: center;
@@ -95,26 +33,16 @@ body.tle-quick-modal-open { overflow: hidden !important; }
   line-height: 1;
   white-space: nowrap;
 }
-.tle-v3-quick-surface .tle-quick-stream-toggle input {
+.tle-quick-surface .tle-quick-stream-toggle input {
   width: 14px;
   min-width: 14px;
   height: 14px;
   margin: 0;
   padding: 0;
 }
-.tle-v3-quick-surface .tle-quick-stream-toggle small {
+.tle-quick-surface .tle-quick-stream-toggle small {
   font-size: 1em;
   opacity: .72;
-}
-@media (max-width: 700px) {
-  .tle-v3-quick-overlay { padding: 8px; }
-  .tle-v3-quick-surface {
-    width: 100%;
-    height: calc(100dvh - 16px);
-    max-height: calc(100dvh - 16px);
-    min-height: 180px;
-    padding: 12px;
-  }
 }
 `;
 
@@ -206,13 +134,16 @@ export function createQuickUIService(options = {}) {
 
     const module = String(moduleName || ownerId).trim();
     if (!module || module.length > 96) throw fail('弹窗模块标识无效。');
-    const node = createNode('div', 'tle-quick-overlay tle-v3-quick-overlay');
+    const node = createNode('div', 'tle-quick-overlay');
     node.id = PANEL_ID;
     node.dataset.tleQuickPanel = module;
     node.dataset.tleOwner = ownerId;
     node.setAttribute('role', 'presentation');
 
-    const body = createNode('section', 'popup tle-quick-surface tle-quick-picker-surface tle-v3-quick-surface');
+    const isManager = module === 'groups';
+    const body = createNode('section', isManager
+      ? 'popup tle-quick-surface tle-quick-manager'
+      : 'popup tle-quick-surface tle-quick-picker-surface');
     body.setAttribute('role', 'dialog');
     body.setAttribute('aria-modal', 'true');
     body.setAttribute('aria-label', String(title || ''));
@@ -232,7 +163,7 @@ export function createQuickUIService(options = {}) {
     const headingTitle = createNode('b', 'tle-quick-title', title);
     const headingActions = createNode('div', 'tle-quick-heading-actions');
     headingActions.hidden = true;
-    const closeButton = createNode('button', 'tle-quick-close', '×');
+    const closeButton = createNode('button', 'menu_button menu_button_icon tle-quick-close', '×');
     closeButton.type = 'button';
     closeButton.setAttribute('aria-label', '关闭');
     closeButton.addEventListener('click', () => closePanelInternal(), { signal: controller.signal });
