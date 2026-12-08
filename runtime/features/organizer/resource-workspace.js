@@ -541,6 +541,7 @@ export function createOrganizerResourceView(options = {}) {
     for (const item of filtered) {
       const row = doc.createElement('div');
       row.className = 'tle-quick-item';
+      row.classList.toggle('tle-quick-item-worldbook', category === 'worldInfo');
       const disabled = busy || item.disabled === true || item.isCurrent === true;
       row.setAttribute('aria-disabled', String(disabled));
       const checkbox = doc.createElement('input');
