@@ -30,6 +30,22 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     pretendToBeVisual: true,
   });
   const { window } = dom;
+  // Model Tavern's native document-level delegate for .inline-drawer-toggle.
+  // Engine Hub intentionally does not register a competing pointer-click handler.
+  window.document.addEventListener('click', event => {
+    const heading = event.target?.closest?.('.inline-drawer-toggle');
+    if (!heading) return;
+    const content = heading.nextElementSibling;
+    if (!content?.classList.contains('inline-drawer-content')) return;
+    const open = content.style.display !== 'block';
+    content.style.display = open ? 'block' : 'none';
+    heading.setAttribute('aria-expanded', String(open));
+    const icon = heading.querySelector('.inline-drawer-icon');
+    icon?.classList.toggle('fa-circle-chevron-up', open);
+    icon?.classList.toggle('fa-circle-chevron-down', !open);
+    icon?.classList.toggle('up', open);
+    icon?.classList.toggle('down', !open);
+  });
   const tavernDrawerStyle = window.document.createElement('style');
   tavernDrawerStyle.textContent = `
     .drawer-content { transition: transform 240ms ease !important; transform: translateX(-100%) !important; }
