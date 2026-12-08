@@ -26,7 +26,7 @@ test('Organizer mobile heading reads title, page tabs, then tools', () => {
     const findReplaceStart = source.indexOf('#tle-organizer-panel .tle-organizer-findreplace-page {');
     const afterBase = source.indexOf('.tle-worldbook-filter-bar {', findReplaceStart);
     const start = source.indexOf('@media (max-width: 700px)', afterBase);
-    const end = source.indexOf('.tle-search-highlight {', start);
+    const end = source.indexOf('.tle-quick-manager .tle-quick-heading {', start);
     assert.ok(start >= 0 && end > start, 'mobile heading rules exist');
     const css = source.slice(start, end);
     assert.match(css, /\.tle-search-heading-copy\s*\{\s*order:\s*0;/);
