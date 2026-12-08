@@ -1,7 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { JSDOM } from 'jsdom';
 import { createTLECoreRuntime } from '../../../runtime/core/index.js';
+
+function extractStablePickerRule(source, selector, declaration) {
+  const firstSelector = source.indexOf(selector);
+  assert.notEqual(firstSelector, -1, 'the picker selector exists in both source files');
+  const declarationIndex = source.indexOf(declaration, firstSelector);
+  assert.notEqual(declarationIndex, -1, 'the expected picker declaration exists after its selector');
+  const selectorIndex = source.lastIndexOf(selector, declarationIndex);
+  const closingBrace = source.indexOf('}', declarationIndex);
+  assert.ok(closingBrace > declarationIndex, 'the picker declaration block is complete');
+  return source.slice(selectorIndex, closingBrace + 1)
+    .replaceAll('\\n', '\n')
+    .replaceAll('\\\"', '"')
+    .replace(/\\s+/g, ' ')
+    .trim();
+}
 
 function makeHost(dom, extra = {}) {
   const document = dom.window.document;
@@ -125,6 +141,34 @@ test('Quick UI modal is exclusive, closes on Escape/backdrop and restores focus 
     assert.ok(quickStyle.includes('width: 85dvw;'));
     assert.ok(quickStyle.includes('height: 80dvh;'),
       'desktop and iPhone picker dimensions match Stable 0.3.369');
+    const quickUiSource = readFileSync(new URL('../../../runtime/core/quick-ui.js', import.meta.url), 'utf8');
+    const stableCoreSource = readFileSync(new URL('../../../releases/v0.3.369/TLE.js', import.meta.url), 'utf8');
+    assert.equal(
+      extractStablePickerRule(
+        quickUiSource,
+        '#tle-quick-picker > .tle-quick-picker-surface {',
+        'height: min(680px, 70dvh);',
+      ),
+      extractStablePickerRule(
+        stableCoreSource,
+        '#tle-quick-picker > .tle-quick-picker-surface {',
+        'height: min(680px, 70dvh);',
+      ),
+      'desktop Quick Picker geometry remains identical to Stable 0.3.369',
+    );
+    assert.equal(
+      extractStablePickerRule(
+        quickUiSource,
+        '.tle-quick-picker-surface {',
+        'translate: 0 clamp(16px, 2.5dvh, 24px);',
+      ),
+      extractStablePickerRule(
+        stableCoreSource,
+        '.tle-quick-picker-surface {',
+        'translate: 0 clamp(16px, 2.5dvh, 24px);',
+      ),
+      'mobile Quick Picker geometry remains identical to Stable 0.3.369',
+    );
     assert.equal(quickStyle.includes('#${ID.chatToolsPanel}'), false,
       'the CSS string must not leave an unresolved template placeholder');
     const second = quickUI.makePanel('Second panel', trigger, 'probe-manager');

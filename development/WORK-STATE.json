@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T14:16:49.412Z",
+  "updated_at": "2026-12-08T17:11:19.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "tle-ui-restoration-stable-0.3.369-20261208",
   "task": "Restore TLE-owned panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "ea7a9d3157b5273b2748d592d646ac2c191a6932",
+  "recorded_at_commit": "f614ab8c10c58ba915b17fd5d93884770ae3751d",
   "phase": "stable-0.3.369-panel-parity",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Latest source/test HEAD ea7a9d3157b5273b2748d592d646ac2c191a6932 passed all four workflows: Push incremental 48078585575 PASS; PR incremental 48078594866 PASS; Push release regression 48078585561 PASS; PR release regression 48078595301 PASS. Push sync-generated-bundle reported Generated Core bundle is already current; no new generated-bundle commit was needed. PR #125 remains Draft and unmerged; Issue #141 remains open. Published Test Core 0.3.413 / Loader 0.3.11 predates these latest source fixes and has not been republished. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged. CI is not visual acceptance.",
+  "ci": "Latest validated source/test HEAD f614ab8c10c58ba915b17fd5d93884770ae3751d passed all four GitHub Actions workflows: Push incremental 48114629701 PASS; PR incremental 48114643477 PASS; Push release regression 48114629642 PASS; PR release regression 48114643349 PASS. The navigation regex-search assertion was corrected to reopen the search panel after explicitly closing it; Host Service already supplied global and active-preset regex names in the safe snapshot. Current runtime/packages.json Core candidate is 0.3.414; published Test Core remains 0.3.413 / Test Loader 0.3.11, so 0.3.414 has not yet been published. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged. PR #125 remains Draft and unmerged; Issue #141 remains open. CI is not visual acceptance.",
   "completed": [
     "Restored Engine Hub to Stable 0.3.369 host-native inline-drawer DOM and presentation; removed custom details-card styling.",
     "Restored Stable control placement: module internal versions nested inside Version and Updates; Core controls in Engine Status; host environment inside Diagnostics; status/module markers and author-credit footer restored.",
@@ -39,14 +39,17 @@
     "Restored Organizer group-management summary names/counts, bare numeric filter counts, original tooltips, confirmation text/classes, and icon-action classes.",
     "Compared Organizer header/title/subtitle/right-action group structure and relevant CSS against Stable 0.3.369; restored the missing theme-sync icon-action class.",
     "Compared global-search and Quick UI base popup CSS against Stable 0.3.369; no remaining declaration differences found in the audited base selectors.",
-    "Latest source/test HEAD ea7a9d3157b5273b2748d592d646ac2c191a6932 passed all four Push/PR incremental and release-regression workflows."
+    "Latest source/test HEAD ea7a9d3157b5273b2748d592d646ac2c191a6932 passed all four Push/PR incremental and release-regression workflows.",
+    "Fixed the global-search regression test sequence: after verifying the search toggle closes the populated panel, the test reopens it before checking Global Rule and Preset Rule. The safe Host Service snapshot already contains both regex lists; no production regex data-path change was needed. Commit f614ab8c passed Push and PR incremental checks and both Push/PR release-regression checks.",
+    "Compared Quick UI desktop and iPhone picker geometry directly with releases/v0.3.369/TLE.js: the 560px/680px desktop surface and 85dvw/80dvh mobile surface, including vertical offset, padding, gap and radius, are identical. No CSS change was made; added exact source-to-Stable geometry assertions to tests/runtime/core/quick-ui.test.mjs.",
+    "Completed the Gallery Home native-popup source audit: settings-popup attachment/cleanup and greetings-dialog builders match Stable 0.3.369; all 24 popup-related CSS declarations match; rename/delete prompts use the same host-native popup calls. The character-description editor retains the Stable popup contract and CSS, with only the expected Core API v3 live-context update adapter added.",
+    "Completed the remaining source-level TLE popup/dialog inventory across Quick UI pickers, Engine Hub optional-package details, Information Station quick switch, Navigation global search/persona picker, Session Companion manager/editor, Session Tools, and Gallery Home native dialogs. Source parity is not a substitute for real ST/TT visual acceptance."
   ],
   "pending": [
-    "Continue the remaining TLE-owned popup/dialog parity audit against releases/v0.3.369/TLE.js, including exact iPhone geometry, selected states, scrolling and close behavior; do not infer real-host parity from CSS tests alone.",
-    "After source-level parity is complete, build a new immutable Test Core candidate newer than 0.3.413; never overwrite the published 0.3.413 artifact.",
-    "Install the same new Test candidate in SillyTavern and TavernAI 2.4, obtain explicit visual acceptance in both, and keep PR #125 Draft / Issue #141 open until then."
+    "Build and publish a new immutable Test Core candidate newer than the published 0.3.413, using the current Core manifest candidate 0.3.414 after final CI verification; never overwrite the 0.3.413 artifact.",
+    "Install the same new Test candidate in SillyTavern and TavernAI 2.4 and obtain explicit visual acceptance against all eight Issue #141 requirements. Keep PR #125 Draft, Issue #141 open, and Stable pointers unchanged until the user accepts."
   ],
-  "next_step": "Continue the final surface-by-surface audit of remaining TLE-owned popup/dialog implementations and their owning styles. Preserve the current passing baseline; do not redesign or add overrides. Only after the audit is complete, create a new immutable Test candidate from the current source and perform same-candidate ST and TT 2.4 acceptance.",
+  "next_step": "The source-level popup/dialog audit is complete. First run the new exact Quick Picker desktop/mobile CSS parity assertions and the final PR regression on the updated checkpoint commit. Then publish an immutable Test Core candidate 0.3.414 (without overwriting 0.3.413), verify the shared Test feed and hashes, and have the user install that same candidate in ST and TT 2.4 for visual acceptance. Do not merge PR #125 or promote Stable.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
     "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",
@@ -61,7 +64,7 @@
     "accepted": false,
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
-    "test_candidate": "0.3.413 (published before HEAD ea7a9d31; latest source fixes are not yet in a Test release)",
+    "test_candidate": "0.3.413 remains the published Test Core; source/test HEAD f614ab8c was validated and the next candidate is 0.3.414, not yet published.",
     "test_loader": "0.3.11",
     "requirements": [
       "Engine Hub sidebar label exactly Engine Hub.",
@@ -74,12 +77,12 @@
       "Organizer title/header text sizes and vertical alignment and right action group match 0.3.369.",
       "Engine Hub optional package 更多 button and information popup restored."
     ],
-    "latest_source_test_commit": "ea7a9d3157b5273b2748d592d646ac2c191a6932",
+    "latest_source_test_commit": "f614ab8c10c58ba915b17fd5d93884770ae3751d",
     "last_ci_runs": {
-      "push_incremental": 48078585575,
-      "pr_incremental": 48078594866,
-      "push_release_regression": 48078585561,
-      "pr_release_regression": 48078595301
+      "push_incremental": 48114629701,
+      "pr_incremental": 48114643477,
+      "push_release_regression": 48114629642,
+      "pr_release_regression": 48114643349
     },
     "latest_generated_bundle_commit": "9c6c04e8c65f8f9ac61bb58d545776434ed36f0d",
     "full_visual_parity": false
