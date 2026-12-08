@@ -43,36 +43,37 @@
 - Duplicate push incremental [47956312342](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956312342) was stopped before affected-runtime tests because another parallel workflow had already pushed the generated bundle. This is a non-fast-forward bundle-sync race, not a source/test failure.
 - The first clean-clone checkpoint run [47957106610](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957106610) caught a `next_step` mismatch between `WORK-STATE.json` and `REBUILD-STATE.json`; both records are being aligned before rerunning. Build and checkpoint schema checks passed.
 
-## Test Core 0.3.412 release — PASS
+## Test Core 0.3.412 — SUPERSEDED, DO NOT INSTALL
 
-Test Core 0.3.412 is published and remotely verified through the shared compatibility branch. Test Loader 0.3.11 remains unchanged. All 11 immutable Runtime package pins are verified.
+The release workflow published Test Core 0.3.412 and verified remote artifact hashes, but Bootstrap compatibility exposed a runtime package metadata mismatch. The Core loader rejects three required packages because their internal `definition.version` values do not match the immutable feed manifest:
+- Navigation: manifest 1.0.15, entry 1.0.14.
+- Information Station: manifest 1.0.10, entry 1.0.9.
+- Organizer: manifest 1.0.15, entry 1.0.14.
 
-- Core: 704,931 bytes; SHA-256 `9ccddd7e8d26538b6f77052aa2fc29f47737ddb75a0287b6c72d4b2938a51ce5`.
-- Loader: 47,511 bytes; SHA-256 `61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce`.
-- Runtime package feed: 11 pins, remote SHA-256 and byte-length checks passed.
-- Navigation 1.0.15, Information Station 1.0.10, Organizer 1.0.15.
-- Stable Core 0.3.369, Stable Loader 0.3.9, Bootstrap 1.0.6 unchanged.
-- Release workflow [47959426868](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47959426868): PASS.
-- Post-release push incremental [47959426972](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47959426972): PASS.
-- Post-release push release regression [47959426814](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47959426814): PASS.
+Do not ask the user to install or accept Test Core 0.3.412. It is superseded. Existing immutable artifacts will not be overwritten.
 
-## Post-release PR test stability
+## Corrected Test Core 0.3.413
 
-The latest PR incremental run [47960220896](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47960220896) hit the 7s `waitFor` timeout in `bootstrap-compat.test.mjs`. The same commit passed push incremental [47960212639](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47960212639), push release regression [47960212668](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47960212668), and PR release regression [47960220936](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47960220936). The test-only wait is being increased to 20s to avoid CI scheduling noise; no product code or published Test artifact is changed.
-
+- Core package version: 0.3.413.
+- Navigation entry + manifest: 1.0.16.
+- Information Station entry + manifest: 1.0.11.
+- Organizer entry + manifest: 1.0.16.
+- Test Loader: 0.3.11, unchanged.
+- Added a pre-build guard that rejects entry/manifest version drift before creating immutable package artifacts; its regression test passed.
+- Generated Core bundle is 0.3.413.
 
 ## Acceptance and release gates
 
-- [x] Source code and Stable 0.3.369 panel parity.
-- [x] TLE-wide `.menu_button` text no-wrap rule and parent-wrap isolation tests.
-- [x] Focused Runtime, Core, Loader and full release regression.
-- [x] Publish Test Core 0.3.412 and Test Loader 0.3.11 to the shared ST/TT compatibility feed.
-- [x] Verify all 11 immutable Runtime package pins and remote artifact hashes/lengths.
-- [ ] Verify the same candidate in SillyTavern.
-- [ ] Verify the exact same candidate in TavernAI 2.4.
-- [ ] User confirms visual recovery in both hosts; only then consider closing PR #125 or promoting Stable.
+- [x] Source-level Stable 0.3.369 panel DOM/layout parity.
+- [x] TLE-wide `.menu_button` text no-wrap rule and parent-wrap isolation.
+- [x] Corrected package entry/manifest versions and pre-build consistency guard.
+- [ ] Publish immutable Test Core 0.3.413 / Test Loader 0.3.11.
+- [ ] Verify all 11 immutable package pins and remote artifact hashes/lengths.
+- [ ] Pass fresh PR/push regression checks after the shared Test manifest advances to 0.3.413.
+- [ ] User confirms visual recovery in both ST and TT 2.4.
+- [ ] Only then consider closing PR #125 or any Stable promotion.
 
-Issue #130 remains separate: its Organizer deletion fix is not included in Organizer 1.0.15 and must use Organizer 1.0.16 after rebasing on this UI candidate.
+Issue #130's separate Organizer deletion fix is reserved for Organizer 1.0.17 after rebasing on this corrected UI candidate.
 ## Parallel-work rule
 
 This UI restoration is a bounded workstream, **not a blocker for unrelated development**. Continue other queued issues from the existing task backlog in parallel. Do not wait for ST/TT visual acceptance to begin unrelated tasks. Do not repeatedly reopen already completed UI areas unless a concrete regression is found.

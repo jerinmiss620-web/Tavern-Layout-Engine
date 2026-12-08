@@ -6,7 +6,7 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "post-release-pr-test-stability",
+  "phase": "candidate-0.3.413-staged",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -19,11 +19,11 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.412",
+    "test_core_candidate": "0.3.413",
     "organizer_pr": 120,
     "test_release_workflow_run": 47800518516,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "test_runtime_package_feed_version": "0.3.412",
+    "test_runtime_package_feed_version": "0.3.412 (superseded; do not install)",
     "test_loader_candidate": "0.3.11",
     "latest_release_regression_run": 47828957337,
     "skipped_test_release_workflow_run": 47708001981,
@@ -39,7 +39,7 @@
     "latest_pr_incremental_run": 47828961204,
     "runtime_rebuild_pr": 125,
     "previous_published_test_version": "0.3.407",
-    "source_core_candidate": "0.3.412",
+    "source_core_candidate": "0.3.413",
     "source_commit": "c5e9fa472c2cdb5b0deeb03939d33261f1e354b4",
     "bootstrap": "1.0.6",
     "navigation_package": "1.0.15",
@@ -70,12 +70,13 @@
     "test_core_artifact_commit": "0961db48fa9eea657a615a91ab73f7bc11f62d38",
     "planned_test_core_candidate": "0.3.412",
     "planned_feature_package_versions": {
-      "navigation": "1.0.15",
-      "information_station": "1.0.10",
-      "organizer": "1.0.15"
+      "navigation": "1.0.16",
+      "information_station": "1.0.11",
+      "organizer": "1.0.16"
     },
     "shared_compatibility_feed_version": "0.3.411",
-    "working_core_bundle_version": "0.3.412"
+    "working_core_bundle_version": "0.3.413",
+    "issue_130_organizer_version_after_ui_candidate": "1.0.17"
   },
   "completed": [
     "Created isolated rebuild branch from exact current main commit; main and published releases were not modified.",
@@ -653,7 +654,7 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "f24e608464a41b14fa125b6b245b8deba66373c5",
+  "latest_checkpoint_commit": "03387fdd8483db47468db172d3a061b01da22ac6",
   "latest_verified_run": 47959426868,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
@@ -820,9 +821,10 @@
     "bootstrap_blob_unchanged": true
   },
   "latest_discovered_blockers": [
-    "PR incremental run 47960220896 hit the 7s bootstrap-compat test startup timeout; push incremental 47960212639 and PR/push release regression passed on the same source. Test wait is being increased to 20s.",
-    "Real SillyTavern visual acceptance of Test Core 0.3.412 / Test Loader 0.3.11 is pending.",
-    "Real TavernAI 2.4 visual acceptance of the exact same shared Test feed is pending."
+    "Test Core 0.3.412 is superseded and must not be installed.",
+    "The shared Test feed remains 0.3.412 until the guarded 0.3.413 release completes.",
+    "Fresh PR/push regression checks must run after the 0.3.413 Test manifest is staged.",
+    "Real ST and TT 2.4 acceptance remains pending."
   ],
   "theme_delete_fix": {
     "branch": "rebuild/tle-runtime-20261206",
@@ -858,21 +860,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-08T01:42:00.000Z",
+  "updated_at": "2026-12-08T02:08:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-08T01:42:00.000Z",
+    "updated_at": "2026-12-08T02:08:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "tle-ui-restoration-stable-0.3.369-20261208",
     "task": "Restore TLE-owned panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "f24e608464a41b14fa125b6b245b8deba66373c5",
-    "phase": "post-release-pr-test-stability",
+    "recorded_at_commit": "03387fdd8483db47468db172d3a061b01da22ac6",
+    "phase": "candidate-0.3.413-staged",
     "status": "in-progress",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-    "ci": "Test Core 0.3.412 and Test Loader 0.3.11 are published and remotely verified; release 47959426868, post-release push incremental 47959426972 and push release regression 47959426814 passed. The latest PR incremental run 47960220896 failed only in bootstrap-compat.test.mjs because its 7s startup wait expired with Module status null; the same commit's push incremental 47960212639 and PR/push release regression passed. Increase the test-only wait to 20s and rerun.",
+    "ci": "Navigation, Information Station and Organizer entry definitions now match new immutable package versions 1.0.16, 1.0.11 and 1.0.16; Core source and generated bundle are 0.3.413. buildRuntimeArtifacts rejects entry/manifest version drift before artifact creation, and the new mismatch regression test passed. Bootstrap compatibility passed with corrected package metadata. Full regression before release staging still sees Test manifest 0.3.412 while source Core is 0.3.413; guarded release must stage the 0.3.413 manifest first. Do not install 0.3.412.",
     "completed": [
       "Restored Engine Hub to Stable 0.3.369 host-native inline-drawer DOM and presentation; removed custom details-card styling.",
       "Restored Stable control placement: module versions nested inside Version and Updates; Core controls in Engine Status; host environment inside Diagnostics; status/module markers and author-credit footer restored.",
@@ -881,15 +883,19 @@
       "All four source PR/push incremental and release-regression checks passed.",
       "Published Test Core 0.3.412 and Test Loader 0.3.11 through the guarded Test release workflow; all 11 immutable Runtime packages pinned and remotely verified.",
       "Verified shared compatibility feed, Core/Loader SHA-256 and byte lengths, installer sync, and unchanged Stable/Bootstrap pointers.",
-      "Test Core 0.3.412 is remotely verified on the shared ST/TT feed; post-release push incremental and release regression passed. PR-only bootstrap startup timeout identified as a 7s test-harness wait, not a product failure."
+      "Test Core 0.3.412 is remotely verified on the shared ST/TT feed; post-release push incremental and release regression passed. PR-only bootstrap startup timeout identified as a 7s test-harness wait, not a product failure.",
+      "Corrected Navigation, Information Station and Organizer entry-level definition.version values to match new immutable package versions.",
+      "Added pre-build package entry/manifest version guard and regression test; package-feed build guard passed.",
+      "Regenerated development/organizer/TLE.js at Core 0.3.413; generated bundle commit 03387fdd8483db47468db172d3a061b01da22ac6.",
+      "Marked Test Core 0.3.412 superseded after Bootstrap compatibility exposed stale package definition versions. Do not install it."
     ],
     "pending": [
-      "Increase the Bootstrap compatibility test wait from 7s to 20s and rerun PR incremental checks.",
-      "Confirm fresh PR incremental and PR release regression pass on the updated test-only commit.",
-      "Obtain real SillyTavern visual acceptance of Test Core 0.3.412 / Test Loader 0.3.11.",
-      "Obtain real TavernAI 2.4 visual acceptance of the exact same shared Test feed."
+      "Publish guarded Test Core 0.3.413 with Navigation 1.0.16, Information Station 1.0.11, Organizer 1.0.16 and Test Loader 0.3.11.",
+      "Require full npm test and remote verification to pass; verify all 11 immutable package pins.",
+      "Run fresh PR/push incremental and release-regression checks after the shared Test manifest advances to 0.3.413.",
+      "Only then request real ST and TT 2.4 visual acceptance."
     ],
-    "next_step": "Raise the Bootstrap compatibility test startup wait from 7s to 20s, rerun the PR incremental suite, and confirm all PR checks pass. Then obtain real ST and TT 2.4 visual acceptance of the already-published Test Core 0.3.412 / Test Loader 0.3.11 feed.",
+    "next_step": "Publish guarded Test Core 0.3.413 after the corrected entry/manifest versions and pre-build version-drift guard pass. The current shared Test Core 0.3.412 is superseded and must not be installed. After 0.3.413 is remotely verified, run fresh PR/push regression checks and only then request ST/TT acceptance.",
     "guardrails": [
       "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
       "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",
@@ -1007,7 +1013,7 @@
     "previous_test_version": "0.3.407",
     "candidate_remote_verified": true
   },
-  "next": "Raise the Bootstrap compatibility test startup wait from 7s to 20s, rerun the PR incremental suite, and confirm all PR checks pass. Then obtain real ST and TT 2.4 visual acceptance of the already-published Test Core 0.3.412 / Test Loader 0.3.11 feed.",
+  "next": "Publish guarded Test Core 0.3.413 after the corrected entry/manifest versions and pre-build version-drift guard pass. The current shared Test Core 0.3.412 is superseded and must not be installed. After 0.3.413 is remotely verified, run fresh PR/push regression checks and only then request ST/TT acceptance.",
   "latest_pr_release_regression_run": 47957311367,
   "latest_pr_incremental_run": 47957311407,
   "latest_test_candidate": {
@@ -1058,9 +1064,9 @@
       "Same-candidate real TavernAI 2.4 visual acceptance on the exact same Test Core 0.3.412 / Test Loader 0.3.11."
     ]
   },
-  "recorded_at_commit": "f24e608464a41b14fa125b6b245b8deba66373c5",
+  "recorded_at_commit": "03387fdd8483db47468db172d3a061b01da22ac6",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Test Core 0.3.412 and Test Loader 0.3.11 are published and remotely verified; release 47959426868, post-release push incremental 47959426972 and push release regression 47959426814 passed. The latest PR incremental run 47960220896 failed only in bootstrap-compat.test.mjs because its 7s startup wait expired with Module status null; the same commit's push incremental 47960212639 and PR/push release regression passed. Increase the test-only wait to 20s and rerun.",
+  "ci": "Navigation, Information Station and Organizer entry definitions now match new immutable package versions 1.0.16, 1.0.11 and 1.0.16; Core source and generated bundle are 0.3.413. buildRuntimeArtifacts rejects entry/manifest version drift before artifact creation, and the new mismatch regression test passed. Bootstrap compatibility passed with corrected package metadata. Full regression before release staging still sees Test manifest 0.3.412 while source Core is 0.3.413; guarded release must stage the 0.3.413 manifest first. Do not install 0.3.412.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
@@ -1095,11 +1101,11 @@
       "post_release_push_incremental": 47959426972,
       "post_release_push_release_regression": 47959426814
     },
-    "test_release_status": "PASS: Test Core 0.3.412, Test Loader 0.3.11, shared compatibility feed and all 11 immutable Runtime package pins remotely verified. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged."
+    "test_release_status": "Test Core 0.3.412 is superseded and must not be installed. Corrected source and manifest versions are now Navigation 1.0.16, Information Station 1.0.11, Organizer 1.0.16; Core source/generated bundle 0.3.413. The pre-build version guard and package-feed regression passed. Publish 0.3.413 next; shared feed remains 0.3.412 until guarded release completes."
   },
   "latest_ui_regression_remediation": {
-    "candidate": "0.3.412 (published and remote-verified)",
-    "published_test": "0.3.412",
+    "candidate": "0.3.413 (source and generated Core ready; guarded release pending)",
+    "published_test": "0.3.412 (superseded; do not install)",
     "host_result": "Awaiting same-candidate real ST and TT 2.4 visual acceptance.",
     "source_head": "85990c43e6763d6cb37ea7bcda0782a2c92c113e",
     "completed": [
@@ -1117,16 +1123,17 @@
       "PR incremental and release regression plus push release regression passed on source commit 1f63e470; generated Core bundle synchronized at 00649380."
     ],
     "pending": [
-      "Raise bootstrap-compat.test.mjs waitFor timeout from 7s to 20s and rerun PR incremental checks.",
-      "Confirm fresh PR incremental and PR release regression pass.",
-      "Complete same-candidate real ST and TT 2.4 visual acceptance."
+      "Publish Test Core 0.3.413 with corrected immutable package versions and Test Loader 0.3.11.",
+      "Pass full npm test, remote artifact verification and all 11 package pins.",
+      "Run fresh PR/push CI after the Test manifest advances to 0.3.413.",
+      "Complete real ST and TT 2.4 visual acceptance."
     ]
   },
   "latest_push_incremental_run": 47959426972,
   "latest_push_release_regression_run": 47959426814,
   "latest_test_release_0_3_412": {
     "workflow_run": 47959426868,
-    "status": "remote-verified",
+    "status": "superseded-invalid-package-definition",
     "test_core": {
       "version": "0.3.412",
       "source_commit": "0961db48fa9eea657a615a91ab73f7bc11f62d38",
@@ -1217,7 +1224,10 @@
     "bootstrap": "1.0.6",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
     "bootstrap_installer_blob": "4312934ca1bf3c09d281cd50a35162388816d39d",
-    "stable_promotion": false
+    "stable_promotion": false,
+    "accepted_for_testing": false,
+    "superseded_by": "0.3.413",
+    "failure": "Core rejects Navigation, Information Station and Organizer because entry definition.version is older than the immutable package manifest. Do not install Test Core 0.3.412."
   },
   "test_release_published": true
 }

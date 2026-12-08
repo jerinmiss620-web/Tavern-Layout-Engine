@@ -1,3 +1,11 @@
+# Test Core 0.3.412 — SUPERSEDED, DO NOT INSTALL
+
+This candidate's immutable Navigation, Information Station and Organizer bundles contain internal `definition.version` values older than their package manifest versions. The Core loader rejects these required packages at startup. Do not install or use Test Core 0.3.412 for acceptance. Existing immutable artifacts remain untouched.
+
+The corrected candidate is Test Core 0.3.413 with Navigation 1.0.16, Information Station 1.0.11 and Organizer 1.0.16. Test Loader remains 0.3.11.
+
+---
+
 # TLE Test Core v0.3.412
 
 ## 本轮修复

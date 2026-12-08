@@ -1,46 +1,28 @@
-# Latest checkpoint · Stable 0.3.369 UI parity restored · Test 0.3.412 remotely verified · 2026-12-08
+# Latest checkpoint · Test 0.3.412 superseded · Test 0.3.413 staged for guarded release · 2026-12-08
 
-- Task: restore all TLE-owned panel DOM/styles against the authoritative Stable Core `0.3.369` source.
+- Task: restore all TLE-owned panel DOM/styles against Stable Core `0.3.369`.
 - Branch: `rebuild/tle-runtime-20261206`
-- Source/test commit: `1f63e470662afe7ecbe8be045fb3fb4397fc809f`
-- Generated Core bundle: `f44be5df45d4a1ca2460107e88b8fc0f5049b5bf`
-- PR: [#125](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125), Draft and unmerged.
-- Shared Test Core: `0.3.412`; Test Loader: `0.3.11`.
-- Shared compatibility branch: `integration/phase-3.6.3-scroll-bottom-20261130`, head `ab0bf10149b0046246122d93f194924da2709123`.
-- Stable Core `0.3.369`, Stable Loader `0.3.9`, and Permanent Bootstrap `1.0.6` remain unchanged.
+- PR: [#125](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125), Draft.
+- Source and generated Core: `0.3.413`; generated bundle commit `03387fdd8483db47468db172d3a061b01da22ac6`.
+- Changed package versions: Navigation `1.0.16`, Information Station `1.0.11`, Organizer `1.0.16`.
+- Test Loader remains `0.3.11`.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, Bootstrap `1.0.6` unchanged.
 
-## Source restoration completed
+## Critical correction
 
-1. Engine Hub disclosures use the host-native `.inline-drawer`, `.inline-drawer-toggle`, and `.inline-drawer-content` structure from Stable 0.3.369. Custom `<details>` card styling was removed. Click and keyboard toggling are tested.
-2. Module internal versions are nested inside Version and Updates; Core pause/resume/emergency controls are in their own Engine Status section; host environment rows are inside Engine Diagnostics.
-3. Restored the Stable author-credit footer and status/module-summary markers.
-4. The shared TLE-owned `.menu_button` rule remains text-only: `white-space: nowrap`. It covers all `tle-*` panel roots, Information Station, Quick Picker and standalone TLE controls. Parent Flex/Grid wrapping and native Tavern buttons outside TLE are unchanged.
+Test Core `0.3.412` was published but is **superseded and must not be installed**. Its Navigation, Information Station and Organizer artifacts contain entry-level `definition.version` values older than their immutable package manifest versions. Core rejects these required packages at startup.
 
-## Automated verification
+The source now corrects those entry definitions and package manifest versions. The Runtime artifact builder also rejects entry/manifest version drift before creating immutable artifacts, with a regression test. The new package-feed build guard and corrected Bootstrap compatibility test passed.
 
-- Source PR incremental [47957311407](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957311407): PASS.
-- Source PR release regression [47957311367](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957311367): PASS.
-- Source push incremental [47957299371](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957299371): PASS.
-- Source push release regression [47957299467](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957299467): PASS.
-- Test release [47959426868](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47959426868): PASS — full npm test, compatibility sync, remote Core/Loader verification and all 11 immutable package pins.
-- Post-release push incremental [47959426972](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47959426972): PASS.
-- Post-release push release regression [47959426814](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47959426814): PASS.
+The current shared Test feed remains at 0.3.412 until the guarded 0.3.413 release finishes. A full regression run before manifest staging will detect this version mismatch; the release workflow must stage 0.3.413 first.
 
-## Published Test candidate
+## Remaining gates
 
-- Test Core 0.3.412: 704,931 bytes; SHA-256 `9ccddd7e8d26538b6f77052aa2fc29f47737ddb75a0287b6c72d4b2938a51ce5`.
-- Test Loader 0.3.11: 47,511 bytes; SHA-256 `61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce`.
-- Runtime feed: 11 immutable packages, remotely verified.
-- Navigation 1.0.15; Information Station 1.0.10; Organizer 1.0.15. Other package versions remain unchanged.
-- Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 verified unchanged.
+1. Publish guarded Test Core 0.3.413 / Test Loader 0.3.11 with all 11 package pins.
+2. Pass full npm test and remote SHA-256/byte-length verification.
+3. Run fresh PR/push incremental and release-regression checks after the shared Test manifest advances to 0.3.413.
+4. Only then request real ST and TT 2.4 visual acceptance. Keep PR #125 Draft and Stable 0.3.369 frozen.
 
-## Remaining acceptance gates
-
-1. Verify the same Test Core 0.3.412 / Test Loader 0.3.11 feed in SillyTavern.
-2. Verify the exact same feed in TavernAI 2.4.
-3. Record the visual results; keep PR #125 Draft and do not promote Stable until both hosts pass.
-
----
 
 
 # Durable development checkpoints · 2026-12-06
