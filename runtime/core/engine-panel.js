@@ -128,6 +128,11 @@ export function createEnginePanelUI(options = {}) {
     || !router?.register || !navigation?.register) {
     throw new Error('[TLE Engine Panel] 缺少 Core UI、Surface 或 Navigation 服务。');
   }
+  const quickUIController = new hostWindow.AbortController();
+  const quickUIView = options.quickUI?.createModuleView?.({
+    id: 'engine-hub',
+    signal: quickUIController.signal,
+  }) || null;
 
   const style = hostDocument.createElement('style');
   style.id = STYLE_ID;
@@ -210,7 +215,7 @@ export function createEnginePanelUI(options = {}) {
     return Object.freeze({ drawer, heading, content, icon, setOpen, get isOpen() { return content.style.display === 'block'; } });
   }
 
-  const updateSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
+  const updateSection = makeNode(hostDocument, 'section', 'tle-section');
   const updateHeading = makeNode(hostDocument, 'span', 'tle-update-heading');
   const updateTitle = makeNode(hostDocument, 'b', '', '版本与更新');
   const updateSummary = makeNode(hostDocument, 'span', 'tle-update-summary', '等待 Loader 连接');
@@ -219,6 +224,7 @@ export function createEnginePanelUI(options = {}) {
   updateHeading.append(updateTitle, updateSummary, updateAlert);
   const updateDrawer = makeInlineDrawer('tle-v3-engine-panel-update-details', updateHeading, false);
   updateDrawer.drawer.dataset.tleUpdateSection = '';
+  updateDrawer.drawer.dataset.tleEngineSection = 'updates';
   const updateGrid = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-update-grid tle-update-content');
   function makeUpdateRow(labelText, key) {
     const row = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-update-row');
@@ -268,7 +274,7 @@ export function createEnginePanelUI(options = {}) {
   updateDrawer.content.appendChild(updateGrid);
   updateSection.appendChild(updateDrawer.drawer);
 
-  const homeSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
+  const homeSection = makeNode(hostDocument, 'section', 'tle-section');
   homeSection.appendChild(makeNode(hostDocument, 'h3', '', '首页功能'));
   const recordPreviewSetting = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
   const recordPreviewInput = hostDocument.createElement('input');
@@ -279,7 +285,7 @@ export function createEnginePanelUI(options = {}) {
     '默认开启。关闭后仅停用首页记录预览，不删除记录、聊天文件或角色数据。');
   homeSection.append(recordPreviewSetting, recordPreviewHint);
 
-  const navigationSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
+  const navigationSection = makeNode(hostDocument, 'section', 'tle-section');
   navigationSection.appendChild(makeNode(hostDocument, 'h3', '', '侧边导航'));
   const navigationField = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-field');
   const navigationLabel = makeNode(hostDocument, 'label', '', '导航显示模式');
@@ -328,7 +334,7 @@ export function createEnginePanelUI(options = {}) {
   navWidthField.lastElementChild.append(navWidthInput, navWidthOutput);
   navigationSection.appendChild(navWidthField);
 
-  const informationSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
+  const informationSection = makeNode(hostDocument, 'section', 'tle-section');
   informationSection.appendChild(makeNode(hostDocument, 'h3', '', '信息站项目设置'));
   const informationSettings = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-info-settings tle-info-settings');
   const informationSettingRows = new Map();
@@ -377,7 +383,7 @@ export function createEnginePanelUI(options = {}) {
   }
   informationSection.appendChild(companionActions);
 
-  const chatSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
+  const chatSection = makeNode(hostDocument, 'section', 'tle-section');
   chatSection.appendChild(makeNode(hostDocument, 'h3', '', '聊天功能'));
   function makeSetting(key, labelText) {
     const label = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
@@ -425,7 +431,7 @@ export function createEnginePanelUI(options = {}) {
   fadeStatus.dataset.tleFadeStatus = '';
   chatSection.appendChild(fadeStatus);
 
-  const foldSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
+  const foldSection = makeNode(hostDocument, 'section', 'tle-section');
   foldSection.appendChild(makeNode(hostDocument, 'h3', '', '折叠侠设置'));
   const foldMasterLabel = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
   const foldMasterInput = hostDocument.createElement('input');
@@ -468,7 +474,7 @@ export function createEnginePanelUI(options = {}) {
   }
   foldSection.appendChild(foldGroups);
 
-  const layoutSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
+  const layoutSection = makeNode(hostDocument, 'section', 'tle-section');
   layoutSection.appendChild(makeNode(hostDocument, 'h3', '', '布局模块'));
   const presetLayoutRow = makeNode(hostDocument, 'div', 'tle-row');
   presetLayoutRow.append(makeNode(hostDocument, 'span', '', '预设双栏工作区'));
@@ -482,45 +488,126 @@ export function createEnginePanelUI(options = {}) {
   characterLayoutRow.appendChild(characterLayoutStatus);
   layoutSection.append(presetLayoutRow, characterLayoutRow);
 
-  const optionalSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
-  optionalSection.appendChild(makeNode(hostDocument, 'h3', '', '可选功能包'));
-  const optionalHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
+  const OPTIONAL_DISPLAY = Object.freeze({
+    wallpaper: {
+      name: '🎨 主题绑定壁纸',
+      summary: '主题绑定壁纸／多图随机切换／跨文件夹选图／配套侠联动',
+      version: 'v4.1',
+      author: '小松鼠 & Gemini',
+      entry: '酒馆原生「背景」面板 → 顶部工具栏 → 主题壁纸绑定管理器',
+      intro: '给不同 UI 主题保存各自的壁纸。切换主题时，从已绑定的原生图库图片中自动选择背景。',
+      features: [
+        { title: '主题壁纸绑定', items: [
+          '每个 UI 主题可以绑定一张或多张背景图片；切换到对应主题时，从已绑定图片中随机选择。',
+          '不需要为每位角色重复设置壁纸，图片来自酒馆原生背景图库。'
+        ]},
+        { title: '原生图库选图', items: [
+          '通过「看图多选」在原生图库勾选图片，支持跨文件夹继续挑选、批量追加与解绑。',
+          '管理面板提供主题搜索、重复图片过滤；选图时不会立即应用壁纸。'
+        ]},
+        { title: '配置保存与联动', items: [
+          '绑定信息保存到全局变量；脚本暂停或版本更新不会主动清空记录。',
+          '配套侠切换 UI 主题后，本脚本可让背景跟随对应主题变化。'
+        ]}
+      ],
+      steps: [
+        '在 TLE →「可选功能包」找到此脚本，点击「安装并启用」；已安装时只需启用。首次安装后刷新酒馆。',
+        '进入酒馆原生「背景」面板，点击顶部工具栏「🎨 主题壁纸绑定管理器」。',
+        '选择需要绑定壁纸的 UI 主题，也可使用搜索查找主题，然后点击「看图多选」。',
+        '在原生图库中勾选图片；可以更换文件夹继续选，勾选不代表立即更换当前背景。',
+        '点击底部「返回并追加」，回到管理面板后再点击「💾 保存设置」。',
+        '以后手动切换该 UI 主题，或让配套侠切换主题，已绑定的壁纸就会跟随。'
+      ],
+      notes: [
+        '需先在酒馆原生背景图库里准备可用图片；聊天独立背景锁定可能覆盖全局背景。',
+        '停用或卸载脚本不会主动删除原生图片和绑定信息；需要清除绑定请在原脚本中操作。',
+        'TLE 只管理此独立脚本的安装与启停；网络下载先经过来源、文件大小与 SHA-256 校验。'
+      ]
+    },
+    override: {
+      name: '🔤 Freesia 覆盖侠',
+      summary: '气泡居中／自定义字体／行高与字间距／滚动条宽度与 Gutter／头像定位',
+      version: 'v1.88.7',
+      author: '小松鼠 & ChatGPT（小松7）',
+      entry: '酒馆底栏 → 扩展菜单（魔法棒）→ Freesia 覆盖侠',
+      intro: '独立的主题调校工具：可以边看聊天边调整布局和字体。不想修改主题 CSS，也能仅开启实时使用。',
+      features: [
+        { title: '气泡居中与留白测算', items: [
+          '通过滑块调整聊天消息正文的左右留白，观察气泡/正文的居中效果，并按需选择测算范围。',
+          '开启测算时，最多为当前可见的 3 条消息显示边界辅助线；退出测算后不持续绘制辅助线。'
+        ]},
+        { title: '自定义字体与字体库', items: [
+          '可切换现有字体预设、添加在线字体方案，也可上传 WOFF2、WOFF、TTF、OTF 字体本体。',
+          '支持字体预览、实时使用、方案管理与删除。本地上传字体保存到当前设备的 IndexedDB。'
+        ]},
+        { title: '正文排版与字体比例', items: [
+          '分别调节正文行高、文字字间距、段落首行缩进（跟随主题或 2em），支持实时预览与常驻使用。',
+          '字体比例直接联动酒馆「用户设置」里的原生数值，在 iPhone TT 已可调节；字体比例不写入主题 CSS。'
+        ]},
+        { title: '滚动条与头像定位', items: [
+          '调整聊天与全局滚动条宽度及 scrollbar-gutter 留位方式；聊天宽度、聊天 Gutter 和全局 Gutter 适配 PC 与 Android，全局宽度仅适配 PC，避免移动端其他面板被挤压。',
+          '分别调节 Char 与 User 头像的位置，便于适配不同主题排版。'
+        ]},
+        { title: '实时效果与 CSS 写入', items: [
+          '点击「实时预览」可暂时查看效果，按钮会变为「取消预览」；点击「实时使用」后可常驻，按钮会变为「取消使用」。',
+          '字体、排版、留白、滚动条、头像可分别管理实时效果；不写入 CSS 也能使用。',
+          '需要固化到主题时，再单独使用 CSS 写入及撤销功能；最小化面板后仍可观察聊天布局。'
+        ]}
+      ],
+      steps: [
+        '在 TLE →「可选功能包」中安装并启用覆盖侠；首次安装后刷新酒馆。',
+        '打开酒馆底栏扩展菜单（魔法棒），点击「Freesia 覆盖侠」。',
+        '在对应区域调整气泡留白、字体、行高、字间距、滚动条宽度或头像位置。',
+        '先点「实时预览」观察效果；要退出预览，点同一个按钮上的「取消预览」。',
+        '要让效果持续生效，点「实时使用」；不再需要时点「取消使用」。',
+        '如果是主题作者，再按需要使用独立的「写入主题 CSS」及撤销操作；字体比例始终通过酒馆原生设置同步。'
+      ],
+      notes: [
+        '覆盖侠是独立脚本，TLE 不提供它的调校界面；入口始终位于底栏扩展菜单。',
+        '本地字体只在当前浏览器或 TT 的本地库中保存，PC、Android 和 iPhone 不会自动互相同步。',
+        '停用/卸载不会主动清空已写入的主题 CSS 或已导入的字体文件。',
+        '部分字形数据异常的字体可能被浏览器拒绝解析；全局滚动条宽度仅作用于 PC，避免移动端内部面板被挤压；Android 的覆盖式滚动条不一定产生可见的 Gutter 留白。'
+      ]
+    }
+  });
+
+  const optionalSection = makeNode(hostDocument, 'section', 'tle-section');
+  const optionalHint = makeNode(hostDocument, 'small', 'tle-muted',
     '仅在此处手动安装、启用、停用或卸载；两个脚本相互独立。卸载不会主动清除脚本保存的壁纸绑定、字体或主题数据。');
   optionalSection.appendChild(optionalHint);
-  const optionalList = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-optional-list tle-optional-package-list');
+  const optionalList = makeNode(hostDocument, 'div', 'tle-optional-package-list');
   const optionalCards = new Map();
   const optionalDefinitions = [
-    {
-      key: 'theme-wallpaper',
-      title: '主题绑定壁纸',
-      version: 'v4.1',
-      summary: '主题绑定壁纸／多图随机切换／跨文件夹选图／配套侠联动',
-      entry: '酒馆原生「背景」面板 → 顶部工具栏 → 主题壁纸绑定管理器',
-      description: '为不同 UI 主题绑定酒馆原生图库中的一张或多张背景图片；切换主题时可自动应用对应壁纸。',
-    },
-    {
-      key: 'freesia-override',
-      title: 'Freesia 覆盖侠',
-      version: 'v1.88.7',
-      summary: '气泡居中／自定义字体／行高与字间距／滚动条与头像定位',
-      entry: '酒馆底栏 → 扩展菜单（魔法棒）→ Freesia 覆盖侠',
-      description: '独立的主题调校工具，可调整聊天排版、字体、滚动条、Gutter 和头像定位。',
-    },
+    { key: 'theme-wallpaper', details: OPTIONAL_DISPLAY.wallpaper },
+    { key: 'freesia-override', details: OPTIONAL_DISPLAY.override },
   ];
   for (const definition of optionalDefinitions) {
-    const card = makeNode(hostDocument, 'article', 'tle-v3-engine-panel-optional-card tle-optional-card');
+    const details = definition.details;
+    const card = makeNode(hostDocument, 'article', 'tle-optional-card');
     card.dataset.tleOptionalCard = definition.key;
-    const copy = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-optional-header tle-optional-card-header tle-optional-heading-copy');
-    copy.append(
-      makeNode(hostDocument, 'strong', 'tle-optional-title-line', definition.title),
-      makeNode(hostDocument, 'small', 'tle-optional-summary', definition.summary),
+    const cardHeader = makeNode(hostDocument, 'header', 'tle-optional-card-header');
+    const copy = makeNode(hostDocument, 'div', 'tle-optional-heading-copy');
+    const titleLine = makeNode(hostDocument, 'div', 'tle-optional-title-line');
+    titleLine.appendChild(makeNode(hostDocument, 'strong', '', details.name));
+    copy.append(titleLine, makeNode(hostDocument, 'small', 'tle-optional-summary', details.summary));
+    const detailsButton = makeNode(hostDocument, 'button', 'menu_button tle-optional-more');
+    detailsButton.type = 'button';
+    detailsButton.dataset.tleOptionalKey = definition.key;
+    detailsButton.dataset.tleOptionalAction = 'details';
+    detailsButton.setAttribute('aria-label', '更多：查看' + details.name + '完整介绍和使用方式');
+    detailsButton.title = '更多 · 功能与使用说明';
+    detailsButton.appendChild(makeNode(hostDocument, 'i', 'fa-solid fa-ellipsis'));
+    detailsButton.querySelector('i')?.setAttribute('aria-hidden', 'true');
+    cardHeader.append(copy, detailsButton);
+    const meta = makeNode(hostDocument, 'div', 'tle-optional-meta');
+    meta.append(
+      makeNode(hostDocument, 'small', 'tle-optional-version', '版本：' + details.version + ' · 作者：' + details.author),
+      makeNode(hostDocument, 'small', 'tle-optional-entry', '入口：' + details.entry),
     );
-    const meta = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-optional-meta tle-optional-meta tle-optional-version',
-      definition.version + ' · 入口：' + definition.entry);
-    const statusNode = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-optional-status tle-optional-status', '正在检查酒馆助手脚本库…');
+    const statusNode = makeNode(hostDocument, 'p', 'tle-optional-status', '正在检查酒馆助手脚本库…');
     statusNode.dataset.tleOptionalStatus = '';
     statusNode.setAttribute('aria-live', 'polite');
-    const actionGroup = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-optional-actions tle-optional-actions');
+    const actionGroup = makeNode(hostDocument, 'div', 'tle-optional-actions');
     const actionButtons = new Map();
     for (const [action, labelText] of [
       ['install', '安装并启用'],
@@ -529,7 +616,7 @@ export function createEnginePanelUI(options = {}) {
       ['remove', '卸载脚本'],
       ['refresh', '刷新状态'],
     ]) {
-      const button = makeNode(hostDocument, 'button', 'menu_button tle-action', labelText);
+      const button = makeNode(hostDocument, 'button', 'menu_button', labelText);
       button.type = 'button';
       button.dataset.tleOptionalKey = definition.key;
       button.dataset.tleOptionalAction = action;
@@ -537,17 +624,42 @@ export function createEnginePanelUI(options = {}) {
       actionGroup.appendChild(button);
       actionButtons.set(action, button);
     }
-    const optionalHeading = makeNode(hostDocument, 'b', '', '功能与入口说明');
-    const optionalDrawer = makeInlineDrawer('tle-v3-engine-panel-optional-details', optionalHeading, false);
-    const detailsText = makeNode(hostDocument, 'p', '', definition.description + ' 入口：' + definition.entry);
-    optionalDrawer.content.appendChild(detailsText);
-    card.append(copy, meta, statusNode, actionGroup, optionalDrawer.drawer);
+    card.append(cardHeader, meta, statusNode, actionGroup);
     optionalList.appendChild(card);
-    optionalCards.set(definition.key, { card, statusNode, actionButtons });
+    optionalCards.set(definition.key, { card, statusNode, actionButtons, detailsButton });
   }
   optionalSection.appendChild(optionalList);
 
-  const compatibilitySection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
+  function openOptionalDetails(key, trigger) {
+    const details = OPTIONAL_DISPLAY[key === 'theme-wallpaper' ? 'wallpaper' : 'override'];
+    if (!quickUIView) {
+      status.textContent = '功能说明弹窗暂不可用：Quick UI 服务尚未连接。';
+      return false;
+    }
+    const popup = quickUIView.makePanel(details.name + ' · 功能与使用说明', trigger, 'optional-details');
+    const body = quickUIView.node('div', 'tle-optional-detail-content');
+    body.append(
+      quickUIView.node('p', '', details.intro),
+      quickUIView.node('p', 'tle-muted', '版本：' + details.version + ' · 作者：' + details.author),
+      quickUIView.node('p', 'tle-muted', '入口：' + details.entry),
+      quickUIView.node('strong', 'tle-optional-detail-title', '主要功能'),
+    );
+    const addSection = (heading, values, numbered = false) => {
+      const group = quickUIView.node('section', 'tle-optional-detail-section');
+      group.appendChild(quickUIView.node('strong', '', heading));
+      const list = quickUIView.node(numbered ? 'ol' : 'ul');
+      for (const value of values) list.appendChild(quickUIView.node('li', '', value));
+      group.appendChild(list);
+      body.appendChild(group);
+    };
+    for (const feature of details.features) addSection(feature.title, feature.items);
+    addSection('使用方法', details.steps, true);
+    addSection('注意事项', details.notes);
+    popup.body.appendChild(body);
+    return true;
+  }
+
+  const compatibilitySection = makeNode(hostDocument, 'section', 'tle-section');
   const compatibilityHeading = makeNode(hostDocument, 'b', '', '宿主兼容性修复');
   const compatibilityDrawer = makeInlineDrawer('tle-v3-engine-panel-compat-details', compatibilityHeading, false);
   const compatibilityHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
@@ -664,7 +776,7 @@ export function createEnginePanelUI(options = {}) {
   compatibilityDrawer.content.append(compatibilityHint, compatibilityGroups);
   compatibilitySection.appendChild(compatibilityDrawer.drawer);
 
-  const engineStateSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
+  const engineStateSection = makeNode(hostDocument, 'section', 'tle-section');
   const engineStateRow = makeNode(hostDocument, 'div', 'tle-row');
   const coreSafetyStatus = makeNode(hostDocument, 'span', 'tle-muted', 'Core 功能包正常运行。');
   coreSafetyStatus.dataset.tleStatus = '';
@@ -686,9 +798,10 @@ export function createEnginePanelUI(options = {}) {
   }
   engineStateSection.append(engineStateRow, coreSafetyHint, coreSafetyActions);
 
-  const diagnosticsSection = makeNode(hostDocument, 'section', 'tle-v3-engine-panel-section tle-section');
+  const diagnosticsSection = makeNode(hostDocument, 'section', 'tle-section');
   const diagnosticsHeading = makeNode(hostDocument, 'b', '', '引擎体检仪');
   const diagnosticsDrawer = makeInlineDrawer('tle-v3-engine-panel-diagnostics-details', diagnosticsHeading, false);
+  diagnosticsDrawer.drawer.dataset.tleEngineSection = 'diagnostics';
   const diagnosticsHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
     '诊断模式默认关闭；启用后才会监听错误，并在内存中保留最近 30 条脱敏记录。性能采样必须手动开始和停止。');
   const diagnosticsGroups = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-diagnostics-groups');
@@ -761,6 +874,7 @@ export function createEnginePanelUI(options = {}) {
   moduleHealthSummary.dataset.tleModuleHealthSummary = '';
   const moduleTitle = makeNode(hostDocument, 'b', '', '模块内部版本');
   const moduleHealthDrawer = makeInlineDrawer('tle-v3-engine-panel-module-details', [moduleTitle, moduleHealthSummary], false);
+  moduleHealthDrawer.drawer.dataset.tleEngineSection = 'module-versions';
   const moduleHealth = makeNode(hostDocument, 'div', 'tle-module-health');
   moduleHealth.dataset.tleModuleHealth = '';
   const modules = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-modules');
@@ -786,6 +900,24 @@ export function createEnginePanelUI(options = {}) {
   footer.setAttribute('aria-label', 'TLE 作者署名');
   footer.appendChild(makeNode(hostDocument, 'small', '', '小松鼠 & ChatGPT（小松7） · Tavern Layout Engine'));
   summary.hidden = true;
+  function wrapSectionInDrawer(section, key, title, expanded = false) {
+    const disclosure = makeInlineDrawer(
+      'tle-v3-engine-panel-' + key + '-details',
+      makeNode(hostDocument, 'b', '', title),
+      expanded,
+    );
+    disclosure.drawer.dataset.tleEngineSection = key;
+    for (const child of [...section.childNodes]) {
+      if (child.nodeType === 1 && child.tagName === 'H3') continue;
+      disclosure.content.appendChild(child);
+    }
+    section.replaceChildren(disclosure.drawer);
+    return disclosure;
+  }
+  wrapSectionInDrawer(chatSection, 'chat', '聊天界面功能', true);
+  wrapSectionInDrawer(informationSection, 'information', '侧栏信息站设置', false);
+  wrapSectionInDrawer(foldSection, 'fold', '折叠侠设置', false);
+  wrapSectionInDrawer(optionalSection, 'optional', '可选功能包', false);
   panel.append(
     header,
     updateSection,
@@ -1473,6 +1605,7 @@ export function createEnginePanelUI(options = {}) {
   function close() {
     if (destroyed) return false;
     const wasOpen = !panel.hidden || Boolean(lease && !lease.released);
+    try { quickUIView?.closeOwnedPanel('optional-details'); } catch {}
     panel.hidden = true;
     panel.classList.remove('openDrawer');
     panel.classList.add('closedDrawer');
@@ -1572,7 +1705,10 @@ export function createEnginePanelUI(options = {}) {
       event.preventDefault();
       const key = optionalButton.dataset.tleOptionalKey;
       const action = optionalButton.dataset.tleOptionalAction;
-      if (action === 'refresh') void refreshOptionalScripts();
+      if (action === 'details') {
+        try { openOptionalDetails(key, optionalButton); }
+        catch (error) { status.textContent = '功能说明打开失败：' + (error?.message || error); }
+      } else if (action === 'refresh') void refreshOptionalScripts();
       else void performOptionalScriptAction(key, action);
       return;
     }
@@ -1601,6 +1737,8 @@ export function createEnginePanelUI(options = {}) {
     panel.removeEventListener('click', onClick);
     panel.removeEventListener('change', onPanelChange);
     panel.removeEventListener('input', onPanelInput);
+    try { quickUIView?.destroy(); } catch {}
+    try { quickUIController.abort(); } catch {}
     try { unregisterNavigation?.(); } catch {}
     try { unregisterRoute?.(); } catch {}
     try { unregisterSurface?.(); } catch {}
