@@ -607,6 +607,9 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const themeConfirm = panel.querySelector('[data-role="transfer-confirm"]');
     assert.equal(themeConfirm?.hidden, false, 'Theme Manager import uses the original inline transfer confirmation');
     themeConfirm.querySelector('[data-action="confirm-transfer"]').click();
+    for (let i = 0; i < 20 && !panel.querySelector('[data-role="status"]').textContent.includes('已导入'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
     const afterThemeImport = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
     assert.deepEqual(afterThemeImport.groupsByModule.theme.map(item => item.id), ['tm-favorites']);
     assert.equal(afterThemeImport.assignments.theme[JSON.stringify(['themes', 'Cloudy'])], 'tm-favorites');
