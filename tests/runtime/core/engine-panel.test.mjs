@@ -4,6 +4,7 @@ import { JSDOM } from 'jsdom';
 import { createSurfaceCoordinator } from '../../../runtime/core/index.js';
 import { createUINavigationRegistry } from '../../../runtime/core/ui-registries.js';
 import { createEnginePanelUI } from '../../../runtime/core/engine-panel.js';
+import { createQuickUIService } from '../../../runtime/core/quick-ui.js';
 import { createEngineDiagnosticsService } from '../../../runtime/core/engine-diagnostics.js';
 
 function makeRouter() {
@@ -260,6 +261,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
       return surfaces.acquireExclusive(...args);
     },
   };
+  const quickUI = createQuickUIService({ hostWindow: window, hostDocument: window.document });
   engine = createEnginePanelUI({
     hostWindow: window,
     hostDocument: window.document,
@@ -277,6 +279,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
       { id: 'session-companion', version: '1.0.1', status: 'active', enabled: true },
     ],
     async updatePackages() { updateCalls++; return { failed: [] }; },
+    quickUI,
     nativeFolds,
     optionalScripts,
     hostCompatibility,
@@ -474,6 +477,29 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(updateDrawer?.querySelector(':scope > .inline-drawer-toggle'), 'the update section uses the native inline-drawer heading');
   const updateDrawerContent = updateDrawer.querySelector(':scope > .inline-drawer-content');
   assert.equal(updateDrawerContent.style.display, 'none', 'the update drawer starts collapsed like Stable 0.3.369');
+  const expectedEngineSections = [
+    ['updates', false],
+    ['module-versions', false],
+    ['chat', true],
+    ['information', false],
+    ['fold', false],
+    ['optional', false],
+    ['diagnostics', false],
+  ];
+  for (const [section, expanded] of expectedEngineSections) {
+    const drawer = engine.element.querySelector('[data-tle-engine-section="' + section + '"]');
+    assert.ok(drawer, 'Stable Engine Hub disclosure exists: ' + section);
+    const toggle = drawer.querySelector(':scope > .inline-drawer-toggle');
+    const content = drawer.querySelector(':scope > .inline-drawer-content');
+    assert.equal(toggle?.getAttribute('aria-expanded'), String(expanded),
+      'Stable Engine Hub initial disclosure state: ' + section);
+    assert.equal(content?.style.display, expanded ? 'block' : 'none',
+      'Stable Engine Hub initial disclosure content state: ' + section);
+  }
+  const moduleVersionDrawer = engine.element.querySelector('[data-tle-engine-section="module-versions"]');
+  assert.ok(moduleVersionDrawer?.closest('.tle-update-content'),
+    'module internal versions remain nested in the collapsed version-and-update drawer');
+
   updateDrawer.querySelector(':scope > .inline-drawer-toggle').click();
   assert.equal(updateDrawerContent.style.display, 'block', 'the native update drawer opens in place');
   assert.equal(updateDrawer.querySelector(':scope > .inline-drawer-toggle').getAttribute('aria-expanded'), 'true');
@@ -601,6 +627,18 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   await engine.refreshOptionalScripts();
   const wallpaperCard = engine.element.querySelector('[data-tle-optional-card="theme-wallpaper"]');
   const overrideCard = engine.element.querySelector('[data-tle-optional-card="freesia-override"]');
+  assert.ok(wallpaperCard.querySelector('[data-tle-optional-action="details"]'),
+    'the original optional-package card exposes its More details action');
+  assert.ok(wallpaperCard.querySelector('.tle-optional-card-header .tle-optional-heading-copy'));
+  assert.ok(wallpaperCard.querySelector('.tle-optional-meta .tle-optional-version'));
+  wallpaperCard.querySelector('[data-tle-optional-action="details"]').click();
+  const optionalDetailsPanel = window.document.querySelector('#tle-quick-picker');
+  assert.ok(optionalDetailsPanel, 'More opens the original Quick UI popup surface');
+  const optionalDetails = optionalDetailsPanel.querySelector('.tle-optional-detail-content');
+  assert.ok(optionalDetails);
+  assert.match(optionalDetails.textContent, /主题壁纸绑定|主要功能|使用方法|注意事项/);
+  optionalDetailsPanel.querySelector('.tle-quick-close')?.click();
+
   assert.ok(wallpaperCard, 'Engine Hub exposes Theme Wallpaper package controls');
   assert.ok(overrideCard, 'Engine Hub exposes Freesia Override package controls');
   assert.equal(wallpaperCard.querySelector('[data-tle-optional-action="install"]').hidden, false);
@@ -916,6 +954,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(engine.element.parentElement, null, 'successful Test shutdown removes the Engine Hub surface');
   assert.match(engine.element.querySelector('[data-tle-update-status]').textContent, /酒馆原始布局已恢复/);
   engine.destroy();
+  quickUI.destroy();
   assert.equal(surfaces.getState().ownerId, null,
     'destroying an open Engine Hub must release its exclusive surface lease');
   assert.equal(navigationSurface.hidden, false);
