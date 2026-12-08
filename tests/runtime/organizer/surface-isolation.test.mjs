@@ -90,13 +90,13 @@ test('Organizer restores the original drawer layout while Navigation and Informa
 
     const holder = win.document.getElementById('top-settings-holder');
     const topBar = win.document.getElementById('top-bar');
-    const station = win.document.querySelector('.tle-v3-sidebar-info');
-    const infoJump = station?.querySelector('.tle-v3-info-jump');
+    const station = win.document.querySelector('.tle-sidebar-info');
+    const infoJump = station?.querySelector('.tle-info-arrow');
     assert.ok(holder.querySelector('[data-nav-id="organizer"]'));
     assert.ok(station);
     assert.ok(infoJump);
     assert.equal(station.hidden, false);
-    assert.equal(station.querySelector('.tle-v3-info-value').textContent, '正常');
+    assert.equal(station.querySelector('.tle-info-value').textContent, '正常');
 
     const workspaceStyle = win.document.getElementById('tle-v3-organizer-style')?.textContent || '';
     assert.doesNotMatch(workspaceStyle, /#tle-organizer-panel\.drawer-content(?:\.openDrawer)?\s*\{[^}]*position:\s*fixed/s,
@@ -110,23 +110,26 @@ test('Organizer restores the original drawer layout while Navigation and Informa
       'Organizer heading layout remains scoped to the native drawer-content surface.');
     assert.match(workspaceStyle, /#tle-organizer-panel\.drawer-content\s*>\s*\.tle-organizer-resources/,
       'Organizer resource workspace remains scoped to the native drawer-content surface.');
-    const engineStyle = win.document.getElementById('tle-v3-engine-panel-style')?.textContent || '';
-    assert.ok(engineStyle.includes("[id^='tle-'].drawer-content {"),
-      'Core installs one shared motion contract for every TLE-owned drawer');
+    const engineStyle = win.document.getElementById('tle-engine-panel-style')?.textContent || '';
+    const navigationStyle = win.document.getElementById('tle-v3-navigation-style')?.textContent || '';
+    assert.ok(engineStyle.includes('body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content {'),
+      'Engine Hub keeps its original Core-owned drawer positioning rule');
+    assert.match(navigationStyle, /\[id\^=["']tle-["']\]\s*\.menu_button,[\s\S]*?\.tle-sidebar-info \.menu_button,[\s\S]*?white-space:\s*nowrap;/,
+      'all TLE menu-button labels stay on one line without constraining parent layout');
     assert.doesNotMatch(workspaceStyle, /#tle-organizer-panel\.drawer-content:not\(\.openDrawer\)/,
       'Organizer must not keep a closed-only animation workaround');
-    assert.ok(workspaceStyle.includes('#tle-organizer-panel .menu_button {\n  white-space: nowrap;'),
-      'only Organizer menu-button text receives the no-wrap rule');
+    assert.match(navigationStyle, /\[id\^=["']tle-["']\]\s*\.menu_button,[\s\S]*?white-space:\s*nowrap;/,
+      'Organizer menu-button text receives the shared TLE no-wrap rule');
     assert.equal(workspaceStyle.includes('#tle-organizer-panel button {\n  white-space: nowrap !important;'), false,
       'Organizer must not apply no-wrap to every button indiscriminately');
     assert.equal(workspaceStyle.includes('#tle-organizer-panel :is(\n  .tle-search-heading-tools'), false,
       'menu-button text wrapping must not override Organizer flex/grid layout');
-    assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-heading {\n  display: flex;\n  flex: 0 0 auto;\n  flex-wrap: nowrap;'),
-      'the original Organizer heading layout must remain unchanged');
-    assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-tabs {\n  flex-wrap: nowrap;\n  overflow-x: auto;'),
-      'the original Organizer tabs scrolling behavior must remain unchanged');
-    assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-group-bar {\n  flex: 0 0 auto;\n  flex-wrap: nowrap;'),
-      'the original Organizer group-bar layout must remain unchanged');
+    assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-heading\s*\{\s*display:\s*flex;\s*flex:\s*0 0 auto;\s*flex-wrap:\s*nowrap;/,
+      'the original Stable Organizer heading layout must remain unchanged');
+    assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-tabs\s*\{\s*flex-wrap:\s*nowrap;\s*overflow-x:\s*auto;/,
+      'the original Stable Organizer tabs scrolling behavior must remain unchanged');
+    assert.match(workspaceStyle, /\.tle-quick-manager \.tle-quick-group-bar\s*\{\s*flex:\s*0 0 auto;\s*flex-wrap:\s*nowrap;/,
+      'the original Stable Organizer group-bar layout must remain unchanged');
     assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-heading'),
       'Stable Organizer manager heading styling must be restored');
     assert.ok(workspaceStyle.includes('.tle-quick-manager .tle-quick-group-bar'),
@@ -136,11 +139,14 @@ test('Organizer restores the original drawer layout while Navigation and Informa
 
     assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(138px,\s*\.78fr\)\s+minmax\(168px,\s*\.92fr\)\s+minmax\(360px,\s*2\.3fr\)/);
     assert.match(workspaceStyle, /@media\s*\(max-width:\s*1000px\)[\s\S]*?grid-template-areas:/);
-    assert.match(workspaceStyle, /grid-template-rows:\s*auto auto 38px 36px 34px 34px auto auto auto auto auto minmax\(0,\s*1fr\) auto/);
-    assert.match(workspaceStyle, /grid-template-areas:[\s\S]*?"target actions"[\s\S]*?"grouphead grouphead"[\s\S]*?"manage manage"/,
-      'mobile Organizer keeps the group-heading row separate from resource actions');
-    assert.match(workspaceStyle, /\.tle-quick-group-heading\s*\{\s*grid-area:\s*grouphead;[\s\S]*?display:\s*flex;/,
-      'mobile Organizer exposes the group heading and its create action');
+    assert.match(workspaceStyle, /grid-template-rows:\s*auto auto 38px 36px 34px auto auto auto auto auto minmax\(0,\s*1fr\) auto/,
+      'mobile grid row heights match the Stable 0.3.369 Organizer layout');
+    assert.match(workspaceStyle, /grid-template-areas:[\s\S]*?"target actions"[\s\S]*?"manage manage"[\s\S]*?"world world"/,
+      'mobile Organizer keeps resource actions, group management and World Info filters in their original rows');
+    assert.doesNotMatch(workspaceStyle, /"grouphead grouphead"/,
+      'mobile Organizer does not add a separate group-heading row absent from Stable 0.3.369');
+    assert.match(workspaceStyle, /\.tle-quick-group-heading\s*\{\s*display:\s*none;/,
+      'mobile Organizer hides the desktop-only group heading as in Stable 0.3.369');
 
     navigation.activate('organizer');
     const panel = win.document.getElementById('tle-organizer-panel');
@@ -193,7 +199,7 @@ test('Organizer restores the original drawer layout while Navigation and Informa
   } finally {
     await core.destroy();
     assert.equal(win.document.getElementById('tle-v3-navigation-style'), null);
-    assert.equal(win.document.getElementById('tle-v3-information-station-style'), null);
+    assert.equal(win.document.getElementById('tle-information-station-style'), null);
     assert.equal(win.document.getElementById('tle-v3-organizer-style'), null);
     dom.window.close();
   }
