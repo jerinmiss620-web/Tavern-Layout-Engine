@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.414",
+  "latest_version": "0.3.416",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.414",
-    "source_path": "test-releases/v0.3.414/TLE.js",
-    "source_commit": "94dac117d438f3dd5608e9a4fbadb611ffc85ef1",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/94dac117d438f3dd5608e9a4fbadb611ffc85ef1/test-releases/v0.3.414/TLE.js",
-    "changelog_path": "test-releases/v0.3.414/CHANGELOG.md",
-    "sha256": "5af178d648d61c962b7b0425af170d92e4a9ab7cf3061285c0c97241827a1b5b",
-    "size_bytes": 704189
+    "version": "0.3.416",
+    "source_path": "test-releases/v0.3.416/TLE.js",
+    "source_commit": "3362e2ef7ee3f615717b6e7bf5cad3a838305c99",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/3362e2ef7ee3f615717b6e7bf5cad3a838305c99/test-releases/v0.3.416/TLE.js",
+    "changelog_path": "test-releases/v0.3.416/CHANGELOG.md",
+    "sha256": "569c8e0fcccbd9ca4618b3124016d8731e62b8b17c6b61410196496dd365634f",
+    "size_bytes": 706561
   },
-  "status": "TEST Core v0.3.414 · # TLE Test Core 0.3.414 本版本是 Test 候选版，用于在 SillyTavern 与 TavernAI 2.4 中验证 TLE 面板恢复情况；不是 Stable 正式版。 #",
+  "status": "TEST Core v0.3.416 · # Test Core 0.3.416 - 修复启用 TLE 导航后，酒馆原始面板展开时先向下滑出、再跳到侧栏的问题，避免两套动画互相干扰。 - 修复 Engine Hub 内的折叠栏目点击后立即关闭",
   "recommended_loader_version": "0.3.11",
   "loader_release": {
     "version": "0.3.11",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "22d4e969c3f04c107e034dfd71f5f3186750a99c",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/22d4e969c3f04c107e034dfd71f5f3186750a99c/loader/TLE-Remote-Loader-Test-0.3.11.js",
+    "source_commit": "b15bb1ae4052167ca064abcacbfbf69b617da400",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b15bb1ae4052167ca064abcacbfbf69b617da400/loader/TLE-Remote-Loader-Test-0.3.11.js",
     "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "size_bytes": 47511,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "22d4e969c3f04c107e034dfd71f5f3186750a99c",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/22d4e969c3f04c107e034dfd71f5f3186750a99c/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "installer_commit": "b15bb1ae4052167ca064abcacbfbf69b617da400",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/b15bb1ae4052167ca064abcacbfbf69b617da400/loader/TLE-Remote-Loader-Test-0.3.11.json"
   },
-  "notes": "Test Core v0.3.414：# TLE Test Core 0.3.414 本版本是 Test 候选版，用于在 SillyTavern 与 TavernAI 2.4 中验证 TLE 面板恢复情况；不是 Stable 正式版。 ## 面板与弹窗 - Engine Hub 恢复正式版 0.3.369 的原生折叠区结构、标题层级和初始折叠状态。 - 信息站「当前 API」只显示当前模型名称。 - 整理侠恢复资源列表、分组操作栏、标题栏和右侧工具组的原有排列与对齐。 - TLE 自有面板按钮文字统一保持单行，不改变按钮组原有排列。 - 快切选择器、配套侠编辑器与管理器、Gallery Home 原生弹窗按 0.3.369 对照恢复；没有额外覆盖已经一致的手机尺寸规则。 ## 搜索与交互 - 全局搜索保留清空按钮、键盘上下选择和「显示更多」。 - 全局正则与当前预设正则纳入搜索索引。 - 最近聊天搜索框恢复与样式规则对应的原版 DOM 标识。 ## 版本与验证 -  Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.416：# Test Core 0.3.416 - 修复启用 TLE 导航后，酒馆原始面板展开时先向下滑出、再跳到侧栏的问题，避免两套动画互相干扰。 - 修复 Engine Hub 内的折叠栏目点击后立即关闭、或首次打开时无法展开的问题。 - 修复信息站里的「流式传输」开关无法正常切换的问题。 - 新增信息站流式快捷开关的显示设置，默认开启。关闭后只隐藏信息站里的开关，不影响酒馆原生流式输出，也不影响预设快捷面板里的开关。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
