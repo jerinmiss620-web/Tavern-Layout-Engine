@@ -60,7 +60,7 @@ export function createEnginePanelUI(options = {}) {
   const updateDrawer = makeInlineDrawer('tle-update-details', updateHeading, false);
   updateDrawer.drawer.dataset.tleUpdateSection = '';
   updateDrawer.drawer.dataset.tleEngineSection = 'updates';
-  const updateGrid = makeNode(hostDocument, 'div', ' tle-update-content');
+  const updateGrid = makeNode(hostDocument, 'div', 'tle-update-content');
   function makeUpdateRow(labelText, key) {
     const row = makeNode(hostDocument, 'div', 'tle-row');
     row.appendChild(makeNode(hostDocument, 'span', '', labelText));
@@ -74,7 +74,7 @@ export function createEnginePanelUI(options = {}) {
   const updateRemoteCoreVersion = makeUpdateRow('远程 Core', 'remote-core-version');
   const updateLoaderVersion = makeUpdateRow('Loader', 'loader-version');
   const updateBootstrapVersion = makeUpdateRow('Bootstrap', 'bootstrap-version');
-  const updateAutoLabel = makeNode(hostDocument, 'label', 'tle-row tle-row tle-update-toggle');
+  const updateAutoLabel = makeNode(hostDocument, 'label', 'tle-row tle-update-toggle');
   const updateAutoInput = hostDocument.createElement('input');
   updateAutoInput.type = 'checkbox';
   updateAutoInput.dataset.tleUpdateAuto = '';
@@ -85,7 +85,7 @@ export function createEnginePanelUI(options = {}) {
   updatePolicy.dataset.tleUpdatePolicy = '';
   const updateStatus = makeNode(hostDocument, 'small', 'tle-muted', '正在读取 Loader 状态…');
   updateStatus.dataset.tleUpdateStatus = '';
-  const updateActions = makeNode(hostDocument, 'div', ' tle-version-meta');
+  const updateActions = makeNode(hostDocument, 'div', 'tle-version-meta');
   const updateActionButtons = new Map();
   for (const [action, labelText] of [
     ['check-core', '检查 Core 更新'],
@@ -171,7 +171,7 @@ export function createEnginePanelUI(options = {}) {
 
   const informationSection = makeNode(hostDocument, 'section', 'tle-section');
   informationSection.appendChild(makeNode(hostDocument, 'h3', '', '信息站项目设置'));
-  const informationSettings = makeNode(hostDocument, 'div', ' tle-info-settings');
+  const informationSettings = makeNode(hostDocument, 'div', 'tle-info-settings');
   const informationSettingRows = new Map();
   const informationProviders = [
     ['preset', '当前预设', true],
@@ -183,7 +183,7 @@ export function createEnginePanelUI(options = {}) {
     ['character-world-book', '当前角色世界书', false],
   ];
   for (const [id, labelText, supportsQuick] of informationProviders) {
-    const row = makeNode(hostDocument, 'div', ' tle-info-setting');
+    const row = makeNode(hostDocument, 'div', 'tle-info-setting');
     row.dataset.tleInfoSetting = id;
     row.appendChild(makeNode(hostDocument, 'span', '', labelText));
     const rowControls = {};
@@ -209,7 +209,7 @@ export function createEnginePanelUI(options = {}) {
     '每个项目独立控制显示、快切和原生面板跳转；当前角色世界书不支持快切。');
   informationHint.dataset.tleInfoHint = '';
   informationSection.appendChild(informationHint);
-  const companionActions = makeNode(hostDocument, 'div', ' tle-action-group');
+  const companionActions = makeNode(hostDocument, 'div', 'tle-action-group');
   for (const [action, labelText] of [['new', '配套侠 · 保存当前'], ['manage', '配套侠 · 管理方案']]) {
     const button = makeNode(hostDocument, 'button', 'menu_button tle-action', labelText);
     button.type = 'button';
@@ -278,7 +278,7 @@ export function createEnginePanelUI(options = {}) {
     '仅为勾选区域增加酒馆原生折叠标题，不修改内部控件值、事件或设置逻辑。');
   foldHint.dataset.tleFoldHint = '';
   foldSection.appendChild(foldHint);
-  const foldGroups = makeNode(hostDocument, 'div', ' tle-fold-options');
+  const foldGroups = makeNode(hostDocument, 'div', 'tle-fold-options');
   const foldOptionInputs = new Map();
   const foldOptionGroups = [
     ['用户设置', [
@@ -739,10 +739,9 @@ export function createEnginePanelUI(options = {}) {
   const footer = makeNode(hostDocument, 'footer', 'tle-muted tle-author-credit');
   footer.setAttribute('aria-label', 'TLE 作者署名');
   footer.appendChild(makeNode(hostDocument, 'small', '', '小松鼠 & ChatGPT（小松7） · Tavern Layout Engine'));
-  summary.hidden = true;
   function wrapSectionInDrawer(section, key, title, expanded = false) {
     const disclosure = makeInlineDrawer(
-      'tle-v3-engine-panel-' + key + '-details',
+      'tle-engine-' + key + '-details',
       makeNode(hostDocument, 'b', '', title),
       expanded,
     );
@@ -764,11 +763,11 @@ export function createEnginePanelUI(options = {}) {
     engineStateSection,
     homeSection,
     navigationSection,
-    informationSection,
     chatSection,
+    informationSection,
+    optionalSection,
     foldSection,
     layoutSection,
-    optionalSection,
     compatibilitySection,
     diagnosticsSection,
     status,
