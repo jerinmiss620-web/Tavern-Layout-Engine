@@ -6,7 +6,7 @@
   "branch": "rebuild/issue-130-organizer-theme-delete-no-reload-20261208",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "awaiting-pr125-test-candidate",
+  "phase": "awaiting-pr125-host-acceptance",
   "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
@@ -642,7 +642,7 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "e4ecc83c8588b1f75616fcc1223858ecc13ee225",
+  "latest_checkpoint_commit": "1d46f134105397ac1927778a16648985d2dcda05",
   "latest_verified_run": 47828961197,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
@@ -833,7 +833,7 @@
     "package_boundary": "Organizer is an independently managed Runtime package from runtime/features/organizer/entry.js; the Core bundle development/organizer/TLE.js is not expected to contain deleteThemes.",
     "test_artifact_check": "Top-level regression builds the Organizer package via buildRuntimeArtifacts({write:false}) and verifies active-theme guard in the bundled output.",
     "test_manifest_current": "channels/test-runtime-packages.json still pins Organizer 1.0.14 to source commit 557494a; no new Test package has been published.",
-    "next_release": "After PR #125 publishes Test Core 0.3.412 with Organizer 1.0.15 for UI parity, rebase this branch and bump Organizer to 1.0.16 for the Issue #130 theme-deletion fix. Then publish the next guarded Test candidate and verify the same feed in ST and TT.",
+    "next_release": "After PR #125's Test Core 0.3.412 / Test Loader 0.3.11 passes real ST and TT 2.4 visual acceptance, rebase this branch onto the updated PR #125 head and bump Organizer to 1.0.16 for the Issue #130 theme-deletion fix. Then publish the next guarded Test candidate.",
     "ci": {
       "pr_incremental": 47953405888,
       "pr_release": 47953405916,
@@ -844,9 +844,13 @@
       "guarded_test_release_conclusion": "skipped"
     },
     "test_feed_current": {
-      "version": "0.3.411",
-      "organizer_version": "1.0.14",
-      "organizer_source_commit": "557494a27761c9737c92382eae3268ce733b6804"
+      "version": "0.3.412",
+      "organizer_version": "1.0.15",
+      "organizer_source_commit": "0961db48fa9eea657a615a91ab73f7bc11f62d38",
+      "issue_130_fix_included": false,
+      "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+      "compatibility_branch_head": "ab0bf10149b0046246122d93f194924da2709123",
+      "test_loader": "0.3.11"
     },
     "test_release_published": false,
     "dynamic_active_theme_recheck_test": "PASS: theme C becomes active after deleting B in a batch; C is skipped before its destructive request; no native theme-change event or reload is triggered.",
@@ -863,22 +867,22 @@
       },
       "issue_130_fix": {
         "organizer": "1.0.16",
-        "status": "planned_after_pr125_rebase"
+        "status": "planned_after_pr125_host_acceptance_and_rebase"
       }
     }
   },
-  "updated_at": "2026-12-08T01:04:00.000Z",
+  "updated_at": "2026-12-08T01:36:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-08T01:04:00.000Z",
+    "updated_at": "2026-12-08T01:36:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "organizer-theme-delete-no-reload-20261208",
     "task": "Fix Organizer batch UI theme deletion so it does not reload SillyTavern or TavernAI",
     "branch": "rebuild/issue-130-organizer-theme-delete-no-reload-20261208",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "e4ecc83c8588b1f75616fcc1223858ecc13ee225",
-    "phase": "awaiting-pr125-test-candidate",
+    "recorded_at_commit": "1d46f134105397ac1927778a16648985d2dcda05",
+    "phase": "awaiting-pr125-host-acceptance",
     "status": "in-progress",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/140",
     "ci": "PASS: PR incremental 47953405888, PR release regression 47953405916, push incremental 47953395766, and push release regression 47953395845. The new mid-batch active-theme recheck test, affected Organizer Runtime package tests, actual package build assertion, full Core entry-cutover regression, clean-clone checkpoint resume, and release compatibility/publication guards passed. Guarded Test release workflow 47953395709 was intentionally skipped; no Test package was published.",
@@ -896,16 +900,17 @@
       "All four latest push/PR incremental and release-regression runs passed. The Organizer package build test confirms the actual independent feature bundle contains activeSkipped/isCurrent and omits the native theme-change dispatch.",
       "Added a race-condition regression: if the active theme changes while batch deletion is in progress, the next destructive request rechecks and skips the newly active theme.",
       "Latest PR and push incremental checks and release-regression checks all passed: 47953405888, 47953405916, 47953395766 and 47953395845.",
-      "Version allocation coordination: PR #125 reserves Organizer 1.0.15 for its UI-parity source in Test Core 0.3.412. Issue #130's separate theme-deletion fix is explicitly deferred to Organizer 1.0.16 after rebasing onto the updated PR #125 branch."
+      "Version allocation coordination: PR #125 reserves Organizer 1.0.15 for its UI-parity source in Test Core 0.3.412. Issue #130's separate theme-deletion fix is explicitly deferred to Organizer 1.0.16 after rebasing onto the updated PR #125 branch.",
+      "PR #125 has now published Test Core 0.3.412 to the shared compatibility feed with Organizer 1.0.15 for UI parity. That artifact does not contain the Issue #130 theme-deletion fix."
     ],
     "pending": [
-      "PR #125 Test Core 0.3.412 uses Organizer 1.0.15 for the UI-parity source; that artifact does not contain the Issue #130 theme-deletion fix.",
-      "After PR #125 publishes and updates the shared Test feed, rebase this branch onto the updated PR #125 branch and bump Organizer to 1.0.16.",
-      "Run the guarded Test release for the combined UI-parity plus theme-deletion source; verify the same feed in ST and TT.",
-      "Implement virtual groups 已绑定壁纸 / 已绑定脚本 and add single-delete, batch-delete, cancel and partial-failure coverage.",
-      "Complete real ST and TT host acceptance before closing Issue #130."
+      "Real SillyTavern visual acceptance of PR #125 Test Core 0.3.412 / Test Loader 0.3.11.",
+      "Real TavernAI 2.4 visual acceptance of the exact same shared Test feed.",
+      "After acceptance, rebase this PR onto the updated PR #125 branch and bump Organizer to 1.0.16 for the Issue #130 fix.",
+      "Complete virtual groups 已绑定壁纸 / 已绑定脚本 and add single-delete, batch-delete, cancel and partial-failure coverage.",
+      "Publish the Issue #130 fix through the guarded Test release and verify the same feed in ST and TT."
     ],
-    "next_step": "Wait for PR #125 to publish Test Core 0.3.412 with Organizer 1.0.15 reserved for its UI-parity source. Then rebase this PR onto the updated PR #125 branch, preserve the theme-deletion fix, and bump Organizer to 1.0.16 before any guarded Test release. Keep PR #140 Draft; complete virtual-group deletion tests after those groups exist.",
+    "next_step": "Wait for real SillyTavern and TavernAI 2.4 visual acceptance of PR #125's shared Test Core 0.3.412 / Test Loader 0.3.11 feed. After that acceptance, rebase this branch onto the updated PR #125 head and bump Organizer to 1.0.16 for the Issue #130 theme-deletion fix. Keep PR #140 Draft; complete virtual-group deletion coverage before its release.",
     "guardrails": [
       "Do not modify permanent Bootstrap 1.0.6.",
       "Do not modify Stable Core 0.3.369, Stable Loader 0.3.9, or Stable publication pointers.",
@@ -1024,7 +1029,7 @@
     "previous_test_version": "0.3.407",
     "candidate_remote_verified": true
   },
-  "next": "Wait for PR #125 to publish Test Core 0.3.412 with Organizer 1.0.15 reserved for its UI-parity source. Then rebase this PR onto the updated PR #125 branch, preserve the theme-deletion fix, and bump Organizer to 1.0.16 before any guarded Test release. Keep PR #140 Draft; complete virtual-group deletion tests after those groups exist.",
+  "next": "Wait for real SillyTavern and TavernAI 2.4 visual acceptance of PR #125's shared Test Core 0.3.412 / Test Loader 0.3.11 feed. After that acceptance, rebase this branch onto the updated PR #125 head and bump Organizer to 1.0.16 for the Issue #130 theme-deletion fix. Keep PR #140 Draft; complete virtual-group deletion coverage before its release.",
   "latest_pr_release_regression_run": 47828961197,
   "latest_pr_incremental_run": 47828961204,
   "latest_test_candidate": {
@@ -1071,7 +1076,7 @@
       "Same-candidate real TavernAI 2.4 acceptance on the exact same Test Core 0.3.408 / Test Loader 0.3.9."
     ]
   },
-  "recorded_at_commit": "e4ecc83c8588b1f75616fcc1223858ecc13ee225",
+  "recorded_at_commit": "1d46f134105397ac1927778a16648985d2dcda05",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/140",
   "ci": "PASS: PR incremental 47953405888, PR release regression 47953405916, push incremental 47953395766, and push release regression 47953395845. The new mid-batch active-theme recheck test, affected Organizer Runtime package tests, actual package build assertion, full Core entry-cutover regression, clean-clone checkpoint resume, and release compatibility/publication guards passed. Guarded Test release workflow 47953395709 was intentionally skipped; no Test package was published.",
   "latest_ui_parity_audit": {

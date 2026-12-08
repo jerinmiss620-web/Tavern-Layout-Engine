@@ -1,16 +1,23 @@
 # Latest checkpoint — Issue #130 package version allocation · 2026-12-08
 
-PR #125's Test Core 0.3.412 candidate reserves Organizer 1.0.15 for its UI-parity source. That package does **not** contain this PR's Issue #130 theme-deletion fix.
+PR #125 has published Test Core 0.3.412 to the shared compatibility branch. That candidate uses Organizer 1.0.15 for its UI-parity source; it does **not** contain the Issue #130 theme-deletion fix.
 
-After PR #125 publishes and updates the shared Test feed:
+Current shared Test feed:
+- Core: 0.3.412
+- Test Loader: 0.3.11
+- Organizer: 1.0.15
+- Compatibility branch: `integration/phase-3.6.3-scroll-bottom-20261130`
+- Compatibility branch head: `ab0bf10149b0046246122d93f194924da2709123`
+
+After PR #125 passes real ST and TT 2.4 visual acceptance:
 1. Rebase `rebuild/issue-130-organizer-theme-delete-no-reload-20261208` onto the updated PR #125 branch.
-2. Keep the active-theme guard and no-reload fix intact.
-3. Bump Organizer to **1.0.16** for the Issue #130 source before any guarded Test release.
-4. Complete virtual-group deletion coverage and verify the same candidate in ST and TT.
+2. Preserve the active-theme guard and no-reload fix.
+3. Bump Organizer to **1.0.16** for the Issue #130 source; never reuse or overwrite Organizer 1.0.15.
+4. Complete virtual-group deletion coverage and publish the next guarded Test candidate.
+5. Verify the same candidate in ST and TT.
 
-Current published feed remains Core 0.3.411 / Organizer 1.0.14 until PR #125's candidate is actually published. PR #140 remains Draft. Bootstrap 1.0.6 and Stable pointers remain unchanged.
+PR #140 remains Draft. Bootstrap 1.0.6 and Stable pointers remain unchanged.
 
----
 
 # Current checkpoint — Issue #130 · 2026-12-08
 
