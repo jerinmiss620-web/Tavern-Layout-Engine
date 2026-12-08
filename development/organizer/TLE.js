@@ -3257,9 +3257,9 @@
             nativeNavigation.openPanel("reasoning", { signal });
             const panel = hostDocument2.querySelector("#AdvancedFormatting, #advanced_formatting");
             disclosure = [...panel?.querySelectorAll("details") || []].find((item) => {
-              const summary = item.querySelector(":scope > summary");
+              const summary2 = item.querySelector(":scope > summary");
               return /reasoning\s*format|推理.{0,8}格式/i.test(
-                (summary?.getAttribute("data-i18n") || "") + " " + (summary?.textContent || "")
+                (summary2?.getAttribute("data-i18n") || "") + " " + (summary2?.textContent || "")
               );
             });
             wasOpen = disclosure?.open === true;
@@ -6547,115 +6547,8 @@
   }
 
   // runtime/core/engine-panel.js
-  var STYLE_ID3 = "tle-v3-engine-panel-style";
-  var STYLE2 = `
-/* Keep the control center as a direct body child, matching Stable 0.3.369.
-   Tavern's native .drawer-content surface styles then apply without a custom card layer. */
-.tle-v3-engine-panel {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-  min-width: 0;
-  box-sizing: border-box;
-  overflow: auto;
-  color: inherit;
-}
-.tle-v3-engine-panel[hidden] { display: none !important; }
-.tle-v3-engine-panel-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.tle-v3-engine-panel-header h2 { margin: 0; font-size: 1.12rem; }
-.tle-v3-engine-panel-header p { margin: 3px 0 0; font-size: .82rem; opacity: .68; }
-.tle-v3-engine-panel-summary {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.tle-v3-engine-panel-stat {
-  display: grid;
-  gap: 4px;
-  min-width: 0;
-  padding: 10px;
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 20%));
-  border-radius: 10px;
-}
-.tle-v3-engine-panel-stat small { opacity: .65; }
-.tle-v3-engine-panel-stat strong { overflow-wrap: anywhere; }
-.tle-v3-engine-panel-section { display: grid; gap: 8px; min-width: 0; }
-.tle-v3-engine-panel-section h3 { margin: 0; font-size: .94rem; }
-.tle-v3-engine-panel-update-details { min-width: 0; }
-.tle-v3-engine-panel-update-grid { display: grid; gap: 7px; min-width: 0; }
-.tle-v3-engine-panel-update-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: start; gap: 8px; font-size: .8rem; }
-.tle-v3-engine-panel-update-row > span:last-child { min-width: 0; text-align: right; overflow-wrap: anywhere; opacity: .78; }
-.tle-v3-engine-panel-update-actions { display: flex; flex-wrap: wrap; gap: 7px; }
-.tle-v3-engine-panel-update-actions button { font-size: .78rem; }
-.tle-v3-engine-panel-update-policy, .tle-v3-engine-panel-update-status { margin: 0; font-size: .76rem; opacity: .72; overflow-wrap: anywhere; }
-.tle-v3-engine-panel-field { display: grid; gap: 5px; min-width: 0; }
-.tle-v3-engine-panel-field label { font-size: .82em; opacity: .72; }
-.tle-v3-engine-panel-field select { width: 100%; min-width: 0; }
-.tle-v3-engine-panel-modules { display: grid; gap: 5px; }
-.tle-v3-engine-panel-module {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 10px;
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 16%));
-  border-radius: 8px;
-}
-.tle-v3-engine-panel-module strong { min-width: 0; overflow-wrap: anywhere; }
-.tle-v3-engine-panel-module small { display: block; margin-top: 2px; opacity: .65; }
-.tle-v3-engine-panel-status, .tle-v3-engine-panel-layout-status { min-height: 1.3em; font-size: .82rem; opacity: .75; }
-.tle-v3-engine-panel-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.tle-v3-engine-panel-settings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px 12px; min-width: 0; }
-.tle-v3-engine-panel-setting { display: flex; align-items: center; gap: 7px; min-width: 0; font-size: .84rem; }
-.tle-v3-engine-panel-setting input { flex: 0 0 auto; margin: 0; accent-color: var(--SmartThemeQuoteColor, currentColor); }
-.tle-v3-engine-panel-setting span { min-width: 0; overflow-wrap: anywhere; }
-.tle-v3-engine-panel-range { display: flex; align-items: center; gap: 9px; min-width: 0; }
-.tle-v3-engine-panel-range input { flex: 1 1 auto; min-width: 0; }
-.tle-v3-engine-panel-range output { flex: 0 0 48px; text-align: right; font-variant-numeric: tabular-nums; font-size: .82rem; }
-.tle-v3-engine-panel-hint { margin: 0; font-size: .76rem; opacity: .68; }
-.tle-v3-engine-panel-info-settings { min-width: 0; }
-.tle-v3-engine-panel-info-option:has(input:disabled) { opacity: .45; }
-.tle-v3-engine-panel-fold-groups { display: grid; gap: 10px; }
-.tle-v3-engine-panel-fold-group { display: grid; gap: 6px; min-width: 0; }
-.tle-v3-engine-panel-fold-group > strong { font-size: .8rem; opacity: .68; }
-.tle-v3-engine-panel-optional-list { display: grid; gap: 8px; }
-.tle-v3-engine-panel-optional-card { display: grid; gap: 7px; min-width: 0; padding: 10px; border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 18%)); border-radius: 9px; }
-.tle-v3-engine-panel-optional-header { display: grid; gap: 3px; min-width: 0; }
-.tle-v3-engine-panel-optional-header strong { overflow-wrap: anywhere; }
-.tle-v3-engine-panel-optional-header small, .tle-v3-engine-panel-optional-meta, .tle-v3-engine-panel-optional-status { font-size: .78rem; opacity: .7; }
-.tle-v3-engine-panel-optional-meta { overflow-wrap: anywhere; }
-.tle-v3-engine-panel-optional-actions { display: flex; flex-wrap: wrap; gap: 6px; }
-.tle-v3-engine-panel-optional-actions button { font-size: .78rem; }
-.tle-v3-engine-panel-optional-details .inline-drawer-toggle { cursor: pointer; font-size: .78rem; opacity: .7; }
-.tle-v3-engine-panel-optional-details p { margin: 5px 0 0; font-size: .78rem; opacity: .72; }
-.tle-v3-engine-panel-compat-groups { display: grid; gap: 10px; }
-.tle-v3-engine-panel-compat-group { display: grid; gap: 6px; min-width: 0; }
-.tle-v3-engine-panel-compat-group > strong { font-size: .8rem; opacity: .68; }
-.tle-v3-engine-panel-compat-setting { display: grid; gap: 3px; min-width: 0; }
-.tle-v3-engine-panel-compat-setting > small { font-size: .76rem; opacity: .65; }
-.tle-v3-engine-panel-compat-field { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; min-width: 0; }
-.tle-v3-engine-panel-compat-field input[type="color"] { width: 42px; min-width: 42px; height: 28px; padding: 0; }
-.tle-v3-engine-panel-compat-range { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.tle-v3-engine-panel-compat-range input { flex: 1 1 auto; min-width: 0; }
-.tle-v3-engine-panel-compat-range output { min-width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; }
-.tle-v3-engine-panel-compat-details .inline-drawer-toggle { cursor: pointer; font-size: .94rem; font-weight: 700; }
-.tle-v3-engine-panel-diagnostics-groups { display:grid; gap:8px; min-width:0; }
-.tle-v3-engine-panel-diagnostics-actions { display:flex; flex-wrap:wrap; gap:6px; }
-.tle-v3-engine-panel-diagnostics-actions button { font-size:.8rem; }
-.tle-v3-engine-panel-diagnostics-output { width:100%; min-height:130px; max-height:36dvh; resize:vertical; box-sizing:border-box; font:12px/1.45 ui-monospace,monospace; }
-.tle-v3-engine-panel-diagnostics-errors { max-height:160px; overflow:auto; padding-left:22px; margin:6px 0 0; font-size:.76rem; }
-.tle-v3-engine-panel-diagnostics-errors li { overflow-wrap:anywhere; margin:3px 0; }
-.tle-v3-engine-panel-diagnostics-debugger .inline-drawer-toggle, .tle-v3-engine-panel-diagnostics-error-details .inline-drawer-toggle { cursor:pointer; font-size:.8rem; opacity:.78; }
-@media (max-width: 560px) { .tle-v3-engine-panel-settings { grid-template-columns: 1fr; } }
-@media (max-width: 560px) {
-  .tle-v3-engine-panel-summary { grid-template-columns: 1fr; }
-}
-`;
+  var STYLE_ID3 = "tle-engine-panel-style";
+  var STYLE2 = "";
   function makeNode(document, tag, className, text) {
     const node = document.createElement(tag);
     if (className) node.className = className;
@@ -7095,28 +6988,6 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
 
 
 
-/* Shared TLE drawer contract.
-   Keep every TLE-owned drawer at its final position; only opacity may animate.
-   This overrides Tavern's native drawer transform/transition in both states. */
-@keyframes tle-drawer-surface-enter {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-[id^='tle-'].drawer-content {
-  transition: none !important;
-  transform: none !important;
-  translate: none !important;
-}
-[id^='tle-'].drawer-content:not(.openDrawer) {
-  animation: none !important;
-}
-[id^='tle-'].drawer-content.openDrawer {
-  animation: tle-drawer-surface-enter 140ms cubic-bezier(.2, .8, .2, 1) both !important;
-}
-@media (prefers-reduced-motion: reduce) {
-  [id^='tle-'].drawer-content.openDrawer { animation: none !important; }
-}
-
 /* Stable 0.3.369 host-native inline-drawer structure and presentation. */
 
 /* Native inline-drawer markup below intentionally inherits the host's Stable drawer styling. */
@@ -7128,15 +6999,15 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
 }
 `;
     (hostDocument2.head || hostDocument2.documentElement).appendChild(style);
-    style.textContent += "\nbody[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content[hidden],\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: flex !important; }\n";
-    const panel = makeNode(hostDocument2, "section", "drawer-content tle-v3-engine-panel");
+    style.textContent += "\n#tle-control-panel[hidden] { display: none !important; }\n#tle-control-panel.openDrawer:not([hidden]) { display: block !important; }\n";
+    const panel = makeNode(hostDocument2, "section", "drawer-content");
     panel.hidden = true;
     panel.id = "tle-control-panel";
     panel.setAttribute("role", "dialog");
     panel.setAttribute("aria-modal", "false");
-    panel.setAttribute("aria-label", "TLE \u63A7\u5236\u4E2D\u5FC3");
+    panel.setAttribute("aria-label", "Engine Hub");
     panel.dataset.tleEnginePanel = "";
-    const header = makeNode(hostDocument2, "header", "tle-v3-engine-panel-header tle-header");
+    const header = makeNode(hostDocument2, "header", "tle-header");
     const heading = hostDocument2.createElement("div");
     heading.append(
       makeNode(hostDocument2, "h2", "tle-title", "Tavern Layout Engine"),
@@ -7148,66 +7019,6 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     closeButton.setAttribute("aria-label", "\u5173\u95ED TLE \u63A7\u5236\u4E2D\u5FC3");
     closeButton.innerHTML = '<i class="fa-solid fa-xmark" aria-hidden="true"></i>';
     header.append(heading, closeButton);
-    const summary = makeNode(hostDocument2, "div", "tle-v3-engine-panel-summary");
-    const coreStat = makeNode(hostDocument2, "div", "tle-v3-engine-panel-stat");
-    coreStat.append(makeNode(hostDocument2, "small", "", "Core \u7248\u672C"));
-    const coreVersion = makeNode(hostDocument2, "strong", "", "\u8BFB\u53D6\u4E2D\u2026");
-    coreStat.appendChild(coreVersion);
-    const apiStat = makeNode(hostDocument2, "div", "tle-v3-engine-panel-stat");
-    apiStat.append(makeNode(hostDocument2, "small", "", "Runtime API"));
-    const apiVersion = makeNode(hostDocument2, "strong", "", "v3");
-    apiStat.appendChild(apiVersion);
-    const loaderStat = makeNode(hostDocument2, "div", "tle-v3-engine-panel-stat");
-    loaderStat.append(makeNode(hostDocument2, "small", "", "Loader"));
-    const loaderVersion = makeNode(hostDocument2, "strong", "", "Remote Loader \u7BA1\u7406");
-    loaderStat.appendChild(loaderVersion);
-    summary.append(coreStat, apiStat, loaderStat);
-    function makeInlineDrawer(className, headingContent, expanded = false) {
-      const drawer = makeNode(hostDocument2, "div", ["inline-drawer", className].filter(Boolean).join(" "));
-      const heading2 = makeNode(hostDocument2, "div", "inline-drawer-toggle inline-drawer-header interactable");
-      heading2.tabIndex = 0;
-      heading2.setAttribute("role", "button");
-      heading2.setAttribute("aria-expanded", String(Boolean(expanded)));
-      if (Array.isArray(headingContent)) heading2.append(...headingContent);
-      else if (headingContent) heading2.appendChild(headingContent);
-      const icon = makeNode(hostDocument2, "div", [
-        "fa-solid",
-        expanded ? "fa-circle-chevron-up" : "fa-circle-chevron-down",
-        "inline-drawer-icon",
-        expanded ? "up" : "down",
-        "interactable"
-      ].join(" "));
-      icon.setAttribute("aria-hidden", "true");
-      heading2.appendChild(icon);
-      const content = makeNode(hostDocument2, "div", "inline-drawer-content");
-      content.style.display = expanded ? "block" : "none";
-      const setOpen = (value) => {
-        const next = Boolean(value);
-        content.style.display = next ? "block" : "none";
-        heading2.setAttribute("aria-expanded", String(next));
-        icon.classList.toggle("fa-circle-chevron-up", next);
-        icon.classList.toggle("fa-circle-chevron-down", !next);
-        icon.classList.toggle("up", next);
-        icon.classList.toggle("down", !next);
-        return next;
-      };
-      const toggle = () => setOpen(content.style.display !== "block");
-      heading2.addEventListener("click", (event) => {
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        toggle();
-      });
-      heading2.addEventListener("keydown", (event) => {
-        if (event.key !== "Enter" && event.key !== " ") return;
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        toggle();
-      });
-      drawer.append(heading2, content);
-      return Object.freeze({ drawer, heading: heading2, content, icon, setOpen, get isOpen() {
-        return content.style.display === "block";
-      } });
-    }
     const updateSection = makeNode(hostDocument2, "section", "tle-section");
     const updateHeading = makeNode(hostDocument2, "span", "tle-update-heading");
     const updateTitle = makeNode(hostDocument2, "b", "", "\u7248\u672C\u4E0E\u66F4\u65B0");
@@ -7896,7 +7707,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     moduleHealthDrawer.drawer.dataset.tleEngineSection = "module-versions";
     const moduleHealth = makeNode(hostDocument2, "div", "tle-module-health");
     moduleHealth.dataset.tleModuleHealth = "";
-    const modules = makeNode(hostDocument2, "div", "tle-v3-engine-panel-modules");
+    const modules = makeNode(hostDocument2, "div", "tle-module-health-list");
     modules.dataset.tleModuleHealthItems = "";
     const moduleActions = makeNode(hostDocument2, "div", "tle-action-group");
     const refreshButton = makeNode(hostDocument2, "button", "menu_button tle-action", "\u5237\u65B0\u6A21\u5757\u72B6\u6001");
@@ -7916,7 +7727,8 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     moduleHealthDrawer.content.append(modules, moduleActions, moduleUpdated);
     moduleHealth.appendChild(moduleHealthDrawer.drawer);
     updateGrid.appendChild(moduleHealth);
-    const status = makeNode(hostDocument2, "div", "tle-v3-engine-panel-status tle-muted");
+    const status = makeNode(hostDocument2, "div", "tle-muted tle-engine-status");
+    status.dataset.tleEngineStatus = "";
     status.setAttribute("role", "status");
     const footer = makeNode(hostDocument2, "footer", "tle-muted tle-author-credit");
     footer.setAttribute("aria-label", "TLE \u4F5C\u8005\u7F72\u540D");
@@ -7964,7 +7776,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const unregisterRoute = router.register("engine-hub", () => isDrawerOpen() ? close() : open());
     const unregisterNavigation = navigation.register({
       id: "engine-hub",
-      label: "TLE \u63A7\u5236\u4E2D\u5FC3",
+      label: "Engine Hub",
       icon: "tle-engine-mark",
       routeId: "engine-hub",
       order: 5,
@@ -8072,11 +7884,11 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       moduleHealthSummary.textContent = list.length ? list.length + " \u4E2A\u529F\u80FD\u5305" : "\u672A\u8BFB\u53D6";
       modules.replaceChildren();
       if (!list.length) {
-        modules.appendChild(makeNode(hostDocument2, "div", "tle-v3-engine-panel-status", "\u5F53\u524D\u5C1A\u672A\u8BFB\u53D6\u5230\u529F\u80FD\u5305\u72B6\u6001\u3002"));
+        modules.appendChild(makeNode(hostDocument2, "div", "tle-muted", "\u5F53\u524D\u5C1A\u672A\u8BFB\u53D6\u5230\u529F\u80FD\u5305\u72B6\u6001\u3002"));
         return;
       }
       for (const item of list) {
-        const row = makeNode(hostDocument2, "div", "tle-v3-engine-panel-module tle-module-health-row");
+        const row = makeNode(hostDocument2, "div", "tle-module-health-row");
         const copy = hostDocument2.createElement("div");
         const label = makeNode(hostDocument2, "strong", "", item.id || "unknown");
         const meta = makeNode(hostDocument2, "small", "", [
@@ -8500,9 +8312,6 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     }
     function refresh() {
       if (destroyed) return false;
-      coreVersion.textContent = "v" + String(options.getCoreVersion?.() || "\u2014");
-      apiVersion.textContent = "v" + String(options.getApiVersion?.() || 3);
-      loaderVersion.textContent = getLoaderLabel();
       refreshUpdateManagement();
       navigationMode.value = navigation.getMode();
       refreshSettings();
@@ -8538,7 +8347,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         return true;
       } catch (error) {
         close();
-        status.textContent = error?.message || "\u65E0\u6CD5\u6253\u5F00 TLE \u63A7\u5236\u4E2D\u5FC3\u3002";
+        status.textContent = error?.message || "\u65E0\u6CD5\u6253\u5F00 Engine Hub\u3002";
         return false;
       }
     }
@@ -11702,7 +11511,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       const coreVersion = normalizeVersion(
         safeCall(getCoreVersion, null) || hostWindow2?.__TAVERN_LAYOUT_ENGINE_V02__?.version || loaderInfo.currentVersion || loaderInfo.activeVersion
       );
-      const loaderVersion = normalizeVersion(
+      const loaderVersion2 = normalizeVersion(
         loader?.api?.version || loaderInfo.loaderVersion || loaderInfo.version
       );
       const remoteCoreVersion = loader?.channel === "test" ? normalizeVersion(testCandidate?.version) : normalizeVersion(loaderInfo.availableVersion);
@@ -11723,7 +11532,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       const canRollback = Boolean(loader && typeof loader.api.rollback === "function" && hasPrevious);
       const canCheckLoader = Boolean(loader?.channel === "stable" && bootstrap && typeof bootstrap.checkRemote === "function");
       const canInstallLoader = Boolean(loader?.channel === "stable" && bootstrapUpdateAvailable && typeof bootstrap?.loadRemote === "function");
-      const loaderLabel = loader ? (loader.channel === "test" ? "Test Loader v" : "Stable Loader v") + (loaderVersion || "\u672A\u77E5") : "\u672A\u8FDE\u63A5";
+      const loaderLabel = loader ? (loader.channel === "test" ? "Test Loader v" : "Stable Loader v") + (loaderVersion2 || "\u672A\u77E5") : "\u672A\u8FDE\u63A5";
       let bootstrapLabel = bootstrap ? "Bootstrap v" + (bootstrapVersion || "\u672A\u77E5") + "\uFF08\u56FA\u5B9A\uFF09" : "\u672A\u8FDE\u63A5";
       if (bootstrap && loader?.channel === "test") {
         bootstrapLabel += " \xB7 Test Loader \u72EC\u7ACB\u8FD0\u884C";
@@ -11755,7 +11564,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         coreVersion,
         remoteCoreVersion,
         updateAvailable,
-        loaderVersion,
+        loaderVersion: loaderVersion2,
         loaderLabel,
         bootstrapVersion,
         bootstrapLabel,
