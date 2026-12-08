@@ -913,6 +913,11 @@ export function createWorkspaceHeader(options = {}) {
     updateGreeting,
     openSearch() {
       if (quickUI.getCurrentPanelModule() === 'persona') quickUI.closePanel(false);
+      if (!searchDialog.overlay.hidden) {
+        searchDialog.close(true);
+        return;
+      }
+      searchButton.setAttribute('aria-expanded', 'true');
       searchDialog.open();
       void renderSearchResults();
     },
