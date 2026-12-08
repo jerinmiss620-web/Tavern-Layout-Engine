@@ -416,6 +416,12 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     bookACheckbox.checked = true;
     bookACheckbox.dispatchEvent(new win.Event('change', { bubbles: true }));
     panel.querySelector('[data-action="delete"]').click();
+    const firstDeleteConfirm = panel.querySelector('[data-role="delete-confirm"]');
+    assert.equal(firstDeleteConfirm.hidden, false);
+    firstDeleteConfirm.querySelector('[data-action="cancel-delete"]').click();
+    assert.equal(firstDeleteConfirm.hidden, true, 'cancel closes the original confirmation without deleting');
+    assert.deepEqual(deletedWorldInfo, [], 'cancelling confirmation must not call the native delete API');
+    panel.querySelector('[data-action="delete"]').click();
     confirmResourceDeletion(panel);
     for (let i = 0; i < 30 && !panel.querySelector('[data-role="status"]').textContent.includes('删除完成'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
