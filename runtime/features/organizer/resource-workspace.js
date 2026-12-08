@@ -184,15 +184,17 @@ export function createOrganizerResourceView(options = {}) {
   const groupEditor = element.querySelector('[data-role="group-editor"]');
   const groupCreateRow = element.querySelector('.tle-quick-group-create-row');
   const groupName = element.querySelector('[data-role="group-name"]');
-  const groupKeyword = element.querySelector('[data-role="group-keyword"]');
-  const groupIcon = element.querySelector('[data-role="group-icon"]');
+  const renameEditor = element.querySelector('[data-role="rename-editor"]');
+  const renameInput = element.querySelector('[data-role="rename-group-name"]');
+  const renameConfirmButton = element.querySelector('[data-action="confirm-rename"]');
+  const groupDeleteConfirm = element.querySelector('[data-role="group-delete-confirm"]');
+  const groupDeleteMessage = element.querySelector('[data-role="group-delete-message"]');
+  const groupDeleteConfirmButton = element.querySelector('[data-action="confirm-delete-groups"]');
   const groupTools = element.querySelector('[data-role="group-tools"]');
   const addGroupButton = element.querySelector('[data-action="add-group"]');
   const groupSelection = element.querySelector('[data-role="group-selection"]');
   const selectedGroupName = element.querySelector('[data-role="selected-group-name"]');
   const manageGroupsButton = element.querySelector('[data-action="manage-groups"]');
-  const groupSelectAllWrap = element.querySelector('[data-role="group-select-all-wrap"]');
-  const selectAllGroups = element.querySelector('[data-role="select-all-groups"]');
   const selectedGroupCount = element.querySelector('[data-role="selected-group-count"]');
   const renameSelectedGroupButton = element.querySelector('[data-action="rename-selected-group"]');
   const deleteSelectedGroupsButton = element.querySelector('[data-action="delete-selected-groups"]');
@@ -239,6 +241,7 @@ export function createOrganizerResourceView(options = {}) {
   let editingGroupId = null;
   let managingGroups = false;
   let selectedGroupIds = new Set();
+  let deletingGroupIds = [];
   let closeHandler = () => {};
 
   function moduleId() {
