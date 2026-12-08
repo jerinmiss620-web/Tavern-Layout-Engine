@@ -353,7 +353,7 @@
     "Do not weaken or skip assertions to obtain green CI; update stale fixtures only when verified against the actual package/runtime contract."
   ],
   "next_step": "Check runs 47857403951 and 47857404197 at 8ed68cb5; fix any specific failure. Continue original Stable panel DOM/style parity from the exact existing source, not a full repository audit. Then guarded Test 0.3.410 release and real-host acceptance.",
-  "latest_verified_commit": "83b5a3ca007776da9fb89de3f1c56aa75889ea75",
+  "latest_verified_commit": "634d426de9289bd7f0b50cd6cc96fc75cb86ed81",
   "current_rebuild_candidates": {
     "test_core": "0.3.407",
     "test_core_active_api": 3,
@@ -665,7 +665,7 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "592546c8edb3cd2010cfd2f66ea4e16a85ebd8fb",
+  "latest_checkpoint_commit": "9c6c04e8c65f8f9ac61bb58d545776434ed36f0d",
   "latest_verified_run": 47962497948,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
@@ -832,12 +832,12 @@
     "bootstrap_blob_unchanged": true
   },
   "latest_discovered_blockers": [
-    "Full visual restoration has been rejected by the user; Issue #141 is open and authoritative.",
-    "Navigation/index.js still uses the sidebar text 控制中心; user requires Engine Hub.",
-    "Information Station readApi() still returns connection profile plus model/API source; user requires model name only.",
-    "Engine Hub disclosure state, quick-switch popup visual parity, Organizer resource list/group toolbar/header and optional-package 更多 button require full comparison against Stable 0.3.369.",
-    "Rebuild-invented styles/layout must be removed, not overridden with another CSS patch.",
-    "No user visual acceptance in ST or TT 2.4; PR #125 must remain Draft and Stable must remain unchanged."
+    "Full visual acceptance remains open; Issue #141 is authoritative and PR #125 must remain Draft.",
+    "Persisted Engine Hub disclosure-state parity still needs direct verification; initial Stable 0.3.369 states are covered by tests.",
+    "Complete Quick Switch/Picker and TLE dialog DOM/CSS parity, including iPhone geometry, remains to be finished and accepted.",
+    "Organizer header/title typography, vertical alignment and right-side action group still require final Stable 0.3.369 comparison.",
+    "Finish the audit for any rebuild-only visual CSS and remove it in its owning source file; do not layer overrides.",
+    "Same-candidate visual acceptance in SillyTavern and TavernAI 2.4 has not occurred."
   ],
   "theme_delete_fix": {
     "branch": "rebuild/tle-runtime-20261206",
@@ -873,44 +873,39 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-08T02:50:00.000Z",
+  "updated_at": "2026-12-08T13:23:09.059Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-08T02:50:00.000Z",
+    "updated_at": "2026-12-08T13:23:09.059Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "tle-ui-restoration-stable-0.3.369-20261208",
-    "task": "Restore TLE-owned panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
+    "task": "Restore TLE-owned panel DOM, CSS, layout and interaction states to Stable Core 0.3.369; keep menu-button text no-wrap without changing parent layout.",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "592546c8edb3cd2010cfd2f66ea4e16a85ebd8fb",
+    "recorded_at_commit": "a0a370c2b9386f6d0a7d6ea55e727b58a907655f",
     "phase": "full-visual-parity-reaudit",
     "status": "in-progress",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-    "ci": "Test Core 0.3.413 / Test Loader 0.3.11 is published and release workflow 47962497948 passed artifact integrity and all 11 package pins. On 2026-12-08 the user rejected the UI as incomplete: Engine Hub label/fold states, Information Station Current API display, quick-switch popup styling, Organizer resource/group layout and toolbar, rebuild-invented CSS, and Engine Hub optional-package 更多 button are still wrong or missing. Issue #141 is the authoritative visual-restoration checklist. CI PASS and publication are not visual acceptance.",
+    "ci": "Source/test commit 634d426d passed Push and PR incremental and release-regression workflows. Push incremental 48068378588 PASS; PR incremental 48068395562 PASS; Push release 48068378547 PASS; PR release 48068395502 PASS. Current branch HEAD 9c6c04e8 is a generated-bundle-only commit touching development/organizer/TLE.js. PR workflows on the generated-only commit show action_required with no Jobs, not test failures. Test Core 0.3.413 / Loader 0.3.11 remains published; Stable Core 0.3.369 / Loader 0.3.9 / Bootstrap 1.0.6 unchanged. CI is not visual acceptance.",
     "completed": [
-      "Restored Engine Hub to Stable 0.3.369 host-native inline-drawer DOM and presentation; removed custom details-card styling.",
-      "Restored Stable control placement: module internal versions nested inside Version and Updates; Core controls in Engine Status; host environment inside Diagnostics; status/module markers and author-credit footer restored.",
-      "Verified shared .menu_button { white-space: nowrap; } coverage across TLE-owned panels and standalone controls without parent flex-wrap changes or horizontal scrolling.",
-      "Added and passed regression coverage for Engine Hub DOM, click/keyboard drawer behavior, exact control placement, module/diagnostics nesting, panel-wide no-wrap selectors, parent flex-wrap preservation and native Tavern button isolation.",
-      "Corrected Navigation, Information Station and Organizer entry definition.version fields to match their new immutable package manifest versions.",
-      "Added a pre-build package entry/manifest version consistency guard and a regression test that rejects version drift before immutable artifacts are built.",
-      "Published Test Core 0.3.413 / Test Loader 0.3.11 to the shared compatibility feed; all 11 immutable Runtime package pins were remotely verified.",
-      "Verified Core/Loader SHA-256 and byte lengths, installer sync, and unchanged Stable Core 0.3.369 / Stable Loader 0.3.9 / Bootstrap 1.0.6."
+      "Navigation sidebar label is Engine Hub.",
+      "Information Station 当前 API displays only the selected model name.",
+      "Engine Hub Stable inline-drawer structure, section placement, seven initial disclosure states and optional-package 更多 details popup are covered by tests.",
+      "Information Station Quick Picker uses Resource Catalog list/apply, stale-choice revalidation, API/World Info refresh, provider original-panel jump and character tag chips.",
+      "Organizer Stable resource-row class/block-copy structure, separate group-management controls, rename and bulk-delete confirmation, toolbar order, World Info filters and mobile grid are covered by tests.",
+      "Organizer native Drawer transition/transform/animation isolation is covered in open and closed states; native toggle is the close mechanism.",
+      "Stale test selectors corrected across surface isolation, Organizer workspace UI, Bootstrap compatibility and navigation rail-order tests; Bootstrap 1.0.6 unchanged.",
+      "All four Push/PR incremental and release-regression workflows passed on source/test commit 634d426d."
     ],
     "pending": [
-      "Audit Stable 0.3.369 vs current Engine Hub markup/CSS and every disclosure's default collapsed/expanded state and persisted state; restore the original state rather than opening all sections.",
-      "Change the sidebar label below the TLE mark from 控制中心 to exactly Engine Hub; preserve icon-only mode behavior.",
-      "Change Information Station's 当前 API quick-switch summary to show only the selected model name; never show profile name or API source as fallback.",
-      "Audit and restore every quick-switch popup's complete 0.3.369 DOM/CSS/geometry/background/spacing/row/selection/scroll/mobile styling.",
-      "Audit and restore Organizer's resource-list button layout, text alignment, group operation toolbar, group buttons and all original spacing/order; buttons must not become one-per-row and list content must not be centered.",
-      "Audit Organizer's title/header typography, vertical alignment and right-side action group; restore the exact 0.3.369 structure and sizing.",
-      "Remove rebuild-invented Organizer/Engine Hub/Quick Picker CSS and substitute layouts that do not exist in 0.3.369; clean the owning source files instead of layering corrective overrides.",
-      "Restore the Engine Hub optional-package card's 更多 button and its original information popup without changing install/enable behavior.",
-      "Add source-level regression assertions for every restored DOM/state/layout requirement, then run targeted and full CI.",
-      "Obtain explicit user visual acceptance of the same candidate in SillyTavern and TavernAI 2.4; until then keep PR #125 Draft and Stable frozen."
+      "Verify persisted Engine Hub disclosure preferences against Stable 0.3.369.",
+      "Complete full Quick Switch/Picker and TLE dialog DOM/CSS parity, including iPhone geometry and interaction states.",
+      "Complete Organizer header/title typography, vertical alignment and right-side action-group comparison.",
+      "Finish removal audit for rebuild-only visual CSS in the owning source files.",
+      "Obtain explicit same-candidate visual acceptance in SillyTavern and TavernAI 2.4."
     ],
-    "next_step": "Perform a full component-by-component DOM/CSS/state comparison against releases/v0.3.369/TLE.js for Engine Hub, Navigation, Information Station, Quick Switch/Picker and Organizer. Record exact original-vs-current differences before changing styles. Then restore the missing original layout/state without introducing new visual design; keep issue #141 open until the user accepts the same Test candidate in ST and TT 2.4.",
+    "next_step": "Continue the remaining Stable 0.3.369 DOM/CSS/state parity matrix: persisted Engine Hub disclosure state, all Quick Picker/dialog surfaces, and Organizer header/right action group. Remove any remaining rebuild-only styles at source. Keep Issue #141 open and PR #125 Draft until ST and TT 2.4 acceptance.",
     "guardrails": [
       "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
       "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",
@@ -940,7 +935,9 @@
         "Engine Hub optional package 更多 button and information popup restored."
       ],
       "completion_rule": "Do not mark full visual restoration complete based on CI, DOM smoke tests or successful publication. Requires exact 0.3.369 source comparison and explicit user acceptance in ST and TT 2.4."
-    }
+    },
+    "current_branch_head": "9c6c04e8c65f8f9ac61bb58d545776434ed36f0d",
+    "latest_source_test_commit": "634d426de9289bd7f0b50cd6cc96fc75cb86ed81"
   },
   "self_audit": {
     "overall": "UI_REGRESSION_REMEDIATION_CORE_0.3.408_CI_AND_REMOTE_VERIFICATION_PASS_ST_TT_ACCEPTANCE_PENDING",
@@ -976,8 +973,8 @@
     "release_resume": "npm run release:test -- resume",
     "mirror": "work-checkpoint.mjs writes WORK-STATE.json and REBUILD-STATE.json latest_checkpoint in one Git commit when the rebuild state file exists."
   },
-  "latest_full_regression_run": 47962497948,
-  "latest_incremental_rebuild_run": 47959426972,
+  "latest_full_regression_run": 48068395562,
+  "latest_incremental_rebuild_run": 48068378588,
   "latest_checkpoint_mirror_run": 47828961204,
   "loader_status_fix": {
     "status": "published-to-Test; awaiting-real-host-acceptance",
@@ -995,7 +992,7 @@
     "remote_verified": true,
     "release_workflow_run": 47583154974
   },
-  "latest_full_regression_commit": "85990c43e6763d6cb37ea7bcda0782a2c92c113e",
+  "latest_full_regression_commit": "634d426de9289bd7f0b50cd6cc96fc75cb86ed81",
   "latest_organizer_remediation": {
     "branch": "rebuild/tle-runtime-20261206",
     "recorded_at_commit": "8de1f9f2356e9416e7723ff2f416902f887e16ba",
@@ -1027,7 +1024,7 @@
     ],
     "next_step": "Verify the exact Test Core 0.3.384 / Test Loader 0.3.9 candidate in both SillyTavern and TavernAI 2.4; record startup, ten-package loading, Organizer theme deletion without a Tavern reload, and update recovery. Keep PR #125 Draft and Stable frozen until both hosts pass."
   },
-  "latest_release_regression_run": 47959426814,
+  "latest_release_regression_run": 48068395502,
   "version_consistency_audit": {
     "previous_published_test_core": "0.3.407",
     "test_core": "0.3.408",
@@ -1051,9 +1048,9 @@
     "previous_test_version": "0.3.407",
     "candidate_remote_verified": true
   },
-  "next": "Perform a full component-by-component DOM/CSS/state comparison against releases/v0.3.369/TLE.js for Engine Hub, Navigation, Information Station, Quick Switch/Picker and Organizer. Record exact original-vs-current differences before changing styles. Then restore the missing original layout/state without introducing new visual design; keep issue #141 open until the user accepts the same Test candidate in ST and TT 2.4.",
-  "latest_pr_release_regression_run": 47957311367,
-  "latest_pr_incremental_run": 47957311407,
+  "next": "Continue the remaining Stable 0.3.369 DOM/CSS/state parity matrix: persisted Engine Hub disclosure state, all Quick Picker/dialog surfaces, and Organizer header/right action group. Remove any remaining rebuild-only styles at source. Keep Issue #141 open and PR #125 Draft until ST and TT 2.4 acceptance.",
+  "latest_pr_release_regression_run": 48068395502,
+  "latest_pr_incremental_run": 48068395562,
   "latest_test_candidate": {
     "core": "0.3.409",
     "published": true,
@@ -1098,23 +1095,23 @@
       "Panel regression verifies drawer click/keyboard behavior, control placement, module nesting, diagnostics nesting, no-wrap labels and unchanged parent flex wrapping."
     ],
     "pending": [
-      "Same-candidate real SillyTavern visual acceptance on Test Core 0.3.412 / Test Loader 0.3.11.",
-      "Same-candidate real TavernAI 2.4 visual acceptance on the exact same Test Core 0.3.412 / Test Loader 0.3.11."
+      "Verify persisted Engine Hub disclosure preference behavior against Stable 0.3.369.",
+      "Obtain same-candidate real SillyTavern and TavernAI 2.4 visual acceptance."
     ],
-    "user_visual_acceptance": "REJECTED — sidebar label is still 控制中心 instead of Engine Hub; all 0.3.369 fold states and optional-package 更多 button are not fully restored.",
+    "user_visual_acceptance": "NOT YET ACCEPTED. Engine Hub label, initial disclosure states and optional-package 更多 popup have code-level restoration and regression coverage; persisted fold-state parity and ST/TT visual acceptance remain open.",
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "592546c8edb3cd2010cfd2f66ea4e16a85ebd8fb",
+  "recorded_at_commit": "a0a370c2b9386f6d0a7d6ea55e727b58a907655f",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Test Core 0.3.413 / Test Loader 0.3.11 is published and release workflow 47962497948 passed artifact integrity and all 11 package pins. On 2026-12-08 the user rejected the UI as incomplete: Engine Hub label/fold states, Information Station Current API display, quick-switch popup styling, Organizer resource/group layout and toolbar, rebuild-invented CSS, and Engine Hub optional-package 更多 button are still wrong or missing. Issue #141 is the authoritative visual-restoration checklist. CI PASS and publication are not visual acceptance.",
+  "ci": "Source/test commit 634d426d passed Push and PR incremental and release-regression workflows. Push incremental 48068378588 PASS; PR incremental 48068395562 PASS; Push release 48068378547 PASS; PR release 48068395502 PASS. Current branch HEAD 9c6c04e8 is a generated-bundle-only commit touching development/organizer/TLE.js. PR workflows on the generated-only commit show action_required with no Jobs, not test failures. Test Core 0.3.413 / Loader 0.3.11 remains published; Stable Core 0.3.369 / Loader 0.3.9 / Bootstrap 1.0.6 unchanged. CI is not visual acceptance.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
-    "source_core": "0.3.412",
-    "source_commit": "1f63e470662afe7ecbe8be045fb3fb4397fc809f",
+    "source_core": "0.3.413",
+    "source_commit": "634d426de9289bd7f0b50cd6cc96fc75cb86ed81",
     "validation_commit": "85990c43e6763d6cb37ea7bcda0782a2c92c113e",
-    "status": "PARTIAL SOURCE WORK ONLY — USER REJECTED FULL VISUAL RESTORATION ON 2026-12-08. Issue #141 is authoritative. Existing source-level tests and the 0.3.413 release do not prove full appearance parity.",
+    "status": "PARTIAL CODE-LEVEL RESTORATION — automated source/runtime CI passes on 634d426d; full Stable 0.3.369 visual acceptance remains open.",
     "completed_areas": [
       "Navigation/User persona: live catalog refresh, stale-item revalidation, independent groups/collapse/search, manual refresh and native Persona Management jump.",
       "Engine Hub: Record Preview toggle, Companion save/manage actions, live Host Workspaces status, host Window/Document connection and module version/status list.",
@@ -1129,18 +1126,21 @@
       "Engine Hub: open-state display:flex preserves the original flex-column panel layout.",
       "Engine Hub: replaced custom <details> cards with the Stable 0.3.369 host-native .inline-drawer / .inline-drawer-toggle / .inline-drawer-content structure; click and keyboard toggling are covered.",
       "Engine Hub: module internal versions are nested inside Version and Updates; Engine Status has its own section; host environment is inside Engine Diagnostics; Stable author-credit footer and status markers are restored.",
-      "All TLE-owned .menu_button labels: shared [id^='tle-'] root rule plus Quick Picker, Information Station and standalone TLE control selectors; parent flex-wrap remains unchanged and unrelated native Tavern buttons are not affected."
+      "All TLE-owned .menu_button labels: shared [id^='tle-'] root rule plus Quick Picker, Information Station and standalone TLE control selectors; parent flex-wrap remains unchanged and unrelated native Tavern buttons are not affected.",
+      "Navigation sidebar label now renders Engine Hub; regression checks no longer expect 控制中心.",
+      "Information Station 当前 API summary is model-only.",
+      "Engine Hub seven initial disclosure states and optional-package 更多 details popup have targeted regression coverage.",
+      "Quick Picker now routes through resourceCatalog.list/apply, honors provider original-panel jump settings, and preserves character tag chips.",
+      "Organizer resource rows and group management use the restored Stable DOM class/interaction structure; native drawer close and open/closed motion isolation are covered.",
+      "Current source/test commit 634d426d passed Push/PR incremental and release-regression workflows."
     ],
     "geometry_note": "The original character editor is two columns (identity/content). The three-column resource workspace belongs to Organizer.",
     "all_15_runtime_scopes_pass": true,
     "ci_runs": {
-      "pr_incremental": 47957311407,
-      "pr_release_regression": 47957311367,
-      "push_incremental": 47957299371,
-      "push_release_regression": 47957299467,
-      "test_release": 47959426868,
-      "post_release_push_incremental": 47959426972,
-      "post_release_push_release_regression": 47959426814
+      "push_incremental": 48068378588,
+      "pr_incremental": 48068395562,
+      "push_release_regression": 48068378547,
+      "pr_release_regression": 48068395502
     },
     "test_release_status": "PASS: Test Core 0.3.413, Test Loader 0.3.11, shared compatibility feed and all 11 immutable Runtime package pins remotely verified. Test Core 0.3.412 is superseded. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged.",
     "baseline_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
@@ -1157,13 +1157,13 @@
       "Organizer title/header text sizes and vertical alignment and right action group match 0.3.369.",
       "Engine Hub optional package 更多 button and information popup restored."
     ],
-    "next_step": "Perform a full component-by-component DOM/CSS/state comparison against releases/v0.3.369/TLE.js for Engine Hub, Navigation, Information Station, Quick Switch/Picker and Organizer. Record exact original-vs-current differences before changing styles. Then restore the missing original layout/state without introducing new visual design; keep issue #141 open until the user accepts the same Test candidate in ST and TT 2.4."
+    "next_step": "Continue the remaining Stable 0.3.369 DOM/CSS/state parity matrix: persisted Engine Hub disclosure state, all Quick Picker/dialog surfaces, and Organizer header/right action group. Remove any remaining rebuild-only styles at source. Keep Issue #141 open and PR #125 Draft until ST and TT 2.4 acceptance."
   },
   "latest_ui_regression_remediation": {
     "candidate": "Test Core 0.3.413 (published; visual acceptance rejected)",
     "published_test": "0.3.413",
-    "host_result": "User rejected the current appearance on 2026-12-08. Full visual restoration is incomplete.",
-    "source_head": "85990c43e6763d6cb37ea7bcda0782a2c92c113e",
+    "host_result": "Automated CI passed on source/test commit 634d426d. Full visual acceptance remains open; user has not accepted ST and TT 2.4.",
+    "source_head": "634d426de9289bd7f0b50cd6cc96fc75cb86ed81",
     "completed": [
       "User confirms HD Avatar Engine alone fixed in 0.3.409; retain it.",
       "0.3.410 branch restores Organizer group management mode and resource bulk operations; original user data retained.",
@@ -1176,25 +1176,26 @@
       "Restored Stable 0.3.369 native inline-drawer DOM in Engine Hub and removed the custom details-card styling.",
       "Restored exact Engine Hub section placement: module versions inside Version and Updates, Core controls in Engine Status, host environment inside Diagnostics, and author-credit footer.",
       "Expanded computed-style regression coverage for Control Center, Organizer, Global Search, Chat Tools, Information Station, Quick Picker, modal/drawer roots, standalone TLE buttons, parent flex-wrap preservation, and native host button isolation.",
-      "PR incremental and release regression plus push release regression passed on source commit 1f63e470; generated Core bundle synchronized at 00649380."
+      "PR incremental and release regression plus push release regression passed on source commit 1f63e470; generated Core bundle synchronized at 00649380.",
+      "Navigation sidebar label corrected to Engine Hub.",
+      "Information Station 当前 API summary corrected to model-only.",
+      "Engine Hub Stable disclosure states and optional-package 更多 popup covered by targeted regression.",
+      "Quick Picker list/apply now uses Core Resource Catalog; provider jump setting and character tag chips are preserved.",
+      "Organizer Stable resource-row and group-management structure restored in the owning module; native Drawer close and motion isolation verified.",
+      "Stale DOM selectors corrected in surface-isolation, workspace UI, Bootstrap compatibility and rail-order tests.",
+      "All four Push/PR incremental and release-regression workflows passed on source/test commit 634d426d."
     ],
     "pending": [
-      "Audit Stable 0.3.369 vs current Engine Hub markup/CSS and every disclosure's default collapsed/expanded state and persisted state; restore the original state rather than opening all sections.",
-      "Change the sidebar label below the TLE mark from 控制中心 to exactly Engine Hub; preserve icon-only mode behavior.",
-      "Change Information Station's 当前 API quick-switch summary to show only the selected model name; never show profile name or API source as fallback.",
-      "Audit and restore every quick-switch popup's complete 0.3.369 DOM/CSS/geometry/background/spacing/row/selection/scroll/mobile styling.",
-      "Audit and restore Organizer's resource-list button layout, text alignment, group operation toolbar, group buttons and all original spacing/order; buttons must not become one-per-row and list content must not be centered.",
-      "Audit Organizer's title/header typography, vertical alignment and right-side action group; restore the exact 0.3.369 structure and sizing.",
-      "Remove rebuild-invented Organizer/Engine Hub/Quick Picker CSS and substitute layouts that do not exist in 0.3.369; clean the owning source files instead of layering corrective overrides.",
-      "Restore the Engine Hub optional-package card's 更多 button and its original information popup without changing install/enable behavior.",
-      "Add source-level regression assertions for every restored DOM/state/layout requirement, then run targeted and full CI.",
-      "Obtain explicit user visual acceptance of the same candidate in SillyTavern and TavernAI 2.4; until then keep PR #125 Draft and Stable frozen."
+      "Verify persisted Engine Hub disclosure-state parity.",
+      "Finish complete popup/dialog visual parity against Stable 0.3.369, including iPhone geometry.",
+      "Finish Organizer header/title/right-action group parity and audit all rebuild-only CSS.",
+      "Obtain explicit same-candidate ST and TT 2.4 visual acceptance."
     ],
     "issue_number": 141,
     "issue_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/141"
   },
-  "latest_push_incremental_run": 47959426972,
-  "latest_push_release_regression_run": 47959426814,
+  "latest_push_incremental_run": 48068378588,
+  "latest_push_release_regression_run": 48068378547,
   "latest_test_release_0_3_412": {
     "workflow_run": 47959426868,
     "status": "superseded-invalid-package-definition",
@@ -1409,6 +1410,14 @@
       "Organizer title/header text sizes and vertical alignment and right action group match 0.3.369.",
       "Engine Hub optional package 更多 button and information popup restored."
     ],
-    "completion_rule": "Do not mark full visual restoration complete based on CI, DOM smoke tests or successful publication. Requires exact 0.3.369 source comparison and explicit user acceptance in ST and TT 2.4."
+    "completion_rule": "Do not mark full visual restoration complete based on CI, DOM smoke tests or successful publication. Requires exact 0.3.369 source comparison and explicit user acceptance in ST and TT 2.4.",
+    "latest_source_test_commit": "634d426de9289bd7f0b50cd6cc96fc75cb86ed81",
+    "latest_branch_head": "9c6c04e8c65f8f9ac61bb58d545776434ed36f0d",
+    "last_ci_runs": {
+      "push_incremental": 48068378588,
+      "pr_incremental": 48068395562,
+      "push_release_regression": 48068378547,
+      "pr_release_regression": 48068395502
+    }
   }
 }
