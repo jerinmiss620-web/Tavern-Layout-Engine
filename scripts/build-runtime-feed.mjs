@@ -93,6 +93,13 @@ export async function buildRuntimeArtifacts(options = {}) {
     const entry = path.resolve(root, item.entry);
     assert.ok(packageRoot.startsWith(root + path.sep), 'Package root escaped repository: ' + item.id);
     assert.ok(entry.startsWith(packageRoot + path.sep), 'Package entry escaped its own boundary: ' + item.id);
+    // The Core loader validates definition.version against the immutable feed manifest.
+    // Fail before building or publishing if the two version declarations drift.
+    const entrySource = readFileSync(entry, 'utf8');
+    const entryVersion = entrySource.match(/\bversion\s*:\s*(['"])([^'"]+)\1/);
+    assert.ok(entryVersion, 'Package entry must declare a static version: ' + item.id);
+    assert.equal(entryVersion[2], item.version,
+      'Package entry version mismatch for ' + item.id + ': entry=' + entryVersion[2] + ', manifest=' + item.version);
     const result = await build({
       absWorkingDir: root,
       entryPoints: [entry],

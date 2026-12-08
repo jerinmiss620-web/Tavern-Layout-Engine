@@ -44,6 +44,40 @@ test('runtime feed selects the complete set of independent Core API v3 feature p
   assert.deepEqual(packages.map(item => item.order), [...packages.map(item => item.order)].sort((a, b) => a - b));
 });
 
+test('runtime package build rejects a package entry version that differs from its manifest before bundling', async () => {
+  const tempRoot = mkdtempSync(path.join(os.tmpdir(), 'tle-runtime-feed-version-drift-'));
+  try {
+    const item = {
+      id: 'test-package',
+      version: '1.0.1',
+      name: 'Test Package',
+      root: 'runtime/features/test-package',
+      entry: 'runtime/features/test-package/entry.js',
+      format: 'iife',
+      globalName: 'TLEPackages.testPackage',
+      api_version: 3,
+      dependencies: [],
+      settings_schema_version: 1,
+      enabled_by_default: true,
+      permissions: [],
+      order: 1,
+    };
+    const entryPath = path.join(tempRoot, item.entry);
+    mkdirSync(path.dirname(entryPath), { recursive: true });
+    writeFileSync(entryPath, "export const definition = Object.freeze({ id: 'test-package', version: '1.0.0' });");
+    await assert.rejects(
+      buildRuntimeArtifacts({
+        root: tempRoot,
+        runtimeManifest: { schema_version: 1, core_api_version: 3, packages: [item] },
+        write: false,
+      }),
+      /Package entry version mismatch/,
+    );
+  } finally {
+    rmSync(tempRoot, { recursive: true, force: true });
+  }
+});
+
 test('all independent feature packages build as versioned isolated IIFE artifacts with pinned metadata', async () => {
   const outputRoot = mkdtempSync(path.join(os.tmpdir(), 'tle-runtime-feed-'));
   try {
