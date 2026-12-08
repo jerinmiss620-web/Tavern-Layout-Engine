@@ -101,6 +101,8 @@ test('Quick UI modal is exclusive, closes on Escape/backdrop and restores focus 
     const first = quickUI.makePanel('First panel', trigger, 'probe-editor');
     assert.equal(first.node.isConnected, true);
     assert.equal(first.body.getAttribute('aria-label'), 'First panel');
+    assert.equal(first.body.tagName, 'DIV',
+      'quick popup bodies retain the Stable 0.3.369 div structure');
     assert.equal(trigger.getAttribute('aria-expanded'), 'true');
     assert.equal(dom.window.document.body.classList.contains('tle-quick-modal-open'), true);
     const quickStyle = dom.window.document.getElementById('tle-v3-quick-ui-style')?.textContent || '';
