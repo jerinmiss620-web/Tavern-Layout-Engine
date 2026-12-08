@@ -185,10 +185,10 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   let navigation;
   let surfaces;
   core.register({
-    id: 'navigation', version: '1.0.14', apiVersion: 3, enabledByDefault: true,
+    id: 'navigation', version: '1.0.17', apiVersion: 3, enabledByDefault: true,
     permissions: [
       'service:host', 'service:ui-navigation', 'service:ui-surface', 'service:resource-catalog',
-      'settings:read', 'settings:write',
+      'service:quick-ui', 'settings:read', 'settings:write',
     ],
     init(context) {
       navigation = context.services.get('ui-navigation');
