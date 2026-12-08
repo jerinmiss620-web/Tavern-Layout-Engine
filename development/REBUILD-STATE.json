@@ -665,7 +665,7 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "9c6c04e8c65f8f9ac61bb58d545776434ed36f0d",
+  "latest_checkpoint_commit": "c4ebd586c91e98455b3b03cbb70481c97be2355a",
   "latest_verified_run": 47962497948,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
@@ -883,7 +883,7 @@
     "task": "Restore TLE-owned panel DOM, CSS, layout and interaction states to Stable Core 0.3.369; keep menu-button text no-wrap without changing parent layout.",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "a0a370c2b9386f6d0a7d6ea55e727b58a907655f",
+    "recorded_at_commit": "c4ebd586c91e98455b3b03cbb70481c97be2355a",
     "phase": "full-visual-parity-reaudit",
     "status": "in-progress",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
@@ -936,7 +936,7 @@
       ],
       "completion_rule": "Do not mark full visual restoration complete based on CI, DOM smoke tests or successful publication. Requires exact 0.3.369 source comparison and explicit user acceptance in ST and TT 2.4."
     },
-    "current_branch_head": "9c6c04e8c65f8f9ac61bb58d545776434ed36f0d",
+    "current_branch_head": "c4ebd586c91e98455b3b03cbb70481c97be2355a",
     "latest_source_test_commit": "634d426de9289bd7f0b50cd6cc96fc75cb86ed81"
   },
   "self_audit": {
@@ -1102,7 +1102,7 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "a0a370c2b9386f6d0a7d6ea55e727b58a907655f",
+  "recorded_at_commit": "c4ebd586c91e98455b3b03cbb70481c97be2355a",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
   "ci": "Source/test commit 634d426d passed Push and PR incremental and release-regression workflows. Push incremental 48068378588 PASS; PR incremental 48068395562 PASS; Push release 48068378547 PASS; PR release 48068395502 PASS. Current branch HEAD 9c6c04e8 is a generated-bundle-only commit touching development/organizer/TLE.js. PR workflows on the generated-only commit show action_required with no Jobs, not test failures. Test Core 0.3.413 / Loader 0.3.11 remains published; Stable Core 0.3.369 / Loader 0.3.9 / Bootstrap 1.0.6 unchanged. CI is not visual acceptance.",
   "latest_ui_parity_audit": {

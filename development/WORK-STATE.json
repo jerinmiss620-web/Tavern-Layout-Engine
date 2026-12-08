@@ -6,7 +6,7 @@
   "task": "Restore TLE-owned panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "a6cc6d3f47558d2873bb4be77a2fcb902ca669a4",
+  "recorded_at_commit": "c4ebd586c91e98455b3b03cbb70481c97be2355a",
   "phase": "full-visual-parity-reaudit",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
