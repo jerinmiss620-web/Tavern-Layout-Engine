@@ -113,6 +113,12 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(body.dataset.tleNav, 'labels', 'the original navigation style contract is active');
   assert.ok(win.document.getElementById('tle-v3-navigation-style'));
   const navigationStyle = win.document.getElementById('tle-v3-navigation-style').textContent;
+  const menuButtonNoWrapRule = navigationStyle.match(/\\[id\\^=['"]tle-['"]\\]\\s*\\.menu_button,[\\s\\S]*?\\{([^}]*)\\}/);
+  assert.ok(menuButtonNoWrapRule, 'all TLE-owned panel menu buttons have a shared no-wrap rule');
+  assert.equal(menuButtonNoWrapRule[1].trim(), 'white-space: nowrap;',
+    'the shared rule constrains button text only and does not change parent flex wrapping');
+  assert.match(menuButtonNoWrapRule[0], /\\[data-tle-quick-panel\\]\\s+\\.menu_button/);
+  assert.match(menuButtonNoWrapRule[0], /\\.tle-sidebar-info\\s+\\.menu_button/);
   assert.ok(navigationStyle.includes('body[data-tle-nav]'), 'the original rail selectors are restored');
   assert.ok(navigationStyle.includes('#tle-workspace-header'), 'the original horizontal header selector is restored');
   assert.ok(navigationStyle.includes('#tle-nav-entry'), 'the original Engine Hub entry selector is restored');
