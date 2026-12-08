@@ -200,7 +200,11 @@ test('rule combinations use two compact toolbars; only the JSON path editor span
         : fs.readFileSync('development/organizer/TLE.js','utf8');
     assert.match(runtime,/\.tle-content-rule-toolbar > \.text_pole/);
     assert.match(runtime,/\.tle-content-rule-toolbar > button/);
-    assert.match(runtime,/\.tle-quick-manager \.tle-content-rule-paths \{ width: 100%/);
+    const rulePathsStyle = isNonMainBranch()
+        ? JSON.parse(fs.readFileSync('runtime/features/organizer/resource-styles.js','utf8')
+            .match(/ORGANIZER_RESOURCE_STYLE\s*=\s*("(?:\\.|[^"\\])*")\s*;/s)[1])
+        : runtime;
+    assert.match(rulePathsStyle,/\.tle-quick-manager \.tle-content-rule-paths\s*\{\s*width:\s*100%/);
 });
 
 test('TT capabilities exclude unsupported types and descriptor resolves stable world/persona IDs',()=>{
