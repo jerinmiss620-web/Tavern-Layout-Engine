@@ -198,8 +198,8 @@ assert.match(source, /localStorage\.getItem\(ENABLED_STORAGE_KEY\) === 'true'/);
 if (isNonMainBranch()) {
   const enginePanelSource = readFileSync(new URL('../runtime/core/engine-panel.js', import.meta.url), 'utf8');
   const maskEntrySource = readFileSync(new URL('../runtime/features/session-mask/entry.js', import.meta.url), 'utf8');
-  assert.match(enginePanelSource, /const maskSetting = makeSetting\('mask-hero-enabled', '伪装侠'\)/,
-    'Core API v3 owns the Mask Hero enable control in the Engine Panel.');
+  assert.match(enginePanelSource, /const maskSetting = makeSetting\('mask-hero-enabled', '启用伪装侠'\)/,
+    'Core API v3 restores the Stable 0.3.369 Mask Hero enable label in the Engine Panel.');
   assert.match(enginePanelSource, /const maskStatus = options\.getModuleAPI\?\.\('session\.mask'\)\?\.getStatus\?\.\(\)/,
     'The Engine Panel restores the Mask Hero toggle from the session.mask package status.');
   assert.match(enginePanelSource, /else if \(key === 'mask-hero-enabled'\)[\s\S]*?writeLegacyBoolean\('tle\.maskHero\.enabled', enabled\)[\s\S]*?api\.setEnabled\(enabled\)/,
