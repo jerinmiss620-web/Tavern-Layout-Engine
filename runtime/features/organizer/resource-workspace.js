@@ -490,6 +490,28 @@ export function createOrganizerResourceView(options = {}) {
     }
   }
 
+  function renderAssignOptions() {
+    assignSelect.replaceChildren();
+    const module = moduleId();
+    if (!module) {
+      assignSelect.hidden = true;
+      assignButton.hidden = true;
+      return;
+    }
+    assignSelect.hidden = false;
+    assignButton.hidden = false;
+    const placeholder = doc.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = '移出分组';
+    assignSelect.appendChild(placeholder);
+    for (const group of resourceCatalog.groupsFor(groups, module)) {
+      const option = doc.createElement('option');
+      option.value = group.id;
+      option.textContent = (group.icon ? group.icon + ' ' : '') + group.name;
+      assignSelect.appendChild(option);
+    }
+  }
+
   function renderResources() {
     const filtered = visibleResources();
     selectVisibleButton.disabled = busy || !filtered.some(item => !item.disabled && !item.isCurrent);
