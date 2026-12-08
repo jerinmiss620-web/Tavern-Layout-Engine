@@ -368,3 +368,10 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Full Core entry-cutover regression: PASS. Full release regression: PASS. Core API v3 classic-script artifact and immutable Bootstrap 1.0.6 contract: PASS.
 - Working candidate is Core `0.3.416`, Information Station `1.0.13`, Navigation `1.0.18`. Published Test remains `0.3.414` until the guarded Test-only release finishes.
 - Next: publish Test Core `0.3.416` with the guarded release pipeline. After remote SHA-256 / byte-length / Loader verification, request ST and TT 2.4 real-host validation. Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.11`, and Bootstrap `1.0.6` remain unchanged.
+
+## 2026-12-09 · Guarded Test Core 0.3.416 release started
+
+- All required CI checks passed on the current PR #125 head `03391b62890efaafa6c94832a56917a1610d63cf`: PR incremental runtime scopes, full Core entry-cutover regression, full-source / compatibility guards, Test remote manifest and immutable artifact checks, Stable API v2 and pinned modules, and remote runtime-chain replay.
+- Prepared release notes at `development/release-notes/test-core-0.3.416.md`.
+- Updated the guarded Test release workflow so push-triggered releases derive the version from `runtime/packages.json` and select the matching notes file; added a regression test for that behavior.
+- Triggering the guarded Test-only release for Core `0.3.416`. Do not merge PR #125 into main. Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.11`, and Bootstrap `1.0.6` remain unchanged.
