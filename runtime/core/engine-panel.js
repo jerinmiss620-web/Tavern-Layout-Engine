@@ -129,7 +129,7 @@ export function createEnginePanelUI(options = {}) {
   updatePolicy.dataset.tleUpdatePolicy = '';
   const updateStatus = makeNode(hostDocument, 'small', 'tle-muted', '正在读取 Loader 状态…');
   updateStatus.dataset.tleUpdateStatus = '';
-  const updateActions = makeNode(hostDocument, 'div', 'tle-version-meta');
+  const updateActions = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-update-actions tle-version-meta');
   const updateActionButtons = new Map();
   for (const [action, labelText] of [
     ['check-core', '检查 Core 更新'],
