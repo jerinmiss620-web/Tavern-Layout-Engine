@@ -495,6 +495,11 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
       'Stable Engine Hub initial disclosure state: ' + section);
     assert.equal(content?.style.display, expanded ? 'block' : 'none',
       'Stable Engine Hub initial disclosure content state: ' + section);
+    const icon = toggle?.querySelector('.inline-drawer-icon');
+    assert.equal(icon?.classList.contains('fa-circle-chevron-up'), expanded,
+      'Stable Engine Hub disclosure uses the matching up/down icon: ' + section);
+    assert.equal(icon?.classList.contains('fa-circle-chevron-down'), !expanded,
+      'Stable Engine Hub disclosure icon direction is correct: ' + section);
   }
   const moduleVersionDrawer = engine.element.querySelector('[data-tle-engine-section="module-versions"]');
   assert.ok(moduleVersionDrawer?.closest('.tle-update-content'),
