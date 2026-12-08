@@ -214,6 +214,9 @@ test('Information Station restores its built-in providers, visibility and native
       'quick switch footer uses the original wrapping button row');
     const aliceChoice = characterPicker.querySelector('.tle-quick-option');
     assert.ok(aliceChoice);
+    assert.equal(aliceChoice.classList.contains('menu_button'), false,
+      'Stable 0.3.369 quick-picker options are plain list buttons, not Tavern menu buttons');
+    assert.equal(aliceChoice.classList.contains('menu_button_icon'), false);
     assert.equal(aliceChoice.querySelector('.tle-quick-avatar img')?.getAttribute('src'),
       'thumb://avatar/alice.png', 'Character quick switch restores the small character portrait');
     assert.deepEqual([...aliceChoice.querySelectorAll('.tle-quick-tag')].map(tag => tag.textContent),
