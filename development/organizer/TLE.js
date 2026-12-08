@@ -4274,7 +4274,7 @@
       const headingTitle = createNode("b", "tle-quick-title", title);
       const headingActions = createNode("div", "tle-quick-heading-actions");
       headingActions.hidden = true;
-      const closeButton = createNode("button", "menu_button menu_button_icon tle-quick-close", "\xD7");
+      const closeButton = createNode("button", "tle-quick-close", "\xD7");
       closeButton.type = "button";
       closeButton.setAttribute("aria-label", "\u5173\u95ED");
       closeButton.addEventListener("click", () => closePanelInternal(), { signal: controller.signal });
