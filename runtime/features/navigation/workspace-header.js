@@ -697,7 +697,7 @@ export function createWorkspaceHeader(options = {}) {
     const generation = ++searchGeneration;
     const rawQuery = String(searchDialog.input.value || '');
     const query = rawQuery.trim().toLocaleLowerCase();
-    searchDialog.clear.hidden = !query;
+    searchDialog.clear.hidden = !rawQuery;
     searchDialog.results.replaceChildren();
 
     if (!query) {
