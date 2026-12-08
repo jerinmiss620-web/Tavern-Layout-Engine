@@ -163,15 +163,15 @@ export function createOrganizerResourceView(options = {}) {
         <div class="tle-quick-transfer-confirm tle-quick-import-confirm" data-role="transfer-confirm" hidden>
           <p class="tle-quick-transfer-message" data-role="transfer-message"></p>
           <div class="tle-quick-transfer-actions flex-container">
-            <button type="button" class="menu_button" data-action="cancel-transfer">取消</button>
-            <button type="button" class="menu_button" data-action="confirm-transfer">确认导入</button>
+            <button type="button" class="menu_button menu_button_icon" data-action="cancel-transfer">取消</button>
+            <button type="button" class="menu_button menu_button_icon" data-action="confirm-transfer">确认导入</button>
           </div>
         </div>
         <div class="tle-quick-transfer-confirm tle-quick-delete-confirm" data-role="delete-confirm" hidden>
           <p class="tle-quick-transfer-message" data-role="delete-message"></p>
           <div class="tle-quick-transfer-actions flex-container">
-            <button type="button" class="menu_button" data-action="cancel-delete">取消</button>
-            <button type="button" class="menu_button" data-action="confirm-delete">确认删除</button>
+            <button type="button" class="menu_button menu_button_icon" data-action="cancel-delete">取消</button>
+            <button type="button" class="menu_button menu_button_icon" data-action="confirm-delete">确认删除</button>
           </div>
         </div>
         <div class="flex-container flexWrap tle-quick-operations">
