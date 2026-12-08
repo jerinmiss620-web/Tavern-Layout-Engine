@@ -399,6 +399,7 @@ export function createOrganizerResourceView(options = {}) {
     const makeRow = (id, label, meta, selectedState, group = null) => {
       const row = doc.createElement('div');
       row.className = 'tle-quick-filter-item';
+      row.dataset.groupId = id;
       const choose = doc.createElement('button');
       choose.type = 'button';
       choose.className = 'menu_button menu_button_icon tle-quick-filter';
@@ -407,7 +408,13 @@ export function createOrganizerResourceView(options = {}) {
       else choose.dataset.groupId = id;
       choose.setAttribute('aria-pressed', String(selectedState));
       choose.setAttribute('aria-label', label + (meta ? '，' + meta : ''));
-      choose.title = label;
+      choose.title = group
+        ? (managingGroups
+          ? '查看「' + group.name + '」；勾选右侧复选框可加入批量删除。'
+          : '查看「' + group.name + '」；点击「管理分组」可重命名或批量删除。')
+        : id === 'ungrouped'
+          ? '查看尚未归组的项目；系统目录不可重命名或删除。'
+          : '查看全部项目；系统目录不可重命名或删除。';
       const labelNode = doc.createElement('span');
       labelNode.className = 'tle-quick-filter-label';
       labelNode.textContent = label;
@@ -424,13 +431,12 @@ export function createOrganizerResourceView(options = {}) {
         const selectLabel = doc.createElement('label');
         selectLabel.className = 'tle-quick-filter-select';
         selectLabel.hidden = !managingGroups;
-        selectLabel.title = '选择分组：' + group.name;
         const checkbox = doc.createElement('input');
         checkbox.type = 'checkbox';
         checkbox.dataset.groupSelectId = group.id;
         checkbox.checked = selectedGroupIds.has(group.id);
         checkbox.disabled = busy;
-        checkbox.setAttribute('aria-label', '选择分组 ' + group.name);
+        checkbox.setAttribute('aria-label', '选择分组「' + group.name + '」用于批量删除');
         selectLabel.appendChild(checkbox);
         row.appendChild(selectLabel);
       }
