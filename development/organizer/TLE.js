@@ -7089,8 +7089,21 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       "\u9ED8\u8BA4\u5F00\u542F\u3002\u5173\u95ED\u540E\u4EC5\u505C\u7528\u9996\u9875\u8BB0\u5F55\u9884\u89C8\uFF0C\u4E0D\u5220\u9664\u8BB0\u5F55\u3001\u804A\u5929\u6587\u4EF6\u6216\u89D2\u8272\u6570\u636E\u3002"
     );
     homeSection.append(recordPreviewSetting, recordPreviewHint);
+    const navigationInteractionSection = makeNode(hostDocument2, "section", "tle-section");
+    navigationInteractionSection.appendChild(makeNode(hostDocument2, "h3", "", "\u5BFC\u822A\u4EA4\u4E92"));
+    function makeNavigationSetting(key, labelText) {
+      const label = makeNode(hostDocument2, "label", "tle-row");
+      const input = hostDocument2.createElement("input");
+      input.type = "checkbox";
+      input.dataset.tleSetting = key;
+      label.append(makeNode(hostDocument2, "span", "", labelText), input);
+      return { label, input };
+    }
+    const pcHamburgerSetting = makeNavigationSetting("pc-hamburger", "PC \u663E\u793A\u6298\u53E0\u6309\u94AE");
+    const edgeSwipeSetting = makeNavigationSetting("nav-edge-swipe", "\u542F\u7528\u4FA7\u8FB9\u7F18\u6ED1\u52A8");
+    navigationInteractionSection.append(pcHamburgerSetting.label, edgeSwipeSetting.label);
     const navigationSection = makeNode(hostDocument2, "section", "tle-section");
-    navigationSection.appendChild(makeNode(hostDocument2, "h3", "", "\u4FA7\u8FB9\u5BFC\u822A"));
+    navigationSection.appendChild(makeNode(hostDocument2, "h3", "", "\u5BFC\u822A\u680F\u6837\u5F0F"));
     const navigationField = makeNode(hostDocument2, "div", "tle-select-heading");
     const navigationLabel = makeNode(hostDocument2, "label", "", "\u5BFC\u822A\u663E\u793A\u6A21\u5F0F");
     const navigationMode = hostDocument2.createElement("select");
@@ -7110,20 +7123,8 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     navigationMode.id = "tle-engine-navigation-mode";
     navigationField.append(navigationLabel, navigationMode);
     navigationSection.appendChild(navigationField);
-    function makeNavigationSetting(key, labelText) {
-      const label = makeNode(hostDocument2, "label", "tle-row");
-      const input = hostDocument2.createElement("input");
-      input.type = "checkbox";
-      input.dataset.tleSetting = key;
-      label.append(makeNode(hostDocument2, "span", "", labelText), input);
-      return { label, input };
-    }
-    const navigationSettings = makeNode(hostDocument2, "div", "tle-rows");
-    const pcHamburgerSetting = makeNavigationSetting("pc-hamburger", "PC \u663E\u793A\u6298\u53E0\u6309\u94AE");
-    const globalSearchSetting = makeNavigationSetting("global-search", "\u542F\u7528\u6574\u7406\u4FA0\u5BFC\u822A\u5165\u53E3");
-    const edgeSwipeSetting = makeNavigationSetting("nav-edge-swipe", "\u542F\u7528\u4FA7\u8FB9\u7F18\u6ED1\u52A8");
-    for (const item of [pcHamburgerSetting, globalSearchSetting, edgeSwipeSetting]) navigationSettings.appendChild(item.label);
-    navigationSection.appendChild(navigationSettings);
+    const globalSearchSetting = makeNavigationSetting("global-search", "\u663E\u793A\u5168\u5C40\u641C\u7D22");
+    navigationSection.appendChild(globalSearchSetting.label);
     const navWidthField = makeNode(hostDocument2, "div", "tle-info-width-setting");
     const navWidthLabel = makeNode(hostDocument2, "label", "", "\u6587\u5B57\u6A21\u5F0F\u5BFC\u822A\u5BBD\u5EA6");
     const navWidthInput = hostDocument2.createElement("input");
@@ -7187,22 +7188,10 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       companionActions.appendChild(button);
     }
     informationSection.appendChild(companionActions);
-    const chatSection = makeNode(hostDocument2, "section", "tle-section");
-    chatSection.appendChild(makeNode(hostDocument2, "h3", "", "\u804A\u5929\u529F\u80FD"));
-    function makeSetting(key, labelText) {
-      const label = makeNode(hostDocument2, "label", "tle-row");
-      const input = hostDocument2.createElement("input");
-      input.type = "checkbox";
-      input.dataset.tleSetting = key;
-      label.append(makeNode(hostDocument2, "span", "", labelText), input);
-      return { label, input };
-    }
-    const chatToolsSetting = makeSetting("chat-tools-enabled", "\u542F\u7528\u4F1A\u8BDD\u4FA0");
-    const chatToolsHint = makeNode(hostDocument2, "small", "tle-muted", "\u5173\u95ED\u540E\u9690\u85CF\u4F1A\u8BDD\u4FA0\u5165\u53E3\uFF0C\u5E76\u540C\u65F6\u5173\u95ED\u4F2A\u88C5\u4FA0");
-    chatSection.append(chatToolsSetting.label, chatToolsHint);
+    const chatShortcutSection = makeNode(hostDocument2, "section", "tle-section");
+    chatShortcutSection.appendChild(makeNode(hostDocument2, "h3", "", "\u5FEB\u6377\u804A\u5929\u6309\u94AE"));
     const chatShortcutField = makeNode(hostDocument2, "div", "tle-select-heading");
-    const chatShortcutHeading = makeNode(hostDocument2, "div", "tle-select-heading");
-    const chatShortcutLabel = makeNode(hostDocument2, "label", "", "\u5FEB\u6377\u804A\u5929\u6309\u94AE\u70B9\u51FB\u540E\u7684\u76EE\u6807");
+    const chatShortcutLabel = makeNode(hostDocument2, "label", "", "\u70B9\u51FB\u540E\u7684\u76EE\u6807");
     const chatShortcutDestination = hostDocument2.createElement("select");
     chatShortcutDestination.classList.add("tle-section-select");
     chatShortcutDestination.id = "tle-engine-chat-shortcut-destination";
@@ -7217,16 +7206,27 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       chatShortcutDestination.appendChild(option);
     }
     chatShortcutLabel.htmlFor = chatShortcutDestination.id;
-    chatShortcutHeading.appendChild(chatShortcutLabel);
-    chatShortcutField.append(chatShortcutHeading, chatShortcutDestination);
-    chatSection.appendChild(chatShortcutField);
+    chatShortcutField.append(chatShortcutLabel, chatShortcutDestination);
     const chatShortcutHint = makeNode(
       hostDocument2,
       "small",
       "tle-muted",
       "\u5F53\u524D\u804A\u5929\u6A21\u5F0F\u53EA\u5173\u95ED\u62BD\u5C49\u548C\u9762\u677F\uFF1B\u6B22\u8FCE\u754C\u9762\u6A21\u5F0F\u4F1A\u8C03\u7528\u9152\u9986\u539F\u751F\u5173\u95ED\u804A\u5929\u64CD\u4F5C\uFF0C\u4E0D\u4F1A\u5220\u9664\u804A\u5929\u8BB0\u5F55\u3002"
     );
-    chatSection.appendChild(chatShortcutHint);
+    chatShortcutSection.append(chatShortcutField, chatShortcutHint);
+    const chatSection = makeNode(hostDocument2, "section", "tle-section");
+    chatSection.appendChild(makeNode(hostDocument2, "h3", "", "\u804A\u5929\u529F\u80FD"));
+    function makeSetting(key, labelText) {
+      const label = makeNode(hostDocument2, "label", "tle-row");
+      const input = hostDocument2.createElement("input");
+      input.type = "checkbox";
+      input.dataset.tleSetting = key;
+      label.append(makeNode(hostDocument2, "span", "", labelText), input);
+      return { label, input };
+    }
+    const chatToolsSetting = makeSetting("chat-tools-enabled", "\u542F\u7528\u4F1A\u8BDD\u4FA0");
+    const chatToolsHint = makeNode(hostDocument2, "small", "tle-muted", "\u5173\u95ED\u540E\u9690\u85CF\u4F1A\u8BDD\u4FA0\u5165\u53E3\uFF0C\u5E76\u540C\u65F6\u5173\u95ED\u4F2A\u88C5\u4FA0");
+    chatSection.append(chatToolsSetting.label, chatToolsHint);
     const chatSettings = makeNode(hostDocument2, "div", "tle-rows");
     const maskSetting = makeSetting("mask-hero-enabled", "\u4F2A\u88C5\u4FA0");
     const quickActionsSetting = makeSetting("chat-quick-actions-enabled", "\u4F1A\u8BDD\u4FA0\u5FEB\u6377\u64CD\u4F5C");
@@ -7746,8 +7746,10 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       updateSection,
       engineStateSection,
       homeSection,
-      navigationSection,
+      navigationInteractionSection,
+      chatShortcutSection,
       chatSection,
+      navigationSection,
       informationSection,
       optionalSection,
       foldSection,
