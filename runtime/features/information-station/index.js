@@ -514,7 +514,7 @@ export function createInformationStationModule(context) {
         }, { signal: current.abort.signal });
 
         for (const item of matches) {
-          const button = quickUI.button('', () => { void choose(item); }, 'menu_button tle-quick-option');
+          const button = quickUI.button('', () => { void choose(item); }, 'tle-quick-option');
           button.dataset.quickKey = String(item.key ?? item.value ?? item.id ?? '');
           button.setAttribute('aria-pressed', String(item.selected === true));
           button.disabled = busy || item.disabled === true;
