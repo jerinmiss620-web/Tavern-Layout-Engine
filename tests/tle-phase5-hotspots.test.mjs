@@ -295,6 +295,12 @@ if (isNonMainBranch()) {
       quick: true, catalogId: 'character',
     }]]),
     providerSettings: { character: { quick: true, jump: false } },
+    getRenderSettings(id) {
+      const provider = this.providerById.get(id);
+      return provider
+        ? (this.providerSettings[provider.key] || { visible: true, quick: false, jump: true })
+        : { visible: true, quick: false, jump: true };
+    },
     quickUI,
     resourceCatalog: {
       readGroups: () => groupData,
