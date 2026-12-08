@@ -43,6 +43,11 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
       },
     },
     extensionSettings: { regex: [{ id: 'global-1', scriptName: 'Global Rule' }] },
+    getPresetManager: () => ({
+      readPresetExtensionField: ({ path }) => path === 'regex_scripts'
+        ? [{ id: 'preset-1', scriptName: 'Preset Rule' }]
+        : [],
+    }),
   };
   let activePersona = 'persona-a.png';
   const importedPowerUser = context.powerUserSettings;
@@ -396,7 +401,11 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   regexInput.value = 'Global Rule';
   regexInput.dispatchEvent(new win.Event('input', { bubbles: true }));
   await new Promise(resolve => win.setTimeout(resolve, 0));
-  assert.match(regexOverlay.textContent, /Global Rule/, 'global search indexes hidden regex rules from the safe context snapshot');
+  assert.match(regexOverlay.textContent, /Global Rule/, 'global search indexes hidden global regex rules from the safe context snapshot');
+  regexInput.value = 'Preset Rule';
+  regexInput.dispatchEvent(new win.Event('input', { bubbles: true }));
+  await new Promise(resolve => win.setTimeout(resolve, 0));
+  assert.match(regexOverlay.textContent, /Preset Rule/, 'global search indexes active-preset regex names from the safe context snapshot');
   regexOverlay.querySelector('.tle-search-close')?.click();
   assert.equal(regexOverlay.hidden, true);
   assert.equal(regexOverlay.getAttribute('aria-hidden'), 'true');
