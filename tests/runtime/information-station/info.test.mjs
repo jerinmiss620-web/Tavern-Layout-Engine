@@ -107,16 +107,17 @@ test('Information Station restores its built-in providers, visibility and native
   try {
     const results = await core.startAll();
     assert.equal(results.every(result => result.status === 'fulfilled'), true, JSON.stringify(results));
-    const station = win.document.querySelector('.tle-v3-sidebar-info');
+    const station = win.document.querySelector('.tle-sidebar-info');
     assert.ok(station);
-    const stationStyle = win.document.getElementById('tle-v3-information-station-style')?.textContent || '';
+    const stationStyle = win.document.getElementById('tle-information-station-style')?.textContent || '';
     const navigationStyle = win.document.getElementById('tle-v3-navigation-style')?.textContent || '';
-    assert.match(stationStyle, /\.tle-v3-info-quick-footer\s*\{\s*display:\s*flex;\s*flex-wrap:\s*wrap;\s*gap:\s*7px;\s*\}/,
-      'Information Station quick-picker footer must retain its original wrapping layout');
-    assert.doesNotMatch(stationStyle, /\.tle-v3-info-quick-footer\s*\{[^}]*overflow-x:\s*auto/s,
-      'Information Station quick-picker footer must not gain horizontal scrolling');
-    assert.doesNotMatch(stationStyle, /\.tle-v3-info-quick-footer\s*>\s*button\s*\{[^}]*white-space:\s*nowrap\s*!important;/s,
-      'Information Station must not apply the menu-button text rule to every footer button');
+    const quickUIStyle = win.document.getElementById('tle-v3-quick-ui-style')?.textContent || '';
+    assert.doesNotMatch(stationStyle, /tle-v3-info-quick-/,
+      'Information Station must use the original Quick UI content classes rather than a second popup skin');
+    assert.match(quickUIStyle, /\.tle-quick-option\s*\{[\s\S]*?display:\s*flex;/,
+      'quick-switch choices retain the Stable 0.3.369 menu-button row presentation');
+    assert.match(quickUIStyle, /\.tle-quick-picker-surface\s*\{[\s\S]*?width:\s*min\(560px/,
+      'quick-switch popup retains the Stable 0.3.369 centered panel dimensions');
     for (const selector of [
       'body[data-tle-compat-layer-repair]',
       'data-tle-compat-nav-repair',
@@ -153,11 +154,11 @@ test('Information Station restores its built-in providers, visibility and native
 
     navigation.setMode('info');
     assert.equal(station.hidden, false);
-    assert.equal(station.querySelector('[data-info-id="api"] .tle-v3-info-value').textContent, 'GPT-4.1',
+    assert.equal(station.querySelector('[data-info-id="api"] .tle-info-value').textContent, 'GPT-4.1',
       'Current API quick-switch summary shows only the selected model, never profile or API source');
     assert.ok(station.querySelector('.tle-info-item'),
       'provider rows are rendered when Information Station becomes visible');
-    const titles = [...station.querySelectorAll('.tle-v3-info-title')].map(node => node.textContent);
+    const titles = [...station.querySelectorAll('.tle-info-title')].map(node => node.textContent);
     assert.deepEqual(titles, [
       'API 连接与模型',
       '当前推理格式',
@@ -174,21 +175,27 @@ test('Information Station restores its built-in providers, visibility and native
       'Character World Book never supports quick switching');
     assert.equal(informationApi.setProviderSetting('character-world-book', 'quick', true), false,
       'the unsupported quick-switch option cannot be enabled through the API');
-    assert.equal(station.querySelector('[data-info-id="api"] .tle-v3-info-jump').hidden, false);
-    assert.equal(station.querySelector('[data-info-id="reasoning"] .tle-v3-info-jump').hidden, true);
-    assert.equal(station.querySelector('[data-info-id="reasoning"] .tle-v3-info-copy').getAttribute('aria-haspopup'), 'dialog');
-    assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-v3-info-copy').disabled, false);
+    assert.equal(station.querySelector('[data-info-id="api"] .tle-info-arrow').hidden, false);
+    assert.equal(station.querySelector('[data-info-id="reasoning"] .tle-info-arrow').hidden, true);
+    assert.equal(station.querySelector('[data-info-id="reasoning"] .tle-info-copy').getAttribute('aria-haspopup'), 'dialog');
+    assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-info-copy').disabled, false);
 
     assert.equal(informationApi.setProviderSetting('character', 'quick', true), true);
-    station.querySelector('[data-info-id="character"] .tle-v3-info-copy').click();
+    station.querySelector('[data-info-id="character"] .tle-info-copy').click();
     await new Promise(resolve => win.setTimeout(resolve, 0));
     const characterPicker = win.document.querySelector('[data-tle-quick-panel="information.quick.character"]');
     assert.ok(characterPicker, 'the Character quick switch opens its own picker');
-    const aliceChoice = characterPicker.querySelector('.tle-v3-info-quick-option');
+    assert.ok(characterPicker.querySelector('.tle-search-field-wrap .tle-search-field'),
+      'quick switch restores the original search icon and input wrapper');
+    assert.ok(characterPicker.querySelector('.scrollableInner'),
+      'quick switch restores the original scrollable choice list');
+    assert.ok(characterPicker.querySelector('.flex-container'),
+      'quick switch footer uses the original wrapping button row');
+    const aliceChoice = characterPicker.querySelector('.tle-quick-option');
     assert.ok(aliceChoice);
-    assert.equal(aliceChoice.querySelector('.tle-v3-info-quick-avatar img')?.getAttribute('src'),
+    assert.equal(aliceChoice.querySelector('.tle-quick-avatar img')?.getAttribute('src'),
       'thumb://avatar/alice.png', 'Character quick switch restores the small character portrait');
-    assert.deepEqual([...aliceChoice.querySelectorAll('.tle-v3-info-quick-tag')].map(tag => tag.textContent),
+    assert.deepEqual([...aliceChoice.querySelectorAll('.tle-quick-tag')].map(tag => tag.textContent),
       ['comfort', 'gentle', 'sweet'], 'Character quick switch restores character tags');
     characterPicker.querySelector('.tle-quick-close')?.click();
     await new Promise(resolve => win.setTimeout(resolve, 0));
@@ -215,14 +222,14 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(noOpMutations.length, 0, 'an unchanged Information Station refresh must not write DOM');
     noOpObserver.disconnect();
 
-    const presetMain = station.querySelector('[data-info-id="preset"] .tle-v3-info-copy');
+    const presetMain = station.querySelector('[data-info-id="preset"] .tle-info-copy');
     presetMain.click();
     await new Promise(resolve => win.setTimeout(resolve, 0));
     const picker = win.document.querySelector('[data-tle-quick-panel="information.quick.preset"]');
     assert.ok(picker, 'quick=true opens the Core Quick UI picker instead of jumping');
     assert.match(picker.querySelector('summary').textContent, /🍓 甜点/,
       'quick picker preserves existing Organizer resource groups');
-    const cloudyChoice = [...picker.querySelectorAll('.tle-v3-info-quick-option')]
+    const cloudyChoice = [...picker.querySelectorAll('.tle-quick-option')]
       .find(button => button.textContent.includes('Cloudy Sky'));
     assert.ok(cloudyChoice);
     cloudyChoice.click();
@@ -231,7 +238,7 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(presetChanges, 1);
     assert.equal(win.document.querySelector('[data-tle-quick-panel="information.quick.preset"]'), null);
 
-    station.querySelector('[data-info-id="preset"] .tle-v3-info-jump').click();
+    station.querySelector('[data-info-id="preset"] .tle-info-arrow').click();
     assert.equal(drawerPanel.classList.contains('openDrawer'), true,
       'jump arrow opens the native preset drawer independently of quick switching');
     drawerPanel.classList.remove('openDrawer');
@@ -249,7 +256,7 @@ test('Information Station restores its built-in providers, visibility and native
         assert.equal(station.hidden, false, 'a render during Organizer ownership must not hide the preserved Information Station');
         assert.equal(station.hidden, false);
         assert.equal(station.hasAttribute('inert'), false);
-        station.querySelector('[data-info-id="preset"] .tle-v3-info-jump').click();
+        station.querySelector('[data-info-id="preset"] .tle-info-arrow').click();
         assert.equal(drawerPanel.classList.contains('openDrawer'), true,
           'Information Station jumps remain actionable while Organizer owns the drawer');
         drawerPanel.classList.remove('openDrawer');
@@ -288,7 +295,7 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(station.hidden, false, 'a render during Engine Hub ownership must not hide the preserved Information Station');
     assert.equal(station.hidden, false);
     assert.equal(station.hasAttribute('inert'), false);
-    station.querySelector('[data-info-id="preset"] .tle-v3-info-jump').click();
+    station.querySelector('[data-info-id="preset"] .tle-info-arrow').click();
     assert.equal(drawerPanel.classList.contains('openDrawer'), true,
       'Information Station jumps remain actionable while the real Engine Hub owns the drawer');
     drawerPanel.classList.remove('openDrawer');
@@ -304,21 +311,21 @@ test('Information Station restores its built-in providers, visibility and native
     informationApi.refresh();
     assert.equal(station.hidden, false, 'Information Station remains visible after repeated open and close');
     assert.equal(informationApi.setProviderSetting('preset', 'jump', false), true);
-    assert.equal(station.querySelector('[data-info-id="preset"] .tle-v3-info-jump').hidden, true);
+    assert.equal(station.querySelector('[data-info-id="preset"] .tle-info-arrow').hidden, true);
     assert.equal(informationApi.setProviderSetting('preset', 'visible', false), true);
     assert.equal(station.querySelector('[data-info-id="preset"]'), null);
     const persisted = JSON.parse(win.localStorage.getItem('tle.v3.module.information-station.settings.v1.config'));
     assert.equal(persisted.preset.visible, false);
     assert.equal(persisted.preset.jump, false);
-    assert.equal(station.querySelector('[data-info-id="theme"] .tle-v3-info-value').textContent, 'Cloudy Sky');
-    assert.equal(station.querySelector('[data-info-id="character"] .tle-v3-info-value').textContent, 'Alice');
-    assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-v3-info-value').textContent, 'Alice World');
+    assert.equal(station.querySelector('[data-info-id="theme"] .tle-info-value').textContent, 'Cloudy Sky');
+    assert.equal(station.querySelector('[data-info-id="character"] .tle-info-value').textContent, 'Alice');
+    assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-info-value').textContent, 'Alice World');
 
     navigation.setMode('icons');
     assert.equal(station.hidden, true);
     await core.stop('information-station');
-    assert.equal(win.document.querySelector('.tle-v3-sidebar-info'), null);
-    assert.equal(win.document.getElementById('tle-v3-information-station-style'), null);
+    assert.equal(win.document.querySelector('.tle-sidebar-info'), null);
+    assert.equal(win.document.getElementById('tle-information-station-style'), null);
   } finally {
     await core.destroy();
     assert.equal(win.document.body.hasAttribute('data-tle-nav'), false,
