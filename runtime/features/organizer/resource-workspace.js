@@ -345,7 +345,7 @@ export function createOrganizerResourceView(options = {}) {
       if (id === 'unbound' && unloadedCount) {
         button.title = '仍有 ' + unloadedCount + ' 张角色卡未加载；扫描完成前不将未知绑定误判为未绑定。';
       }
-      worldInfoFilters.insertBefore(button, worldInfoScanButton);
+      worldInfoFilters.appendChild(button);
     }
     worldInfoScanButton.hidden = unloadedCount === 0;
     worldInfoScanButton.disabled = busy || worldInfoScanBusy;
