@@ -7170,7 +7170,13 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       heading2.setAttribute("aria-expanded", String(Boolean(expanded)));
       if (Array.isArray(headingContent)) heading2.append(...headingContent);
       else if (headingContent) heading2.appendChild(headingContent);
-      const icon = makeNode(hostDocument2, "div", "fa-solid fa-circle-chevron-down inline-drawer-icon down interactable");
+      const icon = makeNode(hostDocument2, "div", [
+        "fa-solid",
+        expanded ? "fa-circle-chevron-up" : "fa-circle-chevron-down",
+        "inline-drawer-icon",
+        expanded ? "up" : "down",
+        "interactable"
+      ].join(" "));
       icon.setAttribute("aria-hidden", "true");
       heading2.appendChild(icon);
       const content = makeNode(hostDocument2, "div", "inline-drawer-content");
@@ -7179,6 +7185,8 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         const next = Boolean(value);
         content.style.display = next ? "block" : "none";
         heading2.setAttribute("aria-expanded", String(next));
+        icon.classList.toggle("fa-circle-chevron-up", next);
+        icon.classList.toggle("fa-circle-chevron-down", !next);
         icon.classList.toggle("up", next);
         icon.classList.toggle("down", !next);
         return next;
