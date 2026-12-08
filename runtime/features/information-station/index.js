@@ -321,8 +321,6 @@ export function createInformationStationModule(context) {
     ]) || '未读取';
   }
   function readApi() {
-    const profile = selectedLabel(['#rm_api_block #connection_profiles', '#connection_profiles']);
-    const source = selectedLabel(['#rm_api_block #chat_completion_source', '#chat_completion_source']);
     const apiPanel = doc.querySelector('#rm_api_block');
     let model = '';
     if (apiPanel) {
@@ -343,7 +341,7 @@ export function createInformationStationModule(context) {
       }) || candidates[0];
       model = String(active?.selectedOptions?.[0]?.textContent || '').trim();
     }
-    return [profile || '未读取到连接配置', model || source || '未读取到模型'].join(' · ');
+    return model || '未读取到模型';
   }
   function readReasoning() {
     const current = selectedLabel(['#reasoning_select', '#reasoning_format_select', '#reasoning_format']);
