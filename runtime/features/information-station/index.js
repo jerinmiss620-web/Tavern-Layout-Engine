@@ -463,7 +463,7 @@ export function createInformationStationModule(context) {
       return resourceCatalog.list(provider.catalogId, { mount });
     }
     footer.appendChild(quickUI.button('刷新', () => { void load(); }));
-    if (provider.settings?.jump) {
+    if (getRenderSettings(id).jump) {
       footer.appendChild(quickUI.button('跳转原面板', () => {
         closeQuickPicker();
         activateInfo(id);
