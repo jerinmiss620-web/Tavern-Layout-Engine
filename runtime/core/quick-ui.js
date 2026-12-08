@@ -8,43 +8,7 @@ const SELECT_IDS = new Set([
   'reasoning_select',
 ]);
 
-const STYLE = `
-.tle-quick-surface .tle-quick-heading-actions[hidden] { display: none !important; }
-.tle-quick-surface .tle-quick-heading-actions:not([hidden]) {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-.tle-quick-surface .tle-quick-stream-toggle {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  min-width: 0;
-  margin: 0;
-  padding: 4px 6px;
-  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 28%));
-  border-radius: 8px;
-  color: inherit;
-  font-size: .8em;
-  line-height: 1;
-  white-space: nowrap;
-}
-.tle-quick-surface .tle-quick-stream-toggle input {
-  width: 14px;
-  min-width: 14px;
-  height: 14px;
-  margin: 0;
-  padding: 0;
-}
-.tle-quick-surface .tle-quick-stream-toggle small {
-  font-size: 1em;
-  opacity: .72;
-}
-`;
+const STYLE = "\n.tle-quick-surface .tle-quick-heading-actions[hidden] { display: none !important; }\n.tle-quick-surface .tle-quick-heading-actions:not([hidden]) {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 7px;\n  min-width: 0;\n}\n.tle-quick-surface .tle-quick-stream-toggle {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  gap: 5px;\n  min-width: 0;\n  margin: 0;\n  padding: 4px 6px;\n  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 28%));\n  border-radius: 8px;\n  color: inherit;\n  font-size: .8em;\n  line-height: 1;\n  white-space: nowrap;\n}\n.tle-quick-surface .tle-quick-stream-toggle input {\n  width: 14px;\n  min-width: 14px;\n  height: 14px;\n  margin: 0;\n  padding: 0;\n}\n.tle-quick-surface .tle-quick-stream-toggle small {\n  font-size: 1em;\n  opacity: .72;\n}\n";
 
 function fail(message) {
   return new Error('[TLE Quick UI] ' + message);
