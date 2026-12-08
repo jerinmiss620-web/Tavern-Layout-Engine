@@ -24,13 +24,21 @@
 - Duplicate push incremental [47956312342](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956312342) did not reach affected-runtime tests: a parallel workflow had already pushed the generated Core bundle, so the duplicate push was rejected as non-fast-forward. This is a generated-bundle synchronization race, not a test failure.
 - Generated Core bundle was refreshed and contains the native inline-drawer structure and shared no-wrap selector.
 
-## Remaining gates
+## Final source verification — PASS
 
-- Checkpoint resume run [47957106610](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957106610) caught a mismatch between `WORK-STATE.json` and `REBUILD-STATE.json` in the `next_step` field during clean-clone resume. The source build and checkpoint schema checks passed; both records are being aligned before rerunning the gate.
-2. Publish immutable Test Core `0.3.412` through the guarded Test release workflow. Test Loader remains `0.3.11`.
-3. Verify the same remote Core and all 11 Runtime package pins in both SillyTavern and TavernAI 2.4.
-4. Keep PR #125 Draft and do not promote Stable until the user confirms visual recovery in both hosts.
+All four checks passed on checkpoint commit `dc5e9844010d1fc656411ea945d36de024f6bc95`:
+- PR incremental [47957311407](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957311407)
+- PR release regression [47957311367](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957311367)
+- Push incremental [47957299371](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957299371)
+- Push release regression [47957299467](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957299467)
 
+Both incremental runs passed clean-clone checkpoint resume, affected Runtime tests, generated Core artifact verification and the full Core entry-cutover regression.
+
+## Remaining acceptance gates
+
+1. Publish immutable Test Core `0.3.412` through the guarded Test release workflow. Test Loader remains `0.3.11`.
+2. Verify the same remote Core and all 11 Runtime package pins in both SillyTavern and TavernAI 2.4.
+3. Keep PR #125 Draft and do not promote Stable until the user confirms visual recovery in both hosts.
 ---
 
 # Durable development checkpoints · 2026-12-06

@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T00:46:00.000Z",
+  "updated_at": "2026-12-08T00:54:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "tle-ui-restoration-stable-0.3.369-20261208",
   "task": "Restore TLE panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "00649380132a5a5d98742b7fda487d3e000b70f1",
-  "phase": "stable-panel-parity-source-verified",
+  "recorded_at_commit": "dc5e9844010d1fc656411ea945d36de024f6bc95",
+  "phase": "test-candidate-release",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "PR incremental 47956320214 PASS on source commit 1f63e470. PR release regression 47956320320 PASS on source commit 1f63e470. Push release regression 47956312237 PASS on source commit 1f63e470. Push incremental 47956290249 PASS on source commit 34cb464e. Push incremental 47956312342 did not reach affected-runtime tests because a parallel workflow had already pushed the generated bundle; this is a generated-bundle push race, not a test failure. Generated Core bundle synchronized at 00649380132a5a5d98742b7fda487d3e000b70f1. Checkpoint validation note: run 47957106610 failed at the clean-clone resume gate because WORK-STATE.json and REBUILD-STATE.json had different next_step text. This was a checkpoint-record mismatch, not a source/build/test failure. Both records are being aligned before rerunning the gate.",
+  "ci": "PASS on checkpoint commit dc5e9844010d1fc656411ea945d36de024f6bc95: PR incremental 47957311407, PR release regression 47957311367, push incremental 47957299371, and push release regression 47957299467. Both incremental runs passed clean-clone checkpoint resume, affected Runtime package tests, generated Core artifact verification and the full Core entry-cutover regression. All four workflows completed successfully.",
   "completed": [
     "Core API v3 affected runtime package build and tests passed.",
     "Core API v3 classic-script artifact verification passed.",
@@ -26,15 +26,17 @@
     "Restored Engine Hub control placement: module versions inside Version and Updates; Core pause/resume/emergency controls in Engine Status; host environment inside Diagnostics; author-credit footer.",
     "Expanded .menu_button computed-style tests across Control Center, Organizer, Global Search, Chat Tools, Information Station, Quick Picker, TLE dialogs/drawers and standalone TLE controls.",
     "Verified parent flex-wrap remains unchanged and native Tavern .menu_button controls outside TLE roots are not affected.",
-    "PR incremental 47956320214, PR release regression 47956320320 and push release regression 47956312237 passed on source commit 1f63e470; generated Core bundle refreshed at 00649380."
+    "PR incremental 47956320214, PR release regression 47956320320 and push release regression 47956312237 passed on source commit 1f63e470; generated Core bundle refreshed at 00649380.",
+    "Final clean-checkpoint verification passed on dc5e984: PR incremental, PR release regression, push incremental and push release regression all PASS.",
+    "The clean-clone resume gate verified WORK-STATE.json and REBUILD-STATE.json remain synchronized and recoverable from a fresh GitHub clone."
   ],
   "pending": [
-    "Run a clean push incremental and PR/release validation on the durable checkpoint commit.",
-    "Publish guarded immutable Test Core 0.3.412; retain Test Loader 0.3.11 and all Stable/Bootstrap versions.",
-    "Verify the same Test Core 0.3.412 / Test Loader 0.3.11 feed in SillyTavern and TavernAI 2.4.",
+    "Publish immutable Test Core 0.3.412 through the guarded Test release workflow; keep Test Loader 0.3.11 unchanged.",
+    "Verify channels/test.json, channels/test-runtime-packages.json and all 11 immutable Runtime package pins after release.",
+    "Verify the exact same Test Core 0.3.412 / Test Loader 0.3.11 remote feed in SillyTavern and TavernAI 2.4.",
     "Keep PR #125 Draft until the user confirms visual recovery in both hosts."
   ],
-  "next_step": "Run clean checkpoint CI on this commit, then publish guarded Test Core 0.3.412 and verify the same remote feed in ST and TT 2.4. Keep PR #125 Draft; do not promote Stable before both hosts pass.",
+  "next_step": "Publish immutable Test Core 0.3.412 through the guarded Test release workflow using development/release-notes/test-core-0.3.412.md; keep Test Loader 0.3.11 and Stable/Bootstrap unchanged. After remote feed verification, request same-candidate visual acceptance in SillyTavern and TavernAI 2.4.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
     "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",

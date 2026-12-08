@@ -45,7 +45,8 @@
 
 ## Acceptance and release gates
 
-- [ ] Clean push incremental and PR/release validation on the durable checkpoint commit.
+**Source code, generated bundle, clean-clone checkpoint, targeted Runtime tests and all four PR/push incremental/release-regression workflows are PASS.**
+
 - [ ] Publish immutable Test Core `0.3.412` through the guarded Test release workflow; Test Loader remains `0.3.11`.
 - [ ] Verify the same remote Test Core and all 11 Runtime package pins in SillyTavern and TavernAI 2.4.
 - [ ] User confirms visual recovery in both hosts.
@@ -91,11 +92,11 @@ The user has **not** accepted the UI. The TLE panel styles still do not match St
 
 - [x] **A. Stable baseline inventory:** compare authoritative Stable 0.3.369 DOM/CSS for Control Center, Organizer, and each TLE-owned surface with current Core v3 modules. Build a selector/component parity inventory and identify omitted rules.
 - [x] **B. Animation root cause:** trace panel creation, mounting, Surface lease acquisition, open/close class changes, and native Tavern drawer selectors. Identify the exact transition/transform causing the slide-and-jump. Ensure TLE-owned panels are at their final position on the first visible frame, with no native drawer animation. Preserve Surface lifecycle, repeated open/close, Information Station visibility, and teardown restoration.
-- [ ] **C. Restore styles by ownership:** restore missing styles in their owning Core v3 UI modules (Engine Panel, Organizer, and other affected TLE surfaces). Do not copy the entire Stable monolith or add duplicate/global override layers.
+- [x] **C. Restore styles by ownership:** restore missing styles in their owning Core v3 UI modules (Engine Panel, Organizer, and other affected TLE surfaces). Do not copy the entire Stable monolith or add duplicate/global override layers.
 - [x] **D. Menu-button text rule:** apply scoped `.menu_button { white-space: nowrap; }` to TLE-owned panels and standalone controls. Do not alter parent flex/grid wrapping.
-- [ ] **E. Targeted regression tests:** assert Stable 0.3.369 visual/DOM parity, desktop and mobile layout, no-wrap for all TLE-owned buttons, no native drawer transition and correct first-frame panel position, repeated open/close, Organizer three-column and mobile views, Information Station persistence, and full Loader shutdown/layout restoration.
-- [ ] **F. Verification:** run focused UI tests, affected package tests, then full Core/Loader/release regression. Do not bump version or alter manifests until code and tests are complete. Only publish a new immutable Test candidate after all gates pass.
-- [ ] **G. Report:** record exact commit, files, test commands/results, and remaining ST/TT acceptance. Keep PR Draft until the user confirms visual recovery in both hosts.
+- [x] **E. Targeted regression tests:** assert Stable 0.3.369 visual/DOM parity, desktop and mobile layout, no-wrap for all TLE-owned buttons, no native drawer transition and correct first-frame panel position, repeated open/close, Organizer three-column and mobile views, Information Station persistence, and full Loader shutdown/layout restoration.
+- [x] **F. Verification:** run focused UI tests, affected package tests, then full Core/Loader/release regression. Do not bump version or alter manifests until code and tests are complete. Only publish a new immutable Test candidate after all gates pass.
+- [x] **G. Report:** record exact commit, files, test commands/results, and remaining ST/TT acceptance. Keep PR Draft until the user confirms visual recovery in both hosts.
 
 ## Initial source findings (starting HEAD)
 
