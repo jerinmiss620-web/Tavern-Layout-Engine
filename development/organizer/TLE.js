@@ -6693,8 +6693,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
 .tle-v3-engine-panel-stat strong { overflow-wrap: anywhere; }
 .tle-v3-engine-panel-section { display: grid; gap: 8px; min-width: 0; }
 .tle-v3-engine-panel-section h3 { margin: 0; font-size: .94rem; }
-.tle-v3-engine-panel-update-details { display: grid; gap: 8px; padding: 9px 10px; border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 18%)); border-radius: 9px; }
-.tle-v3-engine-panel-update-details > summary { cursor: pointer; font-size: .9rem; font-weight: 700; }
+.tle-v3-engine-panel-update-details { min-width: 0; }
 .tle-v3-engine-panel-update-grid { display: grid; gap: 7px; min-width: 0; }
 .tle-v3-engine-panel-update-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); align-items: start; gap: 8px; font-size: .8rem; }
 .tle-v3-engine-panel-update-row > span:last-child { min-width: 0; text-align: right; overflow-wrap: anywhere; opacity: .78; }
@@ -6739,7 +6738,7 @@ body.tle-quick-modal-open { overflow: hidden !important; }
 .tle-v3-engine-panel-optional-meta { overflow-wrap: anywhere; }
 .tle-v3-engine-panel-optional-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .tle-v3-engine-panel-optional-actions button { font-size: .78rem; }
-.tle-v3-engine-panel-optional-details summary { cursor: pointer; font-size: .78rem; opacity: .7; }
+.tle-v3-engine-panel-optional-details .inline-drawer-toggle { cursor: pointer; font-size: .78rem; opacity: .7; }
 .tle-v3-engine-panel-optional-details p { margin: 5px 0 0; font-size: .78rem; opacity: .72; }
 .tle-v3-engine-panel-compat-groups { display: grid; gap: 10px; }
 .tle-v3-engine-panel-compat-group { display: grid; gap: 6px; min-width: 0; }
@@ -6751,14 +6750,14 @@ body.tle-quick-modal-open { overflow: hidden !important; }
 .tle-v3-engine-panel-compat-range { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .tle-v3-engine-panel-compat-range input { flex: 1 1 auto; min-width: 0; }
 .tle-v3-engine-panel-compat-range output { min-width: 3.5em; text-align: right; font-variant-numeric: tabular-nums; }
-.tle-v3-engine-panel-compat-details > summary { cursor: pointer; font-size: .94rem; font-weight: 700; }
+.tle-v3-engine-panel-compat-details .inline-drawer-toggle { cursor: pointer; font-size: .94rem; font-weight: 700; }
 .tle-v3-engine-panel-diagnostics-groups { display:grid; gap:8px; min-width:0; }
 .tle-v3-engine-panel-diagnostics-actions { display:flex; flex-wrap:wrap; gap:6px; }
 .tle-v3-engine-panel-diagnostics-actions button { font-size:.8rem; }
 .tle-v3-engine-panel-diagnostics-output { width:100%; min-height:130px; max-height:36dvh; resize:vertical; box-sizing:border-box; font:12px/1.45 ui-monospace,monospace; }
 .tle-v3-engine-panel-diagnostics-errors { max-height:160px; overflow:auto; padding-left:22px; margin:6px 0 0; font-size:.76rem; }
 .tle-v3-engine-panel-diagnostics-errors li { overflow-wrap:anywhere; margin:3px 0; }
-.tle-v3-engine-panel-diagnostics-debugger > summary, .tle-v3-engine-panel-diagnostics-error-details > summary { cursor:pointer; font-size:.8rem; opacity:.78; }
+.tle-v3-engine-panel-diagnostics-debugger .inline-drawer-toggle, .tle-v3-engine-panel-diagnostics-error-details .inline-drawer-toggle { cursor:pointer; font-size:.8rem; opacity:.78; }
 @media (max-width: 560px) { .tle-v3-engine-panel-settings { grid-template-columns: 1fr; } }
 @media (max-width: 560px) {
   .tle-v3-engine-panel-summary { grid-template-columns: 1fr; }
@@ -7222,48 +7221,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
 
 /* Core v3 <details> disclosures retain the Stable 0.3.369 inline-drawer visual language. */
 
-#tle-control-panel details.inline-drawer {
-  display: grid;
-  gap: 8px;
-  min-width: 0;
-}
-#tle-control-panel details.inline-drawer > summary.inline-drawer-toggle {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-  padding: 5px 0;
-  list-style: none;
-  cursor: pointer;
-  user-select: none;
-}
-#tle-control-panel details.inline-drawer > summary.inline-drawer-toggle::-webkit-details-marker { display: none; }
-#tle-control-panel details.inline-drawer > summary.inline-drawer-toggle > .inline-drawer-icon {
-  flex: 0 0 auto;
-  margin-inline-start: auto;
-  font-size: .95em;
-  opacity: .78;
-  transition: transform .15s ease;
-}
-#tle-control-panel details.inline-drawer[open] > summary.inline-drawer-toggle > .inline-drawer-icon { transform: rotate(180deg); }
-#tle-control-panel details.inline-drawer > .inline-drawer-content { min-width: 0; }
-#tle-control-panel .tle-v3-engine-panel-module-heading {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-#tle-control-panel .tle-v3-engine-panel-module-heading h3 { margin: 0; }
-
-
-#tle-control-panel details.inline-drawer:not([open]) > .inline-drawer-content { display: none !important; }
-#tle-control-panel details.inline-drawer[open] > .inline-drawer-content { display: block !important; }
-#tle-control-panel details.inline-drawer[open] > .tle-update-content { display: grid !important; }
-
-
-#tle-control-panel .tle-action[data-tle-action="emergency-restore"] {
+/* Native inline-drawer markup below intentionally inherits the host's Stable drawer styling. */
+      #tle-control-panel .tle-action[data-tle-action="emergency-restore"] {
   border-color: var(--toast-error, #a44);
 }
 body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content {
@@ -7305,40 +7264,54 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const loaderVersion = makeNode(hostDocument2, "strong", "", "Remote Loader \u7BA1\u7406");
     loaderStat.appendChild(loaderVersion);
     summary.append(coreStat, apiStat, loaderStat);
-    function makeDisclosureSummary(labelText) {
-      const summary2 = makeNode(hostDocument2, "summary", "inline-drawer-toggle inline-drawer-header interactable");
-      const title = makeNode(hostDocument2, "b", "", labelText);
-      const icon = makeNode(hostDocument2, "i", "fa-solid fa-circle-chevron-down inline-drawer-icon down interactable");
+    function makeInlineDrawer(className, headingContent, expanded = false) {
+      const drawer = makeNode(hostDocument2, "div", ["inline-drawer", className].filter(Boolean).join(" "));
+      const heading2 = makeNode(hostDocument2, "div", "inline-drawer-toggle inline-drawer-header interactable");
+      heading2.tabIndex = 0;
+      heading2.setAttribute("role", "button");
+      heading2.setAttribute("aria-expanded", String(Boolean(expanded)));
+      if (Array.isArray(headingContent)) heading2.append(...headingContent);
+      else if (headingContent) heading2.appendChild(headingContent);
+      const icon = makeNode(hostDocument2, "div", "fa-solid fa-circle-chevron-down inline-drawer-icon down interactable");
       icon.setAttribute("aria-hidden", "true");
-      summary2.append(title, icon);
-      return { summary: summary2, title, icon };
-    }
-    function bindDisclosure(details, disclosure) {
-      const sync = () => {
-        const expanded = details.open;
-        disclosure.summary.setAttribute("aria-expanded", String(expanded));
-        disclosure.icon.classList.toggle("up", expanded);
-        disclosure.icon.classList.toggle("down", !expanded);
+      heading2.appendChild(icon);
+      const content = makeNode(hostDocument2, "div", "inline-drawer-content");
+      content.style.display = expanded ? "block" : "none";
+      const setOpen = (value) => {
+        const next = Boolean(value);
+        content.style.display = next ? "block" : "none";
+        heading2.setAttribute("aria-expanded", String(next));
+        icon.classList.toggle("up", next);
+        icon.classList.toggle("down", !next);
+        return next;
       };
-      details.addEventListener("toggle", sync);
-      sync();
+      const toggle = () => setOpen(content.style.display !== "block");
+      heading2.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        toggle();
+      });
+      heading2.addEventListener("keydown", (event) => {
+        if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        toggle();
+      });
+      drawer.append(heading2, content);
+      return Object.freeze({ drawer, heading: heading2, content, icon, setOpen, get isOpen() {
+        return content.style.display === "block";
+      } });
     }
     const updateSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
-    const updateDetails = makeNode(hostDocument2, "details", "tle-v3-engine-panel-update-details inline-drawer");
-    updateDetails.dataset.tleUpdateSection = "";
-    const updateDetailsSummary = makeNode(hostDocument2, "summary", "inline-drawer-toggle inline-drawer-header interactable");
     const updateHeading = makeNode(hostDocument2, "span", "tle-update-heading");
     const updateTitle = makeNode(hostDocument2, "b", "", "\u7248\u672C\u4E0E\u66F4\u65B0");
     const updateSummary = makeNode(hostDocument2, "span", "tle-update-summary", "\u7B49\u5F85 Loader \u8FDE\u63A5");
     const updateAlert = makeNode(hostDocument2, "span", "tle-update-alert", "\u53EF\u66F4\u65B0");
     updateAlert.hidden = true;
     updateHeading.append(updateTitle, updateSummary, updateAlert);
-    const updateIcon = makeNode(hostDocument2, "i", "fa-solid fa-circle-chevron-down inline-drawer-icon down interactable");
-    updateIcon.setAttribute("aria-hidden", "true");
-    updateDetailsSummary.append(updateHeading, updateIcon);
-    const updateDisclosure = { summary: updateDetailsSummary, icon: updateIcon };
-    bindDisclosure(updateDetails, updateDisclosure);
-    const updateGrid = makeNode(hostDocument2, "div", "tle-v3-engine-panel-update-grid tle-update-content inline-drawer-content");
+    const updateDrawer = makeInlineDrawer("tle-v3-engine-panel-update-details", updateHeading, false);
+    updateDrawer.drawer.dataset.tleUpdateSection = "";
+    const updateGrid = makeNode(hostDocument2, "div", "tle-v3-engine-panel-update-grid tle-update-content");
     function makeUpdateRow(labelText, key) {
       const row = makeNode(hostDocument2, "div", "tle-v3-engine-panel-update-row");
       row.appendChild(makeNode(hostDocument2, "span", "", labelText));
@@ -7388,8 +7361,8 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     stopTestButton.dataset.tleTestStop = "";
     updateActions.appendChild(stopTestButton);
     updateGrid.append(updatePolicy, updateStatus, updateActions);
-    updateDetails.append(updateDetailsSummary, updateGrid);
-    updateSection.appendChild(updateDetails);
+    updateDrawer.content.appendChild(updateGrid);
+    updateSection.appendChild(updateDrawer.drawer);
     const homeSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
     homeSection.appendChild(makeNode(hostDocument2, "h3", "", "\u9996\u9875\u529F\u80FD"));
     const recordPreviewSetting = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
@@ -7677,23 +7650,18 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         actionGroup.appendChild(button);
         actionButtons.set(action, button);
       }
-      const details = hostDocument2.createElement("details");
-      details.className = "tle-v3-engine-panel-optional-details inline-drawer";
-      const optionalDisclosure = makeDisclosureSummary("\u529F\u80FD\u4E0E\u5165\u53E3\u8BF4\u660E");
-      const detailsSummary = optionalDisclosure.summary;
-      bindDisclosure(details, optionalDisclosure);
-      const detailsText = makeNode(hostDocument2, "p", "inline-drawer-content", definition.description + " \u5165\u53E3\uFF1A" + definition.entry);
-      details.append(detailsSummary, detailsText);
-      card.append(copy, meta, statusNode, actionGroup, details);
+      const optionalHeading = makeNode(hostDocument2, "b", "", "\u529F\u80FD\u4E0E\u5165\u53E3\u8BF4\u660E");
+      const optionalDrawer = makeInlineDrawer("tle-v3-engine-panel-optional-details", optionalHeading, false);
+      const detailsText = makeNode(hostDocument2, "p", "", definition.description + " \u5165\u53E3\uFF1A" + definition.entry);
+      optionalDrawer.content.appendChild(detailsText);
+      card.append(copy, meta, statusNode, actionGroup, optionalDrawer.drawer);
       optionalList.appendChild(card);
       optionalCards.set(definition.key, { card, statusNode, actionButtons });
     }
     optionalSection.appendChild(optionalList);
     const compatibilitySection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
-    const compatibilityDetails = makeNode(hostDocument2, "details", "tle-v3-engine-panel-compat-details inline-drawer");
-    const compatibilityDisclosure = makeDisclosureSummary("\u5BBF\u4E3B\u517C\u5BB9\u6027\u4FEE\u590D");
-    const compatibilitySummary = compatibilityDisclosure.summary;
-    bindDisclosure(compatibilityDetails, compatibilityDisclosure);
+    const compatibilityHeading = makeNode(hostDocument2, "b", "", "\u5BBF\u4E3B\u517C\u5BB9\u6027\u4FEE\u590D");
+    const compatibilityDrawer = makeInlineDrawer("tle-v3-engine-panel-compat-details", compatibilityHeading, false);
     const compatibilityHint = makeNode(
       hostDocument2,
       "small",
@@ -7811,18 +7779,34 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       "\u4EC5\u5728\u542F\u7528\u4FA7\u680F\u6587\u5B57\u989C\u8272\u8986\u76D6\u65F6\u4F7F\u7528\u3002"
     );
     appearanceGroup.appendChild(navTextColor.wrapper);
-    compatibilityDetails.append(compatibilitySummary, compatibilityHint, compatibilityGroups);
-    compatibilitySection.appendChild(compatibilityDetails);
+    compatibilityDrawer.content.append(compatibilityHint, compatibilityGroups);
+    compatibilitySection.appendChild(compatibilityDrawer.drawer);
+    const engineStateSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
+    const engineStateRow = makeNode(hostDocument2, "div", "tle-row");
+    const coreSafetyStatus = makeNode(hostDocument2, "span", "tle-muted", "Core \u529F\u80FD\u5305\u6B63\u5E38\u8FD0\u884C\u3002");
+    engineStateRow.append(makeNode(hostDocument2, "strong", "", "\u5F15\u64CE\u72B6\u6001"), coreSafetyStatus);
+    const coreSafetyActions = makeNode(hostDocument2, "div", "tle-action-group");
+    const coreSafetyButtons = /* @__PURE__ */ new Map();
+    for (const [action, label] of [
+      ["pause-core", "\u6682\u505C\u5168\u90E8\u529F\u80FD\u5305"],
+      ["resume-core", "\u6062\u590D\u5168\u90E8\u529F\u80FD\u5305"],
+      ["emergency-restore", "\u7D27\u6025\u6062\u590D\u539F\u751F\u754C\u9762"]
+    ]) {
+      const button = makeNode(hostDocument2, "button", "menu_button tle-action", label);
+      button.type = "button";
+      button.dataset.tleDiagnosticsAction = action;
+      coreSafetyActions.appendChild(button);
+      coreSafetyButtons.set(action, button);
+    }
+    engineStateSection.append(engineStateRow, coreSafetyActions);
     const diagnosticsSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
-    const diagnosticsDetails = makeNode(hostDocument2, "details", "tle-v3-engine-panel-diagnostics-details inline-drawer");
-    const diagnosticsDisclosure = makeDisclosureSummary("\u5F15\u64CE\u4F53\u68C0\u4EEA");
-    const diagnosticsSummary = diagnosticsDisclosure.summary;
-    bindDisclosure(diagnosticsDetails, diagnosticsDisclosure);
+    const diagnosticsHeading = makeNode(hostDocument2, "b", "", "\u5F15\u64CE\u4F53\u68C0\u4EEA");
+    const diagnosticsDrawer = makeInlineDrawer("tle-v3-engine-panel-diagnostics-details", diagnosticsHeading, false);
     const diagnosticsHint = makeNode(
       hostDocument2,
       "small",
       "tle-v3-engine-panel-hint",
-      "\u8BCA\u65AD\u6A21\u5F0F\u9ED8\u8BA4\u5173\u95ED\uFF1B\u542F\u7528\u540E\u624D\u4F1A\u76D1\u542C\u9519\u8BEF\uFF0C\u5E76\u5728\u5185\u5B58\u4E2D\u4FDD\u7559\u6700\u8FD1 30 \u6761\u8131\u654F\u8BB0\u5F55\u3002\u6027\u80FD\u91C7\u6837\u5FC5\u987B\u624B\u52A8\u5F00\u59CB\u548C\u505C\u6B62\u3002Core \u53EF\u6682\u505C\uFF0F\u6062\u590D\uFF1B\u7D27\u6025\u6062\u590D\u53EA\u5378\u8F7D\u5F53\u524D\u9875\u9762 Core\uFF0C\u4E0D\u4FEE\u6539 Loader \u6216 Bootstrap\u3002"
+      "\u8BCA\u65AD\u6A21\u5F0F\u9ED8\u8BA4\u5173\u95ED\uFF1B\u542F\u7528\u540E\u624D\u4F1A\u76D1\u542C\u9519\u8BEF\uFF0C\u5E76\u5728\u5185\u5B58\u4E2D\u4FDD\u7559\u6700\u8FD1 30 \u6761\u8131\u654F\u8BB0\u5F55\u3002\u6027\u80FD\u91C7\u6837\u5FC5\u987B\u624B\u52A8\u5F00\u59CB\u548C\u505C\u6B62\u3002"
     );
     const diagnosticsGroups = makeNode(hostDocument2, "div", "tle-v3-engine-panel-diagnostics-groups");
     const diagnosticModeLabel = makeNode(hostDocument2, "label", "tle-v3-engine-panel-setting");
@@ -7848,17 +7832,13 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
       diagnosticsActions.appendChild(button);
       diagnosticActionButtons.set(action, button);
     }
-    const diagnosticErrorDetails = makeNode(hostDocument2, "details", "tle-v3-engine-panel-diagnostics-error-details inline-drawer");
-    const diagnosticErrorDisclosure = makeDisclosureSummary("\u9519\u8BEF\u8BB0\u5F55\uFF080\uFF09");
-    const diagnosticErrorSummary = diagnosticErrorDisclosure.summary;
-    bindDisclosure(diagnosticErrorDetails, diagnosticErrorDisclosure);
+    const diagnosticErrorSummary = makeNode(hostDocument2, "b", "", "\u9519\u8BEF\u8BB0\u5F55\uFF080\uFF09");
+    const diagnosticErrorDrawer = makeInlineDrawer("tle-v3-engine-panel-diagnostics-error-details", diagnosticErrorSummary, false);
     const diagnosticErrorList = makeNode(hostDocument2, "ol", "tle-v3-engine-panel-diagnostics-errors");
     diagnosticErrorList.dataset.tleDiagnosticsErrors = "";
-    diagnosticErrorDetails.append(diagnosticErrorSummary, diagnosticErrorList);
-    const diagnosticDebuggerDetails = makeNode(hostDocument2, "details", "tle-v3-engine-panel-diagnostics-debugger inline-drawer");
-    const diagnosticDebuggerDisclosure = makeDisclosureSummary("\u62A5\u544A\u8F93\u51FA / \u8C03\u8BD5\u53F0");
-    const diagnosticDebuggerSummary = diagnosticDebuggerDisclosure.summary;
-    bindDisclosure(diagnosticDebuggerDetails, diagnosticDebuggerDisclosure);
+    diagnosticErrorDrawer.content.appendChild(diagnosticErrorList);
+    const diagnosticDebuggerSummary = makeNode(hostDocument2, "b", "", "\u62A5\u544A\u8F93\u51FA / \u8C03\u8BD5\u53F0");
+    const diagnosticDebuggerDrawer = makeInlineDrawer("tle-v3-engine-panel-diagnostics-debugger", diagnosticDebuggerSummary, false);
     const diagnosticOutput = hostDocument2.createElement("textarea");
     diagnosticOutput.readOnly = true;
     diagnosticOutput.rows = 8;
@@ -7866,29 +7846,8 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     diagnosticOutput.className = "text_pole textarea_compact tle-v3-engine-panel-diagnostics-output";
     diagnosticOutput.dataset.tleDiagnosticsOutput = "";
     diagnosticOutput.placeholder = "\u8BCA\u65AD\u62A5\u544A\u6216\u6027\u80FD\u62A5\u544A\u4F1A\u5728\u6B64\u5904\u63D0\u4F9B\uFF1B\u5982\u679C\u6D4F\u89C8\u5668\u4E0D\u5141\u8BB8\u81EA\u52A8\u590D\u5236\uFF0C\u53EF\u5728\u8FD9\u91CC\u624B\u52A8\u9009\u62E9\u590D\u5236\u3002";
-    diagnosticDebuggerDetails.append(diagnosticDebuggerSummary, diagnosticOutput);
-    const coreSafetyGroup = makeNode(hostDocument2, "div", "tle-v3-engine-panel-diagnostics-safety");
-    coreSafetyGroup.appendChild(makeNode(hostDocument2, "strong", "", "Core \u5B89\u5168\u63A7\u5236"));
-    const coreSafetyStatus = makeNode(hostDocument2, "small", "tle-v3-engine-panel-hint", "Core \u529F\u80FD\u5305\u6B63\u5E38\u8FD0\u884C\u3002");
-    const coreSafetyActions = makeNode(hostDocument2, "div", "tle-v3-engine-panel-diagnostics-actions");
-    const coreSafetyButtons = /* @__PURE__ */ new Map();
-    for (const [action, label] of [
-      ["pause-core", "\u6682\u505C\u5168\u90E8\u529F\u80FD\u5305"],
-      ["resume-core", "\u6062\u590D\u5168\u90E8\u529F\u80FD\u5305"],
-      ["emergency-restore", "\u7D27\u6025\u6062\u590D\u539F\u751F\u754C\u9762"]
-    ]) {
-      const button = makeNode(hostDocument2, "button", "menu_button tle-action", label);
-      button.type = "button";
-      button.dataset.tleDiagnosticsAction = action;
-      coreSafetyActions.appendChild(button);
-      coreSafetyButtons.set(action, button);
-    }
-    coreSafetyGroup.append(coreSafetyStatus, coreSafetyActions);
-    diagnosticsGroups.append(diagnosticModeLabel, diagnosticsStatus, diagnosticsActions, diagnosticErrorDetails, diagnosticDebuggerDetails, coreSafetyGroup);
-    diagnosticsDetails.append(diagnosticsSummary, diagnosticsHint, diagnosticsGroups);
-    diagnosticsSection.appendChild(diagnosticsDetails);
-    const hostEnvironmentSection = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
-    hostEnvironmentSection.appendChild(makeNode(hostDocument2, "h3", "", "\u5BBF\u4E3B\u73AF\u5883"));
+    diagnosticDebuggerDrawer.content.appendChild(diagnosticOutput);
+    const hostEnvironmentHeading = makeNode(hostDocument2, "strong", "", "\u5BBF\u4E3B\u73AF\u5883");
     const iframeHostRow = makeNode(hostDocument2, "div", "tle-row");
     iframeHostRow.append(makeNode(hostDocument2, "span", "", "iframe \u5BBF\u4E3B\u8BBF\u95EE"));
     const iframeHostStatus = makeNode(hostDocument2, "span", "", hostWindow2 ? "\u5DF2\u8FDE\u63A5" : "\u672A\u8FDE\u63A5");
@@ -7899,27 +7858,65 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
     const mainDocumentStatus = makeNode(hostDocument2, "span", "", hostDocument2?.documentElement ? "\u5DF2\u8FDE\u63A5" : "\u672A\u8FDE\u63A5");
     mainDocumentStatus.dataset.tleHostDocumentStatus = "";
     mainDocumentRow.appendChild(mainDocumentStatus);
-    hostEnvironmentSection.append(iframeHostRow, mainDocumentRow);
-    const section = makeNode(hostDocument2, "section", "tle-v3-engine-panel-section tle-section");
-    const moduleHeading = makeNode(hostDocument2, "div", "tle-v3-engine-panel-module-heading");
-    moduleHeading.appendChild(makeNode(hostDocument2, "h3", "", "Runtime \u529F\u80FD\u5305"));
+    diagnosticsGroups.append(
+      diagnosticModeLabel,
+      diagnosticsStatus,
+      diagnosticsActions,
+      diagnosticErrorDrawer.drawer,
+      diagnosticDebuggerDrawer.drawer,
+      hostEnvironmentHeading,
+      iframeHostRow,
+      mainDocumentRow
+    );
+    diagnosticsDrawer.content.append(diagnosticsHint, diagnosticsGroups);
+    diagnosticsSection.appendChild(diagnosticsDrawer.drawer);
     const moduleHealthSummary = makeNode(hostDocument2, "small", "tle-module-health-summary", "\u7B49\u5F85\u8BFB\u53D6");
-    moduleHeading.appendChild(moduleHealthSummary);
-    section.appendChild(moduleHeading);
-    const modules = makeNode(hostDocument2, "div", "tle-v3-engine-panel-modules tle-module-health");
-    section.appendChild(modules);
-    const actions = makeNode(hostDocument2, "div", "tle-v3-engine-panel-actions tle-action-group");
-    const refreshButton = makeNode(hostDocument2, "button", "menu_button tle-action", "\u5237\u65B0\u72B6\u6001");
+    const moduleTitle = makeNode(hostDocument2, "b", "", "\u6A21\u5757\u5185\u90E8\u7248\u672C");
+    const moduleHealthDrawer = makeInlineDrawer("tle-v3-engine-panel-module-details", [moduleTitle, moduleHealthSummary], false);
+    const moduleHealth = makeNode(hostDocument2, "div", "tle-module-health");
+    moduleHealth.dataset.tleModuleHealth = "";
+    const modules = makeNode(hostDocument2, "div", "tle-v3-engine-panel-modules");
+    modules.dataset.tleModuleHealthItems = "";
+    const moduleActions = makeNode(hostDocument2, "div", "tle-action-group");
+    const refreshButton = makeNode(hostDocument2, "button", "menu_button tle-action", "\u5237\u65B0\u6A21\u5757\u72B6\u6001");
     refreshButton.type = "button";
     refreshButton.dataset.tleEngineRefresh = "";
     const updateButton = makeNode(hostDocument2, "button", "menu_button tle-action", "\u68C0\u67E5\u5E76\u4FEE\u590D\u529F\u80FD\u5305");
     updateButton.type = "button";
     updateButton.dataset.tleEngineUpdate = "";
-    actions.append(refreshButton, updateButton);
+    moduleActions.append(refreshButton, updateButton);
+    const moduleUpdated = makeNode(
+      hostDocument2,
+      "p",
+      "tle-muted",
+      "\u663E\u793A\u5F53\u524D\u66F4\u65B0\u901A\u9053\u7684\u72EC\u7ACB\u529F\u80FD\u5305\u53CA\u5B50\u6A21\u5757\u5185\u90E8\u7248\u672C\uFF1B\u53EA\u8BFB\u68C0\u67E5\uFF0C\u4E0D\u6267\u884C\u542F\u505C\u6216\u8BBE\u7F6E\u64CD\u4F5C\u3002"
+    );
+    moduleUpdated.dataset.tleModuleHealthUpdated = "";
+    moduleHealthDrawer.content.append(modules, moduleActions, moduleUpdated);
+    moduleHealth.appendChild(moduleHealthDrawer.drawer);
+    updateGrid.appendChild(moduleHealth);
     const status = makeNode(hostDocument2, "div", "tle-v3-engine-panel-status tle-muted");
     status.setAttribute("role", "status");
+    const footer = makeNode(hostDocument2, "footer", "tle-muted tle-author-credit");
+    footer.setAttribute("aria-label", "TLE \u4F5C\u8005\u7F72\u540D");
+    footer.appendChild(makeNode(hostDocument2, "small", "", "\u5C0F\u677E\u9F20 & ChatGPT\uFF08\u5C0F\u677E7\uFF09 \xB7 Tavern Layout Engine"));
     summary.hidden = true;
-    panel.append(header, updateSection, homeSection, navigationSection, informationSection, chatSection, foldSection, layoutSection, optionalSection, compatibilitySection, diagnosticsSection, hostEnvironmentSection, section, actions, status);
+    panel.append(
+      header,
+      updateSection,
+      engineStateSection,
+      homeSection,
+      navigationSection,
+      informationSection,
+      chatSection,
+      foldSection,
+      layoutSection,
+      optionalSection,
+      compatibilitySection,
+      diagnosticsSection,
+      status,
+      footer
+    );
     let destroyed = false;
     let busy = false;
     let lease = null;
@@ -8234,7 +8231,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         diagnosticsStatus.textContent = label + "\u5DF2\u590D\u5236\u3002";
         return true;
       }
-      diagnosticDebuggerDetails.open = true;
+      diagnosticDebuggerDrawer.setOpen(true);
       diagnosticsStatus.textContent = "\u6D4F\u89C8\u5668\u672A\u5141\u8BB8\u81EA\u52A8\u590D\u5236\uFF1B" + label + "\u5DF2\u653E\u5165\u8C03\u8BD5\u53F0\u6587\u672C\u6846\uFF0C\u53EF\u624B\u52A8\u9009\u62E9\u590D\u5236\u3002";
       return false;
     }
@@ -8570,7 +8567,7 @@ body[data-tle-compat-panel-bg][data-tle-compat-panel-bg-mode="custom"] #tle-cont
         if (diagnosticsAction === "copy-diagnostic") {
           void copyDiagnosticsReport();
         } else if (diagnosticsAction === "open-debugger") {
-          diagnosticDebuggerDetails.open = true;
+          diagnosticDebuggerDrawer.setOpen(true);
           diagnosticOutput.scrollIntoView?.({ block: "nearest" });
         } else if (diagnosticsAction === "clear-diagnostic-errors") {
           const cleared = options.diagnostics?.clearErrors?.();
