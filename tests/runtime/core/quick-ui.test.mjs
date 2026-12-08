@@ -106,6 +106,15 @@ test('Quick UI modal is exclusive, closes on Escape/backdrop and restores focus 
     const quickStyle = dom.window.document.getElementById('tle-v3-quick-ui-style')?.textContent || '';
     assert.ok(quickStyle.includes('#tle-chat-tools-panel,'),
       'the shared opaque popup rule must target the actual Chat Tools panel ID');
+    assert.ok(quickStyle.includes('#tle-quick-picker > .tle-quick-picker-surface'),
+      'quick picker popups must use the Stable 0.3.369 width and height rules');
+    assert.equal(quickStyle.includes('.tle-v3-quick-surface'), false,
+      'the rebuilt popup surface must not override the Stable 0.3.369 popup skin');
+    assert.equal(first.node.classList.contains('tle-v3-quick-overlay'), false);
+    assert.equal(first.body.classList.contains('tle-v3-quick-surface'), false);
+    assert.equal(first.body.classList.contains('tle-quick-picker-surface'), true);
+    assert.ok(first.body.querySelector('.tle-quick-close.menu_button.menu_button_icon'),
+      'the popup close control retains the original Tavern menu-button classes');
     assert.equal(quickStyle.includes('#${ID.chatToolsPanel}'), false,
       'the CSS string must not leave an unresolved template placeholder');
     const second = quickUI.makePanel('Second panel', trigger, 'probe-manager');
@@ -121,6 +130,15 @@ test('Quick UI modal is exclusive, closes on Escape/backdrop and restores focus 
     const third = quickUI.makePanel('Backdrop panel', trigger, 'probe-editor');
     third.node.dispatchEvent(new dom.window.MouseEvent('click', { bubbles: true, cancelable: true }));
     assert.equal(third.node.isConnected, false);
+    const manager = quickUI.makePanel('Group manager', trigger, 'groups');
+    assert.equal(manager.body.classList.contains('tle-quick-manager'), true,
+      'the original group manager keeps its wide Stable surface');
+    assert.equal(manager.body.classList.contains('tle-quick-picker-surface'), false,
+      'the wide group manager must not inherit the narrow picker surface');
+    manager.node.dispatchEvent(new dom.window.KeyboardEvent('keydown', {
+      key: 'Escape', bubbles: true, cancelable: true,
+    }));
+    assert.equal(manager.node.isConnected, false);
   } finally {
     await core.destroy();
     dom.window.close();
