@@ -10,7 +10,7 @@
   "phase": "stable-panel-parity-source-verified",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "PR incremental 47956320214 PASS on source commit 1f63e470. PR release regression 47956320320 PASS on source commit 1f63e470. Push release regression 47956312237 PASS on source commit 1f63e470. Push incremental 47956290249 PASS on source commit 34cb464e. Push incremental 47956312342 did not reach affected-runtime tests because a parallel workflow had already pushed the generated bundle; this is a generated-bundle push race, not a test failure. Generated Core bundle synchronized at 00649380132a5a5d98742b7fda487d3e000b70f1.",
+  "ci": "PR incremental 47956320214 PASS on source commit 1f63e470. PR release regression 47956320320 PASS on source commit 1f63e470. Push release regression 47956312237 PASS on source commit 1f63e470. Push incremental 47956290249 PASS on source commit 34cb464e. Push incremental 47956312342 did not reach affected-runtime tests because a parallel workflow had already pushed the generated bundle; this is a generated-bundle push race, not a test failure. Generated Core bundle synchronized at 00649380132a5a5d98742b7fda487d3e000b70f1. Checkpoint validation note: run 47957106610 failed at the clean-clone resume gate because WORK-STATE.json and REBUILD-STATE.json had different next_step text. This was a checkpoint-record mismatch, not a source/build/test failure. Both records are being aligned before rerunning the gate.",
   "completed": [
     "Core API v3 affected runtime package build and tests passed.",
     "Core API v3 classic-script artifact verification passed.",
@@ -34,7 +34,7 @@
     "Verify the same Test Core 0.3.412 / Test Loader 0.3.11 feed in SillyTavern and TavernAI 2.4.",
     "Keep PR #125 Draft until the user confirms visual recovery in both hosts."
   ],
-  "next_step": "After clean checkpoint CI passes, dispatch the guarded Test Core 0.3.412 release, verify remote Core and all 11 Runtime package pins, then request same-candidate visual acceptance in ST and TT 2.4. Do not promote Stable.",
+  "next_step": "Run clean checkpoint CI on this commit, then publish guarded Test Core 0.3.412 and verify the same remote feed in ST and TT 2.4. Keep PR #125 Draft; do not promote Stable before both hosts pass.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
     "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",

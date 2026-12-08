@@ -865,7 +865,7 @@
     "phase": "stable-panel-parity-source-verified",
     "status": "in-progress",
     "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-    "ci": "PR incremental 47956320214 PASS on source commit 1f63e470. PR release regression 47956320320 PASS on source commit 1f63e470. Push release regression 47956312237 PASS on source commit 1f63e470. Push incremental 47956290249 PASS on source commit 34cb464e. Push incremental 47956312342 did not reach affected-runtime tests because a parallel workflow had already pushed the generated bundle; this is a generated-bundle push race, not a test failure. Generated Core bundle synchronized at 00649380132a5a5d98742b7fda487d3e000b70f1.",
+    "ci": "PR incremental 47956320214 PASS on source commit 1f63e470. PR release regression 47956320320 PASS on source commit 1f63e470. Push release regression 47956312237 PASS on source commit 1f63e470. Push incremental 47956290249 PASS on source commit 34cb464e. Push incremental 47956312342 did not reach affected-runtime tests because a parallel workflow had already pushed the generated bundle; this is a generated-bundle push race, not a test failure. Generated Core bundle synchronized at 00649380132a5a5d98742b7fda487d3e000b70f1. Checkpoint validation note: run 47957106610 failed at the clean-clone resume gate because WORK-STATE.json and REBUILD-STATE.json had different next_step text. This was a checkpoint-record mismatch, not a source/build/test failure. Both records are being aligned before rerunning the gate.",
     "completed": [
       "Compared the authoritative Stable 0.3.369 TLE.js at 13cba196d752a6b28ceda41b8c86c82a9c46dc9b against the Core API v3 Engine Hub source.",
       "Restored native inline-drawer DOM and keyboard/click behavior in Engine Hub; removed custom details-card styling.",
@@ -879,7 +879,7 @@
       "Publish guarded Test Core 0.3.412; Test Loader 0.3.11 remains unchanged.",
       "Complete same-candidate real ST and TT 2.4 visual acceptance."
     ],
-    "next_step": "Run clean checkpoint CI, then publish guarded Test Core 0.3.412 and verify the same remote feed in ST and TT 2.4. Do not promote Stable before both hosts pass.",
+    "next_step": "Run clean checkpoint CI on this commit, then publish guarded Test Core 0.3.412 and verify the same remote feed in ST and TT 2.4. Keep PR #125 Draft; do not promote Stable before both hosts pass.",
     "guardrails": [
       "Do not modify permanent Bootstrap 1.0.6.",
       "Do not modify Stable Core 0.3.369, Stable Loader 0.3.9 or Stable publication pointers.",
@@ -1050,7 +1050,7 @@
   },
   "recorded_at_commit": "00649380132a5a5d98742b7fda487d3e000b70f1",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "PR incremental 47956320214 PASS on source commit 1f63e470. PR release regression 47956320320 PASS on source commit 1f63e470. Push release regression 47956312237 PASS on source commit 1f63e470. Push incremental 47956290249 PASS on source commit 34cb464e. Push incremental 47956312342 did not reach affected-runtime tests because a parallel workflow had already pushed the generated bundle; this is a generated-bundle push race, not a test failure. Generated Core bundle synchronized at 00649380132a5a5d98742b7fda487d3e000b70f1.",
+  "ci": "PR incremental 47956320214 PASS on source commit 1f63e470. PR release regression 47956320320 PASS on source commit 1f63e470. Push release regression 47956312237 PASS on source commit 1f63e470. Push incremental 47956290249 PASS on source commit 34cb464e. Push incremental 47956312342 did not reach affected-runtime tests because a parallel workflow had already pushed the generated bundle; this is a generated-bundle push race, not a test failure. Generated Core bundle synchronized at 00649380132a5a5d98742b7fda487d3e000b70f1. Checkpoint validation note: run 47957106610 failed at the clean-clone resume gate because WORK-STATE.json and REBUILD-STATE.json had different next_step text. This was a checkpoint-record mismatch, not a source/build/test failure. Both records are being aligned before rerunning the gate.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",

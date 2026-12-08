@@ -26,7 +26,7 @@
 
 ## Remaining gates
 
-1. Run clean push incremental and PR/release validation on the durable checkpoint commit.
+- Checkpoint resume run [47957106610](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957106610) caught a mismatch between `WORK-STATE.json` and `REBUILD-STATE.json` in the `next_step` field during clean-clone resume. The source build and checkpoint schema checks passed; both records are being aligned before rerunning the gate.
 2. Publish immutable Test Core `0.3.412` through the guarded Test release workflow. Test Loader remains `0.3.11`.
 3. Verify the same remote Core and all 11 Runtime package pins in both SillyTavern and TavernAI 2.4.
 4. Keep PR #125 Draft and do not promote Stable until the user confirms visual recovery in both hosts.

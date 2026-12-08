@@ -41,7 +41,7 @@
 - Push release regression [47956312237](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956312237): PASS.
 - Push incremental [47956290249](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956290249): PASS on the preceding source checkpoint.
 - Duplicate push incremental [47956312342](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956312342) was stopped before affected-runtime tests because another parallel workflow had already pushed the generated bundle. This is a non-fast-forward bundle-sync race, not a source/test failure.
-- A clean checkpoint CI run is required after this documentation commit.
+- The first clean-clone checkpoint run [47957106610](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47957106610) caught a `next_step` mismatch between `WORK-STATE.json` and `REBUILD-STATE.json`; both records are being aligned before rerunning. Build and checkpoint schema checks passed.
 
 ## Acceptance and release gates
 
