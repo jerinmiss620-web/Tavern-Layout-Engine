@@ -299,6 +299,18 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'the World Info scan action remains in the original resource-operations row');
     assert.equal(worldInfoFilterBar.querySelector('[data-action="scan-world-info"]'), null,
       'the filter bar contains only filter controls, not the scan action');
+    const resourcePane = panel.querySelector('.tle-organizer-resource-pane');
+    assert.deepEqual([...resourcePane.children].map(node => node.classList[0]), [
+      'tle-organizer-resource-heading',
+      'tle-organizer-resource-search-row',
+      'tle-worldbook-filter-bar',
+      'tle-quick-toolbar',
+      'tle-quick-transfer-confirm',
+      'tle-quick-transfer-confirm',
+      'tle-quick-operations',
+      'tle-quick-list',
+      'tle-quick-status',
+    ], 'resource pane children retain the Stable 0.3.369 order');
     const initialResourceRow = panel.querySelector('.tle-quick-item');
     assert.equal(initialResourceRow?.tagName, 'DIV',
       'resource entries retain the original div row instead of inheriting checkbox_label centering');
@@ -559,6 +571,9 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     });
     importInput.dispatchEvent(new win.Event('change', { bubbles: true }));
     const backupConfirm = panel.querySelector('[data-role="transfer-confirm"]');
+    for (let i = 0; i < 20 && backupConfirm.hidden; i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
     assert.equal(backupConfirm?.hidden, false, 'group backup import uses the original inline transfer confirmation');
     backupConfirm.querySelector('[data-action="confirm-transfer"]').click();
     for (let i = 0; i < 20 && !panel.querySelector('[data-role="status"]').textContent.includes('分组备份已导入'); i++) {
