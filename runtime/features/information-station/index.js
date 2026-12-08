@@ -414,10 +414,10 @@ export function createInformationStationModule(context) {
     const current = quickUI.makePanel(provider.label + ' · 快速切换', trigger, moduleName);
     activeQuickPanel = current;
     if (provider.id === 'preset' && current.headingActions) {
-      const streamingState = readNativeStreamingState();
-      const streamToggle = createNativeStreamingToggle(streamingState);
+      const streamToggle = createNativeStreamingToggle(readNativeStreamingState(), '流式输出');
       streamToggle.classList.add('tle-quick-stream-toggle');
       current.headingActions.appendChild(streamToggle);
+      current.headingActions.hidden = false;
     }
     current.abort.signal.addEventListener('abort', () => {
       if (activeQuickPanel === current) activeQuickPanel = null;
