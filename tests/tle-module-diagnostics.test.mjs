@@ -16,15 +16,35 @@ const developmentVersion = isV3
 assert.match(developmentVersion, /^\d+\.\d+\.\d+$/);
 assert.equal(testManifest.latest_version, testManifest.release.version);
 assert.equal(stableManifest.latest_version, stableManifest.release.version);
-assert.equal(developmentVersion, testManifest.release.version, 'Development Core must match the pinned Test Core candidate.');
+
+function compareVersions(left, right) {
+  const a = left.split('.').map(Number);
+  const b = right.split('.').map(Number);
+  for (let index = 0; index < 3; index++) {
+    if (a[index] !== b[index]) return a[index] > b[index] ? 1 : -1;
+  }
+  return 0;
+}
+
+if (isV3) {
+  const runtimeManifest = JSON.parse(read('runtime/packages.json'));
+  const runtimeCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
+  assert.equal(developmentVersion, runtimeCoreVersion,
+    'Development Core v3 must match the current Runtime package manifest version.');
+  assert.ok(compareVersions(developmentVersion, testManifest.release.version) >= 0,
+    'A rebuild candidate must not be older than the immutable pinned Test Core.');
+} else {
+  assert.equal(developmentVersion, testManifest.release.version,
+    'Development Core must match the pinned Test Core candidate.');
+}
 if (developmentVersion === stableManifest.release.version) {
   assert.equal(stableCore, core, 'A promoted Stable candidate must match Development Core byte-for-byte, including on its release branch.');
   assert.equal(stableManifest.release.sha256, testManifest.release.sha256,
     'Same-version promotion must preserve the verified Test Core hash.');
   assert.equal(stableManifest.release.size_bytes, testManifest.release.size_bytes);
 } else {
-  assert.equal(developmentVersion, testManifest.release.version,
-    'A newer Development Core must be the staged Test candidate.');
+  assert.ok(compareVersions(developmentVersion, testManifest.release.version) >= 0,
+    'A Test-only candidate must not be older than the immutable pinned Test artifact.');
   assert.notEqual(stableCore, core,
     'A Test-only candidate must not overwrite the immutable Stable artifact.');
 }
