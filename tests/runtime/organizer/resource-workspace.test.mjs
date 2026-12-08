@@ -290,6 +290,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const worldInfoFilterBar = panel.querySelector('[data-role="world-info-toolbar"]');
     const targetGroupToolbar = panel.querySelector('.tle-quick-toolbar');
     const resourceOperations = panel.querySelector('.tle-quick-operations');
+    assert.ok(panel.querySelector('[data-role="transfer-confirm"].tle-quick-import-confirm'));
+    assert.ok(panel.querySelector('[data-role="delete-confirm"].tle-quick-delete-confirm'));
     assert.ok(worldInfoFilterBar && targetGroupToolbar && resourceOperations);
     assert.ok(worldInfoFilterBar.compareDocumentPosition(targetGroupToolbar) & win.Node.DOCUMENT_POSITION_FOLLOWING,
       'World Info filters precede the target-group toolbar as in Stable 0.3.369');
@@ -556,6 +558,9 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       value: [{ text: async () => JSON.stringify(exportedBackup) }],
     });
     importInput.dispatchEvent(new win.Event('change', { bubbles: true }));
+    const backupConfirm = panel.querySelector('[data-role="transfer-confirm"]');
+    assert.equal(backupConfirm?.hidden, false, 'group backup import uses the original inline transfer confirmation');
+    backupConfirm.querySelector('[data-action="confirm-transfer"]').click();
     for (let i = 0; i < 20 && !panel.querySelector('[data-role="status"]').textContent.includes('分组备份已导入'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
@@ -579,6 +584,9 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     panel.querySelector('[data-action="save-group"]').click();
     assert.equal(panel.querySelector('[data-action="import-theme-manager"]').hidden, false);
     panel.querySelector('[data-action="import-theme-manager"]').click();
+    const themeConfirm = panel.querySelector('[data-role="transfer-confirm"]');
+    assert.equal(themeConfirm?.hidden, false, 'Theme Manager import uses the original inline transfer confirmation');
+    themeConfirm.querySelector('[data-action="confirm-transfer"]').click();
     const afterThemeImport = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
     assert.deepEqual(afterThemeImport.groupsByModule.theme.map(item => item.id), ['tm-favorites']);
     assert.equal(afterThemeImport.assignments.theme[JSON.stringify(['themes', 'Cloudy'])], 'tm-favorites');
