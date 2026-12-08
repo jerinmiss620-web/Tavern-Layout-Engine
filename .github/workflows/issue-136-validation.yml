@@ -1,0 +1,25 @@
+name: TLE Issue 136 full runtime validation
+
+on:
+  push:
+    branches:
+      - feat/information-station-stream-toggle-20261209
+
+permissions:
+  contents: read
+
+jobs:
+  full-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run every isolated runtime scope
+        run: npm run test:runtime:all
+      - name: Run full repository regression suite
+        run: npm test
