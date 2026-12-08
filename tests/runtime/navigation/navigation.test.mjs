@@ -83,8 +83,8 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   let navigation;
   let opened = 0;
   core.register({
-    id: 'navigation', version: '1.0.12', apiVersion: 3, enabledByDefault: true,
-    permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'service:resource-catalog', 'settings:read', 'settings:write'],
+    id: 'navigation', version: '1.0.17', apiVersion: 3, enabledByDefault: true,
+    permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'service:resource-catalog', 'service:quick-ui', 'settings:read', 'settings:write'],
     init: createNavigationModule,
   });
   core.register({
