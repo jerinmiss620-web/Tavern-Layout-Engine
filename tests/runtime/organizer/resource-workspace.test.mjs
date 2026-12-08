@@ -482,12 +482,17 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
 
     const manageGroupsButton = panel.querySelector('[data-action="manage-groups"]');
     manageGroupsButton.click();
+    assert.equal(panel.querySelector('[data-role="selected-group-name"]').textContent, '全部项目');
+    assert.equal(panel.querySelector('[data-role="selected-group-count"]').textContent,
+      '系统目录视图 · 已勾选 0 个自定义分组');
     const renameGroupCheckbox = panel.querySelector('[data-role="groups"] [data-group-select-id="' + group.id + '"]');
     assert.ok(renameGroupCheckbox);
     assert.equal(renameGroupCheckbox.closest('label').hidden, false,
       'group selection checkboxes appear only after entering management mode');
     renameGroupCheckbox.checked = true;
     renameGroupCheckbox.dispatchEvent(new win.Event('change', { bubbles: true }));
+    assert.equal(panel.querySelector('[data-role="selected-group-count"]').textContent,
+      '系统目录视图 · 已勾选 1 个自定义分组');
     const renameSelectedButton = panel.querySelector('[data-action="rename-selected-group"]');
     assert.equal(renameSelectedButton.disabled, false, 'one selected group enables rename');
     const groupRow = renameGroupCheckbox.closest('.tle-quick-filter-item');
@@ -498,6 +503,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(panel.querySelector('[data-role="rename-editor"]').hidden, false);
     assert.equal(panel.querySelector('[data-action="confirm-rename"]').disabled, false,
       'opening the rename editor enables its confirmation action');
+    assert.ok(panel.querySelector('[data-action="confirm-rename"]').classList.contains('tle-quick-icon-action'));
+    assert.equal(panel.querySelector('[data-action="confirm-rename"]').title, '确认改名');
     panel.querySelector('[data-role="rename-group-name"]').value = '风景精选';
     panel.querySelector('[data-action="confirm-rename"]').click();
     const renamedGroupData = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
@@ -586,6 +593,13 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     panel.querySelector('[data-action="delete-selected-groups"]').click();
     assert.equal(panel.querySelector('[data-role="group-delete-confirm"]').hidden, false,
       'bulk deletion uses the original inline confirmation panel');
+    const groupDeleteMessage = panel.querySelector('[data-role="group-delete-message"]');
+    assert.ok(groupDeleteMessage.classList.contains('tle-quick-group-delete-message'));
+    assert.match(groupDeleteMessage.textContent, /确认删除 2 个自定义分组/);
+    assert.match(groupDeleteMessage.textContent, /不会删除其中的资源；2 项资源将移回「未分组」。/);
+    assert.ok(panel.querySelector('[data-action="confirm-delete-groups"]').classList.contains('tle-quick-icon-action'));
+    assert.equal(panel.querySelector('[data-action="confirm-delete-groups"]').title, '确认删除所选分组');
+    assert.ok(panel.querySelector('[data-action="cancel-delete-groups"]').classList.contains('tle-quick-icon-action'));
     assert.equal(panel.querySelector('[data-action="confirm-delete-groups"]').disabled, false,
       'opening the delete confirmation enables its confirmation action');
     panel.querySelector('[data-action="confirm-delete-groups"]').click();
