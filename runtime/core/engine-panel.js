@@ -57,12 +57,12 @@ export function createEnginePanelUI(options = {}) {
   const updateAlert = makeNode(hostDocument, 'span', 'tle-update-alert', '可更新');
   updateAlert.hidden = true;
   updateHeading.append(updateTitle, updateSummary, updateAlert);
-  const updateDrawer = makeInlineDrawer('tle-v3-engine-panel-update-details', updateHeading, false);
+  const updateDrawer = makeInlineDrawer('tle-update-details', updateHeading, false);
   updateDrawer.drawer.dataset.tleUpdateSection = '';
   updateDrawer.drawer.dataset.tleEngineSection = 'updates';
-  const updateGrid = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-update-grid tle-update-content');
+  const updateGrid = makeNode(hostDocument, 'div', ' tle-update-content');
   function makeUpdateRow(labelText, key) {
-    const row = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-update-row');
+    const row = makeNode(hostDocument, 'div', 'tle-row');
     row.appendChild(makeNode(hostDocument, 'span', '', labelText));
     const value = makeNode(hostDocument, 'span', '', '读取中…');
     value.dataset.tleUpdateValue = key;
@@ -74,18 +74,18 @@ export function createEnginePanelUI(options = {}) {
   const updateRemoteCoreVersion = makeUpdateRow('远程 Core', 'remote-core-version');
   const updateLoaderVersion = makeUpdateRow('Loader', 'loader-version');
   const updateBootstrapVersion = makeUpdateRow('Bootstrap', 'bootstrap-version');
-  const updateAutoLabel = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting tle-row tle-update-toggle');
+  const updateAutoLabel = makeNode(hostDocument, 'label', 'tle-row tle-row tle-update-toggle');
   const updateAutoInput = hostDocument.createElement('input');
   updateAutoInput.type = 'checkbox';
   updateAutoInput.dataset.tleUpdateAuto = '';
-  updateAutoLabel.append(updateAutoInput, makeNode(hostDocument, 'span', '', '自动安装已验证的更新（仅 Stable Loader）'));
+  updateAutoLabel.append(makeNode(hostDocument, 'span', '', '自动安装已验证的更新（仅 Stable Loader）'), updateAutoInput);
   updateGrid.appendChild(updateAutoLabel);
-  const updatePolicy = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-update-policy tle-update-policy',
+  const updatePolicy = makeNode(hostDocument, 'small', 'tle-muted tle-update-policy',
     'Stable Loader 支持自动更新；Test Loader 使用手动确认。Bootstrap 1.0.6 为固定契约。');
   updatePolicy.dataset.tleUpdatePolicy = '';
-  const updateStatus = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-update-status', '正在读取 Loader 状态…');
+  const updateStatus = makeNode(hostDocument, 'small', 'tle-muted', '正在读取 Loader 状态…');
   updateStatus.dataset.tleUpdateStatus = '';
-  const updateActions = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-update-actions tle-version-meta');
+  const updateActions = makeNode(hostDocument, 'div', ' tle-version-meta');
   const updateActionButtons = new Map();
   for (const [action, labelText] of [
     ['check-core', '检查 Core 更新'],
@@ -111,18 +111,18 @@ export function createEnginePanelUI(options = {}) {
 
   const homeSection = makeNode(hostDocument, 'section', 'tle-section');
   homeSection.appendChild(makeNode(hostDocument, 'h3', '', '首页功能'));
-  const recordPreviewSetting = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
+  const recordPreviewSetting = makeNode(hostDocument, 'label', 'tle-row');
   const recordPreviewInput = hostDocument.createElement('input');
   recordPreviewInput.type = 'checkbox';
   recordPreviewInput.dataset.tleSetting = 'record-preview-enabled';
-  recordPreviewSetting.append(recordPreviewInput, makeNode(hostDocument, 'span', '', '启用记录预览'));
-  const recordPreviewHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
+  recordPreviewSetting.append(makeNode(hostDocument, 'span', '', '启用记录预览'), recordPreviewInput);
+  const recordPreviewHint = makeNode(hostDocument, 'small', 'tle-muted',
     '默认开启。关闭后仅停用首页记录预览，不删除记录、聊天文件或角色数据。');
   homeSection.append(recordPreviewSetting, recordPreviewHint);
 
   const navigationSection = makeNode(hostDocument, 'section', 'tle-section');
   navigationSection.appendChild(makeNode(hostDocument, 'h3', '', '侧边导航'));
-  const navigationField = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-field');
+  const navigationField = makeNode(hostDocument, 'div', 'tle-select-heading');
   const navigationLabel = makeNode(hostDocument, 'label', '', '导航显示模式');
   const navigationMode = hostDocument.createElement('select');
   navigationMode.classList.add('tle-section-select');
@@ -142,20 +142,20 @@ export function createEnginePanelUI(options = {}) {
   navigationField.append(navigationLabel, navigationMode);
   navigationSection.appendChild(navigationField);
   function makeNavigationSetting(key, labelText) {
-    const label = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
+    const label = makeNode(hostDocument, 'label', 'tle-row');
     const input = hostDocument.createElement('input');
     input.type = 'checkbox';
     input.dataset.tleSetting = key;
-    label.append(input, makeNode(hostDocument, 'span', '', labelText));
+    label.append(makeNode(hostDocument, 'span', '', labelText), input);
     return { label, input };
   }
-  const navigationSettings = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-settings');
+  const navigationSettings = makeNode(hostDocument, 'div', 'tle-rows');
   const pcHamburgerSetting = makeNavigationSetting('pc-hamburger', 'PC 显示折叠按钮');
   const globalSearchSetting = makeNavigationSetting('global-search', '启用整理侠导航入口');
   const edgeSwipeSetting = makeNavigationSetting('nav-edge-swipe', '启用侧边缘滑动');
   for (const item of [pcHamburgerSetting, globalSearchSetting, edgeSwipeSetting]) navigationSettings.appendChild(item.label);
   navigationSection.appendChild(navigationSettings);
-  const navWidthField = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-field tle-info-width-setting');
+  const navWidthField = makeNode(hostDocument, 'div', 'tle-info-width-setting');
   const navWidthLabel = makeNode(hostDocument, 'label', '', '文字模式导航宽度');
   const navWidthInput = hostDocument.createElement('input');
   navWidthInput.type = 'range';
@@ -165,13 +165,13 @@ export function createEnginePanelUI(options = {}) {
   navWidthInput.dataset.tleSetting = 'nav-width';
   const navWidthOutput = hostDocument.createElement('output');
   navWidthOutput.textContent = '220px';
-  navWidthField.append(navWidthLabel, makeNode(hostDocument, 'div', 'tle-v3-engine-panel-range'));
+  navWidthField.append(navWidthLabel, makeNode(hostDocument, 'div', 'tle-info-width-range'));
   navWidthField.lastElementChild.append(navWidthInput, navWidthOutput);
   navigationSection.appendChild(navWidthField);
 
   const informationSection = makeNode(hostDocument, 'section', 'tle-section');
   informationSection.appendChild(makeNode(hostDocument, 'h3', '', '信息站项目设置'));
-  const informationSettings = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-info-settings tle-info-settings');
+  const informationSettings = makeNode(hostDocument, 'div', ' tle-info-settings');
   const informationSettingRows = new Map();
   const informationProviders = [
     ['preset', '当前预设', true],
@@ -183,12 +183,12 @@ export function createEnginePanelUI(options = {}) {
     ['character-world-book', '当前角色世界书', false],
   ];
   for (const [id, labelText, supportsQuick] of informationProviders) {
-    const row = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-info-row tle-info-setting');
+    const row = makeNode(hostDocument, 'div', ' tle-info-setting');
     row.dataset.tleInfoSetting = id;
     row.appendChild(makeNode(hostDocument, 'span', '', labelText));
     const rowControls = {};
     for (const [key, caption] of [['visible', '显示'], ['quick', '快切'], ['jump', '跳转']]) {
-      const label = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-info-option');
+      const label = makeNode(hostDocument, 'label', '');
       const input = hostDocument.createElement('input');
       input.type = 'checkbox';
       input.dataset.tleInfoId = id;
@@ -205,11 +205,11 @@ export function createEnginePanelUI(options = {}) {
     informationSettingRows.set(id, rowControls);
   }
   informationSection.appendChild(informationSettings);
-  const informationHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
+  const informationHint = makeNode(hostDocument, 'small', 'tle-muted',
     '每个项目独立控制显示、快切和原生面板跳转；当前角色世界书不支持快切。');
   informationHint.dataset.tleInfoHint = '';
   informationSection.appendChild(informationHint);
-  const companionActions = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-actions tle-action-group');
+  const companionActions = makeNode(hostDocument, 'div', ' tle-action-group');
   for (const [action, labelText] of [['new', '配套侠 · 保存当前'], ['manage', '配套侠 · 管理方案']]) {
     const button = makeNode(hostDocument, 'button', 'menu_button tle-action', labelText);
     button.type = 'button';
@@ -221,17 +221,17 @@ export function createEnginePanelUI(options = {}) {
   const chatSection = makeNode(hostDocument, 'section', 'tle-section');
   chatSection.appendChild(makeNode(hostDocument, 'h3', '', '聊天功能'));
   function makeSetting(key, labelText) {
-    const label = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
+    const label = makeNode(hostDocument, 'label', 'tle-row');
     const input = hostDocument.createElement('input');
     input.type = 'checkbox';
     input.dataset.tleSetting = key;
-    label.append(input, makeNode(hostDocument, 'span', '', labelText));
+    label.append(makeNode(hostDocument, 'span', '', labelText), input);
     return { label, input };
   }
   const chatToolsSetting = makeSetting('chat-tools-enabled', '启用会话侠');
-  const chatToolsHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint', '关闭后隐藏会话侠入口，并同时关闭伪装侠');
+  const chatToolsHint = makeNode(hostDocument, 'small', 'tle-muted', '关闭后隐藏会话侠入口，并同时关闭伪装侠');
   chatSection.append(chatToolsSetting.label, chatToolsHint);
-  const chatShortcutField = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-field');
+  const chatShortcutField = makeNode(hostDocument, 'div', 'tle-select-heading');
   const chatShortcutHeading = makeNode(hostDocument, 'div', 'tle-select-heading');
   const chatShortcutLabel = makeNode(hostDocument, 'label', '', '快捷聊天按钮点击后的目标');
   const chatShortcutDestination = hostDocument.createElement('select');
@@ -251,10 +251,10 @@ export function createEnginePanelUI(options = {}) {
   chatShortcutHeading.appendChild(chatShortcutLabel);
   chatShortcutField.append(chatShortcutHeading, chatShortcutDestination);
   chatSection.appendChild(chatShortcutField);
-  const chatShortcutHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
+  const chatShortcutHint = makeNode(hostDocument, 'small', 'tle-muted',
     '当前聊天模式只关闭抽屉和面板；欢迎界面模式会调用酒馆原生关闭聊天操作，不会删除聊天记录。');
   chatSection.appendChild(chatShortcutHint);
-  const chatSettings = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-settings');
+  const chatSettings = makeNode(hostDocument, 'div', 'tle-rows');
   const maskSetting = makeSetting('mask-hero-enabled', '伪装侠');
   const quickActionsSetting = makeSetting('chat-quick-actions-enabled', '会话侠快捷操作');
   const scrollSetting = makeSetting('scroll-bottom-enabled', '回底侠');
@@ -262,23 +262,23 @@ export function createEnginePanelUI(options = {}) {
   const fadePaddingSetting = makeSetting('chat-fade-bottom-padding', '渐隐侠底部留白');
   for (const item of [maskSetting, quickActionsSetting, scrollSetting, fadeSetting, fadePaddingSetting]) chatSettings.appendChild(item.label);
   chatSection.appendChild(chatSettings);
-  const fadeStatus = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint', '');
+  const fadeStatus = makeNode(hostDocument, 'small', 'tle-muted', '');
   fadeStatus.dataset.tleFadeStatus = '';
   chatSection.appendChild(fadeStatus);
 
   const foldSection = makeNode(hostDocument, 'section', 'tle-section');
   foldSection.appendChild(makeNode(hostDocument, 'h3', '', '折叠侠设置'));
-  const foldMasterLabel = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
+  const foldMasterLabel = makeNode(hostDocument, 'label', 'tle-row');
   const foldMasterInput = hostDocument.createElement('input');
   foldMasterInput.type = 'checkbox';
   foldMasterInput.dataset.tleFoldMaster = '';
-  foldMasterLabel.append(foldMasterInput, makeNode(hostDocument, 'span', '', '启用折叠侠'));
+  foldMasterLabel.append(makeNode(hostDocument, 'span', '', '启用折叠侠'), foldMasterInput);
   foldSection.appendChild(foldMasterLabel);
-  const foldHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
+  const foldHint = makeNode(hostDocument, 'small', 'tle-muted',
     '仅为勾选区域增加酒馆原生折叠标题，不修改内部控件值、事件或设置逻辑。');
   foldHint.dataset.tleFoldHint = '';
   foldSection.appendChild(foldHint);
-  const foldGroups = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-fold-groups tle-fold-options');
+  const foldGroups = makeNode(hostDocument, 'div', ' tle-fold-options');
   const foldOptionInputs = new Map();
   const foldOptionGroups = [
     ['用户设置', [
@@ -292,11 +292,11 @@ export function createEnginePanelUI(options = {}) {
     ]],
   ];
   for (const [groupTitle, entries] of foldOptionGroups) {
-    const group = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-fold-group');
+    const group = makeNode(hostDocument, 'div', '');
     group.appendChild(makeNode(hostDocument, 'strong', '', groupTitle));
-    const settings = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-settings');
+    const settings = makeNode(hostDocument, 'div', 'tle-rows');
     for (const [key, labelText] of entries) {
-      const label = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
+      const label = makeNode(hostDocument, 'label', 'tle-row');
       const input = hostDocument.createElement('input');
       input.type = 'checkbox';
       input.dataset.tleFoldOption = key;
@@ -313,12 +313,12 @@ export function createEnginePanelUI(options = {}) {
   layoutSection.appendChild(makeNode(hostDocument, 'h3', '', '布局模块'));
   const presetLayoutRow = makeNode(hostDocument, 'div', 'tle-row');
   presetLayoutRow.append(makeNode(hostDocument, 'span', '', '预设双栏工作区'));
-  const presetLayoutStatus = makeNode(hostDocument, 'span', 'tle-v3-engine-panel-layout-status', '等待预设面板');
+  const presetLayoutStatus = makeNode(hostDocument, 'span', 'tle-muted', '等待预设面板');
   presetLayoutStatus.dataset.tleLayoutPresetStatus = '';
   presetLayoutRow.appendChild(presetLayoutStatus);
   const characterLayoutRow = makeNode(hostDocument, 'div', 'tle-row');
   characterLayoutRow.append(makeNode(hostDocument, 'span', '', '角色浏览 / 编辑双栏'));
-  const characterLayoutStatus = makeNode(hostDocument, 'span', 'tle-v3-engine-panel-layout-status', '等待角色面板');
+  const characterLayoutStatus = makeNode(hostDocument, 'span', 'tle-muted', '等待角色面板');
   characterLayoutStatus.dataset.tleLayoutCharacterStatus = '';
   characterLayoutRow.appendChild(characterLayoutStatus);
   layoutSection.append(presetLayoutRow, characterLayoutRow);
@@ -500,17 +500,17 @@ export function createEnginePanelUI(options = {}) {
 
   const compatibilitySection = makeNode(hostDocument, 'section', 'tle-section');
   const compatibilityHeading = makeNode(hostDocument, 'b', '', '宿主兼容性修复');
-  const compatibilityDrawer = makeInlineDrawer('tle-v3-engine-panel-compat-details', compatibilityHeading, false);
-  const compatibilityHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
+  const compatibilityDrawer = makeInlineDrawer('', compatibilityHeading, false);
+  const compatibilityHint = makeNode(hostDocument, 'small', 'tle-muted',
     '所有修复默认关闭。只在遇到对应宿主或主题问题时单独开启；关闭或卸载 Core 会恢复原有 DOM/CSS 状态。');
   compatibilityHint.dataset.tleCompatHint = '';
-  const compatibilityGroups = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-compat-groups');
+  const compatibilityGroups = makeNode(hostDocument, 'div', 'tle-info-settings');
   const compatibilityInputs = new Map();
   const compatibilityOutputs = new Map();
 
   function makeCompatibilityCheckbox(key, labelText, helpText) {
-    const wrapper = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-compat-setting');
-    const label = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
+    const wrapper = makeNode(hostDocument, 'div', 'tle-info-setting');
+    const label = makeNode(hostDocument, 'label', 'tle-row');
     const input = hostDocument.createElement('input');
     input.type = 'checkbox';
     input.dataset.tleCompatSetting = key;
@@ -521,9 +521,9 @@ export function createEnginePanelUI(options = {}) {
   }
 
   function makeCompatibilityField(key, labelText, inputType, value, helpText) {
-    const wrapper = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-compat-setting');
+    const wrapper = makeNode(hostDocument, 'div', 'tle-info-setting');
     const label = makeNode(hostDocument, 'label', '', labelText);
-    const field = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-compat-field');
+    const field = makeNode(hostDocument, 'div', 'tle-info-width-setting');
     const input = hostDocument.createElement('input');
     input.type = inputType;
     input.value = value;
@@ -535,7 +535,7 @@ export function createEnginePanelUI(options = {}) {
   }
 
   function addCompatibilityGroup(title) {
-    const group = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-compat-group');
+    const group = makeNode(hostDocument, 'div', 'tle-info-subheading');
     group.appendChild(makeNode(hostDocument, 'strong', '', title));
     compatibilityGroups.appendChild(group);
     return group;
@@ -556,9 +556,9 @@ export function createEnginePanelUI(options = {}) {
     'navigationRepair', '导航点击区域与图标修复',
     '修复主题对原生导航按钮尺寸、图标可见性和点击区域的覆盖。'
   ));
-  const opacityField = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-compat-setting');
+  const opacityField = makeNode(hostDocument, 'div', 'tle-info-setting');
   opacityField.appendChild(makeNode(hostDocument, 'label', '', '导航图标透明度'));
-  const opacityRow = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-compat-range');
+  const opacityRow = makeNode(hostDocument, 'div', 'tle-info-width-range');
   const opacityInput = hostDocument.createElement('input');
   opacityInput.type = 'range';
   opacityInput.min = '0.4';
@@ -588,7 +588,7 @@ export function createEnginePanelUI(options = {}) {
     option.textContent = label;
     backgroundMode.appendChild(option);
   }
-  const backgroundModeField = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-compat-setting');
+  const backgroundModeField = makeNode(hostDocument, 'div', 'tle-info-setting');
   backgroundModeField.append(
     makeNode(hostDocument, 'label', '', '面板背景模式'),
     backgroundMode,
@@ -639,19 +639,19 @@ export function createEnginePanelUI(options = {}) {
 
   const diagnosticsSection = makeNode(hostDocument, 'section', 'tle-section');
   const diagnosticsHeading = makeNode(hostDocument, 'b', '', '引擎体检仪');
-  const diagnosticsDrawer = makeInlineDrawer('tle-v3-engine-panel-diagnostics-details', diagnosticsHeading, false);
+  const diagnosticsDrawer = makeInlineDrawer('', diagnosticsHeading, false);
   diagnosticsDrawer.drawer.dataset.tleEngineSection = 'diagnostics';
-  const diagnosticsHint = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint',
+  const diagnosticsHint = makeNode(hostDocument, 'small', 'tle-muted',
     '诊断模式默认关闭；启用后才会监听错误，并在内存中保留最近 30 条脱敏记录。性能采样必须手动开始和停止。');
-  const diagnosticsGroups = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-diagnostics-groups');
-  const diagnosticModeLabel = makeNode(hostDocument, 'label', 'tle-v3-engine-panel-setting');
+  const diagnosticsGroups = makeNode(hostDocument, 'div', 'tle-info-settings');
+  const diagnosticModeLabel = makeNode(hostDocument, 'label', 'tle-row');
   const diagnosticModeInput = hostDocument.createElement('input');
   diagnosticModeInput.type = 'checkbox';
   diagnosticModeInput.dataset.tleDiagnosticEnabled = '';
   diagnosticModeLabel.append(diagnosticModeInput, makeNode(hostDocument, 'span', '', '启用错误诊断模式'));
-  const diagnosticsStatus = makeNode(hostDocument, 'small', 'tle-v3-engine-panel-hint');
+  const diagnosticsStatus = makeNode(hostDocument, 'small', 'tle-muted');
   diagnosticsStatus.dataset.tleDiagnosticsStatus = '';
-  const diagnosticsActions = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-diagnostics-actions');
+  const diagnosticsActions = makeNode(hostDocument, 'div', 'tle-action-group');
   const diagnosticButtons = [
     ['copy-diagnostic', '复制诊断报告'],
     ['open-debugger', '打开调试台'],
@@ -668,18 +668,18 @@ export function createEnginePanelUI(options = {}) {
     diagnosticActionButtons.set(action, button);
   }
   const diagnosticErrorSummary = makeNode(hostDocument, 'b', '', '错误记录（0）');
-  const diagnosticErrorDrawer = makeInlineDrawer('tle-v3-engine-panel-diagnostics-error-details', diagnosticErrorSummary, false);
-  const diagnosticErrorList = makeNode(hostDocument, 'ol', 'tle-v3-engine-panel-diagnostics-errors');
+  const diagnosticErrorDrawer = makeInlineDrawer('tle-diagnostics-error-details', diagnosticErrorSummary, false);
+  const diagnosticErrorList = makeNode(hostDocument, 'ol', 'tle-diagnostics-errors');
   diagnosticErrorList.dataset.tleDiagnosticsErrors = '';
   diagnosticErrorDrawer.content.appendChild(diagnosticErrorList);
 
   const diagnosticDebuggerSummary = makeNode(hostDocument, 'b', '', '报告输出 / 调试台');
-  const diagnosticDebuggerDrawer = makeInlineDrawer('tle-v3-engine-panel-diagnostics-debugger', diagnosticDebuggerSummary, false);
+  const diagnosticDebuggerDrawer = makeInlineDrawer('tle-diagnostics-debugger', diagnosticDebuggerSummary, false);
   const diagnosticOutput = hostDocument.createElement('textarea');
   diagnosticOutput.readOnly = true;
   diagnosticOutput.rows = 8;
   diagnosticOutput.spellcheck = false;
-  diagnosticOutput.className = 'text_pole textarea_compact tle-v3-engine-panel-diagnostics-output';
+  diagnosticOutput.className = 'text_pole textarea_compact tle-diagnostics-output';
   diagnosticOutput.dataset.tleDiagnosticsOutput = '';
   diagnosticOutput.placeholder = '诊断报告或性能报告会在此处提供；如果浏览器不允许自动复制，可在这里手动选择复制。';
   diagnosticDebuggerDrawer.content.appendChild(diagnosticOutput);
@@ -712,7 +712,7 @@ export function createEnginePanelUI(options = {}) {
   const moduleHealthSummary = makeNode(hostDocument, 'small', 'tle-module-health-summary', '等待读取');
   moduleHealthSummary.dataset.tleModuleHealthSummary = '';
   const moduleTitle = makeNode(hostDocument, 'b', '', '模块内部版本');
-  const moduleHealthDrawer = makeInlineDrawer('tle-v3-engine-panel-module-details', [moduleTitle, moduleHealthSummary], false);
+  const moduleHealthDrawer = makeInlineDrawer('tle-module-details', [moduleTitle, moduleHealthSummary], false);
   moduleHealthDrawer.drawer.dataset.tleEngineSection = 'module-versions';
   const moduleHealth = makeNode(hostDocument, 'div', 'tle-module-health');
   moduleHealth.dataset.tleModuleHealth = '';
