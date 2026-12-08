@@ -313,7 +313,7 @@ export function createNavigationModule(context) {
       const strong = doc.createElement('strong');
       strong.textContent = 'TLE';
       const small = doc.createElement('small');
-      small.textContent = '控制中心';
+      small.textContent = 'Engine Hub';
       copy.append(strong, small);
       button.append(createTleEngineMark(), copy);
       button.addEventListener('click', event => {
