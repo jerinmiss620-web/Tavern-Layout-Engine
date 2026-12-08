@@ -167,8 +167,8 @@ export function createOrganizerResourceView(options = {}) {
           <button type="button" class="menu_button menu_button_icon" data-action="delete" disabled><i class="fa-regular fa-trash-can" aria-hidden="true"></i><span>批量删除资源</span></button>
           <button type="button" class="menu_button menu_button_icon" data-action="refresh">刷新列表</button>
         </div>
-        <div class="tle-worldbook-filter-bar" data-role="world-info-toolbar" hidden>
-          <div data-role="world-info-filters"></div>
+        <div class="tle-world-info-toolbar" data-role="world-info-toolbar" hidden>
+          <div class="tle-worldbook-filter-bar" data-role="world-info-filters"></div>
           <button type="button" class="menu_button menu_button_icon" data-action="scan-world-info" hidden>扫描绑定</button>
         </div>
         <div class="tle-quick-list" data-role="list"></div>
@@ -319,6 +319,7 @@ export function createOrganizerResourceView(options = {}) {
     for (const [id, label] of filters) {
       const button = doc.createElement('button');
       button.type = 'button';
+      button.className = 'menu_button menu_button_icon tle-worldbook-filter';
       button.dataset.action = 'world-filter';
       button.dataset.filter = id;
       button.setAttribute('aria-pressed', String(worldInfoFilter === id));
