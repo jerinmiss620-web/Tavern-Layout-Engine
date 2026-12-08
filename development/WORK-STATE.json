@@ -1,32 +1,27 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T01:20:00.000Z",
+  "updated_at": "2026-12-08T01:04:56.288Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.412",
   "task": "Test Core v0.3.412 release",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "f44be5df45d4a1ca2460107e88b8fc0f5049b5bf",
-  "phase": "resume-guarded-test-release",
+  "recorded_at_commit": "657cb2298c4910da4b1133762502699feab7fc3c",
+  "phase": "artifacts-pushed",
   "status": "in-progress",
   "pr": null,
-  "ci": "Test Core 0.3.412 source artifact, import JSON, changelog, all 11 immutable Runtime package artifacts and branch-local Test manifests are staged. runtime/packages.json Core version and generated development/organizer/TLE.js now both report 0.3.412; generated bundle sync committed at f44be5df45d4a1ca2460107e88b8fc0f5049b5bf. Shared compatibility branch remains 0.3.411 until the existing guarded release checkpoint resumes and passes npm test.",
+  "ci": "GitHub Actions run 47959426868",
   "completed": [
     "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed",
-    "Aligned runtime/packages.json Core version to 0.3.412.",
-    "Guarded release run 47958534254 committed Test Core 0.3.412 and all 11 Runtime package artifacts, then pinned the branch-local Test manifest and package feed to artifact commit 0961db48.",
-    "Release run 47959050707 confirmed development/organizer/TLE.js must also be regenerated to 0.3.412; the parallel sync job built it but its push was rejected by a concurrent release-commit race.",
-    "Clean sync-generated-bundle job regenerated development/organizer/TLE.js at Core 0.3.412 and committed it as f44be5df45d4a1ca2460107e88b8fc0f5049b5bf. runtime/packages.json and the generated bundle now agree on 0.3.412."
+    "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Resume the existing guarded Test Core 0.3.412 checkpoint; full npm test must pass.",
-    "Sync the compatibility branch to Core 0.3.412 and all 11 package pins.",
-    "Verify remote Core/package artifact SHA-256 and byte lengths, plus Test Loader 0.3.11.",
-    "Verify the exact same Test Core 0.3.412 / Test Loader 0.3.11 feed in SillyTavern and TavernAI 2.4."
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Resume the existing guarded Test Core 0.3.412 release checkpoint now that runtime/packages.json and development/organizer/TLE.js both report Core 0.3.412. Require full npm test, shared compatibility-feed sync and remote artifact SHA-256/byte-length verification before ST/TT acceptance.",
+  "next_step": "Create and push the Test manifest pinned to source commit 657cb2298c4910da4b1133762502699feab7fc3c, which contains immutable artifact commit 0961db48fa9eea657a615a91ab73f7bc11f62d38.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
