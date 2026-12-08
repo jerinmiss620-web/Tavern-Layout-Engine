@@ -38,7 +38,8 @@ async function buildIife(entry, globalName) {
   });
   return result.outputFiles[0].text;
 }
-async function waitFor(predicate, timeoutMs = 7000) {
+// Allow slower CI runners to finish loading Core and independently initialized feature packages.
+async function waitFor(predicate, timeoutMs = 20000) {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     if (predicate()) return true;

@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T01:30:00.000Z",
+  "updated_at": "2026-12-08T01:42:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "tle-ui-restoration-stable-0.3.369-20261208",
   "task": "Restore TLE-owned panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "85990c43e6763d6cb37ea7bcda0782a2c92c113e",
-  "phase": "awaiting-real-host-acceptance",
+  "recorded_at_commit": "f24e608464a41b14fa125b6b245b8deba66373c5",
+  "phase": "post-release-pr-test-stability",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Source parity CI passed (PR incremental 47957311407, PR release 47957311367, push incremental 47957299371, push release 47957299467). Test release workflow 47959426868 passed full npm test, local Test-channel verification, compatibility-feed sync, remote Core SHA-256/byte length, Loader 0.3.11 verification and all 11 immutable Runtime package pins. Post-release push incremental 47959426972 and push release regression 47959426814 also passed.",
+  "ci": "Test Core 0.3.412 and Test Loader 0.3.11 are published and remotely verified; release 47959426868, post-release push incremental 47959426972 and push release regression 47959426814 passed. The latest PR incremental run 47960220896 failed only in bootstrap-compat.test.mjs because its 7s startup wait expired with Module status null; the same commit's push incremental 47960212639 and PR/push release regression passed. Increase the test-only wait to 20s and rerun.",
   "completed": [
     "Restored Engine Hub to Stable 0.3.369 host-native inline-drawer DOM and presentation; removed custom details-card styling.",
     "Restored Stable control placement: module versions nested inside Version and Updates; Core controls in Engine Status; host environment inside Diagnostics; status/module markers and author-credit footer restored.",
@@ -18,14 +18,16 @@
     "Added and passed regression coverage for Engine Hub DOM, click/keyboard drawer behavior, exact control placement, module/diagnostics nesting, panel-wide no-wrap selectors, parent flex-wrap preservation and native Tavern button isolation.",
     "All four source PR/push incremental and release-regression checks passed.",
     "Published Test Core 0.3.412 and Test Loader 0.3.11 through the guarded Test release workflow; all 11 immutable Runtime packages pinned and remotely verified.",
-    "Verified shared compatibility feed, Core/Loader SHA-256 and byte lengths, installer sync, and unchanged Stable/Bootstrap pointers."
+    "Verified shared compatibility feed, Core/Loader SHA-256 and byte lengths, installer sync, and unchanged Stable/Bootstrap pointers.",
+    "Test Core 0.3.412 is remotely verified on the shared ST/TT feed; post-release push incremental and release regression passed. PR-only bootstrap startup timeout identified as a 7s test-harness wait, not a product failure."
   ],
   "pending": [
-    "Real SillyTavern visual acceptance of Test Core 0.3.412 / Test Loader 0.3.11.",
-    "Real TavernAI 2.4 visual acceptance of the exact same Test Core 0.3.412 / Test Loader 0.3.11 feed.",
-    "Keep PR #125 Draft and do not promote Stable until both hosts pass."
+    "Increase the Bootstrap compatibility test wait from 7s to 20s and rerun PR incremental checks.",
+    "Confirm fresh PR incremental and PR release regression pass on the updated test-only commit.",
+    "Obtain real SillyTavern visual acceptance of Test Core 0.3.412 / Test Loader 0.3.11.",
+    "Obtain real TavernAI 2.4 visual acceptance of the exact same shared Test feed."
   ],
-  "next_step": "Install Test Core 0.3.412 through the existing Test Loader 0.3.11 in both SillyTavern and TavernAI 2.4. Verify the restored Engine Hub drawers, control placement and TLE-wide .menu_button text no-wrap behavior; report any host-specific difference. Keep PR #125 Draft and Stable 0.3.369 frozen until both hosts pass.",
+  "next_step": "Raise the Bootstrap compatibility test startup wait from 7s to 20s, rerun the PR incremental suite, and confirm all PR checks pass. Then obtain real ST and TT 2.4 visual acceptance of the already-published Test Core 0.3.412 / Test Loader 0.3.11 feed.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
     "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",

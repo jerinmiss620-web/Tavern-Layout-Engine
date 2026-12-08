@@ -56,6 +56,11 @@ Test Core 0.3.412 is published and remotely verified through the shared compatib
 - Post-release push incremental [47959426972](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47959426972): PASS.
 - Post-release push release regression [47959426814](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47959426814): PASS.
 
+## Post-release PR test stability
+
+The latest PR incremental run [47960220896](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47960220896) hit the 7s `waitFor` timeout in `bootstrap-compat.test.mjs`. The same commit passed push incremental [47960212639](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47960212639), push release regression [47960212668](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47960212668), and PR release regression [47960220936](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47960220936). The test-only wait is being increased to 20s to avoid CI scheduling noise; no product code or published Test artifact is changed.
+
+
 ## Acceptance and release gates
 
 - [x] Source code and Stable 0.3.369 panel parity.
