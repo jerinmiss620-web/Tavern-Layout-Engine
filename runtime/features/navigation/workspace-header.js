@@ -6,13 +6,13 @@ function makeElement(document, tag, className, text) {
 }
 
 function createSearchDialog({ document, body, signal, title, placeholder, trigger, onClose }) {
-  const overlay = makeElement(document, 'div', 'tle-global-search-overlay');
+  const overlay = makeElement(document, 'section', 'tle-global-search-overlay');
   overlay.id = 'tle-global-search-panel';
   overlay.hidden = true;
   overlay.setAttribute('aria-label', '全局搜索');
   overlay.setAttribute('aria-hidden', 'true');
 
-  const dialog = makeElement(document, 'section', 'popup tle-search-surface');
+  const dialog = makeElement(document, 'div', 'popup tle-search-surface');
   dialog.setAttribute('role', 'dialog');
   dialog.setAttribute('aria-modal', 'true');
   dialog.setAttribute('aria-label', title);
@@ -52,7 +52,11 @@ function createSearchDialog({ document, body, signal, title, placeholder, trigge
   const inputWrap = makeElement(document, 'div', 'tle-search-input-wrap tle-search-field-wrap');
   const searchIcon = makeElement(document, 'i', 'fa-solid fa-magnifying-glass');
   searchIcon.setAttribute('aria-hidden', 'true');
-  inputWrap.append(searchIcon, input);
+  const clear = makeElement(document, 'button', 'tle-search-clear', '×');
+  clear.type = 'button';
+  clear.setAttribute('aria-label', '清除搜索');
+  clear.hidden = true;
+  inputWrap.append(searchIcon, input, clear);
 
   const resultsView = makeElement(document, 'div', 'tle-organizer-search-view');
   const results = makeElement(document, 'div', 'tle-search-results');
@@ -68,6 +72,8 @@ function createSearchDialog({ document, body, signal, title, placeholder, trigge
     overlay.hidden = true;
     overlay.setAttribute('aria-hidden', 'true');
     body.classList.remove('tle-global-search-open');
+    input.value = '';
+    clear.hidden = true;
     try { onClose?.(); } catch {}
     if (restoreFocus && trigger?.isConnected) {
       try { trigger.focus({ preventScroll: true }); } catch { try { trigger.focus(); } catch {} }
@@ -79,6 +85,7 @@ function createSearchDialog({ document, body, signal, title, placeholder, trigge
     overlay.setAttribute('aria-hidden', 'false');
     body.classList.add('tle-global-search-open');
     input.value = '';
+    clear.hidden = true;
     if (typeof input.focus === 'function') {
       if (typeof document.defaultView?.requestAnimationFrame === 'function') {
         document.defaultView.requestAnimationFrame(() => { if (!overlay.hidden) input.focus(); });
@@ -91,12 +98,14 @@ function createSearchDialog({ document, body, signal, title, placeholder, trigge
     if (event.target === overlay) hide(true);
   }, { signal });
   dialog.addEventListener('keydown', event => {
+    if (event.isComposing || event.keyCode === 229) return;
     if (event.key === 'Escape') {
       event.preventDefault();
+      event.stopPropagation();
       hide(true);
     }
   }, { signal });
-  return Object.freeze({ overlay, dialog, input, results, open: show, close: hide, destroy() { overlay.remove(); } });
+  return Object.freeze({ overlay, dialog, input, clear, results, open: show, close: hide, destroy() { overlay.remove(); } });
 }
 
 export function createWorkspaceHeader(options = {}) {
@@ -167,7 +176,11 @@ export function createWorkspaceHeader(options = {}) {
   const searchDialog = createSearchDialog({
     document: doc, body, signal,
     title: '全局搜索', placeholder: '搜索设置、角色、User 身份、预设和正则…', trigger: searchButton,
-    onClose: () => searchButton.setAttribute('aria-expanded', 'false'),
+    onClose: () => {
+      searchButton.setAttribute('aria-expanded', 'false');
+      searchEntries = [];
+      searchLimit = 60;
+    },
   });
   const organizerJump = searchDialog.dialog.querySelector('[data-search-organizer-jump]');
   organizerJump?.addEventListener('click', () => {
@@ -202,6 +215,8 @@ export function createWorkspaceHeader(options = {}) {
   const collapsedPersonaGroups = new Set();
   let searchEntries = [];
   let searchGeneration = 0;
+  let searchLimit = 60;
+  let searchComposing = false;
 
   function getContext() {
     try { return host.getNavigationContext(); }
@@ -680,21 +695,34 @@ export function createWorkspaceHeader(options = {}) {
 
   async function renderSearchResults() {
     const generation = ++searchGeneration;
-    const query = String(searchDialog.input.value || '').trim().toLocaleLowerCase();
+    const rawQuery = String(searchDialog.input.value || '');
+    const query = rawQuery.trim().toLocaleLowerCase();
+    searchDialog.clear.hidden = !query;
+    searchDialog.results.replaceChildren();
+
+    if (!query) {
+      searchEntries = [];
+      const status = makeElement(doc, 'div', 'tle-search-status',
+        '输入关键词，搜索设置、角色、身份、预设和正则');
+      status.setAttribute('role', 'status');
+      searchDialog.results.appendChild(status);
+      return;
+    }
+
     try {
       const entries = await buildSearchEntries();
       if (generation !== searchGeneration || searchDialog.overlay.hidden) return;
       const tokens = query.split(/\s+/).filter(Boolean);
       searchEntries = entries.filter(item => {
         const haystack = (item.label + ' ' + item.detail + ' ' + (item.search || '')).toLocaleLowerCase();
-        return !tokens.length || tokens.every(token => haystack.includes(token));
+        return tokens.every(token => haystack.includes(token));
       });
-      searchDialog.results.replaceChildren();
-      if (!searchEntries.length) {
-        searchDialog.results.appendChild(makeElement(doc, 'div', 'tle-search-status', '没有匹配的功能或项目。'));
-        return;
-      }
-      for (const [index, item] of searchEntries.entries()) {
+      const status = makeElement(doc, 'div', 'tle-search-status',
+        searchEntries.length ? '找到 ' + searchEntries.length + ' 项' : '无结果');
+      status.setAttribute('role', 'status');
+      searchDialog.results.appendChild(status);
+
+      for (const [index, item] of searchEntries.slice(0, searchLimit).entries()) {
         const button = makeElement(doc, 'button', 'tle-search-result');
         button.type = 'button';
         button.dataset.searchResult = String(index);
@@ -703,6 +731,12 @@ export function createWorkspaceHeader(options = {}) {
           makeElement(doc, 'small', '', item.detail),
         );
         searchDialog.results.appendChild(button);
+      }
+      if (searchEntries.length > searchLimit) {
+        const more = makeElement(doc, 'button', 'tle-search-more',
+          '显示更多（还剩 ' + (searchEntries.length - searchLimit) + ' 项）');
+        more.type = 'button';
+        searchDialog.results.appendChild(more);
       }
     } catch (error) {
       searchDialog.results.replaceChildren(makeElement(doc, 'div', 'tle-search-status',
@@ -796,6 +830,10 @@ export function createWorkspaceHeader(options = {}) {
   body.toggleAttribute('data-tle-search-available', globalSearchEnabled);
   searchButton.addEventListener('click', () => {
     if (!globalSearchEnabled) return;
+    if (!searchDialog.overlay.hidden) {
+      searchDialog.close(true);
+      return;
+    }
     if (quickUI.getCurrentPanelModule() === 'persona') quickUI.closePanel(false);
     closeNativeDrawers();
     searchButton.setAttribute('aria-expanded', 'true');
@@ -815,11 +853,51 @@ export function createWorkspaceHeader(options = {}) {
     if (!overlayOpen) closeNativeDrawers();
     applyOverlay(!overlayOpen);
   }, { signal });
-  searchDialog.input.addEventListener('input', () => void renderSearchResults(), { signal });
+  searchDialog.input.addEventListener('compositionstart', () => { searchComposing = true; }, { signal });
+  searchDialog.input.addEventListener('input', () => {
+    if (searchComposing) return;
+    searchLimit = 60;
+    void renderSearchResults();
+  }, { signal });
+  searchDialog.input.addEventListener('compositionend', () => {
+    searchComposing = false;
+    searchLimit = 60;
+    void renderSearchResults();
+  }, { signal });
+  searchDialog.clear.addEventListener('click', () => {
+    searchDialog.input.value = '';
+    searchDialog.clear.hidden = true;
+    searchLimit = 60;
+    void renderSearchResults();
+    searchDialog.input.focus({ preventScroll: true });
+  }, { signal });
   searchDialog.results.addEventListener('click', event => {
+    const more = event.target?.closest?.('.tle-search-more');
+    if (more && searchDialog.results.contains(more)) {
+      searchLimit += 60;
+      void renderSearchResults();
+      return;
+    }
     const button = event.target?.closest?.('[data-search-result]');
     if (!button || !searchDialog.results.contains(button)) return;
     void activateSearchResult(Number(button.dataset.searchResult));
+  }, { signal });
+  searchDialog.dialog.addEventListener('keydown', event => {
+    if (event.isComposing || event.keyCode === 229) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      const buttons = [...searchDialog.results.querySelectorAll('.tle-search-result, .tle-search-more')];
+      if (!buttons.length) return;
+      event.preventDefault();
+      const index = buttons.indexOf(doc.activeElement);
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      const nextIndex = index < 0
+        ? (step > 0 ? 0 : buttons.length - 1)
+        : (index + step + buttons.length) % buttons.length;
+      buttons[nextIndex]?.focus();
+    } else if (event.key === 'Enter' && event.target === searchDialog.input) {
+      event.preventDefault();
+      if (searchEntries.length) void activateSearchResult(0);
+    }
   }, { signal });
   win.addEventListener('resize', () => {
     applyDock();
