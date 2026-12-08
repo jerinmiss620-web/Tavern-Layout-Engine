@@ -4,10 +4,10 @@
 
 - Task: Organizer theme deletion must not reload ST/TT.
 - Branch: `rebuild/issue-130-organizer-theme-delete-no-reload-20261208`
-- Base ancestry: `6aa932fb734e074b5b45e7648f2c19315a38a7e1` (current main at rebuild start)
+- Base ancestry: `6aa932fb734e074b5b45e7648f2c19315a38e7e1` (current main at rebuild start)
 - PR: [#140](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/140), Draft, based on `rebuild/tle-runtime-20261206`
-- Current source checkpoint: `1e3a2c84415e90dcaf525fa95a5531d04bbb290c`
-- PR #139 was closed as superseded because its `fix/*` branch name did not activate the Core API v3 CI gate.
+- Current source checkpoint: `92d99257c51e2fa7594e11b42b455a4386dba6ee`
+- PR #139 was closed as superseded because its `fix/*` head name did not activate the Core API v3 CI gate.
 
 ## Root cause
 
@@ -21,22 +21,26 @@
 - Deletion rechecks the active theme before every destructive request and skips it, reporting `activeSkipped`.
 - No native theme-change event or native preference reset is dispatched by deletion.
 - Inactive themes are deleted through the existing endpoint and the Organizer list refreshes in place.
-- Tests cover direct active deletion, batch deletion, partial failure, cancellation, active-row locking and no-reload behavior.
+- Tests cover direct active deletion, inactive single deletion, batch deletion, partial failure, cancellation, active-row locking and no-reload behavior.
+- Added a race test: if the active theme changes during a batch, the newly active theme is skipped before its delete request.
 
-## Current validation
+## Latest automated validation — PASS
 
-- Core API v3 bundle build passed before the checkpoint identity gate.
-- The first PR incremental run stopped at the clean-clone resume check because this branch inherited PR #125's checkpoint branch name. The runtime tests were skipped; this was a checkpoint identity failure, not a source/test result.
-- Branch-local checkpoint and clean-clone resume now pass. A new package-build assertion initially failed due to a regex syntax error; corrected in `f12c0c3`. Fresh CI is pending.
+- PR incremental: [47953405888](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47953405888)
+- PR release regression: [47953405916](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47953405916)
+- Push incremental: [47953395766](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47953395766)
+- Push release regression: [47953395845](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47953395845)
+- Guarded Test release: [47953395709](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47953395709) — intentionally skipped; no package was published.
+- The affected Organizer Runtime tests, actual independent Organizer package build assertion, full Core entry-cutover regression, clean-clone checkpoint resume, and release compatibility/publication guards passed.
 
 ## Pending
 
-- Pass the clean-clone checkpoint resume gate.
-- Pass focused Organizer Runtime tests and full Core API v3 regression.
-- ST and TT host verification remains pending until the next guarded Test candidate is published after the PR #125 UI parity gate.
-- Verify the same Test candidate in ST and TT.
-- Add future virtual-group deletion tests without deleting wallpaper or script files.
-- Current Test Runtime feed still pins Organizer 1.0.14 to immutable source commit `557494a`; no new Test release has been published. A future guarded Test release must bump Organizer to 1.0.15 and advance the Test candidate version. Do not publish before the full UI acceptance gate is ready.
+- Keep PR #140 Draft. Do not publish a Test candidate or request ST/TT acceptance while PR #125 UI parity is incomplete.
+- After the UI parity gate, bump Organizer from 1.0.14 to 1.0.15, publish a new immutable Test candidate and verify the same feed in ST and TT.
+- The current branch does not yet contain the virtual UI-theme groups `已绑定壁纸` / `已绑定脚本`. Add their deletion-path coverage only when those groups and their data providers exist.
+- `已绑定壁纸` must read the third-party global `squirrel_theme_bg_bindings` map (theme name → pipe-separated wallpaper filenames) without writing/deleting that mapping or deleting wallpaper files.
+- `已绑定脚本` uses a TLE-owned theme-to-global-Tavern-Helper-script mapping. Preserve original enabled state, shared references and manual overrides; restore only scripts TLE itself auto-enabled; warn for missing scripts; deleting a theme never deletes script files.
+- Complete single-delete, batch-delete, cancel and partial-failure coverage from both virtual groups after implementation.
 
 ## Invariants
 
@@ -45,6 +49,7 @@
 - PR #125 is not modified.
 - No theme deletion may dispatch the native theme selector change event.
 - No associated wallpaper or Tavern Helper script file may be deleted as a side effect.
+- No Test/Stable candidate is published before all automated checks and real ST/TT verification pass.
 
 ---
 

@@ -1,7 +1,7 @@
 # Issue #130 — Organizer theme deletion without Tavern reload
 
 **Status:** source fix and automated regression PASS; Test package publication and real ST/TT host acceptance intentionally pending  
-**Branch:** `fix/organizer-theme-delete-no-reload-20261208`  
+**Branch:** `rebuild/issue-130-organizer-theme-delete-no-reload-20261208`  
 **Base:** `rebuild/tle-runtime-20261206`  
 **Related work:** Core API v3 UI restoration PR #125 remains separate and is not modified by this task.
 
@@ -47,9 +47,21 @@ These binding requirements are not claimed complete by this patch.
 - This issue is tracked independently from PR #125. The PR base is the current Core API v3 branch so the diff remains limited to Issue #130.
 - GitHub CI is not ST/TT host acceptance; real ST and TT verification remains a separate final gate.
 
+## Latest regression extension
+
+Commit `92d99257c51e2fa7594e11b42b455a4386dba6ee` adds a race-condition test where the active theme changes during batch deletion. The newly active theme is rechecked and skipped before its destructive request. The test asserts no native theme-change event and no Tavern reload.
+
+All latest PR/push incremental and release-regression runs passed:
+- PR incremental: `47953405888`
+- PR release regression: `47953405916`
+- Push incremental: `47953395766`
+- Push release regression: `47953395845`
+
+The guarded Test release run `47953395709` was intentionally skipped. No Test artifact was published.
+
 ## Next step
 
-Run the focused Organizer Runtime tests and full PR regression. Inspect the actual changed-file diff, then update Issue #130 with CI evidence. Do not close the issue until the exact Test candidate is verified in both ST and TT.
+Keep PR #140 Draft until PR #125 completes the Stable 0.3.369 visual-parity gate. Do not publish a Test candidate or ask for ST/TT acceptance before that gate. Then bump Organizer to 1.0.15 through the guarded Test release pipeline and verify the exact same feed in ST and TT. Do not close Issue #130 before host acceptance and the virtual-group deletion requirements are covered.
 
 
 ## Independent package publication boundary
@@ -86,3 +98,13 @@ This includes the focused Organizer Runtime tests, the full Core entry-cutover r
 No new Test candidate was published. The shared Test Runtime feed remains at Core `0.3.411`, Organizer `1.0.14`, pinned to immutable source commit `557494a27761c9737c92382eae3268ce733b6804`. That old artifact does not contain this fix.
 
 Do not overwrite or repin `1.0.14`. When the complete UI restoration is ready for acceptance, bump Organizer to `1.0.15`, publish the next guarded Test candidate, and verify the same remote feed in ST and TT. Until then PR #140 stays Draft and Issue #130 stays open.
+
+
+## Virtual binding group invariants
+
+The virtual groups `已绑定壁纸` and `已绑定脚本` are not implemented on this branch yet; their deletion tests remain pending until the groups and providers exist.
+
+- Wallpaper binding is owned by the third-party script in global variable `squirrel_theme_bg_bindings`, mapping theme names to pipe-separated wallpaper filenames. TLE may read it for display but must not rewrite/delete it. Deleting a theme must not delete wallpaper files.
+- Script binding is TLE-owned and maps themes to global Tavern Helper scripts. Theme changes may enable associated scripts, but must preserve original enabled state, shared references and manual overrides; only restore scripts TLE itself auto-enabled. Missing scripts are warnings, not automatic file removal.
+- Deleting a theme must never delete a bound script file. Remove only the TLE-owned theme mapping when shared-reference and state safeguards allow it.
+- Cover single delete, batch delete, cancel and partial failure from both virtual groups once implemented.

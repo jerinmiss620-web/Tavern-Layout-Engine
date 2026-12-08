@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T00:10:00.000Z",
+  "updated_at": "2026-12-08T00:26:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "organizer-theme-delete-no-reload-20261208",
   "task": "Fix Organizer batch UI theme deletion so it does not reload SillyTavern or TavernAI",
   "branch": "rebuild/issue-130-organizer-theme-delete-no-reload-20261208",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "1e3a2c84415e90dcaf525fa95a5531d04bbb290c",
-  "phase": "active-theme-guard",
+  "recorded_at_commit": "92d99257c51e2fa7594e11b42b455a4386dba6ee",
+  "phase": "automated-regression-pass",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/140",
-  "ci": "PASS: PR incremental 47947453326, PR release regression 47947453274, push incremental 47947445747, and push release regression 47947445760. Affected Organizer Runtime tests, full Core entry-cutover regression, package build assertion, and release compatibility/publication guards passed. Guarded Test release workflow was intentionally skipped; no Test package was published.",
+  "ci": "PASS: PR incremental 47953405888, PR release regression 47953405916, push incremental 47953395766, and push release regression 47953395845. The new mid-batch active-theme recheck test, affected Organizer Runtime package tests, actual package build assertion, full Core entry-cutover regression, clean-clone checkpoint resume, and release compatibility/publication guards passed. Guarded Test release workflow 47953395709 was intentionally skipped; no Test package was published.",
   "completed": [
     "Verified active theme was marked active but not isCurrent, so Organizer allowed it to be selected.",
     "Verified deleteThemes dispatched native theme select change after deleting the active theme; ST/TT host theme-change handling can reload the page.",
@@ -22,15 +22,19 @@
     "Updated the legacy Organizer workspace UI regression to assert active-theme protection and inactive-theme deletion without native change or reload.",
     "Added a top-level build test that bundles the independent Organizer feature package from runtime/features/organizer/entry.js and checks the actual package output for active-theme skip, non-selectable state, status text, and absence of native theme-change dispatch.",
     "Adjusted the Organizer package artifact test to assert runtime guards and native-change absence without assuming esbuild preserves non-ASCII text literally; the exact UI label remains source-tested.",
-    "All four latest push/PR incremental and release-regression runs passed. The Organizer package build test confirms the actual independent feature bundle contains activeSkipped/isCurrent and omits the native theme-change dispatch."
+    "All four latest push/PR incremental and release-regression runs passed. The Organizer package build test confirms the actual independent feature bundle contains activeSkipped/isCurrent and omits the native theme-change dispatch.",
+    "Added a race-condition regression: if the active theme changes while batch deletion is in progress, the next destructive request rechecks and skips the newly active theme.",
+    "Latest PR and push incremental checks and release-regression checks all passed: 47953405888, 47953405916, 47953395766 and 47953395845."
   ],
   "pending": [
     "Real ST and TT host verification on the same Test candidate.",
-    "When the virtual 已绑定壁纸 / 已绑定脚本 groups exist, add deletion-path coverage that preserves wallpaper and script files and shared bindings.",
-    "Confirm the built Organizer feature package artifact contains the active-theme guard. Organizer is a separately managed Runtime package; the Core bundle is not expected to contain feature package source.",
-    "At the guarded Test release only, bump Organizer from 1.0.14 to 1.0.15 and publish a new immutable Test package feed (Core candidate version must advance as required by the release pipeline). Do not publish while the full UI restoration is still awaiting its acceptance gate."
+    "At the guarded Test release only, bump Organizer from 1.0.14 to 1.0.15 and publish a new immutable Test package feed (Core candidate version must advance as required by the release pipeline). Do not publish while the full UI restoration is still awaiting its acceptance gate.",
+    "The current branch does not yet contain the virtual UI-theme groups 已绑定壁纸 / 已绑定脚本. When those groups are implemented, add single-delete, batch-delete, cancel and partial-failure coverage from both groups.",
+    "For 已绑定壁纸, read only the third-party global variable squirrel_theme_bg_bindings (theme name -> pipe-separated wallpaper filenames). Do not write/delete that mapping or delete wallpaper files when deleting a theme.",
+    "For 已绑定脚本, use a TLE-owned theme-to-global-script mapping. On theme change, enable only bound global Tavern Helper scripts; restore only scripts TLE itself auto-enabled, preserve originally enabled scripts and shared references, respect manual overrides, warn for missing scripts, and never delete script files when deleting a theme. Remove only the TLE-owned theme mapping with safe shared-reference/original-state/manual-override handling.",
+    "Real ST and TT host verification on the same new Test candidate, after PR #125 UI parity is complete."
   ],
-  "next_step": "Keep PR #140 Draft and continue unrelated backlog work in parallel. Do not publish a Test candidate or ask for ST/TT acceptance while PR #125 UI parity is incomplete. When the full UI acceptance gate is ready, bump Organizer to 1.0.15, publish the next guarded Test candidate, and verify the same feed in ST and TT.",
+  "next_step": "Keep PR #140 Draft and do not publish a Test candidate or request ST/TT acceptance while PR #125 UI parity is incomplete. Once the full UI parity gate passes, bump Organizer to 1.0.15, publish the next guarded immutable Test package candidate, and verify the same feed in ST and TT. Then complete virtual-group deletion coverage when those groups are implemented.",
   "guardrails": [
     "Do not modify permanent Bootstrap 1.0.6.",
     "Do not modify Stable Core 0.3.369, Stable Loader 0.3.9, or Stable publication pointers.",
