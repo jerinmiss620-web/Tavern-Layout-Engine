@@ -1,4 +1,63 @@
-# Latest checkpoint · Engine Hub compatibility/help restoration · Issue #141 · 2026-12-09
+# Latest checkpoint · Native navigation labels and shortcut dropdown · Issue #141 · 2026-12-09
+
+- Repository: `jerinmiss620-web/Tavern-Layout-Engine`
+- Branch: `rebuild/tle-runtime-20261206`
+- PR #125 remains Draft and unmerged. Issue #141 remains open.
+- Source commit: `77c43d14b518b8f9e88ac7709e89e633b9f927dc`; generated Core bundle commit: `4182299e3643adbce2f9367b492109eb558fa3c2`.
+- Core API v3 candidate: **0.3.417**, build PASS, 724,369 bytes, 11 independent Runtime packages. It is not published.
+- Candidate Navigation package: **1.0.19**. Candidate Session Shortcuts package: **1.0.1**.
+- Published Test Core: **0.3.416**; Test Loader: **0.3.11**.
+- Stable Core **0.3.369**, Stable Loader **0.3.9**, permanent Bootstrap **1.0.6**, Stable manifests and Stable pointers remain unchanged.
+
+## Canonical native navigation titles
+
+The same nine names must appear in both the navigation rail and the Custom Quick Entry dropdown:
+
+1. AI响应配置
+2. API连接配置
+3. 高级格式化设置
+4. 世界书
+5. 用户设置
+6. 背景
+7. 扩展程序
+8. 用户设定管理
+9. 角色管理
+
+The label resolver covers native panel IDs, drawer IDs, nested drawer-content IDs, English titles and legacy labels. It normalizes older values such as 「AI 响应配置」「API 连接配置」 and 「世界/知识书」 to the approved names.
+
+## Implementation
+
+- `runtime/features/navigation/index.js`: standardized the native drawer title map and accessible title text.
+- `runtime/features/session-shortcuts/index.js`: synchronized the native target dropdown with the same nine canonical names and normalized legacy visible labels.
+- `runtime/features/navigation/entry.js` and `runtime/packages.json`: Navigation version **1.0.19**.
+- `runtime/features/session-shortcuts/entry.js` and `runtime/packages.json`: Session Shortcuts version **1.0.1**.
+- Added tests for all nine visible navigation titles, all nine dropdown options, legacy label normalization and package version consistency.
+- The published `channels/test-runtime-packages.json` feed was not modified. New immutable package artifacts will be staged only during an approved Test-only release.
+
+## Latest verified CI
+
+- Push full release regression: [48163828143](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48163828143) — PASS.
+- PR incremental regression: [48163840096](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48163840096) — PASS. Includes affected Runtime package tests, Core API v3 classic-script artifact and clean-clone checkpoint resume.
+- PR full release regression: [48163840176](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48163840176) — PASS. Includes full `npm test`, update simulation, compatibility and publication guards.
+- The Test release workflow was skipped as intended; no release was authorized or published.
+
+## Remaining work
+
+- Await explicit approval before publishing Test-only Core **0.3.417** with Navigation **1.0.19** and Session Shortcuts **1.0.1**.
+- After approval, install the same immutable Test candidate in SillyTavern and TavernAI 2.4 and obtain explicit visual acceptance against Stable Core 0.3.369.
+- Issue #121 remains separate and incomplete: migrate the API v2 module test/independent-release prototype to Core API v3 Runtime feeds, then prove one real module-only test/publish/ST+TT update cycle.
+
+## Guardrails
+
+- Do not merge PR #125 or promote Stable.
+- Do not modify Stable Core 0.3.369, Stable Loader 0.3.9, Bootstrap 1.0.6 or Stable publication pointers.
+- Do not publish Test 0.3.417 without explicit approval.
+- Do not call Issue #141 complete until the same Test artifact passes visual acceptance in both ST and TT 2.4.
+- Keep the nine native navigation titles and the Custom Quick Entry dropdown labels identical.
+
+---
+
+# Archived checkpoint · Engine Hub compatibility/help restoration · Issue #141 · 2026-12-09
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
 - Branch: `rebuild/tle-runtime-20261206`

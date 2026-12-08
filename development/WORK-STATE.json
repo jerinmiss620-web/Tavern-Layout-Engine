@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-09T04:30:00.000Z",
+  "updated_at": "2026-12-08T21:23:43.488Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "issue-141-engine-hub-compatibility-help-restoration",
-  "task": "Restore the Engine Hub Compatibility Repair drawer and Stable 0.3.369 explanatory copy/layout while preserving the Information Station streaming Enable row.",
+  "task": "Restore Stable 0.3.369 Engine Hub presentation and standardize the nine native navigation titles and matching Custom Quick Entry dropdown labels.",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "4182299e3643adbce2f9367b492109eb558fa3c2",
-  "phase": "issue-141-engine-hub-parity",
-  "status": "ci-passed-awaiting-test-publication-approval-and-st-tt-visual-acceptance",
-  "pr": "PR #125 · Draft · source 46d53bd3 · generated bundle 4182299e",
-  "ci": "Engine Hub source commit 46d53bd314802d3841a4f153968b2f9fcc36e5eb and generated bundle commit 4182299e3643adbce2f9367b492109eb558fa3c2. Core API v3 build PASS: 0.3.417, 724369 bytes, 11 independent Runtime packages. PR release regression 48155768655 PASS, including npm test, remote update-chain replay, Stable 0.3.369 / Stable Loader 0.3.9 / Bootstrap 1.0.6 verification and Test 0.3.416 / Loader 0.3.11 feed verification. PR incremental 48155768741 PASS: affected runtime package tests, Core API v3 classic-script artifact, clean-clone checkpoint resume and full Core entry-cutover regression. Test 0.3.417 is built but not published; Test 0.3.416 remains the published candidate. Stable and Bootstrap pointers unchanged.",
+  "recorded_at_commit": "77c43d14b518b8f9e88ac7709e89e633b9f927dc",
+  "phase": "issue-141-native-navigation-label-restoration",
+  "status": "source-and-ci-passed-awaiting-test-publication-approval-and-st-tt-visual-acceptance",
+  "pr": "PR #125 · Draft · source 77c43d14 · Core bundle 4182299e",
+  "ci": "Core API v3 0.3.417 build PASS (724369 bytes, 11 independent Runtime packages). Push full release regression 48163828143 PASS. PR incremental regression 48163840096 PASS, including affected Runtime package tests, Core classic-script artifact and clean-clone checkpoint resume. PR full release regression 48163840176 PASS, including npm test, update simulation, compatibility and publication guards. Navigation labels and Custom Quick Entry nine-label parity tests pass. Test Core 0.3.417 is built but not published; published Test Core 0.3.416 / Test Loader 0.3.11 remain unchanged. Stable Core 0.3.369 / Stable Loader 0.3.9 / Bootstrap 1.0.6 unchanged.",
   "completed": [
     "Compared Engine Hub section markup against Stable 0.3.369: Stable uses native <strong>/<b>; rebuild used eight browser-default <h3> headings.",
     "Restored all eight Engine Hub module headings to <strong> and updated wrapSectionInDrawer to preserve the original heading semantics.",
@@ -27,19 +27,26 @@
     "Preserved the Information Station streaming setting as one Enable checkbox in the original provider-grid position; its explanation explicitly states that it only controls the Information Station shortcut checkbox and does not change native Tavern streaming state.",
     "Restored Stable navigation width label/output/range/help ordering, Home and Navigation row spacing, Chat feature row spacing and the indented Fade bottom-padding option.",
     "Added regression assertions for compatibility drawer structure, per-option explanations, color/HEX synchronization, opacity percentage, navigation width DOM order and Home/Navigation/Chat spacing.",
-    "Core API v3 0.3.417 generated bundle synchronized at commit 4182299e; full release regression and affected-runtime incremental checks both pass."
+    "Core API v3 0.3.417 generated bundle synchronized at commit 4182299e; full release regression and affected-runtime incremental checks both pass.",
+    "Standardized all nine native navigation drawer titles to the approved plain-language names: AI响应配置、API连接配置、高级格式化设置、世界书、用户设置、背景、扩展程序、用户设定管理、角色管理.",
+    "Navigation label resolution now covers native panel IDs, drawer IDs, nested drawer-content IDs and known English/legacy title aliases; AI/API labels no longer contain inserted spaces and World Info no longer displays 世界/知识书.",
+    "Synchronized Custom Quick Entry native-drawer dropdown labels with the exact same nine canonical names; legacy visible labels are normalized before being copied into the dropdown.",
+    "Bumped Navigation Runtime package to 1.0.19 and Session Shortcuts Runtime package to 1.0.1 in the development catalog; immutable Test feed remains untouched until an approved Test-only release.",
+    "Added regression coverage for all nine navigation labels, all nine Custom Quick Entry dropdown options, legacy label normalization and the two Runtime package versions.",
+    "Push release regression 48163828143, PR incremental regression 48163840096 and PR release regression 48163840176 all passed; full npm test and affected Runtime package tests passed."
   ],
   "pending": [
-    "Obtain explicit user approval before publishing Test-only Core 0.3.417. The published Test Core 0.3.416 and Test Loader 0.3.11 remain unchanged.",
+    "Obtain explicit user approval before publishing Test-only Core 0.3.417 with Navigation 1.0.19 and Session Shortcuts 1.0.1. The published Test Core 0.3.416 and Test Loader 0.3.11 remain unchanged.",
     "After approval, install the same immutable Test candidate in SillyTavern and TavernAI 2.4 and obtain explicit visual acceptance against Stable Core 0.3.369. Automated CI does not count as real-host visual acceptance.",
     "Issue #121 efficiency closure remains separate and incomplete: migrate the API v2 module-test/independent-release prototype to Core API v3 Runtime feeds, then complete one real module-only test/publish/ST+TT update pilot."
   ],
-  "next_step": "Source-level Engine Hub restoration is complete and automated release/incremental regression passes. Do not publish automatically. Await explicit approval for Test-only Core 0.3.417, then perform visual acceptance of that same artifact in ST and TT 2.4.",
+  "next_step": "The nine native navigation labels and Custom Quick Entry dropdown labels are standardized and automated CI passes. Await explicit approval before publishing Test-only Core 0.3.417 with Navigation 1.0.19 and Session Shortcuts 1.0.1; then visually verify that same artifact in ST and TT 2.4. Keep Stable and Bootstrap unchanged.",
   "guardrails": [
     "Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged.",
     "Published Test Core 0.3.416 is immutable; next Test candidate is 0.3.417 with new immutable artifact bytes.",
     "PR #125 remains Draft until Issue #141 visual parity and explicit ST/TT 2.4 acceptance.",
     "Do not change parent Flex/Grid wrapping to satisfy white-space: nowrap; button text only.",
-    "Do not begin unrelated backlog Issues before v3 module-only delivery is proven end-to-end."
+    "Do not begin unrelated backlog Issues before v3 module-only delivery is proven end-to-end.",
+    "Keep navigation titles and Custom Quick Entry native-drawer dropdown labels identical to the approved nine-name list."
   ]
 }
