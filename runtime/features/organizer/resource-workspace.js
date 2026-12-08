@@ -1091,12 +1091,18 @@ export function createOrganizerResourceView(options = {}) {
       if (busy || category === button.dataset.category) return;
       category = button.dataset.category;
       managingGroups = false;
+      selectedGroupIds.clear();
+      editingGroupId = null;
+      deletingGroupIds = [];
+      groupCreateRow.hidden = true;
+      groupSelection.hidden = true;
+      renameEditor.hidden = true;
+      groupDeleteConfirm.hidden = true;
       groupFilter = 'all';
       characterFilter = 'all';
       worldInfoFilter = 'all';
       searchInput.value = '';
       selected.clear();
-      selectedGroupIds.clear();
       resources = [];
       chatFailures = [];
       render();
@@ -1113,41 +1119,33 @@ export function createOrganizerResourceView(options = {}) {
       worldInfoFilter = button.dataset.filter || 'all';
       selected.clear();
       render();
-    }
-    else if (action === 'assign') assignSelected();
+    } else if (action === 'assign') assignSelected();
     else if (action === 'select-visible') selectVisibleResources();
     else if (action === 'clear-selection') clearSelectedResources();
     else if (action === 'ungroup') ungroupSelected();
-    else if (action === 'manage-groups') {
-      managingGroups = !managingGroups;
-      if (!managingGroups) selectedGroupIds.clear();
-      renderGroupList();
-    }
+    else if (action === 'manage-groups') setGroupManagementMode(!managingGroups);
     else if (action === 'rename-selected-group') renameSelectedGroup();
+    else if (action === 'delete-selected-groups') beginDeleteGroups();
     else if (action === 'add-group') {
-      if (managingGroups) { managingGroups = false; selectedGroupIds.clear(); }
-      openGroupEditor();
-    }
-    else if (action === 'edit-group') {
-      const group = resourceCatalog.groupsFor(groups, moduleId()).find(item => item.id === button.dataset.groupId);
-      if (group) openGroupEditor(group);
-    } else if (action === 'delete-group') deleteGroup(button.dataset.groupId);
-    else if (action === 'delete-selected-groups') deleteGroups([...selectedGroupIds]);
-    else if (action === 'auto-group') {
-      if (managingGroups) { managingGroups = false; selectedGroupIds.clear(); }
+      if (groupCreateRow.hidden) openGroupEditor();
+      else closeGroupEditor();
+    } else if (action === 'auto-group') {
+      setGroupManagementMode(false);
       autoGroupResources();
-    }
+    } else if (action === 'confirm-rename') saveRenameGroup();
+    else if (action === 'cancel-rename') cancelRenameGroup();
+    else if (action === 'confirm-delete-groups') confirmDeleteGroups();
+    else if (action === 'cancel-delete-groups') cancelDeleteGroups();
     else if (action === 'import-theme-manager') importThemeManagerGroups();
     else if (action === 'save-group') saveGroupEditor();
-    else if (action === 'cancel-group') {
-      groupCreateRow.hidden = true;
-      groupSelection.hidden = !managingGroups;
-      groupEditor.hidden = !managingGroups;
-      editingGroupId = null;
-    }
+    else if (action === 'cancel-group') closeGroupEditor();
     else if (action === 'export') exportGroups();
     else if (action === 'import') importFile.click();
-    else if (action === 'select-group') {
+    else if (action === 'filter-resource-group') {
+      groupFilter = button.dataset.groupId || 'ungrouped';
+      selected.clear();
+      render();
+    } else if (action === 'select-group') {
       groupFilter = button.dataset.groupId;
       selected.clear();
       render();
@@ -1161,14 +1159,6 @@ export function createOrganizerResourceView(options = {}) {
   element.addEventListener('change', event => {
     const target = event.target;
     if (target === importFile) { void importGroups(); return; }
-    if (target === selectAllGroups) {
-      const module = moduleId();
-      const allGroups = module ? resourceCatalog.groupsFor(groups, module) : [];
-      if (selectAllGroups.checked) selectedGroupIds = new Set(allGroups.map(group => group.id));
-      else selectedGroupIds.clear();
-      renderGroupList();
-      return;
-    }
     const selectedGroupId = target?.dataset?.groupSelectId;
     if (selectedGroupId) {
       if (target.checked) selectedGroupIds.add(selectedGroupId);
@@ -1199,6 +1189,12 @@ export function createOrganizerResourceView(options = {}) {
     if (event.key === 'Enter' && !event.repeat) {
       event.preventDefault();
       saveGroupEditor();
+    }
+  }, { signal });
+  renameInput.addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.repeat) {
+      event.preventDefault();
+      saveRenameGroup();
     }
   }, { signal });
 
