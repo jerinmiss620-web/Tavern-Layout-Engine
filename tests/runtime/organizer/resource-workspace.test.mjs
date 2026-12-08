@@ -248,6 +248,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(panel.querySelector('[data-page="resources"]')?.textContent, '资源整理');
     assert.equal(panel.querySelector('[data-page="content"]')?.textContent, '查找替换');
     assert.equal(panel.querySelector('.tle-search-heading-tools .tle-quick-theme-import span')?.textContent, '同步');
+    assert.ok(panel.querySelector('.tle-search-heading-tools .tle-quick-theme-import > button')?.classList.contains('tle-quick-icon-action'),
+      'the theme import action retains the Stable 0.3.369 icon-action class');
     assert.equal(panel.querySelector('[data-action="close"]'), null,
       'the original Organizer header does not add a replacement close button');
     const operations = panel.querySelector('.tle-quick-operations');
@@ -260,6 +262,10 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(panel.parentElement.dataset.navId, 'organizer',
       'the resource workspace is a native drawer-content child, not a fullscreen workspace');
     await new Promise(resolve => win.setTimeout(resolve, 0));
+    assert.equal(panel.querySelector('.tle-quick-count'), null,
+      'Stable 0.3.369 does not add a count badge to the resource heading');
+    assert.match(panel.querySelector('[data-role="status"]')?.textContent || '', /\\d+ \/ \\d+ 项 · 已选 \\d+ 项/,
+      'resource totals and selection summary stay in the original footer status row');
 
     // The content processor is an internal page of the same Organizer workspace.
     const groupTools = panel.querySelector('[data-role="group-tools"]');
