@@ -62,6 +62,11 @@ test('Information Station restores its built-in providers, visibility and native
       name: 'Alice',
       tags: ['comfort', 'gentle', 'sweet'],
       data: { extensions: { world: 'Alice World' } },
+    }, {
+      avatar: 'bob.png',
+      name: 'Bob',
+      tags: ['curious'],
+      data: { extensions: { world: 'Bob World' } },
     }],
     groups: [],
     powerUserSettings: { theme: 'Cloudy Sky' },
@@ -214,6 +219,21 @@ test('Information Station restores its built-in providers, visibility and native
       'quick switch footer uses the original wrapping button row');
     const aliceChoice = characterPicker.querySelector('.tle-quick-option');
     assert.ok(aliceChoice);
+    const pickerSearch = characterPicker.querySelector('.tle-search-field');
+    pickerSearch.focus();
+    const arrowDown = new win.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true });
+    characterPicker.dispatchEvent(arrowDown);
+    assert.equal(arrowDown.defaultPrevented, true);
+    assert.equal(win.document.activeElement, aliceChoice,
+      'ArrowDown moves focus from the search field to the first quick-switch option');
+    const quickChoices = [...characterPicker.querySelectorAll('button[data-quick-key]')];
+    assert.equal(quickChoices.length, 2);
+    characterPicker.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true, cancelable: true }));
+    assert.equal(win.document.activeElement, quickChoices[1],
+      'ArrowDown moves to the next quick-switch option');
+    characterPicker.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+    assert.equal(win.document.activeElement, aliceChoice,
+      'ArrowUp returns to the previous quick-switch option');
     assert.equal(aliceChoice.classList.contains('menu_button'), false,
       'Stable 0.3.369 quick-picker options are plain list buttons, not Tavern menu buttons');
     assert.equal(aliceChoice.classList.contains('menu_button_icon'), false);
