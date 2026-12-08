@@ -438,6 +438,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     skyCheckbox.checked = true;
     skyCheckbox.dispatchEvent(new win.Event('change', { bubbles: true }));
     const assign = panel.querySelector('[data-role="assign-group"]');
+    assert.ok([...assign.options].some(option => option.value === group.id),
+      'new groups are immediately available in the resource assignment selector');
     assign.value = group.id;
     panel.querySelector('[data-action="assign"]').click();
     const saved = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
