@@ -54,6 +54,12 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     assert.equal(ui.getStatus().chatShortcutDestination, 'chat');
     assert.equal(ui.returnButton.hidden, true);
     assert.equal(ui.panel.querySelector('[data-chat-quick-actions]').hidden, false);
+    const recentSearch = ui.panel.querySelector('[data-chat-tools-recent-search]');
+    assert.ok(recentSearch, 'Recent Chats retains the Stable search-field selector');
+    assert.ok(recentSearch.classList.contains('tle-search-field'),
+      'Recent Chats search input retains the Stable shared search-field styling class');
+    assert.ok(chatToolsStyle.includes('#tle-chat-tools-panel [data-chat-tools-recent-search]'),
+      'the Stable recent-search width rule targets the actual search input');
     const recentList = ui.panel.querySelector('.welcomePanel.tle-chat-tools-recent-root .welcomeRecent > .recentChatList');
     assert.ok(recentList, 'Recent Chats must retain the original host-native list structure');
     assert.ok(recentList.classList.contains('recentChatList'));
@@ -242,7 +248,7 @@ test('Recent Chats restores search, current identity filter, refresh, pinning an
       { file_name: 'alpha.jsonl', avatar: 'alpha.png', group: '' },
     ]);
 
-    const list = ui.panel.querySelector('[data-tle-recent-list]');
+    const list = ui.panel.querySelector('[data-tle-recent-chat-list]');
     const rows = () => [...list.querySelectorAll('[data-tle-recent-chat-item]')];
     assert.equal(rows().length, 3);
     const alpha = rows().find(row => row.dataset.file === 'alpha');
@@ -257,7 +263,7 @@ test('Recent Chats restores search, current identity filter, refresh, pinning an
     assert.equal(list.classList.contains('recentChatList'), true, 'rows remain inside the native recentChatList');
     assert.equal(alpha.querySelector('.avatar img')?.getAttribute('src'), 'thumb://avatar/alpha.png');
 
-    const search = ui.panel.querySelector('[data-tle-recent-search]');
+    const search = ui.panel.querySelector('[data-chat-tools-recent-search]');
     search.value = 'Beta';
     search.dispatchEvent(new win.Event('input', { bubbles: true }));
     assert.equal(alpha.classList.contains('hidden'), true);
@@ -266,7 +272,7 @@ test('Recent Chats restores search, current identity filter, refresh, pinning an
     search.value = '';
     search.dispatchEvent(new win.Event('input', { bubbles: true }));
 
-    const currentFilter = ui.panel.querySelector('[data-tle-recent-current]');
+    const currentFilter = ui.panel.querySelector('[data-chat-tools-current-filter]');
     currentFilter.click();
     assert.equal(currentFilter.getAttribute('aria-pressed'), 'true');
     assert.equal(currentFilter.classList.contains('active'), true, 'the current-only filter retains its active visual state');
@@ -282,7 +288,7 @@ test('Recent Chats restores search, current identity filter, refresh, pinning an
     assert.equal(currentFilter.classList.contains('active'), false, 'reopening Chat Tools resets the current-only filter');
     assert.equal(currentFilter.getAttribute('aria-pressed'), 'false');
 
-    const refreshButton = ui.panel.querySelector('[data-tle-recent-refresh]');
+    const refreshButton = ui.panel.querySelector('[data-chat-tools-recent-refresh]');
     refreshButton.click();
     await settle();
     assert.equal(requests.length, 3, 'reopen and manual refresh each request a fresh recent-chat snapshot');
@@ -302,13 +308,13 @@ test('Recent Chats restores search, current identity filter, refresh, pinning an
     context.groupId = 'group-1';
     assert.equal(ui.open(), true);
     await settle();
-    assert.equal(ui.panel.querySelector('[data-tle-recent-current]').textContent, '当前群组');
+    assert.equal(ui.panel.querySelector('[data-chat-tools-current-filter]').textContent, '当前群组');
     const groupRow = rows().find(row => row.dataset.group === 'group-1');
     const characterRow = rows().find(row => row.dataset.avatar === 'alpha.png');
-    ui.panel.querySelector('[data-tle-recent-current]').click();
+    ui.panel.querySelector('[data-chat-tools-current-filter]').click();
     assert.equal(groupRow.classList.contains('hidden'), false);
     assert.equal(characterRow.classList.contains('hidden'), true);
-    ui.panel.querySelector('[data-tle-recent-current]').click();
+    ui.panel.querySelector('[data-chat-tools-current-filter]').click();
     groupRow.click();
     await settle();
     assert.equal(context.groupId, 'group-1');
