@@ -248,6 +248,8 @@ test('Information Station restores its built-in providers, visibility and native
     await new Promise(resolve => win.setTimeout(resolve, 0));
     const picker = win.document.querySelector('[data-tle-quick-panel="information.quick.preset"]');
     assert.ok(picker, 'quick=true opens the Core Quick UI picker instead of jumping');
+    assert.ok([...picker.querySelectorAll('button')].some(button => button.textContent.includes('跳转原面板')),
+      'the quick picker exposes its original-panel jump action when the provider jump setting is enabled');
     assert.match(picker.querySelector('summary').textContent, /🍓 甜点/,
       'quick picker preserves existing Organizer resource groups');
     const cloudyChoice = [...picker.querySelectorAll('.tle-quick-option')]
