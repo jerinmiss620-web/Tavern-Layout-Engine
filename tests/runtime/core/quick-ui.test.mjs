@@ -115,8 +115,16 @@ test('Quick UI modal is exclusive, closes on Escape/backdrop and restores focus 
     assert.equal(first.node.classList.contains('tle-v3-quick-overlay'), false);
     assert.equal(first.body.classList.contains('tle-v3-quick-surface'), false);
     assert.equal(first.body.classList.contains('tle-quick-picker-surface'), true);
-    assert.ok(first.body.querySelector('.tle-quick-close.menu_button.menu_button_icon'),
-      'the popup close control retains the original Tavern menu-button classes');
+    const closeButton = first.body.querySelector('.tle-quick-close');
+    assert.ok(closeButton, 'the popup retains its dedicated Stable close control');
+    assert.equal(closeButton.classList.contains('menu_button'), false,
+      'the Stable 0.3.369 close control must not inherit the Tavern menu-button skin');
+    assert.ok(quickStyle.includes('width: min(560px, calc(100vw - 32px));'));
+    assert.ok(quickStyle.includes('height: min(680px, 70dvh);'));
+    assert.ok(quickStyle.includes('translate: 0 clamp(16px, 2.5dvh, 24px);'));
+    assert.ok(quickStyle.includes('width: 85dvw;'));
+    assert.ok(quickStyle.includes('height: 80dvh;'),
+      'desktop and iPhone picker dimensions match Stable 0.3.369');
     assert.equal(quickStyle.includes('#${ID.chatToolsPanel}'), false,
       'the CSS string must not leave an unresolved template placeholder');
     const second = quickUI.makePanel('Second panel', trigger, 'probe-manager');
