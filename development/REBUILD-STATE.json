@@ -857,54 +857,36 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-08T01:02:00.000Z",
+  "updated_at": "2026-12-08T00:58:48.035Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-08T01:02:00.000Z",
+    "updated_at": "2026-12-08T00:58:48.035Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "tle-ui-restoration-stable-0.3.369-20261208",
-    "task": "Restore TLE panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
+    "task_id": "test-release-v0.3.412",
+    "task": "Test Core v0.3.412 release",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "e5e2349404b381d22c21150d74fb358c70bd862c",
-    "phase": "immutable-package-version-bump",
+    "recorded_at_commit": "0961db48fa9eea657a615a91ab73f7bc11f62d38",
+    "phase": "artifacts-pushed",
     "status": "in-progress",
-    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-    "ci": "Source-level UI parity and all four CI workflows passed on dc5e984 (PR incremental 47957311407, PR release regression 47957311367, push incremental 47957299371, push release regression 47957299467). Guarded Test release attempt 47958051307 safely stopped before publication because Navigation 1.0.14 is immutable and current navigation source produces different bytes. No Test artifact or feed was changed. The release package audit found exactly three changed feature packages: navigation, information-station and organizer.",
+    "pr": null,
+    "ci": "GitHub Actions run 47958534254",
     "completed": [
-      "Core API v3 affected runtime package build and tests passed.",
-      "Core API v3 classic-script artifact verification passed.",
-      "Full-source release regression passed, including actual Loader/Core startup replay.",
-      "Phase 5 hotspot tests passed: zero-floor whitespace measurement, overlay hit-testing, native UI occlusion and Information Station quick picker.",
-      "Phase 6 hotspot tests passed: package ownership, hidden-provider read isolation, no-op rendering, native streaming, reasoning lifecycle and Companion snapshots.",
-      "Resource Catalog reasoning disclosure matcher corrected; lazy mount, disclosure restoration and write-only-on-change cache tests passed.",
-      "Information Station streaming controls verified through scoped Host Service, including native change/save, async preset input, duplicate native control selection, TT parked-panel fallback and teardown.",
-      "Restored the preset quick-picker streaming toggle in the heading actions row with dedicated responsive styles and Core API v3 contract tests.",
-      "Information Station now includes external Core-registered providers while continuing to skip reads for hidden built-in providers.",
-      "TLE Test Loader compatibility, release metadata and Stable/Bootstrap publication guards passed.",
-      "Restored Engine Hub native inline-drawer structure to match Stable 0.3.369; removed custom <details> card presentation.",
-      "Restored Engine Hub control placement: module versions inside Version and Updates; Core pause/resume/emergency controls in Engine Status; host environment inside Diagnostics; author-credit footer.",
-      "Expanded .menu_button computed-style tests across Control Center, Organizer, Global Search, Chat Tools, Information Station, Quick Picker, TLE dialogs/drawers and standalone TLE controls.",
-      "Verified parent flex-wrap remains unchanged and native Tavern .menu_button controls outside TLE roots are not affected.",
-      "PR incremental 47956320214, PR release regression 47956320320 and push release regression 47956312237 passed on source commit 1f63e470; generated Core bundle refreshed at 00649380.",
-      "Final clean-checkpoint verification passed on dc5e984: PR incremental, PR release regression, push incremental and push release regression all PASS.",
-      "The clean-clone resume gate verified WORK-STATE.json and REBUILD-STATE.json remain synchronized and recoverable from a fresh GitHub clone.",
-      "Guarded Test release attempt 47958051307 correctly refused to overwrite immutable Navigation 1.0.14 when the current source bundle differed. No Test artifact or feed was changed."
+      "Core source built",
+      "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
     "pending": [
-      "Bump navigation 1.0.15, information-station 1.0.10 and organizer 1.0.15 in runtime/packages.json; these are the only feature packages changed since the current Test feed.",
-      "Retry guarded Test Core 0.3.412 release and verify all 11 package pins and immutable artifact checks.",
-      "Verify the exact same Test Core 0.3.412 / Test Loader 0.3.11 remote feed in SillyTavern and TavernAI 2.4.",
-      "Issue #130 remains separate: after rebasing on this UI candidate, its Organizer deletion fix must use 1.0.16, not 1.0.15."
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
     ],
-    "next_step": "Bump only the changed feature packages to navigation 1.0.15, information-station 1.0.10 and organizer 1.0.15; then retry guarded Test Core 0.3.412. Preserve immutable old artifacts and keep Test Loader 0.3.11, Stable and Bootstrap unchanged. Issue #130's separate Organizer deletion fix must use 1.0.16 after rebasing on this UI candidate.",
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 0961db48fa9eea657a615a91ab73f7bc11f62d38.",
     "guardrails": [
-      "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
-      "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",
-      "ST and TT use the same remote Test Runtime package feed.",
-      "Keep PR #125 Draft and unmerged until real-host visual acceptance.",
-      "No parent flex-wrap nowrap, horizontal scrolling or forced single-row button groups."
+      "Stable Core unchanged",
+      "Stable Loader unchanged",
+      "Permanent Bootstrap 1.0.6 unchanged"
     ]
   },
   "self_audit": {
