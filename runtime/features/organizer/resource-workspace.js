@@ -116,6 +116,8 @@ export function createOrganizerResourceView(options = {}) {
         <div class="tle-quick-group-editor flex-container flexFlowColumn" data-role="group-editor" hidden>
           <div class="tle-quick-group-create-row flex-container flexWrap alignItemsCenter" hidden>
             <input class="text_pole" data-role="group-name" maxlength="80" placeholder="输入分组名称" aria-label="输入分组名称">
+            <input type="hidden" data-role="group-keyword">
+            <input type="hidden" data-role="group-icon">
             <button type="button" class="menu_button menu_button_icon" data-action="save-group">创建</button>
             <button type="button" class="menu_button menu_button_icon" data-action="cancel-group">取消</button>
           </div>
@@ -184,6 +186,8 @@ export function createOrganizerResourceView(options = {}) {
   const groupEditor = element.querySelector('[data-role="group-editor"]');
   const groupCreateRow = element.querySelector('.tle-quick-group-create-row');
   const groupName = element.querySelector('[data-role="group-name"]');
+  const groupKeyword = element.querySelector('[data-role="group-keyword"]');
+  const groupIcon = element.querySelector('[data-role="group-icon"]');
   const renameEditor = element.querySelector('[data-role="rename-editor"]');
   const renameInput = element.querySelector('[data-role="rename-group-name"]');
   const renameConfirmButton = element.querySelector('[data-action="confirm-rename"]');
@@ -727,6 +731,8 @@ export function createOrganizerResourceView(options = {}) {
   function openGroupEditor() {
     setGroupManagementMode(false);
     groupName.value = '';
+    groupKeyword.value = '';
+    groupIcon.value = '';
     groupCreateRow.hidden = false;
     groupEditor.hidden = false;
     groupSelection.hidden = true;
@@ -742,6 +748,8 @@ export function createOrganizerResourceView(options = {}) {
 
   function saveGroupEditor() {
     const name = groupName.value.trim();
+    const keyword = groupKeyword.value.trim();
+    const icon = groupIcon.value.trim();
     if (!name) {
       setStatus('分组名称不能为空。');
       groupName.focus();
@@ -756,7 +764,7 @@ export function createOrganizerResourceView(options = {}) {
       groupName.focus();
       return false;
     }
-    list.push({ id: makeGroupId(win), name, keyword: '', icon: '', collapsed: false });
+    list.push({ id: makeGroupId(win), name, keyword, icon, collapsed: false });
     closeGroupEditor();
     saveGroups(next);
     setStatus('已创建分组「' + name + '」。');
