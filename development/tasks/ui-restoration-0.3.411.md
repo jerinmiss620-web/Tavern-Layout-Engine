@@ -1,64 +1,52 @@
-# Current authoritative status — 2026-12-08 · Visual restoration rejected · Issue #141
+# Current authoritative status — 2026-12-08 · Issue #141 · Full visual acceptance still open
 
-**This section supersedes every older “completed visual parity” or “source restoration complete” statement below.**
+**This checkpoint supersedes earlier statements that the Navigation label, Information Station model summary, Engine Hub disclosure defaults, optional-package details action, or Organizer resource-row classes are still missing. It also supersedes any claim that CI alone proves complete visual parity.**
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
 - Branch: `rebuild/tle-runtime-20261206`
-- PR: [#125](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125) — Draft, unmerged
-- Current Test candidate: Core `0.3.413` / Loader `0.3.11`, published and integrity-verified.
-- Stable Core `0.3.369`, Stable Loader `0.3.9`, permanent Bootstrap `1.0.6`: unchanged.
-- Authoritative visual source: `releases/v0.3.369/TLE.js`, blob `28bde707cbcf4f8108fd1e15871b375d65973dcb`.
-- User rejected the current appearance on 2026-12-08. **Full visual restoration is incomplete.**
-- Authoritative task: [Issue #141](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/141).
+- Current PR #125 HEAD: `9c6c04e8c65f8f9ac61bb58d545776434ed36f0d` — Draft, unmerged.
+- Last source/test commit with complete passing CI: `634d426de9289bd7f0b50cd6cc96fc75cb86ed81`.
+- Generated-bundle commit `9c6c04e8` changes only `development/organizer/TLE.js`.
+- Test Core `0.3.413` / Test Loader `0.3.11` remains published; no new Test release was promoted.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, permanent Bootstrap `1.0.6`, and Stable publication pointers remain unchanged.
+- Baseline: `releases/v0.3.369/TLE.js`, blob `28bde707cbcf4f8108fd1e15871b375d65973dcb`.
+- Authoritative task: [Issue #141](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/141). It remains open; user visual acceptance is still false.
 
-## User's eight outstanding requirements
+## Latest CI — source/test commit 634d426d
 
-1. Sidebar text under the TLE mark must say **Engine Hub**, not “控制中心”.
-2. Engine Hub must restore all 0.3.369 folded sections and the original initial/persisted collapsed state. Do not expand all sections or replace original disclosures with new cards.
-3. Information Station “当前 API” quick switch shows the model name only; no profile name or API source.
-4. All quick-switch popup surfaces must match 0.3.369 in DOM, dimensions, spacing, backgrounds, borders, header, controls, rows, selected state, scrolling and mobile layout.
-5. Organizer resource-list buttons must retain the original flow (not one per row); resource-list content must not be centered; group operation buttons/toolbar/order/spacing must match 0.3.369.
-6. Remove rebuild-invented CSS and replacement layouts that do not exist in 0.3.369. Clean owning stylesheets; do not layer corrective patches.
-7. Organizer header/title typography, vertical alignment and right-side button group must match 0.3.369.
-8. Restore the Engine Hub optional-package card's **更多** button and its original information popup; preserve package install/enable behavior.
+All four source/test CI workflows passed:
 
-## Confirmed source mismatches
+- Push incremental [48068378588](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48068378588): PASS.
+- PR incremental [48068395562](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48068395562): PASS.
+- Push release regression [48068378547](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48068378547): PASS.
+- PR release regression [48068395502](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48068395502): PASS.
 
-- `runtime/features/navigation/index.js` still assigns `small.textContent = '控制中心'`.
-- `runtime/features/information-station/index.js` still returns profile plus model/API source from `readApi()`; this must become model-only.
-- Current Organizer CSS has desktop/mobile-specific category and action layouts. These must be audited against the Stable release source; automated tests do not establish visual parity.
-- Existing Engine Hub tests verify only selected disclosure behavior (e.g. Version and Updates starts collapsed). They do not prove all 0.3.369 disclosure states or persisted state have been restored.
+PR runs on generated-only HEAD `9c6c04e8` show `action_required` with no Jobs. This is an approval gate, not a test failure; do not misreport it as either PASS or FAIL.
 
-## Release result is not visual acceptance
+## Code-level restoration now present
 
-Test Core `0.3.413` / Test Loader `0.3.11` release workflow [47962497948](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47962497948) passed full npm test, feed sync, remote artifact SHA-256/byte-length checks and all 11 immutable package pins. This proves release integrity only. The user has not accepted the appearance; no UI completion claim is permitted.
+1. Navigation sidebar label is exactly **Engine Hub**.
+2. Engine Hub uses the Stable inline-drawer structure and section placement. Seven initial disclosure states and the optional-package **更多** details action have regression coverage.
+3. Information Station 当前 API displays the selected model name only. Quick Picker uses `resourceCatalog.list/apply`, refreshes from current catalog data, revalidates before applying, honors the independent original-panel jump setting, and preserves character tag chips.
+4. Organizer resource rows use the original `tle-quick-item` structure. Group creation, selection, single rename, bulk-delete confirmation and toolbar order are tested against the restored DOM. World Info filter bar and mobile grid selectors were aligned with Stable source.
+5. TLE menu-button text uses `white-space: nowrap` without changing parent Flex/Grid wrapping or adding horizontal scrolling.
+6. Organizer's native Drawer content is isolated from host slide transforms in open and closed states; the native Drawer toggle is the close mechanism.
+7. Stale tests were updated to query actual current classes: `.tle-sidebar-info`, `.tle-info-arrow`, `.tle-info-value`, and `.tle-quick-item`. Bootstrap 1.0.6 source and contract were not modified.
 
-## Required workflow
+## Eight visual requirements — current distinction
 
-1. Compare each affected component's Stable DOM/CSS/default state with current Core API v3 owner files.
-2. Record a selector/DOM/state parity matrix: original behavior, current behavior, exact difference, owning file and regression test.
-3. Restore original styles and state. Remove non-baseline styling instead of adding overriding patches.
-4. Run targeted module tests and then the necessary full CI.
-5. User must accept the same Test candidate in both ST and TT 2.4.
-6. Keep PR #125 Draft and Stable/Bootstrap frozen until that acceptance.
+The following code-level elements have been restored and have targeted tests: Engine Hub label, initial disclosure structure/states, model-only API summary, optional-package More popup, Organizer resource rows and group-management interaction, and menu-button text wrapping.
 
-## Acceptance checklist
+The following are **not yet accepted as complete**: persisted disclosure-state parity; complete visual parity of every Quick Picker/dialog at desktop and iPhone sizes; final Organizer title/header typography and right action group; complete removal audit of all rebuild-only CSS; explicit ST and TT 2.4 visual acceptance.
 
-- [ ] Engine Hub label.
-- [ ] All Engine Hub fold sections and original collapsed/expanded state.
-- [ ] Information Station 当前 API shows model only.
-- [ ] Quick-switch popup full visual parity.
-- [ ] Organizer resource list button flow and text alignment.
-- [ ] Organizer group operation toolbar/buttons parity.
-- [ ] Organizer header/title/right action group parity.
-- [ ] Engine Hub optional-package 更多 button and information popup.
-- [ ] Rebuild-invented CSS/layout removed; no patch-over-patch.
-- [ ] Focused DOM/CSS/state regression tests.
-- [ ] User accepts ST visual result.
-- [ ] User accepts TT 2.4 visual result.
+## Required next work
 
+1. Continue direct selector/DOM/state comparison against the exact Stable 0.3.369 source. Do not repeat already-passing code fixes.
+2. Finish persisted Engine Hub disclosure state and remaining popup/header parity checks.
+3. Remove any remaining rebuild-only styling in its owning file, not by layering overrides.
+4. Keep Issue #141 open and PR #125 Draft until the user accepts the same candidate in both ST and TT 2.4.
 
-## Initial source findings (starting HEAD)
+## Historical initial source findings (starting HEAD; superseded by the current checkpoint)
 
 - `runtime/core/engine-panel.js` creates the control center with native `drawer-content` and toggles `openDrawer`; its base style set is materially thinner than Stable 0.3.369's embedded Control Center stylesheet.
 - Initial audit incorrectly conflated button-text wrapping with parent-row wrapping. The user's actual requirement is only `.menu_button { white-space: nowrap; }`; existing `flex-wrap` and Grid/Flex layout must remain unchanged.
