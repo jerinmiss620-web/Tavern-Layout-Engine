@@ -93,11 +93,6 @@ export function createOrganizerResourceView(options = {}) {
     </div>
   </div>
 </header>
-<div class="tle-search-input-wrap flex-container flexnowrap flex1">
-  <input class="tle-search-field text_pole flex1 tle-v3-resource-search" data-role="search" type="search" size="1" enterkeyhint="search"
-    autocomplete="off" spellcheck="false" placeholder="筛选当前分类资源名称、备注或标签…"
-    aria-label="筛选当前分类资源名称、备注或标签">
-</div>
 <div class="tle-organizer-resources tle-quick-manager" data-role="resource-page">
   <section class="tle-organizer-resource-page" aria-label="资源整理">
     <div class="tle-organizer-workspace">
@@ -118,17 +113,8 @@ export function createOrganizerResourceView(options = {}) {
           <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="rename-selected-group" aria-label="重命名已勾选的分组" title="重命名已勾选的分组" hidden disabled><i class="fa-solid fa-pen-to-square" aria-hidden="true"></i></button>
           <button type="button" class="menu_button menu_button_icon tle-quick-icon-action" data-action="delete-selected-groups" aria-label="批量删除已勾选的分组" title="批量删除已勾选的分组" hidden disabled><i class="fa-solid fa-trash-can" aria-hidden="true"></i></button>
         </div>
-        <div class="flex-container flexFlowColumn tle-quick-group-selection" data-role="group-selection" hidden>
-          <small class="tle-quick-group-management-hint">勾选一个自定义分组后可重命名；勾选多个后可批量删除。删除分组不会删除其中的资源。</small>
-          <div class="flex-container flexWrap alignItemsCenter tle-quick-group-selection-summary">
-            <small>当前视图：</small>
-            <strong class="tle-quick-group-selection-name" data-role="selected-group-name">全部资源</strong>
-            <small class="tle-quick-group-selection-count" data-role="selected-group-count">已选 0 个分组</small>
-          </div>
-          <label class="checkbox_label" data-role="group-select-all-wrap" hidden><input data-role="select-all-groups" type="checkbox">全选</label>
-        </div>
         <div class="tle-quick-group-editor flex-container flexFlowColumn tle-v3-group-editor" data-role="group-editor" hidden>
-          <div class="tle-quick-group-create-row flex-container flexWrap alignItemsCenter">
+          <div class="tle-quick-group-create-row flex-container flexWrap alignItemsCenter" hidden>
             <input class="text_pole" data-role="group-name" maxlength="80" placeholder="分组名称" aria-label="分组名称">
             <input class="text_pole" data-role="group-keyword" maxlength="160" placeholder="关键词（可选）" aria-label="关键词（可选）">
             <input class="text_pole" data-role="group-icon" maxlength="12" placeholder="图标（可选）" aria-label="图标（可选）">
@@ -137,6 +123,15 @@ export function createOrganizerResourceView(options = {}) {
               <button type="button" class="menu_button menu_button_icon" data-action="save-group">保存</button>
             </div>
           </div>
+          <div class="flex-container flexFlowColumn tle-quick-group-selection" data-role="group-selection" hidden>
+            <small class="tle-quick-group-management-hint">勾选一个自定义分组后可重命名；勾选多个后可批量删除。删除分组不会删除其中的资源。</small>
+            <div class="flex-container flexWrap alignItemsCenter tle-quick-group-selection-summary">
+              <small>当前视图：</small>
+              <strong class="tle-quick-group-selection-name" data-role="selected-group-name">全部资源</strong>
+              <small class="tle-quick-group-selection-count" data-role="selected-group-count">已选 0 个分组</small>
+            </div>
+            <label class="checkbox_label" data-role="group-select-all-wrap" hidden><input data-role="select-all-groups" type="checkbox">全选</label>
+          </div>
         </div>
         <div class="tle-quick-filter-bar tle-v3-group-list" data-role="groups"></div>
       </aside>
@@ -144,6 +139,13 @@ export function createOrganizerResourceView(options = {}) {
         <div class="tle-content-heading standoutHeader flex-container alignItemsCenter justifySpaceBetween">
           <strong>资源列表</strong>
           <small class="tle-v3-resource-count" data-role="count">0 项资源</small>
+        </div>
+        <div class="tle-organizer-resource-search-row">
+          <div class="tle-search-input-wrap flex-container flexnowrap flex1">
+            <input class="tle-search-field text_pole flex1 tle-v3-resource-search" data-role="search" type="search" size="1" enterkeyhint="search"
+              autocomplete="off" spellcheck="false" placeholder="筛选当前分类资源名称、备注或标签…"
+              aria-label="筛选当前分类资源名称、备注或标签">
+          </div>
         </div>
         <div class="tle-quick-toolbar">
           <select class="text_pole tle-v3-assign-select" data-role="assign-group" aria-label="批量分组"></select>
@@ -173,6 +175,7 @@ export function createOrganizerResourceView(options = {}) {
   const groupsRoot = element.querySelector('[data-role="groups"]');
   const groupTitle = element.querySelector('[data-role="group-title"]');
   const groupEditor = element.querySelector('[data-role="group-editor"]');
+  const groupCreateRow = element.querySelector('.tle-quick-group-create-row');
   const groupName = element.querySelector('[data-role="group-name"]');
   const groupKeyword = element.querySelector('[data-role="group-keyword"]');
   const groupIcon = element.querySelector('[data-role="group-icon"]');
@@ -370,7 +373,7 @@ export function createOrganizerResourceView(options = {}) {
     renameSelectedGroupButton.hidden = !managingGroups;
     deleteSelectedGroupsButton.hidden = !managingGroups;
     importThemeManagerButton.hidden = category !== 'themes';
-    groupEditor.hidden = true;
+    groupEditor.hidden = !managingGroups && groupCreateRow.hidden;
     groupsRoot.replaceChildren();
     const makeRow = (id, label, meta, selectedState, actions = null, groupSelect = null) => {
       const row = doc.createElement('div');
@@ -699,6 +702,8 @@ export function createOrganizerResourceView(options = {}) {
     groupName.value = group?.name || '';
     groupKeyword.value = group?.keyword || '';
     groupIcon.value = group?.icon || '';
+    groupCreateRow.hidden = false;
+    groupSelection.hidden = true;
     groupEditor.hidden = false;
     groupName.focus();
   }
@@ -725,7 +730,9 @@ export function createOrganizerResourceView(options = {}) {
       });
     }
     saveGroups(next);
-    groupEditor.hidden = true;
+    groupCreateRow.hidden = true;
+    groupSelection.hidden = !managingGroups;
+    groupEditor.hidden = !managingGroups;
     editingGroupId = null;
     setStatus('分组已保存。');
     return true;
@@ -1065,7 +1072,12 @@ export function createOrganizerResourceView(options = {}) {
     }
     else if (action === 'import-theme-manager') importThemeManagerGroups();
     else if (action === 'save-group') saveGroupEditor();
-    else if (action === 'cancel-group') { groupEditor.hidden = true; editingGroupId = null; }
+    else if (action === 'cancel-group') {
+      groupCreateRow.hidden = true;
+      groupSelection.hidden = !managingGroups;
+      groupEditor.hidden = !managingGroups;
+      editingGroupId = null;
+    }
     else if (action === 'export') exportGroups();
     else if (action === 'import') importFile.click();
     else if (action === 'select-group') {
