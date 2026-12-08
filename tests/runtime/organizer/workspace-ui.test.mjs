@@ -82,6 +82,9 @@ test('Organizer workspace deletes a UI theme through the native API and switches
     checkbox.checked = true;
     checkbox.dispatchEvent(new win.Event('change', { bubbles: true }));
     panel.querySelector('[data-action="delete"]').click();
+    const deleteConfirm = panel.querySelector('[data-role="delete-confirm"]');
+    assert.equal(deleteConfirm?.hidden, false, 'theme deletion uses the original inline confirmation panel');
+    deleteConfirm.querySelector('[data-action="confirm-delete"]').click();
 
     for (let attempt = 0; attempt < 10 && !panel.querySelector('[data-role="status"]').textContent.includes('删除完成'); attempt++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
