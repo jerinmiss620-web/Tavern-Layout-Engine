@@ -359,3 +359,12 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Core API v3 build: PASS, `706561` bytes, 11 independent packages. Bootstrap `1.0.6` byte-identity contract: PASS.
 - The three requested source-level fixes are implemented and automated regression-verified. This does not constitute visual acceptance.
 - Still pending: explicit same-candidate visual acceptance in SillyTavern and TavernAI 2.4. Do not publish Test Core `0.3.416`, merge PR #125 into `main`, or change Stable `0.3.369` until the user accepts the actual UI.
+
+## 2026-12-09 · Core 0.3.416 CI validation passed
+
+- PR #142 (Issue #136) is merged into `rebuild/tle-runtime-20261206`; PR #125 remains Draft and unmerged.
+- PR incremental run `48136782725`: PASS. The full affected-runtime job executed and passed Core, Navigation, Information Station, and the other runtime scopes.
+- Confirmed in the job log: `engine-panel-native-fold.test.mjs`, `native-drawer-motion.test.mjs`, `stream-toggle-visibility.test.mjs`, and `engine-panel.test.mjs` all executed and passed.
+- Full Core entry-cutover regression: PASS. Full release regression: PASS. Core API v3 classic-script artifact and immutable Bootstrap 1.0.6 contract: PASS.
+- Working candidate is Core `0.3.416`, Information Station `1.0.13`, Navigation `1.0.18`. Published Test remains `0.3.414` until the guarded Test-only release finishes.
+- Next: publish Test Core `0.3.416` with the guarded release pipeline. After remote SHA-256 / byte-length / Loader verification, request ST and TT 2.4 real-host validation. Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.11`, and Bootstrap `1.0.6` remain unchanged.
