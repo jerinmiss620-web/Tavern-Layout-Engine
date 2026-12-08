@@ -413,7 +413,7 @@ export function createInformationStationModule(context) {
     closeQuickPicker(false);
     const current = quickUI.makePanel(provider.label + ' · 快速切换', trigger, moduleName);
     activeQuickPanel = current;
-    if (id === 'preset' && current.headingActions) {
+    if (provider.id === 'preset' && current.headingActions) {
       const streamingState = readNativeStreamingState();
       const streamToggle = createNativeStreamingToggle(streamingState);
       streamToggle.classList.add('tle-quick-stream-toggle');
