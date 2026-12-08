@@ -1,3 +1,38 @@
+# Latest checkpoint · Stable 0.3.369 UI parity restored in source · 2026-12-08
+
+- Task: restore all TLE-owned panel DOM/styles against the authoritative Stable Core `0.3.369` source.
+- Branch: `rebuild/tle-runtime-20261206`
+- Source/test commit: `1f63e470662afe7ecbe8be045fb3fb4397fc809f`
+- Generated Core bundle commit: `00649380132a5a5d98742b7fda487d3e000b70f1`
+- PR: [#125](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125), Draft and unmerged.
+- Current published Test Core: `0.3.411` (stale for this restoration). Planned next candidate: `0.3.412`; not yet published.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.11`, and Permanent Bootstrap `1.0.6` remain unchanged.
+
+## Source restoration completed
+
+1. Engine Hub disclosures now use the host-native `.inline-drawer`, `.inline-drawer-toggle`, and `.inline-drawer-content` structure from Stable 0.3.369. Custom `<details>` card styling was removed. Click and keyboard toggling are tested.
+2. Module internal versions are nested inside Version and Updates; Core pause/resume/emergency controls are in their own Engine Status section; host environment rows are inside Engine Diagnostics.
+3. Restored the Stable author-credit footer and status/module-summary markers.
+4. The shared TLE-owned `.menu_button` rule remains text-only: `white-space: nowrap`. It covers all `tle-*` panel roots, Information Station, Quick Picker and standalone TLE controls. Parent Flex/Grid wrapping and native Tavern buttons outside TLE are unchanged.
+
+## Automated verification
+
+- PR incremental [47956320214](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956320214): PASS.
+- PR release regression [47956320320](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956320320): PASS.
+- Push release regression [47956312237](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956312237): PASS.
+- Push incremental [47956290249](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956290249): PASS on the preceding source checkpoint.
+- Duplicate push incremental [47956312342](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956312342) did not reach affected-runtime tests: a parallel workflow had already pushed the generated Core bundle, so the duplicate push was rejected as non-fast-forward. This is a generated-bundle synchronization race, not a test failure.
+- Generated Core bundle was refreshed and contains the native inline-drawer structure and shared no-wrap selector.
+
+## Remaining gates
+
+1. Run clean push incremental and PR/release validation on the durable checkpoint commit.
+2. Publish immutable Test Core `0.3.412` through the guarded Test release workflow. Test Loader remains `0.3.11`.
+3. Verify the same remote Core and all 11 Runtime package pins in both SillyTavern and TavernAI 2.4.
+4. Keep PR #125 Draft and do not promote Stable until the user confirms visual recovery in both hosts.
+
+---
+
 # Durable development checkpoints · 2026-12-06
 
 ## Current checkpoint · Test Core v0.3.384 remote-verified; ST/TT acceptance pending

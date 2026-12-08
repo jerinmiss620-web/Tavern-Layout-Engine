@@ -4,50 +4,52 @@
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
 - Branch: `rebuild/tle-runtime-20261206`
-- Current HEAD: `890c7316c90491dce8daa5b8813cbe6aa1043643`
+- Source/test commit: `1f63e470662afe7ecbe8be045fb3fb4397fc809f`
+- Generated Core bundle commit: `00649380132a5a5d98742b7fda487d3e000b70f1`
 - PR: [#125](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125) — Draft, unmerged
-- Stable Core `0.3.369`, Stable Loader `0.3.9`, and permanent Bootstrap `1.0.6`: unchanged
-- Test Core `0.3.411` is an earlier published checkpoint, **not a visually accepted release**. Do not ask for ST/TT acceptance against that candidate and do not promote it as the restored UI.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, Test Loader `0.3.11`, and permanent Bootstrap `1.0.6`: unchanged
+- Current published Test Core `0.3.411` is an older unaccepted artifact and does not contain the latest Engine Hub restoration.
+- Planned next candidate: Test Core `0.3.412`; not yet published. Do not request host acceptance against 0.3.411.
 
-## Completed in the current branch
+## Completed source-level restoration
 
-1. **Menu-button text contract**
-   - Shared TLE-owned panel selector applies `white-space: nowrap` to `.menu_button` text.
-   - Does not change parent Flex/Grid wrapping, button sizing, or introduce horizontal scrolling.
-   - Future `tle-*` panel roots inherit the rule automatically.
+1. **Stable Engine Hub drawer DOM**
+   - Replaced custom `<details>` cards with the Stable host-native `.inline-drawer`, `.inline-drawer-toggle`, and `.inline-drawer-content` structure.
+   - Added explicit click and keyboard toggle behavior, `aria-expanded`, and chevron state.
+   - Removed the custom details-card CSS so ST/TT native inline-drawer styles apply.
 
-2. **Drawer motion contract**
-   - Shared selector: `[id^='tle-'].drawer-content`.
-   - Open and closed states override host `transition`, `transform`, and `translate`.
-   - Optional entrance feedback animates opacity only; the panel is at its final position from the first visible frame.
-   - Organizer no longer has a closed-only animation workaround.
+2. **Stable control placement**
+   - Module internal versions are nested inside Version and Updates.
+   - Core pause/resume/emergency controls are in their own Engine Status section.
+   - Host environment status is inside Engine Diagnostics.
+   - Restored the Stable author-credit footer and status/module-summary markers.
 
-3. **Removed unrelated layout overrides**
-   - Chat Tools: removed the blanket `#tle-chat-tools-panel button` no-wrap rule and the added forced single-row / horizontal-scroll toolbar override.
-   - Information Station quick-picker footer: restored the original wrapping layout; removed forced single-row and horizontal scrolling.
-   - Preserved the existing Chat Tools tab-strip scrolling behavior and unrelated component-specific layout rules.
+3. **Exhaustive TLE menu-button text rule**
+   - Shared selector covers every `tle-*` panel root, plus `[data-tle-quick-panel]`, `.tle-sidebar-info`, and explicit standalone TLE controls.
+   - The only layout property is `white-space: nowrap` on `.menu_button` itself.
+   - Tests verify Control Center, Organizer, Global Search, Chat Tools, Information Station, Quick Picker, modal/drawer roots, standalone controls, parent `flex-wrap: wrap` preservation, and no leakage to unrelated native Tavern buttons.
+   - No forced single-row layout, no horizontal scrolling, and no parent Flex/Grid changes.
 
 4. **Generated Core**
-   - `development/organizer/TLE.js` is regenerated and includes the shared Drawer contract and the Chat Tools cleanup.
-   - Current generated bundle blob: `5cf3bdd345f192c1de90210b05d47cb0fc09a40e`.
+   - `development/organizer/TLE.js` regenerated at commit `00649380132a5a5d98742b7fda487d3e000b70f1`.
+   - Artifact inspection confirms native inline-drawer markup, no remaining Engine Hub `<details>` disclosures, and the shared no-wrap rule.
 
-## Verified checks
+## Automated verification
 
-Latest PR runs for HEAD `890c7316`:
-- Incremental Runtime/Core/feature checks: PASS.
-- Full Core entry-cutover regression: PASS.
-- Release regression and remote artifact guards: PASS.
-- Generated Core bundle synchronization: PASS.
+- PR incremental [47956320214](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956320214): PASS.
+- PR release regression [47956320320](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956320320): PASS.
+- Push release regression [47956312237](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956312237): PASS.
+- Push incremental [47956290249](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956290249): PASS on the preceding source checkpoint.
+- Duplicate push incremental [47956312342](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47956312342) was stopped before affected-runtime tests because another parallel workflow had already pushed the generated bundle. This is a non-fast-forward bundle-sync race, not a source/test failure.
+- A clean checkpoint CI run is required after this documentation commit.
 
-The tested regressions include Engine Hub and Organizer Drawer open/closed states, arbitrary future TLE Drawer roots, competing simulated Tavern drawer CSS, Chat Tools button scope, and Information Station footer wrapping.
+## Acceptance and release gates
 
-## Still open — do not mark complete
-
-- Full panel-by-panel visual parity against the exact Stable `0.3.369` baseline.
-- Confirm every TLE-owned Drawer, modal, popover, tool panel, and related UI surface has the correct original DOM classes, selector coverage, geometry, spacing, typography, and responsive behavior.
-- Review remaining Core/feature surface styles for accidental broad button rules or parent layout overrides.
-- ST and TT real-host visual verification.
-- Publish a new Test candidate only after the source-level parity audit and full regression pass. Only then request user acceptance.
+- [ ] Clean push incremental and PR/release validation on the durable checkpoint commit.
+- [ ] Publish immutable Test Core `0.3.412` through the guarded Test release workflow; Test Loader remains `0.3.11`.
+- [ ] Verify the same remote Test Core and all 11 Runtime package pins in SillyTavern and TavernAI 2.4.
+- [ ] User confirms visual recovery in both hosts.
+- [ ] Only then consider closing PR #125 or any Stable promotion.
 
 ## Parallel-work rule
 

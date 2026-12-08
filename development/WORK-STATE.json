@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-07T22:10:30.000Z",
+  "updated_at": "2026-12-08T00:46:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "tle-core-v3-regression-20261208",
-  "task": "Complete Core API v3 runtime rebuild regression and preserve Stable release boundaries",
+  "task_id": "tle-ui-restoration-stable-0.3.369-20261208",
+  "task": "Restore TLE panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "c74ec323381f6e2a83b3761d27f7769de363483d",
-  "phase": "core-api-v3-regression-verified",
+  "recorded_at_commit": "00649380132a5a5d98742b7fda487d3e000b70f1",
+  "phase": "stable-panel-parity-source-verified",
   "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "PR release regression 47930740615 PASS; PR incremental checks 47930740704 PASS; push release regression 47930727288 PASS.",
+  "ci": "PR incremental 47956320214 PASS on source commit 1f63e470. PR release regression 47956320320 PASS on source commit 1f63e470. Push release regression 47956312237 PASS on source commit 1f63e470. Push incremental 47956290249 PASS on source commit 34cb464e. Push incremental 47956312342 did not reach affected-runtime tests because a parallel workflow had already pushed the generated bundle; this is a generated-bundle push race, not a test failure. Generated Core bundle synchronized at 00649380132a5a5d98742b7fda487d3e000b70f1.",
   "completed": [
     "Core API v3 affected runtime package build and tests passed.",
     "Core API v3 classic-script artifact verification passed.",
@@ -21,18 +21,25 @@
     "Information Station streaming controls verified through scoped Host Service, including native change/save, async preset input, duplicate native control selection, TT parked-panel fallback and teardown.",
     "Restored the preset quick-picker streaming toggle in the heading actions row with dedicated responsive styles and Core API v3 contract tests.",
     "Information Station now includes external Core-registered providers while continuing to skip reads for hidden built-in providers.",
-    "TLE Test Loader compatibility, release metadata and Stable/Bootstrap publication guards passed."
+    "TLE Test Loader compatibility, release metadata and Stable/Bootstrap publication guards passed.",
+    "Restored Engine Hub native inline-drawer structure to match Stable 0.3.369; removed custom <details> card presentation.",
+    "Restored Engine Hub control placement: module versions inside Version and Updates; Core pause/resume/emergency controls in Engine Status; host environment inside Diagnostics; author-credit footer.",
+    "Expanded .menu_button computed-style tests across Control Center, Organizer, Global Search, Chat Tools, Information Station, Quick Picker, TLE dialogs/drawers and standalone TLE controls.",
+    "Verified parent flex-wrap remains unchanged and native Tavern .menu_button controls outside TLE roots are not affected.",
+    "PR incremental 47956320214, PR release regression 47956320320 and push release regression 47956312237 passed on source commit 1f63e470; generated Core bundle refreshed at 00649380."
   ],
   "pending": [
-    "Real SillyTavern host acceptance on the exact same Test Core 0.3.411 / Test Loader 0.3.11 candidate.",
-    "Real TavernAI 2.4 host acceptance on the exact same Test Core 0.3.411 / Test Loader 0.3.11 candidate.",
-    "Confirm navigation, Organizer close/reopen, external Information Station providers, both streaming toggles and full native-layout restoration after disable/re-enable."
+    "Run a clean push incremental and PR/release validation on the durable checkpoint commit.",
+    "Publish guarded immutable Test Core 0.3.412; retain Test Loader 0.3.11 and all Stable/Bootstrap versions.",
+    "Verify the same Test Core 0.3.412 / Test Loader 0.3.11 feed in SillyTavern and TavernAI 2.4.",
+    "Keep PR #125 Draft until the user confirms visual recovery in both hosts."
   ],
-  "next_step": "Perform same-candidate real ST and TT 2.4 host acceptance; do not promote Stable until both pass.",
+  "next_step": "After clean checkpoint CI passes, dispatch the guarded Test Core 0.3.412 release, verify remote Core and all 11 Runtime package pins, then request same-candidate visual acceptance in ST and TT 2.4. Do not promote Stable.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
-    "Stable Core 0.3.369 and Stable Loader 0.3.1 remain unchanged.",
-    "Stable release pointers remain unchanged; PR #125 remains Draft and unmerged.",
-    "No Test or Stable promotion without guarded verification and real-host acceptance."
+    "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",
+    "ST and TT use the same remote Test Runtime package feed.",
+    "Keep PR #125 Draft and unmerged until real-host visual acceptance.",
+    "No parent flex-wrap nowrap, horizontal scrolling or forced single-row button groups."
   ]
 }
