@@ -4078,7 +4078,7 @@
       node.dataset.tleOwner = ownerId;
       node.setAttribute("role", "presentation");
       const isManager = module === "groups";
-      const body = createNode("section", isManager ? "popup tle-quick-surface tle-quick-manager" : "popup tle-quick-surface tle-quick-picker-surface");
+      const body = createNode("div", isManager ? "popup tle-quick-surface tle-quick-manager" : "popup tle-quick-surface tle-quick-picker-surface");
       body.setAttribute("role", "dialog");
       body.setAttribute("aria-modal", "true");
       body.setAttribute("aria-label", String(title || ""));
