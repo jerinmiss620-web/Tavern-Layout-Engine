@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.411",
+  "latest_version": "0.3.412",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.411",
-    "source_path": "test-releases/v0.3.411/TLE.js",
-    "source_commit": "557494a27761c9737c92382eae3268ce733b6804",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/557494a27761c9737c92382eae3268ce733b6804/test-releases/v0.3.411/TLE.js",
-    "changelog_path": "test-releases/v0.3.411/CHANGELOG.md",
-    "sha256": "81f4c9cba32f22d73fc97d371426d486f2cd346d0d4ec33d916fc350289cd428",
-    "size_bytes": 683906
+    "version": "0.3.412",
+    "source_path": "test-releases/v0.3.412/TLE.js",
+    "source_commit": "0961db48fa9eea657a615a91ab73f7bc11f62d38",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0961db48fa9eea657a615a91ab73f7bc11f62d38/test-releases/v0.3.412/TLE.js",
+    "changelog_path": "test-releases/v0.3.412/CHANGELOG.md",
+    "sha256": "9ccddd7e8d26538b6f77052aa2fc29f47737ddb75a0287b6c72d4b2938a51ce5",
+    "size_bytes": 704931
   },
-  "status": "TEST Core v0.3.411 · # TLE Test Core v0.3.411 ## 本轮修正 - 保留 0.3.410 已恢复的控制中心抽屉结构与样式。 - 保留整理侠分组管理、批量资源操作及自动分组能力。 - 保留控制中心、整",
+  "status": "TEST Core v0.3.412 · # TLE Test Core v0.3.412 ## 本轮修复 - 控制中心恢复为酒馆原生抽屉结构，与正式版 0.3.369 的展开方式和样式保持一致。 - 模块内部版本列表重新放回「版本与更新」抽",
   "recommended_loader_version": "0.3.11",
   "loader_release": {
     "version": "0.3.11",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "bed8d47e0b9fa5eb3b7f0e473d5e00d0b9d18d85",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/bed8d47e0b9fa5eb3b7f0e473d5e00d0b9d18d85/loader/TLE-Remote-Loader-Test-0.3.11.js",
+    "source_commit": "71662b2427b9d1d22959c450522688d29c2a7c61",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/71662b2427b9d1d22959c450522688d29c2a7c61/loader/TLE-Remote-Loader-Test-0.3.11.js",
     "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "size_bytes": 47511,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "bed8d47e0b9fa5eb3b7f0e473d5e00d0b9d18d85",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/bed8d47e0b9fa5eb3b7f0e473d5e00d0b9d18d85/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "installer_commit": "71662b2427b9d1d22959c450522688d29c2a7c61",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/71662b2427b9d1d22959c450522688d29c2a7c61/loader/TLE-Remote-Loader-Test-0.3.11.json"
   },
-  "notes": "Test Core v0.3.411：# TLE Test Core v0.3.411 ## 本轮修正 - 保留 0.3.410 已恢复的控制中心抽屉结构与样式。 - 保留整理侠分组管理、批量资源操作及自动分组能力。 - 保留控制中心、整理侠连续打开/关闭/重新打开的回归修复。 - 保留信息站在其他抽屉打开期间的可见性修复。 - 保留 Core 销毁时清理导航、工作区、样式与布局状态的卸载流程。 - Test Loader 升级至 0.3.11，修正 Stable 基线版本号校验，确保 0.3.369 等标准 SemVer 值可以通过校验。 - 将 Loader 源码、安装 JSON、版本号、SHA-256 与 UTF-8 字节数绑定到同一不可变提交；旧版 0.3.10 文件保持原样。 ## 升级提示 - 从 Test Loader 0.3.9 或 0.3.10 升级时，先导入并启用 `loader/TLE-Remote-Loader-Test-0.3.11.jso Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.412：# TLE Test Core v0.3.412 ## 本轮修复 - 控制中心恢复为酒馆原生抽屉结构，与正式版 0.3.369 的展开方式和样式保持一致。 - 模块内部版本列表重新放回「版本与更新」抽屉。 - 「引擎状态」恢复为独立区域，暂停、恢复和紧急恢复按钮不再混在诊断设置里。 - 宿主环境信息重新归入「引擎体检仪」抽屉。 - 恢复控制中心底部作者署名。 - TLE 自有面板中的 `.menu_button` 文字保持单行显示，不改变按钮组原有换行方式，也不增加横向滚动。 - 补充控制中心、整理侠、信息站、全局搜索、快捷选择器、抽屉、弹窗及独立 TLE 按钮的回归测试。 ## 升级提示 - Test Core 候选版本：0.3.412。 - Test Loader：0.3.11（不变）。 - SillyTavern 与 TavernAI 使用同一份 Test 更新清单。 - 本版本用于两端实机验收；尚未通过用户验收前，不提升 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
