@@ -315,6 +315,12 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(stopTestButton, 'Test Loader exposes an explicit stop-and-restore action');
   assert.equal(stopTestButton.hidden, false);
   const engineStyle = window.document.getElementById('tle-engine-panel-style')?.textContent || '';
+  assert.ok(engineStyle.includes('body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content {'),
+    'Engine Hub keeps the exact Stable 0.3.369 drawer-root specificity');
+  assert.ok(engineStyle.includes('body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content.openDrawer {'),
+    'Engine Hub keeps the exact Stable open-drawer selector');
+  assert.ok(engineStyle.includes('#tle-control-panel .tle-version-meta > button { white-space: nowrap; }'),
+    'version metadata keeps the original all-button rule');
   assert.equal(window.getComputedStyle(stopTestButton).whiteSpace, 'nowrap',
     'the actual Engine Hub controls inherit the shared button-text no-wrap rule');
   const futurePanel = window.document.createElement('section');
