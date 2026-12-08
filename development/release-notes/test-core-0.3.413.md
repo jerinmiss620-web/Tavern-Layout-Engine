@@ -25,3 +25,13 @@ Each changed package's entry-level `definition.version` must exactly match its v
 ## Superseded candidate
 
 Test Core 0.3.412 was superseded because Navigation, Information Station and Organizer bundle definitions declared stale internal versions. Do not install 0.3.412. Its immutable artifacts are not overwritten.
+
+
+## Published artifact verification
+
+- Test Core 0.3.413: 704,931 bytes; SHA-256 `604ac0a6d1d85c47ec563bef26f76ada922724540e7ec0a501ec10f116990daa`.
+- Test Loader 0.3.11: 47,511 bytes; SHA-256 `61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce`.
+- Shared compatibility branch head: `de2303b35490d0d33e21eb9bccd590e343353f27`.
+- Test manifest blob: `5bc122a987a4c40ba33931705bdf127ee1705f85`.
+- Runtime package feed blob: `e7281990d68f2968e2d5243b49913e16c3f50b89`.
+- All 11 immutable package pins and remote artifact byte lengths were verified by release workflow 47962497948.

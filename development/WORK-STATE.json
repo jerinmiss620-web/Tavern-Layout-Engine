@@ -1,31 +1,40 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-08T01:27:16.257Z",
+  "updated_at": "2026-12-08T02:36:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.413",
-  "task": "Test Core v0.3.413 release",
+  "task_id": "tle-ui-restoration-stable-0.3.369-20261208",
+  "task": "Restore TLE-owned panel DOM and styles to Stable Core 0.3.369; enforce .menu_button text no-wrap across TLE-owned surfaces",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "4b3ee4aab290fa5836a35305e3ba4a25133d2bbd",
-  "phase": "remote-verified",
-  "status": "complete",
-  "pr": null,
-  "ci": "GitHub Actions run 47962497948",
+  "recorded_at_commit": "a3dc6d9730f59836242e650c9a8fe61de6be06ac",
+  "phase": "awaiting-post-release-ci",
+  "status": "in-progress",
+  "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
+  "ci": "Test Core 0.3.413 release workflow 47962497948 passed full npm test, local Test channel verification, compatibility-feed sync, remote Core/Loader SHA-256 and byte-length verification, installer sync and all 11 immutable Runtime package pins. Compatibility branch head is de2303b35490d0d33e21eb9bccd590e343353f27. Fresh PR/push incremental and release-regression checks on the post-release branch head remain pending; do not ask for host acceptance until those pass.",
   "completed": [
-    "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Restored Engine Hub to Stable 0.3.369 host-native inline-drawer DOM and presentation; removed custom details-card styling.",
+    "Restored Stable control placement: module internal versions nested inside Version and Updates; Core controls in Engine Status; host environment inside Diagnostics; status/module markers and author-credit footer restored.",
+    "Verified shared .menu_button { white-space: nowrap; } coverage across TLE-owned panels and standalone controls without parent flex-wrap changes or horizontal scrolling.",
+    "Added and passed regression coverage for Engine Hub DOM, click/keyboard drawer behavior, exact control placement, module/diagnostics nesting, panel-wide no-wrap selectors, parent flex-wrap preservation and native Tavern button isolation.",
+    "Corrected Navigation, Information Station and Organizer entry definition.version fields to match their new immutable package manifest versions.",
+    "Added a pre-build package entry/manifest version consistency guard and a regression test that rejects version drift before immutable artifacts are built.",
+    "Published Test Core 0.3.413 / Test Loader 0.3.11 to the shared compatibility feed; all 11 immutable Runtime package pins were remotely verified.",
+    "Verified Core/Loader SHA-256 and byte lengths, installer sync, and unchanged Stable Core 0.3.369 / Stable Loader 0.3.9 / Bootstrap 1.0.6."
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Fresh PR incremental and PR release-regression checks on the post-release Test Core 0.3.413 branch head.",
+    "Fresh push incremental and push release-regression checks on the post-release Test Core 0.3.413 branch head.",
+    "Real SillyTavern visual acceptance of Test Core 0.3.413 / Test Loader 0.3.11.",
+    "Real TavernAI 2.4 visual acceptance of the exact same shared Test feed.",
+    "Keep PR #125 Draft and do not promote Stable until both hosts pass."
+  ],
+  "next_step": "Run fresh PR and push incremental/release-regression checks on the current Test Core 0.3.413 branch head. If they pass, request real SillyTavern and TavernAI 2.4 visual acceptance of the exact same Test Core 0.3.413 / Test Loader 0.3.11 feed. Keep PR #125 Draft and Stable 0.3.369 frozen until both hosts pass.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
+    "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",
+    "SillyTavern and TavernAI use the same shared Test compatibility feed.",
+    "Do not change parent flex-wrap, force horizontal scrolling or replace button-text nowrap with flex-wrap nowrap.",
+    "Do not merge PR #125 or promote Stable before real ST and TT 2.4 acceptance.",
+    "Do not install superseded Test Core 0.3.412."
   ]
 }

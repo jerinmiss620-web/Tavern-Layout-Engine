@@ -1,89 +1,36 @@
-# Latest checkpoint · Test 0.3.412 superseded · Test 0.3.413 staged for guarded release · 2026-12-08
+# Latest checkpoint · Test Core 0.3.413 published · awaiting fresh CI and host acceptance · 2026-12-08
 
 - Task: restore all TLE-owned panel DOM/styles against Stable Core `0.3.369`.
 - Branch: `rebuild/tle-runtime-20261206`
-- PR: [#125](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125), Draft.
-- Source and generated Core: `0.3.413`; generated bundle commit `03387fdd8483db47468db172d3a061b01da22ac6`.
-- Changed package versions: Navigation `1.0.16`, Information Station `1.0.11`, Organizer `1.0.16`.
-- Test Loader remains `0.3.11`.
-- Stable Core `0.3.369`, Stable Loader `0.3.9`, Bootstrap `1.0.6` unchanged.
+- PR: [#125](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125), Draft and unmerged.
+- Test Core: `0.3.413`; Test Loader: `0.3.11`.
+- Shared compatibility branch: `integration/phase-3.6.3-scroll-bottom-20261130`, head `de2303b35490d0d33e21eb9bccd590e343353f27`.
+- Stable Core `0.3.369`, Stable Loader `0.3.9`, permanent Bootstrap `1.0.6` unchanged.
 
-## Critical correction
+## Source restoration completed
 
-Test Core `0.3.412` was published but is **superseded and must not be installed**. Its Navigation, Information Station and Organizer artifacts contain entry-level `definition.version` values older than their immutable package manifest versions. Core rejects these required packages at startup.
+1. Engine Hub uses Stable 0.3.369 host-native inline-drawer DOM and presentation; custom details-card styling is removed.
+2. Module internal versions are nested inside Version and Updates; Core controls are in Engine Status; host environment rows are in Diagnostics.
+3. Stable status/module-summary markers and author-credit footer restored.
+4. TLE-owned `.menu_button` labels use only `white-space: nowrap`; parent Flex/Grid wrapping and unrelated native Tavern buttons remain unchanged.
+5. Package entry-level `definition.version` fields now match the immutable package manifest. The Runtime artifact builder rejects version drift before publishing.
 
-The source now corrects those entry definitions and package manifest versions. The Runtime artifact builder also rejects entry/manifest version drift before creating immutable artifacts, with a regression test. The new package-feed build guard and corrected Bootstrap compatibility test passed.
+## Test Core 0.3.413 — published and remotely verified
 
-The current shared Test feed remains at 0.3.412 until the guarded 0.3.413 release finishes. A full regression run before manifest staging will detect this version mismatch; the release workflow must stage 0.3.413 first.
+- Core: 704,931 bytes; SHA-256 `604ac0a6d1d85c47ec563bef26f76ada922724540e7ec0a501ec10f116990daa`.
+- Loader: 47,511 bytes; SHA-256 `61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce`.
+- Runtime feed: 11 immutable packages; all SHA-256 and byte-length checks passed.
+- Navigation 1.0.16; Information Station 1.0.11; Organizer 1.0.16.
+- Release workflow [47962497948](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47962497948): PASS — full npm test, compatibility feed sync, remote Core/Loader verification and package pins.
+- Test Core 0.3.412 is superseded and must not be installed.
 
-## Remaining gates
+## Remaining acceptance gates
 
-1. Publish guarded Test Core 0.3.413 / Test Loader 0.3.11 with all 11 package pins.
-2. Pass full npm test and remote SHA-256/byte-length verification.
-3. Run fresh PR/push incremental and release-regression checks after the shared Test manifest advances to 0.3.413.
-4. Only then request real ST and TT 2.4 visual acceptance. Keep PR #125 Draft and Stable 0.3.369 frozen.
+1. Fresh PR/push incremental and release-regression checks on the post-release branch head.
+2. Verify the same Test Core 0.3.413 / Test Loader 0.3.11 feed in SillyTavern.
+3. Verify the exact same feed in TavernAI 2.4.
+4. Record visual results; keep PR #125 Draft and do not promote Stable until both hosts pass.
 
-
-
-# Durable development checkpoints · 2026-12-06
-
-## Current checkpoint · Test Core v0.3.384 remote-verified; ST/TT acceptance pending
-
-- Active task: Core API v3 runtime rebuild and Test Core v0.3.384 host acceptance. The release pipeline is complete; the overall rebuild is not.
-- Active branch: `rebuild/tle-runtime-20261206`; main ancestry: `6aa932fb734e074b5b45e7648f2c19315a38a7e1`.
-- Previous published Test baseline: **0.3.383**. Current Test Core and Test Runtime package feed: **0.3.384**. The candidate is Core API v3 and contains ten independently pinned Runtime packages.
-- Test Loader **0.3.9** and its installer passed remote verification. Navigation **1.0.1**, Information Station **1.0.1**, and Organizer **1.0.1** are pinned in the Test Runtime feed.
-- Test release workflow [47668959946](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47668959946) succeeded. The immutable Core artifact is pinned to `2429b55690afaa468ff22644ed5cae26e29e69cd`, SHA-256 `074d52c49d04100d40044e0d8682f13cfdc9b0b3d171e4234b23308bdb37d925`, UTF-8 size 392,463 bytes. Compatibility Core and Runtime feeds are both remotely verified at 0.3.384.
-- Stable Core **0.3.369**, Stable Loader **0.3.9**, and Permanent Bootstrap **1.0.6** remain unchanged. Bootstrap JS blob `29dc8fe6205153ff808fc18757427c1cf538fd92`; installer blob `4312934ca1bf3c09d281cd50a35162388816d39d`.
-- Version checks now use an explicit prior-Test baseline. Candidate self-comparison is rejected; newer feeds or immutable artifacts also reject an older candidate. The release runner passes the previous published Test version into its candidate suite.
-- Core and Navigation fixtures now derive versions from the Runtime catalog. Resume tests derive current/next versions from the Test manifest. The Test Loader 0.3.8 URL check remains intentionally as a legacy-installed-loader compatibility test.
-- Runtime Loader scope [47671443099](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47671443099) and Core scope [47671512244](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47671512244) passed. Final incremental checks [47672984095](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47672984095), release regression [47672984025](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47672984025), PR incremental [47672987732](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47672987732) and PR release regression [47672987921](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47672987921) passed.
-- PR [#125](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125) remains Draft. No merge or Stable promotion has occurred.
-- Remaining gates: same-candidate ST acceptance, same-candidate TT 2.4 acceptance, a real clean-local-clone resume demonstration, package-only efficiency proof, and the remaining source-backed Organizer parity audit.
-
-**Next:** test the exact Test Core 0.3.384 / Test Loader 0.3.9 candidate in ST and TT 2.4 and record observed startup, package loading, Organizer isolation and theme deletion. Keep PR #125 Draft until both hosts pass; do not move Stable pointers or modify Bootstrap 1.0.6.
-
-
-## Previous checkpoint · Test Core v0.3.382 remote-verified; awaiting ST/TT acceptance
-
-- Active task: TLE Runtime Rebuild and Test Core v0.3.382 host acceptance.
-- Active branch: `rebuild/tle-runtime-20261206`; current main ancestry: `6aa932fb734e074b5b45e7648f2c19315a38a7e1`; original rebuild baseline: `86bb2e7eb44c7ca47a993ff76bd72853dce159fa`.
-- Test Core `0.3.382` is published to the Test Loader `0.3.8` compatibility feed. Immutable artifact commit: `37e0dccc99cffe87af08895e0453676bc3d9fc3e`; SHA-256: `3123c1fc7bf8ac13945fff27aebd30a102ecfbe6da780f94255d99fb59792606`; UTF-8 size: `1,023,796` bytes.
-- Theme deletion no longer schedules a Tavern page reload; the Organizer resource catalog refreshes in place. The no-reload fix is in the remotely verified Test Core 0.3.382 artifact.
-- Test Loader remote-version presentation now reads the startup status diagnostic; the new Core shows the available remote version and the bounded status message instead of treating an empty manual candidate as proof that no remote check occurred.
-- Full npm test, local Test feed verification, compatibility-feed synchronization, remote SHA-256/byte-length verification and Loader compatibility passed in GitHub Actions run [47583154974](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47583154974).
-- Stable Core `0.3.369`, Stable Loader `0.3.9`, both Stable module manifests, release plan and Permanent Bootstrap 1.0.6 JS/installer blobs are byte-identical to `main`. No Stable or Bootstrap pointer was changed.
-- **Not complete:** no real ST/TT host acceptance has been recorded. The user must update both hosts to the same Test Core 0.3.382 candidate and verify theme deletion without a page reload.
-- **Architecture blocker:** Test Core 0.3.382 still starts the legacy Module Kernel/Module Loader API v2. The ten v3 packages are staged in the Test Runtime feed but the active Core does not consume them. The full rebuild is not release-ready.
-- The machine-readable active task record is `development/WORK-STATE.json`; architecture blockers and release evidence are in `development/REBUILD-STATE.json`. Both must stay on the same branch and be committed together.
-
-## Required workflow
-
-- Work only on a named feature branch created from the current `main`; never write checkpoints to `main`.
-- Finish and commit one meaningful source/test unit at a time.
-- After each meaningful unit, run `npm test` or the focused test, then save a checkpoint. `work-checkpoint.mjs` commits `WORK-STATE.json` and the `latest_checkpoint` mirror in `REBUILD-STATE.json` atomically, then pushes immediately.
-- Use `npm run checkpoint -- resume` before continuing after a context switch. It verifies the exact branch and Git ancestry; it refuses to guess when the branch or commit history differs.
-- If the checkpoint commit was created locally but the network push failed, use `npm run checkpoint -- push`. Do not discard the local commit.
-- A new task cannot silently overwrite an unfinished checkpoint. Pass `--replace` only after deliberately switching tasks.
-- Every checkpoint records a single concrete next step. Do not repeat completed audits, edits, builds or tests.
-
-## Commands
-
-```bash
-npm run checkpoint -- save --task-id organizer-resources-20261204 --task "Organizer Resources" --phase "module-ci" --status "ci-passed" --completed "background catalog|chat-file deletion|jsdom tests" --pending "group persistence|parent module" --next-step "Extend resource-catalog with safe group read/write and backup operations." --pr "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/..." --ci "GitHub Actions run ..."
-npm run checkpoint -- resume
-npm run checkpoint -- show
-npm run checkpoint -- push
-
-# Resume a Test Core release after a context switch or interrupted command:
-npm run release:test -- resume
-```
-
-The Test release command pushes the immutable artifact, pinned manifest and each checkpoint as separate commits. If a process stops after the artifact commit but before the checkpoint, resume detects that exact commit message and reconstructs the manifest from the already committed artifact. If a checkpoint push itself fails, retry it with `npm run checkpoint -- push`, then run `npm run release:test -- resume`.
-
-This mechanism does not prevent GitHub, network or chat sessions from disconnecting. It prevents committed work and its exact continuation point from being lost, and makes unsafe or ambiguous resumes fail closed.
-
----
 
 ## 2026-12-04 · Organizer Resources extraction — Test candidate
 

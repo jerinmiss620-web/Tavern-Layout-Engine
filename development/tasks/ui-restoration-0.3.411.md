@@ -45,35 +45,29 @@
 
 ## Test Core 0.3.412 — SUPERSEDED, DO NOT INSTALL
 
-The release workflow published Test Core 0.3.412 and verified remote artifact hashes, but Bootstrap compatibility exposed a runtime package metadata mismatch. The Core loader rejects three required packages because their internal `definition.version` values do not match the immutable feed manifest:
-- Navigation: manifest 1.0.15, entry 1.0.14.
-- Information Station: manifest 1.0.10, entry 1.0.9.
-- Organizer: manifest 1.0.15, entry 1.0.14.
+Test Core 0.3.412 was published but is superseded because three immutable packages had stale internal `definition.version` values. Do not install it.
 
-Do not ask the user to install or accept Test Core 0.3.412. It is superseded. Existing immutable artifacts will not be overwritten.
+## Test Core 0.3.413 release — PASS
 
-## Corrected Test Core 0.3.413
+Test Core 0.3.413 / Test Loader 0.3.11 is published to the shared ST/TT compatibility feed. Release workflow [47962497948](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/47962497948) passed full npm test, local Test-channel verification, compatibility-feed sync, remote Core/Loader SHA-256 and byte-length checks, installer sync and all 11 immutable Runtime package pins.
 
-- Core package version: 0.3.413.
-- Navigation entry + manifest: 1.0.16.
-- Information Station entry + manifest: 1.0.11.
-- Organizer entry + manifest: 1.0.16.
-- Test Loader: 0.3.11, unchanged.
-- Added a pre-build guard that rejects entry/manifest version drift before creating immutable package artifacts; its regression test passed.
-- Generated Core bundle is 0.3.413.
+- Core: 704,931 bytes; SHA-256 `604ac0a6d1d85c47ec563bef26f76ada922724540e7ec0a501ec10f116990daa`.
+- Loader: 47,511 bytes; SHA-256 `61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce`.
+- Navigation 1.0.16; Information Station 1.0.11; Organizer 1.0.16.
+- Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged.
 
 ## Acceptance and release gates
 
 - [x] Source-level Stable 0.3.369 panel DOM/layout parity.
 - [x] TLE-wide `.menu_button` text no-wrap rule and parent-wrap isolation.
-- [x] Corrected package entry/manifest versions and pre-build consistency guard.
-- [ ] Publish immutable Test Core 0.3.413 / Test Loader 0.3.11.
-- [ ] Verify all 11 immutable package pins and remote artifact hashes/lengths.
-- [ ] Pass fresh PR/push regression checks after the shared Test manifest advances to 0.3.413.
+- [x] Package entry/manifest version consistency guard and regression test.
+- [x] Publish Test Core 0.3.413 / Test Loader 0.3.11.
+- [x] Verify all 11 immutable package pins and remote artifact hashes/lengths.
+- [ ] Fresh post-release PR/push incremental and release-regression checks.
 - [ ] User confirms visual recovery in both ST and TT 2.4.
 - [ ] Only then consider closing PR #125 or any Stable promotion.
 
-Issue #130's separate Organizer deletion fix is reserved for Organizer 1.0.17 after rebasing on this corrected UI candidate.
+Issue #130's separate Organizer deletion fix is not included in Organizer 1.0.16 and must use Organizer 1.0.17 after rebasing on this UI candidate.
 ## Parallel-work rule
 
 This UI restoration is a bounded workstream, **not a blocker for unrelated development**. Continue other queued issues from the existing task backlog in parallel. Do not wait for ST/TT visual acceptance to begin unrelated tasks. Do not repeatedly reopen already completed UI areas unless a concrete regression is found.
