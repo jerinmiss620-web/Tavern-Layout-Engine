@@ -324,3 +324,13 @@ HD Avatar and Core Services Smoke remain Test-only.
 - Added reasoning disclosure abort/restore on both frames and regression coverage (abort before each frame, normal finish, originally-open state), reasoning-cache no-op writes, actual-role auto-apply snapshot and same-role non-application tests.
 - Bounded lifecycle review: existing Core destroys layout/shortcut/floor/diagnostic RAFs, search observers and timers, native fold/workspace state and module resources; global-search observer remains deliberately unchanged (10.3 ms over the latest entire sample; retains highlight recovery). No unknown-timer attribution work.
 - CI blocker: GitHub API returned no pull_request/push workflow runs for earlier candidate heads, including PR merge ref, and local git access fails DNS. Full CI is not verified; do not merge or promote Stable until the new candidate passes. Resume from latest PR #95 head; no repeated source audit or user resampling.
+
+## 2026-12-09 · Core 0.3.415 native drawer regression fixes
+
+- Working branch: `rebuild/tle-runtime-20261206`; PR #125 remains Draft. Base Test Core 0.3.414 remains published and immutable.
+- Commit `80103c61`: Engine Hub `makeInlineDrawer()` no longer registers a second pointer-click handler for Tavern's native `.inline-drawer-toggle`. The native host owns pointer clicks; the local Enter/Space fallback remains and stops propagation. Programmatic `setOpen()` remains available.
+- Commit `69c374f2`: while TLE navigation is active, disable the original Tavern drawer's `hide-scroll` animation and `height/display` transition, scoped to `#top-settings-holder > .drawer > .drawer-content`. TLE-owned Engine Hub drawers are outside this selector.
+- Commit `46f6c911`: source candidate advanced to Core 0.3.415 and Navigation 1.0.18. Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11 and Bootstrap 1.0.6 are unchanged.
+- Added focused runtime tests for native click ownership and the scoped drawer-motion override.
+- CI: push full release-regression run 48130829585 passed. Push incremental run 48130829805 was cancelled by subsequent commits; the full release-regression workflow does not execute the runtime-scope test runner, so the two new runtime tests are **not yet verified**. A `[full-runtime]` checkpoint commit is required to run all runtime scopes.
+- Next: run and inspect the full runtime-scope regression; fix any failures before starting the separate Information Station streaming-toggle work from Issue #136. Do not publish 0.3.415 or promote Stable before the required checks pass.
