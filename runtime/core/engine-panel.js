@@ -137,8 +137,8 @@ export function createEnginePanelUI(options = {}) {
     option.textContent = label;
     navigationMode.appendChild(option);
   }
-  navigationLabel.htmlFor = 'tle-v3-engine-navigation-mode';
-  navigationMode.id = 'tle-v3-engine-navigation-mode';
+  navigationLabel.htmlFor = 'tle-engine-navigation-mode';
+  navigationMode.id = 'tle-engine-navigation-mode';
   navigationField.append(navigationLabel, navigationMode);
   navigationSection.appendChild(navigationField);
   function makeNavigationSetting(key, labelText) {
@@ -236,7 +236,7 @@ export function createEnginePanelUI(options = {}) {
   const chatShortcutLabel = makeNode(hostDocument, 'label', '', '快捷聊天按钮点击后的目标');
   const chatShortcutDestination = hostDocument.createElement('select');
   chatShortcutDestination.classList.add('tle-section-select');
-  chatShortcutDestination.id = 'tle-v3-engine-chat-shortcut-destination';
+  chatShortcutDestination.id = 'tle-engine-chat-shortcut-destination';
   chatShortcutDestination.dataset.tleSetting = 'chat-shortcut-destination';
   for (const [value, label] of [
     ['chat', '当前聊天界面（保留当前对话）'],
@@ -789,10 +789,6 @@ export function createEnginePanelUI(options = {}) {
     placement: 'after-info',
   });
 
-  function getLoaderLabel() {
-    return options.updateManagement?.getStatus?.()?.loaderLabel || '未连接';
-  }
-
   function refreshUpdateManagement() {
     if (destroyed) return false;
     const updateState = options.updateManagement?.getStatus?.() || null;
@@ -829,7 +825,6 @@ export function createEnginePanelUI(options = {}) {
     updateActionButtons.get('install-core').textContent = updateState?.coreInstallLabel || '安装 Core 更新';
     updateActionButtons.get('check-loader').textContent = updateState?.loaderCheckLabel || '检查 Loader 更新';
     updateActionButtons.get('install-loader').textContent = updateState?.loaderInstallLabel || '更新 Loader';
-    loaderVersion.textContent = getLoaderLabel();
     return true;
   }
 
