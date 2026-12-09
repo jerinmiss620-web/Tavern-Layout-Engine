@@ -6922,8 +6922,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       #tle-control-panel .tle-update-content {
         display: grid; gap: 9px; padding: 10px 0 2px; min-width: 0;
       }
-      #tle-control-panel .tle-update-content .tle-row { min-width: 0; flex-wrap: wrap; }
-      #tle-control-panel .tle-update-content .tle-row > :last-child { overflow-wrap: anywhere; }
+      #tle-control-panel .tle-update-content .tle-row { min-width: 0; width: 100%; box-sizing: border-box; flex-wrap: wrap; justify-content: space-between; }
+      #tle-control-panel .tle-update-content .tle-row > :last-child { min-width: 0; margin-left: auto; text-align: right; overflow-wrap: anywhere; }
       #tle-control-panel .tle-module-health { margin-top: 8px; min-width: 0; font-size: 12px; }
       #tle-control-panel .tle-module-health > .inline-drawer { padding-top: 8px; }
       #tle-control-panel .tle-module-health .inline-drawer-toggle { display: flex; align-items: center; gap: 8px; min-width: 0; }
@@ -6945,6 +6945,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         border-top: 1px solid var(--SmartThemeBorderColor, rgba(127,127,127,.3));
       }
       #tle-control-panel .tle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      #tle-control-panel small:not(#version_display) { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
       #tle-control-panel .tle-muted { opacity: .72; font-size: .88em; }
       #tle-control-panel .tle-author-credit { font-size: .76em; opacity: .5; letter-spacing: .015em; }
       #tle-control-panel footer.tle-author-credit { margin-top: 8px; padding-top: 7px; text-align: right; border-top: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, rgba(127,127,127,.3)) 45%, transparent); }
@@ -7143,6 +7144,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         margin-top: 12px;
       }
       #tle-control-panel .tle-fold-options > strong { margin-top: 5px; }
+      #tle-control-panel .tle-fold-options .tle-row { justify-content: flex-start; gap: 10px; }
 
       /* Mobile debugger geometry only; dialog and native controls inherit the UI theme. */
       #tle-mobile-debugger {
@@ -7407,7 +7409,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     navWidthInput.max = "420";
     navWidthInput.step = "2";
     navWidthInput.dataset.tleSetting = "nav-width";
-    const navWidthOutput = makeNode(hostDocument2, "output", "tle-nav-width-output", "220px");
+    const navWidthOutput = makeNode(hostDocument2, "output", "tle-nav-width-output", "260px");
     const navWidthHint = makeNode(
       hostDocument2,
       "small",
@@ -7422,7 +7424,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const informationSettingRows = /* @__PURE__ */ new Map();
     const informationProviders = [
       ["preset", "\u5F53\u524D\u9884\u8BBE", true],
-      ["api", "API \u8FDE\u63A5\u4E0E\u6A21\u578B", true],
+      ["api", "\u5F53\u524D\u6A21\u578B", true],
       ["reasoning", "\u5F53\u524D\u63A8\u7406\u683C\u5F0F", true],
       ["world-info", "\u5168\u5C40\u4E16\u754C\u4E66", true],
       ["theme", "\u5F53\u524D UI \u4E3B\u9898", true],
@@ -8382,7 +8384,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       pcHamburgerSetting.input.checked = typeof navigationState?.pcHamburgerEnabled === "boolean" ? navigationState.pcHamburgerEnabled : readLegacyBoolean("tle.pcHamburgerEnabled", false);
       globalSearchSetting.input.checked = typeof navigationState?.globalSearchEnabled === "boolean" ? navigationState.globalSearchEnabled : readLegacyBoolean("tle.globalSearch.enabled", true);
       edgeSwipeSetting.input.checked = typeof navigationState?.edgeSwipeEnabled === "boolean" ? navigationState.edgeSwipeEnabled : readLegacyBoolean("tle.navigation.edgeSwipe", false);
-      const width = Number(navigationState?.railWidth) || Number(hostWindow2.localStorage.getItem("tle.sidebarInfo.navWidth")) || 220;
+      const width = Number(navigationState?.railWidth) || Number(hostWindow2.localStorage.getItem("tle.sidebarInfo.navWidth")) || 260;
       navWidthInput.value = String(Math.min(420, Math.max(160, width)));
       navWidthOutput.textContent = navWidthInput.value + "px";
       navWidthInput.disabled = navigationMode.value === "icons";
@@ -14825,7 +14827,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.422";
+  var version = "0.3.423";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
