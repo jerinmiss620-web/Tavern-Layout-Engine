@@ -759,10 +759,10 @@ export function createHostService(hostAdapter) {
         const context = typeof hostAdapter.getContext === 'function' ? hostAdapter.getContext() : null;
         if (!context) return null;
         const groupId = context.groupId ?? null;
-        const currentCharacter = groupId == null
-          ? context.characters?.[Number(context.characterId)] : null;
-        const currentGroup = groupId != null
-          ? context.groups?.find(group => String(group?.id) === String(groupId)) : null;
+        const currentCharacter = groupId == null && Array.isArray(context.characters)
+          ? context.characters[Number(context.characterId)] : null;
+        const currentGroup = groupId != null && Array.isArray(context.groups)
+          ? context.groups.find(group => String(group?.id) === String(groupId)) : null;
         const power = context.powerUserSettings || {};
         return Object.freeze({
           name1: String(context.name1 || ''),

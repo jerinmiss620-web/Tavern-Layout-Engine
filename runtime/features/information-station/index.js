@@ -361,6 +361,8 @@ export function createInformationStationModule(context) {
     }
     return '';
   }
+  // Layout-only renders reuse provider values. Host navigation/input/mutations,
+  // provider invalidation and explicit refresh clear this cache.
   const providerReadCache = new Map();
   let tavernContextSnapshot = null;
   let tavernContextRead = false;
