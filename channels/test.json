@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.427",
+  "latest_version": "0.3.428",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.427",
-    "source_path": "test-releases/v0.3.427/TLE.js",
-    "source_commit": "e7ae9a00e695589162fdf102496f0f399f4380d2",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e7ae9a00e695589162fdf102496f0f399f4380d2/test-releases/v0.3.427/TLE.js",
-    "changelog_path": "test-releases/v0.3.427/CHANGELOG.md",
-    "sha256": "4074715fa053ffb13ea4749f2b0f9eb878316083f36cbddd4752271ebebe3817",
-    "size_bytes": 721672
+    "version": "0.3.428",
+    "source_path": "test-releases/v0.3.428/TLE.js",
+    "source_commit": "30eb2ae8d28ae2cb27afae520aa4ba82bedce464",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/30eb2ae8d28ae2cb27afae520aa4ba82bedce464/test-releases/v0.3.428/TLE.js",
+    "changelog_path": "test-releases/v0.3.428/CHANGELOG.md",
+    "sha256": "5d07d98c04cdaaf9c762f794905f9e3d9c2a92891546e84fd8c1e9665712318c",
+    "size_bytes": 726879
   },
-  "status": "TEST Core v0.3.427 · # TLE Core 0.3.427 ## Issue #141：修正两个面板层级与 PC 头像位置 - 聊天工具面板的层级固定为 `z-index: 10043 !important`，避免被兼容层",
+  "status": "TEST Core v0.3.428 · # TLE Core 0.3.428 ## 聊天切换性能整理 - Core 统一复用轻量聊天身份事件，避免多个生命周期订阅者各自复制完整聊天记录。 - 楼层侠使用生命周期事件提供的聊天身份，避免切换聊",
   "recommended_loader_version": "0.3.11",
   "loader_release": {
     "version": "0.3.11",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "1fb56cdd591d154ec9934d6504627323647d4ab9",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1fb56cdd591d154ec9934d6504627323647d4ab9/loader/TLE-Remote-Loader-Test-0.3.11.js",
+    "source_commit": "c03d01b7965f913cb8b5949af4ba56c8316ce2f2",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c03d01b7965f913cb8b5949af4ba56c8316ce2f2/loader/TLE-Remote-Loader-Test-0.3.11.js",
     "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "size_bytes": 47511,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "1fb56cdd591d154ec9934d6504627323647d4ab9",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/1fb56cdd591d154ec9934d6504627323647d4ab9/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "installer_commit": "c03d01b7965f913cb8b5949af4ba56c8316ce2f2",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/c03d01b7965f913cb8b5949af4ba56c8316ce2f2/loader/TLE-Remote-Loader-Test-0.3.11.json"
   },
-  "notes": "Test Core v0.3.427：# TLE Core 0.3.427 ## Issue #141：修正两个面板层级与 PC 头像位置 - 聊天工具面板的层级固定为 `z-index: 10043 !important`，避免被兼容层对通用弹窗的层级重置规则覆盖。 - 仅在 PC 端（视口宽度至少 1000px）调整放大头像的位置；手机和平板端不受影响。 - 放大头像使用已确认的 `50dvw` 水平位置和 `translate: -50% -50%`，不增加其他宽度计算或变量。 - 侧边导航独立功能包升级至 1.0.26。 ## 验证范围 - 增加聊天工具面板层级优先级断言。 - 增加 PC 端头像选择器、断点和值的精确断言。 - 本次为 Test 通道更新；Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11 和永久 Bootstrap 1.0.6 不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.428：# TLE Core 0.3.428 ## 聊天切换性能整理 - Core 统一复用轻量聊天身份事件，避免多个生命周期订阅者各自复制完整聊天记录。 - 楼层侠使用生命周期事件提供的聊天身份，避免切换聊天时重复读取完整快照和计算整份聊天记录的哈希。 - 楼层侠升级至 1.0.2，伪装侠升级至 1.0.1；伪装侠在聊天切换时直接使用生命周期事件中的聊天身份卸除显示效果，不再额外读取完整聊天快照。 - 信息站 1.0.21 合并事件触发的刷新；唯一匹配的原生控件直接读取当前值，不再为了判断可见性强制执行布局计算。存在多个候选控件时，仍保留原有可见性排序。 - 侧边导航 1.0.27 将 DOM 观察范围缩小到导航结构和原生抽屉的直接子节点；抽屉内部列表、表单等内容变化不再触发整套导航同步。 ## 验证 - Core API v3 全范围回归通过。 - Information Station 1.0.21、Navigation 1.0. Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
