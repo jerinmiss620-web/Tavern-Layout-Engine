@@ -136,7 +136,7 @@ export function createWorkspaceHeader(options = {}) {
   const header = makeElement(doc, 'header', 'tle-v3-workspace-header tle-workspace-header');
   header.id = 'tle-workspace-header';
   header.dataset.tleOwner = 'navigation';
-  const greeting = makeElement(doc, 'button', 'tle-workspace-greeting tle-v3-header-greeting');
+  const greeting = makeElement(doc, 'button', 'menu_button tle-workspace-greeting tle-v3-header-greeting');
   greeting.id = 'tle-workspace-greeting-toggle';
   greeting.type = 'button';
   greeting.setAttribute('aria-haspopup', 'dialog');
@@ -151,19 +151,19 @@ export function createWorkspaceHeader(options = {}) {
   brand.append(greeting, subtitle);
 
   const actions = makeElement(doc, 'div', 'tle-workspace-actions tle-v3-header-actions');
-  const searchButton = makeElement(doc, 'button', 'tle-workspace-icon-button tle-v3-header-action');
+  const searchButton = makeElement(doc, 'button', 'menu_button menu_button_icon tle-workspace-icon-button tle-v3-header-action');
   searchButton.id = 'tle-workspace-search';
   searchButton.type = 'button';
   searchButton.title = '全局搜索';
   searchButton.setAttribute('aria-label', '全局搜索');
   searchButton.innerHTML = '<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>';
-  const dockButton = makeElement(doc, 'button', 'tle-workspace-icon-button tle-v3-header-action');
+  const dockButton = makeElement(doc, 'button', 'menu_button menu_button_icon tle-workspace-icon-button tle-v3-header-action');
   dockButton.id = 'tle-navigation-dock-toggle';
   dockButton.type = 'button';
   dockButton.title = '停靠侧边导航';
   dockButton.setAttribute('aria-label', '停靠侧边导航');
   dockButton.innerHTML = '<i class="fa-solid fa-thumbtack" aria-hidden="true"></i>';
-  const hamburger = makeElement(doc, 'button', 'tle-workspace-icon-button tle-v3-header-action');
+  const hamburger = makeElement(doc, 'button', 'menu_button menu_button_icon tle-workspace-icon-button tle-v3-header-action');
   hamburger.id = 'tle-mobile-hamburger';
   hamburger.type = 'button';
   hamburger.title = '展开或收起侧边导航';

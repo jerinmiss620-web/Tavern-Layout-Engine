@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
+import { readFileSync } from 'node:fs';
+
+const read = path => readFileSync(new URL('../../../' + path, import.meta.url), 'utf8');
 import { createTLECoreRuntime } from '../../../runtime/core/index.js';
 import { createNavigationModule } from '../../../runtime/features/navigation/index.js';
 import { createInformationStationModule } from '../../../runtime/features/information-station/index.js';

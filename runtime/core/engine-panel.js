@@ -1632,6 +1632,7 @@ export function createEnginePanelUI(options = {}) {
   function setNavigationExpanded(value) {
     const toggle = hostDocument.querySelector('#tle-nav-entry > button');
     toggle?.setAttribute('aria-expanded', String(Boolean(value)));
+    toggle?.classList.toggle('active', Boolean(value));
   }
 
   function isDrawerOpen() {

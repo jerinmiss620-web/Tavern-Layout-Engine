@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.419",
+      "version": "0.3.420",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -37,7 +37,7 @@
     },
     {
       "id": "navigation",
-      "version": "1.0.20",
+      "version": "1.0.21",
       "root": "runtime/features/navigation",
       "entry": "runtime/features/navigation/entry.js",
       "format": "iife",
@@ -86,7 +86,7 @@
     },
     {
       "id": "organizer",
-      "version": "1.0.20",
+      "version": "1.0.21",
       "root": "runtime/features/organizer",
       "entry": "runtime/features/organizer/entry.js",
       "dependencies": [],
@@ -108,7 +108,7 @@
     },
     {
       "id": "session.companion",
-      "version": "1.0.3",
+      "version": "1.0.4",
       "root": "runtime/features/session-companion",
       "entry": "runtime/features/session-companion/entry.js",
       "format": "iife",
@@ -240,5 +240,6 @@
       ],
       "order": 60
     }
-  ]
+  ],
+  "version": "0.3.420"
 }
