@@ -1347,9 +1347,9 @@
   },
   "source_commit": "53e3f13223f7ce734bef4deb5b83b76e36cd2a2f",
   "generated_core_commit": "4182299e3643adbce2f9367b492109eb558fa3c2",
-  "source_core_candidate": "0.3.417",
-  "next_test_candidate": "0.3.417",
-  "planned_test_core_candidate": "0.3.417 built and CI-verified; awaiting explicit Test-only release approval",
+  "source_core_candidate": "0.3.421",
+  "next_test_candidate": "0.3.421 (published; next candidate awaits same-candidate ST/TT 2.4 visual acceptance)",
+  "planned_test_core_candidate": "0.3.421 published and remotely verified; awaiting same-candidate ST/TT 2.4 visual acceptance.",
   "latest_test_release_0_3_417": {
     "workflow_run": 48166676894,
     "push_release_regression_run": 48166676916,
