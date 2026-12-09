@@ -1055,7 +1055,9 @@ export function createSessionCompanionModule(context) {
     return preview;
   }
   function companionTextButton(label, action) {
-    return quickUI.button(label, action, 'menu_button');
+    const button = quickUI.button(label, action, 'menu_button');
+    button.classList.remove('menu_button_icon');
+    return button;
   }
 
   function companionClockTime(value) {

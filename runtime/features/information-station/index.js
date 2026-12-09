@@ -436,12 +436,16 @@ export function createInformationStationModule(context) {
       mountCatalogOnLoad = false;
       return resourceCatalog.list(provider.catalogId, { mount });
     }
-    footer.appendChild(quickUI.button('刷新', () => { void load(); }));
+    const refreshButton = quickUI.button('刷新', () => { void load(); });
+    refreshButton.classList.remove('menu_button_icon');
+    footer.appendChild(refreshButton);
     if (getRenderSettings(id).jump) {
-      footer.appendChild(quickUI.button('跳转原面板', () => {
+      const jumpButton = quickUI.button('跳转原面板', () => {
         closeQuickPicker();
         activateInfo(id);
-      }));
+      });
+      jumpButton.classList.remove('menu_button_icon');
+      footer.appendChild(jumpButton);
     }
     current.body.append(searchWrap, list, status, footer);
 
@@ -488,7 +492,8 @@ export function createInformationStationModule(context) {
         }, { signal: current.abort.signal });
 
         for (const item of matches) {
-          const button = quickUI.button('', () => { void choose(item); }, 'tle-quick-option');
+          const button = quickUI.button('', () => { void choose(item); }, 'menu_button tle-quick-option');
+          button.classList.remove('menu_button_icon');
           button.dataset.quickKey = String(item.key ?? item.value ?? item.id ?? '');
           button.setAttribute('aria-pressed', String(item.selected === true));
           button.disabled = busy || item.disabled === true;
