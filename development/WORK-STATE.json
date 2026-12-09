@@ -7,7 +7,7 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
   "recorded_at_commit": "8ce5b59390dbe7eb4aeb8fe3a716ce8ac24ae719",
-  "phase": "visual-regression-audit-required",
+  "phase": "test-0.3.421-rejected-visual-regression-awaiting-targeted-style-restoration",
   "status": "test-0.3.421-rejected",
   "pr": "PR #125 · Draft · rebuild/tle-runtime-20261206 · 0.3.421 rejected; restore TLE-owned styles",
   "ci": "Test Core 0.3.421 technical release checks passed but visual candidate rejected after source audit. Shared Test feed rolled back to 0.3.417 / Loader 0.3.11. Stable 0.3.369 and Bootstrap 1.0.6 unchanged.",
@@ -26,7 +26,7 @@
     "Correct UI tests so they verify Stable parity, not forced menu_button inheritance for TLE-only controls.",
     "Build corrected immutable Test Core 0.3.422 after source review and CI."
   ],
-  "next_step": "Do not install Test Core 0.3.421. The shared Test feed has been restored to 0.3.417 / Runtime package feed 0.3.417 (Loader 0.3.11). Next, make a targeted visual restoration on the existing branch: compare affected components with Stable 0.3.369 and the pre-13d1042034 source, restore TLE-owned styling for hamburger, chat shortcuts, Engine Hub entry, Information Station copy/jump, Quick UI options/close/actions, Gallery and Companion controls, and Organizer-specific labels. Delegate only standard Tavern-native controls (checkboxes, inline-drawer structure/icons, native selects/inputs and ordinary menu_button controls). Preserve all functional changes. Retain only the explicitly requested shared visual additions: menu_button text white-space:nowrap and 5px scrollbars on TLE-owned panels/dialogs. Run focused tests, then full CI, then publish a new immutable Test Core 0.3.422 only after source review. Keep PR #125 Draft and Stable unchanged.",
+  "next_step": "Restore TLE-owned visual styles against Stable 0.3.369 while preserving functional changes. Test Core 0.3.421 remains rejected and must not be installed. Shared Test feed remains 0.3.417 / Runtime package feed 0.3.417 / Loader 0.3.11. After source restoration, update visual-contract tests, run focused/full CI, and prepare corrected immutable Test Core 0.3.422.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",

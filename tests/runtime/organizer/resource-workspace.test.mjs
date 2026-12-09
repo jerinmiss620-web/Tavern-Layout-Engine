@@ -246,8 +246,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'resource operation controls retain the Stable wrapping flex layout');
     assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*max-width:\s*min\(34%, 180px\)/,
       'resource group tags retain the Stable compact right-side label style');
-    assert.doesNotMatch(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*border-radius:/,
-      'resource group tag border and radius are delegated to the host menu_button theme');
+    assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*border-radius:\s*999px/,
+      'resource group tags retain the original compact outlined treatment');
     assert.equal(panel.querySelector('[data-role="group-tools"] [data-action="add-group"]')?.isConnected, true,
       'the create-group action stays in the original group-action toolbar');
     assert.equal(panel.querySelector('.tle-search-heading .tle-search-title')?.textContent, '整理侠');
@@ -340,10 +340,10 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'resource title and detail use the original block copy container');
     assert.ok(initialResourceRow?.querySelector('.tle-quick-group-tag'),
       'resource rows expose the original right-side group tag');
-    assert.equal(initialResourceRow.querySelector('.tle-quick-group-tag').classList.contains('menu_button'), true,
-      'resource group tags inherit the host menu_button theme');
-    assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*width:\s*auto/,
-      'resource group tags keep compact inline geometry instead of expanding to full width');
+    assert.equal(initialResourceRow.querySelector('.tle-quick-group-tag').classList.contains('menu_button'), false,
+      'resource group tags remain TLE-owned chips, not Tavern menu buttons');
+    assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*max-width:\s*min\(34%, 180px\)/,
+      'resource group tags keep their compact right-side geometry');
     assert.equal(initialResourceRow.querySelector('.tle-quick-item-global-badge'), null,
       'global resource status uses the Stable status-badge class');
     const contentTab = panel.querySelector('[data-page="content"]');

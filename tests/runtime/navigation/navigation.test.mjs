@@ -368,8 +368,8 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.ok(searchDialog.classList.contains('popup'));
   assert.equal(searchDialog.classList.contains('tle-v3-command-dialog'), false);
   assert.ok(searchDialog.querySelector('.tle-search-heading'));
-  assert.equal(searchDialog.querySelector('.tle-search-close').classList.contains('menu_button'), true,
-    'global search close inherits the host theme button skin');
+  assert.equal(searchDialog.querySelector('.tle-search-close').classList.contains('menu_button'), false,
+    'the proprietary global-search close control retains its TLE appearance');
   assert.equal(searchDialog.querySelector('.tle-v3-command-input'), null);
   assert.equal(searchDialog.querySelector('.tle-v3-command-results'), null);
   assert.ok(searchDialog.querySelector('.tle-organizer-search-view #tle-search-results.tle-search-results[role="list"]'));

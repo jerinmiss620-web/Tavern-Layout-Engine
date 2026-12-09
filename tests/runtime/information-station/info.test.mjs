@@ -196,16 +196,14 @@ test('Information Station restores its built-in providers, visibility and native
       'quick-switch popup retains the Stable 0.3.369 centered panel dimensions and spacing');
     assert.match(quickUIStyle, /\.tle-quick-picker-surface \.tle-quick-heading\s*\{[\s\S]*?justify-content:\s*space-between;/,
       'quick-switch popup restores the Stable heading alignment');
-    const quickCloseRule = quickUIStyle.match(/\.tle-quick-picker-surface \.tle-quick-close\s*\{([^}]*)\}/)?.[1] || '';
-    assert.match(quickCloseRule, /display:\s*grid/);
-    assert.doesNotMatch(quickCloseRule, /(?:background|border|border-radius|box-shadow|color|font-size)\s*:/,
-      'quick-switch close button visuals are delegated to the host theme');
+    assert.match(quickUIStyle, /\.tle-quick-picker-surface \.tle-quick-close\s*\{[\s\S]*?width:\s*34px;[\s\S]*?height:\s*34px;[\s\S]*?border-radius:\s*9px;[\s\S]*?background:\s*rgb\(127 127 127 \/ 12%\);/,
+      'quick-switch close control retains its TLE-owned Stable appearance');
     assert.match(quickUIStyle, /\.tle-quick-picker-surface \.scrollableInner\s*\{[\s\S]*?min-height:\s*0 !important;[\s\S]*?overflow:\s*auto;/,
       'quick-switch popup restores the Stable internal scrolling area');
     const quickPopupRule = quickUIStyle.match(/#tle-quick-picker > \.tle-quick-picker-surface\s*\{([^}]*)\}/)?.[1] || '';
     assert.match(quickPopupRule, /width:\s*min\(560px, calc\(100vw - 32px\)\)/);
-    assert.doesNotMatch(quickPopupRule, /(?:background|backdrop-filter|border|box-shadow|color)\s*:/,
-      'quick-switch popup surface visuals are delegated to the host theme');
+    assert.match(quickUIStyle, /#tle-quick-picker > \.tle-quick-surface\s*\{[\s\S]*?background:\s*rgb\(from var\(--SmartThemeBlurTintColor, #282027\) r g b \/ 1\) !important;[\s\S]*?backdrop-filter:\s*none !important;/,
+      'quick-switch popup retains its Stable opaque theme-aware surface');
     const workspaceHeaderSource = read('runtime/features/navigation/workspace-header.js');
     assert.ok(workspaceHeaderSource.includes("button.classList.toggle('active', selected)"),
       'selected quick-switch rows use the host theme active state instead of custom font styling');
@@ -245,11 +243,11 @@ test('Information Station restores its built-in providers, visibility and native
     characterPicker.dispatchEvent(new win.KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
     assert.equal(win.document.activeElement, aliceChoice,
       'ArrowUp returns to the previous quick-switch option');
-    assert.equal(aliceChoice.classList.contains('menu_button'), true,
-      'quick-picker option buttons inherit the host menu_button theme');
+    assert.equal(aliceChoice.classList.contains('menu_button'), false,
+      'proprietary quick-picker options retain their TLE-owned button appearance');
     assert.equal(aliceChoice.classList.contains('menu_button_icon'), false);
-    assert.ok(characterPicker.querySelector('.tle-quick-close')?.classList.contains('menu_button'),
-      'quick-picker close control inherits the host menu_button theme');
+    assert.equal(characterPicker.querySelector('.tle-quick-close')?.classList.contains('menu_button'), false,
+      'the proprietary quick-picker close control does not inherit the host menu-button skin');
     assert.equal(aliceChoice.querySelector('.tle-quick-avatar img')?.getAttribute('src'),
       'thumb://avatar/alice.png', 'Character quick switch restores the small character portrait');
     assert.deepEqual([...aliceChoice.querySelectorAll('.tle-quick-tag')].map(tag => tag.textContent),
