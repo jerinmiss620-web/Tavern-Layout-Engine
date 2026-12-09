@@ -383,6 +383,10 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'Engine Hub keeps the exact Stable 0.3.369 drawer-root specificity');
   assert.ok(engineStyle.includes('body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content.openDrawer {'),
     'Engine Hub keeps the exact Stable open-drawer selector');
+  assert.ok(engineStyle.includes("body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content.openDrawer input[type='checkbox'] {"),
+    'open Engine Hub checkboxes explicitly reset host/theme transforms');
+  assert.match(engineStyle, /input\[type='checkbox'\]\s*\{\s*transform:\s*none !important;/,
+    'Engine Hub checkbox transforms are disabled only by the scoped open-drawer rule');
   assert.ok(engineStyle.includes('[data-tle-quick-panel] .menu_button,')
     && engineStyle.includes('white-space: nowrap;'),
     'TLE menu_button controls inherit the shared no-wrap rule');
@@ -392,12 +396,30 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'Engine Hub must not emit a global no-wrap rule for small text.');
   assert.match(engineStyle, /#tle-control-panel small:not\(#version_display\)\s*\{[^}]*white-space:\s*normal;[^}]*overflow-wrap:\s*anywhere;/,
     'help text inside the fixed-width Engine Hub must wrap instead of widening the panel.');
+  assert.match(engineStyle, /#tle-control-panel \.tle-header\s*\{[^}]*flex-direction:\s*column;[^}]*align-items:\s*flex-start;[^}]*gap:\s*8px;[^}]*justify-content:\s*center;/,
+    'Engine Hub title and author line use the requested vertical, left-aligned header layout.');
+  assert.match(engineStyle, /#tle-control-panel \.tle-header \.tle-muted\s*\{[^}]*font-size:\s*\.76em;[^}]*opacity:\s*\.5;[^}]*letter-spacing:\s*\.015em;/,
+    'Engine Hub author line uses the requested smaller, muted typography.');
+  assert.match(engineStyle, /#tle-control-panel \.tle-title\s*\{[^}]*font-size:\s*1\.15rem;[^}]*font-weight:\s*700;/,
+    'Engine Hub title retains the requested 1.15rem bold typography.');
   assert.match(engineStyle, /#tle-control-panel \.tle-fold-options \.tle-row\s*\{[^}]*justify-content:\s*flex-start;[^}]*gap:\s*10px;/,
     'Fold Assistant checkbox labels keep the text adjacent to the checkbox.');
+  assert.match(engineStyle, /#tle-control-panel label\.tle-row\s*\{[^}]*justify-content:\s*flex-start;/,
+    'all Engine Hub checkbox label rows align their text beside the checkbox.');
   assert.match(engineStyle, /#tle-control-panel \.tle-update-content \.tle-row\s*\{[^}]*width:\s*100%;[^}]*justify-content:\s*space-between;/,
     'version and update rows span the content width and align their labels and values at opposite ends.');
   assert.equal(window.getComputedStyle(stopTestButton).whiteSpace, 'nowrap',
     'the actual Engine Hub controls inherit the shared button-text no-wrap rule');
+  const drawerCheckbox = engine.element.querySelector('.tle-fold-options input[type="checkbox"]');
+  assert.ok(drawerCheckbox, 'Engine Hub exposes a Fold Assistant checkbox for the native-control regression.');
+  window.document.body.setAttribute('data-tle-nav', '');
+  engine.element.classList.add('openDrawer');
+  drawerCheckbox.style.transform = 'scale(.72)';
+  assert.equal(window.getComputedStyle(drawerCheckbox).transform, 'none',
+    'the open Engine Hub resets host/theme transforms on native checkboxes.');
+  drawerCheckbox.style.removeProperty('transform');
+  engine.element.classList.remove('openDrawer');
+  window.document.body.removeAttribute('data-tle-nav');
   const futurePanel = window.document.createElement('section');
   futurePanel.id = 'tle-future-panel';
   futurePanel.className = 'drawer-content openDrawer';
@@ -493,7 +515,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'Engine Hub must remain a direct body child so Tavern native drawer styles and dismissal rules apply');
   for (const rule of [
     'position: absolute !important;',
-    'width: min(420px, calc(100vw - var(--tle-panel-left) - 12px)) !important;',
+    'width: min(480px, calc(100vw - var(--tle-panel-left) - 12px)) !important;',
     'height: calc(100dvh - var(--tle-panel-top) - var(--tle-panel-bottom)) !important;',
     'padding: 14px !important;',
     'z-index: 3006 !important;',
@@ -544,6 +566,11 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.ok(foldOptionLabel, 'Fold Assistant options retain their checkbox rows.');
   assert.equal(window.getComputedStyle(foldOptionLabel).justifyContent, 'flex-start',
     'Fold Assistant checkbox text stays next to its checkbox, not at the far edge.');
+  const ordinarySettingCheckbox = engine.element.querySelector('input[data-tle-setting]');
+  const ordinarySettingLabel = ordinarySettingCheckbox?.closest('label.tle-row');
+  assert.ok(ordinarySettingLabel, 'ordinary Engine Hub settings retain their checkbox label row.');
+  assert.equal(window.getComputedStyle(ordinarySettingLabel).justifyContent, 'flex-start',
+    'ordinary Engine Hub checkbox labels align beside their checkbox, not at the far edge.');
   const versionRow = updateDrawer.querySelector('.tle-update-content > .tle-row');
   assert.ok(versionRow, 'the version drawer retains its version/value rows.');
   assert.equal(window.getComputedStyle(versionRow).justifyContent, 'space-between',
@@ -1010,6 +1037,11 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   assert.equal(stableHeader.children.length, 2, 'Engine Hub restores the original two-item header');
   assert.equal(stableHeader.children[0].classList.contains('tle-title'), true);
   assert.equal(stableHeader.children[1].tagName, 'SMALL');
+  const stableHeaderStyle = window.getComputedStyle(stableHeader);
+  assert.equal(stableHeaderStyle.flexDirection, 'column');
+  assert.equal(stableHeaderStyle.alignItems, 'flex-start');
+  assert.equal(stableHeaderStyle.justifyContent, 'center');
+  assert.equal(stableHeaderStyle.gap, '8px');
   assert.deepEqual(surfaces.getState().suspended, ['quick-switch', 'organizer']);
   assert.equal(navigationSurface.hidden, false, 'the original navigation rail remains visible beside the drawer');
   assert.equal(navigationSurface.hasAttribute('inert'), false);
