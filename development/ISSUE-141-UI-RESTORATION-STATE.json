@@ -9,7 +9,7 @@
   "recorded_at_commit": "6a0227d60655a9e5b3f4b7a0998d911ad63a18e3",
   "phase": "test-0.3.421-published-awaiting-st-tt-visual-acceptance",
   "status": "test-published-remote-verified-awaiting-st-tt-visual-acceptance",
-  "pr": "PR #125 · Draft · 6a0227d60655a9e5b3f4b7a0998d911ad63a18e3 · Test Core 0.3.421",
+  "pr": "PR #125 · Draft · rebuild/tle-runtime-20261206 · Test Core 0.3.421",
   "ci": "Test-only release workflow 48214310741 PASS (full npm test, local Test channel verification, compatibility feed sync, remote Core SHA-256/byte-length, Loader 0.3.11 and all 11 immutable Runtime package pins). Push release regression 48214310876 PASS; PR incremental 48214316911 PASS; PR release regression 48214316957 PASS. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged.",
   "completed": [
     "Restored Engine Hub to Stable 0.3.369 host-native inline-drawer DOM and presentation; removed custom details-card styling.",
