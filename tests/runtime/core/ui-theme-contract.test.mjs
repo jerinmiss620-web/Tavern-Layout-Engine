@@ -15,12 +15,15 @@ test('TLE delegates native control skins to the UI theme and limits TLE scrollba
   const shortcuts = read('runtime/features/session-shortcuts/index.js');
   const companion = read('runtime/features/session-companion/index.js');
   const floor = read('runtime/features/session-floor/index.js');
+  const gallery = read('runtime/features/gallery-home/index.js');
+  const resourceWorkspace = read('runtime/features/organizer/resource-workspace.js');
 
   assert.ok(engine.includes('scrollbar-width: thin'));
   assert.ok(engine.includes('width: 5px; height: 5px'));
   assert.ok(engine.includes('white-space: nowrap'));
-  assert.ok(engine.includes('const headerCopy = makeNode'));
-  assert.ok(engine.includes('tle-author-credit'));
+  assert.ok(engine.includes('.welcomePanel.freesia-gallery-active'));
+  assert.ok(engine.includes('.tle-companion-worldbook-menu'));
+  assert.ok(engine.includes('.freesia-gallery-description-editor-popup'));
   assert.ok(!quick.includes('appearance: none !important'));
   assert.ok(!quick.includes('tle-quick-option:hover'));
   assert.ok(!quick.includes('tle-quick-close:hover'));
@@ -41,5 +44,15 @@ test('TLE delegates native control skins to the UI theme and limits TLE scrollba
   assert.ok(shortcuts.includes('menu_button menu_button_icon tle-session-shortcut-button'));
   assert.ok(companion.includes('popup tle-companion-worldbook-menu'));
   assert.ok(!companion.includes('background: var(--SmartThemeBlurTintColor'));
+  assert.ok(!companion.includes('.tle-quick-picker-surface .tle-quick-close {'));
+  assert.ok(!companion.includes('.tle-quick-manager .tle-quick-close {'));
+  assert.ok(!companion.includes('background: rgb(127 127 127 / 12%)'));
+  assert.ok(!companion.includes('border-color: var(--SmartThemeQuoteColor'));
   assert.ok(!floor.includes('width:14px; height:14px'));
+  assert.ok(gallery.includes('menu_button menu_button_icon freesia-gallery-description-edit'));
+  assert.ok(!gallery.includes('freesia-gallery-description-edit:hover'));
+  assert.ok(!gallery.includes('freesia-gallery-greetings-button:disabled'));
+  assert.ok(!gallery.includes('background: transparent !important; background-image: none !important; border: 0 !important;'));
+  assert.ok(resourceWorkspace.includes("button.classList.toggle('active', category === item.id)"));
+  assert.ok(resourceWorkspace.includes('manageGroupsButton.classList.toggle(\'active\', managingGroups)'));
 });

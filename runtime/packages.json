@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.418",
+      "version": "0.3.419",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -86,7 +86,7 @@
     },
     {
       "id": "organizer",
-      "version": "1.0.18",
+      "version": "1.0.19",
       "root": "runtime/features/organizer",
       "entry": "runtime/features/organizer/entry.js",
       "dependencies": [],
@@ -108,7 +108,7 @@
     },
     {
       "id": "session.companion",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "root": "runtime/features/session-companion",
       "entry": "runtime/features/session-companion/entry.js",
       "format": "iife",
@@ -188,7 +188,7 @@
     },
     {
       "id": "gallery.home",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "root": "runtime/features/gallery-home",
       "entry": "runtime/features/gallery-home/entry.js",
       "format": "iife",

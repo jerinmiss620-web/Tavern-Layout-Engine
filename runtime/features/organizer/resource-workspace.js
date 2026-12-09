@@ -291,6 +291,7 @@ export function createOrganizerResourceView(options = {}) {
       tab.setAttribute('aria-current', tab.dataset.page === page ? 'page' : 'false');
       tab.setAttribute('aria-selected', String(tab.dataset.page === page));
       tab.setAttribute('aria-pressed', String(tab.dataset.page === page));
+      tab.classList.toggle('active', tab.dataset.page === page);
     }
     if (page === 'content') {
       if (!contentPage) {
@@ -381,6 +382,7 @@ export function createOrganizerResourceView(options = {}) {
       button.dataset.category = item.id;
       button.setAttribute('aria-current', category === item.id ? 'page' : 'false');
       button.setAttribute('aria-pressed', String(category === item.id));
+      button.classList.toggle('active', category === item.id);
       const icon = doc.createElement('i');
       icon.className = item.icon;
       icon.setAttribute('aria-hidden', 'true');
@@ -776,6 +778,7 @@ export function createOrganizerResourceView(options = {}) {
     const icon = manageGroupsButton.querySelector('i');
     if (icon) icon.className = managingGroups ? 'fa-solid fa-folder-check' : 'fa-solid fa-folder-open';
     manageGroupsButton.setAttribute('aria-pressed', String(managingGroups));
+    manageGroupsButton.classList.toggle('active', managingGroups);
     manageGroupsButton.title = managingGroups ? '完成管理' : '管理分组';
     manageGroupsButton.setAttribute('aria-label', manageGroupsButton.title);
   }
