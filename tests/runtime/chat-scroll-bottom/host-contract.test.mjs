@@ -123,8 +123,8 @@ async function exerciseHost(kind) {
   const button = doc.getElementById('tle-scroll-bottom');
   assert.ok(button, kind + ': Core API v3 must mount the native composer control');
   assert.equal(button.dataset.visible, 'true');
-  assert.equal(eventSource.count(), 15,
-    kind + ': 13 allowlisted native events plus two chat lifecycle subscriptions must be active');
+  assert.equal(eventSource.count(), 13,
+    kind + ': the 13 allowlisted native events remain active; CHAT_CHANGED and CHAT_LOADED are shared, not double-registered');
   assert.ok(activeObservers >= 2,
     kind + ': both chat-root lifecycle and composer-surface observers must be active');
 
