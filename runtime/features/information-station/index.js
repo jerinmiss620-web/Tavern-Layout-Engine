@@ -68,7 +68,11 @@ const STYLE = `
         text-overflow: ellipsis;
       }
 
-      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow { display: grid; place-items: center; flex: 0 0 auto; }
+      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow {
+  display: grid; place-items: center; flex: 0 0 26px;
+  width: 26px; min-width: 26px; height: 26px; min-height: 26px;
+  box-sizing: border-box;
+}
 #top-settings-holder > .tle-sidebar-info .tle-info-item[data-jump="false"] .tle-info-arrow { display: none; }
       #top-settings-holder > .tle-sidebar-info .tle-info-empty {
         margin: 2px 6px;
