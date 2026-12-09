@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.421",
+      "version": "0.3.422",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -37,7 +37,7 @@
     },
     {
       "id": "navigation",
-      "version": "1.0.23",
+      "version": "1.0.24",
       "root": "runtime/features/navigation",
       "entry": "runtime/features/navigation/entry.js",
       "format": "iife",
@@ -60,7 +60,7 @@
     },
     {
       "id": "information-station",
-      "version": "1.0.16",
+      "version": "1.0.17",
       "root": "runtime/features/information-station",
       "entry": "runtime/features/information-station/entry.js",
       "format": "iife",
@@ -86,7 +86,7 @@
     },
     {
       "id": "organizer",
-      "version": "1.0.22",
+      "version": "1.0.23",
       "root": "runtime/features/organizer",
       "entry": "runtime/features/organizer/entry.js",
       "dependencies": [],
@@ -108,7 +108,7 @@
     },
     {
       "id": "session.companion",
-      "version": "1.0.4",
+      "version": "1.0.5",
       "root": "runtime/features/session-companion",
       "entry": "runtime/features/session-companion/entry.js",
       "format": "iife",
@@ -151,7 +151,7 @@
     },
     {
       "id": "session.shortcuts",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "root": "runtime/features/session-shortcuts",
       "entry": "runtime/features/session-shortcuts/entry.js",
       "format": "iife",
@@ -188,7 +188,7 @@
     },
     {
       "id": "gallery.home",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "root": "runtime/features/gallery-home",
       "entry": "runtime/features/gallery-home/entry.js",
       "format": "iife",
@@ -241,5 +241,5 @@
       "order": 60
     }
   ],
-  "version": "0.3.421"
+  "version": "0.3.422"
 }
