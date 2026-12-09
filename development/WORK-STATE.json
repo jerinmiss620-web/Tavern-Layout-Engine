@@ -2,34 +2,35 @@
   "schema_version": 1,
   "updated_at": "2026-12-09",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.421",
-  "task": "Test Core v0.3.421 release",
+  "task_id": "test-release-v0.3.422",
+  "task": "Test Core v0.3.422 visual restoration",
   "branch": "rebuild/tle-runtime-20261206",
-  "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "8ce5b59390dbe7eb4aeb8fe3a716ce8ac24ae719",
-  "phase": "test-0.3.421-rejected-visual-regression-awaiting-targeted-style-restoration",
-  "status": "test-0.3.421-rejected",
-  "pr": "PR #125 · Draft · rebuild/tle-runtime-20261206 · 0.3.421 rejected; restore TLE-owned styles",
-  "ci": "Test Core 0.3.421 technical release checks passed but visual candidate rejected after source audit. Shared Test feed rolled back to 0.3.417 / Loader 0.3.11. Stable 0.3.369 and Bootstrap 1.0.6 unchanged.",
+  "base_commit": "0cdbbce06d4f36077c1860f26498f60d2844fe51",
+  "recorded_at_commit": "0cdbbce06d4f36077c1860f26498f60d2844fe51",
+  "phase": "test-0.3.422-source-candidate-ci-green-awaiting-guarded-release",
+  "status": "source-candidate-ci-pass-not-published",
+  "pr": "PR #125 · Draft · rebuild/tle-runtime-20261206 · Test Core 0.3.422 candidate",
+  "ci": "Push release regression PASS; PR release regression PASS; PR incremental checks PASS. Guarded Test Core release was skipped because no workflow_dispatch or [release-test] trigger was requested. Test feed remains 0.3.421. Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11 and Bootstrap 1.0.6 unchanged.",
   "completed": [
-    "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Restored TLE-owned control styling in 11 runtime source files while preserving Core API v3 and feature functionality.",
+    "Updated visual-contract tests to distinguish TLE-owned controls from Tavern-native controls.",
+    "Updated runtime/packages.json to Core 0.3.422 and corresponding immutable package versions.",
+    "Prepared Test Core 0.3.422 release notes.",
+    "Push full release regression passed.",
+    "PR full release regression passed.",
+    "PR incremental affected-runtime checks passed."
   ],
   "pending": [
-    "Restore TLE proprietary styles from pre-13d1042034 and Stable 0.3.369 without reverting functional work.",
-    "Correct UI tests so they verify Stable parity, not forced menu_button inheritance for TLE-only controls.",
-    "Build corrected immutable Test Core 0.3.422 after source review and CI."
+    "Run guarded Test-only release for Core 0.3.422; current Test channel is still 0.3.421.",
+    "Verify the generated immutable Core artifact, SHA-256, byte length, and remote Test channel manifest after publication.",
+    "Verify the same Test update chain on SillyTavern and TavernAI before considering the candidate accepted."
   ],
-  "next_step": "Restore TLE-owned visual styles against Stable 0.3.369 while preserving functional changes. Test Core 0.3.421 remains rejected and must not be installed. Shared Test feed remains 0.3.417 / Runtime package feed 0.3.417 / Loader 0.3.11. After source restoration, update visual-contract tests, run focused/full CI, and prepare corrected immutable Test Core 0.3.422.",
+  "next_step": "After final source review, trigger the guarded Test-only release for Core 0.3.422. Do not alter Stable 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11, or Bootstrap 1.0.6. Then verify remote artifact integrity and ST/TT update compatibility.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Stable Core 0.3.369 unchanged",
+    "Stable Loader 0.3.9 unchanged",
+    "Test Loader 0.3.11 unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged",
+    "SillyTavern and TavernAI share the same Test feed"
   ]
 }
