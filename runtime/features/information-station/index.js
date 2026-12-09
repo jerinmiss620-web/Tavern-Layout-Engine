@@ -347,6 +347,7 @@ export function createInformationStationModule(context) {
   }
   let tavernContextSnapshot = null;
   let tavernContextRead = false;
+  let renderFrame = 0;
   function getTavernContext() {
     if (tavernContextRead) return tavernContextSnapshot;
     tavernContextRead = true;
@@ -865,15 +866,34 @@ export function createInformationStationModule(context) {
     toggleNativeStreamingMode();
   }, { signal: context.signal });
 
-  const unsubscribeInfo = uiInfo.subscribe(render);
-  const unsubscribeNavigation = uiNavigation.subscribe(render);
+  function scheduleRender() {
+    if (renderFrame || context.signal.aborted) return;
+    const requestFrame = host.hostWindow.requestAnimationFrame;
+    if (typeof requestFrame !== 'function') {
+      render();
+      return;
+    }
+    renderFrame = requestFrame.call(host.hostWindow, () => {
+      renderFrame = 0;
+      if (!context.signal.aborted) render();
+    });
+  }
+
+  const unsubscribeInfo = uiInfo.subscribe(scheduleRender);
+  const unsubscribeNavigation = uiNavigation.subscribe(scheduleRender);
   // A released surface may restore a stale hidden snapshot. Recompute visibility from the current mode.
-  const unsubscribeSurfaceChanges = surfaces.subscribe?.(render) || (() => {});
-  const onChange = () => render();
+  const unsubscribeSurfaceChanges = surfaces.subscribe?.(scheduleRender) || (() => {});
+  const nativeInfoChangeRoots = '#top-settings-holder, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement';
+  const onChange = event => {
+    const target = event?.target?.nodeType === 1 ? event.target : event?.target?.parentElement;
+    if (!target || station.contains(target) || target.closest?.('.tle-sidebar-info')) return;
+    if (!target.closest?.(nativeInfoChangeRoots)) return;
+    scheduleRender();
+  };
   doc.addEventListener('change', onChange, { signal: context.signal });
   doc.addEventListener('input', onChange, { signal: context.signal });
   let unsubscribeHostEvents = () => false;
-  try { unsubscribeHostEvents = host.subscribeNavigationEvents(onChange); } catch {}
+  try { unsubscribeHostEvents = host.subscribeNavigationEvents(scheduleRender); } catch {}
   const observer = host.hostWindow.MutationObserver ? new host.hostWindow.MutationObserver(records => {
     const relevant = records.some(record => {
       const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
@@ -886,7 +906,7 @@ export function createInformationStationModule(context) {
           || Boolean(node.querySelector?.('#rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement'));
       });
     });
-    if (relevant) render();
+    if (relevant) scheduleRender();
   }) : null;
   const observedRoots = new Set([
     holder,
@@ -901,6 +921,10 @@ export function createInformationStationModule(context) {
   function dispose() {
     // Core invalidates service views and closes Quick UI through the module AbortSignal.
     observer?.disconnect();
+    if (renderFrame && typeof host.hostWindow.cancelAnimationFrame === 'function') {
+      host.hostWindow.cancelAnimationFrame(renderFrame);
+    }
+    renderFrame = 0;
     doc.removeEventListener('change', onChange);
     doc.removeEventListener('input', onChange);
     try { unsubscribeHostEvents?.(); } catch {}

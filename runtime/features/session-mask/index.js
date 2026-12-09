@@ -1154,8 +1154,8 @@ export function createSessionMaskModule(context) {
       if (!runtime.appliedConfig) return;
       const type = event?.type || '';
       if (!['chat-changed', 'chat-loaded', 'chat-root-changed'].includes(type)) return;
-      const snapshot = chatContext.getActive();
-      if (!snapshot || snapshot.chatKey !== runtime.appliedChatKey) {
+      const chatKey = event?.chatKey || '';
+      if (!chatKey || chatKey !== runtime.appliedChatKey) {
         maskHeroClearEffects();
         maskHeroSetStatus('聊天已切换，原聊天的打码效果已自动卸除。');
       }

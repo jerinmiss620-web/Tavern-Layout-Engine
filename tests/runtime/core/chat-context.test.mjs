@@ -42,6 +42,26 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
     url: 'https://st.test/',
   });
   const host = makeHost(dom);
+  let mapCalls = 0;
+  const nativeMap = host.context.chat.map.bind(host.context.chat);
+  host.context.chat.map = (...args) => { mapCalls++; return nativeMap(...args); };
+  const identityOnly = host.adapter.getChatIdentity();
+  assert.equal(identityOnly.chatKey, 'character:0:chat-a');
+  assert.equal(mapCalls, 0, 'identity reads must not map the full chat');
+  const originalAdapter = host.adapter;
+  let fullSnapshotReads = 0;
+  let identityReads = 0;
+  host.adapter = Object.freeze({
+    ...originalAdapter,
+    getChatSnapshot(...args) {
+      fullSnapshotReads++;
+      return originalAdapter.getChatSnapshot(...args);
+    },
+    getChatIdentity(...args) {
+      identityReads++;
+      return originalAdapter.getChatIdentity(...args);
+    },
+  });
   const stopButton = dom.window.document.createElement('button');
   stopButton.id = 'mes_stop';
   stopButton.style.display = 'block';
@@ -70,6 +90,13 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
     async init(context) {
       view = context.services.get('chat-context');
       active = view.getActive();
+      assert.deepEqual(view.getIdentity(), {
+        chatKey: 'character:0:chat-a',
+        ownerType: 'character',
+        ownerId: '0',
+        currentChatId: 'chat-a',
+        lastMessageId: 0,
+      });
       role = view.getCurrentRole();
       generating = view.isGenerating();
       slashResult = await view.executeSlashCommand('/hide 1-2', active.chatKey);
@@ -86,11 +113,13 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
   assert.deepEqual(role, { key: 'alice.png', name: 'Alice' });
   assert.equal(generating, true);
   assert.equal(slashResult, '/hide 1-2');
-  assert.equal(host.source.count('chat-changed'), 2, 'Core Chat Tools and the feature each own one lifecycle subscription');
-  assert.equal(host.source.count('chat-loaded'), 2);
+  assert.equal(host.source.count('chat-changed'), 1, 'Core Chat Tools and feature lifecycle handlers share one host listener');
+  assert.equal(host.source.count('chat-loaded'), 1);
   assert.equal(host.source.count('message-received'), 1);
   assert.equal(host.source.count('settings-updated'), 1);
 
+  const snapshotsBeforeLifecycle = fullSnapshotReads;
+  const identitiesBeforeLifecycle = identityReads;
   host.source.emit('chat-changed');
   host.source.emit('chat-loaded');
   host.source.emit('message-received', { id: 1 });
@@ -104,9 +133,14 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
   assert.equal(messageEvents, 1);
   assert.equal(settingsEvents, 1);
   assert.equal(lifecycle[0].chatKey, 'character:0:chat-a');
+  assert.equal(lifecycle[0].lastMessageId, 0);
+  assert.equal(fullSnapshotReads, snapshotsBeforeLifecycle,
+    'CHAT_CHANGED / CHAT_LOADED / chat-root-changed must not clone the full chat');
+  assert.ok(identityReads > identitiesBeforeLifecycle,
+    'lifecycle fan-out uses the lightweight identity interface');
 
   await core.stop('session.floor');
-  assert.equal(host.source.count('chat-changed'), 1, 'stopping the feature must retain only the Core-owned Session Hero listener');
+  assert.equal(host.source.count('chat-changed'), 1, 'stopping one subscriber keeps the shared listener while Core Chat Tools remains active');
   assert.equal(host.source.count('chat-loaded'), 1);
   assert.equal(host.source.count('message-received'), 0);
   assert.equal(host.source.count('settings-updated'), 0);

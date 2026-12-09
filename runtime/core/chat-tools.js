@@ -325,7 +325,7 @@ export function createChatToolsUI(options = {}) {
   let ownsExternalSurfaceAttribute = false;
 
   function getSnapshot() {
-    try { return chatContext.getActive() || null; }
+    try { return chatContext.getIdentity?.() || null; }
     catch { return null; }
   }
 
@@ -1164,8 +1164,8 @@ export function createChatToolsUI(options = {}) {
 
   function onChatLifecycle(event) {
     if (['chat-changed', 'chat-loaded', 'chat-root-changed'].includes(event?.type)) {
-      const snapshot = getSnapshot();
-      if (!snapshot || (activeChatKey && String(snapshot.chatKey || '') !== activeChatKey)) close(false);
+      const chatKey = event?.chatKey || '';
+      if (!chatKey || (activeChatKey && chatKey !== activeChatKey)) close(false);
     }
     scheduleRefresh();
   }

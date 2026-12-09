@@ -35,6 +35,29 @@ function importHostScript(hostWindow, path) {
   return hostWindow.Function('url', 'return import(url)')(url.href);
 }
 
+function readChatIdentity(context) {
+  const groupActive = context.groupId !== undefined && context.groupId !== null && context.groupId !== '';
+  const characterId = Number(context.characterId);
+  const characterActive = context.characterId !== undefined && context.characterId !== null &&
+    context.characterId !== '' && Number.isInteger(characterId) && characterId >= 0 &&
+    (Boolean(context.characters?.[characterId]) || Boolean(context.name2));
+  const chat = Array.isArray(context.chat) ? context.chat : null;
+  if ((!groupActive && !characterActive) || !chat) return null;
+  let currentChatId = context.chatId;
+  try {
+    if (typeof context.getCurrentChatId === 'function') currentChatId = context.getCurrentChatId();
+  } catch {}
+  const ownerType = groupActive ? 'group' : 'character';
+  const ownerId = String(groupActive ? context.groupId : context.characterId);
+  return Object.freeze({
+    chatKey: ownerType + ':' + ownerId + ':' + (currentChatId ?? ''),
+    ownerType,
+    ownerId,
+    currentChatId: currentChatId == null ? '' : String(currentChatId),
+    lastMessageId: chat.length - 1,
+  });
+}
+
 function createAdapter(id, hostWindow, hostDocument, extra = {}) {
   const adapter = {
     id,
@@ -55,23 +78,14 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
       }
       return headers;
     },
+    getChatIdentity() {
+      return readChatIdentity(adapter.getContext());
+    },
     getChatSnapshot() {
       const context = adapter.getContext();
-      const groupActive = context.groupId !== undefined && context.groupId !== null && context.groupId !== '';
-      const characterId = Number(context.characterId);
-      const characterActive = context.characterId !== undefined && context.characterId !== null &&
-        context.characterId !== '' && Number.isInteger(characterId) && characterId >= 0 &&
-        (Boolean(context.characters?.[characterId]) || Boolean(context.name2));
-      const chat = Array.isArray(context.chat) ? context.chat : null;
-      if ((!groupActive && !characterActive) || !chat) return null;
-      let currentChatId = context.chatId;
-      try {
-        if (typeof context.getCurrentChatId === 'function') currentChatId = context.getCurrentChatId();
-      } catch {}
-      const ownerType = groupActive ? 'group' : 'character';
-      const ownerId = String(groupActive ? context.groupId : context.characterId);
-      const ownerKey = ownerType + ':' + ownerId;
-      const messages = chat.map(message => {
+      const identity = readChatIdentity(context);
+      if (!identity) return null;
+      const messages = context.chat.map(message => {
         const extra = message?.extra && typeof message.extra === 'object' ? message.extra : {};
         const genId = extra.gen_id ?? message?.gen_id ?? '';
         const sendDate = message?.send_date ?? message?.sendDate ?? extra.send_date ?? '';
@@ -88,14 +102,7 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
           extra: Object.freeze({ gen_id: genId, send_date: sendDate }),
         });
       });
-      return Object.freeze({
-        chatKey: ownerKey + ':' + (currentChatId ?? ''),
-        ownerType,
-        ownerId,
-        currentChatId: currentChatId == null ? '' : String(currentChatId),
-        lastMessageId: chat.length - 1,
-        chat: Object.freeze(messages),
-      });
+      return Object.freeze({ ...identity, chat: Object.freeze(messages) });
     },
     getCurrentRole() {
       const context = adapter.getContext();

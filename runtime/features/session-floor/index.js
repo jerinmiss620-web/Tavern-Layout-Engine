@@ -546,16 +546,20 @@ export function createSessionFloorModule(context) {
       if (signal.aborted || guardState.stopped) return;
       const type = event?.type || 'chat-changed';
       if (type === 'chat-changed' || type === 'chat-loaded' || type === 'chat-root-changed') {
-        const snapshot = chatContext.getActive();
-        lastAutoHideMessageId = getAutoHideLastMessageId(snapshot);
+        const identity = event?.chatKey ? event : null;
+        lastAutoHideMessageId = getAutoHideLastMessageId(identity);
         pendingAutoQuickHideChatKey = null;
         hiddenFloorGuardAttachObserver();
         hiddenFloorGuardScheduleVerify();
-        updatePageUI();
+        if (pageRoot) {
+          let snapshot = null;
+          try { snapshot = chatContext.getActive(); } catch {}
+          updatePageUI(snapshot);
+        }
         const keepCount = quickHideKeepCount;
-        if (quickHideAutoEnabled && snapshot
+        if (quickHideAutoEnabled && identity
           && Number.isSafeInteger(keepCount) && keepCount > 0) {
-          queueAutoQuickHide(snapshot, keepCount);
+          queueAutoQuickHide(identity, keepCount);
         }
       }
     });

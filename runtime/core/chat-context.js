@@ -32,6 +32,9 @@ export function createChatContextService(options = {}) {
   const hostAdapter = options.hostAdapter || null;
   const onError = typeof options.onError === 'function' ? options.onError : () => {};
   const cleanups = new Set();
+  const eventSubscriptions = new Map();
+  const lifecycleSubscribers = new Set();
+  let lifecycleSourceCleanup = null;
   let destroyed = false;
 
   function report(error, details = {}) {
@@ -49,6 +52,99 @@ export function createChatContextService(options = {}) {
       throw error;
     }
     return hostAdapter;
+  }
+
+  function readIdentity() {
+    try {
+      if (typeof hostAdapter?.getChatIdentity === 'function') return hostAdapter.getChatIdentity();
+      const snapshot = hostAdapter?.getChatSnapshot?.();
+      if (!snapshot) return null;
+      const { chat, ...identity } = snapshot;
+      return Object.freeze(identity);
+    } catch { return null; }
+  }
+
+  function addHostEventSubscriber(eventKey, callback, ownerId) {
+    const adapter = requireAdapter('subscribe');
+    let entry = eventSubscriptions.get(eventKey);
+    if (!entry) {
+      const subscribers = new Set();
+      const dispatch = (...args) => {
+        for (const subscriber of [...subscribers]) {
+          try { subscriber(...args); }
+          catch (error) { report(error, { type: 'host-event-dispatch', ownerId, event: eventKey }); }
+        }
+      };
+      const unsubscribe = adapter.subscribe(eventKey, dispatch);
+      entry = { subscribers, unsubscribe };
+      eventSubscriptions.set(eventKey, entry);
+    }
+    entry.subscribers.add(callback);
+    let active = true;
+    return () => {
+      if (!active) return false;
+      active = false;
+      const current = eventSubscriptions.get(eventKey);
+      if (!current) return false;
+      current.subscribers.delete(callback);
+      if (!current.subscribers.size) {
+        eventSubscriptions.delete(eventKey);
+        try { current.unsubscribe?.(); }
+        catch (error) { report(error, { type: 'event-unsubscribe', ownerId, event: eventKey }); }
+      }
+      return true;
+    };
+  }
+
+  function dispatchLifecycle(type) {
+    const identity = readIdentity();
+    const event = Object.freeze({
+      type,
+      chatKey: identity?.chatKey || null,
+      ownerType: identity?.ownerType || null,
+      ownerId: identity?.ownerId || null,
+      currentChatId: identity?.currentChatId ?? '',
+      lastMessageId: Number.isSafeInteger(identity?.lastMessageId) ? identity.lastMessageId : -1,
+    });
+    for (const subscriber of [...lifecycleSubscribers]) {
+      try { subscriber.deliver(event); }
+      catch (error) { report(error, { type: 'lifecycle-dispatch', ownerId: subscriber.ownerId, event: type }); }
+    }
+  }
+
+  function ensureLifecycleSource() {
+    if (lifecycleSourceCleanup) return true;
+    const adapter = requireAdapter('subscribe');
+    const subscriptions = [];
+    const cleanupAll = () => {
+      for (const cleanup of subscriptions.splice(0).reverse()) {
+        try { cleanup?.(); } catch (error) { report(error, { type: 'lifecycle-source-cleanup' }); }
+      }
+    };
+    for (const [eventKey, type] of [['CHAT_CHANGED', 'chat-changed'], ['CHAT_LOADED', 'chat-loaded']]) {
+      try {
+        subscriptions.push(addHostEventSubscriber(eventKey, () => dispatchLifecycle(type), 'core.chat-context'));
+      } catch (error) {
+        if (error?.code !== 'TLE_HOST_CAPABILITY_UNSUPPORTED') {
+          cleanupAll();
+          throw error;
+        }
+      }
+    }
+    try {
+      if (typeof adapter.observeChatRoot === 'function') {
+        const unsubscribe = adapter.observeChatRoot(() => dispatchLifecycle('chat-root-changed'));
+        if (typeof unsubscribe === 'function') subscriptions.push(unsubscribe);
+      }
+    } catch (error) {
+      if (error?.code !== 'TLE_HOST_CAPABILITY_UNSUPPORTED') {
+        cleanupAll();
+        throw error;
+      }
+    }
+    if (!subscriptions.length) throw fail('当前宿主没有可用的聊天生命周期通知能力。');
+    lifecycleSourceCleanup = cleanupAll;
+    return true;
   }
 
   function createModuleView({ id, signal } = {}) {
@@ -95,6 +191,10 @@ export function createChatContextService(options = {}) {
         assertActive();
         return requireAdapter('getChatSnapshot').getChatSnapshot();
       },
+      getIdentity() {
+        assertActive();
+        return readIdentity();
+      },
       getCurrentRole() {
         assertActive();
         return requireAdapter('getCurrentRole').getCurrentRole();
@@ -113,43 +213,26 @@ export function createChatContextService(options = {}) {
       subscribeLifecycle(handler) {
         assertActive();
         if (typeof handler !== 'function') throw fail('生命周期处理器必须是函数。');
-        const adapter = requireAdapter('subscribe');
-        const subscriptions = [];
-        for (const [eventKey, type] of [['CHAT_CHANGED', 'chat-changed'], ['CHAT_LOADED', 'chat-loaded']]) {
-          try {
-            subscriptions.push(adapter.subscribe(eventKey, () => {
-              let snapshot = null;
-              try { snapshot = adapter.getChatSnapshot?.(); } catch {}
-              deliver(handler, { type, chatKey: snapshot?.chatKey || null });
-            }));
-          } catch (error) {
-            if (error?.code !== 'TLE_HOST_CAPABILITY_UNSUPPORTED') {
-              for (const unsubscribe of subscriptions.splice(0).reverse()) { try { unsubscribe(); } catch {} }
-              throw error;
-            }
+        const subscriber = { ownerId, deliver: event => deliver(handler, event) };
+        lifecycleSubscribers.add(subscriber);
+        try { ensureLifecycleSource(); }
+        catch (error) {
+          lifecycleSubscribers.delete(subscriber);
+          if (!lifecycleSubscribers.size && lifecycleSourceCleanup) {
+            const cleanup = lifecycleSourceCleanup;
+            lifecycleSourceCleanup = null;
+            cleanup();
           }
+          throw error;
         }
-        try {
-          if (typeof adapter.observeChatRoot === 'function') {
-            subscriptions.push(adapter.observeChatRoot(() => {
-              let snapshot = null;
-              try { snapshot = adapter.getChatSnapshot?.(); } catch {}
-              deliver(handler, { type: 'chat-root-changed', chatKey: snapshot?.chatKey || null });
-            }));
-          }
-        } catch (error) {
-          if (error?.code !== 'TLE_HOST_CAPABILITY_UNSUPPORTED') {
-            for (const unsubscribe of subscriptions.splice(0).reverse()) { try { unsubscribe(); } catch {} }
-            throw error;
-          }
-        }
-        if (!subscriptions.length) throw fail('当前宿主没有可用的聊天生命周期通知能力。');
-        const unsubscribe = bindCleanup(() => {
-          for (const cleanup of subscriptions.splice(0).reverse()) {
-            try { cleanup(); } catch (error) { report(error, { type: 'event-unsubscribe', ownerId }); }
+        return bindCleanup(() => {
+          lifecycleSubscribers.delete(subscriber);
+          if (!lifecycleSubscribers.size && lifecycleSourceCleanup) {
+            const cleanup = lifecycleSourceCleanup;
+            lifecycleSourceCleanup = null;
+            cleanup();
           }
         });
-        return unsubscribe;
       },
       subscribeEvents(eventKeys, handler) {
         assertActive();
@@ -159,15 +242,16 @@ export function createChatContextService(options = {}) {
         const keys = [...new Set(eventKeys.map(value => String(value || '').trim()))];
         const invalid = keys.find(key => !ALLOWED_HOST_EVENTS.has(key));
         if (invalid) throw fail('不允许订阅未登记的宿主事件：' + invalid);
-        const adapter = requireAdapter('subscribe');
+        requireAdapter('subscribe');
         const subscriptions = [];
         try {
           for (const key of keys) {
-            subscriptions.push(adapter.subscribe(key, (...args) => {
+            const callback = (...args) => {
               if (destroyed || viewDestroyed || signal.aborted) return;
               try { handler(...args); }
               catch (error) { report(error, { type: 'host-event-handler', ownerId, event: key }); }
-            }));
+            };
+            subscriptions.push(addHostEventSubscriber(key, callback, ownerId));
           }
         } catch (error) {
           for (const unsubscribe of subscriptions.splice(0).reverse()) { try { unsubscribe(); } catch {} }
@@ -196,6 +280,12 @@ export function createChatContextService(options = {}) {
       destroyed = true;
       for (const dispose of [...cleanups]) dispose();
       cleanups.clear();
+      for (const entry of eventSubscriptions.values()) {
+        try { entry.unsubscribe?.(); } catch {}
+      }
+      eventSubscriptions.clear();
+      lifecycleSubscribers.clear();
+      lifecycleSourceCleanup = null;
       return true;
     },
   });
