@@ -51,7 +51,7 @@ test('TLE preserves proprietary control styling and delegates only native contro
   assert.ok(info.includes('button.tle-info-arrow:hover'));
   assert.doesNotMatch(info, /font-size:\\s*\\.72em|width:\\s*13px|min-width:\\s*13px|height:\\s*13px/,
     'Information Station streaming shortcut must not shrink text or force a custom checkbox size.');
-  assert.match(info, /tle-v3-info-stream-toggle\\s*\\{[\\s\\S]*?display:\\s*flex;[\\s\\S]*?align-items:\\s*center;/,
+  assert.match(info, /\\.tle-v3-info-stream-toggle\\s*\\{[\\s\\S]*?display:\\s*flex;[\\s\\S]*?align-items:\\s*center;/,
     'Information Station streaming checkbox and text remain vertically centered.');
   assert.ok(!info.includes("copy.className = 'menu_button tle-info-copy'"));
   assert.ok(!info.includes("jump.className = 'menu_button"));
