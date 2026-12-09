@@ -22,8 +22,10 @@ assert.match(source, /streamingModeButton\.addEventListener\('click', event => \
 assert.ok(source.includes("streamingModeButton.classList.toggle('is-streaming', active)"));
 assert.ok(source.includes("streamingModeButton.disabled !== disabled"));
 assert.ok(source.includes("streamingModeDot.hidden !== !active"));
-assert.ok(source.includes("const onChange = () => render();"),
-  'external native preset changes refresh the status row through the module lifecycle.');
+assert.match(source, /const onChange = event => \{[\s\S]*?scheduleRender\(\);[\s\S]*?\};/,
+  'native changes are filtered and coalesced instead of synchronously rendering the full Information Station.');
+assert.ok(source.includes("host.subscribeNavigationEvents(onChange)"),
+  'external native preset changes still refresh the status row through the module lifecycle.');
 assert.ok(source.includes("doc.addEventListener('change', onChange, { signal: context.signal });"));
 assert.ok(source.includes("doc.addEventListener('input', onChange, { signal: context.signal });"));
 
