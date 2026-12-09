@@ -13,7 +13,7 @@ const visibilityEnd = source.indexOf('\n  function render()', visibilityStart);
 assert.ok(settingsStart >= 0 && settingsEnd > settingsStart,
   'Information Station settings API must be present.');
 assert.ok(visibilityStart >= 0 && visibilityEnd > visibilityStart,
-  'Information Station must own visibility of its streaming shortcut.');
+  'Information Station must own visibility of its streaming mode row.');
 
 function createHarness(initialConfig = null, failSave = false) {
   let persistedConfig = null;
@@ -57,23 +57,18 @@ function createHarness(initialConfig = null, failSave = false) {
   };
 }
 
-test('Information Station streaming setting controls only its own shortcut visibility', () => {
+test('Information Station streaming setting controls only its independent mode-row visibility', () => {
   const harness = createHarness();
   const dom = new JSDOM('<!doctype html><html><body></body></html>');
   const { document } = dom.window;
   const stationRow = document.createElement('div');
-  const stationToggle = document.createElement('label');
-  stationToggle.className = 'tle-v3-info-stream-toggle';
-  stationRow.appendChild(stationToggle);
-  const quickPickerToggle = document.createElement('label');
-  quickPickerToggle.className = 'tle-v3-info-stream-toggle tle-quick-stream-toggle';
-  document.body.append(stationRow, quickPickerToggle);
+  stationRow.className = 'tle-info-item tle-info-streaming-mode';
+  document.body.appendChild(stationRow);
 
   assert.equal(harness.api.getSettings().streamingShortcut.enabled, true,
-    'the shortcut visibility preference defaults to enabled');
+    'the mode row visibility preference defaults to enabled');
   harness.api.syncStreamingShortcutVisibility(stationRow);
-  assert.equal(stationToggle.hidden, false);
-  assert.equal(quickPickerToggle.hidden, false);
+  assert.equal(stationRow.hidden, false);
 
   assert.equal(harness.api.setStreamingShortcutEnabled(false), true);
   assert.equal(harness.api.getSettings().streamingShortcut.enabled, false);
@@ -86,15 +81,12 @@ test('Information Station streaming setting controls only its own shortcut visib
     'the visibility setting must never write the native stream_openai state');
 
   harness.api.syncStreamingShortcutVisibility(stationRow);
-  assert.equal(stationToggle.hidden, true,
-    'disabling the setting hides only the Information Station shortcut');
-  assert.equal(quickPickerToggle.hidden, false,
-    'the preset quick-picker streaming control remains visible and independent');
+  assert.equal(stationRow.hidden, true,
+    'disabling the setting hides only the independent Information Station mode row');
 
   assert.equal(harness.api.setStreamingShortcutEnabled(true), true);
   harness.api.syncStreamingShortcutVisibility(stationRow);
-  assert.equal(stationToggle.hidden, false);
-  assert.equal(quickPickerToggle.hidden, false);
+  assert.equal(stationRow.hidden, false);
   assert.equal(harness.persistedConfig.streamingShortcutEnabled, true);
   assert.equal(harness.nativeStreamingWrites, 0);
 

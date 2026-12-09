@@ -103,7 +103,7 @@ test('Information Station restores its built-in providers, visibility and native
     },
   });
   core.register({
-    id: 'information-station', version: '1.0.18', apiVersion: 3, enabledByDefault: true,
+    id: 'information-station', version: '1.0.19', apiVersion: 3,
     permissions: [
       'service:host', 'service:ui-info', 'service:ui-navigation',
       'service:ui-router', 'service:native-navigation', 'service:ui-surface',
@@ -117,19 +117,23 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(results.every(result => result.status === 'fulfilled'), true, JSON.stringify(results));
     const station = win.document.querySelector('.tle-sidebar-info');
     assert.ok(station);
+    const streamingModeRow = station.querySelector('[data-info-id="streaming-mode"]');
+    assert.ok(streamingModeRow, 'the independent streaming-mode row is created before provider rows');
+    assert.equal(station.firstElementChild, streamingModeRow);
+    assert.equal(streamingModeRow.nextElementSibling, station.querySelector('.tle-info-list'));
     const stationStyle = win.document.getElementById('tle-information-station-style')?.textContent || '';
     const navigationStyle = win.document.getElementById('tle-v3-navigation-style')?.textContent || '';
-    const streamToggleRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info \.tle-v3-info-stream-toggle\s*\{([^}]*)\}/)?.[1] || '';
-    const streamInputRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info \.tle-v3-info-stream-toggle input\s*\{([^}]*)\}/)?.[1] || '';
-    const streamTextRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info \.tle-v3-info-stream-toggle small\s*\{([^}]*)\}/)?.[1] || '';
-    assert.match(streamToggleRule, /display:\s*flex;[\s\S]*align-items:\s*center;/,
-      'the Information Station streaming checkbox and label text are vertically centered.');
-    assert.doesNotMatch(streamToggleRule, /font-size:\s*\.72em|line-height:\s*1|padding:\s*0 2px/,
-      'the streaming shortcut must not shrink its text or compress its hit area.');
-    assert.doesNotMatch(streamInputRule, /width:\s*13px|min-width:\s*13px|height:\s*13px/,
-      'the streaming checkbox keeps the native UI theme size.');
-    assert.match(streamTextRule, /display:\s*inline-flex;[\s\S]*align-items:\s*center;[\s\S]*font-size:\s*1em/,
-      'the streaming label text keeps the inherited readable size and vertical alignment.');
+    const streamModeRowRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info \.tle-info-streaming-mode\s*\{([^}]*)\}/)?.[1] || '';
+    const streamStateRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info button\.tle-info-stream-state\s*\{([^}]*)\}/)?.[1] || '';
+    const activeStreamStateRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info button\.tle-info-stream-state\.is-streaming\s*\{([^}]*)\}/)?.[1] || '';
+    const streamDotRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info \.tle-info-stream-dot\s*\{([^}]*)\}/)?.[1] || '';
+    assert.match(streamModeRowRule, /grid-template-columns:\s*minmax\(0, 1fr\) auto/);
+    assert.match(streamStateRule, /border-radius:\s*999px;[\s\S]*color:\s*var\(--SmartThemeBodyColor/);
+    assert.match(activeStreamStateRule, /color:\s*var\(--SmartThemeQuoteColor/);
+    assert.match(activeStreamStateRule, /background:\s*color-mix\(in srgb, var\(--SmartThemeQuoteColor/);
+    assert.match(streamDotRule, /color:\s*var\(--SmartThemeQuoteColor/);
+    assert.doesNotMatch(stationStyle, /tle-v3-info-stream-toggle/,
+      'the Information Station no longer renders a streaming checkbox.');
     assert.doesNotMatch(stationStyle, /tle-v3-info-quick-/,
       'Information Station must use the original Quick UI content classes rather than a second popup skin');
     for (const selector of [
@@ -149,8 +153,8 @@ test('Information Station restores its built-in providers, visibility and native
       'the original information value typography is preserved');
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info button\.tle-info-arrow\s*\{[\s\S]*?height:\s*26px;/,
       'the original jump control geometry is preserved');
-    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-item\[data-info-id="preset"\]\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto 22px;/,
-      'the preset row reserves a compact native streaming control without changing other rows');
+    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-streaming-mode\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto;/,
+      'the independent streaming-mode row has its own two-column layout.');
 
     assert.ok(station.classList.contains('tle-sidebar-info'));
     const holder = win.document.getElementById('top-settings-holder');
@@ -170,9 +174,9 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(station.hidden, false);
     assert.equal(station.querySelector('[data-info-id="api"] .tle-info-value').textContent, 'GPT-4.1',
       'Current API quick-switch summary shows only the selected model, never profile or API source');
-    assert.ok(station.querySelector('.tle-info-item'),
+    assert.ok(station.querySelector('.tle-info-list .tle-info-item'),
       'provider rows are rendered when Information Station becomes visible');
-    const titles = [...station.querySelectorAll('.tle-info-title')].map(node => node.textContent);
+    const titles = [...station.querySelector('.tle-info-list').querySelectorAll('.tle-info-title')].map(node => node.textContent);
     assert.deepEqual(titles, [
       '当前模型',
       '当前推理格式',
@@ -184,6 +188,26 @@ test('Information Station restores its built-in providers, visibility and native
     const informationApi = core.getModuleAPI('information-station');
     assert.ok(informationApi);
     assert.equal(informationApi.getSettings().preset.visible, false);
+    assert.equal(streamingModeRow.hidden, false,
+      'the streaming mode remains the first Information Station row even when Current Preset is hidden');
+    const streamingModeButton = streamingModeRow.querySelector('.tle-info-stream-state');
+    assert.ok(streamingModeButton);
+    assert.equal(streamingModeButton.querySelector('.tle-info-stream-state-label').textContent, '流式');
+    assert.equal(streamingModeButton.querySelector('.tle-info-stream-dot').hidden, false);
+    assert.equal(streamingModeButton.getAttribute('aria-pressed'), 'true');
+    assert.equal(streamingModeButton.disabled, false);
+    streamingModeButton.click();
+    assert.equal(tavernContext.chatCompletionSettings.stream_openai, false);
+    assert.equal(nativeStreamControl.checked, false);
+    assert.equal(nativeStreamChanges, 1);
+    assert.equal(streamingModeButton.querySelector('.tle-info-stream-state-label').textContent, '非流式');
+    assert.equal(streamingModeButton.querySelector('.tle-info-stream-dot').hidden, true);
+    assert.equal(streamingModeButton.getAttribute('aria-pressed'), 'false');
+    streamingModeButton.click();
+    assert.equal(tavernContext.chatCompletionSettings.stream_openai, true);
+    assert.equal(nativeStreamControl.checked, true);
+    assert.equal(nativeStreamChanges, 2);
+    assert.equal(streamingModeButton.querySelector('.tle-info-stream-state-label').textContent, '流式');
     assert.equal(informationApi.getSettings().api.quick, false);
     assert.equal(informationApi.getSettings()['character-world-book'].quick, false,
       'Character World Book never supports quick switching');
@@ -270,15 +294,10 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(informationApi.setProviderSetting('preset', 'quick', true), true);
     assert.equal(informationApi.setProviderSetting('preset', 'jump', true), true);
     assert.ok(station.querySelector('[data-info-id="preset"]'));
-    const streamToggle = station.querySelector('[data-info-id="preset"] [data-tle-stream-toggle]');
-    assert.ok(streamToggle, 'the preset row restores its native streaming toggle');
-    assert.equal(streamToggle.checked, true);
-    assert.equal(streamToggle.disabled, false);
-    streamToggle.checked = false;
-    streamToggle.dispatchEvent(new win.Event('change', { bubbles: true }));
-    assert.equal(tavernContext.chatCompletionSettings.stream_openai, false);
-    assert.equal(nativeStreamControl.checked, false);
-    assert.equal(nativeStreamChanges, 1);
+    const presetRow = station.querySelector('[data-info-id="preset"]');
+    assert.ok(presetRow);
+    assert.equal(presetRow.querySelector('[data-tle-stream-toggle]'), null,
+      'the native streaming control is no longer attached to Current Preset');
 
     const noOpMutations = [];
     const noOpObserver = new win.MutationObserver(records => noOpMutations.push(...records));
@@ -293,6 +312,8 @@ test('Information Station restores its built-in providers, visibility and native
     await new Promise(resolve => win.setTimeout(resolve, 0));
     const picker = win.document.querySelector('[data-tle-quick-panel="information.quick.preset"]');
     assert.ok(picker, 'quick=true opens the Core Quick UI picker instead of jumping');
+    assert.equal(picker.querySelector('.tle-quick-stream-toggle, [data-tle-stream-toggle]'), null,
+      'streaming mode is no longer embedded in the Current Preset quick picker');
     assert.ok([...picker.querySelectorAll('button')].some(button => button.textContent.includes('跳转原面板')),
       'the quick picker exposes its original-panel jump action when the provider jump setting is enabled');
     assert.match(picker.querySelector('summary').textContent, /🍓 甜点/,
@@ -382,6 +403,8 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(station.querySelector('[data-info-id="preset"] .tle-info-arrow').hidden, true);
     assert.equal(informationApi.setProviderSetting('preset', 'visible', false), true);
     assert.equal(station.querySelector('[data-info-id="preset"]'), null);
+    assert.equal(streamingModeRow.hidden, false,
+      'hiding Current Preset does not hide the independent streaming-mode row');
     const persisted = JSON.parse(win.localStorage.getItem('tle.v3.module.information-station.settings.v1.config'));
     assert.equal(persisted.preset.visible, false);
     assert.equal(persisted.preset.jump, false);

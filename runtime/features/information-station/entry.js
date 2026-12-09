@@ -3,7 +3,7 @@ import { createInformationStationModule } from './index.js';
 export const definition = Object.freeze({
   id: 'information-station',
   name: '信息站',
-  version: '1.0.18',
+  version: '1.0.19',
   apiVersion: 3,
   settingsSchemaVersion: 1,
   enabledByDefault: true,

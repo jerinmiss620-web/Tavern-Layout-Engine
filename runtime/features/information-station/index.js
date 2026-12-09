@@ -126,47 +126,54 @@ const STYLE = `
       }
 
 
-#top-settings-holder > .tle-sidebar-info .tle-info-item[data-info-id="preset"] {
-  grid-template-columns: minmax(0, 1fr) auto 22px;
+#top-settings-holder > .tle-sidebar-info .tle-info-streaming-mode {
+  grid-template-columns: minmax(0, 1fr) auto;
 }
-#top-settings-holder > .tle-sidebar-info .tle-info-item[data-info-id="preset"] > .tle-info-copy {
-  grid-column: 1;
-  position: relative;
-  z-index: 0;
+#top-settings-holder > .tle-sidebar-info .tle-info-streaming-mode .tle-info-title {
+  max-width: none;
 }
-#top-settings-holder > .tle-sidebar-info .tle-info-item[data-info-id="preset"] > .tle-v3-info-stream-toggle {
-  grid-column: 2;
-  position: relative;
-  z-index: 1;
-  pointer-events: auto;
-  cursor: pointer;
-}
-#top-settings-holder > .tle-sidebar-info .tle-info-item[data-info-id="preset"] > .tle-info-arrow {
-  grid-column: 3;
-}
-#top-settings-holder > .tle-sidebar-info .tle-v3-info-stream-toggle[hidden] {
-  display: none !important;
-}
-#top-settings-holder > .tle-sidebar-info .tle-v3-info-stream-toggle {
-  display: flex;
+#top-settings-holder > .tle-sidebar-info button.tle-info-stream-state {
+  display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 4px;
   min-width: 0;
   margin: 0;
-  color: inherit;
-}
-#top-settings-holder > .tle-sidebar-info .tle-v3-info-stream-toggle input {
-  flex: 0 0 auto;
-  margin: 0;
-}
-#top-settings-holder > .tle-sidebar-info .tle-v3-info-stream-toggle small {
-  display: inline-flex;
-  align-items: center;
-  font-size: 1em;
-  line-height: normal;
+  padding: 2px 9px;
+  border: 1px solid color-mix(in srgb, var(--SmartThemeBodyColor, currentColor) 28%, transparent);
+  border-radius: 999px;
+  color: var(--SmartThemeBodyColor, inherit);
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  line-height: 1.2;
   opacity: .62;
+  cursor: pointer;
+  transition: background-color .16s ease, border-color .16s ease, color .16s ease, opacity .16s ease;
+}
+#top-settings-holder > .tle-sidebar-info button.tle-info-stream-state:hover,
+#top-settings-holder > .tle-sidebar-info button.tle-info-stream-state:focus-visible {
+  opacity: 1;
+}
+#top-settings-holder > .tle-sidebar-info button.tle-info-stream-state.is-streaming {
+  color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));
+  border-color: var(--SmartThemeQuoteColor, currentColor);
+  background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 14%, transparent);
+  opacity: 1;
+}
+#top-settings-holder > .tle-sidebar-info .tle-info-stream-dot {
+  display: inline-block;
+  color: var(--SmartThemeQuoteColor, currentColor);
+  font-size: 1.2em;
+  line-height: .8;
+}
+#top-settings-holder > .tle-sidebar-info .tle-info-stream-dot[hidden] {
+  display: none !important;
+}
+#top-settings-holder > .tle-sidebar-info button.tle-info-stream-state:disabled {
+  cursor: default;
+  opacity: .5;
 }
 `;
 
@@ -195,9 +202,27 @@ export function createInformationStationModule(context) {
   station.setAttribute('aria-label', '侧栏信息站');
   station.hidden = true;
   station.dataset.tleOwner = 'information-station';
+  const streamingModeRow = doc.createElement('div');
+  streamingModeRow.className = 'tle-info-item tle-info-streaming-mode';
+  streamingModeRow.dataset.infoId = 'streaming-mode';
+  const streamingModeTitle = doc.createElement('span');
+  streamingModeTitle.className = 'tle-info-title';
+  streamingModeTitle.textContent = '当前传输模式：';
+  const streamingModeButton = doc.createElement('button');
+  streamingModeButton.type = 'button';
+  streamingModeButton.className = 'tle-info-stream-state';
+  streamingModeButton.dataset.tleStreamModeToggle = 'true';
+  const streamingModeDot = doc.createElement('span');
+  streamingModeDot.className = 'tle-info-stream-dot';
+  streamingModeDot.textContent = '·';
+  streamingModeDot.setAttribute('aria-hidden', 'true');
+  const streamingModeValue = doc.createElement('span');
+  streamingModeValue.className = 'tle-info-stream-state-label';
+  streamingModeButton.append(streamingModeDot, streamingModeValue);
+  streamingModeRow.append(streamingModeTitle, streamingModeButton);
   const rows = doc.createElement('div');
   rows.className = 'tle-info-list';
-  station.appendChild(rows);
+  station.append(streamingModeRow, rows);
   const engineHubEntry = holder.querySelector(':scope > #tle-nav-entry');
   if (engineHubEntry) holder.insertBefore(station, engineHubEntry);
   else holder.appendChild(station);
@@ -448,12 +473,6 @@ export function createInformationStationModule(context) {
     closeQuickPicker(false);
     const current = quickUI.makePanel(provider.label + ' · 快速切换', trigger, moduleName);
     activeQuickPanel = current;
-    if (provider.id === 'preset' && current.headingActions) {
-      const streamToggle = createNativeStreamingToggle(readNativeStreamingState(), '流式输出');
-      streamToggle.classList.add('tle-quick-stream-toggle');
-      current.headingActions.appendChild(streamToggle);
-      current.headingActions.hidden = false;
-    }
     current.abort.signal.addEventListener('abort', () => {
       if (activeQuickPanel === current) activeQuickPanel = null;
     }, { once: true });
@@ -699,54 +718,61 @@ export function createInformationStationModule(context) {
     catch { return { enabled: null, writable: false }; }
   }
 
-  function syncNativeStreamingToggleViews(state = readNativeStreamingState()) {
-    const title = state.writable
-      ? '与酒馆原生预设流式输出设置同步'
-      : '未找到可用的酒馆原生流式输出设置';
-    for (const input of doc.querySelectorAll('[data-tle-stream-toggle]')) {
-      if (state.enabled !== null && input.checked !== state.enabled) input.checked = state.enabled;
-      if (input.disabled !== !state.writable) input.disabled = !state.writable;
-      const label = input.closest('label');
-      if (label) {
-        if (label.title !== title) label.title = title;
-        const disabled = String(!state.writable);
-        if (label.getAttribute('aria-disabled') !== disabled) label.setAttribute('aria-disabled', disabled);
-      }
+  function syncNativeStreamingModeView(state = readNativeStreamingState()) {
+    const enabled = typeof state?.enabled === 'boolean' ? state.enabled : null;
+    const label = enabled === null ? '不可用' : (enabled ? '流式' : '非流式');
+    const active = enabled === true;
+    const pressed = enabled === null ? 'mixed' : String(enabled);
+    const ariaLabel = enabled === null
+      ? '当前传输模式不可用'
+      : '当前传输模式：' + label + '，点击切换为' + (active ? '非流式' : '流式');
+    const title = state?.writable && enabled !== null
+      ? '点击切换为' + (active ? '非流式' : '流式')
+      : '未找到可用的酒馆原生流式输出设置。';
+
+    if (streamingModeValue.textContent !== label) streamingModeValue.textContent = label;
+    if (streamingModeDot.hidden !== !active) streamingModeDot.hidden = !active;
+    const disabled = !state?.writable || enabled === null;
+    if (streamingModeButton.disabled !== disabled) streamingModeButton.disabled = disabled;
+    if (streamingModeButton.classList.contains('is-streaming') !== active) {
+      streamingModeButton.classList.toggle('is-streaming', active);
     }
-    return state.enabled;
+    if (streamingModeButton.getAttribute('aria-pressed') !== pressed) {
+      streamingModeButton.setAttribute('aria-pressed', pressed);
+    }
+    if (streamingModeButton.getAttribute('aria-label') !== ariaLabel) {
+      streamingModeButton.setAttribute('aria-label', ariaLabel);
+    }
+    if (streamingModeButton.title !== title) streamingModeButton.title = title;
+    return enabled;
   }
 
-  function createNativeStreamingToggle(state, labelText = '流式') {
-    const label = doc.createElement('label');
-    label.className = 'tle-v3-info-stream-toggle';
-    const input = doc.createElement('input');
-    input.type = 'checkbox';
-    input.dataset.tleStreamToggle = 'true';
-    input.setAttribute('aria-label', '流式输出');
-    input.checked = Boolean(state?.enabled);
-    input.disabled = !state?.writable;
-    const title = state?.writable
-      ? '与酒馆原生预设流式输出设置同步'
-      : '未找到可用的酒馆原生流式输出设置';
-    label.title = title;
-    label.setAttribute('aria-disabled', String(input.disabled));
-    const text = doc.createElement('small');
-    text.textContent = String(labelText || '流式');
-    const stopClickPropagation = event => event.stopPropagation();
-    label.addEventListener('click', stopClickPropagation, { signal: context.signal });
-    input.addEventListener('click', stopClickPropagation, { signal: context.signal });
-    input.addEventListener('change', () => {
-      try { host.setNativeStreamingEnabled(input.checked); }
-      catch (error) { host.notify?.('error', error?.message || '流式输出设置失败。', 'TLE'); }
-      syncNativeStreamingToggleViews();
-    }, { signal: context.signal });
-    label.append(input, text);
-    return label;
+  function toggleNativeStreamingMode() {
+    const state = readNativeStreamingState();
+    if (!state?.writable || typeof state.enabled !== 'boolean') {
+      syncNativeStreamingModeView(state);
+      return false;
+    }
+    try {
+      host.setNativeStreamingEnabled(!state.enabled);
+    } catch (error) {
+      host.notify?.('error', error?.message || '传输模式切换失败。', 'TLE');
+      syncNativeStreamingModeView();
+      return false;
+    }
+    syncNativeStreamingModeView();
+    return true;
   }
+
+  streamingModeButton.addEventListener('click', event => {
+    event.stopPropagation();
+    toggleNativeStreamingMode();
+  }, { signal: context.signal });
 
   function syncStreamingShortcutVisibility(row) {
-    const toggle = row?.querySelector?.(':scope > .tle-v3-info-stream-toggle');
-    if (toggle) toggle.hidden = !providerSettings.streamingShortcutEnabled;
+    if (row && row.hidden !== !providerSettings.streamingShortcutEnabled) {
+      row.hidden = !providerSettings.streamingShortcutEnabled;
+    }
   }
 
   function render() {
@@ -768,14 +794,14 @@ export function createInformationStationModule(context) {
       .filter(item => !providerById.has(item.id) || visibleBuiltInIds.has(item.id))
       .map(item => item.id);
     const snapshot = uiInfo.snapshot({ ids: snapshotIds });
-    const hidden = snapshot.length === 0;
+    const hidden = snapshot.length === 0 && !providerSettings.streamingShortcutEnabled;
     if (station.hidden !== hidden) station.hidden = hidden;
     const ariaHidden = String(hidden);
     if (station.getAttribute('aria-hidden') !== ariaHidden) station.setAttribute('aria-hidden', ariaHidden);
     if (hidden) return;
 
-    const streamingState = visibleIds.includes('preset') ? readNativeStreamingState() : null;
-    if (streamingState) syncNativeStreamingToggleViews(streamingState);
+    syncStreamingShortcutVisibility(streamingModeRow);
+    if (!streamingModeRow.hidden) syncNativeStreamingModeView();
     const existing = new Map([...rows.children].map(node => [node.dataset.infoId, node]));
     for (const item of snapshot) {
       let row = existing.get(item.id);
@@ -797,7 +823,6 @@ export function createInformationStationModule(context) {
         value.className = 'tle-info-value';
         copy.append(title, value);
         row.appendChild(copy);
-        if (item.id === 'preset') row.appendChild(createNativeStreamingToggle(streamingState || readNativeStreamingState()));
         const jump = doc.createElement('button');
         jump.type = 'button';
         jump.className = 'tle-info-arrow fa-solid fa-chevron-right';
@@ -813,7 +838,6 @@ export function createInformationStationModule(context) {
       }
 
       const setting = getRenderSettings(item.id);
-      if (item.id === 'preset') syncStreamingShortcutVisibility(row);
       const main = row.querySelector('.tle-info-copy');
       const jump = row.querySelector('.tle-info-arrow');
       const disabled = !setting.quick && !setting.jump;
@@ -842,12 +866,7 @@ export function createInformationStationModule(context) {
   const unsubscribeNavigation = uiNavigation.subscribe(render);
   // A released surface may restore a stale hidden snapshot. Recompute visibility from the current mode.
   const unsubscribeSurfaceChanges = surfaces.subscribe?.(render) || (() => {});
-  const onChange = event => {
-    // The streaming checkbox writes the native state in its own change handler.
-    // Rendering on its earlier input event would read the old host value and undo the user's click.
-    if (event?.target?.closest?.('[data-tle-stream-toggle]')) return;
-    render();
-  };
+  const onChange = () => render();
   doc.addEventListener('change', onChange, { signal: context.signal });
   doc.addEventListener('input', onChange, { signal: context.signal });
   let unsubscribeHostEvents = () => false;
