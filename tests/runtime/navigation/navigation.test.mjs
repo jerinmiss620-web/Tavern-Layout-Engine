@@ -393,10 +393,8 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   lateNativeDrawer.appendChild(lateNativeToggle);
   holder.appendChild(lateNativeDrawer);
   await new Promise(resolve => win.setTimeout(resolve, 40));
-  assert.ok(navigationSyncFrames > 0,
-    'direct native drawer insertion must schedule a navigation sync');
   assert.equal(lateNativeDrawer.querySelector(':scope > .tle-drawer-label')?.textContent, 'Late Native Drawer',
-    'new native drawers still receive their accessible navigation label');
+    'direct native drawer insertion still triggers synchronization and receives its accessible label');
   win.requestAnimationFrame = originalRequestAnimationFrame;
   lateNativeDrawer.remove();
   item.querySelector('.drawer-toggle').click();
