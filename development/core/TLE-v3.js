@@ -6889,7 +6889,7 @@ body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer
   position: absolute !important;
   inset: var(--tle-panel-top) auto auto var(--tle-panel-left) !important;
   display: none !important;
-  width: min(420px, calc(100vw - var(--tle-panel-left) - 12px)) !important;
+  width: min(480px, calc(100vw - var(--tle-panel-left) - 12px)) !important;
   min-width: 0 !important;
   max-width: none !important;
   height: calc(100dvh - var(--tle-panel-top) - var(--tle-panel-bottom)) !important;
@@ -6905,13 +6905,29 @@ body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer
   display: block !important;
   z-index: 3006 !important;
 }
+body[data-tle-nav] #tle-control-panel#tle-control-panel#tle-control-panel.drawer-content.openDrawer input[type='checkbox'] {
+  transform: none !important;
+}
 body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-overlay) { z-index: 10020 !important; }
 
       #tle-control-panel .tle-header {
-        display: flex; align-items: center; justify-content: space-between;
-        gap: 12px; margin-bottom: 14px;
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        justify-content: center;
+        margin-bottom: 14px;
       }
-      #tle-control-panel .tle-title { margin: 0; font-size: 1.15rem; font-weight: 700; }
+      #tle-control-panel .tle-title {
+        margin: 0;
+        font-size: 1.15rem;
+        font-weight: 700;
+      }
+      #tle-control-panel .tle-header .tle-muted {
+        font-size: .76em;
+        opacity: .5;
+        letter-spacing: .015em;
+      }
       #tle-control-panel .tle-update-heading {
         display: flex; flex: 1 1 auto; align-items: center; flex-wrap: wrap;
         gap: 4px 9px; min-width: 0;
@@ -6945,6 +6961,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         border-top: 1px solid var(--SmartThemeBorderColor, rgba(127,127,127,.3));
       }
       #tle-control-panel .tle-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+      #tle-control-panel label.tle-row { justify-content: flex-start; }
       #tle-control-panel small:not(#version_display) { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
       #tle-control-panel .tle-muted { opacity: .72; font-size: .88em; }
       #tle-control-panel .tle-author-credit { font-size: .76em; opacity: .5; letter-spacing: .015em; }
@@ -14827,7 +14844,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.423";
+  var version = "0.3.424";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
