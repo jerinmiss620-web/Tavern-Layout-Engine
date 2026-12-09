@@ -103,7 +103,7 @@ test('Information Station restores its built-in providers, visibility and native
     },
   });
   core.register({
-    id: 'information-station', version: '1.0.19', apiVersion: 3,
+    id: 'information-station', version: '1.0.19', apiVersion: 3, enabledByDefault: true,
     permissions: [
       'service:host', 'service:ui-info', 'service:ui-navigation',
       'service:ui-router', 'service:native-navigation', 'service:ui-surface',
