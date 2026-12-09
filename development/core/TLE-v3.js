@@ -13723,7 +13723,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       ownerType,
       ownerId,
       currentChatId: currentChatId == null ? "" : String(currentChatId),
-      lastMessageId: chat.length - 1
+      lastMessageId: chat ? chat.length - 1 : -1
     });
   }
   function createAdapter(id, hostWindow2, hostDocument2, extra = {}) {
@@ -15076,7 +15076,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.430";
+  var version = "0.3.431";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
