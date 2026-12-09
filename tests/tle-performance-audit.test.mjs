@@ -44,7 +44,14 @@ if (isNonMainBranch()) {
   assert.ok(navObserverStart >= 0 && navObserverEnd > navObserverStart,
     'Navigation holder observer must exist.');
   const navObserver = navigation.slice(navObserverStart, navObserverEnd);
-  assert.ok(navObserver.includes('observer.observe(holder, { childList: true, subtree: true })'));
+  assert.ok(navObserver.includes('observer.observe(holder, { childList: true })'),
+    'Navigation observes direct holder children so native drawer insertion/removal is still detected.');
+  assert.ok(navObserver.includes('observer.observe(drawer, { childList: true })'),
+    'Navigation observes only direct native drawer children needed to derive accessible labels.');
+  assert.ok(navObserver.includes('isNavigationOwnedMutationNode(node)'),
+    'Navigation ignores its own labels/entries when filtering holder mutations.');
+  assert.equal(navObserver.includes('subtree: true'), false,
+    'Navigation must not observe nested content mutations inside native drawers.');
   assert.equal(navObserver.includes('characterData: true'), false);
   assert.equal(navObserver.includes('observer.observe(win.document.body'), false);
 
