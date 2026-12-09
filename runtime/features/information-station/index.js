@@ -879,10 +879,10 @@ export function createInformationStationModule(context) {
     });
   }
 
-  const unsubscribeInfo = uiInfo.subscribe(scheduleRender);
-  const unsubscribeNavigation = uiNavigation.subscribe(scheduleRender);
+  const unsubscribeInfo = uiInfo.subscribe(render);
+  const unsubscribeNavigation = uiNavigation.subscribe(render);
   // A released surface may restore a stale hidden snapshot. Recompute visibility from the current mode.
-  const unsubscribeSurfaceChanges = surfaces.subscribe?.(scheduleRender) || (() => {});
+  const unsubscribeSurfaceChanges = surfaces.subscribe?.(render) || (() => {});
   const nativeInfoChangeRoots = '#top-settings-holder, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement';
   const onChange = event => {
     const target = event?.target?.nodeType === 1 ? event.target : event?.target?.parentElement;

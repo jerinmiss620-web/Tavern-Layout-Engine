@@ -325,8 +325,10 @@ export function createChatToolsUI(options = {}) {
   let ownsExternalSurfaceAttribute = false;
 
   function getSnapshot() {
-    try { return chatContext.getIdentity?.() || null; }
-    catch { return null; }
+    try {
+      if (typeof chatContext.getIdentity === 'function') return chatContext.getIdentity() || null;
+      return chatContext.getActive() || null;
+    } catch { return null; }
   }
 
   function getVisiblePages() {
