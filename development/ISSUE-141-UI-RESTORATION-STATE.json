@@ -1,16 +1,16 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-09T02:36:41.854Z",
+  "updated_at": "2026-12-09",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "issue-141-engine-hub-compatibility-help-restoration",
   "task": "Restore Stable 0.3.369 Engine Hub presentation and standardize the nine native navigation titles and matching Custom Quick Entry dropdown labels.",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
   "recorded_at_commit": "6a0227d60655a9e5b3f4b7a0998d911ad63a18e3",
-  "phase": "test-0.3.421-published-awaiting-st-tt-visual-acceptance",
-  "status": "test-published-remote-verified-awaiting-st-tt-visual-acceptance",
-  "pr": "PR #125 · Draft · rebuild/tle-runtime-20261206 · Test Core 0.3.421",
-  "ci": "Test-only release workflow 48214310741 PASS (full npm test, local Test channel verification, compatibility feed sync, remote Core SHA-256/byte-length, Loader 0.3.11 and all 11 immutable Runtime package pins). Push release regression 48214310876 PASS; PR incremental 48214316911 PASS; PR release regression 48214316957 PASS. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged.",
+  "phase": "test-0.3.421-rejected-visual-regression-awaiting-targeted-style-restoration",
+  "status": "test-0.3.421-published-but-rejected-do-not-install",
+  "pr": "PR #125 · Draft · rebuild/tle-runtime-20261206 · Test 0.3.421 rejected; visual restoration required",
+  "ci": "The 0.3.421 release/remote integrity workflows passed technically, but the candidate is rejected for visual acceptance after source audit found unauthorized TLE-owned style removal/delegation. Shared Test feed pointer has been restored to 0.3.417 / Runtime feed 0.3.417 / Loader 0.3.11. Stable 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged.",
   "completed": [
     "Restored Engine Hub to Stable 0.3.369 host-native inline-drawer DOM and presentation; removed custom details-card styling.",
     "Restored Stable control placement: module internal versions nested inside Version and Updates; Core controls in Engine Status; host environment inside Diagnostics; status/module markers and author-credit footer restored.",
@@ -69,13 +69,18 @@
     "Published Test Core 0.3.421 through guarded Test-only release workflow 48214310741; full npm test, local Test channel verification, compatibility-feed sync, remote Core SHA-256/byte-length, Loader 0.3.11 and all 11 immutable Runtime package pins passed.",
     "Verified Test Core SHA-256 40f3d6ac9e7a4e4c15d512420cc727f033d84800c2dc08d22528348feb7f7761 and UTF-8 byte length 715141; Test Loader 0.3.11 SHA-256 61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce and byte length 47511; Runtime package feed version 0.3.421.",
     "Push release regression 48214310876, PR incremental regression 48214316911 and PR release regression 48214316957 passed.",
-    "Confirmed Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 were not changed or promoted."
+    "Confirmed Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 were not changed or promoted.",
+    "Source audit found that 13d1042034 and follow-up commits removed TLE-owned styles and added Tavern menu_button styling to proprietary TLE controls. Test Core 0.3.421 is rejected; do not install or use for visual acceptance.",
+    "Shared Test Core and Runtime package feed pointers restored to 0.3.417; Test Loader 0.3.11 retained. Stable and Bootstrap unchanged."
   ],
   "pending": [
-    "Install the same immutable Test Core 0.3.421 / Test Loader 0.3.11 candidate in SillyTavern and TavernAI 2.4, then verify the nine native navigation labels and matching Custom Quick Entry dropdown labels.",
-    "Complete real-host visual acceptance of all Issue #141 parity requirements against releases/v0.3.369/TLE.js, including Engine Hub, Quick Switch popups, Organizer layout/header, theme-owned controls and 5px TLE scrollbars. Automated CI and remote integrity checks do not count as ST/TT visual acceptance."
+    "Restore TLE-owned visual styles from pre-13d1042034 and Stable 0.3.369, without rolling back functional changes or Core API v3 migration.",
+    "Keep only standard Tavern-native controls theme-owned; retain proprietary TLE styles for hamburger, chat shortcuts, Engine Hub entry, Information Station copy/jump, Quick UI, Gallery, Companion and Organizer-specific controls.",
+    "Preserve only the requested visual CSS additions: menu_button text white-space:nowrap and 5px scrollbars on TLE-owned panels/dialogs.",
+    "Remove false-positive tests that require proprietary TLE controls to inherit Tavern menu_button styling; compare against Stable 0.3.369 instead.",
+    "Publish corrected immutable Test Core 0.3.422 only after source audit and CI; then request same-candidate ST/TT 2.4 visual acceptance."
   ],
-  "next_step": "Install the same immutable Test Core 0.3.421 / Test Loader 0.3.11 candidate in SillyTavern and TavernAI 2.4. Verify all Issue #141 requirements against releases/v0.3.369/TLE.js, including Engine Hub, quick-switch popups, Organizer layout, theme-owned controls and 5px scrollbars. Do not merge PR #125 or promote Stable until both hosts accept the same artifact.",
+  "next_step": "Do not install Test Core 0.3.421. The shared Test feed has been restored to 0.3.417 / Runtime package feed 0.3.417 (Loader 0.3.11). Next, make a targeted visual restoration on the existing branch: compare affected components with Stable 0.3.369 and the pre-13d1042034 source, restore TLE-owned styling for hamburger, chat shortcuts, Engine Hub entry, Information Station copy/jump, Quick UI options/close/actions, Gallery and Companion controls, and Organizer-specific labels. Delegate only standard Tavern-native controls (checkboxes, inline-drawer structure/icons, native selects/inputs and ordinary menu_button controls). Preserve all functional changes. Retain only the explicitly requested shared visual additions: menu_button text white-space:nowrap and 5px scrollbars on TLE-owned panels/dialogs. Run focused tests, then full CI, then publish a new immutable Test Core 0.3.422 only after source review. Keep PR #125 Draft and Stable unchanged.",
   "guardrails": [
     "Permanent Bootstrap 1.0.6 remains byte-identical and is never updated.",
     "Stable Core 0.3.369, Stable Loader 0.3.9 and Stable release pointers remain unchanged.",
@@ -92,7 +97,7 @@
     "accepted": false,
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
-    "test_candidate": "Test Core 0.3.421 is published and remotely verified on the shared Test compatibility feed. Test Loader 0.3.11 is pinned. Await same-candidate real-host visual acceptance in SillyTavern and TavernAI 2.4.",
+    "test_candidate": "Test Core 0.3.421 rejected for unauthorized TLE visual-style delegation; do not install. Shared Test feed restored to 0.3.417 / Loader 0.3.11.",
     "test_loader": "0.3.11",
     "requirements": [
       "Engine Hub sidebar label exactly Engine Hub.",
@@ -123,7 +128,7 @@
     "test_loader_source_commit": "5cbbe68309ba1a1478dea33b1a9fe66bbde76309",
     "test_loader_sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "test_loader_size_bytes": 47511,
-    "runtime_package_feed_version": "0.3.421",
+    "runtime_package_feed_version": "0.3.417",
     "runtime_package_count": 11,
     "latest_test_loader_source_commit": "656aed18662adee1bf6bfcad6690fdbd4519ad04",
     "latest_test_loader_sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
@@ -131,8 +136,40 @@
     "navigation_package_version": "1.0.23",
     "session_shortcuts_package_version": "1.0.2",
     "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
-    "compatibility_branch_head": "cee834f1debc015d0ba7f02a473363fc7838b420"
+    "compatibility_branch_head": "cee834f1debc015d0ba7f02a473363fc7838b420",
+    "rejected_visual_changes": [
+      "13d1042034: removed TLE-owned styling from chat tools, diagnostics, Quick UI, Information Station, Session Shortcuts and Companion controls while adding Tavern menu_button classes.",
+      "c10a96ed04: removed further chat shortcut button styling.",
+      "e839ff68bb: replaced Quick UI option and popup styling with host-theme-owned controls/surface.",
+      "23e9be7bf7: delegated Quick UI/chat quick actions to Tavern menu_button styling.",
+      "f356c98d04: added menu_button classes to workspace greeting, search, dock and hamburger controls; removed TLE typography declarations.",
+      "c117fe0edd: added menu_button styling to the Engine Hub entry.",
+      "664d4173e1: delegated Information Station quick option/refresh/jump actions and Companion actions to host menu styling.",
+      "90a0ec2509: removed Gallery-specific chat/action button styling and delegated description edit to menu_button.",
+      "f24ad7c256: delegated Organizer group tags to menu_button styling."
+    ],
+    "next_step": "Do not install Test Core 0.3.421. The shared Test feed has been restored to 0.3.417 / Runtime package feed 0.3.417 (Loader 0.3.11). Next, make a targeted visual restoration on the existing branch: compare affected components with Stable 0.3.369 and the pre-13d1042034 source, restore TLE-owned styling for hamburger, chat shortcuts, Engine Hub entry, Information Station copy/jump, Quick UI options/close/actions, Gallery and Companion controls, and Organizer-specific labels. Delegate only standard Tavern-native controls (checkboxes, inline-drawer structure/icons, native selects/inputs and ordinary menu_button controls). Preserve all functional changes. Retain only the explicitly requested shared visual additions: menu_button text white-space:nowrap and 5px scrollbars on TLE-owned panels/dialogs. Run focused tests, then full CI, then publish a new immutable Test Core 0.3.422 only after source review. Keep PR #125 Draft and Stable unchanged."
   },
   "snapshot_type": "issue-141-ui-restoration",
-  "snapshot_created_at": "2026-12-08T17:32:23.000Z"
+  "snapshot_created_at": "2026-12-08T17:32:23.000Z",
+  "rejected_visual_changes": [
+    "13d1042034: removed TLE-owned styling from chat tools, diagnostics, Quick UI, Information Station, Session Shortcuts and Companion controls while adding Tavern menu_button classes.",
+    "c10a96ed04: removed further chat shortcut button styling.",
+    "e839ff68bb: replaced Quick UI option and popup styling with host-theme-owned controls/surface.",
+    "23e9be7bf7: delegated Quick UI/chat quick actions to Tavern menu_button styling.",
+    "f356c98d04: added menu_button classes to workspace greeting, search, dock and hamburger controls; removed TLE typography declarations.",
+    "c117fe0edd: added menu_button styling to the Engine Hub entry.",
+    "664d4173e1: delegated Information Station quick option/refresh/jump actions and Companion actions to host menu styling.",
+    "90a0ec2509: removed Gallery-specific chat/action button styling and delegated description edit to menu_button.",
+    "f24ad7c256: delegated Organizer group tags to menu_button styling."
+  ],
+  "feed_rollback": {
+    "core_feed_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "core_feed_version": "0.3.417",
+    "core_feed_commit": "61644851cbe6d17e5de6420d2943a22d33d1f60f",
+    "runtime_feed_version": "0.3.417",
+    "runtime_feed_commit": "3ca02974eddca0e5cba60e44c9b508b090495ed2",
+    "loader_version": "0.3.11",
+    "reason": "Safety rollback after Test Core 0.3.421 was found to contain unauthorized TLE visual-style delegation. Immutable 0.3.421 artifacts remain in repository history but are no longer selected by the shared Test feed."
+  }
 }
