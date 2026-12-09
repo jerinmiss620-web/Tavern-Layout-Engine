@@ -154,8 +154,15 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(body.dataset.tleNav, 'labels', 'the original navigation style contract is active');
   assert.ok(win.document.getElementById('tle-v3-navigation-style'));
   const navigationStyle = win.document.getElementById('tle-v3-navigation-style').textContent;
-  assert.match(navigationStyle, /@media screen and \\(min-width:\\s*1000px\\)\\s*\\{\\s*\\.zoomed_avatar\\.draggable\\s*\\{\\s*z-index:\\s*31 !important;\\s*\\}\\s*\\.zoomed_avatar\\s*\\{\\s*--leftPosition:\\s*50dvw !important;\\s*translate:\\s*-50% -50% !important;\\s*left:\\s*var\\(--leftPosition\\) !important;\\s*\\}\\s*\\}/,
-    'the zoomed avatar position adjustment is PC-only and uses the approved values');
+  assert.ok(navigationStyle.includes(`@media screen and (min-width: 1000px) {
+  .zoomed_avatar.draggable { z-index: 31 !important; }
+
+  .zoomed_avatar {
+    --leftPosition: 50dvw !important;
+    translate: -50% -50% !important;
+    left: var(--leftPosition) !important;
+  }
+}`), 'the zoomed avatar position adjustment is PC-only and uses the approved values');
   const menuButtonNoWrapStart = navigationStyle.indexOf('[id^="tle-"] .menu_button,');
   const menuButtonNoWrapEnd = navigationStyle.indexOf('}', menuButtonNoWrapStart);
   assert.ok(menuButtonNoWrapStart >= 0 && menuButtonNoWrapEnd > menuButtonNoWrapStart,
