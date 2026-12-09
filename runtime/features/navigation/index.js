@@ -596,6 +596,22 @@ export function createNavigationModule(context) {
   const unregisterNavigationSurface = surfaces.register('navigation', holder);
   const unregisterTopBarSurface = surfaces.register('top-bar', topBar);
 
+  const observedNativeDrawers = new WeakSet();
+  let observer = null;
+  function isNavigationOwnedMutationNode(node) {
+    return node?.nodeType === 1
+      && Boolean(node.matches?.('[data-tle-owner="navigation"], .tle-sidebar-info, .tle-drawer-label'));
+  }
+  function observeNativeDrawerChildren() {
+    if (!observer) return;
+    for (const drawer of holder.querySelectorAll(':scope > .drawer')) {
+      if (drawer.dataset.tleOwner === 'navigation' || observedNativeDrawers.has(drawer)) continue;
+      observedNativeDrawers.add(drawer);
+      // Drawer labels depend on direct panel/toggle children, not mutations inside
+      // the panel's message lists, settings forms or other nested content.
+      observer.observe(drawer, { childList: true });
+    }
+  }
   let syncFrame = 0;
   function queueSync() {
     if (syncFrame || context.signal.aborted) return;
@@ -605,16 +621,27 @@ export function createNavigationModule(context) {
       ensureRailLayout();
       syncNativeLabels();
       renderItems();
+      observeNativeDrawerChildren();
       queueFloorZeroClearanceSync();
     });
   }
-  const observer = new win.MutationObserver(records => {
-    if (records.some(record => {
-      const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
-      return !target?.closest?.('[data-tle-owner="navigation"], .tle-sidebar-info');
-    })) queueSync();
+  observer = new win.MutationObserver(records => {
+    const relevant = records.some(record => {
+      const target = record.target;
+      const isHolderChildList = target === holder;
+      const isNativeDrawerChildList = target?.parentElement === holder
+        && target.classList?.contains('drawer')
+        && target.dataset.tleOwner !== 'navigation';
+      if (!isHolderChildList && !isNativeDrawerChildList) return false;
+      const changedNodes = [...(record.addedNodes || []), ...(record.removedNodes || [])];
+      return changedNodes.some(node => node.nodeType === 1 && !isNavigationOwnedMutationNode(node));
+    });
+    if (relevant) queueSync();
   });
-  observer.observe(holder, { childList: true, subtree: true });
+  // Only the rail's direct children and each native drawer's direct children can
+  // change the rail order or its labels. Nested panel updates must not rebuild it.
+  observer.observe(holder, { childList: true });
+  observeNativeDrawerChildren();
 
   holder.addEventListener('click', event => {
     const label = event.target.closest?.('.tle-drawer-label');

@@ -116,7 +116,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   let navigation;
   let opened = 0;
   core.register({
-    id: 'navigation', version: '1.0.25', apiVersion: 3, enabledByDefault: true,
+    id: 'navigation', version: '1.0.27', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'service:resource-catalog', 'service:quick-ui', 'settings:read', 'settings:write'],
     init(moduleContext) {
       const host = moduleContext.services.get('host');
@@ -361,6 +361,41 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
     assert.equal(label.textContent, expectedLabel, 'native drawer label is standardized for ' + drawerId);
     assert.equal(label.title, expectedLabel, 'native drawer accessible title matches visible label for ' + drawerId);
   }
+
+  // The rail must ignore mutations deep inside a native drawer panel. Those
+  // changes cannot affect direct drawer order or the label derived from its
+  // direct toggle/panel children.
+  await new Promise(resolve => win.setTimeout(resolve, 40));
+  const originalRequestAnimationFrame = win.requestAnimationFrame.bind(win);
+  let navigationSyncFrames = 0;
+  win.requestAnimationFrame = callback => {
+    navigationSyncFrames++;
+    return originalRequestAnimationFrame(callback);
+  };
+  const nestedPanelMutation = win.document.createElement('span');
+  personaDrawerPanel.appendChild(nestedPanelMutation);
+  await new Promise(resolve => win.setTimeout(resolve, 20));
+  assert.equal(navigationSyncFrames, 0,
+    'nested native drawer content changes must not schedule a full navigation sync');
+  nestedPanelMutation.remove();
+
+  // Direct native drawer insertion still schedules one rail sync and receives
+  // its accessible label.
+  const lateNativeDrawer = win.document.createElement('div');
+  lateNativeDrawer.className = 'drawer';
+  lateNativeDrawer.id = 'late-native-drawer';
+  const lateNativeToggle = win.document.createElement('div');
+  lateNativeToggle.className = 'drawer-toggle';
+  lateNativeToggle.title = 'Late Native Drawer';
+  lateNativeDrawer.appendChild(lateNativeToggle);
+  holder.appendChild(lateNativeDrawer);
+  await new Promise(resolve => win.setTimeout(resolve, 40));
+  assert.ok(navigationSyncFrames > 0,
+    'direct native drawer insertion must schedule a navigation sync');
+  assert.equal(lateNativeDrawer.querySelector(':scope > .tle-drawer-label')?.textContent, 'Late Native Drawer',
+    'new native drawers still receive their accessible navigation label');
+  win.requestAnimationFrame = originalRequestAnimationFrame;
+  lateNativeDrawer.remove();
   item.querySelector('.drawer-toggle').click();
   assert.equal(opened, 2);
 
