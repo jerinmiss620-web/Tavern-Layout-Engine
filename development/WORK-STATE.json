@@ -9,7 +9,7 @@
   "recorded_at_commit": "8ce5b59390dbe7eb4aeb8fe3a716ce8ac24ae719",
   "phase": "remote-verified",
   "status": "complete",
-  "pr": null,
+  "pr": "PR #125 · Draft · rebuild/tle-runtime-20261206 · Test Core 0.3.421",
   "ci": "GitHub Actions run 48214310741",
   "completed": [
     "Core source built",
@@ -22,7 +22,7 @@
     "Remote Loader verification passed"
   ],
   "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "next_step": "Install the same immutable Test Core 0.3.421 / Test Loader 0.3.11 candidate in SillyTavern and TavernAI 2.4. Verify all Issue #141 requirements against releases/v0.3.369/TLE.js, including Engine Hub, quick-switch popups, Organizer layout, theme-owned controls and 5px scrollbars. Do not merge PR #125 or promote Stable until both hosts accept the same artifact.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
