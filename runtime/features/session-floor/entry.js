@@ -3,7 +3,7 @@ import { createSessionFloorModule } from './index.js';
 export const definition = Object.freeze({
   id: 'session.floor',
   name: '楼层侠',
-  version: '1.0.1',
+  version: '1.0.2',
   apiVersion: 3,
   settingsSchemaVersion: 1,
   enabledByDefault: true,

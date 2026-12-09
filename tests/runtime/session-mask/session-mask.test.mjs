@@ -102,6 +102,8 @@ function createHarness() {
     { mes: 'Character secret', is_user: false, is_system: false },
   ];
   let chatKey = 'character:0:chat-a';
+  let snapshotReads = 0;
+  let identityReads = 0;
   const eventListeners = new Map();
   const originalMutationObserver = win.MutationObserver;
   let activeObservers = 0;
@@ -118,14 +120,27 @@ function createHarness() {
     hostDocument: win.document,
     getInfo: () => ({ id: 'st', hostKind: 'web' }),
     getHostKind: () => 'web',
-    getChatSnapshot: () => Object.freeze({
-      chatKey,
-      ownerType: 'character',
-      ownerId: '0',
-      currentChatId: chatKey.endsWith('chat-a') ? 'chat-a' : 'chat-b',
-      lastMessageId: messages.length - 1,
-      chat: Object.freeze(messages.map(message => Object.freeze({ ...message }))),
-    }),
+    getChatSnapshot: () => {
+      snapshotReads++;
+      return Object.freeze({
+        chatKey,
+        ownerType: 'character',
+        ownerId: '0',
+        currentChatId: chatKey.endsWith('chat-a') ? 'chat-a' : 'chat-b',
+        lastMessageId: messages.length - 1,
+        chat: Object.freeze(messages.map(message => Object.freeze({ ...message }))),
+      });
+    },
+    getChatIdentity: () => {
+      identityReads++;
+      return Object.freeze({
+        chatKey,
+        ownerType: 'character',
+        ownerId: '0',
+        currentChatId: chatKey.endsWith('chat-a') ? 'chat-a' : 'chat-b',
+        lastMessageId: messages.length - 1,
+      });
+    },
     getCurrentRole: () => ({ id: '0', name: 'Test Character' }),
     isGenerating: () => false,
     executeSlashCommand: async command => ({ isError: false, command }),
@@ -181,6 +196,8 @@ function createHarness() {
     dom, win, messages, first, second, originalButton, objectUrls,
     eventListeners, pageRegistry, chatContext, hostService, adapter, core, emit,
     get activeObservers() { return activeObservers; },
+    get chatReadCounts() { return { snapshotReads, identityReads }; },
+    resetChatReadCounts() { snapshotReads = 0; identityReads = 0; },
     get api() { return api; },
     setChatKey(value) { chatKey = value; },
     async start() {
@@ -213,7 +230,7 @@ function createHarness() {
 test('Session Mask is an independent Core API v3 package with reversible display-only transformations', { timeout: 15000 }, async () => {
   assert.equal(sessionMask.id, 'session.mask');
   assert.equal(sessionMask.apiVersion, 3);
-  assert.equal(sessionMask.version, '1.0.0');
+  assert.equal(sessionMask.version, '1.0.1');
   assert.equal(sessionMask.dependencies, undefined);
   const harness = createHarness();
   let ui = null;
@@ -265,6 +282,7 @@ test('Session Mask is an independent Core API v3 package with reversible display
       'whole-message masking detaches original nodes instead of destroying them');
     assert.equal(harness.messages[1].mes, 'Character secret');
 
+    harness.resetChatReadCounts();
     harness.setChatKey('character:0:chat-b');
     harness.emit('CHAT_CHANGED');
     assert.equal(await waitFor(() =>
@@ -273,6 +291,10 @@ test('Session Mask is an independent Core API v3 package with reversible display
       harness.activeObservers === 0
     ), true, 'a real chat switch must restore the original DOM and disconnect the observer');
     assert.equal(harness.api.getStatus().applied, false);
+    assert.equal(harness.chatReadCounts.snapshotReads, 0,
+      'Session Mask lifecycle cleanup must use the event identity instead of requesting a full chat snapshot');
+    assert.ok(harness.chatReadCounts.identityReads > 0,
+      'the lifecycle event must carry the lightweight chat identity');
 
     choosePlan('partial');
     page.querySelector('[data-mask-hero-action="apply"]').click();

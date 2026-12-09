@@ -129,7 +129,7 @@
     },
     {
       "id": "session.floor",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "root": "runtime/features/session-floor",
       "entry": "runtime/features/session-floor/entry.js",
       "format": "iife",
@@ -169,7 +169,7 @@
     },
     {
       "id": "session.mask",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "root": "runtime/features/session-mask",
       "entry": "runtime/features/session-mask/entry.js",
       "format": "iife",
