@@ -119,9 +119,9 @@ test('Information Station restores its built-in providers, visibility and native
     assert.ok(station);
     const stationStyle = win.document.getElementById('tle-information-station-style')?.textContent || '';
     const navigationStyle = win.document.getElementById('tle-v3-navigation-style')?.textContent || '';
-    const streamToggleRule = stationStyle.match(/\.tle-v3-info-stream-toggle\s*\{([^}]*)\}/)?.[1] || '';
-    const streamInputRule = stationStyle.match(/\.tle-v3-info-stream-toggle input\s*\{([^}]*)\}/)?.[1] || '';
-    const streamTextRule = stationStyle.match(/\.tle-v3-info-stream-toggle small\s*\{([^}]*)\}/)?.[1] || '';
+    const streamToggleRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info \.tle-v3-info-stream-toggle\s*\{([^}]*)\}/)?.[1] || '';
+    const streamInputRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info \.tle-v3-info-stream-toggle input\s*\{([^}]*)\}/)?.[1] || '';
+    const streamTextRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info \.tle-v3-info-stream-toggle small\s*\{([^}]*)\}/)?.[1] || '';
     assert.match(streamToggleRule, /display:\s*flex;[\s\S]*align-items:\s*center;/,
       'the Information Station streaming checkbox and label text are vertically centered.');
     assert.doesNotMatch(streamToggleRule, /font-size:\s*\.72em|line-height:\s*1|padding:\s*0 2px/,
