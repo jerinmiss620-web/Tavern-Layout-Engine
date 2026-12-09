@@ -1,41 +1,49 @@
-# Latest checkpoint · Test Core 0.3.423 published and remotely verified; ST/TT visual acceptance pending · Issue #141 · 2026-12-09
+# Latest checkpoint · Test Core 0.3.426 published and remotely verified; ST/TT visual acceptance pending · Issue #141 · 2026-12-10
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
 - Branch: `rebuild/tle-runtime-20261206`; PR #125 remains Draft and unmerged.
-- Source fix commit: `20c26c2118b75afbcf868f522d5c411f234e8419`; source validation head: `c5017bbece5bfb5b0d06afc38d8b4ddd79c6f39c`.
-- **Test Core 0.3.423 is published and remotely verified** on the shared Test Loader 0.3.11 compatibility feed.
-- Core artifact: 721,827 bytes; SHA-256 `9099749db64781fb0018ad8a20a46a8cac24bc70fc80bbf881102d9e01cef8b0`.
-- Runtime feed: **0.3.423**, 11 immutable packages. Navigation **1.0.25**; Information Station **1.0.18**.
-- Test Loader **0.3.11**, 47,511 bytes; SHA-256 `61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce`.
-- The main legacy Test feed (Loader 0.3.8) remains unchanged; ST and TT 2.4 should use the shared Test Loader 0.3.11 compatibility feed.
-- Stable Core **0.3.369** and permanent Bootstrap **1.0.6** remain unchanged.
+- Current PR head before this checkpoint update: `0aee8271e0f3a4aff98543a0fb5d0a73d146b543`.
+- **Test Core 0.3.426** is published and remotely verified on the shared Test Loader 0.3.11 compatibility feed.
+- Runtime package feed: **0.3.426**, 11 immutable packages. Information Station **1.0.20**.
+- Core artifact source commit: `b66cd8174a0143befcad6aa0e1e21cb99a350a63`; 721,661 bytes; SHA-256 `4a651ab76f5a580a5a73c4bb371d41380b209f1d46753063758dea7248ded52f`.
+- Information Station artifact: 44,259 bytes; SHA-256 `a5c3e5157138e2ab22529090eaa067838819ccd24ded0121898b04a332f9829a`.
+- Test Loader **0.3.11** source commit: `b5f40e271d8e6af743f689f4d9e63a0c734d3343`; 47,511 bytes; SHA-256 `61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce`.
+- Stable Core **0.3.369**, Stable Loader **0.3.9**, and permanent Bootstrap **1.0.6** remain unchanged.
 
-## Six requested corrections
+## Test Core 0.3.426 — exact Information Station button-size correction
 
-1. Engine Hub small help text wraps inside the fixed-width panel. The exact global `small:not(small#version_display)` no-wrap selector was absent from the previous 0.3.422 Core artifact and all 11 Runtime packages; a scoped Engine Hub wrapping rule prevents inherited no-wrap behavior from widening the panel.
-2. Fold Assistant option checkbox labels align beside their checkboxes; unrelated Engine Hub rows are unchanged.
-3. Version/update rows occupy full width and align labels left, values right, with long values wrapping.
-4. Default PC/tablet navigation width is 260px.
-5. Information Station API provider label is `当前模型`.
-6. Information Station streaming shortcut no longer forces 0.72em text, 13px checkbox dimensions, compressed line-height or extra padding; native theme sizing and vertical centering are retained.
+The only visual rule added for this request is:
 
-## Automated validation and release
+```css
+#top-settings-holder > .tle-sidebar-info button.tle-info-stream-state {
+  font-size: 0.8em;
+}
+```
 
-- Core 0.3.423 build: PASS, 721,827 bytes, 11 independent Runtime packages.
-- Push full [48303163758](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48303163758) — PASS.
-- Push incremental [48303163818](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48303163818) — PASS.
-- PR full [48303174116](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48303174116) — PASS.
-- PR incremental [48303174140](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48303174140) — PASS.
-- Guarded Test release [48304904629](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48304904629) — SUCCESS.
-- Push release regression [48304904613](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48304904613) — SUCCESS.
-- Test Core, Test Loader, installer and all 11 Runtime package hashes/byte lengths were remotely verified on the shared compatibility feed.
+No other Information Station row, button, panel width, spacing or layout style was changed. The owning Information Station package advanced from 1.0.19 to 1.0.20; Core advanced from 0.3.425 to 0.3.426. An exact-selector regression assertion was added.
 
-## Remaining work
+## Validation and publication
 
-1. Install the same Test Core **0.3.423** / Test Loader **0.3.11** candidate in SillyTavern and TavernAI 2.4.
-2. Complete the six-item visual comparison and the remaining Issue #141 parity requirements against Stable Core 0.3.369.
-3. Send screenshots of any remaining mismatches. Fix only those specific items.
-4. Keep PR #125 Draft; do not merge or promote Stable before explicit acceptance on both hosts.
+- Affected Runtime / Information Station build and tests: PASS.
+- Push incremental regression [48357867999](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48357867999): PASS.
+- Push full release regression [48357868466](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48357868466): PASS.
+- Guarded Test release [48358645901](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48358645901): PASS.
+- Remote Core, Test Loader and all 11 Runtime package SHA-256 / byte-length checks: PASS.
+- Permanent Bootstrap 1.0.6 byte identity and publication contract: PASS.
+
+## Remaining work and issue order
+
+1. Continue Issue #141, the P0 Stable 0.3.369 visual-parity audit. CI and publication are not substitutes for ST / TT 2.4 visual acceptance. Keep PR #125 Draft until the same Test artifact is accepted in both hosts.
+2. Issue #130's active-theme batch-delete/no-reload fix already exists in Draft PR [#140](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/140). Do not reimplement it; after the #141 parity gate, rebase/integrate its existing fix and complete Test delivery and host verification.
+3. Preserve independent issues #126–#138; do not merge their scopes into the visual-parity work.
+
+## Release invariants
+
+- Do not promote Stable or alter Stable publication pointers.
+- Do not update permanent Bootstrap 1.0.6.
+- Keep ST and TT on the same shared Test feed.
+- Keep PR #125 Draft until the user explicitly accepts the same candidate in both hosts.
+- Test Core 0.3.421 remains rejected and must not be installed.
 
 ---
 
