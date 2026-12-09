@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { assertCandidateVersion, buildTestManifest, createTestInstallerInfo, isArtifactReleaseCheckpoint, parseArtifactCommitMessage, resolveTestVersionBaseline, shouldResumeTestRelease } from '../scripts/release-test.mjs';
+import { assertCandidateVersion, buildTestManifest, createTestInstallerInfo, findRecoverableArtifactCommit, isArtifactReleaseCheckpoint, parseArtifactCommitMessage, resolveTestVersionBaseline, shouldResumeTestRelease } from '../scripts/release-test.mjs';
 import { chooseTestManifest, compareVersions } from '../scripts/sync-test-feed-compat.mjs';
 const channelVerifier = readFileSync(
   new URL('../loader/verify-test-channel.mjs', import.meta.url),
@@ -62,6 +62,27 @@ assert.equal(isArtifactReleaseCheckpoint({ task_id: 'other-task', phase: 'artifa
 assert.equal(parseArtifactCommitMessage('release(test): stage Core v0.3.372 artifacts'), '0.3.372');
 assert.equal(parseArtifactCommitMessage('chore(checkpoint): test-release-v0.3.372 · artifacts-pushed'), null);
 
+const previousArtifact = { sha: 'a'.repeat(40), version: '0.3.421' };
+const candidateArtifact = { sha: 'b'.repeat(40), version: '0.3.422' };
+const sourceCandidateCheckpoint = {
+  task_id: 'test-release-v0.3.422',
+  phase: 'test-0.3.422-source-candidate-ci-green-awaiting-guarded-release',
+  status: 'source-candidate-ci-pass-not-published',
+};
+assert.equal(findRecoverableArtifactCommit([previousArtifact], sourceCandidateCheckpoint), null,
+  'A previous Test release artifact must never be mistaken for the active candidate.');
+assert.deepEqual(findRecoverableArtifactCommit([previousArtifact, candidateArtifact], sourceCandidateCheckpoint), candidateArtifact,
+  'Only an uncheckpointed artifact commit matching the active candidate version may be recovered.');
+assert.equal(findRecoverableArtifactCommit([candidateArtifact], {
+  ...sourceCandidateCheckpoint,
+  phase: 'artifacts-pushed',
+}), null, 'An already-checkpointed artifact release must not be recovered again.');
+assert.equal(findRecoverableArtifactCommit([previousArtifact], {
+  task_id: 'test-release-v0.3.421',
+  phase: 'remote-verified',
+  status: 'complete',
+}), null, 'A completed historical release must not be reopened during a newer release.');
+
 assert.equal(resolveTestVersionBaseline({
   candidateVersion: currentTestVersion,
   currentFeedVersion: currentTestVersion,
@@ -93,7 +114,19 @@ assert.throws(() => resolveTestVersionBaseline({
 assert.equal(shouldResumeTestRelease({
   action: 'publish', version: currentTestVersion, manifest: { latest_version: currentTestVersion },
   checkpoint: { task_id: 'test-release-v' + currentTestVersion, status: 'in-progress' },
-}), true, 'An already-staged candidate must resume instead of publishing the same version again.');
+}), true, 'A candidate already pinned in the manifest must resume instead of publishing the same version again.');
+assert.equal(shouldResumeTestRelease({
+  action: 'publish', version: nextTestVersion, manifest: { latest_version: currentTestVersion },
+  checkpoint: {
+    task_id: 'test-release-v' + nextTestVersion,
+    phase: 'test-' + nextTestVersion + '-source-candidate-ci-green-awaiting-guarded-release',
+    status: 'source-candidate-ci-pass-not-published',
+  },
+}), false, 'A source-only candidate checkpoint must start publication, not enter the artifact-resume path.');
+assert.equal(shouldResumeTestRelease({
+  action: 'publish', version: nextTestVersion, manifest: { latest_version: currentTestVersion },
+  checkpoint: { task_id: 'test-release-v' + nextTestVersion, phase: 'artifacts-pushed', status: 'in-progress' },
+}), true, 'An artifact-pushed checkpoint for the same candidate must resume.');
 assert.equal(shouldResumeTestRelease({
   action: 'publish', version: nextTestVersion, manifest: { latest_version: currentTestVersion },
   checkpoint: { task_id: 'test-release-v' + currentTestVersion, status: 'in-progress' },

@@ -181,8 +181,21 @@ export function parseArtifactCommitMessage(message) {
 export function shouldResumeTestRelease({ action = 'publish', version, manifest, checkpoint, commitMessages = [] } = {}) {
   if (action === 'resume') return true;
   if (manifest?.latest_version === version) return true;
-  if (checkpoint?.task_id === 'test-release-v' + version) return true;
+  const releasePhases = new Set([
+    'artifacts-pushed',
+    'manifest-pushed',
+    'local-regression-passed',
+    'compatibility-feed-pushed',
+    'remote-verified',
+  ]);
+  if (checkpoint?.task_id === 'test-release-v' + version && releasePhases.has(checkpoint.phase)) return true;
   return commitMessages.some(message => parseArtifactCommitMessage(message) === version);
+}
+
+export function findRecoverableArtifactCommit(history = [], checkpoint = null) {
+  const activeVersion = checkpoint?.task_id?.match(/^test-release-v(\d+\.\d+\.\d+)$/)?.[1] || null;
+  if (!activeVersion || !String(checkpoint.phase || '').includes('source-candidate')) return null;
+  return history.find(item => item?.version === activeVersion) || null;
 }
 
 export function isArtifactReleaseCheckpoint(checkpoint) {
@@ -385,16 +398,16 @@ async function verifyRemoteFeed(manifest) {
 }
 
 function recoverUncheckpointedArtifactCommit() {
-  const history = git('log', '--format=%H%x09%s').split('\n');
-  const artifactEntry = history.map(line => {
+  const checkpointPath = join(ROOT, 'development/WORK-STATE.json');
+  const existing = existsSync(checkpointPath) ? JSON.parse(readFileSync(checkpointPath, 'utf8')) : null;
+  const history = git('log', '--format=%H%x09%s').split('\n').map(line => {
     const [sha, ...parts] = line.split('\t');
     return { sha, version: parseArtifactCommitMessage(parts.join('\t')) };
-  }).find(item => item.version);
+  });
+  const artifactEntry = findRecoverableArtifactCommit(history, existing);
   if (!artifactEntry) return;
   git('merge-base', '--is-ancestor', artifactEntry.sha, 'HEAD');
   const version = artifactEntry.version;
-  const checkpointPath = join(ROOT, 'development/WORK-STATE.json');
-  const existing = existsSync(checkpointPath) ? JSON.parse(readFileSync(checkpointPath, 'utf8')) : null;
   if (existing?.task_id === 'test-release-v' + version && isArtifactReleaseCheckpoint(existing)) return;
   const sourcePath = 'test-releases/v' + version + '/TLE.js';
   const changelogPath = 'test-releases/v' + version + '/CHANGELOG.md';

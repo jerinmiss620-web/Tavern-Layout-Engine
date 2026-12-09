@@ -16,7 +16,7 @@ assert.match(workflow, /NOTES_PATH="development\/release-notes\/test-core-\$\{TE
   'push releases must select the matching versioned release notes');
 assert.match(workflow, /if \[\[ ! -f "\$NOTES_PATH" \]\]/,
   'release must fail before staging if its notes file is missing');
-assert.match(workflow, /default: '0\.3\.416'/,
+assert.match(workflow, /default: '0\.3\.422'/,
   'the manual release default must match the currently prepared candidate');
 
 console.log('TLE guarded Test release workflow: push version resolution and matching release notes pass.');
