@@ -19,7 +19,12 @@ const avatar = read('development/avatar-engine/avatar-engine.js').trimEnd().repl
 const gallerySource = read('development/gallery-home/gallery-home.js');
 const chatFadeSource = read('development/chat-fade/chat-fade.js').trimEnd();
 const chatScrollBottomSource = read('development/chat-scroll-bottom/chat-scroll-bottom.js').trimEnd();
-const developmentCore = read('development/organizer/TLE.js');
+// Core API v3 is built from runtime/core/entry.js into its own artifact path.
+// The legacy Organizer path remains the Stable/API v2 source on main only.
+const developmentCorePath = isNonMainCandidate
+  ? 'development/core/TLE-v3.js'
+  : 'development/organizer/TLE.js';
+const developmentCore = read(developmentCorePath);
 const stableCore = read(stable.release.source_path);
 
 function coreVersion(source, label) {
