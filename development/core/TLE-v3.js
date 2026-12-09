@@ -5947,7 +5947,8 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     let ownsExternalSurfaceAttribute = false;
     function getSnapshot() {
       try {
-        return chatContext.getIdentity?.() || null;
+        if (typeof chatContext.getIdentity === "function") return chatContext.getIdentity() || null;
+        return chatContext.getActive() || null;
       } catch {
         return null;
       }
