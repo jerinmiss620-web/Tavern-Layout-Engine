@@ -8685,6 +8685,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     function setNavigationExpanded(value) {
       const toggle = hostDocument2.querySelector("#tle-nav-entry > button");
       toggle?.setAttribute("aria-expanded", String(Boolean(value)));
+      toggle?.classList.toggle("active", Boolean(value));
     }
     function isDrawerOpen() {
       return !panel.hidden && panel.classList.contains("openDrawer") && !panel.classList.contains("closedDrawer") && panel.style.display !== "none";
@@ -14720,7 +14721,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.419";
+  var version = "0.3.420";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
