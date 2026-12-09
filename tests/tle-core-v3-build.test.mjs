@@ -12,6 +12,8 @@ const testManifest = JSON.parse(read('channels/test.json'));
 const stableManifest = JSON.parse(read('latest.json'));
 const workingCoreVersion = runtimeManifest.packages.find(item => item.id === 'core')?.version;
 assert.ok(workingCoreVersion, 'Runtime build manifest must declare a working Core version');
+assert.equal(runtimeManifest.version, workingCoreVersion,
+  'Runtime package manifest version must stay aligned with its Core package version.');
 const pinnedTestSource = read(testManifest.release.source_path);
 assert.equal(
   createHash('sha256').update(pinnedTestSource, 'utf8').digest('hex'),
