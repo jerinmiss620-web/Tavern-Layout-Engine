@@ -7091,6 +7091,29 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
 
       
+      /* Diagnostic escape hatch: position and hit-area only; button visuals inherit menu_button. */
+#tle-diagnostic-float {
+  position: fixed !important;
+  top: calc(env(safe-area-inset-top, 0px) + 52px) !important;
+  right: calc(env(safe-area-inset-right, 0px) + 12px) !important;
+  bottom: auto !important;
+  left: auto !important;
+  z-index: 2147483647 !important;
+  display: none;
+  place-items: center;
+  width: 42px !important;
+  min-width: 42px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  box-sizing: border-box !important;
+  touch-action: manipulation !important;
+  pointer-events: auto !important;
+}
+#tle-diagnostic-float:popover-open { display: grid !important; }
+#tle-diagnostic-float[data-tle-positioning=fixed-document-root-fallback] { display: grid !important; }
+
       /* Hide in place: TT owns parameter parents, order and source visibility. */
       [data-tle-preset-folded] { display: none !important; }
 
