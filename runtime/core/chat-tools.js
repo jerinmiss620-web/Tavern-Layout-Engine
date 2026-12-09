@@ -321,7 +321,6 @@ export function createChatToolsUI(options = {}) {
   let pageUI = null;
   let overlayObserver = null;
   let surfaceObserver = null;
-  const initialExternalSurfaceAttribute = hostDocument.body?.hasAttribute('data-tle-external-surface') === true;
   let ownsExternalSurfaceAttribute = false;
   let lastVisibilityState = Object.freeze({
     visibilityReason: 'not-refreshed',
@@ -884,17 +883,12 @@ export function createChatToolsUI(options = {}) {
   function syncExternalSurfaceAttribute() {
     const body = hostDocument.body;
     if (!body) return false;
-    if (initialExternalSurfaceAttribute) return true;
-    const current = body.hasAttribute('data-tle-external-surface');
     const detected = hasExternalFullscreenSurfaceAtChatToolsButton();
-    if (current && !ownsExternalSurfaceAttribute && !detected) return true;
-    if (current !== detected) {
+    if (body.hasAttribute('data-tle-external-surface') !== detected) {
       body.toggleAttribute('data-tle-external-surface', detected);
-      ownsExternalSurfaceAttribute = detected;
-    } else if (!current) {
-      ownsExternalSurfaceAttribute = false;
     }
-    return detected || body.hasAttribute('data-tle-external-surface');
+    ownsExternalSurfaceAttribute = detected;
+    return detected;
   }
 
   function getBlockingSurfaceState() {
@@ -905,8 +899,8 @@ export function createChatToolsUI(options = {}) {
     const externalSurface = body?.hasAttribute('data-tle-external-surface') === true;
     const activeSurfaceOwner = getActiveSurfaceOwner();
     const reasons = [];
-    if (tleOverlay) reasons.push('tle-overlay');
-    if (tleV3Overlay) reasons.push('tle-v3-overlay');
+    // The TLE navigation overlay is a side-rail state, not a full-screen blocker.
+    // Keep the chat-corner control available; real fullscreen overlays are detected separately.
     if (externalSurface) reasons.push('external-surface');
     if (activeSurfaceOwner) reasons.push('surface-owner:' + activeSurfaceOwner);
     return Object.freeze({
@@ -1320,7 +1314,7 @@ export function createChatToolsUI(options = {}) {
     hostDocument.removeEventListener('keydown', onEscape);
     overlayObserver?.disconnect();
     overlayObserver = null;
-    if (ownsExternalSurfaceAttribute && !initialExternalSurfaceAttribute) {
+    if (ownsExternalSurfaceAttribute) {
       hostDocument.body?.removeAttribute('data-tle-external-surface');
     }
     ownsExternalSurfaceAttribute = false;

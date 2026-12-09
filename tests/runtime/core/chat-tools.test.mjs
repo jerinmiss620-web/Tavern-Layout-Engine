@@ -4,7 +4,7 @@ import { JSDOM } from 'jsdom';
 import { createChatToolsUI } from '../../../runtime/core/chat-tools.js';
 
 test('Chat Tools restores the master toggle and native quick actions', async () => {
-  const dom = new JSDOM(`<!doctype html><html><head></head><body>
+  const dom = new JSDOM(`<!doctype html><html><head></head><body data-tle-external-surface>
     <div id="top-settings-holder">
       <div class="drawer">
         <div class="drawer-toggle"><i class="drawer-icon"></i></div>
@@ -50,6 +50,23 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
   try {
     ui.refresh();
     assert.equal(ui.getStatus().enabled, true);
+    assert.equal(win.document.body.hasAttribute('data-tle-external-surface'), false,
+      'a stale external-surface marker from an earlier Core instance is cleared when no fullscreen surface is detected');
+
+    win.document.body.dataset.tleOverlay = 'open';
+    win.document.body.dataset.tleV3Overlay = 'open';
+    ui.refresh();
+    const navigationOverlayStatus = ui.getStatus();
+    assert.equal(navigationOverlayStatus.visible, true,
+      'the TLE navigation overlay must not hide the independent top-right Chat Tools toggle');
+    assert.equal(navigationOverlayStatus.blockingSurface, false,
+      'the navigation overlay is not a blocking fullscreen surface');
+    assert.equal(navigationOverlayStatus.tleOverlay, true);
+    assert.equal(navigationOverlayStatus.tleV3Overlay, true);
+    delete win.document.body.dataset.tleOverlay;
+    delete win.document.body.dataset.tleV3Overlay;
+    ui.refresh();
+
     assert.equal(ui.getStatus().visible, true);
     assert.equal(ui.getStatus().chatShortcutDestination, 'chat');
     assert.equal(ui.returnButton.hidden, true);

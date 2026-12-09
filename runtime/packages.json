@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.431",
+      "version": "0.3.432",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
