@@ -20,7 +20,7 @@ if (isNonMainBranch()) {
   const manifest = JSON.parse(readFileSync(new URL('../runtime/packages.json', import.meta.url), 'utf8'));
   const packageRecord = manifest.packages.find(item => item.id === 'session.shortcuts');
 
-  assert.equal(packageRecord?.version, '1.0.2');
+  assert.equal(packageRecord?.version, '1.0.3');
   assert.equal(packageRecord?.entry, 'runtime/features/session-shortcuts/entry.js');
   assert.deepEqual(packageRecord?.dependencies || [], []);
   assert.ok(entry.includes("id: 'session.shortcuts'"));
