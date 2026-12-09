@@ -36,9 +36,12 @@ if (isNonMainBranch()) {
   assert.ok(informationStation.includes('!providerById.has(item.id) || visibleBuiltInIds.has(item.id)'),
     'hidden built-in providers must stay unread while externally registered Core providers remain visible');
   assert.ok(informationStation.includes('uiInfo.snapshot({ ids: snapshotIds })'));
-  assert.ok(informationStation.includes('function syncNativeStreamingToggleViews('));
-  assert.ok(informationStation.includes('function createNativeStreamingToggle('));
-  assert.ok(informationStation.includes('host.setNativeStreamingEnabled(input.checked)'));
+  assert.ok(informationStation.includes('function syncNativeStreamingModeView('));
+  assert.ok(informationStation.includes('function toggleNativeStreamingMode('));
+  assert.ok(informationStation.includes('host.setNativeStreamingEnabled(!state.enabled)'));
+  assert.ok(informationStation.includes('station.append(streamingModeRow, rows)'));
+  assert.ok(informationStation.includes("streamingModeButton.addEventListener('click'"));
+  assert.doesNotMatch(informationStation, /createNativeStreamingToggle|syncNativeStreamingToggleViews|data-tle-stream-toggle/);
   assert.ok(informationStation.includes("uiInfo.subscribe(render)"));
   assert.ok(informationStation.includes('observer?.disconnect()'));
   assert.ok(informationStation.includes("if (main.getAttribute('aria-haspopup') !== hasPopup)"));
