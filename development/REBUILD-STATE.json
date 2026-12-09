@@ -765,7 +765,7 @@
     "recorded_at_commit": "8ce5b59390dbe7eb4aeb8fe3a716ce8ac24ae719",
     "phase": "remote-verified",
     "status": "complete",
-    "pr": null,
+    "pr": "PR #125 · Draft",
     "ci": "GitHub Actions run 48214310741",
     "completed": [
       "Core source built",
@@ -778,7 +778,7 @@
       "Remote Loader verification passed"
     ],
     "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "next_step": "Install the same immutable Test Core 0.3.421 / Test Loader 0.3.11 candidate in SillyTavern and TavernAI 2.4. Verify all Issue #141 requirements against releases/v0.3.369/TLE.js, including Engine Hub, quick-switch popups, Organizer layout, theme-owned controls and 5px scrollbars. Do not merge PR #125 or promote Stable until both hosts accept the same artifact.",
     "guardrails": [
       "Stable Core unchanged",
       "Stable Loader unchanged",
@@ -945,7 +945,7 @@
     "full_visual_parity": false
   },
   "recorded_at_commit": "6a0227d60655a9e5b3f4b7a0998d911ad63a18e3",
-  "pr": "PR #125 · Draft · 6a0227d60655a9e5b3f4b7a0998d911ad63a18e3 · Test Core 0.3.421",
+  "pr": "PR #125 · Draft · rebuild/tle-runtime-20261206 · Test Core 0.3.421",
   "ci": "Test-only release workflow 48214310741 PASS (full npm test, local Test channel verification, compatibility feed sync, remote Core SHA-256/byte-length, Loader 0.3.11 and all 11 Runtime package pins). Push release regression 48214310876 PASS; PR incremental 48214316911 PASS; PR release regression 48214316957 PASS. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
