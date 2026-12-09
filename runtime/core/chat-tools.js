@@ -27,17 +27,8 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
   place-items: center;
   width: 36px;
   height: 36px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
   box-sizing: border-box;
-  color: var(--SmartThemeBodyColor, inherit);
-  background-color: var(--SmartThemeBlurTintColor, #282027);
-  background-color: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1);
-  box-shadow: 0 0 2px rgba(0 0 0 / 22%);
-  font-size: 16px;
   line-height: 1;
-  cursor: pointer;
 }
 #${BUTTON_ID}:not([hidden]) { display: grid; }
 #${PANEL_ID} {

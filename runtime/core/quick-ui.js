@@ -30,8 +30,6 @@ const STYLE = String.raw`.tle-quick-surface .tle-quick-heading-actions[hidden] {
 }
 `;
 
-function fail";
-
 function fail(message) {
   return new Error('[TLE Quick UI] ' + message);
 }
