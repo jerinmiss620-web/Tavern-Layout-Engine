@@ -128,6 +128,25 @@ test('Navigation Host Service exposes only the minimal context, migrated setting
   assert.equal(safe.eventSource, undefined);
   assert.equal(safe.getRequestHeaders, undefined);
   assert.equal(view.hostWindow.SillyTavern, undefined);
+  assert.throws(() => view.getInformationContext(), /未获准/,
+    'Navigation cannot access the Information Station-only minimal context.');
+
+  const infoController = new dom.window.AbortController();
+  const infoView = service.createModuleView({ id: 'information-station', signal: infoController.signal });
+  const infoContext = infoView.getInformationContext();
+  assert.equal(infoContext.name1, 'Katherine');
+  assert.equal(infoContext.characterId, 0);
+  assert.equal(infoContext.groupId, null);
+  assert.deepEqual(infoContext.character, { name: 'Alice', world: 'Alice World' });
+  assert.equal(infoContext.character.avatar, undefined);
+  assert.equal(infoContext.character.tags, undefined);
+  assert.equal(infoContext.characters, undefined);
+  assert.equal(infoContext.groups, undefined);
+  assert.equal(infoContext.regex, undefined);
+  assert.equal(infoContext.powerUserSettings.theme, 'Cloudy Sky');
+  assert.equal(infoContext.powerUserSettings.reasoning.name, 'Balanced');
+  assert.equal(infoContext.powerUserSettings.personas, undefined);
+  assert.equal(infoContext.powerUserSettings.persona_descriptions, undefined);
 
   assert.equal(view.getLegacyStorageItem('tle.navigationMode'), 'info');
   assert.equal(view.getLegacyStorageItem('tle.navigationDocked'), 'true');
@@ -148,6 +167,9 @@ test('Navigation Host Service exposes only the minimal context, migrated setting
   assert.throws(() => safe.getThumbnailUrl('persona', 'user-a.png'), /模块服务引用已失效/);
   assert.throws(() => view.getNavigationContext(), /模块服务引用已失效/);
   assert.throws(() => view.getLegacyStorageItem('tle.navigationMode'), /模块服务引用已失效/);
+  assert.throws(() => infoView.getInformationContext(), /模块服务引用已失效/);
+  infoController.abort();
+  assert.throws(() => infoView.getInformationContext(), /模块服务引用已失效/);
   dom.window.close();
 });
 

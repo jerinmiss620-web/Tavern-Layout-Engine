@@ -751,6 +751,35 @@ export function createHostService(hostAdapter) {
         });
       }
 
+      function createInformationContext() {
+        assertActive();
+        if (ownerId !== 'information-station') {
+          throw fail('此模块未获准读取信息站所需的最小 Tavern 上下文。');
+        }
+        const context = typeof hostAdapter.getContext === 'function' ? hostAdapter.getContext() : null;
+        if (!context) return null;
+        const groupId = context.groupId ?? null;
+        const currentCharacter = groupId == null
+          ? context.characters?.[Number(context.characterId)] : null;
+        const currentGroup = groupId != null
+          ? context.groups?.find(group => String(group?.id) === String(groupId)) : null;
+        const power = context.powerUserSettings || {};
+        return Object.freeze({
+          name1: String(context.name1 || ''),
+          characterId: context.characterId,
+          groupId,
+          character: currentCharacter ? Object.freeze({
+            name: String(currentCharacter.name || ''),
+            world: String(currentCharacter.data?.extensions?.world || '').trim(),
+          }) : null,
+          group: currentGroup ? Object.freeze({ name: String(currentGroup.name || '') }) : null,
+          powerUserSettings: Object.freeze({
+            theme: String(power.theme || ''),
+            reasoning: Object.freeze({ name: String(power.reasoning?.name || '') }),
+          }),
+        });
+      }
+
       function subscribeNavigationEvents(listener) {
         assertActive();
         if (ownerId !== 'navigation' && ownerId !== 'information-station') {
@@ -845,6 +874,9 @@ export function createHostService(hostAdapter) {
         hostWindow,
         getNavigationContext() {
           return createNavigationContext();
+        },
+        getInformationContext() {
+          return createInformationContext();
         },
         subscribeNavigationEvents(listener) {
           return subscribeNavigationEvents(listener);

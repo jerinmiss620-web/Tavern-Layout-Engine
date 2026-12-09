@@ -5,9 +5,21 @@ import { isNonMainBranch } from './helpers/core-test-context.mjs';
 if (isNonMainBranch()) {
   const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
   const informationStation = read('runtime/features/information-station/index.js');
+  const hostService = read('runtime/core/host-service.js');
   const resourceCatalog = read('runtime/core/resource-catalog.js');
   const navigation = read('runtime/features/navigation/index.js');
   const sessionShortcuts = read('runtime/features/session-shortcuts/index.js');
+
+  // Information Station consumes only the active character/group context and caches provider reads.
+  assert.ok(hostService.includes('function createInformationContext()'));
+  assert.ok(hostService.includes("if (ownerId !== 'information-station')"));
+  assert.ok(informationStation.includes('host.getInformationContext()'));
+  assert.equal(informationStation.includes('host.getNavigationContext()'), false,
+    'Information Station must not build the full navigation snapshot for its seven display values.');
+  assert.ok(informationStation.includes('const providerReadCache = new Map()'));
+  assert.ok(informationStation.includes('function invalidateProviderValues()'));
+  assert.ok(informationStation.includes('const active = candidates.length === 1 ? candidates[0] : candidates.find'),
+    'A unique model selector must bypass geometry ranking.');
 
   // Information Station observes only native settings panels and ignores chat mutations.
   const infoObserverStart = informationStation.indexOf('const observer = host.hostWindow.MutationObserver');

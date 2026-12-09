@@ -297,6 +297,7 @@ export function createInformationStationModule(context) {
     try {
       persistSettings();
       closeQuickPicker(false);
+      invalidateProviderValues();
       render();
       return true;
     } catch (error) {
@@ -360,13 +361,19 @@ export function createInformationStationModule(context) {
     }
     return '';
   }
+  const providerReadCache = new Map();
   let tavernContextSnapshot = null;
   let tavernContextRead = false;
   let renderFrame = 0;
+  function invalidateProviderValues() {
+    providerReadCache.clear();
+    tavernContextSnapshot = null;
+    tavernContextRead = false;
+  }
   function getTavernContext() {
     if (tavernContextRead) return tavernContextSnapshot;
     tavernContextRead = true;
-    try { tavernContextSnapshot = host.getNavigationContext(); }
+    try { tavernContextSnapshot = host.getInformationContext(); }
     catch { tavernContextSnapshot = null; }
     return tavernContextSnapshot;
   }
@@ -391,7 +398,9 @@ export function createInformationStationModule(context) {
         }
         return true;
       });
-      const active = candidates.find(select => {
+      // A single candidate is already the only model control that passed the
+      // native panel/hidden-ancestor filters. Do not force layout just to rank it.
+      const active = candidates.length === 1 ? candidates[0] : candidates.find(select => {
         try { return Boolean(select.getClientRects().length && select.getBoundingClientRect().width > 0); }
         catch { return false; }
       }) || candidates[0];
@@ -424,18 +433,15 @@ export function createInformationStationModule(context) {
     const context = getTavernContext();
     if (!context) return '未读取';
     if (context.groupId != null) {
-      const group = context.groups?.find(item => String(item.id) === String(context.groupId));
-      return group?.name ? '群组：' + group.name : '当前群聊';
+      return context.group?.name ? '群组：' + context.group.name : '当前群聊';
     }
-    const character = context.characters?.[Number(context.characterId)];
-    return String(character?.name || '未选择角色');
+    return String(context.character?.name || '未选择角色');
   }
   function readCharacterWorldBook() {
     const context = getTavernContext();
     if (!context) return '未读取';
     if (context.groupId != null) return '群聊不适用';
-    const character = context.characters?.[Number(context.characterId)];
-    const world = String(character?.data?.extensions?.world || '').trim();
+    const world = String(context.character?.world || '').trim();
     return world || '未绑定';
   }
   function readPersona() {
@@ -449,8 +455,18 @@ export function createInformationStationModule(context) {
       return nativeNavigation.openPanel(panelId);
     });
     try {
-      const unregisterInfo = uiInfo.register({ id, label, order, routeId, read });
-      unregisterProviders.push(() => { unregisterInfo(); unregisterRoute(); });
+      const cachedRead = () => {
+        if (providerReadCache.has(id)) return providerReadCache.get(id);
+        const value = read();
+        providerReadCache.set(id, value);
+        return value;
+      };
+      const unregisterInfo = uiInfo.register({ id, label, order, routeId, read: cachedRead });
+      unregisterProviders.push(() => {
+        providerReadCache.delete(id);
+        unregisterInfo();
+        unregisterRoute();
+      });
     } catch (error) {
       unregisterRoute();
       throw error;
@@ -790,8 +806,6 @@ export function createInformationStationModule(context) {
   }
 
   function render() {
-    tavernContextSnapshot = null;
-    tavernContextRead = false;
     const ownerId = surfaces.getState().ownerId;
     const visible = uiNavigation.getMode() === 'info'
       && (!ownerId || ownerId === 'information-station' || PERSISTENT_DRAWER_OWNERS.has(ownerId));
@@ -894,7 +908,10 @@ export function createInformationStationModule(context) {
     });
   }
 
-  const unsubscribeInfo = uiInfo.subscribe(render);
+  const unsubscribeInfo = uiInfo.subscribe(event => {
+    if (event?.type === 'invalidate') invalidateProviderValues();
+    scheduleRender();
+  });
   const unsubscribeNavigation = uiNavigation.subscribe(render);
   // A released surface may restore a stale hidden snapshot. Recompute visibility from the current mode.
   const unsubscribeSurfaceChanges = surfaces.subscribe?.(render) || (() => {});
@@ -905,6 +922,7 @@ export function createInformationStationModule(context) {
       if (station.contains(target) || target.closest?.('.tle-sidebar-info')) return;
       if (!target.closest?.(nativeInfoChangeRoots)) return;
     }
+    invalidateProviderValues();
     scheduleRender();
   };
   doc.addEventListener('change', onChange, { signal: context.signal });
@@ -923,7 +941,10 @@ export function createInformationStationModule(context) {
           || Boolean(node.querySelector?.('#rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement'));
       });
     });
-    if (relevant) scheduleRender();
+    if (relevant) {
+      invalidateProviderValues();
+      scheduleRender();
+    }
   }) : null;
   const observedRoots = new Set([
     holder,
@@ -934,7 +955,11 @@ export function createInformationStationModule(context) {
   }
   render();
 
-  const api = Object.freeze({ getSettings, setProviderSetting, setStreamingShortcutEnabled, refresh: render });
+  function refresh() {
+    invalidateProviderValues();
+    render();
+  }
+  const api = Object.freeze({ getSettings, setProviderSetting, setStreamingShortcutEnabled, refresh });
   function dispose() {
     // Core invalidates service views and closes Quick UI through the module AbortSignal.
     observer?.disconnect();

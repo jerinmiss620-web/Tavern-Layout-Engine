@@ -45,6 +45,17 @@ test('Information Station restores its built-in providers, visibility and native
   }));
   const presetSelect = win.document.getElementById('settings_preset_openai');
   presetSelect.innerHTML = '<option value="sweets" selected>Dreamy Sweets</option><option value="cloudy">Cloudy Sky</option>';
+  const modelSelect = win.document.getElementById('model_openai');
+  let modelRectReads = 0;
+  let modelClientRectReads = 0;
+  modelSelect.getBoundingClientRect = () => {
+    modelRectReads++;
+    return { x: 0, y: 0, left: 0, top: 0, right: 120, bottom: 24, width: 120, height: 24 };
+  };
+  modelSelect.getClientRects = () => {
+    modelClientRectReads++;
+    return [{ width: 120, height: 24 }];
+  };
   let presetRectReads = 0;
   presetSelect.getBoundingClientRect = () => {
     presetRectReads++;
@@ -90,6 +101,12 @@ test('Information Station restores its built-in providers, visibility and native
     getThumbnailUrl: (type, file) => 'thumb://' + type + '/' + file,
     subscribe() { return () => {}; },
   };
+  let hostContextReads = 0;
+  const originalGetContext = hostAdapter.getContext;
+  hostAdapter.getContext = () => {
+    hostContextReads++;
+    return originalGetContext();
+  };
   const core = createTLECoreRuntime({
     hostWindow: win,
     hostDocument: win.document,
@@ -108,7 +125,7 @@ test('Information Station restores its built-in providers, visibility and native
     },
   });
   core.register({
-    id: 'information-station', version: '1.0.21', apiVersion: 3, enabledByDefault: true,
+    id: 'information-station', version: '1.0.22', apiVersion: 3, enabledByDefault: true,
     permissions: [
       'service:host', 'service:ui-info', 'service:ui-navigation',
       'service:ui-router', 'service:native-navigation', 'service:ui-surface',
@@ -194,6 +211,36 @@ test('Information Station restores its built-in providers, visibility and native
     ], 'legacy per-provider visibility is restored and User Persona remains outside the station');
     const informationApi = core.getModuleAPI('information-station');
     assert.ok(informationApi);
+    assert.equal(modelRectReads, 0,
+      'a unique native model selector must not force synchronous layout during Information Station snapshots');
+    assert.equal(modelClientRectReads, 0,
+      'a unique native model selector must not query client rects just to rank itself');
+    const contextReadsAfterFirstRender = hostContextReads;
+    navigation.setMode('icons');
+    navigation.setMode('info');
+    assert.equal(hostContextReads, contextReadsAfterFirstRender,
+      'navigation-only re-renders reuse the cached minimal Information Station context');
+    informationApi.refresh();
+    assert.equal(hostContextReads, contextReadsAfterFirstRender + 1,
+      'an explicit Information Station refresh invalidates and rebuilds the minimal context once');
+    assert.equal(modelRectReads, 0,
+      'repeated snapshots of a unique native model selector remain geometry-free');
+    const apiPanel = win.document.getElementById('rm_api_block');
+    const duplicateModel = win.document.createElement('select');
+    duplicateModel.id = 'model_alternate';
+    duplicateModel.innerHTML = '<option value="gpt-4o" selected>GPT-4o</option>';
+    duplicateModel.getClientRects = () => [];
+    duplicateModel.getBoundingClientRect = () => ({
+      x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 24, width: 0, height: 24,
+    });
+    apiPanel.appendChild(duplicateModel);
+    informationApi.refresh();
+    assert.ok(modelRectReads > 0 && modelClientRectReads > 0,
+      'ambiguous native model selectors retain visibility ranking when multiple controls exist');
+    assert.equal(station.querySelector('[data-info-id="api"] .tle-info-value').textContent, 'GPT-4.1',
+      'visibility ranking continues to prefer the visible native model control');
+    duplicateModel.remove();
+    informationApi.refresh();
     assert.equal(informationApi.getSettings().preset.visible, false);
     assert.equal(streamingModeRow.hidden, false,
       'the streaming mode remains the first Information Station row even when Current Preset is hidden');
