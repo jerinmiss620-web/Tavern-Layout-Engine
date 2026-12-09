@@ -179,6 +179,7 @@ test('Session Floor mounts as an independent page and preserves jump, hide, rest
   assert.equal(hostAdapter.readCounts.snapshots, 1,
     'the lifecycle verification creates one full snapshot, then validates with identity only');
 
+  const originalChat = hostAdapter.snapshot.chat;
   hostAdapter.setSnapshot({
     ...hostAdapter.snapshot,
     chatKey: 'character:0:',
@@ -197,8 +198,8 @@ test('Session Floor mounts as an independent page and preserves jump, hide, rest
     ...hostAdapter.snapshot,
     chatKey: 'character:0:chat-a',
     currentChatId: 'chat-a',
-    chat: hostAdapter.snapshot.chat,
-    lastMessageId: hostAdapter.snapshot.chat.length - 1,
+    chat: originalChat,
+    lastMessageId: originalChat.length - 1,
   });
   hostAdapter.emit('CHAT_CHANGED');
   await tick(win, 80);
