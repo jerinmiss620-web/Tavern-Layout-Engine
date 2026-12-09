@@ -82,8 +82,14 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
       'Recent Chats, Plans and Mask pages retain the Stable desktop panel height');
     assert.match(chatToolsStyle, /#tle-chat-tools-panel \.tle-chat-tools-header-actions\s*\{[^}]*flex:\s*1 1 auto;[^}]*justify-content:\s*flex-end;/s,
       'the header action group retains the Stable width and alignment');
-    assert.match(chatToolsStyle, /#tle-chat-tools-panel \.tle-chat-quick-action\s*\{[^}]*flex:\s*0 0 auto;[^}]*padding:\s*5px 7px;[^}]*font-size:\s*12px;[^}]*line-height:\s*1\.2;[^}]*white-space:\s*nowrap;/s,
-      'quick action buttons retain the Stable dimensions and text flow');
+    const quickActions = [...ui.panel.querySelectorAll('.tle-chat-quick-action')];
+    assert.equal(quickActions.length, 3, 'the three native quick actions remain present');
+    assert.ok(quickActions.every(item => item.classList.contains('menu_button')),
+      'quick actions inherit the host UI theme button skin');
+    assert.match(chatToolsStyle, /#tle-chat-tools-panel \.tle-chat-quick-action\s*\{[^}]*flex:\s*0 0 auto;[^}]*gap:\s*4px;[^}]*min-width:\s*0;/s,
+      'quick action layout geometry remains stable');
+    assert.doesNotMatch(chatToolsStyle, /#tle-chat-tools-panel \.tle-chat-quick-action\s*\{[^}]*\b(?:padding|font-size|line-height|white-space|background|border|box-shadow)\s*:/s,
+      'quick action visual styling is delegated to the host theme');
     assert.ok(chatToolsStyle.includes('@media (max-width: 480px) {'),
       'the original iPhone breakpoint remains at 480px');
     assert.ok(chatToolsStyle.includes('height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 58px);'),
