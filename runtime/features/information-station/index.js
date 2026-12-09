@@ -764,11 +764,6 @@ export function createInformationStationModule(context) {
     return true;
   }
 
-  streamingModeButton.addEventListener('click', event => {
-    event.stopPropagation();
-    toggleNativeStreamingMode();
-  }, { signal: context.signal });
-
   function syncStreamingShortcutVisibility(row) {
     if (row && row.hidden !== !providerSettings.streamingShortcutEnabled) {
       row.hidden = !providerSettings.streamingShortcutEnabled;
@@ -861,6 +856,11 @@ export function createInformationStationModule(context) {
     }
     for (const stale of existing.values()) stale.remove();
   }
+
+  streamingModeButton.addEventListener('click', event => {
+    event.stopPropagation();
+    toggleNativeStreamingMode();
+  }, { signal: context.signal });
 
   const unsubscribeInfo = uiInfo.subscribe(render);
   const unsubscribeNavigation = uiNavigation.subscribe(render);

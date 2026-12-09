@@ -49,10 +49,16 @@ test('TLE preserves proprietary control styling and delegates only native contro
   // Information Station copy and jump controls keep their transparent TLE treatment.
   assert.ok(info.includes('button.tle-info-copy:hover'));
   assert.ok(info.includes('button.tle-info-arrow:hover'));
-  assert.doesNotMatch(info, /font-size:\s*\.72em|width:\s*13px|min-width:\s*13px|height:\s*13px/,
-    'Information Station streaming shortcut must not shrink text or force a custom checkbox size.');
-  assert.match(info, /\.tle-v3-info-stream-toggle\s*\{[\s\S]*?display:\s*flex;[\s\S]*?align-items:\s*center;/,
-    'Information Station streaming checkbox and text remain vertically centered.');
+  assert.match(info, /\.tle-info-streaming-mode\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto;/,
+    'Information Station keeps streaming mode in its own two-column first row.');
+  assert.match(info, /button\.tle-info-stream-state\s*\{[\s\S]*?border-radius:\s*999px;[\s\S]*?color:\s*var\(--SmartThemeBodyColor/,
+    'the inactive streaming state uses the muted body color and a rounded control.');
+  assert.match(info, /button\.tle-info-stream-state\.is-streaming\s*\{[\s\S]*?color:\s*var\(--SmartThemeQuoteColor[\s\S]*?background:\s*color-mix\(in srgb, var\(--SmartThemeQuoteColor/,
+    'the active streaming state uses the quote color and a translucent theme background.');
+  assert.match(info, /\.tle-info-stream-dot\s*\{[\s\S]*?color:\s*var\(--SmartThemeQuoteColor/,
+    'the active streaming indicator dot uses the quote color.');
+  assert.doesNotMatch(info, /tle-v3-info-stream-toggle|data-tle-stream-toggle/,
+    'Information Station no longer uses the streaming checkbox.');
   assert.ok(!info.includes("copy.className = 'menu_button tle-info-copy'"));
   assert.ok(!info.includes("jump.className = 'menu_button"));
 
