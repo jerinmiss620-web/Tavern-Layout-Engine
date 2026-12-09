@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.426",
+  "latest_version": "0.3.427",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.426",
-    "source_path": "test-releases/v0.3.426/TLE.js",
-    "source_commit": "b66cd8174a0143befcad6aa0e1e21cb99a350a63",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b66cd8174a0143befcad6aa0e1e21cb99a350a63/test-releases/v0.3.426/TLE.js",
-    "changelog_path": "test-releases/v0.3.426/CHANGELOG.md",
-    "sha256": "4a651ab76f5a580a5a73c4bb371d41380b209f1d46753063758dea7248ded52f",
-    "size_bytes": 721661
+    "version": "0.3.427",
+    "source_path": "test-releases/v0.3.427/TLE.js",
+    "source_commit": "e7ae9a00e695589162fdf102496f0f399f4380d2",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e7ae9a00e695589162fdf102496f0f399f4380d2/test-releases/v0.3.427/TLE.js",
+    "changelog_path": "test-releases/v0.3.427/CHANGELOG.md",
+    "sha256": "4074715fa053ffb13ea4749f2b0f9eb878316083f36cbddd4752271ebebe3817",
+    "size_bytes": 721672
   },
-  "status": "TEST Core v0.3.426 · # TLE Core 0.3.426 ## 信息站：调整传输模式按钮字号 - 将信息站「当前传输模式」按钮字号单独调整为 0.8em。 - 仅作用于 `#top-settings-holder > .",
+  "status": "TEST Core v0.3.427 · # TLE Core 0.3.427 ## Issue #141：修正两个面板层级与 PC 头像位置 - 聊天工具面板的层级固定为 `z-index: 10043 !important`，避免被兼容层",
   "recommended_loader_version": "0.3.11",
   "loader_release": {
     "version": "0.3.11",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "b5f40e271d8e6af743f689f4d9e63a0c734d3343",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b5f40e271d8e6af743f689f4d9e63a0c734d3343/loader/TLE-Remote-Loader-Test-0.3.11.js",
+    "source_commit": "1fb56cdd591d154ec9934d6504627323647d4ab9",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1fb56cdd591d154ec9934d6504627323647d4ab9/loader/TLE-Remote-Loader-Test-0.3.11.js",
     "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "size_bytes": 47511,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "b5f40e271d8e6af743f689f4d9e63a0c734d3343",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/b5f40e271d8e6af743f689f4d9e63a0c734d3343/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "installer_commit": "1fb56cdd591d154ec9934d6504627323647d4ab9",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/1fb56cdd591d154ec9934d6504627323647d4ab9/loader/TLE-Remote-Loader-Test-0.3.11.json"
   },
-  "notes": "Test Core v0.3.426：# TLE Core 0.3.426 ## 信息站：调整传输模式按钮字号 - 将信息站「当前传输模式」按钮字号单独调整为 0.8em。 - 仅作用于 `#top-settings-holder > .tle-sidebar-info button.tle-info-stream-state`，不改变其他信息行、按钮或面板布局。 - 信息站独立功能包升级至 1.0.20。 ## 验证范围 - 增加精确 CSS 选择器与字号断言。 - 本次为 Test 通道更新；Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11 和永久 Bootstrap 1.0.6 不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.427：# TLE Core 0.3.427 ## Issue #141：修正两个面板层级与 PC 头像位置 - 聊天工具面板的层级固定为 `z-index: 10043 !important`，避免被兼容层对通用弹窗的层级重置规则覆盖。 - 仅在 PC 端（视口宽度至少 1000px）调整放大头像的位置；手机和平板端不受影响。 - 放大头像使用已确认的 `50dvw` 水平位置和 `translate: -50% -50%`，不增加其他宽度计算或变量。 - 侧边导航独立功能包升级至 1.0.26。 ## 验证范围 - 增加聊天工具面板层级优先级断言。 - 增加 PC 端头像选择器、断点和值的精确断言。 - 本次为 Test 通道更新；Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11 和永久 Bootstrap 1.0.6 不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
