@@ -152,6 +152,9 @@ const STYLE = `
   cursor: pointer;
   transition: background-color .16s ease, border-color .16s ease, color .16s ease, opacity .16s ease;
 }
+#top-settings-holder > .tle-sidebar-info button.tle-info-stream-state {
+  font-size: 0.8em;
+}
 #top-settings-holder > .tle-sidebar-info button.tle-info-stream-state:hover,
 #top-settings-holder > .tle-sidebar-info button.tle-info-stream-state:focus-visible {
   opacity: 1;

@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.425",
+      "version": "0.3.426",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -60,7 +60,7 @@
     },
     {
       "id": "information-station",
-      "version": "1.0.19",
+      "version": "1.0.20",
       "root": "runtime/features/information-station",
       "entry": "runtime/features/information-station/entry.js",
       "format": "iife",

@@ -125,6 +125,8 @@ test('Information Station restores its built-in providers, visibility and native
     const navigationStyle = win.document.getElementById('tle-v3-navigation-style')?.textContent || '';
     const streamModeRowRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info \.tle-info-streaming-mode\s*\{([^}]*)\}/)?.[1] || '';
     const streamStateRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info button\.tle-info-stream-state\s*\{([^}]*)\}/)?.[1] || '';
+    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info button\.tle-info-stream-state\s*\{\s*font-size:\s*0\.8em;\s*\}/,
+      'the streaming state button uses the requested compact 0.8em font size');
     const activeStreamStateRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info button\.tle-info-stream-state\.is-streaming\s*\{([^}]*)\}/)?.[1] || '';
     const streamDotRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info \.tle-info-stream-dot\s*\{([^}]*)\}/)?.[1] || '';
     assert.match(streamModeRowRule, /grid-template-columns:\s*minmax\(0, 1fr\) auto/);
