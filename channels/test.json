@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.417",
+  "latest_version": "0.3.422",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.417",
-    "source_path": "test-releases/v0.3.417/TLE.js",
-    "source_commit": "8ff6b7b734ebb78e0119b74ab4036b219ccd0ae7",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8ff6b7b734ebb78e0119b74ab4036b219ccd0ae7/test-releases/v0.3.417/TLE.js",
-    "changelog_path": "test-releases/v0.3.417/CHANGELOG.md",
-    "sha256": "89e02e815899ed6db896ce85f7523949f7e6c57aebc5e84230bb2f085656c841",
-    "size_bytes": 724369
+    "version": "0.3.422",
+    "source_path": "test-releases/v0.3.422/TLE.js",
+    "source_commit": "0c2ae08cc25abc506f299cf2750b1a130a5a071a",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0c2ae08cc25abc506f299cf2750b1a130a5a071a/test-releases/v0.3.422/TLE.js",
+    "changelog_path": "test-releases/v0.3.422/CHANGELOG.md",
+    "sha256": "023904a0746b3384e991ae1fbed54c60be86088c7ea8a57ac2e51ed41577683f",
+    "size_bytes": 721486
   },
-  "status": "TEST Core v0.3.417 · # Test Core 0.3.417 - 恢复 Engine Hub 的栏目标题、帮助说明、兼容性设置区、控件顺序与间距，使布局重新贴近正式版 0.3.369。 - 调整流式传输快捷设置的勾选项与位",
+  "status": "TEST Core v0.3.422 · # TLE Core 0.3.422 ## Visual restoration Restores TLE-owned controls to the established Stable 0.3.3",
   "recommended_loader_version": "0.3.11",
   "loader_release": {
     "version": "0.3.11",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "656aed18662adee1bf6bfcad6690fdbd4519ad04",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/656aed18662adee1bf6bfcad6690fdbd4519ad04/loader/TLE-Remote-Loader-Test-0.3.11.js",
+    "source_commit": "91f77a346508b547d9ba72c5b001a1227e134594",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/91f77a346508b547d9ba72c5b001a1227e134594/loader/TLE-Remote-Loader-Test-0.3.11.js",
     "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "size_bytes": 47511,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "656aed18662adee1bf6bfcad6690fdbd4519ad04",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/656aed18662adee1bf6bfcad6690fdbd4519ad04/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "installer_commit": "91f77a346508b547d9ba72c5b001a1227e134594",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/91f77a346508b547d9ba72c5b001a1227e134594/loader/TLE-Remote-Loader-Test-0.3.11.json"
   },
-  "notes": "Test Core v0.3.417：# Test Core 0.3.417 - 恢复 Engine Hub 的栏目标题、帮助说明、兼容性设置区、控件顺序与间距，使布局重新贴近正式版 0.3.369。 - 调整流式传输快捷设置的勾选项与位置；该选项只控制信息站中的快捷开关显示，不会修改酒馆原生流式传输状态。 - 统一导航栏九项原生功能名称：AI响应配置、API连接配置、高级格式化设置、世界书、用户设置、背景、扩展程序、用户设定管理、角色管理。 - 同步自定义快捷入口下拉选项，确保名称与导航栏完全一致，并兼容旧版名称。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.422：# TLE Core 0.3.422 ## Visual restoration Restores TLE-owned controls to the established Stable 0.3.369 visual design without rolling back the Core API v3 migration or completed feature work. - Restores the TLE hamburger menu, Engine Hub entry, workspace actions and chat shortcut styling. - Restores the Information Station copy, quick-switch and jump-control appearance. - Restores the original Quick UI popup surface,  Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
