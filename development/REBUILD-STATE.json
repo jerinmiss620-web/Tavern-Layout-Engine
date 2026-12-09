@@ -756,44 +756,36 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-09",
+  "updated_at": "2026-12-09T11:28:55.261Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-09",
+    "updated_at": "2026-12-09T11:28:55.261Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.422",
-    "task": "Test Core v0.3.422 visual restoration",
+    "task": "Test Core v0.3.422 release",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "af4e712083be25770975c68778e4d6c9d4a27c95",
-    "phase": "test-0.3.422-source-candidate-ci-green-awaiting-guarded-release",
-    "status": "source-candidate-ci-pass-not-published",
-    "pr": "PR #125 · Draft · rebuild/tle-runtime-20261206 · Test Core 0.3.422 candidate",
-    "ci": "Latest source/generated bundle HEAD af4e7120: Push full release regression PASS; Push incremental regression PASS; PR full release regression PASS; PR incremental regression PASS. Clean-clone resume, immutable loader pins, affected package tests, actual Core API v3 classic-script artifact and full regression all PASS. Guarded Test Core release is skipped because no workflow_dispatch or [release-test] trigger has been requested. Test feed remains 0.3.421.",
+    "recorded_at_commit": "0c2ae08cc25abc506f299cf2750b1a130a5a071a",
+    "phase": "artifacts-pushed",
+    "status": "in-progress",
+    "pr": null,
+    "ci": "GitHub Actions run 48291762186",
     "completed": [
-      "Restored TLE-owned control styling in 11 runtime source files while preserving Core API v3 and feature functionality.",
-      "Updated visual-contract tests to distinguish TLE-owned controls from Tavern-native controls.",
-      "Updated runtime/packages.json to Core 0.3.422 and corresponding immutable package versions.",
-      "Prepared Test Core 0.3.422 release notes.",
-      "Generated Core bundle refreshed successfully.",
-      "Push full release regression passed.",
-      "Push incremental regression passed, including clean-clone resume and actual Core API v3 artifact verification.",
-      "PR full release regression passed.",
-      "PR incremental regression passed."
+      "Core source built",
+      "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
     "pending": [
-      "Run guarded Test-only release for Core 0.3.422; current Test channel is still 0.3.421.",
-      "Verify the generated immutable Core artifact, SHA-256, byte length, and remote Test channel manifest after publication.",
-      "Verify the same Test update chain on SillyTavern and TavernAI before considering the candidate accepted."
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
     ],
-    "next_step": "The source and generated bundle have passed Push and PR full/incremental regression. The only remaining release gate is the guarded Test-only publication of Core 0.3.422, followed by remote artifact integrity checks and ST/TT update verification. Do not alter Stable 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11, or Bootstrap 1.0.6.",
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 0c2ae08cc25abc506f299cf2750b1a130a5a071a.",
     "guardrails": [
-      "Stable Core 0.3.369 unchanged",
-      "Stable Loader 0.3.9 unchanged",
-      "Test Loader 0.3.11 unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged",
-      "SillyTavern and TavernAI share the same Test feed"
+      "Stable Core unchanged",
+      "Stable Loader unchanged",
+      "Permanent Bootstrap 1.0.6 unchanged"
     ]
   },
   "self_audit": {
