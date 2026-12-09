@@ -8,17 +8,19 @@ import { createHostService } from '../runtime/core/host-service.js';
 const source = readFileSync(new URL('../runtime/features/information-station/index.js', import.meta.url), 'utf8');
 const start = source.indexOf('  function readNativeStreamingState() {');
 const end = source.indexOf('  function render() {', start);
-assert.ok(start >= 0 && end > start, 'Information Station native streaming controls must exist.');
+const listenerStart = source.indexOf("  streamingModeButton.addEventListener('click', event => {");
+const listenerEnd = source.indexOf('\n\n  const unsubscribeInfo', listenerStart);
+assert.ok(start >= 0 && end > start, 'Information Station native streaming mode helpers must exist.');
+assert.ok(listenerStart >= 0 && listenerEnd > listenerStart,
+  'the independent mode button must own its click handler.');
 
 assert.ok(source.includes("doc.addEventListener('change', onChange, { signal: context.signal });"));
 assert.ok(source.includes("doc.addEventListener('input', onChange, { signal: context.signal });"),
-  'native preset input events must refresh the Information Station through its module lifecycle.');
-assert.ok(source.includes('if (streamingState) syncNativeStreamingToggleViews(streamingState);'),
-  'render must synchronize the native streaming toggle without replacing its DOM node.');
-assert.ok(source.includes("if (event?.target?.closest?.('[data-tle-stream-toggle]')) return;"),
-  'the document input/change refresh must not overwrite a TLE checkbox before its native change handler saves it.');
-assert.ok(source.includes('grid-column: 1;') && source.includes('grid-column: 2;') && source.includes('grid-column: 3;'),
-  'the preset row must reserve separate grid tracks for the quick-picker button, streaming checkbox and jump button.');
+  'native host input/change events must refresh the independent Information Station mode.');
+assert.ok(source.includes("station.append(streamingModeRow, rows)"),
+  'the mode row must be independent of and precede Current Preset.');
+assert.doesNotMatch(source, /createNativeStreamingToggle|syncNativeStreamingToggleViews|data-tle-stream-toggle/,
+  'the old streaming checkboxes must not remain in the Information Station.');
 
 const dom = new JSDOM('<!doctype html><html><body>' +
   '<input id="stream_toggle" type="checkbox" checked style="display:none">' +
@@ -48,96 +50,112 @@ const hostService = createHostService(adapter);
 const controller = new window.AbortController();
 const host = hostService.createModuleView({ id: 'information-station', signal: controller.signal });
 const moduleContext = { signal: controller.signal };
-const sandbox = { doc: document, host, context: moduleContext };
-vm.runInNewContext(
-  source.slice(start, end) +
-  '\nglobalThis.streamingHelpers = { readNativeStreamingState, syncNativeStreamingToggleViews, createNativeStreamingToggle };',
-  sandbox,
-);
-const api = sandbox.streamingHelpers;
-
-const initialState = api.readNativeStreamingState();
-assert.deepEqual({ ...initialState }, { enabled: true, writable: true });
-const infoToggle = api.createNativeStreamingToggle(initialState);
-const pickerToggle = api.createNativeStreamingToggle(initialState);
-const infoInput = infoToggle.querySelector('input');
-const pickerInput = pickerToggle.querySelector('input');
-assert.equal(infoInput.checked, true);
-assert.equal(pickerInput.checked, true);
-assert.equal(infoInput.disabled, false);
-assert.equal(pickerInput.disabled, false);
-
+const modeRow = document.createElement('div');
+modeRow.className = 'tle-info-item tle-info-streaming-mode';
+const streamingModeButton = document.createElement('button');
+streamingModeButton.type = 'button';
+streamingModeButton.className = 'tle-info-stream-state';
+const streamingModeDot = document.createElement('span');
+streamingModeDot.className = 'tle-info-stream-dot';
+streamingModeDot.textContent = '·';
+const streamingModeValue = document.createElement('span');
+streamingModeValue.className = 'tle-info-stream-state-label';
+streamingModeButton.append(streamingModeDot, streamingModeValue);
+modeRow.appendChild(streamingModeButton);
 const presetRow = document.createElement('div');
 presetRow.className = 'tle-info-item';
 const presetCopyButton = document.createElement('button');
 presetCopyButton.className = 'tle-info-copy';
 let quickPickerOpenCalls = 0;
 presetCopyButton.addEventListener('click', () => { quickPickerOpenCalls++; });
-const presetJumpButton = document.createElement('button');
-presetJumpButton.className = 'tle-info-arrow';
-presetRow.append(presetCopyButton, infoToggle, presetJumpButton);
-document.body.append(presetRow, pickerToggle);
-let bubbledToggleClicks = 0;
-document.addEventListener('click', event => {
-  if (presetRow.contains(event.target)) bubbledToggleClicks++;
-}, { signal: controller.signal });
+presetRow.appendChild(presetCopyButton);
+document.body.append(modeRow, presetRow);
 
-const render = () => api.syncNativeStreamingToggleViews();
-const onChange = event => {
-  if (event?.target?.closest?.('[data-tle-stream-toggle]')) return;
-  render();
+const sandbox = {
+  doc: document,
+  host,
+  context: moduleContext,
+  streamingModeButton,
+  streamingModeValue,
+  streamingModeDot,
 };
-document.addEventListener('input', onChange, { signal: controller.signal });
-document.addEventListener('change', onChange, { signal: controller.signal });
+vm.runInNewContext(
+  source.slice(start, end) +
+  '\nglobalThis.streamingHelpers = { readNativeStreamingState, syncNativeStreamingModeView, toggleNativeStreamingMode };',
+  sandbox,
+);
+const api = sandbox.streamingHelpers;
+vm.runInNewContext(source.slice(listenerStart, listenerEnd), {
+  streamingModeButton,
+  context: moduleContext,
+  toggleNativeStreamingMode: api.toggleNativeStreamingMode,
+});
 
-// Simulate a real user click on the Information Station checkbox. The input event
-// occurs before change; a premature render would restore the old native value.
-infoToggle.querySelector('small').click();
+const initialState = api.readNativeStreamingState();
+assert.deepEqual({ ...initialState }, { enabled: true, writable: true });
+api.syncNativeStreamingModeView(initialState);
+assert.equal(streamingModeValue.textContent, '流式');
+assert.equal(streamingModeDot.hidden, false);
+assert.equal(streamingModeButton.disabled, false);
+assert.equal(streamingModeButton.classList.contains('is-streaming'), true);
+assert.equal(modeRow.querySelector('input[type="checkbox"]'), null);
+assert.equal(document.querySelector('[data-tle-stream-toggle]'), null);
+
+let bubbledModeClicks = 0;
+document.addEventListener('click', event => {
+  if (modeRow.contains(event.target)) bubbledModeClicks++;
+}, { signal: controller.signal });
+const onNativeChange = () => api.syncNativeStreamingModeView();
+document.addEventListener('input', onNativeChange, { signal: controller.signal });
+document.addEventListener('change', onNativeChange, { signal: controller.signal });
+
+// One click on the state pill switches the actual native setting and updates its label.
+streamingModeButton.click();
 assert.equal(visibleControl.checked, false);
 assert.equal(hiddenControl.checked, true, 'a hidden duplicate native control is never selected');
 assert.equal(context.chatCompletionSettings.stream_openai, false);
 assert.equal(counters.nativeChange, 1);
 assert.equal(counters.saves, 1);
-assert.equal(infoInput.checked, false);
-assert.equal(pickerInput.checked, false);
-assert.equal(bubbledToggleClicks, 0, 'the streaming label/input click must not bubble into surrounding drawer or row handlers');
-assert.equal(quickPickerOpenCalls, 0, 'clicking the streaming toggle must not open the preset quick picker');
+assert.equal(streamingModeValue.textContent, '非流式');
+assert.equal(streamingModeDot.hidden, true);
+assert.equal(streamingModeButton.classList.contains('is-streaming'), false);
+assert.equal(streamingModeButton.getAttribute('aria-pressed'), 'false');
+assert.equal(bubbledModeClicks, 0, 'the state button click must not bubble into surrounding drawer handlers');
+assert.equal(quickPickerOpenCalls, 0, 'the independent state row must not open the Current Preset picker');
+
+// A native Tavern control change is reflected by the status pill without a second write.
 context.chatCompletionSettings.stream_openai = true;
 visibleControl.checked = true;
 visibleControl.dispatchEvent(new window.Event('input', { bubbles: true }));
-assert.equal(infoInput.checked, true);
-assert.equal(pickerInput.checked, true);
-assert.equal(counters.nativeChange, 1, 'preset input synchronization must not synthesize a second native change');
-assert.equal(document.querySelectorAll('[data-tle-stream-toggle]').length, 2,
-  'synchronization reuses the existing TLE controls');
+assert.equal(streamingModeValue.textContent, '流式');
+visibleControl.dispatchEvent(new window.Event('change', { bubbles: true }));
+assert.equal(streamingModeButton.getAttribute('aria-pressed'), 'true');
+assert.equal(counters.nativeChange, 2);
+assert.equal(counters.saves, 2);
 
+// When the native checkbox is absent, the Host Service still uses the saved Tavern setting.
 hiddenControl.remove();
 visibleControl.remove();
-const parkedToggle = api.createNativeStreamingToggle(api.readNativeStreamingState());
-document.body.append(parkedToggle);
-const parkedInput = parkedToggle.querySelector('input');
-assert.equal(parkedInput.checked, true);
-assert.equal(parkedInput.disabled, false);
-parkedInput.checked = false;
-parkedInput.dispatchEvent(new window.Event('change', { bubbles: true }));
-assert.equal(context.chatCompletionSettings.stream_openai, false);
-assert.equal(counters.saves, 2);
-api.syncNativeStreamingToggleViews();
-assert.equal(infoInput.checked, false);
-assert.equal(pickerInput.checked, false);
-assert.equal(parkedInput.checked, false);
+context.chatCompletionSettings.stream_openai = false;
+api.syncNativeStreamingModeView(api.readNativeStreamingState());
+assert.deepEqual({ ...api.readNativeStreamingState() }, { enabled: false, writable: true });
+streamingModeButton.click();
+assert.equal(context.chatCompletionSettings.stream_openai, true);
+assert.equal(counters.saves, 3);
+assert.equal(streamingModeValue.textContent, '流式');
 
 window.SillyTavern.getContext = () => null;
 const unavailableState = api.readNativeStreamingState();
 assert.deepEqual({ ...unavailableState }, { enabled: null, writable: false });
-const unavailableToggle = api.createNativeStreamingToggle(unavailableState);
-assert.equal(unavailableToggle.querySelector('input').disabled, true);
+api.syncNativeStreamingModeView(unavailableState);
+assert.equal(streamingModeButton.disabled, true);
+assert.equal(streamingModeValue.textContent, '不可用');
+assert.equal(streamingModeDot.hidden, true);
 
 controller.abort();
-const savesBeforeStaleChange = counters.saves;
-parkedInput.checked = true;
-parkedInput.dispatchEvent(new window.Event('change', { bubbles: true }));
-assert.equal(counters.saves, savesBeforeStaleChange);
+const savesBeforeStaleClick = counters.saves;
+streamingModeButton.click();
+assert.equal(counters.saves, savesBeforeStaleClick, 'module teardown removes the state button click handler');
 assert.throws(() => host.getNativeStreamingState(), /模块服务引用已失效/);
 window.close();
-console.log('TLE Information Station streaming runtime: scoped Host Service, native change/save, async preset input, duplicate-control selection, TT parked-panel fallback and module teardown passed.');
+console.log('TLE Information Station streaming mode: one-click native state switching, duplicate-control selection, external synchronization, parked-panel fallback and module teardown passed.');
