@@ -6,28 +6,28 @@
   "task": "Test Core v0.3.422 visual restoration",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "766689b3f32d83d1f75ddd27a8a840f134f596aa",
-  "phase": "test-0.3.422-source-ci-pass-checkpoint-metadata-repair-awaiting-rerun",
-  "status": "checkpoint-metadata-repair-in-progress",
+  "recorded_at_commit": "af4e712083be25770975c68778e4d6c9d4a27c95",
+  "phase": "test-0.3.422-source-candidate-ci-green-awaiting-guarded-release",
+  "status": "source-candidate-ci-pass-not-published",
   "pr": "PR #125 · Draft · rebuild/tle-runtime-20261206 · Test Core 0.3.422 candidate",
-  "ci": "At source commit 0cdbbce0, Push release regression PASS, PR release regression PASS, and PR incremental checks PASS. Subsequent generated Core bundle commit 766689b3: sync-generated-bundle PASS; affected-runtime stopped at clean-clone resume because WORK-STATE and REBUILD-STATE base_commit differed. This is checkpoint metadata, not a runtime test failure. Test feed remains 0.3.421; guarded 0.3.422 release not triggered.",
+  "ci": "Latest source/generated bundle HEAD af4e7120: Push full release regression PASS; Push incremental regression PASS; PR full release regression PASS; PR incremental regression PASS. Clean-clone resume, immutable loader pins, affected package tests, actual Core API v3 classic-script artifact and full regression all PASS. Guarded Test Core release is skipped because no workflow_dispatch or [release-test] trigger has been requested. Test feed remains 0.3.421.",
   "completed": [
     "Restored TLE-owned control styling in 11 runtime source files while preserving Core API v3 and feature functionality.",
     "Updated visual-contract tests to distinguish TLE-owned controls from Tavern-native controls.",
     "Updated runtime/packages.json to Core 0.3.422 and corresponding immutable package versions.",
     "Prepared Test Core 0.3.422 release notes.",
-    "At source commit 0cdbbce0: Push full release regression passed.",
-    "At source commit 0cdbbce0: PR full release regression passed.",
-    "At source commit 0cdbbce0: PR incremental affected-runtime checks passed.",
-    "Generated Core bundle refresh at 766689b3 completed successfully."
+    "Generated Core bundle refreshed successfully.",
+    "Push full release regression passed.",
+    "Push incremental regression passed, including clean-clone resume and actual Core API v3 artifact verification.",
+    "PR full release regression passed.",
+    "PR incremental regression passed."
   ],
   "pending": [
-    "Correct WORK-STATE and REBUILD-STATE base_commit parity, then rerun clean-clone resume and the affected-runtime incremental checks.",
     "Run guarded Test-only release for Core 0.3.422; current Test channel is still 0.3.421.",
     "Verify the generated immutable Core artifact, SHA-256, byte length, and remote Test channel manifest after publication.",
     "Verify the same Test update chain on SillyTavern and TavernAI before considering the candidate accepted."
   ],
-  "next_step": "Repair checkpoint metadata by keeping base_commit equal to the rebuild's original base 6aa932fb734e074b5b45e7648f2c19315a38a7e1 and recording current source HEAD 766689b3 as recorded_at_commit. Rerun clean-clone resume and affected-runtime CI. Only after it passes, trigger the guarded Test-only release for Core 0.3.422. Keep Stable 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11 and Bootstrap 1.0.6 unchanged.",
+  "next_step": "The source and generated bundle have passed Push and PR full/incremental regression. The only remaining release gate is the guarded Test-only publication of Core 0.3.422, followed by remote artifact integrity checks and ST/TT update verification. Do not alter Stable 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11, or Bootstrap 1.0.6.",
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
     "Stable Loader 0.3.9 unchanged",
