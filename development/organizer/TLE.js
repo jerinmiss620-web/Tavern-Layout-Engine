@@ -2642,6 +2642,32 @@
             })
           });
         }
+        function createInformationContext() {
+          assertActive();
+          if (ownerId !== "information-station") {
+            throw fail2("\u6B64\u6A21\u5757\u672A\u83B7\u51C6\u8BFB\u53D6\u4FE1\u606F\u7AD9\u6240\u9700\u7684\u6700\u5C0F Tavern \u4E0A\u4E0B\u6587\u3002");
+          }
+          const context = typeof hostAdapter.getContext === "function" ? hostAdapter.getContext() : null;
+          if (!context) return null;
+          const groupId = context.groupId ?? null;
+          const currentCharacter = groupId == null ? context.characters?.[Number(context.characterId)] : null;
+          const currentGroup = groupId != null ? context.groups?.find((group) => String(group?.id) === String(groupId)) : null;
+          const power = context.powerUserSettings || {};
+          return Object.freeze({
+            name1: String(context.name1 || ""),
+            characterId: context.characterId,
+            groupId,
+            character: currentCharacter ? Object.freeze({
+              name: String(currentCharacter.name || ""),
+              world: String(currentCharacter.data?.extensions?.world || "").trim()
+            }) : null,
+            group: currentGroup ? Object.freeze({ name: String(currentGroup.name || "") }) : null,
+            powerUserSettings: Object.freeze({
+              theme: String(power.theme || ""),
+              reasoning: Object.freeze({ name: String(power.reasoning?.name || "") })
+            })
+          });
+        }
         function subscribeNavigationEvents(listener) {
           assertActive();
           if (ownerId !== "navigation" && ownerId !== "information-station") {
@@ -2735,6 +2761,9 @@
           hostWindow: hostWindow2,
           getNavigationContext() {
             return createNavigationContext();
+          },
+          getInformationContext() {
+            return createInformationContext();
           },
           subscribeNavigationEvents(listener) {
             return subscribeNavigationEvents(listener);
@@ -14981,7 +15010,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.428";
+  var version = "0.3.429";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
