@@ -18,12 +18,12 @@ on:
         description: 'Test Core candidate version (must exceed Test and Stable)'
         required: true
         type: string
-        default: '0.3.422'
+        default: '0.3.423'
       notes_path:
         description: 'Repository path to the candidate release notes'
         required: true
         type: string
-        default: 'development/release-notes/test-core-0.3.422.md'
+        default: 'development/release-notes/test-core-0.3.423.md'
 
 permissions:
   contents: write

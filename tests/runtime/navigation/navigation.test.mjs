@@ -116,7 +116,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   let navigation;
   let opened = 0;
   core.register({
-    id: 'navigation', version: '1.0.24', apiVersion: 3, enabledByDefault: true,
+    id: 'navigation', version: '1.0.25', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'service:resource-catalog', 'service:quick-ui', 'settings:read', 'settings:write'],
     init(moduleContext) {
       const host = moduleContext.services.get('host');
@@ -281,7 +281,7 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.ok(engineHubItem, 'Core registers the dedicated TLE Engine Hub entry');
   const navigationApi = core.getModuleAPI('navigation');
   assert.ok(navigationApi, 'Core-owned Navigation API is available to Engine Hub controls');
-  assert.equal(navigationApi.getStatus().railWidth, 220);
+  assert.equal(navigationApi.getStatus().railWidth, 260);
   navigationApi.setRailWidth(300);
   assert.equal(win.document.body.style.getPropertyValue('--layout-nav-info-width'), '300px');
   navigationApi.setGlobalSearchEnabled(false);

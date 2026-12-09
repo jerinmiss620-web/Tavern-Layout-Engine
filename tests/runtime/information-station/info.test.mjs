@@ -94,7 +94,7 @@ test('Information Station restores its built-in providers, visibility and native
   let navigation;
   let surfaces;
   core.register({
-    id: 'navigation', version: '1.0.17', apiVersion: 3, enabledByDefault: true,
+    id: 'navigation', version: '1.0.25', apiVersion: 3, enabledByDefault: true,
     permissions: ['service:host', 'service:ui-navigation', 'service:ui-surface', 'service:resource-catalog', 'service:quick-ui', 'settings:read', 'settings:write'],
     init(context) {
       navigation = context.services.get('ui-navigation');
@@ -103,7 +103,7 @@ test('Information Station restores its built-in providers, visibility and native
     },
   });
   core.register({
-    id: 'information-station', version: '1.0.8', apiVersion: 3, enabledByDefault: true,
+    id: 'information-station', version: '1.0.18', apiVersion: 3, enabledByDefault: true,
     permissions: [
       'service:host', 'service:ui-info', 'service:ui-navigation',
       'service:ui-router', 'service:native-navigation', 'service:ui-surface',
@@ -119,6 +119,17 @@ test('Information Station restores its built-in providers, visibility and native
     assert.ok(station);
     const stationStyle = win.document.getElementById('tle-information-station-style')?.textContent || '';
     const navigationStyle = win.document.getElementById('tle-v3-navigation-style')?.textContent || '';
+    const streamToggleRule = stationStyle.match(/\.tle-v3-info-stream-toggle\s*\{([^}]*)\}/)?.[1] || '';
+    const streamInputRule = stationStyle.match(/\.tle-v3-info-stream-toggle input\s*\{([^}]*)\}/)?.[1] || '';
+    const streamTextRule = stationStyle.match(/\.tle-v3-info-stream-toggle small\s*\{([^}]*)\}/)?.[1] || '';
+    assert.match(streamToggleRule, /display:\s*flex;[\s\S]*align-items:\s*center;/,
+      'the Information Station streaming checkbox and label text are vertically centered.');
+    assert.doesNotMatch(streamToggleRule, /font-size:\s*\.72em|line-height:\s*1|padding:\s*0 2px/,
+      'the streaming shortcut must not shrink its text or compress its hit area.');
+    assert.doesNotMatch(streamInputRule, /width:\s*13px|min-width:\s*13px|height:\s*13px/,
+      'the streaming checkbox keeps the native UI theme size.');
+    assert.match(streamTextRule, /display:\s*inline-flex;[\s\S]*align-items:\s*center;[\s\S]*font-size:\s*1em/,
+      'the streaming label text keeps the inherited readable size and vertical alignment.');
     assert.doesNotMatch(stationStyle, /tle-v3-info-quick-/,
       'Information Station must use the original Quick UI content classes rather than a second popup skin');
     for (const selector of [
@@ -163,7 +174,7 @@ test('Information Station restores its built-in providers, visibility and native
       'provider rows are rendered when Information Station becomes visible');
     const titles = [...station.querySelectorAll('.tle-info-title')].map(node => node.textContent);
     assert.deepEqual(titles, [
-      'API 连接与模型',
+      '当前模型',
       '当前推理格式',
       '全局世界书',
       '当前 UI 主题',

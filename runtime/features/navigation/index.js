@@ -129,8 +129,8 @@ export function createNavigationModule(context) {
   function readStoredWidth() {
     try {
       const value = Number(host.getLegacyStorageItem(NAV_WIDTH_KEY));
-      return Number.isFinite(value) && value >= 160 && value <= 420 ? value : 220;
-    } catch { return 220; }
+      return Number.isFinite(value) && value >= 160 && value <= 420 ? value : 260;
+    } catch { return 260; }
   }
   let railWidth = readStoredWidth();
   let edgeSwipeEnabled = readStoredBoolean(NAV_EDGE_SWIPE_KEY, false);

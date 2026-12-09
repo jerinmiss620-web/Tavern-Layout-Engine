@@ -152,24 +152,20 @@ const STYLE = `
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 6px;
   min-width: 0;
   margin: 0;
-  padding: 0 2px;
   color: inherit;
-  font-size: .72em;
-  line-height: 1;
-  white-space: nowrap;
 }
 #top-settings-holder > .tle-sidebar-info .tle-v3-info-stream-toggle input {
-  width: 13px;
-  min-width: 13px;
-  height: 13px;
+  flex: 0 0 auto;
   margin: 0;
-  padding: 0;
 }
 #top-settings-holder > .tle-sidebar-info .tle-v3-info-stream-toggle small {
+  display: inline-flex;
+  align-items: center;
   font-size: 1em;
+  line-height: normal;
   opacity: .62;
 }
 `;
@@ -210,7 +206,7 @@ export function createInformationStationModule(context) {
   const unregisterProviders = [];
   const PROVIDERS = Object.freeze([
     { id: 'preset', key: 'preset', label: '当前预设', order: 10, panelId: 'preset', catalogId: 'preset', quick: true, jump: true },
-    { id: 'api', key: 'api', label: 'API 连接与模型', order: 20, panelId: 'api', catalogId: 'api', quick: true, jump: true },
+    { id: 'api', key: 'api', label: '当前模型', order: 20, panelId: 'api', catalogId: 'api', quick: true, jump: true },
     { id: 'reasoning', key: 'reasoning', label: '当前推理格式', order: 30, panelId: 'reasoning', catalogId: 'reasoning', quick: true, jump: true },
     { id: 'world-info', key: 'worldInfo', label: '全局世界书', order: 40, panelId: 'worldInfo', catalogId: 'worldInfo', quick: true, jump: true },
     { id: 'theme', key: 'theme', label: '当前 UI 主题', order: 50, panelId: 'theme', catalogId: 'theme', quick: true, jump: true },
@@ -417,7 +413,7 @@ export function createInformationStationModule(context) {
     }
   }
   registerProvider('preset', '当前预设', 10, 'preset', readPreset);
-  registerProvider('api', 'API 连接与模型', 20, 'api', readApi);
+  registerProvider('api', '当前模型', 20, 'api', readApi);
   registerProvider('reasoning', '当前推理格式', 30, 'reasoning', readReasoning);
   registerProvider('world-info', '全局世界书', 40, 'worldInfo', readWorldInfo);
   registerProvider('theme', '当前 UI 主题', 50, 'theme', readTheme);

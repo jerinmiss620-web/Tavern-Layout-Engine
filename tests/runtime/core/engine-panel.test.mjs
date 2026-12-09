@@ -151,7 +151,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   };
   let chatToolsEnabled = true, quickActionsEnabled = true;
   let maskEnabled = false, fadeEnabled = false, fadePaddingEnabled = true, scrollEnabled = true;
-  let pcHamburgerEnabled = false, globalSearchEnabled = true, edgeSwipeEnabled = false, railWidth = 220;
+  let pcHamburgerEnabled = false, globalSearchEnabled = true, edgeSwipeEnabled = false, railWidth = 260;
   let chatShortcutDestination = 'chat';
   let galleryHomeEnabled = true;
   const workspaceStatus = { presetApplied: true, characterApplied: false, desktop: true };
@@ -388,6 +388,14 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'TLE menu_button controls inherit the shared no-wrap rule');
   assert.ok(!engineStyle.includes('#tle-control-panel .tle-version-meta > button { white-space: nowrap; }'),
     'version metadata does not carry a separate generic button rule');
+  assert.doesNotMatch(engineStyle, /small:not\(small#version_display\)\s*\{[^}]*white-space:\s*nowrap;/,
+    'Engine Hub must not emit a global no-wrap rule for small text.');
+  assert.match(engineStyle, /#tle-control-panel small:not\(#version_display\)\s*\{[^}]*white-space:\s*normal;[^}]*overflow-wrap:\s*anywhere;/,
+    'help text inside the fixed-width Engine Hub must wrap instead of widening the panel.');
+  assert.match(engineStyle, /#tle-control-panel \.tle-fold-options \.tle-row\s*\{[^}]*justify-content:\s*flex-start;[^}]*gap:\s*10px;/,
+    'Fold Assistant checkbox labels keep the text adjacent to the checkbox.');
+  assert.match(engineStyle, /#tle-control-panel \.tle-update-content \.tle-row\s*\{[^}]*width:\s*100%;[^}]*justify-content:\s*space-between;/,
+    'version and update rows span the content width and align their labels and values at opposite ends.');
   assert.equal(window.getComputedStyle(stopTestButton).whiteSpace, 'nowrap',
     'the actual Engine Hub controls inherit the shared button-text no-wrap rule');
   const futurePanel = window.document.createElement('section');
@@ -531,6 +539,15 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     assert.equal(icon?.classList.contains(expanded ? 'fa-circle-chevron-up' : 'fa-circle-chevron-down'), true,
       'Stable disclosure chevron direction is restored: ' + label);
   }
+
+  const foldOptionLabel = engine.element.querySelector('.tle-fold-options .tle-row');
+  assert.ok(foldOptionLabel, 'Fold Assistant options retain their checkbox rows.');
+  assert.equal(window.getComputedStyle(foldOptionLabel).justifyContent, 'flex-start',
+    'Fold Assistant checkbox text stays next to its checkbox, not at the far edge.');
+  const versionRow = updateDrawer.querySelector('.tle-update-content > .tle-row');
+  assert.ok(versionRow, 'the version drawer retains its version/value rows.');
+  assert.equal(window.getComputedStyle(versionRow).justifyContent, 'space-between',
+    'version labels and values align at opposite ends of the full-width row.');
 
   updateDrawer.querySelector(':scope > .inline-drawer-toggle').click();
   assert.equal(updateDrawerContent.style.display, 'block', 'the native update drawer opens in place');
