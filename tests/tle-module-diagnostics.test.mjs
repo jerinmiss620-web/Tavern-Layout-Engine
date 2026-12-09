@@ -3,12 +3,13 @@ import { readFileSync } from 'node:fs';
 import { isNonMainBranch } from './helpers/core-test-context.mjs';
 
 const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8');
-const core = read('development/organizer/TLE.js');
+const isV3 = isNonMainBranch();
+const corePath = isV3 ? 'development/core/TLE-v3.js' : 'development/organizer/TLE.js';
+const core = read(corePath);
 const testManifest = JSON.parse(read('channels/test.json'));
 const stableManifest = JSON.parse(read('latest.json'));
 const stableCore = read(stableManifest.release.source_path);
 
-const isV3 = isNonMainBranch();
 const developmentVersion = isV3
   ? core.match(/var version = "(\d+\.\d+\.\d+)";/)?.[1]
   : core.match(/Tavern Layout Engine · Host Diagnostics 2\.0 · v(\d+\.\d+\.\d+)/)?.[1];
