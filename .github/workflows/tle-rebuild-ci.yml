@@ -70,7 +70,7 @@ on:
 concurrency:
   # Push and PR checks for the same rebuild branch must not race while the
   # generated Core bundle is being refreshed.
-  group: tle-rebuild-${{ github.event.pull_request.head.ref || github.ref_name }}
+  group: tle-rebuild-${{ github.event.pull_request.head.ref || github.ref_name }}-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:

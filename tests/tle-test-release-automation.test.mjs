@@ -202,7 +202,7 @@ const regressionWorkflow = readFileSync(
 // Generate the checked-in Core API v3 artifact and the legacy organizer reference
 // separately; never write the v3 artifact to the legacy path.
 const hasWorkflowCommand = (source, command) =>
-  source.split(/\\r?\\n/).some(line => line.trim() === command);
+  source.split('\n').some(line => line.trim() === command);
 assert.ok(hasWorkflowCommand(rebuildWorkflow, 'node scripts/build-core.mjs'));
 assert.ok(hasWorkflowCommand(rebuildWorkflow, 'node scripts/build-core.mjs --output development/organizer/TLE.js'));
 assert.ok(hasWorkflowCommand(regressionWorkflow, 'node scripts/build-core.mjs'));
