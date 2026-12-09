@@ -21,6 +21,12 @@ test('TLE preserves proprietary control styling and delegates only native contro
   // The only shared TLE visual additions explicitly requested.
   assert.ok(engine.includes('width: 5px; height: 5px'));
   assert.ok(engine.includes('white-space: nowrap;'));
+  const scrollbarRule = engine.match(/\$\{tleSurfaceSelector\} \*::-webkit-scrollbar\s*\{([^}]*)\}/)?.[1] || '';
+  assert.match(scrollbarRule, /width:\s*5px/);
+  assert.match(scrollbarRule, /height:\s*5px/);
+  const menuNoWrapRule = engine.match(/\$\{tleSurfaceSelector\} \.menu_button,\s*\$\{tleSurfaceSelector\}\.menu_button\s*\{([^}]*)\}/)?.[1] || '';
+  assert.equal(menuNoWrapRule.trim(), 'white-space: nowrap;');
+  assert.doesNotMatch(engine, /flex-wrap:\s*nowrap/);
   assert.ok(engine.includes('${tleSurfaceSelector} .menu_button,'));
 
   // Proprietary chat controls keep their Stable circular appearance.
