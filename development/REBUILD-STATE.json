@@ -6,8 +6,8 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "test-0.3.422-source-candidate-ci-green-awaiting-guarded-release",
-  "status": "source-candidate-ci-pass-not-published",
+  "phase": "test-0.3.422-remote-verified-awaiting-st-tt-visual-acceptance",
+  "status": "test-published-awaiting-host-acceptance",
   "bootstrap_contract": {
     "version": "1.0.6",
     "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
@@ -229,7 +229,7 @@
     "Do not change parent Flex/Grid wrapping to satisfy white-space: nowrap; button text only.",
     "Do not begin unrelated backlog Issues before v3 module-only delivery is proven end-to-end."
   ],
-  "next_step": "The source and generated bundle have passed Push and PR full/incremental regression. The only remaining release gate is the guarded Test-only publication of Core 0.3.422, followed by remote artifact integrity checks and ST/TT update verification. Do not alter Stable 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11, or Bootstrap 1.0.6.",
+  "next_step": "Install this exact Test Core 0.3.422 candidate on SillyTavern and TavernAI 2.4, then complete the Issue #141 visual comparison against Stable 0.3.369. Record any remaining screenshot-backed mismatches on the existing branch. Keep PR #125 Draft and do not merge or promote Stable until the same candidate is explicitly accepted on both hosts.",
   "latest_verified_commit": "53e3f13223f7ce734bef4deb5b83b76e36cd2a2f",
   "current_rebuild_candidates": {
     "test_core": "0.3.417",
@@ -549,7 +549,7 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "af4e712083be25770975c68778e4d6c9d4a27c95",
+  "latest_checkpoint_commit": "ca5c3708aeb201a082751bfc12248fb04e91988f",
   "latest_verified_run": 48214310741,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
@@ -756,37 +756,47 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-09T11:29:56.684Z",
+  "updated_at": "2026-12-09",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-09T11:29:56.684Z",
+    "updated_at": "2026-12-09",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.422",
-    "task": "Test Core v0.3.422 release",
+    "task": "Test Core 0.3.422 release and ST/TT 2.4 visual acceptance",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "aa6a40fbb5b94ce0d1391f56f718a7ec6492f7c8",
-    "phase": "remote-verified",
-    "status": "complete",
-    "pr": null,
-    "ci": "GitHub Actions run 48291762186",
+    "recorded_at_commit": "ca5c3708aeb201a082751bfc12248fb04e91988f",
+    "phase": "test-0.3.422-remote-verified-awaiting-st-tt-visual-acceptance",
+    "status": "test-published-awaiting-host-acceptance",
+    "pr": "PR #125 · Draft · https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
+    "ci": "Test Core 0.3.422 guarded release run 48291762186 SUCCESS; Push release regression 48291762259 SUCCESS. Remote main and shared compatibility feeds both report Core/Runtime 0.3.422. Core SHA-256 and 721486-byte length verified; all 11 Runtime package hashes and lengths verified; Test Loader 0.3.11 source/installer verified. Source-candidate Push/PR full and incremental checks passed at 79d89a28007dcb5f806c0cfb94b9adf37f29122d. Post-release PR checks at the release-generated HEAD returned action_required with no jobs; they are not counted as pass or failure.",
     "completed": [
-      "Core source built",
-      "Immutable Test artifacts committed and pushed",
-      "Pinned Test manifest committed and pushed",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Restored TLE-owned visual controls in the 0.3.369 parity scope while preserving Core API v3 and functional package work.",
+      "Corrected Test release resume logic: source-candidate checkpoints no longer trigger artifact resume; recovery is restricted to the active candidate version.",
+      "Source-candidate Push and PR full release regression passed at commit 79d89a28007dcb5f806c0cfb94b9adf37f29122d.",
+      "Source-candidate Push and PR incremental regression passed at commit 79d89a28007dcb5f806c0cfb94b9adf37f29122d.",
+      "Published immutable Test Core 0.3.422 and all 11 Runtime package artifacts.",
+      "Pinned Test Core and Runtime manifests to immutable source commit 0c2ae08cc25abc506f299cf2750b1a130a5a071a.",
+      "Test Core 0.3.422 remote SHA-256 and UTF-8 byte length verified.",
+      "All 11 remote Runtime package SHA-256 values and byte lengths verified.",
+      "Test Loader 0.3.11 source and installer remote integrity verified.",
+      "Main Test feed and shared compatibility Test feed both report Core/Runtime 0.3.422.",
+      "Issue #141 updated with release evidence and the remaining ST/TT acceptance gate."
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "Install the same Test Core 0.3.422 candidate on SillyTavern and TavernAI 2.4 and complete visual acceptance against Stable 0.3.369.",
+      "Record and fix any remaining screenshot-backed visual mismatches before closing Issue #141.",
+      "Keep PR #125 Draft; do not merge or promote Stable before explicit acceptance on both hosts."
+    ],
+    "next_step": "Install this exact Test Core 0.3.422 candidate on SillyTavern and TavernAI 2.4, then complete the Issue #141 visual comparison against Stable 0.3.369. Record any remaining screenshot-backed mismatches on the existing branch. Keep PR #125 Draft and do not merge or promote Stable until the same candidate is explicitly accepted on both hosts.",
     "guardrails": [
-      "Stable Core unchanged",
-      "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Stable Core 0.3.369 unchanged",
+      "Stable Loader 0.3.9 unchanged",
+      "Test Loader 0.3.11 unchanged",
+      "Permanent Bootstrap 1.0.6 unchanged",
+      "SillyTavern and TavernAI use the same shared Test feed",
+      "PR #125 remains Draft until same-candidate ST/TT visual acceptance"
     ]
   },
   "self_audit": {
@@ -898,7 +908,7 @@
     "previous_test_version": "0.3.407",
     "candidate_remote_verified": true
   },
-  "next": "Do not install Test Core 0.3.421. The shared Test feed has been restored to 0.3.417 / Runtime package feed 0.3.417 (Loader 0.3.11). Next, make a targeted visual restoration on the existing branch: compare affected components with Stable 0.3.369 and the pre-13d1042034 source, restore TLE-owned styling for hamburger, chat shortcuts, Engine Hub entry, Information Station copy/jump, Quick UI options/close/actions, Gallery and Companion controls, and Organizer-specific labels. Delegate only standard Tavern-native controls (checkboxes, inline-drawer structure/icons, native selects/inputs and ordinary menu_button controls). Preserve all functional changes. Retain only the explicitly requested shared visual additions: menu_button text white-space:nowrap and 5px scrollbars on TLE-owned panels/dialogs. Run focused tests, then full CI, then publish a new immutable Test Core 0.3.422 only after source review. Keep PR #125 Draft and Stable unchanged.",
+  "next": "Install this exact Test Core 0.3.422 candidate on SillyTavern and TavernAI 2.4, then complete the Issue #141 visual comparison against Stable 0.3.369. Record any remaining screenshot-backed mismatches on the existing branch. Keep PR #125 Draft and do not merge or promote Stable until the same candidate is explicitly accepted on both hosts.",
   "latest_pr_release_regression_run": 48214316957,
   "latest_pr_incremental_run": 48214316911,
   "latest_test_candidate": {
@@ -941,16 +951,16 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "af4e712083be25770975c68778e4d6c9d4a27c95",
-  "pr": "PR #125 · Draft · rebuild/tle-runtime-20261206 · Test Core 0.3.422 candidate",
-  "ci": "Latest source/generated bundle HEAD af4e7120: Push full release regression PASS; Push incremental regression PASS; PR full release regression PASS; PR incremental regression PASS. Clean-clone resume, immutable loader pins, affected package tests, actual Core API v3 classic-script artifact and full regression all PASS. Guarded Test Core release is skipped because no workflow_dispatch or [release-test] trigger has been requested. Test feed remains 0.3.421.",
+  "recorded_at_commit": "ca5c3708aeb201a082751bfc12248fb04e91988f",
+  "pr": "PR #125 · Draft · https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
+  "ci": "Test Core 0.3.422 guarded release run 48291762186 SUCCESS; Push release regression 48291762259 SUCCESS. Remote main and shared compatibility feeds both report Core/Runtime 0.3.422. Core SHA-256 and 721486-byte length verified; all 11 Runtime package hashes and lengths verified; Test Loader 0.3.11 source/installer verified. Source-candidate Push/PR full and incremental checks passed at 79d89a28007dcb5f806c0cfb94b9adf37f29122d. Post-release PR checks at the release-generated HEAD returned action_required with no jobs; they are not counted as pass or failure.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
-    "source_core": "Test Core 0.3.421 published candidate",
-    "source_commit": "53e3f13223f7ce734bef4deb5b83b76e36cd2a2f",
+    "source_core": "Test Core 0.3.422 (published and remotely verified; same-candidate ST/TT 2.4 visual acceptance pending)",
+    "source_commit": "0c2ae08cc25abc506f299cf2750b1a130a5a071a",
     "validation_commit": "ea7a9d3157b5273b2748d592d646ac2c191a6932",
-    "status": "REJECTED FOR VISUAL ACCEPTANCE: broad theme delegation removed TLE-owned visual styles. Restore Stable 0.3.369 parity; do not treat CI PASS as visual correctness.",
+    "status": "AUTOMATED REGRESSION PASS; HOST VISUAL ACCEPTANCE PENDING",
     "completed_areas": [
       "Navigation/User persona: live catalog refresh, stale-item revalidation, independent groups/collapse/search, manual refresh and native Persona Management jump.",
       "Engine Hub: Record Preview toggle, Companion save/manage actions, live Host Workspaces status, host Window/Document connection and module version/status list.",
@@ -995,7 +1005,7 @@
       "push_release_regression": 48078585561,
       "pr_release_regression": 48078595301
     },
-    "test_release_status": "PASS: Test Core 0.3.413, Test Loader 0.3.11, shared compatibility feed and all 11 immutable Runtime package pins remotely verified. Test Core 0.3.412 is superseded. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged.",
+    "test_release_status": "PASS: Test Core 0.3.422, Test Loader 0.3.11, shared compatibility feed and all 11 immutable Runtime package pins remotely verified. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged.",
     "baseline_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
     "full_visual_acceptance": false,
     "completed_areas_note": "Previously listed completed_areas describe isolated source/code behavior only. They are not proof that all original 0.3.369 styles, fold states, popup layouts or Organizer toolbars were restored.",
@@ -1010,11 +1020,10 @@
       "Organizer title/header text sizes and vertical alignment and right action group match 0.3.369.",
       "Engine Hub optional package 更多 button and information popup restored."
     ],
-    "next_step": "Continue the final surface-by-surface audit of remaining TLE-owned popup/dialog implementations and their owning styles. Preserve the current passing source/test baseline; do not redesign or add overrides. Only after the audit is complete, create a new immutable Test candidate from the current source and perform same-candidate ST and TT 2.4 acceptance.",
+    "next_step": "Install this exact Test Core 0.3.422 candidate on SillyTavern and TavernAI 2.4, then complete the Issue #141 visual comparison against Stable 0.3.369. Record any remaining screenshot-backed mismatches on the existing branch. Keep PR #125 Draft and do not merge or promote Stable until the same candidate is explicitly accepted on both hosts.",
     "pending": [
-      "Complete the remaining popup/dialog source-to-source parity audit, including mobile geometry, selected states, scrolling and close behavior.",
-      "Rebuild a new immutable Test candidate from the final audited source; the published 0.3.413 predates these changes.",
-      "Obtain explicit same-candidate ST and TT 2.4 visual acceptance."
+      "Complete the same-candidate SillyTavern and TavernAI 2.4 visual acceptance against Stable 0.3.369.",
+      "Capture and resolve any remaining screenshot-backed mismatches before marking Issue #141 complete."
     ],
     "rejected_commits": [
       "13d1042034: removed TLE-owned styling from chat tools, diagnostics, Quick UI, Information Station, Session Shortcuts and Companion controls while adding Tavern menu_button classes.",
@@ -1029,10 +1038,10 @@
     ]
   },
   "latest_ui_regression_remediation": {
-    "candidate": "Test Core 0.3.421 (rejected; do not install)",
-    "published_test": "0.3.421 published but removed from shared Test feed; pointer restored to 0.3.417",
-    "host_result": "Not eligible for host acceptance. Unauthorized TLE style delegation was found by source audit.",
-    "source_head": "53e3f13223f7ce734bef4deb5b83b76e36cd2a2f",
+    "candidate": "Test Core 0.3.422 (published and remotely verified; ST/TT 2.4 visual acceptance pending)",
+    "published_test": "0.3.422 published to main and shared compatibility Test feeds; all Core/Loader/11 Runtime package hashes and byte lengths verified.",
+    "host_result": "Not yet accepted on host environments. Same-candidate SillyTavern and TavernAI 2.4 visual acceptance remains pending.",
+    "source_head": "0c2ae08cc25abc506f299cf2750b1a130a5a071a",
     "completed": [
       "User confirms HD Avatar Engine alone fixed in 0.3.409; retain it.",
       "0.3.410 branch restores Organizer group management mode and resource bulk operations; original user data retained.",
@@ -1063,12 +1072,13 @@
       "Audited Global Search and Quick UI base popup CSS declarations against Stable 0.3.369.",
       "All four Push/PR incremental and release-regression workflows passed on source/test HEAD ea7a9d3157b5273b2748d592d646ac2c191a6932.",
       "Published immutable Test Core 0.3.421 and all 11 Runtime package pins; remote Core/Loader hashes and byte lengths verified.",
-      "Delegated TLE native control appearance to the active UI theme; preserved the menu_button-only nowrap contract and 5px TLE scrollbar requirement."
+      "Delegated TLE native control appearance to the active UI theme; preserved the menu_button-only nowrap contract and 5px TLE scrollbar requirement.",
+      "Published corrected immutable Test Core 0.3.422 and all 11 Runtime packages; remote Core, Loader, installer and Runtime package integrity checks passed."
     ],
     "pending": [
-      "Restore TLE-owned visual styles from pre-13d1042034 and Stable 0.3.369.",
-      "Keep only native Tavern control skin delegation and the two explicitly requested CSS constraints.",
-      "Publish corrected immutable Test Core 0.3.422 only after source review and regression tests."
+      "Complete same-candidate ST and TT 2.4 visual acceptance against Stable 0.3.369.",
+      "Address any remaining screenshot-backed mismatches before closing Issue #141.",
+      "Keep PR #125 Draft and do not promote Stable before explicit dual-host acceptance."
     ],
     "issue_number": 141,
     "issue_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/issues/141",
@@ -1281,7 +1291,7 @@
     "accepted": false,
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_blob_sha": "28bde707cbcf4f8108fd1e15871b375d65973dcb",
-    "test_candidate": "Test Core 0.3.421 is rejected due to unauthorized visual-style delegation. Do not install. Shared Test feed has been restored to 0.3.417 / Loader 0.3.11.",
+    "test_candidate": "Test Core 0.3.422 is published and remotely verified; awaiting same-candidate SillyTavern and TavernAI 2.4 visual acceptance.",
     "test_loader": "0.3.11",
     "requirements": [
       "Engine Hub sidebar label exactly Engine Hub.",
@@ -1294,7 +1304,7 @@
       "Organizer title/header text sizes and vertical alignment and right action group match 0.3.369.",
       "Engine Hub optional package 更多 button and information popup restored."
     ],
-    "latest_source_test_commit": "53e3f13223f7ce734bef4deb5b83b76e36cd2a2f",
+    "latest_source_test_commit": "0c2ae08cc25abc506f299cf2750b1a130a5a071a",
     "last_ci_runs": {
       "push_incremental": 48211174992,
       "pr_incremental": 48214316911,
@@ -1303,24 +1313,24 @@
     },
     "latest_generated_bundle_commit": "4182299e3643adbce2f9367b492109eb558fa3c2",
     "full_visual_parity": false,
-    "latest_validation_head": "d844e9804008a9609ee59f8994a2c1beaa7e893e",
-    "latest_release_run": 48214310741,
-    "latest_release_source_commit": "b296c1fdc07dabeb6c0a4a2d8ab796f220a54a1d",
-    "latest_release_sha256": "40f3d6ac9e7a4e4c15d512420cc727f033d84800c2dc08d22528348feb7f7761",
-    "latest_release_size_bytes": 715141,
+    "latest_validation_head": "79d89a28007dcb5f806c0cfb94b9adf37f29122d",
+    "latest_release_run": 48291762186,
+    "latest_release_source_commit": "0c2ae08cc25abc506f299cf2750b1a130a5a071a",
+    "latest_release_sha256": "023904a0746b3384e991ae1fbed54c60be86088c7ea8a57ac2e51ed41577683f",
+    "latest_release_size_bytes": 721486,
     "test_loader_version": "0.3.11",
     "test_loader_source_commit": "5cbbe68309ba1a1478dea33b1a9fe66bbde76309",
     "test_loader_sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "test_loader_size_bytes": 47511,
-    "runtime_package_feed_version": "0.3.417",
+    "runtime_package_feed_version": "0.3.422",
     "runtime_package_count": 11,
-    "latest_test_loader_source_commit": "656aed18662adee1bf6bfcad6690fdbd4519ad04",
+    "latest_test_loader_source_commit": "5cbbe68309ba1a1478dea33b1a9fe66bbde76309",
     "latest_test_loader_sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "latest_test_loader_size_bytes": 47511,
-    "navigation_package_version": "1.0.23",
-    "session_shortcuts_package_version": "1.0.2",
+    "navigation_package_version": "1.0.24",
+    "session_shortcuts_package_version": "1.0.3",
     "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
-    "compatibility_branch_head": "cee834f1debc015d0ba7f02a473363fc7838b420",
+    "compatibility_branch_head": "c0a390adcab4d6d726b9d677818dd9f4dcd6f581",
     "rejected_visual_changes": [
       "13d1042034: removed TLE-owned styling from chat tools, diagnostics, Quick UI, Information Station, Session Shortcuts and Companion controls while adding Tavern menu_button classes.",
       "c10a96ed04: removed further chat shortcut button styling.",
@@ -1332,11 +1342,11 @@
       "90a0ec2509: removed Gallery-specific chat/action button styling and delegated description edit to menu_button.",
       "f24ad7c256: delegated Organizer group tags to menu_button styling."
     ],
-    "next_step": "Do not install Test Core 0.3.421. The shared Test feed has been restored to 0.3.417 / Runtime package feed 0.3.417 (Loader 0.3.11). Next, make a targeted visual restoration on the existing branch: compare affected components with Stable 0.3.369 and the pre-13d1042034 source, restore TLE-owned styling for hamburger, chat shortcuts, Engine Hub entry, Information Station copy/jump, Quick UI options/close/actions, Gallery and Companion controls, and Organizer-specific labels. Delegate only standard Tavern-native controls (checkboxes, inline-drawer structure/icons, native selects/inputs and ordinary menu_button controls). Preserve all functional changes. Retain only the explicitly requested shared visual additions: menu_button text white-space:nowrap and 5px scrollbars on TLE-owned panels/dialogs. Run focused tests, then full CI, then publish a new immutable Test Core 0.3.422 only after source review. Keep PR #125 Draft and Stable unchanged."
+    "next_step": "Install this exact Test Core 0.3.422 candidate on SillyTavern and TavernAI 2.4, then complete the Issue #141 visual comparison against Stable 0.3.369. Record any remaining screenshot-backed mismatches on the existing branch. Keep PR #125 Draft and do not merge or promote Stable until the same candidate is explicitly accepted on both hosts."
   },
   "latest_validation_commit": "d844e9804008a9609ee59f8994a2c1beaa7e893e",
   "latest_incremental_run": 48214316911,
-  "nextStep": "Do not install Test Core 0.3.421. The shared Test feed has been restored to 0.3.417 / Runtime package feed 0.3.417 (Loader 0.3.11). Next, make a targeted visual restoration on the existing branch: compare affected components with Stable 0.3.369 and the pre-13d1042034 source, restore TLE-owned styling for hamburger, chat shortcuts, Engine Hub entry, Information Station copy/jump, Quick UI options/close/actions, Gallery and Companion controls, and Organizer-specific labels. Delegate only standard Tavern-native controls (checkboxes, inline-drawer structure/icons, native selects/inputs and ordinary menu_button controls). Preserve all functional changes. Retain only the explicitly requested shared visual additions: menu_button text white-space:nowrap and 5px scrollbars on TLE-owned panels/dialogs. Run focused tests, then full CI, then publish a new immutable Test Core 0.3.422 only after source review. Keep PR #125 Draft and Stable unchanged.",
+  "nextStep": "Install this exact Test Core 0.3.422 candidate on SillyTavern and TavernAI 2.4, then complete the Issue #141 visual comparison against Stable 0.3.369. Record any remaining screenshot-backed mismatches on the existing branch. Keep PR #125 Draft and do not merge or promote Stable until the same candidate is explicitly accepted on both hosts.",
   "active_feature_pr": {
     "number": 142,
     "branch": "feat/information-station-stream-toggle-20261209",
@@ -1610,5 +1620,111 @@
     "664d4173e1: delegated Information Station quick option/refresh/jump actions and Companion actions to host menu styling.",
     "90a0ec2509: removed Gallery-specific chat/action button styling and delegated description edit to menu_button.",
     "f24ad7c256: delegated Organizer group tags to menu_button styling."
-  ]
+  ],
+  "latest_test_release_0_3_422": {
+    "workflow_run": 48291762186,
+    "push_release_regression_run": 48291762259,
+    "source_candidate_commit": "79d89a28007dcb5f806c0cfb94b9adf37f29122d",
+    "source_candidate_ci": {
+      "push_incremental": 48291049877,
+      "push_release_regression": 48291049812,
+      "pr_incremental": 48291063515,
+      "pr_release_regression": 48291063514,
+      "status": "all-pass"
+    },
+    "status": "published-and-remote-verified-awaiting-st-tt-visual-acceptance",
+    "trigger_commit": "8544c2ac5dc54cff45aed0aeb8e197350f910f54",
+    "artifact_commit": "0c2ae08cc25abc506f299cf2750b1a130a5a071a",
+    "manifest_commit": "4ccc8f0863157c0298a9d4b8d57479944943ab74",
+    "checkpoint_commit": "ca5c3708aeb201a082751bfc12248fb04e91988f",
+    "test_core": {
+      "version": "0.3.422",
+      "source_commit": "0c2ae08cc25abc506f299cf2750b1a130a5a071a",
+      "sha256": "023904a0746b3384e991ae1fbed54c60be86088c7ea8a57ac2e51ed41577683f",
+      "size_bytes": 721486
+    },
+    "test_loader": {
+      "version": "0.3.11",
+      "source_commit": "5cbbe68309ba1a1478dea33b1a9fe66bbde76309",
+      "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
+      "size_bytes": 47511
+    },
+    "runtime_feed_version": "0.3.422",
+    "runtime_package_count": 11,
+    "packages": [
+      {
+        "id": "host.workspaces",
+        "version": "1.0.2",
+        "sha256": "bb997025e56eaa1c11e048f381e4d345df5d01bdca6c635fa85d2d45ede9f0dc",
+        "size_bytes": 36250
+      },
+      {
+        "id": "navigation",
+        "version": "1.0.24",
+        "sha256": "b8bdac52c1414f4c28092188045140a425da7e8c3d1987e4b8ab1d2eb1064f99",
+        "size_bytes": 111990
+      },
+      {
+        "id": "information-station",
+        "version": "1.0.17",
+        "sha256": "44b0ed8f83ff55bd60a11b793ab767caba96446a46ef35e9881e8ce98d283b78",
+        "size_bytes": 43249
+      },
+      {
+        "id": "organizer",
+        "version": "1.0.23",
+        "sha256": "b881f22b17741042dc529a3743d06f3e4dcd2e46959379d3b10458c31c40f9f2",
+        "size_bytes": 270490
+      },
+      {
+        "id": "session.companion",
+        "version": "1.0.5",
+        "sha256": "9b2d3c14114452f4f16f89d2c022a972961dc9191dd937fe49aeb4c3ebab6d70",
+        "size_bytes": 133388
+      },
+      {
+        "id": "session.floor",
+        "version": "1.0.1",
+        "sha256": "07028545b95a946c198e64c19387dd1616fb707f9b8c44962276e24c344b4331",
+        "size_bytes": 88114
+      },
+      {
+        "id": "session.shortcuts",
+        "version": "1.0.3",
+        "sha256": "2f4f7da3077c5550d172e864cfd2521e3cdef550478ab10ac73ae0229c2c92ec",
+        "size_bytes": 67880
+      },
+      {
+        "id": "session.mask",
+        "version": "1.0.0",
+        "sha256": "b583c6e6c3e932f9be42c264debdb39a71d481e1393a5976be35748c5dc79399",
+        "size_bytes": 84171
+      },
+      {
+        "id": "gallery.home",
+        "version": "1.0.3",
+        "sha256": "feac6999bea8ef3ec785d76c79e88023c53ecd2a29849731df38c192a1ce6cb7",
+        "size_bytes": 144661
+      },
+      {
+        "id": "chat.fade",
+        "version": "1.0.0",
+        "sha256": "6323f73f07b3161bc399bc5bbb26091e1ba10fd84c640e125216fa9e5c448ace",
+        "size_bytes": 41954
+      },
+      {
+        "id": "chat.scroll-bottom",
+        "version": "1.0.0",
+        "sha256": "03a2d709109aebfa039a60d1c092eb933b6063b82b52c214a69266e39bafada7",
+        "size_bytes": 22175
+      }
+    ],
+    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
+    "compatibility_branch_head": "c0a390adcab4d6d726b9d677818dd9f4dcd6f581",
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false,
+    "visual_acceptance": "pending-same-candidate-ST-and-TT-2.4"
+  }
 }

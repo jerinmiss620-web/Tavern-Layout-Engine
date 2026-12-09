@@ -1,31 +1,41 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-09T11:29:56.684Z",
+  "updated_at": "2026-12-09",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.422",
-  "task": "Test Core v0.3.422 release",
+  "task": "Test Core 0.3.422 release and ST/TT 2.4 visual acceptance",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "aa6a40fbb5b94ce0d1391f56f718a7ec6492f7c8",
-  "phase": "remote-verified",
-  "status": "complete",
-  "pr": null,
-  "ci": "GitHub Actions run 48291762186",
+  "recorded_at_commit": "ca5c3708aeb201a082751bfc12248fb04e91988f",
+  "phase": "test-0.3.422-remote-verified-awaiting-st-tt-visual-acceptance",
+  "status": "test-published-awaiting-host-acceptance",
+  "pr": "PR #125 · Draft · https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
+  "ci": "Test Core 0.3.422 guarded release run 48291762186 SUCCESS; Push release regression 48291762259 SUCCESS. Remote main and shared compatibility feeds both report Core/Runtime 0.3.422. Core SHA-256 and 721486-byte length verified; all 11 Runtime package hashes and lengths verified; Test Loader 0.3.11 source/installer verified. Source-candidate Push/PR full and incremental checks passed at 79d89a28007dcb5f806c0cfb94b9adf37f29122d. Post-release PR checks at the release-generated HEAD returned action_required with no jobs; they are not counted as pass or failure.",
   "completed": [
-    "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Restored TLE-owned visual controls in the 0.3.369 parity scope while preserving Core API v3 and functional package work.",
+    "Corrected Test release resume logic: source-candidate checkpoints no longer trigger artifact resume; recovery is restricted to the active candidate version.",
+    "Source-candidate Push and PR full release regression passed at commit 79d89a28007dcb5f806c0cfb94b9adf37f29122d.",
+    "Source-candidate Push and PR incremental regression passed at commit 79d89a28007dcb5f806c0cfb94b9adf37f29122d.",
+    "Published immutable Test Core 0.3.422 and all 11 Runtime package artifacts.",
+    "Pinned Test Core and Runtime manifests to immutable source commit 0c2ae08cc25abc506f299cf2750b1a130a5a071a.",
+    "Test Core 0.3.422 remote SHA-256 and UTF-8 byte length verified.",
+    "All 11 remote Runtime package SHA-256 values and byte lengths verified.",
+    "Test Loader 0.3.11 source and installer remote integrity verified.",
+    "Main Test feed and shared compatibility Test feed both report Core/Runtime 0.3.422.",
+    "Issue #141 updated with release evidence and the remaining ST/TT acceptance gate."
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "Install the same Test Core 0.3.422 candidate on SillyTavern and TavernAI 2.4 and complete visual acceptance against Stable 0.3.369.",
+    "Record and fix any remaining screenshot-backed visual mismatches before closing Issue #141.",
+    "Keep PR #125 Draft; do not merge or promote Stable before explicit acceptance on both hosts."
+  ],
+  "next_step": "Install this exact Test Core 0.3.422 candidate on SillyTavern and TavernAI 2.4, then complete the Issue #141 visual comparison against Stable 0.3.369. Record any remaining screenshot-backed mismatches on the existing branch. Keep PR #125 Draft and do not merge or promote Stable until the same candidate is explicitly accepted on both hosts.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Stable Core 0.3.369 unchanged",
+    "Stable Loader 0.3.9 unchanged",
+    "Test Loader 0.3.11 unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged",
+    "SillyTavern and TavernAI use the same shared Test feed",
+    "PR #125 remains Draft until same-candidate ST/TT visual acceptance"
   ]
 }
