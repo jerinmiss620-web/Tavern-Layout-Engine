@@ -201,12 +201,12 @@ const regressionWorkflow = readFileSync(
 
 // Generate the checked-in Core API v3 artifact and the legacy organizer reference
 // separately; never write the v3 artifact to the legacy path.
-assert.ok(rebuildWorkflow.includes(
-  'node scripts/build-core.mjs\\n          node scripts/build-core.mjs --output development/organizer/TLE.js',
-));
-assert.ok(regressionWorkflow.includes(
-  'node scripts/build-core.mjs\\n          node scripts/build-core.mjs --output development/organizer/TLE.js',
-));
+const hasWorkflowCommand = (source, command) =>
+  source.split(/\\r?\\n/).some(line => line.trim() === command);
+assert.ok(hasWorkflowCommand(rebuildWorkflow, 'node scripts/build-core.mjs'));
+assert.ok(hasWorkflowCommand(rebuildWorkflow, 'node scripts/build-core.mjs --output development/organizer/TLE.js'));
+assert.ok(hasWorkflowCommand(regressionWorkflow, 'node scripts/build-core.mjs'));
+assert.ok(hasWorkflowCommand(regressionWorkflow, 'node scripts/build-core.mjs --output development/organizer/TLE.js'));
 
 // The guarded release workflow owns its own artifact commit, so the generated-bundle
 // sync job must not race it with a competing push to the same branch.
