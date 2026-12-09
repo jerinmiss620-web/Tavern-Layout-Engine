@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.422",
+  "latest_version": "0.3.423",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.422",
-    "source_path": "test-releases/v0.3.422/TLE.js",
-    "source_commit": "0c2ae08cc25abc506f299cf2750b1a130a5a071a",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0c2ae08cc25abc506f299cf2750b1a130a5a071a/test-releases/v0.3.422/TLE.js",
-    "changelog_path": "test-releases/v0.3.422/CHANGELOG.md",
-    "sha256": "023904a0746b3384e991ae1fbed54c60be86088c7ea8a57ac2e51ed41577683f",
-    "size_bytes": 721486
+    "version": "0.3.423",
+    "source_path": "test-releases/v0.3.423/TLE.js",
+    "source_commit": "503f6e4b77b534f55a461f8001827690366661ec",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/503f6e4b77b534f55a461f8001827690366661ec/test-releases/v0.3.423/TLE.js",
+    "changelog_path": "test-releases/v0.3.423/CHANGELOG.md",
+    "sha256": "9099749db64781fb0018ad8a20a46a8cac24bc70fc80bbf881102d9e01cef8b0",
+    "size_bytes": 721827
   },
-  "status": "TEST Core v0.3.422 · # TLE Core 0.3.422 ## Visual restoration Restores TLE-owned controls to the established Stable 0.3.3",
+  "status": "TEST Core v0.3.423 · # TLE Core 0.3.423 ## Engine Hub layout corrections - Help text inside Engine Hub can wrap within th",
   "recommended_loader_version": "0.3.11",
   "loader_release": {
     "version": "0.3.11",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "91f77a346508b547d9ba72c5b001a1227e134594",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/91f77a346508b547d9ba72c5b001a1227e134594/loader/TLE-Remote-Loader-Test-0.3.11.js",
+    "source_commit": "f03b36fe9b347da618aebe7743dc50be19899ccb",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f03b36fe9b347da618aebe7743dc50be19899ccb/loader/TLE-Remote-Loader-Test-0.3.11.js",
     "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "size_bytes": 47511,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "91f77a346508b547d9ba72c5b001a1227e134594",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/91f77a346508b547d9ba72c5b001a1227e134594/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "installer_commit": "f03b36fe9b347da618aebe7743dc50be19899ccb",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/f03b36fe9b347da618aebe7743dc50be19899ccb/loader/TLE-Remote-Loader-Test-0.3.11.json"
   },
-  "notes": "Test Core v0.3.422：# TLE Core 0.3.422 ## Visual restoration Restores TLE-owned controls to the established Stable 0.3.369 visual design without rolling back the Core API v3 migration or completed feature work. - Restores the TLE hamburger menu, Engine Hub entry, workspace actions and chat shortcut styling. - Restores the Information Station copy, quick-switch and jump-control appearance. - Restores the original Quick UI popup surface,  Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.423：# TLE Core 0.3.423 ## Engine Hub layout corrections - Help text inside Engine Hub can wrap within the fixed-width panel; it no longer relies on horizontal scrolling. - Fold Assistant checkbox labels keep their text beside the checkbox. - Version and update values align at the right edge of full-width rows. ## Navigation and Information Station - The default PC / tablet navigation width is now 260px. - The Information Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
