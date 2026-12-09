@@ -246,8 +246,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'resource operation controls retain the Stable wrapping flex layout');
     assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*max-width:\s*min\(34%, 180px\)/,
       'resource group tags retain the Stable compact right-side label style');
-    assert.match(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*border-radius:\s*999px/,
-      'resource group tags retain the original Stable 0.3.369 compact outlined treatment');
+    assert.doesNotMatch(organizerStyle, /\.tle-quick-manager \.tle-quick-group-tag\s*\{[^}]*border-radius:/,
+      'resource group tag border and radius are delegated to the host menu_button theme');
     assert.equal(panel.querySelector('[data-role="group-tools"] [data-action="add-group"]')?.isConnected, true,
       'the create-group action stays in the original group-action toolbar');
     assert.equal(panel.querySelector('.tle-search-heading .tle-search-title')?.textContent, '整理侠');
