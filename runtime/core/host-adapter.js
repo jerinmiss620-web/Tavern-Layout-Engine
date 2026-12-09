@@ -55,7 +55,7 @@ function readChatIdentity(context) {
     ownerType,
     ownerId,
     currentChatId: currentChatId == null ? '' : String(currentChatId),
-    lastMessageId: chat.length - 1,
+    lastMessageId: chat ? chat.length - 1 : -1,
   });
 }
 
