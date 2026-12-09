@@ -42,7 +42,10 @@ if (isNonMainBranch()) {
   assert.ok(informationStation.includes('station.append(streamingModeRow, rows)'));
   assert.ok(informationStation.includes("streamingModeButton.addEventListener('click'"));
   assert.doesNotMatch(informationStation, /createNativeStreamingToggle|syncNativeStreamingToggleViews|data-tle-stream-toggle/);
-  assert.ok(informationStation.includes("uiInfo.subscribe(render)"));
+  assert.ok(informationStation.includes('uiInfo.subscribe(event =>'));
+  assert.ok(informationStation.includes("if (event?.type === 'invalidate') invalidateProviderValues()"));
+  assert.ok(informationStation.includes('scheduleRender()'),
+    'Information Station coalesces registry invalidations into a scheduled render');
   assert.ok(informationStation.includes('observer?.disconnect()'));
   assert.ok(informationStation.includes("if (main.getAttribute('aria-haspopup') !== hasPopup)"));
   assert.ok(informationStation.includes("if (value.textContent !== valueText) value.textContent = valueText"));
