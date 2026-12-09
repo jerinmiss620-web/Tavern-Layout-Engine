@@ -6000,7 +6000,6 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     let pageUI = null;
     let overlayObserver = null;
     let surfaceObserver = null;
-    const initialExternalSurfaceAttribute = hostDocument2.body?.hasAttribute("data-tle-external-surface") === true;
     let ownsExternalSurfaceAttribute = false;
     let lastVisibilityState = Object.freeze({
       visibilityReason: "not-refreshed",
@@ -6497,17 +6496,12 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     function syncExternalSurfaceAttribute() {
       const body = hostDocument2.body;
       if (!body) return false;
-      if (initialExternalSurfaceAttribute) return true;
-      const current = body.hasAttribute("data-tle-external-surface");
       const detected = hasExternalFullscreenSurfaceAtChatToolsButton();
-      if (current && !ownsExternalSurfaceAttribute && !detected) return true;
-      if (current !== detected) {
+      if (body.hasAttribute("data-tle-external-surface") !== detected) {
         body.toggleAttribute("data-tle-external-surface", detected);
-        ownsExternalSurfaceAttribute = detected;
-      } else if (!current) {
-        ownsExternalSurfaceAttribute = false;
       }
-      return detected || body.hasAttribute("data-tle-external-surface");
+      ownsExternalSurfaceAttribute = detected;
+      return detected;
     }
     function getBlockingSurfaceState() {
       syncExternalSurfaceAttribute();
@@ -6517,8 +6511,6 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       const externalSurface = body?.hasAttribute("data-tle-external-surface") === true;
       const activeSurfaceOwner = getActiveSurfaceOwner();
       const reasons = [];
-      if (tleOverlay) reasons.push("tle-overlay");
-      if (tleV3Overlay) reasons.push("tle-v3-overlay");
       if (externalSurface) reasons.push("external-surface");
       if (activeSurfaceOwner) reasons.push("surface-owner:" + activeSurfaceOwner);
       return Object.freeze({
@@ -6971,7 +6963,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
       hostDocument2.removeEventListener("keydown", onEscape);
       overlayObserver?.disconnect();
       overlayObserver = null;
-      if (ownsExternalSurfaceAttribute && !initialExternalSurfaceAttribute) {
+      if (ownsExternalSurfaceAttribute) {
         hostDocument2.body?.removeAttribute("data-tle-external-surface");
       }
       ownsExternalSurfaceAttribute = false;
@@ -15076,7 +15068,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.431";
+  var version = "0.3.432";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
