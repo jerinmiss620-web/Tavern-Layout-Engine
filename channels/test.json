@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.424",
+  "latest_version": "0.3.425",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.424",
-    "source_path": "test-releases/v0.3.424/TLE.js",
-    "source_commit": "d63736b15032cafa393ec74edb5f7564f7177fb3",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d63736b15032cafa393ec74edb5f7564f7177fb3/test-releases/v0.3.424/TLE.js",
-    "changelog_path": "test-releases/v0.3.424/CHANGELOG.md",
-    "sha256": "cd06589e5aa401cd9eb37c746512ea65616c5c8ce9c4a0cd0237ca9c29ada677",
-    "size_bytes": 722275
+    "version": "0.3.425",
+    "source_path": "test-releases/v0.3.425/TLE.js",
+    "source_commit": "50137746699b91fad2ea0c7dbeced10fe1a48f84",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/50137746699b91fad2ea0c7dbeced10fe1a48f84/test-releases/v0.3.425/TLE.js",
+    "changelog_path": "test-releases/v0.3.425/CHANGELOG.md",
+    "sha256": "31201346ed56b738839b24ffac35a70f3b9e2be0d58caf9b6e85b8c9a081ced0",
+    "size_bytes": 721661
   },
-  "status": "TEST Core v0.3.424 · # TLE Core 0.3.424 ## Engine Hub 面板调整 - 面板最大宽度调整为 480px，小屏仍会按可用空间自适应。 - 打开 Engine Hub 时，复选框不再受到额外变形影",
+  "status": "TEST Core v0.3.425 · # TLE Core 0.3.425 ## 信息站：传输模式一键切换 - 信息站顶部新增独立的「当前传输模式」状态行，显示当前为「流式」或「非流式」。 - 点击状态按钮即可切换酒馆原生流式传输设置，不",
   "recommended_loader_version": "0.3.11",
   "loader_release": {
     "version": "0.3.11",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "edf0ccd7223dc43bc0c198093b628ed8eb4a5cb8",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/edf0ccd7223dc43bc0c198093b628ed8eb4a5cb8/loader/TLE-Remote-Loader-Test-0.3.11.js",
+    "source_commit": "e0e4924824417a9526bd64ab1770a349abe84449",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e0e4924824417a9526bd64ab1770a349abe84449/loader/TLE-Remote-Loader-Test-0.3.11.js",
     "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "size_bytes": 47511,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "edf0ccd7223dc43bc0c198093b628ed8eb4a5cb8",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/edf0ccd7223dc43bc0c198093b628ed8eb4a5cb8/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "installer_commit": "e0e4924824417a9526bd64ab1770a349abe84449",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/e0e4924824417a9526bd64ab1770a349abe84449/loader/TLE-Remote-Loader-Test-0.3.11.json"
   },
-  "notes": "Test Core v0.3.424：# TLE Core 0.3.424 ## Engine Hub 面板调整 - 面板最大宽度调整为 480px，小屏仍会按可用空间自适应。 - 打开 Engine Hub 时，复选框不再受到额外变形影响。 - 标题和作者说明改为上下排列并左对齐。 - 作者说明缩小字号并降低显示强度。 - 设置项中的复选框文字紧跟复选框，不再被推到行尾。 本次只调整 Engine Hub 的面板布局和控件位置，不改变功能逻辑。此前 0.3.423 的六项修复继续保留。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.425：# TLE Core 0.3.425 ## 信息站：传输模式一键切换 - 信息站顶部新增独立的「当前传输模式」状态行，显示当前为「流式」或「非流式」。 - 点击状态按钮即可切换酒馆原生流式传输设置，不必再进入原生设置面板。 - 开启流式时显示主题强调色和状态圆点；关闭时保持低调显示。 - 移除旧的流式复选框入口及快切区残留样式，避免出现重复控制。 ## 验证范围 - 覆盖原生设置读取、保存、双向切换，以及外部设置变化后的状态同步。 - 信息站独立功能包升级至 1.0.19。 - 本次为 Test 通道更新；Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11 和永久 Bootstrap 1.0.6 不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
