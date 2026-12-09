@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.429",
+  "latest_version": "0.3.430",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.429",
-    "source_path": "test-releases/v0.3.429/TLE.js",
-    "source_commit": "d3fcdac6fe1e557e6bfd31de3a61a2bcd2b289ab",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/d3fcdac6fe1e557e6bfd31de3a61a2bcd2b289ab/test-releases/v0.3.429/TLE.js",
-    "changelog_path": "test-releases/v0.3.429/CHANGELOG.md",
-    "sha256": "b5ef15e4ff1f06904c868216d24c8875ddb0970a3b17602d3dcd75e9dda686b0",
-    "size_bytes": 728512
+    "version": "0.3.430",
+    "source_path": "test-releases/v0.3.430/TLE.js",
+    "source_commit": "ee40693693a96be8d858dda4919ea4e80f3e91d5",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ee40693693a96be8d858dda4919ea4e80f3e91d5/test-releases/v0.3.430/TLE.js",
+    "changelog_path": "test-releases/v0.3.430/CHANGELOG.md",
+    "sha256": "5008c5ea9864e7a62f238a8fe784af9369d932fc5d05596444b659f7349d6771",
+    "size_bytes": 732460
   },
-  "status": "TEST Core v0.3.429 · # TLE Core 0.3.429 ## 信息站读取性能优化 - 信息站改为读取专用的精简上下文，只提取当前角色/群组、当前世界书、主题和推理格式，不再构建完整导航快照中的角色列表、标签、头像、正则",
+  "status": "TEST Core v0.3.430 · # TLE Core 0.3.430 ## 修复会话侠入口消失 - 修正会话身份读取：即使宿主已提供当前聊天 ID、但消息数组尚未挂载，也能识别当前会话；完整聊天快照仍要求真实消息数组。 - 修正全屏",
   "recommended_loader_version": "0.3.11",
   "loader_release": {
     "version": "0.3.11",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "e98daa8dc0109ca81792cb2e1a25b1ecf535c3ab",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e98daa8dc0109ca81792cb2e1a25b1ecf535c3ab/loader/TLE-Remote-Loader-Test-0.3.11.js",
+    "source_commit": "aa5e24424fbbd8fca95806d8382c235c9553758a",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/aa5e24424fbbd8fca95806d8382c235c9553758a/loader/TLE-Remote-Loader-Test-0.3.11.js",
     "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "size_bytes": 47511,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "e98daa8dc0109ca81792cb2e1a25b1ecf535c3ab",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/e98daa8dc0109ca81792cb2e1a25b1ecf535c3ab/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "installer_commit": "aa5e24424fbbd8fca95806d8382c235c9553758a",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/aa5e24424fbbd8fca95806d8382c235c9553758a/loader/TLE-Remote-Loader-Test-0.3.11.json"
   },
-  "notes": "Test Core v0.3.429：# TLE Core 0.3.429 ## 信息站读取性能优化 - 信息站改为读取专用的精简上下文，只提取当前角色/群组、当前世界书、主题和推理格式，不再构建完整导航快照中的角色列表、标签、头像、正则规则和 Persona 描述。 - 信息站缓存各项显示值；导航显示状态变化不再重复读取宿主上下文。聊天切换、相关原生设置变化和显式刷新会使缓存失效，确保数据更新。 - 当前模型只有一个候选控件时直接读取，不再为了判断可见性强制执行布局；多个候选控件仍保留可见性排序。 - 信息站升级至 1.0.22。 ## 验证 - 新增宿主上下文最小权限测试，确认精简上下文只暴露当前信息，且仅信息站模块可以读取。 - 新增唯一模型控件无几何测量、重复控件保留可见性排序及上下文缓存失效测试。 - 保留 Stable 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11 和永久 Bootstrap 1.0.6 不 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.430：# TLE Core 0.3.430 ## 修复会话侠入口消失 - 修正会话身份读取：即使宿主已提供当前聊天 ID、但消息数组尚未挂载，也能识别当前会话；完整聊天快照仍要求真实消息数组。 - 修正全屏遮挡检测：TLE 自己的运行时根节点和酒馆聊天主界面不再被误判为外部全屏窗口；真正覆盖全屏的第三方窗口仍会被识别。 - 为会话侠入口增加明确的隐藏原因诊断。若入口仍不可见，Engine Hub 会显示是聊天上下文、TLE 覆盖层、外部全屏窗口还是其他工作区占用导致。 ## 验证 - 新增宿主没有消息数组但已提供聊天 ID 的身份测试。 - 新增会话侠入口可见性原因测试。 - 新增宿主聊天主界面不应被误判为外部全屏遮挡的回归测试，并确认嵌套的真实全屏窗口仍可识别。 本版本仅发布到 Test 通道。Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11 和永久 Bootstr Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
