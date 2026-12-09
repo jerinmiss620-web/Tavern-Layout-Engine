@@ -65,6 +65,9 @@ assert.ok(quickUi.includes('heading.append(headingTitle, headingActions, closeBu
 assert.ok(quickUi.includes('current.headingActions = headingActions'));
 assert.ok(quickUi.includes('.tle-quick-surface .tle-quick-stream-toggle'));
 assert.ok(quickUi.includes('.tle-quick-surface .tle-quick-stream-toggle input'));
-assert.ok(quickUi.includes('.tle-quick-surface .tle-quick-stream-toggle small'));
+assert.equal(quickUi.includes('.tle-quick-surface .tle-quick-stream-toggle small'), false,
+  'the streaming label typography inherits the host UI theme');
+assert.equal(quickUi.includes('width: 14px'), false,
+  'the streaming checkbox dimensions inherit the host UI theme');
 
 console.log('TLE preset streaming controls: Core v3 Host Service ownership, native state/save, Information Station row, preset picker header and module cleanup passed.');

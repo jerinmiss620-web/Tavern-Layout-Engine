@@ -122,17 +122,21 @@ test('Quick UI modal is exclusive, closes on Escape/backdrop and restores focus 
     assert.equal(trigger.getAttribute('aria-expanded'), 'true');
     assert.equal(dom.window.document.body.classList.contains('tle-quick-modal-open'), true);
     const quickStyle = dom.window.document.getElementById('tle-v3-quick-ui-style')?.textContent || '';
-    assert.ok(quickStyle.includes('#tle-chat-tools-panel,'),
-      'the shared opaque popup rule must target the actual Chat Tools panel ID');
+    assert.equal(quickStyle.includes('#tle-chat-tools-panel,'), false,
+      'Quick UI must not impose a custom opaque skin on the host popup');
     assert.ok(quickStyle.includes('#tle-quick-picker > .tle-quick-picker-surface'),
-      'quick picker popups must use the Stable 0.3.369 width and height rules');
-    assert.equal(quickStyle.includes('.tle-v3-quick-surface'), false,
-      'the rebuilt popup surface must not override the Stable 0.3.369 popup skin');
+      'quick picker popups retain their Stable 0.3.369 geometry');
+    assert.equal(first.body.classList.contains('popup'), true,
+      'Quick UI popup surfaces inherit the active host UI theme');
+    assert.equal(quickStyle.includes('background: rgb(from var(--SmartThemeBlurTintColor'), false,
+      'Quick UI must not replace the theme popup background');
     assert.equal(first.node.classList.contains('tle-v3-quick-overlay'), false);
     assert.equal(first.body.classList.contains('tle-v3-quick-surface'), false);
     assert.equal(first.body.classList.contains('tle-quick-picker-surface'), true);
     const closeButton = first.body.querySelector('.tle-quick-close');
-    assert.ok(closeButton, 'the popup retains its dedicated Stable close control');
+    assert.ok(closeButton, 'the popup retains its close control');
+    assert.equal(closeButton.classList.contains('menu_button'), true,
+      'the close control inherits the host theme button skin');
     assert.equal(closeButton.classList.contains('menu_button'), false,
       'the Stable 0.3.369 close control must not inherit the Tavern menu-button skin');
     assert.ok(quickStyle.includes('width: min(560px, calc(100vw - 32px));'));
