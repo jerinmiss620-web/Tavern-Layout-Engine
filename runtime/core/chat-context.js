@@ -98,13 +98,16 @@ export function createChatContextService(options = {}) {
 
   function dispatchLifecycle(type) {
     const identity = readIdentity();
+    const currentChatId = String(identity?.currentChatId ?? '').trim();
+    const lastMessageId = Number.isSafeInteger(identity?.lastMessageId) ? identity.lastMessageId : -1;
+    const hasActiveChat = Boolean(currentChatId) || lastMessageId >= 0;
     const event = Object.freeze({
       type,
-      chatKey: identity?.chatKey || null,
+      chatKey: hasActiveChat ? (identity?.chatKey || null) : null,
       ownerType: identity?.ownerType || null,
       ownerId: identity?.ownerId || null,
       currentChatId: identity?.currentChatId ?? '',
-      lastMessageId: Number.isSafeInteger(identity?.lastMessageId) ? identity.lastMessageId : -1,
+      lastMessageId,
     });
     for (const subscriber of [...lifecycleSubscribers]) {
       try { subscriber.deliver(event); }
@@ -194,6 +197,31 @@ export function createChatContextService(options = {}) {
       getIdentity() {
         assertActive();
         return readIdentity();
+      },
+      getSummary() {
+        assertActive();
+        if (typeof hostAdapter?.getChatSummary === 'function') {
+          return hostAdapter.getChatSummary();
+        }
+        const snapshot = requireAdapter('getChatSnapshot').getChatSnapshot();
+        if (!snapshot) return null;
+        const hiddenMessageIds = [];
+        const chat = Array.isArray(snapshot.chat) ? snapshot.chat : [];
+        for (let index = 0; index < chat.length; index++) {
+          const message = chat[index];
+          if (message?.is_system === true || message?.is_system === 'true' || message?.is_system === 1) {
+            hiddenMessageIds.push(index);
+          }
+        }
+        return Object.freeze({
+          chatKey: snapshot.chatKey,
+          ownerType: snapshot.ownerType,
+          ownerId: snapshot.ownerId,
+          currentChatId: snapshot.currentChatId,
+          lastMessageId: snapshot.lastMessageId,
+          messageCount: chat.length,
+          hiddenMessageIds: Object.freeze(hiddenMessageIds),
+        });
       },
       getCurrentRole() {
         assertActive();

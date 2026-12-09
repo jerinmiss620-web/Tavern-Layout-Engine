@@ -45,6 +45,7 @@ function makeHost() {
   };
   const commands = [];
   let lastJump = null;
+  const readCounts = { snapshots: 0, identities: 0, summaries: 0 };
   const hostAdapter = {
     id: 'st',
     hostWindow: win,
@@ -67,7 +68,31 @@ function makeHost() {
     getActiveTheme() { return ''; },
     saveSettingsDebounced: async () => true,
     resetActiveTheme: async () => true,
-    getChatSnapshot() { return snapshot; },
+    getChatIdentity() {
+      readCounts.identities++;
+      const { chatKey, ownerType, ownerId, currentChatId, lastMessageId } = snapshot;
+      return Object.freeze({ chatKey, ownerType, ownerId, currentChatId, lastMessageId });
+    },
+    getChatSummary() {
+      readCounts.summaries++;
+      const hiddenMessageIds = [];
+      for (let index = 0; index < snapshot.chat.length; index++) {
+        if (snapshot.chat[index]?.is_system === true || snapshot.chat[index]?.is_system === 'true'
+          || snapshot.chat[index]?.is_system === 1) hiddenMessageIds.push(index);
+      }
+      return Object.freeze({
+        chatKey: snapshot.chatKey,
+        ownerType: snapshot.ownerType,
+        ownerId: snapshot.ownerId,
+        currentChatId: snapshot.currentChatId,
+        lastMessageId: snapshot.lastMessageId,
+        messageCount: snapshot.chat.length,
+        hiddenMessageIds: Object.freeze(hiddenMessageIds),
+      });
+    },
+    getChatSnapshot() { readCounts.snapshots++; return snapshot; },
+    resetReadCounts() { readCounts.snapshots = 0; readCounts.identities = 0; readCounts.summaries = 0; },
+    get readCounts() { return { ...readCounts }; },
     getCurrentRole() { return { key: 'character.png', name: 'Character' }; },
     isGenerating() { return false; },
     async executeSlashCommand(command, expectedChatKey) {
@@ -145,7 +170,38 @@ test('Session Floor mounts as an independent page and preserves jump, hide, rest
   const page = win.document.querySelector('[data-chat-tools-page="session.floor"]');
   assert.ok(page);
   assert.equal(page.hidden, false);
-  await tick(win, 50);
+  await tick(win, 80);
+  hostAdapter.resetReadCounts();
+  hostAdapter.emit('CHAT_CHANGED');
+  await tick(win, 100);
+  assert.equal(hostAdapter.readCounts.summaries, 1,
+    'the open Floor page refreshes from the lightweight hidden-index summary');
+  assert.equal(hostAdapter.readCounts.snapshots, 1,
+    'the lifecycle verification creates one full snapshot, then validates with identity only');
+
+  hostAdapter.setSnapshot({
+    ...hostAdapter.snapshot,
+    chatKey: 'character:0:',
+    currentChatId: '',
+    chat: [],
+    lastMessageId: -1,
+  });
+  hostAdapter.resetReadCounts();
+  hostAdapter.emit('CHAT_CHANGED');
+  await tick(win, 30);
+  assert.equal(hostAdapter.readCounts.snapshots, 0,
+    'closing a chat skips full snapshots and hidden-floor scans');
+  assert.equal(hostAdapter.readCounts.summaries, 0);
+
+  hostAdapter.setSnapshot({
+    ...hostAdapter.snapshot,
+    chatKey: 'character:0:chat-a',
+    currentChatId: 'chat-a',
+    chat: hostAdapter.snapshot.chat,
+    lastMessageId: hostAdapter.snapshot.chat.length - 1,
+  });
+  hostAdapter.emit('CHAT_CHANGED');
+  await tick(win, 80);
 
   const jumpInput = page.querySelector('[data-chat-action-input="jump"]');
   jumpInput.value = '0';

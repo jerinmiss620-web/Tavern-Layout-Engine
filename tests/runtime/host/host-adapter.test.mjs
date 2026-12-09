@@ -96,6 +96,14 @@ test('host adapter returns a frozen zero-based chat snapshot and current role id
   assert.equal(Object.isFrozen(snapshot.chat), true);
   assert.equal(Object.isFrozen(snapshot.chat[0]), true);
   assert.equal('secret' in snapshot.chat[0], false);
+  let mapCalls = 0;
+  const nativeMap = context.chat.map.bind(context.chat);
+  context.chat.map = (...args) => { mapCalls++; return nativeMap(...args); };
+  context.chat[0].is_system = true;
+  const summary = adapter.getChatSummary();
+  assert.deepEqual(summary.hiddenMessageIds, [0]);
+  assert.equal(summary.messageCount, 1);
+  assert.equal(mapCalls, 0, 'summary reads must not clone the full message list');
   assert.deepEqual(adapter.getCurrentRole(), { key: 'alice.png', name: 'Alice' });
   context.groupId = 'group-2';
   assert.equal(adapter.getCurrentRole(), null);

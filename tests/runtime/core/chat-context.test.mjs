@@ -51,6 +51,7 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
   const originalAdapter = host.adapter;
   let fullSnapshotReads = 0;
   let identityReads = 0;
+  let summaryReads = 0;
   host.adapter = Object.freeze({
     ...originalAdapter,
     getChatSnapshot(...args) {
@@ -60,6 +61,10 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
     getChatIdentity(...args) {
       identityReads++;
       return originalAdapter.getChatIdentity(...args);
+    },
+    getChatSummary(...args) {
+      summaryReads++;
+      return originalAdapter.getChatSummary(...args);
     },
   });
   const stopButton = dom.window.document.createElement('button');
@@ -79,6 +84,7 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
   let role;
   let generating;
   let slashResult;
+  let summary;
   const lifecycle = [];
   let messageEvents = 0;
   let settingsEvents = 0;
@@ -90,6 +96,7 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
     async init(context) {
       view = context.services.get('chat-context');
       active = view.getActive();
+      summary = view.getSummary();
       assert.deepEqual(view.getIdentity(), {
         chatKey: 'character:0:chat-a',
         ownerType: 'character',
@@ -110,6 +117,10 @@ test('Chat Context is module-scoped, emits chat lifecycle and host events, then 
   assert.equal(active.chatKey, 'character:0:chat-a');
   assert.equal(active.lastMessageId, 0);
   assert.equal(active.chat[0].gen_id, 'g1');
+  assert.deepEqual(summary.hiddenMessageIds, []);
+  assert.equal(summary.messageCount, 1);
+  assert.equal(summary.chatKey, 'character:0:chat-a');
+  assert.equal(summaryReads, 1);
   assert.deepEqual(role, { key: 'alice.png', name: 'Alice' });
   assert.equal(generating, true);
   assert.equal(slashResult, '/hide 1-2');
@@ -180,3 +191,47 @@ test('Chat Context fails closed when the host does not expose chat snapshot APIs
   dom.window.close();
 });
 
+
+test('Chat Context marks a closed empty chat inactive without reading a full snapshot', async () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
+  const host = makeHost(dom);
+  const originalAdapter = host.adapter;
+  let fullSnapshotReads = 0;
+  let identityReads = 0;
+  host.adapter = Object.freeze({
+    ...originalAdapter,
+    getChatSnapshot(...args) {
+      fullSnapshotReads++;
+      return originalAdapter.getChatSnapshot(...args);
+    },
+    getChatIdentity(...args) {
+      identityReads++;
+      return originalAdapter.getChatIdentity(...args);
+    },
+  });
+  const core = createTLECoreRuntime({
+    hostWindow: dom.window,
+    hostDocument: dom.window.document,
+    hostAdapter: host.adapter,
+    version: '0.3.377',
+  });
+  const lifecycle = [];
+  core.register({
+    id: 'session.floor',
+    version: '1.0.0',
+    apiVersion: 3,
+    permissions: ['service:chat-context'],
+    init(context) {
+      context.services.get('chat-context').subscribeLifecycle(event => lifecycle.push(event));
+    },
+  });
+  await core.start('session.floor');
+  host.context.chatId = '';
+  host.context.chat = [];
+  host.source.emit('chat-changed');
+  assert.equal(lifecycle.at(-1)?.chatKey, null);
+  assert.ok(identityReads > 0);
+  assert.equal(fullSnapshotReads, 0);
+  await core.destroy();
+  dom.window.close();
+});

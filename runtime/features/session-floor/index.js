@@ -27,9 +27,11 @@ export const CHAT_ACTIONS = Object.freeze([
 
 export function getQuickHideRange(snapshot, keepCount) {
   const chat = Array.isArray(snapshot?.chat) ? snapshot.chat : [];
+  const messageCount = Number(snapshot?.messageCount ?? chat.length);
   const lastMessageId = Number(snapshot?.lastMessageId);
-  if (!chat.length || !Number.isSafeInteger(lastMessageId) || lastMessageId !== chat.length - 1
-    || !Number.isSafeInteger(keepCount) || keepCount < 1 || keepCount >= chat.length) return null;
+  if (!Number.isSafeInteger(messageCount) || messageCount <= 0
+    || !Number.isSafeInteger(lastMessageId) || lastMessageId !== messageCount - 1
+    || !Number.isSafeInteger(keepCount) || keepCount < 1 || keepCount >= messageCount) return null;
   const end = lastMessageId - keepCount;
   if (end < 0) return null;
   return { start: 0, end, hiddenCount: end + 1, keepCount };
@@ -37,9 +39,17 @@ export function getQuickHideRange(snapshot, keepCount) {
 
 export function getHiddenMessageRangeSummary(snapshot) {
   const indices = [];
-  for (let index = 0; index < snapshot.chat.length; index++) {
-    const message = snapshot.chat[index];
-    if (message?.is_system === true || message?.is_system === 'true' || message?.is_system === 1) indices.push(index);
+  if (Array.isArray(snapshot?.hiddenMessageIds)) {
+    for (const raw of snapshot.hiddenMessageIds) {
+      const index = Number(raw);
+      if (Number.isSafeInteger(index) && index >= 0) indices.push(index);
+    }
+  } else {
+    const chat = Array.isArray(snapshot?.chat) ? snapshot.chat : [];
+    for (let index = 0; index < chat.length; index++) {
+      const message = chat[index];
+      if (message?.is_system === true || message?.is_system === 'true' || message?.is_system === 1) indices.push(index);
+    }
   }
 
   if (!indices.length) return { count: 0, text: '' };
@@ -77,25 +87,44 @@ export function hiddenFloorGuardHash(value) {
     + (second >>> 0).toString(16).padStart(8, '0') + ':' + text.length;
 }
 
-export function hiddenFloorGuardCreateFingerprints(chat) {
+export function hiddenFloorGuardCreateFingerprintsForIndices(chat, indices, hashContent = hiddenFloorGuardHash) {
   const messages = Array.isArray(chat) ? chat : [];
-  const base = messages.map((message, index) => {
+  const selected = Array.isArray(indices)
+    ? [...new Set(indices.map(Number).filter(index =>
+      Number.isSafeInteger(index) && index >= 0 && index < messages.length))]
+    : [];
+  const hashCache = new Map();
+  const hashAt = index => {
+    if (index < 0 || index >= messages.length) return '';
+    if (!hashCache.has(index)) {
+      const message = messages[index];
+      hashCache.set(index, hashContent(String(message?.mes ?? message?.message ?? '')));
+    }
+    return hashCache.get(index);
+  };
+  return selected.map(index => {
+    const message = messages[index];
     const extra = message?.extra && typeof message.extra === 'object' ? message.extra : {};
-    const content = String(message?.mes ?? message?.message ?? '');
     return {
       index,
       genId: String(extra.gen_id ?? message?.gen_id ?? ''),
       sendDate: String(message?.send_date ?? message?.sendDate ?? extra.send_date ?? ''),
       name: String(message?.name ?? message?.name2 ?? ''),
       isUser: message?.is_user === true || message?.is_user === 'true' || message?.is_user === 1,
-      contentHash: hiddenFloorGuardHash(content),
+      contentHash: hashAt(index),
+      prevHash: hashAt(index - 1),
+      nextHash: hashAt(index + 1),
     };
   });
-  return base.map((item, index) => ({
-    ...item,
-    prevHash: base[index - 1]?.contentHash || '',
-    nextHash: base[index + 1]?.contentHash || '',
-  }));
+}
+
+export function hiddenFloorGuardCreateFingerprints(chat, hashContent = hiddenFloorGuardHash) {
+  const messages = Array.isArray(chat) ? chat : [];
+  return hiddenFloorGuardCreateFingerprintsForIndices(
+    messages,
+    Array.from({ length: messages.length }, (_, index) => index),
+    hashContent,
+  );
 }
 
 export function hiddenFloorGuardMatchFingerprint(record, candidates, usedIndices = new Set(), reservedGenIds = new Set()) {
@@ -171,23 +200,54 @@ export function hiddenFloorGuardMatchFingerprint(record, candidates, usedIndices
   return { index: best.candidate.index, score: best.score, confidence: 'high' };
 }
 
-export function hiddenFloorGuardAnalyze(records, chat) {
+export function hiddenFloorGuardAnalyze(records, chat, hashContent = hiddenFloorGuardHash) {
   const messages = Array.isArray(chat) ? chat : [];
-  const candidates = hiddenFloorGuardCreateFingerprints(messages);
   const sourceRecords = Array.isArray(records) ? records : [];
+  const candidates = messages.map((message, index) => {
+    const extra = message?.extra && typeof message.extra === 'object' ? message.extra : {};
+    return {
+      index,
+      genId: String(extra.gen_id ?? message?.gen_id ?? ''),
+      sendDate: String(message?.send_date ?? message?.sendDate ?? extra.send_date ?? ''),
+      name: String(message?.name ?? message?.name2 ?? ''),
+      isUser: message?.is_user === true || message?.is_user === 'true' || message?.is_user === 1,
+      isHidden: hiddenFloorGuardIsHidden(message),
+    };
+  });
+  const byGenId = new Map();
+  for (const candidate of candidates) {
+    if (!candidate.genId) continue;
+    const list = byGenId.get(candidate.genId) || [];
+    list.push(candidate);
+    byGenId.set(candidate.genId, list);
+  }
   const reservedGenIds = new Set(sourceRecords
     .map(record => String(record?.genId ?? ''))
     .filter(Boolean));
-  // Match records with stable generation IDs first so a weaker fallback
-  // record cannot claim the candidate belonging to an exact-ID record.
   const orderedRecords = sourceRecords.slice().sort((a, b) =>
     Number(Boolean(b?.genId)) - Number(Boolean(a?.genId)));
   const usedIndices = new Set();
   const stillHidden = [];
   const lost = [];
   const missing = [];
+  let fullCandidates = null;
+  const getFullCandidates = () => {
+    if (!fullCandidates) fullCandidates = hiddenFloorGuardCreateFingerprints(messages, hashContent);
+    return fullCandidates;
+  };
   for (const record of orderedRecords) {
-    const match = hiddenFloorGuardMatchFingerprint(record, candidates, usedIndices, reservedGenIds);
+    const recordGenId = String(record?.genId ?? '');
+    let match = null;
+    if (recordGenId) {
+      const exact = (byGenId.get(recordGenId) || []).filter(item => !usedIndices.has(item.index));
+      if (exact.length === 1) {
+        match = { index: exact[0].index, score: 100, confidence: 'high' };
+      } else if (exact.length === 0) {
+        match = hiddenFloorGuardMatchFingerprint(record, getFullCandidates(), usedIndices, reservedGenIds);
+      }
+    } else {
+      match = hiddenFloorGuardMatchFingerprint(record, getFullCandidates(), usedIndices, reservedGenIds);
+    }
     if (!match || match.confidence !== 'high') {
       missing.push(record);
       continue;
@@ -203,9 +263,11 @@ export function hiddenFloorGuardAnalyze(records, chat) {
     if (hiddenFloorGuardIsHidden(messages[match.index])) stillHidden.push(entry);
     else lost.push(entry);
   }
-  const newHidden = candidates.filter(candidate =>
-    hiddenFloorGuardIsHidden(messages[candidate.index]) && !usedIndices.has(candidate.index));
-  return { candidates, stillHidden, lost, missing, newHidden };
+  const newHiddenIndices = candidates
+    .filter(candidate => candidate.isHidden && !usedIndices.has(candidate.index))
+    .map(candidate => candidate.index);
+  const newHidden = hiddenFloorGuardCreateFingerprintsForIndices(messages, newHiddenIndices, hashContent);
+  return { candidates: fullCandidates || candidates, stillHidden, lost, missing, newHidden };
 }
 
 export function hiddenFloorGuardGroupRanges(indices) {
@@ -550,11 +612,26 @@ export function createSessionFloorModule(context) {
         lastAutoHideMessageId = getAutoHideLastMessageId(identity);
         pendingAutoQuickHideChatKey = null;
         hiddenFloorGuardAttachObserver();
-        hiddenFloorGuardScheduleVerify();
+        if (identity) {
+          hiddenFloorGuardScheduleVerify();
+        } else {
+          if (guardState.frame) hostWindow.cancelAnimationFrame?.(guardState.frame);
+          guardState.frame = 0;
+          guardState.generation++;
+          guardState.currentChatKey = '';
+          guardState.records = [];
+          guardState.pending = null;
+          guardState.status = 'idle';
+          guardState.error = '';
+          guardState.lastNoticeKey = '';
+          hiddenFloorGuardUpdateUI();
+        }
         if (pageRoot) {
-          let snapshot = null;
-          try { snapshot = chatContext.getActive(); } catch {}
-          updatePageUI(snapshot);
+          let summary = null;
+          try { summary = identity ? chatContext.getSummary() : null; } catch {}
+          updatePageUI(summary || {
+            chatKey: null, lastMessageId: -1, messageCount: 0, hiddenMessageIds: [],
+          });
         }
         const keepCount = quickHideKeepCount;
         if (quickHideAutoEnabled && identity
@@ -1012,9 +1089,10 @@ export function createSessionFloorModule(context) {
     if (!input || !button || !status) return;
 
     const chat = Array.isArray(snapshot?.chat) ? snapshot.chat : [];
-    const total = chat.length;
+    const total = Number(snapshot?.messageCount ?? chat.length);
     const lastMessageId = Number(snapshot?.lastMessageId);
-    const hasMessages = total > 0 && Number.isSafeInteger(lastMessageId) && lastMessageId >= 0;
+    const hasMessages = Number.isSafeInteger(total) && total > 0
+      && Number.isSafeInteger(lastMessageId) && lastMessageId === total - 1;
     input.disabled = !hasMessages || guardState.quickHideBusy;
     input.max = String(Math.max(1, total));
     button.disabled = true;
@@ -1200,7 +1278,7 @@ export function createSessionFloorModule(context) {
       assertActive();
       const saved=await hiddenFloorGuardMeasureVerifyPhase('indexeddb-read',()=>hiddenFloorGuardReadRecord(snapshot.chatKey, true));
       if(signal.aborted||guard.stopped||guard.generation!==generation)return;
-      const latest=chatContext.getActive();
+      const latest=chatContext.getIdentity();
       if(!latest||latest.chatKey!==snapshot.chatKey)return;
       const chat=Array.isArray(snapshot.chat)?snapshot.chat:[];
       const existing=Array.isArray(saved?.records)?saved.records:[];
@@ -1208,9 +1286,13 @@ export function createSessionFloorModule(context) {
         guard.records=existing;guard.status='loading';hiddenFloorGuardUpdateUI();return;
       }
       if(!saved){
-        const records=hiddenFloorGuardMeasureVerifyPhase('fingerprints',()=>hiddenFloorGuardCreateFingerprints(chat)
-          .filter(item=>hiddenFloorGuardIsHidden(chat[item.index]))
-          .map(hiddenFloorGuardCreateRecord));
+        const records=hiddenFloorGuardMeasureVerifyPhase('fingerprints',()=>{
+          const hiddenIndices=[];
+          for(let index=0;index<chat.length;index++){
+            if(hiddenFloorGuardIsHidden(chat[index]))hiddenIndices.push(index);
+          }
+          return hiddenFloorGuardCreateFingerprintsForIndices(chat,hiddenIndices).map(hiddenFloorGuardCreateRecord);
+        });
         assertActive();
         await hiddenFloorGuardMeasureVerifyPhase('indexeddb-write',()=>hiddenFloorGuardWriteRecord({schemaVersion:1,chatKey:snapshot.chatKey,records,updatedAt:Date.now()}));
         if(signal.aborted||guard.stopped||guard.generation!==generation)return;

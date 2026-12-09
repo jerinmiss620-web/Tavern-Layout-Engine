@@ -81,6 +81,23 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
     getChatIdentity() {
       return readChatIdentity(adapter.getContext());
     },
+    getChatSummary() {
+      const context = adapter.getContext();
+      const identity = readChatIdentity(context);
+      if (!identity) return null;
+      const hiddenMessageIds = [];
+      for (let index = 0; index < context.chat.length; index++) {
+        const message = context.chat[index];
+        if (message?.is_system === true || message?.is_system === 'true' || message?.is_system === 1) {
+          hiddenMessageIds.push(index);
+        }
+      }
+      return Object.freeze({
+        ...identity,
+        messageCount: context.chat.length,
+        hiddenMessageIds: Object.freeze(hiddenMessageIds),
+      });
+    },
     getChatSnapshot() {
       const context = adapter.getContext();
       const identity = readChatIdentity(context);
