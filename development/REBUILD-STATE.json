@@ -756,52 +756,36 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-09",
+  "updated_at": "2026-12-09T12:45:38.352Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-09",
+    "updated_at": "2026-12-09T12:45:38.352Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.423",
-    "task": "Test Core 0.3.423 six-point visual correction and guarded Test release",
+    "task": "Test Core v0.3.423 release",
     "branch": "rebuild/tle-runtime-20261206",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "c5017bbece5bfb5b0d06afc38d8b4ddd79c6f39c",
-    "phase": "test-0.3.423-source-candidate-ci-green-awaiting-guarded-release",
-    "status": "source-candidate-ci-pass-not-published",
-    "pr": "PR #125 · Draft · https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-    "ci": "Core 0.3.423 build PASS (721,827 bytes; 11 independent Runtime packages). Push full release regression 48303163758 PASS; Push incremental regression 48303163818 PASS; PR full release regression 48303174116 PASS; PR incremental regression 48303174140 PASS. Guarded release was skipped as intended because this is a source-candidate checkpoint, not a release trigger.",
+    "recorded_at_commit": "503f6e4b77b534f55a461f8001827690366661ec",
+    "phase": "artifacts-pushed",
+    "status": "in-progress",
+    "pr": null,
+    "ci": "GitHub Actions run 48304904629",
     "completed": [
-      "Compared the 0.3.422 published Core artifact and all 11 pinned Runtime packages for the reported small:not(small#version_display) no-wrap selector; the exact global selector is not emitted by the TLE artifact. Added scoped Engine Hub small-text wrapping protection so narrow-panel help text cannot widen the panel.",
-      "Added a Fold Assistant-only row rule so checkbox labels align next to their checkboxes without changing unrelated Engine Hub rows.",
-      "Made version/update rows full-width and explicitly aligned labels and values at opposite ends, with long values allowed to wrap.",
-      "Changed Navigation default PC/tablet width and Engine Hub initial display/fallback to 260px.",
-      "Renamed the Information Station API provider to 当前模型 in both provider registration and Engine Hub configuration.",
-      "Removed the Information Station streaming shortcut's .72em font, fixed 13px checkbox dimensions, compressed line-height and extra padding; preserved flex centering and native theme checkbox sizing.",
-      "Bumped Core candidate to 0.3.423, Navigation package to 1.0.25 and Information Station package to 1.0.18.",
-      "Added targeted regression assertions for all six reported layout/content requirements.",
-      "Corrected the UI theme contract test to verify the native streaming checkbox size instead of requiring 13px.",
-      "Corrected the Information Station test selector so it inspects the base toggle rule rather than the separate grid-placement rule.",
-      "Core API v3 candidate build passed: 0.3.423, 721,827 bytes, 11 independent Runtime packages.",
-      "Push full release regression 48303163758 passed.",
-      "Push incremental regression 48303163818 passed.",
-      "PR full release regression 48303174116 passed.",
-      "PR incremental regression 48303174140 passed."
+      "Core source built",
+      "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
     "pending": [
-      "Trigger the guarded Test-only release for Core 0.3.423 after this checkpoint is committed.",
-      "Verify Test main and shared compatibility feeds both point to Core/Runtime 0.3.423 and remotely verify Core, Loader, installer and all 11 Runtime package hashes and byte lengths.",
-      "Install the same immutable Test Core 0.3.423 candidate on SillyTavern and TavernAI 2.4 and complete Issue #141 visual acceptance against Stable 0.3.369.",
-      "Keep PR #125 Draft and do not merge or promote Stable until explicit visual acceptance on both hosts."
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
     ],
-    "next_step": "Run the guarded Test-only release for Core 0.3.423, remotely verify Core, Test Loader 0.3.11 and all 11 Runtime package hashes/byte lengths on both Test feeds, then install the same immutable candidate in SillyTavern and TavernAI 2.4 for Issue #141 visual acceptance. Keep PR #125 Draft and Stable unchanged.",
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 503f6e4b77b534f55a461f8001827690366661ec.",
     "guardrails": [
-      "Stable Core 0.3.369 unchanged",
-      "Stable Loader 0.3.9 unchanged",
-      "Test Loader 0.3.11 unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged",
-      "ST and TT use the same Test feed",
-      "PR #125 remains Draft until the same candidate is visually accepted on both hosts"
+      "Stable Core unchanged",
+      "Stable Loader unchanged",
+      "Permanent Bootstrap 1.0.6 unchanged"
     ]
   },
   "self_audit": {
