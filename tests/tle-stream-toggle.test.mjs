@@ -48,7 +48,9 @@ assert.ok(information.includes("streamingModeButton.addEventListener('click'"));
 assert.ok(information.includes("if (!streamingModeRow.hidden) syncNativeStreamingModeView();"));
 assert.ok(information.includes("doc.addEventListener('change', onChange, { signal: context.signal });"));
 assert.ok(information.includes("doc.addEventListener('input', onChange, { signal: context.signal });"));
-assert.ok(information.includes("const onChange = () => render();"));
+assert.ok(information.includes("const onChange = event => {"));
+assert.ok(information.includes("scheduleRender();"));
+assert.ok(information.includes("host.subscribeNavigationEvents(onChange)"));
 assert.doesNotMatch(information, /createNativeStreamingToggle|syncNativeStreamingToggleViews|data-tle-stream-toggle|tle-v3-info-stream-toggle|tle-quick-stream-toggle/);
 
 // Quick UI still exposes its generic heading-actions slot, but has no streaming-specific control
