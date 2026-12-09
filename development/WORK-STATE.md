@@ -1,28 +1,41 @@
-# Latest checkpoint · Test Core 0.3.423 source candidate CI-green; awaiting guarded Test release · Issue #141 · 2026-12-09
+# Latest checkpoint · Test Core 0.3.423 published and remotely verified; ST/TT visual acceptance pending · Issue #141 · 2026-12-09
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
 - Branch: `rebuild/tle-runtime-20261206`; PR #125 remains Draft and unmerged.
-- Source fix commit: `20c26c2118b75afbcf868f522d5c411f234e8419`; current validation/checkpoint head: `c5017bbece5bfb5b0d06afc38d8b4ddd79c6f39c`.
-- Core API v3 candidate: **0.3.423**, build PASS, 721,827 bytes, 11 independent Runtime packages. Not yet published.
-- Candidate Navigation: **1.0.25**. Candidate Information Station: **1.0.18**.
-- Four required CI gates passed: Push full [48303163758](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48303163758), Push incremental [48303163818](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48303163818), PR full [48303174116](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48303174116), PR incremental [48303174140](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48303174140).
-- Stable Core **0.3.369**, Stable Loader **0.3.9**, Test Loader **0.3.11**, and permanent Bootstrap **1.0.6** remain unchanged.
+- Source fix commit: `20c26c2118b75afbcf868f522d5c411f234e8419`; source validation head: `c5017bbece5bfb5b0d06afc38d8b4ddd79c6f39c`.
+- **Test Core 0.3.423 is published and remotely verified** on the shared Test Loader 0.3.11 compatibility feed.
+- Core artifact: 721,827 bytes; SHA-256 `9099749db64781fb0018ad8a20a46a8cac24bc70fc80bbf881102d9e01cef8b0`.
+- Runtime feed: **0.3.423**, 11 immutable packages. Navigation **1.0.25**; Information Station **1.0.18**.
+- Test Loader **0.3.11**, 47,511 bytes; SHA-256 `61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce`.
+- The main legacy Test feed (Loader 0.3.8) remains unchanged; ST and TT 2.4 should use the shared Test Loader 0.3.11 compatibility feed.
+- Stable Core **0.3.369** and permanent Bootstrap **1.0.6** remain unchanged.
 
 ## Six requested corrections
 
-1. Engine Hub small help text wraps inside the fixed-width panel. The exact global `small:not(small#version_display)` no-wrap selector is absent from the published 0.3.422 Core artifact and all 11 Runtime packages; a scoped Engine Hub wrapping rule protects against inherited theme rules.
-2. Fold Assistant checkbox labels are left-aligned beside their checkboxes; unrelated `.tle-row` behavior is unchanged.
+1. Engine Hub small help text wraps inside the fixed-width panel. The exact global `small:not(small#version_display)` no-wrap selector was absent from the previous 0.3.422 Core artifact and all 11 Runtime packages; a scoped Engine Hub wrapping rule prevents inherited no-wrap behavior from widening the panel.
+2. Fold Assistant option checkbox labels align beside their checkboxes; unrelated Engine Hub rows are unchanged.
 3. Version/update rows occupy full width and align labels left, values right, with long values wrapping.
 4. Default PC/tablet navigation width is 260px.
-5. Information Station API provider is named `当前模型`.
-6. Information Station streaming shortcut removes the 0.72em text, 13px checkbox dimensions, compressed line-height and extra padding; native checkbox sizing and vertical centering are retained.
+5. Information Station API provider label is `当前模型`.
+6. Information Station streaming shortcut no longer forces 0.72em text, 13px checkbox dimensions, compressed line-height or extra padding; native theme sizing and vertical centering are retained.
+
+## Automated validation and release
+
+- Core 0.3.423 build: PASS, 721,827 bytes, 11 independent Runtime packages.
+- Push full [48303163758](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48303163758) — PASS.
+- Push incremental [48303163818](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48303163818) — PASS.
+- PR full [48303174116](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48303174116) — PASS.
+- PR incremental [48303174140](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48303174140) — PASS.
+- Guarded Test release [48304904629](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48304904629) — SUCCESS.
+- Push release regression [48304904613](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48304904613) — SUCCESS.
+- Test Core, Test Loader, installer and all 11 Runtime package hashes/byte lengths were remotely verified on the shared compatibility feed.
 
 ## Remaining work
 
-1. Commit this durable source-candidate checkpoint and trigger the guarded Test-only release for Core **0.3.423**.
-2. Verify main and shared compatibility Test feeds both point to Core/Runtime 0.3.423; verify Core, Loader, installer and all 11 Runtime package hashes/byte lengths.
-3. Install the same immutable Test candidate on SillyTavern and TavernAI 2.4 and complete visual acceptance against Stable 0.3.369.
-4. Keep PR #125 Draft and do not promote Stable before explicit acceptance on both hosts.
+1. Install the same Test Core **0.3.423** / Test Loader **0.3.11** candidate in SillyTavern and TavernAI 2.4.
+2. Complete the six-item visual comparison and the remaining Issue #141 parity requirements against Stable Core 0.3.369.
+3. Send screenshots of any remaining mismatches. Fix only those specific items.
+4. Keep PR #125 Draft; do not merge or promote Stable before explicit acceptance on both hosts.
 
 ---
 
