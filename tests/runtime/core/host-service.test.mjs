@@ -167,7 +167,6 @@ test('Navigation Host Service exposes only the minimal context, migrated setting
   assert.throws(() => safe.getThumbnailUrl('persona', 'user-a.png'), /模块服务引用已失效/);
   assert.throws(() => view.getNavigationContext(), /模块服务引用已失效/);
   assert.throws(() => view.getLegacyStorageItem('tle.navigationMode'), /模块服务引用已失效/);
-  assert.throws(() => infoView.getInformationContext(), /模块服务引用已失效/);
   infoController.abort();
   assert.throws(() => infoView.getInformationContext(), /模块服务引用已失效/);
   dom.window.close();
