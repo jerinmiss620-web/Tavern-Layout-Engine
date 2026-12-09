@@ -24,7 +24,7 @@ if (isNonMainBranch()) {
     'The Engine Panel displays each runtime package version in its module status list.');
   assert.match(galleryHomeEntry, /id: 'gallery\.home'/);
   assert.match(galleryHomeEntry, /name: '记录预览'/);
-  assert.match(galleryHomeEntry, /version: '1\.0\.0'/);
+  assert.match(galleryHomeEntry, /version: '1\.0\.1'/);
 
   console.log('Gallery Home v3 version is exposed through the Core package status list, not an inline setting badge.');
 } else {
