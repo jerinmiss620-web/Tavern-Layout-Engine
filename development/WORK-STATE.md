@@ -1,18 +1,19 @@
-# Latest checkpoint · Test Core 0.3.426 published and remotely verified; ST/TT visual acceptance pending · Issue #141 · 2026-12-10
+# Latest checkpoint · Test Core 0.3.427 published and remotely verified; Issue #141 visual acceptance pending · 2026-12-10
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
 - Branch: `rebuild/tle-runtime-20261206`; PR #125 remains Draft and unmerged.
-- Current PR head before this checkpoint update: `0aee8271e0f3a4aff98543a0fb5d0a73d146b543`.
-- **Test Core 0.3.426** is published and remotely verified on the shared Test Loader 0.3.11 compatibility feed.
-- Runtime package feed: **0.3.426**, 11 immutable packages. Information Station **1.0.20**.
-- Core artifact source commit: `b66cd8174a0143befcad6aa0e1e21cb99a350a63`; 721,661 bytes; SHA-256 `4a651ab76f5a580a5a73c4bb371d41380b209f1d46753063758dea7248ded52f`.
-- Information Station artifact: 44,259 bytes; SHA-256 `a5c3e5157138e2ab22529090eaa067838819ccd24ded0121898b04a332f9829a`.
-- Test Loader **0.3.11** source commit: `b5f40e271d8e6af743f689f4d9e63a0c734d3343`; 47,511 bytes; SHA-256 `61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce`.
+- Current PR head before this checkpoint update: `22b47d092469c2911f9d44fe2a38d14a7853666b`.
+- **Test Core 0.3.427** is published and remotely verified on the shared Test Loader 0.3.11 compatibility feed.
+- Runtime package feed: **0.3.427**, 11 immutable packages. Navigation **1.0.26**; Information Station **1.0.20**.
+- Core artifact source commit: `e7ae9a00e695589162fdf102496f0f399f4380d2`; 721,672 bytes; SHA-256 `4074715fa053ffb13ea4749f2b0f9eb878316083f36cbddd4752271ebebe3817`.
+- Navigation artifact: 112,237 bytes; SHA-256 `6e1800e3c892a6771ea676d7025225ab9bb33c43c94000dd2c89a945e2205ab5`.
+- Information Station artifact remains 1.0.20; SHA-256 `a5c3e5157138e2ab22529090eaa067838819ccd24ded0121898b04a332f9829a`.
+- Test Loader **0.3.11** source commit: `1fb56cdd591d154ec9934d6504627323647d4ab9`; 47,511 bytes; SHA-256 `61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce`.
 - Stable Core **0.3.369**, Stable Loader **0.3.9**, and permanent Bootstrap **1.0.6** remain unchanged.
 
-## Test Core 0.3.426 — exact Information Station button-size correction
+## Test Core 0.3.426 — Information Station button size
 
-The only visual rule added for this request is:
+The exact user-requested rule is included in Test Core 0.3.427 through Information Station 1.0.20:
 
 ```css
 #top-settings-holder > .tle-sidebar-info button.tle-info-stream-state {
@@ -20,20 +21,31 @@ The only visual rule added for this request is:
 }
 ```
 
-No other Information Station row, button, panel width, spacing or layout style was changed. The owning Information Station package advanced from 1.0.19 to 1.0.20; Core advanced from 0.3.425 to 0.3.426. An exact-selector regression assertion was added.
+No other Information Station row, button, panel width, spacing or layout style was changed for that request.
+
+## Test Core 0.3.427 — Issue #141 additional CSS corrections
+
+1. Chat Tools panel now uses `z-index: 10043 !important` so the compatibility-layer popup reset cannot override its layer.
+2. Zoomed avatar positioning applies only at `min-width: 1000px` and uses the exact approved values:
+   - `.zoomed_avatar.draggable { z-index: 31 !important; }`
+   - `--leftPosition: 50dvw !important;`
+   - `translate: -50% -50% !important;`
+   - `left: var(--leftPosition) !important;`
+   No additional width calculations or variables were added.
+3. Navigation package advanced to **1.0.26**. Exact regression assertions cover the Chat Tools layer and desktop-only avatar rule.
 
 ## Validation and publication
 
-- Affected Runtime / Information Station build and tests: PASS.
-- Push incremental regression [48357867999](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48357867999): PASS.
-- Push full release regression [48357868466](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48357868466): PASS.
-- Guarded Test release [48358645901](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48358645901): PASS.
+- Affected Runtime / Chat Tools / Navigation tests: PASS.
+- Push incremental regression [48361363618](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48361363618): PASS.
+- Push full release regression [48361939151](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48361939151): PASS.
+- Guarded Test release [48361938980](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/actions/runs/48361938980): PASS.
 - Remote Core, Test Loader and all 11 Runtime package SHA-256 / byte-length checks: PASS.
 - Permanent Bootstrap 1.0.6 byte identity and publication contract: PASS.
 
 ## Remaining work and issue order
 
-1. Continue Issue #141, the P0 Stable 0.3.369 visual-parity audit. CI and publication are not substitutes for ST / TT 2.4 visual acceptance. Keep PR #125 Draft until the same Test artifact is accepted in both hosts.
+1. Continue Issue #141, the P0 Stable 0.3.369 visual-parity audit. The font-size, Chat Tools z-index and PC zoomed-avatar code changes are implemented and published, but still need visual confirmation. The remaining Engine Hub, Information Station, Quick Switch and Organizer parity checklist must be completed against `releases/v0.3.369/TLE.js`.
 2. Issue #130's active-theme batch-delete/no-reload fix already exists in Draft PR [#140](https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/140). Do not reimplement it; after the #141 parity gate, rebase/integrate its existing fix and complete Test delivery and host verification.
 3. Preserve independent issues #126–#138; do not merge their scopes into the visual-parity work.
 
