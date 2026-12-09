@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.420",
+      "version": "0.3.421",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -37,7 +37,7 @@
     },
     {
       "id": "navigation",
-      "version": "1.0.21",
+      "version": "1.0.22",
       "root": "runtime/features/navigation",
       "entry": "runtime/features/navigation/entry.js",
       "format": "iife",
@@ -86,7 +86,7 @@
     },
     {
       "id": "organizer",
-      "version": "1.0.21",
+      "version": "1.0.22",
       "root": "runtime/features/organizer",
       "entry": "runtime/features/organizer/entry.js",
       "dependencies": [],
@@ -188,7 +188,7 @@
     },
     {
       "id": "gallery.home",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "root": "runtime/features/gallery-home",
       "entry": "runtime/features/gallery-home/entry.js",
       "format": "iife",
@@ -241,5 +241,5 @@
       "order": 60
     }
   ],
-  "version": "0.3.420"
+  "version": "0.3.421"
 }

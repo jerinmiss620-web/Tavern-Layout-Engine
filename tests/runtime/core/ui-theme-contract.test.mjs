@@ -45,6 +45,14 @@ test('TLE delegates native control skins to the UI theme and limits TLE scrollba
   assert.doesNotMatch(engineNavRule, /(?:background|border|box-shadow|color|font|outline|cursor)\s*:/);
   assert.ok(!navigation.includes('#tle-workspace-header .tle-workspace-icon-button:hover'));
   assert.ok(!navigation.includes('#tle-nav-entry > button:hover'));
+  assert.ok(!navigation.includes('#tle-v3-persona-picker button {'));
+  assert.ok(!engine.includes('.tle-version-meta > button {'));
+  assert.ok(!gallery.includes('freesia-gallery-greeting-jump { flex: 0 0 auto; font-size: 1em; white-space: nowrap; }'));
+  const organizerButtonNoWrapRules = [...organizer.matchAll(/([^{}]+)\{([^{}]*)\}/gs)]
+    .filter(([, selector, declarations]) => /(?:button|\.tle-organizer-tab|\.tle-quick-group-tag)/i.test(selector)
+      && /white-space\s*:\s*nowrap/i.test(declarations));
+  assert.equal(organizerButtonNoWrapRules.length, 0,
+    'only .menu_button controls receive the shared no-wrap rule');
   assert.ok(!navigation.includes('#tle-chat-shortcut {'));
   assert.ok(workspaceHeader.includes('menu_button tle-workspace-greeting'));
   assert.ok(workspaceHeader.includes('menu_button menu_button_icon tle-workspace-icon-button'));
