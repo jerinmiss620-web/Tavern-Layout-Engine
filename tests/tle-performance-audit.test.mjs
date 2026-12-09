@@ -39,7 +39,7 @@ if (isNonMainBranch()) {
   assert.ok(reasoningBlock.includes("waitForSelect('reasoning_select', signal, 2500)"));
 
   // Global Search is owned by Navigation and observes only the native navigation holder.
-  const navObserverStart = navigation.indexOf('const observer = new win.MutationObserver');
+  const navObserverStart = navigation.indexOf('observer = new win.MutationObserver');
   const navObserverEnd = navigation.indexOf("holder.addEventListener('click'", navObserverStart);
   assert.ok(navObserverStart >= 0 && navObserverEnd > navObserverStart,
     'Navigation holder observer must exist.');
