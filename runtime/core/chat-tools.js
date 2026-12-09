@@ -15,7 +15,17 @@ const STYLE_TEXT = String.raw`
   place-items: center;
   width: 36px;
   height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
   box-sizing: border-box;
+  color: var(--SmartThemeBodyColor, inherit);
+  background-color: var(--SmartThemeBlurTintColor, #282027);
+  background-color: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1);
+  box-shadow: 0 0 2px rgba(0 0 0 / 22%);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
 }
 body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
 
@@ -27,10 +37,28 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
   place-items: center;
   width: 36px;
   height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
   box-sizing: border-box;
+  color: var(--SmartThemeBodyColor, inherit);
+  background-color: var(--SmartThemeBlurTintColor, #282027);
+  background-color: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1);
+  box-shadow: 0 0 2px rgba(0 0 0 / 22%);
+  font-size: 16px;
   line-height: 1;
+  cursor: pointer;
+  transition: color .16s ease, background-color .16s ease, transform .16s ease;
 }
 #${BUTTON_ID}:not([hidden]) { display: grid; }
+#${BUTTON_ID}:hover,
+#${BUTTON_ID}:focus-visible,
+#${BUTTON_ID}[aria-expanded="true"] {
+  color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));
+  outline: none;
+}
+#${BUTTON_ID}:active { transform: translateY(1px); }
+
 #${PANEL_ID} {
   position: fixed;
   inset: calc(env(safe-area-inset-top, 0px) + 46px) 8px auto auto;
@@ -82,6 +110,10 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
   justify-content: center;
   gap: 4px;
   min-width: 0;
+  padding: 5px 7px;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 #${PANEL_ID} .tle-chat-tools-header > [data-chat-tools-close] { flex: 0 0 auto; }
 #${PANEL_ID} .tle-chat-tools-tabs {
@@ -160,7 +192,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
   }
   #${PANEL_ID} .tle-chat-tools-header { gap: 5px; }
   #${PANEL_ID} .tle-chat-tools-header-actions { gap: 3px; }
-  #${PANEL_ID} .tle-chat-quick-action { gap: 3px; }
+  #${PANEL_ID} .tle-chat-quick-action { gap: 3px; padding: 5px; font-size: 11px; }
 }
 `;
 
@@ -196,7 +228,6 @@ export function createChatToolsUI(options = {}) {
 
 
   const returnButton = hostDocument.createElement('button');
-  returnButton.classList.add('menu_button', 'menu_button_icon');
   returnButton.id = RETURN_BUTTON_ID;
   returnButton.type = 'button';
   returnButton.hidden = true;
@@ -205,7 +236,6 @@ export function createChatToolsUI(options = {}) {
   returnButton.innerHTML = '<i class="fa-regular fa-message" aria-hidden="true"></i>';
 
   const button = hostDocument.createElement('button');
-  button.classList.add('menu_button', 'menu_button_icon');
   button.id = BUTTON_ID;
   button.type = 'button';
   button.hidden = true;

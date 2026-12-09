@@ -39,10 +39,35 @@ const STYLE = `
         box-shadow: none;
       }
       #top-settings-holder > .tle-sidebar-info button.tle-info-copy {
-  display: flex; flex-direction: row; align-items: baseline; justify-content: flex-start;
-  gap: 6px; width: 100%; min-width: 0; margin: 0;
-}
-#top-settings-holder > .tle-sidebar-info .tle-info-copy { min-width: 0; }
+        display: flex;
+        flex-direction: row;
+        align-items: baseline;
+        justify-content: flex-start;
+        gap: 6px;
+        width: 100%;
+        min-width: 0;
+        margin: 0;
+        padding: 1px 0;
+        border: 0 !important;
+        border-radius: 0 !important;
+        color: inherit;
+        background: transparent !important;
+        box-shadow: none !important;
+        font: inherit;
+        text-align: left;
+        cursor: default;
+      }
+      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:enabled { cursor: pointer; }
+      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:hover,
+      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:focus-visible {
+        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));
+        background: transparent !important;
+        box-shadow: none !important;
+      }
+      #top-settings-holder > .tle-sidebar-info button.tle-info-copy:disabled {
+        opacity: 1;
+      }
+      #top-settings-holder > .tle-sidebar-info .tle-info-copy { min-width: 0; }
       #top-settings-holder > .tle-sidebar-info .tle-info-title {
         display: block;
         flex: 0 1 auto;
@@ -69,11 +94,31 @@ const STYLE = `
       }
 
       #top-settings-holder > .tle-sidebar-info button.tle-info-arrow {
-  display: grid; place-items: center; flex: 0 0 26px;
-  width: 26px; min-width: 26px; height: 26px; min-height: 26px;
-  box-sizing: border-box;
-}
-#top-settings-holder > .tle-sidebar-info .tle-info-item[data-jump="false"] .tle-info-arrow { display: none; }
+        display: grid;
+        place-items: center;
+        width: 22px;
+        min-width: 22px;
+        height: 26px;
+        margin: 0;
+        padding: 0;
+        border: 0 !important;
+        border-radius: 5px !important;
+        color: inherit;
+        background: transparent !important;
+        box-shadow: none !important;
+        font-size: .8em;
+        line-height: 1;
+        opacity: .52;
+        cursor: pointer;
+        transition: color .16s ease, opacity .16s ease, transform .16s ease;
+      }
+      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow:hover,
+      #top-settings-holder > .tle-sidebar-info button.tle-info-arrow:focus-visible {
+        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));
+        background: transparent !important;
+        opacity: 1;
+      }
+      #top-settings-holder > .tle-sidebar-info .tle-info-item[data-jump="false"] .tle-info-arrow { display: none; }
       #top-settings-holder > .tle-sidebar-info .tle-info-empty {
         margin: 2px 6px;
         font-size: .8em;
@@ -103,10 +148,30 @@ const STYLE = `
   display: none !important;
 }
 #top-settings-holder > .tle-sidebar-info .tle-v3-info-stream-toggle {
-  display: flex; flex: 0 0 auto; align-items: center; justify-content: center;
-  gap: 3px; min-width: 0; margin: 0;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  padding: 0 2px;
+  color: inherit;
+  font-size: .72em;
+  line-height: 1;
+  white-space: nowrap;
 }
-#top-settings-holder > .tle-sidebar-info .tle-v3-info-stream-toggle input { flex: 0 0 auto; }
+#top-settings-holder > .tle-sidebar-info .tle-v3-info-stream-toggle input {
+  width: 13px;
+  min-width: 13px;
+  height: 13px;
+  margin: 0;
+  padding: 0;
+}
+#top-settings-holder > .tle-sidebar-info .tle-v3-info-stream-toggle small {
+  font-size: 1em;
+  opacity: .62;
+}
 `;
 
 export function createInformationStationModule(context) {
@@ -492,7 +557,7 @@ export function createInformationStationModule(context) {
         }, { signal: current.abort.signal });
 
         for (const item of matches) {
-          const button = quickUI.button('', () => { void choose(item); }, 'menu_button tle-quick-option');
+          const button = quickUI.button('', () => { void choose(item); }, 'tle-quick-option');
           button.classList.remove('menu_button_icon');
           button.dataset.quickKey = String(item.key ?? item.value ?? item.id ?? '');
           button.setAttribute('aria-pressed', String(item.selected === true));
@@ -724,7 +789,7 @@ export function createInformationStationModule(context) {
         row.dataset.infoId = item.id;
         const copy = doc.createElement('button');
         copy.type = 'button';
-        copy.className = 'menu_button tle-info-copy';
+        copy.className = 'tle-info-copy';
         copy.addEventListener('click', () => {
           const setting = getRenderSettings(item.id);
           if (setting.quick && providerById.has(item.id)) openQuickPicker(item.id, copy);
@@ -739,7 +804,7 @@ export function createInformationStationModule(context) {
         if (item.id === 'preset') row.appendChild(createNativeStreamingToggle(streamingState || readNativeStreamingState()));
         const jump = doc.createElement('button');
         jump.type = 'button';
-        jump.className = 'menu_button menu_button_icon tle-info-arrow fa-solid fa-chevron-right';
+        jump.className = 'tle-info-arrow fa-solid fa-chevron-right';
         jump.setAttribute('aria-label', '跳转到' + item.label);
         jump.addEventListener('click', () => {
           if (item.routeId && getRenderSettings(item.id).jump) {

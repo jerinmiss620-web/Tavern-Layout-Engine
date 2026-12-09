@@ -25,7 +25,7 @@ function createSearchDialog({ document, body, signal, title, placeholder, trigge
   );
   header.appendChild(headingCopy);
 
-  const organizerJump = makeElement(document, 'button', 'menu_button tle-search-organizer-jump');
+  const organizerJump = makeElement(document, 'button', 'tle-search-organizer-jump');
   organizerJump.type = 'button';
   organizerJump.dataset.searchOrganizerJump = 'true';
   organizerJump.setAttribute('aria-label', '进入整理侠资源管理');
@@ -33,7 +33,7 @@ function createSearchDialog({ document, body, signal, title, placeholder, trigge
   organizerJump.innerHTML = '<i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>整理侠</span>';
   header.appendChild(organizerJump);
 
-  const close = makeElement(document, 'button', 'menu_button menu_button_icon tle-search-close');
+  const close = makeElement(document, 'button', 'tle-search-close');
   close.type = 'button';
   close.setAttribute('aria-label', '关闭全局搜索');
   close.textContent = '×';
@@ -52,7 +52,7 @@ function createSearchDialog({ document, body, signal, title, placeholder, trigge
   const inputWrap = makeElement(document, 'div', 'tle-search-input-wrap tle-search-field-wrap');
   const searchIcon = makeElement(document, 'i', 'fa-solid fa-magnifying-glass');
   searchIcon.setAttribute('aria-hidden', 'true');
-  const clear = makeElement(document, 'button', 'menu_button menu_button_icon tle-search-clear', '×');
+  const clear = makeElement(document, 'button', 'tle-search-clear', '×');
   clear.type = 'button';
   clear.setAttribute('aria-label', '清除搜索');
   clear.hidden = true;
@@ -136,7 +136,7 @@ export function createWorkspaceHeader(options = {}) {
   const header = makeElement(doc, 'header', 'tle-v3-workspace-header tle-workspace-header');
   header.id = 'tle-workspace-header';
   header.dataset.tleOwner = 'navigation';
-  const greeting = makeElement(doc, 'button', 'menu_button tle-workspace-greeting tle-v3-header-greeting');
+  const greeting = makeElement(doc, 'button', 'tle-workspace-greeting tle-v3-header-greeting');
   greeting.id = 'tle-workspace-greeting-toggle';
   greeting.type = 'button';
   greeting.setAttribute('aria-haspopup', 'dialog');
@@ -151,19 +151,19 @@ export function createWorkspaceHeader(options = {}) {
   brand.append(greeting, subtitle);
 
   const actions = makeElement(doc, 'div', 'tle-workspace-actions tle-v3-header-actions');
-  const searchButton = makeElement(doc, 'button', 'menu_button menu_button_icon tle-workspace-icon-button tle-v3-header-action');
+  const searchButton = makeElement(doc, 'button', 'tle-workspace-icon-button tle-v3-header-action');
   searchButton.id = 'tle-workspace-search';
   searchButton.type = 'button';
   searchButton.title = '全局搜索';
   searchButton.setAttribute('aria-label', '全局搜索');
   searchButton.innerHTML = '<i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>';
-  const dockButton = makeElement(doc, 'button', 'menu_button menu_button_icon tle-workspace-icon-button tle-v3-header-action');
+  const dockButton = makeElement(doc, 'button', 'tle-workspace-icon-button tle-v3-header-action');
   dockButton.id = 'tle-navigation-dock-toggle';
   dockButton.type = 'button';
   dockButton.title = '停靠侧边导航';
   dockButton.setAttribute('aria-label', '停靠侧边导航');
   dockButton.innerHTML = '<i class="fa-solid fa-thumbtack" aria-hidden="true"></i>';
-  const hamburger = makeElement(doc, 'button', 'menu_button menu_button_icon tle-workspace-icon-button tle-v3-header-action');
+  const hamburger = makeElement(doc, 'button', 'tle-workspace-icon-button tle-v3-header-action');
   hamburger.id = 'tle-mobile-hamburger';
   hamburger.type = 'button';
   hamburger.title = '展开或收起侧边导航';
@@ -346,7 +346,7 @@ export function createWorkspaceHeader(options = {}) {
 
       for (const item of matches) {
         const selected = item.avatar === personaData.current;
-        const button = quickUI.node('button', 'menu_button tle-quick-option');
+        const button = quickUI.node('button', 'tle-quick-option');
         button.type = 'button';
         button.dataset.quickKey = item.avatar;
         button.setAttribute('aria-pressed', String(selected));
@@ -725,7 +725,7 @@ export function createWorkspaceHeader(options = {}) {
       searchDialog.results.appendChild(status);
 
       for (const [index, item] of searchEntries.slice(0, searchLimit).entries()) {
-        const button = makeElement(doc, 'button', 'menu_button tle-search-result');
+        const button = makeElement(doc, 'button', 'tle-search-result');
         button.type = 'button';
         button.dataset.searchResult = String(index);
         button.append(
@@ -735,7 +735,7 @@ export function createWorkspaceHeader(options = {}) {
         searchDialog.results.appendChild(button);
       }
       if (searchEntries.length > searchLimit) {
-        const more = makeElement(doc, 'button', 'menu_button tle-search-more',
+        const more = makeElement(doc, 'button', 'tle-search-more',
           '显示更多（还剩 ' + (searchEntries.length - searchLimit) + ' 项）');
         more.type = 'button';
         searchDialog.results.appendChild(more);

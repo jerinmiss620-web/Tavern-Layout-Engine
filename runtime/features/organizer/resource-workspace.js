@@ -338,7 +338,7 @@ export function createOrganizerResourceView(options = {}) {
     for (const [id, label] of filters) {
       const button = doc.createElement('button');
       button.type = 'button';
-      button.className = 'menu_button tle-worldbook-filter';
+      button.className = 'tle-worldbook-filter';
       button.dataset.action = 'world-filter';
       button.dataset.filter = id;
       button.setAttribute('aria-pressed', String(worldInfoFilter === id));
@@ -645,7 +645,7 @@ export function createOrganizerResourceView(options = {}) {
           : '未分组';
         const groupTag = doc.createElement('button');
         groupTag.type = 'button';
-        groupTag.className = 'menu_button tle-quick-group-tag';
+        groupTag.className = 'tle-quick-group-tag';
         groupTag.dataset.action = 'filter-resource-group';
         groupTag.dataset.groupId = assignedGroup?.id || 'ungrouped';
         groupTag.textContent = groupLabel;

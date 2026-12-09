@@ -164,16 +164,20 @@ export function createEngineDiagnosticsService(options = {}) {
         floatingStyle.id = FLOAT_STYLE_ID;
         floatingStyle.textContent = [
           '#' + FLOAT_BUTTON_ID + '{position:fixed;top:calc(env(safe-area-inset-top,0px) + 52px);right:calc(env(safe-area-inset-right,0px) + 12px);bottom:auto;left:auto;z-index:2147483647;',
-          'display:none;place-items:center;width:42px;height:42px;min-width:42px;min-height:42px;box-sizing:border-box;touch-action:manipulation}',
-                    '#' + FLOAT_BUTTON_ID + ':popover-open{' + 'display:grid}',
+          'display:none;place-items:center;width:42px;height:42px;min-width:42px;min-height:42px;padding:0;',
+          'border:1px solid var(--SmartThemeBorderColor,rgba(127,127,127,.4));border-radius:50%;',
+          'color:var(--SmartThemeBodyColor,#fff);background:var(--SmartThemeBlurTintColor,#282027);',
+          'box-shadow:0 3px 14px rgba(0,0,0,.22);font:700 13px/1 sans-serif;cursor:pointer;touch-action:manipulation}',
+          '#' + FLOAT_BUTTON_ID + ':popover-open{' + 'display:grid}',
           '#' + FLOAT_BUTTON_ID + '[data-tle-positioning="fixed-document-root-fallback"]{display:grid}',
-                  ].join('');
+          '#' + FLOAT_BUTTON_ID + ':focus-visible{outline:2px solid var(--SmartThemeQuoteColor,currentColor);outline-offset:3px}',
+          '#' + FLOAT_BUTTON_ID + ':active{transform:scale(.94)}',
+        ].join('');
         (hostDocument.head || hostDocument.documentElement).appendChild(floatingStyle);
       }
     }
     const button = hostDocument.createElement('button');
     button.id = FLOAT_BUTTON_ID;
-    button.className = 'menu_button menu_button_icon';
     button.type = 'button';
     button.title = '一键采集并复制完整诊断报告';
     button.setAttribute('aria-label', '一键采集并复制完整诊断报告');
