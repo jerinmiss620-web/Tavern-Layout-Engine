@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.425",
+  "latest_version": "0.3.426",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.425",
-    "source_path": "test-releases/v0.3.425/TLE.js",
-    "source_commit": "50137746699b91fad2ea0c7dbeced10fe1a48f84",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/50137746699b91fad2ea0c7dbeced10fe1a48f84/test-releases/v0.3.425/TLE.js",
-    "changelog_path": "test-releases/v0.3.425/CHANGELOG.md",
-    "sha256": "31201346ed56b738839b24ffac35a70f3b9e2be0d58caf9b6e85b8c9a081ced0",
+    "version": "0.3.426",
+    "source_path": "test-releases/v0.3.426/TLE.js",
+    "source_commit": "b66cd8174a0143befcad6aa0e1e21cb99a350a63",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b66cd8174a0143befcad6aa0e1e21cb99a350a63/test-releases/v0.3.426/TLE.js",
+    "changelog_path": "test-releases/v0.3.426/CHANGELOG.md",
+    "sha256": "4a651ab76f5a580a5a73c4bb371d41380b209f1d46753063758dea7248ded52f",
     "size_bytes": 721661
   },
-  "status": "TEST Core v0.3.425 · # TLE Core 0.3.425 ## 信息站：传输模式一键切换 - 信息站顶部新增独立的「当前传输模式」状态行，显示当前为「流式」或「非流式」。 - 点击状态按钮即可切换酒馆原生流式传输设置，不",
+  "status": "TEST Core v0.3.426 · # TLE Core 0.3.426 ## 信息站：调整传输模式按钮字号 - 将信息站「当前传输模式」按钮字号单独调整为 0.8em。 - 仅作用于 `#top-settings-holder > .",
   "recommended_loader_version": "0.3.11",
   "loader_release": {
     "version": "0.3.11",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "e0e4924824417a9526bd64ab1770a349abe84449",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e0e4924824417a9526bd64ab1770a349abe84449/loader/TLE-Remote-Loader-Test-0.3.11.js",
+    "source_commit": "b5f40e271d8e6af743f689f4d9e63a0c734d3343",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b5f40e271d8e6af743f689f4d9e63a0c734d3343/loader/TLE-Remote-Loader-Test-0.3.11.js",
     "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "size_bytes": 47511,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "e0e4924824417a9526bd64ab1770a349abe84449",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/e0e4924824417a9526bd64ab1770a349abe84449/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "installer_commit": "b5f40e271d8e6af743f689f4d9e63a0c734d3343",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/b5f40e271d8e6af743f689f4d9e63a0c734d3343/loader/TLE-Remote-Loader-Test-0.3.11.json"
   },
-  "notes": "Test Core v0.3.425：# TLE Core 0.3.425 ## 信息站：传输模式一键切换 - 信息站顶部新增独立的「当前传输模式」状态行，显示当前为「流式」或「非流式」。 - 点击状态按钮即可切换酒馆原生流式传输设置，不必再进入原生设置面板。 - 开启流式时显示主题强调色和状态圆点；关闭时保持低调显示。 - 移除旧的流式复选框入口及快切区残留样式，避免出现重复控制。 ## 验证范围 - 覆盖原生设置读取、保存、双向切换，以及外部设置变化后的状态同步。 - 信息站独立功能包升级至 1.0.19。 - 本次为 Test 通道更新；Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11 和永久 Bootstrap 1.0.6 不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.426：# TLE Core 0.3.426 ## 信息站：调整传输模式按钮字号 - 将信息站「当前传输模式」按钮字号单独调整为 0.8em。 - 仅作用于 `#top-settings-holder > .tle-sidebar-info button.tle-info-stream-state`，不改变其他信息行、按钮或面板布局。 - 信息站独立功能包升级至 1.0.20。 ## 验证范围 - 增加精确 CSS 选择器与字号断言。 - 本次为 Test 通道更新；Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11 和永久 Bootstrap 1.0.6 不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
