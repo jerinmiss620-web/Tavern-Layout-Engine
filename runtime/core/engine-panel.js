@@ -86,6 +86,7 @@ export function createEnginePanelUI(options = {}) {
     ${tleSurfaceSelector} * { scrollbar-width: thin; }
     ${tleSurfaceSelector}::-webkit-scrollbar,
     ${tleSurfaceSelector} *::-webkit-scrollbar { width: 5px; height: 5px; }
+    [data-tle-quick-panel] .menu_button,
     ${tleSurfaceSelector} .menu_button,
     ${tleSurfaceSelector}.menu_button { white-space: nowrap; }
   `;
