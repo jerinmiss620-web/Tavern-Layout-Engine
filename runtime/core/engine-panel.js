@@ -101,12 +101,10 @@ export function createEnginePanelUI(options = {}) {
   panel.dataset.tleEnginePanel = '';
 
   const header = makeNode(hostDocument, 'header', 'tle-header');
-  const headerCopy = makeNode(hostDocument, 'div', 'tle-header-copy');
-  headerCopy.append(
+  header.append(
     makeNode(hostDocument, 'h2', 'tle-title', 'Tavern Layout Engine'),
-    makeNode(hostDocument, 'small', 'tle-muted tle-author-credit', '作者：小松鼠 & ChatGPT（小松7）'),
+    makeNode(hostDocument, 'small', 'tle-muted', '作者：小松鼠 & ChatGPT（小松7）'),
   );
-  header.appendChild(headerCopy);
 
   const updateSection = makeNode(hostDocument, 'section', 'tle-section');
   const updateHeading = makeNode(hostDocument, 'span', 'tle-update-heading');
