@@ -218,7 +218,7 @@ test('Information Station restores its built-in providers, visibility and native
     assert.ok(enginePanelSource.includes("${tleSurfaceSelector} .menu_button,"));
     assert.ok(enginePanelSource.includes('white-space: nowrap;'),
       'only TLE menu_button controls receive the no-wrap rule');
-    assert.doesNotMatch(enginePanelSource, /#tle-quick-picker button\\s*\\{[^}]*white-space/);
+    assert.doesNotMatch(enginePanelSource, /#tle-quick-picker button\s*\{[^}]*white-space/);
     assert.ok(characterPicker.querySelector('.tle-search-field-wrap .tle-search-field'),
       'quick switch restores the original search icon and input wrapper');
     assert.ok(characterPicker.querySelector('.scrollableInner'),
