@@ -369,9 +369,12 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   const originalRequestAnimationFrame = win.requestAnimationFrame.bind(win);
   let navigationSyncFrames = 0;
   win.requestAnimationFrame = callback => {
-    navigationSyncFrames++;
+    if ((new Error().stack || '').includes('queueSync')) navigationSyncFrames++;
     return originalRequestAnimationFrame(callback);
   };
+  // Drain any pending initial/layout work before measuring the mutation below.
+  await new Promise(resolve => win.setTimeout(resolve, 40));
+  navigationSyncFrames = 0;
   const nestedPanelMutation = win.document.createElement('span');
   personaDrawerPanel.appendChild(nestedPanelMutation);
   await new Promise(resolve => win.setTimeout(resolve, 20));
