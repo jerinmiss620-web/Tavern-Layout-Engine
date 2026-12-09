@@ -189,4 +189,23 @@ assert.match(channelVerifier, /await checkRemoteSource\(entry\.source_url, entry
 assert.match(channelVerifier, /manifest\.minimum_loader_version, loaderRelease\.version/);
 assert.match(channelVerifier, /loaderSource\.includes\("const LOADER_VERSION = '" \+ loaderRelease\.version/);
 
+
+const rebuildWorkflow = readFileSync(
+  new URL('../.github/workflows/tle-rebuild-ci.yml', import.meta.url),
+  'utf8',
+);
+const regressionWorkflow = readFileSync(
+  new URL('../.github/workflows/tle-regression.yml', import.meta.url),
+  'utf8',
+);
+
+// Generate the checked-in Core API v3 artifact and the legacy organizer reference
+// separately; never write the v3 artifact to the legacy path.
+assert.match(rebuildWorkflow, /node scripts\\/build-core\\.mjs\\s*\\n\\s*node scripts\\/build-core\\.mjs --output development\\/organizer\\/TLE\\.js/);
+assert.match(regressionWorkflow, /node scripts\\/build-core\\.mjs\\s*\\n\\s*node scripts\\/build-core\\.mjs --output development\\/organizer\\/TLE\\.js/);
+
+// The guarded release workflow owns its own artifact commit, so the generated-bundle
+// sync job must not race it with a competing push to the same branch.
+assert.match(rebuildWorkflow, /!contains\\(github\\.event\\.head_commit\\.message, '\\[release-test\\]'\\)/);
+
 console.log('TLE Test release automation: manifest pinning, exact bytes, installer metadata and version ordering pass.');
