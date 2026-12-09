@@ -3960,27 +3960,7 @@
     "themes",
     "reasoning_select"
   ]);
-  var STYLE = String.raw`.tle-quick-surface .tle-quick-heading-actions[hidden] { display: none !important; }
-.tle-quick-surface .tle-quick-heading-actions:not([hidden]) {
-  display: flex; flex: 0 0 auto; align-items: center; gap: 7px; min-width: 0;
-}
-.tle-quick-surface .tle-quick-stream-toggle {
-  display: flex; flex: 0 0 auto; align-items: center; justify-content: center;
-  gap: 5px; min-width: 0; margin: 0;
-}
-.tle-quick-surface .tle-quick-stream-toggle input { flex: 0 0 auto; }
-.tle-quick-picker-surface .tle-quick-heading {
-  display: flex; flex: 0 0 auto; align-items: center; justify-content: space-between;
-  gap: 12px; min-width: 0; padding-bottom: 10px;
-  border-bottom: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 22%));
-}
-.tle-quick-picker-surface .tle-quick-title { min-width: 0; }
-.tle-quick-picker-surface .tle-quick-close { display: grid; flex: 0 0 auto; place-items: center; }
-.tle-quick-picker-surface .tle-search-field { flex: 0 0 auto; }
-.tle-quick-picker-surface .scrollableInner {
-  flex: 1 1 auto; min-height: 0 !important; overflow: auto; overscroll-behavior: contain;
-}
-`;
+  var STYLE = "\n.tle-quick-surface .tle-quick-heading-actions[hidden] { display: none !important; }\n.tle-quick-surface .tle-quick-heading-actions:not([hidden]) {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  gap: 7px;\n  min-width: 0;\n}\n.tle-quick-surface .tle-quick-stream-toggle {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: center;\n  gap: 5px;\n  min-width: 0;\n  margin: 0;\n  padding: 4px 6px;\n  border: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 28%));\n  border-radius: 8px;\n  color: inherit;\n  font-size: .8em;\n  line-height: 1;\n  white-space: nowrap;\n}\n.tle-quick-surface .tle-quick-stream-toggle input {\n  width: 14px;\n  min-width: 14px;\n  height: 14px;\n  margin: 0;\n  padding: 0;\n}\n.tle-quick-surface .tle-quick-stream-toggle small {\n  font-size: 1em;\n  opacity: .72;\n}\n.tle-quick-picker-surface .tle-quick-heading {\n  display: flex;\n  flex: 0 0 auto;\n  align-items: center;\n  justify-content: space-between;\n  gap: 12px;\n  min-width: 0;\n  padding-bottom: 10px;\n  border-bottom: 1px solid var(--SmartThemeBorderColor, rgb(127 127 127 / 22%));\n}\n.tle-quick-picker-surface .tle-quick-title {\n  min-width: 0;\n  font-size: 1.08em;\n  font-weight: 700;\n}\n.tle-quick-picker-surface .tle-quick-close {\n  display: grid;\n  flex: 0 0 34px;\n  place-items: center;\n  width: 34px;\n  height: 34px;\n  padding: 0;\n  border: 0;\n  border-radius: 9px;\n  color: inherit;\n  background: rgb(127 127 127 / 12%);\n  font-size: 21px;\n  line-height: 1;\n  cursor: pointer;\n}\n.tle-quick-picker-surface .tle-quick-close:hover { background: rgb(127 127 127 / 22%); }\n.tle-quick-picker-surface .tle-search-field { flex: 0 0 auto; }\n.tle-quick-picker-surface .scrollableInner {\n  flex: 1 1 auto;\n  min-height: 0 !important;\n  overflow: auto;\n  overscroll-behavior: contain;\n}\n";
   function fail5(message) {
     return new Error("[TLE Quick UI] " + message);
   }
@@ -4016,8 +3996,7 @@
       if (existing) throw fail5("\u68C0\u6D4B\u5230\u91CD\u590D Quick UI \u6837\u5F0F\u8282\u70B9\u3002");
       styleNode = hostDocument2.createElement("style");
       styleNode.id = STYLE_ID;
-      styleNode.textContent = STYLE + String.raw`
-      /* Popup backdrop and dimensions only. Popup surfaces and controls use the host theme. */
+      styleNode.textContent = STYLE + `/* Centered modal surfaces for the group manager and information-station quick pickers. */
       body.tle-quick-modal-open { overflow: hidden !important; }
       .tle-quick-overlay {
         position: fixed;
@@ -4027,6 +4006,7 @@
         place-items: center;
         padding: 16px;
         box-sizing: border-box;
+        /* The scrim dims the page without blurring the popup or its contents. */
         background: rgb(0 0 0 / 48%);
       }
       .tle-quick-surface {
@@ -4041,7 +4021,24 @@
         padding: 14px;
         box-sizing: border-box;
         overflow: hidden;
+        text-align: left;
+        color: var(--SmartThemeBodyColor, inherit);
       }
+
+      /* All TLE popup bodies use an opaque theme-aware surface. This explicitly
+         overrides host .popup glass skins without changing native or third-party popups. */
+      #tle-chat-tools-panel,
+      #tle-global-search-panel > .tle-search-surface,
+      #tle-quick-picker > .tle-quick-surface {
+        color: var(--SmartThemeBodyColor, inherit) !important;
+        background: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1) !important;
+        background-image: none !important;
+        background-blend-mode: normal !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+        opacity: 1 !important;
+      }
+
       #tle-quick-picker > .tle-quick-picker-surface {
         width: min(560px, calc(100vw - 32px));
         height: min(680px, 70dvh);
@@ -4053,18 +4050,64 @@
         box-sizing: border-box;
         overflow: visible;
       }
+      /* Companion plan management uses the Session Tools plan-page height.
+         Desktop stays 560px wide (wider than Session Tools' 460px). */
       #tle-quick-picker[data-tle-quick-panel="companion-manager"] > .tle-quick-picker-surface {
         height: min(80dvh, 700px);
         max-height: min(80dvh, 700px);
       }
-      #tle-quick-picker .tle-quick-option-row {
+      /* Quick picker entries are plain list rows, not Tavern menu buttons.
+         Keep the native popup surface and group headings; remove only the
+         inherited button skin from each selectable option. */
+      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option {
+        appearance: none !important;
+        -webkit-appearance: none !important;
+        display: flex !important;
+        align-items: flex-start !important;
+        justify-content: flex-start !important;
+        width: 100% !important;
+        min-width: 0 !important;
+        min-height: 0 !important;
+        margin: 0 !important;
+        padding: 7px 8px !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        outline: 0;
+        box-shadow: none !important;
+        background: transparent !important;
+        color: var(--SmartThemeBodyColor, inherit) !important;
+        font: inherit !important;
+        font-weight: 400;
+        line-height: 1.4;
+        text-align: left !important;
+        text-decoration: none !important;
+        cursor: pointer;
+      }
+      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option:hover,
+      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option:focus-visible {
+        border: 0 !important;
+        outline: 0 !important;
+        box-shadow: none !important;
+        background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 8%, transparent) !important;
+        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit)) !important;
+      }
+      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option[aria-pressed="true"] {
+        color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit)) !important;
+        font-weight: 600;
+      }
+      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option:disabled {
+        opacity: .45;
+        cursor: not-allowed;
+        background: transparent !important;
+      }
+      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option-row {
         display: flex;
         align-items: center;
         gap: 9px;
         width: 100%;
         min-width: 0;
       }
-      #tle-quick-picker .tle-quick-option-copy {
+      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option-copy {
         display: flex;
         flex: 1 1 auto;
         flex-direction: column;
@@ -4072,7 +4115,7 @@
         min-width: 0;
         gap: 2px;
       }
-      #tle-quick-picker .tle-quick-option-name {
+      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option-name {
         display: block;
         width: 100%;
         min-width: 0;
@@ -4080,6 +4123,11 @@
         text-overflow: ellipsis;
         white-space: nowrap;
       }
+      #tle-quick-picker[data-tle-quick-panel]:not([data-tle-quick-panel="groups"]) .tle-quick-option small {
+        font-size: .8em;
+        opacity: .62;
+      }
+
       @media (max-width: 700px) {
         .tle-quick-overlay { padding: 8px; }
         .tle-quick-surface {
@@ -4089,7 +4137,9 @@
           min-height: 220px;
           padding: 12px;
           gap: 10px;
+          border-radius: 12px;
         }
+
         .tle-quick-manager .tle-quick-edit {
           grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 6px;
@@ -4102,10 +4152,17 @@
           grid-template-columns: minmax(0, 1fr) repeat(2, auto);
           gap: 5px;
         }
+        .tle-quick-manager .tle-quick-target-row > button,
+        .tle-quick-manager .tle-quick-create-row > button {
+          padding-inline: 8px;
+        }
         .tle-quick-manager .tle-quick-operations > button {
           flex: 1 1 calc(50% - 6px);
         }
-        .tle-quick-manager .tle-quick-group-tag { max-width: 38%; }
+        .tle-quick-manager .tle-quick-group-tag {
+          max-width: 38%;
+          padding-inline: 6px;
+        }
         .tle-quick-manager .tle-quick-item {
           gap: 7px;
           padding-block: 8px;
@@ -4116,7 +4173,10 @@
           height: 29px;
           border-radius: 6px;
         }
-        .tle-quick-manager .tle-quick-edit > button { min-width: 0; }
+        .tle-quick-manager .tle-quick-edit > button {
+          min-width: 0;
+          padding-inline: 6px;
+        }
         .tle-quick-picker-surface {
           translate: 0 clamp(16px, 2.5dvh, 24px);
           width: 85dvw;
@@ -4126,12 +4186,23 @@
           min-height: 240px;
           padding: 12px;
           gap: 9px;
+          border-radius: 12px;
           overflow: visible;
         }
+        /* Companion management/editing uses the same usable mobile width as
+           the Session Tools panel. Keep their 560px desktop width unchanged. */
         #tle-quick-picker:is([data-tle-quick-panel="companion-manager"], [data-tle-quick-panel="companion-editor"]) > .tle-quick-picker-surface {
           width: calc(100vw - 16px);
           max-width: calc(100vw - 16px);
         }
+      }
+      `;
+      styleNode.textContent += String.raw`
+      /* TLE popup menu-button labels stay on one line; popup layout is unchanged. */
+      #tle-chat-tools-panel .menu_button,
+      #tle-global-search-panel .menu_button,
+      #tle-quick-picker .menu_button {
+        white-space: nowrap;
       }
     `;
       (hostDocument2.head || hostDocument2.documentElement).appendChild(styleNode);
@@ -4203,7 +4274,7 @@
       const headingTitle = createNode("b", "tle-quick-title", title);
       const headingActions = createNode("div", "tle-quick-heading-actions");
       headingActions.hidden = true;
-      const closeButton = createNode("button", "menu_button menu_button_icon tle-quick-close", "\xD7");
+      const closeButton = createNode("button", "tle-quick-close", "\xD7");
       closeButton.type = "button";
       closeButton.setAttribute("aria-label", "\u5173\u95ED");
       closeButton.addEventListener("click", () => closePanelInternal(), { signal: controller.signal });
@@ -5484,7 +5555,17 @@
   place-items: center;
   width: 36px;
   height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
   box-sizing: border-box;
+  color: var(--SmartThemeBodyColor, inherit);
+  background-color: var(--SmartThemeBlurTintColor, #282027);
+  background-color: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1);
+  box-shadow: 0 0 2px rgba(0 0 0 / 22%);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
 }
 body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
 
@@ -5496,10 +5577,28 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
   place-items: center;
   width: 36px;
   height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
   box-sizing: border-box;
+  color: var(--SmartThemeBodyColor, inherit);
+  background-color: var(--SmartThemeBlurTintColor, #282027);
+  background-color: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1);
+  box-shadow: 0 0 2px rgba(0 0 0 / 22%);
+  font-size: 16px;
   line-height: 1;
+  cursor: pointer;
+  transition: color .16s ease, background-color .16s ease, transform .16s ease;
 }
 #${BUTTON_ID}:not([hidden]) { display: grid; }
+#${BUTTON_ID}:hover,
+#${BUTTON_ID}:focus-visible,
+#${BUTTON_ID}[aria-expanded="true"] {
+  color: var(--SmartThemeQuoteColor, var(--SmartThemeBodyColor, inherit));
+  outline: none;
+}
+#${BUTTON_ID}:active { transform: translateY(1px); }
+
 #${PANEL_ID2} {
   position: fixed;
   inset: calc(env(safe-area-inset-top, 0px) + 46px) 8px auto auto;
@@ -5551,6 +5650,10 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
   justify-content: center;
   gap: 4px;
   min-width: 0;
+  padding: 5px 7px;
+  font-size: 12px;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 #${PANEL_ID2} .tle-chat-tools-header > [data-chat-tools-close] { flex: 0 0 auto; }
 #${PANEL_ID2} .tle-chat-tools-tabs {
@@ -5629,7 +5732,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
   }
   #${PANEL_ID2} .tle-chat-tools-header { gap: 5px; }
   #${PANEL_ID2} .tle-chat-tools-header-actions { gap: 3px; }
-  #${PANEL_ID2} .tle-chat-quick-action { gap: 3px; }
+  #${PANEL_ID2} .tle-chat-quick-action { gap: 3px; padding: 5px; font-size: 11px; }
 }
 `;
   function report(onError, error, details = {}) {
@@ -5661,7 +5764,6 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     style.id = STYLE_ID2;
     style.textContent = STYLE_TEXT;
     const returnButton = hostDocument2.createElement("button");
-    returnButton.classList.add("menu_button", "menu_button_icon");
     returnButton.id = RETURN_BUTTON_ID;
     returnButton.type = "button";
     returnButton.hidden = true;
@@ -5669,7 +5771,6 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     returnButton.setAttribute("aria-label", "\u8FD4\u56DE\u804A\u5929\u754C\u9762");
     returnButton.innerHTML = '<i class="fa-regular fa-message" aria-hidden="true"></i>';
     const button = hostDocument2.createElement("button");
-    button.classList.add("menu_button", "menu_button_icon");
     button.id = BUTTON_ID;
     button.type = "button";
     button.hidden = true;
@@ -11567,16 +11668,20 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
           floatingStyle.id = FLOAT_STYLE_ID;
           floatingStyle.textContent = [
             "#" + FLOAT_BUTTON_ID + "{position:fixed;top:calc(env(safe-area-inset-top,0px) + 52px);right:calc(env(safe-area-inset-right,0px) + 12px);bottom:auto;left:auto;z-index:2147483647;",
-            "display:none;place-items:center;width:42px;height:42px;min-width:42px;min-height:42px;box-sizing:border-box;touch-action:manipulation}",
+            "display:none;place-items:center;width:42px;height:42px;min-width:42px;min-height:42px;padding:0;",
+            "border:1px solid var(--SmartThemeBorderColor,rgba(127,127,127,.4));border-radius:50%;",
+            "color:var(--SmartThemeBodyColor,#fff);background:var(--SmartThemeBlurTintColor,#282027);",
+            "box-shadow:0 3px 14px rgba(0,0,0,.22);font:700 13px/1 sans-serif;cursor:pointer;touch-action:manipulation}",
             "#" + FLOAT_BUTTON_ID + ":popover-open{display:grid}",
-            "#" + FLOAT_BUTTON_ID + '[data-tle-positioning="fixed-document-root-fallback"]{display:grid}'
+            "#" + FLOAT_BUTTON_ID + '[data-tle-positioning="fixed-document-root-fallback"]{display:grid}',
+            "#" + FLOAT_BUTTON_ID + ":focus-visible{outline:2px solid var(--SmartThemeQuoteColor,currentColor);outline-offset:3px}",
+            "#" + FLOAT_BUTTON_ID + ":active{transform:scale(.94)}"
           ].join("");
           (hostDocument2.head || hostDocument2.documentElement).appendChild(floatingStyle);
         }
       }
       const button = hostDocument2.createElement("button");
       button.id = FLOAT_BUTTON_ID;
-      button.className = "menu_button menu_button_icon";
       button.type = "button";
       button.title = "\u4E00\u952E\u91C7\u96C6\u5E76\u590D\u5236\u5B8C\u6574\u8BCA\u65AD\u62A5\u544A";
       button.setAttribute("aria-label", "\u4E00\u952E\u91C7\u96C6\u5E76\u590D\u5236\u5B8C\u6574\u8BCA\u65AD\u62A5\u544A");
@@ -14720,7 +14825,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.421";
+  var version = "0.3.422";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
