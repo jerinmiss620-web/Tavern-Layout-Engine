@@ -45,6 +45,11 @@ test('Information Station restores its built-in providers, visibility and native
   }));
   const presetSelect = win.document.getElementById('settings_preset_openai');
   presetSelect.innerHTML = '<option value="sweets" selected>Dreamy Sweets</option><option value="cloudy">Cloudy Sky</option>';
+  let presetRectReads = 0;
+  presetSelect.getBoundingClientRect = () => {
+    presetRectReads++;
+    return { x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 };
+  };
   let presetChanges = 0;
   presetSelect.addEventListener('change', () => presetChanges++);
   const drawer = win.document.querySelector('.drawer');
@@ -103,7 +108,7 @@ test('Information Station restores its built-in providers, visibility and native
     },
   });
   core.register({
-    id: 'information-station', version: '1.0.19', apiVersion: 3, enabledByDefault: true,
+    id: 'information-station', version: '1.0.21', apiVersion: 3, enabledByDefault: true,
     permissions: [
       'service:host', 'service:ui-info', 'service:ui-navigation',
       'service:ui-router', 'service:native-navigation', 'service:ui-surface',
@@ -295,9 +300,34 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(informationApi.setProviderSetting('preset', 'visible', true), true);
     assert.equal(informationApi.setProviderSetting('preset', 'quick', true), true);
     assert.equal(informationApi.setProviderSetting('preset', 'jump', true), true);
+    assert.equal(presetRectReads, 0,
+      'a unique native preset selector must not force synchronous layout during Information Station snapshots');
+    informationApi.refresh();
+    informationApi.refresh();
+    assert.equal(presetRectReads, 0,
+      'repeated snapshots of a unique native preset selector must remain geometry-free');
     assert.ok(station.querySelector('[data-info-id="preset"]'));
     const presetRow = station.querySelector('[data-info-id="preset"]');
     assert.ok(presetRow);
+    const hiddenPresetDuplicate = presetSelect.cloneNode(true);
+    hiddenPresetDuplicate.querySelector('option').textContent = 'Hidden Duplicate';
+    hiddenPresetDuplicate.hidden = true;
+    hiddenPresetDuplicate.getClientRects = () => [];
+    hiddenPresetDuplicate.getBoundingClientRect = () => ({
+      x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0,
+    });
+    presetSelect.getClientRects = () => [{ width: 120, height: 24 }];
+    presetSelect.getBoundingClientRect = () => {
+      presetRectReads++;
+      return { x: 0, y: 0, left: 0, top: 0, right: 120, bottom: 24, width: 120, height: 24 };
+    };
+    presetSelect.after(hiddenPresetDuplicate);
+    informationApi.refresh();
+    assert.ok(presetRectReads > 0,
+      'ambiguous native selectors retain visibility ranking when multiple controls exist');
+    assert.equal(presetRow.querySelector('.tle-info-value').textContent, 'Dreamy Sweets',
+      'visibility ranking continues to prefer the visible native preset control');
+    hiddenPresetDuplicate.remove();
     assert.equal(presetRow.querySelector('[data-tle-stream-toggle]'), null,
       'the native streaming control is no longer attached to Current Preset');
 

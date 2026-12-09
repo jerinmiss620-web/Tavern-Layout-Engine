@@ -325,12 +325,27 @@ export function createInformationStationModule(context) {
   }
   function selectedLabel(selectorList) {
     for (const selector of selectorList) {
-      const nodes = [...doc.querySelectorAll(selector)];
+      const nodes = doc.querySelectorAll(selector);
       if (!nodes.length) continue;
-      const ranked = nodes.map((node, index) => {
-        const value = node.tagName === 'SELECT'
-          ? String(node.selectedOptions?.[0]?.textContent || node.selectedOptions?.[0]?.label || node.value || '').trim()
-          : String(node.value || node.textContent || node.getAttribute('aria-label') || '').trim();
+      const readValue = node => node.tagName === 'SELECT'
+        ? String(node.selectedOptions?.[0]?.textContent || node.selectedOptions?.[0]?.label || node.value || '').trim()
+        : String(node.value || node.textContent || node.getAttribute('aria-label') || '').trim();
+
+      // A unique ID/data selector cannot benefit from visibility ranking. Reading
+      // its geometry here forces synchronous layout on every Information Station
+      // snapshot (the common preset selector was measured hundreds of times).
+      // Preserve the old return semantics: a single match is returned even when
+      // its drawer is currently hidden.
+      if (nodes.length === 1) {
+        const value = readValue(nodes[0]);
+        if (value) return value;
+        continue;
+      }
+
+      // Only ambiguous selectors need visibility ranking. Keep the previous
+      // behavior for hosts that expose multiple native controls for one field.
+      const ranked = [...nodes].map((node, index) => {
+        const value = readValue(node);
         let visible = false;
         try {
           const rect = node.getBoundingClientRect();
