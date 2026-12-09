@@ -1,39 +1,30 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-09T23:00:33.003Z",
+  "updated_at": "2026-12-09T23:01:00.031Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.429",
-  "task": "Test Core v0.3.429 release and Information Station context optimization",
+  "task": "Test Core v0.3.429 release",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "107641523f81184e031a107257a4cbe04853a423",
-  "phase": "pre-release-verified",
-  "status": "in_progress",
-  "pr": 125,
-  "ci": "Full-source regression 48425639890 PASS; affected runtime checks 48425639882 PASS",
+  "recorded_at_commit": "d3fcdac6fe1e557e6bfd31de3a61a2bcd2b289ab",
+  "phase": "artifacts-pushed",
+  "status": "in-progress",
+  "pr": null,
+  "ci": "GitHub Actions run 48426171016",
   "completed": [
-    "Test Core 0.3.429 source and Runtime package manifest aligned",
-    "Information Station 1.0.22 built as an immutable isolated package",
-    "Information Station minimal-context and provider-cache tests passed",
-    "Unique model selector geometry-free and ambiguous-selector fallback tests passed",
-    "Core Host Service owner-scoped minimal context tests passed",
-    "Full-source release regression passed",
-    "Affected Core and Information Station runtime checks passed",
-    "Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11 and Bootstrap 1.0.6 unchanged",
-    "Performance findings and next acceptance gates recorded in Issue #143"
+    "Core source built",
+    "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
   ],
   "pending": [
-    "Create immutable Test Core 0.3.429 and Runtime package feed artifacts",
-    "Verify remote SHA-256, UTF-8 byte length and Test Loader 0.3.11 compatibility",
-    "Run same 1800-message host A/B test and export full v2.6.0 attribution JSON",
-    "Confirm current /lib.js:179299 invoker and TLE measured callback operation label before further attribution"
+    "Pinned Test manifest",
+    "Full regression",
+    "Compatibility feed",
+    "Remote byte verification"
   ],
-  "next_step": "Publish the guarded Test Core 0.3.429 candidate and verify the remote feed. Do not promote Stable until the same-host performance acceptance is complete.",
+  "next_step": "Create and push the Test manifest pinned to the immutable artifact commit d3fcdac6fe1e557e6bfd31de3a61a2bcd2b289ab.",
   "guardrails": [
-    "Stable Core 0.3.369 unchanged",
-    "Stable Loader 0.3.9 unchanged",
-    "Test Loader 0.3.11 unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged",
-    "No Stable promotion before real-host performance acceptance"
+    "Stable Core unchanged",
+    "Stable Loader unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged"
   ]
 }
