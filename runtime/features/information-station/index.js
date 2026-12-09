@@ -886,14 +886,16 @@ export function createInformationStationModule(context) {
   const nativeInfoChangeRoots = '#top-settings-holder, #rm_api_block, #AdvancedFormatting, #advanced_formatting, #WorldInfo, #user-settings-block, #PersonaManagement';
   const onChange = event => {
     const target = event?.target?.nodeType === 1 ? event.target : event?.target?.parentElement;
-    if (!target || station.contains(target) || target.closest?.('.tle-sidebar-info')) return;
-    if (!target.closest?.(nativeInfoChangeRoots)) return;
+    if (target) {
+      if (station.contains(target) || target.closest?.('.tle-sidebar-info')) return;
+      if (!target.closest?.(nativeInfoChangeRoots)) return;
+    }
     scheduleRender();
   };
   doc.addEventListener('change', onChange, { signal: context.signal });
   doc.addEventListener('input', onChange, { signal: context.signal });
   let unsubscribeHostEvents = () => false;
-  try { unsubscribeHostEvents = host.subscribeNavigationEvents(scheduleRender); } catch {}
+  try { unsubscribeHostEvents = host.subscribeNavigationEvents(onChange); } catch {}
   const observer = host.hostWindow.MutationObserver ? new host.hostWindow.MutationObserver(records => {
     const relevant = records.some(record => {
       const target = record.target.nodeType === 1 ? record.target : record.target.parentElement;
