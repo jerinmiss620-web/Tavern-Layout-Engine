@@ -62,7 +62,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
 #${PANEL_ID} {
   position: fixed;
   inset: calc(env(safe-area-inset-top, 0px) + 46px) 8px auto auto;
-  z-index: 10043;
+  z-index: 10043 !important;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;

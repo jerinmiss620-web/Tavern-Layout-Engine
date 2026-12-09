@@ -64,6 +64,8 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     assert.equal(ui.panel.querySelector('.tle-recent-chat-row'), null,
       'Recent Chats must not use the replacement square-avatar row component');
     const chatToolsStyle = win.document.getElementById('tle-v3-chat-tools-style')?.textContent || '';
+    assert.match(chatToolsStyle, /#tle-chat-tools-panel\\s*\\{[^}]*z-index:\\s*10043 !important;/s,
+      'the Chat Tools panel keeps its required priority above the compatibility popup rule');
     assert.ok(chatToolsStyle.includes('#tle-chat-tools-panel [data-chat-tools-recent-search]'),
       'the Stable recent-search width rule targets the actual search input');
     assert.equal(chatToolsStyle.includes('#tle-chat-tools-panel button { white-space: nowrap !important; }'), false,
