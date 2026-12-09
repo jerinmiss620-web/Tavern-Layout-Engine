@@ -190,8 +190,8 @@ test('Information Station restores its built-in providers, visibility and native
     assert.ok(characterPicker, 'the Character quick switch opens its own picker');
     const quickUIStyle = win.document.getElementById('tle-v3-quick-ui-style')?.textContent || '';
     assert.ok(quickUIStyle, 'Quick UI styles are mounted with the first picker');
-    assert.match(quickUIStyle, /#tle-quick-picker \.tle-quick-option-row\s*\{[\s\S]*?display:\s*flex;[\s\S]*?align-items:\s*center;/,
-      'quick-switch choice content retains its compact row layout');
+    assert.match(quickUIStyle, /\.tle-quick-option\s*\{[\s\S]*?display:\s*flex\s*!important;/,
+      'quick-switch choices retain the Stable 0.3.369 TLE-owned row presentation');
     assert.match(quickUIStyle, /#tle-quick-picker > \.tle-quick-picker-surface\s*\{[\s\S]*?width:\s*min\(560px, calc\(100vw - 32px\)\);[\s\S]*?height:\s*min\(680px, 70dvh\);[\s\S]*?padding:\s*14px;[\s\S]*?gap:\s*10px;/,
       'quick-switch popup retains the Stable 0.3.369 centered panel dimensions and spacing');
     assert.match(quickUIStyle, /\.tle-quick-picker-surface \.tle-quick-heading\s*\{[\s\S]*?justify-content:\s*space-between;/,
