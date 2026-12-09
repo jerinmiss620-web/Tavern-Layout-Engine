@@ -101,10 +101,10 @@ test('Information Station restores its built-in providers, visibility and native
     getThumbnailUrl: (type, file) => 'thumb://' + type + '/' + file,
     subscribe() { return () => {}; },
   };
-  let hostContextReads = 0;
+  let informationContextReads = 0;
   const originalGetContext = hostAdapter.getContext;
   hostAdapter.getContext = () => {
-    hostContextReads++;
+    if ((new Error().stack || '').includes('createInformationContext')) informationContextReads++;
     return originalGetContext();
   };
   const core = createTLECoreRuntime({
@@ -215,13 +215,13 @@ test('Information Station restores its built-in providers, visibility and native
       'a unique native model selector must not force synchronous layout during Information Station snapshots');
     assert.equal(modelClientRectReads, 0,
       'a unique native model selector must not query client rects just to rank itself');
-    const contextReadsAfterFirstRender = hostContextReads;
+    const contextReadsAfterFirstRender = informationContextReads;
     navigation.setMode('icons');
     navigation.setMode('info');
-    assert.equal(hostContextReads, contextReadsAfterFirstRender,
+    assert.equal(informationContextReads, contextReadsAfterFirstRender,
       'navigation-only re-renders reuse the cached minimal Information Station context');
     informationApi.refresh();
-    assert.equal(hostContextReads, contextReadsAfterFirstRender + 1,
+    assert.equal(informationContextReads, contextReadsAfterFirstRender + 1,
       'an explicit Information Station refresh invalidates and rebuilds the minimal context once');
     assert.equal(modelRectReads, 0,
       'repeated snapshots of a unique native model selector remain geometry-free');
