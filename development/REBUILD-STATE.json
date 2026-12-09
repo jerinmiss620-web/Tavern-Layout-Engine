@@ -6,8 +6,8 @@
   "branch": "rebuild/tle-runtime-20261206",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "test-0.3.422-source-candidate-ci-green-awaiting-guarded-release",
-  "status": "source-candidate-ci-pass-not-published",
+  "phase": "test-0.3.422-source-ci-pass-checkpoint-metadata-repair-awaiting-rerun",
+  "status": "checkpoint-metadata-repair-in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
     "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
@@ -229,7 +229,7 @@
     "Do not change parent Flex/Grid wrapping to satisfy white-space: nowrap; button text only.",
     "Do not begin unrelated backlog Issues before v3 module-only delivery is proven end-to-end."
   ],
-  "next_step": "After final source review, trigger the guarded Test-only release for Core 0.3.422. Do not alter Stable 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11, or Bootstrap 1.0.6. Then verify remote artifact integrity and ST/TT update compatibility.",
+  "next_step": "Repair checkpoint metadata by keeping base_commit equal to the rebuild's original base 6aa932fb734e074b5b45e7648f2c19315a38a7e1 and recording current source HEAD 766689b3 as recorded_at_commit. Rerun clean-clone resume and affected-runtime CI. Only after it passes, trigger the guarded Test-only release for Core 0.3.422. Keep Stable 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11 and Bootstrap 1.0.6 unchanged.",
   "latest_verified_commit": "53e3f13223f7ce734bef4deb5b83b76e36cd2a2f",
   "current_rebuild_candidates": {
     "test_core": "0.3.417",
@@ -549,7 +549,7 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "0cdbbce06d4f36077c1860f26498f60d2844fe51",
+  "latest_checkpoint_commit": "766689b3f32d83d1f75ddd27a8a840f134f596aa",
   "latest_verified_run": 48214310741,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
@@ -765,27 +765,29 @@
     "task_id": "test-release-v0.3.422",
     "task": "Test Core v0.3.422 visual restoration",
     "branch": "rebuild/tle-runtime-20261206",
-    "base_commit": "0cdbbce06d4f36077c1860f26498f60d2844fe51",
-    "recorded_at_commit": "0cdbbce06d4f36077c1860f26498f60d2844fe51",
-    "phase": "test-0.3.422-source-candidate-ci-green-awaiting-guarded-release",
-    "status": "source-candidate-ci-pass-not-published",
+    "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+    "recorded_at_commit": "766689b3f32d83d1f75ddd27a8a840f134f596aa",
+    "phase": "test-0.3.422-source-ci-pass-checkpoint-metadata-repair-awaiting-rerun",
+    "status": "checkpoint-metadata-repair-in-progress",
     "pr": "PR #125 · Draft · rebuild/tle-runtime-20261206 · Test Core 0.3.422 candidate",
-    "ci": "Push release regression PASS; PR release regression PASS; PR incremental checks PASS. Guarded Test Core release was skipped because no workflow_dispatch or [release-test] trigger was requested. Test feed remains 0.3.421. Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11 and Bootstrap 1.0.6 unchanged.",
+    "ci": "At source commit 0cdbbce0, Push release regression PASS, PR release regression PASS, and PR incremental checks PASS. Subsequent generated Core bundle commit 766689b3: sync-generated-bundle PASS; affected-runtime stopped at clean-clone resume because WORK-STATE and REBUILD-STATE base_commit differed. This is checkpoint metadata, not a runtime test failure. Test feed remains 0.3.421; guarded 0.3.422 release not triggered.",
     "completed": [
       "Restored TLE-owned control styling in 11 runtime source files while preserving Core API v3 and feature functionality.",
       "Updated visual-contract tests to distinguish TLE-owned controls from Tavern-native controls.",
       "Updated runtime/packages.json to Core 0.3.422 and corresponding immutable package versions.",
       "Prepared Test Core 0.3.422 release notes.",
-      "Push full release regression passed.",
-      "PR full release regression passed.",
-      "PR incremental affected-runtime checks passed."
+      "At source commit 0cdbbce0: Push full release regression passed.",
+      "At source commit 0cdbbce0: PR full release regression passed.",
+      "At source commit 0cdbbce0: PR incremental affected-runtime checks passed.",
+      "Generated Core bundle refresh at 766689b3 completed successfully."
     ],
     "pending": [
+      "Correct WORK-STATE and REBUILD-STATE base_commit parity, then rerun clean-clone resume and the affected-runtime incremental checks.",
       "Run guarded Test-only release for Core 0.3.422; current Test channel is still 0.3.421.",
       "Verify the generated immutable Core artifact, SHA-256, byte length, and remote Test channel manifest after publication.",
       "Verify the same Test update chain on SillyTavern and TavernAI before considering the candidate accepted."
     ],
-    "next_step": "After final source review, trigger the guarded Test-only release for Core 0.3.422. Do not alter Stable 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11, or Bootstrap 1.0.6. Then verify remote artifact integrity and ST/TT update compatibility.",
+    "next_step": "Repair checkpoint metadata by keeping base_commit equal to the rebuild's original base 6aa932fb734e074b5b45e7648f2c19315a38a7e1 and recording current source HEAD 766689b3 as recorded_at_commit. Rerun clean-clone resume and affected-runtime CI. Only after it passes, trigger the guarded Test-only release for Core 0.3.422. Keep Stable 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11 and Bootstrap 1.0.6 unchanged.",
     "guardrails": [
       "Stable Core 0.3.369 unchanged",
       "Stable Loader 0.3.9 unchanged",
@@ -946,9 +948,9 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "0cdbbce06d4f36077c1860f26498f60d2844fe51",
+  "recorded_at_commit": "766689b3f32d83d1f75ddd27a8a840f134f596aa",
   "pr": "PR #125 · Draft · rebuild/tle-runtime-20261206 · Test Core 0.3.422 candidate",
-  "ci": "Push release regression PASS; PR release regression PASS; PR incremental checks PASS. Guarded Test Core release was skipped because no workflow_dispatch or [release-test] trigger was requested. Test feed remains 0.3.421. Stable Core 0.3.369, Stable Loader 0.3.9, Test Loader 0.3.11 and Bootstrap 1.0.6 unchanged.",
+  "ci": "At source commit 0cdbbce0, Push release regression PASS, PR release regression PASS, and PR incremental checks PASS. Subsequent generated Core bundle commit 766689b3: sync-generated-bundle PASS; affected-runtime stopped at clean-clone resume because WORK-STATE and REBUILD-STATE base_commit differed. This is checkpoint metadata, not a runtime test failure. Test feed remains 0.3.421; guarded 0.3.422 release not triggered.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
