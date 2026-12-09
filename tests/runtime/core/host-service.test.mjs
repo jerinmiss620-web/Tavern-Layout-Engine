@@ -147,6 +147,13 @@ test('Navigation Host Service exposes only the minimal context, migrated setting
   assert.equal(infoContext.powerUserSettings.reasoning.name, 'Balanced');
   assert.equal(infoContext.powerUserSettings.personas, undefined);
   assert.equal(infoContext.powerUserSettings.persona_descriptions, undefined);
+  context.groupId = 'group-1';
+  const groupInfoContext = infoView.getInformationContext();
+  assert.equal(groupInfoContext.character, null);
+  assert.deepEqual(groupInfoContext.group, { name: 'Test Group' });
+  assert.equal(groupInfoContext.group.avatar, undefined,
+    'the Information Station group snapshot omits unrelated avatar metadata');
+  context.groupId = null;
 
   assert.equal(view.getLegacyStorageItem('tle.navigationMode'), 'info');
   assert.equal(view.getLegacyStorageItem('tle.navigationDocked'), 'true');
