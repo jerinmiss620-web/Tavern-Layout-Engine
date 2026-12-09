@@ -1,15 +1,15 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-09T23:02:01.276Z",
+  "updated_at": "2026-12-09T23:03:39.145Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.429",
   "task": "Test Core v0.3.429 release",
   "branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "d89da46384ea1cbc59c4ea4f94b33e71af08bb25",
+  "recorded_at_commit": "d9a616badce07ac5105155f21aa4c728b28e144b",
   "phase": "remote-verified",
   "status": "complete",
-  "pr": null,
+  "pr": "125",
   "ci": "GitHub Actions run 48426171016",
   "completed": [
     "Core source built",
@@ -22,10 +22,12 @@
     "Remote Loader verification passed"
   ],
   "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "next_step": "PR #125 remains Draft; complete same-host 1800-message performance acceptance before any Stable promotion.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Stable Core 0.3.369 unchanged",
+    "Stable Loader 0.3.9 unchanged",
+    "Test Loader 0.3.11 unchanged",
+    "Permanent Bootstrap 1.0.6 unchanged",
+    "No Stable promotion before real-host performance acceptance"
   ]
 }
