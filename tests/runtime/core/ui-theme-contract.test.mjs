@@ -17,6 +17,7 @@ test('TLE delegates native control skins to the UI theme and limits TLE scrollba
   const floor = read('runtime/features/session-floor/index.js');
   const gallery = read('runtime/features/gallery-home/index.js');
   const resourceWorkspace = read('runtime/features/organizer/resource-workspace.js');
+  const workspaceHeader = read('runtime/features/navigation/workspace-header.js');
 
   assert.ok(engine.includes('scrollbar-width: thin'));
   assert.ok(engine.includes('width: 5px; height: 5px'));
@@ -36,11 +37,25 @@ test('TLE delegates native control skins to the UI theme and limits TLE scrollba
   assert.ok(!info.includes('font-size: .72em'));
   assert.ok(info.includes('menu_button menu_button_icon tle-info-arrow'));
   assert.ok(!navigation.includes('#tle-global-search-panel button {'));
+  const greetingRule = navigation.match(/#tle-workspace-header \.tle-workspace-greeting \{([^}]*)\}/)?.[1] || '';
+  const headerIconRule = navigation.match(/#tle-workspace-header \.tle-workspace-icon-button \{([^}]*)\}/)?.[1] || '';
+  const engineNavRule = navigation.match(/#tle-nav-entry > button \{([^}]*)\}/)?.[1] || '';
+  assert.doesNotMatch(greetingRule, /(?:appearance|background|border|box-shadow|color|font|outline|cursor)\s*:/);
+  assert.doesNotMatch(headerIconRule, /(?:background|border|box-shadow|color|font|outline|cursor)\s*:/);
+  assert.doesNotMatch(engineNavRule, /(?:background|border|box-shadow|color|font|outline|cursor)\s*:/);
+  assert.ok(!navigation.includes('#tle-workspace-header .tle-workspace-icon-button:hover'));
+  assert.ok(!navigation.includes('#tle-nav-entry > button:hover'));
+  assert.ok(!navigation.includes('#tle-chat-shortcut {'));
+  assert.ok(workspaceHeader.includes('menu_button tle-workspace-greeting'));
+  assert.ok(workspaceHeader.includes('menu_button menu_button_icon tle-workspace-icon-button'));
+  assert.ok(navigation.includes("button.className = 'menu_button'"));
   assert.ok(!navigation.includes('tle-search-result:hover'));
   assert.ok(!organizer.includes('scrollbar-width: none'));
   assert.ok(!organizer.includes('-ms-overflow-style: none'));
   assert.ok(!organizer.includes('::-webkit-scrollbar'));
   assert.ok(!organizer.includes('button:not(.menu_button)'));
+  assert.ok(!organizer.includes('tle-organizer-tab[aria-pressed='));
+  assert.ok(!companion.includes('border-bottom: 1px solid rgb(127 127 127 / 12%)'));
   assert.ok(shortcuts.includes('menu_button menu_button_icon tle-session-shortcut-button'));
   assert.ok(companion.includes('popup tle-companion-worldbook-menu'));
   assert.ok(!companion.includes('background: var(--SmartThemeBlurTintColor'));
