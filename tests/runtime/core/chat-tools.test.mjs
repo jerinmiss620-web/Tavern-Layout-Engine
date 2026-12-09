@@ -148,6 +148,58 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
 });
 
 
+test('Chat Tools reports the exact visibility gate for a missing chat trigger', () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body><div id="top-settings-holder"></div></body></html>', {
+    url: 'https://tavern.test/', pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  let identity = null;
+  let activeOwner = '';
+  const sessionPages = {
+    list: () => [{ id: 'recent', label: '最近聊天', visible: true }],
+    register: () => () => true,
+    mountUI: () => ({ setActive: () => true, destroy: () => true }),
+    subscribe: () => () => true,
+  };
+  const chatContextService = {
+    createModuleView: () => ({
+      getIdentity: () => identity,
+      getActive: () => ({ chatKey: 'fallback-chat' }),
+      subscribeLifecycle: () => () => true,
+      destroy: () => true,
+    }),
+  };
+  const ui = createChatToolsUI({
+    hostWindow: win,
+    hostDocument: win.document,
+    sessionPages,
+    chatContextService,
+    getActiveSurfaceOwner: () => activeOwner,
+  });
+  try {
+    ui.refresh();
+    assert.equal(ui.getStatus().visible, false);
+    assert.equal(ui.getStatus().visibilityReason, 'no-chat-context');
+
+    identity = { chatKey: 'chat-1' };
+    activeOwner = 'navigation';
+    ui.refresh();
+    assert.equal(ui.getStatus().visible, false);
+    assert.equal(ui.getStatus().visibilityReason, 'surface-owner:navigation');
+    assert.equal(ui.getStatus().blockingSurface, true);
+
+    activeOwner = '';
+    ui.refresh();
+    assert.equal(ui.getStatus().visible, true);
+    assert.equal(ui.getStatus().visibilityReason, 'visible');
+    assert.equal(ui.button.dataset.tleChatToolsVisibilityReason, 'visible');
+  } finally {
+    ui.destroy();
+    win.close();
+  }
+});
+
+
 test('Recent Chats restores search, current identity filter, refresh, pinning and native chat switching', async () => {
   const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
     url: 'https://tavern.test/', pretendToBeVisual: true,

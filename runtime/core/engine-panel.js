@@ -347,7 +347,10 @@ export function createEnginePanelUI(options = {}) {
   const chatToolsSetting = makeSetting('chat-tools-enabled', '启用会话侠', '10px 0 0');
   const chatToolsHint = makeNode(hostDocument, 'p', 'tle-muted',
     '默认开启。关闭后停用会话侠面板；若自定义快捷入口启用了双击或滑动模式，右上角仍保留对应触发入口。');
-  chatSection.append(chatToolsSetting.label, chatToolsHint);
+  const chatToolsStatus = makeNode(hostDocument, 'small', 'tle-muted', '');
+  chatToolsStatus.dataset.tleChatToolsStatus = '';
+  chatToolsStatus.hidden = true;
+  chatSection.append(chatToolsSetting.label, chatToolsHint, chatToolsStatus);
 
   const maskSetting = makeSetting('mask-hero-enabled', '启用伪装侠');
   const maskHint = makeNode(hostDocument, 'p', 'tle-muted',
@@ -1179,6 +1182,22 @@ export function createEnginePanelUI(options = {}) {
     const chatToolsState = options.chatTools?.getStatus?.();
     chatShortcutDestination.value = chatToolsState?.chatShortcutDestination === 'welcome'
       ? 'welcome' : 'chat';
+    const chatToolsVisibilityMessages = {
+      'no-chat-context': '入口未显示：Core 尚未识别当前角色或群聊上下文。',
+      'no-visible-pages': '入口未显示：会话侠当前没有可显示页面。',
+      'external-surface': '入口暂时隐藏：检测到外部全屏界面覆盖右上角。',
+      'tle-overlay': '入口暂时隐藏：TLE 覆盖层正在显示。',
+      'tle-v3-overlay': '入口暂时隐藏：TLE 覆盖层正在显示。',
+    };
+    const chatToolsReason = String(chatToolsState?.visibilityReason || '');
+    const chatToolsStatusText = chatToolsState?.enabled && chatToolsState.visible === false
+      ? (chatToolsVisibilityMessages[chatToolsReason]
+        || (chatToolsReason.startsWith('surface-owner:')
+          ? '入口暂时隐藏：另一个 TLE 工作区正在占用界面。'
+          : '入口暂不可见；原因：' + (chatToolsReason || '尚未取得诊断信息') + '。'))
+      : '';
+    chatToolsStatus.textContent = chatToolsStatusText;
+    chatToolsStatus.hidden = !chatToolsStatusText;
     chatToolsSetting.input.checked = readLegacyBoolean('tle.chatTools.enabled', true);
     maskSetting.input.checked = readLegacyBoolean('tle.maskHero.enabled', false);
     quickActionsSetting.input.checked = readLegacyBoolean('tle.chatQuickActions.enabled', true);

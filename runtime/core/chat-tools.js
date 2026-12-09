@@ -323,6 +323,17 @@ export function createChatToolsUI(options = {}) {
   let surfaceObserver = null;
   const initialExternalSurfaceAttribute = hostDocument.body?.hasAttribute('data-tle-external-surface') === true;
   let ownsExternalSurfaceAttribute = false;
+  let lastVisibilityState = Object.freeze({
+    visibilityReason: 'not-refreshed',
+    contextAvailable: false,
+    visiblePageCount: 0,
+    blockingSurface: false,
+    blockingReasons: Object.freeze([]),
+    activeSurfaceOwner: null,
+    externalSurface: false,
+    tleOverlay: false,
+    tleV3Overlay: false,
+  });
 
   function getSnapshot() {
     try {
@@ -719,6 +730,7 @@ export function createChatToolsUI(options = {}) {
     try { return String(options.getActiveSurfaceOwner?.() || ''); } catch { return ''; }
   }
   const TLE_OWNED_OVERLAY_SELECTOR = [
+    '[data-tle-runtime-root="3"]',
     '#tle-chat-tools-toggle',
     '#tle-chat-tools-return',
     '#tle-chat-tools-panel',
@@ -758,9 +770,13 @@ export function createChatToolsUI(options = {}) {
     return rect.width > 0 && rect.height > 0;
   }
 
+  function isHostChatSurfaceElement(element) {
+    return Boolean(element?.matches?.('#sheld, #chat, #form_sheld, #top-bar'));
+  }
+
   function isViewportCoveringFixedSurface(element, viewportWidth, viewportHeight) {
     if (!element || element.id === 'bg1' || element.closest?.('#bg1')
-      || isTleOwnedOverlayElement(element)) return false;
+      || isHostChatSurfaceElement(element) || isTleOwnedOverlayElement(element)) return false;
     const style = hostWindow.getComputedStyle(element);
     if (style.position !== 'fixed' || style.display === 'none'
       || style.visibility === 'hidden' || Number(style.opacity || 1) <= 0.01) return false;
@@ -881,13 +897,31 @@ export function createChatToolsUI(options = {}) {
     return detected || body.hasAttribute('data-tle-external-surface');
   }
 
-  function isBlockingSurface() {
+  function getBlockingSurfaceState() {
     syncExternalSurfaceAttribute();
     const body = hostDocument.body;
-    return body?.dataset?.tleOverlay === 'open'
-      || body?.dataset?.tleV3Overlay === 'open'
-      || body?.hasAttribute('data-tle-external-surface') === true
-      || Boolean(getActiveSurfaceOwner());
+    const tleOverlay = body?.dataset?.tleOverlay === 'open';
+    const tleV3Overlay = body?.dataset?.tleV3Overlay === 'open';
+    const externalSurface = body?.hasAttribute('data-tle-external-surface') === true;
+    const activeSurfaceOwner = getActiveSurfaceOwner();
+    const reasons = [];
+    if (tleOverlay) reasons.push('tle-overlay');
+    if (tleV3Overlay) reasons.push('tle-v3-overlay');
+    if (externalSurface) reasons.push('external-surface');
+    if (activeSurfaceOwner) reasons.push('surface-owner:' + activeSurfaceOwner);
+    return Object.freeze({
+      blocking: reasons.length > 0,
+      reason: reasons[0] || '',
+      reasons: Object.freeze(reasons),
+      activeSurfaceOwner: activeSurfaceOwner || null,
+      externalSurface,
+      tleOverlay,
+      tleV3Overlay,
+    });
+  }
+
+  function isBlockingSurface() {
+    return getBlockingSurfaceState().blocking;
   }
   function isVisibleOverlay(element) {
     if (!element?.isConnected || element.hidden) return false;
@@ -1090,14 +1124,31 @@ export function createChatToolsUI(options = {}) {
   function refreshNow() {
     if (destroyed || signal.aborted) return false;
     const snapshot = getSnapshot();
-    const available = Boolean(snapshot && getVisiblePages().length);
-    const blockingSurface = isBlockingSurface();
-    const hidden = !enabled || !available || blockingSurface;
-    returnButton.hidden = !hasOpenChatOverlay(blockingSurface);
+    const visiblePages = getVisiblePages();
+    const blockingState = getBlockingSurfaceState();
+    const available = Boolean(snapshot && visiblePages.length);
+    const hidden = !enabled || !available || blockingState.blocking;
+    const visibilityReason = !enabled ? 'disabled'
+      : !snapshot ? 'no-chat-context'
+        : !visiblePages.length ? 'no-visible-pages'
+          : blockingState.reason || '';
+    lastVisibilityState = Object.freeze({
+      visibilityReason: visibilityReason || 'visible',
+      contextAvailable: Boolean(snapshot),
+      visiblePageCount: visiblePages.length,
+      blockingSurface: blockingState.blocking,
+      blockingReasons: blockingState.reasons,
+      activeSurfaceOwner: blockingState.activeSurfaceOwner,
+      externalSurface: blockingState.externalSurface,
+      tleOverlay: blockingState.tleOverlay,
+      tleV3Overlay: blockingState.tleV3Overlay,
+    });
+    returnButton.hidden = !hasOpenChatOverlay(blockingState.blocking);
     button.dataset.tleChatContextAvailable = String(Boolean(snapshot));
     button.dataset.tleChatToolsEnabled = String(enabled);
+    button.dataset.tleChatToolsVisibilityReason = lastVisibilityState.visibilityReason;
     if (button.hidden !== hidden) button.hidden = hidden;
-    if (!panel.hidden && (!snapshot || blockingSurface
+    if (!panel.hidden && (!snapshot || blockingState.blocking
       || (activeChatKey && String(snapshot.chatKey || '') !== activeChatKey))) {
       close(false);
     }
@@ -1309,6 +1360,7 @@ export function createChatToolsUI(options = {}) {
         chatShortcutDestination,
         activePage: activePage || null,
         chatKey: activeChatKey || null,
+        ...lastVisibilityState,
       });
     },
   });

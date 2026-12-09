@@ -184,6 +184,36 @@ if (isNonMainBranch()) {
   assert.ok(surfaceAttributes.has('data-tle-external-surface'));
   assert.equal(surfaceFixture.blocking(), true);
 
+  const hostShell = {
+    id: 'sheld',
+    isConnected: true,
+    hidden: false,
+    style: { position: 'fixed', display: 'block', visibility: 'visible', opacity: '1' },
+    parentElement: null,
+    closest: () => null,
+    matches: selector => selector.split(',').some(item => item.trim() === '#sheld'),
+    getBoundingClientRect: () => ({
+      width: 1000, height: 800, left: 0, top: 0, right: 1000, bottom: 800,
+    }),
+  };
+  assert.equal(surfaceFixture.covering(hostShell, 1000, 800), false,
+    'the host chat shell itself is not an external fullscreen overlay');
+
+  const nestedExternal = {
+    id: 'nested-external',
+    isConnected: true,
+    hidden: false,
+    style: { position: 'fixed', display: 'block', visibility: 'visible', opacity: '1' },
+    parentElement: hostShell,
+    closest: () => null,
+    matches: () => false,
+    getBoundingClientRect: () => ({
+      width: 1000, height: 800, left: 0, top: 0, right: 1000, bottom: 800,
+    }),
+  };
+  assert.equal(surfaceFixture.covering(nestedExternal, 1000, 800), true,
+    'a real fullscreen overlay nested inside the host shell remains detectable');
+
   hits = [button, ordinary, external];
   assert.equal(surfaceFixture.detect(), false,
     'do not detect a fullscreen surface behind a different first host hit');

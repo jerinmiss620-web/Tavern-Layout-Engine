@@ -111,6 +111,26 @@ test('host adapter returns a frozen zero-based chat snapshot and current role id
   dom.window.close();
 });
 
+test('host adapter reads active chat identity without requiring the message array', () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
+  const context = {
+    getRequestHeaders: () => ({}),
+    characterId: 0,
+    groupId: null,
+    chatId: 'empty-scene',
+    characters: [{ avatar: 'alice.png', name: 'Alice' }],
+  };
+  dom.window.SillyTavern = { getContext: () => context };
+  dom.window.fetch = async () => ({ ok: true });
+  const adapter = createSillyTavernAdapter(dom.window, dom.window.document);
+  assert.equal(adapter.getChatIdentity().chatKey, 'character:0:empty-scene');
+  assert.equal(adapter.getChatSnapshot(), null, 'full snapshots still require an actual message array');
+  assert.equal(adapter.getChatSummary().messageCount, 0, 'summary safely handles a host without a message array');
+  context.chatId = '';
+  assert.equal(adapter.getChatIdentity(), null, 'a closed empty chat has no active identity');
+  dom.window.close();
+});
+
 test('host adapter rejects stale slash-command chat identity before invoking the native executor', async () => {
   const dom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
   let calls = 0;

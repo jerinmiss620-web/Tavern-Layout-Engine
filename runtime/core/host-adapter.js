@@ -42,11 +42,12 @@ function readChatIdentity(context) {
     context.characterId !== '' && Number.isInteger(characterId) && characterId >= 0 &&
     (Boolean(context.characters?.[characterId]) || Boolean(context.name2));
   const chat = Array.isArray(context.chat) ? context.chat : null;
-  if ((!groupActive && !characterActive) || !chat) return null;
   let currentChatId = context.chatId;
   try {
     if (typeof context.getCurrentChatId === 'function') currentChatId = context.getCurrentChatId();
   } catch {}
+  const hasActiveChat = Boolean(String(currentChatId ?? '').trim()) || (chat?.length ?? 0) > 0;
+  if ((!groupActive && !characterActive) || !hasActiveChat) return null;
   const ownerType = groupActive ? 'group' : 'character';
   const ownerId = String(groupActive ? context.groupId : context.characterId);
   return Object.freeze({
@@ -85,23 +86,24 @@ function createAdapter(id, hostWindow, hostDocument, extra = {}) {
       const context = adapter.getContext();
       const identity = readChatIdentity(context);
       if (!identity) return null;
+      const chat = Array.isArray(context.chat) ? context.chat : [];
       const hiddenMessageIds = [];
-      for (let index = 0; index < context.chat.length; index++) {
-        const message = context.chat[index];
+      for (let index = 0; index < chat.length; index++) {
+        const message = chat[index];
         if (message?.is_system === true || message?.is_system === 'true' || message?.is_system === 1) {
           hiddenMessageIds.push(index);
         }
       }
       return Object.freeze({
         ...identity,
-        messageCount: context.chat.length,
+        messageCount: chat.length,
         hiddenMessageIds: Object.freeze(hiddenMessageIds),
       });
     },
     getChatSnapshot() {
       const context = adapter.getContext();
       const identity = readChatIdentity(context);
-      if (!identity) return null;
+      if (!identity || !Array.isArray(context.chat)) return null;
       const messages = context.chat.map(message => {
         const extra = message?.extra && typeof message.extra === 'object' ? message.extra : {};
         const genId = extra.gen_id ?? message?.gen_id ?? '';
