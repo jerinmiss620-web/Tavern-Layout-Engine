@@ -5602,7 +5602,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
 #${PANEL_ID2} {
   position: fixed;
   inset: calc(env(safe-area-inset-top, 0px) + 46px) 8px auto auto;
-  z-index: 10043;
+  z-index: 10043 !important;
   display: flex;
   flex-direction: column;
   justify-content: flex-start;
@@ -14844,7 +14844,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.426";
+  var version = "0.3.427";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
