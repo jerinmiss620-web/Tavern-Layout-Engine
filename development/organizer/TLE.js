@@ -1521,6 +1521,9 @@
     const onError = typeof options.onError === "function" ? options.onError : () => {
     };
     const cleanups = /* @__PURE__ */ new Set();
+    const eventSubscriptions = /* @__PURE__ */ new Map();
+    const lifecycleSubscribers = /* @__PURE__ */ new Set();
+    let lifecycleSourceCleanup = null;
     let destroyed = false;
     function report2(error, details = {}) {
       try {
@@ -1540,6 +1543,110 @@
         throw error;
       }
       return hostAdapter;
+    }
+    function readIdentity() {
+      try {
+        if (typeof hostAdapter?.getChatIdentity === "function") return hostAdapter.getChatIdentity();
+        const snapshot = hostAdapter?.getChatSnapshot?.();
+        if (!snapshot) return null;
+        const { chat, ...identity } = snapshot;
+        return Object.freeze(identity);
+      } catch {
+        return null;
+      }
+    }
+    function addHostEventSubscriber(eventKey, callback, ownerId) {
+      const adapter = requireAdapter("subscribe");
+      let entry = eventSubscriptions.get(eventKey);
+      if (!entry) {
+        const subscribers = /* @__PURE__ */ new Set();
+        const dispatch = (...args) => {
+          for (const subscriber of [...subscribers]) {
+            try {
+              subscriber(...args);
+            } catch (error) {
+              report2(error, { type: "host-event-dispatch", ownerId, event: eventKey });
+            }
+          }
+        };
+        const unsubscribe = adapter.subscribe(eventKey, dispatch);
+        entry = { subscribers, unsubscribe };
+        eventSubscriptions.set(eventKey, entry);
+      }
+      entry.subscribers.add(callback);
+      let active = true;
+      return () => {
+        if (!active) return false;
+        active = false;
+        const current = eventSubscriptions.get(eventKey);
+        if (!current) return false;
+        current.subscribers.delete(callback);
+        if (!current.subscribers.size) {
+          eventSubscriptions.delete(eventKey);
+          try {
+            current.unsubscribe?.();
+          } catch (error) {
+            report2(error, { type: "event-unsubscribe", ownerId, event: eventKey });
+          }
+        }
+        return true;
+      };
+    }
+    function dispatchLifecycle(type) {
+      const identity = readIdentity();
+      const event = Object.freeze({
+        type,
+        chatKey: identity?.chatKey || null,
+        ownerType: identity?.ownerType || null,
+        ownerId: identity?.ownerId || null,
+        currentChatId: identity?.currentChatId ?? "",
+        lastMessageId: Number.isSafeInteger(identity?.lastMessageId) ? identity.lastMessageId : -1
+      });
+      for (const subscriber of [...lifecycleSubscribers]) {
+        try {
+          subscriber.deliver(event);
+        } catch (error) {
+          report2(error, { type: "lifecycle-dispatch", ownerId: subscriber.ownerId, event: type });
+        }
+      }
+    }
+    function ensureLifecycleSource() {
+      if (lifecycleSourceCleanup) return true;
+      const adapter = requireAdapter("subscribe");
+      const subscriptions = [];
+      const cleanupAll = () => {
+        for (const cleanup of subscriptions.splice(0).reverse()) {
+          try {
+            cleanup?.();
+          } catch (error) {
+            report2(error, { type: "lifecycle-source-cleanup" });
+          }
+        }
+      };
+      for (const [eventKey, type] of [["CHAT_CHANGED", "chat-changed"], ["CHAT_LOADED", "chat-loaded"]]) {
+        try {
+          subscriptions.push(addHostEventSubscriber(eventKey, () => dispatchLifecycle(type), "core.chat-context"));
+        } catch (error) {
+          if (error?.code !== "TLE_HOST_CAPABILITY_UNSUPPORTED") {
+            cleanupAll();
+            throw error;
+          }
+        }
+      }
+      try {
+        if (typeof adapter.observeChatRoot === "function") {
+          const unsubscribe = adapter.observeChatRoot(() => dispatchLifecycle("chat-root-changed"));
+          if (typeof unsubscribe === "function") subscriptions.push(unsubscribe);
+        }
+      } catch (error) {
+        if (error?.code !== "TLE_HOST_CAPABILITY_UNSUPPORTED") {
+          cleanupAll();
+          throw error;
+        }
+      }
+      if (!subscriptions.length) throw fail("\u5F53\u524D\u5BBF\u4E3B\u6CA1\u6709\u53EF\u7528\u7684\u804A\u5929\u751F\u547D\u5468\u671F\u901A\u77E5\u80FD\u529B\u3002");
+      lifecycleSourceCleanup = cleanupAll;
+      return true;
     }
     function createModuleView({ id, signal } = {}) {
       assertAlive();
@@ -1587,6 +1694,10 @@
           assertActive();
           return requireAdapter("getChatSnapshot").getChatSnapshot();
         },
+        getIdentity() {
+          assertActive();
+          return readIdentity();
+        },
         getCurrentRole() {
           assertActive();
           return requireAdapter("getCurrentRole").getCurrentRole();
@@ -1604,63 +1715,27 @@
         subscribeLifecycle(handler) {
           assertActive();
           if (typeof handler !== "function") throw fail("\u751F\u547D\u5468\u671F\u5904\u7406\u5668\u5FC5\u987B\u662F\u51FD\u6570\u3002");
-          const adapter = requireAdapter("subscribe");
-          const subscriptions = [];
-          for (const [eventKey, type] of [["CHAT_CHANGED", "chat-changed"], ["CHAT_LOADED", "chat-loaded"]]) {
-            try {
-              subscriptions.push(adapter.subscribe(eventKey, () => {
-                let snapshot = null;
-                try {
-                  snapshot = adapter.getChatSnapshot?.();
-                } catch {
-                }
-                deliver(handler, { type, chatKey: snapshot?.chatKey || null });
-              }));
-            } catch (error) {
-              if (error?.code !== "TLE_HOST_CAPABILITY_UNSUPPORTED") {
-                for (const unsubscribe2 of subscriptions.splice(0).reverse()) {
-                  try {
-                    unsubscribe2();
-                  } catch {
-                  }
-                }
-                throw error;
-              }
-            }
-          }
+          const subscriber = { ownerId, deliver: (event) => deliver(handler, event) };
+          lifecycleSubscribers.add(subscriber);
           try {
-            if (typeof adapter.observeChatRoot === "function") {
-              subscriptions.push(adapter.observeChatRoot(() => {
-                let snapshot = null;
-                try {
-                  snapshot = adapter.getChatSnapshot?.();
-                } catch {
-                }
-                deliver(handler, { type: "chat-root-changed", chatKey: snapshot?.chatKey || null });
-              }));
-            }
+            ensureLifecycleSource();
           } catch (error) {
-            if (error?.code !== "TLE_HOST_CAPABILITY_UNSUPPORTED") {
-              for (const unsubscribe2 of subscriptions.splice(0).reverse()) {
-                try {
-                  unsubscribe2();
-                } catch {
-                }
-              }
-              throw error;
+            lifecycleSubscribers.delete(subscriber);
+            if (!lifecycleSubscribers.size && lifecycleSourceCleanup) {
+              const cleanup = lifecycleSourceCleanup;
+              lifecycleSourceCleanup = null;
+              cleanup();
             }
+            throw error;
           }
-          if (!subscriptions.length) throw fail("\u5F53\u524D\u5BBF\u4E3B\u6CA1\u6709\u53EF\u7528\u7684\u804A\u5929\u751F\u547D\u5468\u671F\u901A\u77E5\u80FD\u529B\u3002");
-          const unsubscribe = bindCleanup(() => {
-            for (const cleanup of subscriptions.splice(0).reverse()) {
-              try {
-                cleanup();
-              } catch (error) {
-                report2(error, { type: "event-unsubscribe", ownerId });
-              }
+          return bindCleanup(() => {
+            lifecycleSubscribers.delete(subscriber);
+            if (!lifecycleSubscribers.size && lifecycleSourceCleanup) {
+              const cleanup = lifecycleSourceCleanup;
+              lifecycleSourceCleanup = null;
+              cleanup();
             }
           });
-          return unsubscribe;
         },
         subscribeEvents(eventKeys, handler) {
           assertActive();
@@ -1670,18 +1745,19 @@
           const keys = [...new Set(eventKeys.map((value) => String(value || "").trim()))];
           const invalid = keys.find((key) => !ALLOWED_HOST_EVENTS.has(key));
           if (invalid) throw fail("\u4E0D\u5141\u8BB8\u8BA2\u9605\u672A\u767B\u8BB0\u7684\u5BBF\u4E3B\u4E8B\u4EF6\uFF1A" + invalid);
-          const adapter = requireAdapter("subscribe");
+          requireAdapter("subscribe");
           const subscriptions = [];
           try {
             for (const key of keys) {
-              subscriptions.push(adapter.subscribe(key, (...args) => {
+              const callback = (...args) => {
                 if (destroyed || viewDestroyed || signal.aborted) return;
                 try {
                   handler(...args);
                 } catch (error) {
                   report2(error, { type: "host-event-handler", ownerId, event: key });
                 }
-              }));
+              };
+              subscriptions.push(addHostEventSubscriber(key, callback, ownerId));
             }
           } catch (error) {
             for (const unsubscribe of subscriptions.splice(0).reverse()) {
@@ -1718,6 +1794,15 @@
         destroyed = true;
         for (const dispose of [...cleanups]) dispose();
         cleanups.clear();
+        for (const entry of eventSubscriptions.values()) {
+          try {
+            entry.unsubscribe?.();
+          } catch {
+          }
+        }
+        eventSubscriptions.clear();
+        lifecycleSubscribers.clear();
+        lifecycleSourceCleanup = null;
         return true;
       }
     });
@@ -5862,7 +5947,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     let ownsExternalSurfaceAttribute = false;
     function getSnapshot() {
       try {
-        return chatContext.getActive() || null;
+        return chatContext.getIdentity?.() || null;
       } catch {
         return null;
       }
@@ -6652,8 +6737,8 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     }
     function onChatLifecycle(event) {
       if (["chat-changed", "chat-loaded", "chat-root-changed"].includes(event?.type)) {
-        const snapshot = getSnapshot();
-        if (!snapshot || activeChatKey && String(snapshot.chatKey || "") !== activeChatKey) close(false);
+        const chatKey = event?.chatKey || "";
+        if (!chatKey || activeChatKey && chatKey !== activeChatKey) close(false);
       }
       scheduleRefresh();
     }
@@ -13497,6 +13582,27 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     }
     return hostWindow2.Function("url", "return import(url)")(url.href);
   }
+  function readChatIdentity(context) {
+    const groupActive = context.groupId !== void 0 && context.groupId !== null && context.groupId !== "";
+    const characterId = Number(context.characterId);
+    const characterActive = context.characterId !== void 0 && context.characterId !== null && context.characterId !== "" && Number.isInteger(characterId) && characterId >= 0 && (Boolean(context.characters?.[characterId]) || Boolean(context.name2));
+    const chat = Array.isArray(context.chat) ? context.chat : null;
+    if (!groupActive && !characterActive || !chat) return null;
+    let currentChatId = context.chatId;
+    try {
+      if (typeof context.getCurrentChatId === "function") currentChatId = context.getCurrentChatId();
+    } catch {
+    }
+    const ownerType = groupActive ? "group" : "character";
+    const ownerId = String(groupActive ? context.groupId : context.characterId);
+    return Object.freeze({
+      chatKey: ownerType + ":" + ownerId + ":" + (currentChatId ?? ""),
+      ownerType,
+      ownerId,
+      currentChatId: currentChatId == null ? "" : String(currentChatId),
+      lastMessageId: chat.length - 1
+    });
+  }
   function createAdapter(id, hostWindow2, hostDocument2, extra = {}) {
     const adapter = {
       id,
@@ -13517,22 +13623,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         }
         return headers;
       },
+      getChatIdentity() {
+        return readChatIdentity(adapter.getContext());
+      },
       getChatSnapshot() {
         const context = adapter.getContext();
-        const groupActive = context.groupId !== void 0 && context.groupId !== null && context.groupId !== "";
-        const characterId = Number(context.characterId);
-        const characterActive = context.characterId !== void 0 && context.characterId !== null && context.characterId !== "" && Number.isInteger(characterId) && characterId >= 0 && (Boolean(context.characters?.[characterId]) || Boolean(context.name2));
-        const chat = Array.isArray(context.chat) ? context.chat : null;
-        if (!groupActive && !characterActive || !chat) return null;
-        let currentChatId = context.chatId;
-        try {
-          if (typeof context.getCurrentChatId === "function") currentChatId = context.getCurrentChatId();
-        } catch {
-        }
-        const ownerType = groupActive ? "group" : "character";
-        const ownerId = String(groupActive ? context.groupId : context.characterId);
-        const ownerKey = ownerType + ":" + ownerId;
-        const messages = chat.map((message) => {
+        const identity = readChatIdentity(context);
+        if (!identity) return null;
+        const messages = context.chat.map((message) => {
           const extra2 = message?.extra && typeof message.extra === "object" ? message.extra : {};
           const genId = extra2.gen_id ?? message?.gen_id ?? "";
           const sendDate = message?.send_date ?? message?.sendDate ?? extra2.send_date ?? "";
@@ -13549,14 +13647,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
             extra: Object.freeze({ gen_id: genId, send_date: sendDate })
           });
         });
-        return Object.freeze({
-          chatKey: ownerKey + ":" + (currentChatId ?? ""),
-          ownerType,
-          ownerId,
-          currentChatId: currentChatId == null ? "" : String(currentChatId),
-          lastMessageId: chat.length - 1,
-          chat: Object.freeze(messages)
-        });
+        return Object.freeze({ ...identity, chat: Object.freeze(messages) });
       },
       getCurrentRole() {
         const context = adapter.getContext();
@@ -14844,7 +14935,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.427";
+  var version = "0.3.428";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
