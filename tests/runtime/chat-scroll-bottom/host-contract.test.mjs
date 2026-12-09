@@ -150,7 +150,7 @@ async function exerciseHost(kind) {
   setting.dispatchEvent(new win.Event('change', { bubbles: true }));
   flushFrames();
   assert.ok(doc.getElementById('tle-scroll-bottom'));
-  assert.equal(eventSource.count(), 15);
+  assert.equal(eventSource.count(), 13, 'shared Core event subscriptions are deduplicated across modules');
 
   await core.stop('chat.scroll-bottom');
   assert.equal(doc.getElementById('tle-scroll-bottom'), null);
