@@ -558,28 +558,51 @@ async function publishTestLoader() {
     'Test Loader-only publication must preserve the current immutable Core bytes.');
   assert.equal(manifest.release.source_commit, compatibility.release.source_commit,
     'Test Loader-only publication must preserve the current Core source pin.');
+  assert.ok(compareVersions(manifest.loader_release.version, compatibility.loader_release.version) >= 0,
+    'The local Test manifest cannot be older than the compatibility feed Loader.');
 
-  const loaderRelease = buildTestLoaderRelease();
-  assert.ok(compareVersions(loaderRelease.version, manifest.loader_release.version) > 0,
-    'Test Loader-only publication must advance the immutable Loader version.');
-  assert.ok(compareVersions(loaderRelease.version, manifest.minimum_loader_version) >= 0,
-    'The recommended Loader must satisfy the existing minimum compatible Loader version.');
-  const source = read(loaderRelease.source_path);
-  const installer = JSON.parse(read(loaderRelease.installer_path));
-  assert.equal(installer.enabled, false, 'Test Loader installer must remain disabled by default.');
-  assert.equal(installer.content, source, 'Test Loader installer must contain the exact candidate source.');
-  assert.equal(createHash('sha256').update(source, 'utf8').digest('hex'), loaderRelease.sha256);
-  assert.equal(Buffer.byteLength(source, 'utf8'), loaderRelease.size_bytes);
-  const nextManifest = validateTestManifest({
-    ...manifest,
-    recommended_loader_version: loaderRelease.version,
-    loader_release: loaderRelease,
-  }, 'Test Loader-only candidate manifest');
+  let nextManifest = manifest;
+  let loaderRelease = manifest.loader_release;
+  if (loaderRelease.version !== '0.3.12') {
+    loaderRelease = buildTestLoaderRelease();
+    assert.equal(loaderRelease.version, '0.3.12', 'Unexpected Test Loader candidate version.');
+    assert.ok(compareVersions(loaderRelease.version, manifest.loader_release.version) > 0,
+      'Test Loader-only publication must advance the immutable Loader version.');
+    assert.ok(compareVersions(loaderRelease.version, compatibility.loader_release.version) > 0,
+      'Test Loader candidate must be newer than the compatibility feed Loader.');
+    assert.ok(compareVersions(loaderRelease.version, manifest.minimum_loader_version) >= 0,
+      'The recommended Loader must satisfy the existing minimum compatible Loader version.');
+    const source = read(loaderRelease.source_path);
+    const installer = JSON.parse(read(loaderRelease.installer_path));
+    assert.equal(installer.enabled, false, 'Test Loader installer must remain disabled by default.');
+    assert.equal(installer.content, source, 'Test Loader installer must contain the exact candidate source.');
+    assert.equal(createHash('sha256').update(source, 'utf8').digest('hex'), loaderRelease.sha256);
+    assert.equal(Buffer.byteLength(source, 'utf8'), loaderRelease.size_bytes);
+    nextManifest = validateTestManifest({
+      ...manifest,
+      recommended_loader_version: loaderRelease.version,
+      loader_release: loaderRelease,
+    }, 'Test Loader-only candidate manifest');
 
-  writeJson('channels/test.json', nextManifest);
-  git('add', 'channels/test.json');
-  git('commit', '-m', 'release(test): recommend Test Loader v' + loaderRelease.version);
-  git('push', '-u', 'origin', 'HEAD');
+    writeJson('channels/test.json', nextManifest);
+    git('add', 'channels/test.json');
+    git('commit', '-m', 'release(test): recommend Test Loader v' + loaderRelease.version);
+    git('push', '-u', 'origin', 'HEAD');
+  } else {
+    // Resume after an interrupted compatibility-feed push without changing the
+    // already-pinned immutable source commit or creating a second manifest commit.
+    const source = read(loaderRelease.source_path);
+    const installerSource = read(loaderRelease.installer_path);
+    assert.equal(readPinnedGitSource(loaderRelease.source_commit, loaderRelease.source_path), source,
+      'Pinned Test Loader source must remain byte-identical while resuming.');
+    assert.equal(readPinnedGitSource(loaderRelease.installer_commit, loaderRelease.installer_path), installerSource,
+      'Pinned Test Loader installer must remain byte-identical while resuming.');
+    const installer = JSON.parse(installerSource);
+    assert.equal(installer.enabled, false, 'Test Loader installer must remain disabled by default.');
+    assert.equal(installer.content, source, 'Test Loader installer must contain the exact pinned source.');
+    assert.equal(createHash('sha256').update(source, 'utf8').digest('hex'), loaderRelease.sha256);
+    assert.equal(Buffer.byteLength(source, 'utf8'), loaderRelease.size_bytes);
+  }
 
   syncCompatibilityFeed(nextManifest);
   await verifyRemoteFeed(nextManifest);
