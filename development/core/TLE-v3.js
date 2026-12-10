@@ -3207,13 +3207,14 @@
       const ids = /* @__PURE__ */ new Set();
       const names = /* @__PURE__ */ new Set();
       for (const group of groups) {
-        const name = group.name.trim().toLocaleLowerCase();
-        if (!group.id || !group.name.trim() || ids.has(group.id) || names.has(name)) {
+        const normalizedName = group.name.trim();
+        const duplicateKey = item.id === "theme" ? normalizedName : normalizedName.toLocaleLowerCase();
+        if (!group.id || !normalizedName || ids.has(group.id) || names.has(duplicateKey)) {
           throw fail4("\u300C" + item.title + "\u300D\u5B58\u5728\u91CD\u590D\u6216\u7A7A\u767D\u7684\u5206\u7EC4\u540D\u79F0 / ID\u3002");
         }
-        group.name = group.name.trim();
+        group.name = normalizedName;
         ids.add(group.id);
-        names.add(name);
+        names.add(duplicateKey);
       }
       result.groupsByModule[item.id] = groups;
       const rawMap = raw.assignments?.[item.id];
