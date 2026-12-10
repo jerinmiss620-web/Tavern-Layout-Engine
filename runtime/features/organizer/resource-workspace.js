@@ -1215,10 +1215,8 @@ export function createOrganizerResourceView(options = {}) {
 
   async function importThemeManagerGroups() {
     if (moduleId() !== 'theme' || busy) return false;
-    let phase = '读取美化管理脚本的本机分组数据';
     try {
       const source = resourceCatalog.readThemeManagerSource();
-      phase = '校验分组名称与主题归属';
       const converted = convertThemeManagerGroups(source);
       if (!converted.groups.length) throw new Error('Theme Manager Lite v2 中没有可导入的主题分组。');
       const currentCount = resourceCatalog.groupsFor(groups, 'theme').length;
@@ -1237,7 +1235,6 @@ export function createOrganizerResourceView(options = {}) {
       ].join('\n');
       if (!await confirmGroupTransfer(message, '导入 UI 主题分组')) return false;
       if (signal.aborted) return false;
-      phase = '保存 TLE 的 UI 主题分组';
       groups = resourceCatalog.saveGroups(next);
       groupFilter = 'all';
       selectedGroupIds.clear();
@@ -1247,7 +1244,7 @@ export function createOrganizerResourceView(options = {}) {
       render();
       return true;
     } catch (error) {
-      setStatus('同步 UI 主题分组失败（' + phase + '）：' + (error?.message || error));
+      setStatus('读取主题管理分组失败：' + (error?.message || error));
       return false;
     }
   }
