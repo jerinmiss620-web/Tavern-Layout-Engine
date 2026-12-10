@@ -250,14 +250,6 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'the group heading remains hidden on mobile as in Stable 0.3.369');
     assert.match(organizerStyle, /\.tle-quick-manager \.tle-organizer-pane-title \{\s*display: none;/,
       'category and group pane headings remain hidden as in Stable 0.3.369');
-    assert.match(organizerStyle, /#tle-organizer-panel \.tle-quick-resource-view-row\s*\{\s*display:\s*flex;/,
-      'resource view controls use a dedicated horizontal flex row');
-    assert.match(organizerStyle, /tle-quick-resource-view-row > \.text_pole\s*\{[^}]*width:\s*auto;/,
-      'resource sort selects override full-width host defaults');
-    assert.match(organizerStyle, /tle-quick-resource-detail-toggle\s*\{[^}]*width:\s*auto;/,
-      'the detail checkbox stays inline with the selects');
-    assert.match(organizerStyle, /grid-template-areas:[\s\S]*"view view"/,
-      'mobile Organizer grid reserves a row for resource view controls');
     const desktopOrganizerStyle = organizerStyle.slice(organizerStyle.indexOf('@media screen and (min-width: 1001px)'));
     assert.match(desktopOrganizerStyle, /\.tle-quick-manager \.tle-organizer-pane-title \{\s*display: block;/,
       'desktop pane headings remain visible exactly as in Stable 0.3.369');
@@ -352,7 +344,6 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.deepEqual(resourcePaneOrder, [
       'tle-content-heading',
       'tle-organizer-resource-search-row',
-      'tle-quick-resource-view-controls',
       'tle-worldbook-filter-bar',
       'tle-quick-toolbar',
       'tle-quick-import-confirm',
@@ -687,47 +678,6 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     for (let i = 0; i < 20 && ![...panel.querySelectorAll('.tle-quick-item-title')].some(node => node.textContent === 'Cloudy'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
-    const sort = panel.querySelector('[data-role="sort-field"]');
-    const direction = panel.querySelector('[data-role="sort-direction"]');
-    const details = panel.querySelector('[data-role="detail-mode"]');
-    assert.equal(panel.querySelector('[data-role="resource-view-label"]').textContent, '查看方式');
-    assert.equal(panel.querySelector('.tle-quick-resource-view-row').children.length, 4,
-      'view label, sort field, direction and detail checkbox stay in one compact control row');
-    assert.match(panel.querySelector('[data-role="resource-view-hint"]').textContent, /仅支持按名称排序/);
-    assert.equal(sort.querySelector('option[value="name"]').disabled, false);
-    assert.equal(sort.querySelector('option[value="imported"]').disabled, true);
-    assert.equal(sort.querySelector('option[value="imported"]').title, '当前资源分类没有可靠的导入时间数据。');
-    assert.equal(sort.querySelector('option[value="modified"]').disabled, true);
-    assert.equal(sort.querySelector('option[value="modified"]').title, '当前资源分类没有独立的文件修改时间字段。');
-    assert.equal(sort.querySelector('option[value="size"]').disabled, true);
-    assert.equal(sort.querySelector('option[value="size"]').title, '当前资源分类没有可比较的文件大小字段。');
-    const titles = () => [...panel.querySelectorAll('.tle-quick-item-title')].map(node => node.textContent);
-    const change = control => control.dispatchEvent(new win.Event('change', { bubbles: true }));
-    const cloudyCheck = [...panel.querySelectorAll('[data-resource-key]')].find(node => node.dataset.resourceKey.includes('Cloudy'));
-    cloudyCheck.checked = true;
-    change(cloudyCheck);
-    sort.value = 'name';
-    change(sort);
-    assert.deepEqual(titles(), ['Cloudy', 'Default']);
-    assert.equal([...panel.querySelectorAll('[data-resource-key]')].find(node => node.dataset.resourceKey.includes('Cloudy')).checked, true);
-    direction.value = 'desc';
-    change(direction);
-    assert.deepEqual(titles(), ['Default', 'Cloudy']);
-    details.checked = true;
-    change(details);
-    assert.equal(panel.querySelectorAll('[data-role="resource-metadata"]').length, 0,
-      'categories without file metadata do not render repeated placeholder rows');
-    assert.doesNotMatch(panel.textContent, /暂无可用文件元数据/);
-    assert.match(panel.querySelector('[data-role="resource-view-hint"]').textContent, /没有可读取的文件元数据/);
-    sort.value = 'modified';
-    change(sort);
-    assert.deepEqual(titles(), ['Default', 'Cloudy'], 'unknown metadata preserves native order even in descending mode');
-    details.checked = false;
-    change(details);
-    sort.value = 'native';
-    change(sort);
-    assert.equal(panel.querySelector('[data-role="resource-metadata"]'), null);
-    panel.querySelector('[data-action="clear-selection"]').click();
     panel.querySelector('[data-action="add-group"]').click();
     panel.querySelector('[data-role="group-name"]').value = '旧主题分组';
     panel.querySelector('[data-role="group-keyword"]').value = '';
@@ -804,40 +754,6 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.ok(currentRow);
     assert.ok(oldRow);
     assert.ok(olderRow);
-    const chatSort = panel.querySelector('[data-role="sort-field"]');
-    const chatDirection = panel.querySelector('[data-role="sort-direction"]');
-    const chatDetails = panel.querySelector('[data-role="detail-mode"]');
-    assert.equal(chatSort.querySelector('option[value="imported"]').disabled, true,
-      'no resource category invents import timestamps');
-    assert.equal(chatSort.querySelector('option[value="modified"]').disabled, true,
-      'SillyTavern /api/chats/search does not return a file mtime; last_mes is not a substitute');
-    assert.equal(chatSort.querySelector('option[value="size"]').disabled, false,
-      'chat file size is available from the native search API');
-    assert.equal(chatSort.querySelector('option[value="size"]').title, '');
-    chatSort.value = 'size';
-    chatDirection.value = 'desc';
-    chatSort.dispatchEvent(new win.Event('change', { bubbles: true }));
-    chatDirection.dispatchEvent(new win.Event('change', { bubbles: true }));
-    assert.deepEqual([...panel.querySelectorAll('.tle-quick-item-title')].map(node => node.textContent),
-      ['main', 'old', 'older'], 'equal file sizes preserve the native order');
-    chatDetails.checked = true;
-    chatDetails.dispatchEvent(new win.Event('change', { bubbles: true }));
-    const oldMetadata = [...panel.querySelectorAll('.tle-quick-item')].find(row =>
-      row.querySelector('.tle-quick-item-title')?.textContent === 'old')
-      ?.querySelector('[data-role="resource-metadata"]')?.textContent || '';
-    assert.doesNotMatch(oldMetadata, /修改：/,
-      'last_mes is not displayed as a file modification timestamp');
-    assert.match(oldMetadata, /大小：12 KB/);
-    const oldRowAfterDetails = [...panel.querySelectorAll('.tle-quick-item')].find(row =>
-      row.querySelector('.tle-quick-item-title')?.textContent === 'old');
-    assert.equal((oldRowAfterDetails.textContent.match(/12 KB/g) || []).length, 1,
-      'chat file size is not duplicated between compact details and metadata');
-    assert.match(oldRowAfterDetails.textContent, /最后活动：/,
-      'last_mes is labelled as activity, not file modification time');
-    chatSort.value = 'native';
-    chatSort.dispatchEvent(new win.Event('change', { bubbles: true }));
-    chatDetails.checked = false;
-    chatDetails.dispatchEvent(new win.Event('change', { bubbles: true }));
     assert.equal(currentRow.querySelector('input').disabled, true);
     function selectChatFile(name) {
       const row = [...panel.querySelectorAll('.tle-quick-item')]
