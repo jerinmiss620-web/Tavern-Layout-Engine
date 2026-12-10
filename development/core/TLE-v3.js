@@ -5577,7 +5577,7 @@
       });
       return opening;
     }
-    function transact(mode, operation, signal) {
+    function transact(mode, operation, signal, resolveOnRequest = false) {
       assertSignal4(signal);
       return open().then((database) => new Promise((resolve, reject) => {
         assertSignal4(signal);
@@ -5607,6 +5607,7 @@
           if (request) {
             request.onsuccess = () => {
               value = request.result ?? null;
+              if (resolveOnRequest) finish(null, value);
             };
             request.onerror = () => finish(request.error || fail7("IndexedDB \u8BF7\u6C42\u5931\u8D25\u3002"));
           }
@@ -5623,7 +5624,7 @@
       assertSignal4(signal);
       const key = String(chatKey || "");
       if (!key || key.length > 1024) throw fail7("\u804A\u5929\u6807\u8BC6\u65E0\u6548\u3002");
-      return transact("readonly", (store) => store.get(key), signal);
+      return transact("readonly", (store) => store.get(key), signal, true);
     }
     async function write(record, signal) {
       assertSignal4(signal);
