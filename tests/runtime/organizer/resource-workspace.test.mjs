@@ -678,6 +678,34 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     for (let i = 0; i < 20 && ![...panel.querySelectorAll('.tle-quick-item-title')].some(node => node.textContent === 'Cloudy'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
+    const sort = panel.querySelector('[data-role="sort-field"]');
+    const direction = panel.querySelector('[data-role="sort-direction"]');
+    const details = panel.querySelector('[data-role="detail-mode"]');
+    const titles = () => [...panel.querySelectorAll('.tle-quick-item-title')].map(node => node.textContent);
+    const change = control => control.dispatchEvent(new win.Event('change', { bubbles: true }));
+    const cloudyCheck = [...panel.querySelectorAll('[data-resource-key]')].find(node => node.dataset.resourceKey.includes('Cloudy'));
+    cloudyCheck.checked = true;
+    change(cloudyCheck);
+    sort.value = 'name';
+    change(sort);
+    assert.deepEqual(titles(), ['Cloudy', 'Default']);
+    assert.equal([...panel.querySelectorAll('[data-resource-key]')].find(node => node.dataset.resourceKey.includes('Cloudy')).checked, true);
+    direction.value = 'desc';
+    change(direction);
+    assert.deepEqual(titles(), ['Default', 'Cloudy']);
+    details.checked = true;
+    change(details);
+    assert.equal(panel.querySelectorAll('[data-role="resource-metadata"]').length, 2);
+    assert.equal(panel.querySelector('[data-role="resource-metadata"]').textContent, '暂无可用文件元数据');
+    sort.value = 'modified';
+    change(sort);
+    assert.deepEqual(titles(), ['Default', 'Cloudy'], 'unknown metadata preserves native order even in descending mode');
+    details.checked = false;
+    change(details);
+    sort.value = 'native';
+    change(sort);
+    assert.equal(panel.querySelector('[data-role="resource-metadata"]'), null);
+    panel.querySelector('[data-action="clear-selection"]').click();
     panel.querySelector('[data-action="add-group"]').click();
     panel.querySelector('[data-role="group-name"]').value = '旧主题分组';
     panel.querySelector('[data-role="group-keyword"]').value = '';

@@ -6,6 +6,7 @@ import {
   createStableResourceGroupId,
 } from './group-tools.js';
 import { ORGANIZER_RESOURCE_STYLE } from './resource-styles.js';
+import { sortResourceRows, resourceMetadataText } from './resource-metadata.js';
 
 const STYLE_ID = 'tle-v3-organizer-style';
 
@@ -155,6 +156,15 @@ export function createOrganizerResourceView(options = {}) {
               aria-label="筛选当前分类资源名称、备注或标签">
           </div>
         </div>
+        <div class="flex-container flexWrap alignItemsCenter" data-role="resource-view-controls">
+          <select class="text_pole" data-role="sort-field" aria-label="资源排序字段">
+            <option value="native">默认顺序</option><option value="name">名称</option><option value="imported">导入时间</option><option value="modified">最近修改时间</option><option value="size">文件大小</option>
+          </select>
+          <select class="text_pole" data-role="sort-direction" aria-label="排序方向" disabled>
+            <option value="asc">升序</option><option value="desc">降序</option>
+          </select>
+          <label class="checkbox_label"><input type="checkbox" data-role="detail-mode">详情</label>
+        </div>
         <div class="tle-worldbook-filter-bar" data-role="world-info-toolbar" hidden></div>
         <div class="tle-quick-toolbar">
           <select class="text_pole" data-role="assign-group" aria-label="批量分组"></select>
@@ -216,6 +226,9 @@ export function createOrganizerResourceView(options = {}) {
   const autoGroupButton = element.querySelector('[data-action="auto-group"]');
   const importThemeManagerButton = element.querySelector('[data-action="import-theme-manager"]');
   const searchInput = element.querySelector('[data-role="search"]');
+  const sortField = element.querySelector('[data-role="sort-field"]');
+  const sortDirection = element.querySelector('[data-role="sort-direction"]');
+  const detailMode = element.querySelector('[data-role="detail-mode"]');
   const assignSelect = element.querySelector('[data-role="assign-group"]');
   const assignButton = element.querySelector('[data-action="assign"]');
   const selectVisibleButton = element.querySelector('[data-action="select-visible"]');
@@ -542,7 +555,8 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   function renderResources() {
-    const filtered = visibleResources();
+    const filtered = sortResourceRows(visibleResources(), sortField.value, sortDirection.value);
+    sortDirection.disabled = sortField.value === 'native';
     selectVisibleButton.disabled = busy || !filtered.some(item => !item.disabled && !item.isCurrent);
     clearSelectionButton.disabled = busy || selected.size === 0;
     ungroupButton.disabled = busy || !moduleId() || selected.size === 0;
@@ -599,6 +613,13 @@ export function createOrganizerResourceView(options = {}) {
         copy.appendChild(name);
       }
       if (detail.textContent) copy.appendChild(detail);
+      if (detailMode.checked) {
+        const metadata = doc.createElement('small');
+        metadata.className = 'tle-quick-item-detail';
+        metadata.dataset.role = 'resource-metadata';
+        metadata.textContent = resourceMetadataText(item);
+        copy.appendChild(metadata);
+      }
       row.append(checkbox);
       if (category === 'backgrounds' && item.previewUrl) {
         const preview = doc.createElement('img');
@@ -1324,6 +1345,7 @@ export function createOrganizerResourceView(options = {}) {
   element.addEventListener('change', event => {
     const target = event.target;
     if (target === importFile) { void importGroups(); return; }
+    if (target === sortField || target === sortDirection || target === detailMode) { renderResources(); return; }
     const selectedGroupId = target?.dataset?.groupSelectId;
     if (selectedGroupId) {
       if (target.checked) selectedGroupIds.add(selectedGroupId);

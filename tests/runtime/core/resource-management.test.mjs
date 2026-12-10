@@ -42,7 +42,7 @@ function makeHost(dom, options = {}) {
   let activeBackgroundName = options.activeBackgroundName || 'global-bg.png';
   let currentChatId = options.currentChatId || 'active-chat';
   let chats = [
-    { file_name: 'old-chat.jsonl', file_size: '12 KB', message_count: 12, last_mes: 1700000000, preview_message: 'old preview' },
+    { file_name: 'old-chat.jsonl', file_size: '12 KB', message_count: 12, last_mes: 1700000000, mtime: 1700000200, preview_message: 'old preview' },
     { file_name: 'active-chat.jsonl', file_size: '8 KB', message_count: 8, last_mes: 1700000100, preview_message: 'active preview' },
   ];
   const pointerUpdates = [];
@@ -220,6 +220,8 @@ test('resource management lists character chats and deletes only verified non-cu
     const list = await resources.listCharacterChats('alice.png');
     assert.deepEqual(list.map(item => item.chatName), ['active-chat', 'old-chat']);
     assert.equal(list.find(item => item.chatName === 'old-chat').preview, 'old preview');
+    assert.equal(list.find(item => item.chatName === 'old-chat').modifiedAt, 1700000200000);
+    assert.equal(list.find(item => item.chatName === 'active-chat').modifiedAt, null, 'last_mes must never stand in for file modification time');
     const allChats = await resources.listCharacterChatFiles();
     assert.equal(allChats.totalCharacters, 1);
     assert.deepEqual(allChats.entries.map(item => item.chatName), ['active-chat', 'old-chat']);
