@@ -65,7 +65,7 @@ export function createChatVisibilityStore(options = {}) {
     }).finally(() => { opening = null; });
     return opening;
   }
-  function transact(mode, operation, signal) {
+  function transact(mode, operation, signal, resolveOnRequest = false) {
     assertSignal(signal);
     return open().then(database => new Promise((resolve, reject) => {
       assertSignal(signal);
@@ -90,7 +90,13 @@ export function createChatVisibilityStore(options = {}) {
         const request = operation(store);
         let value = null;
         if (request) {
-          request.onsuccess = () => { value = request.result ?? null; };
+          request.onsuccess = () => {
+            value = request.result ?? null;
+            // A readonly request's result is complete and stable at onsuccess.
+            // Do not hold the caller behind transaction.oncomplete; writes still
+            // wait for oncomplete below as their durable acknowledgement.
+            if (resolveOnRequest) finish(null, value);
+          };
           request.onerror = () => finish(request.error || fail('IndexedDB 请求失败。'));
         }
         transaction.oncomplete = () => finish(null, value);
@@ -105,7 +111,7 @@ export function createChatVisibilityStore(options = {}) {
     assertSignal(signal);
     const key = String(chatKey || '');
     if (!key || key.length > 1024) throw fail('聊天标识无效。');
-    return transact('readonly', store => store.get(key), signal);
+    return transact('readonly', store => store.get(key), signal, true);
   }
   async function write(record, signal) {
     assertSignal(signal);
