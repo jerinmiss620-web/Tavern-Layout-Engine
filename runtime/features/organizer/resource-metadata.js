@@ -45,5 +45,5 @@ export function resourceMetadataText(item) {
   if (resourceFileSize(item) !== null) {
     parts.push('大小：' + (String(item.fileSize || '').trim() || String(item.sizeBytes) + ' B'));
   }
-  return parts.join(' · ') || '暂无可用文件元数据';
+  return parts.join(' · ');
 }

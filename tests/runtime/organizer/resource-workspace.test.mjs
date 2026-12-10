@@ -250,6 +250,14 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'the group heading remains hidden on mobile as in Stable 0.3.369');
     assert.match(organizerStyle, /\.tle-quick-manager \.tle-organizer-pane-title \{\s*display: none;/,
       'category and group pane headings remain hidden as in Stable 0.3.369');
+    assert.match(organizerStyle, /#tle-organizer-panel \.tle-quick-resource-view-row\s*\{\s*display:\s*flex;/,
+      'resource view controls use a dedicated horizontal flex row');
+    assert.match(organizerStyle, /tle-quick-resource-view-row > \.text_pole\s*\{[^}]*width:\s*auto;/,
+      'resource sort selects override full-width host defaults');
+    assert.match(organizerStyle, /tle-quick-resource-detail-toggle\s*\{[^}]*width:\s*auto;/,
+      'the detail checkbox stays inline with the selects');
+    assert.match(organizerStyle, /grid-template-areas:[\s\S]*"view view"/,
+      'mobile Organizer grid reserves a row for resource view controls');
     const desktopOrganizerStyle = organizerStyle.slice(organizerStyle.indexOf('@media screen and (min-width: 1001px)'));
     assert.match(desktopOrganizerStyle, /\.tle-quick-manager \.tle-organizer-pane-title \{\s*display: block;/,
       'desktop pane headings remain visible exactly as in Stable 0.3.369');
@@ -682,6 +690,11 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const sort = panel.querySelector('[data-role="sort-field"]');
     const direction = panel.querySelector('[data-role="sort-direction"]');
     const details = panel.querySelector('[data-role="detail-mode"]');
+    assert.equal(panel.querySelector('[data-role="resource-view-label"]').textContent, '查看方式');
+    assert.equal(panel.querySelector('.tle-quick-resource-view-row').children.length, 4,
+      'view label, sort field, direction and detail checkbox stay in one compact control row');
+    assert.match(panel.querySelector('[data-role="resource-view-hint"]').textContent, /仅支持按名称排序/);
+    assert.equal(sort.querySelector('option[value="name"]').disabled, false);
     assert.equal(sort.querySelector('option[value="imported"]').disabled, true);
     assert.equal(sort.querySelector('option[value="imported"]').title, '当前资源分类没有可靠的导入时间数据。');
     assert.equal(sort.querySelector('option[value="modified"]').disabled, true);
@@ -702,8 +715,10 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.deepEqual(titles(), ['Default', 'Cloudy']);
     details.checked = true;
     change(details);
-    assert.equal(panel.querySelectorAll('[data-role="resource-metadata"]').length, 2);
-    assert.equal(panel.querySelector('[data-role="resource-metadata"]').textContent, '暂无可用文件元数据');
+    assert.equal(panel.querySelectorAll('[data-role="resource-metadata"]').length, 0,
+      'categories without file metadata do not render repeated placeholder rows');
+    assert.doesNotMatch(panel.textContent, /暂无可用文件元数据/);
+    assert.match(panel.querySelector('[data-role="resource-view-hint"]').textContent, /没有可读取的文件元数据/);
     sort.value = 'modified';
     change(sort);
     assert.deepEqual(titles(), ['Default', 'Cloudy'], 'unknown metadata preserves native order even in descending mode');
@@ -813,6 +828,12 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.doesNotMatch(oldMetadata, /修改：/,
       'last_mes is not displayed as a file modification timestamp');
     assert.match(oldMetadata, /大小：12 KB/);
+    const oldRowAfterDetails = [...panel.querySelectorAll('.tle-quick-item')].find(row =>
+      row.querySelector('.tle-quick-item-title')?.textContent === 'old');
+    assert.equal((oldRowAfterDetails.textContent.match(/12 KB/g) || []).length, 1,
+      'chat file size is not duplicated between compact details and metadata');
+    assert.match(oldRowAfterDetails.textContent, /最后活动：/,
+      'last_mes is labelled as activity, not file modification time');
     chatSort.value = 'native';
     chatSort.dispatchEvent(new win.Event('change', { bubbles: true }));
     chatDetails.checked = false;

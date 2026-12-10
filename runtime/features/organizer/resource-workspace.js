@@ -156,14 +156,18 @@ export function createOrganizerResourceView(options = {}) {
               aria-label="筛选当前分类资源名称、备注或标签">
           </div>
         </div>
-        <div class="flex-container flexWrap alignItemsCenter" data-role="resource-view-controls">
-          <select class="text_pole" data-role="sort-field" aria-label="资源排序字段">
-            <option value="native">默认顺序</option><option value="name">名称</option><option value="imported">导入时间</option><option value="modified">最近修改时间</option><option value="size">文件大小</option>
-          </select>
-          <select class="text_pole" data-role="sort-direction" aria-label="排序方向" disabled>
-            <option value="asc">升序</option><option value="desc">降序</option>
-          </select>
-          <label class="checkbox_label"><input type="checkbox" data-role="detail-mode">详情</label>
+        <div class="tle-quick-resource-view-controls" data-role="resource-view-controls">
+          <div class="tle-quick-resource-view-row">
+            <span class="tle-quick-resource-view-label" data-role="resource-view-label">查看方式</span>
+            <select class="text_pole" data-role="sort-field" aria-label="排序依据">
+              <option value="native">默认顺序</option><option value="name">名称</option><option value="imported">导入时间</option><option value="modified">最近修改时间</option><option value="size">文件大小</option>
+            </select>
+            <select class="text_pole" data-role="sort-direction" aria-label="排序顺序" disabled>
+              <option value="asc">升序</option><option value="desc">降序</option>
+            </select>
+            <label class="checkbox_label tle-quick-resource-detail-toggle"><input type="checkbox" data-role="detail-mode">详情</label>
+          </div>
+          <small class="tle-quick-resource-view-hint" data-role="resource-view-hint" hidden></small>
         </div>
         <div class="tle-worldbook-filter-bar" data-role="world-info-toolbar" hidden></div>
         <div class="tle-quick-toolbar">
@@ -229,6 +233,7 @@ export function createOrganizerResourceView(options = {}) {
   const sortField = element.querySelector('[data-role="sort-field"]');
   const sortDirection = element.querySelector('[data-role="sort-direction"]');
   const detailMode = element.querySelector('[data-role="detail-mode"]');
+  const resourceViewHint = element.querySelector('[data-role="resource-view-hint"]');
   const assignSelect = element.querySelector('[data-role="assign-group"]');
   const assignButton = element.querySelector('[data-action="assign"]');
   const selectVisibleButton = element.querySelector('[data-action="select-visible"]');
@@ -560,13 +565,32 @@ export function createOrganizerResourceView(options = {}) {
       modified: '当前资源分类没有独立的文件修改时间字段。',
       size: '当前资源分类没有可比较的文件大小字段。',
     };
+    const availableSortLabels = ['名称'];
+    const unavailableSortLabels = [];
     for (const option of sortField.options) {
-      if (Object.hasOwn(unavailableSortReason, option.value)) {
-        option.disabled = !hasResourceSortValues(resources, option.value);
-        option.title = option.disabled ? unavailableSortReason[option.value] : '';
-      }
+      if (!Object.hasOwn(unavailableSortReason, option.value)) continue;
+      const available = hasResourceSortValues(resources, option.value);
+      option.disabled = !available;
+      option.title = option.disabled ? unavailableSortReason[option.value] : '';
+      if (available) availableSortLabels.push(option.textContent.trim());
+      else unavailableSortLabels.push(option.textContent.trim());
     }
     if (sortField.selectedOptions[0]?.disabled) sortField.value = 'native';
+
+    const hintParts = [];
+    if (resources.length && unavailableSortLabels.length) {
+      const availableText = availableSortLabels.length === 1
+        ? '当前分类仅支持按' + availableSortLabels[0] + '排序'
+        : '当前分类支持按' + availableSortLabels.join('、') + '排序';
+      hintParts.push(availableText + '；' + unavailableSortLabels.join('、') + '没有可靠数据。');
+    }
+    if (detailMode.checked && resources.length &&
+        !resources.some(item => resourceMetadataText(item))) {
+      hintParts.push('当前分类没有可读取的文件元数据，详情模式不会显示空占位。');
+    }
+    resourceViewHint.textContent = hintParts.join(' ');
+    resourceViewHint.hidden = hintParts.length === 0;
+
     const filtered = sortResourceRows(visibleResources(), sortField.value, sortDirection.value);
     sortDirection.disabled = sortField.value === 'native';
     selectVisibleButton.disabled = busy || !filtered.some(item => !item.disabled && !item.isCurrent);
@@ -598,8 +622,8 @@ export function createOrganizerResourceView(options = {}) {
         detail.textContent = [
           item.characterName,
           item.messageCount ? item.messageCount + ' 条消息' : '',
-          item.fileSize,
-          item.timestamp ? new Date(item.timestamp).toLocaleString() : '',
+          !detailMode.checked && item.fileSize ? '大小：' + item.fileSize : '',
+          item.timestamp ? '最后活动：' + new Date(item.timestamp).toLocaleString() : '',
         ].filter(Boolean).join(' · ');
       } else {
         detail.textContent = item.detail || item.search || '';
@@ -626,11 +650,14 @@ export function createOrganizerResourceView(options = {}) {
       }
       if (detail.textContent) copy.appendChild(detail);
       if (detailMode.checked) {
-        const metadata = doc.createElement('small');
-        metadata.className = 'tle-quick-item-detail';
-        metadata.dataset.role = 'resource-metadata';
-        metadata.textContent = resourceMetadataText(item);
-        copy.appendChild(metadata);
+        const metadataText = resourceMetadataText(item);
+        if (metadataText) {
+          const metadata = doc.createElement('small');
+          metadata.className = 'tle-quick-item-detail';
+          metadata.dataset.role = 'resource-metadata';
+          metadata.textContent = metadataText;
+          copy.appendChild(metadata);
+        }
       }
       row.append(checkbox);
       if (category === 'backgrounds' && item.previewUrl) {

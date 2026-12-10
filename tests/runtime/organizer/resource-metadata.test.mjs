@@ -24,7 +24,8 @@ test('resource metadata sorting is stable, non-mutating and puts missing values 
   assert.equal(hasResourceSortValues(rows, 'modified'), true);
   assert.equal(hasResourceSortValues(rows, 'size'), true);
   assert.equal(resourceMetadataText({ sizeBytes: 8192 }), '大小：8192 B');
-  assert.equal(resourceMetadataText(rows[0]), '暂无可用文件元数据');
+  assert.equal(resourceMetadataText(rows[0]), '',
+    'missing file metadata is omitted instead of repeated as a per-row placeholder');
   assert.match(resourceMetadataText(rows[1]), /修改：.*大小：2 MB/);
   assert.doesNotMatch(resourceMetadataText(rows[1]), /导入：/);
 });
