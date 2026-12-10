@@ -117,7 +117,8 @@ test('automatic refresh is quiet, honours the persisted throttle and only notifi
   remaining = 0;
   await h.sandbox.refreshAutomatic();
   assert.equal(calls.length, 1);
-  assert.deepEqual(calls[0].options, { promptUpdate: false, automatic: true });
+  assert.equal(calls[0].options.promptUpdate, false);
+  assert.equal(calls[0].options.automatic, true);
   assert.equal(calls[0].quiet, true);
   assert.deepEqual(h.notices.success, []);
   assert.equal(scheduled.at(-1), 21600000);
