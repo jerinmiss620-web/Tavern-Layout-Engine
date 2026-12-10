@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "task_id": "ui-restoration-0.3.424",
-  "task": "Test Core 0.3.424 · Engine Hub follow-up and same-candidate ST/TT visual acceptance",
+  "task_id": "organizer-background-rename-20261211",
+  "task": "Organizer background file rename · Core native API and group-key migration",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "branch": "rebuild/organizer-background-rename-20261211",
   "base_branch": "main",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "test-0.3.424-remote-verified-awaiting-st-tt-visual-acceptance",
-  "status": "test-published-awaiting-host-visual-acceptance",
+  "phase": "ci-passed-awaiting-test-release-approval",
+  "status": "ci-passed-awaiting-test-release-approval",
   "bootstrap_contract": {
     "version": "1.0.6",
     "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
@@ -191,7 +191,10 @@
     "test_loader_version": "0.3.11",
     "runtime_package_feed_version": "0.3.417",
     "navigation_package_version": "1.0.19",
-    "session_shortcuts_package_version": "1.0.1"
+    "session_shortcuts_package_version": "1.0.1",
+    "latest_feature_pr": 148,
+    "latest_feature_branch": "rebuild/organizer-background-rename-20261211",
+    "latest_feature_source_commit": "eb53edfd9ecde9409a632c6424f52b4791890d8e"
   },
   "completed": [
     "Compared Engine Hub section markup against Stable 0.3.369: Stable uses native <strong>/<b>; rebuild used eight browser-default <h3> headings.",
@@ -228,7 +231,7 @@
     "Do not change parent Flex/Grid wrapping to satisfy white-space: nowrap; button text only.",
     "Do not begin unrelated backlog Issues before v3 module-only delivery is proven end-to-end."
   ],
-  "next_step": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance.",
+  "next_step": "Request explicit approval for Test-only publication of Core 0.3.444 and Organizer 1.0.30; then install the candidate in ST / TT and perform the Issue #146 real-host acceptance. Keep PR #148 Draft and Stable pointers frozen.",
   "latest_verified_commit": "d6d5d6eec52a7f9490666f30ecf91748743d87be",
   "current_rebuild_candidates": {
     "test_core": "0.3.424",
@@ -759,21 +762,21 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-10T17:31:19.647Z",
+  "updated_at": "2026-12-10T17:40:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-10T17:31:19.647Z",
+    "updated_at": "2026-12-10T17:40:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "organizer-background-rename-20261211",
     "task": "Organizer background file rename · Core native API and group-key migration",
     "branch": "rebuild/organizer-background-rename-20261211",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "d02e0bb8ecae2e67b624c2ac8f76028ae2d62253",
-    "phase": "background-rename-implementation-ci-pending",
-    "status": "ci-pending",
+    "recorded_at_commit": "eb53edfd9ecde9409a632c6424f52b4791890d8e",
+    "phase": "ci-passed-awaiting-test-release-approval",
+    "status": "ci-passed-awaiting-test-release-approval",
     "pr": "148",
-    "ci": "PR #148 Core API v3 build passed; Test Loader and module-manifest checks passed. Full incremental CI is rerunning after synchronizing the feature-branch checkpoint mirror.",
+    "ci": "PR #148 run 48606310550 PASS: Core API v3 build/artifact, clean-clone checkpoint resume, and full npm test; push incremental run 48606292926 PASS. Test feeds remain Core 0.3.443 / Organizer 1.0.29; candidate 0.3.444 / 1.0.30 is not published.",
     "completed": [
       "Preserved the previous Organizer World Info scan and Theme Manager Lite host-acceptance tasks as pending follow-up work.",
       "Added Core Resource Management support for the native POST /api/backgrounds/rename endpoint.",
@@ -781,18 +784,19 @@
       "Added safe handling for unsupported endpoints and inconsistent partial rename states; no delete-and-reupload fallback.",
       "Added Organizer inline single-file rename editor, third-party Theme Manager binding warning, and TLE group-assignment key migration.",
       "Added Core and Organizer regression tests for success, active protection, cancellation, conflicts, unsupported endpoints, and partial states.",
-      "Bumped runtime package candidates to Core 0.3.444 and Organizer 1.0.30; Test feeds remain unpublished."
+      "Bumped runtime package candidates to Core 0.3.444 and Organizer 1.0.30; Test feeds remain unpublished.",
+      "PR #148 full incremental regression passed, including clean-clone checkpoint resume and complete npm test.",
+      "Verified PR #148 generated Core API v3 bundle and Test candidate package versions 0.3.444 / Organizer 1.0.30; shared Test feed remains unchanged."
     ],
     "pending": [
-      "Pass the complete PR #148 incremental Core/Organizer regression, including clean-clone checkpoint resume.",
-      "Verify /api/backgrounds/rename availability and behavior on actual SillyTavern and TT installations.",
-      "After CI and ST/TT acceptance, publish Test Core 0.3.444 and Organizer 1.0.30 through the guarded Test-only release process.",
-      "Install the same Test Core 0.3.443 / Test Loader 0.3.12 / Organizer 1.0.29 candidate in ST and TT; verify Organizer → 世界书 → 扫描绑定.",
-      "Verify Theme Manager Lite group import in TT.",
+      "Obtain explicit approval to publish the Test-only Core 0.3.444 / Organizer 1.0.30 candidate so the user can perform ST / TT real-host acceptance.",
+      "On both ST and TT, verify native /api/backgrounds/rename availability, inactive-background rename, extension preservation, animation metadata, native picker refresh, and TLE group migration.",
+      "Verify warning and manual handling for other-chat custom-background references and third-party Theme Manager Lite bindings.",
+      "Separately complete the previously pending ST / TT acceptance for Core 0.3.443 World Info scan and Theme Manager Lite group import.",
       "Complete native character-tag grouping in Issue #128.",
-      "Continue Organizer Issues #127, #129 and #138 after the P0 host-acceptance checks."
+      "Continue Organizer Issues #127, #129 and #138 after the pending P0 host-acceptance checks."
     ],
-    "next_step": "Pass PR #148 full incremental checks; then verify the native rename endpoint on ST and TT before publishing any Test candidate.",
+    "next_step": "Request explicit approval for Test-only publication of Core 0.3.444 and Organizer 1.0.30; then install the candidate in ST / TT and perform the Issue #146 real-host acceptance. Keep PR #148 Draft and Stable pointers frozen.",
     "guardrails": [
       "Stable Core 0.3.369 unchanged.",
       "Stable Loader 0.3.9 unchanged.",
@@ -800,7 +804,10 @@
       "PR #125 remains Draft and unmerged.",
       "Do not publish Core 0.3.444 or Organizer 1.0.30 before CI and ST/TT acceptance.",
       "Do not modify third-party Theme Manager Lite script settings; warn the user to update old filename references manually.",
-      "Do not restore the canceled Organizer sorting/detail controls from Issue #126."
+      "Do not restore the canceled Organizer sorting/detail controls from Issue #126.",
+      "PR #148 remains Draft until ST / TT real-host acceptance.",
+      "Do not publish the Test candidate without explicit user approval.",
+      "Do not restore canceled Organizer sorting/detail controls from Issue #126."
     ]
   },
   "self_audit": {
