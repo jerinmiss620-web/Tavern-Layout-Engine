@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "task_id": "organizer-background-rename-20261211",
-  "task": "Organizer background rename · Test Core 0.3.444 / Organizer 1.0.30 published; ST/TT acceptance pending",
+  "task": "Organizer background rename · Test Core 0.3.445 / Organizer 1.0.31 published; all CI PASS; ST/TT acceptance pending",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "branch": "rebuild/organizer-background-rename-20261211",
   "base_branch": "main",
@@ -19,24 +19,24 @@
   "current_references": {
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
-    "test_core_candidate": "0.3.444 published and remotely verified; Issue #146 ST/TT acceptance pending",
+    "test_core_candidate": "0.3.445 published and remotely verified; Issue #146 ST/TT acceptance pending",
     "organizer_pr": 120,
-    "test_release_workflow_run": 48611922978,
+    "test_release_workflow_run": 48617971727,
     "main_head": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "test_runtime_package_feed_version": "0.3.444",
+    "test_runtime_package_feed_version": "0.3.445",
     "test_loader_candidate": "0.3.12",
     "latest_release_regression_run": 48163840176,
     "skipped_test_release_workflow_run": 47708001981,
-    "organizer_package_candidate": "1.0.30",
+    "organizer_package_candidate": "1.0.31",
     "last_test_release_workflow_run": 48139346673,
     "test_branch_runtime_feed_version": "0.3.416",
-    "latest_incremental_run": 48163840096,
-    "test_artifact_commit": "9a1548538b6dcb131f6dcc16a6a2e2a5968917fb",
+    "latest_incremental_run": 48619207601,
+    "test_artifact_commit": "acc755bf17f46714be95537fa0d171e2eaf98fa6",
     "test_manifest_commit": "42d86390b7b8fa86a727c1c3f62d6e4ac32317c6",
     "previous_incremental_run": 47642585058,
     "runtime_test_fixture_version": "0.3.408",
-    "latest_pr_release_regression_run": 48163840176,
-    "latest_pr_incremental_run": 48163840096,
+    "latest_pr_release_regression_run": 48619207526,
+    "latest_pr_incremental_run": 48619207601,
     "runtime_rebuild_pr": 125,
     "previous_published_test_version": "0.3.414",
     "source_core_candidate": "0.3.417",
@@ -49,7 +49,7 @@
     "test_manifest_blob_sha": "361d46fa6dc5dfa956cf70691bd1f8f01cd56d3b",
     "test_runtime_feed_blob_sha": "7e8f5a3acd597eb736a5108f1f3abfd405b4d3b1",
     "test_loader_source_commit": "22d4e969c3f04c107e034dfd71f5f3186750a99c",
-    "test_core_artifact_sha256": "9b0725f8d490469c818b62bd495ef3479c148c494966ec0c8efa14a897d1830c",
+    "test_core_artifact_sha256": "b110f6d003c4ee709da93e8044c377c56529cd36927f5f6a2c1d6983e053b0dd",
     "test_loader_artifact_sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "gallery_home_package": "1.0.0",
     "host_workspaces_package": "1.0.2",
@@ -194,80 +194,62 @@
     "session_shortcuts_package_version": "1.0.1",
     "latest_feature_pr": 148,
     "latest_feature_branch": "rebuild/organizer-background-rename-20261211",
-    "latest_feature_source_commit": "18ec07995ae961decff6b14419e762f844470fb3",
-    "test_release_regression_run": 48611922893
+    "latest_feature_source_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
+    "test_release_regression_run": 48619207526
   },
   "completed": [
-    "Compared Engine Hub section markup against Stable 0.3.369: Stable uses native <strong>/<b>; rebuild used eight browser-default <h3> headings.",
-    "Restored all eight Engine Hub module headings to <strong> and updated wrapSectionInDrawer to preserve the original heading semantics.",
-    "Removed the streaming-only two-column override and unused modifier class; the single Enable checkbox now occupies the first option column of the original provider grid.",
-    "Removed the stale test assertion that required the incorrect two-column streaming layout.",
-    "Added regression assertions for Stable heading semantics, all module labels, the single Enable control and original provider grid.",
-    "Generated Core API v3 0.3.417 bundle synchronized successfully; 11 independent Runtime packages.",
-    "Push affected-runtime, push release regression, PR affected-runtime and PR release regression all passed on PR #125 head 3547fbb7.",
-    "Verified the checkpoint clean-clone resume gate and the full Core entry-cutover regression.",
-    "Restored the Compatibility Repair section to one native inline-drawer matching Stable 0.3.369; removed the rebuild-only three-group grid and subheadings.",
-    "Restored the original compatibility explanation hierarchy: one introductory paragraph, each checkbox followed by its own purpose/activation guidance, and dependent controls directly beneath their owning option.",
-    "Restored compatibility controls and state synchronization: navigation opacity range with percentage output, panel-background source selector, custom color picker plus HEX field, navigation text color picker plus HEX field; all settings continue through the existing Host Compatibility API.",
-    "Restored Stable 0.3.369 user-facing explanations and default/activation guidance for Home, Navigation Interaction, Navigation Style, Chat features, Information Station, optional packages, Fold and Diagnostics.",
-    "Preserved the Information Station streaming setting as one Enable checkbox in the original provider-grid position; its explanation explicitly states that it only controls the Information Station shortcut checkbox and does not change native Tavern streaming state.",
-    "Restored Stable navigation width label/output/range/help ordering, Home and Navigation row spacing, Chat feature row spacing and the indented Fade bottom-padding option.",
-    "Added regression assertions for compatibility drawer structure, per-option explanations, color/HEX synchronization, opacity percentage, navigation width DOM order and Home/Navigation/Chat spacing.",
-    "Core API v3 0.3.417 generated bundle synchronized at commit 4182299e; full release regression and affected-runtime incremental checks both pass.",
-    "Published Test Core 0.3.421 through guarded Test-only workflow 48214310741; full npm test and local Test channel verification passed.",
-    "Published and remotely verified Test Core SHA-256, byte length, Test Loader 0.3.11 and all 11 immutable Runtime package pins.",
-    "Push release regression 48214310876, PR incremental regression 48214316911 and PR release regression 48214316957 all passed.",
-    "Source audit identified unauthorized visual-style delegation introduced by 13d1042034 and follow-up commits; Test Core 0.3.421 is rejected for visual acceptance.",
-    "Restored the shared Test Core and Runtime package feed pointers to the previous 0.3.417 candidate; Test Loader 0.3.11 retained. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 untouched."
+    "Implemented the Core native background rename service and Organizer single-item rename editor.",
+    "Preserved file extensions; retained filename validation, duplicate-name checks, active-background protection, native API failure handling and TLE group-key migration.",
+    "Removed the redundant second browser confirmation. The checkmark submits directly; the X action cancels. Extension and cross-chat / third-party binding warnings remain inline.",
+    "Added regression coverage for direct submission without host.confirm, inline reference warnings, cancellation, extension preservation, grouping migration and failure handling.",
+    "Published Test Core 0.3.445, Organizer 1.0.31 and Test Loader 0.3.12; all 11 Runtime package pins remotely verified.",
+    "Guarded Test release, full release regression, affected-runtime incremental checks and release resume all PASS.",
+    "Corrected the stale Resource Catalog partial-scan test expectation without changing production Resource Catalog code.",
+    "Updated Issue #146 and PR #148; PR #148 remains Draft pending real-host acceptance."
   ],
   "pending": [
-    "ST: verify inactive-background rename changes the real filename, preserves the extension and animated backgrounds, refreshes the native picker/list/thumbnails, and migrates TLE group ownership.",
-    "TT: run the same checks; if /api/backgrounds/rename is unsupported, confirm a clear unsupported message and no mutation of the original file.",
-    "Verify active global/current-chat background protection, duplicate names, invalid names, cancellation and failure handling on both hosts.",
-    "Verify warnings for other-chat custom_background references and third-party Theme Manager Lite bindings; update those old filename references manually where needed.",
-    "Keep PR #148 Draft until ST/TT acceptance; do not merge PR #125 or promote Stable."
+    "ST / TT: verify the same Test Core 0.3.445 / Organizer 1.0.31 candidate on both hosts; confirm direct rename submission has no second confirmation dialog.",
+    "Verify extension preservation, animated backgrounds, native picker/list/thumbnail refresh, TLE group migration, duplicate/invalid names, active-background protection and unsupported-interface behavior.",
+    "After Issue #146 host acceptance, continue Issue #127 using its separate PR #145; keep Issue #146 and Issue #127 independently tracked."
   ],
   "guardrails": [
-    "Test Core 0.3.444 and Organizer 1.0.30 are published to the Test channel only.",
-    "Stable Core 0.3.369 unchanged.",
-    "Stable Loader 0.3.9 unchanged.",
-    "Permanent Bootstrap 1.0.6 unchanged.",
-    "PR #148 remains Draft until ST/TT real-host acceptance.",
-    "PR #125 remains Draft and unmerged.",
-    "Do not modify third-party Theme Manager Lite script settings; old filename references require manual synchronization.",
-    "Do not restore canceled Organizer sorting/detail controls from Issue #126."
+    "Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
+    "PR #148 remains Draft until ST / TT real-host acceptance; PR #125 remains Draft and unmerged.",
+    "Do not promote Stable from this Test-only candidate.",
+    "Keep Issue #127 responsive background grid in separate PR #145; do not merge its implementation into PR #148.",
+    "Do not restore the cancelled sorting/detail controls from Issue #126."
   ],
-  "next_step": "Install the same Test Core 0.3.444 / Test Loader 0.3.12 / Organizer 1.0.30 candidate in ST and TT; complete Issue #146 real-host acceptance. Keep PR #148 Draft and PR #125 Draft; do not promote Stable.",
-  "latest_verified_commit": "ff7ba45bc31a18ad306df4d1e9896fe1b9549837",
+  "next_step": "Install Test Core 0.3.445 / Test Loader 0.3.12 / Organizer 1.0.31 in ST and TT; verify direct rename submission, extension preservation, group migration and safety. Then continue Organizer Issue #127 on its separate PR #145. Keep PR #148 and PR #125 Draft; do not promote Stable.",
+  "latest_verified_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
   "current_rebuild_candidates": {
-    "test_core": "0.3.444",
+    "test_core": "0.3.445",
     "test_core_active_api": 3,
     "staged_runtime_api": 3,
     "runtime_packages": 11,
-    "runtime_package_feed_version": "0.3.444",
+    "runtime_package_feed_version": "0.3.445",
     "runtime_package_feed_status": "Shared Test compatibility feed points to Core 0.3.444; all 11 immutable Runtime package pins remotely verified.",
     "test_loader": "0.3.12",
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
     "bootstrap": "1.0.6",
-    "development_core_candidate": "0.3.444",
+    "development_core_candidate": "0.3.445",
     "development_core_api": 3,
     "development_core_artifact_bytes": 755406,
-    "development_core_artifact_status": "Test Core 0.3.444 published and remotely verified; same-candidate ST/TT real-host acceptance pending.",
+    "development_core_artifact_status": "Test Core 0.3.445 published and remotely verified; ST/TT acceptance pending.",
     "test_loader_candidate": "0.3.12",
     "test_loader_candidate_status": "Published and remotely verified.",
     "test_loader_manifest_pointer_status": "Shared Test manifest points to Core 0.3.444 and Test Loader 0.3.12.",
     "bootstrap_immutable": true,
-    "core": "0.3.444",
+    "core": "0.3.445",
     "source_commit": "9a1548538b6dcb131f6dcc16a6a2e2a5968917fb",
     "test_published": true,
     "test_artifact_commit": "9a1548538b6dcb131f6dcc16a6a2e2a5968917fb",
     "navigation_package": "1.0.35",
-    "test_artifact_sha256": "9b0725f8d490469c818b62bd495ef3479c148c494966ec0c8efa14a897d1830c",
+    "test_artifact_sha256": "b110f6d003c4ee709da93e8044c377c56529cd36927f5f6a2c1d6983e053b0dd",
     "test_artifact_size_bytes": 755406,
     "session_shortcuts_package": "1.0.4",
     "information_station_package": "1.0.26",
-    "organizer_package": "1.0.30",
+    "organizer_package": "1.0.31",
     "session_companion_package": "1.0.5",
     "session_floor_package": "1.0.2",
     "gallery_home_package": "1.0.3",
@@ -562,8 +544,8 @@
       "dual_feed_integration_test": "PASS"
     }
   },
-  "latest_checkpoint_commit": "ff7ba45bc31a18ad306df4d1e9896fe1b9549837",
-  "latest_verified_run": 48611922978,
+  "latest_checkpoint_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
+  "latest_verified_run": 48619207601,
   "release_contract_audit": {
     "main_head": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
     "bootstrap_js_blob": "29dc8fe6205153ff808fc18757427c1cf538fd92",
@@ -769,42 +751,48 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-10T18:36:32.791Z",
+  "updated_at": "2026-12-10T18:49:06.860Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-10T18:36:32.791Z",
+    "updated_at": "2026-12-10T18:49:06.860Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.445",
-    "task": "Test Core v0.3.445 release",
+    "task_id": "organizer-background-rename-20261211",
+    "task": "Organizer background rename · Test Core 0.3.445 / Organizer 1.0.31 published; all CI PASS; ST/TT acceptance pending",
     "branch": "rebuild/organizer-background-rename-20261211",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "9ea33b1cc5e98f018cff53249e6d9994c892eb85",
-    "phase": "remote-verified",
-    "status": "complete",
-    "pr": null,
-    "ci": "GitHub Actions run 48617971727",
+    "recorded_at_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
+    "phase": "test-published-awaiting-st-tt-host-acceptance",
+    "status": "test-published-awaiting-st-tt-host-acceptance",
+    "pr": "PR #148 · Draft · https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/148",
+    "ci": "Test Core 0.3.445 / Organizer 1.0.31 / Test Loader 0.3.12 published and remotely verified. Guarded Test release #48617971727 PASS; full release regression #48619207526 PASS; affected-runtime incremental #48619207601 PASS; release resume #48619207807 PASS. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged.",
+    "next_step": "Install Test Core 0.3.445 / Test Loader 0.3.12 / Organizer 1.0.31 in ST and TT; verify direct rename submission, extension preservation, group migration and safety. Then continue Organizer Issue #127 on its separate PR #145. Keep PR #148 and PR #125 Draft; do not promote Stable.",
     "completed": [
-      "Core source built",
-      "Immutable Test artifacts committed and pushed",
-      "Pinned Test manifest committed and pushed",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Implemented the Core native background rename service and Organizer single-item rename editor.",
+      "Preserved file extensions; retained filename validation, duplicate-name checks, active-background protection, native API failure handling and TLE group-key migration.",
+      "Removed the redundant second browser confirmation. The checkmark submits directly; the X action cancels. Extension and cross-chat / third-party binding warnings remain inline.",
+      "Added regression coverage for direct submission without host.confirm, inline reference warnings, cancellation, extension preservation, grouping migration and failure handling.",
+      "Published Test Core 0.3.445, Organizer 1.0.31 and Test Loader 0.3.12; all 11 Runtime package pins remotely verified.",
+      "Guarded Test release, full release regression, affected-runtime incremental checks and release resume all PASS.",
+      "Corrected the stale Resource Catalog partial-scan test expectation without changing production Resource Catalog code.",
+      "Updated Issue #146 and PR #148; PR #148 remains Draft pending real-host acceptance."
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "ST / TT: verify the same Test Core 0.3.445 / Organizer 1.0.31 candidate on both hosts; confirm direct rename submission has no second confirmation dialog.",
+      "Verify extension preservation, animated backgrounds, native picker/list/thumbnail refresh, TLE group migration, duplicate/invalid names, active-background protection and unsupported-interface behavior.",
+      "After Issue #146 host acceptance, continue Issue #127 using its separate PR #145; keep Issue #146 and Issue #127 independently tracked."
+    ],
     "guardrails": [
-      "Stable Core unchanged",
-      "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
+      "PR #148 remains Draft until ST / TT real-host acceptance; PR #125 remains Draft and unmerged.",
+      "Do not promote Stable from this Test-only candidate.",
+      "Keep Issue #127 responsive background grid in separate PR #145; do not merge its implementation into PR #148.",
+      "Do not restore the cancelled sorting/detail controls from Issue #126."
     ]
   },
   "self_audit": {
-    "overall": "TEST_CORE_0.3.444_REMOTE_VERIFIED; ISSUE_146_ST_TT_ACCEPTANCE_PENDING",
-    "audited_at": "2026-12-10T18:06:09.217Z",
+    "overall": "TEST_CORE_0.3.445_REMOTE_VERIFIED_ALL_CI_PASS; ISSUE_146_ST_TT_ACCEPTANCE_PENDING",
+    "audited_at": "2026-12-10T18:49:06.860Z",
     "results": {
       "bootstrap_1_0_6": "PASS_FROZEN_IMMUTABLE",
       "stable_core_and_loader_pointers": "PASS_STABLE_CORE_0.3.369_AND_STABLE_LOADER_0.3.9_UNCHANGED",
@@ -816,13 +804,15 @@
       "core_safety": "PASS_PAUSE_RESUME_AND_EMERGENCY_RESTORE_TESTS_2_OF_2",
       "engine_hub_parity": "PASS_AUTOMATED_SETTINGS_REFRESH_ROUTE_SURFACE_ISOLATION_AND_TEARDOWN_TESTS",
       "session_floor_regression": "PASS_6_OF_6_TEST_ONLY_PRECONDITION_FIX_NO_PRODUCTION_CODE_CHANGE",
-      "test_publication": "PASS_TEST_CORE_0.3.444_REMOTE_SHA256_AND_755406_BYTE_VERIFICATION",
-      "test_runtime_feed": "PASS_VERSION_0.3.444_ALL_11_IMMUTABLE_RUNTIME_PACKAGE_PINS; ORGANIZER_1.0.30",
+      "test_publication": "PASS_TEST_CORE_0.3.445_REMOTE_SHA256_AND_755406_BYTE_VERIFICATION",
+      "test_runtime_feed": "PASS_VERSION_0.3.445_ALL_11_IMMUTABLE_RUNTIME_PACKAGE_PINS; ORGANIZER_1.0.31",
       "test_loader": "PASS_TEST_LOADER_0.3.12_REMOTE_VERIFIED",
-      "real_st_tt_acceptance": "NOT_DONE_ISSUE_146",
+      "real_st_tt_acceptance": "PENDING",
       "stable_promotion": "BLOCKED",
       "source_ui_parity": "PASS_NAVIGATION_ENGINE_HUB_INFORMATION_STATION_ORGANIZER_RECENT_CHATS_QUICK_UI_HOST_WORKSPACES_GALLERY_HOME",
-      "ui_regression_remediation": "PASS_NAVIGATION_1.0.13_ORGANIZER_1.0.12_ENGINE_HUB_FLEX_LAYOUT_CORE_0.3.408"
+      "ui_regression_remediation": "PASS_NAVIGATION_1.0.13_ORGANIZER_1.0.12_ENGINE_HUB_FLEX_LAYOUT_CORE_0.3.408",
+      "affected_runtime_incremental": "PASS_48619207601",
+      "full_release_regression": "PASS_48619207526"
     }
   },
   "resume_protocol": {
@@ -915,95 +905,23 @@
   "latest_pr_release_regression_run": 48303174116,
   "latest_pr_incremental_run": 48303174140,
   "latest_test_candidate": {
-    "version": "0.3.444",
+    "version": "0.3.445",
     "status": "published-and-remote-verified-awaiting-st-tt-host-acceptance",
     "core_bytes": 755406,
-    "core_sha256": "9b0725f8d490469c818b62bd495ef3479c148c494966ec0c8efa14a897d1830c",
-    "source_commit": "9a1548538b6dcb131f6dcc16a6a2e2a5968917fb",
-    "artifact_commit": "9a1548538b6dcb131f6dcc16a6a2e2a5968917fb",
-    "runtime_feed_version": "0.3.444",
+    "core_sha256": "b110f6d003c4ee709da93e8044c377c56529cd36927f5f6a2c1d6983e053b0dd",
+    "source_commit": "acc755bf17f46714be95537fa0d171e2eaf98fa6",
+    "runtime_feed_version": "0.3.445",
     "runtime_package_count": 11,
-    "packages": [
-      {
-        "id": "host.workspaces",
-        "version": "1.0.2",
-        "sha256": "bb997025e56eaa1c11e048f381e4d345df5d01bdca6c635fa85d2d45ede9f0dc",
-        "size_bytes": 36250
-      },
-      {
-        "id": "navigation",
-        "version": "1.0.35",
-        "sha256": "4624ba3a087898e4778928c06d7fe4884bbde7f5d5db8a42a2f3825bb1bc5448",
-        "size_bytes": 118293
-      },
-      {
-        "id": "information-station",
-        "version": "1.0.26",
-        "sha256": "525d85ce8b34f3e00b762f3659bf7737a81a786bec545100ae9553b0c9973bca",
-        "size_bytes": 46044
-      },
-      {
-        "id": "organizer",
-        "version": "1.0.30",
-        "sha256": "59f8f50ff9ad479dc847863076bfeffdb5bb6fb56325ca0db2d23f18c7fd0442",
-        "size_bytes": 280628
-      },
-      {
-        "id": "session.companion",
-        "version": "1.0.5",
-        "sha256": "9b2d3c14114452f4f16f89d2c022a972961dc9191dd937fe49aeb4c3ebab6d70",
-        "size_bytes": 133388
-      },
-      {
-        "id": "session.floor",
-        "version": "1.0.2",
-        "sha256": "d05a9baf07b24c5cd0d9e90952d37ee3001ab095c272fa6e437f6136821fadfb",
-        "size_bytes": 92061
-      },
-      {
-        "id": "session.shortcuts",
-        "version": "1.0.4",
-        "sha256": "961a0d75bc46f10dbca7c8db97317771c73dd23a1b6ce8a143e979a8053da995",
-        "size_bytes": 68134
-      },
-      {
-        "id": "session.mask",
-        "version": "1.0.1",
-        "sha256": "6987031ef750212306b0f242f1c9db15cfff2d32fafbfea101337b7376e1aa72",
-        "size_bytes": 84157
-      },
-      {
-        "id": "gallery.home",
-        "version": "1.0.3",
-        "sha256": "feac6999bea8ef3ec785d76c79e88023c53ecd2a29849731df38c192a1ce6cb7",
-        "size_bytes": 144661
-      },
-      {
-        "id": "chat.fade",
-        "version": "1.0.1",
-        "sha256": "b554d0751f3e0b33ddf6863cd3cf7aa580ee29cb0f0c116f17541fc7eb852283",
-        "size_bytes": 42041
-      },
-      {
-        "id": "chat.scroll-bottom",
-        "version": "1.0.2",
-        "sha256": "c04c6ac6238f486bd0d0c2fad262adcdfcf543c426d807ad7c515796072d6e43",
-        "size_bytes": 22396
-      }
-    ],
     "test_loader": "0.3.12",
-    "test_loader_source_commit": "8402382b896706b8d2251fc454a66df435d0bc38",
-    "test_loader_bytes": 50792,
-    "test_loader_sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
-    "guarded_release_run": 48611922978,
-    "release_regression_run": 48611922893,
-    "compatibility_branch": "integration/phase-3.6.3-scroll-bottom-20261130",
-    "compatibility_branch_head": "e650e70ae6cb541995e374a9dd4d67be42785e00",
+    "guarded_release_run": 48617971727,
+    "release_regression_run": 48619207526,
+    "incremental_run": 48619207601,
+    "release_resume_run": 48619207807,
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
     "bootstrap": "1.0.6",
     "stable_promotion": false,
-    "visual_acceptance": "pending-same-candidate-ST-and-TT-real-host-acceptance"
+    "visual_acceptance": "pending-same-candidate-ST-and-TT-host-acceptance"
   },
   "latest_engine_hub_parity": {
     "source_core": "Test Core 0.3.424",
@@ -1040,9 +958,9 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "ff7ba45bc31a18ad306df4d1e9896fe1b9549837",
+  "recorded_at_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
   "pr": "PR #148 · Draft · https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/148",
-  "ci": "Guarded Test Core release run 48611922978 PASS; full release regression run 48611922893 PASS; npm test, local Test verification, remote SHA-256/byte-length checks and Test Loader remote verification passed. Test Core 0.3.444 and all 11 Runtime package pins published, including Organizer 1.0.30. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged.",
+  "ci": "Test Core 0.3.445 / Organizer 1.0.31 / Test Loader 0.3.12 published and remotely verified. Guarded Test release #48617971727 PASS; full release regression #48619207526 PASS; affected-runtime incremental #48619207601 PASS; release resume #48619207807 PASS. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
@@ -1192,8 +1110,8 @@
     "status": "SOURCE FIXES, PUSH/PR FULL+INCREMENTAL CI, GUARDED TEST RELEASE AND REMOTE INTEGRITY PASS; HOST VISUAL ACCEPTANCE PENDING",
     "next_step": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance."
   },
-  "latest_push_incremental_run": 48303163818,
-  "latest_push_release_regression_run": 48611922893,
+  "latest_push_incremental_run": 48619207601,
+  "latest_push_release_regression_run": 48619207526,
   "latest_test_release_0_3_412": {
     "workflow_run": 47959426868,
     "status": "superseded-invalid-package-definition",
@@ -1471,12 +1389,12 @@
     "number": 148,
     "branch": "rebuild/organizer-background-rename-20261211",
     "base_branch": "rebuild/tle-runtime-20261206",
-    "source_commit": "18ec07995ae961decff6b14419e762f844470fb3",
+    "source_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
     "issue": 146,
     "status": "open-draft-test-published-awaiting-st-tt-host-acceptance",
-    "candidate_core": "0.3.444",
-    "organizer_package": "1.0.30",
-    "scope": "Single-background real file rename; Core native API, Organizer UI, TLE group migration and focused regression tests.",
+    "candidate_core": "0.3.445",
+    "organizer_package": "1.0.31",
+    "scope": "Single-background real file rename; direct submission without second confirmation; Core native API, Organizer UI, TLE group migration and regression tests.",
     "integration_pr": 125
   },
   "latest_source_commit": "20c26c2118b75afbcf868f522d5c411f234e8419",
@@ -2013,5 +1931,29 @@
     "bootstrap": "1.0.6",
     "stable_promotion": false,
     "visual_acceptance": "pending-ST-and-TT"
-  }
+  },
+  "latest_test_release_0_3_445": {
+    "version": "0.3.445",
+    "status": "remote-verified-published-awaiting-st-tt-host-acceptance",
+    "workflow_run": 48617971727,
+    "push_release_regression_run": 48619207526,
+    "incremental_run": 48619207601,
+    "release_resume_run": 48619207807,
+    "source_commit": "acc755bf17f46714be95537fa0d171e2eaf98fa6",
+    "test_core": {
+      "version": "0.3.445",
+      "sha256": "b110f6d003c4ee709da93e8044c377c56529cd36927f5f6a2c1d6983e053b0dd",
+      "size_bytes": 755406
+    },
+    "runtime_feed_version": "0.3.445",
+    "runtime_package_count": 11,
+    "organizer_package": "1.0.31",
+    "test_loader": "0.3.12",
+    "stable_core": "0.3.369",
+    "stable_loader": "0.3.9",
+    "bootstrap": "1.0.6",
+    "stable_promotion": false,
+    "visual_acceptance": "pending-ST-and-TT"
+  },
+  "latest_test_release_workflow_run": 48617971727
 }

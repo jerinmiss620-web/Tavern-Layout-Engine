@@ -1,24 +1,22 @@
-# Latest checkpoint · Test Core 0.3.443 published; Organizer 1.0.29 published; World Info TT scan fix awaiting host acceptance · 2026-12-10
+# Latest checkpoint · Issue #146 background rename · Test Core 0.3.445 / Organizer 1.0.31 published · 2026-12-11
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
-- Branch: `rebuild/tle-runtime-20261206`; PR #125 remains Draft and unmerged.
-- Current PR head before this checkpoint update: `f5948237a8c0b44508665720d47f30fbbfb64343`.
-- Test Core **0.3.443** is published and remotely verified; Test Loader **0.3.12**.
-- Core artifact: `test-releases/v0.3.443/TLE.js`, source commit `804caadb1f79e5c9c0d617afb354690c1262bc32`, 749,020 bytes, SHA-256 `8b22368f645c3dff8798e922d0c7a15453eb2ff319a88653c2090453c80a0ddd`.
-- Organizer **1.0.29** is published in the shared Test Runtime package feed. Organizer 1.0.28 removed the abandoned sorting/detail feature; Issue #126 is closed as `not_planned`.
-- Issue #144: Organizer 1.0.29 restores Theme Manager Lite group conversion behavior to match Stable 0.3.369 (case-sensitive group names; exact theme-name keys). ST/TT acceptance remains pending.
-- Issue #128: Core 0.3.443 supports `getOneCharacter(avatar)` when `unshallowCharacter(index)` is unavailable; missing character data remains 「待核对」. ST/TT scan acceptance remains pending. Native character-tag grouping is still outstanding.
-- Organizer backlog: #127 background image responsive grid; #129 theme-to-wallpaper binding; #138 theme-to-script binding. #131 is the separate preset/reasoning-format companion task.
-- Validation: guarded Core release `48583526688` PASS; full PR regression `48583539881` PASS; push release regression `48583526653` PASS. Latest PR check `48583787372` is `action_required` with no Jobs and may need manual approval.
+- Branch: `rebuild/organizer-background-rename-20261211`; PR #148 remains Draft and unmerged.
+- Test Core **0.3.445** is published and remotely verified; Test Loader **0.3.12**.
+- Organizer **1.0.31** is published in the Test Runtime package feed. All 11 immutable Runtime package pins are verified.
+- Test Core SHA-256: `b110f6d003c4ee709da93e8044c377c56529cd36927f5f6a2c1d6983e053b0dd`; 755,406 bytes.
+- UX refinement: background rename submits directly from the inline editor; the redundant second browser confirmation is removed. The cancel control, extension hint, inline reference warning and all safety checks remain.
+- CI: guarded Test release `48617971727` PASS; full release regression `48619207526` PASS; affected-runtime incremental `48619207601` PASS; release resume `48619207807` PASS.
+- A stale Resource Catalog test expectation was corrected: a known extra binding remains visible as 「已绑定 · 部分扫描」 while other character metadata is pending. No production Resource Catalog code changed.
 - Stable Core **0.3.369**, Stable Loader **0.3.9**, and Permanent Bootstrap **1.0.6** remain unchanged.
 
 ## Next acceptance steps
 
-1. Install the same Test candidate in ST and TT.
-2. In Organizer → 世界书, click 「扫描绑定」 and verify that pending counts clear and primary/extra bindings display.
-3. Verify Theme Manager Lite group import in TT.
-4. Continue the remaining Organizer issues only after these P0 checks are confirmed.
-5. Keep PR #125 Draft; do not promote Stable until explicit host acceptance.
+1. Install the same Test Core 0.3.445 / Organizer 1.0.31 candidate in ST and TT.
+2. Verify direct rename submission, extension preservation, animated backgrounds, native picker/list/thumbnail refresh, group migration and safety handling.
+3. Keep PR #148 Draft until both hosts are accepted.
+4. Continue Organizer Issue #127 through its separate PR #145; do not combine the grid implementation into PR #148.
+
 
 ---
 
