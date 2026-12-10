@@ -1,0 +1,42 @@
+name: TLE guarded independent Test package release
+
+on:
+  workflow_dispatch:
+    inputs:
+      package_id:
+        description: 'Independent Runtime package ID (version already bumped in source)'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+# Same lock as the complete Test Core release.
+concurrency:
+  group: tle-test-core-release
+  cancel-in-progress: false
+
+jobs:
+  release-package:
+    if: github.ref == 'refs/heads/rebuild/tle-runtime-20261206'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 0
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - name: Configure release commit identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      - name: Test, build and atomically publish only the selected package
+        env:
+          PACKAGE_ID: ${{ inputs.package_id }}
+        run: node scripts/release-runtime-package-test.mjs "$PACKAGE_ID"
