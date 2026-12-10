@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.443",
+  "latest_version": "0.3.444",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.443",
-    "source_path": "test-releases/v0.3.443/TLE.js",
-    "source_commit": "804caadb1f79e5c9c0d617afb354690c1262bc32",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/804caadb1f79e5c9c0d617afb354690c1262bc32/test-releases/v0.3.443/TLE.js",
-    "changelog_path": "test-releases/v0.3.443/CHANGELOG.md",
-    "sha256": "8b22368f645c3dff8798e922d0c7a15453eb2ff319a88653c2090453c80a0ddd",
-    "size_bytes": 749020
+    "version": "0.3.444",
+    "source_path": "test-releases/v0.3.444/TLE.js",
+    "source_commit": "9a1548538b6dcb131f6dcc16a6a2e2a5968917fb",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/9a1548538b6dcb131f6dcc16a6a2e2a5968917fb/test-releases/v0.3.444/TLE.js",
+    "changelog_path": "test-releases/v0.3.444/CHANGELOG.md",
+    "sha256": "9b0725f8d490469c818b62bd495ef3479c148c494966ec0c8efa14a897d1830c",
+    "size_bytes": 755406
   },
-  "status": "TEST Core v0.3.443 · # TLE Core 0.3.443 ## 用户可见更新 - 修复整理侠世界书绑定扫描：当宿主角色列表使用懒加载数据时，支持通过 `unshallowCharacter` 或 `getOneChara",
+  "status": "TEST Core v0.3.444 · # TLE Core 0.3.444 ## 用户可见更新 - 整理侠「背景管理」新增单个背景文件重命名，可以直接修改酒馆背景目录中的真实文件名，不只是更改整理侠里的显示名称。 - 编辑时自动保留原文件",
   "recommended_loader_version": "0.3.12",
   "loader_release": {
     "version": "0.3.12",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.12.js",
-    "source_commit": "2eefd0c442a5ee7872bacc7affcca7ccb9f4bf41",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2eefd0c442a5ee7872bacc7affcca7ccb9f4bf41/loader/TLE-Remote-Loader-Test-0.3.12.js",
+    "source_commit": "8402382b896706b8d2251fc454a66df435d0bc38",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8402382b896706b8d2251fc454a66df435d0bc38/loader/TLE-Remote-Loader-Test-0.3.12.js",
     "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
     "size_bytes": 50792,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.12.json",
-    "installer_commit": "2eefd0c442a5ee7872bacc7affcca7ccb9f4bf41",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/2eefd0c442a5ee7872bacc7affcca7ccb9f4bf41/loader/TLE-Remote-Loader-Test-0.3.12.json"
+    "installer_commit": "8402382b896706b8d2251fc454a66df435d0bc38",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/8402382b896706b8d2251fc454a66df435d0bc38/loader/TLE-Remote-Loader-Test-0.3.12.json"
   },
-  "notes": "Test Core v0.3.443：# TLE Core 0.3.443 ## 用户可见更新 - 修复整理侠世界书绑定扫描：当宿主角色列表使用懒加载数据时，支持通过 `unshallowCharacter` 或 `getOneCharacter(avatar)` 读取角色卡。 - 角色卡数据尚未真正加载时继续显示「待核对」，不把读取不到的数据误判为「未绑定」。 ## 工程记录 - 仅调整 Core Resource Catalog 的角色卡加载与绑定扫描路径。 - 扫描仍按角色逐个执行，不增加常驻轮询，不改写酒馆原生世界书绑定。 - Organizer 专项测试覆盖 TT 风格的 `getOneCharacter` 回退路径。 - Stable Core、Stable Loader 与 Permanent Bootstrap 1.0.6 不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.444：# TLE Core 0.3.444 ## 用户可见更新 - 整理侠「背景管理」新增单个背景文件重命名，可以直接修改酒馆背景目录中的真实文件名，不只是更改整理侠里的显示名称。 - 编辑时自动保留原文件扩展名；完成后刷新整理侠列表、缩略图和酒馆原生背景选择器。 - 自动迁移 TLE 自己保存的背景分组归属；原本未分组的背景重命名后仍保持未分组。 - 增加文件名校验、同名冲突检查和正在使用的背景保护，避免误覆盖或留下失效引用。 ## 使用注意 - 当前全局背景和当前聊天锁定背景不能直接重命名。 - 其他聊天中引用旧文件名的自定义背景不会自动改写；如果「主题绑定壁纸」等第三方脚本引用了该文件，需要手动同步更新对应文件名。 - 如果宿主不支持原生背景重命名接口，整理侠会明确提示不可用；不会用「删除旧文件再上传新文件」的方式冒险替代。 ## 工程记录 - 新增 Core API v3 背景重命名服务与 Organizer 单项重命名入口。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
