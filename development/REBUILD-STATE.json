@@ -756,40 +756,36 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-11T07:05:00+08:00",
+  "updated_at": "2026-12-10T23:11:01.864Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-11T07:05:00+08:00",
+    "updated_at": "2026-12-10T23:11:01.864Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
     "task_id": "test-release-v0.3.449",
-    "task": "Publish Test Core v0.3.449 with restored full Engine Diagnostics and mobile debugger",
+    "task": "Test Core v0.3.449 release",
     "branch": "rebuild/organizer-test-integration-20261211",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "f6ae34fe6beb88a8af9f7f6113eb5d2bc6488412",
-    "phase": "integration-merged-awaiting-release",
+    "recorded_at_commit": "7a11011f9d5264dc52047a3f295a418d2ba09f06",
+    "phase": "artifacts-pushed",
     "status": "in-progress",
-    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/154",
-    "ci": "PR #154 CI PASS · run 48666493197; post-merge incremental run 48668782511 failed only because imported checkpoint referenced the old feature branch; this checkpoint is rebound to the integration branch.",
+    "pr": null,
+    "ci": "GitHub Actions run 48669820950",
     "completed": [
-      "PR #154 merged into rebuild/organizer-test-integration-20261211 as f6ae34fe6beb88a8af9f7f6113eb5d2bc6488412",
-      "Mobile JavaScript debugger and full Stable 0.3.369 host diagnostics are integrated",
-      "PR #154 affected Runtime build, Core API v3 classic-script artifact verification and full npm test passed",
-      "Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged"
+      "Core source built",
+      "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
     "pending": [
-      "Rebind checkpoint branch and source commit to the integration branch and rerun incremental CI",
-      "Set development Core version to 0.3.449 and add release notes",
-      "Publish immutable Test Core artifacts and pin Test Core/Runtime package feeds",
-      "Run full candidate regression, local and remote Test channel verification",
-      "User acceptance on iPhone TT: run a read-only JS query and verify console output"
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
     ],
-    "next_step": "Repair the imported checkpoint identity, wait for clean-clone resume CI to pass, then trigger the guarded Test-only release workflow for Core 0.3.449.",
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 7a11011f9d5264dc52047a3f295a418d2ba09f06.",
     "guardrails": [
-      "Stable Core 0.3.369 unchanged",
-      "Stable Loader 0.3.9 unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged",
-      "Test-only release; no Stable promotion before iPhone TT acceptance"
+      "Stable Core unchanged",
+      "Stable Loader unchanged",
+      "Permanent Bootstrap 1.0.6 unchanged"
     ]
   },
   "self_audit": {
