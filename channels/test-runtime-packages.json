@@ -50,7 +50,7 @@
     {
       "id": "information-station",
       "name": "信息站",
-      "version": "1.0.25",
+      "version": "1.0.26",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": true,
@@ -67,11 +67,11 @@
         "settings:write"
       ],
       "global_name": "TLEPackages.informationStation",
-      "source_path": "runtime/packages/information-station/v1.0.25/information-station.js",
-      "source_commit": "2214b18fba348df7091174a1f2bb33ccc8dfb651",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2214b18fba348df7091174a1f2bb33ccc8dfb651/runtime/packages/information-station/v1.0.25/information-station.js",
-      "sha256": "9aeaef4b725e6bab866a30c2a9f48f6c1514f453d28d963d5a36781f7f4d8b92",
-      "size_bytes": 45768,
+      "source_path": "runtime/packages/information-station/v1.0.26/information-station.js",
+      "source_commit": "aa93522dc06031228c527007ef47e152b909c87e",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/aa93522dc06031228c527007ef47e152b909c87e/runtime/packages/information-station/v1.0.26/information-station.js",
+      "sha256": "525d85ce8b34f3e00b762f3659bf7737a81a786bec545100ae9553b0c9973bca",
+      "size_bytes": 46044,
       "order": 20
     },
     {
@@ -239,5 +239,5 @@
       "order": 60
     }
   ],
-  "revision": 2
+  "revision": 3
 }
