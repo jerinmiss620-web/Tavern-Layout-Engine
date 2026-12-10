@@ -53,7 +53,7 @@ test('Core version, package contract, package ordering and unknown package chang
 test('shared Core, host, loader, workflow and unknown paths require full validation', () => {
   for (const file of [
     'runtime/core/host-service.js', 'runtime/core/host-adapter.js', 'development/organizer/TLE.js',
-    'runtime/loader/package-updater.js', 'loader/TLE-Remote-Loader-Test-0.3.12.js',
+    'runtime/loader/package-updater.js', 'loader/TLE-Remote-Loader-Test-0.3.12.js', 'loader/runtime/v0.3.9/TLE-Remote-Loader.js',
     '.github/workflows/tle-rebuild-ci.yml', 'scripts/new-release-tool.mjs',
     'runtime/features/not-registered/index.js', 'src/unregistered.js',
   ]) assert.equal(classifyRuntimeChanges([file]).full, true, file);
@@ -89,4 +89,16 @@ test('pure Loader tests select the Loader scope without running unrelated full r
     'tests/runtime/loader/test-loader-startup-policy.test.mjs',
     'tests/runtime/loader/test-loader-lifecycle.test.mjs',
   ]), { full: false, core: false, scopes: ['loader'] });
+});
+
+
+test('unpublished Loader candidates run the isolated Loader scope; published Loader artifacts require full validation', () => {
+  assert.deepEqual(classifyRuntimeChanges([
+    'loader/candidates/v0.3.10/TLE-Remote-Loader.js',
+    'loader/candidates/v0.3.10/CHANGELOG.md',
+    'tests/runtime/loader/stable-loader-startup-policy.test.mjs',
+  ]), { full: false, core: false, scopes: ['loader'] });
+  assert.deepEqual(classifyRuntimeChanges(['loader/runtime/v0.3.10/TLE-Remote-Loader.js']), {
+    full: true, core: false, scopes: ['all'],
+  });
 });

@@ -107,6 +107,7 @@ export function classifyRuntimeChanges(changedFiles, catalogChange = null) {
     if (file.startsWith('runtime/core/')) {
       core = true; full = true; scopes.add('core'); continue;
     }
+    if (file.startsWith('loader/candidates/')) { scopes.add('loader'); continue; }
     if (file.startsWith('runtime/loader/') || file.startsWith('loader/')) {
       full = true; scopes.add('loader'); continue;
     }
