@@ -50,6 +50,7 @@ export function createMobileDebugger(options = {}) {
 
     panel = hostDocument.createElement('dialog');
     panel.id = DEBUGGER_ID;
+    panel.className = 'popup left_aligned_dialogue_popup';
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-modal', 'true');
     panel.setAttribute('aria-label', 'TLE 移动端调试台');
@@ -57,23 +58,23 @@ export function createMobileDebugger(options = {}) {
       '<header class="tle-debug-head">',
       '<strong>TLE Debugger</strong>',
       '<span>移动端调试台</span>',
-      '<button type="button" data-debug-action="close" aria-label="关闭">×</button>',
+      '<button class="menu_button interactable" type="button" data-debug-action="close" aria-label="关闭">×</button>',
       '</header>',
       '<div class="tle-debug-body">',
       '<p class="tle-debug-hint">在宿主酒馆页面执行 JavaScript。可使用 window、document，以及 TLE 辅助查询对象。</p>',
-      '<textarea data-debug-code spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="// 示例：&#10;return [...document.querySelectorAll(&quot;#reasoning_select&quot;)].map(el => ({tag:el.tagName,value:el.value,html:el.outerHTML}));"></textarea>',
+      '<textarea class="text_pole interactable" data-debug-code spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="// 示例：&#10;return [...document.querySelectorAll(&quot;#reasoning_select&quot;)].map(el => ({tag:el.tagName,value:el.value,html:el.outerHTML}));"></textarea>',
       '<div class="tle-debug-actions">',
-      '<button type="button" data-debug-action="run">运行 JS</button>',
-      '<button type="button" data-debug-action="copy">复制结果</button>',
-      '<button type="button" data-debug-action="clear">清空</button>',
-      '<button type="button" data-debug-action="report">复制完整诊断</button>',
+      '<button class="menu_button interactable" type="button" data-debug-action="run">运行 JS</button>',
+      '<button class="menu_button interactable" type="button" data-debug-action="copy">复制结果</button>',
+      '<button class="menu_button interactable" type="button" data-debug-action="clear">清空</button>',
+      '<button class="menu_button interactable" type="button" data-debug-action="report">复制完整诊断</button>',
       '</div>',
       '<div class="tle-debug-label">执行结果 / console 输出</div>',
-      '<pre data-debug-output>等待执行。可使用 TLE.inspect(selector)、TLE.ancestors(selector)、TLE.styles(selector)。</pre>',
+      '<pre class="text_pole" data-debug-output>等待执行。可使用 TLE.inspect(selector)、TLE.ancestors(selector)、TLE.styles(selector)。</pre>',
       '<div class="tle-debug-label">快捷查询</div>',
       '<div class="tle-debug-actions">',
-      '<button type="button" data-debug-action="reasoning">检查推理控件</button>',
-      '<button type="button" data-debug-action="station">检查信息站</button>',
+      '<button class="menu_button interactable" type="button" data-debug-action="reasoning">检查推理控件</button>',
+      '<button class="menu_button interactable" type="button" data-debug-action="station">检查信息站</button>',
       '</div>',
       '</div>',
     ].join('');

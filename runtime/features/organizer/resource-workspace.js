@@ -353,11 +353,10 @@ export function createOrganizerResourceView(options = {}) {
     for (const [id, label] of filters) {
       const button = doc.createElement('button');
       button.type = 'button';
-      button.className = 'tle-worldbook-filter';
+      button.className = 'menu_button interactable tle-worldbook-filter';
       button.dataset.action = 'world-filter';
       button.dataset.filter = id;
       button.setAttribute('aria-pressed', String(worldInfoFilter === id));
-      button.classList.toggle('active', worldInfoFilter === id);
       button.textContent = label + ' · ' + resources.filter(item => matchesWorldInfoFilter(item, id)).length;
       if (id === 'unbound' && unloadedCount) {
         button.title = '仍有 ' + unloadedCount + ' 张角色卡未加载；扫描完成前不将未知绑定误判为未绑定。';

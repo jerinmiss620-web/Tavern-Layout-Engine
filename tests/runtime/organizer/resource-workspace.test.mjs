@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { createTLECoreRuntime } from '../../../runtime/core/index.js';
 import { definition as organizerDefinition } from '../../../runtime/features/organizer/entry.js';
+import { ORGANIZER_RESOURCE_STYLE } from '../../../runtime/features/organizer/resource-styles.js';
 import { createNavigationModule } from '../../../runtime/features/navigation/index.js';
 
 function confirmResourceDeletion(panel) {
@@ -462,6 +463,16 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
     assert.equal(worldToolbar.hidden, false);
+    const worldFilters = [...worldToolbar.querySelectorAll('[data-action="world-filter"]')];
+    assert.ok(worldFilters.every(button => button.classList.contains('menu_button') && button.classList.contains('interactable')),
+      'World Info filters inherit Tavern native button and focus styles');
+    assert.ok(worldFilters.some(button => button.dataset.filter === 'all' && button.getAttribute('aria-pressed') === 'true'),
+      'selected World Info filter remains exposed through aria-pressed');
+    assert.ok(worldFilters.every(button => !button.classList.contains('active')),
+      'World Info filters avoid Tavern active white overlay');
+    assert.ok(ORGANIZER_RESOURCE_STYLE.includes('.tle-worldbook-filter[aria-pressed="true"] {'));
+    assert.ok(ORGANIZER_RESOURCE_STYLE.includes('border-color: var(--SmartThemeQuoteColor, currentColor);'),
+      'selected filter uses the current theme accent instead of a fixed bright fill');
     assert.equal(worldToolbar.querySelector('.tle-worldbook-filter-buttons'), null,
       'World Info filters do not add a rebuilt nested wrapper');
     assert.ok([...worldToolbar.querySelectorAll('[data-action="world-filter"]')]

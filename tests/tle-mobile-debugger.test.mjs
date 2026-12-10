@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { createMobileDebugger } from '../runtime/core/mobile-debugger.js';
@@ -27,6 +28,12 @@ test('mobile debugger executes in the host window, captures console and exposes 
 
   const dialog = debuggerService.open();
   assert.equal(dialog.tagName, 'DIALOG');
+  assert.ok(dialog.classList.contains('popup'), 'debugger surface inherits Tavern popup theme');
+  assert.ok(dialog.classList.contains('left_aligned_dialogue_popup'), 'debugger content follows Tavern popup text alignment');
+  assert.ok(dialog.querySelector('textarea[data-debug-code].text_pole'), 'editor inherits Tavern input colors');
+  assert.ok(dialog.querySelector('pre[data-debug-output].text_pole'), 'result area inherits Tavern input colors');
+  assert.ok([...dialog.querySelectorAll('button')].every(button => button.classList.contains('menu_button') && button.classList.contains('interactable')),
+    'all debugger buttons inherit Tavern button and focus styles');
   assert.equal(dialog.parentElement, nativeDrawer,
     'TT Advanced Formatting owns the debugger event path while it is open');
   assert.equal(dialog.dataset.tleMount, 'advanced-formatting');
@@ -90,6 +97,14 @@ test('mobile debugger executes in the host window, captures console and exposes 
   assert.equal(window.document.getElementById('tle-mobile-debugger'), null);
   assert.equal(debuggerService.destroy(), false);
   dom.window.close();
+});
+
+test('mobile debugger output CSS contains no hard-coded colors', () => {
+  const source = readFileSync(new URL('../runtime/core/engine-panel.js', import.meta.url), 'utf8');
+  const outputRule = source.split('#tle-mobile-debugger pre {')[1]?.split('}')[0] || '';
+  assert.ok(outputRule, 'mobile debugger output layout rule exists');
+  assert.equal(/background:|color:|border:/.test(outputRule), false,
+    'output colors and borders must come from Tavern .text_pole');
 });
 
 test('mobile debugger falls back to the host body and can be destroyed before reopening', () => {
