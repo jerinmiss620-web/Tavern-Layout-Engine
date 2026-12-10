@@ -4806,10 +4806,12 @@
         const active = globalActive || chatActive;
         let previewUrl = "";
         try {
-          const nativePath = String(native.getBackgroundPath(filename) || "").trim();
-          if (nativePath) {
-            const resolved = new URL(nativePath, hostWindow2.location.href);
+          const ttThumbnailPath = hostAdapter.id === "tt" && typeof hostAdapter.getThumbnailUrl === "function" ? String(hostAdapter.getThumbnailUrl("bg", filename, current) || "").trim() : "";
+          const previewPath = ttThumbnailPath || String(native.getBackgroundPath(filename) || "").trim();
+          if (previewPath) {
+            const resolved = new URL(previewPath, hostWindow2.location.href);
             if (resolved.origin === hostWindow2.location.origin && (resolved.protocol === "http:" || resolved.protocol === "https:")) {
+              if (ttThumbnailPath && isAnimated) resolved.searchParams.set("static", "true");
               previewUrl = resolved.href;
             }
           }
@@ -7250,6 +7252,273 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     });
   }
 
+  // runtime/core/mobile-debugger.js
+  var DEBUGGER_ID = "tle-mobile-debugger";
+  function closeDialog(dialog) {
+    if (!dialog) return;
+    if (typeof dialog.close === "function") {
+      try {
+        if (dialog.open) dialog.close();
+        else dialog.removeAttribute("open");
+        return;
+      } catch {
+      }
+    }
+    dialog.removeAttribute("open");
+  }
+  function formatConsoleValue(value) {
+    if (typeof value === "string") return value;
+    try {
+      const json = JSON.stringify(value);
+      return json === void 0 ? String(value) : json;
+    } catch {
+      return String(value);
+    }
+  }
+  function createMobileDebugger(options = {}) {
+    const hostWindow2 = options.hostWindow || null;
+    const hostDocument2 = options.hostDocument || hostWindow2?.document || null;
+    const onReport = typeof options.onReport === "function" ? options.onReport : null;
+    if (!hostWindow2 || !hostDocument2?.createElement) {
+      throw new Error("[TLE Mobile Debugger] \u7F3A\u5C11\u5BBF\u4E3B window/document\u3002");
+    }
+    let panel = null;
+    let destroyed = false;
+    function open() {
+      if (destroyed) return null;
+      const existing = hostDocument2.getElementById(DEBUGGER_ID);
+      if (existing) {
+        panel = existing;
+        if (typeof panel.showModal === "function" && !panel.open) {
+          try {
+            panel.showModal();
+          } catch {
+            panel.setAttribute("open", "");
+          }
+        } else if (!panel.open) {
+          panel.setAttribute("open", "");
+        }
+        return panel;
+      }
+      panel = hostDocument2.createElement("dialog");
+      panel.id = DEBUGGER_ID;
+      panel.setAttribute("role", "dialog");
+      panel.setAttribute("aria-modal", "true");
+      panel.setAttribute("aria-label", "TLE \u79FB\u52A8\u7AEF\u8C03\u8BD5\u53F0");
+      panel.innerHTML = [
+        '<header class="tle-debug-head">',
+        "<strong>TLE Debugger</strong>",
+        "<span>\u79FB\u52A8\u7AEF\u8C03\u8BD5\u53F0</span>",
+        '<button type="button" data-debug-action="close" aria-label="\u5173\u95ED">\xD7</button>',
+        "</header>",
+        '<div class="tle-debug-body">',
+        '<p class="tle-debug-hint">\u5728\u5BBF\u4E3B\u9152\u9986\u9875\u9762\u6267\u884C JavaScript\u3002\u53EF\u4F7F\u7528 window\u3001document\uFF0C\u4EE5\u53CA TLE \u8F85\u52A9\u67E5\u8BE2\u5BF9\u8C61\u3002</p>',
+        '<textarea data-debug-code spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="// \u793A\u4F8B\uFF1A&#10;return [...document.querySelectorAll(&quot;#reasoning_select&quot;)].map(el => ({tag:el.tagName,value:el.value,html:el.outerHTML}));"></textarea>',
+        '<div class="tle-debug-actions">',
+        '<button type="button" data-debug-action="run">\u8FD0\u884C JS</button>',
+        '<button type="button" data-debug-action="copy">\u590D\u5236\u7ED3\u679C</button>',
+        '<button type="button" data-debug-action="clear">\u6E05\u7A7A</button>',
+        '<button type="button" data-debug-action="report">\u590D\u5236\u5B8C\u6574\u8BCA\u65AD</button>',
+        "</div>",
+        '<div class="tle-debug-label">\u6267\u884C\u7ED3\u679C / console \u8F93\u51FA</div>',
+        "<pre data-debug-output>\u7B49\u5F85\u6267\u884C\u3002\u53EF\u4F7F\u7528 TLE.inspect(selector)\u3001TLE.ancestors(selector)\u3001TLE.styles(selector)\u3002</pre>",
+        '<div class="tle-debug-label">\u5FEB\u6377\u67E5\u8BE2</div>',
+        '<div class="tle-debug-actions">',
+        '<button type="button" data-debug-action="reasoning">\u68C0\u67E5\u63A8\u7406\u63A7\u4EF6</button>',
+        '<button type="button" data-debug-action="station">\u68C0\u67E5\u4FE1\u606F\u7AD9</button>',
+        "</div>",
+        "</div>"
+      ].join("");
+      const nativeDrawerHost = hostDocument2.querySelector(
+        "#AdvancedFormatting.openDrawer, #advanced_formatting.openDrawer"
+      );
+      const mount = nativeDrawerHost || hostDocument2.body || hostDocument2.documentElement;
+      mount.appendChild(panel);
+      panel.dataset.tleMount = nativeDrawerHost ? "advanced-formatting" : "body-fallback";
+      panel.addEventListener("cancel", (event) => {
+        event.preventDefault();
+        closeDialog(panel);
+      });
+      panel.addEventListener("click", async (event) => {
+        const button = event.target?.closest?.("[data-debug-action]");
+        if (!button || !panel.contains(button)) return;
+        const action = button.dataset.debugAction;
+        const output = panel.querySelector("[data-debug-output]");
+        const code = panel.querySelector("[data-debug-code]");
+        if (action === "close") {
+          closeDialog(panel);
+          return;
+        }
+        if (action === "clear") {
+          output.textContent = "";
+          return;
+        }
+        if (action === "copy") {
+          try {
+            if (!hostWindow2.navigator?.clipboard?.writeText) {
+              throw new Error("\u5F53\u524D\u73AF\u5883\u672A\u5F00\u653E\u526A\u8D34\u677F API\uFF1B\u53EF\u957F\u6309\u7ED3\u679C\u6587\u672C\u624B\u52A8\u590D\u5236\u3002");
+            }
+            await hostWindow2.navigator.clipboard.writeText(output.textContent);
+            output.textContent += "\n\n[\u5DF2\u590D\u5236]";
+          } catch (error) {
+            output.textContent += "\n\u590D\u5236\u5931\u8D25\uFF1A" + (error?.message || error);
+          }
+          return;
+        }
+        if (action === "report") {
+          try {
+            await onReport?.();
+          } catch (error) {
+            output.textContent = "\u8BCA\u65AD\u62A5\u544A\u751F\u6210\u5931\u8D25\uFF1A" + (error?.message || error);
+          }
+          return;
+        }
+        if (action === "reasoning") {
+          code.value = "return [...document.querySelectorAll('#reasoning_select, #AdvancedFormatting select, #openai_reasoning_effort')].map(el => ({tag:el.tagName,id:el.id,value:el.value,selectedText:el.selectedOptions?.[0]?.textContent?.trim(),options:[...(el.options||[])].map(o=>({value:o.value,text:o.textContent.trim(),selected:o.selected})),html:el.outerHTML.slice(0,3000)}));";
+        } else if (action === "station") {
+          code.value = "return [...document.querySelectorAll('.tle-sidebar-info, .tle-sidebar-info *')].slice(0,100).map(el => {const s=getComputedStyle(el),r=el.getBoundingClientRect();return {tag:el.tagName,id:el.id,className:typeof el.className==='string'?el.className:'',text:el.children.length?'':el.textContent?.trim().slice(0,120),display:s.display,visibility:s.visibility,opacity:s.opacity,color:s.color,rect:{x:r.x,y:r.y,width:r.width,height:r.height}}});";
+        }
+        if (action === "run" || action === "reasoning" || action === "station") {
+          const logs = [];
+          const methods = ["log", "info", "warn", "error", "debug"];
+          const consoleObject = hostWindow2.console;
+          const original = /* @__PURE__ */ Object.create(null);
+          for (const method of methods) {
+            original[method] = consoleObject?.[method];
+            try {
+              if (consoleObject) {
+                consoleObject[method] = (...args) => {
+                  logs.push("[console." + method + "] " + args.map(formatConsoleValue).join(" "));
+                  if (logs.length > 100) logs.shift();
+                };
+              }
+            } catch {
+            }
+          }
+          try {
+            if (typeof hostWindow2.Function !== "function") {
+              throw new Error("\u5F53\u524D\u5BBF\u4E3B\u4E0D\u652F\u6301 JavaScript \u52A8\u6001\u6267\u884C\u3002");
+            }
+            const runner = hostWindow2.Function(
+              "TLE",
+              "window",
+              "document",
+              "return (async()=>{" + code.value + "\n})()"
+            );
+            const TLE = {
+              inspect(selector, root = hostDocument2) {
+                return [...root.querySelectorAll(selector)].slice(0, 100).map((el) => ({
+                  tag: el.tagName,
+                  id: el.id,
+                  className: typeof el.className === "string" ? el.className : "",
+                  text: el.children.length ? "" : (el.textContent || "").trim().slice(0, 200),
+                  html: el.outerHTML?.slice(0, 4e3),
+                  value: "value" in el ? el.value : void 0,
+                  rect: ((r) => ({ x: r.x, y: r.y, width: r.width, height: r.height }))(el.getBoundingClientRect())
+                }));
+              },
+              styles(selector, root = hostDocument2) {
+                return [...root.querySelectorAll(selector)].slice(0, 100).map((el) => {
+                  const style = hostWindow2.getComputedStyle(el);
+                  const rect = el.getBoundingClientRect();
+                  return {
+                    selector,
+                    tag: el.tagName,
+                    id: el.id,
+                    className: typeof el.className === "string" ? el.className : "",
+                    display: style.display,
+                    visibility: style.visibility,
+                    opacity: style.opacity,
+                    color: style.color,
+                    background: style.backgroundColor,
+                    position: style.position,
+                    zIndex: style.zIndex,
+                    overflow: style.overflow,
+                    pointerEvents: style.pointerEvents,
+                    rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+                  };
+                });
+              },
+              ancestors(selector) {
+                const element = hostDocument2.querySelector(selector);
+                if (!element) return [];
+                const rows = [];
+                let current = element;
+                while (current && rows.length < 20) {
+                  const style = hostWindow2.getComputedStyle(current);
+                  const rect = current.getBoundingClientRect();
+                  rows.push({
+                    tag: current.tagName,
+                    id: current.id,
+                    className: typeof current.className === "string" ? current.className : "",
+                    display: style.display,
+                    visibility: style.visibility,
+                    opacity: style.opacity,
+                    position: style.position,
+                    zIndex: style.zIndex,
+                    overflow: style.overflow,
+                    rect: { x: rect.x, y: rect.y, width: rect.width, height: rect.height }
+                  });
+                  current = current.parentElement;
+                }
+                return rows;
+              }
+            };
+            const result = await runner(TLE, hostWindow2, hostDocument2);
+            let rendered;
+            try {
+              rendered = JSON.stringify(result, null, 2);
+            } catch {
+              rendered = String(result);
+            }
+            output.textContent = [rendered ?? String(result), ...logs].filter(Boolean).join("\n\n") || "\u6267\u884C\u5B8C\u6210\uFF08\u65E0\u8FD4\u56DE\u503C\uFF09\u3002";
+          } catch (error) {
+            output.textContent = (error?.name || "Error") + ": " + (error?.message || error) + "\n" + (error?.stack || "");
+          } finally {
+            for (const method of methods) {
+              try {
+                consoleObject[method] = original[method];
+              } catch {
+              }
+            }
+          }
+        }
+      });
+      try {
+        if (typeof panel.showModal === "function") {
+          panel.showModal();
+          panel.dataset.tleTopLayer = "native-dialog";
+        } else {
+          panel.setAttribute("open", "");
+          panel.dataset.tleTopLayer = "open-attribute-fallback";
+        }
+      } catch (error) {
+        panel.setAttribute("open", "");
+        panel.dataset.tleTopLayer = "open-attribute-fallback";
+      }
+      return panel;
+    }
+    function destroy() {
+      if (destroyed) return false;
+      destroyed = true;
+      const current = panel || hostDocument2.getElementById(DEBUGGER_ID);
+      closeDialog(current);
+      try {
+        current?.remove();
+      } catch {
+      }
+      panel = null;
+      return true;
+    }
+    return Object.freeze({
+      open,
+      destroy,
+      get panel() {
+        return panel;
+      }
+    });
+  }
+
   // runtime/core/engine-panel.js
   var STYLE_ID3 = "tle-engine-panel-style";
   var STYLE2 = "";
@@ -8568,7 +8837,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const diagnosticErrorList = makeNode(hostDocument2, "ol", "tle-diagnostics-errors");
     diagnosticErrorList.dataset.tleDiagnosticsErrors = "";
     diagnosticErrorDrawer.content.appendChild(diagnosticErrorList);
-    const diagnosticDebuggerSummary = makeNode(hostDocument2, "b", "", "\u62A5\u544A\u8F93\u51FA / \u8C03\u8BD5\u53F0");
+    const diagnosticDebuggerSummary = makeNode(hostDocument2, "b", "", "\u62A5\u544A\u8F93\u51FA");
     const diagnosticDebuggerDrawer = makeInlineDrawer(hostDocument2, "tle-diagnostics-debugger", diagnosticDebuggerSummary, false);
     const diagnosticOutput = hostDocument2.createElement("textarea");
     diagnosticOutput.readOnly = true;
@@ -9080,7 +9349,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return true;
       }
       diagnosticDebuggerDrawer.setOpen(true);
-      diagnosticsStatus.textContent = "\u6D4F\u89C8\u5668\u672A\u5141\u8BB8\u81EA\u52A8\u590D\u5236\uFF1B" + label + "\u5DF2\u653E\u5165\u8C03\u8BD5\u53F0\u6587\u672C\u6846\uFF0C\u53EF\u624B\u52A8\u9009\u62E9\u590D\u5236\u3002";
+      diagnosticsStatus.textContent = "\u6D4F\u89C8\u5668\u672A\u5141\u8BB8\u81EA\u52A8\u590D\u5236\uFF1B" + label + "\u5DF2\u653E\u5165\u62A5\u544A\u8F93\u51FA\u6587\u672C\u6846\uFF0C\u53EF\u624B\u52A8\u9009\u62E9\u590D\u5236\u3002";
       return false;
     }
     async function copyDiagnosticsReport() {
@@ -9096,6 +9365,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return false;
       }
     }
+    const mobileDebugger = createMobileDebugger({ hostWindow: hostWindow2, hostDocument: hostDocument2, onReport: copyDiagnosticsReport });
     async function performCoreSafetyAction(action) {
       if (destroyed) return false;
       if (action === "emergency-restore") {
@@ -9470,8 +9740,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         if (diagnosticsAction === "copy-diagnostic") {
           void copyDiagnosticsReport();
         } else if (diagnosticsAction === "open-debugger") {
-          diagnosticDebuggerDrawer.setOpen(true);
-          diagnosticOutput.scrollIntoView?.({ block: "nearest" });
+          mobileDebugger.open();
         } else if (diagnosticsAction === "clear-diagnostic-errors") {
           const cleared = options.diagnostics?.clearErrors?.();
           refreshDiagnosticsUI();
@@ -9533,6 +9802,10 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (destroyed) return false;
       close();
       destroyed = true;
+      try {
+        mobileDebugger.destroy();
+      } catch {
+      }
       drawerObserver?.disconnect();
       panel.removeEventListener("click", onClick);
       panel.removeEventListener("change", onPanelChange);
@@ -14390,9 +14663,20 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       },
       getThumbnailUrl(type, file, context = null) {
         try {
+          if (!file) return "";
+          if (id === "tt") {
+            const assets = hostWindow2.__TAURITAVERN__?.assets;
+            const helper2 = typeof assets?.thumbnailUrl === "function" ? assets.thumbnailUrl : hostWindow2.__TAURITAVERN_THUMBNAIL__;
+            if (typeof helper2 !== "function") return "";
+            const source = String(helper2.call(assets, type, file) || "").trim();
+            if (!source) return "";
+            const resolved = new URL(source, hostWindow2.location.href);
+            if (resolved.origin !== hostWindow2.location.origin || !["http:", "https:"].includes(resolved.protocol)) return "";
+            return resolved.href;
+          }
           const hostContext = context || adapter.getContext();
           const helper = hostContext?.getThumbnailUrl || hostWindow2.getThumbnailUrl;
-          return typeof helper === "function" && file ? String(helper(type, file) || "") : "";
+          return typeof helper === "function" ? String(helper(type, file) || "") : "";
         } catch {
           return "";
         }
@@ -15516,7 +15800,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.446";
+  var version = "0.3.448";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
