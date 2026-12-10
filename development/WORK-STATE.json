@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-10T15:57:00.000Z",
+  "updated_at": "2026-12-10T16:15:36.012Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "organizer-worldinfo-tt-scan-0.3.443",
   "task": "Organizer World Info binding scan · TT getOneCharacter fallback",
@@ -10,7 +10,7 @@
   "phase": "test-published-awaiting-host-acceptance",
   "status": "test-published-awaiting-host-acceptance",
   "pr": "125",
-  "ci": "Test Core release 48583526688 PASS; push release regression 48583526653 PASS; PR release regression 48583539881 PASS at 2787e07. Latest PR run 48585337638 failed only because this checkpoint stored pr as number 125 while schema requires string|null; corrected to string.",
+  "ci": "Test Core release 48583526688 PASS; full PR release regression 48583539881 PASS; latest PR #125 release regression 48587444307 PASS.",
   "completed": [
     "Canceled Issue #126 by user decision and closed it as not_planned.",
     "Removed resource sorting and detail UI/logic from Organizer; Organizer 1.0.28 published and remote-verified.",
@@ -24,10 +24,9 @@
     "Install the same Test Core 0.3.443 / Test Loader 0.3.12 / Organizer 1.0.29 candidate in ST and TT; in Organizer → 世界书 click 扫描绑定 and verify binding status.",
     "Verify Theme Manager Lite group import in TT on Organizer 1.0.29.",
     "Complete the native character-tag grouping portion of Issue #128.",
-    "Continue Organizer Issues #127, #129 and #138 after the P0 host acceptance checks.",
-    "Approve latest PR #125 workflow 48583787372 if GitHub continues to require manual approval."
+    "Continue Organizer Issues #127, #129 and #138 after the P0 host acceptance checks."
   ],
-  "next_step": "User verifies Core 0.3.443 World Info scan in ST/TT and Theme Manager Lite group import in TT; keep PR #125 Draft and Stable pointers frozen until acceptance.",
+  "next_step": "User verifies Core 0.3.443 World Info scan in ST/TT and Theme Manager Lite group import in TT; PR #145 remains Draft until the user approves integration into the rebuild Test branch.",
   "guardrails": [
     "Stable Core 0.3.369 unchanged.",
     "Stable Loader 0.3.9 unchanged.",
