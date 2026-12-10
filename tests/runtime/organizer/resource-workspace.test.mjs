@@ -537,7 +537,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const themeButtons = [...panel.querySelectorAll('[data-action="select-group"]')];
     const cloudyThemeButton = themeButtons.find(button =>
       button.querySelector('.tle-quick-filter-label')?.textContent === 'Cloudy Sky');
-    const dreamyThemeButton = themeButtons.find(button =>
+    let dreamyThemeButton = themeButtons.find(button =>
       button.querySelector('.tle-quick-filter-label')?.textContent === 'Dreamy Sweets');
     const missingThemeButton = themeButtons.find(button =>
       button.querySelector('.tle-quick-filter-label')?.textContent === 'Missing Theme');
@@ -566,11 +566,11 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const originalBackgroundNames = [...backgroundNames];
     backgroundNames.push('sky.jpg');
     panel.querySelector('[data-action="refresh"]').click();
-    for (let i = 0; i < 30 && panel.querySelector('[data-action="select-group"][data-group-id="theme-bound"]')?.querySelector('.tle-quick-filter-count')?.textContent !== '0'; i++) {
+    for (let i = 0; i < 30 && panel.querySelector('[data-action="select-group"][data-group-id="theme-bound"]')?.querySelector('.tle-quick-filter-count')?.textContent !== '1'; i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
-    assert.equal(panel.querySelector('[data-action="select-group"][data-group-id="theme-bound"]')?.querySelector('.tle-quick-filter-count')?.textContent, '0',
-      'duplicate background filenames are treated as ambiguous and never matched arbitrarily');
+    assert.equal(panel.querySelector('[data-action="select-group"][data-group-id="theme-bound"]')?.querySelector('.tle-quick-filter-count')?.textContent, '1',
+      'only the uniquely matched background remains in the virtual group when another filename is duplicated');
     panel.querySelector('[data-action="select-group"][data-group-id="all"]').click();
     assert.ok([...panel.querySelectorAll('.tle-quick-item')].filter(row =>
       row.querySelector('.tle-quick-item-title')?.textContent === 'sky.jpg')
