@@ -1,21 +1,20 @@
-# Latest checkpoint · Issue #146 background rename · Test Core 0.3.445 / Organizer 1.0.31 published · 2026-12-11
+# Latest checkpoint · Issue #129 Theme Manager Lite wallpaper group · Test Core 0.3.446 / Organizer 1.0.32 published · 2026-12-11
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
-- Branch: `rebuild/organizer-background-rename-20261211`; PR #148 remains Draft and unmerged.
-- Test Core **0.3.445** is published and remotely verified; Test Loader **0.3.12**.
-- Organizer **1.0.31** is published in the Test Runtime package feed. All 11 immutable Runtime package pins are verified.
-- Test Core SHA-256: `b110f6d003c4ee709da93e8044c377c56529cd36927f5f6a2c1d6983e053b0dd`; 755,406 bytes.
-- UX refinement: background rename submits directly from the inline editor; the redundant second browser confirmation is removed. The cancel control, extension hint, inline reference warning and all safety checks remain.
-- CI: guarded Test release `48617971727` PASS; full release regression `48619207526` PASS; affected-runtime incremental `48619207601` PASS; release resume `48619207807` PASS.
-- A stale Resource Catalog test expectation was corrected: a known extra binding remains visible as 「已绑定 · 部分扫描」 while other character metadata is pending. No production Resource Catalog code changed.
+- Branch: `rebuild/issue-129-theme-wallpaper-group-20261211`; Draft PR #149 is stacked on Draft PR #148 to keep the two Organizer changes separate.
+- Test Core **0.3.446**, Organizer **1.0.32**, Test Loader **0.3.12** published and remotely verified; all 11 Runtime package pins are pinned.
+- Core SHA-256: `50dfd1f74574067f4fae8bc636bd27124eb72f8116c9364ba4f7cfd39ace8636` (758,718 bytes).
+- Organizer SHA-256: `d707a635310d268a569c850638d40a0b0ccce8b479473b76bd20a9aa2d6d83b9` (285,046 bytes).
+- Added read-only Theme Manager Lite global binding snapshot, 「已绑定主题」 virtual group and per-theme filters. Stale references are ignored; ambiguous duplicate filenames are never guessed; unavailable API leaves ordinary background management usable.
+- CI: guarded Test release `48625238656` PASS; full release regression `48625238626` PASS; affected-runtime incremental `48625238660` PASS.
 - Stable Core **0.3.369**, Stable Loader **0.3.9**, and Permanent Bootstrap **1.0.6** remain unchanged.
 
 ## Next acceptance steps
 
-1. Install the same Test Core 0.3.445 / Organizer 1.0.31 candidate in ST and TT.
-2. Verify direct rename submission, extension preservation, animated backgrounds, native picker/list/thumbnail refresh, group migration and safety handling.
-3. Keep PR #148 Draft until both hosts are accepted.
-4. Continue Organizer Issue #127 through its separate PR #145; do not combine the grid implementation into PR #148.
+1. Install the same Test Core 0.3.446 / Organizer 1.0.32 candidate in ST and TT.
+2. Verify Theme Manager Lite global-variable reads, 「已绑定主题」, per-theme filters, multi-theme backgrounds, stale references, duplicate names and missing-API fallback.
+3. Verify Issue #146 background rename direct-submit behavior and safety on the same candidate.
+4. Keep PR #149 stacked on PR #148 until both hosts are accepted; after PR #148 merges, retarget PR #149 to `rebuild/tle-runtime-20261206`.
 
 
 ---

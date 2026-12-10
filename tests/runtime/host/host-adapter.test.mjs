@@ -289,3 +289,45 @@ test('host resolution fails closed for unknown Tauri runtimes and unsupported TT
   unknown.window.close();
   unsupported.window.close();
 });
+
+
+test('ST and TT adapters read only the Tavern Helper global-variable scope', async () => {
+  const variables = {
+    squirrel_theme_bg_bindings: {
+      'Cloudy Sky': 'sky.jpg|sky-alt.jpg',
+    },
+  };
+  const stDom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://st.test/' });
+  const stContext = { getRequestHeaders: () => ({}) };
+  stDom.window.SillyTavern = { getContext: () => stContext };
+  stDom.window.fetch = async () => ({ ok: true });
+  const stCalls = [];
+  stDom.window.getVariables = options => {
+    stCalls.push(options);
+    return variables;
+  };
+  const stAdapter = createSillyTavernAdapter(stDom.window, stDom.window.document);
+  assert.deepEqual(stAdapter.getGlobalVariables(), variables);
+  assert.deepEqual(stCalls, [{ type: 'global' }]);
+  delete stDom.window.getVariables;
+  assert.throws(stAdapter.getGlobalVariables, error =>
+    error?.code === 'TLE_HOST_CAPABILITY_UNSUPPORTED' &&
+    error?.capability === 'variables:global-read');
+
+  const ttDom = new JSDOM('<!doctype html><html><body></body></html>', { url: 'https://tt.test/' });
+  const ttContext = { getRequestHeaders: () => ({}) };
+  ttDom.window.SillyTavern = { getContext: () => ttContext };
+  ttDom.window.fetch = async () => ({ ok: true });
+  ttDom.window.__TAURITAVERN__ = { abiVersion: 2, ready: Promise.resolve(true) };
+  ttDom.window.__TAURITAVERN_HOST__ = { kind: 'desktop' };
+  const ttCalls = [];
+  ttDom.window.getVariables = options => {
+    ttCalls.push(options);
+    return variables;
+  };
+  const ttAdapter = await createTauriTavernAdapter(ttDom.window, ttDom.window.document);
+  assert.deepEqual(ttAdapter.getGlobalVariables(), variables);
+  assert.deepEqual(ttCalls, [{ type: 'global' }]);
+  ttDom.window.close();
+  stDom.window.close();
+});
