@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "navigation@1.0.35",
+      "title": "侧边导航",
+      "version": "1.0.35",
+      "published_at": "2026-12-10T08:45:12.527Z",
+      "items": []
+    },
+    {
       "id": "core@0.3.442",
       "title": "TLE",
       "version": "0.3.442",
