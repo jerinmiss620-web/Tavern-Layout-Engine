@@ -60,7 +60,14 @@ if (isV3) {
     'The Core API v3 bundle must declare the migrated session and Gallery Home packages.');
   assert.match(enginePanel, /function renderModules\(\)/);
   assert.match(enginePanel, /typeof options\.getModuleStatus === 'function'/);
-  assert.match(enginePanel, /item\.version \? 'v' \+ item\.version/);
+  assert.match(enginePanel, /item\.name \|\| item\.id \|\| 'unknown'/,
+    'Module health renders the localized package name while retaining the internal ID separately.');
+  assert.match(enginePanel, /item\.version \|\| '—'/,
+    'Module health renders the version in its own column without combining it with the name.');
+  for (const heading of ['名称', '版本号', '状态']) {
+    assert.ok(enginePanel.includes("'" + heading + "'"), 'Module health table includes the ' + heading + ' column.');
+  }
+  assert.match(enginePanel, /data-tle-module-health-header/);
   assert.match(enginePanel, /moduleHealthSummary\.textContent = list\.length \?/);
   assert.match(diagnostics, /function createEngineDiagnosticsService/);
   assert.match(diagnostics, /function getStatus\(\)/);
