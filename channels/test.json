@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.444",
+  "latest_version": "0.3.445",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.444",
-    "source_path": "test-releases/v0.3.444/TLE.js",
-    "source_commit": "9a1548538b6dcb131f6dcc16a6a2e2a5968917fb",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/9a1548538b6dcb131f6dcc16a6a2e2a5968917fb/test-releases/v0.3.444/TLE.js",
-    "changelog_path": "test-releases/v0.3.444/CHANGELOG.md",
-    "sha256": "9b0725f8d490469c818b62bd495ef3479c148c494966ec0c8efa14a897d1830c",
+    "version": "0.3.445",
+    "source_path": "test-releases/v0.3.445/TLE.js",
+    "source_commit": "acc755bf17f46714be95537fa0d171e2eaf98fa6",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/acc755bf17f46714be95537fa0d171e2eaf98fa6/test-releases/v0.3.445/TLE.js",
+    "changelog_path": "test-releases/v0.3.445/CHANGELOG.md",
+    "sha256": "b110f6d003c4ee709da93e8044c377c56529cd36927f5f6a2c1d6983e053b0dd",
     "size_bytes": 755406
   },
-  "status": "TEST Core v0.3.444 · # TLE Core 0.3.444 ## 用户可见更新 - 整理侠「背景管理」新增单个背景文件重命名，可以直接修改酒馆背景目录中的真实文件名，不只是更改整理侠里的显示名称。 - 编辑时自动保留原文件",
+  "status": "TEST Core v0.3.445 · # TLE Core 0.3.445 ## 用户可见更新 - 整理侠背景重命名现在采用直接提交：输入新文件名后点击勾号即可执行，不再弹出第二次确认窗口。 - 保留编辑区内的扩展名提示，以及其他聊天锁定",
   "recommended_loader_version": "0.3.12",
   "loader_release": {
     "version": "0.3.12",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.12.js",
-    "source_commit": "8402382b896706b8d2251fc454a66df435d0bc38",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8402382b896706b8d2251fc454a66df435d0bc38/loader/TLE-Remote-Loader-Test-0.3.12.js",
+    "source_commit": "e88497e1f6b52d66c55089258716844909b436e8",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e88497e1f6b52d66c55089258716844909b436e8/loader/TLE-Remote-Loader-Test-0.3.12.js",
     "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
     "size_bytes": 50792,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.12.json",
-    "installer_commit": "8402382b896706b8d2251fc454a66df435d0bc38",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/8402382b896706b8d2251fc454a66df435d0bc38/loader/TLE-Remote-Loader-Test-0.3.12.json"
+    "installer_commit": "e88497e1f6b52d66c55089258716844909b436e8",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/e88497e1f6b52d66c55089258716844909b436e8/loader/TLE-Remote-Loader-Test-0.3.12.json"
   },
-  "notes": "Test Core v0.3.444：# TLE Core 0.3.444 ## 用户可见更新 - 整理侠「背景管理」新增单个背景文件重命名，可以直接修改酒馆背景目录中的真实文件名，不只是更改整理侠里的显示名称。 - 编辑时自动保留原文件扩展名；完成后刷新整理侠列表、缩略图和酒馆原生背景选择器。 - 自动迁移 TLE 自己保存的背景分组归属；原本未分组的背景重命名后仍保持未分组。 - 增加文件名校验、同名冲突检查和正在使用的背景保护，避免误覆盖或留下失效引用。 ## 使用注意 - 当前全局背景和当前聊天锁定背景不能直接重命名。 - 其他聊天中引用旧文件名的自定义背景不会自动改写；如果「主题绑定壁纸」等第三方脚本引用了该文件，需要手动同步更新对应文件名。 - 如果宿主不支持原生背景重命名接口，整理侠会明确提示不可用；不会用「删除旧文件再上传新文件」的方式冒险替代。 ## 工程记录 - 新增 Core API v3 背景重命名服务与 Organizer 单项重命名入口。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.445：# TLE Core 0.3.445 ## 用户可见更新 - 整理侠背景重命名现在采用直接提交：输入新文件名后点击勾号即可执行，不再弹出第二次确认窗口。 - 保留编辑区内的扩展名提示，以及其他聊天锁定背景、第三方「主题绑定壁纸」旧文件名引用的风险提醒。 - 点击叉号仍可取消；文件名校验、重名检查、当前背景保护、原生接口失败保护和分组归属迁移保持不变。 ## 工程记录 - Organizer 更新至 1.0.31。 - 增加行内引用风险提示和无二次确认的交互测试。 - 修正测试对列表重新渲染后 DOM 节点的定位。 - 本次 Test 候选基于 Core API v3；不修改 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12 或 Permanent Bootstrap 1.0.6。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
