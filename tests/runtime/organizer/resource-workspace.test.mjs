@@ -101,7 +101,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   };
   const backgroundsModule = {
     background_settings: { name: 'active.jpg' },
-    getBackgroundPath: name => '/backgrounds/' + name,
+    getBackgroundPath: name => name === 'sky-alt.jpg' ? '' : '/backgrounds/' + name,
     getBackgrounds: async () => { backgroundRefreshes++; },
   };
   const scriptModule = {
@@ -279,6 +279,16 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(panel.querySelector('[data-page="resources"]')?.textContent, '资源整理');
     assert.equal(panel.querySelector('[data-page="content"]')?.textContent, '查找替换');
     assert.equal(panel.querySelector('.tle-search-heading-tools .tle-quick-theme-import span')?.textContent, '同步');
+    assert.equal(panel.querySelector('[data-role="background-view-switch"]').hidden, true,
+      'the list/grid switch is only shown for the Backgrounds category');
+    assert.match(organizerStyle, /\\.tle-quick-list\\[data-view="grid"\\]\\s*\\{\\s*display:\\s*grid;/,
+      'background grid view uses CSS Grid');
+    assert.match(organizerStyle, /grid-template-columns:\\s*repeat\\(auto-fill,\\s*minmax\\(min\\(100%,\\s*190px\\),\\s*1fr\\)\\)/,
+      'desktop grid columns adapt to the available width');
+    assert.match(organizerStyle, /@media \\(max-width: 1000px\\)[\\s\\S]*?tle-quick-list\\[data-view="grid"\\][\\s\\S]*?160px/,
+      'tablet grid cards use a smaller responsive minimum width');
+    assert.match(organizerStyle, /@media \\(max-width: 700px\\)[\\s\\S]*?tle-quick-list\\[data-view="grid"\\][\\s\\S]*?130px/,
+      'phone grid cards use a compact but readable minimum width');
     assert.ok(panel.querySelector('.tle-search-heading-tools .tle-quick-theme-import > button')?.classList.contains('tle-quick-icon-action'),
       'the theme import action retains the Stable 0.3.369 icon-action class');
     assert.equal(panel.querySelector('[data-action="close"]'), null,
@@ -720,6 +730,39 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     for (let i = 0; i < 20 && !panel.querySelector('.tle-quick-item'); i++) {
       await new Promise(resolve => win.setTimeout(resolve, 0));
     }
+    const backgroundViewSwitch = panel.querySelector('[data-role="background-view-switch"]');
+    const backgroundList = panel.querySelector('[data-role="list"]');
+    const listViewButton = backgroundViewSwitch.querySelector('[data-view="list"]');
+    const gridViewButton = backgroundViewSwitch.querySelector('[data-view="grid"]');
+    assert.equal(backgroundViewSwitch.hidden, false);
+    assert.equal(backgroundList.dataset.view, 'list');
+    gridViewButton.click();
+    assert.equal(backgroundList.dataset.view, 'grid');
+    assert.equal(gridViewButton.getAttribute('aria-pressed'), 'true');
+    assert.equal(backgroundList.querySelectorAll('.tle-quick-item').length, 3);
+    const initialGridImages = [...backgroundList.querySelectorAll('img')];
+    assert.equal(initialGridImages.length, 2,
+      'the background without a valid preview path uses a placeholder instead of an image request');
+    assert.equal(initialGridImages.every(img =>
+      img.loading === 'lazy' && img.decoding === 'async' && img.getAttribute('fetchpriority') === 'low'), true,
+      'grid thumbnails are lazy-loaded, asynchronously decoded and low priority');
+    assert.ok(backgroundList.querySelector('.tle-quick-background-preview.is-fallback'),
+      'missing preview paths render a clear placeholder');
+    const gridSkyRow = [...backgroundList.querySelectorAll('.tle-quick-item')]
+      .find(row => row.textContent.includes('sky.jpg'));
+    const gridSkyCheckbox = gridSkyRow.querySelector('input');
+    gridSkyCheckbox.checked = true;
+    gridSkyCheckbox.dispatchEvent(new win.Event('change', { bubbles: true }));
+    listViewButton.click();
+    assert.equal(backgroundList.dataset.view, 'list');
+    assert.equal([...backgroundList.querySelectorAll('.tle-quick-item')]
+      .find(row => row.textContent.includes('sky.jpg')).querySelector('input').checked, true,
+      'switching to list view preserves the selected resource');
+    gridViewButton.click();
+    assert.equal(backgroundList.dataset.view, 'grid');
+    assert.equal([...backgroundList.querySelectorAll('.tle-quick-item')]
+      .find(row => row.textContent.includes('sky.jpg')).querySelector('input').checked, true,
+      'switching back to grid view preserves the selected resource');
     panel.querySelector('[data-action="select-group"][data-group-id="' + group.id + '"]').click();
     assert.equal(panel.querySelectorAll('.tle-quick-item').length, 2);
     panel.querySelector('[data-action="select-group"][data-group-id="all"]').click();
@@ -888,6 +931,28 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal([...panel.querySelectorAll('.tle-quick-item')]
       .some(row => row.querySelector('.tle-quick-item-title')?.textContent === 'Alice'), false);
     assert.equal(win.location.href, 'https://tavern.test/');
+    // Empty and large background catalogs keep the same grid view and lazy image policy.
+    panel.querySelector('[data-category="backgrounds"]').click();
+    backgroundNames = [];
+    panel.querySelector('[data-action="refresh"]').click();
+    for (let i = 0; i < 30 && !panel.querySelector('.tle-quick-empty'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.ok(panel.querySelector('.tle-quick-empty'));
+    assert.equal(panel.querySelector('[data-role="list"]').dataset.view, 'grid');
+    assert.equal(panel.querySelectorAll('.tle-quick-item').length, 0);
+
+    backgroundNames = Array.from({ length: 64 }, (_, index) => 'wallpaper-' + String(index + 1).padStart(2, '0') + '.jpg');
+    panel.querySelector('[data-action="refresh"]').click();
+    for (let i = 0; i < 60 && panel.querySelectorAll('.tle-quick-item').length !== 64; i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    const largeGrid = panel.querySelector('[data-role="list"]');
+    assert.equal(largeGrid.querySelectorAll('.tle-quick-item').length, 64);
+    assert.equal(largeGrid.querySelectorAll('img').length, 64);
+    assert.equal([...largeGrid.querySelectorAll('img')].every(img =>
+      img.loading === 'lazy' && img.decoding === 'async' && img.getAttribute('fetchpriority') === 'low'), true,
+      'large background grids never mark all original images eager or high priority');
     const organizerApi = core.getModuleAPI('organizer');
     assert.ok(organizerApi);
     assert.equal(organizerApi.isOpen, true);
