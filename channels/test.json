@@ -14,17 +14,17 @@
     "size_bytes": 747308
   },
   "status": "TEST Core v0.3.442 · # TLE Core 0.3.442 ## 用户可见更新 - 返回聊天按钮的空心气泡图标由 14px 放大至 18px，保持原有 36px 圆形按钮和图标轮廓。 ## 工程记录 - 仅调整 SVG 尺",
-  "recommended_loader_version": "0.3.11",
+  "recommended_loader_version": "0.3.12",
   "loader_release": {
-    "version": "0.3.11",
-    "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "ece9ad43b02715876e10829e89a4c6c9970e655a",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ece9ad43b02715876e10829e89a4c6c9970e655a/loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
-    "size_bytes": 47511,
-    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "ece9ad43b02715876e10829e89a4c6c9970e655a",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/ece9ad43b02715876e10829e89a4c6c9970e655a/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "version": "0.3.12",
+    "source_path": "loader/TLE-Remote-Loader-Test-0.3.12.js",
+    "source_commit": "b931b9c5f7f8d6a34bf158d00385500452784fbc",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b931b9c5f7f8d6a34bf158d00385500452784fbc/loader/TLE-Remote-Loader-Test-0.3.12.js",
+    "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
+    "size_bytes": 50792,
+    "installer_path": "loader/TLE-Remote-Loader-Test-0.3.12.json",
+    "installer_commit": "b931b9c5f7f8d6a34bf158d00385500452784fbc",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/b931b9c5f7f8d6a34bf158d00385500452784fbc/loader/TLE-Remote-Loader-Test-0.3.12.json"
   },
   "notes": "Test Core v0.3.442：# TLE Core 0.3.442 ## 用户可见更新 - 返回聊天按钮的空心气泡图标由 14px 放大至 18px，保持原有 36px 圆形按钮和图标轮廓。 ## 工程记录 - 仅调整 SVG 尺寸及对应断言，不改位置、交互、配色或其他模块版本。 - 整理侠 1.0.25 已独立发布；Stable、Loader、Bootstrap 不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
