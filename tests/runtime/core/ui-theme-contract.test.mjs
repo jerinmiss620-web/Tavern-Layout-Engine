@@ -64,7 +64,7 @@ test('TLE preserves proprietary control styling and delegates only native contro
 
   // Navigation header, hamburger, chat shortcut and Engine Hub remain TLE-styled.
   assert.ok(navigation.includes('#tle-mobile-hamburger {'));
-  assert.ok(navigation.includes('#tle-chat-shortcut {'));
+  assert.ok(chat.includes('#tle-chat-shortcut {'));
   assert.ok(navigation.includes('#tle-nav-entry > button:hover'));
   assert.ok(navigation.includes('#tle-workspace-header .tle-workspace-icon-button:hover'));
   assert.ok(!navigation.includes("button.className = 'menu_button'"));
