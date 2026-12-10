@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.434",
+  "latest_version": "0.3.435",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.434",
-    "source_path": "test-releases/v0.3.434/TLE.js",
-    "source_commit": "fa548a3ebd78eb5a3cb2f4fdf2ad1555edda73f0",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/fa548a3ebd78eb5a3cb2f4fdf2ad1555edda73f0/test-releases/v0.3.434/TLE.js",
-    "changelog_path": "test-releases/v0.3.434/CHANGELOG.md",
-    "sha256": "d49b1083a9436a803e547dcfd068b608cc0e93f1a54e4993c9a17458b8829342",
-    "size_bytes": 731978
+    "version": "0.3.435",
+    "source_path": "test-releases/v0.3.435/TLE.js",
+    "source_commit": "ab432a3fef6f5138ca2bace6b336fb5b170ccd38",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ab432a3fef6f5138ca2bace6b336fb5b170ccd38/test-releases/v0.3.435/TLE.js",
+    "changelog_path": "test-releases/v0.3.435/CHANGELOG.md",
+    "sha256": "8e59af12053dbb10263b07decee2af4fa72a92f943ae99beb368e7793eb644b4",
+    "size_bytes": 732755
   },
-  "status": "TEST Core v0.3.434 · # TLE Core 0.3.434 ## 修复与调整 - 整理侠：删除未使用的 UI 主题时原地刷新资源列表，不再主动触发酒馆原生主题切换事件。当前正在使用的主题不可删除，须先切换；批量操作逐项确认",
+  "status": "TEST Core v0.3.435 · # TLE Core 0.3.435 ## 修复与调整 - 会话侠标签顺序调整为：楼层侠、最近聊天、配套侠、伪装侠。 - Engine Hub「模块内部版本」改为名称、版本号、状态三列，方便核对各功能",
   "recommended_loader_version": "0.3.11",
   "loader_release": {
     "version": "0.3.11",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "8f1d2e388762a77fb9594888ad621f9f6c21c424",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8f1d2e388762a77fb9594888ad621f9f6c21c424/loader/TLE-Remote-Loader-Test-0.3.11.js",
+    "source_commit": "c690b5fdc5681680d46ac1921283b3708a762eec",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/c690b5fdc5681680d46ac1921283b3708a762eec/loader/TLE-Remote-Loader-Test-0.3.11.js",
     "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "size_bytes": 47511,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "8f1d2e388762a77fb9594888ad621f9f6c21c424",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/8f1d2e388762a77fb9594888ad621f9f6c21c424/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "installer_commit": "c690b5fdc5681680d46ac1921283b3708a762eec",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/c690b5fdc5681680d46ac1921283b3708a762eec/loader/TLE-Remote-Loader-Test-0.3.11.json"
   },
-  "notes": "Test Core v0.3.434：# TLE Core 0.3.434 ## 修复与调整 - 整理侠：删除未使用的 UI 主题时原地刷新资源列表，不再主动触发酒馆原生主题切换事件。当前正在使用的主题不可删除，须先切换；批量操作逐项确认当前主题。 - 回底侠：去除按钮外框，背景、颜色、阴影与现有汉堡及聊天按钮一致，保留尺寸、定位、生成提示与滚动行为。 ## 版本与验证 - 整理侠 1.0.24、回底侠 1.0.2，其他功能包维持 0.3.433 已发布版本。 - #137 专项及完整回归已通过；#130 当前源码专项检查通过，发布流程仍需通过完整回归及远程校验。 - Stable、Test Loader 0.3.11、永久 Bootstrap 1.0.6 保持不变。Test 实机验收未完成。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.435：# TLE Core 0.3.435 ## 修复与调整 - 会话侠标签顺序调整为：楼层侠、最近聊天、配套侠、伪装侠。 - Engine Hub「模块内部版本」改为名称、版本号、状态三列，方便核对各功能包。 - 高清头像引擎名称保留「桃mini」，显示为「桃mini 高清头像引擎」。 ## 版本与验证 - 本次调整涉及 Core 界面与模块状态展示；其他独立功能包版本不变。 - 基于 Test Core 0.3.434 开发；PR 完整回归及增量回归通过。 - Test Loader 0.3.11、Stable Core 0.3.369、Stable Loader 0.3.9、永久 Bootstrap 1.0.6 保持不变。 - PC 已实机更新到 0.3.434；本版本三项界面调整仍待实机复核。TT 验收状态未确认。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
