@@ -8837,8 +8837,8 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     const diagnosticErrorList = makeNode(hostDocument2, "ol", "tle-diagnostics-errors");
     diagnosticErrorList.dataset.tleDiagnosticsErrors = "";
     diagnosticErrorDrawer.content.appendChild(diagnosticErrorList);
-    const diagnosticDebuggerSummary = makeNode(hostDocument2, "b", "", "\u62A5\u544A\u8F93\u51FA");
-    const diagnosticDebuggerDrawer = makeInlineDrawer(hostDocument2, "tle-diagnostics-debugger", diagnosticDebuggerSummary, false);
+    const diagnosticReportOutputSummary = makeNode(hostDocument2, "b", "", "\u62A5\u544A\u8F93\u51FA");
+    const diagnosticReportOutputDrawer = makeInlineDrawer(hostDocument2, "tle-diagnostics-report-output", diagnosticReportOutputSummary, false);
     const diagnosticOutput = hostDocument2.createElement("textarea");
     diagnosticOutput.readOnly = true;
     diagnosticOutput.rows = 8;
@@ -8846,7 +8846,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     diagnosticOutput.className = "text_pole textarea_compact tle-diagnostics-output";
     diagnosticOutput.dataset.tleDiagnosticsOutput = "";
     diagnosticOutput.placeholder = "\u8BCA\u65AD\u62A5\u544A\u6216\u6027\u80FD\u62A5\u544A\u4F1A\u5728\u6B64\u5904\u63D0\u4F9B\uFF1B\u5982\u679C\u6D4F\u89C8\u5668\u4E0D\u5141\u8BB8\u81EA\u52A8\u590D\u5236\uFF0C\u53EF\u5728\u8FD9\u91CC\u624B\u52A8\u9009\u62E9\u590D\u5236\u3002";
-    diagnosticDebuggerDrawer.content.appendChild(diagnosticOutput);
+    diagnosticReportOutputDrawer.content.appendChild(diagnosticOutput);
     const hostEnvironmentHeading = makeNode(hostDocument2, "strong", "", "\u5BBF\u4E3B\u73AF\u5883");
     const iframeHostRow = makeNode(hostDocument2, "div", "tle-row");
     iframeHostRow.append(makeNode(hostDocument2, "span", "", "iframe \u5BBF\u4E3B\u8BBF\u95EE"));
@@ -8867,7 +8867,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       diagnosticsActions,
       diagnosticsRetentionHint,
       diagnosticErrorDrawer.drawer,
-      diagnosticDebuggerDrawer.drawer,
+      diagnosticReportOutputDrawer.drawer,
       hostEnvironmentHeading,
       iframeHostRow,
       mainDocumentRow
@@ -9348,7 +9348,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         diagnosticsStatus.textContent = label + "\u5DF2\u590D\u5236\u3002";
         return true;
       }
-      diagnosticDebuggerDrawer.setOpen(true);
+      diagnosticReportOutputDrawer.setOpen(true);
       diagnosticsStatus.textContent = "\u6D4F\u89C8\u5668\u672A\u5141\u8BB8\u81EA\u52A8\u590D\u5236\uFF1B" + label + "\u5DF2\u653E\u5165\u62A5\u544A\u8F93\u51FA\u6587\u672C\u6846\uFF0C\u53EF\u624B\u52A8\u9009\u62E9\u590D\u5236\u3002";
       return false;
     }
