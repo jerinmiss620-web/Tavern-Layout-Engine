@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.440",
+  "latest_version": "0.3.441",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.440",
-    "source_path": "test-releases/v0.3.440/TLE.js",
-    "source_commit": "15fa65b75fc6bce3c6768e98135dd55157b77b92",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/15fa65b75fc6bce3c6768e98135dd55157b77b92/test-releases/v0.3.440/TLE.js",
-    "changelog_path": "test-releases/v0.3.440/CHANGELOG.md",
-    "sha256": "4e613399f8d51679cf55dd0c08ba62056508d9680a1e91acdfb46ae71458ccfc",
-    "size_bytes": 747729
+    "version": "0.3.441",
+    "source_path": "test-releases/v0.3.441/TLE.js",
+    "source_commit": "efff87b25d48b5b6e3c0fa7dcd8e64ad7638910b",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/efff87b25d48b5b6e3c0fa7dcd8e64ad7638910b/test-releases/v0.3.441/TLE.js",
+    "changelog_path": "test-releases/v0.3.441/CHANGELOG.md",
+    "sha256": "f1850261996fe756ad2628cd437af1e8e7c3459bb1ffe774539461bc0e406bbc",
+    "size_bytes": 747306
   },
-  "status": "TEST Core v0.3.440 · # TLE Core 0.3.440 ## 用户可见更新 - 返回聊天按钮直接使用 Font Awesome 官方空心 Message 图标（Regular，f27a），不受酒馆图标字重替换影响。 -",
+  "status": "TEST Core v0.3.441 · # TLE Core 0.3.441 ## 用户可见更新 - 返回聊天按钮采用确认后的 TLE 自定义圆润空心聊天气泡图标，颜色自动跟随 UI 主题。 ## 工程记录 - 仅替换右上角返回聊天 SVG",
   "recommended_loader_version": "0.3.11",
   "loader_release": {
     "version": "0.3.11",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "a419021a225a1bbba5162538940d9db3d0d87237",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a419021a225a1bbba5162538940d9db3d0d87237/loader/TLE-Remote-Loader-Test-0.3.11.js",
+    "source_commit": "0fc3cec12d26f33815b83d0c93580b2582dde266",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0fc3cec12d26f33815b83d0c93580b2582dde266/loader/TLE-Remote-Loader-Test-0.3.11.js",
     "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "size_bytes": 47511,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "a419021a225a1bbba5162538940d9db3d0d87237",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/a419021a225a1bbba5162538940d9db3d0d87237/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "installer_commit": "0fc3cec12d26f33815b83d0c93580b2582dde266",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/0fc3cec12d26f33815b83d0c93580b2582dde266/loader/TLE-Remote-Loader-Test-0.3.11.json"
   },
-  "notes": "Test Core v0.3.440：# TLE Core 0.3.440 ## 用户可见更新 - 返回聊天按钮直接使用 Font Awesome 官方空心 Message 图标（Regular，f27a），不受酒馆图标字重替换影响。 - 移动端返回侧边导航按钮改为 f053（chevron-left），圆形底色、阴影、尺寸、图标字号与原有返回聊天按钮一致。 ## 工程记录 - Core 所属聊天快捷入口与 Navigation 1.0.34 同轮候选；不改变操作行为，不改变 Bootstrap、Loader 和 Stable。 - 图标 SVG 来自 Font Awesome Free 6.7.2，CC BY 4.0；保留原始版权说明。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.441：# TLE Core 0.3.441 ## 用户可见更新 - 返回聊天按钮采用确认后的 TLE 自定义圆润空心聊天气泡图标，颜色自动跟随 UI 主题。 ## 工程记录 - 仅替换右上角返回聊天 SVG 及精确轮廓回归断言；不改变按钮尺寸、位置、交互或导航版本。Bootstrap、Loader 与 Stable 保持不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
