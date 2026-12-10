@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-10T15:50:25.763Z",
+  "updated_at": "2026-12-10T15:57:00.000Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "organizer-worldinfo-tt-scan-0.3.443",
   "task": "Organizer World Info binding scan · TT getOneCharacter fallback",
@@ -9,8 +9,8 @@
   "recorded_at_commit": "d16723dd7e9e2f0d6fae288d030eeb3374b35f48",
   "phase": "test-published-awaiting-host-acceptance",
   "status": "test-published-awaiting-host-acceptance",
-  "pr": 125,
-  "ci": "Test Core release 48583526688 PASS; PR full regression 48583539881 PASS; latest PR workflow 48583787372 action_required (no Jobs yet).",
+  "pr": "125",
+  "ci": "Test Core release 48583526688 PASS; push release regression 48583526653 PASS; PR release regression 48583539881 PASS at 2787e07. Latest PR run 48585337638 failed only because this checkpoint stored pr as number 125 while schema requires string|null; corrected to string.",
   "completed": [
     "Canceled Issue #126 by user decision and closed it as not_planned.",
     "Removed resource sorting and detail UI/logic from Organizer; Organizer 1.0.28 published and remote-verified.",
