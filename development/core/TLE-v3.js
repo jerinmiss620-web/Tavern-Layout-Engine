@@ -3577,6 +3577,54 @@
       }
       throw fail4("\u6CA1\u6709\u627E\u5230 Theme Manager Lite \u672C\u673A\u5206\u7EC4\u6570\u636E\u3002\u8BF7\u5148\u8FD0\u884C\u8BE5\u811A\u672C\uFF0C\u6216\u5148\u5728\u5B83\u7684\u5206\u7EC4\u7BA1\u7406\u4E2D\u5EFA\u7ACB\u5206\u7EC4\u3002");
     }
+    function normalizeThemeWallpaperFilename(value) {
+      let source = String(value || "").trim();
+      if (!source) return "";
+      try {
+        const url = new URL(source, hostWindow2.location.href);
+        const fileParameter = url.searchParams.get("file");
+        if (fileParameter) source = fileParameter;
+        else if (/^https?:$/i.test(url.protocol)) source = url.pathname.split("/").pop() || "";
+      } catch {
+      }
+      source = source.split(/[?#]/u, 1)[0].replace(/\\/g, "/").split("/").pop() || "";
+      try {
+        source = decodeURIComponent(source);
+      } catch {
+      }
+      source = source.trim();
+      if (!source || source === "." || source === ".." || /[\\u0000-\\u001f\\u007f]/u.test(source)) return "";
+      return source;
+    }
+    function readThemeWallpaperBindings() {
+      requireHost();
+      if (typeof hostAdapter.getGlobalVariables !== "function") {
+        return Object.freeze({ available: false, reason: "\u5F53\u524D\u5BBF\u4E3B\u672A\u63D0\u4F9B\u5168\u5C40\u53D8\u91CF\u8BFB\u53D6\u63A5\u53E3\u3002", themes: Object.freeze([]) });
+      }
+      let variables;
+      try {
+        variables = hostAdapter.getGlobalVariables();
+      } catch (error) {
+        return Object.freeze({
+          available: false,
+          reason: String(error?.message || error || "\u65E0\u6CD5\u8BFB\u53D6\u5168\u5C40\u53D8\u91CF\u3002"),
+          themes: Object.freeze([])
+        });
+      }
+      const raw = variables?.squirrel_theme_bg_bindings;
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        return Object.freeze({ available: true, reason: "", themes: Object.freeze([]) });
+      }
+      const themes = [];
+      for (const [rawName, rawFiles] of Object.entries(raw)) {
+        const name = String(rawName || "").trim();
+        if (!name || typeof rawFiles !== "string") continue;
+        const filenames = [...new Set(rawFiles.split("|").map(normalizeThemeWallpaperFilename).filter(Boolean))];
+        if (!filenames.length) continue;
+        themes.push(Object.freeze({ name, filenames: Object.freeze(filenames) }));
+      }
+      return Object.freeze({ available: true, reason: "", themes: Object.freeze(themes) });
+    }
     function readGroups() {
       requireHost();
       try {
@@ -4032,6 +4080,11 @@
             assertActive();
             if (ownerId !== "organizer") throw fail4("\u53EA\u6709 Organizer \u6A21\u5757\u53EF\u4EE5\u8BFB\u53D6 Theme Manager Lite \u5206\u7EC4\u6765\u6E90\u3002");
             return readThemeManagerSource();
+          },
+          readThemeWallpaperBindings() {
+            assertActive();
+            if (ownerId !== "organizer") throw fail4("\u53EA\u6709 Organizer \u6A21\u5757\u53EF\u4EE5\u8BFB\u53D6\u4E3B\u9898\u58C1\u7EB8\u7ED1\u5B9A\u6570\u636E\u3002");
+            return readThemeWallpaperBindings();
           },
           scanWorldInfo(options2 = {}) {
             assertActive();
@@ -14139,6 +14192,20 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         }
         return headers;
       },
+      getGlobalVariables() {
+        const reader = hostWindow2.getVariables;
+        if (typeof reader !== "function") {
+          const error = new Error("[TLE Host Adapter " + id + "] Tavern Helper getVariables \u5168\u5C40\u53D8\u91CF\u8BFB\u53D6\u63A5\u53E3\u4E0D\u53EF\u7528\u3002");
+          error.code = "TLE_HOST_CAPABILITY_UNSUPPORTED";
+          error.capability = "variables:global-read";
+          throw error;
+        }
+        const result = reader.call(hostWindow2, { type: "global" });
+        if (!result || typeof result !== "object" || Array.isArray(result) || typeof result.then === "function") {
+          throw new Error("[TLE Host Adapter " + id + "] getVariables \u672A\u8FD4\u56DE\u540C\u6B65\u5168\u5C40\u53D8\u91CF\u5BF9\u8C61\u3002");
+        }
+        return result;
+      },
       getChatIdentity() {
         return readChatIdentity(adapter.getContext());
       },
@@ -15469,7 +15536,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.445";
+  var version = "0.3.446";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
