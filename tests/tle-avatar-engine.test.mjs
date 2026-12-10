@@ -263,8 +263,12 @@ console.log('TLE 桃mini HD avatar engine: all regions, TT bypass, single-instan
   assert.equal(api.getStatus().active, true);
   assert.equal(pathOf(dom.window.document.getElementById('core-avatar')), '/characters/core-avatar.png');
   assert.equal(core.enginePanel.open(), true);
-  assert.match(core.enginePanel.element.textContent, /avatar\.hd/);
-  assert.match(core.enginePanel.element.textContent, /4\.5\.14/);
+  const avatarModuleRow = core.enginePanel.element.querySelector('[data-tle-module-id="avatar.hd"]');
+  assert.ok(avatarModuleRow, 'the module health table retains the avatar.hd internal module ID.');
+  assert.match(avatarModuleRow.textContent, /桃mini 高清头像引擎/,
+    'the visible HD Avatar name retains 桃mini attribution.');
+  assert.match(avatarModuleRow.textContent, /4\.5\.14/,
+    'the HD Avatar version remains visible in its dedicated version column.');
   await core.destroy();
   assert.equal(api.getStatus().active, false, 'Core teardown stops the avatar engine');
   dom.window.close();
