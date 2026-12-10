@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.446",
+  "latest_version": "0.3.447",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.446",
-    "source_path": "test-releases/v0.3.446/TLE.js",
-    "source_commit": "a9b382578d81528aa155787e56701c26d9b9cbfc",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/a9b382578d81528aa155787e56701c26d9b9cbfc/test-releases/v0.3.446/TLE.js",
-    "changelog_path": "test-releases/v0.3.446/CHANGELOG.md",
-    "sha256": "50dfd1f74574067f4fae8bc636bd27124eb72f8116c9364ba4f7cfd39ace8636",
-    "size_bytes": 758718
+    "version": "0.3.447",
+    "source_path": "test-releases/v0.3.447/TLE.js",
+    "source_commit": "dd55969dc46c1559004e580c149b88d702ade4dd",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/dd55969dc46c1559004e580c149b88d702ade4dd/test-releases/v0.3.447/TLE.js",
+    "changelog_path": "test-releases/v0.3.447/CHANGELOG.md",
+    "sha256": "c3cd3a8cc16aeea44f8c30bd56dd0cec2b946380f9d642c71cf7415e0aca496a",
+    "size_bytes": 757432
   },
-  "status": "TEST Core v0.3.446 · # TLE Core 0.3.446 ## 用户可见更新 - 整理侠「背景图片」新增只读的「已绑定主题」虚拟分组，可按 Theme Manager Lite 中的主题名称筛选对应壁纸。 - 背景条目会",
+  "status": "TEST Core v0.3.447 · # TLE Core 0.3.447 · Test candidate ## 整理侠 - 背景图片新增「列表 / 网格」两种查看方式，默认仍为列表；可按屏幕宽度自适应卡片列数。 - 网格卡片显示背景预",
   "recommended_loader_version": "0.3.12",
   "loader_release": {
     "version": "0.3.12",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.12.js",
-    "source_commit": "590800873a68f95a6e9b22d4f5b00bbc2cea05f3",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/590800873a68f95a6e9b22d4f5b00bbc2cea05f3/loader/TLE-Remote-Loader-Test-0.3.12.js",
+    "source_commit": "2b6c727989106c628bcd1c27063ddc693b839d7b",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2b6c727989106c628bcd1c27063ddc693b839d7b/loader/TLE-Remote-Loader-Test-0.3.12.js",
     "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
     "size_bytes": 50792,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.12.json",
-    "installer_commit": "590800873a68f95a6e9b22d4f5b00bbc2cea05f3",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/590800873a68f95a6e9b22d4f5b00bbc2cea05f3/loader/TLE-Remote-Loader-Test-0.3.12.json"
+    "installer_commit": "2b6c727989106c628bcd1c27063ddc693b839d7b",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/2b6c727989106c628bcd1c27063ddc693b839d7b/loader/TLE-Remote-Loader-Test-0.3.12.json"
   },
-  "notes": "Test Core v0.3.446：# TLE Core 0.3.446 ## 用户可见更新 - 整理侠「背景图片」新增只读的「已绑定主题」虚拟分组，可按 Theme Manager Lite 中的主题名称筛选对应壁纸。 - 背景条目会显示绑定它的主题名称；同一张壁纸可以同时属于多个主题。 - 只读取 Theme Manager Lite 的全局变量 `squirrel_theme_bg_bindings`，不会修改来源脚本或其设置。 - 已不存在的旧文件名不会错误匹配；如果不同背景条目出现同名歧义，整理侠会跳过关联，不会猜测绑定到哪一个文件。 - 如果当前宿主没有提供全局变量读取接口，或绑定数据不可读取，普通背景管理仍可正常使用。 ## 工程记录 - Host Adapter 新增只读的 Tavern Helper 全局变量读取能力，仅请求 `getVariables({ type: 'global' })`。 - Resource Catalog 负责读取并规 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.447：# TLE Core 0.3.447 · Test candidate ## 整理侠 - 背景图片新增「列表 / 网格」两种查看方式，默认仍为列表；可按屏幕宽度自适应卡片列数。 - 网格卡片显示背景预览、文件名和原有分组信息；保留原有筛选、分组、选择和批量操作。 - 背景缩略图采用懒加载、异步解码和低优先级加载；缺少预览时显示占位，不发起空图片请求。 - 背景文件支持单项重命名：输入新名称后点击勾号直接执行，不再弹出第二次确认；扩展名保持不变，取消仍可撤销。 - 修复 UI 主题分组同步在最终保存阶段仍按不区分大小写判重的问题；保留来源分组的大小写和主题归属。 - 主题分组同步失败时会指出读取来源、校验归属或保存 TLE 分组的具体阶段。 ## 配套侠 - 修复 TT 2.4 下无法导入原生对话补全管理器的问题，恢复预设条目状态读取、保存和应用所需的宿主模块访问。 - 修复 UI 主题列表读取和应用：通过 TT 原生面板运行时临 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
