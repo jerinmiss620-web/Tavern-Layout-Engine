@@ -260,3 +260,30 @@ test('Core wires Loader update management into Engine Hub and cleans it up on Co
   assert.equal(loaderDestroyCalls, 0, 'Core must not destroy the independently owned Loader');
   dom.window.close();
 });
+
+
+test('history fetch is on demand and follows the active Test channel', async () => {
+  const dom = makeDom();
+  const win = dom.window;
+  win.__TLE_REMOTE_LOADER_TEST_V1__ = {
+    channel: 'test', diagnostics: {}, checkRemote() {}, destroy() {},
+  };
+  const requests = [];
+  const service = createUpdateManagementService({
+    hostWindow: win,
+    fetcher: async url => {
+      requests.push(url);
+      return { ok: true, json: async () => ({ schema_version: 1, channel: 'test', releases: [
+        { id: 'core@0.3.438', title: 'TLE', version: '0.3.438', published_at: '2026-12-10T06:15:29Z', items: ['测试更新说明。'] },
+      ] }) };
+    },
+  });
+  service.getStatus();
+  assert.equal(requests.length, 0);
+  assert.equal((await service.getUpdateHistory())[0].version, '0.3.438');
+  assert.equal(requests.length, 1);
+  assert.match(requests[0], /test-update-history\.json$/);
+  service.destroy();
+  assert.deepEqual(await service.getUpdateHistory(), []);
+  dom.window.close();
+});

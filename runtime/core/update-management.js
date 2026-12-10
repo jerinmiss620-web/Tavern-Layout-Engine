@@ -1,3 +1,5 @@
+import { readUpdateHistory } from './update-history.js';
+
 const VERSION_PATTERN = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
 const LOADER_STATE_EVENT = 'tle-loader-state-change';
 const BOOTSTRAP_STATE_EVENT = 'tle-loader-bootstrap-state-change';
@@ -332,6 +334,17 @@ export function createUpdateManagementService(options = {}) {
     }
   }
 
+  async function getUpdateHistory() {
+    if (destroyed) return [];
+    const channel = getActiveLoader()?.channel;
+    if (!channel) return [];
+    const fetcher = options.fetcher || hostWindow?.fetch?.bind(hostWindow);
+    const signal = typeof AbortSignal.timeout === 'function' ? AbortSignal.timeout(12000) : undefined;
+    const entries = await readUpdateHistory(channel, fetcher, signal);
+    if (destroyed || getActiveLoader()?.channel !== channel) return [];
+    return entries;
+  }
+
   function onLoaderStateChange() { notify(); }
   try { hostWindow?.addEventListener?.(LOADER_STATE_EVENT, onLoaderStateChange); } catch {}
   try { hostWindow?.addEventListener?.(BOOTSTRAP_STATE_EVENT, onLoaderStateChange); } catch {}
@@ -348,6 +361,7 @@ export function createUpdateManagementService(options = {}) {
 
   return Object.freeze({
     getStatus,
+    getUpdateHistory,
     checkCoreUpdate,
     installCoreUpdate,
     adoptCurrent,

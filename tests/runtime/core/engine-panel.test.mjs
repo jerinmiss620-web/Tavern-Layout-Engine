@@ -104,6 +104,7 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
   };
   const updateManagementCalls = [];
   let coreUpdateAvailable = true;
+  let historyReads = 0;
   const updateManagement = {
     getStatus() {
       return {
@@ -130,6 +131,13 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
         policyText: 'Test Loader 需要手动确认；Bootstrap 1.0.6 固定。',
         statusText: 'Test Loader v0.3.11 · Test 通道 · Core v0.3.396',
       };
+    },
+    async getUpdateHistory() {
+      historyReads++;
+      return [
+        { id: 'navigation@1.0.31', title: '侧边导航', version: '1.0.31', publishedAt: '2026-12-10T06:34:04Z', items: ['启动时默认收起导航。'] },
+        { id: 'core@0.3.438', title: 'TLE', version: '0.3.438', publishedAt: '2026-12-10T06:15:29Z', items: ['新增默认标签页。'] },
+      ];
     },
     async checkCoreUpdate() {
       updateManagementCalls.push('check-core');
@@ -747,6 +755,25 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
     'Test channel must not install Stable Loader over the Test Loader');
   assert.equal(engine.element.querySelector('[data-tle-update-action="adopt-current"]').hidden, true);
   assert.deepEqual(updateManagementCalls, [], 'refreshing Engine Hub never checks or installs updates');
+  const historyButton = engine.element.querySelector('[data-tle-update-history]');
+  const historyContent = engine.element.querySelector('#tle-update-history-content');
+  assert.ok(historyButton && historyContent);
+  assert.equal(historyButton.hidden, false);
+  assert.equal(historyContent.hidden, true);
+  assert.equal(historyReads, 0, 'no history network call during ordinary panel refresh');
+  historyButton.click();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(historyReads, 1);
+  assert.equal(historyContent.hidden, false);
+  assert.match(historyContent.textContent, /侧边导航 v1\.0\.31/);
+  assert.match(historyContent.textContent, /启动时默认收起导航/);
+  const historyDrawers = [...historyContent.querySelectorAll(':scope > .inline-drawer')];
+  assert.equal(historyDrawers.length, 2);
+  assert.equal(historyDrawers[0].querySelector('.inline-drawer-content').style.display, 'block');
+  assert.equal(historyDrawers[1].querySelector('.inline-drawer-content').style.display, 'none');
+  historyButton.click();
+  assert.equal(historyContent.hidden, true);
+  assert.deepEqual(updateManagementCalls, [], 'history does not trigger any update/install operation');
 
   checkCoreUpdate.click();
   await new Promise(resolve => setImmediate(resolve));

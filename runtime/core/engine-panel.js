@@ -161,7 +161,19 @@ export function createEnginePanelUI(options = {}) {
   stopTestButton.type = 'button';
   stopTestButton.dataset.tleTestStop = '';
   updateActions.appendChild(stopTestButton);
-  updateGrid.append(updatePolicy, updateStatus, updateActions);
+  const historyButton = makeNode(hostDocument, 'button', 'menu_button', '查看更新内容');
+  historyButton.type = 'button';
+  historyButton.dataset.tleUpdateHistory = '';
+  historyButton.setAttribute('aria-expanded', 'false');
+  historyButton.setAttribute('aria-controls', 'tle-update-history-content');
+  updateActions.appendChild(historyButton);
+  const historyContent = makeNode(hostDocument, 'div', 'tle-update-history-content');
+  historyContent.id = 'tle-update-history-content';
+  historyContent.hidden = true;
+  historyContent.setAttribute('aria-live', 'polite');
+  let historyChannel = null;
+  let historyGeneration = 0;
+  updateGrid.append(updatePolicy, updateStatus, updateActions, historyContent);
   updateDrawer.content.appendChild(updateGrid);
   updateSection.appendChild(updateDrawer.drawer);
 
@@ -1006,6 +1018,16 @@ export function createEnginePanelUI(options = {}) {
       ? 'v' + updateState.coreVersion + ' · ' + (updateState.channel === 'test' ? 'Test 通道' : 'Stable 通道')
       : '等待 Loader 连接';
     updateAlert.hidden = updateState?.updateAvailable !== true;
+    const channel = updateState?.channel;
+    historyButton.hidden = !['test', 'stable'].includes(channel)
+      || typeof options.updateManagement?.getUpdateHistory !== 'function';
+    if (channel !== historyChannel) {
+      historyChannel = channel;
+      historyGeneration++;
+      historyContent.hidden = true;
+      historyContent.replaceChildren();
+      historyButton.setAttribute('aria-expanded', 'false');
+    }
     updateRemoteCoreVersion.textContent = updateState?.remoteCoreVersion
       ? 'v' + updateState.remoteCoreVersion
       : updateState?.checkedAt ? '暂无更新' : '尚未检查';
@@ -1035,6 +1057,43 @@ export function createEnginePanelUI(options = {}) {
     updateActionButtons.get('check-loader').textContent = updateState?.loaderCheckLabel || '检查 Loader 更新';
     updateActionButtons.get('install-loader').textContent = updateState?.loaderInstallLabel || '更新 Loader';
     return true;
+  }
+
+  async function toggleUpdateHistory() {
+    if (destroyed || historyButton.hidden) return;
+    const generation = ++historyGeneration;
+    if (!historyContent.hidden) {
+      historyContent.hidden = true;
+      historyButton.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    historyContent.hidden = false;
+    historyButton.setAttribute('aria-expanded', 'true');
+    historyContent.textContent = '正在读取更新说明…';
+    const channel = historyChannel;
+    try {
+      const entries = await options.updateManagement.getUpdateHistory();
+      if (destroyed || historyGeneration !== generation || historyChannel !== channel) return;
+      historyContent.replaceChildren();
+      if (!entries?.length) {
+        historyContent.textContent = '暂无当前通道的更新说明。';
+        return;
+      }
+      for (const [index, entry] of entries.entries()) {
+        const date = entry.publishedAt ? String(entry.publishedAt).slice(0, 10) : '';
+        const heading = makeNode(hostDocument, 'b', '', entry.title + ' v' + entry.version + (date ? ' · ' + date : ''));
+        const disclosure = makeInlineDrawer(hostDocument, '', heading, index === 0);
+        const list = makeNode(hostDocument, 'ul', '');
+        for (const item of entry.items || []) list.appendChild(makeNode(hostDocument, 'li', '', item));
+        if (list.childElementCount) disclosure.content.appendChild(list);
+        else disclosure.content.appendChild(makeNode(hostDocument, 'p', '', '暂无本轮更新说明。'));
+        historyContent.appendChild(disclosure.drawer);
+      }
+    } catch {
+      if (!destroyed && historyGeneration === generation && historyChannel === channel) {
+        historyContent.textContent = '暂时无法读取更新说明，请稍后重试。';
+      }
+    }
   }
 
   async function performUpdateAction(action) {
@@ -1798,6 +1857,11 @@ export function createEnginePanelUI(options = {}) {
   });
 
   const onClick = event => {
+    if (event.target?.closest?.('[data-tle-update-history]')) {
+      event.preventDefault();
+      void toggleUpdateHistory();
+      return;
+    }
     const updateAction = event.target?.closest?.('[data-tle-update-action]')?.dataset.tleUpdateAction;
     if (updateAction) {
       event.preventDefault();
