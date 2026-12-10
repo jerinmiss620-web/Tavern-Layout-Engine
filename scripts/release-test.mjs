@@ -380,6 +380,10 @@ async function verifyRemoteFeed(manifest) {
   assert.equal(remoteManifest.latest_version, manifest.latest_version);
   assert.equal(remoteManifest.release.sha256, manifest.release.sha256);
   assert.equal(remoteManifest.release.size_bytes, manifest.release.size_bytes);
+  const remoteHistory = JSON.parse(await fetchText(RAW + COMPAT_BRANCH + '/' + TEST_HISTORY_PATH + '?_tle=' + Date.now()));
+  assert.equal(remoteHistory.channel, 'test');
+  assert.ok(remoteHistory.releases.some(item => item.id === 'core@' + manifest.latest_version),
+    'Public release history must include the published Core');
   const remoteSource = await fetchText(remoteManifest.release.source_url);
   assert.equal(Buffer.byteLength(remoteSource, 'utf8'), remoteManifest.release.size_bytes);
   assert.equal(createHash('sha256').update(remoteSource, 'utf8').digest('hex'), remoteManifest.release.sha256);

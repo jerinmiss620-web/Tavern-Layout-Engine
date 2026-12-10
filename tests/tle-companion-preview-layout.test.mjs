@@ -32,7 +32,7 @@ test('Companion preview uses a compact responsive grid and gives World Info a fu
 test('All engine update actions inherit the native Tavern menu_button class', () => {
 
     const start = source.indexOf("const updateActions = makeNode(hostDocument, 'div', 'tle-v3-engine-panel-update-actions tle-version-meta');");
-    const end = source.indexOf('updateGrid.append(updatePolicy, updateStatus, updateActions);', start);
+    const end = source.indexOf('updateGrid.append(updatePolicy, updateStatus, updateActions', start);
     assert.ok(start >= 0 && end > start, 'Core v3 engine update button group exists');
     const group = source.slice(start, end);
     const actions = ['check-core', 'install-core', 'adopt-current',
@@ -43,6 +43,8 @@ test('All engine update actions inherit the native Tavern menu_button class', ()
     }
     assert.ok(group.includes("makeNode(hostDocument, 'button', 'menu_button tle-action', labelText)"),
         'all generated Core v3 update actions must use Tavern menu_button');
+    assert.ok(group.includes("makeNode(hostDocument, 'button', 'menu_button', '查看更新内容')"),
+        'the release notes button inherits the native menu_button style');
 
 });
 

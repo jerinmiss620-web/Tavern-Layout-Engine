@@ -63,13 +63,15 @@ async function fetchText(url) {
   return response.text();
 }
 
-async function verifyRemote(core, candidate, packageId) {
+async function verifyRemote(core, candidate, packageId, expectedHistory = null) {
   const prefix = RAW + COMPAT_BRANCH + '/';
   const query = '?_tle=' + Date.now();
   const actualCore = validateTestManifest(JSON.parse(await fetchText(prefix + 'channels/test.json' + query)));
   const actualFeed = validateRuntimePackageManifest(JSON.parse(await fetchText(prefix + RUNTIME_PACKAGE_FEED_PATH + query)));
   const source = await fetchText(candidate.packages.find(item => item.id === packageId).source_url);
   assertRemoteReleaseResult({ beforeCore: core, actualCore, candidate, actualFeed, packageId, source });
+  if (expectedHistory) assert.deepEqual(JSON.parse(await fetchText(prefix + TEST_HISTORY_PATH + query)), expectedHistory,
+    'Published update history differs from the atomic release');
 }
 
 async function publish(packageId) {
@@ -120,6 +122,7 @@ async function publish(packageId) {
 
   const temp = mkdtempSync(join(tmpdir(), 'tle-package-release-'));
   const worktree = join(temp, 'compat');
+  let publishedHistory = null;
   try {
     git('worktree', 'add', '--detach', worktree, compatHead);
     writeFeed(worktree, candidate);
@@ -127,6 +130,7 @@ async function publish(packageId) {
       root: ROOT, worktree, packageId, version: artifact.version,
       title: candidate.packages.find(item => item.id === packageId).name,
     });
+    publishedHistory = releaseHistory.history;
     const publicationPaths = [RUNTIME_PACKAGE_FEED_PATH, ...(releaseHistory.changed ? [TEST_HISTORY_PATH] : [])];
     gitAt(worktree, 'add', '--', ...publicationPaths);
     gitAt(worktree, 'commit', '-m', 'release(package): publish ' + packageId + '@' + artifact.version);
@@ -141,7 +145,7 @@ async function publish(packageId) {
     try { git('worktree', 'remove', '--force', worktree); } catch {}
     rmSync(temp, { recursive: true, force: true });
   }
-  await verifyRemote(localCore, candidate, packageId);
+  await verifyRemote(localCore, candidate, packageId, publishedHistory);
   console.log('PASS independent Test package ' + packageId + '@' + artifact.version +
     ' · Core ' + localCore.latest_version + ' unchanged · feed revision ' + candidate.revision);
 }
