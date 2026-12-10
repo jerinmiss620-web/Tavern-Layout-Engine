@@ -623,3 +623,16 @@ HD Avatar and Core Services Smoke remain Test-only.
 - CI PASS: push affected-runtime `48147375506`; push release regression `48147375496`; PR affected-runtime `48147391017`; PR release regression `48147391091`.
 - Test Core `0.3.417` is built but not published. Test `0.3.416` remains the current immutable published candidate. Stable `0.3.369`, Stable Loader `0.3.9`, and Bootstrap `1.0.6` unchanged.
 - Next: await explicit approval for Test-only `0.3.417` publication, then validate that same candidate in ST and TT 2.4. Continue remaining Issue #141 parity audit. PR #125 remains Draft.
+
+
+## 2026-12-10 · Issue #134 — Test / Stable Loader quiet-update candidates
+
+- Working branch: `rebuild/tle-runtime-20261206`; candidate code checkpoint: `d69973c4ac2ae0343c9d9b86ae7fc60b745d9982`.
+- Test Loader 0.3.12 remains an unpublished candidate. Real Loader IIFE lifecycle tests cover verified Blob fallback after remote script transport failure, rollback after Core ready-barrier failure, HTTP 503 preservation of the running Core, same-byte-length SHA-256 tampering rejection, first-install authorization, quiet healthy-cache restoration, 120-second persisted startup throttling, and persistent manual stop.
+- Test Loader lifecycle suite: 5/5 passed; all 12 Loader runtime test files passed; isolated Loader package build passed (40556 bytes).
+- Stable Loader 0.3.9 source inspection found automatic restore / no-update checks emit routine toasts and do not persist a short startup-check throttle. Prepared unpublished Stable Loader 0.3.10 candidate under `loader/candidates/v0.3.10/`.
+- Stable candidate behavior: automatic checks are quiet while diagnostics and console records remain; only confirmed successful Core activation with verified LKG persistence notifies; healthy same-version startup checks are throttled for 120 seconds. Enabling auto-update clears the throttle key so a newly enabled preference triggers a fresh check.
+- Stable candidate policy tests: 4/4 passed. Loader-only incremental CI run `48503351245`: PASS; Loader package build isolated and passed.
+- Candidate CI routing was corrected so unpublished `loader/candidates/**` files run the Loader scope; published Loader artifacts still require full validation.
+- Publication guardrails unchanged: Test Loader 0.3.11, Stable Loader 0.3.9, Stable Core 0.3.369, Test Core 0.3.442, Permanent Bootstrap 1.0.6. No public pointer moved and no Bootstrap bytes changed.
+- Next: inspect the guarded Test-feed publication path for Test Loader 0.3.12, including manifest minimum/recommended versions, immutable source pin, installer JSON byte identity, and remote verification. Do not publish until the entire guard passes. Stable Loader 0.3.10 remains candidate-only pending separate ST / TT host validation.
