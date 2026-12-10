@@ -3,6 +3,17 @@
   "channel": "test",
   "releases": [
     {
+      "id": "navigation@1.0.33",
+      "title": "侧边导航",
+      "version": "1.0.33",
+      "published_at": "2026-12-10T07:22:24.474Z",
+      "items": [
+        "移动端主 Drawer 左上角新增返回侧边导航按钮，不再需要先回聊天再展开导航。",
+        "移动端 Engine Hub 与原生 Drawer、整理侠共用全屏尺寸与顶部操作区。",
+        "PC 原有面板大小、右上角返回聊天按钮与弹窗交互保持不变。"
+      ]
+    },
+    {
       "id": "navigation@1.0.32",
       "title": "侧边导航",
       "version": "1.0.32",
