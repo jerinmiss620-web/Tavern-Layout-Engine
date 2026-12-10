@@ -3,6 +3,15 @@
   "channel": "test",
   "releases": [
     {
+      "id": "core@0.3.442",
+      "title": "TLE",
+      "version": "0.3.442",
+      "published_at": "2026-12-10T07:37:45.131Z",
+      "items": [
+        "返回聊天按钮的空心气泡图标由 14px 放大至 18px，保持原有 36px 圆形按钮和图标轮廓。"
+      ]
+    },
+    {
       "id": "organizer@1.0.25",
       "title": "整理侠",
       "version": "1.0.25",
