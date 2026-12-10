@@ -236,9 +236,8 @@ export function createChatToolsUI(options = {}) {
   returnButton.hidden = true;
   returnButton.title = '返回聊天界面';
   returnButton.setAttribute('aria-label', '返回聊天界面');
-  // Font Awesome Free 6.7.2 Regular message (f27a); CC BY 4.0.
-  // Inline the original outline to avoid host font-weight/face substitution.
-  returnButton.innerHTML = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 512 512\" width=\"1em\" height=\"1em\" aria-hidden=\"true\" focusable=\"false\"><!--! Font Awesome Free 6.7.2 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2024 Fonticons, Inc. --><path fill=\"currentColor\" d=\"M160 368c26.5 0 48 21.5 48 48l0 16 72.5-54.4c8.3-6.2 18.4-9.6 28.8-9.6L448 368c8.8 0 16-7.2 16-16l0-288c0-8.8-7.2-16-16-16L64 48c-8.8 0-16 7.2-16 16l0 288c0 8.8 7.2 16 16 16l96 0zm48 124l-.2 .2-5.1 3.8-17.1 12.8c-4.8 3.6-11.3 4.2-16.8 1.5s-8.8-8.2-8.8-14.3l0-21.3 0-6.4 0-.3 0-4 0-48-48 0-48 0c-35.3 0-64-28.7-64-64L0 64C0 28.7 28.7 0 64 0L448 0c35.3 0 64 28.7 64 64l0 288c0 35.3-28.7 64-64 64l-138.7 0L208 492z\"/></svg>";
+  // User-approved TLE rounded outline chat bubble. Independent of icon fonts.
+  returnButton.innerHTML = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" width=\"1em\" height=\"1em\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M7 3.5H17A4.8 4.8 0 0 1 21.8 8.3V13A4.8 4.8 0 0 1 17 17.8H11.8L6.8 21V17.8A4.8 4.8 0 0 1 2.2 13V8.3A4.8 4.8 0 0 1 7 3.5Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.95\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>";
 
   const button = hostDocument.createElement('button');
   button.id = BUTTON_ID;
