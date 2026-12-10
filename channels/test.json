@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.447",
+  "latest_version": "0.3.448",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.447",
-    "source_path": "test-releases/v0.3.447/TLE.js",
-    "source_commit": "dd55969dc46c1559004e580c149b88d702ade4dd",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/dd55969dc46c1559004e580c149b88d702ade4dd/test-releases/v0.3.447/TLE.js",
-    "changelog_path": "test-releases/v0.3.447/CHANGELOG.md",
-    "sha256": "c3cd3a8cc16aeea44f8c30bd56dd0cec2b946380f9d642c71cf7415e0aca496a",
-    "size_bytes": 757432
+    "version": "0.3.448",
+    "source_path": "test-releases/v0.3.448/TLE.js",
+    "source_commit": "917083b51e6488196e6948068ee84c07307e59b2",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/917083b51e6488196e6948068ee84c07307e59b2/test-releases/v0.3.448/TLE.js",
+    "changelog_path": "test-releases/v0.3.448/CHANGELOG.md",
+    "sha256": "e380eebb4b2bca681f95f76271f4a255716bec1bd03b38dd43f307234cb6a8dc",
+    "size_bytes": 758415
   },
-  "status": "TEST Core v0.3.447 · # TLE Core 0.3.447 · Test candidate ## 整理侠 - 背景图片新增「列表 / 网格」两种查看方式，默认仍为列表；可按屏幕宽度自适应卡片列数。 - 网格卡片显示背景预",
+  "status": "TEST Core v0.3.448 · # TLE Core 0.3.448 · Test candidate ## 整理侠 - 修复 TT 背景图片预览：改用 TT 原生缩略图地址，不再错误地把原始背景文件路径当作缩略图地址。 - 动画背",
   "recommended_loader_version": "0.3.12",
   "loader_release": {
     "version": "0.3.12",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.12.js",
-    "source_commit": "2b6c727989106c628bcd1c27063ddc693b839d7b",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2b6c727989106c628bcd1c27063ddc693b839d7b/loader/TLE-Remote-Loader-Test-0.3.12.js",
+    "source_commit": "9fda9c5f0989939c9223b9c08698c090b82e3f48",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/9fda9c5f0989939c9223b9c08698c090b82e3f48/loader/TLE-Remote-Loader-Test-0.3.12.js",
     "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
     "size_bytes": 50792,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.12.json",
-    "installer_commit": "2b6c727989106c628bcd1c27063ddc693b839d7b",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/2b6c727989106c628bcd1c27063ddc693b839d7b/loader/TLE-Remote-Loader-Test-0.3.12.json"
+    "installer_commit": "9fda9c5f0989939c9223b9c08698c090b82e3f48",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/9fda9c5f0989939c9223b9c08698c090b82e3f48/loader/TLE-Remote-Loader-Test-0.3.12.json"
   },
-  "notes": "Test Core v0.3.447：# TLE Core 0.3.447 · Test candidate ## 整理侠 - 背景图片新增「列表 / 网格」两种查看方式，默认仍为列表；可按屏幕宽度自适应卡片列数。 - 网格卡片显示背景预览、文件名和原有分组信息；保留原有筛选、分组、选择和批量操作。 - 背景缩略图采用懒加载、异步解码和低优先级加载；缺少预览时显示占位，不发起空图片请求。 - 背景文件支持单项重命名：输入新名称后点击勾号直接执行，不再弹出第二次确认；扩展名保持不变，取消仍可撤销。 - 修复 UI 主题分组同步在最终保存阶段仍按不区分大小写判重的问题；保留来源分组的大小写和主题归属。 - 主题分组同步失败时会指出读取来源、校验归属或保存 TLE 分组的具体阶段。 ## 配套侠 - 修复 TT 2.4 下无法导入原生对话补全管理器的问题，恢复预设条目状态读取、保存和应用所需的宿主模块访问。 - 修复 UI 主题列表读取和应用：通过 TT 原生面板运行时临 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.448：# TLE Core 0.3.448 · Test candidate ## 整理侠 - 修复 TT 背景图片预览：改用 TT 原生缩略图地址，不再错误地把原始背景文件路径当作缩略图地址。 - 动画背景使用静态缩略图，避免网格预览持续播放动画。 - 优化背景网格卡片：移除重复的「背景图片」说明。 - 将分组标签与重命名按钮放进同一操作行，不再让铅笔按钮单独占一行。 - 保留 ST 原有背景预览路径、背景列表模式，以及其他资源分类的布局。 ## 工程验证范围 - Test Core 0.3.448 - Organizer 1.0.33 - 新增 TT Host Adapter 缩略图接口、同源安全、动画背景静态预览和网格卡片布局回归测试。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12、Permanent Bootstrap 1.0.6 均保持不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
