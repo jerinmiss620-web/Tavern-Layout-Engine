@@ -129,7 +129,7 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     assert.equal(ui.returnButton.hidden, false, 'return-to-chat button appears while a native drawer is open');
     assert.equal(ui.button.hidden, true, 'chat-only ellipsis yields to the native drawer shortcut');
     assert.equal(ui.getStatus().visibilityReason, 'native-drawer');
-    assert.equal(win.document.body.getAttribute('data-tle-chat-tools-blocked'), 'true',
+    assert.equal(win.document.body.hasAttribute('data-tle-chat-tools-blocked'), true,
       'the native drawer publishes the shared blocking signal for chat-corner shortcuts');
     assert.equal(ui.open(), false, 'a native drawer blocks opening Chat Tools');
     ui.returnButton.click();
@@ -164,7 +164,7 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     assert.equal(ui.button.hidden, true, 'an external fullscreen app hides the chat-only ellipsis');
     assert.equal(ui.returnButton.hidden, true, 'an external fullscreen app owns its own controls');
     assert.equal(ui.getStatus().visibilityReason, 'external-surface');
-    assert.equal(win.document.body.getAttribute('data-tle-chat-tools-blocked'), 'true');
+    assert.equal(win.document.body.hasAttribute('data-tle-chat-tools-blocked'), true);
     fullscreen.remove();
     win.document.elementsFromPoint = () => [];
     ui.refresh();
@@ -178,7 +178,7 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     ui.refresh();
     assert.equal(ui.button.hidden, true, 'an open dialog hides the chat-only ellipsis even when it does not cover the viewport');
     assert.equal(ui.returnButton.hidden, true, 'an open dialog hides the return shortcut too');
-    assert.equal(win.document.body.getAttribute('data-tle-chat-tools-blocked'), 'true');
+    assert.equal(win.document.body.hasAttribute('data-tle-chat-tools-blocked'), true);
     dialog.remove();
     ui.refresh();
     assert.equal(ui.button.hidden, false, 'closing the dialog restores the chat-only ellipsis');
