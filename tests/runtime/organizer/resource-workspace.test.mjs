@@ -739,6 +739,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.ok(backgroundNames.includes('sky-alt.jpg'));
     assert.match(confirmMessages.at(-1), /第三方「主题绑定壁纸」脚本/,
       'the confirmation explains that third-party filename bindings need manual updates');
+    assert.match(confirmMessages.at(-1), /其他聊天的自定义背景/,
+      'the confirmation warns that other chat lock references are not rewritten');
     confirmResult = true;
     const skyAltRowAgain = [...panel.querySelectorAll('.tle-quick-item')]
       .find(row => row.textContent.includes('sky-alt.jpg'));
