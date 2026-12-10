@@ -26,7 +26,7 @@
     {
       "id": "navigation",
       "name": "侧边导航",
-      "version": "1.0.32",
+      "version": "1.0.33",
       "api_version": 3,
       "settings_schema_version": 1,
       "enabled_by_default": true,
@@ -40,11 +40,11 @@
         "service:quick-ui"
       ],
       "global_name": "TLEPackages.navigation",
-      "source_path": "runtime/packages/navigation/v1.0.32/navigation.js",
-      "source_commit": "1d5e5de29a2d1522d11fa98c9f7bc7b07172645c",
-      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/1d5e5de29a2d1522d11fa98c9f7bc7b07172645c/runtime/packages/navigation/v1.0.32/navigation.js",
-      "sha256": "008717f468a2470f26c437b138cf78d0c57c71dbd27777c6bd9fd61bd30e349a",
-      "size_bytes": 114499,
+      "source_path": "runtime/packages/navigation/v1.0.33/navigation.js",
+      "source_commit": "f43fba2f7cf9ba52f3cd583835a6db598cdf9fb8",
+      "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/f43fba2f7cf9ba52f3cd583835a6db598cdf9fb8/runtime/packages/navigation/v1.0.33/navigation.js",
+      "sha256": "36b8bb5f287e4409fab60fd1443c767554ed57d6d52a8ac13f0eac45a38ef519",
+      "size_bytes": 117646,
       "order": 10
     },
     {
@@ -239,5 +239,5 @@
       "order": 60
     }
   ],
-  "revision": 1
+  "revision": 2
 }
