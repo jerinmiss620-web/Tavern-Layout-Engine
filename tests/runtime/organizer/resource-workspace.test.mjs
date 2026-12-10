@@ -17,6 +17,7 @@ function confirmResourceDeletion(panel) {
 test('Organizer three-pane workspace preserves groups and safely manages backgrounds and character chat files', async () => {
   const dom = new JSDOM(`<!doctype html><html><head></head><body>
     <div id="top-bar"></div>
+    <div id="bg_menu_content"></div>
     <div id="top-settings-holder">
       <div class="drawer">
         <div class="drawer-toggle interactable" role="button" tabindex="0" title="用户设置"><div class="drawer-icon fa-solid fa-user interactable closedIcon"></div></div>
@@ -30,8 +31,11 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   </body></html>`, { url: 'https://tavern.test/', pretendToBeVisual: true });
   const win = dom.window;
   let confirmResult = true;
-  win.confirm = () => confirmResult;
+  const confirmMessages = [];
+  win.confirm = message => { confirmMessages.push(String(message || '')); return confirmResult; };
   const deletedBackgrounds = [];
+  const backgroundRenameCalls = [];
+  let backgroundRefreshes = 0;
   const deletedThemes = [];
   let themeChangeEvents = 0;
   let themeReloads = 0;
@@ -96,7 +100,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
   const backgroundsModule = {
     background_settings: { name: 'active.jpg' },
     getBackgroundPath: name => '/backgrounds/' + name,
-    getBackgrounds: async () => {},
+    getBackgrounds: async () => { backgroundRefreshes++; },
   };
   const scriptModule = {
     unshallowCharacter: async () => {},
@@ -162,6 +166,12 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       }
       if (path === '/api/backgrounds/all') {
         return { ok: true, status: 200, async json() { return { images: [...backgroundNames] }; } };
+      }
+      if (path === '/api/backgrounds/rename') {
+        const body = JSON.parse(init.body);
+        backgroundRenameCalls.push(body);
+        backgroundNames = backgroundNames.map(name => name === body.old_bg ? body.new_bg : name);
+        return { ok: true, status: 200 };
       }
       if (path === '/api/backgrounds/delete') {
         const name = JSON.parse(init.body).bg;
@@ -707,6 +717,47 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     panel.querySelector('[data-action="select-group"][data-group-id="' + group.id + '"]').click();
     assert.equal(panel.querySelectorAll('.tle-quick-item').length, 2);
     panel.querySelector('[data-action="select-group"][data-group-id="all"]').click();
+    const skyAltForRename = [...panel.querySelectorAll('.tle-quick-item')]
+      .find(row => row.textContent.includes('sky-alt.jpg'));
+    assert.ok(skyAltForRename);
+    assert.ok(skyAltForRename.querySelector('[data-action="rename-background"]'),
+      'inactive background rows expose a single-file rename action');
+    const activeBackgroundRow = [...panel.querySelectorAll('.tle-quick-item')]
+      .find(row => row.textContent.includes('active.jpg'));
+    assert.ok(activeBackgroundRow);
+    assert.equal(activeBackgroundRow.querySelector('[data-action="rename-background"]'), null,
+      'the active global background cannot be renamed');
+    skyAltForRename.querySelector('[data-action="rename-background"]').click();
+    let backgroundRenameInput = panel.querySelector('[data-role="background-rename-name"]');
+    assert.ok(backgroundRenameInput);
+    assert.equal(backgroundRenameInput.value, 'sky-alt',
+      'the editor exposes the filename stem and keeps the extension separate');
+    confirmResult = false;
+    backgroundRenameInput.value = 'sky-cancelled';
+    panel.querySelector('[data-action="confirm-background-rename"]').click();
+    assert.equal(backgroundRenameCalls.length, 0, 'canceling the warning must not call the native endpoint');
+    assert.ok(backgroundNames.includes('sky-alt.jpg'));
+    assert.match(confirmMessages.at(-1), /第三方「主题绑定壁纸」脚本/,
+      'the confirmation explains that third-party filename bindings need manual updates');
+    confirmResult = true;
+    const skyAltRowAgain = [...panel.querySelectorAll('.tle-quick-item')]
+      .find(row => row.textContent.includes('sky-alt.jpg'));
+    skyAltRowAgain.querySelector('[data-action="rename-background"]').click();
+    backgroundRenameInput = panel.querySelector('[data-role="background-rename-name"]');
+    backgroundRenameInput.value = 'sky-renamed';
+    panel.querySelector('[data-action="confirm-background-rename"]').click();
+    for (let i = 0; i < 30 && !panel.querySelector('[data-role="status"]').textContent.includes('背景已重命名'); i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.deepEqual(backgroundRenameCalls, [{ old_bg: 'sky-alt.jpg', new_bg: 'sky-renamed.jpg' }]);
+    assert.ok(backgroundNames.includes('sky-renamed.jpg'));
+    assert.equal(backgroundNames.includes('sky-alt.jpg'), false);
+    const savedGroupsAfterRename = JSON.parse(accountValues.get('tle.quickGroups.v2'));
+    assert.equal(savedGroupsAfterRename.assignments.backgrounds[JSON.stringify(['background', 'sky-renamed.jpg'])], group.id,
+      'the renamed file inherits its previous TLE group assignment');
+    assert.equal(Object.hasOwn(savedGroupsAfterRename.assignments.backgrounds, JSON.stringify(['background', 'sky-alt.jpg'])), false,
+      'the old resource key is removed after successful rename');
+    assert.equal(backgroundRefreshes, 1, 'the native background picker is refreshed after the rename');
     const skyForDelete = [...panel.querySelectorAll('.tle-quick-item')]
       .find(row => row.textContent.includes('sky.jpg'));
     assert.ok(skyForDelete);
@@ -738,7 +789,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     resourceSearch.dispatchEvent(new win.Event('input', { bubbles: true }));
     assert.equal(panel.querySelectorAll('.tle-quick-item').length, 2,
       'clearing the search must reveal both remaining resources.');
-    assert.ok([...panel.querySelectorAll('.tle-quick-item')].some(row => row.textContent.includes('sky-alt.jpg')));
+    assert.ok([...panel.querySelectorAll('.tle-quick-item')].some(row => row.textContent.includes('sky-renamed.jpg')));
     assert.equal(win.location.href, 'https://tavern.test/');
 
     panel.querySelector('[data-category="chats"]').click();
