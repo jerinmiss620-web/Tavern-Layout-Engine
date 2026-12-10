@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "task_id": "organizer-background-rename-20261211",
-  "task": "Organizer background rename · Test Core 0.3.445 / Organizer 1.0.31 published; all CI PASS; ST/TT acceptance pending",
+  "task_id": "organizer-test-integration-20261211",
+  "task": "Organizer Test integration · background grid + direct background rename + Theme Manager Lite group sync",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "branch": "rebuild/organizer-background-rename-20261211",
-  "base_branch": "main",
+  "branch": "rebuild/organizer-test-integration-20261211",
+  "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "test-published-awaiting-st-tt-host-acceptance",
-  "status": "test-published-awaiting-st-tt-host-acceptance",
+  "phase": "test-0.3.446-integrated-awaiting-full-ci-and-st-tt-acceptance",
+  "status": "code-integrated-awaiting-full-ci-and-st-tt-acceptance",
   "bootstrap_contract": {
     "version": "1.0.6",
     "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
@@ -198,28 +198,30 @@
     "test_release_regression_run": 48619207526
   },
   "completed": [
-    "Implemented the Core native background rename service and Organizer single-item rename editor.",
-    "Preserved file extensions; retained filename validation, duplicate-name checks, active-background protection, native API failure handling and TLE group-key migration.",
-    "Removed the redundant second browser confirmation. The checkmark submits directly; the X action cancels. Extension and cross-chat / third-party binding warnings remain inline.",
-    "Added regression coverage for direct submission without host.confirm, inline reference warnings, cancellation, extension preservation, grouping migration and failure handling.",
-    "Published Test Core 0.3.445, Organizer 1.0.31 and Test Loader 0.3.12; all 11 Runtime package pins remotely verified.",
-    "Guarded Test release, full release regression, affected-runtime incremental checks and release resume all PASS.",
-    "Corrected the stale Resource Catalog partial-scan test expectation without changing production Resource Catalog code.",
-    "Updated Issue #146 and PR #148; PR #148 remains Draft pending real-host acceptance."
+    "Integrated Issue #127 responsive background grid source: list/grid switch, responsive CSS, 16:9 previews, fallback placeholders, lazy loading, async decode and low fetch priority.",
+    "Preserved Issue #146 direct background rename: checkmark submits immediately with no second confirmation; extension preservation, inline reference warning, cancellation, duplicate checks, active-background protection and group migration remain.",
+    "Integrated Issue #144 Theme Manager Lite persistence fix: UI theme group names remain case-sensitive through Core save/read normalization; other Organizer group categories retain existing duplicate rules.",
+    "Added stage-specific Theme Manager sync failure messages for source read, validation and TLE persistence.",
+    "Added Core read/convert/save/read regression and Organizer UI coverage for case-distinct groups, direct rename, grid/list switching, selection preservation, missing preview, empty catalog and 64 lazy thumbnails.",
+    "Bumped Test Core to 0.3.446 and Organizer package to 1.0.32; added Test release notes.",
+    "Updated the incremental CI workflow to execute affected runtime scopes even when a shared Core change is classified as full."
   ],
   "pending": [
-    "ST / TT: verify the same Test Core 0.3.445 / Organizer 1.0.31 candidate on both hosts; confirm direct rename submission has no second confirmation dialog.",
-    "Verify extension preservation, animated backgrounds, native picker/list/thumbnail refresh, TLE group migration, duplicate/invalid names, active-background protection and unsupported-interface behavior.",
-    "After Issue #146 host acceptance, continue Issue #127 using its separate PR #145; keep Issue #146 and Issue #127 independently tracked."
+    "Create Draft integration PR against rebuild/tle-runtime-20261206 and run affected-runtime Core + Organizer/all package scopes.",
+    "Pass full release regression, guarded Test release and remote artifact/package-feed verification for Core 0.3.446 / Organizer 1.0.32.",
+    "ST / TT real-host acceptance for background grid and direct rename; TT Theme Manager Lite group sync must import all groups and exact theme assignments.",
+    "If TT theme sync still fails, capture the new stage-specific status text; do not guess at the remaining host/storage issue.",
+    "Only after all three features pass the same Test candidate in ST and TT, consider integration into the Stable release path."
   ],
   "guardrails": [
     "Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
-    "PR #148 remains Draft until ST / TT real-host acceptance; PR #125 remains Draft and unmerged.",
-    "Do not promote Stable from this Test-only candidate.",
-    "Keep Issue #127 responsive background grid in separate PR #145; do not merge its implementation into PR #148.",
-    "Do not restore the cancelled sorting/detail controls from Issue #126."
+    "No Stable promotion from Test Core 0.3.446 until ST and TT real-host acceptance passes.",
+    "PR #125 remains Draft and unmerged.",
+    "Keep Issues #127, #144 and #146 independently tracked; this branch is only the combined Test candidate.",
+    "Do not restore the cancelled sorting/detail controls from Issue #126.",
+    "Do not modify Bootstrap 1.0.6."
   ],
-  "next_step": "Install Test Core 0.3.445 / Test Loader 0.3.12 / Organizer 1.0.31 in ST and TT; verify direct rename submission, extension preservation, group migration and safety. Then continue Organizer Issue #127 on its separate PR #145. Keep PR #148 and PR #125 Draft; do not promote Stable.",
+  "next_step": "Create a Draft PR from this integration branch to rebuild/tle-runtime-20261206. Run affected-runtime Core and Organizer scopes (the CI workflow now runs scopes even for shared Core changes), full release regression and guarded Test release. Verify Test Core 0.3.446 / Organizer 1.0.32 remote artifacts, then have the user test the same candidate in ST and TT. Do not promote Stable until both hosts accept all three features.",
   "latest_verified_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
   "current_rebuild_candidates": {
     "test_core": "0.3.445",
@@ -751,43 +753,45 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-10T18:49:06.860Z",
+  "updated_at": "2026-12-10T19:52:57.924Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-10T18:49:06.860Z",
+    "updated_at": "2026-12-10T19:52:57.924Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "organizer-background-rename-20261211",
-    "task": "Organizer background rename · Test Core 0.3.445 / Organizer 1.0.31 published; all CI PASS; ST/TT acceptance pending",
-    "branch": "rebuild/organizer-background-rename-20261211",
+    "task_id": "organizer-test-integration-20261211",
+    "task": "Organizer Test integration · background grid + direct background rename + Theme Manager Lite group sync",
+    "branch": "rebuild/organizer-test-integration-20261211",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
-    "phase": "test-published-awaiting-st-tt-host-acceptance",
-    "status": "test-published-awaiting-st-tt-host-acceptance",
-    "pr": "PR #148 · Draft · https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/148",
-    "ci": "Test Core 0.3.445 / Organizer 1.0.31 / Test Loader 0.3.12 published and remotely verified. Guarded Test release #48617971727 PASS; full release regression #48619207526 PASS; affected-runtime incremental #48619207601 PASS; release resume #48619207807 PASS. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged.",
-    "next_step": "Install Test Core 0.3.445 / Test Loader 0.3.12 / Organizer 1.0.31 in ST and TT; verify direct rename submission, extension preservation, group migration and safety. Then continue Organizer Issue #127 on its separate PR #145. Keep PR #148 and PR #125 Draft; do not promote Stable.",
+    "recorded_at_commit": "0e2a87905e5fbaa651737fbf4c7519cc03cacd10",
+    "phase": "test-0.3.446-integrated-awaiting-full-ci-and-st-tt-acceptance",
+    "status": "code-integrated-awaiting-full-ci-and-st-tt-acceptance",
+    "pr": "Integration PR pending creation",
+    "ci": "Not yet run on the integrated 0.3.446 candidate. Earlier source checks: Issue #127 grid PR #145 affected-runtime incremental #48589520728 PASS; Issue #146 Test Core 0.3.445 guarded release #48617971727 PASS, full release regression #48619207526 PASS, affected-runtime incremental #48619207601 PASS; Issue #144 isolated branch full regression #48628198056 PASS and affected-runtime run #48629878409 PASS. Integrated candidate requires fresh full CI.",
+    "next_step": "Create a Draft PR from this integration branch to rebuild/tle-runtime-20261206. Run affected-runtime Core and Organizer scopes (the CI workflow now runs scopes even for shared Core changes), full release regression and guarded Test release. Verify Test Core 0.3.446 / Organizer 1.0.32 remote artifacts, then have the user test the same candidate in ST and TT. Do not promote Stable until both hosts accept all three features.",
     "completed": [
-      "Implemented the Core native background rename service and Organizer single-item rename editor.",
-      "Preserved file extensions; retained filename validation, duplicate-name checks, active-background protection, native API failure handling and TLE group-key migration.",
-      "Removed the redundant second browser confirmation. The checkmark submits directly; the X action cancels. Extension and cross-chat / third-party binding warnings remain inline.",
-      "Added regression coverage for direct submission without host.confirm, inline reference warnings, cancellation, extension preservation, grouping migration and failure handling.",
-      "Published Test Core 0.3.445, Organizer 1.0.31 and Test Loader 0.3.12; all 11 Runtime package pins remotely verified.",
-      "Guarded Test release, full release regression, affected-runtime incremental checks and release resume all PASS.",
-      "Corrected the stale Resource Catalog partial-scan test expectation without changing production Resource Catalog code.",
-      "Updated Issue #146 and PR #148; PR #148 remains Draft pending real-host acceptance."
+      "Integrated Issue #127 responsive background grid source: list/grid switch, responsive CSS, 16:9 previews, fallback placeholders, lazy loading, async decode and low fetch priority.",
+      "Preserved Issue #146 direct background rename: checkmark submits immediately with no second confirmation; extension preservation, inline reference warning, cancellation, duplicate checks, active-background protection and group migration remain.",
+      "Integrated Issue #144 Theme Manager Lite persistence fix: UI theme group names remain case-sensitive through Core save/read normalization; other Organizer group categories retain existing duplicate rules.",
+      "Added stage-specific Theme Manager sync failure messages for source read, validation and TLE persistence.",
+      "Added Core read/convert/save/read regression and Organizer UI coverage for case-distinct groups, direct rename, grid/list switching, selection preservation, missing preview, empty catalog and 64 lazy thumbnails.",
+      "Bumped Test Core to 0.3.446 and Organizer package to 1.0.32; added Test release notes.",
+      "Updated the incremental CI workflow to execute affected runtime scopes even when a shared Core change is classified as full."
     ],
     "pending": [
-      "ST / TT: verify the same Test Core 0.3.445 / Organizer 1.0.31 candidate on both hosts; confirm direct rename submission has no second confirmation dialog.",
-      "Verify extension preservation, animated backgrounds, native picker/list/thumbnail refresh, TLE group migration, duplicate/invalid names, active-background protection and unsupported-interface behavior.",
-      "After Issue #146 host acceptance, continue Issue #127 using its separate PR #145; keep Issue #146 and Issue #127 independently tracked."
+      "Create Draft integration PR against rebuild/tle-runtime-20261206 and run affected-runtime Core + Organizer/all package scopes.",
+      "Pass full release regression, guarded Test release and remote artifact/package-feed verification for Core 0.3.446 / Organizer 1.0.32.",
+      "ST / TT real-host acceptance for background grid and direct rename; TT Theme Manager Lite group sync must import all groups and exact theme assignments.",
+      "If TT theme sync still fails, capture the new stage-specific status text; do not guess at the remaining host/storage issue.",
+      "Only after all three features pass the same Test candidate in ST and TT, consider integration into the Stable release path."
     ],
     "guardrails": [
       "Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
-      "PR #148 remains Draft until ST / TT real-host acceptance; PR #125 remains Draft and unmerged.",
-      "Do not promote Stable from this Test-only candidate.",
-      "Keep Issue #127 responsive background grid in separate PR #145; do not merge its implementation into PR #148.",
-      "Do not restore the cancelled sorting/detail controls from Issue #126."
+      "No Stable promotion from Test Core 0.3.446 until ST and TT real-host acceptance passes.",
+      "PR #125 remains Draft and unmerged.",
+      "Keep Issues #127, #144 and #146 independently tracked; this branch is only the combined Test candidate.",
+      "Do not restore the cancelled sorting/detail controls from Issue #126.",
+      "Do not modify Bootstrap 1.0.6."
     ]
   },
   "self_audit": {
@@ -905,23 +909,15 @@
   "latest_pr_release_regression_run": 48303174116,
   "latest_pr_incremental_run": 48303174140,
   "latest_test_candidate": {
-    "version": "0.3.445",
-    "status": "published-and-remote-verified-awaiting-st-tt-host-acceptance",
-    "core_bytes": 755406,
-    "core_sha256": "b110f6d003c4ee709da93e8044c377c56529cd36927f5f6a2c1d6983e053b0dd",
-    "source_commit": "acc755bf17f46714be95537fa0d171e2eaf98fa6",
-    "runtime_feed_version": "0.3.445",
-    "runtime_package_count": 11,
+    "version": "0.3.446",
+    "status": "source-integrated-awaiting-ci-and-publication",
+    "core_api": 3,
+    "organizer_package": "1.0.32",
     "test_loader": "0.3.12",
-    "guarded_release_run": 48617971727,
-    "release_regression_run": 48619207526,
-    "incremental_run": 48619207601,
-    "release_resume_run": 48619207807,
     "stable_core": "0.3.369",
     "stable_loader": "0.3.9",
     "bootstrap": "1.0.6",
-    "stable_promotion": false,
-    "visual_acceptance": "pending-same-candidate-ST-and-TT-host-acceptance"
+    "stable_promotion": false
   },
   "latest_engine_hub_parity": {
     "source_core": "Test Core 0.3.424",
@@ -958,9 +954,9 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
-  "pr": "PR #148 · Draft · https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/148",
-  "ci": "Test Core 0.3.445 / Organizer 1.0.31 / Test Loader 0.3.12 published and remotely verified. Guarded Test release #48617971727 PASS; full release regression #48619207526 PASS; affected-runtime incremental #48619207601 PASS; release resume #48619207807 PASS. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 unchanged.",
+  "recorded_at_commit": "0e2a87905e5fbaa651737fbf4c7519cc03cacd10",
+  "pr": "Integration PR pending creation",
+  "ci": "Not yet run on the integrated 0.3.446 candidate. Earlier source checks: Issue #127 grid PR #145 affected-runtime incremental #48589520728 PASS; Issue #146 Test Core 0.3.445 guarded release #48617971727 PASS, full release regression #48619207526 PASS, affected-runtime incremental #48619207601 PASS; Issue #144 isolated branch full regression #48628198056 PASS and affected-runtime run #48629878409 PASS. Integrated candidate requires fresh full CI.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
@@ -1386,16 +1382,19 @@
   "latest_incremental_run": 48214316911,
   "nextStep": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance.",
   "active_feature_pr": {
-    "number": 148,
-    "branch": "rebuild/organizer-background-rename-20261211",
+    "number": null,
+    "branch": "rebuild/organizer-test-integration-20261211",
     "base_branch": "rebuild/tle-runtime-20261206",
-    "source_commit": "ef8c8412cc22873f196bf231d9a1c928144bc4e6",
-    "issue": 146,
-    "status": "open-draft-test-published-awaiting-st-tt-host-acceptance",
-    "candidate_core": "0.3.445",
-    "organizer_package": "1.0.31",
-    "scope": "Single-background real file rename; direct submission without second confirmation; Core native API, Organizer UI, TLE group migration and regression tests.",
-    "integration_pr": 125
+    "source_commit": "0e2a87905e5fbaa651737fbf4c7519cc03cacd10",
+    "issues": [
+      127,
+      144,
+      146
+    ],
+    "status": "integrated-test-candidate-awaiting-pr-and-ci",
+    "candidate_core": "0.3.446",
+    "organizer_package": "1.0.32",
+    "scope": "Combined Test candidate for background grid, direct background rename, and Theme Manager Lite group sync."
   },
   "latest_source_commit": "20c26c2118b75afbcf868f522d5c411f234e8419",
   "latest_test_release_0_3_416": {

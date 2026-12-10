@@ -1,21 +1,23 @@
-# Latest checkpoint · Issue #146 background rename · Test Core 0.3.445 / Organizer 1.0.31 published · 2026-12-11
+# Latest checkpoint · Combined Organizer Test candidate · Core 0.3.446 / Organizer 1.0.32 · 2026-12-11
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
-- Branch: `rebuild/organizer-background-rename-20261211`; PR #148 remains Draft and unmerged.
-- Test Core **0.3.445** is published and remotely verified; Test Loader **0.3.12**.
-- Organizer **1.0.31** is published in the Test Runtime package feed. All 11 immutable Runtime package pins are verified.
-- Test Core SHA-256: `b110f6d003c4ee709da93e8044c377c56529cd36927f5f6a2c1d6983e053b0dd`; 755,406 bytes.
-- UX refinement: background rename submits directly from the inline editor; the redundant second browser confirmation is removed. The cancel control, extension hint, inline reference warning and all safety checks remain.
-- CI: guarded Test release `48617971727` PASS; full release regression `48619207526` PASS; affected-runtime incremental `48619207601` PASS; release resume `48619207807` PASS.
-- A stale Resource Catalog test expectation was corrected: a known extra binding remains visible as 「已绑定 · 部分扫描」 while other character metadata is pending. No production Resource Catalog code changed.
-- Stable Core **0.3.369**, Stable Loader **0.3.9**, and Permanent Bootstrap **1.0.6** remain unchanged.
+- Branch: `rebuild/organizer-test-integration-20261211`; base `rebuild/tle-runtime-20261206`.
+- Test candidate source now includes:
+  - Issue #127: responsive background list/grid view, preview fallback, lazy thumbnails and 64-item coverage.
+  - Issue #146: direct background rename with no second confirmation, preserving extension and safety checks.
+  - Issue #144: Theme Manager Lite UI theme group names preserved case-sensitively through Core persistence; stage-specific failure reporting.
+- Test Core **0.3.446**; Organizer **1.0.32**; Test Loader remains **0.3.12**.
+- Affected-runtime CI workflow now runs the runtime scopes even when shared Core changes trigger the full classification.
+- Integrated CI, guarded Test publication and remote artifact verification are pending. Do not claim the 0.3.446 candidate is published yet.
+- Stable Core **0.3.369**, Stable Loader **0.3.9**, Permanent Bootstrap **1.0.6** remain unchanged.
 
 ## Next acceptance steps
 
-1. Install the same Test Core 0.3.445 / Organizer 1.0.31 candidate in ST and TT.
-2. Verify direct rename submission, extension preservation, animated backgrounds, native picker/list/thumbnail refresh, group migration and safety handling.
-3. Keep PR #148 Draft until both hosts are accepted.
-4. Continue Organizer Issue #127 through its separate PR #145; do not combine the grid implementation into PR #148.
+1. Create the Draft integration PR against `rebuild/tle-runtime-20261206`.
+2. Pass affected-runtime Core + Organizer scopes and full release regression.
+3. Pass guarded Test release and remote verification for Core 0.3.446 / Organizer 1.0.32.
+4. Verify background grid and direct rename in ST / TT, and Theme Manager Lite group sync in TT.
+5. Only after all three features pass the same Test candidate in both hosts, consider Stable integration.
 
 
 ---
