@@ -281,13 +281,13 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(panel.querySelector('.tle-search-heading-tools .tle-quick-theme-import span')?.textContent, '同步');
     assert.equal(panel.querySelector('[data-role="background-view-switch"]').hidden, true,
       'the list/grid switch is only shown for the Backgrounds category');
-    assert.match(organizerStyle, /\\.tle-quick-list\\[data-view="grid"\\]\\s*\\{\\s*display:\\s*grid;/,
+    assert.match(organizerStyle, /\.tle-quick-list\[data-view="grid"\]\s*\{\s*display:\s*grid;/,
       'background grid view uses CSS Grid');
-    assert.match(organizerStyle, /grid-template-columns:\\s*repeat\\(auto-fill,\\s*minmax\\(min\\(100%,\\s*190px\\),\\s*1fr\\)\\)/,
+    assert.match(organizerStyle, /grid-template-columns:\s*repeat\(auto-fill,\s*minmax\(min\(100%,\s*190px\),\s*1fr\)\)/,
       'desktop grid columns adapt to the available width');
-    assert.match(organizerStyle, /@media \\(max-width: 1000px\\)[\\s\\S]*?tle-quick-list\\[data-view="grid"\\][\\s\\S]*?160px/,
+    assert.match(organizerStyle, /@media \(max-width: 1000px\)[\s\S]*?tle-quick-list\[data-view="grid"\][\s\S]*?160px/,
       'tablet grid cards use a smaller responsive minimum width');
-    assert.match(organizerStyle, /@media \\(max-width: 700px\\)[\\s\\S]*?tle-quick-list\\[data-view="grid"\\][\\s\\S]*?130px/,
+    assert.match(organizerStyle, /@media \(max-width: 700px\)[\s\S]*?tle-quick-list\[data-view="grid"\][\s\S]*?130px/,
       'phone grid cards use a compact but readable minimum width');
     assert.ok(panel.querySelector('.tle-search-heading-tools .tle-quick-theme-import > button')?.classList.contains('tle-quick-icon-action'),
       'the theme import action retains the Stable 0.3.369 icon-action class');
