@@ -60,7 +60,7 @@ test('TLE preserves proprietary control styling and delegates only native contro
   assert.ok(!info.includes("copy.className = 'menu_button tle-info-copy'"));
   assert.ok(!info.includes("jump.className = 'menu_button"));
 
-  // Navigation header, hamburger, chat shortcut and Engine Hub remain TLE-styled.
+  // Navigation owns the rail/header styles; Core chat-tools owns the chat shortcut.
   assert.ok(navigation.includes('#tle-mobile-hamburger {'));
   assert.ok(chat.includes('#tle-chat-shortcut'));
   assert.ok(navigation.includes('#tle-nav-entry > button:hover'));
