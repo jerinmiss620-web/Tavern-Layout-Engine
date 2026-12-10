@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { JSDOM } from 'jsdom';
 import { createTLECoreRuntime } from '../../../runtime/core/index.js';
 import { createResourceCatalogService } from '../../../runtime/core/resource-catalog.js';
+import { convertThemeManagerGroups } from '../../../runtime/features/organizer/group-tools.js';
 
 function makeHost(dom) {
   const context = {
@@ -473,6 +474,60 @@ test('Reasoning control mounts lazily, restores its disclosure and writes only c
     controller.abort();
     catalog.destroy();
     service.destroy();
+    dom.window.close();
+  }
+});
+
+
+test('Resource Catalog persists Theme Manager Lite case-sensitive groups through the complete read/save/read path', async () => {
+  const dom = fixture();
+  const { adapter, nativeNavigation } = makeHost(dom);
+  const source = {
+    version: 2,
+    enabled: true,
+    groups: [
+      { id: 'upper', name: 'Favorites', icon: '★' },
+      { id: 'lower', name: 'favorites', icon: '☆' },
+    ],
+    map: { Cloudy: 'upper', Mint: 'lower' },
+  };
+  const sourceText = JSON.stringify(source);
+  dom.window.localStorage.setItem('__ThemeManagerLite_groups_v2', sourceText);
+  const core = createTLECoreRuntime({
+    hostWindow: dom.window, hostDocument: dom.window.document, hostAdapter: adapter, version: '0.3.443',
+    services: { 'native-navigation': nativeNavigation },
+  });
+  let catalog;
+  core.register({
+    id: 'organizer',
+    version: '1.0.29',
+    apiVersion: 3,
+    permissions: ['service:resource-catalog'],
+    init(context) { catalog = context.services.get('resource-catalog'); },
+  });
+  await core.start('organizer');
+  try {
+    const converted = convertThemeManagerGroups(catalog.readThemeManagerSource());
+    const current = catalog.readGroups();
+    const next = {
+      ...current,
+      groupsByModule: { ...current.groupsByModule, theme: converted.groups },
+      assignments: { ...current.assignments, theme: converted.assignments },
+    };
+    const saved = catalog.saveGroups(next);
+    assert.deepEqual(saved.groupsByModule.theme.map(group => group.name), ['Favorites', 'favorites']);
+    assert.equal(saved.assignments.theme[JSON.stringify(['themes', 'Cloudy'])], 'upper');
+    assert.equal(saved.assignments.theme[JSON.stringify(['themes', 'Mint'])], 'lower');
+
+    const reread = catalog.readGroups();
+    assert.deepEqual(reread.groupsByModule.theme.map(group => group.name), ['Favorites', 'favorites'],
+      'case-distinct Theme Manager groups must survive the persisted TLE read path');
+    assert.equal(reread.assignments.theme[JSON.stringify(['themes', 'Cloudy'])], 'upper');
+    assert.equal(reread.assignments.theme[JSON.stringify(['themes', 'Mint'])], 'lower');
+    assert.equal(dom.window.localStorage.getItem('__ThemeManagerLite_groups_v2'), sourceText,
+      'synchronization must leave Theme Manager Lite source storage read-only');
+  } finally {
+    await core.destroy();
     dom.window.close();
   }
 });
