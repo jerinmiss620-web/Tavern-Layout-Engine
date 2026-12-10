@@ -161,7 +161,7 @@ export function createResourceManagementService(options = {}) {
 
   function validateBackgroundFilename(filename) {
     const value = String(filename ?? '');
-    const invalidCharacters = /[\u0000-\u001f\u007f<>:"/\\|?*]/u;
+    const invalidCharacters = /[\u0000-\u001f\u007f<>:"\/\\|?*]/u;
     const reservedWindowsName = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i;
     const byteLength = typeof TextEncoder === 'function' ? new TextEncoder().encode(value).length : value.length;
     if (!value || value !== value.trim() || value === '.' || value === '..' ||
