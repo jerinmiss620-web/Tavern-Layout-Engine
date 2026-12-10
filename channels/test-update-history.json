@@ -3,6 +3,16 @@
   "channel": "test",
   "releases": [
     {
+      "id": "core@0.3.443",
+      "title": "TLE",
+      "version": "0.3.443",
+      "published_at": "2026-12-10T15:42:41.081Z",
+      "items": [
+        "修复整理侠世界书绑定扫描：当宿主角色列表使用懒加载数据时，支持通过 `unshallowCharacter` 或 `getOneCharacter(avatar)` 读取角色卡。",
+        "角色卡数据尚未真正加载时继续显示「待核对」，不把读取不到的数据误判为「未绑定」。"
+      ]
+    },
+    {
       "id": "organizer@1.0.29",
       "title": "整理侠",
       "version": "1.0.29",
