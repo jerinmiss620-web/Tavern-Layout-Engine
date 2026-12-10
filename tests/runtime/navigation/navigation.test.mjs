@@ -161,6 +161,16 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(body.dataset.tleOverlay, 'open', 'the user can still open the navigation');
   assert.ok(win.document.getElementById('tle-v3-navigation-style'));
   const navigationStyle = win.document.getElementById('tle-v3-navigation-style').textContent;
+  const stagingSelector = 'body[data-tle-nav]:has(> [data-tle-runtime-root="3"][hidden])';
+  assert.ok(navigationStyle.includes(stagingSelector + ' :is(#top-bar#top-bar#top-bar, #top-settings-holder#top-settings-holder#top-settings-holder) {\n  display: none !important;\n  pointer-events: none !important;'));
+  const root = body.querySelector(':scope > [data-tle-runtime-root="3"]');
+  assert.ok(root);
+  root.hidden = true;
+  assert.equal(body.matches(stagingSelector), true, 'native rail remains hidden while Core is staged');
+  core.activate();
+  assert.equal(root.hidden, false);
+  assert.equal(body.matches(stagingSelector), false, 'existing activation barrier reveals the finished rail');
+  assert.ok(navigationStyle.includes('body[data-tle-nav="info"] #top-settings-holder#top-settings-holder > .tle-sidebar-info {\n  margin-block-start: 12px;\n}'), 'only the information group receives extra separation');
   assert.ok(navigationStyle.includes(`@media screen and (min-width: 1000px) {
   .zoomed_avatar.draggable { z-index: 31 !important; }
 
