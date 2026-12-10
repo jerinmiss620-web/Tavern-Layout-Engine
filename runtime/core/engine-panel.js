@@ -1,3 +1,5 @@
+import { createMobileDebugger } from './mobile-debugger.js';
+
 const STYLE_ID = 'tle-engine-panel-style';
 
 const STYLE = '';
@@ -880,7 +882,7 @@ export function createEnginePanelUI(options = {}) {
   diagnosticErrorList.dataset.tleDiagnosticsErrors = '';
   diagnosticErrorDrawer.content.appendChild(diagnosticErrorList);
 
-  const diagnosticDebuggerSummary = makeNode(hostDocument, 'b', '', '报告输出 / 调试台');
+  const diagnosticDebuggerSummary = makeNode(hostDocument, 'b', '', '报告输出');
   const diagnosticDebuggerDrawer = makeInlineDrawer(hostDocument, 'tle-diagnostics-debugger', diagnosticDebuggerSummary, false);
   const diagnosticOutput = hostDocument.createElement('textarea');
   diagnosticOutput.readOnly = true;
@@ -1455,7 +1457,7 @@ export function createEnginePanelUI(options = {}) {
       return true;
     }
     diagnosticDebuggerDrawer.setOpen(true);
-    diagnosticsStatus.textContent = '浏览器未允许自动复制；' + label + '已放入调试台文本框，可手动选择复制。';
+    diagnosticsStatus.textContent = '浏览器未允许自动复制；' + label + '已放入报告输出文本框，可手动选择复制。';
     return false;
   }
 
@@ -1472,6 +1474,8 @@ export function createEnginePanelUI(options = {}) {
       return false;
     }
   }
+
+  const mobileDebugger = createMobileDebugger({ hostWindow, hostDocument, onReport: copyDiagnosticsReport });
 
   async function performCoreSafetyAction(action) {
     if (destroyed) return false;
@@ -1874,8 +1878,7 @@ export function createEnginePanelUI(options = {}) {
       if (diagnosticsAction === 'copy-diagnostic') {
         void copyDiagnosticsReport();
       } else if (diagnosticsAction === 'open-debugger') {
-        diagnosticDebuggerDrawer.setOpen(true);
-        diagnosticOutput.scrollIntoView?.({ block: 'nearest' });
+        mobileDebugger.open();
       } else if (diagnosticsAction === 'clear-diagnostic-errors') {
         const cleared = options.diagnostics?.clearErrors?.();
         refreshDiagnosticsUI();
@@ -1937,6 +1940,7 @@ export function createEnginePanelUI(options = {}) {
     if (destroyed) return false;
     close();
     destroyed = true;
+    try { mobileDebugger.destroy(); } catch {}
     drawerObserver?.disconnect();
     panel.removeEventListener('click', onClick);
     panel.removeEventListener('change', onPanelChange);
