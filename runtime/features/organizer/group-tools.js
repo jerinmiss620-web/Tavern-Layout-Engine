@@ -121,16 +121,18 @@ export function convertThemeManagerGroups(raw) {
   const ids = new Set();
   const names = new Set();
   const groups = raw.groups.map(group => {
+    const groupName = typeof group?.name === 'string' ? group.name.trim() : '';
     if (!group || typeof group.id !== 'string' || !group.id || ids.has(group.id) ||
-        typeof group.name !== 'string' || !group.name.trim() || names.has(group.name.trim().toLocaleLowerCase())) {
+        !groupName || names.has(groupName)) {
       throw new Error('主题管理分组名称或 ID 无效、重复。');
     }
     if (group.icon !== undefined && typeof group.icon !== 'string') throw new Error('主题管理分组图标格式错误。');
     if (group.keyword !== undefined && typeof group.keyword !== 'string') throw new Error('主题管理分组关键词格式错误。');
     ids.add(group.id);
-    names.add(group.name.trim().toLocaleLowerCase());
+    // Match Stable Core 0.3.369: group names are case-sensitive.
+    names.add(groupName);
     return {
-      id: group.id, name: group.name.trim(),
+      id: group.id, name: groupName,
       keyword: typeof group.keyword === 'string' ? group.keyword : '',
       icon: typeof group.icon === 'string' ? group.icon.trim() : '',
       collapsed: group.collapsed === true,
@@ -138,11 +140,11 @@ export function convertThemeManagerGroups(raw) {
   });
   const assignments = Object.create(null);
   for (const [themeName, groupId] of Object.entries(raw.map)) {
-    const normalizedThemeName = String(themeName || '').trim();
-    if (!normalizedThemeName || typeof groupId !== 'string' || !ids.has(groupId)) {
+    // Theme names are exact native select values; do not trim or rewrite keys.
+    if (!themeName || typeof groupId !== 'string' || !ids.has(groupId)) {
       throw new Error('主题管理中存在无效的主题分组归属。');
     }
-    assignments[JSON.stringify(['themes', normalizedThemeName])] = groupId;
+    assignments[JSON.stringify(['themes', themeName])] = groupId;
   }
   return Object.freeze({
     groups: Object.freeze(groups.map(group => Object.freeze(group))),

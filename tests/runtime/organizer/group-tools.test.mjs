@@ -76,6 +76,25 @@ test('Theme Manager Lite v2 conversion validates and preserves unmapped theme na
   assert.equal(source.map.Cloudy, 'favorites', 'conversion must not mutate Theme Manager Lite source data');
 });
 
+test('Theme Manager Lite v2 conversion preserves Stable 0.3.369 case-sensitive names and exact theme keys', () => {
+  const source = {
+    version: 2, enabled: true,
+    groups: [
+      { id: 'upper', name: 'Favorites', icon: '★' },
+      { id: 'lower', name: 'favorites', icon: '☆' },
+    ],
+    map: { ' Cloudy ': 'upper', Cloudy: 'lower' },
+  };
+  const result = convertThemeManagerGroups(source);
+  assert.equal(result.groups.length, 2,
+    'group names differing only by case remain distinct as in Stable Core 0.3.369');
+  assert.equal(result.assignments[JSON.stringify(['themes', ' Cloudy '])], 'upper',
+    'theme resource names are preserved exactly, including whitespace');
+  assert.equal(result.assignments[JSON.stringify(['themes', 'Cloudy'])], 'lower');
+  assert.deepEqual(source.map, { ' Cloudy ': 'upper', Cloudy: 'lower' },
+    'conversion must not mutate the source map');
+});
+
 test('Organizer auto grouping does not create a prefix group for a single matching resource', () => {
   const result = autoGroupResources({
     groups: [],
