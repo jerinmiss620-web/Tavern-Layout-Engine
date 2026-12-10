@@ -394,7 +394,7 @@ export function createOrganizerResourceView(options = {}) {
       }
       if (category === 'backgrounds' && groupFilter === 'theme-bound' &&
           !(item.themeBindings?.length)) return false;
-      const selectedTheme = parseThemeBindingGroupId(groupFilter);
+      const selectedTheme = category === 'backgrounds' ? parseThemeBindingGroupId(groupFilter) : '';
       if (selectedTheme && !item.themeBindings?.includes(selectedTheme)) return false;
       if (!query) return true;
       const haystack = [
@@ -521,7 +521,7 @@ export function createOrganizerResourceView(options = {}) {
     const groupsForModule = resourceCatalog.groupsFor(groups, module);
     selectedGroupIds = new Set([...selectedGroupIds].filter(id => groupsForModule.some(group => group.id === id)));
     const activeGroup = groupsForModule.find(group => group.id === groupFilter);
-    const selectedTheme = parseThemeBindingGroupId(groupFilter);
+    const selectedTheme = category === 'backgrounds' ? parseThemeBindingGroupId(groupFilter) : '';
     const isThemeVirtual = isThemeBindingGroupFilter();
     selectedGroupName.textContent = activeGroup?.name ||
       (groupFilter === 'all' ? '全部项目' :
