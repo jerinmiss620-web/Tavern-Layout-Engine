@@ -742,3 +742,22 @@ test('resource management leaves partial native background rename states untouch
     }
   }
 });
+
+
+test('resource management preserves the original background when the native endpoint reports a concurrent name conflict', async () => {
+  const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>', {
+    url: 'https://st.test/', pretendToBeVisual: true,
+  });
+  const host = makeHost(dom, { renameStatus: 409 });
+  const { core, resources } = await createService(dom, host.adapter);
+  try {
+    const entry = (await resources.listBackgrounds()).find(item => item.value === 'unused-bg.png');
+    await assert.rejects(resources.renameBackground(entry, 'server-conflict.png'), /目标文件名已存在/);
+    assert.ok(host.backgrounds.some(item => item.filename === 'unused-bg.png'));
+    assert.equal(host.calls.filter(call => call.path === '/api/backgrounds/rename').length, 1);
+    assert.equal(host.calls.filter(call => call.path === '/api/backgrounds/delete').length, 0);
+  } finally {
+    await core.destroy();
+    dom.window.close();
+  }
+});
