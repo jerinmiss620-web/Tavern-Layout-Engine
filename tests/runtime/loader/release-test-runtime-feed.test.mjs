@@ -14,7 +14,7 @@ const releaseScript = readFileSync(
   'utf8',
 );
 
-test('Test release metadata remains independent from Stable and pins the readiness-aware Test Loader 0.3.11', () => {
+test('Test release metadata remains independent from Stable and keeps 0.3.11 compatible and recommends quiet-startup Test Loader 0.3.12', () => {
   assertCandidateVersion('0.3.381', '0.3.372', '0.3.369', '0.3.380');
   const source = '/* Test Core artifact */';
   const commit = 'a'.repeat(40);
@@ -31,7 +31,9 @@ test('Test release metadata remains independent from Stable and pins the readine
   assert.equal(manifest.release.source_commit, commit);
   assert.equal(manifest.stable_baseline_version, '0.3.369');
   assert.equal(manifest.minimum_loader_version, '0.3.11');
-  assert.equal(manifest.loader_release.version, '0.3.11');
+  assert.equal(manifest.recommended_loader_version, '0.3.12');
+  assert.equal(manifest.loader_release.version, '0.3.12');
+  assert.equal(manifest.loader_release.source_path, 'loader/TLE-Remote-Loader-Test-0.3.12.js');
   assert.equal(createTestInstallerInfo('0.3.381', 'Runtime package feed', '0.3.369').name,
     'TLE 0.3.381 Test Core');
 });
@@ -68,6 +70,9 @@ test('Test feed compatibility validator accepts the readiness-aware Loader 0.3.1
     },
   };
   assert.equal(validateTestManifest(manifest).latest_version, '0.3.410');
+  const upgraded = { ...manifest, recommended_loader_version: '0.3.12', loader_release: { ...manifest.loader_release, version: '0.3.12', source_path: 'loader/TLE-Remote-Loader-Test-0.3.12.js', source_url: raw + loaderCommit + '/loader/TLE-Remote-Loader-Test-0.3.12.js' } };
+  assert.equal(validateTestManifest(upgraded).minimum_loader_version, '0.3.11');
+  assert.throws(() => validateTestManifest({ ...upgraded, recommended_loader_version: '0.3.11' }));
 });
 
 test('Test release pipeline stages all Runtime packages, pins the Test feed and verifies every remote bundle', () => {
