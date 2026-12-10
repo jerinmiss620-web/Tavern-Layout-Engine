@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.432",
+      "version": "0.3.433",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -60,7 +60,7 @@
     },
     {
       "id": "information-station",
-      "version": "1.0.22",
+      "version": "1.0.23",
       "root": "runtime/features/information-station",
       "entry": "runtime/features/information-station/entry.js",
       "format": "iife",
@@ -206,7 +206,7 @@
     },
     {
       "id": "chat.fade",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "root": "runtime/features/chat-fade",
       "entry": "runtime/features/chat-fade/entry.js",
       "format": "iife",
@@ -224,7 +224,7 @@
     },
     {
       "id": "chat.scroll-bottom",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "root": "runtime/features/chat-scroll-bottom",
       "entry": "runtime/features/chat-scroll-bottom/entry.js",
       "format": "iife",
@@ -241,5 +241,5 @@
       "order": 60
     }
   ],
-  "version": "0.3.432"
+  "version": "0.3.433"
 }

@@ -15,7 +15,7 @@ test('Core API v3 Chat Fade engine is generated from the single authoritative im
   const manifest = JSON.parse(read('runtime/packages.json'));
   const pkg = manifest.packages.find(item => item.id === 'chat.fade');
   assert.ok(pkg, 'Chat Fade must be registered as an independent runtime package.');
-  assert.equal(pkg.version, '1.0.0');
+  assert.equal(pkg.version, '1.0.1');
   assert.equal(pkg.api_version, 3);
   assert.equal(pkg.root, 'runtime/features/chat-fade');
   assert.deepEqual(pkg.dependencies, [], 'Chat Fade must not depend on another feature package.');
