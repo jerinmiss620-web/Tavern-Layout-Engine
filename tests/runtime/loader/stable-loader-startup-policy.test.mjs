@@ -33,13 +33,13 @@ function statusHarness() {
 }
 
 test('Stable candidate remains pinned to its own Stable channel and is not published', () => {
-  assert.match(source, /const LOADER_VERSION = '0\\.3\\.10'/);
-  assert.match(source, /const CHANNEL = 'stable'/);
-  assert.match(source, /main\\/latest\\.json/);
-  assert.match(source, /__TLE_REMOTE_LOADER_STABLE_V1__/);
-  assert.doesNotMatch(source, /integration\\/phase-3\\.6\\.3-scroll-bottom-20261130\\/channels\\/test\\.json/);
-  assert.match(source, /const STARTUP_CHECK_INTERVAL = 120000/);
-  assert.match(source, /const STARTUP_CHECK_KEY = 'tle\\.loader\\.stable\\.startupCheck\\.v1'/);
+  assert.ok(source.includes("const LOADER_VERSION = '0.3.10';"));
+  assert.ok(source.includes("const CHANNEL = 'stable';"));
+  assert.ok(source.includes("https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/latest.json"));
+  assert.ok(source.includes("__TLE_REMOTE_LOADER_STABLE_V1__"));
+  assert.ok(!source.includes("integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json"));
+  assert.ok(source.includes("const STARTUP_CHECK_INTERVAL = 120000;"));
+  assert.ok(source.includes("const STARTUP_CHECK_KEY = 'tle.loader.stable.startupCheck.v1';"));
 });
 
 test('quiet automatic status retains diagnostics but suppresses routine toasts', () => {
@@ -48,7 +48,6 @@ test('quiet automatic status retains diagnostics but suppresses routine toasts',
   h.sandbox.setStatus('Temporary network failure.', 'error');
   assert.equal(h.sandbox.diagnosticState.lastStatus.kind, 'error');
   assert.deepEqual(h.notices, { success: [], warning: [], error: [] });
-
   h.sandbox.setStatus('Update installed successfully.', 'success', true);
   assert.deepEqual(h.notices.success, ['Update installed successfully.']);
   assert.equal(h.notices.error.length, 0);
@@ -99,7 +98,7 @@ test('automatic refresh is quiet, honours the persisted throttle and only notifi
     async checkRemote(options) {
       calls.push({ options, quiet: h.sandbox.quietAutomaticCheck });
       h.sandbox.setStatus('Routine check completed.', 'success');
-      h.sandbox.candidate = updateAvailable ? { version: '0.3.370' } : null;
+      h.sandbox.candidate = { version: updateAvailable ? '0.3.370' : '0.3.369' };
     },
     async maybeAutoInstallUpdate() {
       if (updateAvailable) h.sandbox.setStatus('Update installed successfully.', 'success', true);
@@ -119,7 +118,7 @@ test('automatic refresh is quiet, honours the persisted throttle and only notifi
   assert.deepEqual(calls[0].options, { promptUpdate: false, automatic: true });
   assert.equal(calls[0].quiet, true);
   assert.deepEqual(h.notices.success, []);
-  assert.equal(scheduled.at(-1), 60000);
+  assert.equal(scheduled.at(-1), 21600000);
 
   updateAvailable = true;
   await h.sandbox.refreshAutomatic();

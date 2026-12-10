@@ -3,7 +3,7 @@
   // 简介：TLE 永久远程更新链。使用方式：仅导入并启用 Bootstrap，由它管理 Loader 与 Core。
   // 注意事项：首次迁移禁用旧独立脚本；首次安装需要联网，自动更新可在原有折叠区域关闭。作者：小松鼠 & ChatGPT（小松7）。
 
-  // Tavern Layout Engine · Headless Remote Loader STABLE 0.3.9
+  // Tavern Layout Engine · Headless Remote Loader STABLE 0.3.10
   // Headless runtime owned by the immutable bootstrap. Future runtime revisions are fetched from the pinned loader manifest.
   // Auto update is default-on after verified rollback/restore authorization; manual update remains available.
 
@@ -23,7 +23,7 @@
     return;
   }
 
-  const LOADER_VERSION = '0.3.9';
+  const LOADER_VERSION = '0.3.10';
   const PROJECT = 'Tavern Layout Engine';
   const CHANNEL = 'stable';
   const MANIFEST_URL = 'https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/main/latest.json';
