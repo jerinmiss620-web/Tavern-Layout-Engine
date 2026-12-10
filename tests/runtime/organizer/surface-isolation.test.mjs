@@ -139,7 +139,7 @@ test('Organizer restores the original drawer layout while Navigation and Informa
 
     assert.match(workspaceStyle, /grid-template-columns:\s*minmax\(138px,\s*\.78fr\)\s+minmax\(168px,\s*\.92fr\)\s+minmax\(360px,\s*2\.3fr\)/);
     assert.match(workspaceStyle, /@media\s*\(max-width:\s*1000px\)[\s\S]*?grid-template-areas:/);
-    assert.match(workspaceStyle, /grid-template-rows:\s*auto auto auto 38px 36px 34px auto auto auto auto auto minmax\(0,\s*1fr\) auto/,
+    assert.match(workspaceStyle, /grid-template-rows:\s*auto auto 38px 36px 34px auto auto auto auto auto minmax\(0,\s*1fr\) auto/,
       'mobile grid row heights match the Stable 0.3.369 Organizer layout');
     assert.match(workspaceStyle, /grid-template-areas:[\s\S]*?"target actions"[\s\S]*?"manage manage"[\s\S]*?"world world"/,
       'mobile Organizer keeps resource actions, group management and World Info filters in their original rows');
