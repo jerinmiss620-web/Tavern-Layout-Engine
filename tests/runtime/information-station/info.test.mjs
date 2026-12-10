@@ -512,6 +512,51 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(station.querySelector('[data-info-id="character"] .tle-info-value').textContent, 'Alice');
     assert.equal(station.querySelector('[data-info-id="character-world-book"] .tle-info-value').textContent, 'Alice World');
 
+    // Exercise the real Engine Hub checkbox and the mounted stylesheet,
+    // not merely the hidden DOM attribute.
+    const streamOption = win.document.querySelector('[data-tle-info-stream-option="enabled"]');
+    assert.ok(streamOption);
+    const nativeChangesBefore = nativeStreamChanges;
+    const nativeSavesBefore = streamSaves;
+    streamOption.checked = false;
+    streamOption.dispatchEvent(new win.Event('change', { bubbles: true }));
+    assert.equal(informationApi.getSettings().streamingShortcut.enabled, false);
+    assert.equal(streamingModeRow.hidden, true);
+    assert.equal(win.getComputedStyle(streamingModeRow).display, 'none',
+      'author display:grid must not override the hidden row');
+    informationApi.refresh();
+    assert.equal(win.getComputedStyle(streamingModeRow).display, 'none');
+    streamOption.checked = true;
+    streamOption.dispatchEvent(new win.Event('change', { bubbles: true }));
+    assert.equal(streamingModeRow.hidden, false);
+    assert.equal(win.getComputedStyle(streamingModeRow).display, 'grid');
+    assert.equal(station.firstElementChild, streamingModeRow);
+    assert.equal(nativeStreamChanges, nativeChangesBefore);
+    assert.equal(streamSaves, nativeSavesBefore);
+    assert.equal(tavernContext.chatCompletionSettings.stream_openai, true);
+
+    const canonicalIds = ['preset', 'api', 'reasoning', 'world-info', 'theme', 'character', 'character-world-book'];
+    const list = station.querySelector('.tle-info-list');
+    const readOrder = () => [...list.children].map(row => row.dataset.infoId);
+    const retainedTheme = list.querySelector('[data-info-id="theme"]');
+    informationApi.setProviderSetting('preset', 'visible', true);
+    assert.deepEqual(readOrder(), canonicalIds, 'restoring the first provider restores its canonical slot');
+    for (const id of ['reasoning', 'api', 'character', 'world-info']) {
+      informationApi.setProviderSetting(id, 'visible', false);
+      assert.deepEqual(readOrder(), canonicalIds.filter(value => value !== id));
+      informationApi.setProviderSetting(id, 'visible', true);
+      assert.deepEqual(readOrder(), canonicalIds, 're-enabling ' + id + ' never appends it to the end');
+    }
+    assert.equal(list.querySelector('[data-info-id="theme"]'), retainedTheme, 'unchanged rows retain their DOM identity');
+    // With every row disabled there must be no stale visible children.
+    for (const id of canonicalIds) informationApi.setProviderSetting(id, 'visible', false);
+    informationApi.setStreamingShortcutEnabled(false);
+    assert.equal(station.hidden, true);
+    assert.deepEqual(readOrder(), []);
+    for (const id of [...canonicalIds].reverse()) informationApi.setProviderSetting(id, 'visible', true);
+    assert.deepEqual(readOrder(), canonicalIds, 'reverse enable order does not change canonical ordering');
+    informationApi.setStreamingShortcutEnabled(true);
+
     navigation.setMode('icons');
     assert.equal(station.hidden, true);
     await core.stop('information-station');

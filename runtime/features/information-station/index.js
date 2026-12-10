@@ -2,7 +2,8 @@ const STYLE_ID = 'tle-information-station-style';
 const PERSISTENT_DRAWER_OWNERS = new Set(['organizer', 'engine-hub']);
 
 const STYLE = `
-#top-settings-holder > .tle-sidebar-info[hidden] { display: none !important; }
+#top-settings-holder > .tle-sidebar-info[hidden],
+#top-settings-holder > .tle-sidebar-info .tle-info-item[hidden] { display: none !important; }
       #top-settings-holder > .tle-sidebar-info {
         pointer-events: auto;
         display: grid;
@@ -806,6 +807,7 @@ export function createInformationStationModule(context) {
   }
 
   function render() {
+    syncStreamingShortcutVisibility(streamingModeRow);
     const ownerId = surfaces.getState().ownerId;
     const visible = uiNavigation.getMode() === 'info'
       && (!ownerId || ownerId === 'information-station' || PERSISTENT_DRAWER_OWNERS.has(ownerId));
@@ -826,11 +828,18 @@ export function createInformationStationModule(context) {
     if (station.hidden !== hidden) station.hidden = hidden;
     const ariaHidden = String(hidden);
     if (station.getAttribute('aria-hidden') !== ariaHidden) station.setAttribute('aria-hidden', ariaHidden);
-    if (hidden) return;
-
-    syncStreamingShortcutVisibility(streamingModeRow);
     if (!streamingModeRow.hidden) syncNativeStreamingModeView();
     const existing = new Map([...rows.children].map(node => [node.dataset.infoId, node]));
+    const desiredIds = new Set(snapshot.map(item => item.id));
+    for (const [id, row] of existing) {
+      if (!desiredIds.has(id)) {
+        row.remove();
+        existing.delete(id);
+      }
+    }
+    // Registry snapshots already follow provider order. Reconcile in place
+    // instead of appending re-enabled items or moving unchanged rows.
+    let nextRow = rows.firstElementChild;
     for (const item of snapshot) {
       let row = existing.get(item.id);
       if (!row) {
@@ -862,8 +871,9 @@ export function createInformationStationModule(context) {
           }
         });
         row.appendChild(jump);
-        rows.appendChild(row);
       }
+      if (row !== nextRow) rows.insertBefore(row, nextRow);
+      nextRow = row.nextElementSibling;
 
       const setting = getRenderSettings(item.id);
       const main = row.querySelector('.tle-info-copy');
@@ -885,9 +895,7 @@ export function createInformationStationModule(context) {
       const value = row.querySelector('.tle-info-value');
       const valueText = item.error ? '暂不可用' : (item.value || '—');
       if (value.textContent !== valueText) value.textContent = valueText;
-      existing.delete(item.id);
     }
-    for (const stale of existing.values()) stale.remove();
   }
 
   streamingModeButton.addEventListener('click', event => {
