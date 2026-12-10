@@ -107,6 +107,15 @@ test('Information Station restores its built-in providers, visibility and native
     if ((new Error().stack || '').includes('createInformationContext')) informationContextReads++;
     return originalGetContext();
   };
+  // Host Service binds getComputedStyle at construction, so install the
+  // measurement wrapper before creating Core.
+  const sharedModelWrapper = modelSelect.parentElement;
+  const originalGetComputedStyle = win.getComputedStyle;
+  let sharedWrapperStyleReads = 0;
+  win.getComputedStyle = function (element, ...args) {
+    if (element === sharedModelWrapper) sharedWrapperStyleReads++;
+    return originalGetComputedStyle.call(this, element, ...args);
+  };
   const core = createTLECoreRuntime({
     hostWindow: win,
     hostDocument: win.document,
@@ -235,25 +244,15 @@ test('Information Station restores its built-in providers, visibility and native
     });
     // Both model selectors share a native wrapper. Its computed style should
     // be read once per snapshot, without caching across changes in visibility.
-    const sharedModelWrapper = modelSelect.parentElement;
     sharedModelWrapper.appendChild(duplicateModel);
-    const originalGetComputedStyle = win.getComputedStyle;
-    let sharedWrapperStyleReads = 0;
-    win.getComputedStyle = function (element, ...args) {
-      if (element === sharedModelWrapper) sharedWrapperStyleReads++;
-      return originalGetComputedStyle.call(this, element, ...args);
-    };
-    try {
-      informationApi.refresh();
-      assert.equal(sharedWrapperStyleReads, 1,
-        'shared native model ancestors are evaluated only once per snapshot');
-      sharedWrapperStyleReads = 0;
-      informationApi.refresh();
-      assert.equal(sharedWrapperStyleReads, 1,
-        'native model ancestor visibility is re-evaluated on the next snapshot');
-    } finally {
-      win.getComputedStyle = originalGetComputedStyle;
-    }
+    sharedWrapperStyleReads = 0;
+    informationApi.refresh();
+    assert.equal(sharedWrapperStyleReads, 1,
+      'shared native model ancestors are evaluated only once per snapshot');
+    sharedWrapperStyleReads = 0;
+    informationApi.refresh();
+    assert.equal(sharedWrapperStyleReads, 1,
+      'native model ancestor visibility is re-evaluated on the next snapshot');
     assert.ok(modelRectReads > 0 && modelClientRectReads > 0,
       'ambiguous native model selectors retain visibility ranking when multiple controls exist');
     assert.equal(station.querySelector('[data-info-id="api"] .tle-info-value').textContent, 'GPT-4.1',
