@@ -7614,7 +7614,19 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     stopTestButton.type = "button";
     stopTestButton.dataset.tleTestStop = "";
     updateActions.appendChild(stopTestButton);
-    updateGrid.append(updatePolicy, updateStatus, updateActions);
+    const historyButton = makeNode(hostDocument2, "button", "menu_button", "\u67E5\u770B\u66F4\u65B0\u5185\u5BB9");
+    historyButton.type = "button";
+    historyButton.dataset.tleUpdateHistory = "";
+    historyButton.setAttribute("aria-expanded", "false");
+    historyButton.setAttribute("aria-controls", "tle-update-history-content");
+    updateActions.appendChild(historyButton);
+    const historyContent = makeNode(hostDocument2, "div", "tle-update-history-content");
+    historyContent.id = "tle-update-history-content";
+    historyContent.hidden = true;
+    historyContent.setAttribute("aria-live", "polite");
+    let historyChannel = null;
+    let historyGeneration = 0;
+    updateGrid.append(updatePolicy, updateStatus, updateActions, historyContent);
     updateDrawer.content.appendChild(updateGrid);
     updateSection.appendChild(updateDrawer.drawer);
     const homeSection = makeNode(hostDocument2, "section", "tle-section");
@@ -8546,6 +8558,15 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       updateCoreVersion.textContent = updateState?.coreVersion ? "v" + updateState.coreVersion : "\u672A\u8BC6\u522B";
       updateSummary.textContent = updateState?.coreVersion ? "v" + updateState.coreVersion + " \xB7 " + (updateState.channel === "test" ? "Test \u901A\u9053" : "Stable \u901A\u9053") : "\u7B49\u5F85 Loader \u8FDE\u63A5";
       updateAlert.hidden = updateState?.updateAvailable !== true;
+      const channel = updateState?.channel;
+      historyButton.hidden = !["test", "stable"].includes(channel) || typeof options.updateManagement?.getUpdateHistory !== "function";
+      if (channel !== historyChannel) {
+        historyChannel = channel;
+        historyGeneration++;
+        historyContent.hidden = true;
+        historyContent.replaceChildren();
+        historyButton.setAttribute("aria-expanded", "false");
+      }
       updateRemoteCoreVersion.textContent = updateState?.remoteCoreVersion ? "v" + updateState.remoteCoreVersion : updateState?.checkedAt ? "\u6682\u65E0\u66F4\u65B0" : "\u5C1A\u672A\u68C0\u67E5";
       updateLoaderVersion.textContent = updateState?.loaderLabel || "\u672A\u8FDE\u63A5";
       updateBootstrapVersion.textContent = updateState?.bootstrapLabel || "\u672A\u8FDE\u63A5";
@@ -8573,6 +8594,42 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       updateActionButtons.get("check-loader").textContent = updateState?.loaderCheckLabel || "\u68C0\u67E5 Loader \u66F4\u65B0";
       updateActionButtons.get("install-loader").textContent = updateState?.loaderInstallLabel || "\u66F4\u65B0 Loader";
       return true;
+    }
+    async function toggleUpdateHistory() {
+      if (destroyed || historyButton.hidden) return;
+      const generation = ++historyGeneration;
+      if (!historyContent.hidden) {
+        historyContent.hidden = true;
+        historyButton.setAttribute("aria-expanded", "false");
+        return;
+      }
+      historyContent.hidden = false;
+      historyButton.setAttribute("aria-expanded", "true");
+      historyContent.textContent = "\u6B63\u5728\u8BFB\u53D6\u66F4\u65B0\u8BF4\u660E\u2026";
+      const channel = historyChannel;
+      try {
+        const entries = await options.updateManagement.getUpdateHistory();
+        if (destroyed || historyGeneration !== generation || historyChannel !== channel) return;
+        historyContent.replaceChildren();
+        if (!entries?.length) {
+          historyContent.textContent = "\u6682\u65E0\u5F53\u524D\u901A\u9053\u7684\u66F4\u65B0\u8BF4\u660E\u3002";
+          return;
+        }
+        for (const [index, entry] of entries.entries()) {
+          const date = entry.publishedAt ? String(entry.publishedAt).slice(0, 10) : "";
+          const heading = makeNode(hostDocument2, "b", "", entry.title + " v" + entry.version + (date ? " \xB7 " + date : ""));
+          const disclosure = makeInlineDrawer(hostDocument2, "", heading, index === 0);
+          const list = makeNode(hostDocument2, "ul", "");
+          for (const item of entry.items || []) list.appendChild(makeNode(hostDocument2, "li", "", item));
+          if (list.childElementCount) disclosure.content.appendChild(list);
+          else disclosure.content.appendChild(makeNode(hostDocument2, "p", "", "\u6682\u65E0\u672C\u8F6E\u66F4\u65B0\u8BF4\u660E\u3002"));
+          historyContent.appendChild(disclosure.drawer);
+        }
+      } catch {
+        if (!destroyed && historyGeneration === generation && historyChannel === channel) {
+          historyContent.textContent = "\u6682\u65F6\u65E0\u6CD5\u8BFB\u53D6\u66F4\u65B0\u8BF4\u660E\uFF0C\u8BF7\u7A0D\u540E\u91CD\u8BD5\u3002";
+        }
+      }
     }
     async function performUpdateAction(action) {
       if (destroyed) return false;
@@ -9252,6 +9309,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       }
     });
     const onClick = (event) => {
+      if (event.target?.closest?.("[data-tle-update-history]")) {
+        event.preventDefault();
+        void toggleUpdateHistory();
+        return;
+      }
       const updateAction = event.target?.closest?.("[data-tle-update-action]")?.dataset.tleUpdateAction;
       if (updateAction) {
         event.preventDefault();
@@ -11565,27 +11627,27 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   // development/avatar-engine/avatar-engine.js
   function createTLEHDAvatarEngine(SCRIPT_WIN, WIN, DOC) {
     "use strict";
-    const VERSION = "4.5.14";
+    const VERSION2 = "4.5.14";
     const noop = () => false;
     if (WIN?.__TAURITAVERN__ || WIN?.__TAURI_RUNNING__ === true) {
       return {
-        version: VERSION,
+        version: VERSION2,
         owner: "TT-native",
         host: "tt",
         active: false,
         stop: noop,
-        getStatus: () => ({ version: VERSION, owner: "TT-native", host: "tt", active: false })
+        getStatus: () => ({ version: VERSION2, owner: "TT-native", host: "tt", active: false })
       };
     }
     if (!DOC?.body || typeof WIN?.MutationObserver !== "function" || typeof WIN?.AbortController !== "function" || typeof WIN?.requestAnimationFrame !== "function") {
       return {
-        version: VERSION,
+        version: VERSION2,
         owner: "TLE",
         host: "st",
         active: false,
         reason: "unsupported-host-api",
         stop: noop,
-        getStatus: () => ({ version: VERSION, owner: "TLE", host: "st", active: false, reason: "unsupported-host-api" })
+        getStatus: () => ({ version: VERSION2, owner: "TLE", host: "st", active: false, reason: "unsupported-host-api" })
       };
     }
     const CHAT_SELECTOR = ".mesAvatarWrapper img";
@@ -11851,7 +11913,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       if (WIN[INSTANCE] === cleanup) delete WIN[INSTANCE];
     }
     cleanup.__tleHdAvatarEngine = true;
-    cleanup.version = VERSION;
+    cleanup.version = VERSION2;
     WIN[INSTANCE] = cleanup;
     state.observer = new WIN.MutationObserver(onMutations);
     state.observer.observe(DOC.body, {
@@ -11867,14 +11929,14 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     bindTavernEvents();
     scan();
     api = {
-      version: VERSION,
+      version: VERSION2,
       owner: "TLE",
       host: "st",
       active: true,
       stop: cleanup,
       getStatus: function() {
         return {
-          version: VERSION,
+          version: VERSION2,
           owner: "TLE",
           host: "st",
           active: !state.cleaned,
@@ -12285,6 +12347,46 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     return Object.freeze({ start, setEnabled, getStatus, getErrors, clearErrors, collectReport, recordCoreError, destroy });
   }
 
+  // runtime/core/update-history.js
+  var BASE = "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/";
+  var CHANNEL_BRANCHES = Object.freeze({
+    test: "integration/phase-3.6.3-scroll-bottom-20261130",
+    stable: "main"
+  });
+  var VERSION = /^\d+\.\d+\.\d+$/;
+  function normalizeUpdateHistory(raw, channel) {
+    if (!Object.hasOwn(CHANNEL_BRANCHES, channel) || raw?.schema_version !== 1 || raw.channel !== channel || !Array.isArray(raw.releases)) {
+      throw new Error("\u66F4\u65B0\u8BF4\u660E\u901A\u9053\u6216\u683C\u5F0F\u4E0D\u5339\u914D\u3002");
+    }
+    const seen = /* @__PURE__ */ new Set();
+    const releases = [];
+    for (const entry of raw.releases.slice(0, 50)) {
+      const id = String(entry?.id || "");
+      const version2 = String(entry?.version || "");
+      const title = String(entry?.title || "").trim();
+      const date = String(entry?.published_at || "");
+      if (!/^[a-z][a-z0-9.-]*@\d+\.\d+\.\d+$/.test(id) || !VERSION.test(version2) || !id.endsWith("@" + version2) || !title || seen.has(id) || !Number.isFinite(Date.parse(date)) || !Array.isArray(entry.items)) continue;
+      seen.add(id);
+      releases.push(Object.freeze({
+        id,
+        version: version2,
+        title: title.slice(0, 80),
+        publishedAt: date,
+        items: Object.freeze(entry.items.filter((item) => typeof item === "string" && item.trim()).slice(0, 12).map((item) => item.trim().slice(0, 400)))
+      }));
+    }
+    releases.sort((a, b) => Date.parse(b.publishedAt) - Date.parse(a.publishedAt));
+    return Object.freeze(releases.slice(0, 5));
+  }
+  async function readUpdateHistory(channel, fetcher, signal) {
+    if (!Object.hasOwn(CHANNEL_BRANCHES, channel) || typeof fetcher !== "function") return [];
+    const url = BASE + CHANNEL_BRANCHES[channel] + "/channels/" + channel + "-update-history.json";
+    const response = await fetcher(url, { cache: "no-store", signal });
+    if (response?.status === 404) return [];
+    if (!response?.ok) throw new Error("\u6682\u65F6\u65E0\u6CD5\u8BFB\u53D6\u66F4\u65B0\u8BF4\u660E\u3002");
+    return normalizeUpdateHistory(await response.json(), channel);
+  }
+
   // runtime/core/update-management.js
   var VERSION_PATTERN2 = /^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/;
   var LOADER_STATE_EVENT = "tle-loader-state-change";
@@ -12573,6 +12675,16 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         return { ok: false, message: "\u81EA\u52A8\u66F4\u65B0\u8BBE\u7F6E\u5931\u8D25\uFF1A" + safeStatusText(error?.message || error, 220) };
       }
     }
+    async function getUpdateHistory() {
+      if (destroyed) return [];
+      const channel = getActiveLoader()?.channel;
+      if (!channel) return [];
+      const fetcher = options.fetcher || hostWindow2?.fetch?.bind(hostWindow2);
+      const signal = typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(12e3) : void 0;
+      const entries = await readUpdateHistory(channel, fetcher, signal);
+      if (destroyed || getActiveLoader()?.channel !== channel) return [];
+      return entries;
+    }
     function onLoaderStateChange() {
       notify();
     }
@@ -12601,6 +12713,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     }
     return Object.freeze({
       getStatus,
+      getUpdateHistory,
       checkCoreUpdate,
       installCoreUpdate,
       adoptCurrent,
