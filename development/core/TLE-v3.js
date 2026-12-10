@@ -6904,7 +6904,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     const unregisterRecentPage = sessionPages.register({
       id: "recent",
       label: "\u6700\u8FD1\u804A\u5929",
-      order: 0,
+      order: 20,
       onActivate() {
         void refreshRecentChats();
       }
@@ -7132,7 +7132,11 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       #tle-control-panel .tle-module-health-summary { margin-left: auto; min-width: 0; font-size: 12px; text-align: right; opacity: .72; }
       #tle-control-panel .tle-module-health .inline-drawer-content { padding-top: 6px; }
       #tle-control-panel .tle-module-health [data-tle-module-health-items] { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 12px; }
-      #tle-control-panel .tle-module-health .tle-module-health-row { display: grid; grid-template-columns: minmax(108px, .8fr) minmax(0, 1.2fr); gap: 8px; align-items: start; min-width: 0; padding: 4px 0; border-bottom: 1px solid var(--SmartThemeBorderColor, rgba(128,128,128,.16)); font-size: 12px; line-height: 1.4; }
+      #tle-control-panel .tle-module-health .tle-module-health-header,
+      #tle-control-panel .tle-module-health .tle-module-health-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr) minmax(0, .7fr); gap: 8px; align-items: center; min-width: 0; }
+      #tle-control-panel .tle-module-health .tle-module-health-header { padding: 0 0 5px; font-size: 11px; font-weight: 650; opacity: .72; }
+      #tle-control-panel .tle-module-health .tle-module-health-row { padding: 4px 0; border-bottom: 1px solid var(--SmartThemeBorderColor, rgba(128,128,128,.16)); font-size: 12px; line-height: 1.4; }
+      #tle-control-panel .tle-module-health .tle-module-health-header > span,
       #tle-control-panel .tle-module-health .tle-module-health-row > span { min-width: 0; overflow-wrap: anywhere; }
       #tle-control-panel .tle-module-health [data-tle-module-health-updated] { margin: 6px 0 0; font-size: 12px; line-height: 1.4; }
       #tle-control-panel .tle-update-toggle { padding: 5px 0; cursor: pointer; }
@@ -8334,6 +8338,13 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
     moduleHealthDrawer.drawer.dataset.tleEngineSection = "module-versions";
     const moduleHealth = makeNode(hostDocument2, "div", "tle-module-health");
     moduleHealth.dataset.tleModuleHealth = "";
+    const moduleHeader = makeNode(hostDocument2, "div", "tle-module-health-header");
+    moduleHeader.dataset.tleModuleHealthHeader = "";
+    moduleHeader.append(
+      makeNode(hostDocument2, "span", "", "\u540D\u79F0"),
+      makeNode(hostDocument2, "span", "", "\u7248\u672C\u53F7"),
+      makeNode(hostDocument2, "span", "", "\u72B6\u6001")
+    );
     const modules = makeNode(hostDocument2, "div", "tle-module-health-list");
     modules.dataset.tleModuleHealthItems = "";
     const moduleActions = makeNode(hostDocument2, "div", "tle-action-group");
@@ -8351,7 +8362,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       "\u663E\u793A\u5F53\u524D\u66F4\u65B0\u901A\u9053\u7684\u72EC\u7ACB\u529F\u80FD\u5305\u53CA\u5B50\u6A21\u5757\u5185\u90E8\u7248\u672C\uFF1B\u53EA\u8BFB\u68C0\u67E5\uFF0C\u4E0D\u6267\u884C\u542F\u505C\u6216\u8BBE\u7F6E\u64CD\u4F5C\u3002"
     );
     moduleUpdated.dataset.tleModuleHealthUpdated = "";
-    moduleHealthDrawer.content.append(modules, moduleActions, moduleUpdated);
+    moduleHealthDrawer.content.append(moduleHeader, modules, moduleActions, moduleUpdated);
     moduleHealth.appendChild(moduleHealthDrawer.drawer);
     updateGrid.appendChild(moduleHealth);
     const status = makeNode(hostDocument2, "div", "tle-muted tle-engine-status");
@@ -8508,21 +8519,18 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       const list = Array.isArray(result) ? result : [];
       moduleHealthSummary.textContent = list.length ? list.length + " \u4E2A\u529F\u80FD\u5305" : "\u672A\u8BFB\u53D6";
       modules.replaceChildren();
+      moduleHeader.hidden = !list.length;
       if (!list.length) {
         modules.appendChild(makeNode(hostDocument2, "div", "tle-muted", "\u5F53\u524D\u5C1A\u672A\u8BFB\u53D6\u5230\u529F\u80FD\u5305\u72B6\u6001\u3002"));
         return;
       }
       for (const item of list) {
         const row = makeNode(hostDocument2, "div", "tle-module-health-row");
-        const copy = hostDocument2.createElement("div");
-        const label = makeNode(hostDocument2, "strong", "", item.id || "unknown");
-        const meta = makeNode(hostDocument2, "small", "", [
-          item.version ? "v" + item.version : "",
-          item.enabled === false ? "\u5DF2\u505C\u7528" : ""
-        ].filter(Boolean).join(" \xB7 ") || "\u7248\u672C\u4FE1\u606F\u672A\u63D0\u4F9B");
-        copy.append(label, meta);
+        row.dataset.tleModuleId = item.id || "unknown";
+        const name = makeNode(hostDocument2, "span", "", item.name || item.id || "unknown");
+        const version2 = makeNode(hostDocument2, "span", "", item.version || "\u2014");
         const state = makeNode(hostDocument2, "span", "", item.status || (item.enabled === false ? "inactive" : "unknown"));
-        row.append(copy, state);
+        row.append(name, version2, state);
         modules.appendChild(row);
       }
     }
@@ -13320,6 +13328,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
         ...moduleStatus,
         Object.freeze({
           id: "avatar.hd",
+          name: "\u6843mini \u9AD8\u6E05\u5934\u50CF\u5F15\u64CE",
           version: avatarStatus.version || avatarEngine.version || "4.5.14",
           status: avatarStatus.active ? "active" : avatarStatus.owner === "TT-native" ? "native" : "inactive",
           enabled: true
