@@ -1,27 +1,29 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-10T06:09:08.260Z",
+  "updated_at": "2026-12-10T06:10:00Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "task_id": "test-release-v0.3.438",
   "task": "Test Core v0.3.438 release",
   "branch": "rebuild/tle-runtime-20261206",
-  "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "bda49941cf80edd63255d14d908d01b50b42e51d",
-  "phase": "manifest-pushed",
+  "base_commit": "ee58425671b743417e5a31c6793a782b6167b4d6",
+  "recorded_at_commit": "731d273a013ceb7232cc7683206ae2ad8492865b",
+  "phase": "source-candidate",
   "status": "in-progress",
-  "pr": null,
-  "ci": "GitHub Actions run 48484989424",
+  "pr": 125,
+  "ci": "GitHub Actions run 48484989424 exposed a stale top-level runtime package manifest version; corrected in this checkpoint.",
   "completed": [
-    "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Manifest pinned to the immutable source commit and pushed"
+    "Core v0.3.438 source candidate committed",
+    "Navigation 1.0.29, Information Station 1.0.25 and Session Shortcuts 1.0.4 committed",
+    "Chat-corner overlay blocking and Session Hero default-tab regression tests added",
+    "Previous Test Core v0.3.437 remains the current Test feed baseline"
   ],
   "pending": [
-    "Full regression",
-    "Compatibility feed",
-    "Remote byte verification"
+    "Align runtime/packages.json top-level version with Core 0.3.438",
+    "Full npm regression and affected-runtime checks",
+    "Publish and remotely verify immutable Test artifacts and Loader feed",
+    "ST / TT mobile real-device acceptance"
   ],
-  "next_step": "Run the full regression suite and local Test channel verifier.",
+  "next_step": "Rerun the guarded Test release after aligning the top-level runtime manifest version.",
   "guardrails": [
     "Stable Core unchanged",
     "Stable Loader unchanged",
