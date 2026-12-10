@@ -5214,7 +5214,9 @@
           avatar: owner,
           chatName,
           fileName: fileName.toLowerCase().endsWith(".jsonl") ? fileName : fileName + ".jsonl",
-          fileSize: String(item?.file_size || item?.size || ""),
+          fileSize: String(item?.file_size ?? item?.size ?? ""),
+          // last_mes describes chat activity, not necessarily file mtime.
+          modifiedAt: parseTimestamp(item?.mtime) || parseTimestamp(item?.last_modified) || null,
           messageCount: Number(item?.message_count || item?.mes_count || 0) || 0,
           timestamp: parseTimestamp(item?.last_mes ?? item?.mtime ?? item?.last_modified ?? 0),
           preview: String(item?.preview_message || item?.preview || "")
@@ -5916,7 +5918,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     returnButton.hidden = true;
     returnButton.title = "\u8FD4\u56DE\u804A\u5929\u754C\u9762";
     returnButton.setAttribute("aria-label", "\u8FD4\u56DE\u804A\u5929\u754C\u9762");
-    returnButton.innerHTML = '<i class="fa-regular fa-message" aria-hidden="true"></i>';
+    returnButton.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18px" height="18px" aria-hidden="true" focusable="false"><path d="M7 3.5H17A4.8 4.8 0 0 1 21.8 8.3V13A4.8 4.8 0 0 1 17 17.8H11.8L6.8 21V17.8A4.8 4.8 0 0 1 2.2 13V8.3A4.8 4.8 0 0 1 7 3.5Z" fill="none" stroke="currentColor" stroke-width="1.95" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const button = hostDocument2.createElement("button");
     button.id = BUTTON_ID;
     button.type = "button";
@@ -15345,7 +15347,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.438";
+  var version = "0.3.442";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,

@@ -5214,7 +5214,9 @@
           avatar: owner,
           chatName,
           fileName: fileName.toLowerCase().endsWith(".jsonl") ? fileName : fileName + ".jsonl",
-          fileSize: String(item?.file_size || item?.size || ""),
+          fileSize: String(item?.file_size ?? item?.size ?? ""),
+          // last_mes describes chat activity, not necessarily file mtime.
+          modifiedAt: parseTimestamp(item?.mtime) || parseTimestamp(item?.last_modified) || null,
           messageCount: Number(item?.message_count || item?.mes_count || 0) || 0,
           timestamp: parseTimestamp(item?.last_mes ?? item?.mtime ?? item?.last_modified ?? 0),
           preview: String(item?.preview_message || item?.preview || "")
