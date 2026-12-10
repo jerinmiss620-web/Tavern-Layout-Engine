@@ -1,39 +1,34 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-11T00:00:00.000Z",
+  "updated_at": "2026-12-11T07:05:00+08:00",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "mobile-debugger-restore-20261211",
-  "task": "Restore full Stable 0.3.369 Engine Diagnostics and mobile debugger in Core v3",
-  "branch": "rebuild/restore-mobile-debugger-20261211",
+  "task_id": "test-release-v0.3.449",
+  "task": "Publish Test Core v0.3.449 with restored full Engine Diagnostics and mobile debugger",
+  "branch": "rebuild/organizer-test-integration-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "3dcc0ffdd41b2c1cb59c99fed3d2954dc013e37a",
-  "phase": "ci-verified-awaiting-iphone-tt-acceptance",
-  "status": "ci-passed-awaiting-host-acceptance",
+  "recorded_at_commit": "f6ae34fe6beb88a8af9f7f6113eb5d2bc6488412",
+  "phase": "integration-merged-awaiting-release",
+  "status": "in-progress",
   "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/154",
-  "ci": "GitHub Actions run 48666493197 · TLE rebuild incremental checks PASS",
+  "ci": "PR #154 CI PASS · run 48666493197; post-merge incremental run 48668782511 failed only because imported checkpoint referenced the old feature branch; this checkpoint is rebound to the integration branch.",
   "completed": [
-    "Compared the Stable 0.3.369 Engine Diagnostics and mobile debugger with the Core API v3 rebuild",
-    "Restored an executable mobile debugger running in the host Tavern window/document",
-    "Restored host console capture, returned values, exception stacks and TLE inspect/styles/ancestors helpers",
-    "Restored reasoning-control and Information Station quick queries, copy/clear/report/close actions",
-    "Preserved TT Advanced Formatting native drawer mounting and body fallback",
-    "Added execution serialization to prevent overlapping runs from corrupting host console restoration",
-    "Restored the full host diagnostic snapshot categories: browser/device, viewport/safe area/keyboard, DOM geometry/styles, ancestor stacking, drawer states, occlusion, visual candidates, module status, slash API capability and performance summary",
-    "Added regression tests for host-window JS execution, console restoration, debugger lifecycle, full diagnostic snapshot and privacy exclusions",
-    "Core API v3 bundle regenerated and committed; build reports v0.3.448, 11 independent packages",
-    "Affected Runtime build, classic-script artifact verification and full npm test passed in workflow run 48666493197",
-    "Stable Core 0.3.369, Stable Loader and permanent Bootstrap 1.0.6 were not modified"
+    "PR #154 merged into rebuild/organizer-test-integration-20261211 as f6ae34fe6beb88a8af9f7f6113eb5d2bc6488412",
+    "Mobile JavaScript debugger and full Stable 0.3.369 host diagnostics are integrated",
+    "PR #154 affected Runtime build, Core API v3 classic-script artifact verification and full npm test passed",
+    "Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged"
   ],
   "pending": [
-    "Real iPhone TT acceptance: open Engine Hub diagnostics, open mobile debugger, execute a read-only DOM query and verify output/console capture",
-    "Prepare a Test-only Core 0.3.449 candidate after explicit release approval; do not promote Stable"
+    "Rebind checkpoint branch and source commit to the integration branch and rerun incremental CI",
+    "Set development Core version to 0.3.449 and add release notes",
+    "Publish immutable Test Core artifacts and pin Test Core/Runtime package feeds",
+    "Run full candidate regression, local and remote Test channel verification",
+    "User acceptance on iPhone TT: run a read-only JS query and verify console output"
   ],
-  "next_step": "After Test-only release approval, build and remotely verify Core 0.3.449 from this branch so the user can validate the restored debugger and host diagnostics on iPhone TT.",
+  "next_step": "Repair the imported checkpoint identity, wait for clean-clone resume CI to pass, then trigger the guarded Test-only release workflow for Core 0.3.449.",
   "guardrails": [
     "Stable Core 0.3.369 unchanged",
-    "Stable Loader unchanged",
+    "Stable Loader 0.3.9 unchanged",
     "Permanent Bootstrap 1.0.6 unchanged",
-    "Keep PR Draft until real iPhone TT acceptance",
-    "Do not promote Stable"
+    "Test-only release; no Stable promotion before iPhone TT acceptance"
   ]
 }
