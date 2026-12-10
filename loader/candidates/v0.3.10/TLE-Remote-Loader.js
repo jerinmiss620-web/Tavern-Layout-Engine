@@ -341,7 +341,7 @@
     const storage = getStorage();
     if (!storage) throw new Error('宿主 localStorage 不可用，无法保存自动更新选项');
     storage.setItem(AUTO_UPDATE_KEY, enabled ? 'true' : 'false');
-    if (enabled) storage.removeItem(STARTUP_CHECK_KEY);
+    if (enabled) { try { storage.removeItem(STARTUP_CHECK_KEY); } catch {} }
     refreshButtons();
     setStatus(enabled
       ? '已开启自动安装更新：现在检查，页面运行期间也会定期检查。'

@@ -40,6 +40,8 @@ test('Stable candidate remains pinned to its own Stable channel and is not publi
   assert.ok(!source.includes("integration/phase-3.6.3-scroll-bottom-20261130/channels/test.json"));
   assert.ok(source.includes("const STARTUP_CHECK_INTERVAL = 120000;"));
   assert.ok(source.includes("const STARTUP_CHECK_KEY = 'tle.loader.stable.startupCheck.v1';"));
+  assert.ok(source.includes("if (options.automatic === true && !cacheWarning) rememberStartupCheck(record.version);"));
+  assert.ok(source.includes("setStatus('更新成功：实际运行 TLE v' + getActiveInstance().version + '；Last Known Good 已持久保存并读回校验，刷新将恢复此版本。', 'success', true);"));
 });
 
 test('quiet automatic status retains diagnostics but suppresses routine toasts', () => {
