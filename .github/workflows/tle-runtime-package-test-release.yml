@@ -1,12 +1,9 @@
 name: TLE guarded independent Test package release
 
 on:
-  workflow_dispatch:
-    inputs:
-      package_id:
-        description: 'Independent Runtime package ID (version already bumped in source)'
-        required: true
-        type: string
+  push:
+    branches:
+      - 'rebuild/**'
 
 permissions:
   contents: write
@@ -18,7 +15,9 @@ concurrency:
 
 jobs:
   release-package:
-    if: github.ref == 'refs/heads/rebuild/tle-runtime-20261206'
+    if: >-
+      github.ref == 'refs/heads/rebuild/tle-runtime-20261206' &&
+      contains(github.event.head_commit.message, '[release-package:')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -38,5 +37,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
       - name: Test, build and atomically publish only the selected package
         env:
-          PACKAGE_ID: ${{ inputs.package_id }}
-        run: node scripts/release-runtime-package-test.mjs "$PACKAGE_ID"
+          PACKAGE_RELEASE_MARKER: ${{ github.event.head_commit.message }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          PACKAGE_ID="$(printf '%s' "$PACKAGE_RELEASE_MARKER" | sed -nE 's/.*\[release-package:([a-z][a-z0-9.-]*)\].*/\1/p')"
+          if [[ -z "$PACKAGE_ID" ]]; then
+            echo "Missing [release-package:<id>] commit marker." >&2
+            exit 1
+          fi
+          node scripts/release-runtime-package-test.mjs "$PACKAGE_ID"

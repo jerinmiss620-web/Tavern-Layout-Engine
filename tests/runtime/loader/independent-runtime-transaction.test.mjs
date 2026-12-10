@@ -34,13 +34,17 @@ test('remote verification checks exact Core and entire feed plus target bytes', 
   assert.throws(() => assertRemoteReleaseResult({ ...args, actualFeed: { ...candidate, revision: 999 } }), /does not match/);
   assert.throws(() => assertRemoteReleaseResult({ ...args, source: 'x'.repeat(record.size_bytes) }), /SHA-256 mismatch/);
 });
-test('package workflow shares the Core publication lock and uses one non-forced atomic push', () => {
+test('package release is reachable from rebuild branch commits and shares Core publication lock', () => {
   const full = read('.github/workflows/tle-test-release.yml');
   const single = read('.github/workflows/tle-runtime-package-test-release.yml');
   const script = read('scripts/release-runtime-package-test.mjs');
   assert.match(full, /group: tle-test-core-release/);
   assert.match(single, /group: tle-test-core-release/);
-  assert.match(single, /workflow_dispatch:/);
+  assert.match(single, /push:/);
+  assert.match(single, /rebuild\/\*\*/);
+  assert.match(single, /contains\(github\.event\.head_commit\.message, '\[release-package:'/);
+  assert.doesNotMatch(single, /workflow_dispatch:/);
+  assert.match(single, /sed -nE/);
   assert.match(script, /git\('push', '--atomic', 'origin'/);
   assert.doesNotMatch(script, /git\('push', '--force/);
   assert.doesNotMatch(script, /scripts\/build-core\.mjs/);
