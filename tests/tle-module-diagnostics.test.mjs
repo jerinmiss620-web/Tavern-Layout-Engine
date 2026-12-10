@@ -54,6 +54,7 @@ assert.ok(stableCore.includes('Host Diagnostics 2.0 · v' + stableManifest.relea
 if (isV3) {
   const enginePanel = read('runtime/core/engine-panel.js');
   const diagnostics = read('runtime/core/engine-diagnostics.js');
+  const hostDiagnostics = read('runtime/core/host-diagnostics.js');
   const mobileDebugger = read('runtime/core/mobile-debugger.js');
   const updateManagement = read('runtime/core/update-management.js');
   assert.doesNotMatch(core, /Host Diagnostics 2\.0/);
@@ -71,6 +72,11 @@ if (isV3) {
   assert.match(enginePanel, /data-tle-module-health-header/);
   assert.match(enginePanel, /moduleHealthSummary\.textContent = list\.length \?/);
   assert.match(diagnostics, /function createEngineDiagnosticsService/);
+
+  assert.match(diagnostics, /collectHostDiagnosticsSnapshot/);
+  for (const feature of ['safeAreaInsets', 'ancestorChains', 'occlusion', 'visualCandidates', 'slashCommands', 'moduleRuntime']) {
+    assert.ok(hostDiagnostics.includes(feature), 'full host diagnostics retain the ' + feature + ' section');
+  }
 
   assert.match(enginePanel, /createMobileDebugger/);
   assert.match(enginePanel, /mobileDebugger\.open\(\)/);
