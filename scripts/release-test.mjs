@@ -604,6 +604,11 @@ async function publishTestLoader() {
     assert.equal(Buffer.byteLength(source, 'utf8'), loaderRelease.size_bytes);
   }
 
+  // Validate the complete repository contract and the focused Loader lifecycle
+  // before changing the public compatibility feed. This path does not rebuild Core.
+  run(process.execPath, ['scripts/test.mjs']);
+  run(process.execPath, ['scripts/test-runtime-scope.mjs', 'loader']);
+  run(process.execPath, ['loader/verify-test-channel.mjs']);
   syncCompatibilityFeed(nextManifest);
   await verifyRemoteFeed(nextManifest);
   run(process.execPath, ['loader/verify-test-channel.mjs', '--remote']);
