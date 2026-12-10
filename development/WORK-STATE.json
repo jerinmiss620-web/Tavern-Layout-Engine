@@ -1,37 +1,42 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-10T16:15:36.012Z",
+  "updated_at": "2026-12-10T17:31:19.647Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "organizer-worldinfo-tt-scan-0.3.443",
-  "task": "Organizer World Info binding scan · TT getOneCharacter fallback",
-  "branch": "rebuild/tle-runtime-20261206",
+  "task_id": "organizer-background-rename-20261211",
+  "task": "Organizer background file rename · Core native API and group-key migration",
+  "branch": "rebuild/organizer-background-rename-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "d16723dd7e9e2f0d6fae288d030eeb3374b35f48",
-  "phase": "test-published-awaiting-host-acceptance",
-  "status": "test-published-awaiting-host-acceptance",
-  "pr": "125",
-  "ci": "Test Core release 48583526688 PASS; full PR release regression 48583539881 PASS; latest PR #125 release regression 48587444307 PASS.",
+  "recorded_at_commit": "d02e0bb8ecae2e67b624c2ac8f76028ae2d62253",
+  "phase": "background-rename-implementation-ci-pending",
+  "status": "ci-pending",
+  "pr": "148",
+  "ci": "PR #148 Core API v3 build passed; Test Loader and module-manifest checks passed. Full incremental CI is rerunning after synchronizing the feature-branch checkpoint mirror.",
   "completed": [
-    "Canceled Issue #126 by user decision and closed it as not_planned.",
-    "Removed resource sorting and detail UI/logic from Organizer; Organizer 1.0.28 published and remote-verified.",
-    "Restored Theme Manager Lite conversion semantics to match Stable 0.3.369; Organizer 1.0.29 published.",
-    "Added World Info scan fallback to context.getOneCharacter(avatar) when unshallowCharacter(index) is unavailable.",
-    "Kept character records without loaded data in 待核对 instead of misclassifying them as unbound.",
-    "Added Core API v3 regression coverage for TT-style lazy character loading.",
-    "Published and remotely verified Test Core 0.3.443; full npm test and guarded release passed."
+    "Preserved the previous Organizer World Info scan and Theme Manager Lite host-acceptance tasks as pending follow-up work.",
+    "Added Core Resource Management support for the native POST /api/backgrounds/rename endpoint.",
+    "Added filename validation, extension preservation, active global/chat background protection, collision checks, and post-write directory verification.",
+    "Added safe handling for unsupported endpoints and inconsistent partial rename states; no delete-and-reupload fallback.",
+    "Added Organizer inline single-file rename editor, third-party Theme Manager binding warning, and TLE group-assignment key migration.",
+    "Added Core and Organizer regression tests for success, active protection, cancellation, conflicts, unsupported endpoints, and partial states.",
+    "Bumped runtime package candidates to Core 0.3.444 and Organizer 1.0.30; Test feeds remain unpublished."
   ],
   "pending": [
-    "Install the same Test Core 0.3.443 / Test Loader 0.3.12 / Organizer 1.0.29 candidate in ST and TT; in Organizer → 世界书 click 扫描绑定 and verify binding status.",
-    "Verify Theme Manager Lite group import in TT on Organizer 1.0.29.",
-    "Complete the native character-tag grouping portion of Issue #128.",
-    "Continue Organizer Issues #127, #129 and #138 after the P0 host acceptance checks."
+    "Pass the complete PR #148 incremental Core/Organizer regression, including clean-clone checkpoint resume.",
+    "Verify /api/backgrounds/rename availability and behavior on actual SillyTavern and TT installations.",
+    "After CI and ST/TT acceptance, publish Test Core 0.3.444 and Organizer 1.0.30 through the guarded Test-only release process.",
+    "Install the same Test Core 0.3.443 / Test Loader 0.3.12 / Organizer 1.0.29 candidate in ST and TT; verify Organizer → 世界书 → 扫描绑定.",
+    "Verify Theme Manager Lite group import in TT.",
+    "Complete native character-tag grouping in Issue #128.",
+    "Continue Organizer Issues #127, #129 and #138 after the P0 host-acceptance checks."
   ],
-  "next_step": "User verifies Core 0.3.443 World Info scan in ST/TT and Theme Manager Lite group import in TT; PR #145 remains Draft until the user approves integration into the rebuild Test branch.",
+  "next_step": "Pass PR #148 full incremental checks; then verify the native rename endpoint on ST and TT before publishing any Test candidate.",
   "guardrails": [
     "Stable Core 0.3.369 unchanged.",
     "Stable Loader 0.3.9 unchanged.",
     "Permanent Bootstrap 1.0.6 unchanged.",
     "PR #125 remains Draft and unmerged.",
-    "Organizer sort/detail task Issue #126 is canceled; do not restore its controls or logic."
+    "Do not publish Core 0.3.444 or Organizer 1.0.30 before CI and ST/TT acceptance.",
+    "Do not modify third-party Theme Manager Lite script settings; warn the user to update old filename references manually.",
+    "Do not restore the canceled Organizer sorting/detail controls from Issue #126."
   ]
 }
