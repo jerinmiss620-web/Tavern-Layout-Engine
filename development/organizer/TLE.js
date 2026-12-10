@@ -7135,6 +7135,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       #tle-control-panel .tle-module-health .tle-module-health-header,
       #tle-control-panel .tle-module-health .tle-module-health-row { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, .85fr) minmax(0, .7fr); gap: 8px; align-items: center; min-width: 0; }
       #tle-control-panel .tle-module-health .tle-module-health-header { padding: 0 0 5px; font-size: 11px; font-weight: 650; opacity: .72; }
+      #tle-control-panel .tle-module-health [data-tle-module-health-header][hidden] { display: none !important; }
       #tle-control-panel .tle-module-health .tle-module-health-row { padding: 4px 0; border-bottom: 1px solid var(--SmartThemeBorderColor, rgba(128,128,128,.16)); font-size: 12px; line-height: 1.4; }
       #tle-control-panel .tle-module-health .tle-module-health-header > span,
       #tle-control-panel .tle-module-health .tle-module-health-row > span { min-width: 0; overflow-wrap: anywhere; }
