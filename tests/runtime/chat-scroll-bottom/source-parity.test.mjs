@@ -24,8 +24,8 @@ test('Scroll Bottom uses the same borderless surface colors and shadow as the fl
   // The return-to-chat shortcut is owned by Core Chat Tools now, not Navigation.
   // Keep each reference tied to the module that actually supplies its style.
   const chatTools = read('../../../runtime/core/chat-tools.js')
+    .replace('#${RETURN_BUTTON_ID} {', '#tle-chat-shortcut {');
   const rule = source.match(/#tle-scroll-bottom\s*\{([^}]+)\}/)?.[1] || '';
-  const rule = source.match(/#tle-scroll-bottom\\s*\\{([^}]+)\\}/)?.[1] || '';
   for (const [selector, owner] of [
     ['#tle-mobile-hamburger', nav],
     ['#tle-chat-shortcut', chatTools],
