@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.441",
+  "latest_version": "0.3.442",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.441",
-    "source_path": "test-releases/v0.3.441/TLE.js",
-    "source_commit": "efff87b25d48b5b6e3c0fa7dcd8e64ad7638910b",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/efff87b25d48b5b6e3c0fa7dcd8e64ad7638910b/test-releases/v0.3.441/TLE.js",
-    "changelog_path": "test-releases/v0.3.441/CHANGELOG.md",
-    "sha256": "f1850261996fe756ad2628cd437af1e8e7c3459bb1ffe774539461bc0e406bbc",
-    "size_bytes": 747306
+    "version": "0.3.442",
+    "source_path": "test-releases/v0.3.442/TLE.js",
+    "source_commit": "87f36c30585e06eba5307d2bd4412c74f7a54c5d",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/87f36c30585e06eba5307d2bd4412c74f7a54c5d/test-releases/v0.3.442/TLE.js",
+    "changelog_path": "test-releases/v0.3.442/CHANGELOG.md",
+    "sha256": "c85ab63afbe07e034410c6811e140708a02708828a1d521628b4d64bdf28f03f",
+    "size_bytes": 747308
   },
-  "status": "TEST Core v0.3.441 · # TLE Core 0.3.441 ## 用户可见更新 - 返回聊天按钮采用确认后的 TLE 自定义圆润空心聊天气泡图标，颜色自动跟随 UI 主题。 ## 工程记录 - 仅替换右上角返回聊天 SVG",
+  "status": "TEST Core v0.3.442 · # TLE Core 0.3.442 ## 用户可见更新 - 返回聊天按钮的空心气泡图标由 14px 放大至 18px，保持原有 36px 圆形按钮和图标轮廓。 ## 工程记录 - 仅调整 SVG 尺",
   "recommended_loader_version": "0.3.11",
   "loader_release": {
     "version": "0.3.11",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "0fc3cec12d26f33815b83d0c93580b2582dde266",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/0fc3cec12d26f33815b83d0c93580b2582dde266/loader/TLE-Remote-Loader-Test-0.3.11.js",
+    "source_commit": "ece9ad43b02715876e10829e89a4c6c9970e655a",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/ece9ad43b02715876e10829e89a4c6c9970e655a/loader/TLE-Remote-Loader-Test-0.3.11.js",
     "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "size_bytes": 47511,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "0fc3cec12d26f33815b83d0c93580b2582dde266",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/0fc3cec12d26f33815b83d0c93580b2582dde266/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "installer_commit": "ece9ad43b02715876e10829e89a4c6c9970e655a",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/ece9ad43b02715876e10829e89a4c6c9970e655a/loader/TLE-Remote-Loader-Test-0.3.11.json"
   },
-  "notes": "Test Core v0.3.441：# TLE Core 0.3.441 ## 用户可见更新 - 返回聊天按钮采用确认后的 TLE 自定义圆润空心聊天气泡图标，颜色自动跟随 UI 主题。 ## 工程记录 - 仅替换右上角返回聊天 SVG 及精确轮廓回归断言；不改变按钮尺寸、位置、交互或导航版本。Bootstrap、Loader 与 Stable 保持不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.442：# TLE Core 0.3.442 ## 用户可见更新 - 返回聊天按钮的空心气泡图标由 14px 放大至 18px，保持原有 36px 圆形按钮和图标轮廓。 ## 工程记录 - 仅调整 SVG 尺寸及对应断言，不改位置、交互、配色或其他模块版本。 - 整理侠 1.0.25 已独立发布；Stable、Loader、Bootstrap 不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
