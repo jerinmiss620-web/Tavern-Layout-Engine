@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.432",
+  "latest_version": "0.3.433",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.432",
-    "source_path": "test-releases/v0.3.432/TLE.js",
-    "source_commit": "fb6cfe31d350ea1db9607ec6ff9787c1ae709344",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/fb6cfe31d350ea1db9607ec6ff9787c1ae709344/test-releases/v0.3.432/TLE.js",
-    "changelog_path": "test-releases/v0.3.432/CHANGELOG.md",
-    "sha256": "0000a9d984ec27026a2c372b94e7f42f131580977b97c6c5ce639f6a371a85e9",
-    "size_bytes": 731921
+    "version": "0.3.433",
+    "source_path": "test-releases/v0.3.433/TLE.js",
+    "source_commit": "e845215219cd94be6fc596b852a75588056d0b0f",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e845215219cd94be6fc596b852a75588056d0b0f/test-releases/v0.3.433/TLE.js",
+    "changelog_path": "test-releases/v0.3.433/CHANGELOG.md",
+    "sha256": "7ef0a728079cf8dd3d58fed9cc08d0663e4b54f3d7d1f673034e5d143bffc365",
+    "size_bytes": 731978
   },
-  "status": "TEST Core v0.3.432 · # TLE Core 0.3.432 ## 修复会话侠入口消失 - 修复导航侧栏展开时，右上角会话侠按钮被错误隐藏的问题。 - 清理旧 Core 遗留的外部浮层标记，避免会话侠入口持续处于隐藏状态。 ",
+  "status": "TEST Core v0.3.433 · # TLE Core 0.3.433 ## 性能优化 - 信息站：同一次模型信息刷新共用父节点可见性判断，减少重复样式读取。 - Core：原生流式控件唯一时直接读取，不再进行无意义的尺寸和可见性排名",
   "recommended_loader_version": "0.3.11",
   "loader_release": {
     "version": "0.3.11",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.11.js",
-    "source_commit": "85e4f832aca234c8babf24507a145ad420592a5c",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/85e4f832aca234c8babf24507a145ad420592a5c/loader/TLE-Remote-Loader-Test-0.3.11.js",
+    "source_commit": "8ef0d3cc5affe7d38ed7f6c3edf476779d274188",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/8ef0d3cc5affe7d38ed7f6c3edf476779d274188/loader/TLE-Remote-Loader-Test-0.3.11.js",
     "sha256": "61f867c70bd36108e60219f49a7721db856943e0195d9416833e909a16e6f7ce",
     "size_bytes": 47511,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.11.json",
-    "installer_commit": "85e4f832aca234c8babf24507a145ad420592a5c",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/85e4f832aca234c8babf24507a145ad420592a5c/loader/TLE-Remote-Loader-Test-0.3.11.json"
+    "installer_commit": "8ef0d3cc5affe7d38ed7f6c3edf476779d274188",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/8ef0d3cc5affe7d38ed7f6c3edf476779d274188/loader/TLE-Remote-Loader-Test-0.3.11.json"
   },
-  "notes": "Test Core v0.3.432：# TLE Core 0.3.432 ## 修复会话侠入口消失 - 修复导航侧栏展开时，右上角会话侠按钮被错误隐藏的问题。 - 清理旧 Core 遗留的外部浮层标记，避免会话侠入口持续处于隐藏状态。 - 真正覆盖视口的外部浮层和独占工作区仍保留原有遮挡保护。 ## 验证 - 新增导航浮层开启时会话侠入口仍可见的回归测试。 - 新增旧外部浮层标记自动清理测试。 - Stable Core 0.3.369、Stable Loader 和永久 Bootstrap 1.0.6 不变。 - 本版本仅发布至 Test 通道，等待 ST / TT 实机验收。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.433：# TLE Core 0.3.433 ## 性能优化 - 信息站：同一次模型信息刷新共用父节点可见性判断，减少重复样式读取。 - Core：原生流式控件唯一时直接读取，不再进行无意义的尺寸和可见性排名；多个候选保留原选择逻辑。 - 渐隐侠：空白、隐藏或透明的壁纸层不再测量尺寸；保留主题背景优先级及壁纸恢复。 - 回底侠：同一帧内合并聊天生命周期触发的生成状态读取；保留显式生成事件优先级，滚动回退不重复读取高度。 ## 版本与验证 - 信息站 1.0.23、渐隐侠 1.0.1、回底侠 1.0.1，与 Core 0.3.433 同步发布至 Test。 - 源码整改基线 0aa1604 的 PR 增量及完整回归均通过；本候选仍须通过发布验证。 - 不改 UI 样式、功能边界、Stable Core 0.3.369、永久 Bootstrap 1.0.6 或 Test Loader 0.3.11。 - 不承诺具体毫秒收益。剩余 Core  Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
