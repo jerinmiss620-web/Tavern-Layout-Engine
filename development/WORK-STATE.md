@@ -1,24 +1,23 @@
-# Latest checkpoint · Test Core 0.3.443 published; Organizer 1.0.29 published; World Info TT scan fix awaiting host acceptance · 2026-12-10
+# Latest checkpoint · Issue #144 Theme Manager Lite group sync · 2026-12-11
 
 - Repository: `jerinmiss620-web/Tavern-Layout-Engine`
-- Branch: `rebuild/tle-runtime-20261206`; PR #125 remains Draft and unmerged.
-- Current PR head before this checkpoint update: `f5948237a8c0b44508665720d47f30fbbfb64343`.
-- Test Core **0.3.443** is published and remotely verified; Test Loader **0.3.12**.
-- Core artifact: `test-releases/v0.3.443/TLE.js`, source commit `804caadb1f79e5c9c0d617afb354690c1262bc32`, 749,020 bytes, SHA-256 `8b22368f645c3dff8798e922d0c7a15453eb2ff319a88653c2090453c80a0ddd`.
-- Organizer **1.0.29** is published in the shared Test Runtime package feed. Organizer 1.0.28 removed the abandoned sorting/detail feature; Issue #126 is closed as `not_planned`.
-- Issue #144: Organizer 1.0.29 restores Theme Manager Lite group conversion behavior to match Stable 0.3.369 (case-sensitive group names; exact theme-name keys). ST/TT acceptance remains pending.
-- Issue #128: Core 0.3.443 supports `getOneCharacter(avatar)` when `unshallowCharacter(index)` is unavailable; missing character data remains 「待核对」. ST/TT scan acceptance remains pending. Native character-tag grouping is still outstanding.
-- Organizer backlog: #127 background image responsive grid; #129 theme-to-wallpaper binding; #138 theme-to-script binding. #131 is the separate preset/reasoning-format companion task.
-- Validation: guarded Core release `48583526688` PASS; full PR regression `48583539881` PASS; push release regression `48583526653` PASS. Latest PR check `48583787372` is `action_required` with no Jobs and may need manual approval.
+- Branch: `rebuild/issue-144-theme-group-sync-20261211`; PR #150 remains Draft and unmerged.
+- Root cause found: the previous case-sensitive conversion fix was followed by Core `normalizeGroups()`, which still lowercased UI theme group names during persistence. This made the prior compatibility fix incomplete.
+- Fixed only the `theme` module's final normalization; other Organizer group categories retain existing duplicate-name behavior.
+- Added Core read/convert/save/read coverage and an Organizer UI test with case-distinct names, exact theme assignments and read-only source storage.
+- Added stage-specific failure text for source read, validation and TLE persistence.
+- Full release regression #48628198056 PASS. PR affected-runtime run #48628796837 failed only because the inherited WORK-STATE / REBUILD-STATE mirrors disagreed on task_id; both are synchronized in this checkpoint commit. Affected-runtime rerun pending.
+- Next: pass Core + Organizer affected-runtime CI, then verify 「同步 UI 主题分组」 in TT. If still failing, use the new stage-specific status text to isolate the remaining host issue.
+- Issue #127 background grid and Issue #146 background rename remain separate; integrate all three into a new Test candidate before considering Stable.
 - Stable Core **0.3.369**, Stable Loader **0.3.9**, and Permanent Bootstrap **1.0.6** remain unchanged.
 
 ## Next acceptance steps
 
-1. Install the same Test candidate in ST and TT.
-2. In Organizer → 世界书, click 「扫描绑定」 and verify that pending counts clear and primary/extra bindings display.
-3. Verify Theme Manager Lite group import in TT.
-4. Continue the remaining Organizer issues only after these P0 checks are confirmed.
-5. Keep PR #125 Draft; do not promote Stable until explicit host acceptance.
+1. Pass PR #150 affected-runtime Core and Organizer checks.
+2. Verify the Theme Manager Lite group import in TT, including group names and theme assignments.
+3. Integrate Issue #127 grid and Issue #146 rename with this fix into a new Test candidate.
+4. Verify that same candidate in ST and TT before considering Stable promotion.
+
 
 ---
 

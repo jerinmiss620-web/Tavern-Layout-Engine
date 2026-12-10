@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "task_id": "ui-restoration-0.3.424",
-  "task": "Test Core 0.3.424 · Engine Hub follow-up and same-candidate ST/TT visual acceptance",
+  "task_id": "organizer-theme-group-sync-20261211",
+  "task": "Organizer Theme Manager Lite group synchronization · persistence compatibility fix",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "branch": "rebuild/tle-runtime-20261206",
-  "base_branch": "main",
+  "branch": "rebuild/issue-144-theme-group-sync-20261211",
+  "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "test-0.3.424-remote-verified-awaiting-st-tt-visual-acceptance",
-  "status": "test-published-awaiting-host-visual-acceptance",
+  "phase": "theme-sync-persistence-fix-awaiting-incremental-ci-and-tt-acceptance",
+  "status": "code-complete-awaiting-incremental-ci-and-tt-acceptance",
   "bootstrap_contract": {
     "version": "1.0.6",
     "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
@@ -194,41 +194,27 @@
     "session_shortcuts_package_version": "1.0.1"
   },
   "completed": [
-    "Compared Engine Hub section markup against Stable 0.3.369: Stable uses native <strong>/<b>; rebuild used eight browser-default <h3> headings.",
-    "Restored all eight Engine Hub module headings to <strong> and updated wrapSectionInDrawer to preserve the original heading semantics.",
-    "Removed the streaming-only two-column override and unused modifier class; the single Enable checkbox now occupies the first option column of the original provider grid.",
-    "Removed the stale test assertion that required the incorrect two-column streaming layout.",
-    "Added regression assertions for Stable heading semantics, all module labels, the single Enable control and original provider grid.",
-    "Generated Core API v3 0.3.417 bundle synchronized successfully; 11 independent Runtime packages.",
-    "Push affected-runtime, push release regression, PR affected-runtime and PR release regression all passed on PR #125 head 3547fbb7.",
-    "Verified the checkpoint clean-clone resume gate and the full Core entry-cutover regression.",
-    "Restored the Compatibility Repair section to one native inline-drawer matching Stable 0.3.369; removed the rebuild-only three-group grid and subheadings.",
-    "Restored the original compatibility explanation hierarchy: one introductory paragraph, each checkbox followed by its own purpose/activation guidance, and dependent controls directly beneath their owning option.",
-    "Restored compatibility controls and state synchronization: navigation opacity range with percentage output, panel-background source selector, custom color picker plus HEX field, navigation text color picker plus HEX field; all settings continue through the existing Host Compatibility API.",
-    "Restored Stable 0.3.369 user-facing explanations and default/activation guidance for Home, Navigation Interaction, Navigation Style, Chat features, Information Station, optional packages, Fold and Diagnostics.",
-    "Preserved the Information Station streaming setting as one Enable checkbox in the original provider-grid position; its explanation explicitly states that it only controls the Information Station shortcut checkbox and does not change native Tavern streaming state.",
-    "Restored Stable navigation width label/output/range/help ordering, Home and Navigation row spacing, Chat feature row spacing and the indented Fade bottom-padding option.",
-    "Added regression assertions for compatibility drawer structure, per-option explanations, color/HEX synchronization, opacity percentage, navigation width DOM order and Home/Navigation/Chat spacing.",
-    "Core API v3 0.3.417 generated bundle synchronized at commit 4182299e; full release regression and affected-runtime incremental checks both pass.",
-    "Published Test Core 0.3.421 through guarded Test-only workflow 48214310741; full npm test and local Test channel verification passed.",
-    "Published and remotely verified Test Core SHA-256, byte length, Test Loader 0.3.11 and all 11 immutable Runtime package pins.",
-    "Push release regression 48214310876, PR incremental regression 48214316911 and PR release regression 48214316957 all passed.",
-    "Source audit identified unauthorized visual-style delegation introduced by 13d1042034 and follow-up commits; Test Core 0.3.421 is rejected for visual acceptance.",
-    "Restored the shared Test Core and Runtime package feed pointers to the previous 0.3.417 candidate; Test Loader 0.3.11 retained. Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 untouched."
+    "Found the previous Theme Manager Lite case-sensitivity fix was incomplete: Core normalizeGroups still lowercased imported UI theme group names during save/read.",
+    "Changed Core group normalization to preserve case-sensitive names for the theme module only; other Organizer categories retain their existing validation.",
+    "Added a Core read → convert → save → read test using the Theme Manager Lite v2 localStorage key, exact theme assignments and read-only source storage.",
+    "Added an Organizer UI end-to-end test with case-distinct source groups and a successful synchronization status assertion.",
+    "Added stage-specific UI errors distinguishing source read, group/assignment validation and TLE group persistence.",
+    "Created Draft PR #150 for Issue #144 and recorded the incomplete previous fix in the Issue."
   ],
   "pending": [
-    "Install and visually verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in SillyTavern and TavernAI 2.4.",
-    "Complete the remaining Issue #141 visual comparison against the actual Stable Core 0.3.369 artifact; automated CI and remote hash verification are not visual acceptance.",
-    "Capture any remaining mismatches and fix only confirmed differences; keep PR #125 Draft and Stable release pointers frozen until explicit dual-host acceptance."
+    "PR #150 affected-runtime incremental CI must pass both Core and Organizer scopes after checkpoint synchronization.",
+    "TT real-host acceptance: click 「同步 UI 主题分组」 and verify all source groups and exact theme assignments appear.",
+    "If TT still reports a failure, capture the new stage-specific status text; it will identify source read, validation or persistence as the failing stage.",
+    "Integrate Issue #127 grid and Issue #146 background rename with this fix into a new Test candidate before any Stable promotion."
   ],
   "guardrails": [
-    "Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged.",
-    "Published Test Core 0.3.416 is immutable; next Test candidate is 0.3.417 with new immutable artifact bytes.",
-    "PR #125 remains Draft until Issue #141 visual parity and explicit ST/TT 2.4 acceptance.",
-    "Do not change parent Flex/Grid wrapping to satisfy white-space: nowrap; button text only.",
-    "Do not begin unrelated backlog Issues before v3 module-only delivery is proven end-to-end."
+    "Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
+    "PR #150 remains Draft until affected-runtime CI and TT real-host acceptance pass.",
+    "Do not promote Stable from the current Test Core 0.3.443 baseline.",
+    "Keep Issue #127 background grid and Issue #146 background rename independently tracked.",
+    "Do not restore the cancelled sorting/detail controls from Issue #126."
   ],
-  "next_step": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance.",
+  "next_step": "Run PR #150 affected-runtime Core and Organizer scopes. If they pass, integrate the fix with Issue #127 background grid and Issue #146 background rename in a new Test candidate; then verify the same candidate in TT. Do not promote Stable before the remaining Organizer tasks and ST/TT acceptance.",
   "latest_verified_commit": "d6d5d6eec52a7f9490666f30ecf91748743d87be",
   "current_rebuild_candidates": {
     "test_core": "0.3.424",
@@ -759,35 +745,42 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-10T15:42:44.385Z",
+  "updated_at": "2026-12-10T19:34:53.304Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-10T15:42:44.385Z",
+    "updated_at": "2026-12-10T19:34:53.304Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.443",
-    "task": "Test Core v0.3.443 release",
-    "branch": "rebuild/tle-runtime-20261206",
+    "task_id": "organizer-theme-group-sync-20261211",
+    "task": "Organizer Theme Manager Lite group synchronization · persistence compatibility fix",
+    "branch": "rebuild/issue-144-theme-group-sync-20261211",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "d16723dd7e9e2f0d6fae288d030eeb3374b35f48",
-    "phase": "remote-verified",
-    "status": "complete",
-    "pr": null,
-    "ci": "GitHub Actions run 48583526688",
+    "recorded_at_commit": "2ae7ed3dbae7aa161f144d6989167cb72a3e1770",
+    "phase": "theme-sync-persistence-fix-awaiting-incremental-ci-and-tt-acceptance",
+    "status": "code-complete-awaiting-incremental-ci-and-tt-acceptance",
+    "pr": "PR #150 · Draft · https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/150",
+    "ci": "Full release regression #48628198056 PASS. First PR affected-runtime run #48628796837 failed only because the inherited WORK-STATE.json and REBUILD-STATE.json checkpoint mirrors had different task IDs; synchronized both files in this checkpoint commit and rerun affected-runtime CI.",
+    "next_step": "Run PR #150 affected-runtime Core and Organizer scopes. If they pass, integrate the fix with Issue #127 background grid and Issue #146 background rename in a new Test candidate; then verify the same candidate in TT. Do not promote Stable before the remaining Organizer tasks and ST/TT acceptance.",
     "completed": [
-      "Candidate source and immutable artifact commit verified",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Found the previous Theme Manager Lite case-sensitivity fix was incomplete: Core normalizeGroups still lowercased imported UI theme group names during save/read.",
+      "Changed Core group normalization to preserve case-sensitive names for the theme module only; other Organizer categories retain their existing validation.",
+      "Added a Core read → convert → save → read test using the Theme Manager Lite v2 localStorage key, exact theme assignments and read-only source storage.",
+      "Added an Organizer UI end-to-end test with case-distinct source groups and a successful synchronization status assertion.",
+      "Added stage-specific UI errors distinguishing source read, group/assignment validation and TLE group persistence.",
+      "Created Draft PR #150 for Issue #144 and recorded the incomplete previous fix in the Issue."
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "PR #150 affected-runtime incremental CI must pass both Core and Organizer scopes after checkpoint synchronization.",
+      "TT real-host acceptance: click 「同步 UI 主题分组」 and verify all source groups and exact theme assignments appear.",
+      "If TT still reports a failure, capture the new stage-specific status text; it will identify source read, validation or persistence as the failing stage.",
+      "Integrate Issue #127 grid and Issue #146 background rename with this fix into a new Test candidate before any Stable promotion."
+    ],
     "guardrails": [
-      "Stable Core unchanged",
-      "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
+      "PR #150 remains Draft until affected-runtime CI and TT real-host acceptance pass.",
+      "Do not promote Stable from the current Test Core 0.3.443 baseline.",
+      "Keep Issue #127 background grid and Issue #146 background rename independently tracked.",
+      "Do not restore the cancelled sorting/detail controls from Issue #126."
     ]
   },
   "self_audit": {
@@ -967,9 +960,9 @@
     "issue_number": 141,
     "full_visual_parity": false
   },
-  "recorded_at_commit": "d6d5d6eec52a7f9490666f30ecf91748743d87be",
-  "pr": "PR #125 · Draft · https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/125",
-  "ci": "Guarded Test release 48318582017 SUCCESS; full release regression 48318582066 SUCCESS; full npm test passed; remote Core/Loader hashes and byte lengths verified; all 11 Runtime package pins verified. Latest PR-event copies are action_required with no jobs and are not counted as test executions.",
+  "recorded_at_commit": "2ae7ed3dbae7aa161f144d6989167cb72a3e1770",
+  "pr": "PR #150 · Draft · https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/150",
+  "ci": "Full release regression #48628198056 PASS. First PR affected-runtime run #48628796837 failed only because the inherited WORK-STATE.json and REBUILD-STATE.json checkpoint mirrors had different task IDs; synchronized both files in this checkpoint commit and rerun affected-runtime CI.",
   "latest_ui_parity_audit": {
     "baseline": "releases/v0.3.369/TLE.js",
     "baseline_commit": "13cba196d752a6b28ceda41b8c86c82a9c46dc9b",
@@ -1395,18 +1388,13 @@
   "latest_incremental_run": 48214316911,
   "nextStep": "Verify the same Test Core 0.3.424 / Test Loader 0.3.11 candidate in ST and TT 2.4 against Stable 0.3.369. Record screenshot-backed mismatches. Do not merge PR #125 or promote Stable before explicit dual-host acceptance.",
   "active_feature_pr": {
-    "number": 142,
-    "branch": "feat/information-station-stream-toggle-20261209",
+    "number": 150,
+    "branch": "rebuild/issue-144-theme-group-sync-20261211",
     "base_branch": "rebuild/tle-runtime-20261206",
-    "base_commit": "63f86d4f8a5420fbea2964dd2ffcb25c040d0b42",
-    "source_commit": "4a063242fc6a17c05ce5bbdf383d3ffbf7a980c9",
-    "issue": 136,
-    "status": "merged-into-rebuild",
-    "candidate_core": "0.3.416",
-    "information_station_package": "1.0.13",
-    "scope": "Information Station streaming shortcut visibility only; native stream state remains owned by Tavern",
-    "merged_commit": "82191e29da8b7076071778aad488d5e39e698c4d",
-    "integration_pr": 125
+    "source_commit": "2ae7ed3dbae7aa161f144d6989167cb72a3e1770",
+    "issue": 144,
+    "status": "open-draft-awaiting-affected-runtime-ci-and-tt-acceptance",
+    "scope": "Theme Manager Lite UI theme group import: preserve case-sensitive names through Core persistence; stage-specific failure reporting; Core and Organizer end-to-end tests."
   },
   "latest_source_commit": "20c26c2118b75afbcf868f522d5c411f234e8419",
   "latest_test_release_0_3_416": {
