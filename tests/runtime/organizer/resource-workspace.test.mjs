@@ -731,7 +731,10 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.ok(backgroundRenameInput);
     assert.equal(backgroundRenameInput.value, 'sky-alt',
       'the editor exposes the filename stem and keeps the extension separate');
-    const renameHints = [...skyAltForRename.querySelectorAll('.tle-quick-item-detail')]
+    const skyAltEditorRow = [...panel.querySelectorAll('.tle-quick-item')]
+      .find(row => row.textContent.includes('sky-alt.jpg'));
+    assert.ok(skyAltEditorRow, 'the renamed background row remains visible while editing');
+    const renameHints = [...skyAltEditorRow.querySelectorAll('.tle-quick-item-detail')]
       .map(element => element.textContent).join(' ');
     assert.match(renameHints, /扩展名保持为 \.jpg/,
       'the inline editor keeps the original extension visible');
