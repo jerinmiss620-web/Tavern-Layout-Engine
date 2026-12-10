@@ -649,6 +649,10 @@ export function createOrganizerResourceView(options = {}) {
           ? '扩展名保持为 ' + editingBackground.extension
           : '此文件没有扩展名';
         copy.appendChild(extensionHint);
+        const referenceWarning = doc.createElement('small');
+        referenceWarning.className = 'tle-quick-item-detail';
+        referenceWarning.textContent = '其他聊天的锁定背景和第三方「主题绑定壁纸」引用不会自动更新旧文件名；如有使用，请手动同步。';
+        copy.appendChild(referenceWarning);
       }
       row.append(checkbox);
       if (category === 'backgrounds' && item.previewUrl) {
@@ -819,24 +823,6 @@ export function createOrganizerResourceView(options = {}) {
       setStatus('背景状态已变化或文件已不存在；未执行重命名，请刷新列表。');
       return false;
     }
-    const warning = [
-      '确认将背景文件重命名为：',
-      editing.value + ' → ' + nextName,
-      '',
-      '文件扩展名会保持不变。',
-      '注意：如果其他聊天的自定义背景也引用旧文件名，这些聊天的锁定背景可能失效；TLE只保护当前聊天，不会遍历改写其他聊天记录。',
-      '注意：如果第三方「主题绑定壁纸」脚本引用了旧文件名，重命名后需要在该脚本中同步更新绑定。',
-      'TLE 不会擅自修改第三方脚本的设置。',
-      '',
-      '继续吗？',
-    ].join('\n');
-    if (!host.confirm(warning)) {
-      editingBackground = null;
-      renderResources();
-      setStatus('已取消重命名，文件未修改。');
-      return false;
-    }
-
     editingBackground = null;
     busy = true;
     render();
