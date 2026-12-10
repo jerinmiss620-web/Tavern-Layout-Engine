@@ -60,9 +60,13 @@ test('mobile debugger executes in the host window, captures console and exposes 
   assert.equal(window.console.warn, originalConsole.warn);
 
   dialog.querySelector('[data-debug-action="reasoning"]').click();
+  await new Promise(resolve => window.setTimeout(resolve, 0));
   assert.match(code.value, /reasoning_select/);
+  assert.equal(window.console.log, originalConsole.log);
   dialog.querySelector('[data-debug-action="station"]').click();
+  await new Promise(resolve => window.setTimeout(resolve, 0));
   assert.match(code.value, /tle-sidebar-info/);
+  assert.equal(window.console.log, originalConsole.log);
 
   dialog.querySelector('[data-debug-action="report"]').click();
   await new Promise(resolve => window.setTimeout(resolve, 0));

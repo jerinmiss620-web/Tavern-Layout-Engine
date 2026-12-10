@@ -32,6 +32,7 @@ export function createMobileDebugger(options = {}) {
 
   let panel = null;
   let destroyed = false;
+  let executionActive = false;
 
   function open() {
     if (destroyed) return null;
@@ -132,6 +133,15 @@ export function createMobileDebugger(options = {}) {
       }
 
       if (action === 'run' || action === 'reasoning' || action === 'station') {
+        if (executionActive) {
+          output.textContent = '上一段 JavaScript 尚未执行完成，请稍后再运行。';
+          return;
+        }
+        executionActive = true;
+        const executionControls = panel.querySelectorAll(
+          '[data-debug-action="run"], [data-debug-action="reasoning"], [data-debug-action="station"]'
+        );
+        executionControls.forEach(control => { control.disabled = true; });
         const logs = [];
         const methods = ['log', 'info', 'warn', 'error', 'debug'];
         const consoleObject = hostWindow.console;
@@ -232,6 +242,8 @@ export function createMobileDebugger(options = {}) {
           for (const method of methods) {
             try { consoleObject[method] = original[method]; } catch {}
           }
+          executionActive = false;
+          executionControls.forEach(control => { control.disabled = false; });
         }
       }
     });
