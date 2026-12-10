@@ -9,21 +9,21 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: tle-test-core-release
-  cancel-in-progress: false
-
 jobs:
   release-test-loader:
     if: >-
       startsWith(github.ref, 'refs/heads/rebuild/') &&
       (github.event_name == 'workflow_dispatch' ||
        contains(github.event.head_commit.message, '[release-test-loader]'))
+    concurrency:
+      group: tle-test-core-release
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.ref_name }}
           fetch-depth: 0
           persist-credentials: true
       - uses: actions/setup-node@v4

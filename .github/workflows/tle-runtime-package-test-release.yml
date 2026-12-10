@@ -9,15 +9,14 @@ permissions:
   contents: write
 
 # Same lock as the complete Test Core release.
-concurrency:
-  group: tle-test-core-release
-  cancel-in-progress: false
-
 jobs:
   release-package:
     if: >-
       github.ref == 'refs/heads/rebuild/tle-runtime-20261206' &&
       contains(github.event.head_commit.message, '[release-package:')
+    concurrency:
+      group: tle-test-core-release
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
