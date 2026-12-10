@@ -7284,6 +7284,7 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
     }
     let panel = null;
     let destroyed = false;
+    let executionActive = false;
     function open() {
       if (destroyed) return null;
       const existing = hostDocument2.getElementById(DEBUGGER_ID);
@@ -7379,6 +7380,17 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
           code.value = "return [...document.querySelectorAll('.tle-sidebar-info, .tle-sidebar-info *')].slice(0,100).map(el => {const s=getComputedStyle(el),r=el.getBoundingClientRect();return {tag:el.tagName,id:el.id,className:typeof el.className==='string'?el.className:'',text:el.children.length?'':el.textContent?.trim().slice(0,120),display:s.display,visibility:s.visibility,opacity:s.opacity,color:s.color,rect:{x:r.x,y:r.y,width:r.width,height:r.height}}});";
         }
         if (action === "run" || action === "reasoning" || action === "station") {
+          if (executionActive) {
+            output.textContent = "\u4E0A\u4E00\u6BB5 JavaScript \u5C1A\u672A\u6267\u884C\u5B8C\u6210\uFF0C\u8BF7\u7A0D\u540E\u518D\u8FD0\u884C\u3002";
+            return;
+          }
+          executionActive = true;
+          const executionControls = panel.querySelectorAll(
+            '[data-debug-action="run"], [data-debug-action="reasoning"], [data-debug-action="station"]'
+          );
+          executionControls.forEach((control) => {
+            control.disabled = true;
+          });
           const logs = [];
           const methods = ["log", "info", "warn", "error", "debug"];
           const consoleObject = hostWindow2.console;
@@ -7481,6 +7493,10 @@ body[data-tle-nav] #${RETURN_BUTTON_ID}:not([hidden]) { display: grid; }
               } catch {
               }
             }
+            executionActive = false;
+            executionControls.forEach((control) => {
+              control.disabled = false;
+            });
           }
         }
       });
