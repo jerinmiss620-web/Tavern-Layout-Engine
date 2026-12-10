@@ -3430,6 +3430,9 @@
       });
       return await task;
     }
+    function isCharacterCardLoaded(character) {
+      return Boolean(character && character.shallow !== true && (character.data && typeof character.data === "object" || character.json_data && typeof character.json_data === "object"));
+    }
     function buildWorldInfoCatalog(worldNames, hostContext, worldInfo, selectedWorldInfo, worldInfoSelect) {
       const names = [...new Set((Array.isArray(worldNames) ? worldNames : []).map((value) => String(value || "").trim()).filter(Boolean))];
       const options2 = worldInfoSelect ? [...worldInfoSelect.options] : [];
@@ -3448,7 +3451,7 @@
         const avatar = String(character?.avatar || "").trim();
         const filename = avatar.replace(/\.[^/.]+$/, "");
         if (filename) currentByFilename.set(filename, character);
-        if (character?.shallow === true) {
+        if (!isCharacterCardLoaded(character)) {
           unloadedIndices.push(index);
           continue;
         }
@@ -3870,9 +3873,9 @@
       const pending = characters.map((character, index) => ({
         avatar: String(character?.avatar || ""),
         index
-      })).filter((item) => characters[item.index]?.shallow === true);
-      if (pending.length && typeof initial.unshallowCharacter !== "function") {
-        throw fail4("\u5F53\u524D\u9152\u9986\u672A\u63D0\u4F9B\u89D2\u8272\u5361\u61D2\u52A0\u8F7D\u8BFB\u53D6\u63A5\u53E3\uFF0C\u65E0\u6CD5\u5B8C\u6574\u626B\u63CF\u4E16\u754C\u4E66\u7ED1\u5B9A\u3002");
+      })).filter((item) => !isCharacterCardLoaded(characters[item.index]));
+      if (pending.length && typeof initial.unshallowCharacter !== "function" && typeof initial.getOneCharacter !== "function") {
+        throw fail4("\u5F53\u524D\u9152\u9986\u672A\u63D0\u4F9B unshallowCharacter / getOneCharacter \u89D2\u8272\u5361\u8BFB\u53D6\u63A5\u53E3\uFF0C\u65E0\u6CD5\u5B8C\u6574\u626B\u63CF\u4E16\u754C\u4E66\u7ED1\u5B9A\u3002");
       }
       let loaded = 0;
       let failed = 0;
@@ -3881,15 +3884,38 @@
         const target = pending[cursor];
         const live = context();
         const liveCharacters = Array.isArray(live.characters) ? live.characters : [];
-        const index = target.avatar ? liveCharacters.findIndex((character) => character?.avatar === target.avatar && character?.shallow === true) : liveCharacters[target.index]?.shallow === true ? target.index : -1;
+        const index = target.avatar ? liveCharacters.findIndex((character) => character?.avatar === target.avatar && !isCharacterCardLoaded(character)) : !isCharacterCardLoaded(liveCharacters[target.index]) ? target.index : -1;
         if (index >= 0) {
+          let loadError = null;
           try {
-            await live.unshallowCharacter(index);
-            loaded++;
+            if (typeof live.unshallowCharacter === "function") {
+              try {
+                await live.unshallowCharacter(String(index));
+              } catch (error) {
+                if (signal?.aborted || error?.name === "AbortError") throw error;
+                loadError = error;
+              }
+            }
+            let refreshed = context();
+            let refreshedCharacters = Array.isArray(refreshed.characters) ? refreshed.characters : [];
+            let refreshedIndex = target.avatar ? refreshedCharacters.findIndex((character) => character?.avatar === target.avatar) : index;
+            let refreshedCharacter = refreshedCharacters[refreshedIndex];
+            if (!isCharacterCardLoaded(refreshedCharacter) && typeof refreshed.getOneCharacter === "function" && target.avatar) {
+              await refreshed.getOneCharacter(target.avatar);
+              refreshed = context();
+              refreshedCharacters = Array.isArray(refreshed.characters) ? refreshed.characters : [];
+              refreshedIndex = target.avatar ? refreshedCharacters.findIndex((character) => character?.avatar === target.avatar) : index;
+              refreshedCharacter = refreshedCharacters[refreshedIndex];
+            }
+            if (isCharacterCardLoaded(refreshedCharacter)) loaded++;
+            else if (loadError) throw loadError;
+            else failed++;
           } catch (error) {
             if (signal?.aborted || error?.name === "AbortError") throw error;
             failed++;
           }
+        } else {
+          failed++;
         }
         try {
           onProgress?.(Object.freeze({ current: cursor + 1, total: pending.length, loaded, failed }));
@@ -15345,7 +15371,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.442";
+  var version = "0.3.443";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
