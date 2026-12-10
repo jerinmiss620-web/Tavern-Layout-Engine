@@ -205,7 +205,8 @@ export function createWorkspaceHeader(options = {}) {
   let docked = readBooleanSetting('docked', 'tle.navigationDocked', false);
   let pcHamburgerEnabled = readBooleanSetting('pcHamburgerEnabled', 'tle.pcHamburgerEnabled', false);
   let globalSearchEnabled = readBooleanSetting('globalSearchEnabled', 'tle.globalSearch.enabled', true);
-  let overlayOpen = true;
+  // Overlay navigation starts closed on every mount; pinned/desktop rails stay visible.
+  let overlayOpen = false;
   let personaData = null;
   let personaPanel = null;
   let personaSearch = null;
@@ -908,7 +909,7 @@ export function createWorkspaceHeader(options = {}) {
 
   updateGreeting();
   applyDock();
-  applyOverlay(true);
+  applyOverlay(overlayOpen);
 
   return Object.freeze({
     header,

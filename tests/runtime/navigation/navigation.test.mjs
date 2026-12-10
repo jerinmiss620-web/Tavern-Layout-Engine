@@ -152,6 +152,13 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   personaDrawer.querySelector('.drawer-toggle').addEventListener('click', () => personaDrawerPanel.classList.toggle('openDrawer'));
   assert.equal(body.dataset.tleV3Nav, 'labels', 'the saved legacy navigation mode is migrated');
   assert.equal(body.dataset.tleNav, 'labels', 'the original navigation style contract is active');
+  assert.equal(body.dataset.tleV3Overlay, 'closed', 'mobile overlay starts closed on initial mount');
+  assert.equal(body.dataset.tleOverlay, 'closed', 'the rail is hidden before user interaction');
+  const initialHamburger = body.querySelector(':scope > #tle-mobile-hamburger[aria-label="展开导航"]');
+  assert.ok(initialHamburger, 'the floating hamburger is available immediately');
+  assert.equal(initialHamburger.hidden, false);
+  initialHamburger.click();
+  assert.equal(body.dataset.tleOverlay, 'open', 'the user can still open the navigation');
   assert.ok(win.document.getElementById('tle-v3-navigation-style'));
   const navigationStyle = win.document.getElementById('tle-v3-navigation-style').textContent;
   assert.ok(navigationStyle.includes(`@media screen and (min-width: 1000px) {
@@ -580,6 +587,29 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.equal(body.hasAttribute('data-tle-overlay'), false);
   assert.equal(body.hasAttribute('data-tle-v3-docked'), false);
   assert.equal(body.hasAttribute('data-tle-docked'), false);
+  // A module remount (including a Test package update) starts closed again.
+  await core.start('navigation');
+  assert.equal(body.dataset.tleOverlay, 'closed');
+  const remountHamburger = body.querySelector(':scope > #tle-mobile-hamburger[aria-label="展开导航"]');
+  assert.ok(remountHamburger);
+  remountHamburger.click();
+  holder.querySelector('#tle-navigation-dock-toggle').click();
+  assert.equal(body.dataset.tleDocked, 'true');
+  await core.stop('navigation');
+  await core.start('navigation');
+  assert.equal(body.dataset.tleDocked, 'true', 'a deliberately pinned rail stays pinned across remounts');
+  assert.equal(body.hasAttribute('data-tle-overlay'), false, 'pinned rails are not hamburger overlays');
+  assert.equal(core.getModuleAPI('navigation').getStatus().overlayOpen, true);
+  holder.querySelector('#tle-navigation-dock-toggle').click();
+  await core.stop('navigation');
+  Object.defineProperty(win, 'innerWidth', { value: 1440, configurable: true });
+  await core.start('navigation');
+  assert.equal(body.hasAttribute('data-tle-overlay'), false, 'desktop permanent navigation remains visible');
+  assert.equal(core.getModuleAPI('navigation').getStatus().overlayOpen, true);
+  core.getModuleAPI('navigation').setPcHamburgerEnabled(true);
+  await core.stop('navigation');
+  await core.start('navigation');
+  assert.equal(body.dataset.tleOverlay, 'closed', 'desktop hamburger navigation also starts closed');
   await core.destroy();
   assert.equal(core.enginePanel.element.isConnected, false);
   dom.window.close();
