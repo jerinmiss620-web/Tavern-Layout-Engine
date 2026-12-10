@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.445",
+  "latest_version": "0.3.447",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.445",
-    "source_path": "test-releases/v0.3.445/TLE.js",
-    "source_commit": "acc755bf17f46714be95537fa0d171e2eaf98fa6",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/acc755bf17f46714be95537fa0d171e2eaf98fa6/test-releases/v0.3.445/TLE.js",
-    "changelog_path": "test-releases/v0.3.445/CHANGELOG.md",
-    "sha256": "b110f6d003c4ee709da93e8044c377c56529cd36927f5f6a2c1d6983e053b0dd",
-    "size_bytes": 755406
+    "version": "0.3.447",
+    "source_path": "test-releases/v0.3.447/TLE.js",
+    "source_commit": "dd55969dc46c1559004e580c149b88d702ade4dd",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/dd55969dc46c1559004e580c149b88d702ade4dd/test-releases/v0.3.447/TLE.js",
+    "changelog_path": "test-releases/v0.3.447/CHANGELOG.md",
+    "sha256": "c3cd3a8cc16aeea44f8c30bd56dd0cec2b946380f9d642c71cf7415e0aca496a",
+    "size_bytes": 757432
   },
-  "status": "TEST Core v0.3.445 · # TLE Core 0.3.445 ## 用户可见更新 - 整理侠背景重命名现在采用直接提交：输入新文件名后点击勾号即可执行，不再弹出第二次确认窗口。 - 保留编辑区内的扩展名提示，以及其他聊天锁定",
+  "status": "TEST Core v0.3.447 · # TLE Core 0.3.447 · Test candidate ## 整理侠 - 背景图片新增「列表 / 网格」两种查看方式，默认仍为列表；可按屏幕宽度自适应卡片列数。 - 网格卡片显示背景预",
   "recommended_loader_version": "0.3.12",
   "loader_release": {
     "version": "0.3.12",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.12.js",
-    "source_commit": "e88497e1f6b52d66c55089258716844909b436e8",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/e88497e1f6b52d66c55089258716844909b436e8/loader/TLE-Remote-Loader-Test-0.3.12.js",
+    "source_commit": "2b6c727989106c628bcd1c27063ddc693b839d7b",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2b6c727989106c628bcd1c27063ddc693b839d7b/loader/TLE-Remote-Loader-Test-0.3.12.js",
     "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
     "size_bytes": 50792,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.12.json",
-    "installer_commit": "e88497e1f6b52d66c55089258716844909b436e8",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/e88497e1f6b52d66c55089258716844909b436e8/loader/TLE-Remote-Loader-Test-0.3.12.json"
+    "installer_commit": "2b6c727989106c628bcd1c27063ddc693b839d7b",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/2b6c727989106c628bcd1c27063ddc693b839d7b/loader/TLE-Remote-Loader-Test-0.3.12.json"
   },
-  "notes": "Test Core v0.3.445：# TLE Core 0.3.445 ## 用户可见更新 - 整理侠背景重命名现在采用直接提交：输入新文件名后点击勾号即可执行，不再弹出第二次确认窗口。 - 保留编辑区内的扩展名提示，以及其他聊天锁定背景、第三方「主题绑定壁纸」旧文件名引用的风险提醒。 - 点击叉号仍可取消；文件名校验、重名检查、当前背景保护、原生接口失败保护和分组归属迁移保持不变。 ## 工程记录 - Organizer 更新至 1.0.31。 - 增加行内引用风险提示和无二次确认的交互测试。 - 修正测试对列表重新渲染后 DOM 节点的定位。 - 本次 Test 候选基于 Core API v3；不修改 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12 或 Permanent Bootstrap 1.0.6。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.447：# TLE Core 0.3.447 · Test candidate ## 整理侠 - 背景图片新增「列表 / 网格」两种查看方式，默认仍为列表；可按屏幕宽度自适应卡片列数。 - 网格卡片显示背景预览、文件名和原有分组信息；保留原有筛选、分组、选择和批量操作。 - 背景缩略图采用懒加载、异步解码和低优先级加载；缺少预览时显示占位，不发起空图片请求。 - 背景文件支持单项重命名：输入新名称后点击勾号直接执行，不再弹出第二次确认；扩展名保持不变，取消仍可撤销。 - 修复 UI 主题分组同步在最终保存阶段仍按不区分大小写判重的问题；保留来源分组的大小写和主题归属。 - 主题分组同步失败时会指出读取来源、校验归属或保存 TLE 分组的具体阶段。 ## 配套侠 - 修复 TT 2.4 下无法导入原生对话补全管理器的问题，恢复预设条目状态读取、保存和应用所需的宿主模块访问。 - 修复 UI 主题列表读取和应用：通过 TT 原生面板运行时临 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
