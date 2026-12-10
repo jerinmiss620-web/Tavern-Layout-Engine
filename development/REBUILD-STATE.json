@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "task_id": "organizer-test-integration-20261211",
-  "task": "Organizer Test integration · background grid + direct background rename + Theme Manager Lite group sync",
+  "task_id": "mobile-debugger-restore-20261211",
+  "task": "Restore Stable 0.3.369 mobile JavaScript debugger in Core v3",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "branch": "rebuild/organizer-test-integration-20261211",
+  "branch": "rebuild/restore-mobile-debugger-20261211",
   "base_branch": "rebuild/tle-runtime-20261206",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "phase": "test-0.3.446-integrated-awaiting-full-ci-and-st-tt-acceptance",
-  "status": "code-integrated-awaiting-full-ci-and-st-tt-acceptance",
+  "phase": "implementation-committed-awaiting-ci-and-tt-acceptance",
+  "status": "in-progress",
   "bootstrap_contract": {
     "version": "1.0.6",
     "js_path": "loader/bootstrap/TLE-Permanent-Bootstrap-1.0.6.js",
@@ -753,37 +753,40 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-10T22:02:21.331Z",
+  "updated_at": "2026-12-11T00:00:00.000Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-10T22:02:21.331Z",
+    "updated_at": "2026-12-11T00:00:00.000Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "test-release-v0.3.448",
-    "task": "Test Core v0.3.448 release",
-    "branch": "rebuild/organizer-test-integration-20261211",
+    "task_id": "mobile-debugger-restore-20261211",
+    "task": "Restore Stable 0.3.369 mobile JavaScript debugger in Core v3",
+    "branch": "rebuild/restore-mobile-debugger-20261211",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "035fc7d31f6a1c434e5e280761865df87d306212",
-    "phase": "remote-verified",
-    "status": "complete",
-    "pr": null,
-    "ci": "GitHub Actions run 48657791410",
+    "recorded_at_commit": "e9626a5f196ab5bac76c69e3652e32a2abe73c0c",
+    "phase": "implementation-committed-awaiting-ci-and-tt-acceptance",
+    "status": "in-progress",
+    "pr": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/154",
+    "ci": "GitHub Actions run 48663973958 (checkpoint branch mismatch identified; rerun pending)",
     "completed": [
-      "Core source built",
-      "Immutable Test artifacts committed and pushed",
-      "Pinned Test manifest committed and pushed",
-      "Full npm test passed",
-      "Local Test channel verification passed",
-      "Compatibility feed pushed",
-      "Remote SHA-256 and byte length verified",
-      "Remote Loader verification passed"
+      "Inspected the Stable 0.3.369 mobile debugger implementation and its TT drawer mount behavior",
+      "Added a dedicated Core v3 mobile-debugger module",
+      "Restored host-window JavaScript execution, console capture, TLE DOM/CSS helpers and quick queries",
+      "Connected Engine Hub Open Debugger to the executable dialog",
+      "Added host-execution, helper, console restoration, cleanup and Engine Hub integration regression tests",
+      "Generated Core v3 bundle synchronized by the incremental workflow"
     ],
-    "pending": [],
-    "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+    "pending": [
+      "Rerun affected Runtime CI after correcting this branch's durable checkpoint",
+      "Verify actual JavaScript execution and native drawer interaction on iPhone TT",
+      "Integrate the fix into the next Test Core candidate after PR #152 integration"
+    ],
+    "next_step": "Rerun affected Runtime CI from this branch-specific checkpoint; then perform real iPhone TT acceptance before publishing the next Test Core candidate.",
     "guardrails": [
-      "Stable Core unchanged",
-      "Stable Loader unchanged",
-      "Permanent Bootstrap 1.0.6 unchanged"
+      "Stable Core 0.3.369 remains unchanged",
+      "Stable Loader remains unchanged",
+      "Permanent Bootstrap 1.0.6 remains unchanged",
+      "Do not promote the Test candidate before iPhone TT acceptance"
     ]
   },
   "self_audit": {
