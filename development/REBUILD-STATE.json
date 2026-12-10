@@ -5,7 +5,7 @@
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
   "branch": "rebuild/issue-129-theme-wallpaper-group-20261211",
   "base_branch": "rebuild/organizer-background-rename-20261211",
-  "base_commit": "b88206d9295173e064e1f58de918b80194b5cb3c",
+  "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
   "phase": "implementation",
   "status": "in-progress",
   "bootstrap_contract": {
@@ -749,41 +749,36 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-10T19:01:22.392Z",
+  "updated_at": "2026-12-10T19:12:09.447Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-10T19:01:22.392Z",
+    "updated_at": "2026-12-10T19:12:09.447Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "organizer-theme-wallpaper-group-20261211",
-    "task": "Organizer Issue #129 · Read-only Theme Manager Lite wallpaper binding group",
+    "task_id": "test-release-v0.3.446",
+    "task": "Test Core v0.3.446 release",
     "branch": "rebuild/issue-129-theme-wallpaper-group-20261211",
-    "base_commit": "b88206d9295173e064e1f58de918b80194b5cb3c",
-    "recorded_at_commit": "e58d88b35810c1f2a6a90a3a1cad781a6d7e0d7e",
-    "phase": "implementation",
+    "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
+    "recorded_at_commit": "a9b382578d81528aa155787e56701c26d9b9cbfc",
+    "phase": "artifacts-pushed",
     "status": "in-progress",
-    "pr": "Issue #129 · separate implementation branch; PR not opened yet",
-    "ci": "Implementation branch created from PR #148 head b88206d. Added Host Adapter getGlobalVariables() read-only contract and ST/TT adapter tests; full Core/Organizer implementation and CI pending.",
-    "next_step": "Implement the Core read-only global-variable snapshot for squirrel_theme_bg_bindings, then add the Organizer virtual group and per-theme filters. Ignore stale or ambiguous filename matches; never write back to the third-party script. Keep PR #149 Draft and stacked on PR #148 until Issue #146 host acceptance.",
+    "pr": null,
+    "ci": "GitHub Actions run 48625238656",
     "completed": [
-      "Created separate Issue #129 branch rebuild/issue-129-theme-wallpaper-group-20261211 from PR #148 head b88206d; the issue remains separately tracked.",
-      "Added a read-only Host Adapter getGlobalVariables() capability that calls Tavern Helper getVariables({ type: 'global' }) and fails closed when unavailable.",
-      "Added ST and TT Host Adapter tests for the global-only read scope and unsupported capability behavior."
+      "Core source built",
+      "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
     "pending": [
-      "Add Resource Catalog read-only parsing of squirrel_theme_bg_bindings; missing or unreadable data must return unavailable/empty without breaking ordinary background management.",
-      "Map bound filenames to the native background catalog by exact filename; ignore ambiguous duplicates and stale references rather than associating the wrong file.",
-      "Add the virtual 「已绑定主题」 group and per-theme filters in Organizer; display which themes bind each background.",
-      "Add Core, Organizer UI and duplicate/stale filename tests; keep the third-party script and its global variables read-only.",
-      "Build Core 0.3.446 / Organizer 1.0.32, run focused and full regression, then publish Test-only after the guarded pipeline passes."
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
     ],
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit a9b382578d81528aa155787e56701c26d9b9cbfc.",
     "guardrails": [
-      "Do not modify Theme Manager Lite source code, global variables or bindings; this feature is read-only.",
-      "If getVariables({ type: 'global' }) is missing or fails, hide the virtual group or show an empty state; ordinary background management must remain usable.",
-      "Never match a duplicated filename to an arbitrary background; mark ambiguous references and do not assign them.",
-      "Ignore stale filenames that no longer exist in the native background list.",
-      "Keep Issue #129 in its own branch/PR; it is stacked on PR #148 only to avoid conflicting edits to Organizer resource workspace.",
-      "Stable Core 0.3.369, Stable Loader 0.3.9 and Bootstrap 1.0.6 remain unchanged; PR #148 and PR #125 remain Draft."
+      "Stable Core unchanged",
+      "Stable Loader unchanged",
+      "Permanent Bootstrap 1.0.6 unchanged"
     ]
   },
   "self_audit": {
