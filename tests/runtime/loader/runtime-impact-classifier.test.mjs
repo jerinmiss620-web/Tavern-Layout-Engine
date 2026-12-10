@@ -66,7 +66,7 @@ test('known pure module paths select only their owning scope', () => {
     'runtime/features/chat-scroll-bottom/engine.js',
     'tests/runtime/chat-scroll-bottom/scroll.test.mjs',
   ]), { full: false, core: false, scopes: ['chat-scroll-bottom'] });
-  assert.deepEqual(classifyRuntimeChanges(['development/organizer/new-test-fixture.json']), {
+  assert.deepEqual(classifyRuntimeChanges(['runtime/features/organizer/new-test-fixture.json']), {
     full: false, core: false, scopes: ['organizer'],
   });
 });
