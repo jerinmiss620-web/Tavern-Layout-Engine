@@ -9,10 +9,11 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
   display: grid !important; place-items: center !important; width: 30px !important; min-width: 30px !important;
   height: 30px !important; min-height: 30px !important; margin: 0 !important; padding: 0 !important;
   box-sizing: border-box !important; appearance: none !important; -webkit-appearance: none !important;
-  border: 1px solid color-mix(in srgb, var(--SmartThemeBorderColor, var(--SmartThemeBodyColor, #fff)) 62%, transparent) !important;
-  border-radius: 50% !important; color: var(--SmartThemeBodyColor, #f4eee9) !important;
-  background: color-mix(in srgb, var(--SmartThemeBlurTintColor, #292326) 92%, transparent) !important;
-  box-shadow: 0 1px 2px rgb(0 0 0 / 12%) !important; font: inherit !important; font-size: 17px !important;
+  border: 0 !important;
+  border-radius: 50% !important; color: var(--SmartThemeBodyColor, inherit) !important;
+  background-color: var(--SmartThemeBlurTintColor, #282027) !important;
+  background-color: rgb(from var(--SmartThemeBlurTintColor, #282027) r g b / 1) !important;
+  box-shadow: 0 0 2px rgba(0 0 0 / 22%) !important; font: inherit !important; font-size: 17px !important;
   line-height: 1 !important; opacity: 0; visibility: hidden; pointer-events: none;
   transform: translate(-50%, 5px); transition: opacity .18s ease, transform .18s ease, visibility .18s ease;
   cursor: pointer; touch-action: manipulation;
