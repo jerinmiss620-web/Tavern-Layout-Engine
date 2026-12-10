@@ -2,30 +2,30 @@
   "schema_version": 1,
   "project": "Tavern Layout Engine",
   "channel": "test",
-  "latest_version": "0.3.442",
+  "latest_version": "0.3.443",
   "minimum_loader_version": "0.3.11",
   "release": {
-    "version": "0.3.442",
-    "source_path": "test-releases/v0.3.442/TLE.js",
-    "source_commit": "87f36c30585e06eba5307d2bd4412c74f7a54c5d",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/87f36c30585e06eba5307d2bd4412c74f7a54c5d/test-releases/v0.3.442/TLE.js",
-    "changelog_path": "test-releases/v0.3.442/CHANGELOG.md",
-    "sha256": "c85ab63afbe07e034410c6811e140708a02708828a1d521628b4d64bdf28f03f",
-    "size_bytes": 747308
+    "version": "0.3.443",
+    "source_path": "test-releases/v0.3.443/TLE.js",
+    "source_commit": "804caadb1f79e5c9c0d617afb354690c1262bc32",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/804caadb1f79e5c9c0d617afb354690c1262bc32/test-releases/v0.3.443/TLE.js",
+    "changelog_path": "test-releases/v0.3.443/CHANGELOG.md",
+    "sha256": "8b22368f645c3dff8798e922d0c7a15453eb2ff319a88653c2090453c80a0ddd",
+    "size_bytes": 749020
   },
-  "status": "TEST Core v0.3.442 · # TLE Core 0.3.442 ## 用户可见更新 - 返回聊天按钮的空心气泡图标由 14px 放大至 18px，保持原有 36px 圆形按钮和图标轮廓。 ## 工程记录 - 仅调整 SVG 尺",
+  "status": "TEST Core v0.3.443 · # TLE Core 0.3.443 ## 用户可见更新 - 修复整理侠世界书绑定扫描：当宿主角色列表使用懒加载数据时，支持通过 `unshallowCharacter` 或 `getOneChara",
   "recommended_loader_version": "0.3.12",
   "loader_release": {
     "version": "0.3.12",
     "source_path": "loader/TLE-Remote-Loader-Test-0.3.12.js",
-    "source_commit": "b931b9c5f7f8d6a34bf158d00385500452784fbc",
-    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/b931b9c5f7f8d6a34bf158d00385500452784fbc/loader/TLE-Remote-Loader-Test-0.3.12.js",
+    "source_commit": "2eefd0c442a5ee7872bacc7affcca7ccb9f4bf41",
+    "source_url": "https://raw.githubusercontent.com/jerinmiss620-web/Tavern-Layout-Engine/2eefd0c442a5ee7872bacc7affcca7ccb9f4bf41/loader/TLE-Remote-Loader-Test-0.3.12.js",
     "sha256": "46a1694b8403383b9103969173eeb5508ba2b82cd855fba915f0cc8d018b687d",
     "size_bytes": 50792,
     "installer_path": "loader/TLE-Remote-Loader-Test-0.3.12.json",
-    "installer_commit": "b931b9c5f7f8d6a34bf158d00385500452784fbc",
-    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/b931b9c5f7f8d6a34bf158d00385500452784fbc/loader/TLE-Remote-Loader-Test-0.3.12.json"
+    "installer_commit": "2eefd0c442a5ee7872bacc7affcca7ccb9f4bf41",
+    "installer_url": "https://github.com/jerinmiss620-web/Tavern-Layout-Engine/blob/2eefd0c442a5ee7872bacc7affcca7ccb9f4bf41/loader/TLE-Remote-Loader-Test-0.3.12.json"
   },
-  "notes": "Test Core v0.3.442：# TLE Core 0.3.442 ## 用户可见更新 - 返回聊天按钮的空心气泡图标由 14px 放大至 18px，保持原有 36px 圆形按钮和图标轮廓。 ## 工程记录 - 仅调整 SVG 尺寸及对应断言，不改位置、交互、配色或其他模块版本。 - 整理侠 1.0.25 已独立发布；Stable、Loader、Bootstrap 不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.11、Bootstrap 1.0.6 不变。",
+  "notes": "Test Core v0.3.443：# TLE Core 0.3.443 ## 用户可见更新 - 修复整理侠世界书绑定扫描：当宿主角色列表使用懒加载数据时，支持通过 `unshallowCharacter` 或 `getOneCharacter(avatar)` 读取角色卡。 - 角色卡数据尚未真正加载时继续显示「待核对」，不把读取不到的数据误判为「未绑定」。 ## 工程记录 - 仅调整 Core Resource Catalog 的角色卡加载与绑定扫描路径。 - 扫描仍按角色逐个执行，不增加常驻轮询，不改写酒馆原生世界书绑定。 - Organizer 专项测试覆盖 TT 风格的 `getOneCharacter` 回退路径。 - Stable Core、Stable Loader 与 Permanent Bootstrap 1.0.6 不变。 Stable Core 0.3.369、Stable Loader 0.3.9、Test Loader 0.3.12（最低兼容版本 0.3.11）、Bootstrap 1.0.6 不变。",
   "stable_baseline_version": "0.3.369"
 }
