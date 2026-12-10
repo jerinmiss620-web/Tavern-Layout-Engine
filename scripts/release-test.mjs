@@ -15,6 +15,7 @@ import {
 import {
   buildRuntimeArtifacts, createTestPackageManifest, verifyPinnedArtifacts,
 } from './build-runtime-feed.mjs';
+import { TEST_HISTORY_PATH, writeTestReleaseHistory } from './update-history-publish.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const REPO = 'jerinmiss620-web/Tavern-Layout-Engine';
@@ -353,6 +354,13 @@ function syncCompatibilityFeed(manifest) {
       gitAt(worktree, 'commit', '-m', 'release(test): publish Runtime package feed v' + selectedRuntime.version);
     }
 
+    const releaseHistory = writeTestReleaseHistory({
+      root: ROOT, worktree, packageId: 'core', version: manifest.latest_version, title: 'TLE',
+    });
+    if (releaseHistory.changed) {
+      gitAt(worktree, 'add', TEST_HISTORY_PATH);
+      gitAt(worktree, 'commit', '-m', 'release(test): publish update history for Core v' + manifest.latest_version);
+    }
     gitAt(worktree, 'push', 'origin', 'HEAD:refs/heads/' + COMPAT_BRANCH);
   } finally {
     try { git('worktree', 'remove', '--force', worktree); } catch {}

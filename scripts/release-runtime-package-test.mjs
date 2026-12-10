@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { createIndependentRuntimeCandidate, buildIndependentRuntimeArtifact } from './prepare-runtime-package-release.mjs';
 import { COMPAT_BRANCH, RUNTIME_PACKAGE_FEED_PATH, validateTestManifest, validateRuntimePackageManifest } from './sync-test-feed-compat.mjs';
 import { verifyPinnedArtifacts } from './build-runtime-feed.mjs';
+import { TEST_HISTORY_PATH, writeTestReleaseHistory } from './update-history-publish.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BRANCH = 'rebuild/tle-runtime-20261206';
@@ -122,10 +123,15 @@ async function publish(packageId) {
   try {
     git('worktree', 'add', '--detach', worktree, compatHead);
     writeFeed(worktree, candidate);
-    gitAt(worktree, 'add', '--', RUNTIME_PACKAGE_FEED_PATH);
+    const releaseHistory = writeTestReleaseHistory({
+      root: ROOT, worktree, packageId, version: artifact.version,
+      title: candidate.packages.find(item => item.id === packageId).name,
+    });
+    const publicationPaths = [RUNTIME_PACKAGE_FEED_PATH, ...(releaseHistory.changed ? [TEST_HISTORY_PATH] : [])];
+    gitAt(worktree, 'add', '--', ...publicationPaths);
     gitAt(worktree, 'commit', '-m', 'release(package): publish ' + packageId + '@' + artifact.version);
     const compatCommit = gitAt(worktree, 'rev-parse', 'HEAD').trim();
-    assert.equal(gitAt(worktree, 'diff', '--name-only', compatHead, compatCommit).trim(), RUNTIME_PACKAGE_FEED_PATH);
+    assert.deepEqual(gitAt(worktree, 'diff', '--name-only', compatHead, compatCommit).trim().split('\n').sort(), publicationPaths.sort());
     assert.deepEqual(JSON.parse(readFileSync(join(worktree, 'channels/test.json'), 'utf8')), localCore);
     // Non-forced, atomic multi-ref update: any concurrent source/feed change
     // rejects the entire transaction. Neither public ref is partially advanced.
