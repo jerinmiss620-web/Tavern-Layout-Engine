@@ -155,6 +155,10 @@ export function createOrganizerResourceView(options = {}) {
       <section class="tle-organizer-pane tle-organizer-resource-pane" aria-label="资源列表">
         <div class="tle-content-heading standoutHeader flex-container alignItemsCenter justifySpaceBetween">
           <strong>资源列表</strong>
+          <div class="tle-quick-background-view-switch" data-role="background-view-switch" aria-label="背景图片查看方式" hidden>
+            <button type="button" class="menu_button" data-action="background-view" data-view="list" aria-pressed="true">列表</button>
+            <button type="button" class="menu_button" data-action="background-view" data-view="grid" aria-pressed="false">网格</button>
+          </div>
         </div>
         <div class="tle-organizer-resource-search-row">
           <div class="tle-search-input-wrap flex-container flexnowrap flex1">
@@ -233,6 +237,7 @@ export function createOrganizerResourceView(options = {}) {
   const refreshButton = element.querySelector('[data-action="refresh"]');
   const status = element.querySelector('[data-role="status"]');
   const list = element.querySelector('[data-role="list"]');
+  const backgroundViewSwitch = element.querySelector('[data-role="background-view-switch"]');
   const importFile = element.querySelector('[data-role="import-file"]');
   const worldInfoToolbar = element.querySelector('[data-role="world-info-toolbar"]');
   const worldInfoFilters = worldInfoToolbar;
@@ -253,6 +258,7 @@ export function createOrganizerResourceView(options = {}) {
   let currentPage = 'resources';
 
   let category = 'themes';
+  let backgroundView = 'list';
   let groupFilter = 'all';
   let characterFilter = 'all';
   let worldInfoFilter = 'all';
@@ -552,6 +558,13 @@ export function createOrganizerResourceView(options = {}) {
 
   function renderResources() {
     const filtered = visibleResources();
+    const isBackgrounds = category === 'backgrounds';
+    backgroundViewSwitch.hidden = !isBackgrounds;
+    list.dataset.view = isBackgrounds ? backgroundView : 'list';
+    for (const button of backgroundViewSwitch.querySelectorAll('button[data-view]')) {
+      button.setAttribute('aria-pressed', String(button.dataset.view === backgroundView));
+      button.disabled = busy;
+    }
     selectVisibleButton.disabled = busy || !filtered.some(item => !item.disabled && !item.isCurrent);
     clearSelectionButton.disabled = busy || selected.size === 0;
     ungroupButton.disabled = busy || !moduleId() || selected.size === 0;
@@ -560,6 +573,7 @@ export function createOrganizerResourceView(options = {}) {
       const row = doc.createElement('div');
       row.className = 'tle-quick-item';
       row.classList.toggle('tle-quick-item-worldbook', category === 'worldInfo');
+      row.classList.toggle('tle-quick-item-background', category === 'backgrounds');
       const disabled = busy || item.disabled === true || item.isCurrent === true;
       row.setAttribute('aria-disabled', String(disabled));
       const checkbox = doc.createElement('input');
@@ -654,21 +668,29 @@ export function createOrganizerResourceView(options = {}) {
         referenceWarning.textContent = '其他聊天的锁定背景和第三方「主题绑定壁纸」引用不会自动更新旧文件名；如有使用，请手动同步。';
         copy.appendChild(referenceWarning);
       }
-      row.append(checkbox);
-      if (category === 'backgrounds' && item.previewUrl) {
-        const preview = doc.createElement('img');
-        preview.className = '';
-        preview.alt = '';
-        preview.loading = 'lazy';
-        preview.decoding = 'async';
-        preview.referrerPolicy = 'no-referrer';
-        preview.src = String(item.previewUrl);
-        preview.addEventListener('error', () => preview.remove(), { once: true });
+      if (category === 'backgrounds') {
         const previewWrap = doc.createElement('div');
-        previewWrap.className = 'tle-quick-avatar';
+        previewWrap.className = 'tle-quick-avatar tle-quick-background-preview';
         previewWrap.dataset.kind = 'background';
-        previewWrap.appendChild(preview);
-        row.appendChild(previewWrap);
+        if (item.previewUrl) {
+          const preview = doc.createElement('img');
+          preview.alt = '';
+          preview.loading = 'lazy';
+          preview.decoding = 'async';
+          preview.setAttribute('fetchpriority', 'low');
+          preview.referrerPolicy = 'no-referrer';
+          preview.src = String(item.previewUrl);
+          preview.addEventListener('error', () => {
+            previewWrap.classList.add('is-fallback');
+            preview.remove();
+          }, { once: true });
+          previewWrap.appendChild(preview);
+        } else {
+          previewWrap.classList.add('is-fallback');
+        }
+        row.append(checkbox, previewWrap);
+      } else {
+        row.appendChild(checkbox);
       }
       if (item.avatarKind) {
         const avatarWrap = doc.createElement('span');
@@ -1438,6 +1460,14 @@ export function createOrganizerResourceView(options = {}) {
     const action = button.dataset.action;
     if (action === 'close') closeHandler();
     else if (action === 'refresh') void refresh();
+    else if (action === 'background-view') {
+      if (category !== 'backgrounds') return;
+      const view = button.dataset.view;
+      if (view === 'list' || view === 'grid') {
+        backgroundView = view;
+        renderResources();
+      }
+    }
     else if (action === 'rename-background') beginRenameBackground(button.dataset.resourceKey);
     else if (action === 'confirm-background-rename') void confirmBackgroundRename();
     else if (action === 'cancel-background-rename') cancelBackgroundRename();
