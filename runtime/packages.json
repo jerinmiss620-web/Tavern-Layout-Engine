@@ -4,7 +4,7 @@
   "packages": [
     {
       "id": "core",
-      "version": "0.3.433",
+      "version": "0.3.434",
       "root": "runtime/core",
       "entry": "runtime/core/entry.js",
       "dependencies": [],
@@ -86,7 +86,7 @@
     },
     {
       "id": "organizer",
-      "version": "1.0.23",
+      "version": "1.0.24",
       "root": "runtime/features/organizer",
       "entry": "runtime/features/organizer/entry.js",
       "dependencies": [],
@@ -224,7 +224,7 @@
     },
     {
       "id": "chat.scroll-bottom",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "root": "runtime/features/chat-scroll-bottom",
       "entry": "runtime/features/chat-scroll-bottom/entry.js",
       "format": "iife",
@@ -241,5 +241,5 @@
       "order": 60
     }
   ],
-  "version": "0.3.433"
+  "version": "0.3.434"
 }

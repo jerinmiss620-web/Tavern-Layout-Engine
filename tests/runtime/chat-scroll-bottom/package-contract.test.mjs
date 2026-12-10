@@ -11,7 +11,7 @@ test('Scroll Bottom is registered as an independent Core API v3 package', () => 
   ));
   const registered = manifest.packages.find(item => item.id === 'chat.scroll-bottom');
   assert.ok(registered, 'the independent package must be present in the Runtime manifest');
-  assert.equal(registered.version, '1.0.1');
+  assert.equal(registered.version, '1.0.2');
   assert.equal(definition.version, registered.version);
   assert.equal(registered.root, 'runtime/features/chat-scroll-bottom');
   assert.equal(registered.entry, 'runtime/features/chat-scroll-bottom/entry.js');
