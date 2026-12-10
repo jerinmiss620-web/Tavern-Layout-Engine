@@ -816,6 +816,7 @@ export function createTLECoreRuntime(options = {}) {
       ...moduleStatus,
       Object.freeze({
         id: 'avatar.hd',
+        name: '桃mini 高清头像引擎',
         version: avatarStatus.version || avatarEngine.version || '4.5.14',
         status: avatarStatus.active ? 'active' : avatarStatus.owner === 'TT-native' ? 'native' : 'inactive',
         enabled: true,

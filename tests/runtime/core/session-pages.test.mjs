@@ -43,6 +43,25 @@ test('module pages are owner-scoped and automatically unregistered on abort', ()
   registry.core.destroy();
 });
 
+test('Session Tools tabs use the requested Floor, Recent, Companion, Mask order', () => {
+  const registry = createSessionPageRegistry();
+  const floorController = new AbortController();
+  const companionController = new AbortController();
+  const maskController = new AbortController();
+  const floor = registry.service.createModuleView({ id: 'session.floor', signal: floorController.signal });
+  const companion = registry.service.createModuleView({ id: 'session.companion', signal: companionController.signal });
+  const mask = registry.service.createModuleView({ id: 'session.mask', signal: maskController.signal });
+  floor.register({ id: 'session.floor', label: '楼层侠', order: 10, mount() {} });
+  registry.core.register({ id: 'recent', label: '最近聊天', order: 20 });
+  companion.register({ id: 'session.companion', label: '配套侠', order: 30, mount() {} });
+  mask.register({ id: 'session.mask', label: '伪装侠', order: 40, mount() {} });
+  assert.deepEqual(registry.core.list().map(page => page.label), ['楼层侠', '最近聊天', '配套侠', '伪装侠']);
+  floorController.abort();
+  companionController.abort();
+  maskController.abort();
+  registry.core.destroy();
+});
+
 test('module subscriptions are revoked with their owning AbortSignal', () => {
   const registry = createSessionPageRegistry();
   const controller = new AbortController();

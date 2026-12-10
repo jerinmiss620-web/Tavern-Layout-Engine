@@ -297,7 +297,8 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
       { id: 'organizer', version: '1.0.11', status: 'active', enabled: true },
       { id: 'gallery.home', version: '1.0.0', status: 'active', enabled: true },
       { id: 'host.workspaces', version: '1.0.2', status: 'active', enabled: true },
-      { id: 'session-companion', version: '1.0.1', status: 'active', enabled: true },
+      { id: 'session.companion', name: '配套侠', version: '1.0.5', status: 'active', enabled: true },
+      { id: 'avatar.hd', name: '桃mini 高清头像引擎', version: '4.5.14', status: 'active', enabled: true },
     ],
     async updatePackages() { updateCalls++; return { failed: [] }; },
     quickUI,
@@ -673,8 +674,16 @@ test('Core Engine Hub registers a dedicated navigation entry, opens exclusively,
 
   assert.equal(engine.element.querySelector('[data-tle-host-window-status]')?.textContent, '已连接');
   assert.equal(engine.element.querySelector('[data-tle-host-document-status]')?.textContent, '已连接');
-  assert.ok([...engine.element.querySelectorAll('.tle-module-health-row')].some(row => row.textContent.includes('session-companion') && row.textContent.includes('1.0.1')),
-    'Runtime feature package versions remain available in the module health list');
+  const moduleHeader = engine.element.querySelector('[data-tle-module-health-header]');
+  assert.deepEqual([...moduleHeader.children].map(node => node.textContent), ['名称', '版本号', '状态'],
+    'module health uses the requested three-column layout.');
+  const moduleRows = [...engine.element.querySelectorAll('.tle-module-health-row')];
+  const companionRow = moduleRows.find(row => row.dataset.tleModuleId === 'session.companion');
+  assert.deepEqual([...companionRow.children].map(node => node.textContent), ['配套侠', '1.0.5', 'active'],
+    'module health shows the localized package name, version and state in separate columns.');
+  const avatarRow = moduleRows.find(row => row.dataset.tleModuleId === 'avatar.hd');
+  assert.deepEqual([...avatarRow.children].map(node => node.textContent), ['桃mini 高清头像引擎', '4.5.14', 'active'],
+    'the HD avatar engine retains 桃mini attribution in its visible module name.');
 
   window.confirm = () => true;
   engine.refresh();

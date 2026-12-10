@@ -1278,7 +1278,7 @@ export function createChatToolsUI(options = {}) {
   const unregisterRecentPage = sessionPages.register({
     id: 'recent',
     label: '最近聊天',
-    order: 0,
+    order: 20,
     onActivate() { void refreshRecentChats(); },
   });
   pageUI = sessionPages.mountUI(panel, {

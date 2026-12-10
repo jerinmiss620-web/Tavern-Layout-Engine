@@ -23,9 +23,10 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
   win.document.querySelector('#option_start_new_chat').addEventListener('click', () => calls.new++);
   win.document.querySelectorAll('#option_close_chat')[1].addEventListener('click', () => calls.close++);
   win.document.querySelector('#option_select_chat').addEventListener('click', () => calls.files++);
+  const registeredPages = [];
   const sessionPages = {
     list: () => [{ id: 'recent', label: '最近聊天', visible: true }],
-    register: () => () => true,
+    register: page => { registeredPages.push(page); return () => true; },
     mountUI: () => ({ setActive: () => true, destroy: () => true }),
     subscribe: () => () => true,
   };
@@ -50,6 +51,9 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
   try {
     ui.refresh();
     assert.equal(ui.getStatus().enabled, true);
+    assert.deepEqual(registeredPages.map(({ id, label, order }) => ({ id, label, order })), [
+      { id: 'recent', label: '最近聊天', order: 20 },
+    ], 'Recent Chats follows Floor in the fixed Session Tools tab order.');
     assert.equal(win.document.body.hasAttribute('data-tle-external-surface'), false,
       'a stale external-surface marker from an earlier Core instance is cleared when no fullscreen surface is detected');
 
