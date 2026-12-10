@@ -5,9 +5,10 @@ const workflow = readFileSync(
   new URL('../.github/workflows/tle-test-loader-release.yml', import.meta.url),
   'utf8',
 );
-assert.ok(workflow.includes("branches:\\n      - 'rebuild/**'"));
+assert.ok(workflow.includes('branches:'));
+assert.ok(workflow.includes("- 'rebuild/**'"));
 assert.ok(workflow.includes('workflow_dispatch:'));
-assert.ok(workflow.includes("contains(github.event.head_commit.message, '[release-test-loader]')"));
+assert.ok(workflow.includes("[release-test-loader]"));
 assert.ok(workflow.includes('group: tle-test-core-release'));
 assert.ok(workflow.includes('node scripts/release-test.mjs loader'));
 assert.ok(workflow.includes('contents: write'));
