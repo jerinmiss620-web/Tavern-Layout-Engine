@@ -4650,6 +4650,7 @@
   var API_PATHS = /* @__PURE__ */ new Set([
     "/api/backgrounds/all",
     "/api/backgrounds/delete",
+    "/api/backgrounds/rename",
     "/api/chats/search",
     "/api/chats/delete",
     "/api/characters/merge-attributes"
@@ -4808,6 +4809,100 @@
         });
       }).filter(Boolean);
       return Object.freeze(entries);
+    }
+    function backgroundFileExtension(filename) {
+      const dot = filename.lastIndexOf(".");
+      return dot > 0 ? filename.slice(dot) : "";
+    }
+    function validateBackgroundFilename(filename) {
+      const value = String(filename ?? "");
+      const invalidCharacters = /[\u0000-\u001f\u007f<>:"\/\\|?*]/u;
+      const reservedWindowsName = /^(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\..*)?$/i;
+      const byteLength = typeof TextEncoder === "function" ? new TextEncoder().encode(value).length : value.length;
+      if (!value || value !== value.trim() || value === "." || value === ".." || invalidCharacters.test(value) || /[. ]$/u.test(value) || reservedWindowsName.test(value) || byteLength > 240) {
+        throw fail6("\u6587\u4EF6\u540D\u4E3A\u7A7A\u6216\u5305\u542B\u4E0D\u652F\u6301\u7684\u5B57\u7B26\uFF1B\u4E0D\u80FD\u5305\u542B\u8DEF\u5F84\u3001\u63A7\u5236\u5B57\u7B26\u6216 Windows \u4FDD\u7559\u540D\u79F0\u3002");
+      }
+      return value;
+    }
+    async function renameBackgroundImpl(entry, newFilename, signal) {
+      assertAlive();
+      assertSignal3(signal);
+      const oldName = String(entry?.value || "");
+      if (!oldName) throw fail6("\u6CA1\u6709\u63D0\u4F9B\u9700\u8981\u91CD\u547D\u540D\u7684\u80CC\u666F\u6587\u4EF6\u3002");
+      const nextName = validateBackgroundFilename(newFilename);
+      const oldExtension = backgroundFileExtension(oldName);
+      if (backgroundFileExtension(nextName) !== oldExtension) {
+        throw fail6("\u4E0D\u80FD\u4FEE\u6539\u80CC\u666F\u6587\u4EF6\u7684\u6269\u5C55\u540D\uFF1B\u8BF7\u53EA\u4FEE\u6539\u6587\u4EF6\u540D\u4E3B\u4F53\u3002");
+      }
+      if (nextName === oldName) {
+        const unchanged = await listBackgroundsImpl(signal);
+        const current2 = unchanged.find((item) => item.value === oldName);
+        if (!current2) throw fail6("\u539F\u80CC\u666F\u6587\u4EF6\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u5237\u65B0\u5217\u8868\u3002");
+        if (current2.active || current2.disabled) throw fail6("\u5F53\u524D\u6B63\u5728\u4F7F\u7528\u7684\u80CC\u666F\u4E0D\u53EF\u91CD\u547D\u540D\u3002");
+        return Object.freeze({
+          unchanged: true,
+          oldName,
+          newName: oldName,
+          oldKey: current2.key,
+          newKey: current2.key,
+          refreshed: unchanged,
+          selectorRefreshFailed: false
+        });
+      }
+      if (nextName.toLocaleLowerCase() === oldName.toLocaleLowerCase()) {
+        throw fail6("\u4E0D\u652F\u6301\u53EA\u4FEE\u6539\u6587\u4EF6\u540D\u5927\u5C0F\u5199\uFF1B\u8BF7\u4F7F\u7528\u4E0D\u540C\u7684\u6587\u4EF6\u540D\u3002");
+      }
+      const before = await listBackgroundsImpl(signal);
+      const current = before.find((item) => item.value === oldName);
+      if (!current) throw fail6("\u539F\u80CC\u666F\u6587\u4EF6\u5DF2\u4E0D\u5B58\u5728\uFF0C\u8BF7\u5237\u65B0\u5217\u8868\u3002");
+      if (current.active || current.disabled) throw fail6("\u5F53\u524D\u6B63\u5728\u4F7F\u7528\u7684\u80CC\u666F\u4E0D\u53EF\u91CD\u547D\u540D\u3002");
+      if (before.some((item) => item.value.toLocaleLowerCase() === nextName.toLocaleLowerCase())) {
+        throw fail6("\u76EE\u6807\u6587\u4EF6\u540D\u5DF2\u5B58\u5728\uFF1B\u672A\u4FEE\u6539\u4EFB\u4F55\u6587\u4EF6\u3002");
+      }
+      const response = await post("/api/backgrounds/rename", { old_bg: oldName, new_bg: nextName }, signal);
+      if (!response?.ok) {
+        const status = Number(response?.status || 0);
+        if ([404, 405, 501].includes(status)) {
+          const error = fail6("\u5F53\u524D ST/TT \u672A\u63D0\u4F9B\u9152\u9986\u539F\u751F\u80CC\u666F\u91CD\u547D\u540D\u63A5\u53E3\uFF1B\u672A\u4FEE\u6539\u539F\u6587\u4EF6\u3002");
+          error.code = "TLE_HOST_CAPABILITY_UNSUPPORTED";
+          error.capability = "background:rename";
+          throw error;
+        }
+        if (status === 409) throw fail6("\u76EE\u6807\u6587\u4EF6\u540D\u5DF2\u5B58\u5728\uFF1B\u672A\u4FEE\u6539\u539F\u6587\u4EF6\u3002");
+        throw fail6("\u80CC\u666F\u91CD\u547D\u540D\u8BF7\u6C42\u5931\u8D25\uFF08HTTP " + String(response?.status ?? "\u672A\u77E5") + "\uFF09\uFF1B\u672A\u786E\u8BA4\u6587\u4EF6\u5DF2\u4FEE\u6539\u3002");
+      }
+      let refreshed;
+      try {
+        refreshed = await listBackgroundsImpl(signal);
+      } catch (error) {
+        throw fail6("\u9152\u9986\u5DF2\u63A5\u53D7\u91CD\u547D\u540D\u8BF7\u6C42\uFF0C\u4F46\u65E0\u6CD5\u91CD\u65B0\u8BFB\u53D6\u80CC\u666F\u76EE\u5F55\u6838\u5BF9\u7ED3\u679C\uFF1B\u672A\u81EA\u52A8\u5220\u9664\u4EFB\u4F55\u6587\u4EF6\uFF0C\u8BF7\u5237\u65B0\u5217\u8868\u786E\u8BA4\u3002", error);
+      }
+      const oldStillExists = refreshed.some((item) => item.value === oldName);
+      const newExists = refreshed.some((item) => item.value === nextName);
+      if (oldStillExists || !newExists) {
+        const state = oldStillExists && newExists ? "\u65E7\u6587\u4EF6\u548C\u65B0\u6587\u4EF6\u540C\u65F6\u5B58\u5728" : oldStillExists ? "\u65E7\u6587\u4EF6\u4ECD\u5B58\u5728" : "\u65E7\u6587\u4EF6\u4E0E\u65B0\u6587\u4EF6\u5747\u672A\u627E\u5230";
+        throw fail6("\u91CD\u547D\u540D\u540E\u7684\u76EE\u5F55\u6838\u5BF9\u5F02\u5E38\uFF1A" + state + "\u3002\u672A\u81EA\u52A8\u5220\u9664\u4EFB\u4F55\u6587\u4EF6\uFF0C\u8BF7\u5237\u65B0\u5217\u8868\u6838\u5BF9\u73B0\u573A\u3002");
+      }
+      let selectorRefreshFailed = false;
+      try {
+        const native = await importHostModule("/scripts/backgrounds.js", signal);
+        if (hostDocument2.getElementById("bg_menu_content") && typeof native?.getBackgrounds === "function") {
+          await native.getBackgrounds();
+        }
+      } catch {
+        selectorRefreshFailed = true;
+      }
+      const renamed = refreshed.find((item) => item.value === nextName);
+      if (!renamed) throw fail6("\u65B0\u80CC\u666F\u6587\u4EF6\u5DF2\u51FA\u73B0\uFF0C\u4F46\u672A\u80FD\u751F\u6210\u65B0\u7684\u8D44\u6E90\u8BB0\u5F55\uFF1B\u8BF7\u5237\u65B0\u5217\u8868\u6838\u5BF9\u3002");
+      return Object.freeze({
+        unchanged: false,
+        oldName,
+        newName: nextName,
+        oldKey: current.key,
+        newKey: renamed.key,
+        refreshed: Object.freeze([...refreshed]),
+        selectorRefreshFailed
+      });
     }
     async function deleteBackgroundsImpl(entries, signal) {
       assertAlive();
@@ -5492,6 +5587,9 @@
       return Object.freeze({
         listBackgrounds(options2 = {}) {
           return run(listBackgroundsImpl, options2?.signal);
+        },
+        renameBackground(entry, newFilename, options2 = {}) {
+          return run((innerSignal) => renameBackgroundImpl(entry, newFilename, innerSignal), options2?.signal);
         },
         deleteBackgrounds(entries, options2 = {}) {
           return run((innerSignal) => deleteBackgroundsImpl(entries, innerSignal), options2?.signal);
@@ -15371,7 +15469,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.443";
+  var version = "0.3.444";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
