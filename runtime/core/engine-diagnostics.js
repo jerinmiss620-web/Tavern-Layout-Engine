@@ -343,7 +343,7 @@ export function createEngineDiagnosticsService(options = {}) {
           '用户主动开始性能采样时产生的性能报告摘要',
         ],
         excluded: [
-          '聊天正文、消息内容、角色卡、世界书正文、提示词',
+          '聊天正文、消息内容、角色卡、世界书正文、提示词',,
           'input/textarea 内容、表单值、API Key、访问令牌、Cookie、密码',
           'localStorage/sessionStorage 原始数据及任意 DOM 文本/HTML',
           '完整页面 URL、资源查询参数、片段、浏览器扩展 ID、本地文件完整路径',

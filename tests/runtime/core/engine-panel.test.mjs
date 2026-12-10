@@ -1316,7 +1316,7 @@ test('diagnostic report is privacy-filtered and contains only bounded module hea
   const report = service.collectReport();
   const serialized = JSON.stringify(report);
   assert.equal(report.reportType, 'Tavern Layout Engine Diagnostics');
-  assert.equal(report.reportVersion, 1);
+  assert.equal(report.reportVersion, 2);
   assert.equal(report.core.version, '0.3.395');
   assert.equal(report.core.modules[0].id, 'navigation');
   assert.equal(report.core.modules[0].error, undefined);
