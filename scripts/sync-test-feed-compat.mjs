@@ -45,9 +45,13 @@ export function validateTestManifest(manifest, label = 'Test manifest') {
   assert.equal(release?.source_url, REPO_RAW + release.source_commit + '/' + release.source_path, label + ': immutable URL');
   const minimumLoader = String(manifest.minimum_loader_version || '');
   const pinnedLoader = String(manifest.loader_release?.version || '');
-  assert.ok(['0.3.8', '0.3.9', '0.3.10', '0.3.11'].includes(minimumLoader), label + ': supported Test Loader minimum');
-  assert.equal(pinnedLoader, minimumLoader, label + ': pinned Test Loader must match minimum_loader_version');
-  assert.equal(manifest.recommended_loader_version || minimumLoader, minimumLoader,
+  const recommendedLoader = String(manifest.recommended_loader_version || minimumLoader);
+  const supportedLoaders = ['0.3.8', '0.3.9', '0.3.10', '0.3.11', '0.3.12'];
+  assert.ok(supportedLoaders.includes(minimumLoader), label + ': supported Test Loader minimum');
+  assert.ok(supportedLoaders.includes(pinnedLoader), label + ': supported pinned Test Loader');
+  assert.ok(compareVersions(pinnedLoader, minimumLoader) >= 0,
+    label + ': pinned Test Loader must satisfy minimum_loader_version');
+  assert.equal(recommendedLoader, pinnedLoader,
     label + ': recommended Test Loader must match the pinned release');
   assert.equal(manifest.loader_release?.source_path,
     'loader/TLE-Remote-Loader-Test-' + pinnedLoader + '.js', label + ': Test Loader source path');
@@ -170,6 +174,16 @@ export function chooseTestManifest(compatibility, main) {
     'The same Test version points to different source bytes; stop instead of choosing silently.');
   assert.equal(compatibility.release.size_bytes, main.release.size_bytes,
     'The same Test version has different byte sizes; stop instead of choosing silently.');
+  const loaderOrder = compareVersions(
+    compatibility.loader_release.version,
+    main.loader_release.version,
+  );
+  if (loaderOrder > 0) return compatibility;
+  if (loaderOrder < 0) return main;
+  assert.equal(compatibility.loader_release.sha256, main.loader_release.sha256,
+    'The same Test Loader version points to different source bytes; stop instead of choosing silently.');
+  assert.equal(compatibility.loader_release.size_bytes, main.loader_release.size_bytes,
+    'The same Test Loader version has different byte sizes; stop instead of choosing silently.');
   return main;
 }
 

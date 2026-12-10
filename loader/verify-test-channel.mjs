@@ -94,7 +94,8 @@ new Function(tleBytes.toString('utf8'));
 const loaderRelease = manifest.loader_release;
 assert.ok(loaderRelease, 'loader_release is required');
 assert.match(loaderRelease.version || '', /^[0-9]+[.][0-9]+[.][0-9]+$/);
-assert.equal(manifest.minimum_loader_version, loaderRelease.version);
+assert.ok(compareVersions(loaderRelease.version, manifest.minimum_loader_version) >= 0,
+  'Recommended Test Loader must satisfy the minimum compatible Loader version.');
 assert.equal(manifest.recommended_loader_version, loaderRelease.version);
 assert.equal(loaderRelease.source_path, `loader/TLE-Remote-Loader-Test-${loaderRelease.version}.js`);
 checkPinnedUrl(loaderRelease.source_url, loaderRelease.source_commit, loaderRelease.source_path, 'Loader release');
