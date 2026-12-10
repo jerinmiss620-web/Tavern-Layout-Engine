@@ -752,7 +752,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.deepEqual(backgroundRenameCalls, [{ old_bg: 'sky-alt.jpg', new_bg: 'sky-renamed.jpg' }]);
     assert.ok(backgroundNames.includes('sky-renamed.jpg'));
     assert.equal(backgroundNames.includes('sky-alt.jpg'), false);
-    const savedGroupsAfterRename = JSON.parse(accountValues.get('tle.quickGroups.v2'));
+    const savedGroupsAfterRename = JSON.parse(win.localStorage.getItem('tle.quickGroups.v2'));
     assert.equal(savedGroupsAfterRename.assignments.backgrounds[JSON.stringify(['background', 'sky-renamed.jpg'])], group.id,
       'the renamed file inherits its previous TLE group assignment');
     assert.equal(Object.hasOwn(savedGroupsAfterRename.assignments.backgrounds, JSON.stringify(['background', 'sky-alt.jpg'])), false,
