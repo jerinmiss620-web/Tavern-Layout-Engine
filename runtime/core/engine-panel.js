@@ -347,10 +347,21 @@ export function createEnginePanelUI(options = {}) {
   const chatToolsSetting = makeSetting('chat-tools-enabled', '启用会话侠', '10px 0 0');
   const chatToolsHint = makeNode(hostDocument, 'p', 'tle-muted',
     '默认开启。关闭后停用会话侠面板；若自定义快捷入口启用了双击或滑动模式，右上角仍保留对应触发入口。');
+  const chatToolsDefaultPageField = makeNode(hostDocument, 'div', 'tle-select-heading');
+  const chatToolsDefaultPageLabel = makeNode(hostDocument, 'label', '', '默认展开标签页');
+  const chatToolsDefaultPage = hostDocument.createElement('select');
+  chatToolsDefaultPage.id = 'tle-engine-chat-tools-default-page';
+  chatToolsDefaultPage.classList.add('tle-section-select');
+  chatToolsDefaultPage.dataset.tleSetting = 'chat-tools-default-page';
+  chatToolsDefaultPageLabel.htmlFor = chatToolsDefaultPage.id;
+  chatToolsDefaultPageField.append(chatToolsDefaultPageLabel, chatToolsDefaultPage);
+  const chatToolsDefaultPageHint = makeNode(hostDocument, 'p', 'tle-muted',
+    '仅影响下次打开会话侠；所选页面暂不可用时，会自动回退到最近聊天。');
   const chatToolsStatus = makeNode(hostDocument, 'small', 'tle-muted', '');
   chatToolsStatus.dataset.tleChatToolsStatus = '';
   chatToolsStatus.hidden = true;
-  chatSection.append(chatToolsSetting.label, chatToolsHint, chatToolsStatus);
+  chatSection.append(chatToolsSetting.label, chatToolsHint,
+    chatToolsDefaultPageField, chatToolsDefaultPageHint, chatToolsStatus);
 
   const maskSetting = makeSetting('mask-hero-enabled', '启用伪装侠');
   const maskHint = makeNode(hostDocument, 'p', 'tle-muted',
@@ -1186,10 +1197,35 @@ export function createEnginePanelUI(options = {}) {
     const chatToolsState = options.chatTools?.getStatus?.();
     chatShortcutDestination.value = chatToolsState?.chatShortcutDestination === 'welcome'
       ? 'welcome' : 'chat';
+    const chatToolsPages = Array.isArray(chatToolsState?.pages) && chatToolsState.pages.length
+      ? chatToolsState.pages : [{ id: 'recent', label: '最近聊天', visible: true }];
+    const savedDefaultPage = String(chatToolsState?.defaultPage || 'recent');
+    chatToolsDefaultPage.replaceChildren();
+    for (const page of chatToolsPages) {
+      if (!page?.id) continue;
+      const option = hostDocument.createElement('option');
+      option.value = String(page.id);
+      option.textContent = String(page.label || page.id) + (page.visible === false ? '（暂不可用）' : '');
+      option.disabled = page.visible === false;
+      chatToolsDefaultPage.appendChild(option);
+    }
+    if (!chatToolsPages.some(page => String(page?.id || '') === savedDefaultPage)) {
+      const unavailable = hostDocument.createElement('option');
+      unavailable.value = savedDefaultPage;
+      unavailable.textContent = '已保存的默认页面（当前不可用）';
+      unavailable.disabled = true;
+      chatToolsDefaultPage.appendChild(unavailable);
+    }
+    chatToolsDefaultPage.value = savedDefaultPage;
+    if (chatToolsDefaultPage.value !== savedDefaultPage) {
+      chatToolsDefaultPage.value = String(chatToolsState?.resolvedDefaultPage || 'recent');
+    }
     const chatToolsVisibilityMessages = {
       'no-chat-context': '入口未显示：Core 尚未识别当前角色或群聊上下文。',
       'no-visible-pages': '入口未显示：会话侠当前没有可显示页面。',
       'external-surface': '入口暂时隐藏：检测到外部全屏界面覆盖右上角。',
+      modal: '入口暂时隐藏：有弹窗正在显示。',
+      'native-drawer': '入口暂时隐藏：原生面板正在显示。',
       'tle-overlay': '入口暂时隐藏：TLE 覆盖层正在显示。',
       'tle-v3-overlay': '入口暂时隐藏：TLE 覆盖层正在显示。',
     };
@@ -1510,6 +1546,18 @@ export function createEnginePanelUI(options = {}) {
       }
       status.textContent = '信息站「' + id + '」的'
         + ({ visible: '显示', quick: '快切', jump: '跳转' }[key] || key) + '设置已保存。';
+      return;
+    }
+    const defaultPage = event.target?.closest?.('[data-tle-setting="chat-tools-default-page"]');
+    if (defaultPage) {
+      const result = options.chatTools?.setDefaultPage?.(defaultPage.value);
+      if (result === false || result == null) {
+        refreshSettings();
+        status.textContent = '会话侠默认标签页设置未能保存；请确认该页面当前可用。';
+        return;
+      }
+      const label = defaultPage.selectedOptions?.[0]?.textContent || defaultPage.value;
+      status.textContent = '会话侠下次打开时将默认显示「' + label + '」。';
       return;
     }
     const destination = event.target?.closest?.('[data-tle-setting="chat-shortcut-destination"]');

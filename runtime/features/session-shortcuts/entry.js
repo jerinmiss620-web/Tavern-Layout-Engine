@@ -3,7 +3,7 @@ import { createSessionShortcutsModule } from './index.js';
 export const definition = Object.freeze({
   id: 'session.shortcuts',
   name: '自定义快捷入口',
-  version: '1.0.3',
+  version: '1.0.4',
   apiVersion: 3,
   settingsSchemaVersion: 1,
   enabledByDefault: true,

@@ -6,7 +6,8 @@ const CHAT_SHORTCUT_DESTINATION_KEY = 'tle.chatShortcutDestination';
 const SHORTCUTS_EVENT = 'tle-session-shortcuts-config-change';
 const BEFORE_TOGGLE_EVENT = 'tle-chat-tools-before-toggle';
 const NATIVE_DRAWER_SELECTOR = '#top-settings-holder > .drawer > .drawer-content.openDrawer:not([data-tle-quick-panel]), #left-nav-panel.openDrawer, #right-nav-panel.openDrawer, #tle-control-panel.openDrawer, #tle-organizer-panel.openDrawer, #completion_prompt_manager_popup.openDrawer';
-const MODAL_SELECTOR = 'dialog[open], .popup, .modal, .modal-overlay, .ui-dialog, .swal2-container, [role="dialog"]';
+const MODAL_SELECTOR = 'dialog[open], .popup, .modal, .modal-overlay, .ui-dialog, .swal2-container, [role="dialog"], [aria-modal="true"]';
+const DEFAULT_PAGE_KEY = 'tle.chatTools.defaultPage';
 
 const STYLE_TEXT = String.raw`
 #${RETURN_BUTTON_ID} {
@@ -324,6 +325,7 @@ export function createChatToolsUI(options = {}) {
   let overlayObserver = null;
   let surfaceObserver = null;
   let ownsExternalSurfaceAttribute = false;
+  let ownsBlockingSurfaceAttribute = false;
   let lastVisibilityState = Object.freeze({
     visibilityReason: 'not-refreshed',
     contextAvailable: false,
@@ -332,6 +334,8 @@ export function createChatToolsUI(options = {}) {
     blockingReasons: Object.freeze([]),
     activeSurfaceOwner: null,
     externalSurface: false,
+    nativeDrawer: false,
+    modal: false,
     tleOverlay: false,
     tleV3Overlay: false,
   });
@@ -343,9 +347,30 @@ export function createChatToolsUI(options = {}) {
     } catch { return null; }
   }
 
+  function getRegisteredPages() {
+    try {
+      return sessionPages.list().map(page => Object.freeze({
+        id: String(page.id || ''),
+        label: String(page.label || page.id || ''),
+        visible: page.visible !== false,
+      })).filter(page => page.id);
+    } catch { return []; }
+  }
   function getVisiblePages() {
-    try { return sessionPages.list().filter(page => page.visible); }
-    catch { return []; }
+    return getRegisteredPages().filter(page => page.visible);
+  }
+  function getStoredDefaultPage() {
+    try { return String(hostWindow.localStorage.getItem(DEFAULT_PAGE_KEY) || 'recent'); }
+    catch { return 'recent'; }
+  }
+  function setDefaultPage(value) {
+    if (destroyed || signal.aborted) return false;
+    const id = String(value || '').trim();
+    if (!id || !getVisiblePages().some(page => page.id === id)) return false;
+    try {
+      hostWindow.localStorage.setItem(DEFAULT_PAGE_KEY, id);
+      return id;
+    } catch { return false; }
   }
 
   function getRecentIdentity(context) {
@@ -722,7 +747,9 @@ export function createChatToolsUI(options = {}) {
 
   function getDefaultPage() {
     const pages = getVisiblePages();
-    return pages.find(page => page.id === 'recent')?.id
+    const preferred = getStoredDefaultPage();
+    return pages.find(page => page.id === preferred)?.id
+      || pages.find(page => page.id === 'recent')?.id
       || pages.find(page => page.id === 'session.floor')?.id
       || pages[0]?.id || '';
   }
@@ -1138,11 +1165,21 @@ export function createChatToolsUI(options = {}) {
       blockingReasons: blockingState.reasons,
       activeSurfaceOwner: blockingState.activeSurfaceOwner,
       externalSurface: blockingState.externalSurface,
+      nativeDrawer: blockingState.nativeDrawer,
+      modal: blockingState.modal,
       tleOverlay: blockingState.tleOverlay,
       tleV3Overlay: blockingState.tleV3Overlay,
     });
-    // The shortcut belongs to native/TLE drawers, not third-party fullscreen
-    // apps or modals. Never put two controls in the same corner.
+    // Publish one shared blocking state for independent chat-corner shortcut
+    // packages. Disabling Chat Tools alone is not a blocking surface.
+    const body = hostDocument.body;
+    if (body && body.hasAttribute('data-tle-chat-tools-blocked') !== blockingState.blocking) {
+      body.toggleAttribute('data-tle-chat-tools-blocked', blockingState.blocking);
+      ownsBlockingSurfaceAttribute = true;
+    }
+    button.dataset.tleChatToolsBlocked = String(blockingState.blocking);
+    // The return-to-chat control is the only chat-corner control allowed on a
+    // native Drawer. It yields to external apps and modal dialogs.
     const ownedDrawer = ['engine-hub', 'organizer'].includes(blockingState.activeSurfaceOwner);
     const showReturn = !blockingState.externalSurface && !blockingState.modal
       && (blockingState.nativeDrawer || ownedDrawer);
@@ -1254,8 +1291,9 @@ export function createChatToolsUI(options = {}) {
       const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
       if (!target) return false;
       if (target === hostDocument.body || externalRoots.has(target)) return true;
+      if (target.matches?.(MODAL_SELECTOR) || target.closest?.(MODAL_SELECTOR)) return true;
       return Boolean(target.closest?.(
-        '#top-settings-holder, #left-nav-panel, #right-nav-panel, #completion_prompt_manager_popup, dialog, .popup, .modal, .modal-overlay, .ui-dialog, .swal2-container, [role="dialog"]'
+        '#top-settings-holder, #left-nav-panel, #right-nav-panel, #completion_prompt_manager_popup'
       ));
     });
     if (relevant) scheduleRefresh();
@@ -1275,8 +1313,25 @@ export function createChatToolsUI(options = {}) {
     externalObserver.disconnect();
     externalRoots = nextRoots;
     for (const root of externalRoots) {
-      externalObserver.observe(root, { attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-hidden'] });
+      externalObserver.observe(root, {
+        childList: true, subtree: true, attributes: true,
+        attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-hidden'],
+      });
     }
+  }
+  function observeExternalMutations(records) {
+    const relevant = records.some(record => {
+      const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
+      if (record.type === 'attributes') {
+        return externalRoots.has(target) || Boolean(target?.matches?.(MODAL_SELECTOR) || target?.closest?.(MODAL_SELECTOR));
+      }
+      for (const node of [...(record.addedNodes || []), ...(record.removedNodes || [])]) {
+        if (node?.nodeType !== 1) continue;
+        if (node.matches?.(MODAL_SELECTOR) || node.querySelector?.(MODAL_SELECTOR)) return true;
+      }
+      return false;
+    });
+    if (relevant) scheduleRefresh();
   }
   if (typeof hostWindow.MutationObserver === 'function' && hostDocument.body) {
     overlayObserver = new hostWindow.MutationObserver(observeOverlayChanges);
@@ -1285,7 +1340,7 @@ export function createChatToolsUI(options = {}) {
       attributes: true,
       attributeFilter: ['data-tle-v3-overlay', 'data-tle-overlay', 'data-tle-external-surface'],
     });
-    externalObserver = new hostWindow.MutationObserver(scheduleRefresh);
+    externalObserver = new hostWindow.MutationObserver(observeExternalMutations);
     observeExternalRoots();
     const nativeHolder = hostDocument.getElementById('top-settings-holder');
     if (nativeHolder) overlayObserver.observe(nativeHolder, {
@@ -1351,6 +1406,10 @@ export function createChatToolsUI(options = {}) {
       hostDocument.body?.removeAttribute('data-tle-external-surface');
     }
     ownsExternalSurfaceAttribute = false;
+    if (ownsBlockingSurfaceAttribute) {
+      hostDocument.body?.removeAttribute('data-tle-chat-tools-blocked');
+    }
+    ownsBlockingSurfaceAttribute = false;
     surfaceObserver?.disconnect();
     surfaceObserver = null;
     hostDocument.removeEventListener('touchstart', onProtectedDrawerPress, true);
@@ -1374,6 +1433,7 @@ export function createChatToolsUI(options = {}) {
     setEnabled,
     setQuickActionsEnabled,
     setChatShortcutDestination,
+    setDefaultPage,
     refresh: refreshNow,
     destroy,
     getStatus() {
@@ -1385,6 +1445,9 @@ export function createChatToolsUI(options = {}) {
         visible: !button.hidden,
         chatShortcutVisible: !returnButton.hidden,
         chatShortcutDestination,
+        defaultPage: getStoredDefaultPage(),
+        resolvedDefaultPage: getDefaultPage(),
+        pages: Object.freeze(getRegisteredPages()),
         activePage: activePage || null,
         chatKey: activeChatKey || null,
         ...lastVisibilityState,

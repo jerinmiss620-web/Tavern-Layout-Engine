@@ -202,7 +202,7 @@ export function createInformationStationModule(context) {
   streamingModeRow.dataset.infoId = 'streaming-mode';
   const streamingModeTitle = doc.createElement('span');
   streamingModeTitle.className = 'tle-info-title';
-  streamingModeTitle.textContent = '当前传输模式：';
+  streamingModeTitle.textContent = '当前传输模式';
   const streamingModeButton = doc.createElement('button');
   streamingModeButton.type = 'button';
   streamingModeButton.className = 'tle-info-stream-state';
@@ -761,7 +761,7 @@ export function createInformationStationModule(context) {
     const pressed = enabled === null ? 'mixed' : String(enabled);
     const ariaLabel = enabled === null
       ? '当前传输模式不可用'
-      : '当前传输模式：' + label + '，点击切换为' + (active ? '非流式' : '流式');
+      : '当前传输模式 ' + label + '，点击切换为' + (active ? '非流式' : '流式');
     const title = state?.writable && enabled !== null
       ? '点击切换为' + (active ? '非流式' : '流式')
       : '未找到可用的酒馆原生流式输出设置。';

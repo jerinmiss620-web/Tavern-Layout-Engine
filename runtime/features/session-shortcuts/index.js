@@ -10,7 +10,7 @@ export function createSessionShortcutsModule(context) {
     throw new Error('Session Shortcuts is missing a required Core API v3 service.');
   }
   const performanceSampler = WIN?.__TLE_PERFORMANCE_SAMPLER_V1__ || null;
-  const VERSION='1.0.0', CONFIG_KEY='tle.sessionShortcuts.config.v2';
+  const VERSION='1.0.4', CONFIG_KEY='tle.sessionShortcuts.config.v2';
   const LEGACY_KEY='tle.chatTools.doubleClickTarget.v1', CONFIG_EVENT='tle-session-shortcuts-config-change';
   // Font Awesome Unicode contract: chat f27a, Session Hero f141, World Book f827,
   // Regex f00b (table-list), Tavern Helper f552 (toolbox). Reserved for a future feature: f3e0 (image-portrait).
@@ -209,6 +209,7 @@ export function createSessionShortcutsModule(context) {
       '.tle-session-shortcut-button:hover,.tle-session-shortcut-button:focus-visible{color:var(--SmartThemeQuoteColor,var(--SmartThemeBodyColor,inherit));outline:none;}',
       '.tle-session-shortcut-button:active{transform:translateY(1px);}',
       '.tle-session-shortcuts-rail[hidden]{display:none!important;}',
+      'body[data-tle-chat-tools-blocked="true"] .tle-session-shortcuts-rail{display:none!important;pointer-events:none!important;}',
       '.tle-session-shortcuts-rail[data-persistent="true"]{pointer-events:auto;}',
       '#tle-control-panel .tle-shortcuts-settings{margin-top:10px;}',
       '#tle-control-panel .tle-shortcuts-settings>.inline-drawer-toggle{margin-bottom:0;}',
@@ -660,7 +661,7 @@ export function createSessionShortcutsModule(context) {
       // pointerup delivery to the rail.
       event.preventDefault();event.stopPropagation();runShortcut(child.dataset.target,persistent);
     },{signal:railSignal});
-    DOC.body.appendChild(container);rail=container;container.hidden=button?.dataset.tleChatContextAvailable==='false';
+    DOC.body.appendChild(container);rail=container;container.hidden=!chatAvailable(button);
   }
   function suppressSyntheticClick(){
     clearSuppression();
@@ -692,6 +693,8 @@ export function createSessionShortcutsModule(context) {
     DOC.addEventListener('pointercancel',()=>{start=null;},{signal:swipeSignal});
   }
   function chatAvailable(button){
+    if(!button?.isConnected)return false;
+    if(button.dataset.tleChatToolsBlocked==='true')return false;
     if(button.dataset.tleChatContextAvailable==='true')return true;
     if(button.dataset.tleChatContextAvailable==='false')return false;
     return !button.hidden;
@@ -742,7 +745,7 @@ export function createSessionShortcutsModule(context) {
       if(rail?.dataset.persistent==='true')rail.hidden=unavailable;
       else if(unavailable)closeRail();
     });
-    buttonObserver.observe(button,{attributes:true,attributeFilter:['hidden','data-tle-chat-context-available','data-tle-chat-tools-enabled']});
+    buttonObserver.observe(button,{attributes:true,attributeFilter:['hidden','data-tle-chat-context-available','data-tle-chat-tools-enabled','data-tle-chat-tools-blocked']});
     if(profile.mode==='double')return;
     if(profile.mode==='direct'){
       installStyles();
