@@ -32,7 +32,8 @@ test('Scroll Bottom uses the same borderless surface colors and shadow as the fl
   ]) {
     // The floating hamburger also has a header-specific rule. Select its
     // standalone rule, not the workspace-header variant.
-    const start = owner.indexOf('\n' + selector + ' {');
+    const lineBreak = owner === nav ? '\\n' : '\n';
+    const start = owner.indexOf(lineBreak + selector + ' {');
     assert.ok(start >= 0, 'missing floating button style ' + selector);
     const reference = owner.slice(start, owner.indexOf('}', start));
     for (const declaration of [
