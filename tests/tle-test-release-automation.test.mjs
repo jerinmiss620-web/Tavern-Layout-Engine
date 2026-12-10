@@ -214,8 +214,10 @@ assert.match(rebuildWorkflow, /!contains\(github\.event\.head_commit\.message, '
 assert.match(rebuildWorkflow, /!contains\(github\.event\.head_commit\.message, '\[release-package:'\)/);
 assert.match(rebuildWorkflow, /needs\.detect-impact\.outputs\.core == 'true'/,
   'Core bundle synchronization runs only when the impact classifier detects a Core change.');
-assert.match(rebuildWorkflow, /needs\.detect-impact\.outputs\.scopes != '' && needs\.detect-impact\.outputs\.full != 'true'/,
-  'Shared or unknown changes run one full suite instead of also running every package scope.');
+assert.match(rebuildWorkflow, /needs\.detect-impact\.outputs\.scopes != ''/,
+  'Affected runtime scopes still run when shared or unknown changes are classified as full.');
+assert.match(rebuildWorkflow, /needs\.detect-impact\.outputs\.full == 'true'/,
+  'Shared or unknown changes still run the full regression suite.');
 assert.match(rebuildWorkflow, /github\.event_name != 'pull_request' \|\| startsWith\(github\.base_ref, 'rebuild\/'\)/,
   'PRs targeting the rebuild branch still run their full regression in this workflow.');
 assert.match(rebuildWorkflow, /github\.event_name != 'push' \|\| !contains\(github\.event\.head_commit\.message, '\[release-test\]'\)/,
