@@ -128,7 +128,7 @@ const STYLE = `
 
 
 #top-settings-holder > .tle-sidebar-info .tle-info-streaming-mode {
-  grid-template-columns: auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   justify-content: start;
 }
 #top-settings-holder > .tle-sidebar-info .tle-info-streaming-mode .tle-info-title {
