@@ -822,6 +822,9 @@ export function createHostService(hostAdapter) {
         const controls = [...hostAdapter.hostDocument.querySelectorAll('#stream_toggle')]
           .filter(control => control?.tagName === 'INPUT' && control.type === 'checkbox' && control.isConnected);
         if (!controls.length) return null;
+        // Ranking cannot change the result for a single native control.
+        // Avoid forcing style/layout on every Information Station refresh.
+        if (controls.length === 1) return controls[0];
         const visible = controls.find(control => {
           try {
             const rect = control.getBoundingClientRect();

@@ -552,3 +552,34 @@ test('Scroll Bottom receives only its existing enabled preference', () => {
   otherController.abort();
   dom.window.close();
 });
+
+test('Information Station reads a unique native streaming control without geometry', () => {
+  const dom = new JSDOM('<!doctype html><html><body><input id="stream_toggle" type="checkbox" checked></body></html>', {
+    url: 'https://st.test/', pretendToBeVisual: true,
+  });
+  const win = dom.window;
+  const state = makeContext();
+  win.SillyTavern = { getContext: () => state.context };
+  const control = win.document.getElementById('stream_toggle');
+  let geometryReads = 0;
+  control.getBoundingClientRect = () => { geometryReads++; return { width: 20, height: 20 }; };
+  control.getClientRects = () => { geometryReads++; return [{ width: 20, height: 20 }]; };
+  const originalStyle = win.getComputedStyle;
+  win.getComputedStyle = function (node, ...args) {
+    if (node === control) geometryReads++;
+    return originalStyle.call(this, node, ...args);
+  };
+  const service = createHostService(createSillyTavernAdapter(win, win.document));
+  const controller = new win.AbortController();
+  const info = service.createModuleView({ id: 'information-station', signal: controller.signal });
+  try {
+    assert.deepEqual(info.getNativeStreamingState(), { enabled: true, writable: true });
+    assert.equal(info.setNativeStreamingEnabled(false), false);
+    assert.equal(control.checked, false);
+    assert.deepEqual(info.getNativeStreamingState(), { enabled: false, writable: true });
+    assert.equal(geometryReads, 0, 'unique streaming control must never be ranked by layout');
+  } finally {
+    controller.abort();
+    dom.window.close();
+  }
+});
