@@ -68,6 +68,7 @@ function moduleScopeForPath(file) {
     ['runtime/features/chat-fade/', 'chat-fade'],
     ['runtime/features/chat-scroll-bottom/', 'chat-scroll-bottom'],
     ['tests/runtime/host-workspaces/', 'host-workspaces'],
+    ['tests/runtime/loader/', 'loader'],
     ['tests/runtime/organizer/', 'organizer'],
     ['tests/runtime/navigation/', 'navigation'],
     ['tests/runtime/information-station/', 'information-station'],
@@ -117,17 +118,17 @@ export function classifyRuntimeChanges(changedFiles, catalogChange = null) {
         file.startsWith('tests/runtime/session-floor/') || file.startsWith('tests/runtime/session-companion/') ||
         file.startsWith('tests/runtime/session-mask/') || file.startsWith('tests/runtime/session-shortcuts/') ||
         file.startsWith('tests/runtime/gallery-home/') || file.startsWith('tests/runtime/chat-fade/') ||
-        file.startsWith('tests/runtime/chat-scroll-bottom/') || file.startsWith('tests/runtime/host-workspaces/')) {
+        file.startsWith('tests/runtime/chat-scroll-bottom/') || file.startsWith('tests/runtime/host-workspaces/') ||
+        file.startsWith('tests/runtime/loader/')) {
       const scope = moduleScopeForPath(file);
       if (scope) scopes.add(scope);
       else full = true;
       continue;
     }
     if (file.startsWith('tests/runtime/core/') || file.startsWith('tests/runtime/host/') ||
-        file.startsWith('tests/runtime/loader/') || file.startsWith('tests/runtime/ui/')) {
+        file.startsWith('tests/runtime/ui/')) {
       full = true;
       if (file.startsWith('tests/runtime/core/')) { core = true; scopes.add('core'); }
-      if (file.startsWith('tests/runtime/loader/')) scopes.add('loader');
       continue;
     }
     if (file.startsWith('development/core/')) { core = true; full = true; scopes.add('core'); continue; }

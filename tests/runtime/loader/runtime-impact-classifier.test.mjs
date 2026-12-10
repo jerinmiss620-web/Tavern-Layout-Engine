@@ -53,7 +53,7 @@ test('Core version, package contract, package ordering and unknown package chang
 test('shared Core, host, loader, workflow and unknown paths require full validation', () => {
   for (const file of [
     'runtime/core/host-service.js', 'runtime/core/host-adapter.js', 'development/organizer/TLE.js',
-    'runtime/loader/package-updater.js', 'tests/runtime/loader/contract.test.mjs',
+    'runtime/loader/package-updater.js', 'loader/TLE-Remote-Loader-Test-0.3.12.js',
     '.github/workflows/tle-rebuild-ci.yml', 'scripts/new-release-tool.mjs',
     'runtime/features/not-registered/index.js', 'src/unregistered.js',
   ]) assert.equal(classifyRuntimeChanges([file]).full, true, file);
@@ -81,4 +81,12 @@ test('documentation and durable progress checkpoints do not trigger runtime buil
     'README.md',
     'development/WORK-STATE.json',
   ]), { full: false, core: false, scopes: [] });
+});
+
+
+test('pure Loader tests select the Loader scope without running unrelated full regression', () => {
+  assert.deepEqual(classifyRuntimeChanges([
+    'tests/runtime/loader/test-loader-startup-policy.test.mjs',
+    'tests/runtime/loader/test-loader-lifecycle.test.mjs',
+  ]), { full: false, core: false, scopes: ['loader'] });
 });
