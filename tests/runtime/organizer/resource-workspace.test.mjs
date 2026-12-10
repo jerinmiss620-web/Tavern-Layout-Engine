@@ -178,6 +178,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
               file_size: '12 KB',
               message_count: 20,
               last_mes: 1796400000,
+              mtime: name === 'old' ? 1796400100 : undefined,
             }));
           },
         };
@@ -681,6 +682,9 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const sort = panel.querySelector('[data-role="sort-field"]');
     const direction = panel.querySelector('[data-role="sort-direction"]');
     const details = panel.querySelector('[data-role="detail-mode"]');
+    assert.equal(sort.querySelector('option[value="imported"]').disabled, true);
+    assert.equal(sort.querySelector('option[value="modified"]').disabled, true);
+    assert.equal(sort.querySelector('option[value="size"]').disabled, true);
     const titles = () => [...panel.querySelectorAll('.tle-quick-item-title')].map(node => node.textContent);
     const change = control => control.dispatchEvent(new win.Event('change', { bubbles: true }));
     const cloudyCheck = [...panel.querySelectorAll('[data-resource-key]')].find(node => node.dataset.resourceKey.includes('Cloudy'));
@@ -782,6 +786,32 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.ok(currentRow);
     assert.ok(oldRow);
     assert.ok(olderRow);
+    const chatSort = panel.querySelector('[data-role="sort-field"]');
+    const chatDirection = panel.querySelector('[data-role="sort-direction"]');
+    const chatDetails = panel.querySelector('[data-role="detail-mode"]');
+    assert.equal(chatSort.querySelector('option[value="imported"]').disabled, true,
+      'no resource category invents import timestamps');
+    assert.equal(chatSort.querySelector('option[value="modified"]').disabled, false,
+      'chat mtime is available when the host actually returns it');
+    assert.equal(chatSort.querySelector('option[value="size"]').disabled, false,
+      'chat file size is available from the native search API');
+    chatSort.value = 'modified';
+    chatDirection.value = 'desc';
+    chatSort.dispatchEvent(new win.Event('change', { bubbles: true }));
+    chatDirection.dispatchEvent(new win.Event('change', { bubbles: true }));
+    assert.deepEqual([...panel.querySelectorAll('.tle-quick-item-title')].map(node => node.textContent),
+      ['old', 'main', 'older'], 'known file mtime sorts first; missing metadata stays last in stable order');
+    chatDetails.checked = true;
+    chatDetails.dispatchEvent(new win.Event('change', { bubbles: true }));
+    const oldMetadata = [...panel.querySelectorAll('.tle-quick-item')].find(row =>
+      row.querySelector('.tle-quick-item-title')?.textContent === 'old')
+      ?.querySelector('[data-role="resource-metadata"]')?.textContent || '';
+    assert.match(oldMetadata, /修改：/);
+    assert.match(oldMetadata, /大小：12 KB/);
+    chatSort.value = 'native';
+    chatSort.dispatchEvent(new win.Event('change', { bubbles: true }));
+    chatDetails.checked = false;
+    chatDetails.dispatchEvent(new win.Event('change', { bubbles: true }));
     assert.equal(currentRow.querySelector('input').disabled, true);
     function selectChatFile(name) {
       const row = [...panel.querySelectorAll('.tle-quick-item')]

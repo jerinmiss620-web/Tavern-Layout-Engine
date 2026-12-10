@@ -543,10 +543,14 @@ export function createResourceManagementService(options = {}) {
       const fileName = String(item?.file_name || item?.chatfile || '').trim();
       const chatName = fileName.replace(/\.jsonl$/i, '');
       if (!chatName) return null;
+      const rawFileSize = item?.file_size ?? item?.size;
+      const sizeBytes = typeof rawFileSize === 'number' && Number.isFinite(rawFileSize) && rawFileSize >= 0
+        ? rawFileSize : null;
       return Object.freeze({
         key: JSON.stringify([owner, chatName]), avatar: owner, chatName,
         fileName: fileName.toLowerCase().endsWith('.jsonl') ? fileName : fileName + '.jsonl',
-        fileSize: String(item?.file_size ?? item?.size ?? ''),
+        fileSize: typeof rawFileSize === 'string' ? rawFileSize : sizeBytes === null ? '' : sizeBytes + ' B',
+        sizeBytes,
         // last_mes describes chat activity, not necessarily file mtime.
         modifiedAt: parseTimestamp(item?.mtime) || parseTimestamp(item?.last_modified) || null,
         messageCount: Number(item?.message_count || item?.mes_count || 0) || 0,

@@ -22,6 +22,9 @@ function sortValue(item, field) {
   if (field === 'imported') return knownTime(item?.importedAt);
   return null;
 }
+export function hasResourceSortValues(entries, field) {
+  return Array.isArray(entries) && entries.some(item => sortValue(item, field) !== null);
+}
 export function sortResourceRows(entries, field = 'native', direction = 'asc') {
   if (field === 'native') return [...entries];
   const sign = direction === 'desc' ? -1 : 1;

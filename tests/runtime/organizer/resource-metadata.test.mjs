@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resourceFileSize, sortResourceRows, resourceMetadataText } from '../../../runtime/features/organizer/resource-metadata.js';
+import { resourceFileSize, sortResourceRows, resourceMetadataText, hasResourceSortValues } from '../../../runtime/features/organizer/resource-metadata.js';
 
 test('resource metadata sorting is stable, non-mutating and puts missing values last in both directions', () => {
   const rows = Object.freeze([
@@ -19,6 +19,11 @@ test('resource metadata sorting is stable, non-mutating and puts missing values 
   assert.equal(resourceFileSize({ fileSize: '1.5 MB' }), 1572864);
   assert.equal(resourceFileSize({ fileSize: '0 B' }), 0);
   assert.equal(resourceFileSize({ fileSize: '12' }), null);
+  assert.equal(resourceFileSize({ sizeBytes: 8192 }), 8192);
+  assert.equal(hasResourceSortValues(rows, 'imported'), false, 'chat activity timestamps are not import timestamps');
+  assert.equal(hasResourceSortValues(rows, 'modified'), true);
+  assert.equal(hasResourceSortValues(rows, 'size'), true);
+  assert.equal(resourceMetadataText({ sizeBytes: 8192 }), '大小：8192 B');
   assert.equal(resourceMetadataText(rows[0]), '暂无可用文件元数据');
   assert.match(resourceMetadataText(rows[1]), /修改：.*大小：2 MB/);
   assert.doesNotMatch(resourceMetadataText(rows[1]), /导入：/);

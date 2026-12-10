@@ -6,7 +6,7 @@ import {
   createStableResourceGroupId,
 } from './group-tools.js';
 import { ORGANIZER_RESOURCE_STYLE } from './resource-styles.js';
-import { sortResourceRows, resourceMetadataText } from './resource-metadata.js';
+import { sortResourceRows, resourceMetadataText, hasResourceSortValues } from './resource-metadata.js';
 
 const STYLE_ID = 'tle-v3-organizer-style';
 
@@ -158,7 +158,7 @@ export function createOrganizerResourceView(options = {}) {
         </div>
         <div class="flex-container flexWrap alignItemsCenter" data-role="resource-view-controls">
           <select class="text_pole" data-role="sort-field" aria-label="资源排序字段">
-            <option value="native">默认顺序</option><option value="name">名称</option><option value="imported">导入时间</option><option value="modified">最近修改时间</option><option value="size">文件大小</option>
+            <option value="native">默认顺序</option><option value="name">名称</option><option value="imported" title="当前资源目录没有可靠的导入时间来源">导入时间</option><option value="modified">最近修改时间</option><option value="size">文件大小</option>
           </select>
           <select class="text_pole" data-role="sort-direction" aria-label="排序方向" disabled>
             <option value="asc">升序</option><option value="desc">降序</option>
@@ -555,6 +555,12 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   function renderResources() {
+    for (const option of sortField.options) {
+      if (['imported', 'modified', 'size'].includes(option.value)) {
+        option.disabled = !hasResourceSortValues(resources, option.value);
+      }
+    }
+    if (sortField.selectedOptions[0]?.disabled) sortField.value = 'native';
     const filtered = sortResourceRows(visibleResources(), sortField.value, sortDirection.value);
     sortDirection.disabled = sortField.value === 'native';
     selectVisibleButton.disabled = busy || !filtered.some(item => !item.disabled && !item.isCurrent);
