@@ -233,8 +233,27 @@ test('Information Station restores its built-in providers, visibility and native
     duplicateModel.getBoundingClientRect = () => ({
       x: 0, y: 0, left: 0, top: 0, right: 0, bottom: 24, width: 0, height: 24,
     });
-    apiPanel.appendChild(duplicateModel);
-    informationApi.refresh();
+    // Both model selectors share a native wrapper. Its computed style should
+    // be read once per snapshot, without caching across changes in visibility.
+    const sharedModelWrapper = modelSelect.parentElement;
+    sharedModelWrapper.appendChild(duplicateModel);
+    const originalGetComputedStyle = win.getComputedStyle;
+    let sharedWrapperStyleReads = 0;
+    win.getComputedStyle = function (element, ...args) {
+      if (element === sharedModelWrapper) sharedWrapperStyleReads++;
+      return originalGetComputedStyle.call(this, element, ...args);
+    };
+    try {
+      informationApi.refresh();
+      assert.equal(sharedWrapperStyleReads, 1,
+        'shared native model ancestors are evaluated only once per snapshot');
+      sharedWrapperStyleReads = 0;
+      informationApi.refresh();
+      assert.equal(sharedWrapperStyleReads, 1,
+        'native model ancestor visibility is re-evaluated on the next snapshot');
+    } finally {
+      win.getComputedStyle = originalGetComputedStyle;
+    }
     assert.ok(modelRectReads > 0 && modelClientRectReads > 0,
       'ambiguous native model selectors retain visibility ranking when multiple controls exist');
     assert.equal(station.querySelector('[data-info-id="api"] .tle-info-value').textContent, 'GPT-4.1',

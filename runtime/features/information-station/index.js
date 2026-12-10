@@ -389,16 +389,27 @@ export function createInformationStationModule(context) {
     const apiPanel = doc.querySelector('#rm_api_block');
     let model = '';
     if (apiPanel) {
+      // Native API controls often share the same wrapper chain. Resolve each
+      // ancestor once per snapshot, not once for every model selector.
+      // This cache is deliberately local: host visibility may change between renders.
+      const visibility = new Map();
+      function isDisplayed(node) {
+        if (!node || node === apiPanel) return true;
+        if (visibility.has(node)) return visibility.get(node);
+        let displayed = !node.hidden;
+        if (displayed) {
+          try { displayed = host.hostWindow.getComputedStyle?.(node)?.display !== 'none'; } catch {}
+        }
+        const result = displayed && isDisplayed(node.parentElement);
+        visibility.set(node, result);
+        return result;
+      }
       const candidates = [...apiPanel.querySelectorAll('select')].filter(select => {
         if (select.id === 'connection_profiles' || select.id === 'chat_completion_source' || select.disabled) return false;
         const id = String(select.id || '').toLowerCase();
         const label = select.labels?.[0]?.textContent || select.getAttribute('aria-label') || '';
         if (!/model/i.test(id) && !/model|模型/i.test(label)) return false;
-        for (let node = select; node && node !== apiPanel; node = node.parentElement) {
-          if (node.hidden) return false;
-          try { if (host.hostWindow.getComputedStyle?.(node)?.display === 'none') return false; } catch {}
-        }
-        return true;
+        return isDisplayed(select);
       });
       // A single candidate is already the only model control that passed the
       // native panel/hidden-ancestor filters. Do not force layout just to rank it.
