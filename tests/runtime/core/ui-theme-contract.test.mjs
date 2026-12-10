@@ -55,8 +55,8 @@ test('TLE preserves proprietary control styling and delegates only native contro
     'the inactive streaming state uses the muted body color and a rounded control.');
   assert.match(info, /button\.tle-info-stream-state\.is-streaming\s*\{[\s\S]*?color:\s*var\(--SmartThemeQuoteColor[\s\S]*?background:\s*color-mix\(in srgb, var\(--SmartThemeQuoteColor/,
     'the active streaming state uses the quote color and a translucent theme background.');
-  assert.match(info, /\.tle-info-stream-dot\s*\{[\s\S]*?color:\s*var\(--SmartThemeQuoteColor/,
-    'the active streaming indicator dot uses the quote color.');
+  assert.doesNotMatch(info, /tle-info-stream-dot/,
+    'the compact streaming state no longer uses a separate indicator dot.');
   assert.doesNotMatch(info, /tle-v3-info-stream-toggle|data-tle-stream-toggle/,
     'Information Station no longer uses the streaming checkbox.');
   assert.ok(!info.includes("copy.className = 'menu_button tle-info-copy'"));
