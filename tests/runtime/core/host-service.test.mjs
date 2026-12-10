@@ -560,6 +560,7 @@ test('Information Station reads a unique native streaming control without geomet
   const win = dom.window;
   const state = makeContext();
   win.SillyTavern = { getContext: () => state.context };
+  win.fetch = async () => ({ ok: true });
   const control = win.document.getElementById('stream_toggle');
   let geometryReads = 0;
   control.getBoundingClientRect = () => { geometryReads++; return { width: 20, height: 20 }; };
