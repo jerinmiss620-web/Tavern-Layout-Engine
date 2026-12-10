@@ -3,6 +3,13 @@
   "channel": "test",
   "releases": [
     {
+      "id": "organizer@1.0.29",
+      "title": "整理侠",
+      "version": "1.0.29",
+      "published_at": "2026-12-10T15:19:34.032Z",
+      "items": []
+    },
+    {
       "id": "organizer@1.0.28",
       "title": "整理侠",
       "version": "1.0.28",
