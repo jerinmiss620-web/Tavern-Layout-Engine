@@ -178,7 +178,6 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
               file_size: '12 KB',
               message_count: 20,
               last_mes: 1796400000,
-              mtime: name === 'old' ? 1796400100 : undefined,
             }));
           },
         };
@@ -791,22 +790,23 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const chatDetails = panel.querySelector('[data-role="detail-mode"]');
     assert.equal(chatSort.querySelector('option[value="imported"]').disabled, true,
       'no resource category invents import timestamps');
-    assert.equal(chatSort.querySelector('option[value="modified"]').disabled, false,
-      'chat mtime is available when the host actually returns it');
+    assert.equal(chatSort.querySelector('option[value="modified"]').disabled, true,
+      'SillyTavern /api/chats/search does not return a file mtime; last_mes is not a substitute');
     assert.equal(chatSort.querySelector('option[value="size"]').disabled, false,
       'chat file size is available from the native search API');
-    chatSort.value = 'modified';
+    chatSort.value = 'size';
     chatDirection.value = 'desc';
     chatSort.dispatchEvent(new win.Event('change', { bubbles: true }));
     chatDirection.dispatchEvent(new win.Event('change', { bubbles: true }));
     assert.deepEqual([...panel.querySelectorAll('.tle-quick-item-title')].map(node => node.textContent),
-      ['old', 'main', 'older'], 'known file mtime sorts first; missing metadata stays last in stable order');
+      ['main', 'old', 'older'], 'equal file sizes preserve the native order');
     chatDetails.checked = true;
     chatDetails.dispatchEvent(new win.Event('change', { bubbles: true }));
     const oldMetadata = [...panel.querySelectorAll('.tle-quick-item')].find(row =>
       row.querySelector('.tle-quick-item-title')?.textContent === 'old')
       ?.querySelector('[data-role="resource-metadata"]')?.textContent || '';
-    assert.match(oldMetadata, /修改：/);
+    assert.doesNotMatch(oldMetadata, /修改：/,
+      'last_mes is not displayed as a file modification timestamp');
     assert.match(oldMetadata, /大小：12 KB/);
     chatSort.value = 'native';
     chatSort.dispatchEvent(new win.Event('change', { bubbles: true }));

@@ -8,13 +8,15 @@
 | 角色卡 | 当前角色上下文 | 名称、头像、标签 |
 | User 身份 | power_user personas / persona_descriptions | 名称、备注、头像 |
 | 背景图片 | `/api/backgrounds/all` 与原生背景管理器 | 文件名、动画标记、当前使用状态 |
-| 角色聊天 | `/api/chats/search` | 文件大小 `file_size/size`；若存在则使用 `mtime/last_modified` |
+| 角色聊天 | `/api/chats/search` | `file_size`（人类可读大小）、`message_count`、`last_mes`、`preview_message` |
+
+当前 SillyTavern `release` 分支的接口契约（`src/endpoints/chats.js`）明确：`/api/chats/search` 的结果没有 `mtime` / `last_modified` 字段；`last_mes` 是最后一条消息时间，空聊天时才可能回退到文件系统 mtime。因此 ST 端不能把 `last_mes` 当成通用文件修改时间。TLE 只在宿主实际返回独立 `mtime` / `last_modified` 字段时才开放“最近修改时间”；目前 ST 搜索接口下该项禁用。参考：[SillyTavern chats.js](https://github.com/SillyTavern/SillyTavern/blob/release/src/endpoints/chats.js#L373-L379)。
 
 ## 导入时间边界
 - 目前整理侠没有导入主题、预设、角色卡、背景或聊天文件的资源导入流程；现有“导入”操作只导入分组备份 / Theme Manager 分组，不是导入资源文件。
 - 当前宿主资源目录也没有可验证的通用导入时间字段。因此不把首次发现时间、聊天活动时间或列表顺序冒充导入时间；“导入时间”选项在没有真实 `importedAt` 数据的分类中禁用。
 - 如果未来增加由 TLE 执行的资源导入操作，只能在宿主确认导入成功后记录首次导入时间元数据；不回填历史资源、不复制资源文件。
-- 聊天 `last_mes` 是最后消息活动时间，不是文件修改时间。仅在 API 返回 `mtime` 或 `last_modified` 时提供“最近修改时间”排序。
+- 聊天 `last_mes` 是最后消息活动时间（空聊天可能回退到文件 mtime），不是可跨聊天比较的通用文件修改时间。当前 ST `/api/chats/search` 不返回 `mtime` / `last_modified`，因此 ST 端禁用“最近修改时间”；若未来 TT 或其他宿主经实机确认返回独立字段，再开放该项。
 - 聊天文件大小接受有明确单位的字符串；若 API 返回数值，则按字节处理。单位不明的字符串不猜测。
 
 ## 排序与展示约束
