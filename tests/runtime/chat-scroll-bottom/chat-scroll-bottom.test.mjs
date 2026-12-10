@@ -66,13 +66,14 @@ function createHarness({ enabled } = {}) {
   const subscriptions = new Map();
   const rootObservers = new Set();
   let generating = false;
+  let generationReads = 0;
   const adapter = {
     hostWindow: win,
     hostDocument: doc,
     getInfo: () => ({ id: 'st', hostKind: 'web' }),
     getHostKind: () => 'web',
     getChatSnapshot: () => ({ chatKey: 'character:0:chat-a', chat: [], lastMessageId: -1 }),
-    isGenerating: () => generating,
+    isGenerating: () => { generationReads++; return generating; },
     subscribe(eventKey, handler) {
       const listeners = subscriptions.get(eventKey) || new Set();
       listeners.add(handler);
@@ -102,6 +103,7 @@ function createHarness({ enabled } = {}) {
     dom, win, doc, core, chatContext, subscriptions, rootObservers, frames,
     emit, flushFrames, setGeometry,
     set generating(value) { generating = Boolean(value); },
+    get generationReads() { return generationReads; },
     get activeMutationObservers() { return activeMutationObservers; },
     get setting() { return doc.querySelector('[data-tle-setting="scroll-bottom-enabled"]'); },
     get scrollCall() { return scrollCall; },
@@ -250,4 +252,37 @@ test('Scroll Bottom respects a saved disabled preference and adds no replacement
   assert.equal(doc.getElementById('tle-scroll-bottom'), null);
   assert.equal(doc.getElementById('tle-chat-scroll-bottom-style'), null);
   h.dom.window.close();
+});
+
+test('Scroll Bottom coalesces native generation visibility reads and honors explicit generation events', async () => {
+  const h = createHarness();
+  const { core, doc } = h;
+  core.register(scrollBottom);
+  try {
+    await core.start('chat.scroll-bottom');
+    h.flushFrames();
+    const before = h.generationReads;
+    const button = doc.getElementById('tle-scroll-bottom');
+    h.generating = true;
+    h.emit('CHAT_CHANGED');
+    h.emit('CHAT_LOADED');
+    assert.equal(h.generationReads, before, 'chat lifecycle only schedules the native visibility read');
+    h.flushFrames();
+    assert.equal(h.generationReads, before + 1, 'one native visibility read per frame');
+    assert.equal(button.dataset.mode, 'generating');
+    h.emit('CHAT_CHANGED');
+    h.emit('GENERATION_ENDED');
+    h.flushFrames();
+    assert.equal(h.generationReads, before + 1, 'explicit generation end cancels stale pending visibility read');
+    assert.equal(button.dataset.mode, 'return');
+    h.emit('CHAT_LOADED');
+    h.emit('GENERATION_STARTED', 'normal', {}, false);
+    h.flushFrames();
+    assert.equal(h.generationReads, before + 1);
+    assert.equal(button.dataset.mode, 'generating');
+  } finally {
+    await core.destroy();
+    h.chatContext.destroy();
+    h.dom.window.close();
+  }
 });

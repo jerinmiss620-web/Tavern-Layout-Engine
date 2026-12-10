@@ -42,7 +42,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     ? HOST_WIN.cancelAnimationFrame.bind(HOST_WIN) : id => HOST_WIN.clearTimeout(id);
   const state = {
     destroyed: false, started: false, enabled: Boolean(options.enabled),
-    chat: null, form: null, button: null, frame: 0, generating: false,
+    chat: null, form: null, button: null, frame: 0, generating: false, generationDirty: false,
     onScroll: null, eventSource: null, eventListeners: [],
   };
 
@@ -72,6 +72,12 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
   function updateButton() {
     const chat = state.chat, button = state.button;
     if (!chat?.isConnected || !button?.isConnected) return;
+    // CHAT_CHANGED and CHAT_LOADED often arrive before the same frame.
+    // Resolve native generation visibility once, before geometry and writes.
+    if (state.generationDirty) {
+      state.generationDirty = false;
+      state.generating = isNativeGenerationVisible();
+    }
     const hasMessages = Boolean(chat.querySelector('.mes'));
     const distance = hasMessages ? Math.max(0, chat.scrollHeight - chat.clientHeight - chat.scrollTop) : 0;
     const away = hasMessages && distance > THRESHOLD;
@@ -101,8 +107,9 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     const chat = state.chat;
     if (!chat?.isConnected || !state.button || state.button.disabled) return;
     const reduced = HOST_WIN.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
-    try { chat.scrollTo({ top: chat.scrollHeight, behavior: reduced ? 'auto' : 'smooth' }); }
-    catch { chat.scrollTop = chat.scrollHeight; }
+    const top = chat.scrollHeight;
+    try { chat.scrollTo({ top, behavior: reduced ? 'auto' : 'smooth' }); }
+    catch { chat.scrollTop = top; }
     queueUpdate();
   }
   function syncElements() {
@@ -152,11 +159,11 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     add('GENERATION_STARTED', (type, _details, dryRun) => {
       const generationType = String(type || '').toLowerCase();
       if (dryRun || generationType === 'quiet' || generationType === 'impersonate') return;
-      state.generating = true; queueUpdate();
+      state.generationDirty = false; state.generating = true; queueUpdate();
     });
-    const finish = () => { state.generating = false; queueUpdate(); };
+    const finish = () => { state.generationDirty = false; state.generating = false; queueUpdate(); };
     add('GENERATION_ENDED', finish); add('GENERATION_STOPPED', finish);
-    const refreshGeneration = () => { state.generating = isNativeGenerationVisible(); queueUpdate(); };
+    const refreshGeneration = () => { state.generationDirty = true; queueUpdate(); };
     add('CHAT_CHANGED', refreshGeneration); add('CHAT_LOADED', refreshGeneration);
     const refreshMessages = () => queueUpdate();
     for (const key of ['MESSAGE_SENT','MESSAGE_RECEIVED','MESSAGE_UPDATED','MESSAGE_SWIPED','MESSAGE_DELETED',
@@ -167,7 +174,7 @@ function createTLEChatScrollBottomEngine(HOST_WIN, HOST_DOC, options = {}) {
     if (state.chat && state.onScroll) state.chat.removeEventListener('scroll', state.onScroll);
     if (state.frame) cancelFrame(state.frame);
     clearEventSubscriptions(); state.button?.remove();
-    state.chat = null; state.form = null; state.button = null; state.frame = 0; state.generating = false;
+    state.chat = null; state.form = null; state.button = null; state.frame = 0; state.generating = false; state.generationDirty = false;
   }
   function refresh() {
     if (state.destroyed || !state.started || !state.enabled) return false;

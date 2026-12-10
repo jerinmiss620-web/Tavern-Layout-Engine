@@ -252,6 +252,10 @@ test('Chat Fade skips wallpaper geometry for an empty or hidden layer and restor
     await settleObservers();
     h.flushFrames();
     assert.equal(reads, 0, 'hidden wallpaper must not trigger geometry reads');
+    // A deliberate page CSS image has precedence over the native wallpaper.
+    // Remove it to exercise the wallpaper recovery path, as in the parity test.
+    doc.body.style.backgroundImage = 'none';
+    doc.body.style.backgroundColor = 'transparent';
     bg.style.display = 'block';
     await settleObservers();
     h.flushFrames();
