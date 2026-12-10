@@ -682,8 +682,11 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     const direction = panel.querySelector('[data-role="sort-direction"]');
     const details = panel.querySelector('[data-role="detail-mode"]');
     assert.equal(sort.querySelector('option[value="imported"]').disabled, true);
+    assert.equal(sort.querySelector('option[value="imported"]').title, '当前资源分类没有可靠的导入时间数据。');
     assert.equal(sort.querySelector('option[value="modified"]').disabled, true);
+    assert.equal(sort.querySelector('option[value="modified"]').title, '当前资源分类没有独立的文件修改时间字段。');
     assert.equal(sort.querySelector('option[value="size"]').disabled, true);
+    assert.equal(sort.querySelector('option[value="size"]').title, '当前资源分类没有可比较的文件大小字段。');
     const titles = () => [...panel.querySelectorAll('.tle-quick-item-title')].map(node => node.textContent);
     const change = control => control.dispatchEvent(new win.Event('change', { bubbles: true }));
     const cloudyCheck = [...panel.querySelectorAll('[data-resource-key]')].find(node => node.dataset.resourceKey.includes('Cloudy'));
@@ -794,6 +797,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'SillyTavern /api/chats/search does not return a file mtime; last_mes is not a substitute');
     assert.equal(chatSort.querySelector('option[value="size"]').disabled, false,
       'chat file size is available from the native search API');
+    assert.equal(chatSort.querySelector('option[value="size"]').title, '');
     chatSort.value = 'size';
     chatDirection.value = 'desc';
     chatSort.dispatchEvent(new win.Event('change', { bubbles: true }));

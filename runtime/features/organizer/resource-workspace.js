@@ -158,7 +158,7 @@ export function createOrganizerResourceView(options = {}) {
         </div>
         <div class="flex-container flexWrap alignItemsCenter" data-role="resource-view-controls">
           <select class="text_pole" data-role="sort-field" aria-label="资源排序字段">
-            <option value="native">默认顺序</option><option value="name">名称</option><option value="imported" title="当前资源目录没有可靠的导入时间来源">导入时间</option><option value="modified">最近修改时间</option><option value="size">文件大小</option>
+            <option value="native">默认顺序</option><option value="name">名称</option><option value="imported">导入时间</option><option value="modified">最近修改时间</option><option value="size">文件大小</option>
           </select>
           <select class="text_pole" data-role="sort-direction" aria-label="排序方向" disabled>
             <option value="asc">升序</option><option value="desc">降序</option>
@@ -555,9 +555,15 @@ export function createOrganizerResourceView(options = {}) {
   }
 
   function renderResources() {
+    const unavailableSortReason = {
+      imported: '当前资源分类没有可靠的导入时间数据。',
+      modified: '当前资源分类没有独立的文件修改时间字段。',
+      size: '当前资源分类没有可比较的文件大小字段。',
+    };
     for (const option of sortField.options) {
-      if (['imported', 'modified', 'size'].includes(option.value)) {
+      if (Object.hasOwn(unavailableSortReason, option.value)) {
         option.disabled = !hasResourceSortValues(resources, option.value);
+        option.title = option.disabled ? unavailableSortReason[option.value] : '';
       }
     }
     if (sortField.selectedOptions[0]?.disabled) sortField.value = 'native';
