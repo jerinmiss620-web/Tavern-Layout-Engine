@@ -1,31 +1,40 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-10T19:13:15.935Z",
+  "updated_at": "2026-12-10T19:17:13.848Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "test-release-v0.3.446",
-  "task": "Test Core v0.3.446 release",
+  "task_id": "organizer-theme-wallpaper-group-20261211",
+  "task": "Organizer Issue #129 · Theme Manager Lite wallpaper virtual group · Test Core 0.3.446 / Organizer 1.0.32 published; CI PASS; ST/TT acceptance pending",
   "branch": "rebuild/issue-129-theme-wallpaper-group-20261211",
-  "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "01fa2440c60674712dff654d7b16ccbad1518579",
-  "phase": "remote-verified",
-  "status": "complete",
-  "pr": null,
-  "ci": "GitHub Actions run 48625238656",
+  "base_commit": "b88206d9295173e064e1f58de918b80194b5cb3c",
+  "recorded_at_commit": "70ebaf0919343ed29227bceda7a72cb68b2263dd",
+  "phase": "test-published-awaiting-st-tt-host-acceptance",
+  "status": "test-published-awaiting-st-tt-host-acceptance",
+  "pr": "PR #149 · Draft · https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/149 · stacked on PR #148",
+  "ci": "Test Core 0.3.446 / Organizer 1.0.32 / Test Loader 0.3.12 published and remotely verified. Guarded Test release #48625238656 PASS; full release regression #48625238626 PASS; affected-runtime incremental #48625238660 PASS. All 11 immutable Runtime package pins verified.",
   "completed": [
-    "Core source built",
-    "Immutable Test artifacts committed and pushed",
-    "Pinned Test manifest committed and pushed",
-    "Full npm test passed",
-    "Local Test channel verification passed",
-    "Compatibility feed pushed",
-    "Remote SHA-256 and byte length verified",
-    "Remote Loader verification passed"
+    "Created separate Issue #129 branch rebuild/issue-129-theme-wallpaper-group-20261211, stacked on PR #148 to avoid overlapping Organizer resource-workspace edits while keeping Issue #129 in its own PR.",
+    "Added a read-only Host Adapter capability for Tavern Helper getVariables({ type: 'global' }); missing API fails closed.",
+    "Added Resource Catalog parsing and normalization for squirrel_theme_bg_bindings; only reads data and never writes back.",
+    "Added Organizer virtual group 「已绑定主题」, per-theme filters and per-background theme labels; one background can belong to multiple theme filters.",
+    "Stale filenames are ignored; duplicate filename ambiguity is never resolved by guessing; unavailable API/data leaves ordinary background management usable.",
+    "Added ST / TT Host Adapter, Core Resource Catalog and Organizer UI tests for global-only scope, unsupported API, multiple themes, stale references, duplicate names, read-only behavior and explicit refresh.",
+    "Published Test Core 0.3.446, Organizer 1.0.32 and Test Loader 0.3.12; all 11 Runtime package pins remotely verified.",
+    "Guarded Test release, full release regression and affected-runtime incremental checks all PASS.",
+    "Opened Draft PR #149 for Issue #129 and updated Issue #129 implementation / release notes."
   ],
-  "pending": [],
-  "next_step": "Open or update the feature PR; do not promote Stable until required host acceptance is complete.",
+  "pending": [
+    "ST / TT: verify Tavern Helper getVariables({ type: 'global' }) is accessible and the virtual 「已绑定主题」 group appears only when squirrel_theme_bg_bindings is readable.",
+    "ST / TT: verify per-theme filtering, one background bound to multiple themes, stale filenames, duplicate-name ambiguity, missing API behavior and no writes to Theme Manager Lite.",
+    "ST / TT: verify Issue #146 rename still submits directly without a second confirmation and that its inline warning remains visible.",
+    "Keep PR #149 Draft and stacked on PR #148 until host acceptance; retarget after PR #148 merges."
+  ],
+  "next_step": "Install Test Core 0.3.446 / Organizer 1.0.32 / Test Loader 0.3.12 in ST and TT; verify the Issue #129 theme-binding virtual groups and Issue #146 direct-submit rename behavior. Keep PR #149 stacked on PR #148 and both Draft until host acceptance; after PR #148 merges, retarget PR #149 to rebuild/tle-runtime-20261206. Do not promote Stable.",
   "guardrails": [
-    "Stable Core unchanged",
-    "Stable Loader unchanged",
-    "Permanent Bootstrap 1.0.6 unchanged"
+    "Theme Manager Lite is read-only: never modify its source script, global variables or stored bindings.",
+    "If getVariables({ type: 'global' }) is missing or fails, hide the virtual group or show an empty state; ordinary background management must remain usable.",
+    "Never match duplicate filenames arbitrarily; stale filenames are ignored.",
+    "Read global bindings only on background-list entry or explicit refresh; no high-frequency polling.",
+    "PR #149 remains a separate Draft PR stacked on PR #148; do not combine Issue #129 changes into PR #148.",
+    "Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged; PR #125 remains Draft and unmerged."
   ]
 }
