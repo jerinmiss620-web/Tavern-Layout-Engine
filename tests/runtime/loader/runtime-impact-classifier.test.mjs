@@ -38,6 +38,10 @@ test('Core version, package contract, package ordering and unknown package chang
   let before = catalog(), after = catalog();
   after.packages[0].version = '0.3.435';
   assert.deepEqual(classifyPackageCatalogChange(before, after), { full: true, core: true, scopes: [] });
+  before = catalog(); after = catalog(); after.version = '0.3.435';
+  assert.deepEqual(classifyPackageCatalogChange(before, after), { full: true, core: true, scopes: [] });
+  before = catalog(); after = catalog(); after.packages[0].api_version = 4;
+  assert.deepEqual(classifyPackageCatalogChange(before, after), { full: true, core: true, scopes: [] });
   before = catalog(); after = catalog(); after.packages[1].permissions.push('settings:write');
   assert.equal(classifyPackageCatalogChange(before, after).full, true);
   before = catalog(); after = catalog(); after.packages.reverse();

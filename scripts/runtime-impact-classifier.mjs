@@ -27,8 +27,11 @@ export function classifyPackageCatalogChange(previous, current) {
   }
   const previousTop = { ...previous }; delete previousTop.packages;
   const currentTop = { ...current }; delete currentTop.packages;
+  const previousCore = previous.packages.find(item => item.id === 'core');
+  const currentCore = current.packages.find(item => item.id === 'core');
+  const coreChanged = previous.version !== current.version || !equal(previousCore, currentCore);
   if (!equal(previousTop, currentTop) || previous.packages.length !== current.packages.length) {
-    return { full: true, core: previous.packages.find(x => x.id === 'core')?.version !== current.packages.find(x => x.id === 'core')?.version, scopes: [] };
+    return { full: true, core: coreChanged, scopes: [] };
   }
   const scopes = new Set();
   let core = false;
@@ -38,7 +41,7 @@ export function classifyPackageCatalogChange(previous, current) {
     if (equal(before, after)) continue;
     const beforeContract = { ...before }; delete beforeContract.version;
     const afterContract = { ...after }; delete afterContract.version;
-    if (!equal(beforeContract, afterContract)) return { full: true, core, scopes: [] };
+    if (!equal(beforeContract, afterContract)) return { full: true, core: core || after.id === 'core', scopes: [] };
     if (before.version === after.version) continue;
     if (after.id === 'core') {
       core = true;
