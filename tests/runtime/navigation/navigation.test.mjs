@@ -163,6 +163,8 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   const drawerBack = win.document.getElementById('tle-drawer-back');
   assert.ok(drawerBack);
   assert.equal(drawerBack.getAttribute('aria-label'), '返回侧边导航');
+  assert.ok(drawerBack.querySelector('.fa-solid.fa-chevron-left'), 'f053 is the requested return glyph');
+  assert.equal(drawerBack.classList.contains('menu_button'), false, 'floating return control does not inherit unrelated menu button geometry');
   // Native close uses the actual toggle, without changing the current chat.
   core.getModuleAPI('navigation').setOverlayOpen(false);
   personaDrawerPanel.classList.add('openDrawer');

@@ -75,6 +75,13 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     assert.equal(ui.getStatus().visible, true);
     assert.equal(ui.getStatus().chatShortcutDestination, 'chat');
     assert.equal(ui.returnButton.hidden, true);
+    const chatIcon = ui.returnButton.querySelector('svg');
+    assert.ok(chatIcon, 'Return to Chat renders the official outline as SVG, independent of host fonts');
+    assert.equal(chatIcon.getAttribute('viewBox'), '0 0 512 512');
+    assert.equal(chatIcon.getAttribute('width'), '1em');
+    assert.equal(chatIcon.querySelector('path').getAttribute('fill'), 'currentColor');
+    assert.ok(chatIcon.querySelector('path').getAttribute('d').startsWith('M160 368c26.5 0 48 21.5 48 48'));
+    assert.equal(ui.returnButton.querySelector('i'), null);
     assert.equal(ui.panel.querySelector('[data-chat-quick-actions]').hidden, false);
     const recentSearch = ui.panel.querySelector('[data-chat-tools-recent-search]');
     assert.ok(recentSearch, 'Recent Chats retains the Stable search-field selector');
