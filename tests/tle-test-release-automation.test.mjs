@@ -210,9 +210,9 @@ assert.ok(hasWorkflowCommand(regressionWorkflow, 'node scripts/build-core.mjs --
 
 // The guarded release workflow owns its own artifact commit, so the generated-bundle
 // sync job must not race it with a competing push to the same branch.
-assert.match(rebuildWorkflow, /!contains\\(github\\.event\\.head_commit\\.message, '\\[release-test\\]'\\)/);
-assert.match(rebuildWorkflow, /!contains\\(github\\.event\\.head_commit\\.message, '\\[release-package:'\\)/);
-assert.match(rebuildWorkflow, /needs\\.detect-impact\\.outputs\\.core == 'true'/,
+assert.match(rebuildWorkflow, /!contains\(github\.event\.head_commit\.message, '\[release-test\]'\)/);
+assert.match(rebuildWorkflow, /!contains\(github\.event\.head_commit\.message, '\[release-package:'\)/);
+assert.match(rebuildWorkflow, /needs\.detect-impact\.outputs\.core == 'true'/,
   'Core bundle synchronization runs only when the impact classifier detects a Core change.');
 
 console.log('TLE Test release automation: manifest pinning, exact bytes, installer metadata and version ordering pass.');
