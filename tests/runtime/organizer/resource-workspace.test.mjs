@@ -96,6 +96,24 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     eventSource: { emit: async () => {} },
     eventTypes: { CHAT_DELETED: 'chat_deleted' },
   };
+  const themeWallpaperGlobalVariables = {
+    squirrel_theme_bg_bindings: {
+      'Cloudy Sky': 'sky.jpg|sky-alt.jpg',
+      'Dreamy Sweets': 'sky-alt.jpg',
+      'Missing Theme': 'missing.jpg',
+    },
+  };
+  let globalVariableReads = 0;
+  let globalVariableWrites = 0;
+  win.getVariables = options => {
+    assert.deepEqual(options, { type: 'global' });
+    globalVariableReads++;
+    return themeWallpaperGlobalVariables;
+  };
+  win.updateVariablesWith = () => {
+    globalVariableWrites++;
+    throw new Error('Organizer must never write Theme Manager Lite globals.');
+  };
   const backgroundsModule = {
     background_settings: { name: 'active.jpg' },
     getBackgroundPath: name => '/backgrounds/' + name,
@@ -120,6 +138,7 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     getInfo: () => ({ id: 'st', hostKind: 'web' }),
     getHostKind: () => 'web',
     getContext: () => context,
+    getGlobalVariables: () => win.getVariables({ type: 'global' }),
     getRequestHeaders: () => ({ 'X-Test': '1' }),
     // Resource workspace assertions do not depend on chat lifecycle delivery.
     subscribe() { return () => {}; },
@@ -512,6 +531,59 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(activeBackground.querySelector('.tle-quick-avatar img')?.src,
       'https://tavern.test/backgrounds/active.jpg');
 
+    const themeBoundButton = panel.querySelector('[data-action="select-group"][data-group-id="theme-bound"]');
+    assert.ok(themeBoundButton, 'available Theme Manager Lite data exposes a read-only virtual group');
+    assert.equal(themeBoundButton.querySelector('.tle-quick-filter-count')?.textContent, '2');
+    const themeButtons = [...panel.querySelectorAll('[data-action="select-group"]')];
+    const cloudyThemeButton = themeButtons.find(button =>
+      button.querySelector('.tle-quick-filter-label')?.textContent === 'Cloudy Sky');
+    const dreamyThemeButton = themeButtons.find(button =>
+      button.querySelector('.tle-quick-filter-label')?.textContent === 'Dreamy Sweets');
+    const missingThemeButton = themeButtons.find(button =>
+      button.querySelector('.tle-quick-filter-label')?.textContent === 'Missing Theme');
+    assert.ok(cloudyThemeButton && dreamyThemeButton && missingThemeButton);
+    assert.equal(cloudyThemeButton.querySelector('.tle-quick-filter-count')?.textContent, '2');
+    assert.equal(dreamyThemeButton.querySelector('.tle-quick-filter-count')?.textContent, '1');
+    assert.equal(missingThemeButton.querySelector('.tle-quick-filter-count')?.textContent, '0',
+      'stale references remain visible as an empty theme filter rather than matching another file');
+    assert.equal(themeBoundButton.querySelector('input[type="checkbox"]'), null,
+      'the virtual theme group cannot be renamed or deleted as a user-created group');
+    cloudyThemeButton.click();
+    assert.deepEqual([...panel.querySelectorAll('.tle-quick-item-title')].map(node => node.textContent),
+      ['sky.jpg', 'sky-alt.jpg']);
+    dreamyThemeButton = [...panel.querySelectorAll('[data-action="select-group"]')].find(button =>
+      button.querySelector('.tle-quick-filter-label')?.textContent === 'Dreamy Sweets');
+    dreamyThemeButton.click();
+    assert.deepEqual([...panel.querySelectorAll('.tle-quick-item-title')].map(node => node.textContent),
+      ['sky-alt.jpg'], 'one background can belong to multiple theme filters');
+    const missingThemeRow = [...panel.querySelectorAll('[data-action="select-group"]')].find(button =>
+      button.querySelector('.tle-quick-filter-label')?.textContent === 'Missing Theme');
+    missingThemeRow.click();
+    assert.equal(panel.querySelectorAll('.tle-quick-item').length, 0);
+    panel.querySelector('[data-action="select-group"][data-group-id="theme-bound"]').click();
+    assert.equal(panel.querySelectorAll('.tle-quick-item').length, 2);
+
+    const originalBackgroundNames = [...backgroundNames];
+    backgroundNames.push('sky.jpg');
+    panel.querySelector('[data-action="refresh"]').click();
+    for (let i = 0; i < 30 && panel.querySelector('[data-action="select-group"][data-group-id="theme-bound"]')?.querySelector('.tle-quick-filter-count')?.textContent !== '0'; i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    assert.equal(panel.querySelector('[data-action="select-group"][data-group-id="theme-bound"]')?.querySelector('.tle-quick-filter-count')?.textContent, '0',
+      'duplicate background filenames are treated as ambiguous and never matched arbitrarily');
+    panel.querySelector('[data-action="select-group"][data-group-id="all"]').click();
+    assert.ok([...panel.querySelectorAll('.tle-quick-item')].filter(row =>
+      row.querySelector('.tle-quick-item-title')?.textContent === 'sky.jpg')
+      .every(row => /主题绑定文件名不唯一/.test(row.textContent)));
+    backgroundNames = originalBackgroundNames;
+    panel.querySelector('[data-action="refresh"]').click();
+    for (let i = 0; i < 30 && panel.querySelector('[data-action="select-group"][data-group-id="theme-bound"]')?.querySelector('.tle-quick-filter-count')?.textContent !== '2'; i++) {
+      await new Promise(resolve => win.setTimeout(resolve, 0));
+    }
+    panel.querySelector('[data-action="select-group"][data-group-id="all"]').click();
+    assert.ok(globalVariableReads >= 3, 'theme bindings are read on explicit resource refresh, not by polling');
+    assert.equal(globalVariableWrites, 0, 'Organizer never writes to Theme Manager Lite global variables');
+
     panel.querySelector('[data-action="add-group"]').click();
     panel.querySelector('[data-role="group-name"]').value = '风景';
     panel.querySelector('[data-role="group-keyword"]').value = 'sky';
@@ -770,6 +842,13 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
     assert.equal(Object.hasOwn(savedGroupsAfterRename.assignments.backgrounds, JSON.stringify(['background', 'sky-alt.jpg'])), false,
       'the old resource key is removed after successful rename');
     assert.equal(backgroundRefreshes, 1, 'the native background picker is refreshed after the rename');
+    panel.querySelector('[data-action="select-group"][data-group-id="theme-bound"]').click();
+    assert.equal(panel.querySelectorAll('.tle-quick-item').length, 1,
+      'renaming does not rewrite the third-party global binding; the old filename becomes a stale reference');
+    assert.equal(panel.querySelector('.tle-quick-item-title')?.textContent, 'sky.jpg');
+    assert.equal(themeWallpaperGlobalVariables.squirrel_theme_bg_bindings['Dreamy Sweets'], 'sky-alt.jpg');
+    assert.equal(globalVariableWrites, 0);
+    panel.querySelector('[data-action="select-group"][data-group-id="all"]').click();
     const skyForDelete = [...panel.querySelectorAll('.tle-quick-item')]
       .find(row => row.textContent.includes('sky.jpg'));
     assert.ok(skyForDelete);
