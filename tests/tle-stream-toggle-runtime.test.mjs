@@ -11,7 +11,7 @@ assert.ok(source.includes("station.append(streamingModeRow, rows)"),
   'the Information Station mounts the streaming mode before provider rows.');
 assert.ok(source.includes("streamingModeTitle.textContent = '当前传输模式：'"));
 assert.ok(source.includes("streamingModeButton.className = 'tle-info-stream-state'"));
-assert.ok(source.includes("streamingModeDot.className = 'tle-info-stream-dot'"));
+assert.doesNotMatch(source, /streamingModeDot|tle-info-stream-dot/, 'The streaming label has no decorative dot.');
 assert.ok(source.includes("streamingModeValue.className = 'tle-info-stream-state-label'"));
 
 // A single click flips the existing native Tavern setting and updates the same status control.
@@ -21,7 +21,7 @@ assert.match(source, /function toggleNativeStreamingMode\(\) \{[\s\S]*?host\.set
 assert.match(source, /streamingModeButton\.addEventListener\('click', event => \{[\s\S]*?event\.stopPropagation\(\);[\s\S]*?toggleNativeStreamingMode\(\);/);
 assert.ok(source.includes("streamingModeButton.classList.toggle('is-streaming', active)"));
 assert.ok(source.includes("streamingModeButton.disabled !== disabled"));
-assert.ok(source.includes("streamingModeDot.hidden !== !active"));
+assert.ok(source.includes("streamingModeButton.append(streamingModeValue)"));
 assert.match(source, /const onChange = event => \{[\s\S]*?scheduleRender\(\);[\s\S]*?\};/,
   'native changes are filtered and coalesced instead of synchronously rendering the full Information Station.');
 assert.ok(source.includes("host.subscribeNavigationEvents(onChange)"),
@@ -33,7 +33,7 @@ assert.ok(source.includes("doc.addEventListener('input', onChange, { signal: con
 assert.match(style, /button\.tle-info-stream-state\s*\{[\s\S]*?color:\s*var\(--SmartThemeBodyColor/);
 assert.match(style, /button\.tle-info-stream-state\s*\{[\s\S]*?opacity:\s*\.62/);
 assert.match(style, /button\.tle-info-stream-state\.is-streaming\s*\{[\s\S]*?color:\s*var\(--SmartThemeQuoteColor[\s\S]*?background:\s*color-mix\(in srgb, var\(--SmartThemeQuoteColor/);
-assert.match(style, /\.tle-info-stream-dot\s*\{[\s\S]*?color:\s*var\(--SmartThemeQuoteColor/);
+assert.match(style, /\.tle-info-streaming-mode\s*\{[^}]*grid-template-columns:\s*auto auto;[^}]*justify-content:\s*start;/);
 
 // Old checkbox-only implementation and its preset-row grid contract must not return.
 assert.doesNotMatch(source, /createNativeStreamingToggle|syncNativeStreamingToggleViews|data-tle-stream-toggle|tle-v3-info-stream-toggle/);
