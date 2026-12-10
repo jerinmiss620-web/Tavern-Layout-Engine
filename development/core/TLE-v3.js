@@ -4806,10 +4806,12 @@
         const active = globalActive || chatActive;
         let previewUrl = "";
         try {
-          const nativePath = String(native.getBackgroundPath(filename) || "").trim();
-          if (nativePath) {
-            const resolved = new URL(nativePath, hostWindow2.location.href);
+          const ttThumbnailPath = hostAdapter.id === "tt" && typeof hostAdapter.getThumbnailUrl === "function" ? String(hostAdapter.getThumbnailUrl("bg", filename, current) || "").trim() : "";
+          const previewPath = ttThumbnailPath || String(native.getBackgroundPath(filename) || "").trim();
+          if (previewPath) {
+            const resolved = new URL(previewPath, hostWindow2.location.href);
             if (resolved.origin === hostWindow2.location.origin && (resolved.protocol === "http:" || resolved.protocol === "https:")) {
+              if (ttThumbnailPath && isAnimated) resolved.searchParams.set("static", "true");
               previewUrl = resolved.href;
             }
           }
@@ -14390,9 +14392,20 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
       },
       getThumbnailUrl(type, file, context = null) {
         try {
+          if (!file) return "";
+          if (id === "tt") {
+            const assets = hostWindow2.__TAURITAVERN__?.assets;
+            const helper2 = typeof assets?.thumbnailUrl === "function" ? assets.thumbnailUrl : hostWindow2.__TAURITAVERN_THUMBNAIL__;
+            if (typeof helper2 !== "function") return "";
+            const source = String(helper2.call(assets, type, file) || "").trim();
+            if (!source) return "";
+            const resolved = new URL(source, hostWindow2.location.href);
+            if (resolved.origin !== hostWindow2.location.origin || !["http:", "https:"].includes(resolved.protocol)) return "";
+            return resolved.href;
+          }
           const hostContext = context || adapter.getContext();
           const helper = hostContext?.getThumbnailUrl || hostWindow2.getThumbnailUrl;
-          return typeof helper === "function" && file ? String(helper(type, file) || "") : "";
+          return typeof helper === "function" ? String(helper(type, file) || "") : "";
         } catch {
           return "";
         }
@@ -15516,7 +15529,7 @@ body[data-tle-nav] :is(.TH-popup[role="dialog"], .vfm[role="dialog"], .modal-ove
   var scriptWindow = window;
   var hostWindow = scriptWindow.parent || scriptWindow;
   var hostDocument = hostWindow.document;
-  var version = "0.3.447";
+  var version = "0.3.448";
   var requiredPackageIds = define_TLE_REQUIRED_PACKAGE_IDS_default;
   startTLECore({
     hostWindow,
