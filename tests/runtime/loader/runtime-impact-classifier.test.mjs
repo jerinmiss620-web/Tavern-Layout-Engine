@@ -48,11 +48,17 @@ test('Core version, package contract, package ordering and unknown package chang
 
 test('shared Core, host, loader, workflow and unknown paths require full validation', () => {
   for (const file of [
-    'runtime/core/host-service.js', 'runtime/core/host-adapter.js',
+    'runtime/core/host-service.js', 'runtime/core/host-adapter.js', 'development/organizer/TLE.js',
     'runtime/loader/package-updater.js', 'tests/runtime/loader/contract.test.mjs',
     '.github/workflows/tle-rebuild-ci.yml', 'scripts/new-release-tool.mjs',
     'runtime/features/not-registered/index.js', 'src/unregistered.js',
   ]) assert.equal(classifyRuntimeChanges([file]).full, true, file);
+});
+
+test('generated Core output under development/organizer is never misclassified as the Organizer package', () => {
+  assert.deepEqual(classifyRuntimeChanges(['development/organizer/TLE.js']), {
+    full: true, core: true, scopes: ['all'],
+  });
 });
 
 test('known pure module paths select only their owning scope', () => {

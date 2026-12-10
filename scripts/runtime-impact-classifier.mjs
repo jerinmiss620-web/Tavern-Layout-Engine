@@ -75,7 +75,6 @@ function moduleScopeForPath(file) {
     ['tests/runtime/gallery-home/', 'gallery-home'],
     ['tests/runtime/chat-fade/', 'chat-fade'],
     ['tests/runtime/chat-scroll-bottom/', 'chat-scroll-bottom'],
-    ['development/organizer/', 'organizer'],
     ['development/chat-fade/', 'chat-fade'],
     ['development/chat-scroll-bottom/', 'chat-scroll-bottom'],
     ['development/gallery-home/', 'gallery-home'],
@@ -100,6 +99,7 @@ export function classifyRuntimeChanges(changedFiles, catalogChange = null) {
     if (/^(docs\/|\.changeset\/|README(?:\.|$)|CHANGELOG(?:\.|$)|LICENSE(?:\.|$))/.test(file) ||
         ['development/WORK-STATE.json', 'development/WORK-STATE.md', 'development/REBUILD-STATE.json'].includes(file) ||
         file.startsWith('development/release-notes/')) continue;
+    if (file === 'development/organizer/TLE.js') { core = true; full = true; scopes.add('core'); continue; }
     if (file.startsWith('runtime/core/')) {
       core = true; full = true; scopes.add('core'); continue;
     }
