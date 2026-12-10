@@ -200,6 +200,45 @@ test('Organizer restores the original drawer layout while Navigation and Informa
     }));
     assert.equal(restoredClick, true);
     assert.equal(activated, 2);
+
+    // Regression: Navigation hot replacement used to delete the Organizer
+    // Drawer with its child, leaving a live route pointing at detached DOM.
+    Object.defineProperty(win, 'innerWidth', { value: 390, configurable: true });
+    core.getModuleAPI('navigation').setOverlayOpen(true);
+    const oldDrawer = panel.parentElement;
+    const organizerAPI = core.getModuleAPI('organizer');
+    await core.stop('navigation');
+    assert.equal(panel.isConnected, false, 'old Navigation owner is removed');
+    await core.start('navigation');
+    const newToggle = holder.querySelector('#tle-organizer-entry > .drawer-toggle');
+    assert.ok(newToggle);
+    assert.notEqual(newToggle.parentElement, oldDrawer);
+    // Click without waiting for an observer/frame. The route must rebind too.
+    newToggle.click();
+    assert.equal(panel.isConnected, true, 'Organizer must reattach the original panel after Navigation replacement');
+    assert.equal(panel.parentElement, newToggle.parentElement);
+    assert.equal(panel.hidden, false);
+    assert.equal(organizerAPI.isOpen, true);
+    assert.equal(newToggle.getAttribute('aria-expanded'), 'true');
+    assert.equal(core.getModuleAPI('organizer'), organizerAPI, 'Organizer itself is not restarted');
+    newToggle.click();
+    assert.equal(panel.hidden, true);
+    newToggle.click();
+    assert.equal(panel.hidden, false, 'repeated mobile open works');
+    // Replacing Navigation while Organizer is open must release its stale lease
+    // and restore a fresh route rather than trapping the next click as a close.
+    await core.stop('navigation');
+    await core.start('navigation');
+    const latestToggle = holder.querySelector('#tle-organizer-entry > .drawer-toggle');
+    latestToggle.click();
+    assert.equal(panel.parentElement, latestToggle.parentElement);
+    assert.equal(panel.hidden, false);
+    assert.equal(latestToggle.getAttribute('aria-expanded'), 'true');
+    latestToggle.click();
+    assert.equal(panel.hidden, true);
+    assert.equal(organizerAPI.isOpen, false);
+    assert.equal(win.document.querySelectorAll('#tle-organizer-panel').length, 1);
+    assert.equal(win.document.querySelectorAll('#tle-organizer-entry').length, 1);
   } finally {
     await core.destroy();
     assert.equal(win.document.getElementById('tle-v3-navigation-style'), null);

@@ -142,15 +142,40 @@ export function createOrganizerWorkspace(options = {}) {
   }
 
   function isDrawerOpen() {
-    return !element.hidden && element.classList.contains('openDrawer') && !element.classList.contains('closedDrawer') && element.style.display !== 'none';
+    return element.isConnected && element.parentElement === drawer
+      && !element.hidden && element.classList.contains('openDrawer')
+      && !element.classList.contains('closedDrawer') && element.style.display !== 'none';
   }
+
+  // Navigation may be replaced independently while Organizer stays active.
+  // Its old Drawer is removed along with our child; rebind to the new owner
+  // without rebuilding resources, adding a second route or keeping a stale lease.
+  function ensureDrawerMount() {
+    const next = holder.querySelector(':scope > .drawer[data-nav-id="organizer"]');
+    const nextToggle = next?.querySelector(':scope > .drawer-toggle') || null;
+    if (drawer === next && toggle === nextToggle && next && element.parentElement === next) return true;
+    if (drawer || lease) close();
+    drawer = next;
+    toggle = nextToggle;
+    if (!drawer || !toggle) return false;
+    toggle.setAttribute('aria-controls', element.id || 'tle-organizer-panel');
+    setToggleExpanded(false);
+    drawer.appendChild(element);
+    return true;
+  }
+
   const Observer = hostDocument.defaultView?.MutationObserver;
-  const drawerObserver = typeof Observer === 'function' ? new Observer(() => {
-    if (!disposed && lease && !lease.released && !isDrawerOpen()) close();
+  const drawerObserver = typeof Observer === 'function' ? new Observer(records => {
+    if (disposed) return;
+    if (records.some(record => record.target === holder && record.type === 'childList')) {
+      ensureDrawerMount();
+    }
+    if (lease && !lease.released && !isDrawerOpen()) close();
   }) : null;
 
   function open() {
     if (disposed) throw new Error('Organizer Workspace 已销毁。');
+    if (!ensureDrawerMount()) return false;
     if (lease?.released) lease = null;
     try {
       // Acquire the exclusive surface before revealing the drawer-content.
@@ -205,7 +230,10 @@ export function createOrganizerWorkspace(options = {}) {
 
   try {
     unregisterSurface = surfaceCoordinator.register('organizer', element);
-    unregisterRoute = router.register('organizer', () => isDrawerOpen() ? close() : open());
+    unregisterRoute = router.register('organizer', () => {
+      if (!ensureDrawerMount()) return false;
+      return isDrawerOpen() ? close() : open();
+    });
     unregisterNavigation = navigationRegistry.register({
       id: 'organizer', label: '整理侠', icon: 'fa-solid fa-layer-group',
       routeId: 'organizer', order: 100, placement: 'before-info',
@@ -213,15 +241,12 @@ export function createOrganizerWorkspace(options = {}) {
 
     // The navigation feature owns the native Drawer node. Organizer only owns
     // its drawer-content child; it never mounts into the fullscreen workspace slot.
-    drawer = holder.querySelector(':scope > .drawer[data-nav-id="organizer"]');
-    toggle = drawer?.querySelector(':scope > .drawer-toggle') || null;
-    if (!drawer || !toggle) {
+    if (!ensureDrawerMount()) {
       throw new Error('Organizer Workspace 未找到导航模块创建的原生整理侠 Drawer。');
     }
-    toggle.setAttribute('aria-controls', element.id || 'tle-organizer-panel');
-    setToggleExpanded(false);
-    drawer.appendChild(element);
     drawerObserver?.observe(element, { attributes: true, attributeFilter: ['class', 'hidden', 'style'] });
+    // Reuse the existing observer, scoped to direct rail children only.
+    drawerObserver?.observe(holder, { childList: true });
   } catch (error) {
     drawerObserver?.disconnect();
     element.remove();
@@ -235,9 +260,9 @@ export function createOrganizerWorkspace(options = {}) {
     open,
     close,
     dispose,
-    get isOpen() { return !element.hidden; },
+    get isOpen() { return isDrawerOpen(); },
     element,
-    drawer,
+    get drawer() { return drawer; },
   });
 }
 
