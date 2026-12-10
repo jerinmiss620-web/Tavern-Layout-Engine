@@ -709,6 +709,8 @@ test('Organizer three-pane workspace preserves groups and safely manages backgro
       'case-distinct source group names must both survive the complete UI import');
     assert.equal(afterThemeImport.assignments.theme[JSON.stringify(['themes', 'Cloudy'])], 'tm-favorites');
     assert.equal(afterThemeImport.assignments.theme[JSON.stringify(['themes', 'Not Installed'])], 'tm-favorites-lower');
+    assert.match(panel.querySelector('[data-role="status"]').textContent, /已导入 2 个主题分组/,
+      'the UI reports the number of groups successfully synchronized');
     assert.deepEqual(afterThemeImport.groupsByModule.backgrounds.map(item => item.id),
       [group.id, secondGroup.id], 'Theme Manager import must leave background groups untouched.');
     assert.equal(win.localStorage.getItem('__ThemeManagerLite_groups_v2'), JSON.stringify(themeManagerSource),
