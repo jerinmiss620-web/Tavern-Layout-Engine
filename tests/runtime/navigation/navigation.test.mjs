@@ -182,6 +182,14 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
     'the original ChatSurface floor-zero clearance is part of the Navigation shell');
   assert.ok(navigationStyle.includes('--tle-row-preferred: 36px'),
     'the original mobile rail row sizing is restored');
+  const mobileDrawerStart = navigationStyle.indexOf('/* A native mobile Drawer is the active viewport');
+  const mobileDrawerEnd = navigationStyle.indexOf('@media', mobileDrawerStart);
+  const mobileDrawerStyle = navigationStyle.slice(mobileDrawerStart, mobileDrawerEnd === -1 ? undefined : mobileDrawerEnd);
+  assert.ok(mobileDrawerStart > navigationStyle.lastIndexOf('@media (max-width: 1000px)', mobileDrawerStart));
+  assert.ok(mobileDrawerStyle.includes('> :not(.drawer:has(> .drawer-content.openDrawer))'));
+  assert.match(mobileDrawerStyle, /display: none !important;\s*pointer-events: none !important;/);
+  assert.match(mobileDrawerStyle, /width: 100vw !important;[\s\S]*height: 100dvh !important;[\s\S]*visibility: visible !important;[\s\S]*pointer-events: auto !important;/);
+  assert.equal(navigationStyle.includes('#tle-chat-shortcut {'), false, 'Core exclusively owns the return shortcut CSS');
   const header = holder.querySelector('.tle-v3-workspace-header');
   assert.ok(header);
   assert.match(header.querySelector('.tle-v3-header-greeting-label').textContent, /Hello, Katherine/);

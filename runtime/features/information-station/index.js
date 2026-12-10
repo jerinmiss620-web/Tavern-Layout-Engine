@@ -127,7 +127,8 @@ const STYLE = `
 
 
 #top-settings-holder > .tle-sidebar-info .tle-info-streaming-mode {
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: auto auto;
+  justify-content: start;
 }
 #top-settings-holder > .tle-sidebar-info .tle-info-streaming-mode .tle-info-title {
   max-width: none;
@@ -164,15 +165,6 @@ const STYLE = `
   border-color: var(--SmartThemeQuoteColor, currentColor);
   background: color-mix(in srgb, var(--SmartThemeQuoteColor, currentColor) 14%, transparent);
   opacity: 1;
-}
-#top-settings-holder > .tle-sidebar-info .tle-info-stream-dot {
-  display: inline-block;
-  color: var(--SmartThemeQuoteColor, currentColor);
-  font-size: 1.2em;
-  line-height: .8;
-}
-#top-settings-holder > .tle-sidebar-info .tle-info-stream-dot[hidden] {
-  display: none !important;
 }
 #top-settings-holder > .tle-sidebar-info button.tle-info-stream-state:disabled {
   cursor: default;
@@ -215,13 +207,9 @@ export function createInformationStationModule(context) {
   streamingModeButton.type = 'button';
   streamingModeButton.className = 'tle-info-stream-state';
   streamingModeButton.dataset.tleStreamModeToggle = 'true';
-  const streamingModeDot = doc.createElement('span');
-  streamingModeDot.className = 'tle-info-stream-dot';
-  streamingModeDot.textContent = '·';
-  streamingModeDot.setAttribute('aria-hidden', 'true');
   const streamingModeValue = doc.createElement('span');
   streamingModeValue.className = 'tle-info-stream-state-label';
-  streamingModeButton.append(streamingModeDot, streamingModeValue);
+  streamingModeButton.append(streamingModeValue);
   streamingModeRow.append(streamingModeTitle, streamingModeButton);
   const rows = doc.createElement('div');
   rows.className = 'tle-info-list';
@@ -779,7 +767,6 @@ export function createInformationStationModule(context) {
       : '未找到可用的酒馆原生流式输出设置。';
 
     if (streamingModeValue.textContent !== label) streamingModeValue.textContent = label;
-    if (streamingModeDot.hidden !== !active) streamingModeDot.hidden = !active;
     const disabled = !state?.writable || enabled === null;
     if (streamingModeButton.disabled !== disabled) streamingModeButton.disabled = disabled;
     if (streamingModeButton.classList.contains('is-streaming') !== active) {

@@ -159,12 +159,12 @@ test('Information Station restores its built-in providers, visibility and native
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info button\.tle-info-stream-state\s*\{\s*font-size:\s*0\.8em;\s*\}/,
       'the streaming state button uses the requested compact 0.8em font size');
     const activeStreamStateRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info button\.tle-info-stream-state\.is-streaming\s*\{([^}]*)\}/)?.[1] || '';
-    const streamDotRule = stationStyle.match(/#top-settings-holder > \.tle-sidebar-info \.tle-info-stream-dot\s*\{([^}]*)\}/)?.[1] || '';
-    assert.match(streamModeRowRule, /grid-template-columns:\s*minmax\(0, 1fr\) auto/);
+    assert.match(streamModeRowRule, /grid-template-columns:\s*auto auto/);
+    assert.match(streamModeRowRule, /justify-content:\s*start/);
     assert.match(streamStateRule, /border-radius:\s*999px;[\s\S]*color:\s*var\(--SmartThemeBodyColor/);
     assert.match(activeStreamStateRule, /color:\s*var\(--SmartThemeQuoteColor/);
     assert.match(activeStreamStateRule, /background:\s*color-mix\(in srgb, var\(--SmartThemeQuoteColor/);
-    assert.match(streamDotRule, /color:\s*var\(--SmartThemeQuoteColor/);
+    assert.doesNotMatch(stationStyle, /tle-info-stream-dot/);
     assert.doesNotMatch(stationStyle, /tle-v3-info-stream-toggle/,
       'the Information Station no longer renders a streaming checkbox.');
     assert.doesNotMatch(stationStyle, /tle-v3-info-quick-/,
@@ -186,7 +186,7 @@ test('Information Station restores its built-in providers, visibility and native
       'the original information value typography is preserved');
     assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info button\.tle-info-arrow\s*\{[\s\S]*?height:\s*26px;/,
       'the original jump control geometry is preserved');
-    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-streaming-mode\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto;/,
+    assert.match(stationStyle, /#top-settings-holder > \.tle-sidebar-info \.tle-info-streaming-mode\s*\{[\s\S]*?grid-template-columns:\s*auto auto;/,
       'the independent streaming-mode row has its own two-column layout.');
 
     assert.ok(station.classList.contains('tle-sidebar-info'));
@@ -265,7 +265,7 @@ test('Information Station restores its built-in providers, visibility and native
     const streamingModeButton = streamingModeRow.querySelector('.tle-info-stream-state');
     assert.ok(streamingModeButton);
     assert.equal(streamingModeButton.querySelector('.tle-info-stream-state-label').textContent, '流式');
-    assert.equal(streamingModeButton.querySelector('.tle-info-stream-dot').hidden, false);
+    assert.equal(streamingModeButton.querySelector('.tle-info-stream-dot'), null);
     assert.equal(streamingModeButton.getAttribute('aria-pressed'), 'true');
     assert.equal(streamingModeButton.disabled, false);
     streamingModeButton.click();
@@ -273,7 +273,7 @@ test('Information Station restores its built-in providers, visibility and native
     assert.equal(nativeStreamControl.checked, false);
     assert.equal(nativeStreamChanges, 1);
     assert.equal(streamingModeButton.querySelector('.tle-info-stream-state-label').textContent, '非流式');
-    assert.equal(streamingModeButton.querySelector('.tle-info-stream-dot').hidden, true);
+    assert.equal(streamingModeButton.querySelector('.tle-info-stream-dot'), null);
     assert.equal(streamingModeButton.getAttribute('aria-pressed'), 'false');
     streamingModeButton.click();
     assert.equal(tavernContext.chatCompletionSettings.stream_openai, true);

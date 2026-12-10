@@ -126,6 +126,9 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     drawerContent.classList.add('openDrawer');
     ui.refresh();
     assert.equal(ui.returnButton.hidden, false, 'return-to-chat button appears while a native drawer is open');
+    assert.equal(ui.button.hidden, true, 'chat-only ellipsis yields to the native drawer shortcut');
+    assert.equal(ui.getStatus().visibilityReason, 'native-drawer');
+    assert.equal(ui.open(), false, 'a native drawer blocks opening Chat Tools');
     ui.returnButton.click();
     await new Promise(resolve => win.requestAnimationFrame(resolve));
     assert.equal(drawerContent.classList.contains('openDrawer'), false);
@@ -144,6 +147,23 @@ test('Chat Tools restores the master toggle and native quick actions', async () 
     assert.equal(closeSurfaceCalls, 2);
     assert.equal(closeNavigationCalls, 2);
     ui.setChatShortcutDestination('chat');
+    ui.refresh();
+    assert.equal(ui.button.hidden, false, 'chat ellipsis returns after closing the drawer');
+    assert.equal(ui.returnButton.hidden, true);
+
+    const fullscreen = win.document.createElement('div');
+    fullscreen.style.cssText = 'position: fixed; inset: 0; visibility: visible; opacity: 1;';
+    fullscreen.getBoundingClientRect = () => ({ width: win.innerWidth, height: win.innerHeight, left: 0, top: 0, right: win.innerWidth, bottom: win.innerHeight });
+    win.document.body.append(fullscreen);
+    win.document.elementsFromPoint = () => [ui.button, fullscreen];
+    ui.refresh();
+    assert.equal(ui.button.hidden, true, 'an external fullscreen app hides the chat-only ellipsis');
+    assert.equal(ui.returnButton.hidden, true, 'an external fullscreen app owns its own controls');
+    assert.equal(ui.getStatus().visibilityReason, 'external-surface');
+    fullscreen.remove();
+    win.document.elementsFromPoint = () => [];
+    ui.refresh();
+    assert.equal(ui.button.hidden, false, 'closing the external app restores the chat ellipsis');
 
     ui.panel.hidden = false;
     for (const [action, key] of [['new', 'new'], ['close', 'close'], ['files', 'files']]) {

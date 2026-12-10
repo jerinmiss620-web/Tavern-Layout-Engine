@@ -5,6 +5,8 @@ const RETURN_BUTTON_ID = 'tle-chat-shortcut';
 const CHAT_SHORTCUT_DESTINATION_KEY = 'tle.chatShortcutDestination';
 const SHORTCUTS_EVENT = 'tle-session-shortcuts-config-change';
 const BEFORE_TOGGLE_EVENT = 'tle-chat-tools-before-toggle';
+const NATIVE_DRAWER_SELECTOR = '#top-settings-holder > .drawer > .drawer-content.openDrawer:not([data-tle-quick-panel]), #left-nav-panel.openDrawer, #right-nav-panel.openDrawer, #tle-control-panel.openDrawer, #tle-organizer-panel.openDrawer, #completion_prompt_manager_popup.openDrawer';
+const MODAL_SELECTOR = 'dialog[open], .popup, .modal, .modal-overlay, .ui-dialog, .swal2-container, [role="dialog"]';
 
 const STYLE_TEXT = String.raw`
 #${RETURN_BUTTON_ID} {
@@ -775,6 +777,7 @@ export function createChatToolsUI(options = {}) {
 
   function isViewportCoveringFixedSurface(element, viewportWidth, viewportHeight) {
     if (!element || element.id === 'bg1' || element.closest?.('#bg1')
+      || element.matches?.(NATIVE_DRAWER_SELECTOR)
       || isHostChatSurfaceElement(element) || isTleOwnedOverlayElement(element)) return false;
     const style = hostWindow.getComputedStyle(element);
     if (style.position !== 'fixed' || style.display === 'none'
@@ -898,10 +901,14 @@ export function createChatToolsUI(options = {}) {
     const tleV3Overlay = body?.dataset?.tleV3Overlay === 'open';
     const externalSurface = body?.hasAttribute('data-tle-external-surface') === true;
     const activeSurfaceOwner = getActiveSurfaceOwner();
+    const nativeDrawer = hasOpenNativeDrawer();
+    const modal = hasOpenModal();
     const reasons = [];
-    // The TLE navigation overlay is a side-rail state, not a full-screen blocker.
-    // Keep the chat-corner control available; real fullscreen overlays are detected separately.
+    // The navigation rail alone does not replace chat. Native drawers and
+    // actual modal/fullscreen surfaces do; the chat-only ellipsis must yield.
     if (externalSurface) reasons.push('external-surface');
+    if (modal) reasons.push('modal');
+    if (nativeDrawer) reasons.push('native-drawer');
     if (activeSurfaceOwner) reasons.push('surface-owner:' + activeSurfaceOwner);
     return Object.freeze({
       blocking: reasons.length > 0,
@@ -909,6 +916,8 @@ export function createChatToolsUI(options = {}) {
       reasons: Object.freeze(reasons),
       activeSurfaceOwner: activeSurfaceOwner || null,
       externalSurface,
+      nativeDrawer,
+      modal,
       tleOverlay,
       tleV3Overlay,
     });
@@ -923,21 +932,16 @@ export function createChatToolsUI(options = {}) {
     try { style = hostWindow.getComputedStyle(element); } catch {}
     return !style || (style.display !== 'none' && style.visibility !== 'hidden' && style.contentVisibility !== 'hidden');
   }
-  function hasOpenChatOverlay(blockingSurface = null) {
-    if (blockingSurface === null ? isBlockingSurface() : blockingSurface) return true;
-    const selectors = [
-      '#top-settings-holder > .drawer > .drawer-content.openDrawer',
-      '#left-nav-panel.openDrawer',
-      '#right-nav-panel.openDrawer',
-      'dialog[open]',
-      '.popup.openDrawer',
-      '#completion_prompt_manager_popup:not([hidden])',
-    ];
-    for (const selector of selectors) {
-      for (const element of hostDocument.querySelectorAll(selector)) {
-        if (element.closest?.('#' + PANEL_ID)) continue;
-        if (isVisibleOverlay(element)) return true;
-      }
+  function hasOpenNativeDrawer() {
+    for (const element of hostDocument.querySelectorAll(NATIVE_DRAWER_SELECTOR)) {
+      if (!element.closest?.('#' + PANEL_ID) && isVisibleOverlay(element)) return true;
+    }
+    return false;
+  }
+  function hasOpenModal() {
+    for (const element of hostDocument.querySelectorAll(MODAL_SELECTOR)) {
+      if (element.closest?.('#' + PANEL_ID) || element.matches?.(NATIVE_DRAWER_SELECTOR)) continue;
+      try { if (isActuallyVisible(element)) return true; } catch {}
     }
     return false;
   }
@@ -1137,7 +1141,12 @@ export function createChatToolsUI(options = {}) {
       tleOverlay: blockingState.tleOverlay,
       tleV3Overlay: blockingState.tleV3Overlay,
     });
-    returnButton.hidden = !hasOpenChatOverlay(blockingState.blocking);
+    // The shortcut belongs to native/TLE drawers, not third-party fullscreen
+    // apps or modals. Never put two controls in the same corner.
+    const ownedDrawer = ['engine-hub', 'organizer'].includes(blockingState.activeSurfaceOwner);
+    const showReturn = !blockingState.externalSurface && !blockingState.modal
+      && (blockingState.nativeDrawer || ownedDrawer);
+    if (returnButton.hidden === showReturn) returnButton.hidden = !showReturn;
     button.dataset.tleChatContextAvailable = String(Boolean(snapshot));
     button.dataset.tleChatToolsEnabled = String(enabled);
     button.dataset.tleChatToolsVisibilityReason = lastVisibilityState.visibilityReason;
@@ -1240,16 +1249,28 @@ export function createChatToolsUI(options = {}) {
   hostWindow.addEventListener('resize', scheduleRefresh);
 
   const observeOverlayChanges = records => {
+    if (records.some(record => record.target === hostDocument.body && record.type === 'childList')) observeExternalRoots();
     const relevant = records.some(record => {
       const target = record.target?.nodeType === 1 ? record.target : record.target?.parentElement;
       if (!target) return false;
-      if (target === hostDocument.body) return true;
+      if (target === hostDocument.body || externalRoots.has(target)) return true;
       return Boolean(target.closest?.(
-        '#top-settings-holder, #left-nav-panel, #right-nav-panel, #completion_prompt_manager_popup, dialog, .popup'
+        '#top-settings-holder, #left-nav-panel, #right-nav-panel, #completion_prompt_manager_popup, dialog, .popup, .modal, .modal-overlay, .ui-dialog, .swal2-container, [role="dialog"]'
       ));
     });
     if (relevant) scheduleRefresh();
   };
+  const externalRoots = new WeakSet();
+  function observeExternalRoots() {
+    if (!overlayObserver) return;
+    // Direct body-level app roots can toggle visibility without being inserted
+    // again. Observe their own state, not the chat/message subtree.
+    for (const root of hostDocument.body.children) {
+      if (externalRoots.has(root) || root.matches('#sheld, #chat, #form_sheld, #bg1, #top-bar, #top-settings-holder, style, script, link, [data-tle-runtime-root]') || isTleOwnedOverlayElement(root)) continue;
+      externalRoots.add(root);
+      overlayObserver.observe(root, { attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-hidden'] });
+    }
+  }
   if (typeof hostWindow.MutationObserver === 'function' && hostDocument.body) {
     overlayObserver = new hostWindow.MutationObserver(observeOverlayChanges);
     overlayObserver.observe(hostDocument.body, {
@@ -1257,6 +1278,7 @@ export function createChatToolsUI(options = {}) {
       attributes: true,
       attributeFilter: ['data-tle-v3-overlay', 'data-tle-overlay', 'data-tle-external-surface'],
     });
+    observeExternalRoots();
     const nativeHolder = hostDocument.getElementById('top-settings-holder');
     if (nativeHolder) overlayObserver.observe(nativeHolder, {
       childList: true, subtree: true, attributes: true,
