@@ -263,6 +263,8 @@ export function createResourceCatalogService(options = {}) {
     reasoningQueue = task.catch(() => {});
     return await task;
   }
+  // TT may expose getOneCharacter(avatar) without unshallowCharacter(index).
+  // Treat absent card data as pending until the host actually hydrates the record.
   function isCharacterCardLoaded(character) {
     return Boolean(character && character.shallow !== true &&
       ((character.data && typeof character.data === 'object') ||
