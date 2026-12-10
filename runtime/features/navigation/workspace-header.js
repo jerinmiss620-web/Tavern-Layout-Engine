@@ -856,6 +856,14 @@ export function createWorkspaceHeader(options = {}) {
     if (!overlayOpen) closeNativeDrawers();
     applyOverlay(!overlayOpen);
   }, { signal });
+  // Match Stable outside-click dismissal without intercepting native click actions.
+  doc.addEventListener('click', event => {
+    if (!overlayOpen || !usesHamburger()) return;
+    const target = event.target;
+    if (!target?.closest || holder.contains(target) || hamburger.contains(target)) return;
+    if (target.closest('#tle-control-panel, [data-tle-quick-panel], #tle-global-search-panel')) return;
+    applyOverlay(false);
+  }, { capture: true, signal });
   searchDialog.input.addEventListener('compositionstart', () => { searchComposing = true; }, { signal });
   searchDialog.input.addEventListener('input', () => {
     if (searchComposing) return;

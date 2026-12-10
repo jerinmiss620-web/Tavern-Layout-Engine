@@ -160,6 +160,19 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   initialHamburger.click();
   assert.equal(body.dataset.tleOverlay, 'open', 'the user can still open the navigation');
   assert.ok(win.document.getElementById('tle-v3-navigation-style'));
+  // A native outside action must still execute, even if its handler stops bubbling.
+  const outside = win.document.createElement('button');
+  body.appendChild(outside);
+  let outsideClicks = 0;
+  outside.addEventListener('click', event => { outsideClicks++; event.stopPropagation(); });
+  holder.click();
+  assert.equal(body.dataset.tleOverlay, 'open', 'clicking inside the rail keeps it open');
+  outside.click();
+  assert.equal(outsideClicks, 1, 'outside dismissal never consumes native clicks');
+  assert.equal(body.dataset.tleOverlay, 'closed', 'mobile outside click closes the rail');
+  assert.equal(initialHamburger.getAttribute('aria-expanded'), 'false');
+  initialHamburger.click();
+  assert.equal(body.dataset.tleOverlay, 'open');
   const drawerBack = win.document.getElementById('tle-drawer-back');
   assert.ok(drawerBack);
   assert.equal(drawerBack.getAttribute('aria-label'), '返回侧边导航');
@@ -272,6 +285,9 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   assert.ok(personaOverlay, 'the greeting opens the shared Quick UI picker');
   assert.equal(personaOverlay.dataset.tleQuickPanel, 'persona');
   assert.equal(personaOverlay.dataset.tleOwner, 'navigation');
+  assert.equal(body.dataset.tleOverlay, 'open');
+  personaOverlay.querySelector('.tle-quick-picker-surface').click();
+  assert.equal(body.dataset.tleOverlay, 'open', 'quick picker interaction does not dismiss its underlying rail');
   assert.ok(personaOverlay.querySelector('.tle-quick-picker-surface'));
   assert.equal(personaOverlay.querySelector('.tle-v3-command-dialog'), null,
     'User identity switching does not use the rebuild-only command dialog');
@@ -592,6 +608,8 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   dockButton.click();
   assert.equal(body.dataset.tleV3Docked, 'true');
   assert.equal(body.dataset.tleDocked, 'true');
+  outside.click();
+  assert.equal(core.getModuleAPI('navigation').getStatus().overlayOpen, true, 'outside click preserves a docked rail');
   dockButton.click();
   assert.equal(body.dataset.tleV3Docked, 'false');
   assert.equal(body.dataset.tleDocked, 'false');
@@ -643,12 +661,24 @@ test('navigation package restyles native Tavern drawers, adds Core routes and re
   Object.defineProperty(win, 'innerWidth', { value: 1440, configurable: true });
   await core.start('navigation');
   assert.equal(body.hasAttribute('data-tle-overlay'), false, 'desktop permanent navigation remains visible');
+  outside.click();
   assert.equal(core.getModuleAPI('navigation').getStatus().overlayOpen, true);
   core.getModuleAPI('navigation').setPcHamburgerEnabled(true);
   await core.stop('navigation');
   await core.start('navigation');
   assert.equal(body.dataset.tleOverlay, 'closed', 'desktop hamburger navigation also starts closed');
+  body.querySelector(':scope > #tle-mobile-hamburger').click();
+  assert.equal(body.dataset.tleOverlay, 'open');
+  outside.click();
+  assert.equal(body.dataset.tleOverlay, 'closed', 'desktop undocked hamburger rail closes on outside click');
+  body.querySelector(':scope > #tle-mobile-hamburger').click();
+  holder.querySelector('#tle-navigation-dock-toggle').click();
+  outside.click();
+  assert.equal(body.dataset.tleDocked, 'true');
+  assert.equal(core.getModuleAPI('navigation').getStatus().overlayOpen, true, 'desktop docked rail ignores outside clicks');
   await core.destroy();
+  outside.click();
+  assert.equal(body.hasAttribute('data-tle-overlay'), false, 'disposed navigation no longer responds to outside clicks');
   assert.equal(core.enginePanel.element.isConnected, false);
   dom.window.close();
 });
