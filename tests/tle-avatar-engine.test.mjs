@@ -37,10 +37,11 @@ assertEmbeddedAvatarEngine(maintainedCore, 'Maintained Core');
 assertEmbeddedAvatarEngine(core, 'Stable Core');
 assert.equal(testManifest.latest_version, testManifest.release.version, 'Test channel latest version must match its pinned release');
 assert.ok(testCore.includes('function createTLEHDAvatarEngine('), 'The published Test Core must include the HD Avatar Engine implementation');
-assert.ok(
-  testCore.includes('const VERSION = "4.5.14"') || testCore.includes("const VERSION = '4.5.14'"),
-  'The published Test Core must retain 桃mini 4.5.14',
-);
+// esbuild may rename a local constant when another bundled module uses VERSION.
+const testAvatarFactoryStart = testCore.indexOf('function createTLEHDAvatarEngine(');
+const testAvatarFactoryHeader = testCore.slice(testAvatarFactoryStart, testAvatarFactoryStart + 512);
+assert.match(testAvatarFactoryHeader, /\bconst\s+VERSION\d*\s*=\s*["']4\.5\.14["']/,
+  'The published Test Core must retain 桃mini 4.5.14 inside the avatar factory');
 assert.ok(
   testCore.includes('moduleApis.set("avatar.hd", avatarEngine)') || testCore.includes("moduleApis.set('avatar.hd', avatarEngine)"),
   'The published Test Core must register avatar.hd in Core API v3',
