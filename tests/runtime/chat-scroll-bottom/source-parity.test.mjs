@@ -20,14 +20,22 @@ test('Scroll Bottom runtime engine and remote bundle are generated from the auth
 
 test('Scroll Bottom uses the same borderless surface colors and shadow as the floating navigation buttons', () => {
   const source = read('../../../development/chat-scroll-bottom/chat-scroll-bottom.js');
-  const nav = read('../../../runtime/features/navigation/index.js').replaceAll('\\n', '\n');
+  const nav = read('../../../runtime/features/navigation/index.js').replaceAll('\\\\n', '\\n');
+  // The return-to-chat shortcut is owned by Core Chat Tools now, not Navigation.
+  // Keep each reference tied to the module that actually supplies its style.
+  const chatTools = read('../../../runtime/core/chat-tools.js')
+    .replace('#${RETURN_BUTTON_ID} {', '#tle-chat-shortcut {');
   const rule = source.match(/#tle-scroll-bottom\s*\{([^}]+)\}/)?.[1] || '';
-  for (const selector of ['#tle-mobile-hamburger', '#tle-chat-shortcut']) {
+  for (const [selector, owner] of [
+    ['#tle-mobile-hamburger', nav],
+    ['#tle-chat-shortcut', chatTools],
+  ]) {
     // The floating hamburger also has a header-specific rule. Select its
     // standalone rule, not the workspace-header variant.
-    const start = nav.indexOf('\n' + selector + ' {');
+    const lineBreak = owner === nav ? '\\n' : '\n';
+    const start = owner.indexOf(lineBreak + selector + ' {');
     assert.ok(start >= 0, 'missing floating button style ' + selector);
-    const reference = nav.slice(start, nav.indexOf('}', start));
+    const reference = owner.slice(start, owner.indexOf('}', start));
     for (const declaration of [
       'border: 0',
       'border-radius: 50%',

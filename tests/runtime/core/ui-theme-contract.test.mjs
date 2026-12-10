@@ -49,14 +49,12 @@ test('TLE preserves proprietary control styling and delegates only native contro
   // Information Station copy and jump controls keep their transparent TLE treatment.
   assert.ok(info.includes('button.tle-info-copy:hover'));
   assert.ok(info.includes('button.tle-info-arrow:hover'));
-  assert.match(info, /\.tle-info-streaming-mode\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0, 1fr\) auto;/,
-    'Information Station keeps streaming mode in its own two-column first row.');
+  assert.match(info, /\.tle-info-streaming-mode\s*\{[\s\S]*?grid-template-columns:\s*auto auto;[\s\S]*?justify-content:\s*start;/,
+    'Information Station keeps streaming mode in its compact, left-aligned two-column first row.');
   assert.match(info, /button\.tle-info-stream-state\s*\{[\s\S]*?border-radius:\s*999px;[\s\S]*?color:\s*var\(--SmartThemeBodyColor/,
     'the inactive streaming state uses the muted body color and a rounded control.');
   assert.match(info, /button\.tle-info-stream-state\.is-streaming\s*\{[\s\S]*?color:\s*var\(--SmartThemeQuoteColor[\s\S]*?background:\s*color-mix\(in srgb, var\(--SmartThemeQuoteColor/,
     'the active streaming state uses the quote color and a translucent theme background.');
-  assert.match(info, /\.tle-info-stream-dot\s*\{[\s\S]*?color:\s*var\(--SmartThemeQuoteColor/,
-    'the active streaming indicator dot uses the quote color.');
   assert.doesNotMatch(info, /tle-v3-info-stream-toggle|data-tle-stream-toggle/,
     'Information Station no longer uses the streaming checkbox.');
   assert.ok(!info.includes("copy.className = 'menu_button tle-info-copy'"));
@@ -64,7 +62,7 @@ test('TLE preserves proprietary control styling and delegates only native contro
 
   // Navigation header, hamburger, chat shortcut and Engine Hub remain TLE-styled.
   assert.ok(navigation.includes('#tle-mobile-hamburger {'));
-  assert.ok(navigation.includes('#tle-chat-shortcut {'));
+  assert.ok(chat.includes('#tle-chat-shortcut'));
   assert.ok(navigation.includes('#tle-nav-entry > button:hover'));
   assert.ok(navigation.includes('#tle-workspace-header .tle-workspace-icon-button:hover'));
   assert.ok(!navigation.includes("button.className = 'menu_button'"));

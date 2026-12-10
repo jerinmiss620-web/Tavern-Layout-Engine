@@ -1,37 +1,36 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-10T16:15:36.012Z",
+  "updated_at": "2026-12-10T19:34:53.304Z",
   "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-  "task_id": "organizer-worldinfo-tt-scan-0.3.443",
-  "task": "Organizer World Info binding scan · TT getOneCharacter fallback",
-  "branch": "rebuild/tle-runtime-20261206",
+  "task_id": "organizer-theme-group-sync-20261211",
+  "task": "Organizer Theme Manager Lite group synchronization · persistence compatibility fix",
+  "branch": "rebuild/issue-144-theme-group-sync-20261211",
   "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-  "recorded_at_commit": "d16723dd7e9e2f0d6fae288d030eeb3374b35f48",
-  "phase": "test-published-awaiting-host-acceptance",
-  "status": "test-published-awaiting-host-acceptance",
-  "pr": "125",
-  "ci": "Test Core release 48583526688 PASS; full PR release regression 48583539881 PASS; latest PR #125 release regression 48587444307 PASS.",
+  "recorded_at_commit": "2ae7ed3dbae7aa161f144d6989167cb72a3e1770",
+  "phase": "theme-sync-persistence-fix-awaiting-incremental-ci-and-tt-acceptance",
+  "status": "code-complete-awaiting-incremental-ci-and-tt-acceptance",
+  "pr": "PR #150 · Draft · https://github.com/jerinmiss620-web/Tavern-Layout-Engine/pull/150",
+  "ci": "Full release regression #48628198056 PASS. First PR affected-runtime run #48628796837 failed only because the inherited WORK-STATE.json and REBUILD-STATE.json checkpoint mirrors had different task IDs; synchronized both files in this checkpoint commit and rerun affected-runtime CI.",
   "completed": [
-    "Canceled Issue #126 by user decision and closed it as not_planned.",
-    "Removed resource sorting and detail UI/logic from Organizer; Organizer 1.0.28 published and remote-verified.",
-    "Restored Theme Manager Lite conversion semantics to match Stable 0.3.369; Organizer 1.0.29 published.",
-    "Added World Info scan fallback to context.getOneCharacter(avatar) when unshallowCharacter(index) is unavailable.",
-    "Kept character records without loaded data in 待核对 instead of misclassifying them as unbound.",
-    "Added Core API v3 regression coverage for TT-style lazy character loading.",
-    "Published and remotely verified Test Core 0.3.443; full npm test and guarded release passed."
+    "Found the previous Theme Manager Lite case-sensitivity fix was incomplete: Core normalizeGroups still lowercased imported UI theme group names during save/read.",
+    "Changed Core group normalization to preserve case-sensitive names for the theme module only; other Organizer categories retain their existing validation.",
+    "Added a Core read → convert → save → read test using the Theme Manager Lite v2 localStorage key, exact theme assignments and read-only source storage.",
+    "Added an Organizer UI end-to-end test with case-distinct source groups and a successful synchronization status assertion.",
+    "Added stage-specific UI errors distinguishing source read, group/assignment validation and TLE group persistence.",
+    "Created Draft PR #150 for Issue #144 and recorded the incomplete previous fix in the Issue."
   ],
   "pending": [
-    "Install the same Test Core 0.3.443 / Test Loader 0.3.12 / Organizer 1.0.29 candidate in ST and TT; in Organizer → 世界书 click 扫描绑定 and verify binding status.",
-    "Verify Theme Manager Lite group import in TT on Organizer 1.0.29.",
-    "Complete the native character-tag grouping portion of Issue #128.",
-    "Continue Organizer Issues #127, #129 and #138 after the P0 host acceptance checks."
+    "PR #150 affected-runtime incremental CI must pass both Core and Organizer scopes after checkpoint synchronization.",
+    "TT real-host acceptance: click 「同步 UI 主题分组」 and verify all source groups and exact theme assignments appear.",
+    "If TT still reports a failure, capture the new stage-specific status text; it will identify source read, validation or persistence as the failing stage.",
+    "Integrate Issue #127 grid and Issue #146 background rename with this fix into a new Test candidate before any Stable promotion."
   ],
-  "next_step": "User verifies Core 0.3.443 World Info scan in ST/TT and Theme Manager Lite group import in TT; PR #145 remains Draft until the user approves integration into the rebuild Test branch.",
+  "next_step": "Run PR #150 affected-runtime Core and Organizer scopes. If they pass, integrate the fix with Issue #127 background grid and Issue #146 background rename in a new Test candidate; then verify the same candidate in TT. Do not promote Stable before the remaining Organizer tasks and ST/TT acceptance.",
   "guardrails": [
-    "Stable Core 0.3.369 unchanged.",
-    "Stable Loader 0.3.9 unchanged.",
-    "Permanent Bootstrap 1.0.6 unchanged.",
-    "PR #125 remains Draft and unmerged.",
-    "Organizer sort/detail task Issue #126 is canceled; do not restore its controls or logic."
+    "Stable Core 0.3.369, Stable Loader 0.3.9 and Permanent Bootstrap 1.0.6 remain unchanged.",
+    "PR #150 remains Draft until affected-runtime CI and TT real-host acceptance pass.",
+    "Do not promote Stable from the current Test Core 0.3.443 baseline.",
+    "Keep Issue #127 background grid and Issue #146 background rename independently tracked.",
+    "Do not restore the cancelled sorting/detail controls from Issue #126."
   ]
 }
