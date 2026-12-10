@@ -762,52 +762,36 @@
     "status": "published-to-Test; awaiting-same-candidate-ST-TT-acceptance",
     "test_candidate": "0.3.382"
   },
-  "updated_at": "2026-12-10T17:40:00.000Z",
+  "updated_at": "2026-12-10T18:05:14.230Z",
   "original_rebuild_baseline_commit": "86bb2e7eb44c7ca47a993ff76bd72853dce159fa",
   "latest_checkpoint": {
     "schema_version": 1,
-    "updated_at": "2026-12-10T17:40:00.000Z",
+    "updated_at": "2026-12-10T18:05:14.230Z",
     "repository": "jerinmiss620-web/Tavern-Layout-Engine",
-    "task_id": "organizer-background-rename-20261211",
-    "task": "Organizer background file rename · Core native API and group-key migration",
+    "task_id": "test-release-v0.3.444",
+    "task": "Test Core v0.3.444 release",
     "branch": "rebuild/organizer-background-rename-20261211",
     "base_commit": "6aa932fb734e074b5b45e7648f2c19315a38a7e1",
-    "recorded_at_commit": "eb53edfd9ecde9409a632c6424f52b4791890d8e",
-    "phase": "ci-passed-awaiting-test-release-approval",
-    "status": "ci-passed-awaiting-test-release-approval",
-    "pr": "148",
-    "ci": "PR #148 run 48606310550 PASS: Core API v3 build/artifact, clean-clone checkpoint resume, and full npm test; push incremental run 48606292926 PASS. Test feeds remain Core 0.3.443 / Organizer 1.0.29; candidate 0.3.444 / 1.0.30 is not published.",
+    "recorded_at_commit": "9a1548538b6dcb131f6dcc16a6a2e2a5968917fb",
+    "phase": "artifacts-pushed",
+    "status": "in-progress",
+    "pr": null,
+    "ci": "GitHub Actions run 48611922978",
     "completed": [
-      "Preserved the previous Organizer World Info scan and Theme Manager Lite host-acceptance tasks as pending follow-up work.",
-      "Added Core Resource Management support for the native POST /api/backgrounds/rename endpoint.",
-      "Added filename validation, extension preservation, active global/chat background protection, collision checks, and post-write directory verification.",
-      "Added safe handling for unsupported endpoints and inconsistent partial rename states; no delete-and-reupload fallback.",
-      "Added Organizer inline single-file rename editor, third-party Theme Manager binding warning, and TLE group-assignment key migration.",
-      "Added Core and Organizer regression tests for success, active protection, cancellation, conflicts, unsupported endpoints, and partial states.",
-      "Bumped runtime package candidates to Core 0.3.444 and Organizer 1.0.30; Test feeds remain unpublished.",
-      "PR #148 full incremental regression passed, including clean-clone checkpoint resume and complete npm test.",
-      "Verified PR #148 generated Core API v3 bundle and Test candidate package versions 0.3.444 / Organizer 1.0.30; shared Test feed remains unchanged."
+      "Core source built",
+      "Eleven immutable Runtime feature package artifacts, Test source, installer and changelog committed and pushed"
     ],
     "pending": [
-      "Obtain explicit approval to publish the Test-only Core 0.3.444 / Organizer 1.0.30 candidate so the user can perform ST / TT real-host acceptance.",
-      "On both ST and TT, verify native /api/backgrounds/rename availability, inactive-background rename, extension preservation, animation metadata, native picker refresh, and TLE group migration.",
-      "Verify warning and manual handling for other-chat custom-background references and third-party Theme Manager Lite bindings.",
-      "Separately complete the previously pending ST / TT acceptance for Core 0.3.443 World Info scan and Theme Manager Lite group import.",
-      "Complete native character-tag grouping in Issue #128.",
-      "Continue Organizer Issues #127, #129 and #138 after the pending P0 host-acceptance checks."
+      "Pinned Test manifest",
+      "Full regression",
+      "Compatibility feed",
+      "Remote byte verification"
     ],
-    "next_step": "Request explicit approval for Test-only publication of Core 0.3.444 and Organizer 1.0.30; then install the candidate in ST / TT and perform the Issue #146 real-host acceptance. Keep PR #148 Draft and Stable pointers frozen.",
+    "next_step": "Create and push the Test manifest pinned to the immutable artifact commit 9a1548538b6dcb131f6dcc16a6a2e2a5968917fb.",
     "guardrails": [
-      "Stable Core 0.3.369 unchanged.",
-      "Stable Loader 0.3.9 unchanged.",
-      "Permanent Bootstrap 1.0.6 unchanged.",
-      "PR #125 remains Draft and unmerged.",
-      "Do not publish Core 0.3.444 or Organizer 1.0.30 before CI and ST/TT acceptance.",
-      "Do not modify third-party Theme Manager Lite script settings; warn the user to update old filename references manually.",
-      "Do not restore the canceled Organizer sorting/detail controls from Issue #126.",
-      "PR #148 remains Draft until ST / TT real-host acceptance.",
-      "Do not publish the Test candidate without explicit user approval.",
-      "Do not restore canceled Organizer sorting/detail controls from Issue #126."
+      "Stable Core unchanged",
+      "Stable Loader unchanged",
+      "Permanent Bootstrap 1.0.6 unchanged"
     ]
   },
   "self_audit": {
