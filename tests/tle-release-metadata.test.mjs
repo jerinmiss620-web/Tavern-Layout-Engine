@@ -116,7 +116,17 @@ assert.deepEqual(activeTestLoaderArtifacts, [
   'TLE-Remote-Loader-Test-0.3.10.json',
   'TLE-Remote-Loader-Test-0.3.11.js',
   'TLE-Remote-Loader-Test-0.3.11.json',
-].sort(), 'Keep historical Test Loader releases and the staged shutdown-capable candidate.');
+  'TLE-Remote-Loader-Test-0.3.12.js',
+  'TLE-Remote-Loader-Test-0.3.12.json',
+].sort(), 'Keep historical Test Loader releases and explicitly staged candidates.');
+
+const quietStartupCandidate = read('loader/TLE-Remote-Loader-Test-0.3.12.js');
+const quietStartupInstaller = json('loader/TLE-Remote-Loader-Test-0.3.12.json');
+assert.equal(quietStartupInstaller.content, quietStartupCandidate);
+assert.equal(quietStartupInstaller.enabled, false);
+assert.match(quietStartupCandidate, /const LOADER_VERSION = '0\.3\.12'/);
+assert.match(quietStartupCandidate, /async function stopRuntime\(\)/);
+checkInfo(quietStartupInstaller.info, 'Test Loader 0.3.12 candidate');
 
 const loaderSource = read('loader/TLE-Remote-Loader-Stable-0.3.1.js');
 const loader = json('loader/TLE-Remote-Loader-Stable-0.3.1.json');
