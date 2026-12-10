@@ -3,6 +3,15 @@
   "channel": "test",
   "releases": [
     {
+      "id": "core@0.3.441",
+      "title": "TLE",
+      "version": "0.3.441",
+      "published_at": "2026-12-10T07:30:55.982Z",
+      "items": [
+        "返回聊天按钮采用确认后的 TLE 自定义圆润空心聊天气泡图标，颜色自动跟随 UI 主题。"
+      ]
+    },
+    {
       "id": "core@0.3.440",
       "title": "TLE",
       "version": "0.3.440",
