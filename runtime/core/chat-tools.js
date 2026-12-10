@@ -1260,15 +1260,22 @@ export function createChatToolsUI(options = {}) {
     });
     if (relevant) scheduleRefresh();
   };
-  const externalRoots = new WeakSet();
+  let externalObserver = null;
+  let externalRoots = new Set();
   function observeExternalRoots() {
-    if (!overlayObserver) return;
+    if (!externalObserver) return;
+    const nextRoots = new Set();
     // Direct body-level app roots can toggle visibility without being inserted
     // again. Observe their own state, not the chat/message subtree.
     for (const root of hostDocument.body.children) {
-      if (externalRoots.has(root) || root.matches('#sheld, #chat, #form_sheld, #bg1, #top-bar, #top-settings-holder, style, script, link, [data-tle-runtime-root]') || isTleOwnedOverlayElement(root)) continue;
-      externalRoots.add(root);
-      overlayObserver.observe(root, { attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-hidden'] });
+      if (root.matches('#sheld, #chat, #form_sheld, #bg1, #top-bar, #top-settings-holder, style, script, link, [data-tle-runtime-root]') || isTleOwnedOverlayElement(root)) continue;
+      nextRoots.add(root);
+    }
+    if (nextRoots.size === externalRoots.size && [...nextRoots].every(root => externalRoots.has(root))) return;
+    externalObserver.disconnect();
+    externalRoots = nextRoots;
+    for (const root of externalRoots) {
+      externalObserver.observe(root, { attributes: true, attributeFilter: ['class', 'style', 'hidden', 'open', 'aria-hidden'] });
     }
   }
   if (typeof hostWindow.MutationObserver === 'function' && hostDocument.body) {
@@ -1278,6 +1285,7 @@ export function createChatToolsUI(options = {}) {
       attributes: true,
       attributeFilter: ['data-tle-v3-overlay', 'data-tle-overlay', 'data-tle-external-surface'],
     });
+    externalObserver = new hostWindow.MutationObserver(scheduleRefresh);
     observeExternalRoots();
     const nativeHolder = hostDocument.getElementById('top-settings-holder');
     if (nativeHolder) overlayObserver.observe(nativeHolder, {
@@ -1336,6 +1344,9 @@ export function createChatToolsUI(options = {}) {
     hostDocument.removeEventListener('keydown', onEscape);
     overlayObserver?.disconnect();
     overlayObserver = null;
+    externalObserver?.disconnect();
+    externalObserver = null;
+    externalRoots.clear();
     if (ownsExternalSurfaceAttribute) {
       hostDocument.body?.removeAttribute('data-tle-external-surface');
     }

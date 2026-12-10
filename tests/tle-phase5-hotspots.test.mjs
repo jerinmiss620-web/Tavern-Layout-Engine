@@ -169,13 +169,17 @@ if (isNonMainBranch()) {
     PANEL_ID: 'tle-chat-tools-panel',
   };
   vm.runInNewContext(
-    sourceSection(chatToolsSource, '  function getActiveSurfaceOwner()', '  function readChatShortcutDestination()')
+    sourceSection(chatToolsSource, 'const NATIVE_DRAWER_SELECTOR =', 'const STYLE_TEXT =')
+      + sourceSection(chatToolsSource, '  function getActiveSurfaceOwner()', '  function readChatShortcutDestination()')
       + '\nglobalThis.detect = hasExternalFullscreenSurfaceAtChatToolsButton;'
       + '\nglobalThis.visible = isActuallyVisible;'
       + '\nglobalThis.covering = isViewportCoveringFixedSurface;'
       + '\nglobalThis.syncExternal = syncExternalSurfaceAttribute;'
       + '\nglobalThis.blocking = isBlockingSurface;'
-      + '\nglobalThis.hasOverlay = hasOpenChatOverlay;',
+      + '\nglobalThis.hasDrawer = hasOpenNativeDrawer;'
+      + '\nglobalThis.hasModal = hasOpenModal;'
+      + '\nglobalThis.drawerSelector = NATIVE_DRAWER_SELECTOR;'
+      + '\nglobalThis.modalSelector = MODAL_SELECTOR;',
     surfaceFixture,
   );
   assert.equal(surfaceFixture.detect(), true);
@@ -258,19 +262,29 @@ if (isNonMainBranch()) {
   assert.equal(surfaceFixture.blocking(), true,
     'the explicit Core surface owner also blocks Chat Tools');
   activeOwner = '';
-  assert.equal(surfaceFixture.hasOverlay(false), false);
+  assert.equal(surfaceFixture.hasDrawer(), false);
+  assert.equal(surfaceFixture.hasModal(), false);
 
   const popup = {
     isConnected: true,
     hidden: false,
-    style: { display: 'block', visibility: 'visible', contentVisibility: 'visible' },
+    parentElement: surfaceBody,
+    style: { display: 'block', visibility: 'visible', contentVisibility: 'visible', opacity: '1' },
     closest: () => null,
+    matches: () => false,
+    getBoundingClientRect: () => ({ width: 500, height: 400 }),
   };
-  queryResults.set('.popup.openDrawer', [popup]);
-  assert.equal(surfaceFixture.hasOverlay(false), true);
+  queryResults.set(surfaceFixture.modalSelector, [popup]);
+  assert.equal(surfaceFixture.hasModal(), true);
   popup.style.display = 'none';
-  assert.equal(surfaceFixture.hasOverlay(false), false,
+  assert.equal(surfaceFixture.hasModal(), false,
     'invisible host popups must not be treated as blocking overlays');
+  popup.style.display = 'block';
+  queryResults.delete(surfaceFixture.modalSelector);
+  queryResults.set(surfaceFixture.drawerSelector, [popup]);
+  assert.equal(surfaceFixture.hasDrawer(), true);
+  assert.equal(surfaceFixture.blocking(), true, 'native drawers block the chat-only ellipsis');
+  queryResults.delete(surfaceFixture.drawerSelector);
 
   // Information Station quick picker preserves grouped ordering, unknown
   // assignments, filtering, fresh identity validation and existing row nodes.
